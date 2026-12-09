@@ -204,18 +204,20 @@ export function DockPanel({
     collapseBelow,
   });
   const panes = readPanes(children);
+  const enabledKeys = readEnabledKeys(panes);
   const state = useDockPanelState({
     ...rest,
     rootRef,
     defaultExpanded,
     defaultSize,
     minSize,
-    enabledKeys: readEnabledKeys(panes),
+    enabledKeys,
     maxSize: largest,
   });
   const isShown = state.isExpanded && !isOverlay && !isCollapseForced && state.selectedKey !== null;
   const focus = useDockPanelFocus({
     openKey: isShown ? state.selectedKey : null,
+    enabledKeys,
     rootRef,
   });
   const open = useDockPanelOpenState(state, { isOverlay, isCollapseForced });

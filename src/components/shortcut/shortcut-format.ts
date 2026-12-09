@@ -1,6 +1,7 @@
 // Keyboard chord formatting: one canonical chord, shown in the notation of the reader's platform.
 
 import { getDefaultStrings } from '../../core/strings.js';
+import { warnInDevelopment } from '../../utils/warn-in-development.js';
 
 export type ShortcutPlatform = 'mac' | 'windows' | 'linux';
 
@@ -42,15 +43,70 @@ export interface ShortcutTextOptions {
 
 type PhysicalModifier = Exclude<ShortcutModifier, 'primary'>;
 
+/** Modifier names a chord may write, lower case: the common names on every platform. */
 const aliases = new Map<string, ShortcutModifier>([
-  ['Ctrl', 'primary'],
-  ['Control', 'control'],
-  ['Alt', 'alt'],
-  ['Shift', 'shift'],
-  ['Meta', 'meta'],
-  ['Cmd', 'meta'],
+  ['ctrl', 'primary'],
+  ['mod', 'primary'],
+  ['control', 'control'],
+  ['alt', 'alt'],
+  ['option', 'alt'],
+  ['opt', 'alt'],
+  ['shift', 'shift'],
+  ['meta', 'meta'],
+  ['cmd', 'meta'],
+  ['command', 'meta'],
+  ['win', 'meta'],
+  ['super', 'meta'],
 ]);
-const modifierPrefix = /^(Ctrl|Control|Alt|Shift|Meta|Cmd)\s*\+\s*/;
+/** A modifier name, any case, then `+` or `-`, as in `Ctrl+K`, `ctrl+k` or `Ctrl-K`. */
+const modifierPrefix = /^([a-z]+)\s*[+-]\s*/i;
+/** Other names of keys, lower case, for their keyboard event `key` names. */
+const keyAliases = new Map<string, string>([
+  ['esc', 'Escape'],
+  ['up', 'ArrowUp'],
+  ['down', 'ArrowDown'],
+  ['left', 'ArrowLeft'],
+  ['right', 'ArrowRight'],
+  ['del', 'Delete'],
+  ['ins', 'Insert'],
+  ['return', 'Enter'],
+  ['space', ' '],
+  ['spacebar', ' '],
+  ['pgup', 'PageUp'],
+  ['pgdn', 'PageDown'],
+  ['plus', '+'],
+]);
+/** Keyboard event `key` names of keys that type no character, by their lower case. */
+const namedKeys = new Map(
+  [
+    'Escape',
+    'Enter',
+    'Tab',
+    'Backspace',
+    'Delete',
+    'Insert',
+    'Home',
+    'End',
+    'PageUp',
+    'PageDown',
+    'ArrowUp',
+    'ArrowDown',
+    'ArrowLeft',
+    'ArrowRight',
+    'CapsLock',
+    'ContextMenu',
+    'PrintScreen',
+    'Pause',
+    'ScrollLock',
+    'NumLock',
+    'Shift',
+    'Control',
+    'Alt',
+    'Meta',
+    ...Array.from({ length: 24 }, (_, index) => `F${String(index + 1)}`),
+  ].map((name) => [name.toLowerCase(), name]),
+);
+const singleCharacter = /^.$/u;
 const modifierOrder: readonly PhysicalModifier[] = ['control', 'alt', 'shift', 'meta'];
 const macPlatform = /mac|iphone|ipad|ipod/i;
 const windowsPlatform = /win/i;
@@ -91,16 +147,33 @@ function isSequence(chord: ShortcutChord | ShortcutSequence): chord is ShortcutS
   return Array.isArray(chord);
 }
 
+/**
+ * The keyboard event `key` name a chord's key text stands for: any case, a common other name
+ * (`Esc`, `Up`) or a single character, upper-cased if a letter. An unknown name stays as written,
+ * with a warning in development, since no key press can match it.
+ */
+function readKeyName(text: string): string {
+  if (singleCharacter.test(text)) return text.toUpperCase();
+  const lower = text.toLowerCase();
+  const name = keyAliases.get(lower) ?? namedKeys.get(lower);
+  if (name !== undefined) return name;
+  warnInDevelopment(
+    `Shortcut key "${text}" is not a keyboard event key name, so no key press matches it.`,
+  );
+  return text;
+}
+
 function parseChord(chord: ShortcutChord) {
   if (typeof chord !== 'string') return { key: chord.key, modifiers: chord.modifiers ?? [] };
   const modifiers: ShortcutModifier[] = [];
   let key = chord.trim();
   for (let match = modifierPrefix.exec(key); match; match = modifierPrefix.exec(key)) {
-    const alias = aliases.get(match[1] ?? '');
-    if (alias) modifiers.push(alias);
+    const alias = aliases.get((match[1] ?? '').toLowerCase());
+    if (!alias) break;
+    modifiers.push(alias);
     key = key.slice(match[0].length);
   }
-  return { key, modifiers };
+  return { key: key === '' ? '' : readKeyName(key), modifiers };
 }
 
 function resolveChord(chord: ShortcutChord, platform: ShortcutPlatform) {

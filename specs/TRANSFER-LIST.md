@@ -15,7 +15,7 @@ Verification: `src/components/transfer-list/transfer-list.test.tsx`, `e2e/transf
 
 ### UIC-TRANSFER-LIST-1.2 - Value
 
-The chosen item ids shall be `value` (controlled) or held by the list from `defaultValue` (uncontrolled), and every change calls `onChange` with the new ids. The available side lists the items not chosen, in the order of `items`; the chosen side lists the chosen items in the order of the value. An id that matches no item shows nowhere.
+The chosen item ids shall be `value` (controlled) or held by the list from `defaultValue` (uncontrolled), and every change calls `onChange` with the new ids. The available side lists the items not chosen, in the order of `items`; the chosen side lists the chosen items in the order of the value. An id that matches no item shows nowhere. An id the value repeats shows once, at its first place, and the next change reports the ids without the repeat.
 
 Implementation: `src/components/transfer-list/use-transfer-list.ts`
 Verification: `src/components/transfer-list/transfer-list.test.tsx`

@@ -207,6 +207,22 @@ test.describe('Carousel lab', () => {
     await lab.expectAccessible();
   });
 
+  test('UIC-CAROUSEL-3.1 keeps requesting moves while the controlled index is held', async ({
+    page,
+    lab,
+  }) => {
+    await page.clock.install();
+    await lab.open('carousel');
+    const demo = page.locator('[data-lab-demo="controlled-rotation"]');
+    const current = demo.locator('.ui-carousel__slide[data-current]');
+    await page.clock.runFor(6000);
+    await expect(demo.locator('[data-lab-output="rotation-requests"]')).toHaveText('2');
+    await expect(current).toContainText('Lisbon');
+    await demo.getByRole('checkbox', { name: 'Apply requested slide changes' }).check();
+    await page.clock.runFor(3000);
+    await expect(current).toContainText('Oslo');
+  });
+
   test('UIC-CAROUSEL-3.4 follows a reduced-motion setting changed while the page is open', async ({
     page,
     lab,

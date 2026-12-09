@@ -178,6 +178,14 @@ function useFileCommand(
 
 const noFiles: readonly FileUploadItem[] = [];
 
+interface FileUploadControlProps extends FileUploadProps {
+  /** The owner's list identity when a composed control decorates the displayed rows. */
+  listIdentity?: object | undefined;
+  /** Adjacent field controls that need the capacity including files just handed on. */
+  renderAfter?:
+    ((capacity: { isFull: boolean; readIsFull: () => boolean }) => ReactNode) | undefined;
+}
+
 /**
  * The listed files' reordering while the owner takes moves and the files are editable, and the
  * status region that announces each move.
@@ -208,12 +216,17 @@ function useUploadReorder(props: FileUploadProps, files: readonly FileUploadItem
  * and can take part in a form under `name`.
  */
 export function FileUpload(props: FileUploadProps) {
+  return <FileUploadControl {...props} />;
+}
+
+/** Shares the upload control with FileField, whose displayed rows also reflect committed changes. */
+export function FileUploadControl({ listIdentity, renderAfter, ...props }: FileUploadControlProps) {
   const { ref } = props;
   const { variant = 'button', files = noFiles, className, id, isReadOnly } = props;
   const strings = useStrings();
   const { locale } = useLocale();
   const commandRef = useRef<HTMLButtonElement>(null);
-  const intake = useFileIntake(props, files);
+  const intake = useFileIntake(props, { held: files.length, identity: listIdentity ?? files });
   const form = useFileForm({ ...props, files, commandRef });
   const command = useFileCommand(props, intake, { ...form, commandRef });
   const removalFocus = useRemovalFocus(files, commandRef);
@@ -227,37 +240,40 @@ export function FileUpload(props: FileUploadProps) {
   };
   const Command = variant === 'button' ? ButtonCommand : DropZoneCommand;
   return (
-    <div
-      ref={ref}
-      {...hooks.root({ className, props, data })}
-      id={id}
-      onDragEnterCapture={intake.onDragEnter}
-    >
-      {isReadOnly ? null : <Command {...command} />}
-      {form.message}
-      {(intake.readFailure !== null || intake.rejections.length > 0) && !isReadOnly ? (
-        <InlineError className={hooks.slotClass('rejections')}>
-          {intake.readFailure
-            ? toErrorMessage(intake.readFailure.error, strings.actionFailed)
-            : rejectionMessage(intake.rejections, strings)}
-        </InlineError>
-      ) : null}
-      {files.length > 0 ? (
-        <FileUploadFiles
-          label={props.label}
-          files={files}
-          locale={locale}
-          onRemove={isReadOnly ? undefined : props.onRemove}
-          isDisabled={props.isDisabled ?? false}
-          removalFocus={removalFocus}
-          reorder={reordering.reorder}
-          renderFileActions={props.renderFileActions}
-          renderFilePreview={props.renderFilePreview}
-        />
-      ) : null}
-      {reordering.status}
-      {form.input}
-    </div>
+    <>
+      <div
+        ref={ref}
+        {...hooks.root({ className, props, data })}
+        id={id}
+        onDragEnterCapture={intake.onDragEnter}
+      >
+        {isReadOnly ? null : <Command {...command} />}
+        {form.message}
+        {(intake.readFailure !== null || intake.rejections.length > 0) && !isReadOnly ? (
+          <InlineError className={hooks.slotClass('rejections')}>
+            {intake.readFailure
+              ? toErrorMessage(intake.readFailure.error, strings.actionFailed)
+              : rejectionMessage(intake.rejections, strings)}
+          </InlineError>
+        ) : null}
+        {files.length > 0 ? (
+          <FileUploadFiles
+            label={props.label}
+            files={files}
+            locale={locale}
+            onRemove={isReadOnly ? undefined : props.onRemove}
+            isDisabled={props.isDisabled ?? false}
+            removalFocus={removalFocus}
+            reorder={reordering.reorder}
+            renderFileActions={props.renderFileActions}
+            renderFilePreview={props.renderFilePreview}
+          />
+        ) : null}
+        {reordering.status}
+        {form.input}
+      </div>
+      {renderAfter?.(intake)}
+    </>
   );
 }
 

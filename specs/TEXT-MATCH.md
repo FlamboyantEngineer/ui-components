@@ -6,7 +6,7 @@
 
 ### UIC-TEXT-MATCH-1.1 - Normalized terms
 
-`normalizeMatchText` shall lower-case a text, compose each letter with its combining marks (NFC) and turn `/`, `_` and `-` into spaces, so a letter matches whether the text writes it composed or with combining marks; a Hangul syllable written as conjoining jamo composes to that syllable too. `splitMatchTerms` shall split a query into normalized, non-empty terms on whitespace, and the matching functions normalize the terms they are given the same way. Matching therefore ignores letter case and composition, and `line height` matches both words of `Line-height`.
+`normalizeMatchText` shall lower-case a text, compose each letter with its combining marks (NFC) and turn `/`, `_` and `-` into spaces, so a letter matches whether the text writes it composed or with combining marks; a Hangul syllable written as conjoining jamo composes to that syllable too. A Greek final sigma (`ς`) folds to `σ`, so `οδος` finds `ΟΔΟΣ`. `splitMatchTerms` shall split a query into normalized, non-empty terms on whitespace, and the matching functions normalize the terms they are given the same way. Matching therefore ignores letter case and composition, and `line height` matches both words of `Line-height`.
 
 Implementation: `src/components/text-match/match-ranges.ts`
 Verification: `src/components/text-match/text-match.test.tsx`
@@ -27,7 +27,7 @@ Verification: `src/components/text-match/text-match.test.tsx`, `e2e/text-match.s
 
 ### UIC-TEXT-MATCH-1.4 - Accent-insensitive matching
 
-With `ignoreAccents` (on `TextMatchProvider`, or in the options of `normalizeMatchText`, `splitMatchTerms`, `findTermRanges` and `textMatchesTerms`), matching shall fold each accented letter to its base letter in the text and in the query, whether either writes it composed or with combining marks, so `cafe` matches `Café`, `CAFÉ` matches `cafe`, and `resume` matches `résumé` written either way. Without `ignoreAccents`, accents count but composition does not: `café` matches `cafe` followed by U+0301, and `cafe` matches neither.
+With `ignoreAccents` (on `TextMatchProvider`, or in the options of `normalizeMatchText`, `splitMatchTerms`, `findTermRanges` and `textMatchesTerms`), matching shall fold each accented letter to its base letter in the text and in the query, whether either writes it composed or with combining marks, so `cafe` matches `Café`, `CAFÉ` matches `cafe`, and `resume` matches `résumé` written either way. The Turkish dotless `ı` folds to `i` as the dotted `İ` does, so `ısparta` finds `ISPARTA` and `diyarbakır` finds `DİYARBAKIR`; without `ignoreAccents` `ı` stays its own letter. Without `ignoreAccents`, accents count but composition does not: `café` matches `cafe` followed by U+0301, and `cafe` matches neither.
 
 Implementation: `src/components/text-match/match-ranges.ts`, `src/components/text-match/text-match.tsx`
 Verification: `src/components/text-match/text-match.test.tsx`, `e2e/text-match.spec.ts`

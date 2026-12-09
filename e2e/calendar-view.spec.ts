@@ -126,6 +126,13 @@ test.describe('Calendar View lab', () => {
     expect(first?.y).toBeCloseTo(second?.y ?? 0, 0);
     // Each pass keeps its own lane: the second never covers the first.
     expect((second?.x ?? 0) >= (first?.x ?? 0) + (first?.width ?? 0) - 1).toBe(true);
+    const handover = await fall
+      .getByRole('button', { name: /^Handover, 1:30\sAM EDT/ })
+      .boundingBox();
+    const timed = await fall
+      .locator('[data-date="2026-11-01"] .ui-calendar-view__timed')
+      .boundingBox();
+    expect((handover?.height ?? 0) / (timed?.height ?? 1)).toBeCloseTo(1 / 24, 2);
   });
 
   test('UIC-CALENDAR-VIEW-1.3 UIC-CALENDAR-VIEW-2.2 navigates periods and views and opens events', async ({

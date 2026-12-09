@@ -3,6 +3,7 @@
 import { type ReactNode, useMemo } from 'react';
 import type { Key } from '../../core/props.js';
 import { useStrings } from '../../core/provider.js';
+import { useShallowStable } from '../../utils/use-shallow-stable.js';
 import {
   Field,
   type FieldControlProps,
@@ -13,7 +14,7 @@ import {
   useFieldControl,
 } from '../field/field.js';
 import {
-  FileUpload,
+  FileUploadControl,
   type FileUploadItem,
   type FileUploadMove,
   type FileUploadProps,
@@ -121,26 +122,31 @@ function isUploading({ progress, error }: FileUploadItem): boolean {
 }
 
 /** A held file as the upload lists it, marked when an edit added it. */
-function toUploadItem(item: FileFieldItem, added: ReadonlySet<Key>): FileUploadItem {
+function toUploadItem(item: FileFieldItem, added: ReadonlySet<Key> | undefined): FileUploadItem {
   const { id, name, size, type, previewUrl } = item;
-  return { id, name, size, type, previewUrl, change: added.has(id) ? 'added' : undefined };
+  return { id, name, size, type, previewUrl, change: added?.has(id) ? 'added' : undefined };
 }
 
 const noUploads: readonly FileUploadItem[] = [];
 
 /**
- * The upload's list: the held files, those added since the commit marked, then the uploads. It is
- * the same list until one of them changes, so the upload keeps counting the files it handed on
- * while the field renders for its own reasons.
+ * The upload's rows, marked against the committed value. Their intake identity depends only on
+ * the held files and uploads, so changes to the committed value leave pending offers counted.
  */
 function useUploadList(
   { value, committedValue, isDirty }: FieldState<FileFieldItem[]>,
   uploads: readonly FileUploadItem[],
-): FileUploadItem[] {
-  return useMemo(() => {
-    const added = isDirty ? compareFileItems(value, committedValue).added : new Set<Key>();
-    return [...value.map((item) => toUploadItem(item, added)), ...uploads];
-  }, [value, committedValue, isDirty, uploads]);
+) {
+  const changes = useMemo(
+    () => (isDirty ? compareFileItems(value, committedValue) : null),
+    [value, committedValue, isDirty],
+  );
+  const listIdentity = useShallowStable({ value, uploads });
+  const files = useMemo(
+    () => [...value.map((item) => toUploadItem(item, changes?.added)), ...uploads],
+    [value, changes, uploads],
+  );
+  return { changes, files, listIdentity };
 }
 
 /**
@@ -173,10 +179,8 @@ export function FileField(all: FileFieldProps) {
     { initialValue: [], emptyValue: [] },
   );
   const { value, committedValue } = state;
-  const changes = state.isDirty ? compareFileItems(value, committedValue) : null;
-  const files = useUploadList(state, uploads);
+  const { changes, files, listIdentity } = useUploadList(state, uploads);
   const held = new Map(value.map((item) => [item.id, item]));
-  const isFull = maxFiles !== undefined && value.length + uploads.length >= maxFiles;
   const apply = (next: FileFieldItem[]) => {
     state.setValue(next);
     state.commit();
@@ -194,7 +198,7 @@ export function FileField(all: FileFieldProps) {
     <Field {...field} {...hooks.root({ className: field.className })} state={state}>
       {(control) => (
         <>
-          <FileUpload
+          <FileUploadControl
             className={hooks.slotClass('upload')}
             label={allowsMultiple ? strings.addFiles : strings.addFile}
             variant={variant}
@@ -202,6 +206,7 @@ export function FileField(all: FileFieldProps) {
             allowsMultiple={allowsMultiple}
             maxFiles={maxFiles}
             files={files}
+            listIdentity={listIdentity}
             onSelect={onSelect}
             onRemove={remove}
             reorder={allowsReordering ? { onMove: move } : undefined}
@@ -209,12 +214,16 @@ export function FileField(all: FileFieldProps) {
             commandRef={control.ref}
             renderFileActions={withHeld((item) => renderFileFieldActions(item, renderFileActions))}
             renderFilePreview={withHeld((item) => renderFilePreview?.(item))}
-          />
-          <RemovedFiles
-            removed={changes?.removed ?? []}
-            hideLabel={hideRemovedLabel}
-            isDisabled={isFull || control.disabled || control.readOnly}
-            onRestore={(item) => apply(restoreFileItem(value, committedValue, item))}
+            renderAfter={({ isFull, readIsFull }) => (
+              <RemovedFiles
+                removed={changes?.removed ?? []}
+                hideLabel={hideRemovedLabel}
+                isDisabled={isFull || control.disabled || control.readOnly}
+                onRestore={(item) => {
+                  if (!readIsFull()) apply(restoreFileItem(value, committedValue, item));
+                }}
+              />
+            )}
           />
           {rest.name ? (
             <FieldFormValue

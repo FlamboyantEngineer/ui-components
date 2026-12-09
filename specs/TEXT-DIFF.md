@@ -50,10 +50,17 @@ Verification: `src/components/text-diff/diff-rows.test.ts`, `src/components/text
 
 `renderLineWidget(line)` shall be called with each drawn line (`change`, `oldNumber`, `newNumber`, `text`, `id`), and what it returns, unless nothing (`null`, `undefined`, a boolean or an empty string), draws in a `ui-text-diff__widget` row right under the line, its one cell spanning the table. In the split layout a line's widget draws once: in the new pane when the line has a new number, else in the old pane.
 
-A widget belongs to one line of one pair of texts. Rerenders that keep `oldText` and `newText`, such as a new `renderLineWidget`, labels or the opening of a fold, keep each drawn widget's elements and their state. When either text changes, every widget is a new element, so an input's draft or an editor's history never carries over to a line of the new texts. A widget's elements also end when its line stops being drawn: the layout changes (the panes are other tables) or `context` folds the line away. A host that keeps a widget's state across those keeps it outside the widget, by the line's `id`: it names the line within the pair of texts, the same in both layouts and whatever folds; another pair of texts reuses ids for other lines, so the host keeps such state per pair of texts.
+A widget belongs to one line of one pair of texts. Rerenders that keep `oldText` and `newText`, such as a new `renderLineWidget`, labels or the opening of a fold, keep each drawn widget's elements and their state. When either text changes, every widget is a new element, so an input's draft or an editor's history never carries over to a line of the new texts. A widget's elements also end when its line stops being drawn: the layout changes (the panes are other tables), `context` folds the line away or its chunk stands in again ([UIC-TEXT-DIFF-1.8](#uic-text-diff-18---long-diffs-draw-in-chunks)). A host that keeps a widget's state across those keeps it outside the widget, by the line's `id`: it names the line within the pair of texts, the same in both layouts and whatever folds; another pair of texts reuses ids for other lines, so the host keeps such state per pair of texts.
 
 Implementation: `src/components/text-diff/text-diff.tsx`, `src/components/text-diff/text-diff-table.tsx`, `src/components/text-diff/diff-rows.ts`, `src/utils/use-generation.ts`
 Verification: `src/components/text-diff/text-diff.test.tsx`, `src/utils/use-generation.test.ts`, `e2e/text-diff.spec.ts`
+
+### UIC-TEXT-DIFF-1.8 - Long diffs draw in chunks
+
+A table of more than 100 rows (lines, fillers and folds, after folding) shall draw its rows in chunks of 50, past the [automatic virtualization](TABLE.md#uic-table-73---virtualization) threshold: each chunk within a viewport of its pane's view draws its rows in a `tbody`, and every other chunk stands in as a `ui-text-diff__window` body of one row whose one cell, spanning the table, holds its rows' markers and text, a line each, so the diff's text and find in page stay whole while a long diff mounts a few chunks. Both panes of a split diff draw the same chunks, so their rows stay level. A first render, on a server too, draws the first chunk and the current change's; once mounted, chunks draw as the reader scrolls and stand in again once left, unless they hold focus. Moving to a change draws its chunk before focusing its row. A line widget ([UIC-TEXT-DIFF-1.7](#uic-text-diff-17---line-widgets)) draws only while its line's chunk does. Where `IntersectionObserver` is missing every chunk draws.
+
+Implementation: `src/components/text-diff/text-diff.tsx`, `src/components/text-diff/text-diff-table.tsx`, `src/utils/use-chunk-window.ts`
+Verification: `src/components/text-diff/text-diff-renders.test.tsx`, `e2e/text-diff.spec.ts`
 
 ## UIC-TEXT-DIFF-2 - Summary and navigation
 
@@ -182,6 +189,7 @@ Verification: `src/components/text-diff/inline-text-diff.test.tsx`, `e2e/text-di
 | `ui-text-diff__fold`           | slot      |                                 | The row standing for folded unchanged lines.                                        |
 | `ui-text-diff__expand`         | slot      |                                 | The button that shows folded lines (also `ui-button`).                              |
 | `ui-text-diff__widget`         | slot      |                                 | The row of a line widget.                                                           |
+| `ui-text-diff__window`         | slot      |                                 | A chunk of rows not drawn yet, standing in as one row of their text.                |
 | `data-layout`                  | attribute | `unified`, `split`              | On the root: one column or two panes.                                               |
 | `data-side`                    | state     | `old`, `new`, `both`            | On a pane (`old`, `new` or `both`) or a number cell (`old`, `new`): the side shown. |
 | `data-change`                  | state     | `added`, `removed`, `unchanged` | On a line row (`added`, `removed`, `unchanged`) or a count (`added`, `removed`).    |

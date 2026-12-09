@@ -70,19 +70,25 @@ export function findWordMatches(text: string, term: string): number[] {
 
 /**
  * Text as matching compares it without case: composed (NFC), lower case and composed again, so a
- * letter written with combining marks equals its composed form and `ẞ` equals `ß`. Unlike
+ * letter written with combining marks equals its composed form, `ẞ` equals `ß` and `ς` equals `σ`. Unlike
  * `normalizeMatchText`, it keeps accents and separators, for comparing whole labels.
  */
 export function foldMatchCase(text: string): string {
-  return text.normalize('NFC').toLowerCase().normalize('NFC');
+  return text.normalize('NFC').toLowerCase().normalize('NFC').replaceAll('ς', 'σ');
 }
 
-/** One character cluster as matching sees it: composed or accent-free, lower case, separators as spaces. */
+/**
+ * One character cluster as matching sees it: composed or accent-free, lower case, separators as
+ * spaces. A final sigma is a sigma, since a cluster lower-cased alone never ends a word; without
+ * accents a dotless `ı` is an `i`, as `İ` already is.
+ */
 function foldCluster(cluster: string, ignoreAccents: boolean): string {
   const base = ignoreAccents
     ? cluster.normalize('NFD').replaceAll(combiningMarks, '')
     : cluster.normalize('NFC');
-  return base.toLowerCase().normalize('NFC').replaceAll(separators, ' ');
+  const folded = base.toLowerCase().normalize('NFC').replaceAll(separators, ' ');
+  if (folded === 'ς') return 'σ';
+  return ignoreAccents && folded === 'ı' ? 'i' : folded;
 }
 
 /** Searchable text, and for each of its code units the range of the original it came from. */

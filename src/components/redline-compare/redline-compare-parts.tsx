@@ -21,6 +21,7 @@ export const redlineCompareHooks = createHooks('redline-compare', [
   'column-label',
   'rows',
   'row',
+  'window',
   'marker',
   'cell',
   'block',

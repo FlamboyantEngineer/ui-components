@@ -282,7 +282,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="Bytes source, sidebar and destinations"
-      description="The bytes are fetched first: the viewer loads while the source is null, then opens its own copy at its second page. The sidebar opens on the outline beside thumbnails, and the buttons go to destinations the document names. Only the latest navigation counts: a destination still being looked up is dropped once the reader follows another one or goes to a page, or the caller asks for the first page."
+      description="The viewer loads the bytes and opens on the second page with the outline and thumbnails. Follow a named destination before and after rotating the report to see its position follow the page. A destination lookup also follows any rotation applied while it runs. Following another destination or going to a page replaces a pending lookup."
     >
       <SidebarReader />
     </LabSection>

@@ -20,4 +20,5 @@ export const textDiffHooks = createHooks('text-diff', [
   'fold',
   'expand',
   'widget',
+  'window',
 ]);

@@ -261,6 +261,30 @@ function SlowOwner() {
   );
 }
 
+const heldReport = [report];
+
+/** Changing the committed value updates the row markers while the accepted upload is unlisted. */
+function CommittedFilesChange() {
+  const [committed, setCommitted] = useState([report, harbour]);
+  const [received, setReceived] = useState<string[]>([]);
+  return (
+    <div style={{ width: 420 }} data-lab-demo="committed-files-change">
+      <FileField
+        label="Pending attachments"
+        allowsMultiple
+        showRestoreButton
+        maxFiles={2}
+        value={heldReport}
+        committedValue={committed}
+        onSelect={(files) => setReceived((names) => [...names, ...files.map((file) => file.name)])}
+        data-lab-field="committed-files-change"
+      />
+      <Button onPress={() => setCommitted([harbour])}>Mark report as uncommitted</Button>
+      <LabOutput name="committed-change-received">{received.join(' | ') || 'none'}</LabOutput>
+    </div>
+  );
+}
+
 /** The form's entries as `name=value` pairs, in order. */
 function describeEntries(form: HTMLFormElement): string {
   const entries = [...new FormData(form)].map(
@@ -454,6 +478,12 @@ mountLab(
       description="The owner takes 2 s to start the upload. Choose a file, then another before its row appears: the second is refused as over the limit."
     >
       <SlowOwner />
+    </LabSection>
+    <LabSection
+      title="Committed files change during an upload"
+      description="Choose one file, mark the report as uncommitted, then choose another. The report shows its added marker, and the first upload still fills the last place. You cannot restore Harbour.png while that place is taken."
+    >
+      <CommittedFilesChange />
     </LabSection>
     <LabSection
       title="Previews and actions"

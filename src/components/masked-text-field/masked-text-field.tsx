@@ -27,6 +27,7 @@ import {
 } from '../text-field/text-field.js';
 import {
   deleteAcrossLiterals,
+  dropsKeptCharacters,
   isMaskComplete,
   isNumericMask,
   maskPlaceholder,
@@ -119,6 +120,32 @@ const insertions = new Set(['insertText', 'insertFromPaste', 'insertFromDrop']);
 const pastes = new Set(['insertFromPaste', 'insertFromDrop']);
 
 /**
+ * The text around the range an input event replaces, and what it puts there: the selection, or
+ * the character before or after a collapsed caret for Backspace and Delete. `null` for an event
+ * whose range the field cannot tell (a word deletion at a caret), which the mask then reads as
+ * the browser writes it.
+ */
+function readEdit(element: HTMLInputElement, { inputType, data, dataTransfer }: InputEvent) {
+  const text = element.value;
+  let start = element.selectionStart ?? text.length;
+  let end = element.selectionEnd ?? start;
+  const isInsertion = insertions.has(inputType);
+  if (!isInsertion && !inputType.startsWith('delete')) return null;
+  if (start === end && !isInsertion) {
+    if (inputType === 'deleteContentBackward') start = Math.max(0, start - 1);
+    else if (inputType === 'deleteContentForward') end = Math.min(text.length, end + 1);
+    else return null;
+  }
+  const inserted = isInsertion ? (data ?? dataTransfer?.getData('text/plain') ?? '') : '';
+  return {
+    before: text.slice(0, start),
+    removed: text.slice(start, end),
+    inserted,
+    after: text.slice(end),
+  };
+}
+
+/**
  * Refuses an insertion that brings more accepted characters than the slots left free
  * (UIC-MASKED-TEXT-FIELD-2.1), before the browser writes it: a key typed into a full mask changes
  * nothing, and a paste or a drop too long for the mask is refused whole rather than cut, which the
@@ -138,16 +165,15 @@ function useOverfillRefusal(input: RefObject<HTMLInputElement | null>, mask: Tex
     if (!element) return;
     const onBeforeInput = (event: Event) => {
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- this listener is added for beforeinput, which browsers send as an InputEvent
-      const { inputType, data, dataTransfer } = event as InputEvent;
-      if (!insertions.has(inputType) || isComposingInput(event) || element.readOnly) return;
-      const inserted = data ?? dataTransfer?.getData('text/plain') ?? '';
-      const text = element.value;
-      const start = element.selectionStart ?? text.length;
-      const end = element.selectionEnd ?? start;
-      const edit = { before: text.slice(0, start), inserted, after: text.slice(end) };
-      if (!overfillsMask(edit, mask)) return;
+      const { inputType } = event as InputEvent;
+      if (isComposingInput(event) || element.readOnly) return;
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- as above
+      const edit = readEdit(element, event as InputEvent);
+      if (!edit) return;
+      const isOverfilled = insertions.has(inputType) && overfillsMask(edit, mask);
+      if (!isOverfilled && !dropsKeptCharacters(edit, mask)) return;
       event.preventDefault();
-      if (pastes.has(inputType)) refusePaste.current();
+      if (isOverfilled && pastes.has(inputType)) refusePaste.current();
     };
     element.addEventListener('beforeinput', onBeforeInput, { capture: true });
     return () => element.removeEventListener('beforeinput', onBeforeInput, { capture: true });

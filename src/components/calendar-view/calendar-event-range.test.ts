@@ -10,3 +10,10 @@ it('UIC-CALENDAR-VIEW-6.2 preserves the start text format when writing shifted e
   );
   expect(toEventText(instant, text, 'America/New_York')).toBe(text);
 });
+
+it('UIC-CALENDAR-VIEW-6.2 reads a long start text in linear time', () => {
+  const instant = Date.parse('2026-03-18T18:00:00Z');
+  const started = performance.now();
+  toEventText(instant, `2026-03-18T${'T'.repeat(25_000)}${'['.repeat(25_000)}`, 'UTC');
+  expect(performance.now() - started).toBeLessThan(300);
+});

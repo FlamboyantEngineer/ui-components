@@ -475,4 +475,13 @@ describe('TransferList', () => {
     expect(typed.drawn['ListViewItem']).toBeUndefined();
     expect(filter).toHaveValue('x');
   });
+
+  it('UIC-TRANSFER-LIST-1.2 shows a repeated id once and reports the value without it', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<TransferList items={cities} value={['oslo', 'oslo', 'lima']} onChange={onChange} />);
+    expect(rows('Chosen')).toEqual(['Oslo', 'Lima']);
+    await user.dblClick(within(side('Available')).getByRole('row', { name: 'Quito' }));
+    expect(onChange).toHaveBeenLastCalledWith(['oslo', 'lima', 'quito']);
+  });
 });

@@ -86,6 +86,37 @@ describe('code line cache', () => {
     }
   });
 
+  it('UIC-CODE-EDITOR-1.2 tokenizes a tag typed over several lines as the whole source does', () => {
+    const typed = [
+      '<button',
+      '\n  type="button"',
+      '\n  class="x"',
+      '\n  disabled',
+      '\n>',
+      'Go',
+      '</button>',
+    ];
+    for (const language of languages) {
+      const tokenize = requireDefined(resolveCodeTokenizer({ language }));
+      for (const [before, after] of [
+        ['', ''],
+        ['<div>\n', '\n</div>'],
+      ] as const) {
+        const cache = createCodeLineCache();
+        let typedSoFar = '';
+        cache.update(before + after, tokenize);
+        for (const piece of typed) {
+          for (const character of piece) {
+            typedSoFar += character;
+            const source = before + typedSoFar + after;
+            const lines = cache.update(source, tokenize);
+            expect(lines.map(({ tokens }) => tokens)).toEqual(wholeLines(tokenize, source));
+          }
+        }
+      }
+    }
+  });
+
   it('UIC-CODE-EDITOR-1.2 reads a preset only as far as the lines asked for, the rest when asked', () => {
     let seed = 11;
     const random = () => (seed = (seed * 16_807) % 2_147_483_647) / 2_147_483_647;

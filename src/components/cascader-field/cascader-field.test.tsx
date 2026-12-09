@@ -1,6 +1,6 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { useState } from 'react';
+import { Activity, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
@@ -235,22 +235,57 @@ describe('CascaderField', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('UIC-CASCADER-FIELD-3.1 forgets loaded children when the loader changes', async () => {
+  it('UIC-CASCADER-FIELD-3.1 shows the children of an inline loader whose owner renders during the load', async () => {
     const user = userEvent.setup();
-    const first = createLoader();
-    const second = createLoader();
+    const { loadChildren, calls } = createLoader();
     const remote: CascaderOption[] = [{ id: 'east', label: 'East', hasChildren: true }];
-    const { rerender } = render(
-      <CascaderField label="Place" options={remote} loadChildren={first.loadChildren} />,
-    );
+    function Owner() {
+      const [busy, setBusy] = useState(false);
+      return (
+        <>
+          <output>{busy ? 'Busy' : 'Idle'}</output>
+          <CascaderField
+            label="Place"
+            options={remote}
+            loadChildren={(option, context) => {
+              setBusy(true);
+              return loadChildren(option, context);
+            }}
+          />
+        </>
+      );
+    }
+    render(<Owner />);
     await user.click(trigger());
     await user.click(screen.getByRole('option', { name: 'East' }));
-    await act(async () => first.calls[0]?.resolve([{ id: 'dune', label: 'Dune Field' }]));
+    expect(screen.getByText('Busy')).toBeInTheDocument();
+    expect(calls).toHaveLength(1);
+    await act(async () => calls[0]?.resolve([{ id: 'dune', label: 'Dune Field' }]));
     expect(within(panel('East')).getByRole('option', { name: 'Dune Field' })).toBeInTheDocument();
-    rerender(<CascaderField label="Place" options={remote} loadChildren={second.loadChildren} />);
+    expect(calls).toHaveLength(1);
+  });
+
+  it('UIC-CASCADER-FIELD-3.2 loads a branch again after a hidden Activity dropped its load', async () => {
+    const user = userEvent.setup();
+    const { loadChildren, calls } = createLoader();
+    const remote: CascaderOption[] = [{ id: 'east', label: 'East', hasChildren: true }];
+    const field = (mode: 'visible' | 'hidden') => (
+      <Activity mode={mode}>
+        <CascaderField label="Place" options={remote} loadChildren={loadChildren} />
+      </Activity>
+    );
+    const { rerender } = render(field('visible'));
+    await user.click(trigger());
     await user.click(screen.getByRole('option', { name: 'East' }));
-    expect(second.calls.map((call) => call.option.id)).toEqual(['east']);
-    expect(screen.queryByRole('option', { name: 'Dune Field' })).not.toBeInTheDocument();
+    expect(calls).toHaveLength(1);
+    rerender(field('hidden'));
+    expect(calls[0]?.signal.aborted).toBe(true);
+    rerender(field('visible'));
+    await act(async () => calls[0]?.resolve([{ id: 'dune', label: 'Dune Field' }]));
+    // The dropped answer starts a new load, which shows its children.
+    await waitFor(() => expect(calls).toHaveLength(2));
+    await act(async () => calls[1]?.resolve([{ id: 'mesa', label: 'Mesa' }]));
+    expect(within(panel('East')).getByRole('option', { name: 'Mesa' })).toBeInTheDocument();
   });
 
   it('UIC-CASCADER-FIELD-3.1 fails a load whose loader throws at once', async () => {

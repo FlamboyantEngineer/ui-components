@@ -1,9 +1,10 @@
 'use client';
 
-import { memo, type ReactNode } from 'react';
+import { memo, type ReactNode, type Ref } from 'react';
 import { useStrings } from '../../core/provider.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { requireDefined } from '../../utils/require-defined.js';
+import type { ChunkWindow } from '../../utils/use-chunk-window.js';
 import { Button } from '../button/button.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
 import type {
@@ -32,6 +33,8 @@ export interface TableOptions {
 
 interface LineRowsProps extends Pick<TableOptions, 'baseId' | 'generation' | 'renderLineWidget'> {
   line: DiffLine;
+  /** Watches the line's row for nearing the view, when the rows are drawn a chunk at a time. */
+  rowRef: Ref<HTMLTableRowElement>;
   side: TableSide;
   /** The line belongs to the change the reader moved to. */
   isCurrent: boolean;
@@ -88,6 +91,7 @@ const LineRows = memo(function LineRows({
   baseId,
   generation,
   renderLineWidget,
+  rowRef,
 }: LineRowsProps) {
   const strings = useStrings();
   const widget = drawsWidget(line, side) ? renderLineWidget?.(toPublicLine(line)) : null;
@@ -99,6 +103,7 @@ const LineRows = memo(function LineRows({
   return (
     <>
       <tr
+        ref={rowRef}
         id={getRowId(baseId, side, line.id)}
         tabIndex={-1}
         {...hooks.slot('line', { change: line.change, current: isCurrent })}
@@ -133,15 +138,17 @@ const FoldRows = memo(function FoldRows({
   fold,
   side,
   onExpand,
+  rowRef,
 }: {
   fold: FoldRow;
   side: TableSide;
   onExpand: TableOptions['onExpand'];
+  rowRef: Ref<HTMLTableRowElement>;
 }) {
   const strings = useStrings();
   const label = strings.textDiffShowLines(fold.count);
   return (
-    <tr {...hooks.slot('fold')}>
+    <tr ref={rowRef} {...hooks.slot('fold')}>
       <td colSpan={columnCount(side)}>
         {side === 'old' ? (
           <span aria-hidden="true">{label}</span>
@@ -179,24 +186,87 @@ export function getChangeRowId(
     : getRowId(baseId, 'old', requireDefined(removed).id);
 }
 
+/**
+ * A table's rows a chunk at a time: the chunks near the view draw their rows, each other chunk
+ * stands in as one row holding its lines' text, so a long diff mounts a few chunks.
+ */
+function ChunkedBody<R>({
+  rows,
+  window,
+  part,
+  colSpan,
+  textOf,
+  renderRow,
+}: {
+  rows: readonly R[];
+  window: ChunkWindow;
+  /** The pane the table draws, so each pane's elements are watched apart. */
+  part: TableSide;
+  colSpan: number;
+  textOf: (row: R) => string;
+  renderRow: (row: R, index: number) => ReactNode;
+}) {
+  return Array.from({ length: window.count }, (_, chunk) => {
+    const { start, end } = window.rows(chunk);
+    const chunkRows = rows.slice(start, end);
+    if (window.isDrawn(chunk)) {
+      return (
+        <tbody key={chunk}>{chunkRows.map((row, index) => renderRow(row, start + index))}</tbody>
+      );
+    }
+    return (
+      <tbody key={chunk} ref={window.watchChunk(chunk, part)} {...hooks.slot('window')}>
+        <tr>
+          <td colSpan={colSpan}>{chunkRows.map(textOf).join('\n')}</td>
+        </tr>
+      </tbody>
+    );
+  });
+}
+
 /** Both texts in one table: each change's removed lines, then its added lines. */
-export function UnifiedTable({ rows, options }: { rows: UnifiedRow[]; options: TableOptions }) {
+export function UnifiedTable({
+  rows,
+  options,
+  window,
+}: {
+  rows: UnifiedRow[];
+  options: TableOptions;
+  window: ChunkWindow;
+}) {
+  const strings = useStrings();
   return (
     <table {...hooks.slot('table')}>
-      <tbody>
-        {rows.map((row) =>
+      <ChunkedBody
+        rows={rows}
+        window={window}
+        part="both"
+        colSpan={columnCount('both')}
+        textOf={(row) =>
+          row.kind === 'fold'
+            ? strings.textDiffShowLines(row.count)
+            : `${markers[row.line.change]} ${row.line.text}`
+        }
+        renderRow={(row, index) =>
           row.kind === 'fold' ? (
-            <FoldRows key={row.key} fold={row} side="both" onExpand={options.onExpand} />
+            <FoldRows
+              key={row.key}
+              fold={row}
+              side="both"
+              onExpand={options.onExpand}
+              rowRef={window.watchRow(index, 'both')}
+            />
           ) : (
             <LineRows
               key={row.key}
               line={row.line}
               side="both"
+              rowRef={window.watchRow(index, 'both')}
               {...lineProps(options, row.change)}
             />
-          ),
-        )}
-      </tbody>
+          )
+        }
+      />
     </table>
   );
 }
@@ -206,31 +276,58 @@ export function SplitTable({
   rows,
   side,
   options,
+  window,
 }: {
   rows: SplitRow[];
   side: 'old' | 'new';
   options: TableOptions;
+  window: ChunkWindow;
 }) {
+  const strings = useStrings();
   return (
     <table {...hooks.slot('table')}>
-      <tbody>
-        {rows.map((row) => {
+      <ChunkedBody
+        rows={rows}
+        window={window}
+        part={side}
+        colSpan={columnCount(side)}
+        textOf={(row) => {
+          if (row.kind === 'fold') return strings.textDiffShowLines(row.count);
+          const line = row[side];
+          return line ? `${markers[line.change]} ${line.text}` : '';
+        }}
+        renderRow={(row, index) => {
+          const rowRef = window.watchRow(index, side);
           if (row.kind === 'fold') {
-            return <FoldRows key={row.key} fold={row} side={side} onExpand={options.onExpand} />;
+            return (
+              <FoldRows
+                key={row.key}
+                fold={row}
+                side={side}
+                onExpand={options.onExpand}
+                rowRef={rowRef}
+              />
+            );
           }
           const line = row[side];
           if (!line) {
             return (
-              <tr key={row.key} aria-hidden="true" {...hooks.slot('filler')}>
+              <tr key={row.key} ref={rowRef} aria-hidden="true" {...hooks.slot('filler')}>
                 <td colSpan={columnCount(side)} />
               </tr>
             );
           }
           return (
-            <LineRows key={row.key} line={line} side={side} {...lineProps(options, row.change)} />
+            <LineRows
+              key={row.key}
+              line={line}
+              side={side}
+              rowRef={rowRef}
+              {...lineProps(options, row.change)}
+            />
           );
-        })}
-      </tbody>
+        }}
+      />
     </table>
   );
 }

@@ -12,9 +12,36 @@ import {
 } from './file-rules.js';
 import type { FileUploadProps } from './file-upload.js';
 import { readDraggedItems } from './file-upload-drop.js';
-import type { FileUploadItem } from './file-upload-files.js';
+
+interface ListedFiles {
+  held: number;
+  identity: object;
+}
 
 type IntakeOffer = { files: readonly File[] } | { error: unknown };
+
+/** Keeps the offered files counted in event handlers and in the rendered capacity. */
+function useIntakeCount({ held, identity }: ListedFiles) {
+  const [count, setCount] = useState(() => ({ held, identity, accepted: 0 }));
+  const countRef = useRef(count);
+  const isCurrent = count.held === held && count.identity === identity;
+  if (!isCurrent) setCount({ held, identity, accepted: 0 });
+  useLayoutEffect(() => {
+    countRef.current = { held, identity, accepted: 0 };
+  }, [held, identity]);
+  const reserve = (accepted: number) => {
+    if (accepted === 0) return;
+    const current = countRef.current;
+    const next = { ...current, accepted: current.accepted + accepted };
+    countRef.current = next;
+    setCount(next);
+  };
+  return {
+    count: held + (isCurrent ? count.accepted : 0),
+    readHeld: () => countRef.current.held + countRef.current.accepted,
+    reserve,
+  };
+}
 
 /** Handles a read failure as soon as it occurs, even while the offer waits behind another one. */
 function readOffer(offered: readonly File[] | Promise<File[]>): IntakeOffer | Promise<IntakeOffer> {
@@ -27,15 +54,10 @@ function readOffer(offered: readonly File[] | Promise<File[]>): IntakeOffer | Pr
     : { files: offered };
 }
 
-/** Owns queued offers and their lifetime, and counts handed-on files until the owner's next list. */
-function useIntakeLifetime(listed: readonly FileUploadItem[], isLocked: boolean) {
-  const held = listed.length;
-  const countRef = useRef({ held, accepted: 0 });
+/** Owns queued offers and drops them when the upload is locked or removed. */
+function useIntakeLifetime(isLocked: boolean) {
   const queueRef = useRef<Promise<void> | null>(null);
   const lifetimeRef = useRef({});
-  useLayoutEffect(() => {
-    countRef.current = { held, accepted: 0 };
-  }, [listed, held]);
   useLayoutEffect(() => {
     if (!isLocked) return;
     lifetimeRef.current = {};
@@ -48,19 +70,19 @@ function useIntakeLifetime(listed: readonly FileUploadItem[], isLocked: boolean)
     },
     [],
   );
-  return { countRef, queueRef, lifetimeRef };
+  return { queueRef, lifetimeRef };
 }
 
 /**
  * Checks offered files, reports the refusals and hands on the accepted ones, and judges a drag
- * before the drop. `listed` are the owner's files. Files handed on stay counted against `maxFiles`
+ * before the drop. `listed` describes the owner's files. Files handed on stay counted against `maxFiles`
  * until the owner gives a new `files` list, however often the upload renders itself, so offers
  * made before the owner lists them never pass the limit together. An offer made while an earlier
  * one still waits for a file read or `validateFile` is checked once the earlier one is handed on, and the latest
  * offer's refusals are the ones shown. Offers still waiting when the upload unmounts or becomes
  * disabled or read-only are abandoned: they call nothing and show nothing.
  */
-export function useFileIntake(props: FileUploadProps, listed: readonly FileUploadItem[]) {
+export function useFileIntake(props: FileUploadProps, listed: ListedFiles) {
   const { allowsMultiple, acceptDirectory, isDisabled, isReadOnly } = props;
   const isLocked = Boolean(isDisabled || isReadOnly);
   const { acceptedFileTypes, maxSize, minSize, maxFiles, validateFile } = props;
@@ -68,14 +90,15 @@ export function useFileIntake(props: FileUploadProps, listed: readonly FileUploa
   const [rejections, setRejections] = useState<FileRejection[]>([]);
   const [readFailure, setReadFailure] = useState<{ error: unknown } | null>(null);
   const [isDragAcceptable, setDragAcceptable] = useState(true);
-  const { countRef, queueRef, lifetimeRef } = useIntakeLifetime(listed, isLocked);
+  const { count, readHeld, reserve } = useIntakeCount(listed);
+  const { queueRef, lifetimeRef } = useIntakeLifetime(isLocked);
   const callbacks = useLatest(props);
   const isMultiple = Boolean(allowsMultiple || acceptDirectory);
   const rejectsMultiple = !isMultiple && props.multipleFileBehavior === 'reject';
-  const readHeld = () => countRef.current.held + countRef.current.accepted;
+  const readRemaining = () => (callbacks.current.maxFiles ?? Infinity) - readHeld();
   const report = (result: FilePartition) => {
     setReadFailure(null);
-    countRef.current.accepted += result.accepted.length;
+    reserve(result.accepted.length);
     setRejections(result.rejections);
     if (result.rejections.length > 0) callbacks.current.onReject?.(result.rejections);
     if (result.accepted.length > 0) callbacks.current.onSelect(result.accepted);
@@ -89,7 +112,7 @@ export function useFileIntake(props: FileUploadProps, listed: readonly FileUploa
     const files = isMultiple ? offered : offered.slice(0, 1);
     const outcome = partitionFiles(files, rules, {
       isCurrent: () => owner === lifetimeRef.current,
-      readRemaining: () => (callbacks.current.maxFiles ?? Infinity) - readHeld(),
+      readRemaining,
       report: (result) => {
         if (owner === lifetimeRef.current) report(result);
       },
@@ -117,6 +140,8 @@ export function useFileIntake(props: FileUploadProps, listed: readonly FileUploa
     queueRef.current = settled;
   };
   return {
+    isFull: count >= (maxFiles ?? Infinity),
+    readIsFull: () => readRemaining() <= 0,
     rejections,
     readFailure,
     isDragAcceptable,

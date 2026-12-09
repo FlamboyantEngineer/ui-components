@@ -111,6 +111,8 @@ export function useTimelineDrag({
   const moved = useRef(false);
   const [isDragging, setDragging] = useState(false);
   const showDraft = useOwnedDraft(onDraft);
+  const sourceDays = [source?.kind, source?.start, source?.end];
+  const rangeDays = [bounds?.start, bounds?.end];
   const move = (event: PointerEvent<HTMLElement>, active: Drag) => {
     // Later days lie to the left of a right-to-left axis.
     const travel = (event.clientX - active.originX) * (isRtl ? -1 : 1);
@@ -132,11 +134,8 @@ export function useTimelineDrag({
   };
   const handlers = usePointerDrag<HTMLElement, Drag>({
     isDisabled: !canMove && !canResize,
-    // A gesture belongs to the dates, kind and geometry it started from. When the host replaces
-    // them mid-drag the gesture is given up, so its draft never overwrites the newer dates.
-    resetKey: [source?.kind, source?.start, source?.end, dayWidth, isRtl, canMove, canResize].join(
-      '|',
-    ),
+    // The draft uses the original dates, geometry and bounds. Replacing any of them ends the drag.
+    resetKey: [...sourceDays, ...rangeDays, dayWidth, isRtl, canMove, canResize].join('|'),
     onCancel: () => {
       setDragging(false);
       showDraft(null);
@@ -144,7 +143,6 @@ export function useTimelineDrag({
     onStart: (event) => {
       const edge = readEdge(event.target, read.kind);
       if (!canDrag(edge, { canMove, canResize })) return null;
-      moved.current = false;
       const chart = event.currentTarget.closest('.ui-timeline') ?? event.currentTarget;
       return {
         scale: measureScale(chart).x,
@@ -160,9 +158,6 @@ export function useTimelineDrag({
     onMove: move,
     onEnd: (event, active, isCancelled) => {
       if (!isCancelled) move(event, active);
-      // No click follows a cancelled gesture or lost capture to consume the flag, and a stale one
-      // would swallow the next Enter or Space on the item.
-      if (event.type !== 'pointerup') moved.current = false;
       setDragging(false);
       if (!isCancelled && active.change) onCommit(active.change);
       showDraft(null);
@@ -171,12 +166,18 @@ export function useTimelineDrag({
 
   return {
     isDragging,
-    /** Whether the last press dragged, so the click it ends does not select; reading resets it. */
+    /** Whether the last pointer press dragged, so its click does not select; reading resets it. */
     consumeDrag: () => {
       const hasMoved = moved.current;
       moved.current = false;
       return hasMoved;
     },
-    handlers,
+    handlers: {
+      ...handlers,
+      onPointerDown: (event: PointerEvent<HTMLElement>) => {
+        if (event.button === 0 && event.isPrimary !== false) moved.current = false;
+        handlers.onPointerDown(event);
+      },
+    },
   };
 }

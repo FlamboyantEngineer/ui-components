@@ -17,6 +17,7 @@ import { isEditableTarget } from '../../utils/is-editable-target.js';
 import { getElementByIdWithin } from '../../utils/owner-window.js';
 import { measureInScroller } from '../../utils/scroll-geometry.js';
 import type { ScrollAnchor } from '../../utils/scroll-offset-map.js';
+import { useChunkWindow } from '../../utils/use-chunk-window.js';
 import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import { useGeneration } from '../../utils/use-generation.js';
 import { useStateFor } from '../../utils/use-state-for.js';
@@ -143,10 +144,16 @@ function TextDiffBody({ blocks, isSplit, fold, options }: BodyProps) {
     () => (isSplit ? createSplitRows(blocks, { context, expanded }) : null),
     [blocks, isSplit, context, expanded],
   );
+  const rowCount = unifiedRows?.length ?? splitRows?.length ?? 0;
+  const currentRow = (unifiedRows ?? splitRows ?? []).findIndex(
+    (row) => row.kind === 'line' && row.change !== null && row.change === options.current,
+  );
+  // Both panes of a split diff draw the same chunks, so their rows stay level.
+  const window = useChunkWindow({ rows: rowCount, pinned: currentRow < 0 ? [] : [currentRow] });
   if (unifiedRows) {
     return (
       <ScrollRegion {...pane} axis="both" data-side="both" aria-label={strings.textDiffLines}>
-        <UnifiedTable rows={unifiedRows} options={options} />
+        <UnifiedTable rows={unifiedRows} options={options} window={window} />
       </ScrollRegion>
     );
   }
@@ -160,7 +167,7 @@ function TextDiffBody({ blocks, isSplit, fold, options }: BodyProps) {
         aria-label={strings.valueBefore}
         ref={setOldPane}
       >
-        <SplitTable rows={rows} side="old" options={options} />
+        <SplitTable rows={rows} side="old" options={options} window={window} />
       </ScrollRegion>
       <ScrollRegion
         {...pane}
@@ -169,7 +176,7 @@ function TextDiffBody({ blocks, isSplit, fold, options }: BodyProps) {
         aria-label={strings.valueAfter}
         ref={setNewPane}
       >
-        <SplitTable rows={rows} side="new" options={options} />
+        <SplitTable rows={rows} side="new" options={options} window={window} />
       </ScrollRegion>
     </div>
   );
@@ -205,7 +212,12 @@ export function TextDiff({
   const previous = current === null ? -1 : current - 1;
   const next = current === null ? 0 : current + 1;
 
-  const focusRow = (id: string) => getElementByIdWithin(rootRef.current, id)?.focus();
+  /** Focuses the row with `id`; whether it is drawn. */
+  const focusRow = (id: string) => {
+    const row = getElementByIdWithin(rootRef.current, id);
+    row?.focus();
+    return row !== null;
+  };
   useLayoutEffect(() => {
     if (pendingFocus.current === null) return;
     focusRow(pendingFocus.current);
@@ -215,7 +227,9 @@ export function TextDiff({
     const block = changeBlocks[change];
     if (!block) return;
     setCurrent(change);
-    focusRow(getChangeRowId(baseId, block, isSplit));
+    // A change in a chunk not drawn yet draws with the next render, which focuses its row.
+    const id = getChangeRowId(baseId, block, isSplit);
+    if (!focusRow(id)) pendingFocus.current = id;
   };
   const onExpand = useCallback(
     (fold: FoldRow) => {

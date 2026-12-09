@@ -101,6 +101,26 @@ describe('DashboardGrid layout changes during a gesture', () => {
     ]);
   });
 
+  it('UIC-DASHBOARD-GRID-2.7 ignores a superseded pointer release when committing a newer gesture', async () => {
+    const user = userEvent.setup();
+    const onLayoutChange = vi.fn();
+    render(grid(start, { onLayoutChange }));
+    await dragDown(user, 'Move');
+    const handle = screen.getByRole('button', { name: 'Move Tile c' });
+    const tile = screen.getByRole('group', { name: 'Tile c' });
+    await user.pointer([
+      { keys: '[TouchA>]', target: handle, coords: { pageX: 0, pageY: 0 } },
+      { pointerName: 'TouchA', target: handle, coords: { pageX: 0, pageY: 80 } },
+    ]);
+    expect(tile).toHaveAttribute('data-moving', 'true');
+    await user.pointer({ keys: '[/MouseLeft]' });
+    expect(tile).toHaveAttribute('data-moving', 'true');
+    expect(onLayoutChange).not.toHaveBeenCalled();
+    await user.pointer({ keys: '[/TouchA]' });
+    expect(onLayoutChange).toHaveBeenCalledExactlyOnceWith([tileA, { ...tileC, y: 1 }]);
+    expectNothingMoving();
+  });
+
   it.each([
     { change: 'removed', before: start, after: [tileC], columns: 12 },
     { change: 'moved', before: start, after: [{ ...tileA, x: 3 }, tileC], columns: 12 },

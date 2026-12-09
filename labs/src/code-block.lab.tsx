@@ -347,7 +347,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="Large file"
-      description="Over a thousand lines in a viewport the host bounds to 360 pixels: the code scrolls down and sideways, and the keyboard can reach it to scroll. The numbers stay at the start while it scrolls sideways; Wrap trades sideways scrolling for wrapped rows."
+      description="Over a thousand lines in a viewport the host bounds to 360 pixels: the code scrolls down and sideways, and the keyboard can reach it to scroll. The numbers stay at the start while it scrolls sideways; Wrap trades sideways scrolling for wrapped rows. Only the lines near the view are drawn, fifty at a time; the rest stand in as plain text."
     >
       <LargeFileDemo />
     </LabSection>

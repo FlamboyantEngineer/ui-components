@@ -115,7 +115,7 @@ jobs:
     # A clean consumer installs the commit as a Git dependency through npm install and npm ci, with
     # the minimum supported React, then the rich-text peers (scripts/check-git-install.mjs).
     # It runs when a change can reach installation: the manifest, lockfile, build setup, entry points or
-    # the reference stylesheet the package ships.
+    # the stylesheets the package ships.
     needs: reuse
     if: needs.reuse.outputs.passed != 'true'
     runs-on: ubuntu-latest
@@ -145,6 +145,9 @@ jobs:
               - src/core/locales/**
               - labs/reference.css
               - labs/reference/**
+              - labs/shadcn.css
+              - labs/shadcn/**
+              - bin/**
               - scripts/prepare.mjs
               - scripts/copy-locales.mjs
               - scripts/build-labs.mjs

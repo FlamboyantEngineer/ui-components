@@ -40,7 +40,8 @@ export interface CodeBlockFrameProps extends ContainerProps<'div'>, BaseProps {
 
 export interface CodeBlockHeaderProps extends ContainerProps<'div'>, BaseProps {}
 
-export interface CodeBlockTitleProps extends ContainerProps<'span'>, BaseProps {}
+/** The title's id is the frame's, which names the block's group, so it takes none of its own. */
+export interface CodeBlockTitleProps extends ContainerProps<'span'>, Omit<BaseProps, 'id'> {}
 
 export interface CodeBlockActionsProps extends ContainerProps<'span'>, BaseProps {}
 

@@ -47,8 +47,7 @@ function getStyle(element: Element): CSSStyleDeclaration | undefined {
 }
 
 /** The inline space an element's box adds around its content: margins, borders and padding. */
-function measureInlineChrome(element: Element): number {
-  const style = getStyle(element);
+function measureInlineChrome(style: CSSStyleDeclaration | undefined): number {
   if (!style) return 0;
   return [
     style.marginLeft,
@@ -68,16 +67,8 @@ export function measureLayoutWidth(element: Element, scale: number): number {
   return element.getBoundingClientRect().width / scale;
 }
 
-/** An element's border-box width plus its inline margins, in layout pixels. */
-function measureOuterSize(element: Element, scale: number): number {
-  const style = getStyle(element);
-  const margins = style ? readPixels(style.marginLeft) + readPixels(style.marginRight) : 0;
-  return measureLayoutWidth(element, scale) + margins;
-}
-
 /** The container's content box. */
-export function measureContentBox(container: HTMLElement) {
-  const style = getStyle(container);
+export function measureContentBox(container: HTMLElement, style = getStyle(container)) {
   const inline = style ? readPixels(style.paddingLeft) + readPixels(style.paddingRight) : 0;
   const block = style ? readPixels(style.paddingTop) + readPixels(style.paddingBottom) : 0;
   return {
@@ -90,19 +81,21 @@ export function measureContentBox(container: HTMLElement) {
 function measureRoom(
   container: HTMLElement,
   { itemContainer, fixed }: { itemContainer: HTMLElement | null; fixed: readonly Element[] },
-  scale: number,
+  readOuterSize: (element: Element) => number,
 ): OverflowRoom {
-  const { width, height } = measureContentBox(container);
-  const outerGap = readPixels(getStyle(container)?.columnGap);
+  const style = getStyle(container);
+  const { width, height } = measureContentBox(container, style);
+  const outerGap = readPixels(style?.columnGap);
   if (!itemContainer) {
     return { width, height, available: width, gap: outerGap, indicatorGap: outerGap };
   }
-  const fixedSize = fixed.reduce((sum, part) => sum + measureOuterSize(part, scale) + outerGap, 0);
+  const fixedSize = fixed.reduce((sum, part) => sum + readOuterSize(part) + outerGap, 0);
+  const itemStyle = getStyle(itemContainer);
   return {
     width,
     height,
-    available: Math.max(0, width - fixedSize - measureInlineChrome(itemContainer)),
-    gap: readPixels(getStyle(itemContainer)?.columnGap),
+    available: Math.max(0, width - fixedSize - measureInlineChrome(itemStyle)),
+    gap: readPixels(itemStyle?.columnGap),
     indicatorGap: outerGap,
   };
 }
@@ -209,8 +202,11 @@ interface CommitMeasurement<T> {
 }
 
 function recordSize(measured: MeasureCache, element: Element, scale: number): number {
-  measured.observed.set(element, measureLayoutWidth(element, scale));
-  return measureOuterSize(element, scale);
+  const width = measureLayoutWidth(element, scale);
+  measured.observed.set(element, width);
+  const style = getStyle(element);
+  const margins = style ? readPixels(style.marginLeft) + readPixels(style.marginRight) : 0;
+  return width + margins;
 }
 
 /** Measures what this commit rendered and returns the visible count it leads to. */
@@ -225,13 +221,13 @@ export function measureCommit<T>(input: CommitMeasurement<T>): number | null {
   if (input.isStale) measured.sizes = input.items.map(() => 0);
   // Client rects scale with a transformed ancestor; the row's own sizes do not.
   const scale = measureScale(element).x;
+  const record = (part: Element) => recordSize(measured, part, scale);
   for (const [index, child] of parts.items.entries()) {
-    measured.sizes[rendered.visibleIndices[index] ?? index] = recordSize(measured, child, scale);
+    measured.sizes[rendered.visibleIndices[index] ?? index] = record(child);
   }
-  for (const part of parts.fixed) recordSize(measured, part, scale);
-  const room = measureRoom(element, { itemContainer, fixed: parts.fixed }, scale);
+  const room = measureRoom(element, { itemContainer, fixed: parts.fixed }, record);
   if (parts.indicator) {
-    const size = recordSize(measured, parts.indicator, scale);
+    const size = record(parts.indicator);
     measured.indicatorSize = size + room.indicatorGap - room.gap;
   }
   measured.room = { width: room.width, height: room.height };

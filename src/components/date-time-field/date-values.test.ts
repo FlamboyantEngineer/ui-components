@@ -344,3 +344,9 @@ it('UIC-DATE-TIME-FIELD-1.2 reads offset texts in the local zone it is given', (
   expect(findBoundIssue(text, 'date-time', bounds)?.bound).toBe('min');
   expect(findBoundIssue(text, 'date-time', { ...bounds, localZone: 'UTC' })).toBeNull();
 });
+
+it('UIC-DATE-TIME-FIELD-1.2 refuses a long text of brackets in linear time', () => {
+  const started = performance.now();
+  expect(parseIsoDateTime(`2026-03-18T10:00${'['.repeat(50_000)}`, 'UTC')).toBeNull();
+  expect(performance.now() - started).toBeLessThan(300);
+});

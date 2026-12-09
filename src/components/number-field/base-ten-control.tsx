@@ -6,6 +6,7 @@ import { isComposingKey } from '../../utils/is-composing-key.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import {
   type FieldControlProps,
+  FieldFormValue,
   type FieldState,
   toAriaControlProps,
   useFieldFormOwner,
@@ -185,6 +186,9 @@ export function BaseTenControl({ state, control, config, steps }: BaseTenControl
     decrementIcon,
     incrementIcon,
     stepValues,
+    // The field submits its own value: React Aria's hidden input writes its parse of the text,
+    // which reads empty percent text as 0.
+    name,
     ...rest
   } = config;
   const bounds = { minValue: config.minValue, maxValue: config.maxValue, step: config.step };
@@ -195,6 +199,15 @@ export function BaseTenControl({ state, control, config, steps }: BaseTenControl
   useDotDecimal(inputRef, locale);
   const refusal = useRefusedGrouping(inputRef, state, locale);
   const formOwner = useFieldFormOwner();
+  const stepper = (inputState: NumberInputState, direction: 1 | -1) => (
+    <Stepper
+      slot={direction === 1 ? 'increment' : 'decrement'}
+      labelledBy={control['aria-labelledby']}
+      press={entry.toStepperPress(inputState, direction)}
+      icon={direction === 1 ? incrementIcon : decrementIcon}
+      isDisabled={entry.isPastPresets(inputState, direction)}
+    />
+  );
   return (
     <AriaNumberField
       {...rest}
@@ -208,43 +221,34 @@ export function BaseTenControl({ state, control, config, steps }: BaseTenControl
       onChange={refusal.guard(entry.take)}
     >
       {({ state: inputState }) => (
-        <Group {...hooks.slot('group')} {...refusal.inputProps} {...entry.groupProps}>
-          <RefusedText inputState={inputState} text={refusal.refusedText} />
-          {showStepper ? (
-            <Stepper
-              slot="decrement"
-              labelledBy={control['aria-labelledby']}
-              press={entry.toStepperPress(inputState, -1)}
-              icon={decrementIcon}
-              isDisabled={entry.isPastPresets(inputState, -1)}
-            />
-          ) : null}
-          {showScrubber ? <NumberScrubber state={state} steps={steps} /> : null}
-          <NumberAdornment side="start">{startAdornment}</NumberAdornment>
-          <NumberValue
-            isTight={endAdornmentPlacement === 'value'}
-            text={inputState.inputValue || (placeholder ?? '')}
-          >
-            <Input
-              {...hooks.slot('input')}
-              ref={ref}
-              placeholder={placeholder}
-              autoComplete={autoComplete}
-              enterKeyHint={enterKeyHint}
-              {...entry.toInputProps(inputState)}
-            />
-          </NumberValue>
-          <NumberAdornment side="end">{endAdornment}</NumberAdornment>
-          {showStepper ? (
-            <Stepper
-              slot="increment"
-              labelledBy={control['aria-labelledby']}
-              press={entry.toStepperPress(inputState, 1)}
-              icon={incrementIcon}
-              isDisabled={entry.isPastPresets(inputState, 1)}
-            />
-          ) : null}
-        </Group>
+        <>
+          <Group {...hooks.slot('group')} {...refusal.inputProps} {...entry.groupProps}>
+            <RefusedText inputState={inputState} text={refusal.refusedText} />
+            {showStepper ? stepper(inputState, -1) : null}
+            {showScrubber ? <NumberScrubber state={state} steps={steps} /> : null}
+            <NumberAdornment side="start">{startAdornment}</NumberAdornment>
+            <NumberValue
+              isTight={endAdornmentPlacement === 'value'}
+              text={inputState.inputValue || (placeholder ?? '')}
+            >
+              <Input
+                {...hooks.slot('input')}
+                ref={ref}
+                placeholder={placeholder}
+                autoComplete={autoComplete}
+                enterKeyHint={enterKeyHint}
+                {...entry.toInputProps(inputState)}
+              />
+            </NumberValue>
+            <NumberAdornment side="end">{endAdornment}</NumberAdornment>
+            {showStepper ? stepper(inputState, 1) : null}
+          </Group>
+          <FieldFormValue
+            name={name}
+            value={state.value === null ? null : String(state.value)}
+            isDisabled={state.isDisabled}
+          />
+        </>
       )}
     </AriaNumberField>
   );

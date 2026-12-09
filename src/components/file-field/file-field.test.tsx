@@ -82,6 +82,69 @@ describe('FileField', () => {
     expect(onSelect).toHaveBeenLastCalledWith([two]);
   });
 
+  it('UIC-FILE-FIELD-1.3 keeps handed-on files counted when the committed value changes', async () => {
+    const user = userEvent.setup();
+    const onSelect = vi.fn();
+    const first = new File(['a'], 'first.txt', { type: 'text/plain' });
+    const second = new File(['b'], 'second.txt', { type: 'text/plain' });
+    const value = [report];
+    const props = { allowsMultiple: true, maxFiles: 2, onSelect, value };
+    const { container, rerender } = render(<Attachments {...props} committedValue={value} />);
+    await user.upload(chooser(container), first);
+    rerender(<Attachments {...props} committedValue={[]} />);
+    expect(rows(container)[0]).toHaveAttribute('data-change', 'added');
+    await user.upload(chooser(container), second);
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith([first]);
+    expect(screen.getByRole('alert')).toHaveTextContent('second.txt is over the file limit.');
+  });
+
+  it('UIC-FILE-FIELD-1.3 UIC-FILE-FIELD-3.2 waits to restore until a handed-on file frees its place', async () => {
+    const user = userEvent.setup();
+    const onSelect = vi.fn();
+    const onChange = vi.fn();
+    const onCommit = vi.fn();
+    const file = new File(['a'], 'new.txt', { type: 'text/plain' });
+    const props = {
+      allowsMultiple: true,
+      showRestoreButton: true,
+      maxFiles: 2,
+      committedValue: [report, photo, song],
+      onSelect,
+      onCommit,
+    };
+    function WithUploads({ uploads }: { uploads?: FileUploadItem[] }) {
+      const [value, setValue] = useState([report]);
+      return (
+        <Attachments
+          {...props}
+          uploads={uploads}
+          value={value}
+          onChange={(next) => {
+            onChange(next);
+            setValue(next);
+          }}
+        />
+      );
+    }
+    const { container, rerender } = render(<WithUploads />);
+    const restore = screen.getByRole('button', { name: 'Restore Harbour.png' });
+    expect(restore).toBeEnabled();
+    await user.upload(chooser(container), file);
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith([file]);
+    expect(restore).toBeDisabled();
+    await user.click(restore);
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onCommit).not.toHaveBeenCalled();
+
+    rerender(<WithUploads uploads={[{ id: 'pending', name: file.name }]} />);
+    expect(restore).toBeDisabled();
+    rerender(<WithUploads uploads={[]} />);
+    expect(restore).toBeEnabled();
+    await user.click(restore);
+    expect(onChange).toHaveBeenCalledExactlyOnceWith([report, photo]);
+    expect(onCommit).toHaveBeenCalledExactlyOnceWith([report, photo]);
+  });
+
   it('UIC-FILE-FIELD-1.6 preserves distinct numeric and text hidden inputs when reordered', () => {
     const value = [
       { id: 1, name: 'Numeric.txt' },
