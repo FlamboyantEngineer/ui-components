@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { Key } from '../../core/props.js';
 import { useLocale } from '../../primitives/index.js';
@@ -10,11 +10,13 @@ import { createRowMatcher, type TableFilter } from './table-filters.js';
 import type { TableColumn, TableRow } from './table-rows.js';
 import { createRowComparator } from './table-sort.js';
 import {
+  buildPinnedNode,
   buildTableNodes,
   filterTableNodes,
   sortTableNodes,
   type TableChildRows,
   type TableNode,
+  type TableNodeCache,
   type TableRowPin,
 } from './table-tree.js';
 import { type TableSortOptions, type TableSortState, useTableSort } from './use-table-sort.js';
@@ -125,6 +127,7 @@ function isSamePinnedRows(left: TablePinnedRows | undefined, right: TablePinnedR
 function splitPinnedRows<T extends TableRow>(
   rows: readonly T[],
   pinned: TablePinnedRows | undefined,
+  cache: TableNodeCache<T>,
 ) {
   if (!pinned?.top?.length && !pinned?.bottom?.length) return { top: [], bottom: [], rest: rows };
 
@@ -135,7 +138,7 @@ function splitPinnedRows<T extends TableRow>(
       const row = byId.get(key);
       if (!row || taken.has(key)) return [];
       taken.add(key);
-      return [{ id: row.id, row, children: [], pin }];
+      return [buildPinnedNode(row, pin, cache)];
     });
   const top = take(pinned?.top, 'top');
   const bottom = take(pinned?.bottom, 'bottom');
@@ -150,9 +153,12 @@ function splitPinnedRows<T extends TableRow>(
 export function useTableRows<T extends TableRow>(options: TableRowsOptions<T>): TableRowsView<T> {
   const { columns, getChildRows, pagination } = options;
   const pinnedRows = useEqualValue(options.pinnedRows, isSamePinnedRows);
+  // The node each row object was built into, held for the table's life (UIC-TABLE-7.6).
+  const [nodeCache] = useState<TableNodeCache<T>>(() => new WeakMap());
+  const [pinnedCache] = useState<TableNodeCache<T>>(() => new WeakMap());
   const pinned = useMemo(
-    () => splitPinnedRows(options.rows, pinnedRows),
-    [options.rows, pinnedRows],
+    () => splitPinnedRows(options.rows, pinnedRows, pinnedCache),
+    [options.rows, pinnedRows, pinnedCache],
   );
   const rows = pinned.rest;
   const [filter, setFilter] = useControllableState(
@@ -177,7 +183,10 @@ export function useTableRows<T extends TableRow>(options: TableRowsOptions<T>): 
 
   // Each step is kept on its own inputs, so a new sort reuses the built and filtered rows, and a
   // new filter the built rows (UIC-TABLE-2.11).
-  const tree = useMemo(() => buildTableNodes(rows, getChildRows), [rows, getChildRows]);
+  const tree = useMemo(
+    () => buildTableNodes(rows, getChildRows, nodeCache),
+    [rows, getChildRows, nodeCache],
+  );
   const filtered = useMemo(() => {
     const applied = hasQuery ? filter : { ...filter, query: undefined };
     const matches = isFilterOwned ? createRowMatcher(columns, applied) : null;
