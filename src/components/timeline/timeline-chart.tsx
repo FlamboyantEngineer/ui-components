@@ -6,8 +6,11 @@ import type { Key } from '../../core/props.js';
 import { useLocale } from '../../primitives/index.js';
 import { isShallowEqual } from '../../utils/is-shallow-equal.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
+import { type ChunkWindow, useChunkWindow } from '../../utils/use-chunk-window.js';
 import { isSameArray } from '../../utils/use-stable-array.js';
 import { ExpandToggle } from '../expand-toggle/expand-toggle.js';
+import { TimelineRowBodies } from './timeline-body.js';
+import { renderTimelineChunks } from './timeline-chunks.js';
 import {
   type ItemDays,
   type TimelineAxis,
@@ -18,7 +21,6 @@ import {
 } from './timeline-geometry.js';
 import { TimelineHeader } from './timeline-header.js';
 import { timelineHooks as hooks } from './timeline-hooks.js';
-import { TimelineItemButton } from './timeline-item.js';
 import type { TimelineItemMenuOptions } from './timeline-item-menu.js';
 import type { ItemPredecessors, TimelineLayout } from './timeline-layout.js';
 import {
@@ -57,6 +59,7 @@ interface RowListProps extends Pick<TimelineChartProps, 'rowColumns' | 'itemsByR
   rowHeight: number;
   labelId: (index: number) => string;
   onExpandedChange: (id: Key, isExpanded: boolean) => void;
+  window: ChunkWindow;
 }
 
 interface RowLabelProps extends Pick<
@@ -64,6 +67,8 @@ interface RowLabelProps extends Pick<
   'rowColumns' | 'rowHeight' | 'onExpandedChange'
 > {
   entry: VisibleRow;
+  /** Watches the label for nearing the view and holding focus while rows draw in chunks. */
+  watch: (element: Element | null) => void;
   labelId: string;
   items: readonly TimelineItem[];
   predecessors: ReadonlyMap<Key, ItemPredecessors>;
@@ -72,6 +77,7 @@ interface RowLabelProps extends Pick<
 /** One row's name, toggle and properties; it renders again only when what it shows changes. */
 const TimelineRowLabel = memo(function TimelineRowLabel({
   entry: { row, level, hasChildren, isExpanded },
+  watch,
   labelId,
   rowHeight,
   onExpandedChange,
@@ -81,6 +87,7 @@ const TimelineRowLabel = memo(function TimelineRowLabel({
 }: RowLabelProps) {
   return (
     <div
+      ref={watch}
       {...hooks.slot('row-label', { group: hasChildren, expanded: isExpanded })}
       style={{ height: rowHeight, ...measuredProperty('timeline-level', String(level)) }}
     >
@@ -131,6 +138,7 @@ function TimelineRowList({
   onExpandedChange,
   rowColumns,
   itemsByRow,
+  window,
 }: RowListProps) {
   const isRtl = useLocale().direction === 'rtl';
   return (
@@ -138,18 +146,26 @@ function TimelineRowList({
       {...hooks.slot('list', { columns: rowColumns.length > 0 })}
       style={{ position: 'sticky', ...toInlineStart(0, isRtl), zIndex: 1 }}
     >
-      {rows.map((entry, index) => (
-        <TimelineRowLabel
-          key={toKeyIdentity(entry.row.id)}
-          entry={entry}
-          labelId={labelId(index)}
-          rowHeight={rowHeight}
-          onExpandedChange={onExpandedChange}
-          rowColumns={rowColumns}
-          items={itemsByRow?.get(entry.row.id) ?? noItems}
-          predecessors={layout.predecessors}
-        />
-      ))}
+      {renderTimelineChunks({
+        window,
+        rows,
+        rowHeight,
+        part: 'list',
+        readText: (entry) => entry.row.label,
+        renderRow: (entry, index) => (
+          <TimelineRowLabel
+            key={toKeyIdentity(entry.row.id)}
+            entry={entry}
+            watch={window.watchRow(index, 'list')}
+            labelId={labelId(index)}
+            rowHeight={rowHeight}
+            onExpandedChange={onExpandedChange}
+            rowColumns={rowColumns}
+            items={itemsByRow?.get(entry.row.id) ?? noItems}
+            predecessors={layout.predecessors}
+          />
+        ),
+      })}
     </div>
   );
 }
@@ -244,6 +260,8 @@ export function TimelineChart({
   const isRtl = useLocale().direction === 'rtl';
   const baseId = useId();
   const labelId = (index: number) => `${baseId}-row-${index}`;
+  // Over 100 rows, only the chunks near the view draw (UIC-TIMELINE-1.14).
+  const window = useChunkWindow({ rows: rows.length });
   return (
     <div {...hooks.slot('viewport')}>
       <div {...hooks.slot('canvas')} style={{ gridTemplateColumns: `auto ${axis.width}px` }}>
@@ -262,6 +280,7 @@ export function TimelineChart({
           rowHeight={rowHeight}
           labelId={labelId}
           onExpandedChange={actions.onExpandedChange}
+          window={window}
         />
         <div
           {...hooks.slot('body')}
@@ -274,34 +293,17 @@ export function TimelineChart({
         >
           <TimelineGuides axis={axis} cells={cells} today={today} />
           <TimelineConnectors axis={axis} layout={layout} height={rows.length * rowHeight} />
-          {rows.map(({ row }, index) => (
-            <div
-              key={toKeyIdentity(row.id)}
-              {...hooks.slot('row')}
-              role="group"
-              aria-labelledby={labelId(index)}
-              style={{ position: 'relative', height: rowHeight }}
-            >
-              {layout.rowItems.get(row.id)?.map((placed) => (
-                <TimelineItemButton
-                  key={toKeyIdentity(placed.item.id)}
-                  placed={placed}
-                  predecessors={layout.predecessors.get(placed.item.id)}
-                  scale={scale}
-                  dayWidth={axis.dayWidth}
-                  canMove={actions.canChange(placed.item, 'move')}
-                  canResize={placed.read.kind === 'bar' && actions.canChange(placed.item, 'resize')}
-                  isSelectable={actions.isSelectable}
-                  isSelected={actions.selectedKeys.has(placed.item.id)}
-                  onToggle={actions.onToggleSelection}
-                  menu={actions.itemMenu}
-                  onDraft={actions.onDraft}
-                  onCommit={actions.onCommit}
-                  bounds={bounds}
-                />
-              ))}
-            </div>
-          ))}
+          <TimelineRowBodies
+            rows={rows}
+            layout={layout}
+            axis={axis}
+            scale={scale}
+            rowHeight={rowHeight}
+            actions={actions}
+            bounds={bounds}
+            labelId={labelId}
+            window={window}
+          />
         </div>
       </div>
     </div>

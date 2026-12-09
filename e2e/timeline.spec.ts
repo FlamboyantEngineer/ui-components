@@ -2,6 +2,30 @@ import { requireDefined } from '../src/utils/require-defined.js';
 import { expect, matrixCell, test } from './fixtures.js';
 
 test.describe('Timeline lab', () => {
+  test('UIC-TIMELINE-1.14 draws a long plan a chunk at a time as the reader scrolls', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('timeline');
+    const demo = page.locator('[data-lab-demo="long-plan"]');
+    await demo.scrollIntoViewIfNeeded();
+    const timeline = demo.getByRole('group', { name: 'Long plan' });
+    const body = timeline.locator('.ui-timeline__body');
+    // 405 rows: a few chunks draw, the others stand in, and the body keeps every row's height.
+    expect(await timeline.locator('.ui-timeline__row').count()).toBeLessThan(200);
+    await expect(body.locator('.ui-timeline__window').first()).toBeAttached();
+    expect((await body.boundingBox())?.height).toBe(405 * 36);
+    await expect(timeline.locator('.ui-timeline__list')).toContainText('Inspect 80');
+    await expect(timeline.getByRole('group', { name: 'Inspect 80' })).toHaveCount(0);
+    // Scrolling to the end draws the last rows and lets the first ones stand in again.
+    await timeline
+      .locator('.ui-timeline__viewport')
+      .evaluate((viewport) => viewport.scrollTo({ top: viewport.scrollHeight }));
+    await expect(timeline.getByRole('group', { name: 'Inspect 80' })).toBeVisible();
+    await expect(timeline.getByRole('button', { name: /^Task 400\b/ })).toBeVisible();
+    await expect(timeline.getByRole('group', { name: 'Survey 1' })).toHaveCount(0);
+  });
+
   test('UIC-TIMELINE-1.13 shows chosen row properties lined up with their headings', async ({
     page,
     lab,
