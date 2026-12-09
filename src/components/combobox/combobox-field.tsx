@@ -84,7 +84,7 @@ export type ComboboxCustomFieldProps = FieldInputProps<ComboboxEntry> &
  * One choice by default, or multiple chips with `selectionMode="multiple"`. The value is the picked
  * option ids, as `Combobox`'s; each pick commits at once. A single field with `allowsCustomValue`
  * also takes typed text as its value (`ComboboxEntry`), committed on Enter or on leaving the field.
- * `isPending` both makes the field pending and draws the combobox's busy indicator.
+ * `isPending` makes the field pending (its check runs); `isLoading` draws the list's busy indicator.
  */
 export type ComboboxFieldProps<M extends ComboboxSelectionMode = 'single'> = (
   | ({ selectionMode?: M | undefined } & { [Mode in M]: ComboboxPickFieldProps<Mode> }[M])
@@ -99,7 +99,6 @@ interface ComboboxFieldOwner {
   name?: string | undefined;
   form?: string | undefined;
   size?: ControlSize | undefined;
-  isPending?: boolean | undefined;
 }
 
 /** A combobox field of either selection mode, as one type; `ComboboxField` is its mode-checked face. */
@@ -162,7 +161,7 @@ export function ComboboxFieldOfEitherMode(props: ComboboxFieldOfEitherModeProps)
           control={control}
           state={state}
           options={options}
-          owner={{ name, form: props.form, size: props.size, isPending: props.isPending }}
+          owner={{ name, form: props.form, size: props.size }}
         />
       )}
     </Field>
@@ -258,7 +257,7 @@ function ComboboxCustomField(props: ComboboxCustomFieldOfAnyPagingProps) {
           control={control}
           state={state}
           options={options}
-          owner={{ name, form: props.form, size: props.size, isPending: props.isPending }}
+          owner={{ name, form: props.form, size: props.size }}
         />
       )}
     </Field>

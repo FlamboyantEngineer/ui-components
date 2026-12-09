@@ -131,7 +131,7 @@ describe('Combobox', () => {
     }
   });
 
-  it('UIC-COMBOBOX-1.3 reflects disabled, read-only, invalid, required and pending states', async () => {
+  it('UIC-COMBOBOX-1.3 reflects disabled, read-only, invalid, required and loading states', async () => {
     const user = userEvent.setup();
     const { container, rerender } = render(
       <Combobox aria-label="Fruit" defaultItems={fruit} defaultInputValue="Ap" isDisabled />,
@@ -151,10 +151,10 @@ describe('Combobox', () => {
     await user.keyboard('{ArrowDown}');
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
 
-    rerender(<Combobox aria-label="Fruit" defaultItems={fruit} isInvalid isRequired isPending />);
+    rerender(<Combobox aria-label="Fruit" defaultItems={fruit} isInvalid isRequired isLoading />);
     expect(root).toHaveAttribute('data-invalid', 'true');
     expect(root).toHaveAttribute('data-required', 'true');
-    expect(root).toHaveAttribute('data-pending', 'true');
+    expect(root).toHaveAttribute('data-loading', 'true');
     expect(input()).toHaveAttribute('aria-busy', 'true');
     expect(container.querySelector('.ui-combobox__spinner')).toHaveAttribute('aria-hidden', 'true');
     expectHooksMatchSpec(container, 'COMBOBOX', { slots: ['spinner'] });

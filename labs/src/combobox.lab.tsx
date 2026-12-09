@@ -28,7 +28,7 @@ import { LabOutput } from './lab-output.js';
 import { ShadowRootApp } from './shadow-root-host.js';
 
 const sizes = ['xs', 'sm', 'md', 'lg'] as const;
-const states = ['resting', 'with value', 'disabled', 'read-only', 'invalid', 'pending'] as const;
+const states = ['resting', 'with value', 'disabled', 'read-only', 'invalid', 'loading'] as const;
 
 const fruit: ComboboxItem[] = [
   { id: 'apple', label: 'Apple', description: 'Crisp and sweet', icon: PlusGlyph },
@@ -96,7 +96,7 @@ function Remote() {
         placeholder="Search cities"
         description="Suggestions wait for Deliver suggestions."
         items={items}
-        isPending={request !== null}
+        isLoading={request !== null}
         allowsCustomValue
         onInputChange={(text) => setRequest(text)}
       />
@@ -601,7 +601,7 @@ mountLab(
             isDisabled={state === 'disabled'}
             isReadOnly={state === 'read-only'}
             isInvalid={state === 'invalid'}
-            isPending={state === 'pending'}
+            isLoading={state === 'loading'}
           />
         )}
       />

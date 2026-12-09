@@ -225,4 +225,18 @@ describe('ComboboxField', () => {
     await user.click(screen.getByRole('button', { name: 'Save' }));
     expect(input).toHaveAttribute('aria-invalid', 'true');
   });
+
+  it('UIC-COMBOBOX-8.1 keeps loading suggestions apart from a pending check', () => {
+    const { container, rerender } = render(
+      <ComboboxField label="City" defaultItems={cities} isLoading />,
+    );
+    const input = screen.getByRole('combobox', { name: 'City' });
+    expect(input).toHaveAttribute('aria-busy', 'true');
+    expect(container.querySelector('.ui-combobox__spinner')).toBeInTheDocument();
+    expect(screen.queryByText('Validating')).not.toBeInTheDocument();
+    rerender(<ComboboxField label="City" defaultItems={cities} isPending />);
+    expect(screen.getByText('Validating')).toBeInTheDocument();
+    expect(input).not.toHaveAttribute('aria-busy');
+    expect(container.querySelector('.ui-combobox__spinner')).not.toBeInTheDocument();
+  });
 });

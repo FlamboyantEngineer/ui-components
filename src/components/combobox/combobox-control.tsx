@@ -103,7 +103,7 @@ export interface ComboboxOptions<M extends ComboboxSelectionMode>
    */
   knownOptions?: Iterable<ComboboxOption> | undefined;
   /** The caller is still fetching suggestions: shows a busy indicator and marks the input busy. */
-  isPending?: boolean | undefined;
+  isLoading?: boolean | undefined;
   /** Defaults to `default`. */
   variant?: ComboboxVariant | undefined;
   /** Field size. Defaults to `md`. */
@@ -269,7 +269,7 @@ function useComboboxData({
 /** A combobox of either selection mode; `Combobox` is its mode-checked face. */
 export function ComboboxControl({
   placeholder,
-  isPending = false,
+  isLoading = false,
   variant = 'default',
   size = 'md',
   className,
@@ -287,19 +287,19 @@ export function ComboboxControl({
   const isDisabled = useScopedDisabled(rest.isDisabled);
   const aria = omitModelProps(rest);
   const isMultiple = aria.selectionMode === 'multiple';
-  const modelOptions = { ...rest, isPending, isDisabled, isReadOnly };
+  const modelOptions = { ...rest, isLoading, isDisabled, isReadOnly };
   const combobox = useComboboxData({ inputRef, onChange, isMultiple, model: modelOptions, aria });
   const { input, setInput, reasons, model, reset, suggestions, known, collection } = combobox;
   const inline = useInlineCompletionState({ completesInline, suggestions });
   const createdRef = useRef<string | null>(null);
   const naming = useChipsLabel({ aria, isEnabled: isMultiple, inputRef: input });
-  const data = { variant, size, pending: model.isPending };
+  const data = { variant, size, loading: model.isLoading };
   const parts = {
     field: {
       variant,
       size,
       placeholder,
-      isPending: model.isPending,
+      isLoading: model.isLoading,
       isEditable: !isDisabled && !isReadOnly,
       chips: isMultiple ? { label: naming, options: model.flatOptions, known } : null,
       completion: inline.field,

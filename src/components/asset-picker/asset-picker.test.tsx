@@ -25,17 +25,17 @@ function searchAssets(query: string) {
 
 function renderPicker(props: Partial<Parameters<typeof AssetPicker>[0]> = {}) {
   const onSelect = vi.fn();
-  const search = vi.fn(searchAssets);
+  const loadItems = vi.fn(searchAssets);
   const view = render(
     <AssetPicker
       aria-label="Insert an image"
-      search={search}
+      loadItems={loadItems}
       onSelect={onSelect}
       searchDelay={0}
       {...props}
     />,
   );
-  return { ...view, onSelect, search };
+  return { ...view, onSelect, loadItems };
 }
 
 const grid = () => screen.getByRole('grid', { name: 'Images' });
@@ -43,13 +43,13 @@ const grid = () => screen.getByRole('grid', { name: 'Images' });
 describe('AssetPicker', () => {
   it('UIC-ASSET-PICKER-1.1 browses with the empty query and searches as the reader types', async () => {
     const user = userEvent.setup();
-    const { search, container } = renderPicker();
+    const { loadItems, container } = renderPicker();
     expect(await within(grid()).findByRole('row', { name: 'Loaf' })).toBeVisible();
-    expect(search).toHaveBeenCalledWith('', expect.any(AbortSignal));
+    expect(loadItems).toHaveBeenCalledWith('', expect.any(AbortSignal));
     await user.type(screen.getByRole('searchbox', { name: 'Search images' }), 'rol');
     expect(await within(grid()).findByRole('row', { name: 'Rolls' })).toBeVisible();
     expect(within(grid()).queryByRole('row', { name: 'Loaf' })).not.toBeInTheDocument();
-    expect(search).toHaveBeenLastCalledWith('rol', expect.any(AbortSignal));
+    expect(loadItems).toHaveBeenLastCalledWith('rol', expect.any(AbortSignal));
     expectHooksMatchSpec(container, 'ASSET-PICKER', {
       slots: ['search', 'results', 'item', 'thumbnail', 'name', 'actions'],
     });
@@ -75,7 +75,7 @@ describe('AssetPicker', () => {
     expect(await within(grid()).findByText('No images found')).toBeVisible();
     expect(screen.getByRole('status')).toHaveTextContent('No images found');
     unmount();
-    renderPicker({ search: () => Promise.reject(new Error('offline')) });
+    renderPicker({ loadItems: () => Promise.reject(new Error('offline')) });
     expect(await within(grid()).findByText('Search is unavailable.')).toBeVisible();
     expect(screen.getByRole('status')).toHaveTextContent('Search is unavailable.');
   });
@@ -94,7 +94,21 @@ describe('AssetPicker', () => {
     });
   });
 
-  it('UIC-ASSET-PICKER-1.1 searches again with a new search function', async () => {
+  it('UIC-ASSET-PICKER-1.2 drops the choice once a search no longer lists it', async () => {
+    const user = userEvent.setup();
+    const { onSelect } = renderPicker();
+    const insert = screen.getByRole('button', { name: 'Insert' });
+    await user.click(await within(grid()).findByRole('row', { name: 'Loaf' }));
+    expect(insert).toBeEnabled();
+    await user.type(screen.getByRole('searchbox', { name: 'Search images' }), 'rol');
+    expect(await within(grid()).findByRole('row', { name: 'Rolls' })).toBeVisible();
+    expect(within(grid()).queryByRole('row', { selected: true })).not.toBeInTheDocument();
+    expect(insert).toBeDisabled();
+    await user.click(insert);
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it('UIC-ASSET-PICKER-1.1 searches again with a new loadItems function', async () => {
     const user = userEvent.setup();
     let resolveFirst!: (items: AssetPickerItem[]) => void;
     const first = vi.fn(
@@ -107,7 +121,7 @@ describe('AssetPicker', () => {
     const { rerender } = render(
       <AssetPicker
         aria-label="Insert an image"
-        search={first}
+        loadItems={first}
         onSelect={onSelect}
         searchDelay={0}
       />,
@@ -117,7 +131,7 @@ describe('AssetPicker', () => {
     rerender(
       <AssetPicker
         aria-label="Insert an image"
-        search={second}
+        loadItems={second}
         onSelect={onSelect}
         searchDelay={0}
       />,

@@ -67,7 +67,7 @@ test.describe('Combobox lab', () => {
     await expect(page.getByRole('listbox')).toHaveCount(0);
   });
 
-  test('UIC-COMBOBOX-1.3 shows disabled, read-only, invalid and pending states', async ({
+  test('UIC-COMBOBOX-1.3 shows disabled, read-only, invalid and loading states', async ({
     page,
     lab,
   }) => {
@@ -83,9 +83,9 @@ test.describe('Combobox lab', () => {
       'aria-invalid',
       'true',
     );
-    const pending = cell(page, 'search', 'pending', 'md');
-    await expect(pending.getByRole('combobox')).toHaveAttribute('aria-busy', 'true');
-    await expect(pending.locator('.ui-combobox__spinner')).toBeVisible();
+    const loading = cell(page, 'search', 'loading', 'md');
+    await expect(loading.getByRole('combobox')).toHaveAttribute('aria-busy', 'true');
+    await expect(loading.locator('.ui-combobox__spinner')).toBeVisible();
   });
 
   test('UIC-COMBOBOX-1.4 clears the text and keeps focus in the input', async ({ page, lab }) => {
