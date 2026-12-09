@@ -59,7 +59,7 @@ Verification: `src/components/form-layout/form-layout-designer.test.tsx`, `e2e/f
 
 ### UIC-FORM-LAYOUT-3.2 - Value and selection
 
-The layout shall follow `value` with `onChange`, or start at `defaultValue` (empty by default); each edit calls `onChange(layout, change)`, where `change` is `{ kind: 'move' | 'insert', id, place }` or `{ kind: 'remove' | 'update', id }`. The selected node follows `selectedId` with `onSelectionChange`, or `defaultSelectedId`. Clicking a node, or anywhere in its body outside a nested node, selects it, and so does focusing it. The selected node publishes `data-selected` and `aria-current="true"` and is the canvas's one Tab stop, the first node when none is selected.
+The layout shall follow `value` with `onChange`, or start at `defaultValue` (empty by default); each edit calls `onChange(layout, change)`, where `change` is `{ kind: 'move' | 'insert', id, place }` or `{ kind: 'remove' | 'update', id }`. The selected node follows `selectedKey` (a node's id, or null) with `onSelectionChange(key)`, or `defaultSelectedKey`. Clicking a node, or anywhere in its body outside a nested node, selects it, and so does focusing it. The selected node publishes `data-selected` and `aria-current="true"` and is the canvas's one Tab stop, the first node when none is selected.
 
 Implementation: `src/components/form-layout/use-form-layout-designer.ts`, `src/components/form-layout/form-layout-designer-node.tsx`
 Verification: `src/components/form-layout/form-layout-designer.test.tsx`
@@ -80,7 +80,7 @@ Verification: `src/components/form-layout/form-layout-designer.test.tsx`, `e2e/f
 
 ### UIC-FORM-LAYOUT-3.5 - Palette and inspector
 
-Pressing a palette entry shall add the node its `create` returns into the selected container at its end, else after the selected node, else at the end of the top level, taking the first of these the rules allow; a palette subtree with an id already in the layout, or repeated within the subtree, adds nothing and leaves the selection in place. `renderInspector(node, update)` draws the selected node's properties, for example as a [Property Panel](PROPERTY-PANEL.md), and `update(node)` replaces it in the layout.
+Pressing a palette entry shall add the node its `create` returns into the selected container at its end, else after the selected node, else at the end of the top level, taking the first of these the rules allow; a palette subtree with an id already in the layout, or repeated within the subtree, adds nothing and leaves the selection in place. Each palette entry (`FormLayoutPaletteEntry`) has an `id`, a `label`, the `type` of the nodes it adds and `create`. `renderInspector(node, update)` draws the selected node's properties, for example as a [Property Panel](PROPERTY-PANEL.md), and `update(patch)` changes the properties the patch (`FormLayoutNodePatch`) names. The node keeps its id whatever the patch holds, and a patch that would break a rule the layout kept (a type its place refuses or no type knows, children on a leaf) changes nothing and calls no `onChange`.
 
 Implementation: `src/components/form-layout/use-form-layout-designer.ts`, `src/components/form-layout/form-layout-designer.tsx`
 Verification: `src/components/form-layout/form-layout-designer.test.tsx`, `e2e/form-layout.spec.ts`
@@ -115,7 +115,7 @@ Verification: `src/components/form-layout/form-layout-designer.test.tsx`
 | `ui-form-layout-designer__slot`         | slot      |                        | The drop target at a container's end.                     |
 | `ui-form-layout-designer__inspector`    | slot      |                        | The host's inspector for the selected node.               |
 | `ui-form-layout-designer__status`       | slot      |                        | The visually hidden announcement of the last edit.        |
-| `data-key`                              | attribute |                        | On a node and a palette entry: its id or key.             |
+| `data-key`                              | attribute |                        | On a node and a palette entry: its id.                    |
 | `data-type`                             | attribute |                        | On a node: its type key.                                  |
 | `data-container`                        | state     | `true`                 | On a node: its type holds children.                       |
 | `data-arrangement`                      | attribute | `stack`, `row`, `grid` | On a container's children: how they are laid out.         |

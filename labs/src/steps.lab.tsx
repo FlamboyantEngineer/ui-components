@@ -151,13 +151,19 @@ mountLab(
     </LabSection>
     <LabSection
       title="Statuses"
-      description="A step's own status: complete, current, upcoming, failed or skipped, each with its marker and status words."
+      description="A step's own status: complete, upcoming, failed or skipped, each with its marker and status words; current comes from currentKey alone."
     >
       <StateMatrix
         axes={{ status: statuses }}
         render={({ status }) => (
           <Steps
-            items={[{ id: 'step', label: 'Map columns', status }]}
+            items={[
+              {
+                id: 'step',
+                label: 'Map columns',
+                status: status === 'current' ? undefined : status,
+              },
+            ]}
             currentKey={status === 'current' ? 'step' : null}
             orientation="vertical"
             aria-label={`Step ${status}`}
