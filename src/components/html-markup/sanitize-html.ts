@@ -40,6 +40,12 @@ export interface HtmlPolicy {
   attributes: readonly string[];
   /** URL schemes allowed in URL attributes (`href`, `src`, `cite`, …); relative URLs always pass. */
   schemes: readonly string[];
+  /**
+   * Class names content may use, each exact or a prefix ending in `*` (`tone-*`); `class` keeps
+   * only these. Without it, `class` is kept only when `attributes` lists it, with any name. The
+   * default keeps no class: the page gives classes their meaning.
+   */
+  classes?: readonly string[];
 }
 
 /** The policy `sanitizeHtml` and `HtmlMarkup` use unless given another: rich text, no forms. */
@@ -55,7 +61,7 @@ export const defaultHtmlPolicy: HtmlPolicy = Object.freeze({
   ),
   attributes: Object.freeze(
     [
-      'abbr alt cite class colspan datetime dir headers height href lang open rel reversed',
+      'abbr alt cite colspan datetime dir headers height href lang open rel reversed',
       'rowspan scope span src start target title type width',
     ]
       .join(' ')
@@ -94,12 +100,23 @@ function isSafeAttributeValue(name: string, value: string, schemes: readonly str
   return !urlAttributes.has(name) || isSafeUrl(value, schemes);
 }
 
-/** Library hook classes (`ui-…`) are not the content's to claim. */
-function filterClassName(value: string): string {
+/** Keeps the class names `classes` allows (any when absent), never a library hook (`ui-…`). */
+function filterClassName(value: string, classes: readonly string[] | undefined): string {
   return value
     .split(/\s+/)
-    .filter((token) => token && !token.startsWith('ui-'))
+    .filter(
+      (token) =>
+        token &&
+        !token.startsWith('ui-') &&
+        (classes === undefined || isAllowedName(token, classes)),
+    )
     .join(' ');
+}
+
+function isAllowedAttribute(name: string, policy: HtmlPolicy): boolean {
+  return (
+    (name === 'class' && policy.classes !== undefined) || isAllowedName(name, policy.attributes)
+  );
 }
 
 function withSafeRel(attributes: Record<string, string>): Record<string, string> {
@@ -112,9 +129,9 @@ function filterAttributes(element: RawElement, policy: HtmlPolicy): Record<strin
   for (const [rawName, rawValue] of Object.entries(element.attributes)) {
     const name = rawName.toLowerCase();
     if (name.startsWith('on') || blockedAttributes.has(name) || Object.hasOwn(kept, name)) continue;
-    if (!isAllowedName(name, policy.attributes)) continue;
+    if (!isAllowedAttribute(name, policy)) continue;
     if (!isSafeAttributeValue(name, rawValue, policy.schemes)) continue;
-    const value = name === 'class' ? filterClassName(rawValue) : rawValue;
+    const value = name === 'class' ? filterClassName(rawValue, policy.classes) : rawValue;
     if (name === 'class' && !value) continue;
     kept[name] = value;
   }

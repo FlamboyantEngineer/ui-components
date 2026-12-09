@@ -21,6 +21,7 @@ const reply =
 const replyPolicy = {
   ...defaultHtmlPolicy,
   attributes: [...defaultHtmlPolicy.attributes, 'data-person'],
+  classes: ['mention'],
 };
 
 describe('HtmlMarkup', () => {

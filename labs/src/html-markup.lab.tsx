@@ -24,7 +24,7 @@ const samples = {
     '<tbody><tr><td>Apple</td><td>1,240</td></tr><tr><td>Pear</td><td>86</td></tr></tbody></table>',
   ].join(''),
   'table shorthand':
-    '<table><caption>Crates by hand</caption><col><col class="count"><tr><th scope="col">Fruit<th scope="col">Crates<tr><td>Quince<td>12</table>',
+    '<table><caption>Crates by hand</caption><col><col span="1"><tr><th scope="col">Fruit<th scope="col">Crates<tr><td>Quince<td>12</table>',
   lists: [
     '<ul><li>Apples<ul><li>Bramley</li><li>Cox</li></ul></li><li>Pears</ul>',
     '<ol start="3"><li>Wash<li>Core</ol>',
