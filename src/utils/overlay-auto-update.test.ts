@@ -55,10 +55,17 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-/** Tells the first resize observer that what it watches changed size. */
+/** Tells the first resize observer about each element it watches, as a browser does. */
 function reportResize() {
   const observer = requireDefined(FakeResizeObserver.instances[0]);
-  observer.callback([], observer);
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the code under test reads only an entry's target
+  const entries = observer.elements.map((target) => ({ target }) as ResizeObserverEntry);
+  observer.callback(entries, observer);
+}
+
+/** Gives `element` a box of `width` by `height`, as layout would. */
+function sizeElement(element: Element, width: number, height: number) {
+  vi.spyOn(element, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, width, height));
 }
 
 describe('autoUpdateOverlay', () => {
@@ -82,6 +89,31 @@ describe('autoUpdateOverlay', () => {
     runFrame();
     expect(update).toHaveBeenCalledTimes(2);
     expect(FakeResizeObserver.instances[0]?.disconnected).toBe(true);
+  });
+
+  it('UIC-OVERLAY-POSITION-3.5 ignores the first resize report of an element whose size held', () => {
+    const { anchor, overlay, update } = setup();
+    sizeElement(anchor, 100, 20);
+    sizeElement(overlay, 50, 50);
+    const stop = autoUpdateOverlay({ anchor, overlay, update });
+    reportResize();
+    runFrame();
+    expect(update).toHaveBeenCalledTimes(1);
+    reportResize();
+    runFrame();
+    expect(update).toHaveBeenCalledTimes(2);
+    stop();
+  });
+
+  it('UIC-OVERLAY-POSITION-3.5 follows an element that changed size before its first report', () => {
+    const { anchor, update } = setup();
+    sizeElement(anchor, 100, 20);
+    const stop = autoUpdateOverlay({ anchor, update });
+    sizeElement(anchor, 300, 20);
+    reportResize();
+    runFrame();
+    expect(update).toHaveBeenCalledTimes(2);
+    stop();
   });
 
   it('UIC-OVERLAY-POSITION-3.5 hears a scroller inside a shadow root around the anchor', () => {

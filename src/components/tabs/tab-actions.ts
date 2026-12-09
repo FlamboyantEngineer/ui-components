@@ -55,6 +55,10 @@ export interface TabsShared {
   stateRef: RefObject<TabListModel | null>;
   /** The tab the list is selecting in place of a selected one that left, while it does. */
   successorKey: RefObject<Key | null>;
+  /** The tab the list is selecting in place of a selected key it never held, while it does. */
+  fallbackKey: RefObject<Key | null>;
+  /** Whether the host holds the selection (`selectedKey`). */
+  isControlled: boolean;
 }
 
 /** What a list lets its tabs do, for the tabs inside it. */
@@ -71,6 +75,7 @@ interface TabsSharedOptions {
   orientation: Orientation;
   isDisabled: boolean;
   disabledKeys: Iterable<Key> | undefined;
+  isControlled: boolean;
 }
 
 const idleController = createMenuController();
@@ -87,6 +92,8 @@ export const TabsSharedContext = createContext<TabsShared>({
   menuKey: { current: null },
   stateRef: { current: null },
   successorKey: { current: null },
+  fallbackKey: { current: null },
+  isControlled: false,
 });
 
 /** The actions of the enclosing `TabsList`. */
@@ -139,13 +146,19 @@ export function isTabAvailable(
 }
 
 /** Creates the state a `Tabs` shares with both renders of its list. */
-export function useTabsShared({ orientation, isDisabled, disabledKeys }: TabsSharedOptions) {
+export function useTabsShared({
+  orientation,
+  isDisabled,
+  disabledKeys,
+  isControlled,
+}: TabsSharedOptions) {
   const controller = useMenuController();
   const [editingKey, setEditingKey] = useState<Key | null>(null);
   const draggingKey = useRef<Key | null>(null);
   const menuKey = useRef<Key | null>(null);
   const stateRef = useRef<TabListModel | null>(null);
   const successorKey = useRef<Key | null>(null);
+  const fallbackKey = useRef<Key | null>(null);
   const disabled = useMemo(() => new Set(disabledKeys ?? []), [disabledKeys]);
   return useMemo<TabsShared>(
     () => ({
@@ -159,7 +172,9 @@ export function useTabsShared({ orientation, isDisabled, disabledKeys }: TabsSha
       menuKey,
       stateRef,
       successorKey,
+      fallbackKey,
+      isControlled,
     }),
-    [orientation, isDisabled, disabled, controller, editingKey],
+    [orientation, isDisabled, disabled, controller, editingKey, isControlled],
   );
 }

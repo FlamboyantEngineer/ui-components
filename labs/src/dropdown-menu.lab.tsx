@@ -181,6 +181,8 @@ function Filterable() {
       <DropdownMenu
         label="Move to"
         isFilterable
+        highlightMatches
+        emptyState="No city matches"
         items={cityNames.map((name) => ({ id: name.toLowerCase(), label: name }))}
         onAction={(key: Key) => setLast(String(key))}
       />
@@ -356,7 +358,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="Filterable"
-      description="The menu leads with a search field that narrows the cities."
+      description="The menu leads with a search field that narrows the cities, marks the typed text in their names and says when no city matches."
     >
       <Filterable />
     </LabSection>
