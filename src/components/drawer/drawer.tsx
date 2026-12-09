@@ -37,6 +37,7 @@ import {
   useStackedLayer,
 } from '../portal/portal.js';
 import { useSheetDeparture } from './sheet-departure.js';
+import { useSheetEntrance } from './sheet-entrance.js';
 
 /** A pressable trigger and the `Drawer` it opens. */
 export interface DrawerTriggerProps extends OpenStateProps {
@@ -153,10 +154,12 @@ export function DrawerTrigger({ children, ...openState }: DrawerTriggerProps) {
 function DrawerOpening({
   overlayRef,
   sheet,
+  refusesEscape,
   children,
 }: {
   overlayRef: RefObject<HTMLDivElement | null>;
   sheet: { isEntering: boolean; isExiting: boolean; state: { close: () => void } };
+  refusesEscape: boolean;
   children: ReactNode;
 }) {
   const { isEntering, isExiting, state } = sheet;
@@ -164,6 +167,7 @@ function DrawerOpening({
   const dialog = useSlottedContext(DialogContext);
   const container = usePortalContainer();
   const [opener] = useState(() => getDeepActiveElement(getOwnerDocument(container)));
+  useSheetEntrance({ overlayRef, opener, isEntering, refusesEscape, close: state.close });
   useHoldFocusOnLeave(
     () => overlayRef.current,
     () => (isHTMLElement(opener) ? opener : null),
@@ -233,7 +237,11 @@ export function Drawer({
       ref={rootRefs}
     >
       {(sheet) => (
-        <DrawerOpening overlayRef={overlayRef} sheet={sheet}>
+        <DrawerOpening
+          overlayRef={overlayRef}
+          sheet={sheet}
+          refusesEscape={isEscapeDismissDisabled || isDismissDisabled}
+        >
           <SheetBackdrop {...hooks.slot('backdrop', { side: physicalSide })} />
           <Sheet {...hooks.slot('panel', { side: physicalSide })}>
             <SheetContent
