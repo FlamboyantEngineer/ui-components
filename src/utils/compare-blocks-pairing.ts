@@ -2,7 +2,7 @@
 // UIC-REDLINE-COMPARE-1.2), weighing a bounded number of candidates per block.
 
 import type { DocumentBlock } from './compare-blocks.js';
-import { diffWords, splitWords } from './diff.js';
+import { diffWords, type DiffWork, splitWords } from './diff.js';
 import { requireDefined } from './require-defined.js';
 
 /** The deleted and inserted blocks between two runs of shared blocks, by index. */
@@ -37,13 +37,39 @@ const maxWordBlocks = 64;
 /** The most inserted blocks a deleted block weighs while looking for its pair, nearest first. */
 const maxCandidates = 128;
 
-/** The fraction of the two texts' characters their word diff keeps. */
-function measureSimilarity(oldText: string, newText: string): number {
+/**
+ * The token comparisons one similarity diff may make, per character of the two texts: enough for a
+ * pair that keeps half its text, too few for two unrelated long texts to search to the end.
+ */
+const comparisonsPerCharacter = 16;
+
+/**
+ * The work looking for one deleted block's pair may do, in token comparisons per character of the
+ * block: its similarity diffs and its word count checks together. It keeps a whole run's pairing
+ * proportional to the run's text, whatever the blocks hold.
+ */
+const comparisonsPerBlockCharacter = 24;
+
+/** A short block's allowance is counted as if it held this many characters. */
+const minBlockCharacters = 64;
+
+/** What looking up one word's count costs, as token comparisons of a diff. */
+const comparisonsPerLookup = 4;
+
+/**
+ * The fraction of the two texts' characters their word diff keeps, at least. The diff stops once
+ * it has spent its share of the deleted block's `work`, so a pair it cannot settle in time counts
+ * as unlike, never as more alike than it is.
+ */
+function measureSimilarity(oldText: string, newText: string, work: DiffWork): number {
   const total = oldText.length + newText.length;
   if (total === 0) return 1;
-  const kept = diffWords(oldText, newText)
+  const allowance = Math.min(work.remaining, comparisonsPerCharacter * total);
+  const spent = { remaining: allowance };
+  const kept = diffWords(oldText, newText, spent)
     .filter((hunk) => hunk.kind === 'equal')
     .reduce((sum, hunk) => sum + hunk.text.length, 0);
+  work.remaining -= allowance - Math.max(0, spent.remaining);
   return (2 * kept) / total;
 }
 
@@ -63,16 +89,24 @@ function countTokens(text: string): TokenCounts {
 function couldBeSimilar(
   [oldText, oldCounts]: readonly [string, TokenCounts],
   [newText, newCounts]: readonly [string, TokenCounts],
+  work: DiffWork,
 ): boolean {
   const needed = similarityThreshold * (oldText.length + newText.length);
   if (2 * Math.min(oldText.length, newText.length) < needed) return false;
   const [fewer, more] =
     oldCounts.size <= newCounts.size ? [oldCounts, newCounts] : [newCounts, oldCounts];
   let shared = 0;
-  for (const [token, count] of fewer) {
-    shared += Math.min(count, more.get(token) ?? 0) * token.length;
+  let read = 0;
+  try {
+    for (const [token, count] of fewer) {
+      read += 1;
+      shared += Math.min(count, more.get(token) ?? 0) * token.length;
+      if (2 * shared >= needed) return true;
+    }
+    return false;
+  } finally {
+    work.remaining -= read * comparisonsPerLookup;
   }
-  return 2 * shared >= needed;
 }
 
 /** Each block's text with its token counts, counted once, on first use. */
@@ -133,8 +167,9 @@ function findCandidates(
  * deleted block takes the first similar inserted block after the last one taken. It considers only
  * the few inserted blocks right after the last pair and those sharing a word few blocks hold, at
  * most `maxCandidates` of them, so unrelated blocks never form a Cartesian scan. Candidates whose lengths or shared words rule the
- * threshold out are skipped without a diff, and a deleted block runs at most `maxSimilarityDiffs`
- * diffs, so a long rewritten run stays near linear.
+ * threshold out are skipped without a diff, a deleted block runs at most `maxSimilarityDiffs`
+ * diffs, and its diffs and word count checks share an allowance proportional to its length, so
+ * a long rewritten run stays linear in its text, whatever the blocks hold.
  */
 export function* pairSimilar<B extends DocumentBlock>(alignment: PairingBlocks<B>, run: ChangeRun) {
   const { oldBlocks, newBlocks, movedTo, movedFrom } = alignment;
@@ -153,15 +188,18 @@ export function* pairSimilar<B extends DocumentBlock>(alignment: PairingBlocks<B
       from,
       end: run.inserted.length,
     });
+    const length = Math.max(minBlockCharacters, oldBlock.text.length);
+    const work: DiffWork = { remaining: comparisonsPerBlockCharacter * length };
     let diffs = 0;
     for (const inserted of candidates) {
       const newIndex = requireDefined(run.inserted[inserted]);
       if (!isCandidate(newIndex)) continue;
-      if (!couldBeSimilar(oldTokens(oldIndex), newTokens(newIndex))) continue;
+      if (work.remaining <= 0) break;
+      if (!couldBeSimilar(oldTokens(oldIndex), newTokens(newIndex), work)) continue;
       if (diffs === maxSimilarityDiffs) break;
       diffs += 1;
       const newBlock = requireDefined(newBlocks[newIndex]);
-      if (measureSimilarity(oldBlock.text, newBlock.text) < similarityThreshold) continue;
+      if (measureSimilarity(oldBlock.text, newBlock.text, work) < similarityThreshold) continue;
       yield [deleted, inserted] as const;
       from = inserted + 1;
       break;
