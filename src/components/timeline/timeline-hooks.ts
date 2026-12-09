@@ -27,4 +27,5 @@ export const timelineHooks = createHooks('timeline', [
   'assignees',
   'handle',
   'table',
+  'window',
 ]);

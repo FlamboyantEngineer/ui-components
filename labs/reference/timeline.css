@@ -321,3 +321,14 @@
 .ui-timeline__table {
   max-height: 24rem;
 }
+
+/* Rows not drawn yet (UIC-TIMELINE-1.14): their names or item labels, a line a row. */
+.ui-timeline__window {
+  box-sizing: border-box;
+  padding-inline: 8px;
+  color: var(--ref-muted);
+  font-size: var(--ref-font-size-sm);
+  line-height: 2.25rem;
+  white-space: pre-line;
+  overflow: hidden;
+}

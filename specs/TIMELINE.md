@@ -99,6 +99,13 @@ Verification: `src/components/timeline/timeline.test.tsx`, `e2e/timeline.spec.ts
 Implementation: `src/components/timeline/timeline-row-columns.tsx`, `src/components/timeline/timeline-chart.tsx`, `src/components/timeline/timeline.tsx`
 Verification: `src/components/timeline/timeline-row-columns.test.tsx`, `e2e/timeline.spec.ts`
 
+### UIC-TIMELINE-1.14 - Long timelines draw in chunks
+
+A chart of more than 100 visible rows shall draw its rows in chunks of 50, past the [automatic virtualization](TABLE.md#uic-table-73---virtualization) threshold: each chunk within a viewport of the view (of the `ui-timeline__viewport` when it scrolls, or the page) draws its row labels and its rows of items, and every other chunk stands in, in the row list and in the body, as one `ui-timeline__window` as tall as its rows (`rowHeight` times their number, set inline; the stylesheet clips its text), holding a line per row: the row's name in the list, and its items' labels in the body. So the row names and item labels stay in the document for find in page and assistive technology, the body keeps its height, and the gridlines, the today marker and the dependency connectors are drawn whole, while a long timeline mounts a few chunks. A first render, on a server too, draws the first chunk; once mounted, chunks draw as the reader scrolls and stand in again once left, unless they hold focus. A row keeps its elements when collapsing or expanding a group moves it to another chunk. Where `IntersectionObserver` is missing every chunk draws. A chart of 100 rows or fewer draws every row.
+
+Implementation: `src/components/timeline/timeline-chunks.tsx`, `src/components/timeline/timeline-body.tsx`, `src/components/timeline/timeline-chart.tsx`, `src/utils/use-chunk-window.ts`
+Verification: `src/components/timeline/timeline-chunks.test.tsx`, `e2e/timeline.spec.ts`
+
 ## UIC-TIMELINE-2 - Editing and selection
 
 ### UIC-TIMELINE-2.1 - Pointer moves and resizes
@@ -151,7 +158,7 @@ Verification: `labs/src/composition-editors.test.tsx`
 
 ### UIC-TIMELINE-3.1 - Items as a table
 
-With `view` `table`, the root shall hold a library [Table](TABLE.md) in the `ui-timeline__table` slot instead of the chart, named like the timeline, with one row per drawn item in row order and then by first day, and the columns Item (the row header), Row, Start, End (empty for milestones) and Progress (the bar's progress as UIC-TIMELINE-1.5 reads it, as a percentage, empty without one), and, when any item has assignees, Assignees (their avatars as an [Avatar Group](AVATAR-GROUP.md) named by their names, or the provider string `timelineUnassigned`, sorted by the names), headed by the provider's `timelineItemColumn`, `timelineRowColumn`, `timelineStartColumn`, `timelineEndColumn`, `timelineProgressColumn` and `timelineAssigneesColumn` strings, with days written for the locale. An item with an `href` has its name drawn as a [Link](LINK.md) there. Item, Row, Start and End sort. The table shares the timeline's selection mode and selection. The table renders every item, as the chart does: a timeline is bounded by the items its chart can draw, a few hundred, so the table view is not virtualized.
+With `view` `table`, the root shall hold a library [Table](TABLE.md) in the `ui-timeline__table` slot instead of the chart, named like the timeline, with one row per drawn item in row order and then by first day, and the columns Item (the row header), Row, Start, End (empty for milestones) and Progress (the bar's progress as UIC-TIMELINE-1.5 reads it, as a percentage, empty without one), and, when any item has assignees, Assignees (their avatars as an [Avatar Group](AVATAR-GROUP.md) named by their names, or the provider string `timelineUnassigned`, sorted by the names), headed by the provider's `timelineItemColumn`, `timelineRowColumn`, `timelineStartColumn`, `timelineEndColumn`, `timelineProgressColumn` and `timelineAssigneesColumn` strings, with days written for the locale. An item with an `href` has its name drawn as a [Link](LINK.md) there. Item, Row, Start and End sort. The table shares the timeline's selection mode and selection. The table lists every item, under the [Table](TABLE.md)'s own rule for long tables ([UIC-TABLE-7.3](TABLE.md#uic-table-73---virtualization)).
 
 Implementation: `src/components/timeline/timeline-table.tsx`, `src/components/timeline/timeline.tsx`, `src/components/timeline/timeline-geometry.ts`
 Verification: `src/components/timeline/timeline.test.tsx`, `e2e/timeline.spec.ts`
@@ -216,6 +223,7 @@ Verification: `src/components/timeline/timeline.test.tsx`
 | `ui-timeline__assignees`    | slot      |                                                   | An item's assignees' avatars.                                              |
 | `ui-timeline__handle`       | slot      |                                                   | A resize handle at one end of a movable bar.                               |
 | `ui-timeline__table`        | slot      |                                                   | The table of the table view.                                               |
+| `ui-timeline__window`       | slot      |                                                   | Rows not drawn yet, in the row list or the body: their text, a line a row. |
 | `data-scale`                | attribute | `day`, `week`, `month`, `quarter`                 | The zoom level, on the root.                                               |
 | `data-view`                 | attribute | `chart`, `table`                                  | The view, on the root.                                                     |
 | `data-tier`                 | attribute | `major`, `minor`                                  | On a scale row: the larger unit above or the scale's unit below.           |
