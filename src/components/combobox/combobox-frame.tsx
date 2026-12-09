@@ -149,7 +149,12 @@ export function ComboboxFrame({
       {/* Chips and the input wrap together, so the controls after them keep the trailing edge. */}
       <span {...hooks.slot('entry')}>
         {chips === null ? null : (
-          <ComboboxChips {...chips} size={size === 'xs' ? 'sm' : size} isEditable={isEditable} />
+          <ComboboxChips
+            {...chips}
+            size={size === 'xs' ? 'sm' : size}
+            isEditable={isEditable}
+            inputRef={inputRef}
+          />
         )}
         {variant === 'search' ? (
           <Glyph icon={SearchGlyph} className={hooks.slotClass('search-icon')} />

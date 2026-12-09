@@ -6,6 +6,7 @@ import type { AriaLabellingProps } from '../../core/events.js';
 import type { Key } from '../../core/props.js';
 import { useStrings } from '../../core/provider.js';
 import { ComboBoxStateContext } from '../../primitives/index.js';
+import { containsFocus } from '../../utils/composed-focus.js';
 import { fromCollectionKey } from '../../utils/from-collection-key.js';
 import { getElementByIdFrom } from '../../utils/owner-window.js';
 import { toCollectionKey } from '../../utils/to-collection-key.js';
@@ -25,6 +26,8 @@ export interface ComboboxChipsProps {
   size: TagGroupSize;
   /** Chips offer a remove button and answer Delete and Backspace. */
   isEditable: boolean;
+  /** The combobox's input, which takes focus when the last chip goes from under it. */
+  inputRef: RefObject<HTMLInputElement | null>;
 }
 
 /**
@@ -96,14 +99,26 @@ const chipSlotNames = {
 /**
  * A multiple combobox's chosen options as removable chips, each with its option's icon, in the
  * library's `TagGroup` before the input: the arrow keys move between chips, and the remove button, Delete or Backspace removes one.
+ * Removing the last chip while focus is among them moves focus to the input.
  */
-export function ComboboxChips({ label, options, known, size, isEditable }: ComboboxChipsProps) {
+export function ComboboxChips({
+  label,
+  options,
+  known,
+  size,
+  isEditable,
+  inputRef,
+}: ComboboxChipsProps) {
   const state = useContext(ComboBoxStateContext);
   const strings = useStrings();
   const chosen = useChosenOptions(options, known);
   const runMarked = useMarkedAction();
   if (!state || chosen.length === 0) return null;
-  const onRemove = (removed: Set<Key>) =>
+  const onRemove = (removed: Set<Key>) => {
+    const input = inputRef.current;
+    // The group unmounts with its last chip, leaving React Aria no neighbour to focus.
+    const isFocusLeaving =
+      chosen.every((option) => removed.has(option.id)) && containsFocus(input?.parentElement);
     runMarked({ change: 'remove' }, () =>
       state.setValue(
         chosen
@@ -112,6 +127,8 @@ export function ComboboxChips({ label, options, known, size, isEditable }: Combo
           .map(toCollectionKey),
       ),
     );
+    if (isFocusLeaving) input?.focus();
+  };
   return (
     <DataSlotNames names={chipSlotNames}>
       <TagGroup

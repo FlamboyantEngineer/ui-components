@@ -222,6 +222,11 @@ function ComboboxCustomFieldControl({
       onInputChange={(next, details) => {
         // Text the combobox wrote (a picked option's label) is not the reader's entry.
         if (details.reason === 'input') state.setValue(next === '' ? null : { text: next });
+        // The clear button empties typed text too, where no chosen key changes to say so.
+        if (details.reason === 'clear' && entry !== null && 'text' in entry) {
+          state.setValue(null);
+          state.commit();
+        }
         options.onInputChange?.(next, details);
       }}
       onChange={(value) => {

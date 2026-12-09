@@ -164,6 +164,43 @@ describe('Combobox chips', () => {
     },
   );
 
+  it('UIC-COMBOBOX-3.1 moves focus to the input when the last chip is removed', async () => {
+    const user = userEvent.setup();
+    render(
+      <Combobox
+        aria-label="Cities"
+        selectionMode="multiple"
+        defaultItems={cities}
+        defaultValue={['lima', 'oslo']}
+      />,
+    );
+    const [first] = within(chips()).getAllByRole('row');
+    await user.click(requireDefined(first));
+    await user.keyboard('{Delete}');
+    const [last] = within(chips()).getAllByRole('row');
+    expect(last).toHaveFocus();
+    await user.keyboard('{Backspace}');
+    expect(screen.queryByRole('grid')).not.toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Cities' })).toHaveFocus();
+  });
+
+  it('UIC-COMBOBOX-3.1 moves focus to the input when the last remove button is pressed', async () => {
+    const user = userEvent.setup();
+    render(
+      <Combobox
+        aria-label="Cities"
+        selectionMode="multiple"
+        defaultItems={cities}
+        defaultValue={['lima']}
+      />,
+    );
+    const remove = within(chips()).getByRole('button');
+    remove.focus();
+    await user.keyboard('{Enter}');
+    expect(screen.queryByRole('grid')).not.toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Cities' })).toHaveFocus();
+  });
+
   it('UIC-COMBOBOX-3.1 names the chips after an element named by aria-labelledby or a field label', async () => {
     render(
       <>
