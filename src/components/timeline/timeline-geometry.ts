@@ -11,6 +11,7 @@ import {
   floorToTimeUnit,
   type TimeScale,
   type TimeScaleUnit,
+  type TimeScaleWeekday,
 } from '../../utils/time-scale.js';
 import type { AvatarIdentity } from '../avatar/avatar.js';
 
@@ -174,9 +175,9 @@ export function resolveTimelineRange(options: {
   items: readonly TimelineItem[];
   scale: TimelineScale;
   today: string | null;
-  locale: string;
+  week: TimelineWeekStart;
 }): TimelineRange | null {
-  const { range, items, scale, today, locale } = options;
+  const { range, items, scale, today, week } = options;
   if (range && isTimelineDate(range.start) && isTimelineDate(range.end)) {
     if (range.end >= range.start) return range;
   }
@@ -192,18 +193,24 @@ export function resolveTimelineRange(options: {
   const to = high ?? today;
   if (from === null || to === null) return null;
   const unit = timelineScales[scale].minor;
-  const first = floorToTimeUnit(from, unit, locale);
-  const last = floorToTimeUnit(to, unit, locale);
+  const first = floorToTimeUnit(from, unit, week);
+  const last = floorToTimeUnit(to, unit, week);
   return {
     start: addTimeUnits(first, unit, -1),
     end: addTimeUnits(addTimeUnits(last, unit, 2), 'day', -1),
   };
 }
 
+/** Where weeks start: on `firstDayOfWeek` when given, else on the locale's first day. */
+interface TimelineWeekStart {
+  locale: string;
+  firstDayOfWeek?: TimeScaleWeekday | undefined;
+}
+
 export function createTimelineAxis(
   range: TimelineRange,
   scale: TimelineScale,
-  locale: string,
+  week: TimelineWeekStart,
 ): TimelineAxis {
   const { dayWidth } = timelineScales[scale];
   const until = addTimeUnits(range.end, 'day', 1);
@@ -212,7 +219,7 @@ export function createTimelineAxis(
     domain: [range.start, until],
     range: [0, width],
     timeZone: 'UTC',
-    locale,
+    ...week,
   });
   return { scale: timeScale, range, until, dayWidth, width };
 }

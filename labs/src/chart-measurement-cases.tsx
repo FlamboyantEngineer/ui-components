@@ -82,8 +82,8 @@ function Capture() {
           xUnits={timeUnits}
           channels={channels}
           measurements={captureMeasurements}
-          differentialCursors={differentials}
-          onDifferentialCursorsChange={setDifferentials}
+          differentials={differentials}
+          onDifferentialsChange={setDifferentials}
           xReferences={fixed}
           visibleRange={range}
           onVisibleRangeChange={setRange}
@@ -151,7 +151,7 @@ function Frequency() {
             { id: 'A', value: 100 },
             { id: 'B', value: 1000 },
           ]}
-          defaultDifferentialCursors={[
+          defaultDifferentials={[
             {
               id: 'span',
               label: 'Frequency span',

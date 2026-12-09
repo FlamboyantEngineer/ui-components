@@ -110,7 +110,7 @@ function usePlacement(
     const mark = findSelectedMark(key, {
       cursors: cursorState.cursors,
       markers,
-      differentials: differentials.readings.map((reading) => reading.cursor),
+      differentials: differentials.readings.map((reading) => reading.differential),
       channels: props.channels,
     });
     if (mark) props.onMarkSelect?.(mark);
@@ -237,9 +237,9 @@ export function LinkedLineChart(props: LinkedLineChartProps) {
     onVisibleRangeChange,
     cursors,
     defaultCursors,
-    differentialCursors,
-    defaultDifferentialCursors,
-    onDifferentialCursorsChange,
+    differentials,
+    defaultDifferentials,
+    onDifferentialsChange,
     onCursorsChange,
     markers,
     defaultMarkers,

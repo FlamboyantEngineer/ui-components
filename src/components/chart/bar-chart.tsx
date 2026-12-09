@@ -8,7 +8,7 @@ import { useStrings } from '../../core/provider.js';
 import { useLocale } from '../../primitives/index.js';
 import { getNumberFormat } from '../../utils/intl-format.js';
 import { requireDefined } from '../../utils/require-defined.js';
-import { useBarChartModel } from './bar-chart-model.js';
+import { splitBarScaleOptions, useBarChartModel } from './bar-chart-model.js';
 import type { BarChartLayout, BarGeometry } from './bar-geometry.js';
 import { Chart, type ChartProps, type ChartSeries, type ChartViewProps } from './chart.js';
 import { ChartAxis } from './chart-axis.js';
@@ -53,6 +53,13 @@ export interface BarChartProps
   orientation?: Orientation | undefined;
   /** Drawing height, in pixels. Defaults to 240; the width follows the container. */
   height?: number | undefined;
+  /**
+   * The value at the low end of the value axis, so charts side by side can share a scale. Defaults
+   * to a nice value at or below zero and the lowest bar end. A bar past a fixed end is cut there.
+   */
+  minValue?: number | undefined;
+  /** The value at the high end of the value axis (100 for a share that always runs to 100). */
+  maxValue?: number | undefined;
   /** How values are formatted on the axis, in names, the tooltip and the table. */
   formatOptions?: Intl.NumberFormatOptions | undefined;
   /**
@@ -148,32 +155,32 @@ const BarPlot = memo(function BarPlot(props: BarPlotProps) {
  * on a value axis that starts at zero. Each bar is a named, focusable value with a tooltip; the
  * legend shows and hides series, and the values can be shown as a table.
  */
-export function BarChart({
-  label,
-  categories,
-  series,
-  layout = 'grouped',
-  orientation = 'vertical',
-  references,
-  height = 240,
-  formatOptions,
-  formatValue,
-  formatAxisValue,
-  renderTooltip,
-  categoryLabel,
-  summary,
-  showSummary,
-  showLegend: showLegendProp,
-  hiddenKeys,
-  defaultHiddenKeys,
-  onHiddenKeysChange,
-  className,
-  ref,
-  ...rest
-}: BarChartProps) {
+export function BarChart(props: BarChartProps) {
+  const [scale, chartProps] = splitBarScaleOptions(props);
+  const {
+    label,
+    categories,
+    series,
+    layout = 'grouped',
+    orientation = 'vertical',
+    references,
+    height = 240,
+    formatValue,
+    renderTooltip,
+    categoryLabel,
+    summary,
+    showSummary,
+    showLegend: showLegendProp,
+    hiddenKeys,
+    defaultHiddenKeys,
+    onHiddenKeysChange,
+    className,
+    ref,
+    ...rest
+  } = chartProps;
   const strings = useStrings();
   const { width, element, frameRef } = useChartFrame(ref);
-  const format = getNumberFormat(useLocale().locale, formatOptions);
+  const format = getNumberFormat(useLocale().locale, scale.formatOptions);
   const [hidden, setHidden] = useHiddenKeys({ hiddenKeys, defaultHiddenKeys, onHiddenKeysChange });
   const showLegend = showLegendProp ?? hasLegendByDefault(series, hidden);
   const model = useBarChartModel({
@@ -181,7 +188,7 @@ export function BarChart({
     series,
     hidden,
     format,
-    layout: { categories, layout, orientation, width, height, formatOptions, formatAxisValue },
+    layout: { categories, layout, orientation, width, height, ...scale },
     references,
     formatValue,
     categoryLabel: categoryLabel ?? strings.chartCategory,

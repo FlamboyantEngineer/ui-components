@@ -26,7 +26,7 @@ export type LinkedChartDifferential = {
 } & ({ axis: 'x' } | { axis: 'y'; channelId: Key });
 
 export interface LinkedChartDifferentialReading {
-  cursor: LinkedChartDifferential;
+  differential: LinkedChartDifferential;
   from: number | null;
   to: number | null;
   /** Signed to minus from in source units. Null when either endpoint is unavailable. */
@@ -84,23 +84,23 @@ function anchoredValue(
 
 /** Resolve against current keyed data on each render, independently of drawing reduction and zoom. */
 export function readDifferential(
-  cursor: LinkedChartDifferential,
+  differential: LinkedChartDifferential,
   sources: DifferentialSources,
 ): LinkedChartDifferentialReading {
   const scale =
-    cursor.axis === 'x'
+    differential.axis === 'x'
       ? sources.lanes[0]?.x
-      : sources.lanes.find((l) => l.channel.id === cursor.channelId)?.y;
+      : sources.lanes.find((l) => l.channel.id === differential.channelId)?.y;
   const value = (end: LinkedChartEndpoint) => {
-    const n = anchoredValue(cursor, end, sources);
+    const n = anchoredValue(differential, end, sources);
     return n !== null && n !== undefined && Number.isFinite(n) && Number.isFinite(scale?.map(n))
       ? n
       : null;
   };
-  const from = value(cursor.from),
-    to = value(cursor.to);
+  const from = value(differential.from),
+    to = value(differential.to);
   const delta = to !== null && from !== null ? to - from : null;
-  return { cursor, from, to, delta: Number.isFinite(delta) ? delta : null };
+  return { differential, from, to, delta: Number.isFinite(delta) ? delta : null };
 }
 
 export function endpointLabel(

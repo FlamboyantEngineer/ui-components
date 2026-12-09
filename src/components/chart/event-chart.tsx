@@ -28,8 +28,21 @@ export interface EventChartProps
   events: readonly EventChartItem[];
   /** Replaces the generated accessible summary. */
   summary?: string | undefined;
-  /** Tooltip content from the original event. Its accessible name still includes the exact coordinates. */
-  renderDetails?: ((event: EventChartItem) => ReactNode) | undefined;
+  /**
+   * Replaces the tooltip's content for the hovered or focused event, as `renderTooltip` does on the
+   * other charts. Its accessible name still includes the exact coordinates.
+   */
+  renderTooltip?: ((context: EventChartTooltipContext) => ReactNode) | undefined;
+}
+
+/** What an event chart's custom tooltip is given. */
+export interface EventChartTooltipContext {
+  /** The original event. */
+  event: EventChartItem;
+  /** Its start as the chart writes it (with `formatX`, and the exact value when they differ). */
+  start: string;
+  /** Its end as the chart writes it, or `undefined` for a point. */
+  end: string | undefined;
 }
 
 function formatEventValue(value: number, format: ((value: number) => string) | undefined) {
@@ -44,20 +57,27 @@ interface EventPlotProps {
   width: number;
   label: string;
   formatX: EventChartProps['formatX'];
-  renderDetails: EventChartProps['renderDetails'];
+  renderTooltip: EventChartProps['renderTooltip'];
 }
 
 const eventTrack = { height: 80, axisY: 46, centerY: 25, radius: 5 };
 
 /** An event's time, or its start and end, as the axis writes them. */
-function describeEvent(event: EventChartItem, formatX: EventPlotProps['formatX']) {
-  return [
-    formatEventValue(event.start, formatX),
-    ...(event.end === undefined ? [] : [formatEventValue(event.end, formatX)]),
-  ].join(' – ');
+/** An event's start and end as the chart writes them. */
+function writeEvent(event: EventChartItem, formatX: EventPlotProps['formatX']) {
+  return {
+    event,
+    start: formatEventValue(event.start, formatX),
+    end: event.end === undefined ? undefined : formatEventValue(event.end, formatX),
+  };
 }
 
-function EventPlot({ events, view, width, label, formatX, renderDetails }: EventPlotProps) {
+function describeEvent(event: EventChartItem, formatX: EventPlotProps['formatX']) {
+  const { start, end } = writeEvent(event, formatX);
+  return end === undefined ? start : `${start} – ${end}`;
+}
+
+function EventPlot({ events, view, width, label, formatX, renderTooltip }: EventPlotProps) {
   const { axis } = view;
   const [left, right] = axis.range;
   const points = useMemo(
@@ -110,7 +130,7 @@ function EventPlot({ events, view, width, label, formatX, renderDetails }: Event
           value: active ? detail(active) : '',
           series: 0,
           tone: undefined,
-          content: active ? renderDetails?.(active) : undefined,
+          content: active ? renderTooltip?.(writeEvent(active, formatX)) : undefined,
         }}
       >
         <ChartAxis
@@ -137,7 +157,7 @@ function orderEvents(events: readonly EventChartItem[]) {
 
 export function EventChart({
   events,
-  renderDetails,
+  renderTooltip,
   xScale = 'linear',
   visibleRange,
   defaultVisibleRange,
@@ -195,7 +215,7 @@ export function EventChart({
             width={width}
             label={label}
             formatX={formatX}
-            renderDetails={renderDetails}
+            renderTooltip={renderTooltip}
           />
           <span>{label}</span>
         </>

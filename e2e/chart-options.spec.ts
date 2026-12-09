@@ -36,4 +36,15 @@ test.describe('Chart options lab', () => {
     await expect(frame.getByRole('table')).toBeVisible();
     await expect(frame.locator('[data-lab-output="frame view"]')).toHaveText('table');
   });
+
+  test('UIC-CHART-5.2 draws two bar charts on one fixed value axis', async ({ page, lab }) => {
+    await lab.open('chart');
+    const pair = demo(page, 'bar-shared-scale');
+    const axes = pair.locator('.ui-chart-axis[data-position="left"]');
+    await expect(axes).toHaveCount(2);
+    for (const axis of await axes.all()) {
+      await expect(axis.locator('.ui-chart-axis__label').first()).toHaveText('0');
+      await expect(axis.locator('.ui-chart-axis__label').last()).toHaveText('2,000');
+    }
+  });
 });

@@ -45,8 +45,8 @@ it('UIC-CHART-15.4 follows named points, cursors, markers and missing targets ac
         { id: 'B', value: 10 },
       ]}
       markers={[{ id: 'probe', value: marker, label: 'Probe' }]}
-      differentialCursors={pairs}
-      onDifferentialCursorsChange={changed}
+      differentials={pairs}
+      onDifferentialsChange={changed}
       measurements={measure}
     />
   );
@@ -93,7 +93,7 @@ it('UIC-CHART-15.4 measures source units on logarithmic scales and detaches one 
       channels={[{ ...start, samples }]}
       xScale="log"
       visibleRange={range}
-      defaultDifferentialCursors={[pair]}
+      defaultDifferentials={[pair]}
       measurements={measure}
     />
   );
@@ -119,7 +119,7 @@ it('UIC-CHART-15.4 measures source units on logarithmic scales and detaches one 
   await user.keyboard('{End}');
   expect(handle).not.toHaveAttribute('data-snapped');
   expect(read()?.delta).toBe(-5);
-  expect(read()?.cursor.to).toBe(20);
+  expect(read()?.differential.to).toBe(20);
   await user.keyboard('{Delete}');
   expect(screen.queryByRole('row', { name: /Level/ })).not.toBeInTheDocument();
 });
@@ -129,7 +129,7 @@ const view = (from: number, to: number) => (
     label="Capture"
     channels={[channel, { ...channel, id: 'other', label: 'Other' }]}
     visibleRange={[25, 75]}
-    differentialCursors={[
+    differentials={[
       { id: 'span', label: 'Interval', axis: 'x', from, to },
       { id: 'level', label: 'Levels', axis: 'y', channelId: 1, from: 25, to: 1 },
       {
@@ -179,7 +179,7 @@ it('UIC-CHART-15.4 follows an interpolated cursor amplitude and its acquired nei
         { id: 'A', value: x },
         { id: 'B', value: 100 },
       ]}
-      differentialCursors={[
+      differentials={[
         {
           id: 1,
           axis: 'y',

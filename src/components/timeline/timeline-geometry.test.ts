@@ -21,6 +21,17 @@ const items: TimelineItem[] = [
   { id: 'b', rowId: 'r', label: 'Launch', start: '2026-04-15', kind: 'milestone' },
 ];
 
+/** The week-padded range of one mid-March item, with weeks starting on the given day. */
+function padWeekRange(firstDayOfWeek?: 'mon') {
+  return resolveTimelineRange({
+    range: undefined,
+    scale: 'week',
+    today: null,
+    week: { locale: 'en-US', firstDayOfWeek },
+    items: [{ id: 'a', rowId: 'r', label: 'A', start: '2026-03-11', end: '2026-03-12' }],
+  });
+}
+
 describe('timeline geometry', () => {
   it('UIC-TIMELINE-1.5 UIC-TIMELINE-1.6 reads items with a last day never before the first', () => {
     expect(readTimelineItem(requireDefined(items[0]))).toEqual({
@@ -42,7 +53,7 @@ describe('timeline geometry', () => {
   });
 
   it('UIC-TIMELINE-1.2 keeps a readable range and otherwise pads the items to whole units', () => {
-    const base = { items, today: '2026-03-10', locale: 'en-US' };
+    const base = { items, today: '2026-03-10', week: { locale: 'en-US' } };
     const range = { start: '2026-03-01', end: '2026-03-31' };
     expect(resolveTimelineRange({ ...base, range, scale: 'week' })).toBe(range);
     const backwards = { start: '2026-03-31', end: '2026-03-01' };
@@ -75,7 +86,7 @@ describe('timeline geometry', () => {
       range: undefined,
       scale: 'day' as const,
       today: '2026-03-10',
-      locale: 'en-US',
+      week: { locale: 'en-US' },
     };
     expect(resolveTimelineRange({ ...options, items: unordered })).toEqual({
       start: '2026-01-01',
@@ -87,8 +98,20 @@ describe('timeline geometry', () => {
     });
   });
 
+  it('UIC-TIMELINE-1.3 starts week columns and the padded range on the given first day', () => {
+    const range = { start: '2026-03-01', end: '2026-03-31' };
+    const sunday = createTimelineAxis(range, 'week', { locale: 'en-US' });
+    const monday = createTimelineAxis(range, 'week', { locale: 'en-US', firstDayOfWeek: 'mon' });
+    expect(resolveScaleCells(sunday, 'week').map((cell) => cell.start)[1]).toBe('2026-03-08');
+    expect(resolveScaleCells(monday, 'week').map((cell) => cell.start)[1]).toBe('2026-03-02');
+    expect(padWeekRange()?.start).toBe('2026-03-01');
+    expect(padWeekRange('mon')?.start).toBe('2026-03-02');
+  });
+
   it('UIC-TIMELINE-1.3 sizes the axis by the scale and cuts header cells at the range ends', () => {
-    const axis = createTimelineAxis({ start: '2026-03-04', end: '2026-04-10' }, 'week', 'en-US');
+    const axis = createTimelineAxis({ start: '2026-03-04', end: '2026-04-10' }, 'week', {
+      locale: 'en-US',
+    });
     expect(axis.dayWidth).toBe(16);
     expect(axis.width).toBe(38 * 16);
     expect(axis.until).toBe('2026-04-11');
@@ -102,11 +125,9 @@ describe('timeline geometry', () => {
     expect(weeks[0]).toEqual({ start: '2026-03-04', left: 0, width: 4 * 16 });
     expect(weeks[1]).toEqual({ start: '2026-03-08', left: 4 * 16, width: 7 * 16 });
     expect(weeks.at(-1)).toEqual({ start: '2026-04-05', left: 32 * 16, width: 6 * 16 });
-    const quarters = createTimelineAxis(
-      { start: '2026-01-01', end: '2026-12-31' },
-      'quarter',
-      'en-US',
-    );
+    const quarters = createTimelineAxis({ start: '2026-01-01', end: '2026-12-31' }, 'quarter', {
+      locale: 'en-US',
+    });
     expect(quarters.dayWidth).toBe(1.5);
     expect(resolveScaleCells(quarters, 'quarter').map((cell) => cell.start)).toEqual([
       '2026-01-01',
@@ -115,15 +136,19 @@ describe('timeline geometry', () => {
       '2026-10-01',
     ]);
     expect(
-      createTimelineAxis({ start: '2026-03-01', end: '2026-03-01' }, 'day', 'en-US').width,
+      createTimelineAxis({ start: '2026-03-01', end: '2026-03-01' }, 'day', { locale: 'en-US' })
+        .width,
     ).toBe(32);
     expect(
-      createTimelineAxis({ start: '2026-03-01', end: '2026-03-31' }, 'month', 'en-US').width,
+      createTimelineAxis({ start: '2026-03-01', end: '2026-03-31' }, 'month', { locale: 'en-US' })
+        .width,
     ).toBe(124);
   });
 
   it('UIC-TIMELINE-1.5 UIC-TIMELINE-1.6 spans bars over whole days and centres milestones', () => {
-    const axis = createTimelineAxis({ start: '2026-03-01', end: '2026-03-31' }, 'day', 'en-US');
+    const axis = createTimelineAxis({ start: '2026-03-01', end: '2026-03-31' }, 'day', {
+      locale: 'en-US',
+    });
     expect(resolveItemSpan(axis, bar)).toEqual({ left: 32, right: 6 * 32 });
     expect(resolveItemSpan(axis, milestone)).toEqual({ left: 19 * 32 + 16, right: 19 * 32 + 16 });
   });
