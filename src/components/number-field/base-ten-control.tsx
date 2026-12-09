@@ -117,7 +117,6 @@ function useNumberEntry(state: FieldState<number | null>, options: NumberEntryOp
       isLeaving.current = true;
       reading.start();
     },
-    onInput: reading.edit,
     onFocus: reading.visit,
     onBlur: () => {
       finishUnchanged(input.numberValue);

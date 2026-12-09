@@ -13,6 +13,7 @@ import {
   type FieldInputProps,
   type FieldState,
   type FieldTextInputProps,
+  findFormById,
   toAriaControlProps,
   useFieldControl,
 } from '../field/field.js';
@@ -92,13 +93,26 @@ function ExpressionResult({
   );
 }
 
-/** Enter commits the source; Escape puts the committed source back and goes no further. */
-function createKeyHandler(state: FieldState<string>) {
+/**
+ * The form a one-line input at `node` submits: the one `formId` names, else the enclosing form. The
+ * control is a text area kept to one line, which the browser never submits implicitly.
+ */
+function findOwnForm(node: Element, formId: string | undefined): HTMLFormElement | null {
+  return formId === undefined ? node.closest('form') : findFormById(node, formId);
+}
+
+/**
+ * Enter commits the source and submits the field's form, as Enter in a one-line input does; Escape
+ * puts the committed source back and goes no further.
+ */
+function createKeyHandler(state: FieldState<string>, formId: string | undefined) {
   return (event: KeyboardEvent) => {
     if (isComposingKey(event.nativeEvent)) return;
     if (event.key === 'Enter') {
+      // No line break is typed into the one-line source.
       event.preventDefault();
       state.commit();
+      findOwnForm(event.currentTarget, formId)?.requestSubmit();
     } else if (event.key === 'Escape' && state.isDirty) {
       event.preventDefault();
       event.stopPropagation();
@@ -152,7 +166,7 @@ export function ExpressionField(props: ExpressionFieldProps) {
               completions={completions}
               diagnostics={diagnostics}
               placeholder={placeholder}
-              onKeyDown={createKeyHandler(state)}
+              onKeyDown={createKeyHandler(state, field.form)}
             />
             {unit ? <span {...hooks.slot('unit')}>{unit}</span> : null}
             {actions ? <span {...hooks.slot('actions')}>{actions}</span> : null}

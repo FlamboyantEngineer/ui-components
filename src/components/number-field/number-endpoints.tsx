@@ -95,7 +95,6 @@ export function NumberEndpoints<T extends EndpointValue>({
             <Input
               {...hooks.slot('input')}
               ref={ownsControl && index === 0 ? control.ref : undefined}
-              onInput={reading.edit}
               onBlurCapture={reading.start}
               onFocus={reading.visit}
               onWheelCapture={reading.stop}
