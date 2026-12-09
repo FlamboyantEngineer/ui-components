@@ -105,10 +105,10 @@ function RatingGroup({ control, state, name, max, step, icon, emptyIcon }: Ratin
 }
 
 /**
- * The field's state on the pick a value selects (UIC-RATING-FIELD-1.2): a given value, default or
+ * The field's state on the pick a value selects (UIC-RATING-FIELD-1.3): a given value, default or
  * committed value is read as its pick, so validation, dirty state, every callback and the form see
- * the rating the glyphs draw, and a held value off the picks (the step or maximum changed) moves
- * onto them as a change, not a commit.
+ * the rating the glyphs draw. The field never reports a value on its own initiative: only the
+ * reader's picks call `onChange`.
  */
 function useRatingControl(
   props: FieldInputProps<number | null>,
@@ -117,7 +117,7 @@ function useRatingControl(
 ) {
   const normalize = (value: number | null | undefined) =>
     value === undefined ? undefined : toRatingPick(value, max, step);
-  const control = useFieldControl(
+  return useFieldControl(
     {
       ...props,
       value: normalize(props.value),
@@ -126,14 +126,6 @@ function useRatingControl(
     },
     { initialValue: null, emptyValue: null },
   );
-  const held = props.value === undefined ? control.state.value : props.value;
-  const settled = toRatingPick(held, max, step);
-  // oxlint-disable-next-line typescript/unbound-method -- FieldState's members are closures from useFieldState, so they need no `this`.
-  const { setValue } = control.state;
-  useLayoutEffect(() => {
-    if (!Object.is(settled, held)) setValue(settled);
-  });
-  return control;
 }
 
 /**
