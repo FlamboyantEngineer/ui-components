@@ -170,6 +170,17 @@ describe('sanitizeHtml', () => {
     );
   });
 
+  it('UIC-HTML-MARKUP-1.4 keeps a name=value attribute only with that value, as task lists use', () => {
+    expect(
+      clean(
+        '<ul data-type="taskList"><li data-type="taskItem" data-checked="true" data-key="k"><label><input type="checkbox" checked></label><div><p>Done</p></div></li></ul>',
+      ),
+    ).toBe(
+      '<ul data-type="taskList"><li data-type="taskItem" data-checked="true"><div><p>Done</p></div></li></ul>',
+    );
+    expect(clean('<p data-type="trigger" data-checked="yes">t</p>')).toBe('<p>t</p>');
+  });
+
   it('UIC-HTML-MARKUP-1.4 keeps allowed attributes only, never handlers, styles or hook classes', () => {
     expect(
       clean(

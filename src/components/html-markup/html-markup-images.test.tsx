@@ -50,4 +50,25 @@ describe('HtmlMarkup images', () => {
     );
     expect(screen.getByRole('img', { name: 'A pear' })).not.toHaveAttribute('loading');
   });
+
+  it('UIC-HTML-MARKUP-2.7 shows images as links to their source with the link policy', () => {
+    const { container } = render(
+      <HtmlMarkup
+        images="link"
+        markup={
+          '<p><img src="https://example.com/pear.png" alt="A pear" title="Ripe"> <img src="/fig.png"></p><p><a href="/shop"><img src="/plum.png" alt="Plums"></a></p>'
+        }
+      />,
+    );
+    expect(screen.queryByRole('img')).not.toBeInTheDocument();
+    expect(container.querySelector('img')).toBeNull();
+    const pear = screen.getByRole('link', { name: 'A pear' });
+    expect(pear).toHaveAttribute('href', 'https://example.com/pear.png');
+    expect(pear).toHaveAttribute('title', 'Ripe');
+    expect(pear).toHaveClass('ui-html-markup__image-link');
+    expect(screen.getByRole('link', { name: '/fig.png' })).toHaveAttribute('href', '/fig.png');
+    const shop = screen.getByRole('link', { name: 'Plums' });
+    expect(shop).toHaveAttribute('href', '/shop');
+    expect(shop.querySelector('.ui-html-markup__image-link')).toHaveTextContent('Plums');
+  });
 });
