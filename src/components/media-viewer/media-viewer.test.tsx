@@ -365,6 +365,8 @@ describe('MediaViewer', () => {
     expect(link).toHaveClass('ui-media-viewer__download', 'ui-link');
     expect(link).toHaveAttribute('href', '/media/harbour.jpg');
     expect(link).toHaveAttribute('download', 'Harbour.jpg');
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', expect.stringContaining('noopener'));
     rerender(<Viewer selectedKey="bridge" />);
     expect(screen.queryByRole('link', { name: /Download/ })).not.toBeInTheDocument();
   });

@@ -468,6 +468,24 @@ describe('SignaturePad', () => {
     expect(container.querySelector('input[type="hidden"]')).toBeDisabled();
   });
 
+  it('UIC-SIGNATURE-PAD-1.3 writes the value as JSON only for a name, once per value', () => {
+    const stringify = vi.spyOn(JSON, 'stringify');
+    const ofValue = () => stringify.mock.calls.filter(([value]) => value === drawing).length;
+    const { rerender } = render(<SignaturePad label="Signature" defaultValue={drawing} />);
+    rerender(<SignaturePad label="Signature" description="Sign here" defaultValue={drawing} />);
+    expect(ofValue()).toBe(0);
+    rerender(<SignaturePad label="Signature" name="signature" defaultValue={drawing} />);
+    rerender(
+      <SignaturePad
+        label="Signature"
+        name="signature"
+        description="Again"
+        defaultValue={drawing}
+      />,
+    );
+    expect(ofValue()).toBe(1);
+  });
+
   it('UIC-SIGNATURE-PAD-1.4 shows the signature but refuses changes while read-only or disabled', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();

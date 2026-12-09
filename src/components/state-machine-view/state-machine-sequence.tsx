@@ -12,6 +12,7 @@ import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
 import {
   getContextMenuRequestHandlers,
   useReleaseMissingSelection,
+  useSequenceSelection,
 } from './sequence-interaction.js';
 import { layoutSequence, type SequenceLayout } from './sequence-layout.js';
 import { SequenceStates, useStateFocusRecovery } from './sequence-states.js';
@@ -157,6 +158,17 @@ function StateMachineSequenceEmpty({ props }: { props: StateMachineSequenceProps
   );
 }
 
+/** The background's context menu request; a state or label request belongs to its target alone. */
+function toBackgroundContextMenu(
+  dispatch: StateMachineSequenceProps['onBackgroundContextMenu'],
+): (event: MouseEvent<HTMLDivElement>) => void {
+  const background = getContextMenuRequestHandlers(dispatch);
+  return (event) => {
+    if (isElement(event.target) && event.target.closest(targetSelector)) return;
+    background.onContextMenu?.(event);
+  };
+}
+
 /** Whether every state and transition the host selected is still shown, and so selectable. */
 function useSelectionReconciliation(props: StateMachineSequenceProps, layout: SequenceLayout) {
   const selectedState = props.states.find((state) => state.id === props.selectedKey);
@@ -181,14 +193,15 @@ export function StateMachineSequence({
   'aria-labelledby': ariaLabelledby,
   'aria-describedby': ariaDescribedby,
   'aria-details': ariaDetails,
-  ...props
+  ...hostProps
 }: StateMachineSequenceProps) {
+  const props = useSequenceSelection(hostProps);
   const strings = useStrings();
   const rootRef = useRef<HTMLDivElement>(null);
   const rootRefs = useMemo(() => mergeRefs(rootRef, ref), [ref]);
   const focus = useStateFocusRecovery(rootRef, props.states);
   const [viewport, setViewport] = useState<HTMLDivElement | null>(null);
-  const measurements = useSequenceMeasurements(viewport);
+  const measurements = useSequenceMeasurements(viewport, props);
   const layout = layoutSequence({
     states: props.states,
     transitions: props.transitions,
@@ -198,12 +211,7 @@ export function StateMachineSequence({
     measurements,
   });
   useSelectionReconciliation(props, layout);
-  const background = getContextMenuRequestHandlers(props.onBackgroundContextMenu);
-  const onBackgroundContextMenu = (event: MouseEvent<HTMLDivElement>) => {
-    // A state or label request belongs to its target alone, handled or not.
-    if (isElement(event.target) && event.target.closest(targetSelector)) return;
-    background.onContextMenu?.(event);
-  };
+  const onBackgroundContextMenu = toBackgroundContextMenu(props.onBackgroundContextMenu);
   const isEmpty = props.states.length === 0;
   return (
     <div
