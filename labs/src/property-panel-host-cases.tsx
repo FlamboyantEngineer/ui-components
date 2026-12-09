@@ -44,7 +44,7 @@ function OwnedDisclosures() {
         >
           <TextSetting label="Fill" value="#2a6f97" />
           <PropertyCard
-            name="Shadow"
+            title="Shadow"
             summary="Soft"
             isExpanded={isShadowOpen}
             onExpandedChange={(isOpen) => {

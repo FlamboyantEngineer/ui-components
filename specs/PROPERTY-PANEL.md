@@ -27,7 +27,7 @@ Verification: `src/components/property-panel/property-panel.test.tsx`
 
 ### UIC-PROPERTY-PANEL-1.4 - Sections opened together
 
-Given `expandedKeys`, `defaultExpandedKeys` or `allowsMultipleExpanded`, the panel shall open and close its sections as a group, with React Aria's `DisclosureGroup` as its body: a section is open while its `id` (a generated key without one) is among the expanded keys, pressing its trigger toggles it there, and `onExpandedChange` reports the new keys. With `allowsMultipleExpanded={false}` opening a section closes the one open before (an accordion); it defaults to `true`, so `expandedKeys` holding every section's `id` opens them all and an empty set closes them all. A section's own `isExpanded`, `defaultExpanded` and `persistKey` then give way to the panel's, while a query still opens matching sections ([UIC-PROPERTY-PANEL-4.2](PROPERTY-PANEL.md#uic-property-panel-42---containers)). Cards keep their own state. Without any of these props each section keeps its own state. Giving or removing these props keeps the sections and everything inside them mounted, with their drafts, focus and local state; the panel's uncontrolled keys then start again from `defaultExpandedKeys`.
+Given `expandedKeys`, `defaultExpandedKeys`, `onExpandedChange` or `allowsMultipleExpanded={false}`, the panel shall open and close its sections as a group, with React Aria's `DisclosureGroup` as its body: a section is open while its `id` (a generated key without one) is among the expanded keys, pressing its trigger toggles it there, and `onExpandedChange` reports the new keys. With `allowsMultipleExpanded={false}` opening a section closes the one open before (an accordion); it defaults to `true`, so `expandedKeys` holding every section's `id` opens them all and an empty set closes them all. A section's own `isExpanded`, `defaultExpanded` and `persistKey` then give way to the panel's, while a query still opens matching sections ([UIC-PROPERTY-PANEL-4.2](PROPERTY-PANEL.md#uic-property-panel-42---containers)). Cards keep their own state. Without `expandedKeys` or `defaultExpandedKeys` the panel's keys start from the sections' own `defaultExpanded` (in an accordion only the first section that starts open), so a panel managed for `onExpandedChange` alone opens what its sections ask for. `allowsMultipleExpanded` at its default `true` changes nothing on its own. Without any of these props each section keeps its own state. Giving or removing these props keeps the sections and everything inside them mounted, with their drafts, focus and local state; the panel's uncontrolled keys then start again.
 
 Implementation: `src/components/property-panel/property-panel.tsx`, `src/components/property-panel/property-disclosure.tsx`, `src/components/property-panel/property-section.tsx`, `src/components/property-panel/property-card.tsx`
 Verification: `src/components/property-panel/property-panel.test.tsx`, `e2e/property-panel.spec.ts`
@@ -43,7 +43,7 @@ Verification: `src/components/property-panel/property-panel.test.tsx`, `e2e/prop
 
 ### UIC-PROPERTY-PANEL-2.1 - Section disclosure
 
-`PropertySection` shall be a React Aria `Disclosure`: a heading (level 3 unless `headingLevel` chooses 1 to 6) holding the trigger button, which reports `aria-expanded`, controls the content and shows a chevron glyph (down while open, pointing to the inline end while closed) before the `title`. The content (`ui-property-section__content`) is a group labelled by the trigger, starting with the `description` when one is given, and stays mounted while the section is closed. A section is open unless `defaultExpanded` is `false`; `isExpanded` with `onExpandedChange` controls it, and `isDisabled` disables the trigger. The root publishes React Aria's `data-expanded`.
+`PropertySection` shall be a React Aria `Disclosure`: a heading (`headingLevel` chooses 1 to 6; it defaults to one below the enclosing section's heading, as [SectionHeader](SECTION-HEADER.md) does, or 3 outside any, and the content publishes the section's level to the headings inside) holding the trigger button, which reports `aria-expanded`, controls the content and shows a chevron glyph (down while open, pointing to the inline end while closed) before the `title`. The content (`ui-property-section__content`) is a group labelled by the trigger, starting with the `description` when one is given, and stays mounted while the section is closed. A section is open unless `defaultExpanded` is `false`; `isExpanded` with `onExpandedChange` controls it, and `isDisabled` disables the trigger. The root publishes React Aria's `data-expanded`.
 
 Implementation: `src/components/property-panel/property-section.tsx`, `src/components/expand-toggle/expand-toggle.tsx`
 Verification: `src/components/property-panel/property-section.test.tsx`, `e2e/property-panel.spec.ts`
@@ -78,7 +78,7 @@ Verification: `src/components/property-panel/property-section.test.tsx`
 
 ### UIC-PROPERTY-PANEL-2.6 - Cards
 
-`PropertyCard` shall be a React Aria `Disclosure` whose trigger shows the chevron, the `name` and the `summary` of the values inside, with `actions` after the trigger that do not toggle it. Its body (`ui-property-card__body`) stays mounted while closed. A card is closed unless `defaultExpanded` or `isExpanded` opens it, and counts as one property of its section.
+`PropertyCard` shall be a React Aria `Disclosure` whose trigger shows the chevron, the `title` and the `summary` of the values inside, with `actions` after the trigger that do not toggle it. Its body (`ui-property-card__body`) stays mounted while closed. A card is closed unless `defaultExpanded` or `isExpanded` opens it, and counts as one property of its section.
 
 Implementation: `src/components/property-panel/property-card.tsx`
 Verification: `src/components/property-panel/property-card.test.tsx`, `e2e/property-panel.spec.ts`
@@ -122,7 +122,7 @@ Verification: `src/components/property-panel/property-row.test.tsx`, `e2e/proper
 
 ### UIC-PROPERTY-PANEL-3.4 - Groups
 
-`PropertyGroup` shall render its rows under its `heading` (`ui-property-group__heading`, drawn through `TextMatch`) when one is given; a group with a heading is a `group` named by it, and one without is a plain run of rows.
+`PropertyGroup` shall render its rows under its `title` (`ui-property-group__heading`, drawn through `TextMatch`) when one is given; a group with a title is a `group` named by it, and one without is a plain run of rows.
 
 Implementation: `src/components/property-panel/property-panel.tsx`
 Verification: `src/components/property-panel/property-panel.test.tsx`
@@ -152,21 +152,21 @@ Verification: `src/components/property-panel/property-row-inheritance.test.tsx`,
 
 ### UIC-PROPERTY-PANEL-4.1 - Matching rows
 
-`PropertyScope` shall split its `query` into terms as [Text Match](TEXT-MATCH.md) does (ignoring case and turning `/`, `_` and `-` into spaces). A row shall match while every term occurs in the text of its enclosing section title, group heading and card name, its text label and its `keywords`, taken together. A row that does not match gets the native `hidden` attribute and stays mounted, so a draft in its control survives filtering; a stylesheet that gives the parts a `display` keeps `[hidden]` parts out of layout, as the reference sheet does. An empty or blank query hides nothing.
+`PropertyScope` shall split its `query` into terms as [Text Match](TEXT-MATCH.md) does (ignoring case and turning `/`, `_` and `-` into spaces). A row shall match while every term occurs in the text of its enclosing section title, group title and card title, its text label and its `keywords`, taken together. A row that does not match gets the native `hidden` attribute and stays mounted, so a draft in its control survives filtering; a stylesheet that gives the parts a `display` keeps `[hidden]` parts out of layout, as the reference sheet does. An empty or blank query hides nothing.
 
 Implementation: `src/components/property-panel/property-scope.tsx`, `src/components/property-panel/scope-tally.ts`, `src/components/property-panel/property-row.tsx`, `labs/reference/property-panel.css`
 Verification: `src/components/property-panel/property-scope.test.tsx`, `e2e/property-panel-scope.spec.ts`
 
 ### UIC-PROPERTY-PANEL-4.2 - Containers
 
-While a query is active, a group and a section shall hide while no row inside matches, and a card while neither its name nor a row inside matches. A section or card that stays visible opens and ignores presses of its trigger; when the query clears, each returns to the open state it had before, whether the user chose it, it was stored or the caller controls it. Counts keep the number of properties inside, matching or not. Until every part mounted inside a container has reported, as in server rendering and the first client render, the container treats its match count as unknown and stays visible, so a preset query never hides a matching row before effects run.
+While a query is active, a group and a section shall hide while no row inside matches, and a card while neither its title nor a row inside matches. A section or card that stays visible opens and ignores presses of its trigger; when the query clears, each returns to the open state it had before, whether the user chose it, it was stored or the caller controls it. Counts keep the number of properties inside, matching or not. Until every part mounted inside a container has reported, as in server rendering and the first client render, the container treats its match count as unknown and stays visible, so a preset query never hides a matching row before effects run.
 
 Implementation: `src/components/property-panel/scope-tally.ts`, `src/components/property-panel/property-panel.tsx`, `src/components/property-panel/property-section.tsx`, `src/components/property-panel/property-card.tsx`, `src/components/property-panel/property-disclosure.tsx`
 Verification: `src/components/property-panel/property-scope.test.tsx`, `e2e/property-panel-scope.spec.ts`
 
 ### UIC-PROPERTY-PANEL-4.3 - Marked text
 
-Below a scope, each occurrence of a term shall be marked through `TextMatch` in section titles, group headings, card names, text row labels and any other `TextMatch` label, such as a field's. Marks leave the text and accessible names unchanged.
+Below a scope, each occurrence of a term shall be marked through `TextMatch` in section, group and card titles, text row labels and any other `TextMatch` label, such as a field's. Marks leave the text and accessible names unchanged.
 
 Implementation: `src/components/property-panel/property-scope.tsx`
 Verification: `src/components/property-panel/property-scope.test.tsx`, `e2e/property-panel-scope.spec.ts`
@@ -253,7 +253,7 @@ Verification: `src/components/property-panel/property-panel-search.test.tsx`, `e
 | `ui-property-card__header`          | slot      |                         | The trigger and the actions.                                                                |
 | `ui-property-card__trigger`         | slot      |                         | The trigger button.                                                                         |
 | `ui-property-card__chevron`         | slot      |                         | The disclosure chevron (also `ui-glyph`).                                                   |
-| `ui-property-card__name`            | slot      |                         | The name.                                                                                   |
+| `ui-property-card__title`           | slot      |                         | The title.                                                                                  |
 | `ui-property-card__summary`         | slot      |                         | The summary of the values inside.                                                           |
 | `ui-property-card__override`        | slot      |                         | The override mark.                                                                          |
 | `ui-property-card__actions`         | slot      |                         | The card's buttons.                                                                         |

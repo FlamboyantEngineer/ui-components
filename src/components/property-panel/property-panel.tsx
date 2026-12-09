@@ -1,16 +1,17 @@
 'use client';
 
-import { type ReactNode, useContext, useId, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useContext, useId, useMemo, useRef, useState } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { ExpansionProps } from '../../core/events.js';
 import { createHooks } from '../../core/hooks.js';
-import type { BaseProps, NativeProps, RefProps } from '../../core/props.js';
+import type { BaseProps, Key, NativeProps, RefProps } from '../../core/props.js';
 import { useStrings } from '../../core/provider.js';
 import { DisclosureGroup, DisclosureGroupStateContext } from '../../primitives/index.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { FieldScopeContext, useFieldScope } from '../field/field.js';
 import { SearchField } from '../search-field/search-field.js';
 import { TextMatch } from '../text-match/text-match.js';
+import { SectionStartContext } from './property-disclosure.js';
 import {
   PropertyScopeContext,
   type PropertyScopeFilter,
@@ -58,8 +59,8 @@ export interface PropertyPanelProps
 }
 
 export interface PropertyGroupProps extends RefProps<HTMLDivElement>, BaseProps {
-  /** A heading over the rows, which also names the group. A query matches it for every row inside. */
-  heading?: string | undefined;
+  /** The title over the rows, in a heading that also names the group. A query matches it for every row inside. */
+  title?: string | undefined;
   /** The group's rows and cards. */
   children?: ReactNode;
 }
@@ -89,40 +90,73 @@ function ManagedSections({ isManaged, children }: { isManaged: boolean; children
   );
 }
 
+/** The state the panel keeps while it manages its sections uncontrolled. */
+interface OwnExpansion {
+  isManaged: boolean;
+  keys: Set<Key>;
+  /** The sections whose starting state has been read, each once. */
+  seen: ReadonlySet<Key>;
+}
+
+const startOwn = (isManaged: boolean, keys: Iterable<Key> | undefined): OwnExpansion => ({
+  isManaged,
+  keys: new Set(keys),
+  seen: new Set(),
+});
+
+/**
+ * Whether the panel opens and closes its sections: when the caller gives the expanded keys, their
+ * starting set or a listener for them, or makes the panel an accordion. `allowsMultipleExpanded`
+ * at its default changes nothing.
+ */
+const isManagingSections = (expansion: PanelExpansion) =>
+  expansion.expandedKeys !== undefined ||
+  expansion.defaultExpandedKeys !== undefined ||
+  expansion.onExpandedChange !== undefined ||
+  expansion.allowsMultipleExpanded === false;
+
+type PanelExpansion = Pick<
+  PropertyPanelProps,
+  'expandedKeys' | 'defaultExpandedKeys' | 'onExpandedChange' | 'allowsMultipleExpanded'
+>;
+
 /**
  * The body: always React Aria's disclosure group, so the sections keep their place in the tree
  * whether or not the panel opens and closes them; while it does not, the sections keep their own
  * state. The group is always controlled: uncontrolled keys start from `defaultExpandedKeys` each
- * time the panel starts managing its sections.
+ * time the panel starts managing its sections, or, without it, from each section's
+ * `defaultExpanded` (the first only, in an accordion), read as the section mounts.
  */
-function PanelBody({
-  expansion,
-  children,
-}: {
-  expansion: Pick<
-    PropertyPanelProps,
-    'expandedKeys' | 'defaultExpandedKeys' | 'onExpandedChange' | 'allowsMultipleExpanded'
-  >;
-  children: ReactNode;
-}) {
+function PanelBody({ expansion, children }: { expansion: PanelExpansion; children: ReactNode }) {
   const { expandedKeys, defaultExpandedKeys, onExpandedChange, allowsMultipleExpanded } = expansion;
-  const isManaged =
-    expandedKeys !== undefined ||
-    defaultExpandedKeys !== undefined ||
-    allowsMultipleExpanded !== undefined;
-  const [own, setOwn] = useState(() => ({ isManaged, keys: new Set(defaultExpandedKeys) }));
-  if (own.isManaged !== isManaged) setOwn({ isManaged, keys: new Set(defaultExpandedKeys) });
+  const isManaged = isManagingSections(expansion);
+  const isAccordion = allowsMultipleExpanded === false;
+  const [own, setOwn] = useState(() => startOwn(isManaged, defaultExpandedKeys));
+  if (own.isManaged !== isManaged) setOwn(startOwn(isManaged, defaultExpandedKeys));
+  const derivesStart = isManaged && expandedKeys === undefined && defaultExpandedKeys === undefined;
+  const registerStart = useCallback(
+    (key: Key, isExpanded: boolean) =>
+      setOwn((last) => {
+        if (last.seen.has(key)) return last;
+        const seen = new Set(last.seen).add(key);
+        const opens = isExpanded && !(isAccordion && last.keys.size > 0);
+        return { ...last, seen, keys: opens ? new Set(last.keys).add(key) : last.keys };
+      }),
+    [isAccordion],
+  );
   return (
     <DisclosureGroup
       className={panelHooks.slotClass('body')}
       expandedKeys={expandedKeys ?? own.keys}
       onExpandedChange={(keys) => {
-        if (expandedKeys === undefined) setOwn({ isManaged, keys });
+        if (expandedKeys === undefined) setOwn({ ...own, keys });
         onExpandedChange?.(keys);
       }}
-      allowsMultipleExpanded={allowsMultipleExpanded ?? true}
+      allowsMultipleExpanded={!isAccordion}
     >
-      <ManagedSections isManaged={isManaged}>{children}</ManagedSections>
+      <SectionStartContext value={derivesStart ? registerStart : null}>
+        <ManagedSections isManaged={isManaged}>{children}</ManagedSections>
+      </SectionStartContext>
     </DisclosureGroup>
   );
 }
@@ -206,13 +240,13 @@ export function PropertyPanel({
   );
 }
 
-/** A run of rows under an optional heading. A query hides it while no row inside matches. */
-export function PropertyGroup({ heading, children, className, id, ...rest }: PropertyGroupProps) {
-  const level = usePropertyScopeLevel(heading);
+/** A run of rows under an optional title. A query hides it while no row inside matches. */
+export function PropertyGroup({ title, children, className, id, ...rest }: PropertyGroupProps) {
+  const level = usePropertyScopeLevel(title);
   useReportPropertyTally(level.parent, level.total);
   const generatedId = useId();
   const headingId = `${id ?? generatedId}-heading`;
-  const hasHeading = Boolean(heading);
+  const hasHeading = Boolean(title);
 
   return (
     <div
@@ -223,9 +257,9 @@ export function PropertyGroup({ heading, children, className, id, ...rest }: Pro
       aria-labelledby={hasHeading ? headingId : undefined}
       hidden={level.hasNoMatch}
     >
-      {heading ? (
+      {title ? (
         <div {...groupHooks.slot('heading')} id={headingId}>
-          <TextMatch>{heading}</TextMatch>
+          <TextMatch>{title}</TextMatch>
         </div>
       ) : null}
       <PropertyScopeContext value={level.value}>{children}</PropertyScopeContext>

@@ -970,7 +970,7 @@ const restCases = {
   ProblemList: { element: (ref) => <ProblemList ref={ref} />, root: 'ui-problem-list' },
   PropertyCard: {
     element: (ref) => (
-      <PropertyCard ref={ref} name="Body">
+      <PropertyCard ref={ref} title="Body">
         <PropertyRow label="Value">1.5</PropertyRow>
       </PropertyCard>
     ),
@@ -978,7 +978,7 @@ const restCases = {
   },
   PropertyGroup: {
     element: (ref) => (
-      <PropertyGroup ref={ref} heading="Paper">
+      <PropertyGroup ref={ref} title="Paper">
         <PropertyRow label="Size">A4</PropertyRow>
       </PropertyGroup>
     ),
