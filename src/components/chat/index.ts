@@ -32,6 +32,7 @@ export type {
   ChatReaderResponse,
   ChatSendContext,
   ChatSendFunction,
+  ChatSendOptions,
   ChatStreamContext,
   ChatStreamEvent,
   ChatStreamEventType,

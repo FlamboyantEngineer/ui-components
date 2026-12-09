@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { listPrompts } from './chat-model.js';
 import type { ChatMessageData } from './chat-parts.js';
 import {
   type ChatReaderResponse,
   createOutgoingMessage,
   findAwaitingMessage,
   isAwaitingReader,
-  listPrompts,
   recordResponse,
   toDismissal,
 } from './chat-reply.js';
@@ -86,12 +86,26 @@ describe('Reader responses', () => {
       id: 'm2',
       parts: [
         { type: 'text', text: 'First line' },
-        { type: 'text', text: 'Second line' },
+        {
+          type: 'text',
+          text: '/summarize @Ada please',
+          tokens: [
+            { start: 0, end: 10, kind: 'command', id: 'summarize', label: '/summarize' },
+            { start: 11, end: 15, kind: 'mention', id: 'ada', label: '@Ada' },
+          ],
+        },
       ],
     };
+    // The pills come back as the composer edits them: bare labels, at their place in the joined text.
     expect(listPrompts([sent, reply, twoParts], 'ana')).toEqual([
-      'Like this?',
-      'First line\n\nSecond line',
+      { text: 'Like this?', tokens: [] },
+      {
+        text: 'First line\n\n/summarize @Ada please',
+        tokens: [
+          { start: 12, end: 22, kind: 'command', id: 'summarize', label: 'summarize' },
+          { start: 23, end: 27, kind: 'mention', id: 'ada', label: 'Ada' },
+        ],
+      },
     ]);
   });
 });

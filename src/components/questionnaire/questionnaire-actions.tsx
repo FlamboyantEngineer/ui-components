@@ -33,6 +33,8 @@ interface ActionOptions {
   isShown: (state: QuestionnaireState) => boolean;
   /** Its press; without one the button submits the form. */
   onPress?: ((state: QuestionnaireState) => void) | undefined;
+  /** Whether the action is unavailable where the reader is, though shown. */
+  isRefused?: ((state: QuestionnaireState) => boolean) | undefined;
 }
 
 /** One action, shown only where it applies, with its slot class and its provider label. */
@@ -46,9 +48,12 @@ function QuestionnaireAction({
   const state = readQuestionnaire(useContext(QuestionnaireContext), 'QuestionnaireActions');
   if (!options.isShown(state)) return null;
   const { onPress } = options;
+  const isRefused = options.isRefused?.(state) ?? false;
   return (
     <Button
       {...rest}
+      isDisabled={rest.isDisabled || isRefused}
+      focusableWhenDisabled={rest.focusableWhenDisabled || isRefused}
       className={mergeClassNames(hooks.slotClass(options.slot), className)}
       variant={options.variant}
       type={onPress ? 'button' : 'submit'}
@@ -120,7 +125,7 @@ export function QuestionnaireNext(props: QuestionnaireActionProps) {
   );
 }
 
-/** Submits the answers, on the last question or when every question shows. */
+/** Submits the answers, on the last question or when every question shows; unavailable while read-only. */
 export function QuestionnaireSubmit(props: QuestionnaireActionProps) {
   const strings = useStrings();
   return (
@@ -131,6 +136,7 @@ export function QuestionnaireSubmit(props: QuestionnaireActionProps) {
         variant: 'primary',
         label: strings.questionSubmit,
         isShown: (state) => !state.isStepping || isLast(state),
+        isRefused: (state) => state.isReadOnly === true,
       }}
     />
   );

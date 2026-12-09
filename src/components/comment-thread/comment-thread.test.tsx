@@ -130,6 +130,25 @@ describe('CommentThread', () => {
     expect(screen.getByRole('textbox', { name: 'Reply' })).toBeInTheDocument();
   });
 
+  it('UIC-COMMENT-THREAD-1.4 hands a throwing onResolvedChange to onResolvedChangeError', async () => {
+    const user = userEvent.setup();
+    const refused = new Error('Not allowed');
+    const onResolvedChangeError = vi.fn();
+    const { container } = render(
+      <CommentThread
+        onResolvedChange={() => {
+          throw refused;
+        }}
+        onResolvedChangeError={onResolvedChangeError}
+      >
+        {replies(1)}
+      </CommentThread>,
+    );
+    await user.click(screen.getByRole('button', { name: 'Resolve' }));
+    expect(onResolvedChangeError).toHaveBeenCalledWith(refused);
+    expect(container.querySelector('.ui-comment-thread')).not.toHaveAttribute('data-resolved');
+  });
+
   it('UIC-COMMENT-THREAD-1.4 holds Resolve pending until the returned promise settles', async () => {
     const user = userEvent.setup();
     const answers: { resolve: () => void; reject: (error: Error) => void }[] = [];
@@ -139,8 +158,14 @@ describe('CommentThread', () => {
           answers.push({ resolve, reject });
         }),
     );
+    const onResolvedChangeError = vi.fn();
     const { container } = render(
-      <CommentThread onResolvedChange={onResolvedChange}>{replies(1)}</CommentThread>,
+      <CommentThread
+        onResolvedChange={onResolvedChange}
+        onResolvedChangeError={onResolvedChangeError}
+      >
+        {replies(1)}
+      </CommentThread>,
     );
     const thread = htmlElement(container.querySelector('.ui-comment-thread'));
     const resolve = screen.getByRole('button', { name: 'Resolve' });
@@ -149,7 +174,9 @@ describe('CommentThread', () => {
     expect(thread).not.toHaveAttribute('data-resolved');
     await user.click(resolve);
     expect(onResolvedChange).toHaveBeenCalledTimes(1);
-    await act(async () => answers[0]?.reject(new Error('offline')));
+    const offline = new Error('offline');
+    await act(async () => answers[0]?.reject(offline));
+    expect(onResolvedChangeError).toHaveBeenCalledWith(offline);
     expect(resolve).not.toHaveAttribute('data-pending');
     expect(thread).not.toHaveAttribute('data-resolved');
     await user.click(resolve);

@@ -152,7 +152,7 @@ function AssistantChat() {
         placeholder="Ask the travel planner, / for commands"
         commands={labCommands}
         mentions={labPeople}
-        history={sent.map((message) => message.text)}
+        history={sent}
         isPending={isPending}
         onStop={() => setIsPending(false)}
         allowsEmptySubmit={files.length > 0}

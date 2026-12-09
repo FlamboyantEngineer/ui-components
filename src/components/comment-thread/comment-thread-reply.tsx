@@ -20,6 +20,7 @@ import { UserIdentity } from '../user-identity/user-identity.js';
 import { ReplyEditor, ReplyText } from './comment-reply-body.js';
 import { CommentThreadContext } from './comment-thread-context.js';
 import { FirstCommentMenuContext, usePublishedMenu } from './first-comment-menu.js';
+import { deleteAtOnce } from './report-failure.js';
 
 /** What a comment hands the editor that replaces its body while the reader edits it. */
 export interface CommentEditorOptions {
@@ -69,8 +70,13 @@ export interface CommentThreadReplyProps
    */
   onDelete?: (() => CallbackResult) | undefined;
   /**
-   * Whether Delete asks for confirmation first; with `false` it calls `onDelete` at once, and a
-   * rejected promise is the caller's to report. Defaults to the thread's, which defaults to `true`.
+   * Receives a failed `onDelete` called without a confirmation (a throw or a rejected promise);
+   * without it the error is rethrown. The confirmation shows its own failure.
+   */
+  onDeleteError?: ((cause: unknown) => void) | undefined;
+  /**
+   * Whether Delete asks for confirmation first; with `false` it calls `onDelete` at once.
+   * Defaults to the thread's, which defaults to `true`.
    */
   confirmsDelete?: boolean | undefined;
   /** Renders the editor in place of the default `CommentComposer`, for rich text. */
@@ -155,10 +161,14 @@ function CommentMenu({
   onAction,
   onEdit,
   onDelete,
+  onDeleteError,
   onEditStart,
   menuRef,
   confirmsDelete,
-}: Pick<CommentThreadReplyProps, 'menuItems' | 'onAction' | 'onEdit' | 'onDelete'> & {
+}: Pick<
+  CommentThreadReplyProps,
+  'menuItems' | 'onAction' | 'onEdit' | 'onDelete' | 'onDeleteError'
+> & {
   confirmsDelete: boolean;
   onEditStart: () => void;
   menuRef: Ref<HTMLButtonElement | HTMLAnchorElement>;
@@ -172,7 +182,7 @@ function CommentMenu({
   const runAction = (key: Key) => {
     if (key === editKey && onEdit) onEditStart();
     else if (key === deleteKey && onDelete && confirmsDelete) setIsConfirming(true);
-    else if (key === deleteKey && onDelete) void Promise.resolve(onDelete()).catch(() => {});
+    else if (key === deleteKey && onDelete) deleteAtOnce(onDelete, onDeleteError);
     else onAction?.(key);
   };
   usePublishedMenu(entries, runAction, entries.length > 0);
@@ -281,6 +291,7 @@ export function CommentThreadReply({
   onAction,
   onEdit,
   onDelete,
+  onDeleteError,
   confirmsDelete: ownConfirmsDelete,
   renderEditor,
   mentions: ownMentions,
@@ -320,7 +331,7 @@ export function CommentThreadReply({
             menuItems={menuItems}
             onAction={onAction}
             onEdit={onEdit}
-            onDelete={onDelete}
+            {...{ onDelete, onDeleteError }}
             onEditStart={openEditor}
             menuRef={menuRef}
             confirmsDelete={ownConfirmsDelete ?? thread.confirmsDelete}

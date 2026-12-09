@@ -103,7 +103,7 @@ Verification: `src/components/message-composer/use-composer-state.test.tsx`, `e2
 
 ### UIC-MESSAGE-COMPOSER-3.5 - Recalling earlier messages
 
-With `history` (the reader's earlier messages, oldest first) and without `onEditLast`, the Up arrow in an empty composer shall show the newest entry with the caret at its end, and each further Up an older one, staying on the oldest; Down shows newer entries and, past the newest, empties the composer again. The arrows recall only while the composer is empty or shows a recalled entry the reader has not changed: once the reader edits it, the arrows move the caret. A recalled entry becomes the draft (through `onChange`), and the rich composer reads it as Markdown text without pills.
+With `history` (the reader's earlier messages, oldest first) and without `onEditLast`, the Up arrow in an empty composer shall show the newest entry with the caret at its end, and each further Up an older one, staying on the oldest; Down shows newer entries and, past the newest, empties the composer again. The arrows recall only while the composer is empty or shows a recalled entry the reader has not changed: once the reader edits it, the arrows move the caret. A recalled entry becomes the draft (through `onChange`). The plain composer's `history` holds texts; the rich composer's holds messages (`{ text, tokens }`), and a recalled message shows its pills again and is sent with its tokens.
 
 Implementation: `src/components/message-composer/use-composer-state.ts`, `src/components/message-composer/composer-keys.ts`
 Verification: `src/components/message-composer/use-composer-state.test.tsx`, `src/components/message-composer/rich/rich-message-composer.test.tsx`, `e2e/message-composer.spec.ts`
