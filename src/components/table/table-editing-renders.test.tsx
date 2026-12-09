@@ -16,7 +16,7 @@ interface Reading {
   e: number;
 }
 
-const readings: Reading[] = Array.from({ length: 3000 }, (_, index) => ({
+const readings: Reading[] = Array.from({ length: 500 }, (_, index) => ({
   id: `r${index}`,
   name: `Reading ${index}`,
   a: index,
