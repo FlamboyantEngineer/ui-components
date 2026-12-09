@@ -460,4 +460,26 @@ describe('Combobox known options', () => {
     const names = (await screen.findAllByRole('option')).map((option) => option.textContent);
     expect(names).toEqual(['Oslo city', 'Paris']);
   });
+
+  it('UIC-COMBOBOX-3.1 shows a repeated id once and reports the list without it', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <ComboboxField
+        label="Cities"
+        selectionMode="multiple"
+        defaultItems={cities}
+        value={['lima', 'lima', 'oslo']}
+        onChange={onChange}
+      />,
+    );
+    expect(
+      within(chips())
+        .getAllByRole('row')
+        .map((row) => row.textContent),
+    ).toEqual(['Lima', 'Oslo']);
+    await user.type(screen.getByRole('combobox', { name: 'Cities' }), 'par');
+    await user.click(await screen.findByRole('option', { name: 'Paris' }));
+    expect(onChange).toHaveBeenLastCalledWith(['lima', 'oslo', 'paris']);
+  });
 });
