@@ -1,6 +1,6 @@
 'use client';
 
-import { type FocusEvent, useId, useState } from 'react';
+import { type FocusEvent, memo, useCallback, useId, useMemo, useState } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
@@ -44,6 +44,8 @@ const hooks = createHooks('facet-list', [
 ]);
 
 const emptyValue: readonly string[] = [];
+/** The counts' number format, one object so the formatter keeps its identity between renders. */
+const countFormat: Intl.NumberFormatOptions = {};
 
 /** The ticked values when focus came into the list, so ticking never moves a value under the reader. */
 function useFrozenOrder(value: readonly string[]) {
@@ -73,8 +75,11 @@ function orderTicked(options: readonly FacetListOption[], ticked: readonly strin
   ];
 }
 
-/** One value's checkbox, named by its label with its count. */
-function FacetOption({
+/**
+ * One value's checkbox, named by its label with its count. Memoized: a tick still redraws each
+ * checkbox, which reads the group's state, but no option draws again on its own account.
+ */
+const FacetOption = memo(function FacetOption({
   option,
   format,
 }: {
@@ -95,31 +100,42 @@ function FacetOption({
       {formatted === null ? null : <span {...hooks.slot('count')}>{formatted}</span>}
     </Checkbox>
   );
-}
+});
 
 interface FoldButtonProps {
-  isExpanded: boolean;
-  hiddenCount: number;
+  /** How many options the press reveals, or 0 once all show and the press folds them. */
+  nextCount: number;
   /** The id of the options it folds. */
   controls: string;
   onToggle: () => void;
 }
 
-/** Shows the values past the limit, or folds them away again. */
-function FoldButton({ isExpanded, hiddenCount, controls, onToggle }: FoldButtonProps) {
+/** Shows a page more of the values past the limit, or, once all show, folds them away again. */
+function FoldButton({ nextCount, controls, onToggle }: FoldButtonProps) {
   const strings = useStrings();
   return (
     <Button
       variant="ghost"
       size="sm"
       className={hooks.slotClass('toggle')}
-      aria-expanded={isExpanded}
+      aria-expanded={nextCount === 0}
       aria-controls={controls}
       onPress={onToggle}
     >
-      {isExpanded ? strings.showLess : strings.showMoreValues(hiddenCount)}
+      {nextCount === 0 ? strings.showLess : strings.showMoreValues(nextCount)}
     </Button>
   );
+}
+
+/** The pages revealed past the fold, which a new query starts again from none. */
+function useRevealedPages(query: string) {
+  const [revealed, setRevealed] = useState({ query, pages: 0 });
+  const pages = revealed.query === query ? revealed.pages : 0;
+  return {
+    pages,
+    reveal: () => setRevealed({ query, pages: pages + 1 }),
+    fold: () => setRevealed({ query, pages: 0 }),
+  };
 }
 
 /**
@@ -150,23 +166,23 @@ export function FacetList({
   const [query, setQuery] = useState('');
   // A query outlives its field when the options shrink; it must not keep narrowing them unseen.
   const activeQuery = isFilterable ? query : '';
-  const [isExpanded, setExpanded] = useState(false);
+  const { pages, reveal, fold } = useRevealedPages(activeQuery);
   const headingLevel = useHeadingLevel(undefined);
   const frozen = useFrozenOrder(value);
-  const { shown, hiddenCount, matchCount } = listFacetOptions({
-    options,
-    query: activeQuery,
-    firstValues: selectedFirst ? frozen.order : null,
-    limit,
-    isExpanded,
-  });
-  const count = useNumberFormatter();
+  const firstValues = selectedFirst ? frozen.order : null;
+  const { shown, nextCount, matchCount } = useMemo(
+    () => listFacetOptions({ options, query: activeQuery, firstValues, limit, pages }),
+    [options, activeQuery, firstValues, limit, pages],
+  );
+  const count = useNumberFormatter(countFormat);
+  const format = useCallback((amount: number) => count.format(amount), [count]);
+  const groupValue = useMemo(() => [...value], [value]);
   const choose = (ticked: string[]) => setValue(orderTicked(options, ticked));
-  const canFold = !activeQuery.trim() && options.length > limit;
+  const canFold = nextCount > 0 || pages > 0;
   return (
     <div
       ref={ref}
-      {...hooks.root({ className, props: rest, data: { expanded: isExpanded && canFold } })}
+      {...hooks.root({ className, props: rest, data: { expanded: pages > 0 } })}
       id={id}
       onFocus={frozen.onFocus}
       onBlur={frozen.onBlur}
@@ -187,20 +203,19 @@ export function FacetList({
         {...hooks.slot('options')}
         id={optionsId}
         aria-labelledby={labelId}
-        value={[...value]}
+        value={groupValue}
         onChange={choose}
       >
         {shown.map((option) => (
-          <FacetOption key={option.value} option={option} format={(value) => count.format(value)} />
+          <FacetOption key={option.value} option={option} format={format} />
         ))}
       </AriaCheckboxGroup>
       {matchCount === 0 ? <p {...hooks.slot('empty')}>{strings.noResults}</p> : null}
       {canFold ? (
         <FoldButton
-          isExpanded={isExpanded}
-          hiddenCount={hiddenCount}
+          nextCount={nextCount}
           controls={optionsId}
-          onToggle={() => setExpanded(!isExpanded)}
+          onToggle={nextCount > 0 ? reveal : fold}
         />
       ) : null}
     </div>

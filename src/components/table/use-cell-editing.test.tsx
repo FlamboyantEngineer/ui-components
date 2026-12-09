@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { describe, expect, it, vi } from 'vitest';
 import { pressComposingKeys } from '../../../test/composition.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
@@ -213,6 +214,44 @@ describe('Table cell editing', { timeout: 15_000 }, () => {
       { row: fruit[0], columnId: 'color', value: 'Blue' },
     ]);
     expect(cell('Blue')).toBeInTheDocument();
+  });
+
+  it('UIC-TABLE-11.3 returns focus to the cell after a commit from a popup outside it', async () => {
+    const user = userEvent.setup();
+    const onCellsChange = vi.fn();
+    const popupColumns: TableColumn<Fruit>[] = [
+      { id: 'name', header: 'Name' },
+      {
+        id: 'color',
+        header: 'Color',
+        allowsEditing: true,
+        renderEditor: (_row, editor) =>
+          createPortal(
+            <div role="listbox" aria-label="Colors">
+              <button type="button" autoFocus onClick={() => editor.commit('Gold')}>
+                Gold
+              </button>
+            </div>,
+            document.body,
+          ),
+      },
+    ];
+    render(
+      <Table
+        aria-label="Fruit"
+        rows={fruit}
+        columns={popupColumns}
+        onCellsChange={onCellsChange}
+      />,
+    );
+    cell('Red').focus();
+    await user.keyboard('{F2}');
+    const gold = await screen.findByRole('button', { name: 'Gold' });
+    expect(gold).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(onCellsChange).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('listbox', { name: 'Colors' })).not.toBeInTheDocument();
+    expect(cell('Red')).toHaveFocus();
   });
 
   it('UIC-TABLE-11.4 opens no editor on a disabled row by pointer, keyboard or typing', async () => {

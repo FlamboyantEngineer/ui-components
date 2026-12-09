@@ -10,11 +10,20 @@ import { booleanCodec } from '../../utils/json-codec.js';
 
 /**
  * While the panel manages its sections without starting keys, each section tells it once, as it
- * mounts, whether it starts open (`defaultExpanded`).
+ * mounts, whether it starts open (`defaultExpanded`). Until the panel has recorded that, the
+ * section shows its own start, so the first render (a server render included) already draws the
+ * open sections.
  */
-export const SectionStartContext = createContext<((key: Key, isExpanded: boolean) => void) | null>(
-  null,
-);
+interface SectionStart {
+  /** Records a section's start, once per key. */
+  register: (key: Key, isExpanded: boolean) => void;
+  /** The sections whose start the panel has recorded. */
+  seen: ReadonlySet<Key>;
+  /** Whether a section that starts open may show open: in an accordion only while none is. */
+  canOpen: boolean;
+}
+
+export const SectionStartContext = createContext<SectionStart | null>(null);
 
 /** Whether a section or card is open, which the caller may control. */
 export interface PropertyExpansionProps {
@@ -99,16 +108,21 @@ export function useSectionExpansion({
   ...options
 }: ScopedExpansionOptions & { id: Key | undefined }): RevealableExpansion {
   const group = useContext(DisclosureGroupStateContext);
-  const registerStart = useContext(SectionStartContext);
+  const start = useContext(SectionStartContext);
+  const register = start?.register;
   const generatedId = useId();
   const key = id ?? generatedId;
   const { defaultExpanded } = options;
   useLayoutEffect(() => {
-    registerStart?.(key, defaultExpanded);
-  }, [registerStart, key, defaultExpanded]);
+    register?.(key, defaultExpanded);
+  }, [register, key, defaultExpanded]);
+  const startsOwn = start !== null && !start.seen.has(key);
+  const groupExpanded = startsOwn
+    ? defaultExpanded && start.canOpen
+    : Boolean(group?.expandedKeys.has(key));
   return useScopedExpansion({
     ...options,
-    isExpanded: group ? group.expandedKeys.has(key) : isExpanded,
+    isExpanded: group ? groupExpanded : isExpanded,
     onExpandedChange(next) {
       group?.toggleKey(key);
       onExpandedChange?.(next);

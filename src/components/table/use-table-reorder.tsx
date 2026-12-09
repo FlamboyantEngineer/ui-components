@@ -26,6 +26,8 @@ import { tableHooks } from './table-hooks.js';
 import { isWithinReorderGroup } from './table-reorder-groups.js';
 import { indexRowPositions, isEffectiveTableMove, type TableRow } from './table-rows.js';
 
+const noRows: readonly never[] = [];
+
 /** Opt-in row reordering (`ReorderOptions`): which rows move and what to do with a move. */
 export interface TableReorderOptions<T> extends ReorderOptions<CollectionMove> {
   /** Whether a row can be dragged or moved by keyboard. Defaults to every row. */
@@ -194,7 +196,10 @@ export function useTableReorder<T extends TableRow>(snapshot: ReorderSnapshot<T>
   });
   // Only top-level rows move, so nested rows draw disabled handles. A drawn top-level row is on the
   // current page, so the caller's rows answer as the page's would, through sorts and filters.
-  const topLevel = useMemo(() => new Set(snapshot.topLevelRows), [snapshot.topLevelRows]);
+  // A table that does not reorder keeps one empty set, so new rows keep `isMovable` and the rows
+  // drawn from it (UIC-TABLE-7.6).
+  const topLevelRows = isReordering ? snapshot.topLevelRows : noRows;
+  const topLevel = useMemo(() => new Set(topLevelRows), [topLevelRows]);
   const isMovable = useCallback(
     (row: T) => topLevel.has(row) && canMoveRow(reorder, row) && !isRowDisabled(row),
     [topLevel, reorder, isRowDisabled],

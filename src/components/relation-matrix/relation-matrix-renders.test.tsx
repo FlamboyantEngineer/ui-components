@@ -2,8 +2,10 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
+import { countCommits } from '../../../test/render-counts.js';
 import type { GlyphComponent } from '../../core/glyph-types.js';
 import { RelationMatrix } from './relation-matrix.js';
+import { type RelationMatrixRelation, toggleRelation } from './relation-matrix-model.js';
 
 const size = 20;
 const rows = Array.from({ length: size }, (_, index) => ({
@@ -68,5 +70,25 @@ describe('RelationMatrix renders', () => {
     grid.scrollTop = 2;
     fireEvent.scroll(grid);
     expect(drawn.count).toBe(0);
+  });
+
+  it('UIC-RELATION-MATRIX-2.2 draws again only the row whose relation a toggle changes', async () => {
+    const { kinds } = countingKind();
+    const view = (next: readonly RelationMatrixRelation[]) => (
+      <RelationMatrix
+        aria-label="Links"
+        rows={rows}
+        columns={columns}
+        relations={next}
+        kinds={kinds}
+        onCellAction={() => undefined}
+      />
+    );
+    const { rerender } = render(view(relations));
+    const toggled = toggleRelation(relations, { row: 'r3', column: 'c4' });
+    const counts = await countCommits(() => rerender(view(toggled)));
+    expect(counts.drawn.RelationMatrixRow).toBe(1);
+    expect(counts.drawn.RelationMatrixCell).toBe(1);
+    expect(screen.getByRole('rowheader', { name: /Row 3/ })).toHaveTextContent(String(size - 1));
   });
 });

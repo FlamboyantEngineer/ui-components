@@ -30,16 +30,43 @@ function withChildren<T>(node: TableNode<T>, children: readonly TableNode<T>[]):
   return isSameList(node.children, children) ? node : { ...node, children };
 }
 
-/** The rows as nodes, each holding its child rows as nodes, depth first. */
+/** The node each row object was built into last, so a row that did not change keeps its node. */
+export type TableNodeCache<T extends TableRow> = WeakMap<T, TableNode<T>>;
+
+/**
+ * The rows as nodes, each holding its child rows as nodes, depth first. A row object built before
+ * with the same child nodes keeps its node from `cache`, so React Aria keeps the row it drew from
+ * it and only a replaced row object is drawn again (UIC-TABLE-2.11, UIC-TABLE-7.6).
+ */
 export function buildTableNodes<T extends TableRow>(
   rows: readonly T[],
   getChildRows: TableChildRows<T>,
+  cache?: TableNodeCache<T>,
 ): readonly TableNode<T>[] {
   return mapTree<T, TableNode<T>>(
     rows,
     (row) => getChildRows?.(row),
-    (row, children) => ({ id: row.id, row, children }),
+    (row, children) => {
+      const known = cache?.get(row);
+      if (known && isSameList(known.children, children)) return known;
+      const node = { id: row.id, row, children };
+      cache?.set(row, node);
+      return node;
+    },
   );
+}
+
+/** A pinned row's node, kept from `cache` while its row object and its edge are the same. */
+export function buildPinnedNode<T extends TableRow>(
+  row: T,
+  pin: TableRowPin,
+  cache: TableNodeCache<T>,
+): TableNode<T> {
+  const known = cache.get(row);
+  if (known?.pin === pin) return known;
+  const node: TableNode<T> = { id: row.id, row, children: [], pin };
+  cache.set(row, node);
+  return node;
 }
 
 /**

@@ -165,6 +165,29 @@ test.describe('Relation Matrix lab', () => {
     expect(Math.round(cell?.height ?? 0)).toBe(48);
   });
 
+  test('UIC-RELATION-MATRIX-3.1 keeps the measured row height once the measured row scrolls away', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('relation-matrix');
+    const matrix = demo(page, 'tall-automatic').getByRole('grid', {
+      name: 'Tall rows, windowed by itself',
+    });
+    await expect(matrix).toHaveAttribute('data-virtualized', 'true');
+    // Scroll down, then press a cell there: the first row, the one measured, keeps no focus and
+    // leaves the window.
+    await matrix.evaluate((grid) => grid.scrollBy({ top: 48 * 40 }));
+    const row = (index: number) => matrix.locator(`[role="row"][aria-rowindex="${index}"]`);
+    await row(43).getByRole('gridcell').first().click();
+    await expect(row(2)).not.toBeAttached();
+    await expect
+      .poll(async () => {
+        const [top, next] = await Promise.all([row(44).boundingBox(), row(45).boundingBox()]);
+        return Math.round((next?.y ?? 0) - (top?.y ?? 0));
+      })
+      .toBe(48);
+  });
+
   test('UIC-RELATION-MATRIX-2.4 edits a cell of a windowed matrix far from the start', async ({
     page,
     lab,

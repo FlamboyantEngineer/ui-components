@@ -100,7 +100,8 @@ export function useElementSize(
     let pending: ElementSize | null = null;
     onEntries.current = (entries) => {
       const entry = entries.at(-1);
-      if (!entry || entry.target !== element) return;
+      // A removed element reports 0 by 0: keep the last size it had while it was drawn.
+      if (!entry || entry.target !== element || !element.isConnected) return;
       lastEntry.current = entry;
       const next = readSize(entry, element, box);
       if (!measured || typeof view.requestAnimationFrame !== 'function') {

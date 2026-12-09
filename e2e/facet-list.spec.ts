@@ -46,4 +46,31 @@ test.describe('Facet List lab', () => {
     await expect(boxes.nth(1)).toHaveAccessibleName('Cork, 12');
     await expect(demo.getByRole('button', { name: 'Show 8 more' })).toBeVisible();
   });
+
+  test('UIC-FACET-LIST-1.3 UIC-FACET-LIST-1.4 reveals a long facet a page at a time', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('facet-list');
+    const demo = page.locator('[data-lab-demo="long"]');
+    const boxes = demo.getByRole('checkbox');
+    await expect(boxes).toHaveCount(5);
+    const toggle = demo.locator('.ui-facet-list__toggle');
+    await expect(toggle).toHaveText('Show 100 more');
+    for (const next of [...Array.from({ length: 4 }, () => 'Show 100 more'), 'Show 45 more']) {
+      await expect(toggle).toHaveText(next);
+      await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+      await toggle.click();
+    }
+    await expect(boxes).toHaveCount(450);
+    await expect(toggle).toHaveText('Show less');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(toggle).toBeFocused();
+    await toggle.click();
+    await expect(boxes).toHaveCount(5);
+    await demo.getByRole('searchbox', { name: 'Filter code' }).fill('code');
+    await expect(boxes).toHaveCount(100);
+    await expect(toggle).toHaveText('Show 100 more');
+    await lab.expectAccessible();
+  });
 });

@@ -474,8 +474,8 @@ test.describe('Table lab', () => {
     await lab.expectAccessible('[role="dialog"]');
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
-    // React Aria returns focus to the grid's focused item: the header that owns the button.
-    await expect(color).toBeFocused();
+    // Focus returns to the filter button, the dialog's trigger, not to the header that owns it.
+    await expect(button).toBeFocused();
     await root.getByRole('searchbox', { name: 'Search produce' }).fill('fig');
     await expect.poll(() => names(grid)).toEqual(['Fig']);
     await expect(root.locator('[data-lab-output]')).toHaveText(

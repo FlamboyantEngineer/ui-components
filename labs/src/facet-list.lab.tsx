@@ -26,6 +26,13 @@ const fruit: readonly FacetListOption[] = [
   { value: 'plum', label: 'Plum' },
 ];
 
+/** A long facet: its values reveal a page of 100 at a time. */
+const codes: readonly FacetListOption[] = Array.from({ length: 450 }, (_, index) => ({
+  value: `code-${index + 1}`,
+  label: `Code ${String(index + 1).padStart(3, '0')}`,
+  count: (index * 37) % 500,
+}));
+
 const modes = {
   plain: { options: fruit, isFilterable: false, selectedFirst: false, value: ['pear'] },
   folded: { options: cities, isFilterable: false, selectedFirst: false, value: ['lima'] },
@@ -79,6 +86,14 @@ mountLab(
       description="A controlled facet: tick cities, search within them and unfold the rest. Ticked values move to the top once focus leaves the list."
     >
       <Facets />
+    </LabSection>
+    <LabSection
+      title="Long facet"
+      description="450 values: show more reveals 100 at a time, and a search showing more than 100 matches does the same, so a tick never redraws thousands of checkboxes."
+    >
+      <div data-lab-demo="long" style={column}>
+        <FacetList label="Code" options={codes} />
+      </div>
     </LabSection>
   </>,
 );

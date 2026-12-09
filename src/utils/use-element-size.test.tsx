@@ -402,3 +402,17 @@ test('UIC-MEASUREMENT-2.5 follows the parent of an element held in state and kee
   expect(latest()).toBeNull();
   expect(observer.disconnected).toBe(true);
 });
+
+test('UIC-MEASUREMENT-2.1 keeps the last size when the element leaves the document', async () => {
+  await mount();
+  const observer = requireDefined(FakeObserver.instances[0]);
+  await act(async () => observer.report({ width: 300, height: 40 }));
+  const element = requireDefined(observer.targets[0]).element;
+  // A windowed list removes a row the hook still holds; the observer reports it as 0 by 0.
+  element.remove();
+  await act(async () => {
+    observer.report({ width: 0, height: 0 }, element);
+    frames.run();
+  });
+  expect(latest()).toEqual({ width: 300, height: 40 });
+});

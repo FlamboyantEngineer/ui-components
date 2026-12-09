@@ -32,13 +32,13 @@ export function useRowModel<T extends TableRow>(
   const { renderRowActions, renderRowDetail, getRowAttributes, reorder, renderGroupLabel } =
     options;
   const { structure, status, reordering, isReorderable, pinOffsets, rowPins } = parts;
-  const { editing, commit, cancel, release, dismiss } = parts.editing;
+  const { editing, commit, cancel, release, dismiss, attach } = parts.editing;
   // The store starts with the first render's cell, so a server render and hydration agree.
   const [cell] = useState(() => createValueStore(editing));
   useLayoutEffect(() => {
     cell.set(editing);
   }, [cell, editing]);
-  const editingModel = useShallowStable({ cell, commit, cancel, release, dismiss });
+  const editingModel = useShallowStable({ cell, commit, cancel, release, dismiss, attach });
   return useShallowStable<TableRowModel<T>>({
     structure,
     renderRowActions,

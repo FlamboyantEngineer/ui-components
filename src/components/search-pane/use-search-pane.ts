@@ -56,6 +56,7 @@ function selectInput(input: HTMLInputElement | null) {
 
 interface CurrentRepairOptions {
   results: readonly SearchPaneResult[];
+  query: string;
   currentKey: Key | null;
   /** Whether the pane holds the current key itself (uncontrolled). */
   isOwn: boolean;
@@ -66,27 +67,28 @@ interface CurrentRepairOptions {
  * The index of the current result, and a note of the result Replace was pressed on. When the pane
  * holds the current key and the host removes that replaced result, the result now at its former
  * place (the last one past the end) becomes current at once, and the pane stores and reports it
- * after the render, so replacing one match after another needs only Replace.
+ * after the render, so replacing one match after another needs only Replace. The note holds only
+ * for its query and until the results run out: a later search starts with no current result.
  */
 function useReplacedCurrent(options: CurrentRepairOptions) {
-  const { results, currentKey, isOwn, setCurrentKey } = options;
-  const [note, setNote] = useState<{ key: Key; index: number } | null>(null);
+  const { results, query, currentKey, isOwn, setCurrentKey } = options;
+  const [note, setNote] = useState<{ key: Key; index: number; query: string } | null>(null);
+  const isNoteLive =
+    note !== null && note.key === currentKey && note.query === query && results.length > 0;
+  // A note outlives neither its use, its query nor the results: dropped in the render that shows it.
+  if (note !== null && !isNoteLive) setNote(null);
   const found = results.findIndex((result) => result.id === currentKey);
-  const repaired =
-    isOwn && found < 0 && note !== null && note.key === currentKey && results.length > 0
-      ? Math.min(note.index, results.length - 1)
-      : -1;
+  const repaired = isOwn && found < 0 && isNoteLive ? Math.min(note.index, results.length - 1) : -1;
   const repairedKey = repaired >= 0 ? results[repaired]?.id : undefined;
   const latestSet = useLatest(setCurrentKey);
   useEffect(() => {
-    // The pane stores the result it already shows and tells the host; the note only matches the
-    // replaced key, so it needs no clearing.
+    // The pane stores the result it already shows and tells the host; the new current key uses up the note.
     if (repairedKey !== undefined) latestSet.current(repairedKey);
   }, [repairedKey, latestSet]);
   return {
     index: found >= 0 ? found : repaired,
     noteReplaced: (key: Key) => {
-      setNote({ key, index: found });
+      setNote({ key, index: found, query });
     },
   };
 }
@@ -121,6 +123,7 @@ export function useSearchPane(options: SearchPaneModelOptions) {
   const requestFocus = useFocusRequest();
   const { index: currentIndex, noteReplaced } = useReplacedCurrent({
     results,
+    query,
     currentKey,
     isOwn: options.currentKey === undefined,
     setCurrentKey,
