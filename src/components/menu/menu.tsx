@@ -6,6 +6,7 @@ import {
   type ReactElement,
   type ReactNode,
   useContext,
+  useMemo,
   useState,
 } from 'react';
 import { useDataSlotHooks } from '../../core/data-slot-names.js';
@@ -247,6 +248,11 @@ export function Menu(props: MenuProps) {
   const renderEmptyState = useEmptyState(props);
   const selection = useMenuSelection({ selectedKeys, defaultSelectedKeys, onSelectionChange });
   const labelling = useContext(MenuContext);
+  // Equal parts give React the same elements, so a render of the menu draws no item again.
+  const entries = useMemo(
+    () => renderMenuChildren({ children, items, highlightMatches }),
+    [children, items, highlightMatches],
+  );
   let menu = (
     <AriaMenu
       {...rest}
@@ -255,7 +261,7 @@ export function Menu(props: MenuProps) {
       {...toCollectionSelectionProps({ ...selection, disabledKeys })}
       renderEmptyState={renderEmptyState}
     >
-      {renderMenuChildren({ children, items, highlightMatches })}
+      {entries}
       {onLoadMore || isLoadingMore ? (
         <MenuLoader onLoadMore={onLoadMore} isLoadingMore={isLoadingMore} />
       ) : null}
