@@ -58,9 +58,13 @@ export function useDialogActions(
     generation.current += 1;
     runningRef.current = null;
   }, [isOpen]);
+  // On unmount, or when a hidden `Activity` takes the effects down and keeps this state, the
+  // running action's answer is dropped, so its pending state goes with it.
   useEffect(
     () => () => {
       generation.current += 1;
+      runningRef.current = null;
+      setRunning(null);
     },
     [],
   );

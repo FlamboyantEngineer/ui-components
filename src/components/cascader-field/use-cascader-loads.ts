@@ -1,7 +1,9 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { callSettling } from '../../utils/is-thenable.js';
+import { useLatest } from '../../utils/use-latest.js';
+import { useLifetimeSignal } from '../../utils/use-lifetime-signal.js';
 import { type CascaderOption, toCascaderPathKey } from './cascader-options.js';
 
 /**
@@ -26,30 +28,28 @@ type CascaderLoad =
 const toKey = (path: readonly CascaderOption[]) =>
   toCascaderPathKey(path.map((option) => option.id));
 
-/** The loads of one loader: a new loader starts from none, as its data may be another's. */
-function useLoaderLoads(loader: CascaderLoader | undefined) {
-  const [loads, setLoads] = useState<{
-    loader: CascaderLoader | undefined;
-    byPath: ReadonlyMap<string, CascaderLoad>;
-  }>({ loader, byPath: new Map() });
-  const current = loads.loader === loader ? loads.byPath : new Map<string, CascaderLoad>();
-  if (loads.loader !== loader) setLoads({ loader, byPath: current });
+/**
+ * The loads by path, and a signal for them that aborts when the field unmounts or a hidden
+ * `Activity` takes its effects down. The state survives a hidden `Activity`, so the loads that
+ * were running go back to needing a load (keeping children loaded before in view), and the next
+ * showing loads them again.
+ */
+function useLoadState() {
+  const [byPath, setByPath] = useState<ReadonlyMap<string, CascaderLoad>>(() => new Map());
   const settle = (key: string, load: CascaderLoad) =>
-    setLoads((state) =>
-      state.loader === loader ? { loader, byPath: new Map(state.byPath).set(key, load) } : state,
-    );
-  return { byPath: current, settle };
-}
-
-/** A signal for each loader that aborts when another loader replaces it or the field unmounts. */
-function useLoaderSignal(loader: CascaderLoader | undefined) {
-  const controllerRef = useRef<AbortController | null>(null);
-  useEffect(() => {
-    const controller = new AbortController();
-    controllerRef.current = controller;
-    return () => controller.abort();
-  }, [loader]);
-  return () => controllerRef.current?.signal;
+    setByPath((state) => new Map(state).set(key, load));
+  const begin = useLifetimeSignal(() =>
+    setByPath((state) => {
+      const kept = new Map<string, CascaderLoad>();
+      for (const [key, load] of state) {
+        if (load.status !== 'loading') kept.set(key, load);
+        else if (load.options)
+          kept.set(key, { status: 'ready', options: load.options, opening: -1 });
+      }
+      return kept;
+    }),
+  );
+  return { byPath, settle, begin };
 }
 
 /** Counts the openings of the panels: each one starts a new opening. */
@@ -62,18 +62,19 @@ function useOpening(isOpen: boolean) {
 /**
  * The children the host loaded for branches, by path. A branch loads when it is first shown in an
  * opening of the panels, and again in each later opening, keeping its earlier children in view until
- * the answer comes; a failed branch loads again through `retry`. A new loader (keep it stable)
- * forgets every load. Every load aborts when its loader is replaced or the field unmounts, and an
- * answer after that is dropped.
+ * the answer comes; a failed branch loads again through `retry`. The loader is read when a load
+ * starts, so an inline function works; a host that swaps data sources remounts the field with a
+ * `key`. Every load aborts when the field unmounts or is hidden, and an answer after that is dropped.
  */
 export function useCascaderLoads(loader: CascaderLoader | undefined, isOpen: boolean) {
-  const { byPath, settle } = useLoaderLoads(loader);
-  const readSignal = useLoaderSignal(loader);
+  const { byPath, settle, begin } = useLoadState();
+  const latestLoader = useLatest(loader);
   const opening = useOpening(isOpen);
   const start = (path: readonly CascaderOption[]) => {
     const branch = path.at(-1);
-    const signal = readSignal();
-    if (!loader || !branch || !signal || signal.aborted) return;
+    const signal = begin();
+    const loader = latestLoader.current;
+    if (!loader || !branch || signal.aborted) return;
     const key = toKey(path);
     const before = byPath.get(key);
     settle(key, {

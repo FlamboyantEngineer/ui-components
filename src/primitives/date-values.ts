@@ -6,8 +6,8 @@
 import {
   type CalendarDate,
   type CalendarDateTime,
+  fromAbsolute,
   getLocalTimeZone,
-  parseAbsolute,
   parseDate,
   parseDateTime,
   parseTime,
@@ -48,6 +48,52 @@ function attempt<T>(parse: () => T): T | null {
 
 const pad = (part: number) => String(part).padStart(2, '0');
 
+/** A date-time with seconds optional, a fraction optional, and `Z` or a `±hh`, `±hhmm` or `±hh:mm` offset. */
+const absolutePattern =
+  /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,9}))?)?(?:Z|([+-])(\d{2})(?::?(\d{2}))?)$/i;
+
+/** The offset of `±hh:mm` in milliseconds (0 for `Z`), or `undefined` when out of range. */
+function readOffset(sign: string | undefined, hours = '0', minutes = '0'): number | undefined {
+  const [h, m] = [Number(hours), Number(minutes)];
+  if (h > 23 || m > 59) return undefined;
+  // The sign applies to the whole offset: -03:30 is three and a half hours behind.
+  return (sign === '-' ? -1 : 1) * (h * 60 + m) * 60_000;
+}
+
+/** Epoch milliseconds of a UTC date and time, or `undefined` when a field rolled over (02-30, 24:00). */
+function readUtcFields(fields: readonly number[], millisecond: number): number | undefined {
+  const [year = 0, month = 0, day = 0, hour = 0, minute = 0, second = 0] = fields;
+  const date = new Date(0);
+  // setUTCFullYear keeps years below 100 as written, where Date.UTC reads them as 19xx.
+  date.setUTCFullYear(year, month - 1, day);
+  date.setUTCHours(hour, minute, second, millisecond);
+  const read = [
+    date.getUTCFullYear(),
+    date.getUTCMonth() + 1,
+    date.getUTCDate(),
+    date.getUTCHours(),
+    date.getUTCMinutes(),
+    date.getUTCSeconds(),
+  ];
+  return read.every((value, index) => value === fields[index]) ? date.getTime() : undefined;
+}
+
+/**
+ * Epoch milliseconds of a date-time that names its instant (`Z` or an offset), read with plain
+ * arithmetic: no time zone is involved. `undefined` for any other text and for a field out of
+ * range. This is the one reader of offsets: `parseIsoDateTime` builds its zoned values from it.
+ */
+export function readAbsoluteInstant(text: string): number | undefined {
+  const match = absolutePattern.exec(text);
+  if (!match) return undefined;
+  const [, year, month, day, hour, minute, second = '0', fraction = '', sign, ...offset] = match;
+  const offsetMs = readOffset(sign, ...offset);
+  if (offsetMs === undefined || year === '0000') return undefined;
+  const fields = [year, month, day, hour, minute, second].map(Number);
+  const local = readUtcFields(fields, Number(fraction.padEnd(3, '0').slice(0, 3)));
+  return local === undefined ? undefined : local - offsetMs;
+}
+
 /** A `YYYY-MM-DD` text as a calendar date, or `null` when it is not a real date. */
 export function parseIsoDate(text: string | null | undefined): CalendarDate | null {
   // CalendarDate constrains year zero to 0001, which would silently change the supplied day.
@@ -76,8 +122,9 @@ export function parseIsoDateTime(
   const zone = timeZone ?? localZone ?? getLocalTimeZone();
   const zoned = attempt(() => {
     if (zonePattern.test(text)) return toTimeZone(parseZonedDateTime(text), zone);
-    if (offsetPattern.test(text)) return parseAbsolute(text, zone);
-    return null;
+    if (!offsetPattern.test(text)) return null;
+    const instant = readAbsoluteInstant(text);
+    return instant === undefined ? null : fromAbsolute(instant, zone);
   });
   if (zoned) return timeZone ? zoned : toCalendarDateTime(zoned);
   const floating = attempt(() => parseDateTime(text));

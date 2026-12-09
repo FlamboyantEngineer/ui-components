@@ -19,6 +19,7 @@ import {
   type FieldIssue,
   type FieldState,
   type FieldTextInputProps,
+  isFieldValueEqual,
   useFieldControl,
 } from '../field/field.js';
 import {
@@ -30,6 +31,7 @@ import {
   formatRelativePeriod,
   formatRelativePreset,
   isReadableRelativeValue,
+  isResolvablePreset,
   type RelativeDateBounds,
   type RelativeDateComputedPreset,
   type RelativeDateFieldMode,
@@ -237,8 +239,9 @@ function usePick<K extends RelativeDateFieldMode>(
   const { timeZone } = bounds;
   const commit = (next: RelativeDateValue) => {
     if (!isPickableValue(next, kind, bounds)) return;
+    // A value the field holds, picked again, is no change.
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the value comes from this field's own kind K
-    state.setValue(next as RelativeDateFieldValue<K>);
+    if (!isFieldValueEqual(next, state.value)) state.setValue(next as RelativeDateFieldValue<K>);
     state.commit();
   };
   const pickDate = (picked: string | DateRangeValue) => {
@@ -249,6 +252,16 @@ function usePick<K extends RelativeDateFieldMode>(
     }
   };
   return { commit, pickDate };
+}
+
+/** The caller's presets, else the mode's defaults, without those that cannot resolve. */
+function readPresets(
+  given: readonly AnyPreset[] | undefined,
+  kind: RelativeDateFieldMode,
+): readonly AnyPreset[] {
+  const presets: readonly AnyPreset[] =
+    given ?? (kind === 'date-range' ? defaultRangePresets : defaultPresets);
+  return presets.filter(isResolvablePreset);
 }
 
 /**
@@ -277,8 +290,7 @@ export function RelativeDateField<K extends RelativeDateFieldMode = 'date'>(
   );
   const getNow = useGetNow();
   const now = useNow();
-  const presets = (props.presets ??
-    (kind === 'date-range' ? defaultRangePresets : defaultPresets)) as readonly AnyPreset[];
+  const presets = readPresets(props.presets, kind);
   // Presets resolve against the clock read when one is picked; before then they are all enabled.
   const context = (at: Date): PresetContext => ({ now: at, timeZone, kind, locale });
   const value = state.value ?? null;

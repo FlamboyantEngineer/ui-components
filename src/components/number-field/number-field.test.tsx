@@ -108,6 +108,30 @@ describe('NumberField', () => {
     expect(root(container)).toHaveAttribute('data-validation', 'valid');
   });
 
+  it('UIC-NUMBER-FIELD-1.1 submits an empty string for an empty field in every format', async () => {
+    const user = userEvent.setup();
+    const formats: (Intl.NumberFormatOptions | undefined)[] = [
+      undefined,
+      { style: 'percent' },
+      { style: 'currency', currency: 'EUR' },
+      { style: 'unit', unit: 'meter' },
+    ];
+    for (const formatOptions of formats) {
+      const { unmount } = render(
+        <form aria-label="Order">
+          <NumberField label="Rate" name="rate" formatOptions={formatOptions} defaultValue={0.5} />
+        </form>,
+      );
+      const form = elementOf(screen.getByRole('form', { name: 'Order' }), 'HTMLFormElement');
+      expect(new FormData(form).getAll('rate')).toEqual(['0.5']);
+      await user.clear(screen.getByRole('textbox', { name: 'Rate' }));
+      await user.tab();
+      expect(new FormData(form).getAll('rate'), JSON.stringify(formatOptions)).toEqual(['']);
+      expect(screen.getByRole('textbox', { name: 'Rate' })).not.toHaveAttribute('name');
+      unmount();
+    }
+  });
+
   it('UIC-NUMBER-FIELD-1.2 formats and parses in the provider locale', async () => {
     const user = userEvent.setup();
     const onCommit = vi.fn();

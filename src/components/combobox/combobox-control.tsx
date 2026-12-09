@@ -27,7 +27,7 @@ import {
   type ComboboxOpenChangeDetails,
   useComboboxReasons,
 } from './combobox-reasons.js';
-import { ComboboxReset, useHeldChange } from './combobox-reset.js';
+import { ComboboxReset, type ComboboxStateValue, useHeldChange } from './combobox-reset.js';
 import type { ComboboxLoader } from './combobox-search.js';
 import {
   type ComboboxModelOptions,
@@ -250,17 +250,25 @@ function useComboboxData({
 }: Pick<ComboboxControlProps, 'inputRef' | 'onChange'> & {
   isMultiple: boolean;
   model: ComboboxModelOptions;
-  aria: Pick<ComboboxControlProps, 'value' | 'defaultValue'>;
+  aria: Pick<ComboboxControlProps, 'value' | 'defaultValue' | 'allowsCustomValue'>;
 }) {
   const values = useComboboxValues(aria.value, aria.defaultValue);
   const [input, setInput] = useForwardedRef(inputRef);
   const reasons = useComboboxReasons(input);
   const model = useComboboxModel(modelOptions, reasons);
   const { picked, remember } = usePickedOptions(model.flatOptions);
+  // The last option a single combobox reported as picked.
+  const lastPick = useRef<ComboboxStateValue>(null);
   const reset = useHeldChange(reasons.probeRef, (next) => {
+    // Leaving with Tab or a blur commits the highlighted option; when that is the pick just
+    // reported and not taken (the host kept its value), the host has already heard it.
+    const isRepeat = !isMultiple && next !== null && next === lastPick.current;
+    if (isRepeat && reasons.marksRef.current.isLeaving && !aria.allowsCustomValue) return;
     const value = decodeComboboxValue(next);
     remember(value);
-    onChange?.(value, { reason: reasons.readChange(next, !isMultiple) });
+    const reason = reasons.readChange(next, !isMultiple);
+    lastPick.current = reason === 'select' ? next : null;
+    onChange?.(value, { reason });
   });
   const collection = useComboboxCollection(model, modelOptions.knownOptions, picked);
   return { input, setInput, reasons, model, reset, values, ...collection };

@@ -127,6 +127,14 @@ mountLab(
     >
       <ReferenceCode />
     </LabSection>
+    <LabSection
+      title="Mixed slots"
+      description="Letters and digits alternate, so Delete or a key typed in front of a character that would push the rest into slots of the other kind changes nothing rather than dropping characters."
+    >
+      <div data-lab-demo="mixed-slots">
+        <MaskedTextField label="Postal code" mask="A9A 9A9" defaultValue="K1A0B1" />
+      </div>
+    </LabSection>
     <LabSection title="Custom tokens" description="The host's own token for hexadecimal digits.">
       <CustomTokens />
       <MaskedTextField label="Letter pair" mask="a🟢a" defaultValue="𐐀𐐁" />

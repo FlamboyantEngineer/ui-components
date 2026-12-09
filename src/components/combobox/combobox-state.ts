@@ -207,9 +207,11 @@ export function useComboboxCollection(
     () => withKnownOptions(Array.from(knownOptions ?? []), picked) as ComboboxOption[],
     [knownOptions, picked],
   );
-  const collection = useMemo(
-    () => (isOpen ? suggestions : encodeComboboxItems(withKnownOptions(given, known))),
-    [isOpen, given, suggestions, known],
-  );
-  return { suggestions, known, collection };
+  // Built from the encoded suggestions, so opening and closing the list keeps every item's
+  // identity and React Aria draws no option again.
+  const closed = useMemo(() => {
+    const missing = withKnownOptions(given, known).slice(given.length);
+    return missing.length === 0 ? suggestions : [...suggestions, ...encodeComboboxItems(missing)];
+  }, [given, suggestions, known]);
+  return { suggestions, known, collection: isOpen ? suggestions : closed };
 }

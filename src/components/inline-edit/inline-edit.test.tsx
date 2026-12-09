@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { StrictMode, useState } from 'react';
+import { Activity, StrictMode, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { pressComposingKeys } from '../../../test/composition.js';
 import { elementOf, htmlElement } from '../../../test/elements.js';
@@ -531,6 +531,28 @@ describe('InlineEdit', { timeout: 15_000 }, () => {
     await act(async () => save.resolve());
     expect(read()).toHaveFocus();
     expect(root).not.toHaveAttribute('data-invalid');
+  });
+
+  it('UIC-INLINE-EDIT-1.6 leaves the saving state when a hidden Activity drops the save', async () => {
+    const user = userEvent.setup();
+    const save = deferred();
+    const onSave = vi.fn(() => save.promise);
+    const edit = (mode: 'visible' | 'hidden') => (
+      <Activity mode={mode}>
+        <InlineEdit label="Title" value="Rye loaf" onSave={onSave} />
+      </Activity>
+    );
+    const { container, rerender } = render(edit('visible'));
+    const root = htmlElement(container.firstElementChild);
+    await user.click(read());
+    await user.keyboard('Seeded rye{Enter}');
+    expect(root).toHaveAttribute('data-pending', 'true');
+    rerender(edit('hidden'));
+    rerender(edit('visible'));
+    await act(async () => save.resolve());
+    expect(root).not.toHaveAttribute('data-pending');
+    expect(textbox()).toHaveValue('Seeded rye');
+    expect(textbox()).not.toHaveAccessibleDescription('Saving');
   });
 
   it('UIC-INLINE-EDIT-1.6 keeps edits made while a save runs and saves them when asked', async () => {

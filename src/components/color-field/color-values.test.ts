@@ -91,6 +91,21 @@ describe('color text forms', () => {
     expect(storeColorText('abc', 'hex')).toBe('#aabbcc');
   });
 
+  it('UIC-COLOR-FIELD-4.3 reads a bare fraction, percent RGB and HSL without percent signs', () => {
+    expect(storeColorText('hsl(120 50% 50% / .5)', 'hex', true)).toBe('#40bf4080');
+    expect(storeColorText('hsl(120, 50%, 50%, .5)', 'hex', true)).toBe('#40bf4080');
+    expect(storeColorText('rgb(1 2 3 / .5)', 'hex', true)).toBe('#01020380');
+    expect(storeColorText('rgb(100% 0% 0%)', 'hex')).toBe('#ff0000');
+    expect(storeColorText('hsl(120 50 50)', 'hex')).toBe('#40bf40');
+  });
+
+  it('UIC-COLOR-FIELD-4.3 keeps a stored HSL text the same when it is stored again', () => {
+    const stored = storeColorText('hsla(296.68, 92.89%, 50.39%, 0.5)', 'hsl', true);
+    expect(stored).toBe('hsla(296.68, 92.89%, 50.39%, 0.5)');
+    expect(storeColorText(stored ?? '', 'hsl', true)).toBe(stored);
+    expect(storeColorText('#a1b2c3', 'hsb')).toBe('hsb(210, 17.44%, 76.47%)');
+  });
+
   it('UIC-COLOR-FIELD-3.2 refuses text that is no color rather than filtering it into one', () => {
     for (const text of ['rgb(1, 2)', 'rgb(1 2 3 / 4 / 5)', 'transparent', 'reddish', 'b123x']) {
       expect(storeColorText(text, 'hex')).toBeNull();

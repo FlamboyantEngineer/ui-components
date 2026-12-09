@@ -171,4 +171,19 @@ describe('unit numbers', () => {
       expect(parseLocaleNumber(text, 'ar-EG', options)).toBeNaN();
     }
   });
+
+  it('UIC-NUMBER-FIELD-3.4 reads a unit written in its singular and plural forms', () => {
+    const liters = { style: 'unit', unit: 'liter', unitDisplay: 'long' } as const;
+    const hours = { style: 'unit', unit: 'hour', unitDisplay: 'long' } as const;
+    for (const [locale, options, value] of [
+      ['en-US', liters, 1],
+      ['en-US', liters, 2],
+      ['en-US', liters, 0.5],
+      ['de-DE', hours, 1],
+      ['de-DE', hours, 3],
+    ] as const) {
+      const text = new Intl.NumberFormat(locale, options).format(value);
+      expect(parseLocaleNumber(text, locale, options), text).toBe(value);
+    }
+  });
 });

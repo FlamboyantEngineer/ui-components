@@ -266,6 +266,24 @@ describe('DateTimeField field', () => {
     expect(onCommit).toHaveBeenCalledWith('2026-04-20');
   });
 
+  it('UIC-DATE-TIME-FIELD-1.3 reports nothing when the calendar picks the day the field holds', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const onCommit = vi.fn();
+    renderInLocale(
+      <DateTimeField
+        label="Due"
+        defaultValue="2026-04-13"
+        onChange={onChange}
+        onCommit={onCommit}
+      />,
+    );
+    await user.click(screen.getByRole('button', { name: /Calendar/ }));
+    await user.click(screen.getByRole('button', { name: /April 13/ }));
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onCommit).not.toHaveBeenCalled();
+  });
+
   it('UIC-DATE-TIME-FIELD-1.2 keeps a four-digit year through a segment edit of an early date-time', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();

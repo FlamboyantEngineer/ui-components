@@ -40,7 +40,7 @@ export interface CascaderFieldProps extends FieldInputProps<CascaderValue>, Open
   options: readonly CascaderOption[];
   /**
    * Loads the children of an option with `hasChildren` and no `children` when it is opened, again
-   * in each opening of the panels. Keep it stable: a new function forgets every loaded branch.
+   * in each opening of the panels. It may be written inline: the field calls the latest one.
    */
   loadChildren?: CascaderLoader | undefined;
   /** Shown while nothing is chosen. Defaults to the provider's `selectPlaceholder`. */

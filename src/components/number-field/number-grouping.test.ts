@@ -48,3 +48,53 @@ describe('hasMalformedGrouping', () => {
     expect(parseLocaleDecimal('1.234,5', 'de-DE')).toEqual({ value: '1234.5' });
   });
 });
+
+describe('signs after the decimal sign', () => {
+  it('UIC-NUMBER-FIELD-1.2 refuses a number written in the other grouping convention', () => {
+    for (const [text, locale] of [
+      ['1,234.5', 'de-DE'],
+      ['1.234,5', 'en-US'],
+      ['0.5,5', 'en-US'],
+      ['1,234.5,6', 'en-US'],
+      ['1.5.5', 'en-US'],
+      ['1,5 5', 'fr-FR'],
+    ] as const) {
+      expect(hasMalformedGrouping(text, locale), `${text} in ${locale}`).toBe(true);
+    }
+    expect(parseLocaleDecimal('1,234.5', 'de-DE')).toBeNull();
+    expect(parseLocaleNumber('1.234,5', 'en-US')).toBeNaN();
+    expect(parseLocaleNumber('0.5,5', 'en-US')).toBeNaN();
+  });
+
+  it('UIC-NUMBER-FIELD-1.2 keeps signs and units after the fraction', () => {
+    for (const [text, locale] of [
+      ['1 234,5 €', 'fr-FR'],
+      ['1 234 €', 'fr-FR'],
+      ['1,5 €', 'de-DE'],
+      ['12.5 %', 'en-US'],
+      ['1.', 'en-US'],
+    ] as const) {
+      expect(hasMalformedGrouping(text, locale), `${text} in ${locale}`).toBe(false);
+    }
+  });
+});
+
+describe('group sign variants and digits', () => {
+  it('UIC-NUMBER-FIELD-1.2 reads either apostrophe as the Swiss group sign', () => {
+    const group = new Intl.NumberFormat('de-CH')
+      .formatToParts(1234)
+      .find((part) => part.type === 'group');
+    expect(["'", '’']).toContain(group?.value);
+    for (const text of ["1'234.5", '1’234.5']) {
+      expect(parseLocaleDecimal(text, 'de-CH'), text).toEqual({ value: '1234.5' });
+      expect(parseLocaleNumber(text, 'de-CH'), text).toBe(1234.5);
+    }
+    expect(hasMalformedGrouping('1’23.5', 'de-CH')).toBe(true);
+  });
+
+  it('UIC-NUMBER-FIELD-1.2 counts the digits of the locale numbering system', () => {
+    expect(hasMalformedGrouping('一,二三四', 'en-u-nu-hanidec')).toBe(false);
+    expect(hasMalformedGrouping('一,二三', 'en-u-nu-hanidec')).toBe(true);
+    expect(parseLocaleNumber('一,二三四', 'en-u-nu-hanidec')).toBe(1234);
+  });
+});

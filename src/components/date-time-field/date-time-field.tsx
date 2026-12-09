@@ -13,6 +13,7 @@ import {
   type FieldInputProps,
   type FieldIssue,
   type FieldState,
+  isFieldValueEqual,
   useFieldControl,
 } from '../field/field.js';
 import type {
@@ -283,8 +284,9 @@ export function DateTimeField<M extends DateTimeFieldMode = 'date'>(props: DateT
   const entry = useTypedCommit(state, check);
   const setNormalized = (next: DateFieldValue) => {
     const value = normalize(next);
+    // A day the field holds, picked again, is no change.
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- normalizing for `mode` returns the value shape that mode M gives
-    state.setValue(value as DateTimeFieldValue<M>);
+    if (!isFieldValueEqual(value, state.value)) state.setValue(value as DateTimeFieldValue<M>);
     return value;
   };
   const type = (typed: DateFieldValue) => {

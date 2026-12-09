@@ -39,8 +39,25 @@ describe('readTimeInstant', () => {
       '2026-03-08T23:59:60Z',
       '0099-03-08T12:30:00Z',
       '9999-12-31T23:59:59.999Z',
+      '2026-01-01T12:00:00-03:30',
+      '2026-01-01T12:00:00-09:30',
+      '2026-01-01T12:00:00-0230',
+      '2026-01-01T12:00:00+05:45',
     ];
     expect(texts.map((text) => readTimeInstant(text, zone))).toEqual(texts.map(throughZone));
     expect(readTimeInstant('2026-03-08T12:30Z', zone)).toBe(Date.parse('2026-03-08T12:30:00Z'));
+  });
+
+  it('UIC-CHART-6.1 UIC-DATE-TIME-FIELD-1.2 applies the sign of a negative half-hour offset to its minutes too', () => {
+    const utc = Date.parse('2026-01-01T15:30:00Z');
+    expect(readTimeInstant('2026-01-01T12:00:00-03:30', 'UTC')).toBe(utc);
+    const value = parseIsoDateTime('2026-01-01T12:00:00-03:30', 'UTC');
+    expect(value && 'timeZone' in value ? value.toDate().getTime() : Number.NaN).toBe(utc);
+    expect(parseIsoDateTime('2026-01-01T12:00:00-09:30', 'UTC')?.toString()).toBe(
+      '2026-01-01T21:30:00+00:00[UTC]',
+    );
+    expect(parseIsoDateTime('0099-03-08T12:30:00-03:30', 'UTC')?.toString()).toBe(
+      '0099-03-08T16:00:00+00:00[UTC]',
+    );
   });
 });
