@@ -1,5 +1,6 @@
 'use client';
 
+import { memo, useMemo } from 'react';
 import { findMaximum } from '../../utils/find-maximum.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
 import { CalendarDayCell, type CalendarDayContext, findDayEvents } from './calendar-day.js';
@@ -16,6 +17,7 @@ import {
   type PlacedEvent,
   type WeekSegment,
 } from './calendar-layout.js';
+import { areCalendarPropsEqual } from './calendar-memo.js';
 import { calendarViewHooks as hooks } from './calendar-view-hooks.js';
 import type { CalendarGrid } from './use-calendar-grid.js';
 
@@ -23,36 +25,47 @@ interface CalendarMonthProps {
   events: readonly PlacedEvent[];
   grid: CalendarGrid;
   titleId: string;
+  /** The focused day, whose month is on show. */
+  focused: string;
   /** The most rows of events a day shows, the `+n more` button included. */
   maxEvents: number;
   day: CalendarDayContext;
   event: CalendarEventContext;
 }
 
-interface MonthDayProps extends Omit<CalendarMonthProps, 'grid' | 'titleId'> {
+interface MonthDayProps {
   date: string;
   column: number;
-  /** The focused day's column in this week, or -1. */
+  isFocused: boolean;
+  isOutsideMonth: boolean;
+  /**
+   * The focused day's column in this week when a bar starting in this column covers it, else -1,
+   * so a day whose bars do not change their Tab stop keeps its props.
+   */
   focusedColumn: number;
-  segments: readonly WeekSegment[];
+  /** The week's bars that cover this day. */
+  covering: readonly WeekSegment[];
+  /** The previews of dragged bars that start in this day. */
   previews: readonly WeekSegment[];
   visibleLanes: number;
+  /** The events that cover the day, for `renderDay`. */
+  dayEvents: readonly PlacedEvent[];
+  day: CalendarDayContext;
+  event: CalendarEventContext;
 }
 
 /** One day of the month: its bars lane by lane, spacers where a lane is taken or empty, then `+n more`. */
-function MonthDay(props: MonthDayProps) {
-  const { date, column, focusedColumn, segments, previews, visibleLanes, events, day, event } =
-    props;
-  const covering = findColumnSegments(segments, column);
+const MonthDay = memo(function MonthDay(props: MonthDayProps) {
+  const { date, column, isFocused, isOutsideMonth, focusedColumn, covering, previews } = props;
+  const { visibleLanes, dayEvents, day, event } = props;
   const shown = covering.filter((segment) => segment.lane < visibleLanes);
   const laneCount = findMaximum(shown, (segment) => segment.lane + 1, 0);
-  const isActive = date === day.focused;
-  const isOutsideMonth = !isSameMonth(date, day.focused);
   return (
     <CalendarDayCell
       day={date}
+      isFocused={isFocused}
       context={day}
-      events={findDayEvents(events, date)}
+      events={dayEvents}
       isOutsideMonth={isOutsideMonth}
       showNumber
     >
@@ -71,49 +84,75 @@ function MonthDay(props: MonthDayProps) {
             events={covering.map((segment) => segment.placed)}
             hidden={covering.length - shown.length}
             dayLabel={day.format.formatDay(date)}
-            isTabbable={isActive}
+            isTabbable={isFocused}
             context={event}
           />
         ) : null}
       </div>
     </CalendarDayCell>
   );
+}, areCalendarPropsEqual);
+
+/** The focused column when a bar that starts in `column` covers it, else -1. */
+function readBarFocus(covering: readonly WeekSegment[], column: number, focusedColumn: number) {
+  const covers = covering.some(
+    (segment) =>
+      segment.column === column &&
+      segment.column <= focusedColumn &&
+      focusedColumn < segment.column + segment.span,
+  );
+  return covers ? focusedColumn : -1;
+}
+
+interface MonthWeekProps extends Pick<
+  CalendarMonthProps,
+  'events' | 'maxEvents' | 'day' | 'event'
+> {
+  days: readonly string[];
+  /** The first day of the month on show, which tells the days of other months. */
+  month: string;
+  /** The focused day's column in this week, or -1. */
+  focusedColumn: number;
 }
 
 /** One week row of the month, its events packed into lanes across its days. */
-function MonthWeek(
-  props: Omit<
-    MonthDayProps,
-    'date' | 'column' | 'focusedColumn' | 'segments' | 'previews' | 'visibleLanes'
-  > & {
-    days: string[];
-  },
-) {
-  const { days, ...rest } = props;
-  const { segments, previews } = layoutWeek(days, rest.events, { spansOnly: false });
-  const visibleLanes = countVisibleLanes(segments, rest.maxEvents);
+const MonthWeek = memo(function MonthWeek(props: MonthWeekProps) {
+  const { days, events, month, focusedColumn, maxEvents, day, event } = props;
+  const { segments, previews } = useMemo(
+    () => layoutWeek(days, events, { spansOnly: false }),
+    [days, events],
+  );
+  const visibleLanes = countVisibleLanes(segments, maxEvents);
   return (
     <div role="row" {...hooks.slot('week')}>
-      {days.map((date, column) => (
-        <MonthDay
-          key={date}
-          {...rest}
-          date={date}
-          column={column}
-          focusedColumn={days.indexOf(rest.day.focused)}
-          segments={segments}
-          previews={previews}
-          visibleLanes={visibleLanes}
-        />
-      ))}
+      {days.map((date, column) => {
+        const covering = findColumnSegments(segments, column);
+        return (
+          <MonthDay
+            key={date}
+            date={date}
+            column={column}
+            isFocused={column === focusedColumn}
+            isOutsideMonth={!isSameMonth(date, month)}
+            focusedColumn={readBarFocus(covering, column, focusedColumn)}
+            covering={covering}
+            previews={previews.filter((segment) => segment.column === column)}
+            visibleLanes={visibleLanes}
+            dayEvents={findDayEvents(events, date)}
+            day={day}
+            event={event}
+          />
+        );
+      })}
     </div>
   );
-}
+});
 
 /** The month view: weekday headers, then one row per week of the focused day's month. */
-export function CalendarMonth({ grid, titleId, ...rest }: CalendarMonthProps) {
+export function CalendarMonth({ grid, titleId, focused, ...rest }: CalendarMonthProps) {
   const { ref, onKeyDown, onFocus } = grid;
-  const weeks = getMonthWeeks(rest.day.focused, rest.day.week);
+  const month = `${focused.slice(0, 8)}01`;
+  const weeks = useMemo(() => getMonthWeeks(month, rest.day.week), [month, rest.day.week]);
   return (
     <div
       ref={ref}
@@ -135,7 +174,13 @@ export function CalendarMonth({ grid, titleId, ...rest }: CalendarMonthProps) {
         })}
       </div>
       {weeks.map((days) => (
-        <MonthWeek key={days[0]} days={days} {...rest} />
+        <MonthWeek
+          key={days[0]}
+          days={days}
+          month={month}
+          focusedColumn={days.indexOf(focused)}
+          {...rest}
+        />
       ))}
     </div>
   );

@@ -85,7 +85,7 @@ export function findClockTicks(
   const spans = clockSpans(span, timeZone);
   let coarsest: { unit: ClockPlan['unit']; instants: number[] } | undefined;
   for (const plan of clockPlans) {
-    const ticks = clockTicks(spans, plan, Math.max(most, 1_000));
+    const ticks = clockTicks(spans, plan, Math.max(most, 1000));
     if (!ticks || ticks.instants.length === 0) continue;
     if (ticks.instants.length <= most) return ticks;
     coarsest = ticks;

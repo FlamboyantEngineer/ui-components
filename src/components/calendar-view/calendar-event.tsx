@@ -1,6 +1,6 @@
 'use client';
 
-import { type CSSProperties, useLayoutEffect, useRef } from 'react';
+import { type CSSProperties, memo, useLayoutEffect, useRef } from 'react';
 import type { Key } from '../../core/props.js';
 import { useStrings } from '../../core/provider.js';
 import { Button as AriaButton } from '../../primitives/index.js';
@@ -19,6 +19,7 @@ import {
 } from './calendar-event-handles.js';
 import { type CalendarEventMenuContext, useEventMenu } from './calendar-event-menu.js';
 import type { PlacedEvent, WeekSegment } from './calendar-layout.js';
+import { areCalendarPropsEqual } from './calendar-memo.js';
 import { calendarViewHooks as hooks } from './calendar-view-hooks.js';
 import type { CalendarFormat } from './use-calendar-format.js';
 import { dayCellSelector } from './use-calendar-grid.js';
@@ -157,7 +158,9 @@ function readData(placed: PlacedEvent, continuesBefore: boolean, continuesAfter:
  * event's menu. A movable event drags to move; an event with start or end edges sits in a frame
  * with them; the preview of a dragged event is drawn without a button.
  */
-export function CalendarEventButton(props: CalendarEventButtonProps) {
+export const CalendarEventButton = memo(function CalendarEventButton(
+  props: CalendarEventButtonProps,
+) {
   const { placed, time, context, style } = props;
   const before = props.continuesBefore ?? false;
   const after = props.continuesAfter ?? false;
@@ -171,7 +174,7 @@ export function CalendarEventButton(props: CalendarEventButtonProps) {
       <EventText placed={placed} time={time} context={context} />
     </div>
   );
-}
+}, areCalendarPropsEqual);
 
 function EventButton({
   placed,
