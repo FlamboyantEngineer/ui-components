@@ -259,8 +259,8 @@ function readPresets(
   given: readonly AnyPreset[] | undefined,
   kind: RelativeDateFieldMode,
 ): readonly AnyPreset[] {
-  const presets = (given ??
-    (kind === 'date-range' ? defaultRangePresets : defaultPresets)) as readonly AnyPreset[];
+  const presets: readonly AnyPreset[] =
+    given ?? (kind === 'date-range' ? defaultRangePresets : defaultPresets);
   return presets.filter(isResolvablePreset);
 }
 
