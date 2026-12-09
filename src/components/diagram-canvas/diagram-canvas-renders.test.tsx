@@ -1,0 +1,72 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { useState } from 'react';
+import { describe, expect, it } from 'vitest';
+import { countCommits } from '../../../test/render-counts.js';
+import type { Key } from '../../core/props.js';
+import { requireDefined } from '../../utils/require-defined.js';
+import {
+  DiagramCanvas,
+  type DiagramEdge,
+  type DiagramNode,
+  type DiagramViewport,
+} from './diagram-canvas.js';
+
+/** `count` nodes in a row, each joined to the next. */
+function makeDiagram(count: number) {
+  const nodes: DiagramNode[] = Array.from({ length: count }, (_, index) => ({
+    id: `n${index}`,
+    x: (index % 20) * 160,
+    y: Math.floor(index / 20) * 100,
+    label: `Node ${index}`,
+  }));
+  const edges: DiagramEdge[] = nodes.slice(1).map((node, index) => ({
+    id: `e${index}`,
+    source: `n${index}`,
+    target: node.id,
+  }));
+  return { nodes, edges };
+}
+
+const diagram = makeDiagram(100);
+const selection: ReadonlySet<Key> = new Set(['n3']);
+
+function Host({ isControlled }: { isControlled: boolean }) {
+  const [viewport, setViewport] = useState<DiagramViewport>({ x: 0, y: 0, zoom: 100 });
+  const [selectedKeys, setSelectedKeys] = useState<Iterable<Key>>(selection);
+  return (
+    <DiagramCanvas
+      aria-label="Plant"
+      nodes={diagram.nodes}
+      edges={diagram.edges}
+      viewport={viewport}
+      onViewportChange={setViewport}
+      selectionMode="multiple"
+      {...(isControlled
+        ? { selectedKeys, onSelectionChange: (keys) => setSelectedKeys(keys === 'all' ? [] : keys) }
+        : {})}
+    />
+  );
+}
+
+describe('DiagramCanvas render cost', () => {
+  it.each([false, true])(
+    'UIC-DIAGRAM-CANVAS-3.1 pans without drawing the nodes, edges or minimap again (controlled selection: %s)',
+    async (isControlled) => {
+      const { container } = render(<Host isControlled={isControlled} />);
+      const viewport = requireDefined(
+        container.querySelector<HTMLElement>('.ui-diagram-canvas__viewport'),
+      );
+      const counts = await countCommits(() => {
+        fireEvent.wheel(viewport, { deltaX: 5, deltaY: 20 });
+        fireEvent.wheel(viewport, { deltaX: 5, deltaY: 20 });
+      });
+      expect(counts.commits).toBeGreaterThan(0);
+      // A controlled selection drew every layer again on each step before.
+      expect(counts.drawn.DiagramEdgesLayer).toBeUndefined();
+      expect(counts.drawn.DiagramNodesLayer).toBeUndefined();
+      expect(counts.drawn.DiagramMinimapNodes).toBeUndefined();
+      const selected = screen.getByRole('group', { name: 'Node 3' }).hasAttribute('data-selected');
+      expect(selected).toBe(isControlled);
+    },
+  );
+});
