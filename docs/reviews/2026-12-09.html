@@ -325,7 +325,8 @@
       </header>
       <nav aria-label="Report sections">
         <a href="#findings">Findings</a><a href="#measurements">Measurements</a
-        ><a href="#checks">Verification</a><a href="#scope">Scope &amp; open work</a>
+        ><a href="#checks">Verification</a><a href="#scope">Scope &amp; open work</a
+        ><a href="./2026-12-09.html" download="2026-12-09.html">Download HTML</a>
       </nav>
       <main id="main">
         <section id="findings">
@@ -1108,14 +1109,19 @@
           <h2>Verification</h2>
           <ul class="evidence">
             <li>
-              <strong>Affected unit tests.</strong> The affected-test run selected 6,473 tests in
-              620 files. It passed 6,442 on the first run. After integration, all 288 tests from the
-              21 files with initial failures passed in a single-worker rerun.
+              <strong>Full and affected unit tests.</strong> GitHub Actions passed all 8,945 unit
+              tests in 1,001 files. A fresh local run on the completed branch passed all 6,476
+              affected tests in 620 files in 4 minutes 53 seconds. An earlier integration run had 31
+              failures while changes were in progress.
+            </li>
+            <li>
+              <strong>Full browser suite.</strong> GitHub Actions passed all 3,786 browser tests on
+              the tested implementation. Six Chromium shards accounted for 3,753 cases. The WebKit,
+              mobile WebKit and Firefox job passed 33.
             </li>
             <li>
               <strong>Repository checks.</strong> ESLint, Oxlint, formatting, TypeScript and the
-              reference, specification, lab, structure, export and client-boundary checks were run
-              against the branch.
+              reference, specification, lab, structure, export and client-boundary checks passed.
             </li>
             <li>
               <strong>Component browser tests.</strong> Two Chromium runs exercised 494 component
@@ -1135,9 +1141,10 @@
               bundles fit their budgets.
             </li>
             <li>
-              <strong>Installed-package rendering.</strong> A clean Next.js 16.5.0 consumer
-              successfully built, served and hydrated the installed package. Both the minimal
-              configuration and the rich-text peer configuration built.
+              <strong>Clean installation and rendering.</strong> Clean consumers installed the
+              implementation commit through both npm install and npm ci. Next.js 16.5.0 built,
+              served and hydrated the installed package. Both its minimal and rich-text peer
+              configurations built.
             </li>
             <li>
               <strong>Archive validation.</strong> The full lab archive contained 179 labs.
@@ -1145,9 +1152,9 @@
               build fixtures also verified that a missing chunk or copied file fails the check.
             </li>
             <li>
-              <strong>Standalone report.</strong> Chromium rendered the report in light and dark
-              modes at widths of 320, 390 and 1,440 pixels. Internal navigation worked offline, no
-              horizontal overflow was detected and axe reported no violations at those sizes.
+              <strong>Standalone report.</strong> Chromium rendered the report at 320, 390 and 1,440
+              pixels across light and dark modes. Download HTML returned a byte-for-byte copy. The
+              section links worked offline, the page fit each viewport and axe found no violations.
             </li>
             <li>
               <strong>Cross-lab checks.</strong> All 179 labs passed their Chromium matrix and
@@ -1156,9 +1163,12 @@
             </li>
           </ul>
           <p>
-            <a
-              href="https://github.com/FlamboyantEngineer/ui-components/actions/workflows/ci.yml?query=branch%3Areview%2Fui-components-dec-09"
-              >GitHub Actions for the review branch</a
+            <a href="https://github.com/FlamboyantEngineer/ui-components/actions/runs/48314652359"
+              >Verification run for the implementation and report</a
+            >
+            ·
+            <a href="https://github.com/FlamboyantEngineer/ui-components/pull/272/checks"
+              >Current pull request checks</a
             >
           </p>
         </section>
