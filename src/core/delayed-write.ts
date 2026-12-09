@@ -21,7 +21,10 @@ export function readStoredItem(storage: UiStorage, key: string): string | null {
  * Writes changes to the adapter after `writeDelay`, keeping only the last one. The pending write
  * goes out at once when the key or adapter changes, the component unmounts or the page hides.
  */
-export function useDelayedWrite(owner: { key: string | undefined; storage: UiStorage | undefined }) {
+export function useDelayedWrite(owner: {
+  key: string | undefined;
+  storage: UiStorage | undefined;
+}) {
   const pending = useRef<PendingWrite | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const flush = useCallback(() => {
