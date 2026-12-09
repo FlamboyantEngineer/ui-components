@@ -7,6 +7,7 @@ import {
   type FormLayoutChange,
   FormLayoutDesigner,
   type FormLayoutNode,
+  type FormLayoutNodePatch,
   type FormLayoutPaletteEntry,
   type FormLayoutTypes,
   type FormLayoutValue,
@@ -119,7 +120,7 @@ function nextId(prefix: string): string {
 }
 
 const entry = (type: string, label: string, make: (id: string) => SampleNode) => ({
-  key: type,
+  id: type,
   label,
   type,
   create: () => make(nextId(type)),
@@ -149,7 +150,7 @@ function createPalette(): FormLayoutPaletteEntry<SampleField>[] {
       children: [],
     })),
     {
-      key: 'delivery',
+      id: 'delivery',
       type: 'row',
       label: 'Delivery address',
       create: () => ({
@@ -168,15 +169,17 @@ function createPalette(): FormLayoutPaletteEntry<SampleField>[] {
   ];
 }
 
-function Inspector({ node, update }: { node: SampleNode; update: (node: SampleNode) => void }) {
+function Inspector({
+  node,
+  update,
+}: {
+  node: SampleNode;
+  update: (patch: FormLayoutNodePatch<SampleField>) => void;
+}) {
   return (
     <PropertyPanel aria-label="Node properties">
       <PropertyRow label="Label">
-        <TextField
-          label="Label"
-          value={node.label ?? ''}
-          onChange={(label) => update({ ...node, label })}
-        />
+        <TextField label="Label" value={node.label ?? ''} onChange={(label) => update({ label })} />
       </PropertyRow>
       {node.data ? (
         <PropertyRow label="Required">
@@ -185,7 +188,6 @@ function Inspector({ node, update }: { node: SampleNode; update: (node: SampleNo
             value={node.data.isRequired === true}
             onChange={(isRequired) =>
               update({
-                ...node,
                 data: { name: node.data?.name ?? node.id, isRequired: isRequired === true },
               })
             }
@@ -234,14 +236,14 @@ function DesignerDemo() {
 
 /** Selection the host holds, and a top level that takes sections only. */
 function HostSelection() {
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
   return (
     <div style={wide} data-lab-demo="host-selection">
       <p>
-        <Button size="sm" variant="secondary" onPress={() => setSelectedId('name')}>
+        <Button size="sm" variant="secondary" onPress={() => setSelectedKey('name')}>
           Host selects Full name
         </Button>{' '}
-        <Button size="sm" variant="secondary" onPress={() => setSelectedId(null)}>
+        <Button size="sm" variant="secondary" onPress={() => setSelectedKey(null)}>
           Host clears the selection
         </Button>
       </p>
@@ -251,16 +253,16 @@ function HostSelection() {
         types={types}
         palette={createPalette()}
         rootAccepts={(type) => type === 'section'}
-        selectedId={selectedId}
-        onSelectionChange={setSelectedId}
+        selectedKey={selectedKey}
+        onSelectionChange={setSelectedKey}
         renderInspector={(node, update) => <Inspector node={node} update={update} />}
       />
-      <LabOutput name="Selected">{selectedId ?? 'none'}</LabOutput>
+      <LabOutput name="Selected">{selectedKey ?? 'none'}</LabOutput>
       <FormLayoutDesigner
         aria-label="Layout, Newsletter selected at first"
         defaultValue={sample}
         types={types}
-        defaultSelectedId="news"
+        defaultSelectedKey="news"
       />
     </div>
   );

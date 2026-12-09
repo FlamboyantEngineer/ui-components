@@ -13,7 +13,7 @@ Verification: `src/components/steps/steps.test.tsx`, `e2e/steps.spec.ts`
 
 ### UIC-STEPS-1.2 - Status
 
-Each item shall publish its status as `data-status`: `complete`, `current`, `upcoming`, `error` or `skipped`. A step's own `status` wins; otherwise steps before `currentKey` are `complete`, the step at `currentKey` is `current` and the steps after it are `upcoming`, as every step is when `currentKey` matches none.
+Each item shall publish its status as `data-status`: `complete`, `current`, `upcoming`, `error` or `skipped`. `currentKey` alone makes a step current: an item's own `status` (`StepsItemStatus`: `complete`, `upcoming`, `error` or `skipped`, never `current`) wins on every other step, and on the step at `currentKey` only `error` does, so the step drawn current is always the one announced as current. Without a status, steps before `currentKey` are `complete`, the step at `currentKey` is `current` and the steps after it are `upcoming`, as every step is when `currentKey` matches none.
 
 Implementation: `src/components/steps/steps.tsx`
 Verification: `src/components/steps/steps.test.tsx`, `e2e/steps.spec.ts`

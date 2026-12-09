@@ -198,7 +198,7 @@ function FormLayoutDesignerNode({
     isLocked,
   });
   const own = types[node.type]?.arrangement;
-  const isSelected = model.selectedId === node.id;
+  const isSelected = model.selectedKey === node.id;
   const canEdit = model.isEditable && !isLocked;
   return (
     <div
