@@ -199,7 +199,24 @@ function usePasswordReveal(
  * when focus leaves the field and on Enter, and reverts an edit on Escape. Adornments and a reveal button sit inside the
  * input's frame; a counter joins the description.
  */
-export function TextField({
+export function TextField(props: TextFieldProps) {
+  return <SubmittingTextField {...props} />;
+}
+
+interface SubmittingTextFieldProps extends TextFieldProps {
+  /**
+   * What the form receives under `name` in place of the text, through a hidden input inside the
+   * field; the input itself then submits nothing. The field state still holds `name`, so the
+   * form's errors by name reach the field.
+   */
+  submittedValue?: string | undefined;
+}
+
+/**
+ * The text field with a form value apart from its text, for a field built on it that submits
+ * another reading of the text (the raw characters of a mask).
+ */
+export function SubmittingTextField({
   minLength,
   maxLength,
   pattern,
@@ -225,8 +242,9 @@ export function TextField({
   inputRef,
   textAreaRef,
   controlProps,
+  submittedValue,
   ...props
-}: TextFieldProps) {
+}: SubmittingTextFieldProps) {
   const rules = { minLength, maxLength, pattern, trim, getLength };
   const { state, field, rest } = useTextFieldControl(props, rules);
   const input = { placeholder, transformInput, displayValue, onKeyDown, completions };
@@ -238,6 +256,8 @@ export function TextField({
   const count = showCount ? countCharacters(state.value, rules) : null;
   const autosize = multiline && isAutoGrowing({ minRows, maxRows });
   const data = { multiline, autosize, displayValue: edit.showsDisplayValue };
+  // The input shows the display value, so the value submits through a hidden input.
+  const hiddenValue = submittedValue ?? (displayValue === undefined ? undefined : state.value);
   return (
     <Field
       {...field}
@@ -253,7 +273,7 @@ export function TextField({
             {...toAriaControlProps(control)}
             {...hooks.slot('box')}
             ref={edit.boxRef}
-            name={displayValue === undefined ? rest.name : undefined}
+            name={hiddenValue === undefined ? rest.name : undefined}
             form={field.form}
             spellCheck={toSpellCheckAttribute(spellCheck)}
             type={toInputType(rest.type, { isRevealed: reveal.isShown, edit })}
@@ -268,9 +288,8 @@ export function TextField({
             </TextFieldFrame>
           </AriaTextField>
           <TextFieldCompletions edit={edit} renderCompletion={renderCompletion} />
-          {/* The input shows the display value, so the value submits through a hidden input. */}
-          {displayValue === undefined ? null : (
-            <FieldFormValue name={rest.name} value={state.value} isDisabled={state.isDisabled} />
+          {hiddenValue === undefined ? null : (
+            <FieldFormValue name={rest.name} value={hiddenValue} isDisabled={state.isDisabled} />
           )}
         </>
       )}
