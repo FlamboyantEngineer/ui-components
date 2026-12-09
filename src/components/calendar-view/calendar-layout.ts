@@ -82,12 +82,31 @@ function readTimed(event: CalendarViewEvent, timeZone: string): PlacedEvent | nu
   return { event, isAllDay: false, isSpan, startDay, endDay, start, end };
 }
 
-/** The events read in `timeZone`; events whose start is not an ISO 8601 date or date-time are left out. */
-export function readEvents(events: readonly CalendarViewEvent[], timeZone: string): PlacedEvent[] {
-  return events.flatMap(
-    (event) =>
-      (parseIsoDate(event.start) ? readAllDay(event, timeZone) : readTimed(event, timeZone)) ?? [],
-  );
+/** Events read before, each with the zone it was read in; a new zone reads it again. */
+export type PlacedEventCache = WeakMap<
+  CalendarViewEvent,
+  { timeZone: string; placed: PlacedEvent | null }
+>;
+
+/**
+ * The events read in `timeZone`; events whose start is not an ISO 8601 date or date-time are left
+ * out. With `cache`, an event object read before in the same zone keeps its placed object, so the
+ * days and buttons of the events that did not change keep their props.
+ */
+export function readEvents(
+  events: readonly CalendarViewEvent[],
+  timeZone: string,
+  cache?: PlacedEventCache,
+): PlacedEvent[] {
+  return events.flatMap((event) => {
+    const known = cache?.get(event);
+    if (known?.timeZone === timeZone) return known.placed ?? [];
+    const placed = parseIsoDate(event.start)
+      ? readAllDay(event, timeZone)
+      : readTimed(event, timeZone);
+    cache?.set(event, { timeZone, placed });
+    return placed ?? [];
+  });
 }
 
 /** Bars first, then by start, longer bars first, then by title. */

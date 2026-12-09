@@ -177,6 +177,31 @@ describe('createTimeScale', () => {
     ]);
   });
 
+  it('UIC-SCALES-2.4 thins day ticks when no coarser boundary falls inside a narrow domain', () => {
+    // Tuesday to Saturday: five days, no week, month or year start inside.
+    expect(unitOf(['2026-01-06', '2026-01-10'], 4)).toEqual([
+      '2026-01-06',
+      '2026-01-08',
+      '2026-01-10',
+    ]);
+    expect(unitOf(['2026-01-06', '2026-01-10'], 2)).toEqual(['2026-01-06', '2026-01-09']);
+    expect(unitOf(['2026-01-06', '2026-01-10'], 1)).toEqual(['2026-01-06']);
+    // Four week starts, no month start: thin the weeks rather than return none.
+    expect(unitOf(['2026-02-02', '2026-02-27'], 2)).toEqual(['2026-02-08', '2026-02-22']);
+    expect(unitOf(['2026-02-02', '2026-02-27'], 1)).toEqual(['2026-02-08']);
+  });
+
+  it('UIC-SCALES-2.4 thins clock ticks when no coarser step falls inside a short domain', () => {
+    const scale = utc({ domain: ['2026-01-06T10:01:00Z', '2026-01-06T10:04:00Z'] });
+    expect(scale.ticks({ count: 1 }).map((tick) => tick.value)).toEqual([
+      '2026-01-06T10:01:00.000Z',
+    ]);
+    expect(scale.ticks({ count: 2 }).map((tick) => tick.value)).toEqual([
+      '2026-01-06T10:01:00.000Z',
+      '2026-01-06T10:03:00.000Z',
+    ]);
+  });
+
   it('UIC-SCALES-2.4 ticks hours and minutes across a domain of date-times shorter than days', () => {
     const hourly = utc({ domain: ['2026-03-01T00:00:00Z', '2026-03-01T23:00:00Z'] });
     expect(hourly.ticks().map(({ value }) => value)).toEqual(

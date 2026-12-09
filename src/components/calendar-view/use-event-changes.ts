@@ -4,6 +4,8 @@
 // event drags (specs/CALENDAR-VIEW.md, UIC-CALENDAR-VIEW-5 and 6).
 
 import { useCallback, useMemo } from 'react';
+import { useLatest } from '../../utils/use-latest.js';
+import type { CalendarEventContext } from './calendar-event.js';
 import {
   type CalendarEventChange,
   type CalendarEventDragMode,
@@ -12,6 +14,7 @@ import {
 import type { CalendarEventMenuContext } from './calendar-event-menu.js';
 import type { PlacedEvent } from './calendar-layout.js';
 import type { CalendarViewEvent, CalendarViewMode, CalendarViewProps } from './calendar-view.js';
+import type { CalendarFormat } from './use-calendar-format.js';
 
 /**
  * Whether the reader may make a change to an event: only while the host takes changes, never to a
@@ -29,11 +32,16 @@ function useChangeCheck({
   );
 }
 
-/** The event menus and handles of a calendar, from its props. */
+/** What a calendar's events share (their menus, handles and actions), and the events to draw with a drag's preview. */
 export function useEventChanges(
   props: Pick<
     CalendarViewProps,
-    'onEventChange' | 'canChangeEvent' | 'onEventMenuAction' | 'eventMenuIcons' | 'timeZone'
+    | 'onEventChange'
+    | 'canChangeEvent'
+    | 'onEventMenuAction'
+    | 'eventMenuIcons'
+    | 'timeZone'
+    | 'onEventAction'
   > & {
     eventMenu: NonNullable<CalendarViewProps['eventMenu']>;
     eventDragMode: CalendarEventDragMode;
@@ -41,7 +49,7 @@ export function useEventChanges(
     timeZone: string;
     onFocusedChange: (date: string) => void;
   },
-  { placed }: { placed: PlacedEvent[] },
+  { placed, format }: { placed: PlacedEvent[]; format: CalendarFormat },
 ) {
   const { mode, timeZone, onFocusedChange } = props;
   const allows = useChangeCheck(props);
@@ -54,15 +62,28 @@ export function useEventChanges(
     allows,
     onMoved: onFocusedChange,
   });
-  const { eventMenu, onEventMenuAction, eventMenuIcons } = props;
+  const { eventMenu, eventMenuIcons } = props;
+  // Read when a menu entry is chosen, so a handler written inline keeps the menus' context.
+  const onEventMenuAction = useLatest(props.onEventMenuAction);
   const menu = useMemo<CalendarEventMenuContext>(
     () => ({
       entries: eventMenu,
-      onAction: onEventMenuAction,
+      onAction: (key, event) => onEventMenuAction.current?.(key, event),
       icons: eventMenuIcons,
       isEditable: (event) => allows(event, 'edit'),
     }),
     [eventMenu, onEventMenuAction, eventMenuIcons, allows],
   );
-  return { menu, handles: handles.context, drawn: handles.drawn };
+  // Read when an event is pressed, so a handler written inline keeps every event's props.
+  const onEventAction = useLatest(props.onEventAction);
+  const event = useMemo<CalendarEventContext>(
+    () => ({
+      format,
+      onEventAction: (key) => onEventAction.current?.(key),
+      menu,
+      handles: handles.context,
+    }),
+    [format, onEventAction, menu, handles.context],
+  );
+  return { event, drawn: handles.drawn };
 }

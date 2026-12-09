@@ -97,6 +97,13 @@ In the week and day views, timed events shorter than 24 hours shall be placed in
 Implementation: `src/components/calendar-view/calendar-layout.ts`, `src/components/calendar-view/calendar-days.ts`, `src/components/calendar-view/calendar-week.tsx`, `src/components/calendar-view/use-calendar-format.ts`
 Verification: `src/components/calendar-view/calendar-layout.test.ts`, `src/components/calendar-view/calendar-days.test.ts`, `src/components/calendar-view/calendar-view.test.tsx`, `e2e/calendar-view.spec.ts`
 
+### UIC-CALENDAR-VIEW-2.6 - Drawing cost
+
+A render of the calendar shall draw again only the days and events whose content changed. A render of its parent with equal props, or with new handler functions (`onEventAction`, `onEventChange`, `onEventMenuAction`, `onDateChange`), draws no day and no event; moving the focused day draws the day it leaves and the day it reaches, and the days whose bars change their Tab stop; replacing one event object in `events` draws the days it covers and, among their events, those whose place or content changed. An event object the calendar has read before in the same time zone is not read again, and a week's lanes and a day's time grid are laid out once for each change of the events or the days on show. Handlers are read when they are called, so a new handler takes effect without drawing anything.
+
+Implementation: `src/components/calendar-view/calendar-view.tsx`, `src/components/calendar-view/calendar-month.tsx`, `src/components/calendar-view/calendar-week.tsx`, `src/components/calendar-view/calendar-agenda.tsx`, `src/components/calendar-view/calendar-event.tsx`, `src/components/calendar-view/calendar-memo.ts`, `src/components/calendar-view/calendar-layout.ts`, `src/components/calendar-view/use-placed-events.ts`
+Verification: `src/components/calendar-view/calendar-view-renders.test.tsx`
+
 ## UIC-CALENDAR-VIEW-3 - Days
 
 ### UIC-CALENDAR-VIEW-3.1 - Day content

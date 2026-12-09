@@ -1,4 +1,6 @@
-import { useMemo } from 'react';
+'use client';
+
+import { useMemo, useState } from 'react';
 import type { Key } from '../../core/props.js';
 import type { TimeScaleWeekday } from '../../utils/time-scale.js';
 import type { TimelineProps } from './timeline.js';
@@ -17,6 +19,7 @@ import {
 } from './timeline-geometry.js';
 import {
   applyTimelineDraft,
+  createTimelineLayoutCache,
   readTimelineEntries,
   resolveTimelineLayout,
   type TimelineLayout,
@@ -106,11 +109,18 @@ export function useTimelineChart({
   );
   // Items are read once per `items`, and laid out once per geometry; a drag step rebuilds only
   // the drafted item and what touches it.
-  const entries = useMemo(() => (isChart ? readTimelineEntries(items) : null), [isChart, items]);
+  // An item the host passes again keeps its placed object while its place stays.
+  const [cache] = useState(createTimelineLayoutCache);
+  const entries = useMemo(
+    () => (isChart ? readTimelineEntries(items, cache) : null),
+    [isChart, items, cache],
+  );
   const placed = useMemo(
     () =>
-      axis && entries && resolveTimelineLayout({ axis, rows, entries, dependencies, rowHeight }),
-    [axis, rows, entries, dependencies, rowHeight],
+      axis &&
+      entries &&
+      resolveTimelineLayout({ axis, rows, entries, dependencies, rowHeight }, cache),
+    [axis, rows, entries, dependencies, rowHeight, cache],
   );
   const layout = useMemo(
     () =>

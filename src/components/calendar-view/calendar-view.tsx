@@ -12,6 +12,7 @@ import { useStrings } from '../../core/provider.js';
 import { useLocale } from '../../primitives/index.js';
 import { toPlanningDate } from '../../utils/planning-dates.js';
 import type { TimeScaleWeekday } from '../../utils/time-scale.js';
+import { useStableArray } from '../../utils/use-stable-array.js';
 import { Button } from '../button/button.js';
 import { SegmentedChoice } from '../segmented-choice/segmented-choice.js';
 import { CalendarAgenda } from './calendar-agenda.js';
@@ -24,13 +25,13 @@ import {
 } from './calendar-days.js';
 import type { CalendarEventChange, CalendarEventDragMode } from './calendar-event-handles.js';
 import type { CalendarEventMenuEntry, CalendarEventMenuIcons } from './calendar-event-menu.js';
-import { readEvents } from './calendar-layout.js';
 import { CalendarMonth } from './calendar-month.js';
 import { calendarViewHooks as hooks } from './calendar-view-hooks.js';
 import { CalendarWeek } from './calendar-week.js';
 import { useCalendarFormat } from './use-calendar-format.js';
 import { useCalendarGrid } from './use-calendar-grid.js';
 import { useEventChanges } from './use-event-changes.js';
+import { usePlacedEvents } from './use-placed-events.js';
 
 /** The period a calendar view shows, and how: a month, week or day grid, or an agenda. */
 export type CalendarViewMode = 'month' | 'week' | 'day' | 'agenda';
@@ -362,7 +363,7 @@ function CalendarContent(
       getToday: () => string;
     },
 ) {
-  const { events, mode, period, views, focused, today, timeZone, maxEvents, onEventAction } = props;
+  const { events, mode, period, views, focused, today, timeZone, maxEvents } = props;
   const { minEventMinutes, renderDay, onFocusedChange, onModeChange, getToday } = props;
   const titleId = useId();
   const format = useCalendarFormat(timeZone);
@@ -371,7 +372,7 @@ function CalendarContent(
     () => ({ locale: format.locale, firstDayOfWeek }),
     [format.locale, firstDayOfWeek],
   );
-  const placed = useMemo(() => readEvents(events, timeZone), [events, timeZone]);
+  const placed = usePlacedEvents(events, timeZone);
   const grid = useCalendarGrid({
     focused,
     setFocused: onFocusedChange,
@@ -379,18 +380,12 @@ function CalendarContent(
     isInPeriod: (day) => mode !== 'month' || isSameMonth(day, focused),
     week,
   });
-  const days = getPeriodDays(period, focused, week);
+  const days = useStableArray(getPeriodDays(period, focused, week));
   const onMove = (direction: -1 | 0 | 1) =>
     onFocusedChange(direction === 0 ? getToday() : shiftPeriod(focused, period, direction));
-  const changes = useEventChanges(props, { placed });
-  const day = { focused, today, format, week, renderDay };
-  const event = {
-    format,
-    onEventAction,
-    menu: changes.menu,
-    handles: changes.handles,
-  };
-  const shared = { events: changes.drawn, titleId, day, event };
+  const { event, drawn } = useEventChanges(props, { placed, format });
+  const day = useMemo(() => ({ today, format, week, renderDay }), [today, format, week, renderDay]);
+  const shared = { events: drawn, titleId, day, event };
   return (
     <>
       <CalendarToolbar
@@ -402,12 +397,15 @@ function CalendarContent(
         onMove={onMove}
         onModeChange={onModeChange}
       />
-      {mode === 'month' ? <CalendarMonth {...shared} grid={grid} maxEvents={maxEvents} /> : null}
+      {mode === 'month' ? (
+        <CalendarMonth {...shared} grid={grid} focused={focused} maxEvents={maxEvents} />
+      ) : null}
       {mode === 'week' || mode === 'day' ? (
         <CalendarWeek
           {...shared}
           days={days}
           grid={grid}
+          focused={focused}
           timeZone={timeZone}
           minEventMinutes={minEventMinutes}
         />

@@ -107,10 +107,10 @@ With `onItemChange`, a primary-button pointer drag on an item that is not `isRea
 
 An attempted move or resize held at the calendar boundary or the opposite handle reports no edit if both dates are still the original ones. A drag that returns to its original dates also reports no edit.
 
-The items' dates shall be read once per `items` and laid out once per axis, visible rows and dependencies. A drag step lays out again only the dragged item, its row and the connectors and predecessors that touch it, and a drag step, a selection toggle or a keyboard edit shall render again only the items whose placement, dependencies, selection or editability changed (and the row labels whose values changed), so the cost of a step does not grow with the number of items.
+The items' dates shall be read once per `items` and laid out once per axis, visible rows and dependencies. A drag step lays out again only the dragged item, its row and the connectors and predecessors that touch it, and a drag step, a selection toggle or a keyboard edit shall render again only the items whose placement, dependencies, selection or editability changed (and the row labels whose values changed), so the cost of a step does not grow with the number of items. The same holds when the host commits a change: an item object passed again in a new `items` keeps its read dates and its placed object while its row and edges stay, and the dependencies' predecessors keep theirs while they say the same, so replacing one item renders again only that item (and the row labels whose values changed).
 
 Implementation: `src/components/timeline/use-timeline-drag.ts`, `src/components/timeline/timeline-geometry.ts`, `src/components/timeline/timeline-item.tsx`, `src/components/timeline/timeline-layout.ts`, `src/components/timeline/use-timeline-chart.ts`, `src/utils/element-scale.ts`
-Verification: `src/components/timeline/timeline.test.tsx`, `src/components/timeline/timeline-geometry.test.ts`, `src/components/timeline/timeline-layout.test.ts`, `src/components/timeline/timeline-planning-range.test.ts`, `e2e/timeline.spec.ts`, `src/utils/element-scale.test.ts`
+Verification: `src/components/timeline/timeline.test.tsx`, `src/components/timeline/timeline-renders.test.tsx`, `src/components/timeline/timeline-geometry.test.ts`, `src/components/timeline/timeline-layout.test.ts`, `src/components/timeline/timeline-planning-range.test.ts`, `e2e/timeline.spec.ts`, `src/utils/element-scale.test.ts`
 
 ### UIC-TIMELINE-2.2 - Keyboard moves and resizes
 

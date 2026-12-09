@@ -1,6 +1,6 @@
 'use client';
 
-import { memo, type PointerEvent, type RefObject, useMemo, useState } from 'react';
+import { memo, type PointerEvent, type RefObject, useCallback, useMemo, useState } from 'react';
 import type { Key } from '../../core/props.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import { diagramHooks as hooks } from './diagram-hooks.js';
@@ -65,30 +65,32 @@ function useRoutedEdges({
 }: Pick<DiagramEdgesProps, 'nodes' | 'edges' | 'routing'>): RoutedEdge[] {
   const [cache] = useState(() => new WeakMap<DiagramEdge, CachedRoute>());
   const offsets = useMemo(() => spreadParallelEdges(edges), [edges]);
-  const byId = new Map(nodes.map((node) => [node.id, node]));
-  return edges.flatMap((edge) => {
-    const source = byId.get(edge.source);
-    const target = byId.get(edge.target);
-    if (!source || !target) return [];
-    const offset = offsets.get(edge.id) ?? 0;
-    const cached = cache.get(edge);
-    if (
-      cached?.source === source &&
-      cached.target === target &&
-      cached.routing === routing &&
-      cached.offset === offset
-    ) {
-      return [{ edge, route: cached.route }];
-    }
-    const route = routeDiagramEdge({
-      source: resolveEnd(source, edge.sourcePort),
-      target: resolveEnd(target, edge.targetPort),
-      routing,
-      offset,
+  return useMemo(() => {
+    const byId = new Map(nodes.map((node) => [node.id, node]));
+    return edges.flatMap((edge) => {
+      const source = byId.get(edge.source);
+      const target = byId.get(edge.target);
+      if (!source || !target) return [];
+      const offset = offsets.get(edge.id) ?? 0;
+      const cached = cache.get(edge);
+      if (
+        cached?.source === source &&
+        cached.target === target &&
+        cached.routing === routing &&
+        cached.offset === offset
+      ) {
+        return [{ edge, route: cached.route }];
+      }
+      const route = routeDiagramEdge({
+        source: resolveEnd(source, edge.sourcePort),
+        target: resolveEnd(target, edge.targetPort),
+        routing,
+        offset,
+      });
+      cache.set(edge, { source, target, routing, offset, route });
+      return [{ edge, route }];
     });
-    cache.set(edge, { source, target, routing, offset, route });
-    return [{ edge, route }];
-  });
+  }, [nodes, edges, routing, offsets, cache]);
 }
 
 /** The edge from the port a connection starts at to the pointer, while it is dragged. */
@@ -107,25 +109,106 @@ function routePreview({
   });
 }
 
+/** Selects an edge from a primary press on it, with Shift, Ctrl or Cmd adding to the selection. */
+type EdgeSelect = (id: Key, event: PointerEvent) => void;
+
+interface EdgeProps {
+  edge: DiagramEdge;
+  route: DiagramRoute;
+  isSelected: boolean;
+  onSelect: EdgeSelect;
+}
+
+/** One edge's hit area, path and arrowhead; it renders again only when its own props change. */
+const DiagramEdgeShape = memo(function DiagramEdgeShape({
+  edge,
+  route,
+  isSelected,
+  onSelect,
+}: EdgeProps) {
+  return (
+    <g {...hooks.slot('edge', { selected: isSelected })}>
+      <path
+        {...hooks.slot('edge-hit')}
+        d={route.path}
+        fill="none"
+        style={{ pointerEvents: 'stroke' }}
+        onPointerDown={(event) => onSelect(edge.id, event)}
+      />
+      <path {...hooks.slot('edge-path')} d={route.path} fill="none" />
+      <path {...hooks.slot('edge-arrow')} d={route.arrow} />
+    </g>
+  );
+});
+
+/** One edge's label, positioned at its route's label point. */
+const DiagramEdgeLabel = memo(function DiagramEdgeLabel({
+  edge,
+  route,
+  isSelected,
+  onSelect,
+}: EdgeProps) {
+  return (
+    <div
+      {...hooks.slot('edge-label', { selected: isSelected })}
+      aria-hidden="true"
+      style={{
+        position: 'absolute',
+        left: route.label.x,
+        top: route.label.y,
+        transform: 'translate(-50%, -50%)',
+      }}
+      onPointerDown={(event) => onSelect(edge.id, event)}
+    >
+      {edge.label}
+    </div>
+  );
+});
+
 /**
  * The edges as SVG paths with arrowheads, in a layer under the nodes that spans them, and their
- * labels as positioned text above it.
+ * labels as positioned text above it. Each edge is its own memoized part and the layer's bounds are
+ * measured once per change of the nodes or routes, so selecting or moving one node draws again only
+ * the edges whose selection or route changed.
  */
 function DiagramEdgesLayer(props: DiagramEdgesProps) {
   const { nodes, selected, controller } = props;
   const routed = useRoutedEdges(props);
   const preview = routePreview(props);
-  const points = [...routed.map((item) => item.route.label), ...(preview ? [preview.label] : [])];
-  const bounds = findDiagramBounds(
-    [...nodes.map(resolveNodeRect), ...points.map((point) => ({ ...point, width: 0, height: 0 }))],
-    layerPadding,
+  const routeBounds = useMemo(
+    () =>
+      findDiagramBounds(
+        [
+          ...nodes.map(resolveNodeRect),
+          ...routed.map(({ route }) => ({ ...route.label, width: 0, height: 0 })),
+        ],
+        layerPadding,
+      ),
+    [nodes, routed],
+  );
+  const bounds = preview
+    ? findDiagramBounds(
+        [
+          ...(routeBounds ? [routeBounds] : []),
+          {
+            x: preview.label.x - layerPadding,
+            y: preview.label.y - layerPadding,
+            width: layerPadding * 2,
+            height: layerPadding * 2,
+          },
+        ],
+        0,
+      )
+    : routeBounds;
+  const onSelect = useCallback<EdgeSelect>(
+    (id, event) => {
+      if (event.button !== 0) return;
+      event.stopPropagation();
+      controller.current.selection.select(id, event.shiftKey || event.metaKey || event.ctrlKey);
+    },
+    [controller],
   );
   if (!bounds) return null;
-  const onSelect = (id: Key) => (event: PointerEvent) => {
-    if (event.button !== 0) return;
-    event.stopPropagation();
-    controller.current.selection.select(id, event.shiftKey || event.metaKey || event.ctrlKey);
-  };
   return (
     <>
       <svg
@@ -138,20 +221,13 @@ function DiagramEdgesLayer(props: DiagramEdgesProps) {
         style={{ position: 'absolute', left: bounds.x, top: bounds.y, pointerEvents: 'none' }}
       >
         {routed.map(({ edge, route }) => (
-          <g
+          <DiagramEdgeShape
             key={toKeyIdentity(edge.id)}
-            {...hooks.slot('edge', { selected: selected.has(edge.id) })}
-          >
-            <path
-              {...hooks.slot('edge-hit')}
-              d={route.path}
-              fill="none"
-              style={{ pointerEvents: 'stroke' }}
-              onPointerDown={onSelect(edge.id)}
-            />
-            <path {...hooks.slot('edge-path')} d={route.path} fill="none" />
-            <path {...hooks.slot('edge-arrow')} d={route.arrow} />
-          </g>
+            edge={edge}
+            route={route}
+            isSelected={selected.has(edge.id)}
+            onSelect={onSelect}
+          />
         ))}
         {preview ? (
           <path {...hooks.slot('connection-preview')} d={preview.path} fill="none" />
@@ -159,20 +235,13 @@ function DiagramEdgesLayer(props: DiagramEdgesProps) {
       </svg>
       {routed.map(({ edge, route }) =>
         edge.label ? (
-          <div
+          <DiagramEdgeLabel
             key={toKeyIdentity(edge.id)}
-            {...hooks.slot('edge-label', { selected: selected.has(edge.id) })}
-            aria-hidden="true"
-            style={{
-              position: 'absolute',
-              left: route.label.x,
-              top: route.label.y,
-              transform: 'translate(-50%, -50%)',
-            }}
-            onPointerDown={onSelect(edge.id)}
-          >
-            {edge.label}
-          </div>
+            edge={edge}
+            route={route}
+            isSelected={selected.has(edge.id)}
+            onSelect={onSelect}
+          />
         ) : null,
       )}
     </>

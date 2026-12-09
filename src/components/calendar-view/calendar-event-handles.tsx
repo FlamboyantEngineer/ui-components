@@ -20,6 +20,7 @@ import { clamp } from '../../utils/clamp.js';
 import { isFocused } from '../../utils/focus-target.js';
 import { capturePointer } from '../../utils/pointer-drag.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
+import { useLatest } from '../../utils/use-latest.js';
 import { usePointerDrag } from '../../utils/use-pointer-drag.js';
 import {
   type CalendarEventGesture,
@@ -353,6 +354,8 @@ export function useEventHandles(options: EventHandlesOptions) {
   const [drag, setDrag] = useState<EventDrag | null>(null);
   const dragged = drag ? toKeyIdentity(drag.event.id) : null;
   const refocus = useRef<{ identity: string; gesture: CalendarEventGesture } | null>(null);
+  // Read when a change commits, so handlers written inline keep the events' context.
+  const handlers = useLatest({ onEventChange, onMoved });
   const context = useMemo<CalendarEventHandlesContext>(
     () => ({
       mode,
@@ -364,13 +367,15 @@ export function useEventHandles(options: EventHandlesOptions) {
       refocus,
       commit: (next, previous, gesture) => {
         if (gesture) refocus.current = { identity: toKeyIdentity(next.id), gesture };
-        onEventChange?.(next, previous);
+        handlers.current.onEventChange?.(next, previous);
         const [placed] = readEvents([next], timeZone);
         // An end step leaves the start where it was, perhaps in another period than the edge.
-        if (gesture && placed) onMoved(gesture === 'end' ? placed.endDay : placed.startDay);
+        if (gesture && placed) {
+          handlers.current.onMoved(gesture === 'end' ? placed.endDay : placed.startDay);
+        }
       },
     }),
-    [mode, dragMode, timeZone, allows, dragged, onEventChange, onMoved],
+    [mode, dragMode, timeZone, allows, dragged, handlers],
   );
   const drawn = useMemo(() => {
     const [placed] = drag?.next ? readEvents([drag.next], timeZone) : [];
