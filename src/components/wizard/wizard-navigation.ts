@@ -9,7 +9,7 @@ import { useRetainedKey } from '../../utils/use-retained-key.js';
 import { useStableArray } from '../../utils/use-stable-array.js';
 import { useStateFor } from '../../utils/use-state-for.js';
 import { runPendingAction } from '../button/button.js';
-import type { StepsStatus } from '../steps/steps.js';
+import type { StepsItemStatus } from '../steps/steps.js';
 import type { WizardProps, WizardStep } from './wizard.js';
 
 type NavigationOptions = Pick<
@@ -21,8 +21,8 @@ type NavigationOptions = Pick<
 export interface WizardNavigation {
   /** The position of the shown step. */
   index: number;
-  /** Each step's status, in order. */
-  statuses: StepsStatus[];
+  /** Each step's outcome, in order; none for the current step unless it failed. */
+  statuses: Array<StepsItemStatus | undefined>;
   /** While the shown step's check or the finish runs. */
   isPending: boolean;
   /** The shown step failed its check: its message, or `null` when it gave none. */
@@ -66,10 +66,11 @@ interface StatusState {
 function toStatuses(
   steps: readonly WizardStep[],
   { index, skipped, hasFailed, isFinished }: StatusState,
-): StepsStatus[] {
+): Array<StepsItemStatus | undefined> {
   return steps.map((step, position) => {
     if (position > index) return 'upcoming';
-    if (position === index && !isFinished) return hasFailed ? 'error' : 'current';
+    // The current step is current by `currentKey`; it carries only a failure.
+    if (position === index && !isFinished) return hasFailed ? 'error' : undefined;
     return step.isOptional && skipped.has(step.id) ? 'skipped' : 'complete';
   });
 }

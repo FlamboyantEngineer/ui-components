@@ -8,7 +8,7 @@ import { TextField } from '../text-field/text-field.js';
 import { FormLayoutDesigner } from './form-layout-designer.js';
 import type { FormLayoutValue } from './form-layout-tree.js';
 import type { FormLayoutTypes } from './form-layout-types.js';
-import type { FormLayoutPaletteEntry } from './use-form-layout-designer.js';
+import type { FormLayoutNodePatch, FormLayoutPaletteEntry } from './use-form-layout-designer.js';
 
 const types: FormLayoutTypes = {
   section: { label: 'Section', arrangement: 'stack', accepts: (type) => type !== 'section' },
@@ -40,7 +40,7 @@ const layout: FormLayoutValue = [
 let created = 0;
 const palette: FormLayoutPaletteEntry[] = [
   {
-    key: 'text',
+    id: 'text',
     label: 'Text field',
     type: 'text',
     create: () => {
@@ -49,7 +49,7 @@ const palette: FormLayoutPaletteEntry[] = [
     },
   },
   {
-    key: 'section',
+    id: 'section',
     label: 'Section',
     type: 'section',
     create: () => ({ id: 'contact', type: 'section' }),
@@ -65,7 +65,7 @@ describe('FormLayoutDesigner', () => {
     const { container } = render(
       <FormLayoutDesigner
         defaultValue={layout}
-        defaultSelectedId="name"
+        defaultSelectedKey="name"
         types={types}
         palette={palette}
         renderInspector={(selected) => <p>Editing {selected.label}</p>}
@@ -218,7 +218,7 @@ describe('FormLayoutDesigner', () => {
       const user = userEvent.setup();
       const onChange = vi.fn();
       const bundle: FormLayoutPaletteEntry = {
-        key: 'address',
+        id: 'address',
         type: 'row',
         label: 'Address fields',
         create: () => ({
@@ -233,7 +233,7 @@ describe('FormLayoutDesigner', () => {
       render(
         <FormLayoutDesigner
           value={layout}
-          defaultSelectedId="name"
+          defaultSelectedKey="name"
           types={types}
           palette={[bundle]}
           onChange={onChange}
@@ -257,14 +257,14 @@ describe('FormLayoutDesigner', () => {
             setValue(next);
             onChange(ids(next), change);
           }}
-          defaultSelectedId="place"
+          defaultSelectedKey="place"
           types={types}
           palette={palette}
           renderInspector={(selected, update) => (
             <TextField
               label="Label"
               value={selected.label ?? ''}
-              onChange={(label) => update({ ...selected, label })}
+              onChange={(label) => update({ label })}
             />
           )}
         />
@@ -299,6 +299,43 @@ describe('FormLayoutDesigner', () => {
     await user.type(label, 'Phone');
     expect(onChange).toHaveBeenLastCalledWith(expect.any(Array), { kind: 'update', id: 'new-2' });
     expect(node('Phone')).toBeInTheDocument();
+  });
+
+  it('UIC-FORM-LAYOUT-3.5 keeps a node id through inspector updates and refuses patches its place rejects', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    // A host written without the types may still send an id: the layout keeps the node's own.
+    const renamed = { label: 'City name', id: 'name' };
+    const patches: ReadonlyArray<readonly [string, FormLayoutNodePatch]> = [
+      ['Rename', renamed],
+      ['Section', { type: 'section' }],
+      ['Children', { children: [{ id: 'inner', type: 'text' }] }],
+      ['Unknown', { type: 'missing' }],
+    ];
+    render(
+      <FormLayoutDesigner
+        defaultValue={layout}
+        defaultSelectedKey="city"
+        types={types}
+        onChange={onChange}
+        renderInspector={(_selected, update) =>
+          patches.map(([name, patch]) => (
+            <button key={name} type="button" onClick={() => update(patch)}>
+              {name}
+            </button>
+          ))
+        }
+      />,
+    );
+    for (const name of ['Section', 'Children', 'Unknown']) {
+      await user.click(screen.getByRole('button', { name }));
+    }
+    expect(onChange).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'Rename' }));
+    expect(onChange).toHaveBeenCalledOnce();
+    const [next] = onChange.mock.lastCall ?? [];
+    expect(ids(next)).toEqual(['contact', 'name', 'place', 'city', 'note']);
+    expect(node('City name')).toHaveAttribute('aria-current', 'true');
   });
 
   it('UIC-FORM-LAYOUT-3.6 refuses edits while read-only or disabled and keeps designers independent', async () => {
