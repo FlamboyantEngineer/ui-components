@@ -388,6 +388,36 @@ describe('ChatMessage status, delivery and errors', () => {
     expectHooksMatchSpec(container, 'CHAT-TRANSCRIPT', { slots: ['retry'] });
   });
 
+  it('UIC-CHAT-TRANSCRIPT-2.8 moves focus to the message when Retry leaves with the new send', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(
+      <ChatMessage origin="sent" delivery="failed" error="Offline." onRetry={() => {}}>
+        On my way.
+      </ChatMessage>,
+    );
+    screen.getByRole('button', { name: 'Retry' }).focus();
+    await user.keyboard('{Enter}');
+    rerender(
+      <ChatMessage origin="sent" delivery="sending" onRetry={() => {}}>
+        On my way.
+      </ChatMessage>,
+    );
+    expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
+    expect(screen.getByRole('article')).toHaveFocus();
+    rerender(
+      <ChatMessage origin="sent" delivery="failed" onRetry={() => {}}>
+        On my way.
+      </ChatMessage>,
+    );
+    screen.getByRole('button', { name: 'Retry' }).focus();
+    rerender(
+      <ChatMessage origin="sent" delivery="sending" onRetry={() => {}}>
+        On my way.
+      </ChatMessage>,
+    );
+    expect(screen.getByRole('article')).toHaveFocus();
+  });
+
   it('UIC-CHAT-TRANSCRIPT-2.9 shows an error as an alert with one Retry button', async () => {
     const user = userEvent.setup();
     const onRetry = vi.fn();

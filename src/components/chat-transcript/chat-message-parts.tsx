@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import type { ReactNode, RefCallback } from 'react';
 import { useTimeZone } from '../../core/clock.js';
 import {
   CheckGlyph,
@@ -14,7 +14,9 @@ import {
 import { createHooks } from '../../core/hooks.js';
 import { Glyph, useStrings } from '../../core/provider.js';
 import { useLocale } from '../../primitives/index.js';
+import { isFocusableElement } from '../../utils/focus-target.js';
 import { formatAbsoluteTime } from '../../utils/relative-time.js';
+import { useFocusHandover } from '../../utils/use-focus-handover.js';
 import { Avatar, splitAvatarIdentity } from '../avatar/avatar.js';
 import { Bubble, BubbleContent, type BubbleVariant } from '../bubble/bubble.js';
 import { Button } from '../button/button.js';
@@ -130,10 +132,28 @@ export function ChatMessageHeader({
   );
 }
 
-function RetryButton({ onRetry }: { onRetry: () => void }) {
+/**
+ * The message a Retry left with focus, found from the element Retry sat in: its article, made
+ * focusable from script outside a transcript, which gives each message a tab stop of its own.
+ */
+function focusMessageArticle(parent: Element | null): HTMLElement | null {
+  const article = parent?.closest('article');
+  if (!isFocusableElement(article)) return null;
+  if (!article.hasAttribute('tabindex')) article.tabIndex = -1;
+  return article;
+}
+
+function RetryButton({
+  onRetry,
+  ref,
+}: {
+  onRetry: () => void;
+  ref: RefCallback<HTMLButtonElement> | undefined;
+}) {
   const strings = useStrings();
   return (
     <Button
+      ref={ref}
       size="sm"
       variant="secondary"
       startIcon={RefreshGlyph}
@@ -157,11 +177,12 @@ function ChatMessageFooter({
   delivery,
   deliveryPresentation,
   onRetry,
+  retryRef,
 }: Partial<
   Pick<
     ChatMessageBodyProps,
     'time' | 'getNow' | 'isEdited' | 'isCancelled' | 'delivery' | 'deliveryPresentation' | 'onRetry'
-  >
+  > & { retryRef: RefCallback<HTMLButtonElement> }
 >) {
   const strings = useStrings();
   if (!time && !isEdited && !isCancelled && !delivery) return null;
@@ -181,7 +202,7 @@ function ChatMessageFooter({
           <span {...hooks.slot('delivery-label')}>{strings.chatDelivery(delivery)}</span>
         </span>
       ) : null}
-      {delivery === 'failed' && onRetry ? <RetryButton onRetry={onRetry} /> : null}
+      {delivery === 'failed' && onRetry ? <RetryButton onRetry={onRetry} ref={retryRef} /> : null}
     </MessageFooter>
   );
 }
@@ -256,6 +277,8 @@ export function ChatMessageBody({
   // A transcript announces the failure through its own live region, once: an alert here would be
   // read again each time a virtualized transcript mounts the message.
   const isInTranscript = useIsInTranscript();
+  // Retry leaves once the host sends again or clears the error; focus then goes to the message.
+  const retryRef = useFocusHandover<HTMLButtonElement>(focusMessageArticle);
   if (isDeleted)
     return (
       <>
@@ -287,11 +310,12 @@ export function ChatMessageBody({
         delivery={delivery}
         deliveryPresentation={deliveryPresentation}
         onRetry={error ? undefined : onRetry}
+        retryRef={retryRef}
       />
       {error ? (
         <div {...hooks.slot('error')}>
           <span role={isInTranscript ? undefined : 'alert'}>{error}</span>
-          {onRetry ? <RetryButton onRetry={onRetry} /> : null}
+          {onRetry ? <RetryButton onRetry={onRetry} ref={retryRef} /> : null}
         </div>
       ) : null}
       <ChatMessageSlot name="reactions">{reactions}</ChatMessageSlot>

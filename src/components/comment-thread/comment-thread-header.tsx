@@ -1,11 +1,12 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import type { ReactNode, RefCallback } from 'react';
 import { CheckGlyph, CloseGlyph, UndoGlyph } from '../../core/glyphs.js';
 import type { Key } from '../../core/props.js';
 import { useStrings } from '../../core/provider.js';
 import { Focusable } from '../../primitives/index.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
+import { useFocusHandover } from '../../utils/use-focus-handover.js';
 import { Attribution } from '../attribution/attribution.js';
 import type { AvatarIdentity } from '../avatar/avatar.js';
 import { Badge } from '../badge/badge.js';
@@ -120,14 +121,17 @@ function ResolveButton({
   onToggle,
   isPending,
   iconOnly,
+  ref,
 }: Pick<CommentThreadHeaderProps, 'isResolved' | 'isPending' | 'iconOnly'> & {
   onToggle: () => void;
+  ref: RefCallback<HTMLButtonElement>;
 }) {
   const strings = useStrings();
   const label = isResolved ? strings.reopen : strings.resolve;
   const icon = isResolved ? UndoGlyph : CheckGlyph;
   return (
     <Button
+      ref={ref}
       variant="ghost"
       size="sm"
       className={hooks.slotClass('resolve')}
@@ -160,6 +164,10 @@ function hasContent(props: CommentThreadHeaderProps, showsAuthor: boolean): bool
 export function CommentThreadHeader(props: CommentThreadHeaderProps) {
   const { quote, isResolved, onToggle, headerActions, author, onClose } = props;
   const strings = useStrings();
+  // Resolve moving into the header menu takes focus to the menu's button.
+  const resolveRef = useFocusHandover<HTMLButtonElement>((header) =>
+    header?.querySelector<HTMLElement>(`.${hooks.slotClass('menu')}`),
+  );
   const showsAuthor = author !== undefined && !props.hasComments;
   if (!hasContent(props, showsAuthor)) return null;
   const isReopenInMenu = props.resolveInMenu === true && isResolved && onToggle !== null;
@@ -175,7 +183,9 @@ export function CommentThreadHeader(props: CommentThreadHeaderProps) {
       ) : null}
       {isEmptyNode(quote) ? null : <blockquote {...hooks.slot('quote')}>{quote}</blockquote>}
       {isResolved ? <ResolvedStatus iconOnly={props.statusIconOnly} /> : null}
-      {onToggle && !isReopenInMenu ? <ResolveButton {...props} onToggle={onToggle} /> : null}
+      {onToggle && !isReopenInMenu ? (
+        <ResolveButton {...props} onToggle={onToggle} ref={resolveRef} />
+      ) : null}
       {isEmptyNode(headerActions) ? null : (
         <div {...hooks.slot('header-actions')}>{headerActions}</div>
       )}
