@@ -20,18 +20,24 @@ const day = (text: string) => text;
 const at = (text: string) => new Date(text).getTime();
 
 describe('calendar days', () => {
-  it('UIC-CALENDAR-VIEW-1.1 UIC-CALENDAR-VIEW-1.5 lists the weeks of a month from the locale first day', () => {
-    const weeks = getMonthWeeks(day('2026-03-18'), 'en-US');
+  it('UIC-CALENDAR-VIEW-1.1 UIC-CALENDAR-VIEW-1.5 lists the weeks of a month from the locale first day or the given one', () => {
+    const weeks = getMonthWeeks(day('2026-03-18'), { locale: 'en-US' });
     expect(weeks).toHaveLength(5);
     expect(weeks[0]?.[0]).toBe('2026-03-01');
     expect(weeks.at(-1)?.at(-1)).toBe('2026-04-04');
-    const french = getMonthWeeks(day('2026-03-18'), 'fr-FR');
+    const french = getMonthWeeks(day('2026-03-18'), { locale: 'fr-FR' });
     expect(french[0]?.[0]).toBe('2026-02-23');
     expect(french).toHaveLength(6);
+    // A given first day wins over the locale's.
+    const iso = getMonthWeeks(day('2026-03-18'), { locale: 'en-US', firstDayOfWeek: 'mon' });
+    expect(iso[0]?.[0]).toBe('2026-02-23');
+    expect(getWeekDays(day('2026-03-18'), { locale: 'fr-FR', firstDayOfWeek: 'sun' })[0]).toBe(
+      '2026-03-15',
+    );
   });
 
   it('UIC-CALENDAR-VIEW-1.2 lists the days of a week', () => {
-    expect(getWeekDays(day('2026-03-18'), 'en-US')).toEqual([
+    expect(getWeekDays(day('2026-03-18'), { locale: 'en-US' })).toEqual([
       '2026-03-15',
       '2026-03-16',
       '2026-03-17',
@@ -45,7 +51,7 @@ describe('calendar days', () => {
   it('UIC-CALENDAR-VIEW-4.2 moves the focused day by key', () => {
     const date = day('2026-03-18');
     const move = (key: string, period: CalendarPeriod = 'month', isRightToLeft = false) =>
-      moveFocusedDay(date, { key, period, isRightToLeft, locale: 'en-US' });
+      moveFocusedDay(date, { key, period, isRightToLeft, week: { locale: 'en-US' } });
     expect(move('ArrowLeft')).toBe('2026-03-17');
     expect(move('ArrowRight')).toBe('2026-03-19');
     expect(move('ArrowRight', 'month', true)).toBe('2026-03-17');

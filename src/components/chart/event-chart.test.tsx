@@ -17,7 +17,11 @@ it('UIC-CHART-16.1 keeps coincident events keyboard reachable with their exact e
       label="Observations"
       events={events}
       formatX={() => '1 μs'}
-      renderDetails={(e) => <span>Detail {e.label}</span>}
+      renderTooltip={({ event, start }) => (
+        <span>
+          Detail {event.label} at {start}
+        </span>
+      )}
     />,
   );
   const first = screen.getByRole('img', { name: /First/ });
@@ -26,7 +30,7 @@ it('UIC-CHART-16.1 keeps coincident events keyboard reachable with their exact e
   first.focus();
   await user.keyboard('{ArrowRight}');
   expect(screen.getByRole('img', { name: /Second/ })).toHaveFocus();
-  expect(await screen.findByText('Detail Second')).toBeVisible();
+  expect(await screen.findByText(/^Detail Second at 1 μs \(/)).toBeVisible();
   await user.click(screen.getByRole('button', { name: 'Show as table' }));
   const table = screen.getByRole('table', { name: 'Observations' });
   expect(within(table).getAllByRole('row')).toHaveLength(4);

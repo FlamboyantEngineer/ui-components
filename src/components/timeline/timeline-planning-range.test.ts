@@ -10,7 +10,7 @@ import {
 } from './timeline-geometry.js';
 
 const item = (start: string, end = start) => ({ id: 'a', rowId: 'r', label: 'Plan', start, end });
-const base = { today: '2026-03-10', locale: 'en-US' };
+const base = { today: '2026-03-10', week: { locale: 'en-US' } };
 
 describe('timeline planning range', () => {
   it('UIC-TIMELINE-1.2 leaves out items and ranges outside the supported planning range', () => {
@@ -25,7 +25,7 @@ describe('timeline planning range', () => {
 
   it('UIC-TIMELINE-1.2 UIC-TIMELINE-1.5 draws the last and first supported days in full', () => {
     const range = { start: '9998-12-29', end: '9998-12-31' };
-    const axis = createTimelineAxis(range, 'day', 'en-US');
+    const axis = createTimelineAxis(range, 'day', { locale: 'en-US' });
     expect(axis.width).toBe(96);
     const last = readTimelineItem(item('9998-12-31'));
     if (!last) throw new Error('The last supported day is not read.');

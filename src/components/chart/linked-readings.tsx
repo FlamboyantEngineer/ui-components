@@ -210,11 +210,11 @@ export function LinkedReadings(props: LinkedReadingsProps) {
       return value === null ? s.noData : (lanes[index]?.channel.formatY ?? String)(value);
     });
   const rows = positionRows(props, s);
-  const pairs = placement.differentials.readings.map(({ cursor }) => ({
-    id: differentialKey(cursor.id),
-    label: cursor.label,
+  const pairs = placement.differentials.readings.map(({ differential: pair }) => ({
+    id: differentialKey(pair.id),
+    label: pair.label,
     kind: 'cursor' as const,
-    remove: () => placement.differentials.remove(cursor.id),
+    remove: () => placement.differentials.remove(pair.id),
   }));
   const footer = [
     ...(placement.hasPair

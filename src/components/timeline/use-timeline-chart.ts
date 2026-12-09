@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import type { Key } from '../../core/props.js';
+import type { TimeScaleWeekday } from '../../utils/time-scale.js';
 import type { TimelineProps } from './timeline.js';
 import {
   createTimelineAxis,
@@ -36,6 +37,8 @@ interface TimelineChartOptions extends Pick<TimelineProps, 'rows' | 'items' | 'r
   scale: TimelineScale;
   today: string | null;
   locale: string;
+  /** The day weeks start on, instead of the locale's first day of the week. */
+  firstDayOfWeek: TimeScaleWeekday | undefined;
   rowHeight: number;
   hasRowColumns: boolean;
 }
@@ -63,20 +66,22 @@ export function useTimelineChart({
   scale,
   today,
   locale,
+  firstDayOfWeek,
   rowHeight,
   hasRowColumns,
 }: TimelineChartOptions): TimelineChartModel | null {
   const isChart = view === 'chart';
+  const week = useMemo(() => ({ locale, firstDayOfWeek }), [locale, firstDayOfWeek]);
   const resolved = useMemo(
-    () => (isChart ? resolveTimelineRange({ range, items, scale, today, locale }) : null),
-    [isChart, range, items, scale, today, locale],
+    () => (isChart ? resolveTimelineRange({ range, items, scale, today, week }) : null),
+    [isChart, range, items, scale, today, week],
   );
   // A replacement range object or an item edit within the same dates keeps the drawn scale.
   const start = resolved?.start;
   const end = resolved?.end;
   const axis = useMemo(
-    () => (start && end ? createTimelineAxis({ start, end }, scale, locale) : null),
-    [start, end, scale, locale],
+    () => (start && end ? createTimelineAxis({ start, end }, scale, week) : null),
+    [start, end, scale, week],
   );
   const cells = useMemo(() => {
     if (!axis) return null;

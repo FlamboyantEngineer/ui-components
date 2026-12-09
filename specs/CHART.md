@@ -157,7 +157,7 @@ Verification: `src/components/chart/bar-geometry.test.ts`, `src/components/chart
 
 ### UIC-CHART-5.2 - Orientation and axes
 
-`orientation` shall publish `data-orientation`: `vertical` (the default) draws bars rising from a bottom category axis against a left value axis; `horizontal` draws bars growing from a left category axis against a bottom value axis. The value axis runs over a nice domain that always includes zero, about one tick every 40 pixels (vertical) or 80 pixels (horizontal), labelled for the locale with `formatOptions`, with grid lines across the plot.
+`orientation` shall publish `data-orientation`: `vertical` (the default) draws bars rising from a bottom category axis against a left value axis; `horizontal` draws bars growing from a left category axis against a bottom value axis. The value axis runs over a nice domain that always includes zero, about one tick every 40 pixels (vertical) or 80 pixels (horizontal), labelled for the locale with `formatOptions`, with grid lines across the plot. `minValue` and `maxValue` fix its ends, as on the line chart ([UIC-CHART-6.3](#uic-chart-63---value-axis)), so charts side by side can share a scale; with only one of them the other end is still nice, and a bar reaching past a fixed end, or starting below a fixed low end above zero, is cut at the plot's edge.
 
 Implementation: `src/components/chart/bar-chart.tsx`, `src/components/chart/bar-geometry.ts`
 Verification: `src/components/chart/bar-geometry.test.ts`, `src/components/chart/bar-chart.test.tsx`, `e2e/chart.spec.ts`
@@ -423,7 +423,7 @@ Verification: `src/components/chart/linked-line-chart.test.tsx`, `src/components
 
 ### UIC-CHART-15.4 - Differential cursor pairs
 
-`differentialCursors`, `defaultDifferentialCursors` and `onDifferentialCursorsChange` control a keyed collection of `LinkedChartDifferential`. Each pair has an `id`, a `label`, two `LinkedChartEndpoint` values (`from`, `to`), and an `axis`. X pairs share the horizontal axis. Y pairs require a `channelId` and use that channel’s amplitude scale and unit. The readout shows both endpoints and their signed difference in source units, including on logarithmic scales.
+`differentials`, `defaultDifferentials` and `onDifferentialsChange` control a keyed collection of `LinkedChartDifferential`. Each pair has an `id`, a `label`, two `LinkedChartEndpoint` values (`from`, `to`), and an `axis`. X pairs share the horizontal axis. Y pairs require a `channelId` and use that channel’s amplitude scale and unit. The readout shows both endpoints and their signed difference in source units, including on logarithmic scales.
 
 An endpoint is a free numeric coordinate or a live binding. Bind a named point by `{type: 'point', channelId, id}`, an acquired sample by `{type: 'sample', channelId, x}`, an ordinary cursor by `{type: 'cursor', id}`, or a marker or fixed reference by its `type` and `id`. Y bindings to x-only sources evaluate the owning channel’s acquired or interpolated amplitude at the bound coordinate. Missing samples, targets and incompatible channels yield unavailable readings. Bindings resume when the source returns. Pan, zoom and drawing reduction preserve the underlying measurement. Host measurement functions receive `differentials`, a list of `LinkedChartDifferentialReading` with the cursor definition, resolved endpoints and signed delta. Unavailable numbers are `null`. The change callback reports definition edits.
 
@@ -467,7 +467,7 @@ Verification: `src/components/chart/y-zoom.test.ts`, `src/components/chart/use-y
 
 ### UIC-CHART-16.1 - Exact numeric points and intervals
 
-`EventChart` accepts `events` with stable `id`, `label`, numeric `start` and optional inclusive `end`. A zero-length interval draws as a point. Valid events sort by start and retain input order at ties. Visible marks share a roving tab stop with Left/Right and Home/End navigation. Hover and keyboard focus reveal event details. `renderDetails(event)` receives the original item. Names and table rows include the numeric endpoints alongside a differing `formatX` result so rounded labels preserve distinguishable details. Coincident events have separate identities and table rows. The chart supports the shared numeric viewport and Chart frame.
+`EventChart` accepts `events` with stable `id`, `label`, numeric `start` and optional inclusive `end`. A zero-length interval draws as a point. Valid events sort by start and retain input order at ties. Visible marks share a roving tab stop with Left/Right and Home/End navigation. Hover and keyboard focus reveal event details. `renderTooltip({ event, start, end })` replaces the tooltip's content, as `renderTooltip` does on the other charts: it receives the original item and its start and end as the chart writes them (`end` is `undefined` for a point). Names and table rows include the numeric endpoints alongside a differing `formatX` result so rounded labels preserve distinguishable details. Coincident events have separate identities and table rows. The chart supports the shared numeric viewport and Chart frame.
 
 Implementation: `src/components/chart/event-chart.tsx`, `src/components/chart/chart-points.tsx`, `labs/src/chart-measurement-cases.tsx`
 Verification: `src/components/chart/event-chart.test.tsx`, `e2e/chart-measurements.spec.ts`

@@ -11,14 +11,14 @@ import type { BaseProps, Key, RefProps, Tone } from '../../core/props.js';
 import { useStrings } from '../../core/provider.js';
 import { useLocale } from '../../primitives/index.js';
 import { toPlanningDate } from '../../utils/planning-dates.js';
+import type { TimeScaleWeekday } from '../../utils/time-scale.js';
 import { Button } from '../button/button.js';
 import { SegmentedChoice } from '../segmented-choice/segmented-choice.js';
 import { CalendarAgenda } from './calendar-agenda.js';
 import {
   type CalendarPeriod,
   getDayOf,
-  getMonthDays,
-  getWeekDays,
+  getPeriodDays,
   isSameMonth,
   shiftPeriod,
 } from './calendar-days.js';
@@ -93,6 +93,11 @@ export interface CalendarViewProps extends BaseProps, RefProps<HTMLDivElement> {
    * browser's.
    */
   timeZone?: string | undefined;
+  /**
+   * The day weeks start on in the month, week and agenda views, Home and End: `mon` for ISO
+   * weeks. Defaults to the locale's first day of the week.
+   */
+  firstDayOfWeek?: TimeScaleWeekday | undefined;
   /** The most rows of events a month cell shows, its `+n more` button included. Defaults to 3. */
   maxEvents?: number | undefined;
   /**
@@ -267,6 +272,7 @@ export function CalendarView({
   defaultDate,
   onDateChange,
   timeZone,
+  firstDayOfWeek,
   maxEvents = 3,
   minEventMinutes = 30,
   onEventAction,
@@ -308,7 +314,7 @@ export function CalendarView({
       <CalendarContent
         {...{ events, mode, views: allowed, focused, today, maxEvents, onEventAction, renderDay }}
         {...{ onEventChange, canChangeEvent, eventMenu, eventMenuIcons }}
-        {...{ onEventMenuAction, eventDragMode, agendaEmptyDays, emptyState }}
+        {...{ onEventMenuAction, eventDragMode, agendaEmptyDays, emptyState, firstDayOfWeek }}
         period={toPeriod(mode, agendaRange)}
         minEventMinutes={minEventMinutes}
         timeZone={zone}
@@ -323,12 +329,6 @@ export function CalendarView({
   );
 }
 
-/** The days of the period on show: the focused day's month or week, or the focused day alone. */
-function getPeriodDays(period: CalendarPeriod, focused: string, locale: string): string[] {
-  if (period === 'day') return [focused];
-  return period === 'month' ? getMonthDays(focused) : getWeekDays(focused, locale);
-}
-
 /** The calendar's props its content passes on to the events, unchanged. */
 type CalendarEventOptions = Pick<
   CalendarViewProps,
@@ -339,6 +339,7 @@ type CalendarEventOptions = Pick<
   | 'eventMenuIcons'
   | 'canChangeEvent'
   | 'emptyState'
+  | 'firstDayOfWeek'
 >;
 
 /** The toolbar and the grid of a calendar whose focused day is known. */
@@ -365,18 +366,24 @@ function CalendarContent(
   const { minEventMinutes, renderDay, onFocusedChange, onModeChange, getToday } = props;
   const titleId = useId();
   const format = useCalendarFormat(timeZone);
+  const { firstDayOfWeek } = props;
+  const week = useMemo(
+    () => ({ locale: format.locale, firstDayOfWeek }),
+    [format.locale, firstDayOfWeek],
+  );
   const placed = useMemo(() => readEvents(events, timeZone), [events, timeZone]);
   const grid = useCalendarGrid({
     focused,
     setFocused: onFocusedChange,
     period,
     isInPeriod: (day) => mode !== 'month' || isSameMonth(day, focused),
+    week,
   });
-  const days = getPeriodDays(period, focused, format.locale);
+  const days = getPeriodDays(period, focused, week);
   const onMove = (direction: -1 | 0 | 1) =>
     onFocusedChange(direction === 0 ? getToday() : shiftPeriod(focused, period, direction));
   const changes = useEventChanges(props, { placed });
-  const day = { focused, today, format, renderDay };
+  const day = { focused, today, format, week, renderDay };
   const event = {
     format,
     onEventAction,

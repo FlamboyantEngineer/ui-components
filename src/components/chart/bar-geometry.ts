@@ -2,8 +2,9 @@
 
 import type { Key, Orientation } from '../../core/props.js';
 import { type BandScale, createBandScale } from '../../utils/band-scale.js';
+import { clamp } from '../../utils/clamp.js';
 import { getNumberFormat } from '../../utils/intl-format.js';
-import { createLinearScale, type LinearScale } from '../../utils/linear-scale.js';
+import type { LinearScale } from '../../utils/linear-scale.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { withAxisFormat } from './chart-format.js';
 import { createPlaceIdentities, toValueIdentity } from './chart-identity.js';
@@ -11,6 +12,7 @@ import {
   type ChartBox,
   type ChartMargin,
   countTicks,
+  createBoundedScale,
   resolvePlotBox,
   roundCoordinate,
 } from './chart-layout.js';
@@ -42,6 +44,10 @@ export interface BarGeometryInput {
   formatOptions?: Intl.NumberFormatOptions | undefined;
   /** Writes the value axis labels instead of `formatOptions`. */
   formatAxisValue?: ((value: number) => string) | undefined;
+  /** The value at the low end of the value axis. Defaults to a nice value at or below zero and the lowest bar end. */
+  minValue?: number | undefined;
+  /** The value at the high end of the value axis. Defaults to a nice value at or above zero and the highest bar end. */
+  maxValue?: number | undefined;
 }
 
 /** One drawn bar. */
@@ -156,17 +162,25 @@ export function createBarValueScale(input: BarGeometryInput, plot: ChartBox): Li
     ? [plot.bottom, plot.top]
     : [plot.left, plot.right];
   const unit = findValueUnit(input);
-  const scale = createLinearScale({
-    domain: findValueExtent(input, unit),
-    range: valueRange,
-    nice: true,
-    locale: input.locale,
-    formatOptions: input.formatOptions,
-    tickCount: countTicks(
-      Math.abs(valueRange[1] - valueRange[0]),
-      valueTickSpacing[input.orientation],
-    ),
-  });
+  const [extentLow, extentHigh] = findValueExtent(input, unit);
+  const toUnits = (value: number | undefined) =>
+    value === undefined || !Number.isFinite(value) ? undefined : value / unit;
+  const fixed = { low: toUnits(input.minValue), high: toUnits(input.maxValue) };
+  const low = fixed.low ?? extentLow;
+  const high = fixed.high ?? extentHigh;
+  const scale = createBoundedScale(
+    {
+      domain: low === high ? [low, low + 1] : [low, high],
+      range: valueRange,
+      locale: input.locale,
+      formatOptions: input.formatOptions,
+      tickCount: countTicks(
+        Math.abs(valueRange[1] - valueRange[0]),
+        valueTickSpacing[input.orientation],
+      ),
+    },
+    fixed,
+  );
   const values = unit === 1 ? scale : toUnitScale(scale, unit, input);
   const labelled = withAxisFormat(values, input.formatAxisValue);
   const units = unitScales.get(values);
@@ -196,7 +210,9 @@ export function resolveBarGeometry(input: BarGeometryInput, valueScale?: LinearS
   const isGrouped = input.layout === 'grouped';
   // Stacks sum values in the scale's units, which never overflow.
   const { scale: unitScale, unit } = unitScales.get(values) ?? { scale: values, unit: 1 };
-  const toPosition = (units: number) => unitScale.map(units);
+  // A bar past a fixed end of the axis is cut at the plot's edge.
+  const [rangeLow, rangeHigh] = [Math.min(...values.range), Math.max(...values.range)];
+  const toPosition = (units: number) => clamp(unitScale.map(units), rangeLow, rangeHigh);
   const bars: BarRect[] = [];
   const placeOf = createPlaceIdentities();
   input.categories.forEach((category, index) => {

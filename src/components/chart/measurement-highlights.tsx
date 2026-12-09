@@ -43,22 +43,18 @@ export function DifferentialBands({
   readings: readonly LinkedChartDifferentialReading[];
   selected: string | undefined;
 }) {
-  return readings.map(({ cursor, from, to }) => {
-    if (
-      from === null ||
-      to === null ||
-      (cursor.axis === 'y' && cursor.channelId !== lane.channel.id)
-    )
+  return readings.map(({ differential: pair, from, to }) => {
+    if (from === null || to === null || (pair.axis === 'y' && pair.channelId !== lane.channel.id))
       return null;
-    const box = intervalBox(lane, cursor.axis, [from, to]);
+    const box = intervalBox(lane, pair.axis, [from, to]);
     if (!box) return null;
-    const key = differentialKey(cursor.id);
+    const key = differentialKey(pair.id);
     return (
       <rect
         key={key}
         {...hooks.slot('delta-band', {
-          axis: cursor.axis,
-          key: cursor.id,
+          axis: pair.axis,
+          key: pair.id,
           highlighted: key === selected,
         })}
         {...box}

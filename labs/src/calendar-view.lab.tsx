@@ -336,9 +336,14 @@ function InteractiveCalendar() {
   const [date, setDate] = useState('2026-03-18');
   const [view, setView] = useState<CalendarViewMode>('month');
   const [opened, setOpened] = useState('No event opened');
+  const [isMonday, setMonday] = useState(false);
   return (
     <div style={frame(900)} data-lab-demo="interactive">
+      <Checkbox isSelected={isMonday} onChange={setMonday}>
+        Weeks start on Monday
+      </Checkbox>
       <CalendarView
+        firstDayOfWeek={isMonday ? 'mon' : undefined}
         events={crowded}
         timeZone="UTC"
         getNow={getNow}

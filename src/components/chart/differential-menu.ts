@@ -27,13 +27,13 @@ function endpointChoices(
   context: MenuContext & { lane: DrawnChannel },
 ): MenuEntry[] {
   const { model, lane, at, strings: s } = context;
-  const { cursor } = reading;
+  const { differential: pair } = reading;
   const choose = (label: string, end: LinkedChartEndpoint): MenuEntry => ({
     id: JSON.stringify(end),
     label,
-    onAction: () => model.change(cursor.id, side, end),
+    onAction: () => model.change(pair.id, side, end),
   });
-  const scale = lane[cursor.axis];
+  const scale = lane[pair.axis];
   const nearest = findNearestSample(lane.line.displayed, at, lane.x);
   const value = reading[side] ?? scale.invert((scale.range[0] + scale.range[1]) / 2);
   const { cursors, markers, references, lanes } = model.sources;
@@ -46,7 +46,7 @@ function endpointChoices(
     ...markers.map((m) => choose(m.label, { type: 'marker', id: m.id })),
     ...references.map((r) => choose(r.label, { type: 'reference', id: r.id })),
     ...lanes
-      .filter((l) => cursor.axis === 'x' || l.channel.id === cursor.channelId)
+      .filter((l) => pair.axis === 'x' || l.channel.id === pair.channelId)
       .flatMap((l) =>
         l.points.map((p) =>
           choose(l.channel.label + ' · ' + p.label, {
@@ -87,7 +87,7 @@ export function differentialMenu(context: MenuContext, target?: string): MenuEnt
   const pairs: MenuEntry[] = [];
   const shortcuts: MenuEntry[] = [];
   for (const reading of model.readings) {
-    const pair = reading.cursor;
+    const pair = reading.differential;
     const id = differentialKey(pair.id);
     const remove = {
       id: id + '-remove',

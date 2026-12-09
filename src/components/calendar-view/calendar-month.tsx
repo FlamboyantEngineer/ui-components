@@ -106,7 +106,7 @@ function MonthWeek(
 /** The month view: weekday headers, then one row per week of the focused day's month. */
 export function CalendarMonth({ grid, titleId, ...rest }: CalendarMonthProps) {
   const { ref, onKeyDown, onFocus } = grid;
-  const weeks = getMonthWeeks(rest.day.focused, rest.day.format.locale);
+  const weeks = getMonthWeeks(rest.day.focused, rest.day.week);
   return (
     <div
       ref={ref}
