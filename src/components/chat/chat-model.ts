@@ -110,6 +110,31 @@ export function toMessageText(message: ChatMessageData): ChatMessageText {
   return { text: part?.text ?? '', tokens: toComposerTokens(part?.tokens ?? []) };
 }
 
+/**
+ * Every message the reader wrote, oldest first, as the composer recalls it: its text parts joined
+ * by a blank line, with their mentions, commands and references as the composer's pills.
+ */
+export function listPrompts(
+  messages: readonly ChatMessageData[],
+  currentUserId: string,
+): readonly ChatMessageText[] {
+  return messages.flatMap((message) => {
+    if (message.authorId !== currentUserId || message.isDeleted) return [];
+    let text = '';
+    const tokens: ChatTextToken[] = [];
+    for (const part of message.parts) {
+      if (part.type !== 'text' || !part.text) continue;
+      if (text) text += '\n\n';
+      const offset = text.length;
+      for (const token of toComposerTokens(part.tokens ?? [])) {
+        tokens.push({ ...token, start: token.start + offset, end: token.end + offset });
+      }
+      text += part.text;
+    }
+    return text ? [{ text, tokens }] : [];
+  });
+}
+
 /** Whether the reader may edit or delete a message: their own, not deleted, with text. */
 export function isOwnText(message: ChatMessageData, currentUserId: string): boolean {
   return (
@@ -180,10 +205,13 @@ export function toThinkingActivity(
   return until === 'end' ? 'writing' : undefined;
 }
 
-/** What the assistant is doing in the reply that streams, if it says. */
+/**
+ * What the assistant is doing in the reply that streams, if it says: the latest streaming message,
+ * wherever it stands, so a message another participant or the host adds after it keeps the line.
+ */
 export function findStatusText(messages: readonly ChatMessageData[]): string | undefined {
-  const last = messages.at(-1);
-  return last?.status === 'streaming' && last.statusText ? last.statusText : undefined;
+  const streaming = messages.findLast((message) => message.status === 'streaming');
+  return streaming?.statusText || undefined;
 }
 
 /**

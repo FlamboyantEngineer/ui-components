@@ -5,6 +5,7 @@ import { CloseGlyph, DownloadGlyph, type GlyphComponent } from '../../core/glyph
 import { createHooks } from '../../core/hooks.js';
 import { useStrings } from '../../core/provider.js';
 import { formatBytes } from '../../utils/format-bytes.js';
+import { getOwnerWindow } from '../../utils/owner-window.js';
 import { untrustedImageProps } from '../../utils/safe-url.js';
 import { Button } from '../button/button.js';
 import { Icon } from '../icon/icon.js';
@@ -174,15 +175,65 @@ export function AttachmentProgress({ name, progress }: { name: string; progress?
   );
 }
 
-/** A link that downloads the file under its name. */
-export function AttachmentDownload({ href, name }: { href: string; name: string }) {
+/** Whether `href` is a URL of `page`'s own origin, `blob:` or `data:`, which `download` saves. */
+function isDownloadableFrom(href: string, page: Location): boolean {
+  try {
+    const url = new URL(href, page.href);
+    return url.protocol === 'blob:' || url.protocol === 'data:' || url.origin === page.origin;
+  } catch {
+    return true;
+  }
+}
+
+/**
+ * Whether the page the control is in can download `href` under a name. Browsers ignore `download`
+ * for any other origin and follow the link. The first render, as on the server, counts every URL as
+ * downloadable; the control corrects it from its own page's address once it is in the page.
+ */
+function useIsDownloadable(href: string) {
+  const [element, setElement] = useState<HTMLAnchorElement | HTMLSpanElement | null>(null);
+  const isDownloadable = element
+    ? isDownloadableFrom(href, getOwnerWindow(element).location)
+    : true;
+  return { isDownloadable, ref: setElement };
+}
+
+/**
+ * Downloads the file under its name: a link, or a button that hands the download to the host. A
+ * file on another origin, which browsers follow instead of downloading, opens in a new tab, marked
+ * as the library's links mark one, so it never replaces the application.
+ */
+export function AttachmentDownload({
+  href,
+  name,
+  onDownload,
+}: {
+  href: string;
+  name: string;
+  onDownload?: (() => void) | undefined;
+}) {
   const strings = useStrings();
+  const label = strings.downloadFile(name);
+  const { isDownloadable, ref } = useIsDownloadable(href);
+  if (onDownload) {
+    return (
+      <Button
+        className={hooks.slotClass('download')}
+        icon={DownloadGlyph}
+        label={label}
+        size="sm"
+        onPress={onDownload}
+      />
+    );
+  }
   return (
     <Link
+      ref={ref}
       className={hooks.slotClass('download')}
       href={href}
       download={name}
-      aria-label={strings.downloadFile(name)}
+      target={isDownloadable ? undefined : '_blank'}
+      aria-label={label}
       isStandalone
     >
       <Icon icon={DownloadGlyph} />

@@ -344,6 +344,36 @@ describe('MiniApp', () => {
     await closed;
   });
 
+  it('UIC-MINI-APP-3.2 starts again on a new channel when the frame only moves in the page', async () => {
+    const onError = vi.fn();
+    const onReady = vi.fn();
+    const app = (
+      <MiniApp key="app" title="Loan calculator" source={source} {...{ onError, onReady }} />
+    );
+    const note = <p key="note">A note beside the tool</p>;
+    const { rerender } = render(<div>{[app, note]}</div>);
+    const frame = frameOf();
+    const first = connect(frame);
+    first.send({ type: 'ready' });
+    await waitFor(() => expect(rootOf(frame)).toHaveAttribute('data-status', 'ready'));
+    const closed = new Promise((resolve) => {
+      first.port.addEventListener('close', resolve);
+    });
+    // A keyed reorder moves the frame, and the browser loads its document again.
+    rerender(<div>{[note, app]}</div>);
+    await waitFor(() => expect(rootOf(frame)).toHaveAttribute('data-status', 'loading'));
+    await closed;
+    expect(frameOf()).toBe(frame);
+    const second = connect(frame);
+    second.send({ type: 'ready' });
+    await waitFor(() => expect(rootOf(frame)).toHaveAttribute('data-status', 'ready'));
+    expect(onReady).toHaveBeenCalledTimes(2);
+    expect(onError).not.toHaveBeenCalled();
+    // A load without a move is still another document.
+    fireEvent.load(frame);
+    expect(onError).toHaveBeenCalledWith(expect.objectContaining({ kind: 'navigation' }));
+  });
+
   it('UIC-MINI-APP-2.1 takes only the first port the frame’s own window posts', async () => {
     renderMiniApp();
     const frame = frameOf();

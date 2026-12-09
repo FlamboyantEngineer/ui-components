@@ -32,6 +32,7 @@ export type {
   ChatReaderResponse,
   ChatSendContext,
   ChatSendFunction,
+  ChatSendOptions,
   ChatStreamContext,
   ChatStreamEvent,
   ChatStreamEventType,
@@ -57,6 +58,7 @@ export type {
   ChatMessageMenuIcons,
 } from './chat-message-actions.js';
 export { ChatMessageActions, ChatMessageActionsMenu } from './chat-message-actions.js';
+export type { ChatMessageText } from './chat-model.js';
 export type {
   ChatEffortOption,
   ChatModelOption,

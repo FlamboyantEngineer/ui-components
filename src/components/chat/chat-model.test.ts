@@ -143,6 +143,9 @@ describe('chat model', () => {
     expect(findStatusText([working])).toBe('Searching…');
     expect(findStatusText([{ ...working, status: 'complete' }])).toBeUndefined();
     expect(findStatusText([])).toBeUndefined();
+    // A message another participant or the host adds after the reply keeps its status.
+    const note = message('n', 'ben', { text: 'Joined the conversation' });
+    expect(findStatusText([working, note])).toBe('Searching…');
   });
 
   it('UIC-CHAT-4.3 lists each message’s readers, the reader and strangers left out', () => {

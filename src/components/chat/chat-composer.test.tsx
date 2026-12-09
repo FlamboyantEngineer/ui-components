@@ -268,7 +268,10 @@ describe('Chat composer', () => {
   });
 
   it('UIC-CHAT-3.3 recalls earlier prompts in an assistant chat', async () => {
-    const { user } = renderChat({ participants: assistantPeople, history: ['Plan a trip'] });
+    const { user } = renderChat({
+      participants: assistantPeople,
+      history: [{ text: 'Plan a trip', tokens: [] }],
+    });
     await user.click(box());
     await user.keyboard('{ArrowUp}');
     expect(box()).toHaveTextContent('Plan a trip');
@@ -525,7 +528,7 @@ describe('Chat composer', () => {
     ];
     const props = {
       participants: assistantPeople,
-      history: ['Plan a trip'],
+      history: [{ text: 'Plan a trip', tokens: [] }],
       onQueueChange: () => undefined,
     };
     const { user, container, rerenderWith } = renderChat({ ...props, isPending: true, queue });

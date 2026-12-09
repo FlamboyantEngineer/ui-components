@@ -78,12 +78,14 @@ function useCommandHandlers(options: ChatMessageOptions, state: ChatState): Chat
 }
 
 /**
- * The emoji options: the lists compared by what they hold and `onRecentEmojiChange` calling the
- * latest render's, so lists and a callback written inline keep every message from rendering again.
+ * The emoji options: the lists compared by what they hold and `onRecentEmojiChange` and `loadEmoji`
+ * calling the latest render's, so lists and callbacks written inline keep every message from
+ * rendering again.
  */
 function useEmojiOptions(options: ChatMessageOptions): ChatEmojiOptions {
   const latest = useLatest(options);
   const hasRecentChange = options.onRecentEmojiChange !== undefined;
+  const hasLoader = options.loadEmoji !== undefined;
   const onRecentEmojiChange = useMemo(
     () =>
       hasRecentChange
@@ -91,13 +93,17 @@ function useEmojiOptions(options: ChatMessageOptions): ChatEmojiOptions {
         : undefined,
     [hasRecentChange, latest],
   );
+  const loadEmoji = useMemo(
+    () => (hasLoader ? () => latest.current.loadEmoji?.() ?? Promise.resolve([]) : undefined),
+    [hasLoader, latest],
+  );
   const customEmoji = useShallowStable(options.customEmoji ?? noCustom);
   const recentEmoji = useShallowStable(options.recentEmoji ?? noRecent);
   return useShallowStable({
     customEmoji: options.customEmoji && customEmoji,
     recentEmoji: options.recentEmoji && recentEmoji,
     onRecentEmojiChange,
-    loadEmoji: options.loadEmoji,
+    loadEmoji,
   });
 }
 
