@@ -7,10 +7,10 @@ import { Button } from '../button/button.js';
 import { TextField } from '../text-field/text-field.js';
 import {
   type ConflictMarkers,
-  type ConflictState,
   getCleanLines,
   getConflictText,
   type MergeBlock,
+  type MergeConflictResolution,
 } from './merge-blocks.js';
 import { mergeViewHooks as hooks } from './merge-view-hooks.js';
 import { MergePane, type MergePaneProps } from './merge-view-sides.js';
@@ -26,11 +26,11 @@ interface MergeResultPaneProps extends MergePaneProps {
   blocks: readonly MergeBlock[];
   /** Changes with the merged texts; conflict editors of an earlier merge are replaced. */
   generation: number;
-  states: readonly ConflictState[];
+  states: readonly MergeConflictResolution[];
   labels: MergeLabels;
   /** Prefix of the conflict blocks' ids. */
   baseId: string;
-  onResolve: (conflict: number, state: ConflictState) => void;
+  onResolve: (conflict: number, state: MergeConflictResolution) => void;
 }
 
 interface ConflictBlockProps {
@@ -38,11 +38,11 @@ interface ConflictBlockProps {
   /** The conflict's 0-based number. */
   conflict: number;
   total: number;
-  state: ConflictState;
+  state: MergeConflictResolution;
   labels: MergeLabels;
   id: string;
   isCurrent: boolean;
-  onResolve: (state: ConflictState) => void;
+  onResolve: (conflict: number, state: MergeConflictResolution) => void;
 }
 
 const takes = ['ours', 'theirs', 'both', 'base'] as const;
@@ -52,7 +52,8 @@ export function getConflictId(baseId: string, conflict: number): string {
   return `${baseId}-conflict-${conflict}`;
 }
 
-function ConflictBlock(props: ConflictBlockProps) {
+/** One conflict, memoized on plain values, so typing in one conflict draws only that conflict. */
+const ConflictBlock = memo(function ConflictBlock(props: ConflictBlockProps) {
   const { block, conflict, total, state, labels, id, isCurrent, onResolve } = props;
   const strings = useStrings();
   const markers: ConflictMarkers = { ours: labels.ours, theirs: labels.theirs };
@@ -88,7 +89,7 @@ function ConflictBlock(props: ConflictBlockProps) {
               variant="secondary"
               className={hooks.slotClass('take')}
               data-take={take}
-              onPress={() => onResolve({ resolution: take })}
+              onPress={() => onResolve(conflict, { resolution: take })}
             >
               {takeLabel(take)}
             </Button>
@@ -104,11 +105,11 @@ function ConflictBlock(props: ConflictBlockProps) {
         spellCheck={false}
         value={text}
         tracksChanges={false}
-        onChange={(text) => onResolve({ resolution: 'edited', text })}
+        onChange={(text) => onResolve(conflict, { resolution: 'edited', text })}
       />
     </div>
   );
-}
+});
 
 /** A clean chunk's merged lines, which an edit of a conflict leaves as they are. */
 const CleanBlock = memo(function CleanBlock({ block }: { block: MergeBlock }) {
@@ -141,7 +142,7 @@ export function MergeResultPane(props: MergeResultPaneProps) {
               labels={labels}
               id={getConflictId(baseId, conflict)}
               isCurrent={conflict === current}
-              onResolve={(state) => onResolve(conflict, state)}
+              onResolve={onResolve}
             />
           );
         })}

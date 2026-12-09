@@ -3,11 +3,11 @@
 import { mergeThreeWay } from '../../utils/three-way-merge.js';
 import {
   type ConflictMarkers,
-  type ConflictState,
   createMergeBlocks,
   createMergeText,
   type MergeBlock,
-  type MergeResolution,
+  type MergeConflictResolution,
+  type MergeTexts,
 } from './merge-blocks.js';
 
 /** The merge after a change: the result text and how each conflict stands. */
@@ -17,16 +17,18 @@ export interface MergeViewResult {
    * conflict's sides between conflict markers.
    */
   text: string;
-  /** Each conflict's resolution, in order. */
-  resolutions: MergeResolution[];
+  /** Each conflict's resolution, in order: the objects `resolutions` holds and reports. */
+  resolutions: readonly MergeConflictResolution[];
   /** How many conflicts are unresolved. */
   unresolved: number;
 }
 
 /** Every conflict of the blocks, unresolved. */
-export function createInitialStates(blocks: readonly MergeBlock[]): ConflictState[] {
+function createInitialStates(blocks: readonly MergeBlock[]): MergeConflictResolution[] {
   const conflicts = blocks.filter((block) => block.conflict !== null).length;
-  return Array.from({ length: conflicts }, (): ConflictState => ({ resolution: 'unresolved' }));
+  return Array.from({ length: conflicts }, (): MergeConflictResolution => ({
+    resolution: 'unresolved',
+  }));
 }
 
 /**
@@ -42,7 +44,8 @@ export function getMergeViewResult(options: {
 }): MergeViewResult {
   const { base, ours, theirs, markers } = options;
   const blocks = createMergeBlocks(mergeThreeWay(base, ours, theirs));
-  return toMergeViewResult({ blocks, states: createInitialStates(blocks), markers, ours });
+  const texts = { base, ours, theirs };
+  return toMergeViewResult({ blocks, states: createInitialStates(blocks), markers, texts });
 }
 
 /** The result a merge view reports for its conflicts' states. */
@@ -50,20 +53,20 @@ export function toMergeViewResult({
   blocks,
   states,
   markers,
-  ours,
+  texts,
 }: {
   blocks: readonly MergeBlock[];
-  states: readonly ConflictState[];
+  states: readonly MergeConflictResolution[];
   markers: ConflictMarkers;
-  ours: string;
+  texts: MergeTexts;
 }): MergeViewResult {
   return {
-    text: createMergeText({ blocks, states, markers, ours }),
-    resolutions: states.map((entry) => entry.resolution),
+    text: createMergeText({ blocks, states, markers, texts }),
+    resolutions: states,
     unresolved: countUnresolved(states),
   };
 }
 
-export function countUnresolved(states: readonly ConflictState[]): number {
+export function countUnresolved(states: readonly MergeConflictResolution[]): number {
   return states.filter((entry) => entry.resolution === 'unresolved').length;
 }

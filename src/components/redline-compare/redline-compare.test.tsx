@@ -5,6 +5,7 @@ import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { countCommits } from '../../../test/render-counts.js';
 import { UiProvider } from '../../core/provider.js';
 import { compareBlocks, type DocumentBlock } from '../../utils/compare-blocks.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -315,13 +316,13 @@ describe('RedlineCompare', () => {
     expect(decision).toBe('accepted');
     expect(row).toMatchObject({ change: 'changed', oldIndex: 1, newIndex: 1 });
     expect(row.key).toBe(requireDefined(compareBlocks(before, after).rows[1]).key);
-    expect(rows[1]).toHaveAttribute('data-resolution', 'accepted');
+    expect(rows[1]).toHaveAttribute('data-decision', 'accepted');
     expect(accept).toHaveAttribute('aria-pressed', 'true');
     await user.click(accept);
     expect(onResolve).toHaveBeenCalledTimes(1);
     await user.click(within(requireDefined(rows[1])).getByRole('button', { name: 'Reject' }));
     expect(onResolve).toHaveBeenLastCalledWith(expect.objectContaining({ decision: 'rejected' }));
-    expect(rows[1]).toHaveAttribute('data-resolution', 'rejected');
+    expect(rows[1]).toHaveAttribute('data-decision', 'rejected');
     await user.click(within(requireDefined(rows[5])).getByRole('button', { name: 'Reject' }));
     expect(requireDefined(onResolve.mock.calls[2])[0].row).toMatchObject({
       move: 'to',
@@ -331,22 +332,22 @@ describe('RedlineCompare', () => {
     expectHooksMatchSpec(container, 'REDLINE-COMPARE', { slots: ['actions', 'accept', 'reject'] });
   });
 
-  it('UIC-REDLINE-COMPARE-3.2 follows controlled decisions and draws no buttons without onResolve', async () => {
+  it('UIC-REDLINE-COMPARE-3.2 follows controlled decisions and draws no buttons without a decision callback', async () => {
     const user = userEvent.setup();
     const onResolve = vi.fn();
     const { container, rerender } = render(
       <RedlineCompare
         oldBlocks={before}
         newBlocks={after}
-        resolutions={{ [requireDefined(compareBlocks(before, after).rows[7]).key]: 'rejected' }}
+        decisions={{ [requireDefined(compareBlocks(before, after).rows[7]).key]: 'rejected' }}
         onResolve={onResolve}
       />,
     );
     const rows = rowsOf(container);
-    expect(rows[7]).toHaveAttribute('data-resolution', 'rejected');
+    expect(rows[7]).toHaveAttribute('data-decision', 'rejected');
     await user.click(within(requireDefined(rows[7])).getByRole('button', { name: 'Accept' }));
     expect(onResolve).toHaveBeenCalledWith(expect.objectContaining({ decision: 'accepted' }));
-    expect(rows[7]).toHaveAttribute('data-resolution', 'rejected');
+    expect(rows[7]).toHaveAttribute('data-decision', 'rejected');
     rerender(<RedlineCompare oldBlocks={before} newBlocks={after} />);
     expect(container.querySelector('.ui-redline-compare__actions')).toBeNull();
   });
@@ -369,7 +370,7 @@ describe('RedlineCompare', () => {
       within(requireDefined(rowsOf(container)[7])).getByRole('button', { name: 'Accept' });
     await user.click(accept());
     rerender(<Host blocks={after} />);
-    expect(rowsOf(container)[7]).toHaveAttribute('data-resolution', 'accepted');
+    expect(rowsOf(container)[7]).toHaveAttribute('data-decision', 'accepted');
     expect(accept()).toHaveAttribute('aria-pressed', 'true');
     await user.click(accept());
     expect(onResolve).toHaveBeenCalledTimes(1);
@@ -377,7 +378,48 @@ describe('RedlineCompare', () => {
       block.id === 'chill' ? { ...block, text: 'Chill the pastry overnight.' } : block,
     );
     rerender(<Host blocks={edited} />);
-    expect(container.querySelector('[data-resolution]')).toBeNull();
+    expect(container.querySelector('[data-decision]')).toBeNull();
+  });
+
+  it('UIC-REDLINE-COMPARE-3.2 starts from default decisions and reports every decision on a change', async () => {
+    const user = userEvent.setup();
+    const onDecisionsChange = vi.fn();
+    const key = requireDefined(compareBlocks(before, after).rows[7]).key;
+    const { container } = render(
+      <RedlineCompare
+        oldBlocks={before}
+        newBlocks={after}
+        defaultDecisions={{ [key]: 'rejected' }}
+        onDecisionsChange={onDecisionsChange}
+      />,
+    );
+    const rows = rowsOf(container);
+    expect(rows[7]).toHaveAttribute('data-decision', 'rejected');
+    await user.click(within(requireDefined(rows[1])).getByRole('button', { name: 'Accept' }));
+    const accepted = requireDefined(compareBlocks(before, after).rows[1]).key;
+    expect(onDecisionsChange).toHaveBeenLastCalledWith({
+      [key]: 'rejected',
+      [accepted]: 'accepted',
+    });
+    expect(rows[1]).toHaveAttribute('data-decision', 'accepted');
+  });
+
+  it('UIC-REDLINE-COMPARE-3.1 draws only the rows a step or a decision changes', async () => {
+    const user = userEvent.setup();
+    const { container } = render(
+      <RedlineCompare oldBlocks={before} newBlocks={after} onDecisionsChange={() => {}} />,
+    );
+    await user.click(screen.getByRole('button', { name: 'Next change' }));
+    const stepped = await countCommits(() =>
+      user.click(screen.getByRole('button', { name: 'Next change' })),
+    );
+    expect(stepped.drawn.RedlineRow ?? 0).toBeLessThanOrEqual(2);
+    const decided = await countCommits(() =>
+      user.click(
+        within(requireDefined(rowsOf(container)[1])).getByRole('button', { name: 'Accept' }),
+      ),
+    );
+    expect(decided.drawn.RedlineRow ?? 0).toBeLessThanOrEqual(1);
   });
 
   it('UIC-REDLINE-COMPARE-3.2 shows controlled decisions across rebuilt documents', () => {
@@ -385,17 +427,17 @@ describe('RedlineCompare', () => {
       <RedlineCompare
         oldBlocks={before}
         newBlocks={after}
-        resolutions={{ 'id:["string","chill"]': 'rejected' }}
+        decisions={{ 'id:["string","chill"]': 'rejected' }}
         onResolve={() => {}}
       />,
     );
-    const resolved = () => container.querySelectorAll('[data-resolution="rejected"]').length;
+    const resolved = () => container.querySelectorAll('[data-decision="rejected"]').length;
     expect(resolved()).toBe(1);
     rerender(
       <RedlineCompare
         oldBlocks={[...before]}
         newBlocks={[...after]}
-        resolutions={{ 'id:["string","chill"]': 'rejected' }}
+        decisions={{ 'id:["string","chill"]': 'rejected' }}
         onResolve={() => {}}
       />,
     );

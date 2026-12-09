@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { requireDefined } from '../../utils/require-defined.js';
 import { mergeThreeWay } from '../../utils/three-way-merge.js';
 import {
-  type ConflictState,
   createMergeBlocks,
   createMergeText,
   getCleanLines,
   getConflictText,
+  type MergeConflictResolution,
 } from './merge-blocks.js';
 
 const base = ['flour', 'sugar', 'eggs', 'milk', 'salt'].join('\n');
@@ -14,13 +14,21 @@ const ours = ['flour', 'brown sugar', 'eggs', 'oat milk', 'salt'].join('\n');
 const theirs = ['flour', 'sugar', 'eggs', 'cream', 'butter', 'salt'].join('\n');
 const markers = { ours: 'Ours', theirs: 'Theirs' };
 
-const merge = (sides: [string, string, string], resolution: ConflictState['resolution']) => {
+const merge = (
+  sides: [string, string, string],
+  resolution: MergeConflictResolution['resolution'],
+) => {
   const blocks = createMergeBlocks(mergeThreeWay(...sides));
   const state = (
     resolution === 'edited' ? { resolution, text: '' } : { resolution }
-  ) as ConflictState;
+  ) as MergeConflictResolution;
   const states = blocks.flatMap((block) => (block.conflict === null ? [] : [state]));
-  return createMergeText({ blocks, states, markers, ours: sides[1] });
+  return createMergeText({
+    blocks,
+    states,
+    markers,
+    texts: { base: sides[0], ours: sides[1], theirs: sides[2] },
+  });
 };
 
 describe('merge blocks', () => {
@@ -65,7 +73,7 @@ describe('merge blocks', () => {
 
   it('UIC-MERGE-VIEW-2.2 UIC-MERGE-VIEW-2.3 gives a conflict the text of its resolution', () => {
     const conflict = requireDefined(mergeThreeWay(base, ours, theirs)[3]);
-    const text = (state: ConflictState) => getConflictText(conflict, state, markers);
+    const text = (state: MergeConflictResolution) => getConflictText(conflict, state, markers);
     expect(text({ resolution: 'unresolved' })).toBe(
       ['<<<<<<< Ours', 'oat milk', '=======', 'cream', 'butter', '>>>>>>> Theirs'].join('\n'),
     );
@@ -78,14 +86,33 @@ describe('merge blocks', () => {
 
   it('UIC-MERGE-VIEW-2.5 joins clean lines and conflict results into the merged text', () => {
     const blocks = createMergeBlocks(mergeThreeWay(base, ours, theirs));
-    const merge = (states: ConflictState[], hasFinalBreak = false) =>
-      createMergeText({ blocks, states, markers, ours: hasFinalBreak ? `${ours}\n` : ours });
+    const merge = (states: MergeConflictResolution[], hasFinalBreak = false) =>
+      createMergeText({
+        blocks,
+        states,
+        markers,
+        texts: { base, ours: hasFinalBreak ? `${ours}\n` : ours, theirs },
+      });
     expect(merge([{ resolution: 'theirs' }])).toBe('flour\nbrown sugar\neggs\ncream\nbutter\nsalt');
     expect(merge([{ resolution: 'edited', text: '' }], true)).toBe(
       'flour\nbrown sugar\neggs\nsalt\n',
     );
     expect(merge([{ resolution: 'unresolved' }])).toContain('<<<<<<< Ours\noat milk\n=======');
-    expect(createMergeText({ blocks: [], states: [], markers, ours: 'a\n' })).toBe('');
+    expect(
+      createMergeText({
+        blocks: [],
+        states: [],
+        markers,
+        texts: { base: '', ours: 'a\n', theirs: '' },
+      }),
+    ).toBe('');
+  });
+
+  it('UIC-MERGE-VIEW-2.5 takes the final line break from the side that changed it', () => {
+    expect(merge(['a\nb', 'a\nb', 'a\nb\n'], 'ours')).toBe('a\nb\n');
+    expect(merge(['a\nb\n', 'a\nb\n', 'a\nb'], 'ours')).toBe('a\nb');
+    expect(merge(['a\nb', 'a\nb\n', 'a\nb'], 'ours')).toBe('a\nb\n');
+    expect(merge(['', '', 'x\n'], 'theirs')).toBe('x\n');
   });
 
   it('UIC-MERGE-VIEW-2.5 keeps empty lines a resolution takes, apart from deleted ones', () => {
