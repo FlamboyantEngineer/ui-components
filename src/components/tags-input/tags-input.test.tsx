@@ -659,14 +659,17 @@ describe('TagsInput', () => {
       const user = userEvent.setup();
       const { container } = render(<EditableField />);
       await user.dblClick(screen.getByText('Fig'));
-      const editor = screen.getByRole('textbox', { name: 'Edit Fig' });
+      const editor = await screen.findByRole('textbox', { name: 'Edit Fig' });
       await user.clear(editor);
       await user.type(editor, ' Fig {Enter}');
       expect(screen.queryByRole('textbox', { name: 'Edit Fig' })).not.toBeInTheDocument();
       expect(message(container)).toBeFalsy();
+      // Enter returns focus to the edited tag a frame later; the next edit starts once it has.
+      await waitFor(() => expect(screen.getAllByRole('row')[1]).toHaveFocus());
       await user.dblClick(screen.getByText('Fig'));
-      await user.clear(screen.getByRole('textbox', { name: 'Edit Fig' }));
-      await user.type(screen.getByRole('textbox', { name: 'Edit Fig' }), 'Apple{Enter}');
+      const second = await screen.findByRole('textbox', { name: 'Edit Fig' });
+      await user.clear(second);
+      await user.type(second, 'Apple{Enter}');
       const refused = screen.getByRole('textbox', { name: 'Edit Fig' });
       expect(refused).toHaveAttribute('aria-invalid', 'true');
       expect(message(container)).toBe('“Apple” is already added.');
