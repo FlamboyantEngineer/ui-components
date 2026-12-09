@@ -8,7 +8,7 @@ import type { CellEditing, TableEditingCell } from './use-cell-editing.js';
 import type { TablePinOffsets } from './use-pinned-offsets.js';
 
 /** Cell editing as the rows see it. */
-export interface TableRowEditing<T> extends Pick<
+interface TableRowEditing<T> extends Pick<
   CellEditing<T>,
   'commit' | 'cancel' | 'release' | 'dismiss'
 > {
