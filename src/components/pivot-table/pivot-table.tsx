@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { AriaLabellingProps, ExpansionProps } from '../../core/events.js';
 import type { BaseProps, RefProps, SortDescriptor } from '../../core/props.js';
@@ -13,6 +13,7 @@ import {
   type PivotResult,
   type PivotRow,
 } from '../../utils/pivot.js';
+import { useLatest } from '../../utils/use-latest.js';
 import { Table, type TableProps } from '../table/table.js';
 import { sortTableRows } from '../table/table-sort.js';
 import { createPivotColumns, type PivotTableField, type PivotTableRow } from './pivot-columns.js';
@@ -93,12 +94,18 @@ function useChildRows(isNested: boolean, order: RowOrder) {
   }, [isNested, order]);
 }
 
+/** A sort's target as text, its direction left out: the column it names. */
+const targetKey = (sort: PivotSort) =>
+  JSON.stringify(sort.by === 'rows' ? ['rows'] : [sort.value, sort.column ?? null]);
+
 /**
  * The sort in pivot terms, held or controlled, and the table sort it draws as. A sort whose
- * column leaves with its key or value is dropped and reported.
+ * column was drawn and then left with its key or value is dropped and reported, once per
+ * departure. A sort that never matched a drawn column (records still loading, a host sorting ahead
+ * of its data) stays and draws as unsorted.
  */
 function usePivotSort(
-  props: Pick<PivotTableProps, 'sort' | 'defaultSort' | 'onSortChange'>,
+  props: Pick<PivotTableProps, 'sort' | 'defaultSort' | 'onSortChange' | 'isLoading'>,
   targets: ReturnType<typeof getPivotSortTargets>,
 ) {
   const [sort, setSort] = useControllableState(
@@ -106,15 +113,26 @@ function usePivotSort(
     props.defaultSort ?? null,
     props.onSortChange,
   );
+  const latestSetSort = useLatest(setSort);
   const descriptor = useMemo(() => toTableSort(sort, targets), [sort, targets]);
-  const isStale = sort !== null && descriptor === null;
+  const key = sort === null ? null : targetKey(sort);
+  const isDrawn = descriptor !== null;
+  const isLoading = props.isLoading === true;
+  const drawnKey = useRef<string | null>(null);
   useEffect(() => {
-    if (isStale) setSort(null);
-  }, [isStale, setSort]);
-  return {
-    descriptor,
-    onSortChange: (next: SortDescriptor | null) => setSort(toPivotSort(next, targets)),
-  };
+    if (key === null || isDrawn) {
+      drawnKey.current = key;
+      return;
+    }
+    if (isLoading || drawnKey.current !== key) return;
+    drawnKey.current = null;
+    latestSetSort.current(null);
+  }, [key, isDrawn, isLoading, latestSetSort]);
+  const onSortChange = useCallback(
+    (next: SortDescriptor | null) => latestSetSort.current(toPivotSort(next, targets)),
+    [latestSetSort, targets],
+  );
+  return { descriptor, onSortChange };
 }
 
 interface SortedRowsInput {
@@ -127,7 +145,7 @@ interface SortedRowsInput {
 /** The table's rows and child rows in the sort's order, and the sort as the table takes it. */
 function useSortedRows(
   { layout, result, columns, locale }: SortedRowsInput,
-  sortProps: Pick<PivotTableProps, 'sort' | 'defaultSort' | 'onSortChange'>,
+  sortProps: Pick<PivotTableProps, 'sort' | 'defaultSort' | 'onSortChange' | 'isLoading'>,
 ) {
   const targets = useMemo(() => getPivotSortTargets(layout, result), [layout, result]);
   const sorting = usePivotSort(sortProps, targets);
@@ -146,12 +164,7 @@ function useSortedRows(
   return { rows, getChildRows, sorting };
 }
 
-/**
- * A pivot of plain records: rows grouped by row fields in expandable groups, columns by column
- * fields, cells aggregating value fields, with row and column totals and sortable columns, drawn
- * as a `Table`. An optional field chooser moves fields between rows, columns and values.
- */
-export function PivotTable({
+function PivotTableElement({
   records,
   fields,
   layout,
@@ -199,7 +212,7 @@ export function PivotTable({
   );
   const { rows, getChildRows, sorting } = useSortedRows(
     { layout: current, result, columns, locale },
-    { sort, defaultSort, onSortChange },
+    { sort, defaultSort, onSortChange, isLoading },
   );
   return (
     <div {...hooks.root({ className, props: rest })} id={id} ref={ref}>
@@ -227,3 +240,11 @@ export function PivotTable({
     </div>
   );
 }
+
+/**
+ * A pivot of plain records: rows grouped by row fields in expandable groups, columns by column
+ * fields, cells aggregating value fields, with row and column totals and sortable columns, drawn
+ * as a `Table`. An optional field chooser moves fields between rows, columns and values. It
+ * renders again only when a prop changes.
+ */
+export const PivotTable = memo(PivotTableElement);

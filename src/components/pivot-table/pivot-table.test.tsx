@@ -456,6 +456,50 @@ describe('PivotTable', { timeout: 20_000 }, () => {
     expect(onSortChange).toHaveBeenLastCalledWith(null);
   });
 
+  it('UIC-PIVOT-TABLE-2.6 keeps a sort whose column has not been drawn yet, while records load', () => {
+    const onSortChange = vi.fn();
+    const sort: PivotSort = { by: 'value', value: 'boxes', column: [2024], direction: 'descending' };
+    const loading = (records: typeof sales, isLoading: boolean) => (
+      <PivotTable
+        aria-label="Sales"
+        records={records}
+        fields={fields}
+        layout={byRegionAndYear}
+        sort={{ ...sort }}
+        onSortChange={onSortChange}
+        isLoading={isLoading}
+      />
+    );
+    const view = render(loading([], true));
+    view.rerender(loading([], true));
+    view.rerender(loading([], false));
+    view.rerender(loading(sales, false));
+    expect(onSortChange).not.toHaveBeenCalled();
+    expect(rowTexts(view.container).map((row) => row[0])[0]).toBe('North');
+    expect(screen.getByRole('columnheader', { name: /FY24/ })).toHaveAttribute(
+      'aria-sort',
+      'descending',
+    );
+  });
+
+  it('UIC-PIVOT-TABLE-2.6 sorts by a default sort once its records arrive', () => {
+    const defaults = (records: typeof sales) => (
+      <PivotTable
+        aria-label="Sales"
+        records={records}
+        fields={fields}
+        layout={byRegionAndYear}
+        defaultSort={{ by: 'value', value: 'boxes', column: [2024], direction: 'descending' }}
+      />
+    );
+    const view = render(defaults([]));
+    view.rerender(defaults(sales));
+    expect(screen.getByRole('columnheader', { name: /FY24/ })).toHaveAttribute(
+      'aria-sort',
+      'descending',
+    );
+  });
+
   it('UIC-PIVOT-TABLE-2.1 passes the status, size and header props to its table', () => {
     const { container } = render(
       <PivotTable
