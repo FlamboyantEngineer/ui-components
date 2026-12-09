@@ -20,6 +20,7 @@ import {
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { DEFAULT_DROPDOWN_OFFSET, DEFAULT_OVERLAY_GUTTER } from '../../utils/overlay-defaults.js';
 import { toCollectionKey } from '../../utils/to-collection-key.js';
+import { Button } from '../button/button.js';
 import { flattenPickerItems, pickerListLayout, usePickerPopoverStyle } from '../field/field.js';
 import { PopoverPresence } from '../popover/popover.js';
 import { selectFieldHooks as hooks } from './select-field-hooks.js';
@@ -50,6 +51,8 @@ export interface SelectListProps extends SelectOptionsDisplay {
   isVirtualized: boolean;
   /** Ends the list with a row that loads the next page; `null` when there is none. */
   more: SelectListMore | null;
+  /** Asks again for the next page, which failed; `null` while no page failed. */
+  onRetry: (() => void) | null;
 }
 
 /** Starts typing after the filter text a key on the closed trigger seeded, not over it. */
@@ -168,6 +171,14 @@ function SelectPopover(props: SelectListProps) {
         ) : (
           <OptionList {...props} />
         )}
+        {props.onRetry ? (
+          <div {...hooks.slot('load-failed')}>
+            <span role="status">{strings.searchFailed}</span>
+            <Button size="sm" variant="ghost" onPress={props.onRetry}>
+              {strings.retry}
+            </Button>
+          </div>
+        ) : null}
       </Popover>
     </>
   );

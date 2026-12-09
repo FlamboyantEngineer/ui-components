@@ -6,6 +6,7 @@ import { createHooks, mergeClassNames } from '../../core/hooks.js';
 import type { Key } from '../../core/props.js';
 import { useStrings } from '../../core/provider.js';
 import { useLocale } from '../../primitives/index.js';
+import { useLatest } from '../../utils/use-latest.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import type { FieldStateOptions } from '../field/field.js';
 import {
@@ -15,6 +16,7 @@ import {
 } from '../select-field/select-field.js';
 import {
   describeZones,
+  describeZonesInSlices,
   isTimeZone,
   listPlatformZones,
   sortZones,
@@ -86,10 +88,7 @@ function toClosedZones({ value, defaultValue, committedValue }: TimeZoneFieldPro
  */
 function useZoneOptions(props: TimeZoneFieldProps, isOpened: boolean): SelectFieldOption[] {
   const { locale } = useLocale();
-  const now = useNow();
-  const at = (props.referenceDate ?? now)?.getTime();
-  const instant =
-    at !== undefined && Number.isFinite(at) ? Math.floor(at / quarterHour) * quarterHour : null;
+  const instant = useReferenceInstant(props);
   const chosen = props.value ?? props.defaultValue ?? null;
   const closed = toClosedZones(props).join('\u0000');
   const { zones } = props;
@@ -112,26 +111,47 @@ function useZoneOptions(props: TimeZoneFieldProps, isOpened: boolean): SelectFie
   }, [isOpened, offered, chosen, closed, locale, instant]);
 }
 
+/** The reference instant read to the quarter hour, which every offset change falls on. */
+function useReferenceInstant(props: Pick<TimeZoneFieldProps, 'referenceDate'>): number | null {
+  const now = useNow();
+  const at = (props.referenceDate ?? now)?.getTime();
+  return at !== undefined && Number.isFinite(at)
+    ? Math.floor(at / quarterHour) * quarterHour
+    : null;
+}
+
 /**
- * Marks the list prepared, in a transition, once the pointer enters or focus reaches the trigger:
- * the list is likely to open next, and building it then keeps the open itself quick.
+ * Once the pointer enters or focus reaches the trigger, describes the offered zones a slice at a
+ * time, then marks the list prepared in a transition: the list is likely to open next, building it
+ * then keeps the open itself quick, and no slice blocks the page for long. Opening first builds the
+ * list at once from whatever the slices described.
  */
 function usePrepareOnIntent(
   triggerRef: RefObject<HTMLElement | null>,
-  isPrepared: boolean,
-  setPrepared: (isPrepared: true) => void,
+  { isPrepared, setPrepared }: { isPrepared: boolean; setPrepared: (isPrepared: true) => void },
+  describe: (signal: AbortSignal) => Promise<void>,
 ) {
+  const describeRef = useLatest(describe);
   useEffect(() => {
     const trigger = triggerRef.current;
     if (isPrepared || !trigger) return undefined;
-    const prepare = () => startTransition(() => setPrepared(true));
+    const controller = new AbortController();
+    let isStarted = false;
+    const prepare = () => {
+      if (isStarted) return;
+      isStarted = true;
+      void describeRef.current(controller.signal).then(() => {
+        if (!controller.signal.aborted) startTransition(() => setPrepared(true));
+      });
+    };
     trigger.addEventListener('pointerenter', prepare);
     trigger.addEventListener('focus', prepare);
     return () => {
+      controller.abort();
       trigger.removeEventListener('pointerenter', prepare);
       trigger.removeEventListener('focus', prepare);
     };
-  }, [triggerRef, isPrepared, setPrepared]);
+  }, [triggerRef, isPrepared, setPrepared, describeRef]);
 }
 
 const undescribed: TimeZoneEntry = { id: '', offset: null, offsetText: '', name: '' };
@@ -147,8 +167,17 @@ export function TimeZoneField(props: TimeZoneFieldProps) {
   const [isOpened, setOpened] = useState(Boolean(props.isOpen ?? props.defaultOpen));
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const mergedTriggerRef = useMergedRefs(triggerRef, props.triggerRef);
-  // The list is built in a transition when the trigger is pointed at or focused, ahead of the open.
-  usePrepareOnIntent(triggerRef, isOpened, setOpened);
+  // The list is described in slices and built in a transition when the trigger is pointed at or
+  // focused, ahead of the open.
+  const { locale } = useLocale();
+  const instant = useReferenceInstant(props);
+  usePrepareOnIntent(triggerRef, { isPrepared: isOpened, setPrepared: setOpened }, (signal) =>
+    describeZonesInSlices(props.zones ?? listPlatformZones(), {
+      locale,
+      at: instant === null ? null : new Date(instant),
+      signal,
+    }),
+  );
   const options = useZoneOptions(props, isOpened || props.isOpen === true);
   const strings = useStrings();
   const { validate } = props;

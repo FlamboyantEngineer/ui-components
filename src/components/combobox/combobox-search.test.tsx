@@ -225,7 +225,7 @@ describe('Combobox remote search', () => {
     await setText(user, 'xy');
     await waitFor(() => expect(calls).toHaveLength(1));
     expect(input()).toHaveAttribute('aria-busy', 'true');
-    expect(container.querySelector('.ui-combobox')).toHaveAttribute('data-pending', 'true');
+    expect(container.querySelector('.ui-combobox')).toHaveAttribute('data-loading', 'true');
     expect(container.querySelector('.ui-combobox__spinner')).not.toBeNull();
     expect(screen.getByText('Loading')).toHaveClass('ui-combobox__empty');
     expectHooksMatchSpec(document.body, 'COMBOBOX', { slots: ['spinner', 'empty'] });

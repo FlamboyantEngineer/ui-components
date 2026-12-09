@@ -1,15 +1,8 @@
 'use client';
 
-import {
-  type CSSProperties,
-  type KeyboardEvent,
-  type RefObject,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import { type KeyboardEvent, type RefObject, useMemo, useRef, useState } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
-import { createHooks } from '../../core/hooks.js';
+import { createHooks, measuredProperty, type MeasuredStyle } from '../../core/hooks.js';
 import type { BaseProps, Key, RefProps } from '../../core/props.js';
 import { useStrings } from '../../core/provider.js';
 import { GridList, GridListHeader, GridListItem, GridListSection } from '../../primitives/index.js';
@@ -36,7 +29,11 @@ export interface CharacterGridProps
   categories: readonly CharacterGridCategory[];
   /** Called with the character the reader chooses. */
   onSelect: (character: CharacterGridCharacter) => void;
-  /** Keeps the recently chosen characters in the provider's storage under this key. */
+  /** The recently chosen characters, most recent first (controlled). */
+  recentCharacters?: readonly string[] | undefined;
+  /** Called after a choice with the updated recent characters, most recent first. */
+  onRecentCharactersChange?: ((recent: string[]) => void) | undefined;
+  /** Keeps the recently chosen characters in the provider's storage under this key, uncontrolled. */
   persistKey?: string | undefined;
   /** Focuses the search field when the grid mounts. */
   autoFocus?: boolean | undefined;
@@ -81,11 +78,30 @@ function keepGridKeys(event: KeyboardEvent<HTMLElement>) {
 
 type CharacterFont = Pick<CharacterGridProps, 'fontFamily' | 'fontWeight' | 'fontStyle' | 'color'>;
 
-/** The caller's font and color for the characters, as the cells and the preview show them. */
-function toFontStyle(font: CharacterFont): CSSProperties | undefined {
-  const entries = Object.entries(font).filter(([, value]) => value !== undefined && value !== '');
-  return entries.length > 0 ? (Object.fromEntries(entries) as CSSProperties) : undefined;
+/**
+ * The caller's font and color for the characters, published once on the root as documented
+ * properties (`--ui-character-grid-font-family` and the others) for the host stylesheet to apply
+ * to the cells and the preview; only the values given.
+ */
+function toFontProperties(font: CharacterFont): MeasuredStyle | undefined {
+  const properties: Array<[string, string | number | undefined]> = [
+    ['character-grid-font-family', font.fontFamily],
+    [
+      'character-grid-font-weight',
+      font.fontWeight === undefined ? undefined : String(font.fontWeight),
+    ],
+    ['character-grid-font-style', font.fontStyle],
+    ['character-grid-color', font.color],
+  ];
+  const style: MeasuredStyle = {};
+  for (const [name, value] of properties) {
+    if (value !== undefined && value !== '') Object.assign(style, measuredProperty(name, value));
+  }
+  return Object.keys(style).length > 0 ? style : undefined;
 }
+
+/** How many matches a search shows at most, best first in the categories' order, as the emoji picker does. */
+const searchLimit = 60;
 
 /**
  * The grid's element, and the capture handler by which Down from the search field moves to the
@@ -118,19 +134,15 @@ function getCellKey(section: string, char: string): string {
 function CharacterPreview({
   active,
   first,
-  font,
 }: {
   active: ValueStore<CharacterGridCharacter | null>;
   first: CharacterGridCharacter | undefined;
-  font: CSSProperties | undefined;
 }) {
   const character = useStoreValue(active) ?? first;
   if (!character) return null;
   return (
     <div {...hooks.slot('preview')} aria-hidden="true">
-      <span {...hooks.slot('preview-char')} style={font}>
-        {character.char}
-      </span>
+      <span {...hooks.slot('preview-char')}>{character.char}</span>
       <span {...hooks.slot('preview-name')}>{character.name}</span>
       <span {...hooks.slot('preview-code')}>{formatCodePoints(character.char)}</span>
     </div>
@@ -142,7 +154,6 @@ interface CharacterSectionsProps extends Pick<
   'aria-label' | 'aria-labelledby'
 > {
   sections: readonly CharacterSection[];
-  font: CSSProperties | undefined;
   columns: number | undefined;
   gridRef: RefObject<HTMLDivElement | null>;
   onAction: (key: Key) => void;
@@ -152,7 +163,6 @@ interface CharacterSectionsProps extends Pick<
 /** The grid list: one section per category, headed by its label, one cell per character. */
 function CharacterSections({
   sections,
-  font,
   columns,
   gridRef,
   onAction,
@@ -185,7 +195,6 @@ function CharacterSections({
               id={getCellKey(section.key, character.char)}
               className={hooks.slotClass('cell')}
               textValue={character.name}
-              style={font}
               onHoverStart={() => onActiveChange(character)}
             >
               <span title={`${character.char} ${formatCharacterCode(character.char)}`}>
@@ -199,6 +208,22 @@ function CharacterSections({
   );
 }
 
+/** The first `limit` characters of the categories, in order; categories left empty are dropped. */
+function limitMatches(
+  categories: readonly CharacterGridCategory[],
+  limit: number,
+): CharacterGridCategory[] {
+  let left = limit;
+  return categories.flatMap((category) => {
+    if (left <= 0) return [];
+    const characters = category.characters.slice(0, left);
+    left -= characters.length;
+    return characters.length === category.characters.length
+      ? [category]
+      : [{ ...category, characters }];
+  });
+}
+
 /** The sections shown: recent characters first while nothing is searched, else the matches. */
 function useSections(
   categories: readonly CharacterGridCategory[],
@@ -207,9 +232,10 @@ function useSections(
 ) {
   const { recentCharacters } = useStrings();
   return useMemo(() => {
-    const shown: CharacterSection[] = filterCharacterCategories(categories, query).map(
-      (category) => ({ key: `category-${category.id}`, ...category }),
-    );
+    const shown: CharacterSection[] = limitMatches(
+      filterCharacterCategories(categories, query),
+      query.trim() === '' ? Infinity : searchLimit,
+    ).map((category) => ({ key: `category-${category.id}`, ...category }));
     if (query.trim() === '' && recent.length > 0) {
       shown.unshift({ key: 'recent', label: recentCharacters, characters: recent });
     }
@@ -232,6 +258,8 @@ export function CharacterGrid({
   ref,
   categories,
   onSelect,
+  recentCharacters,
+  onRecentCharactersChange,
   persistKey,
   autoFocus = false,
   fontFamily,
@@ -243,24 +271,23 @@ export function CharacterGrid({
   id,
   ...rest
 }: CharacterGridProps) {
-  const font = toFontStyle({ fontFamily, fontWeight, fontStyle, color });
+  const font = toFontProperties({ fontFamily, fontWeight, fontStyle, color });
   const strings = useStrings();
   const [query, setQuery] = useState('');
   const [active] = useState(() => createValueStore<CharacterGridCharacter | null>(null));
-  const recent = useRecentCharacters(persistKey, categories);
-  const { sections, byKey } = useSections(categories, query, recent.characters);
+  const { characters: recent, choose } = useRecentCharacters(
+    { recent: recentCharacters, onRecentChange: onRecentCharactersChange, persistKey, onSelect },
+    categories,
+  );
+  const { sections, byKey } = useSections(categories, query, recent);
   const { gridRef, moveToGrid } = useMoveToGrid();
   const labelledBy = rest['aria-labelledby'];
   const label = labelledBy ? undefined : (rest['aria-label'] ?? strings.characterGrid);
-  const choose = (character: CharacterGridCharacter | undefined) => {
-    if (!character) return;
-    recent.remember(character);
-    onSelect(character);
-  };
   return (
     <div
       ref={ref}
       {...hooks.root({ className, props: rest, data: { searching: query.trim() !== '' } })}
+      style={font}
       id={id}
       role="group"
       aria-label={label}
@@ -297,14 +324,13 @@ export function CharacterGrid({
           aria-label={label}
           aria-labelledby={labelledBy}
           sections={sections}
-          font={font}
           columns={columns}
           gridRef={gridRef}
           onAction={(key) => choose(byKey.get(key))}
           onActiveChange={active.set}
         />
       )}
-      <CharacterPreview active={active} first={sections[0]?.characters[0]} font={font} />
+      <CharacterPreview active={active} first={sections[0]?.characters[0]} />
     </div>
   );
 }

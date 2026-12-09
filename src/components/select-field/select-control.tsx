@@ -69,6 +69,7 @@ function useListProps(
     isLoading: Boolean(search?.isLoading),
     emptyMessage: renderEmpty(),
     more: search?.hasMore ? { isLoading: search.isLoadingMore, onLoadMore: search.loadMore } : null,
+    onRetry: search?.hasFailedMore ? search.loadMore : null,
   };
 }
 

@@ -93,7 +93,10 @@ export interface DateTimeFieldProps<M extends DateTimeFieldMode = 'date'>
   hourCycle?: 12 | 24 | undefined;
   /** Leaves the time zone segment out of a zoned value. */
   hideTimeZone?: boolean | undefined;
-  /** Refuses a `YYYY-MM-DD` date, such as a weekend: the calendar skips it and a typed one is invalid. */
+  /**
+   * Refuses a `YYYY-MM-DD` date, such as a weekend: the calendar skips it and a typed one is invalid.
+   * Keep it stable while its answers hold: a new function is new rules, so the field asks again.
+   */
   isDateUnavailable?: ((date: string) => boolean) | undefined;
   /**
    * Which days of a range must be available: every day (`contiguous`, the default) or only its

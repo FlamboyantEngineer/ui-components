@@ -34,6 +34,17 @@ describe('useRemoteSearch', () => {
     expect(load).toHaveBeenCalledTimes(2);
   });
 
+  it('UIC-COMBOBOX-5.1 searches the empty query at mount without the typing delay', async () => {
+    vi.useFakeTimers();
+    const load = vi.fn<RemoteLoader<string>>(async (query) => findWords(query));
+    const { result } = renderHook(() =>
+      useRemoteSearch({ load, source: load, minSearchLength: 0, searchDelay: 200 }),
+    );
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    expect(load).toHaveBeenCalledWith('', expect.any(AbortSignal));
+    expect(result.current.results).toEqual(words);
+  });
+
   it('UIC-COMBOBOX-5.1 lists nothing for a short query and nothing without a loader', async () => {
     const load = vi.fn<RemoteLoader<string>>(async (query) => findWords(query));
     const { result, rerender } = renderHook(
@@ -158,9 +169,30 @@ describe('useRemoteSearch', () => {
     await waitFor(() => expect(result.current.results).toEqual(['uno']));
     expect(second).toHaveBeenCalledWith('n', expect.any(AbortSignal));
     act(() => result.current.loadMore());
-    await waitFor(() => expect(result.current.hasFailed).toBe(true));
+    await waitFor(() => expect(result.current.hasFailedMore).toBe(true));
+    expect(result.current.hasFailed).toBe(false);
     expect(result.current.results).toEqual(['uno']);
     expect(result.current.hasMore).toBe(false);
     expect(first).toHaveBeenCalledTimes(1);
+  });
+
+  it('UIC-COMBOBOX-5.3 asks again for the page that failed and appends it', async () => {
+    let isOffline = true;
+    const load = vi.fn<RemoteLoader<string>>(async (_query, _signal, cursor) => {
+      if (cursor === undefined) return { items: ['one'], cursor: 'two' };
+      if (isOffline) throw new Error('offline');
+      return { items: ['two'] };
+    });
+    const { result } = renderHook(() => useRemoteSearch({ load, source: load, searchDelay: 0 }));
+    act(() => result.current.searchNow('n'));
+    await waitFor(() => expect(result.current.hasMore).toBe(true));
+    act(() => result.current.loadMore());
+    await waitFor(() => expect(result.current.hasFailedMore).toBe(true));
+    isOffline = false;
+    act(() => result.current.loadMore());
+    await waitFor(() => expect(result.current.results).toEqual(['one', 'two']));
+    expect(load).toHaveBeenLastCalledWith('n', expect.any(AbortSignal), 'two');
+    expect(result.current.hasFailedMore).toBe(false);
+    expect(result.current.hasMore).toBe(false);
   });
 });

@@ -1,6 +1,7 @@
 // Assets and paged asynchronous search shared by the picker and its result grid.
 
 import type { Key } from '../../core/props.js';
+import type { RemoteLoader, RemotePage } from '../../utils/use-remote-search.js';
 
 /** One asset a search returns. */
 export interface AssetPickerItem {
@@ -17,17 +18,10 @@ export interface AssetPickerItem {
 }
 
 /** One page of a search's assets; a `cursor` means another page follows. */
-export interface AssetPickerPage {
-  items: readonly AssetPickerItem[];
-  cursor?: string | undefined;
-}
+export type AssetPickerPage = RemotePage<AssetPickerItem>;
 
 /**
  * Finds the assets matching `query`, or with `cursor` the page after the one that returned it; it
- * should stop when `signal` aborts. A search without pages returns the assets alone.
+ * should stop when `signal` aborts. A loader without pages returns the assets alone.
  */
-export type AssetPickerSearch = (
-  query: string,
-  signal: AbortSignal,
-  cursor?: string,
-) => Promise<readonly AssetPickerItem[] | AssetPickerPage>;
+export type AssetPickerLoader = RemoteLoader<AssetPickerItem>;

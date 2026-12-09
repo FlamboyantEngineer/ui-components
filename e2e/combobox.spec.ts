@@ -34,6 +34,21 @@ test.describe('Combobox lab', () => {
     await lab.expectAccessible();
   });
 
+  test('UIC-COMBOBOX-8.3 submits a typed city and commits it on Enter', async ({ page, lab }) => {
+    await lab.open('combobox');
+    const area = section(page, 'Required typed city in a form');
+    const input = area.getByRole('combobox', { name: /City/ });
+    await area.getByRole('button', { name: 'Submit' }).click();
+    await expect(input).toHaveAttribute('aria-invalid', 'true');
+    await input.fill('Paris');
+    await input.press('Escape');
+    await input.press('Enter');
+    await expect(area.locator('[data-lab-output="Committed city"]')).toHaveText('text Paris');
+    await expect(input).not.toHaveAttribute('aria-invalid');
+    await area.getByRole('button', { name: 'Submit' }).click();
+    await expect(area.locator('[data-lab-output="Trip submitted"]')).toHaveText('city=Paris');
+  });
+
   test('UIC-COMBOBOX-5.6 closes an open list for good when the field is disabled', async ({
     page,
     lab,
@@ -52,7 +67,7 @@ test.describe('Combobox lab', () => {
     await expect(page.getByRole('listbox')).toHaveCount(0);
   });
 
-  test('UIC-COMBOBOX-1.3 shows disabled, read-only, invalid and pending states', async ({
+  test('UIC-COMBOBOX-1.3 shows disabled, read-only, invalid and loading states', async ({
     page,
     lab,
   }) => {
@@ -68,9 +83,9 @@ test.describe('Combobox lab', () => {
       'aria-invalid',
       'true',
     );
-    const pending = cell(page, 'search', 'pending', 'md');
-    await expect(pending.getByRole('combobox')).toHaveAttribute('aria-busy', 'true');
-    await expect(pending.locator('.ui-combobox__spinner')).toBeVisible();
+    const loading = cell(page, 'search', 'loading', 'md');
+    await expect(loading.getByRole('combobox')).toHaveAttribute('aria-busy', 'true');
+    await expect(loading.locator('.ui-combobox__spinner')).toBeVisible();
   });
 
   test('UIC-COMBOBOX-1.4 clears the text and keeps focus in the input', async ({ page, lab }) => {
