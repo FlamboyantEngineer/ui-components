@@ -10,10 +10,8 @@ import {
   type SetStateAction,
   useCallback,
   useContext,
-  useEffect,
   useLayoutEffect,
   useMemo,
-  useRef,
   useState,
 } from 'react';
 import { I18nProvider, RouterProvider, useLocale as useAriaLocale } from '../primitives/index.js';
@@ -21,10 +19,17 @@ import { omitUndefined } from '../utils/omit-undefined.js';
 import { useIsClient } from '../utils/use-is-client.js';
 import { useLatest } from '../utils/use-latest.js';
 import { useShallowStable } from '../utils/use-shallow-stable.js';
+import { readStoredItem, useDelayedWrite } from './delayed-write.js';
 import type { GlyphComponent, GlyphMap, GlyphName } from './glyph-types.js';
 import { composedDataSlot, mergeClassNames } from './hooks.js';
 import { en } from './locales/index.js';
-import { DEFAULT_LOCALE, formatMessage, type MessageValues } from './message-format.js';
+import {
+  DEFAULT_LOCALE,
+  DEFAULT_MESSAGES_LOCALE,
+  formatMessage,
+  type MessageLocales,
+  type MessageValues,
+} from './message-format.js';
 import { OverlayPresenceScope } from './overlay-presence.js';
 import { createMemoryStorage, type StoredRead, type UiStorage } from './storage.js';
 import { compileStrings, getDefaultStrings, type UiMessages, type UiStrings } from './strings.js';
@@ -47,7 +52,7 @@ export type UiNavigate = (href: string, routerOptions?: unknown) => void;
 /** Maps a router href to the native href a link renders. */
 export type UiHref = (href: string) => string;
 
-/** Formats an ICU MessageFormat message with the provider's locale. */
+/** Formats an ICU MessageFormat message in the provider's language and locale. */
 export type UiFormatMessage = (message: string, values?: MessageValues) => string;
 
 /**
@@ -68,7 +73,12 @@ export interface UiProviderProps {
    * so an object written inline recompiles nothing while they stay the same.
    */
   messages?: Partial<UiMessages> | undefined;
-  /** BCP 47 locale for the messages' plurals, numbers and lists, and for formatting, collation and direction. */
+  /**
+   * BCP 47 tag of the language `messages` are written in, which picks their plural forms and list
+   * words. Defaults to the outer provider's, and `en` below every provider.
+   */
+  messagesLocale?: string | undefined;
+  /** BCP 47 locale for numbers in the text, and for formatting, collation and direction. */
   locale?: string | undefined;
   /** Renders library links. Defaults to a plain anchor. */
   renderLink?: UiLinkRenderer | undefined;
@@ -123,78 +133,16 @@ export interface PersistentStateOptions<T> {
 /** The value, its setter, and `flush`, which writes a delayed change to the adapter now. */
 export type PersistentState<T> = [T, Dispatch<SetStateAction<T>>, () => void];
 
-/** A change waiting to be written, with the store it belongs to; encoded only when written. */
-interface PendingWrite {
-  storage: UiStorage;
-  key: string;
-  encode: () => string;
-}
-
-/** The stored text under `key`, or `null` when there is none or the adapter throws (blocked storage). */
-function readStoredItem(storage: UiStorage, key: string): string | null {
-  try {
-    return storage.getItem(key);
-  } catch {
-    return null;
-  }
-}
-
-/**
- * Writes changes to the adapter after `writeDelay`, keeping only the last one. The pending write
- * goes out at once when the key or adapter changes, the component unmounts or the page hides.
- */
-function useDelayedWrite(owner: { key: string | undefined; storage: UiStorage | undefined }) {
-  const pending = useRef<PendingWrite | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const flush = useCallback(() => {
-    clearTimeout(timer.current);
-    timer.current = undefined;
-    const write = pending.current;
-    pending.current = null;
-    // Persistence is best effort: a codec or an adapter that throws drops the write, not the tree.
-    try {
-      write?.storage.setItem(write.key, write.encode());
-    } catch {
-      // Dropped.
-    }
-  }, []);
-  const schedule = useCallback(
-    (write: PendingWrite, delay: number) => {
-      pending.current = write;
-      if (delay <= 0) return flush();
-      clearTimeout(timer.current);
-      timer.current = setTimeout(flush, delay);
-    },
-    [flush],
-  );
-  // Before the next owner's value is read or written, the last owner's change lands.
-  useLayoutEffect(() => flush, [flush, owner.key, owner.storage]);
-  // Mobile browsers often freeze or discard a hidden tab without `pagehide`: hiding writes too.
-  useEffect(() => {
-    if (!owner.storage || typeof window === 'undefined') return undefined;
-    const onVisibilityChange = () => {
-      if (window.document.visibilityState === 'hidden') flush();
-    };
-    window.addEventListener('pagehide', flush);
-    window.document.addEventListener('visibilitychange', onVisibilityChange);
-    return () => {
-      window.removeEventListener('pagehide', flush);
-      window.document.removeEventListener('visibilitychange', onVisibilityChange);
-    };
-  }, [flush, owner.storage]);
-  return useMemo(() => ({ schedule, flush }), [schedule, flush]);
-}
-
 /** Client-side navigation for React Aria links, inherited by nested providers. */
 interface UiRouter {
   navigate: UiNavigate;
   useHref?: UiHref | undefined;
 }
 
-/** Built-in text in one language: changing the messages or the locale changes all three together. */
+/** Built-in text in one language: changing the messages or a locale changes them together. */
 interface UiText {
   messages: UiMessages;
-  locale: string;
+  locales: MessageLocales;
   strings: UiStrings;
 }
 
@@ -214,7 +162,7 @@ const navigateNatively: UiNavigate = (href) => window.location.assign(href);
 
 const defaultText: UiText = {
   messages: en,
-  locale: DEFAULT_LOCALE,
+  locales: { language: DEFAULT_MESSAGES_LOCALE, locale: DEFAULT_LOCALE },
   get strings() {
     return getDefaultStrings();
   },
@@ -248,6 +196,7 @@ function useShallowStableOption<T extends object>(option: T | undefined): T | un
 export function UiProvider({
   glyphs: glyphsProp,
   messages: messagesProp,
+  messagesLocale,
   locale,
   renderLink,
   navigate,
@@ -269,17 +218,21 @@ export function UiProvider({
   // a host's I18nProvider or the browser's), so the text formats as the components do.
   const outerLocale = useAriaLocale().locale;
   const resolvedLocale = locale ?? outerLocale;
+  const language = messagesLocale ?? parentText.locales.language;
   const text = useMemo<UiText>(() => {
     const merged = messages
       ? { ...parentText.messages, ...omitUndefined(messages) }
       : parentText.messages;
-    if (merged === parentText.messages && resolvedLocale === parentText.locale) return parentText;
-    return {
-      messages: merged,
-      locale: resolvedLocale,
-      strings: compileStrings(merged, resolvedLocale),
-    };
-  }, [parentText, messages, resolvedLocale]);
+    const { locales } = parentText;
+    if (
+      merged === parentText.messages &&
+      resolvedLocale === locales.locale &&
+      language === locales.language
+    )
+      return parentText;
+    const next = { language, locale: resolvedLocale };
+    return { messages: merged, locales: next, strings: compileStrings(merged, next) };
+  }, [parentText, messages, resolvedLocale, language]);
   const glyphs = useMemo(
     () => (glyphOverrides ? { ...parentGlyphs, ...omitUndefined(glyphOverrides) } : parentGlyphs),
     [glyphOverrides, parentGlyphs],
@@ -335,20 +288,27 @@ export function useStrings(): UiStrings {
 }
 
 /**
- * Formats the host's own ICU MessageFormat messages with the provider's locale, so its sentences
- * follow the same plural rules, numbers and lists as the built-in text.
+ * Formats the host's own ICU MessageFormat messages in the provider's messages language and locale,
+ * so its sentences follow the same plural rules, numbers and lists as the built-in text.
  */
 export function useFormatMessage(): UiFormatMessage {
-  const { locale } = useContext(TextContext);
-  return useCallback((message, values) => formatMessage(message, values, locale), [locale]);
+  const { language } = useContext(TextContext).locales;
+  const locale = useLocale();
+  return useCallback(
+    (message, values) => formatMessage(message, values, { language, locale }),
+    [language, locale],
+  );
 }
 
 /**
- * The provider's locale: its `locale`, else the outer one. Its text, `useFormatMessage` and the
- * components below format in it, so a host formats its own dates and numbers to match.
+ * The locale the components below format in: the provider's `locale`, else the outer one, and
+ * outside every provider React Aria's (the browser's). A host formats its own dates and numbers in
+ * it to match.
  */
 export function useLocale(): string {
-  return useContext(TextContext).locale;
+  const text = useContext(TextContext);
+  const ariaLocale = useAriaLocale().locale;
+  return text === defaultText ? ariaLocale : text.locales.locale;
 }
 
 /** The provider's clock and time zone, inherited from outer providers. */

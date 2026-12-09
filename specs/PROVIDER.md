@@ -66,7 +66,7 @@ Verification: `src/core/provider.test.tsx`, `src/core/provider-options.test.tsx`
 
 ### UIC-PROVIDER-3.4 - Locale rules
 
-Messages shall format with the provider's locale, which is the locale React Aria uses below it (UIC-PROVIDER-4.1); outside every provider they format in `en-US`, the built-in English text's locale: plural categories follow the locale's rules (including languages without plural forms, such as Japanese), `#` and `{n, number}` group digits by locale, and a list value joins with the locale's own words and punctuation (`A, B, and C`, `A, B et C`, `A、B、C`). Line and column numbers and other identifiers pass as text, so they never group.
+Messages shall format with two locales. The language the messages are written in, `UiProvider`'s `messagesLocale` (inherited from the outer provider, and `en`, the built-in text's language, below every provider), picks plural categories (including languages without plural forms, such as Japanese) and the words and punctuation a list value joins with (`A, B, and C`, `A, B et C`, `A、B、C`). The provider's locale, which is the locale React Aria uses below it (UIC-PROVIDER-4.1), and `en-US` outside every provider, groups the digits of `#` and `{n, number}`. So a host that ships English text only and formats in the reader's locale reads "21 more items" and "0 items" in a Russian or French browser, with the digits grouped the reader's way. A host that gives a language file names its language in `messagesLocale`. Line and column numbers and other identifiers pass as text, so they never group.
 
 Implementation: `src/core/message-format.ts`
 Verification: `src/core/message-format.test.ts`, `src/core/provider.test.tsx`, `e2e/languages.spec.ts`
@@ -80,7 +80,7 @@ Verification: `src/core/locales/index.test.ts`, `e2e/languages.spec.ts`
 
 ### UIC-PROVIDER-3.6 - Host messages
 
-`formatMessage(message, values, locale)` and `useFormatMessage()` shall format a host's own ICU messages with the same rules, the hook with the provider's locale, so a host builds its sentences, counts and lists the way the library does. A list value `{ items, type: 'or' }` or `{ items, type: 'unit' }` joins its items with "or" or with commas only. An argument passed as `undefined` or `null` reads as empty text, picks a `select`'s `other` branch and counts as zero in a plural (picking its `=0` branch) or a number, at any depth of the message; an argument the message names but `values` leaves out throws, as a malformed message does, so a misspelt argument or a stale translation never prints a silent gap. Only the own entries of `values` are arguments, so a name such as `toString`, `constructor` or `__proto__` is provided or left out like any other.
+`formatMessage(message, values, locale)` and `useFormatMessage()` shall format a host's own ICU messages with the same rules, so a host builds its sentences, counts and lists the way the library does. `formatMessage` takes one locale for both the language and the numbers, or a `MessageLocales` (`{ language, locale }`) that gives each its own; the hook uses the provider's `messagesLocale` and locale. A list value `{ items, type: 'or' }` or `{ items, type: 'unit' }` joins its items with "or" or with commas only. An argument passed as `undefined` or `null` reads as empty text, picks a `select`'s `other` branch and counts as zero in a plural (picking its `=0` branch) or a number, at any depth of the message; an argument the message names but `values` leaves out throws, as a malformed message does, so a misspelt argument or a stale translation never prints a silent gap. Only the own entries of `values` are arguments, so a name such as `toString`, `constructor` or `__proto__` is provided or left out like any other.
 
 Implementation: `src/core/message-format.ts`, `src/core/provider.tsx`
 Verification: `src/core/message-format.test.ts`, `src/core/provider.test.tsx`
@@ -89,7 +89,7 @@ Verification: `src/core/message-format.test.ts`, `src/core/provider.test.tsx`
 
 ### UIC-PROVIDER-4.1 - React Aria locale
 
-`UiProvider`'s `locale` prop shall set the locale React Aria uses for formatting, collation and text direction below it. Without it, the provider takes the outer locale: a parent provider's, a host's `I18nProvider`'s, or else the browser's. That one locale serves both React Aria and the provider's text (UIC-PROVIDER-3.4) and `useFormatMessage`, so a provider given `messages` alone formats its sentences as its components format dates and numbers. `useLocale()` returns that locale, so a host formats its own dates and numbers in it, as the components do.
+`UiProvider`'s `locale` prop shall set the locale React Aria uses for formatting, collation and text direction below it. Without it, the provider takes the outer locale: a parent provider's, a host's `I18nProvider`'s, or else the browser's. That one locale serves both React Aria and the provider's text (UIC-PROVIDER-3.4) and `useFormatMessage`, so a provider given `messages` alone formats its sentences as its components format dates and numbers. `useLocale()` returns that locale, so a host formats its own dates and numbers in it, as the components do; outside every provider it returns React Aria's locale (a host `I18nProvider`'s or the browser's), which the components format dates and numbers in there.
 
 Implementation: `src/core/provider.tsx`
 Verification: `src/core/provider.test.tsx`, `src/core/provider-options.test.tsx`, `e2e/languages.spec.ts`
@@ -130,7 +130,7 @@ Verification: `src/core/provider.test.tsx`, `src/core/provider-delayed-write.tes
 
 `usePersistentState(key, initialValue, { codec, writeDelay })` shall return the value, its setter and `flush`. The value changes at once. With `writeDelay`, the adapter write waits that many milliseconds after the last change and writes only the last value, encoded only then, so a burst of changes such as typing writes once; `flush` writes a waiting change now. A waiting change shall be written under the key and adapter it was made for when the key or adapter changes, when the component unmounts and when the page hides (`pagehide`, or the document becoming hidden, which mobile browsers report before freezing or discarding a tab without `pagehide`). The value the state then shows shall agree with what that write left: a new adapter over the same backing store (an adapter wrapped anew on each render, such as an inline `createSafeStorage`) is read again once the waiting change is written, before paint, so the state keeps the newer value rather than rolling back, while a different store, or a new key, shows its own value. Storage is never written during render. Without `writeDelay` every change is written at once.
 
-Implementation: `src/core/provider.tsx`, `labs/src/provider-storage-cases.tsx`
+Implementation: `src/core/provider.tsx`, `src/core/delayed-write.ts`, `labs/src/provider-storage-cases.tsx`
 Verification: `src/core/provider-delayed-write.test.tsx`, `src/components/message-composer/use-composer-state.test.tsx`, `e2e/provider.spec.ts`
 
 ### UIC-PROVIDER-6.4 - Controlled or persisted values

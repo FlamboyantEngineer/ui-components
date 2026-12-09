@@ -221,7 +221,7 @@ export {
   pickDataAttributes,
   splitDataAttributes,
 } from './hooks.js';
-export type { MessageList, MessageValue, MessageValues } from './message-format.js';
+export type { MessageList, MessageLocales, MessageValue, MessageValues } from './message-format.js';
 export { formatMessage } from './message-format.js';
 export type { OverlayPresence } from './overlay-presence.js';
 export { useIsOverlayActive, useOverlayPresence } from './overlay-presence.js';

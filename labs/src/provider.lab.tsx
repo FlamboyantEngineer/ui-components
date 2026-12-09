@@ -201,7 +201,11 @@ mountLab(
       <StateMatrix
         axes={{ key: stringNames, language: languageNames }}
         render={({ key, language }) => (
-          <UiProvider locale={languageLocales[language]} messages={languages[language]}>
+          <UiProvider
+            locale={languageLocales[language]}
+            messagesLocale={language}
+            messages={languages[language]}
+          >
             <StringValue name={key} />
           </UiProvider>
         )}
