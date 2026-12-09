@@ -1046,7 +1046,7 @@ const restCases = {
   },
   ProseTable: {
     element: (ref) => (
-      <ProseTable ref={ref} header={[{ key: 'fruit', content: 'Fruit' }]} rows={[]} />
+      <ProseTable ref={ref} header={[{ id: 'fruit', content: 'Fruit' }]} rows={[]} />
     ),
     root: 'ui-prose-table',
   },

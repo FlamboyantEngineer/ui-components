@@ -172,7 +172,7 @@ function applyAxisAction(
   action: RelationMatrixAxisAction,
   create: () => RelationMatrixItem,
 ): RelationMatrixItem[] {
-  const at = items.findIndex((item) => item.id === action.item);
+  const at = items.findIndex((item) => item.id === action.key);
   const next = [...items];
   if (at < 0) return next;
   if (action.action === 'remove') next.splice(at, 1);
@@ -214,10 +214,10 @@ function EditableMatrix({
     // A removed item takes its relations with it.
     if (action.action === 'remove') {
       setRelations(
-        relations.filter((relation) => (isRow ? relation.row : relation.column) !== action.item),
+        relations.filter((relation) => (isRow ? relation.row : relation.column) !== action.key),
       );
     }
-    setOutput(`${action.axis} ${String(action.item)}: ${action.action}`);
+    setOutput(`${action.axis} ${String(action.key)}: ${action.action}`);
   };
   return (
     <div data-lab-demo={demo}>

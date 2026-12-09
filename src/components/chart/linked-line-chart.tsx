@@ -189,7 +189,7 @@ function CaptureView({
   });
   const highlights = [
     ...(props.highlights ?? []),
-    ...(extra.find((row) => row.key === placement.selection.current)?.highlights ?? []),
+    ...(extra.find((row) => row.id === placement.selection.current)?.highlights ?? []),
   ];
   return (
     <>

@@ -57,8 +57,8 @@ export type RelationMatrixAxisOperation = 'move' | 'insert' | 'remove';
 /** A header action on a row or column item, for its owner to apply. */
 export interface RelationMatrixAxisAction {
   axis: 'row' | 'column';
-  /** The item whose header the menu opened on. */
-  item: Key;
+  /** The key of the item whose header the menu opened on. */
+  key: Key;
   /**
    * Move the item one place earlier or later in its axis, insert a new item just before or after
    * it, or remove it.
@@ -84,7 +84,7 @@ export type RelationMatrixMenuAction = RelationMatrixAxisAction['action'] | 'rem
 export type RelationMatrixMenuIcons = MenuActionIcons<RelationMatrixMenuAction>;
 
 /** What a matrix menu opened on, by its items' keys. */
-type MenuTarget = { type: 'cell'; row: Key; column: Key } | { type: 'row' | 'column'; item: Key };
+type MenuTarget = { type: 'cell'; row: Key; column: Key } | { type: 'row' | 'column'; key: Key };
 
 interface MatrixMenuOptions {
   root: RefObject<HTMLDivElement | null>;
@@ -205,7 +205,7 @@ function axisMenu(
   );
   const onAction = (key: Key) => {
     if (!isOneOf(axisActions, key)) return;
-    options.onAxisAction?.({ axis: target.axis, item: target.item.id, action: key });
+    options.onAxisAction?.({ axis: target.axis, key: target.item.id, action: key });
   };
   return { label: strings.relationItemActions(target.item.label), entries, onAction };
 }
@@ -224,7 +224,7 @@ function resolveMenu(
     return row && column ? cellMenu({ row, column }, options, context.strings) : null;
   }
   const items = target.type === 'row' ? rows : columns;
-  const at = items.findIndex((item) => item.id === target.item);
+  const at = items.findIndex((item) => item.id === target.key);
   const item = items[at];
   if (!item) return null;
   return axisMenu({ axis: target.type, item, at, count: items.length }, options, context);
@@ -241,8 +241,8 @@ function findTarget(node: EventTarget, options: MatrixMenuOptions): MenuTarget |
     return options.onRelationChange ? { type: 'cell', row: row.id, column: column.id } : null;
   }
   if (!hasAxisMenu) return null;
-  if (row && position.column === -1) return { type: 'row', item: row.id };
-  if (column && position.row === -1) return { type: 'column', item: column.id };
+  if (row && position.column === -1) return { type: 'row', key: row.id };
+  if (column && position.row === -1) return { type: 'column', key: column.id };
   return null;
 }
 

@@ -141,17 +141,17 @@ function columns(
 ): ProseTableColumn[] {
   return [
     {
-      key: 'mark',
+      id: 'mark',
       content: hasMeasurements ? s.chartMeasurement : s.chartPoint,
       isRowHeader: true,
     },
     {
-      key: 'position',
+      id: 'position',
       content: hasMeasurements ? xLabel + ' / ' + s.chartAmount : xLabel,
       align: 'end',
     },
     ...lanes.map(({ channel }) => ({
-      key: 'channel:' + toKeyIdentity(channel.id),
+      id: 'channel:' + toKeyIdentity(channel.id),
       align: 'end' as const,
       content: channel.label + (channel.unit ? ' (' + channel.unit + ')' : ''),
     })),
@@ -232,8 +232,8 @@ export function LinkedReadings(props: LinkedReadingsProps) {
             ...cell,
             content: (
               <ReadingTarget
-                selected={row.key === selection.current}
-                markId={pairs.find((p) => p.id === row.key)?.id}
+                selected={row.id === selection.current}
+                markId={pairs.find((p) => p.id === row.id)?.id}
               >
                 {cell.content}
               </ReadingTarget>
@@ -243,10 +243,10 @@ export function LinkedReadings(props: LinkedReadingsProps) {
   }));
   const identify = (row: ProseTableRow) => ({
     ...row,
-    id: selection.rowId(row.key),
-    'aria-current': row.key === selection.current || undefined,
+    anchorId: selection.rowId(row.id),
+    'aria-current': row.id === selection.current || undefined,
   });
-  const keys = new Map([...rows, ...footer].map((row) => [selection.rowId(row.key), row.key]));
+  const keys = new Map([...rows, ...footer].map((row) => [selection.rowId(row.id), row.id]));
   return (
     <CursorRowMenu
       marks={[...getChartMarks(placement, lanes), ...pairs]}

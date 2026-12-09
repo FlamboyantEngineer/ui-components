@@ -237,14 +237,14 @@ function renderInline(
 
 function renderTable(node: MarkdownTable, context: RenderContext) {
   const header = node.header.map((cell, column) => ({
-    key: String(column),
+    id: String(column),
     content: renderMarkdownNodes(cell, context),
     align: node.align[column] ?? undefined,
   }));
   const rows = node.rows.map((row, index) => ({
-    key: String(index),
+    id: String(index),
     cells: row.map((cell, column) => ({
-      key: String(column),
+      id: String(column),
       content: renderMarkdownNodes(cell, context),
     })),
   }));
