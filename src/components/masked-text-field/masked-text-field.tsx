@@ -18,9 +18,9 @@ import { isComposingInput, isComposingKey } from '../../utils/is-composing-key.j
 import { useLatest } from '../../utils/use-latest.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { useAnnounce } from '../announcer/announcer.js';
-import { FieldFormValue, type FieldIssues, useScopedDisabled } from '../field/field.js';
+import type { FieldIssues } from '../field/field.js';
 import {
-  TextField,
+  SubmittingTextField,
   type TextFieldControlProps,
   type TextFieldElement,
   type TextFieldProps,
@@ -246,37 +246,29 @@ export function MaskedTextField({
     return validate?.(characters);
   };
   const deleteKey = useLiteralDeletion({ input, mask, setRaw: takeRaw });
-  // The hidden raw value follows a disabled scope (a fieldset, a form section) as the field does.
-  const isScopeDisabled = useScopedDisabled(props.isDisabled);
   return (
-    <>
-      <TextField
-        {...props}
-        {...hooks.root({ className, data: { complete: isComplete } })}
-        description={refusal.isPasteRefused ? strings.maskTooLong : description}
-        value={composition.text ?? maskText(raw, mask)}
-        defaultValue={toText(defaultValue)}
-        committedValue={toText(committedValue)}
-        onChange={(text) =>
-          composition.isActive() ? composition.edit(text) : takeRaw(toRaw(text))
-        }
-        controlProps={composition.controlProps}
-        onCommit={onCommit ? (text) => onCommit(toRaw(text)) : undefined}
-        validate={check}
-        transformInput={(text) => maskText(toRaw(text), mask)}
-        name={formValue === 'formatted' ? name : undefined}
-        placeholder={placeholder ?? maskPlaceholder(mask)}
-        inputMode={inputMode ?? (isNumericMask(mask) ? 'numeric' : undefined)}
-        inputRef={ref}
-        onKeyDown={(event) => {
-          deleteKey(event);
-          if (!event.isDefaultPrevented()) onKeyDown?.(event);
-        }}
-      />
-      {formValue === 'raw' ? (
-        <FieldFormValue name={name} value={raw} isDisabled={isScopeDisabled} form={props.form} />
-      ) : null}
-    </>
+    <SubmittingTextField
+      {...props}
+      {...hooks.root({ className, data: { complete: isComplete } })}
+      description={refusal.isPasteRefused ? strings.maskTooLong : description}
+      value={composition.text ?? maskText(raw, mask)}
+      defaultValue={toText(defaultValue)}
+      committedValue={toText(committedValue)}
+      onChange={(text) => (composition.isActive() ? composition.edit(text) : takeRaw(toRaw(text)))}
+      controlProps={composition.controlProps}
+      onCommit={onCommit ? (text) => onCommit(toRaw(text)) : undefined}
+      validate={check}
+      transformInput={(text) => maskText(toRaw(text), mask)}
+      name={name}
+      submittedValue={formValue === 'raw' ? raw : undefined}
+      placeholder={placeholder ?? maskPlaceholder(mask)}
+      inputMode={inputMode ?? (isNumericMask(mask) ? 'numeric' : undefined)}
+      inputRef={ref}
+      onKeyDown={(event) => {
+        deleteKey(event);
+        if (!event.isDefaultPrevented()) onKeyDown?.(event);
+      }}
+    />
   );
 }
 
