@@ -100,5 +100,6 @@ describe('CalendarView render cost', () => {
     expect(changed.drawn.WeekDay).toBe(1);
     expect(changed.drawn.CalendarEventButton).toBe(1);
     expect(screen.getByRole('button', { name: /^Renamed,/ })).toBeInTheDocument();
-  });
+    // Mounting 1,000 events is slow on a CI runner; the counts are what is held.
+  }, 30_000);
 });

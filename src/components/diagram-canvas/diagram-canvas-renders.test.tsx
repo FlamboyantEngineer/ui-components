@@ -94,5 +94,6 @@ describe('DiagramCanvas render cost', () => {
     const moving = await countCommits(() => rerender(view(moved)));
     // The two edges joined to the node; every edge drew again before.
     expect(moving.drawn.DiagramEdgeShape).toBe(2);
-  });
+    // Mounting 2,000 nodes takes about 2 s here and over 5 s on a CI runner; the counts are what is held.
+  }, 30_000);
 });
