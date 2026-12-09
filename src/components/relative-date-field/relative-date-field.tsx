@@ -19,6 +19,7 @@ import {
   type FieldIssue,
   type FieldState,
   type FieldTextInputProps,
+  isFieldValueEqual,
   useFieldControl,
 } from '../field/field.js';
 import {
@@ -238,8 +239,9 @@ function usePick<K extends RelativeDateFieldMode>(
   const { timeZone } = bounds;
   const commit = (next: RelativeDateValue) => {
     if (!isPickableValue(next, kind, bounds)) return;
+    // A value the field holds, picked again, is no change.
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the value comes from this field's own kind K
-    state.setValue(next as RelativeDateFieldValue<K>);
+    if (!isFieldValueEqual(next, state.value)) state.setValue(next as RelativeDateFieldValue<K>);
     state.commit();
   };
   const pickDate = (picked: string | DateRangeValue) => {

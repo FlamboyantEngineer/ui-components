@@ -57,7 +57,7 @@ Verification: `src/components/relative-date-field/relative-date-calendar.test.ts
 
 ### UIC-RELATIVE-DATE-FIELD-2.2 - Preset labels and computed presets
 
-A `{ amount, unit }` preset with a `label` shall be listed under that label instead of the generated one. A preset `{ label, getValue }` is listed under its label and commits the value `getValue(now)` returns from the field's clock, such as the end of the quarter. A `{ amount, unit }` preset whose amount is not a whole number (`2.5`, `Infinity`, `NaN`) names no date: it is left out of the list, with a development warning.
+A `{ amount, unit }` preset with a `label` shall be listed under that label instead of the generated one. Picking a preset (or a calendar date) whose value is the one the field holds reports no change. A preset `{ label, getValue }` is listed under its label and commits the value `getValue(now)` returns from the field's clock, such as the end of the quarter. A `{ amount, unit }` preset whose amount is not a whole number (`2.5`, `Infinity`, `NaN`) names no date: it is left out of the list, with a development warning.
 
 Implementation: `src/components/relative-date-field/relative-date-field.tsx`, `src/components/relative-date-field/relative-date.ts`
 Verification: `src/components/relative-date-field/relative-date-select.test.tsx`, `src/components/relative-date-field/relative-date.test.ts`, `e2e/relative-date-field.spec.ts`

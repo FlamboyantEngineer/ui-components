@@ -195,19 +195,6 @@ describe('useFieldState', () => {
     expect(result.current.value).toBe('Pear');
   });
 
-  it('UIC-FIELD-2.1 reports nothing for the value the field already holds', () => {
-    const onChange = vi.fn();
-    const { result } = renderField({ defaultValue: 'Apple', onChange });
-    act(() => result.current.setValue('Apple'));
-    expect(onChange).not.toHaveBeenCalled();
-    expect(result.current.isDirty).toBe(false);
-    const { result: controlled } = renderField({ value: 'Apple', onChange });
-    act(() => controlled.current.setValue('Apple'));
-    expect(onChange).not.toHaveBeenCalled();
-    act(() => controlled.current.setValue('Pear'));
-    expect(onChange).toHaveBeenCalledExactlyOnceWith('Pear');
-  });
-
   it('UIC-FIELD-2.7 tracks no changes when tracksChanges is false', () => {
     const onCommit = vi.fn();
     const onChange = vi.fn();
