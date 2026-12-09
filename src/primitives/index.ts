@@ -125,6 +125,7 @@ export {
   parseIsoDate,
   parseIsoDateTime,
   parseIsoTime,
+  readAbsoluteInstant,
   resetLocalTimeZone,
   setLocalTimeZone,
   startOfWeek,
