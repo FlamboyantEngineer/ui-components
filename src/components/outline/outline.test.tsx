@@ -663,6 +663,8 @@ function laidOutViewport() {
     clientHeight: { configurable: true, get: () => 200 },
   });
   viewport.getBoundingClientRect = () => boxRect({ top: 0 });
+  // jsdom has no element scrolling: a reveal's request is dropped, and the test scrolls by itself.
+  viewport.scrollTo = () => undefined;
   for (const [id, top] of tops) {
     const heading = document.createElement('h2');
     heading.id = id;
@@ -675,7 +677,6 @@ function laidOutViewport() {
     viewport,
     scrollTo(top: number) {
       scrollTop = top;
-
       fireEvent.scroll(viewport);
       act(() => frames.splice(0).forEach((callback) => callback(0)));
     },
@@ -731,7 +732,6 @@ describe('Outline tracking start', () => {
     page.scrollTo(700);
     expect(currentName()).toBe('Design');
     // The reader's own scroll moves the mark again.
-
     fireEvent.wheel(page.viewport);
     page.scrollTo(320);
     expect(currentName()).toBe('Scope');
