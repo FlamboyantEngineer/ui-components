@@ -117,6 +117,7 @@ describe('TextField reveal state', () => {
 
   it('UIC-TEXT-FIELD-3.5 keeps the state across type, disabled and read-only changes', async () => {
     const user = userEvent.setup();
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const { rerender } = render(
       <TextField label="Password" type="password" allowsReveal isRevealed />,
     );
@@ -129,12 +130,15 @@ describe('TextField reveal state', () => {
     rerender(<TextField label="Password" type="text" allowsReveal />);
     expect(screen.queryByRole('button', { name: 'Show Password' })).not.toBeInTheDocument();
     rerender(<TextField label="Password" type="password" allowsReveal />);
+    // Left uncontrolled, it stays revealed, as the last controlled value said (UIC-COMPOSITION-5.1).
+    expect(input).toHaveAttribute('type', 'text');
     const reveal = screen.getByRole('button', { name: 'Show Password' });
     await user.click(reveal);
+    expect(input).toHaveAttribute('type', 'password');
     rerender(<TextField label="Password" type="email" allowsReveal />);
     expect(input).toHaveAttribute('type', 'email');
     rerender(<TextField label="Password" type="password" allowsReveal />);
-    expect(input).toHaveAttribute('type', 'text');
+    expect(input).toHaveAttribute('type', 'password');
   });
 
   it('UIC-TEXT-FIELD-3.5 holds one state per field', async () => {
