@@ -103,4 +103,126 @@ describe('ComboboxField', () => {
     await user.click(screen.getByRole('button', { name: 'Restore Cities' }));
     expect(chipTexts()).toEqual(['Oslo']);
   });
+
+  it('UIC-COMBOBOX-8.3 fills a required aria form with typed text and submits it', async () => {
+    const user = userEvent.setup();
+    const submitted = vi.fn();
+    const onCommit = vi.fn();
+    render(
+      <Form
+        aria-label="Trip"
+        validationBehavior="aria"
+        onSubmit={(event) => {
+          prevent(event);
+          submitted(new FormData(event.currentTarget).get('city'));
+        }}
+      >
+        <ComboboxField
+          label="City"
+          name="city"
+          isRequired
+          allowsCustomValue
+          defaultItems={cities}
+          onCommit={onCommit}
+        />
+        <button type="submit">Save</button>
+      </Form>,
+    );
+    const input = screen.getByRole('combobox', { name: /City/ });
+    await user.type(input, 'Paris');
+    await user.keyboard('{Escape}');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(onCommit).toHaveBeenCalledWith({ text: 'Paris' });
+    expect(input).not.toHaveAttribute('aria-invalid');
+    expect(submitted).toHaveBeenCalledWith('Paris');
+  });
+
+  it('UIC-COMBOBOX-8.3 reports typed text as it changes and commits it on Enter', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const onCommit = vi.fn();
+    render(
+      <ComboboxField
+        label="City"
+        allowsCustomValue
+        defaultItems={cities}
+        onChange={onChange}
+        onCommit={onCommit}
+      />,
+    );
+    const input = screen.getByRole('combobox', { name: 'City' });
+    await user.type(input, 'Bergen');
+    expect(onChange).toHaveBeenLastCalledWith({ text: 'Bergen' });
+    expect(onCommit).not.toHaveBeenCalled();
+    await user.keyboard('{Escape}{Enter}');
+    expect(onCommit).toHaveBeenCalledTimes(1);
+    expect(onCommit).toHaveBeenCalledWith({ text: 'Bergen' });
+    expect(input).toHaveValue('Bergen');
+  });
+
+  it('UIC-COMBOBOX-8.3 commits a pick as its id and typed text over it as text', async () => {
+    const user = userEvent.setup();
+    const onCommit = vi.fn();
+    render(
+      <>
+        <ComboboxField label="City" allowsCustomValue defaultItems={cities} onCommit={onCommit} />
+        <button type="button">Elsewhere</button>
+      </>,
+    );
+    const input = screen.getByRole('combobox', { name: 'City' });
+    await user.type(input, 'ro');
+    await user.click(await screen.findByRole('option', { name: 'Rome' }));
+    expect(onCommit).toHaveBeenLastCalledWith({ id: 'rome' });
+    expect(input).toHaveValue('Rome');
+    await user.type(input, 'x');
+    await user.keyboard('{Escape}');
+    expect(onCommit).toHaveBeenCalledTimes(1);
+    await user.click(screen.getByRole('button', { name: 'Elsewhere' }));
+    expect(onCommit).toHaveBeenLastCalledWith({ text: 'Romex' });
+    expect(input).toHaveValue('Romex');
+  });
+
+  it('UIC-COMBOBOX-8.3 restores committed typed text and is dirty while it differs', async () => {
+    const user = userEvent.setup();
+    render(
+      <ComboboxField
+        label="City"
+        allowsCustomValue
+        defaultItems={cities}
+        committedValue={{ text: 'Paris' }}
+        defaultValue={{ text: 'Paris' }}
+        showRestoreButton
+      />,
+    );
+    const input = screen.getByRole('combobox', { name: 'City' });
+    expect(input).toHaveValue('Paris');
+    await user.clear(input);
+    await user.type(input, 'li');
+    await user.click(await screen.findByRole('option', { name: 'Lima' }));
+    expect(input).toHaveValue('Lima');
+    await user.click(screen.getByRole('button', { name: 'Restore City' }));
+    expect(input).toHaveValue('Paris');
+    expect(screen.queryByRole('button', { name: 'Restore City' })).not.toBeInTheDocument();
+  });
+
+  it('UIC-COMBOBOX-8.3 counts blank typed text as empty', async () => {
+    const user = userEvent.setup();
+    render(
+      <Form aria-label="Trip" validationBehavior="aria" onSubmit={prevent}>
+        <ComboboxField
+          label="City"
+          name="city"
+          isRequired
+          allowsCustomValue
+          defaultItems={cities}
+        />
+        <button type="submit">Save</button>
+      </Form>,
+    );
+    const input = screen.getByRole('combobox', { name: /City/ });
+    await user.type(input, '   ');
+    await user.keyboard('{Escape}');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+  });
 });

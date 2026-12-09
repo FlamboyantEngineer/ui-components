@@ -34,6 +34,21 @@ test.describe('Combobox lab', () => {
     await lab.expectAccessible();
   });
 
+  test('UIC-COMBOBOX-8.3 submits a typed city and commits it on Enter', async ({ page, lab }) => {
+    await lab.open('combobox');
+    const area = section(page, 'Required typed city in a form');
+    const input = area.getByRole('combobox', { name: /City/ });
+    await area.getByRole('button', { name: 'Submit' }).click();
+    await expect(input).toHaveAttribute('aria-invalid', 'true');
+    await input.fill('Paris');
+    await input.press('Escape');
+    await input.press('Enter');
+    await expect(area.locator('[data-lab-output="Committed city"]')).toHaveText('text Paris');
+    await expect(input).not.toHaveAttribute('aria-invalid');
+    await area.getByRole('button', { name: 'Submit' }).click();
+    await expect(area.locator('[data-lab-output="Trip submitted"]')).toHaveText('city=Paris');
+  });
+
   test('UIC-COMBOBOX-5.6 closes an open list for good when the field is disabled', async ({
     page,
     lab,

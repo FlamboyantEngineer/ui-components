@@ -292,7 +292,7 @@ Verification: `src/components/combobox/combobox-parts.test.tsx`, `e2e/composed-p
 
 ### UIC-COMBOBOX-8.1 - Combobox field
 
-`ComboboxField` shall be a field (`FieldInputProps`, [FIELD.md](FIELD.md)) whose control is a `Combobox`, with the root `ui-combobox-field` (also `ui-field`) publishing `data-selection-mode` (`single` or `multiple`). It takes the combobox's own options (the suggestions, `items`, `defaultItems`, `loadItems` and paging, `knownOptions`, `inputValue`, `allowsCustomValue`, the list's options, `variant`, `placeholder` and the open state) and hands the combobox the field's control naming, description, states and size; its value is the combobox's (the picked id or `null`, or the list of ids), `onChange(value)` receives it without the change details, and each pick, chip removal or clear commits at once. The field's `label` names the input and, for a multiple field, its chips; the field focuses the input after a restore; `inputRef` still receives the input. `isPending` both makes the field pending and draws the combobox's busy indicator.
+`ComboboxField` shall be a field (`FieldInputProps`, [FIELD.md](FIELD.md)) whose control is a `Combobox`, with the root `ui-combobox-field` (also `ui-field`) publishing `data-selection-mode` (`single` or `multiple`). It takes the combobox's own options (the suggestions, `items`, `defaultItems`, `loadItems` and paging, `knownOptions`, `inputValue`, `allowsCustomValue`, the list's options, `variant`, `placeholder` and the open state) and hands the combobox the field's control naming, description, states and size; its value is the combobox's (the picked id or `null`, or the list of ids), `onChange(value)` receives it without the change details, and each pick, chip removal or clear commits at once. A single field with `allowsCustomValue` takes typed text as its value too (UIC-COMBOBOX-8.3). The field's `label` names the input and, for a multiple field, its chips; the field focuses the input after a restore; `inputRef` still receives the input. `isPending` both makes the field pending and draws the combobox's busy indicator.
 
 Implementation: `src/components/combobox/combobox-field.tsx`, `labs/reference/combobox.css`
 Verification: `src/components/combobox/combobox-field.test.tsx`, `test/field-families.test.ts`
@@ -302,6 +302,13 @@ Verification: `src/components/combobox/combobox-field.test.tsx`, `test/field-fam
 Inside a `Form`, `ComboboxField` shall show the form's error for its `name` (`validationErrors`), take part in the form's validity (UIC-FIELD-3) and, while `isRequired` and empty, block its form's submit with the field's own message instead of the browser's (the combobox reports through ARIA only); the picked ids submit under `name`, or the typed text with `allowsCustomValue` (UIC-COMBOBOX-2.8).
 
 Implementation: `src/components/combobox/combobox-field.tsx`
+Verification: `src/components/combobox/combobox-field.test.tsx`
+
+### UIC-COMBOBOX-8.3 - Typed text as the value
+
+A single `ComboboxField` with `allowsCustomValue` shall hold a `ComboboxEntry`: `{ id }` for a picked option, `{ text }` for text the reader typed that names no option, or `null`. Typing makes the text the value (`onChange({ text })` on each change; typing over a picked option's label turns the value into text), and the field counts as empty, for `isRequired` and its filled state, only while no option is picked and the trimmed text is empty. Typed text commits on Enter and when focus leaves the field, as a text field's does; a pick, the clear button or emptying the text commits at once. Dirty state, Restore, Reset and undo cover the text: a restored or controlled `{ text }` is written back into the input, and `{ id }` shows the option's label. The field owns the input's text, so it takes no `inputValue` or `defaultInputValue`; `onInputChange` still reports each change with its reason. A multiple field keeps ids only.
+
+Implementation: `src/components/combobox/combobox-field.tsx`, `src/components/combobox/combobox-picked-text.tsx`
 Verification: `src/components/combobox/combobox-field.test.tsx`
 
 ## Hooks

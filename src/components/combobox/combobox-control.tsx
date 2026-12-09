@@ -1,6 +1,6 @@
 'use client';
 
-import { type ReactNode, type Ref, useRef } from 'react';
+import { type KeyboardEvent, type ReactNode, type Ref, useRef } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import type {
   BaseProps,
@@ -19,7 +19,7 @@ import { ComboboxInputs } from './combobox-frame.js';
 import { comboboxHooks as hooks } from './combobox-hooks.js';
 import type { ComboboxItem, ComboboxOption } from './combobox-options.js';
 import { ComboboxLayout } from './combobox-parts.js';
-import { ComboboxPickedText } from './combobox-picked-text.js';
+import { ComboboxEntryText, ComboboxPickedText } from './combobox-picked-text.js';
 import {
   type ComboboxChangeDetails,
   type ComboboxInputChangeDetails,
@@ -170,7 +170,19 @@ export type ComboboxProps<M extends ComboboxSelectionMode = 'single'> = {
 export type ComboboxControlProps = {
   selectionMode?: ComboboxSelectionMode | undefined;
 } & ComboboxOptions<ComboboxSelectionMode> &
-  ComboboxPaging;
+  ComboboxPaging &
+  ComboboxEntryProps;
+
+/** What a custom-value field adds: the text it holds as its value, and its Enter key. */
+interface ComboboxEntryProps {
+  /**
+   * The typed text a custom-value field holds, which the input keeps showing whatever React Aria
+   * writes; `undefined` leaves the text to the combobox (an option is picked, or no field owns it).
+   */
+  entryText?: string | undefined;
+  /** Called on each key in the input, after the combobox's own handling (which picks on Enter). */
+  onInputKeyDown?: ((event: KeyboardEvent<HTMLInputElement>) => void) | undefined;
+}
 
 /** Both ways of paging in one type; `ComboboxProps` lets a caller use only one. */
 type ComboboxPaging = {
@@ -268,6 +280,8 @@ export function ComboboxControl({
   onChange,
   name,
   children,
+  entryText,
+  onInputKeyDown,
   ...rest
 }: ComboboxControlProps) {
   const isDisabled = useScopedDisabled(rest.isDisabled);
@@ -290,6 +304,7 @@ export function ComboboxControl({
       chips: isMultiple ? { label: naming, options: model.flatOptions, known } : null,
       completion: inline.field,
       input: { ref: input, setRef: setInput },
+      onKeyDown: onInputKeyDown,
     },
     suggestions: {
       ...pickListProps(rest),
@@ -324,6 +339,7 @@ export function ComboboxControl({
       >
         <ComboboxReset {...reset} input={input} isControlled={aria.value !== undefined} />
         <ComboboxPickedText owner={aria} />
+        <ComboboxEntryText text={entryText} />
         <ComboboxLayout parts={parts}>{children}</ComboboxLayout>
         <ComboboxInputs name={name} isDisabled={isDisabled} owner={aria} />
       </AriaComboBox>

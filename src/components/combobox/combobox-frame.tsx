@@ -2,6 +2,7 @@
 
 import {
   type ChangeEvent,
+  type KeyboardEvent,
   type RefCallback,
   type RefObject,
   useContext,
@@ -44,6 +45,8 @@ interface ComboboxFrameProps {
   completion: InlineCompletion | null;
   /** The input element, for the combobox's own use, and the ref to put on it. */
   input: { ref: RefObject<HTMLInputElement | null>; setRef: RefCallback<HTMLInputElement> };
+  /** Called on each key in the input, after React Aria's own handling. */
+  onKeyDown?: ((event: KeyboardEvent<HTMLInputElement>) => void) | undefined;
 }
 
 /** What inline completion needs: the options it completes from and where it reports. */
@@ -136,6 +139,7 @@ export function ComboboxFrame({
   chips,
   completion,
   input,
+  onKeyDown,
   fieldProps,
 }: ComboboxFrameProps) {
   const { ref: inputRef, setRef } = input;
@@ -159,6 +163,7 @@ export function ComboboxFrame({
           aria-busy={isPending || undefined}
           aria-autocomplete={completion ? 'both' : undefined}
           onChange={onChange}
+          onKeyDown={onKeyDown}
         />
       </span>
       {isPending ? <Spinner size="sm" className={hooks.slotClass('spinner')} /> : null}
