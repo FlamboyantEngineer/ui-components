@@ -205,7 +205,7 @@ Verification: `src/components/dialog/dialog.test.tsx`, `e2e/dialog.spec.ts`
 
 ### UIC-DIALOG-5.4 - Separate openings
 
-Closing the modal shall clear its pending state and its failure. An action from an earlier opening that settles later shall not announce an error, release the pending state or close a later opening.
+Closing the modal shall clear its pending state and its failure. An action from an earlier opening that settles later shall not announce an error, release the pending state or close a later opening. Hiding the dialog in an `Activity` (which keeps its state) ends the running action the same way: its answer is dropped and its button is no longer pending, so the dialog shows again ready for a new press.
 
 Implementation: `src/components/dialog/use-dialog-actions.ts`
 Verification: `src/components/dialog/dialog.test.tsx`
