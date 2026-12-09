@@ -145,6 +145,18 @@ describe('usePreviewState', () => {
     },
   );
 
+  it('UIC-HOVER-CARD-1.2 closes a replaced card at once, without its exit animation', () => {
+    const { result: firstState } = renderPreview();
+    act(() => firstState.current.open(true));
+    const { result: nextState } = renderPreview();
+    act(() => nextState.current.open());
+    expect(nextState.current.isOpen).toBe(true);
+    expect(nextState.current.shouldSkipAnimation).toBe(true);
+    expect(firstState.current.isOpen).toBe(false);
+    expect(firstState.current.shouldSkipAnimation).toBe(true);
+    expect(nextState.current.isCurrent()).toBe(true);
+  });
+
   it('UIC-HOVER-CARD-1.2 cancels a pending opening when its trigger unmounts', () => {
     const onOpenChange = vi.fn();
     const { result: firstState, unmount: unmountFirst } = renderPreview({ onOpenChange });

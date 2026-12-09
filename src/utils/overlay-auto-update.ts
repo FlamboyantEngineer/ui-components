@@ -25,6 +25,11 @@ function snapshot(element: Element): BoxSnapshot {
   return { left, top, width, height };
 }
 
+function readSize(element: Element) {
+  const { width, height } = element.getBoundingClientRect();
+  return { width, height };
+}
+
 /**
  * Where the scrolls of every scroller around `node` can be heard: its window, and each shadow root
  * between `node` and its document, since a scroll inside a shadow tree does not leave it.
@@ -78,10 +83,22 @@ export function autoUpdateOverlay({
   const scrollTargets = scrollListenerTargets(anchor, view);
   for (const target of scrollTargets) target.addEventListener('scroll', schedule, listening);
   view.addEventListener('resize', schedule, { passive: true });
+  // A resize observer reports each element once after `observe`, a frame later, whether or not
+  // it changed: that first report moves the overlay only when the size differs from the start.
+  const observed = overlay ? [anchor, overlay] : [anchor];
+  const startSizes = new Map(observed.map((element) => [element, readSize(element)]));
+  const onResize = (entries: readonly ResizeObserverEntry[]) => {
+    const changed = entries.some(({ target }) => {
+      const start = startSizes.get(target);
+      if (!start) return true;
+      startSizes.delete(target);
+      return !isShallowEqual(start, readSize(target));
+    });
+    if (changed) schedule();
+  };
   const observer =
-    typeof view.ResizeObserver === 'function' ? new view.ResizeObserver(schedule) : null;
-  observer?.observe(anchor);
-  if (overlay) observer?.observe(overlay);
+    typeof view.ResizeObserver === 'function' ? new view.ResizeObserver(onResize) : null;
+  for (const element of observed) observer?.observe(element);
 
   update();
   if (everyFrame) request();
