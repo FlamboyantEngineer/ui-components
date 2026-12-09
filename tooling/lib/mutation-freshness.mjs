@@ -148,7 +148,7 @@ export function ageHours(from, to) {
  */
 export function decide({ now, policy, evidence, maxAgeHours = MAX_AGE_HOURS }) {
   const counts = (/** @type {Evidence} */ entry) =>
-    entry.record === null ? entry.conclusion === 'failure' : entry.record.policy === policy;
+    entry.record === null || entry.record.policy === policy;
   const newest = (/** @type {Evidence['scope']} */ scope) =>
     evidence
       .filter((entry) => entry.scope === scope && counts(entry))

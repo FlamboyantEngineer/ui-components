@@ -4,6 +4,44 @@ import { cellSelector, expect, familySelector, test } from './fixtures.js';
 const cell = (id: string) => `${cellSelector(id)} .ui-wizard`;
 
 test.describe('Wizard lab', () => {
+  test('UIC-WIZARD-3.1 keeps outside focus when the host picks a previously refused step', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('wizard');
+    const demo = page.locator('[data-lab-demo="host-moves"]');
+    await demo.getByRole('checkbox', { name: 'Hold requested moves' }).check();
+    await demo.getByRole('button', { name: 'Show Room' }).press('Enter');
+    await demo.getByRole('button', { name: 'Next' }).press('Enter');
+    await expect(demo.getByRole('heading', { name: 'Room' })).toBeVisible();
+    const confirm = demo.getByRole('button', { name: 'Show Confirm' });
+    await confirm.press('Enter');
+    await expect(demo.getByRole('heading', { name: 'Confirm' })).toBeVisible();
+    await expect(confirm).toBeFocused();
+  });
+
+  test('UIC-WIZARD-3.1 keeps newer focus when an asynchronous check advances the wizard', async ({
+    page,
+    lab,
+  }) => {
+    await page.clock.install();
+    await lab.open('wizard');
+    await page.clock.pauseAt(Date.now() + 1000);
+    const demo = page.locator('[data-lab-demo="inline"]');
+    const name = demo.getByRole('textbox', { name: 'Project name' });
+    await name.fill('Hermes');
+    await name.press('Enter');
+    await expect(demo.getByRole('button', { name: 'Next' })).toHaveAttribute(
+      'data-pending',
+      'true',
+    );
+    const notes = demo.getByRole('textbox', { name: 'Workspace notes' });
+    await notes.focus();
+    await page.clock.runFor(700);
+    await expect(demo.getByRole('heading', { name: 'Members' })).toBeVisible();
+    await expect(notes).toBeFocused();
+  });
+
   test('UIC-WIZARD-1.3 waits for steps before offering progression', async ({ page, lab }) => {
     await lab.open('wizard');
     const demo = page.locator('[data-lab-demo="arriving-steps"]');

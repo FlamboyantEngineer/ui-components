@@ -734,9 +734,9 @@ Verification: `src/components/table/table-pinned-rows.test.tsx`, `e2e/table-data
 
 `handleRef` shall receive a `TableHandle` ([UIC-COLLECTIONS-1.6](COLLECTIONS.md#uic-collections-16---revealing-items-by-key)) whose `revealKey(id, options)` scrolls the row with that id into view with the nearest scroll, leaving focus where it is, and whose `focusKey(id, options)` also focuses it. With `columnId`, they reveal or focus that data column's cell (the cell whose `data-column` is the id) instead; a hidden column falls back to the row. Both resolve `{ found: true }` once the row is in view. Ids keep their type, so `1` and `"1"` reveal different rows, and the browser's nearest scroll follows the writing direction, so right-to-left tables scroll as the reader expects. The handle is separate from `ref`, which keeps the root element.
 
-A row pinned at either edge shall reveal and focus from every page where the table presents it, even while the virtualizer has yet to draw it. A successful lookup of a row on the current page shall reuse keys from the latest presented body and call no source row child accessor again.
+A row pinned at either edge shall reveal and focus from every page where the table presents it, even while the virtualizer has yet to draw it. A successful lookup of a row on the current page shall reuse keys from the latest presented body and call no source row child accessor again. The lookup shall use only the rows and cells owned by the table, even when a nested table reuses a row or column id.
 
-Implementation: `src/components/table/table-reveal.ts`, `src/components/table/use-table-grid.ts`, `src/utils/use-collection-handle.ts`
+Implementation: `src/components/table/table-reveal.ts`, `src/components/table/use-table-grid.ts`, `src/utils/use-collection-handle.ts`, `labs/src/table-reveal-cases.tsx`
 Verification: `src/components/table/table-reveal.test.tsx`, `e2e/table-reveal.spec.ts`
 
 ### UIC-TABLE-19.2 - Rows the table does not show
@@ -748,7 +748,7 @@ Verification: `src/components/table/table-reveal.test.tsx`
 
 ### UIC-TABLE-19.3 - Virtualized rows
 
-A virtualized table shall reveal a row it has not drawn: it scrolls its scroll area (`ui-table__scroll`) to the row's place in React Aria's layout, waits up to eight frames of the table's own window for the row to be drawn, each wait cut short after 100 ms because a hidden page draws no frames, then reveals it as above. Rows replaced while it waits are read again, so a row that is gone resolves with its new reason, and a table that unmounts resolves `unmounted`.
+A virtualized table shall reveal a row it has not drawn: it scrolls its scroll area (`ui-table__scroll`) to the row's place in React Aria's layout, waits up to eight frames of the table's own window for the row to be drawn, each wait cut short after 100 ms because a hidden page draws no frames, then reveals it as above. Rows replaced while it waits are read again, so a row that is gone resolves with its new reason. A table that unmounts cancels its pending frame and timeout and resolves `unmounted`.
 
 Implementation: `src/utils/use-collection-handle.ts`, `src/components/table/table-virtualizer.tsx`
 Verification: `src/components/table/table-reveal.test.tsx`, `e2e/table-reveal.spec.ts`

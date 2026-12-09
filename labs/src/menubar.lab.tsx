@@ -176,6 +176,7 @@ function VerticalBar() {
 /** A bar whose File menu leaves a second after Remove File is pressed, open or not. */
 function ChangingBar() {
   const [hasFile, setHasFile] = useState(true);
+  const [isReversed, setReversed] = useState(false);
   const [isLeaving, setLeaving] = useState(false);
   useEffect(() => {
     if (!isLeaving) return undefined;
@@ -186,6 +187,11 @@ function ChangingBar() {
     }, 1000);
     return () => clearTimeout(timer);
   }, [isLeaving]);
+  const menus = [
+    hasFile ? <MenubarMenu key="file" label="File" items={fileEntries} /> : null,
+    <MenubarMenu key="edit" label="Edit" items={editEntries} />,
+    <MenubarMenu key="help" label="Help" items={helpEntries} />,
+  ];
   return (
     <div data-lab-demo="changing">
       <p>
@@ -194,13 +200,12 @@ function ChangingBar() {
         </button>{' '}
         <button type="button" onClick={() => setHasFile(true)} disabled={hasFile}>
           Restore File
+        </button>{' '}
+        <button type="button" onClick={() => setReversed(!isReversed)}>
+          Reverse menu order
         </button>
       </p>
-      <Menubar aria-label="Changing menus">
-        {hasFile ? <MenubarMenu key="file" label="File" items={fileEntries} /> : null}
-        <MenubarMenu key="edit" label="Edit" items={editEntries} />
-        <MenubarMenu key="help" label="Help" items={helpEntries} />
-      </Menubar>
+      <Menubar aria-label="Changing menus">{isReversed ? menus.toReversed() : menus}</Menubar>
     </div>
   );
 }
@@ -236,7 +241,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="Menus that leave"
-      description="Press Remove File, then open File and its Open recent submenu: when File leaves, its menus close, focus moves to Edit, and Edit and Help open as before. Restore File brings it back."
+      description="Reverse the menu order before entering the bar with Tab to start on its new first item. To try removal, press Remove File, then open File and its Open recent submenu. When File leaves, its menus close and focus moves to the first remaining item. Restore File brings it back."
     >
       <ChangingBar />
     </LabSection>

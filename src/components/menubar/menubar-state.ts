@@ -158,30 +158,49 @@ function useFocusTrigger(): FocusTrigger {
  * whenever an item comes or goes, since the map itself is not state.
  */
 function useTriggerRegistry() {
-  const triggers = useRef(new Map<string, TriggerEntry>());
+  const triggersRef = useRef(new Map<string, TriggerEntry>());
   const [version, setVersion] = useState(0);
   const register = useCallback((key: string, trigger: TriggerEntry | null) => {
     if (!trigger) return undefined;
-    triggers.current.set(key, trigger);
+    triggersRef.current.set(key, trigger);
     setVersion((current) => current + 1);
     return () => {
-      triggers.current.delete(key);
+      triggersRef.current.delete(key);
       setVersion((current) => current + 1);
     };
   }, []);
-  return { triggers, register, version };
+  return { triggersRef, register, version };
 }
 
 /** The first top-level item is the tab stop until another takes focus, and again if that one leaves. */
-function useTabStop(triggers: RefObject<Map<string, TriggerEntry>>, version: number) {
+function useTabStop(
+  triggersRef: RefObject<Map<string, TriggerEntry>>,
+  version: number,
+  rootRef: RefObject<HTMLElement | null>,
+) {
   const [tabKey, setTabKey] = useState<string | null>(null);
-  useLayoutEffect(() => {
-    if (tabKey !== null && triggers.current.has(tabKey)) return;
-    const first = sortByDocumentOrder(triggers.current)[0]?.[0] ?? null;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- The registry is filled by ref callbacks, so the first item is known only after commit.
-    if (first !== tabKey) setTabKey(first);
-  }, [triggers, tabKey, version]);
-  return [tabKey, setTabKey] as const;
+  const lastFocusedRef = useRef<string | null>(null);
+  const syncFirst = useCallback(() => {
+    const items = triggersRef.current;
+    if (lastFocusedRef.current !== null && items.has(lastFocusedRef.current)) return;
+    lastFocusedRef.current = null;
+    setTabKey(sortByDocumentOrder(items)[0]?.[0] ?? null);
+  }, [triggersRef]);
+  useLayoutEffect(syncFirst, [syncFirst, version]);
+  useEffect(() => {
+    const root = rootRef.current;
+    const Observer = root?.ownerDocument.defaultView?.MutationObserver;
+    if (!root || !Observer) return undefined;
+    // A keyed move changes document order without registering a new trigger, even in a child.
+    const observer = new Observer(syncFirst);
+    observer.observe(root, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, [rootRef, syncFirst]);
+  const markFocused = (key: string) => {
+    lastFocusedRef.current = key;
+    setTabKey(key);
+  };
+  return [tabKey, markFocused] as const;
 }
 
 /**
@@ -190,7 +209,7 @@ function useTabStop(triggers: RefObject<Map<string, TriggerEntry>>, version: num
  * its submenus close too, and focuses the next item once the closing menus have let focus go.
  */
 function useOpenMenu(
-  triggers: RefObject<Map<string, TriggerEntry>>,
+  triggersRef: RefObject<Map<string, TriggerEntry>>,
   version: number,
   rootRef: RefObject<HTMLElement | null>,
 ) {
@@ -200,24 +219,24 @@ function useOpenMenu(
   // A top-level item that leaves takes its menu with it: forget it as open or as a destination, and
   // give focus the menu held to the bar's tab stop, so the next move or press has a place to start.
   useLayoutEffect(() => {
-    const items = triggers.current;
+    const items = triggersRef.current;
     if (pending.current && !items.has(pending.current.key)) pending.current = null;
     if (openKey === null || items.has(openKey)) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- The registry is filled by ref callbacks, so a removed item is known only after commit.
     setOpenKey(null);
     if (!pending.current && isFocusLost(getOwnerDocument(rootRef.current))) {
       focusTrigger(sortByDocumentOrder(items)[0]?.[1], undefined);
     }
-  }, [triggers, openKey, version, rootRef, focusTrigger]);
+  }, [triggersRef, openKey, version, rootRef, focusTrigger]);
   useLayoutEffect(() => {
     const move = pending.current;
     if (openKey !== null || !move) return;
     pending.current = null;
-    focusTrigger(triggers.current.get(move.key), move.focus);
-  }, [triggers, openKey, focusTrigger]);
-  const close = (key: string) => triggers.current.get(key)?.state.current?.close();
+    focusTrigger(triggersRef.current.get(move.key), move.focus);
+  }, [triggersRef, openKey, focusTrigger]);
+  const close = (key: string) => triggersRef.current.get(key)?.state.current?.close();
   const moveTo = ({ key, focus }: Move) => {
-    if (openKey === null || openKey === key) return focusTrigger(triggers.current.get(key), focus);
+    if (openKey === null || openKey === key)
+      return focusTrigger(triggersRef.current.get(key), focus);
     pending.current = { key, focus: focus ?? null };
     return close(openKey);
   };
@@ -234,9 +253,13 @@ function useOpenMenu(
  * which sees key presses on the top-level items and, through React's tree, in their open menus.
  */
 export function useMenubarState({ rootRef, orientation, size, direction }: MenubarStateOptions) {
-  const { triggers, register, version } = useTriggerRegistry();
-  const [tabKey, setTabKey] = useTabStop(triggers, version);
-  const { openKey, close, moveTo, setOpen, focusTrigger } = useOpenMenu(triggers, version, rootRef);
+  const { triggersRef, register, version } = useTriggerRegistry();
+  const [tabKey, setTabKey] = useTabStop(triggersRef, version, rootRef);
+  const { openKey, close, moveTo, setOpen, focusTrigger } = useOpenMenu(
+    triggersRef,
+    version,
+    rootRef,
+  );
 
   const apply = (action: MenubarKeyAction, { list, from, place }: KeyTarget) => {
     const [fromKey, fromTrigger] = list[from] ?? [];
@@ -255,7 +278,7 @@ export function useMenubarState({ rootRef, orientation, size, direction }: Menub
     const target = event.target;
     // A field in a menu, such as a filter, moves its caret with the arrows.
     if (!isHTMLElement(target) || isTextEntryTarget(target)) return;
-    const list = sortByDocumentOrder(triggers.current);
+    const list = sortByDocumentOrder(triggersRef.current);
     const barIndex = list.findIndex(([, trigger]) => trigger.element === target);
     const place = findPlace(target, barIndex >= 0);
     if (!place) return;

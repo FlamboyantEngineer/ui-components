@@ -280,6 +280,33 @@ function RememberedLayout() {
 
 const rememberedMenu = ['remove'] as const;
 
+const overlapping: DashboardGridItem[] = [
+  { id: 'a', x: 0, y: 0, w: 2, h: 1 },
+  { id: 'b', x: 0, y: 0, w: 2, h: 1 },
+];
+const newTile: DashboardGridItem[] = [{ id: 'c', x: 2, y: 0, w: 2, h: 1 }];
+
+function InsertAfterOverlap() {
+  const [hasAdded, setAdded] = useState(false);
+  return (
+    <div data-lab-demo="settled-layout">
+      <Button isDisabled={hasAdded} onPress={() => setAdded(true)}>
+        Add tile C
+      </Button>
+      <DashboardGrid
+        aria-label="Settled layout"
+        layout={overlapping}
+        items={hasAdded ? ['a', 'b', 'c'] : ['a', 'b']}
+        defaultLayout={newTile}
+        columns={4}
+        rowHeight={48}
+      >
+        {(item) => <DashboardTile label={`Tile ${item.id}`}>Tile {item.id}</DashboardTile>}
+      </DashboardGrid>
+    </div>
+  );
+}
+
 const chain: DashboardGridItem[] = [
   { id: 'a', x: 2, y: 0, w: 2, h: 3 },
   { id: 'b', x: 0, y: 1, w: 2, h: 1 },
@@ -371,6 +398,12 @@ mountLab(
       description="With persistKey, an uncontrolled grid keeps its layout through the provider storage when the page reloads. A stored layout of the wrong shape is refused, and the grid starts from its default layout. The host names the tiles in items: Add tile D shows a tile the stored layout does not know below the others, and the tile menu's Remove asks the host to drop a tile."
     >
       <RememberedLayout />
+    </LabSection>
+    <LabSection
+      title="Adding a tile below overlaps"
+      description="Tiles a and b are given the same place. The grid pushes b down before Add tile C places c, so c starts below b."
+    >
+      <InsertAfterOverlap />
     </LabSection>
   </>,
 );

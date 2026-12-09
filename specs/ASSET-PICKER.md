@@ -13,7 +13,7 @@ Verification: `src/components/asset-picker/asset-picker.test.tsx`, `e2e/asset-pi
 
 ### UIC-ASSET-PICKER-1.2 - Placing the chosen asset
 
-Choosing an asset shall select its result. Insert remains disabled until a result is chosen; pressing it calls `onSelect(item)` with that asset alone. The picker shall render no placement form. Choosing a different result replaces the selection. A search whose results no longer hold the chosen asset drops the choice, so Insert is disabled again; the next page only adds results and keeps it.
+Choosing an asset shall select its result. Insert remains disabled until a result is chosen; pressing it calls `onSelect(item)` with the current result for the chosen asset's key. The picker shall render no placement form. Choosing a different result replaces the selection. A search that still lists the key keeps the choice and uses the updated asset details. A search whose results no longer hold the key drops the choice, so Insert is disabled again; the next page only adds results and keeps it.
 Implementation: `src/components/asset-picker/asset-picker.tsx`, `src/components/asset-picker/asset-picker-types.ts`
 Verification: `src/components/asset-picker/asset-picker.test.tsx`, `e2e/asset-picker.spec.ts`
 

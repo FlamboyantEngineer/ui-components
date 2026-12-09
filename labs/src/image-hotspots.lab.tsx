@@ -85,7 +85,7 @@ function FrontPanel() {
 
 /** One surface whose image changes: each panel brings its own size and hotspots. */
 function ChangingImage() {
-  const [panelId, setPanelId] = useState<'front' | 'rear' | 'broken'>('rear');
+  const [panelId, setPanelId] = useState<'front' | 'rear' | 'broken' | 'blank'>('rear');
   const [pressed, setPressed] = useState<Key>('none');
   const panel = panelId === 'front' ? frontPanel : rearPanel;
   const hotspots =
@@ -103,11 +103,14 @@ function ChangingImage() {
         </Button>{' '}
         <Button size="sm" isSelected={panelId === 'broken'} onPress={() => setPanelId('broken')}>
           Unavailable image
+        </Button>{' '}
+        <Button size="sm" isSelected={panelId === 'blank'} onPress={() => setPanelId('blank')}>
+          No image address
         </Button>
       </p>
       <ImageHotspots
         aria-label="Panel controls"
-        src={panelId === 'broken' ? brokenImageSrc : panel.src}
+        src={panelId === 'blank' ? ' ' : panelId === 'broken' ? brokenImageSrc : panel.src}
         alt={panelId === 'broken' ? 'Side panel' : `Drawing of the ${panel.name.toLowerCase()}`}
         width={panel.width}
         height={panel.height}
@@ -155,7 +158,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="Changing the image"
-      description="A new src, size and hotspot list load in place; the third image fails to load, and its hotspots stay pressable."
+      description="Change the panel to load a different image, size and hotspot list. Unavailable image shows a failed request. No image address shows an immediate alert. The hotspots stay pressable in both cases."
     >
       <ChangingImage />
     </LabSection>

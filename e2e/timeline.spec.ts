@@ -26,6 +26,24 @@ test.describe('Timeline lab', () => {
     await expect(timeline.getByRole('group', { name: 'Survey 1' })).toHaveCount(0);
   });
 
+  test('UIC-TIMELINE-1.14 keeps keyboard focus when a long plan row moves into an undrawn chunk', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('timeline');
+    const timeline = page.getByRole('group', { name: 'Long plan' });
+    const survey = timeline.getByRole('button', { name: 'Survey', exact: true });
+    await survey.press('Enter');
+    const task = timeline.getByRole('button', { name: 'Task 90', exact: true });
+    await task.focus();
+    const body = timeline.locator('.ui-timeline__body');
+    await expect(body).toHaveCSS('height', `${325 * 36}px`);
+    await expect(timeline.getByRole('button', { name: 'Task 160', exact: true })).toHaveCount(0);
+    await page.keyboard.press('F2');
+    await expect(body).toHaveCSS('height', `${405 * 36}px`);
+    await expect(task).toBeFocused();
+  });
+
   test('UIC-TIMELINE-1.13 shows chosen row properties lined up with their headings', async ({
     page,
     lab,

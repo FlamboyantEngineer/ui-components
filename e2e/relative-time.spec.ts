@@ -127,6 +127,22 @@ test.describe('Relative Time lab', () => {
     await expect(page.locator('#lab-root .ui-relative-time').first()).toBeVisible();
     await lab.expectAccessible();
   });
+
+  test('UIC-RELATIVE-TIME-2.2 switches to minutes at the exact rounded boundary', async ({
+    page,
+    lab,
+  }) => {
+    await page.clock.install();
+    await lab.open('relative-time');
+    await page.clock.pauseAt(Date.now() + 1000);
+    await page.getByRole('button', { name: 'Set to 59 seconds ago' }).click();
+    const live = page.locator('[data-lab-time="second"]');
+    await page.clock.runFor(499);
+    await expect(live).toHaveText('59 seconds ago');
+    await page.clock.runFor(1);
+    await expect(live).toHaveText('1 minute ago');
+    await page.clock.resume();
+  });
   test('UIC-RELATIVE-TIME-2.2 updates a shared deadline after timestamps are removed and remounted', async ({
     page,
     lab,

@@ -120,24 +120,32 @@ export function normalizeDashboardLayout(
 /**
  * The layout of exactly the tiles `items` names, in a layout of `columns`: placed tiles it does not
  * name are dropped, and each named tile without a place takes its place in `fallback` (else the
- * whole width, two rows high) below every placed tile, where it settles with the rest.
+ * whole width, two rows high) below the bottom of the settled layout.
  */
 export function placeDashboardTiles(
   layout: readonly DashboardGridItem[],
   items: readonly Key[],
-  options: { columns: number; fallback: readonly DashboardGridItem[] },
+  { columns, fallback }: { columns: number; fallback: readonly DashboardGridItem[] },
 ): DashboardGridItem[] {
   const named = new Set(items);
-  const kept = layout.filter((item) => named.has(item.id));
-  const placed = new Set(kept.map((item) => item.id));
-  const fallback = new Map(options.fallback.map((item) => [item.id, item]));
-  const bottom = Math.max(0, ...kept.map((item) => item.y + item.h));
-  const added = [...named].flatMap((id) =>
-    placed.has(id)
-      ? []
-      : [{ ...(fallback.get(id) ?? { x: 0, w: options.columns, h: 2 }), id, y: bottom }],
+  const kept = normalizeDashboardLayout(
+    layout.filter((item) => named.has(item.id)),
+    columns,
   );
-  return [...kept, ...added];
+  let bottom = 0;
+  for (const item of kept) {
+    named.delete(item.id);
+    bottom = Math.max(bottom, item.y + item.h);
+  }
+  if (named.size === 0) return kept;
+  const defaults = new Map(fallback.map((item) => [item.id, item]));
+  const added = [...named].map((id) => ({
+    ...(defaults.get(id) ?? { x: 0, w: columns, h: 2 }),
+    id,
+    y: 0,
+  }));
+  const settled = normalizeDashboardLayout(added, columns);
+  return [...kept, ...settled.map((item) => ({ ...item, y: item.y + bottom }))];
 }
 
 /**

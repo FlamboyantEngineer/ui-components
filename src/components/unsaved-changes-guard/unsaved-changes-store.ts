@@ -41,6 +41,11 @@ export interface UnsavedChangesStore {
   discard: () => Promise<void>;
 }
 
+interface Registry {
+  entries: ReadonlyMap<string, UnsavedChangesEntry>;
+  version: number;
+}
+
 const unsavable = Symbol('unsavable');
 
 /** Whether Save stopped at a dirty source without `onSave`; nothing after it ran. */
@@ -81,16 +86,21 @@ function isSameSummary(a: UnsavedChangesSummary, b: UnsavedChangesSummary): bool
  * afresh before each one, so a removed source is skipped, a replaced one runs its current actions,
  * and one that became dirty meanwhile takes its turn.
  */
-async function runInTurn(
-  entries: ReadonlyMap<string, UnsavedChangesEntry>,
-  run: (entry: UnsavedChangesEntry) => CallbackResult,
-) {
+async function runInTurn(registry: Registry, run: (entry: UnsavedChangesEntry) => CallbackResult) {
   const done = new Set<string>();
+  let cursor = registry.entries.entries();
+  let version = registry.version;
   for (;;) {
-    const next = [...entries].find(([key, entry]) => entry.isDirty && !done.has(key));
-    if (!next) return;
-    done.add(next[0]);
-    await run(next[1]);
+    const next = cursor.next();
+    if (next.done) return;
+    const [key, entry] = next.value;
+    if (!entry.isDirty || done.has(key)) continue;
+    done.add(key);
+    await run(entry);
+    if (version === registry.version) continue;
+    // An earlier registration may have become dirty while the action was running.
+    cursor = registry.entries.entries();
+    version = registry.version;
   }
 }
 
@@ -102,6 +112,7 @@ function saveEntry(entry: UnsavedChangesEntry) {
 /** A store of dirty registrations whose summary a guard subscribes to. */
 export function createUnsavedChangesStore(): UnsavedChangesStore {
   const entries = new Map<string, UnsavedChangesEntry>();
+  const registry: Registry = { entries, version: 0 };
   const listeners = new Set<() => void>();
   let summary = cleanSummary;
   const dirtyEntries = () => [...entries.values()].filter((entry) => entry.isDirty);
@@ -114,10 +125,12 @@ export function createUnsavedChangesStore(): UnsavedChangesStore {
   return {
     set(key, entry) {
       entries.set(key, entry);
+      registry.version += 1;
       refresh();
     },
     delete(key) {
       entries.delete(key);
+      registry.version += 1;
       refresh();
     },
     getSummary: () => summary,
@@ -125,7 +138,7 @@ export function createUnsavedChangesStore(): UnsavedChangesStore {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
-    save: () => runInTurn(entries, saveEntry),
-    discard: () => runInTurn(entries, (entry) => entry.onDiscard?.()),
+    save: () => runInTurn(registry, saveEntry),
+    discard: () => runInTurn(registry, (entry) => entry.onDiscard?.()),
   };
 }

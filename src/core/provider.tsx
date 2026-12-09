@@ -69,8 +69,8 @@ export interface UiProviderProps {
   glyphs?: Partial<GlyphMap> | undefined;
   /**
    * A language file, or part of one: built-in text by key, as ICU MessageFormat messages. Unlisted
-   * keys keep the outer provider's text, and English below every provider. Compared by its entries,
-   * so an object written inline recompiles nothing while they stay the same.
+   * keys keep the outer provider's text and language, and English below every provider. Compared
+   * by its entries, so an object written inline recompiles nothing while they stay the same.
    */
   messages?: Partial<UiMessages> | undefined;
   /**
@@ -144,9 +144,10 @@ interface UiRouter {
   useHref?: UiHref | undefined;
 }
 
-/** Built-in text in one language: changing the messages or a locale changes them together. */
+/** Built-in text with inherited message languages, and the locales used for host text. */
 interface UiText {
   messages: UiMessages;
+  messageLanguages: ReadonlyMap<string, string>;
   locales: MessageLocales;
   strings: UiStrings;
 }
@@ -167,6 +168,7 @@ const navigateNatively: UiNavigate = (href) => window.location.assign(href);
 
 const defaultText: UiText = {
   messages: en,
+  messageLanguages: new Map(),
   locales: { language: DEFAULT_MESSAGES_LOCALE, locale: DEFAULT_LOCALE },
   get strings() {
     return getDefaultStrings();
@@ -189,6 +191,28 @@ function useShallowStableOption<T extends object>(option: T | undefined): T | un
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the stable value is the option itself, or an earlier option with the same entries
   const stable = useShallowStable<object>(option ?? noOption) as T;
   return option && stable;
+}
+
+function resolveText(
+  parent: UiText,
+  overrides: Partial<UiMessages> | undefined,
+  locales: MessageLocales,
+): UiText {
+  const replacements = overrides && omitUndefined(overrides);
+  const messages = replacements ? { ...parent.messages, ...replacements } : parent.messages;
+  const canReuseStrings = messages === parent.messages && locales.locale === parent.locales.locale;
+  if (canReuseStrings && locales.language === parent.locales.language) return parent;
+
+  const messageLanguages = replacements
+    ? new Map([
+        ...parent.messageLanguages,
+        ...Object.keys(replacements).map((key) => [key, locales.language] as const),
+      ])
+    : parent.messageLanguages;
+  const strings = canReuseStrings
+    ? parent.strings
+    : compileStrings(messages, locales.locale, messageLanguages);
+  return { messages, messageLanguages, locales, strings };
 }
 
 /**
@@ -224,20 +248,10 @@ export function UiProvider({
   const outerLocale = useAriaLocale().locale;
   const resolvedLocale = locale ?? outerLocale;
   const language = messagesLocale ?? parentText.locales.language;
-  const text = useMemo<UiText>(() => {
-    const merged = messages
-      ? { ...parentText.messages, ...omitUndefined(messages) }
-      : parentText.messages;
-    const { locales } = parentText;
-    if (
-      merged === parentText.messages &&
-      resolvedLocale === locales.locale &&
-      language === locales.language
-    )
-      return parentText;
-    const next = { language, locale: resolvedLocale };
-    return { messages: merged, locales: next, strings: compileStrings(merged, next) };
-  }, [parentText, messages, resolvedLocale, language]);
+  const text = useMemo(
+    () => resolveText(parentText, messages, { language, locale: resolvedLocale }),
+    [parentText, messages, resolvedLocale, language],
+  );
   const glyphs = useMemo(
     () => (glyphOverrides ? { ...parentGlyphs, ...omitUndefined(glyphOverrides) } : parentGlyphs),
     [glyphOverrides, parentGlyphs],

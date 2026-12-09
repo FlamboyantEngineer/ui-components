@@ -85,6 +85,7 @@ function useMeasuredTargets(
   // The last measure, compared here: an equal state set from the commit's own layout effect can
   // still render the layer and commit once more.
   const shown = useRef(measured);
+  const observation = useRef<ReturnType<typeof observeTargets> | null>(null);
   const latestRef = useLatest({ layer, annotations });
   const remeasure = useCallback(() => {
     const { layer, annotations } = latestRef.current;
@@ -94,8 +95,6 @@ function useMeasuredTargets(
     shown.current = next;
     setMeasured(next);
   }, [latestRef]);
-  // Measures when the layer, the annotations or the content change, which `remeasure` reads.
-  useLayoutEffect(() => remeasure(), [remeasure, layer, annotations, content]);
   useLayoutEffect(() => {
     if (!layer) return;
     const observer = observeTargets(layer, {
@@ -103,8 +102,17 @@ function useMeasuredTargets(
       getTargets: () => findTargets(layer, latestRef.current.annotations).values(),
       isOwnOutput,
     });
-    return observer.disconnect;
+    observation.current = observer;
+    return () => {
+      observer.disconnect();
+      observation.current = null;
+    };
   }, [layer, latestRef, remeasure]);
+  // The annotations can retarget without changing any element in the layer.
+  useLayoutEffect(() => {
+    remeasure();
+    observation.current?.watchTargets();
+  }, [remeasure, layer, annotations, content]);
   return { measured, remeasure };
 }
 

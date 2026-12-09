@@ -257,6 +257,22 @@ describe('text', () => {
     expect(screen.getByRole('status')).toHaveTextContent(/^0 items \| 1\s200 items/);
   });
 
+  it('UIC-PROVIDER-3.2 UIC-PROVIDER-3.4 keeps the language of each message inherited by a partial translation', () => {
+    render(
+      <UiProvider messagesLocale="es" messages={{ timelineAssignedTo: 'Asignado a {names}' }}>
+        <UiProvider locale="fr-FR" messagesLocale="fr" messages={{ close: 'Fermer' }}>
+          <Probe />
+          <ListProbe />
+        </UiProvider>
+      </UiProvider>,
+    );
+    expect(screen.getByRole('button', { name: 'Fermer' })).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(
+      /^0 items \| 1\s200 items \| Asignado a A, B y C$/,
+      { normalizeWhitespace: false },
+    );
+  });
+
   it('UIC-PROVIDER-3.6 formats host messages in the provider language and locale', () => {
     const { rerender } = render(<HostProbe />);
     expect(screen.getByRole('status')).toHaveTextContent('3 guests: Ana, Ben, and Chloé');

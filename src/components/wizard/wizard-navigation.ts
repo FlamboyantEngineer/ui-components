@@ -4,6 +4,7 @@ import { type FormEvent, type RefObject, useEffect, useRef, useState } from 'rea
 import { useControllableState } from '../../core/controllable-state.js';
 import type { Key } from '../../core/props.js';
 import { useStrings } from '../../core/provider.js';
+import { getComposedActiveElement, isFocusLost } from '../../utils/composed-focus.js';
 import { toErrorMessage } from '../../utils/to-error-message.js';
 import { useRetainedKey } from '../../utils/use-retained-key.js';
 import { useStableArray } from '../../utils/use-stable-array.js';
@@ -134,6 +135,35 @@ function useFinished(stepId: Key | undefined, workflow: readonly Key[]) {
   return [isOwned, markFinished] as const;
 }
 
+interface StepFocusRequest {
+  id: Key;
+  origin: Element | null;
+  workflow: readonly Key[];
+}
+
+/** Focus follows the requested step once it shows, unless a newer control holds focus. */
+function useStepFocus(shownId: Key | null, workflow: readonly Key[]) {
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const request = useRef<StepFocusRequest | null>(null);
+  useEffect(() => {
+    const asked = request.current;
+    request.current = null;
+    const heading = headingRef.current;
+    if (!asked || !heading || asked.id !== shownId || asked.workflow !== workflow) return;
+    const owner = heading.ownerDocument;
+    if (owner.defaultView?.frameElement && !owner.hasFocus()) return;
+    if (isFocusLost(heading) || getComposedActiveElement(heading) === asked.origin) heading.focus();
+  }, [shownId, workflow]);
+  const readFocusOrigin = () => {
+    const heading = headingRef.current;
+    return heading ? getComposedActiveElement(heading) : null;
+  };
+  const requestFocus = (id: Key, origin: Element | null) => {
+    request.current = id === shownId ? null : { id, origin, workflow };
+  };
+  return { headingRef, readFocusOrigin, requestFocus };
+}
+
 /**
  * The navigation of a wizard: the shown step (controlled or not), the steps skipped on the way, the
  * pending check and its failure, and focus moving to the step's heading after each move. A Next or
@@ -149,10 +179,6 @@ export function useWizardNavigation(options: NavigationOptions): WizardNavigatio
     options.defaultCurrentKey ?? steps[0]?.id,
     (id) => (id === undefined ? undefined : options.onCurrentKeyChange?.(id)),
   );
-  const headingRef = useRef<HTMLHeadingElement>(null);
-  // The step a move of the reader's asked for: focus follows only when that step is shown, so a
-  // move a controlled owner refused never moves focus on a later move of the owner's own.
-  const focusForRef = useRef<{ id: Key } | null>(null);
   const isStep = (id: Key) => steps.some((step) => step.id === id);
   // With no current step among the steps, the step shown first stays shown while it is there.
   const shownId = useRetainedKey(currentKey, isStep, steps[0]?.id);
@@ -167,28 +193,23 @@ export function useWizardNavigation(options: NavigationOptions): WizardNavigatio
   const [skipped, setSkipped] = useStateFor(workflow, noSkippedSteps);
   const [failure, setFailure] = useStepFailure(steps[index]?.id, workflow);
   const [isFinished, markFinished] = useFinished(steps[index]?.id, workflow);
+  const { headingRef, readFocusOrigin, requestFocus } = useStepFocus(shownId, workflow);
 
-  useEffect(() => {
-    const asked = focusForRef.current;
-    focusForRef.current = null;
-    if (asked && Object.is(asked.id, currentKey)) headingRef.current?.focus();
-  }, [currentKey]);
-
-  const goTo = (id: Key) => {
+  const goTo = (id: Key, origin = readFocusOrigin()) => {
     setFailure(null);
-    focusForRef.current = { id };
+    requestFocus(id, origin);
     setCurrentId(id);
   };
   // The attempt keeps the step, steps and `onFinish` it started with, so a check's answer only ever
   // finishes the workflow it checked.
   const { onFinish } = options;
-  const advance = async (step: WizardStep, signal: AbortSignal) => {
+  const advance = async (step: WizardStep, signal: AbortSignal, origin: Element | null) => {
     const stay = toFailure(await step.validate?.(signal));
     if (signal.aborted) return;
     if (stay) return setFailure(stay);
     if (skipped.has(step.id)) setSkipped(withMark(skipped, step.id, false));
     const next = steps[index + 1];
-    if (next) return goTo(next.id);
+    if (next) return goTo(next.id, origin);
     await onFinish?.();
     if (!signal.aborted) markFinished();
   };
@@ -196,6 +217,7 @@ export function useWizardNavigation(options: NavigationOptions): WizardNavigatio
     event.preventDefault();
     const step = steps[index];
     const attempt = new AbortController();
+    const origin = readFocusOrigin();
     void runPendingAction({
       // A finished workflow takes no second Finish.
       blocked: runningRef.current || !step || isFinished,
@@ -207,7 +229,7 @@ export function useWizardNavigation(options: NavigationOptions): WizardNavigatio
         setPending(pending);
         if (pending) setFailure(null);
       },
-      action: step ? () => advance(step, attempt.signal) : undefined,
+      action: step ? () => advance(step, attempt.signal, origin) : undefined,
       onError: (error) => {
         if (attempt.signal.aborted) return;
         setFailure({ message: toErrorMessage(error, strings.actionFailed) });

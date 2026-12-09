@@ -171,3 +171,34 @@ export function RevealAcrossThreshold() {
     </div>
   );
 }
+
+/** A detail table can use the same stop id as its containing table. */
+export function RevealWithNestedTable() {
+  const handleRef = useRef<TableHandle>(null);
+  const call = useHandleCalls(handleRef);
+  return (
+    <div data-lab="reveal-nested-table" style={{ display: 'grid', gap: 12 }}>
+      <RevealControls
+        name="Nested table reveal result"
+        actions={[{ label: 'Focus the main stop 2', run: call('focusKey', 'stop-2') }]}
+      />
+      <Table
+        aria-label="Main stops"
+        rows={stops.slice(0, 3)}
+        columns={columns}
+        handleRef={handleRef}
+        defaultExpandedKeys={['stop-1']}
+        renderRowDetail={(stop) =>
+          stop.id === 'stop-1' ? (
+            <Table
+              aria-label="Related stops"
+              rows={[{ id: 'stop-2', name: 'Related stop 2', zone: 'Zone 2', note: 'Annex' }]}
+              columns={columns}
+              size="sm"
+            />
+          ) : null
+        }
+      />
+    </div>
+  );
+}

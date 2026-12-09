@@ -72,6 +72,24 @@ describe('formatMessage', () => {
     }
   });
 
+  it('UIC-PROVIDER-3.6 treats each occurrence of an empty argument according to its format', () => {
+    const message =
+      '{view, select, detail {[{count}] {count, select, 0 {zero} other {other}} ' +
+      '{count, plural, =0 {none [{count}]} other {# items}} {count, number} [{count}]} other {Summary}}';
+
+    expect(formatMessage(message, { view: 'detail', count: null })).toBe('[] other none [] 0 []');
+    expect(formatMessage(message, { view: 'detail', count: undefined })).toBe(
+      '[] other none [] 0 []',
+    );
+    expect(formatMessage(message, { view: 'detail', count: 0 })).toBe('[0] zero none [0] 0 [0]');
+    expect(formatMessage(message, { view: 'detail', count: 2 })).toBe('[2] other 2 items 2 [2]');
+  });
+
+  it('UIC-PROVIDER-3.6 identifies an omitted argument by its original name in a mixed format', () => {
+    const message = '{count, plural, =0 {none} other {# items}} [{count}]';
+    expect(() => formatMessage(message)).toThrow(/"count" was not provided/);
+  });
+
   it('UIC-PROVIDER-3.1 turns kebab-case values into select branch names', () => {
     expect(toSelectKey('in-progress')).toBe('inProgress');
     expect(toSelectKey('done')).toBe('done');

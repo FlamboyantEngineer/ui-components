@@ -16,6 +16,7 @@ import { UiProvider } from '../../core/provider.js';
 import { createMemoryStorage } from '../../core/storage.js';
 import { Disclosure } from '../disclosure/disclosure.js';
 import { ExpandToggle } from '../expand-toggle/expand-toggle.js';
+import { useShortcut } from '../shortcut/shortcut.js';
 import { NavigationRail, type NavigationRailProps } from './navigation-rail.js';
 import {
   NavigationRailGroup,
@@ -51,6 +52,11 @@ function Rail(props: Partial<NavigationRailProps> & { current?: string }) {
 
 const nav = () => screen.getByRole('navigation', { name: 'Main navigation' });
 const toggle = (name = 'Collapse navigation') => screen.getByRole('button', { name });
+
+function RailWithShortcut({ onShortcut }: { onShortcut: () => void }) {
+  useShortcut('Control+Home', onShortcut);
+  return <Rail />;
+}
 
 function Page() {
   const [current, setCurrent] = useState('none');
@@ -439,6 +445,19 @@ describe('NavigationRail', () => {
     await user.keyboard('{End}{ArrowDown}');
     expect(filter).toHaveFocus();
     expect(filter.selectionStart).toBe(4);
+  });
+
+  it('UIC-NAVIGATION-RAIL-1.5 leaves modified navigation keys to the host', async () => {
+    const user = userEvent.setup();
+    const onShortcut = vi.fn();
+    render(<RailWithShortcut onShortcut={onShortcut} />);
+    const team = screen.getByRole('link', { name: 'Team' });
+    act(() => team.focus());
+    await user.keyboard('{Control>}{Home}{/Control}');
+    expect(team).toHaveFocus();
+    expect(onShortcut).toHaveBeenCalledTimes(1);
+    await user.keyboard('{Home}');
+    expect(screen.getByRole('link', { name: 'Harvest plan' })).toHaveFocus();
   });
 
   it('UIC-NAVIGATION-RAIL-2.1 names each list by its section title', async () => {

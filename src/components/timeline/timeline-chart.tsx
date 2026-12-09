@@ -6,11 +6,11 @@ import type { Key } from '../../core/props.js';
 import { useLocale } from '../../primitives/index.js';
 import { isShallowEqual } from '../../utils/is-shallow-equal.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
-import { type ChunkWindow, useChunkWindow } from '../../utils/use-chunk-window.js';
+import type { ChunkWindow } from '../../utils/use-chunk-window.js';
 import { isSameArray } from '../../utils/use-stable-array.js';
 import { ExpandToggle } from '../expand-toggle/expand-toggle.js';
 import { TimelineRowBodies } from './timeline-body.js';
-import { renderTimelineChunks } from './timeline-chunks.js';
+import { renderTimelineChunks, useTimelineWindow } from './timeline-chunks.js';
 import {
   type ItemDays,
   type TimelineAxis,
@@ -59,12 +59,13 @@ interface RowListProps extends Pick<TimelineChartProps, 'rowColumns' | 'itemsByR
   rowHeight: number;
   labelId: (index: number) => string;
   onExpandedChange: (id: Key, isExpanded: boolean) => void;
+  onRowFocus: (id: string, row: HTMLDivElement) => void;
   window: ChunkWindow;
 }
 
 interface RowLabelProps extends Pick<
   RowListProps,
-  'rowColumns' | 'rowHeight' | 'onExpandedChange'
+  'rowColumns' | 'rowHeight' | 'onExpandedChange' | 'onRowFocus'
 > {
   entry: VisibleRow;
   /** Watches the label for nearing the view and holding focus while rows draw in chunks. */
@@ -81,6 +82,7 @@ const TimelineRowLabel = memo(function TimelineRowLabel({
   labelId,
   rowHeight,
   onExpandedChange,
+  onRowFocus,
   rowColumns,
   items,
   predecessors,
@@ -88,6 +90,7 @@ const TimelineRowLabel = memo(function TimelineRowLabel({
   return (
     <div
       ref={watch}
+      onFocus={(event) => onRowFocus(toKeyIdentity(row.id), event.currentTarget)}
       {...hooks.slot('row-label', { group: hasChildren, expanded: isExpanded })}
       style={{ height: rowHeight, ...measuredProperty('timeline-level', String(level)) }}
     >
@@ -136,6 +139,7 @@ function TimelineRowList({
   rowHeight,
   labelId,
   onExpandedChange,
+  onRowFocus,
   rowColumns,
   itemsByRow,
   window,
@@ -160,6 +164,7 @@ function TimelineRowList({
             labelId={labelId(index)}
             rowHeight={rowHeight}
             onExpandedChange={onExpandedChange}
+            onRowFocus={onRowFocus}
             rowColumns={rowColumns}
             items={itemsByRow?.get(entry.row.id) ?? noItems}
             predecessors={layout.predecessors}
@@ -261,9 +266,9 @@ export function TimelineChart({
   const baseId = useId();
   const labelId = (index: number) => `${baseId}-row-${index}`;
   // Over 100 rows, only the chunks near the view draw (UIC-TIMELINE-1.14).
-  const window = useChunkWindow({ rows: rows.length });
+  const { window, focusWithinProps, onRowFocus } = useTimelineWindow(rows);
   return (
-    <div {...hooks.slot('viewport')}>
+    <div {...hooks.slot('viewport')} {...focusWithinProps}>
       <div {...hooks.slot('canvas')} style={{ gridTemplateColumns: `auto ${axis.width}px` }}>
         <div
           {...hooks.slot('corner', { columns: rowColumns.length > 0 })}
@@ -280,6 +285,7 @@ export function TimelineChart({
           rowHeight={rowHeight}
           labelId={labelId}
           onExpandedChange={actions.onExpandedChange}
+          onRowFocus={onRowFocus}
           window={window}
         />
         <div
@@ -302,6 +308,7 @@ export function TimelineChart({
             actions={actions}
             bounds={bounds}
             labelId={labelId}
+            onRowFocus={onRowFocus}
             window={window}
           />
         </div>

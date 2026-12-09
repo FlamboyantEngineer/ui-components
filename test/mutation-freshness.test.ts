@@ -136,6 +136,16 @@ describe('mutation freshness', () => {
     );
   });
 
+  it.each(['candidate', 'baseline'] as const)(
+    'UIC-TOOLING-2.6 runs again when the latest successful %s job has no readable record',
+    (scope) => {
+      const newer = evidence(1, { scope, record: parseRecord('unreadable') });
+      const older = evidence(2, { scope });
+      const decision = decideRun({ now: NOW, policy: POLICY, evidence: [older, newer] });
+      expect(decision).toMatchObject({ action: 'run', evidence: newer });
+    },
+  );
+
   it('UIC-TOOLING-2.6 does not let an unrelated open pull request refresh the shared result', async () => {
     const context = {
       tree: 'tree-candidate',

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
-import type { BaseProps, RefProps } from '../../core/props.js';
+import type { BaseProps, Key, RefProps } from '../../core/props.js';
 import { useStrings } from '../../core/provider.js';
 import { type RemoteSearch, useRemoteSearch } from '../../utils/use-remote-search.js';
 import { Button } from '../button/button.js';
@@ -58,14 +58,16 @@ export function AssetPicker({
   const strings = useStrings();
   const search = useRemoteSearch({ load, source: load, minSearchLength: 0, searchDelay });
   useSearchAgainWith(load, search);
-  const [choice, choose] = useState<AssetPickerItem | null>(null);
+  const [chosenKey, choose] = useState<Key | null>(null);
+  const choice =
+    chosenKey === null ? undefined : search.results.findLast(({ id }) => id === chosenKey);
   // A search that no longer lists the chosen asset drops it, so Insert never places an asset the
   // reader cannot see; the next page only adds results, so it keeps it.
-  if (choice && !search.results.some((asset) => asset.id === choice.id)) choose(null);
+  if (chosenKey !== null && !choice) choose(null);
   return (
     <div {...rest} {...hooks.root({ className, props: rest })} ref={ref} role="group">
       <SearchField {...hooks.slot('search')} label={strings.assetSearch} onChange={search.search} />
-      <AssetResults search={search} chosenKey={choice?.id ?? null} onChoose={choose} />
+      <AssetResults search={search} chosenKey={chosenKey} onChoose={choose} />
       <div {...hooks.slot('actions')}>
         {onCancel ? <Button onPress={onCancel}>{strings.cancel}</Button> : null}
         <Button

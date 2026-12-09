@@ -116,6 +116,7 @@ const snippetCases: { name: string; source: string; match: string; context?: num
   },
   { name: 'unicode', source: 'Les poires mûres, 梨 et pêras — 👩‍👩‍👧 cuisinées.', match: '梨' },
   { name: 'match-only', source: 'A ripe pear', match: 'ripe', context: 0 },
+  { name: 'inside-grapheme', source: 'Poach the Cafe\u0301 pears', match: 'Cafe', context: 0 },
   { name: 'boundary', source: 'needle at the start', match: 'needle' },
 ];
 

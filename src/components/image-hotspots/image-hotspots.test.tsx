@@ -344,4 +344,18 @@ describe('ImageHotspots', () => {
     expect(screen.getByRole('button', { name: 'Signal light' })).toBeInTheDocument();
     expectHooksMatchSpec(container, 'IMAGE-HOTSPOTS', { slots: ['error'] });
   });
+
+  it.each(['', ' \t '])(
+    'UIC-IMAGE-HOTSPOTS-1.7 shows the missing image alert for a blank source %j',
+    async (src) => {
+      const user = userEvent.setup();
+      const onAction = vi.fn();
+      const { container } = renderSurface({ src, onAction });
+      expect(container.firstElementChild).toHaveAttribute('data-status', 'error');
+      expect(screen.getByRole('alert')).toHaveTextContent('Front panel drawing');
+      expect(screen.queryByRole('img')).not.toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Power switch' }));
+      expect(onAction).toHaveBeenCalledWith('power');
+    },
+  );
 });

@@ -78,6 +78,18 @@ test.describe('Table handle', () => {
     expect(await isInView(cell, scroller)).toBe(true);
   });
 
+  test('UIC-TABLE-19.1 focuses the row in the table whose handle was called', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('table');
+    const demo = page.locator('[data-lab="reveal-nested-table"]');
+    const related = demo.getByRole('grid', { name: 'Related stops' });
+    await expect(related.getByRole('row', { name: /Related stop 2\b/ })).toBeVisible();
+    await demo.getByRole('button', { name: 'Focus the main stop 2' }).click();
+    await expect(demo.getByRole('row', { name: /^Stop 2\b/ })).toBeFocused();
+  });
+
   test('UIC-TABLE-7.3 UIC-TABLE-19.1 reveals a row after the table stops virtualizing while scrolled to the end', async ({
     page,
     lab,

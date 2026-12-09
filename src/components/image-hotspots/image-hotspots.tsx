@@ -199,10 +199,11 @@ export function ImageHotspots({
     onZoomChange,
     zoomsOnWheel,
   });
-  const { imageRef, generation, settle, status: loading } = useImageLoading([src.trim()]);
-  const status = loading === 'idle' ? 'error' : loading;
+  const address = src.trim();
+  const { imageRef, generation, settle, status } = useImageLoading(address ? [address] : []);
+  const imageStatus = status === 'idle' ? 'error' : status;
   return (
-    <div {...rest} {...hooks.root({ className, props: rest, data: { status } })}>
+    <div {...rest} {...hooks.root({ className, props: rest, data: { status: imageStatus } })}>
       <ZoomControl
         className={hooks.slotClass('zoom')}
         value={zoom}
@@ -225,21 +226,23 @@ export function ImageHotspots({
           ref={canvasRef}
           style={{ position: 'relative', width: canvas.width, height: canvas.height }}
         >
-          <img
-            // A new element per request, so events of a departed image never reach the handlers.
-            key={generation}
-            {...hooks.slot('image')}
-            ref={imageRef}
-            src={src}
-            alt={alt}
-            draggable={false}
-            onLoad={() => settle('loaded')}
-            onError={() => settle('error')}
-            style={{ width: '100%', height: '100%' }}
-          />
-          {status === 'error' ? (
+          {address ? (
+            <img
+              // A new element per request, so events of a departed image never reach the handlers.
+              key={generation}
+              {...hooks.slot('image')}
+              ref={imageRef}
+              src={src}
+              alt={alt}
+              draggable={false}
+              onLoad={() => settle('loaded')}
+              onError={() => settle('error')}
+              style={{ width: '100%', height: '100%' }}
+            />
+          ) : null}
+          {imageStatus === 'error' ? (
             <span {...hooks.slot('error')} role="alert">
-              {strings.imageLoadFailed(alt.trim() || src)}
+              {strings.imageLoadFailed(alt.trim() || address)}
             </span>
           ) : null}
           {hotspots.map((hotspot) => (

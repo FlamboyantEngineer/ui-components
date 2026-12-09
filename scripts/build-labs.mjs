@@ -2,13 +2,13 @@
 // Bundles every labs/src/<name>.lab.tsx into labs/build/<name>.js (ESM with shared chunks).
 // --reference builds the package's reference and shadcn/ui stylesheets and optional fonts, leaving
 // the lab JavaScript bundles in place; `build:package` runs it.
-// --outdir <dir> writes the bundles elsewhere and leaves the package's font files alone, for a
-// second build beside labs/build, such as the development build the warnings check loads.
+// --outdir <dir> writes the bundles and fonts elsewhere, for a second build beside labs/build,
+// such as the development build the warnings check loads.
 //   node scripts/build-labs.mjs [--dev] [--watch] [--reference] [--outdir <dir>]
 
 import { copyFileSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import { build as runBuild, context as createContext } from 'esbuild';
 import { flag, option, relativePosix } from '../tooling/lib/script.mjs';
 import { createFontBundle, FONT_DIRECTORY } from './lib/fonts.mjs';
@@ -60,16 +60,15 @@ if (!referenceOnly) {
   }
 }
 
-// Package preparation also ships the fonts, while loading them remains a separate CSS import.
+// Each font sheet uses URLs relative to its own output directory.
 const fonts = createFontBundle();
-if (isDefaultOutdir) {
-  rmSync(join(root, FONT_DIRECTORY), { recursive: true, force: true });
-  for (const [target, source] of Object.entries(fonts.files)) {
-    const destination = join(root, target);
-    mkdirSync(dirname(destination), { recursive: true });
-    copyFileSync(source, destination);
-    builtFiles.push(destination);
-  }
+const fontOutdir = join(outdir, relative(labBuildDir, join(root, FONT_DIRECTORY)));
+rmSync(fontOutdir, { recursive: true, force: true });
+for (const [target, source] of Object.entries(fonts.files)) {
+  const destination = join(fontOutdir, relative(FONT_DIRECTORY, target));
+  mkdirSync(dirname(destination), { recursive: true });
+  copyFileSync(source, destination);
+  builtFiles.push(destination);
 }
 mkdirSync(outdir, { recursive: true });
 writeFileSync(join(outdir, 'fonts.css'), fonts.css);

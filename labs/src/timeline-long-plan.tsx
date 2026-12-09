@@ -4,6 +4,7 @@ import {
   type TimelineItem,
   type TimelineRow,
 } from '../../src/components/timeline/index.js';
+import type { Key } from '../../src/core/props.js';
 
 const stages = ['Survey', 'Design', 'Order parts', 'Build', 'Inspect'];
 
@@ -39,13 +40,27 @@ function makeLongPlan() {
 export function LongPlanDemo() {
   const [{ rows, items: initial, dependencies }] = useState(makeLongPlan);
   const [items, setItems] = useState(initial);
+  const [expanded, setExpanded] = useState(() => new Set<Key>(rows.map((row) => row.id)));
   return (
-    <div data-lab-demo="long-plan">
+    <div
+      data-lab-demo="long-plan"
+      onKeyDown={(event) => {
+        if (event.key !== 'F2' || event.defaultPrevented) return;
+        event.preventDefault();
+        setExpanded((current) => {
+          const next = new Set(current);
+          if (!next.delete('stage 0')) next.add('stage 0');
+          return next;
+        });
+      }}
+    >
       <Timeline
         aria-label="Long plan"
         rows={rows}
         items={items}
         dependencies={dependencies}
+        expandedKeys={expanded}
+        onExpandedChange={setExpanded}
         range={{ start: '2026-03-01', end: '2026-03-31' }}
         scale="day"
         getNow={() => new Date('2026-03-11T12:00:00Z')}

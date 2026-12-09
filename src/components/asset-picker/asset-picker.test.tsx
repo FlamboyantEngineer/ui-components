@@ -108,6 +108,23 @@ describe('AssetPicker', () => {
     expect(onSelect).not.toHaveBeenCalled();
   });
 
+  it('UIC-ASSET-PICKER-1.2 confirms the current asset when its key stays selected across searches', async () => {
+    const user = userEvent.setup();
+    const original = requireDefined(assets[0]);
+    const updated = { ...original, name: 'Fresh loaf', alt: 'A fresh round loaf', width: 960 };
+    const { onSelect } = renderPicker({
+      loadItems: (query) => Promise.resolve([query === '' ? original : updated]),
+    });
+
+    await user.click(await within(grid()).findByRole('row', { name: original.name }));
+    await user.type(screen.getByRole('searchbox', { name: 'Search images' }), 'fresh');
+    expect(
+      await within(grid()).findByRole('row', { name: updated.name, selected: true }),
+    ).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Insert' }));
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith(updated);
+  });
+
   it('UIC-ASSET-PICKER-1.1 searches again with a new loadItems function', async () => {
     const user = userEvent.setup();
     let resolveFirst!: (items: AssetPickerItem[]) => void;

@@ -52,10 +52,10 @@ Verification: `src/core/provider.test.tsx`, `src/core/message-format.test.ts`, `
 
 ### UIC-PROVIDER-3.2 - Replacing text
 
-`UiProvider`'s `messages` prop shall replace messages by key, with any subset of a language file. Keys it leaves out keep the parent's message.
+`UiProvider`'s `messages` prop shall replace messages by key, with any subset of a language file. Keys it leaves out keep the parent's message and that message's language. English fallbacks keep English plural rules and list words when a provider supplies a partial translation in another language.
 
-Implementation: `src/core/provider.tsx`
-Verification: `src/core/provider.test.tsx`
+Implementation: `src/core/provider.tsx`, `src/core/strings.ts`
+Verification: `src/core/provider.test.tsx`, `e2e/languages.spec.ts`
 
 ### UIC-PROVIDER-3.3 - Switching language on the fly
 
@@ -80,10 +80,10 @@ Verification: `src/core/locales/index.test.ts`, `e2e/languages.spec.ts`
 
 ### UIC-PROVIDER-3.6 - Host messages
 
-`formatMessage(message, values, locale)` and `useFormatMessage()` shall format a host's own ICU messages with the same rules, so a host builds its sentences, counts and lists the way the library does. `formatMessage` takes one locale for both the language and the numbers, or a `MessageLocales` (`{ language, locale }`) that gives each its own; the hook uses the provider's `messagesLocale` and locale. A list value `{ items, type: 'or' }` or `{ items, type: 'unit' }` joins its items with "or" or with commas only. An argument passed as `undefined` or `null` reads as empty text, picks a `select`'s `other` branch and counts as zero in a plural (picking its `=0` branch) or a number, at any depth of the message; an argument the message names but `values` leaves out throws, as a malformed message does, so a misspelt argument or a stale translation never prints a silent gap. Only the own entries of `values` are arguments, so a name such as `toString`, `constructor` or `__proto__` is provided or left out like any other.
+`formatMessage(message, values, locale)` and `useFormatMessage()` shall format a host's own ICU messages with the same rules, so a host builds its sentences, counts and lists the way the library does. `formatMessage` takes one locale for both the language and the numbers, or a `MessageLocales` (`{ language, locale }`) that gives each its own; the hook uses the provider's `messagesLocale` and locale. A list value `{ items, type: 'or' }` or `{ items, type: 'unit' }` joins its items with "or" or with commas only. An argument passed as `undefined` or `null` reads as empty text, picks a `select`'s `other` branch and counts as zero in a plural (picking its `=0` branch) or a number, at any depth of the message. When a message uses one argument more than once, each occurrence applies its own rule. An argument the message names but `values` leaves out throws, as a malformed message does, so a misspelt argument or a stale translation never prints a silent gap. Only the own entries of `values` are arguments, so a name such as `toString`, `constructor` or `__proto__` is provided or left out like any other.
 
 Implementation: `src/core/message-format.ts`, `src/core/provider.tsx`
-Verification: `src/core/message-format.test.ts`, `src/core/provider.test.tsx`
+Verification: `src/core/message-format.test.ts`, `src/core/provider.test.tsx`, `e2e/languages.spec.ts`
 
 ## UIC-PROVIDER-4 - Locale
 
