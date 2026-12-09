@@ -54,12 +54,16 @@ export function useTreeRowStore<T>(states: TreeRowStates<T>): TreeRowStore<T> {
   return store;
 }
 
-/** One row's answer from the row states, read again when the states change. */
+/**
+ * One row's answer from the row states, read again when the states change. A server render and
+ * hydration read the same states: the store starts with the first render's states.
+ */
 export function useTreeRowState<T, A>(
   store: TreeRowStore<T>,
   select: (states: TreeRowStates<T>) => A,
 ): A {
-  return useSyncExternalStore(store.subscribe, () => select(store.read()));
+  const read = () => select(store.read());
+  return useSyncExternalStore(store.subscribe, read, read);
 }
 
 /** Whether reordering may move the row now: a row with its name field open never drags. */
