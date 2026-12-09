@@ -13,7 +13,7 @@ import {
 import type { AriaLabellingProps } from '../../core/events.js';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { Form as AriaForm, FormContext } from '../../primitives/index.js';
+import { FormContext, FormValidationContext } from '../../primitives/index.js';
 import { useFormBoundary } from '../../utils/form-boundary.js';
 import { hasNativeFormOwner } from '../../utils/form-owner.js';
 import { isHTMLElement } from '../../utils/is-element.js';
@@ -69,14 +69,38 @@ export interface FormProps extends BaseProps, AriaLabellingProps, RefProps<HTMLF
 
 const hooks = createHooks('form');
 
+const noErrors: Record<string, string | string[]> = {};
+
 /** The errors as the building block takes them: each list a copy it may own. */
 function toErrorLists(errors: FieldValidationErrors | undefined) {
-  if (!errors) return undefined;
+  if (!errors) return noErrors;
   return Object.fromEntries(
     Object.entries(errors).map(([name, error]) => [
       name,
       typeof error === 'string' ? error : [...error],
     ]),
+  );
+}
+
+/**
+ * The contexts React Aria's fields read from a form: the validation behavior and the external
+ * errors, each a value kept while it holds. React Aria's own `Form` gives a new object on every
+ * render, which draws every field again.
+ */
+function AriaFormContexts({
+  validationBehavior,
+  errorLists,
+  children,
+}: {
+  validationBehavior: FieldValidationBehavior;
+  errorLists: Record<string, string | string[]>;
+  children: ReactNode;
+}) {
+  const formContext = useMemo(() => ({ validationBehavior }), [validationBehavior]);
+  return (
+    <FormContext value={formContext}>
+      <FormValidationContext value={errorLists}>{children}</FormValidationContext>
+    </FormContext>
   );
 }
 
@@ -240,24 +264,23 @@ export function Form({
     if (validity.validate()) return onSubmit?.(event);
     event.preventDefault();
   };
-  // React Aria's form hands its props to a form inside it; this form takes none from one around it.
+  // A plain form: React Aria's would draw every field on each render (`AriaFormContexts`).
   return (
-    <FormContext value={null}>
-      <AriaForm
-        {...rest}
-        {...hooks.root({ className, props: rest })}
-        ref={formRef}
-        validationBehavior={validationBehavior}
-        validationErrors={errorLists}
-        onSubmit={submit}
-      >
+    <form
+      noValidate={validationBehavior !== 'native'}
+      {...rest}
+      {...hooks.root({ className, props: rest })}
+      ref={formRef}
+      onSubmit={submit}
+    >
+      <AriaFormContexts validationBehavior={validationBehavior} errorLists={errorLists}>
         <FieldScopeContext value={scope}>
           <FormProblemContext value={bounded.problems}>
             <FormValidityContext value={bounded.validity}>{children}</FormValidityContext>
           </FormProblemContext>
         </FieldScopeContext>
-      </AriaForm>
-    </FormContext>
+      </AriaFormContexts>
+    </form>
   );
 }
 

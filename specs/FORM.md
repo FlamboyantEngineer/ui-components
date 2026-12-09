@@ -1,15 +1,15 @@
 # Form
 
-`Form` is a form, built on React Aria's `Form`, that validates the [fields](FIELD.md) inside it when it is submitted. Fields register with the nearest form: on submit the form shows every field's validation and, while any field has an error or is still being checked, blocks the submit and focuses the first such field. It hands its fields a validation mode, a validation behavior and the external errors a server returned, by field name. It declares its own props: those three, `action`, `method`, `onSubmit`, the labelling props, `ref` and `children`.
+`Form` is a form, giving React Aria's fields the form contexts they read, that validates the [fields](FIELD.md) inside it when it is submitted. Fields register with the nearest form: on submit the form shows every field's validation and, while any field has an error or is still being checked, blocks the submit and focuses the first such field. It hands its fields a validation mode, a validation behavior and the external errors a server returned, by field name. It declares its own props: those three, `action`, `method`, `onSubmit`, the labelling props, `ref` and `children`.
 
 ## UIC-FORM-1 - Contract
 
 ### UIC-FORM-1.1 - Form element
 
-`Form` shall render a `<form>` element (`ui-form`) around its children, with `action` (where a native submit sends the data), `method` (`FormMethod`: `get`, `post` or `dialog`) and the labelling props (`aria-label`, `aria-labelledby`, `aria-describedby`, `aria-details`), append the caller's `className` and forward caller `data-*` attributes and `id` to it.
+`Form` shall render a `<form>` element (`ui-form`) around its children, with `action` (where a native submit sends the data), `method` (`FormMethod`: `get`, `post` or `dialog`) and the labelling props (`aria-label`, `aria-labelledby`, `aria-describedby`, `aria-details`), append the caller's `className` and forward caller `data-*` attributes and `id` to it. It gives the fields inside the validation behavior and the external errors (UIC-FORM-1.3) as values kept while they hold, so a render of the form draws no field again: a host that memoizes the rows of a controlled form draws only the field that changed (React Aria's own `Form` gives a new value on every render, which drew every field).
 
 Implementation: `src/components/form/form.tsx`, `labs/reference/form.css`
-Verification: `src/components/form/form.test.tsx`, `src/components/form/form-reset.test.tsx`, `e2e/form.spec.ts`
+Verification: `src/components/form/form.test.tsx`, `src/components/form/form-reset.test.tsx`, `src/components/form/form-renders.test.tsx`, `e2e/form.spec.ts`
 
 ### UIC-FORM-1.2 - Submit validation
 
