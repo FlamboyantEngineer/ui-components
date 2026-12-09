@@ -168,6 +168,26 @@ export function describeZones(
   return entries;
 }
 
+/** How many zones one slice describes: about 10 ms of formats on a laptop. */
+const sliceSize = 50;
+
+/**
+ * Describes the zones into the memory `describeZones` reads, one slice at a time with a pause for
+ * the page between slices, so the 800 or so formats a full list takes never block it at once. It
+ * stops when `signal` aborts; the list then describes what is left when it is built.
+ */
+export async function describeZonesInSlices(
+  ids: readonly string[],
+  options: { locale: string; at: Date | null; signal: AbortSignal; make?: DateFormatMaker },
+): Promise<void> {
+  const { signal, ...describing } = options;
+  for (let start = 0; start < ids.length; start += sliceSize) {
+    if (signal.aborted) return;
+    describeZones(ids.slice(start, start + sliceSize), describing);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  }
+}
+
 /** Zones in offset order, west to east, then by identifier; zones without an offset keep theirs. */
 export function sortZones(entries: readonly TimeZoneEntry[]): TimeZoneEntry[] {
   return [...entries].sort(
