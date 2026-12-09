@@ -186,7 +186,7 @@ test.describe('SVG Markup lab', () => {
     ).toEqual(['hidden', '1', 24, 24]);
     // A root animation whose only link the policy drops would animate the root: it goes too.
     const droppedLink = page.getByRole('img', {
-      name: 'Sanitised root animation with dropped link',
+      name: 'Sanitised animation with a dropped link',
     });
     await expect(droppedLink.locator('set, animate, animateTransform')).toHaveCount(0);
     expect(
