@@ -1,6 +1,6 @@
 'use client';
 
-import { type MouseEvent, type RefObject, useEffect, useRef, useState } from 'react';
+import { type MouseEvent, type RefObject, useEffect, useMemo, useRef, useState } from 'react';
 import { createHooks, measuredProperty } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
 import { measureScale } from '../../utils/element-scale.js';
@@ -11,6 +11,7 @@ import {
   resolveLayeredScrollOverviewSegments,
 } from '../../utils/scroll-overview.js';
 import { useEqualValue } from '../../utils/use-equal-value.js';
+import { useTargetElement } from '../../utils/use-target-element.js';
 import {
   isSameMetrics,
   markerAt,
@@ -54,7 +55,7 @@ const noMetrics: OverviewMetrics = { height: 0, scrollHeight: 0, layers: [] };
  * container, its content or a marked element resizes or the content changes.
  */
 function useOverviewMetrics(
-  scrollRef: RefObject<HTMLElement | null>,
+  container: HTMLElement | null,
   layers: readonly ScrollOverviewSourceLayer[],
 ): OverviewMetrics {
   const [metrics, setMetrics] = useState(noMetrics);
@@ -62,13 +63,8 @@ function useOverviewMetrics(
   // and commits once after each change.
   const shown = useRef(noMetrics);
   useEffect(() => {
-    const container = scrollRef.current;
     const view = container?.ownerDocument.defaultView;
-    if (!container || !view) {
-      shown.current = noMetrics;
-      setMetrics(noMetrics);
-      return undefined;
-    }
+    if (!container || !view) return undefined;
     const measure = () => {
       const next = {
         height: container.clientHeight,
@@ -87,8 +83,9 @@ function useOverviewMetrics(
     });
     measure();
     return () => observer.disconnect();
-  }, [scrollRef, layers]);
-  return metrics;
+  }, [container, layers]);
+  // Without a container there is nothing to measure; the last measure waits for the next one.
+  return container ? metrics : noMetrics;
 }
 
 /**
@@ -110,13 +107,20 @@ export function ScrollOverview({
   // Markers written inline are new objects each render: equal ones keep the measured sources, so
   // the observers are not rebuilt and every marker measured again on each parent render.
   const sources = useEqualValue(overviewLayers, isSameOverviewLayers);
-  const metrics = useOverviewMetrics(scrollRef, sources);
-  const image = buildScrollOverviewImage(
-    resolveLayeredScrollOverviewSegments(metrics.layers, metrics.height, metrics.scrollHeight),
-    metrics.height,
+  // The element, not the ref: a container that mounts in a later commit is measured when it does.
+  const container = useTargetElement(scrollRef);
+  const metrics = useOverviewMetrics(container, sources);
+  // Painted from the measurements alone, so a scroll frame, which moves only the thumb, keeps it.
+  const image = useMemo(
+    () =>
+      buildScrollOverviewImage(
+        resolveLayeredScrollOverviewSegments(metrics.layers, metrics.height, metrics.scrollHeight),
+        metrics.height,
+      ),
+    [metrics],
   );
   const isInteractive = onMarkerActivate !== undefined;
-  const top = useScrollTop(scrollRef, metrics);
+  const top = useScrollTop(container, metrics);
   const thumb = resolveThumb(metrics.height, metrics.scrollHeight, top);
   const drag = useThumbDrag(scrollRef, thumb);
   // A press on the track: onto the marker there, if markers are pressable, else a page that way.

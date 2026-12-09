@@ -214,3 +214,36 @@ export async function classify({ record, run }, context) {
     return (await context.landedTree(record.pr)) === record.tree ? 'baseline' : 'other';
   return 'other';
 }
+
+/** Tries one GitHub call this many times when GitHub answers with a server error. */
+const API_ATTEMPTS = 4;
+/** The wait before the first retry; each later retry waits twice as long. */
+const API_RETRY_MS = 1000;
+
+const wait = (ms) =>
+  new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+
+/**
+ * A GitHub REST call that retries a server error (5xx) with growing waits, so one bad gateway does
+ * not fail the check. A client error fails at once.
+ */
+export async function fetchGitHub(
+  path,
+  { token, apiUrl = 'https://api.github.com', fetchFn = fetch, sleep = wait },
+) {
+  for (let attempt = 1; ; attempt += 1) {
+    const response = await fetchFn(`${apiUrl}${path}`, {
+      headers: {
+        accept: 'application/vnd.github+json',
+        authorization: `Bearer ${token}`,
+        'x-github-api-version': '2022-11-28',
+      },
+    });
+    if (response.ok) return response.json();
+    if (response.status < 500 || attempt === API_ATTEMPTS)
+      throw new Error(`GitHub ${path}: ${response.status} ${await response.text()}`);
+    await sleep(API_RETRY_MS * 2 ** (attempt - 1));
+  }
+}

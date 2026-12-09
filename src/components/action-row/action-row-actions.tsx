@@ -7,6 +7,7 @@ import type { ControlSize } from '../../core/props.js';
 import { useStrings } from '../../core/provider.js';
 import { Toolbar } from '../../primitives/index.js';
 import { mergeRefs } from '../../utils/merge-props.js';
+import { toOverflowMenuEntry } from '../../utils/overflow-menu-entry.js';
 import { renderCaretKeyToolbar } from '../../utils/toolbar-caret-keys.js';
 import { useOverflowFocus } from '../../utils/use-overflow-focus.js';
 import { useOverflowItems } from '../../utils/use-overflow-items.js';
@@ -152,19 +153,19 @@ function bindMenuEntries(entries: readonly MenuEntry[], action: ActionRowAction)
 
 /** A hidden action as an overflow menu entry: a press, or a submenu of its own menu. */
 function toMenuEntry({ action, key, press }: KeyedAction): MenuItemEntry {
-  const { icon, label } = action;
-  const entry = {
-    id: key,
-    label,
-    icon,
-    isDisabled: action.isDisabled,
-    isPending: press.isPending,
-  };
-  if (action.items?.length) return { ...entry, items: bindMenuEntries(action.items, action) };
+  const { icon, label, isDisabled, isSelected } = action;
+  const { isPending, onPress } = press;
+  if (action.items?.length)
+    return {
+      id: key,
+      label,
+      icon,
+      isDisabled,
+      isPending,
+      items: bindMenuEntries(action.items, action),
+    };
   // A toggle action stays a toggle: a check item of its own, checked while it is on.
-  return action.isSelected === undefined
-    ? { ...entry, onPress: press.onPress }
-    : { ...entry, onPress: press.onPress, isSelected: action.isSelected };
+  return toOverflowMenuEntry({ id: key, label, icon, isDisabled, isPending, isSelected, onPress });
 }
 
 interface KeyedAction {

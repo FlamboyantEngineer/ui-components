@@ -98,6 +98,7 @@ function useDraft({
   const [own, setOwn, flush] = usePersistentState(persistKey, defaultValue, {
     codec: draftCodec,
     writeDelay: draftWriteDelay,
+    isEmpty: (draft) => draft === '',
   });
   const setDraft = (next: string) => {
     if (value === undefined) setOwn(next);

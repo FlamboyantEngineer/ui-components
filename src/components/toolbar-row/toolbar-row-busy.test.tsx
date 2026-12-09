@@ -28,7 +28,7 @@ describe.each(['toolbar', 'group', 'none'] as const)(
       const row = requireDefined(container.querySelector('.ui-toolbar-row'));
       expect(row).toHaveAttribute('aria-busy', 'true');
       expect(row).not.toHaveAttribute('inert');
-      expect(row).not.toHaveAttribute('data-pending');
+      expect(row).not.toHaveAttribute('data-loading');
       expect(screen.getByRole('status')).toHaveTextContent('Reading data');
       expectHooksMatchSpec(container, 'TOOLBAR-ROW', { callerAttributes: ['data-owner'] });
       await user.click(screen.getByRole('button', { name: 'Refresh' }));

@@ -632,7 +632,7 @@ mountLab(
       description="A French locale and strings: the week starts on Monday, and days, months, times and controls read in French."
     >
       <div style={frame(900)} data-lab-demo="locale" lang="fr">
-        <UiProvider locale="fr-FR" messages={fr}>
+        <UiProvider locale="fr-FR" messagesLocale="fr" messages={fr}>
           <CalendarView
             events={events}
             timeZone="UTC"

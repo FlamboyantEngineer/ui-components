@@ -1,4 +1,4 @@
-// Cases of the layout lab for toolbar rows: overflow, pending rows and attached groups.
+// Cases of the layout lab for toolbar rows: overflow, loading rows and attached groups.
 import { type CSSProperties, useState } from 'react';
 import { Button } from '../../src/components/button/button.js';
 import { Stack } from '../../src/components/layout/layout.js';
@@ -129,18 +129,18 @@ export function AttachedGroups() {
   );
 }
 
-/** The row stays pending, in place but unpainted and inert, until the editor below has started. */
-export function PendingToolbar() {
+/** The row stays loading, in place but unpainted and inert, until the editor below has started. */
+export function LoadingToolbar() {
   const [isStarted, setIsStarted] = useState(false);
   return (
-    <div data-lab-demo="pending">
+    <div data-lab-demo="loading-toolbar">
       <Button size="sm" onPress={() => setIsStarted((started) => !started)}>
         {isStarted ? 'Restart editor' : 'Start editor'}
       </Button>
       <div style={frameStyle(320)}>
         <ToolbarRow
           aria-label="Note tools"
-          isPending={!isStarted}
+          isLoading={!isStarted}
           justify="start"
           variant="surface"
         >

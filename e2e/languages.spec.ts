@@ -61,3 +61,19 @@ test.describe('Languages lab in a French browser', () => {
     );
   });
 });
+
+test.describe('English text in other locales', () => {
+  test('UIC-PROVIDER-3.4 picks English plurals and list words whatever the formatting locale', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('languages');
+    const shown = (locale: string, count: number) =>
+      page.locator(`[data-lab-output="english-${locale}-${count}"]`);
+    await expect(shown('ru-RU', 21)).toHaveText('21 items · Assigned to Ana, Ben, and Chloé');
+    await expect(shown('ru-RU', 1)).toHaveText(/^1 item · Assigned to Ana$/);
+    await expect(shown('ru-RU', 2)).toHaveText(/^2 items · Assigned to Ana and Ben$/);
+    await expect(shown('fr-FR', 0)).toHaveText(/^0 items · /);
+    await expect(shown('ru-RU', 1200)).toHaveText(/^1\s200 items · /);
+  });
+});

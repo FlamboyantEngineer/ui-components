@@ -68,6 +68,29 @@ test.describe('Toolbar Row lab', () => {
     await expect(style).toBeFocused();
   });
 
+  test('UIC-TOOLBAR-ROW-1.1 leaves a right-to-left field from the end the caret moves towards', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('toolbar-row');
+    const toolbar = page.getByRole('toolbar', { name: 'כלי חיפוש' });
+    const field = toolbar.getByRole('textbox', { name: 'חיפוש' });
+    const caret = () => field.evaluate((input: HTMLInputElement) => input.selectionStart);
+    await field.focus();
+    await page.keyboard.press('Home');
+    await page.keyboard.press('ArrowLeft');
+    await expect(field).toBeFocused();
+    expect(await caret()).toBe(1);
+    await page.keyboard.press('End');
+    await page.keyboard.press('ArrowLeft');
+    await expect(toolbar.getByRole('button', { name: 'בצע שוב' })).toBeFocused();
+    await page.keyboard.press('ArrowRight');
+    await expect(field).toBeFocused();
+    await page.keyboard.press('Home');
+    await page.keyboard.press('ArrowRight');
+    await expect(toolbar.getByRole('button', { name: 'בטל' })).toBeFocused();
+  });
+
   test('UIC-TOOLBAR-ROW-1.2 UIC-TOOLBAR-ROW-1.3 lays toolbar groups out along the row with separators across it', async ({
     page,
     lab,
@@ -235,15 +258,15 @@ test.describe('Toolbar Row lab', () => {
     await lab.expectAccessible('[data-lab-section="Attached toolbar groups"]');
   });
 
-  test('UIC-TOOLBAR-ROW-1.5 keeps a pending toolbar in place, unpainted and inert', async ({
+  test('UIC-TOOLBAR-ROW-1.5 keeps a loading toolbar in place, unpainted and inert', async ({
     page,
     lab,
   }) => {
     await lab.open('toolbar-row');
-    const demo = page.locator('[data-lab-demo="pending"]');
+    const demo = page.locator('[data-lab-demo="loading-toolbar"]');
     const row = demo.locator('.ui-toolbar-row');
     const text = demo.locator('[data-lab-output="editor"]');
-    await expect(row).toHaveAttribute('data-pending', 'true');
+    await expect(row).toHaveAttribute('data-loading', 'true');
     await expect(row).toHaveCSS('visibility', 'hidden');
     // Playwright reports no box for an unpainted element, so measure it in the page.
     expect(await row.evaluate((node) => node.getBoundingClientRect().height)).toBeGreaterThan(20);
@@ -256,12 +279,12 @@ test.describe('Toolbar Row lab', () => {
     const before = await offset();
     await expect(demo.getByRole('button', { name: 'Undo' })).toHaveCount(0);
     await demo.getByRole('button', { name: 'Start editor' }).click();
-    await expect(row).not.toHaveAttribute('data-pending');
+    await expect(row).not.toHaveAttribute('data-loading');
     await expect(row).toHaveCSS('visibility', 'visible');
     expect(await offset()).toBe(before);
     await demo.getByRole('button', { name: 'Undo' }).focus();
     await expect(demo.getByRole('button', { name: 'Undo' })).toBeFocused();
-    await lab.expectAccessible('[data-lab-demo="pending"]');
+    await lab.expectAccessible('[data-lab-demo="loading-toolbar"]');
   });
 });
 

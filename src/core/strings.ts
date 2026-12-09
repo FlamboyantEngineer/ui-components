@@ -2,7 +2,9 @@ import { requireDefined } from '../utils/require-defined.js';
 import { en } from './locales/index.js';
 import {
   DEFAULT_LOCALE,
+  DEFAULT_MESSAGES_LOCALE,
   formatMessage,
+  type MessageLocales,
   type MessageValues,
   type StringModule,
 } from './message-format.js';
@@ -39,12 +41,12 @@ const messageArguments: ReadonlyMap<string, ToMessageValues> = new Map(
   ),
 );
 
-/** Compiles a language file into the text components draw for `locale`. */
-export function compileStrings(messages: UiMessages, locale: string): UiStrings {
+/** Compiles a language file, written in `locales.language`, into text whose numbers read in `locales.locale`. */
+export function compileStrings(messages: UiMessages, locales: MessageLocales): UiStrings {
   const byKey = new Map(Object.entries(messages));
   const formatters = [...messageArguments].map(([key, toValues]) => {
     const message = requireDefined(byKey.get(key));
-    const format: Formatter = (...args) => formatMessage(message, toValues(...args), locale);
+    const format: Formatter = (...args) => formatMessage(message, toValues(...args), locales);
     return [key, format] as const;
   });
   const compiled = Object.fromEntries<string | Formatter>([...byKey, ...formatters]);
@@ -59,6 +61,9 @@ let defaultStrings: UiStrings | undefined;
  * importing a component does no string work until one renders outside every provider.
  */
 export function getDefaultStrings(): UiStrings {
-  defaultStrings ??= compileStrings(en, DEFAULT_LOCALE);
+  defaultStrings ??= compileStrings(en, {
+    language: DEFAULT_MESSAGES_LOCALE,
+    locale: DEFAULT_LOCALE,
+  });
   return defaultStrings;
 }

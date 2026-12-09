@@ -219,13 +219,13 @@ describe('text', () => {
     expect(result.current.close).toBe('Dismiss');
   });
 
-  it('UIC-PROVIDER-3.4 follows the locale for plurals, numbers and lists', () => {
+  it('UIC-PROVIDER-3.4 follows the messages language for plurals and lists and the locale for numbers', () => {
     const messages = {
       itemCount: '{count, plural, one {# élément} other {# éléments}}',
       timelineAssignedTo: 'Attribué à {names}',
     };
     render(
-      <UiProvider locale="fr-FR" messages={messages}>
+      <UiProvider locale="fr-FR" messagesLocale="fr" messages={messages}>
         <ListProbe />
       </UiProvider>,
     );
@@ -235,11 +235,39 @@ describe('text', () => {
     );
   });
 
-  it('UIC-PROVIDER-3.6 formats host messages with the provider locale', () => {
+  it('UIC-PROVIDER-3.4 keeps English plurals and list words for English text in any locale', () => {
+    const { rerender } = render(
+      <UiProvider locale="ru-RU">
+        <ListProbe />
+      </UiProvider>,
+    );
+    // Russian rules would read 0 as "many", 1200 as "many" and 21 as "one".
+    expect(screen.getByRole('status')).toHaveTextContent(
+      /^0 items \| 1\s200 items \| Assigned to A, B, and C$/,
+    );
+    const { result } = renderHook(() => useStrings(), {
+      wrapper: ({ children }) => <UiProvider locale="ru-RU">{children}</UiProvider>,
+    });
+    expect(result.current.moreItems(21)).toBe('21 more items');
+    rerender(
+      <UiProvider locale="fr-FR">
+        <ListProbe />
+      </UiProvider>,
+    );
+    expect(screen.getByRole('status')).toHaveTextContent(/^0 items \| 1\s200 items/);
+  });
+
+  it('UIC-PROVIDER-3.6 formats host messages in the provider language and locale', () => {
     const { rerender } = render(<HostProbe />);
     expect(screen.getByRole('status')).toHaveTextContent('3 guests: Ana, Ben, and Chloé');
     rerender(
       <UiProvider locale="es-ES">
+        <HostProbe />
+      </UiProvider>,
+    );
+    expect(screen.getByRole('status')).toHaveTextContent('3 guests: Ana, Ben, and Chloé');
+    rerender(
+      <UiProvider locale="es-ES" messagesLocale="es">
         <HostProbe />
       </UiProvider>,
     );

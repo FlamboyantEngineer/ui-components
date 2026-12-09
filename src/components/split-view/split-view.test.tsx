@@ -45,6 +45,16 @@ function resizable(extra: Partial<Parameters<typeof SplitView>[0]> = {}) {
   );
 }
 
+/** Stored sizes as the split writes them: each size beside its pane's ID. */
+function stored(ids: readonly string[], sizes: readonly number[]) {
+  return JSON.stringify({ ids, sizes });
+}
+
+/** Stored sizes of the two sample panes, the list first. */
+function storedPair(list: number) {
+  return stored(['list', 'detail'], [list, 100 - list]);
+}
+
 /** Gives the split a measured size and records pointer capture on the separator. */
 function prepareDrag(container: HTMLElement, size = { width: 1000, height: 500 }) {
   const root = requireDefined(container.querySelector<HTMLElement>('.ui-split-view'));
@@ -226,7 +236,7 @@ describe('SplitView', () => {
 
   it('UIC-SPLIT-VIEW-2.4 restores and saves the size through the provider storage, not during a drag', async () => {
     const user = userEvent.setup();
-    const storage = createMemoryStorage({ 'fruit.split': '42' });
+    const storage = createMemoryStorage({ 'fruit.split': storedPair(42) });
     const setItem = vi.spyOn(storage, 'setItem');
     const { container, unmount } = render(
       <UiProvider storage={storage}>{resizable({ persistKey: 'fruit.split' })}</UiProvider>,
@@ -235,7 +245,7 @@ describe('SplitView', () => {
     expect(separator).toHaveAttribute('aria-valuenow', '42');
     separator.focus();
     await user.keyboard('{End}');
-    expect(storage.getItem('fruit.split')).toBe('80');
+    expect(storage.getItem('fruit.split')).toBe(storedPair(80));
 
     const { handle } = prepareDrag(container);
     setItem.mockClear();
@@ -244,7 +254,7 @@ describe('SplitView', () => {
     expect(handle).toHaveAttribute('aria-valuenow', '50');
     expect(setItem).not.toHaveBeenCalled();
     pointer('pointerUp', handle, { clientX: 400 });
-    expect(storage.getItem('fruit.split')).toBe('40');
+    expect(storage.getItem('fruit.split')).toBe(storedPair(40));
     unmount();
 
     storage.setItem('fruit.split', 'wide');
@@ -299,10 +309,10 @@ describe('SplitView owners', () => {
         const user = userEvent.setup();
         const initial = from.map((_, index) => (index + 1) * 100);
         const destination = to.map((_, index) => (index + 3) * 100);
-        const first = createMemoryStorage({ first: JSON.stringify(initial) });
+        const first = createMemoryStorage({ first: stored(from, initial) });
         const nextKey = change === 'key' ? 'second' : 'first';
         const second = change === 'key' ? first : createMemoryStorage();
-        second.setItem(nextKey, JSON.stringify(destination));
+        second.setItem(nextKey, stored(to, destination));
         const { container: freshContainer, unmount: unmountFresh } = render(
           pixelSplit(second, nextKey, { ids: to }),
         );
@@ -339,21 +349,23 @@ describe('SplitView owners', () => {
 
         requireDefined(screen.getAllByRole('separator')[0]).focus();
         await user.keyboard('{Shift>}{ArrowRight}{/Shift}');
-        expect(second.getItem(nextKey)).toBe(JSON.stringify([301, ...destination.slice(1)]));
-        expect(first.getItem('first')).toBe(JSON.stringify(initial));
+        expect(second.getItem(nextKey)).toBe(stored(to, [301, ...destination.slice(1)]));
+        expect(first.getItem('first')).toBe(stored(from, initial));
         expect(onSizesChangeEnd).toHaveBeenLastCalledWith([301, ...destination.slice(1)]);
       },
     );
 
     it.each([
-      { data: '70', expected: '70' },
+      { data: storedPair(30), expected: '70' },
       { data: undefined, expected: '30' },
       { data: 'wide', expected: '30' },
-      { data: '[300]', expected: '30' },
+      { data: '70', expected: '30' },
+      { data: '[70,30]', expected: '30' },
+      { data: '{"ids":["list"],"sizes":[70,30]}', expected: '30' },
     ])(
-      'UIC-SPLIT-VIEW-2.4 interprets scalar or fallback $data in the new pane order',
+      'UIC-SPLIT-VIEW-2.4 reads stored sizes $data by pane ID in the new pane order',
       ({ data, expected }) => {
-        const first = createMemoryStorage({ a: '40' });
+        const first = createMemoryStorage({ a: storedPair(40) });
         const second = change === 'key' ? first : createMemoryStorage();
         const nextKey = change === 'key' ? 'b' : 'a';
         if (data !== undefined) second.setItem(nextKey, data);
@@ -411,7 +423,7 @@ describe('SplitView owners', () => {
   });
 
   it("UIC-SPLIT-VIEW-2.4 abandons a drag when the key changes and keeps the new key's size", () => {
-    const storage = createMemoryStorage({ a: '30', b: '70' });
+    const storage = createMemoryStorage({ a: storedPair(30), b: storedPair(70) });
     const onSizesChangeEnd = vi.fn();
     const { container, rerender } = render(persisted(storage, { onSizesChangeEnd }));
     const { root, handle, capture } = prepareDrag(container);
@@ -427,19 +439,19 @@ describe('SplitView owners', () => {
     pointer('pointerMove', handle, { clientX: 500 });
     pointer('pointerUp', handle, { clientX: 500 });
     expect(handle).toHaveAttribute('aria-valuenow', '70');
-    expect(storage.getItem('a')).toBe('30');
-    expect(storage.getItem('b')).toBe('70');
+    expect(storage.getItem('a')).toBe(storedPair(30));
+    expect(storage.getItem('b')).toBe(storedPair(70));
     expect(onSizesChangeEnd).not.toHaveBeenCalled();
 
     pointer('pointerDown', handle, { clientX: 700 });
     pointer('pointerUp', handle, { clientX: 600 });
-    expect(storage.getItem('b')).toBe('60');
-    expect(storage.getItem('a')).toBe('30');
+    expect(storage.getItem('b')).toBe(storedPair(60));
+    expect(storage.getItem('a')).toBe(storedPair(30));
   });
 
   it('UIC-SPLIT-VIEW-2.4 abandons a drag when the storage changes', () => {
-    const first = createMemoryStorage({ a: '30' });
-    const second = createMemoryStorage({ a: '60' });
+    const first = createMemoryStorage({ a: storedPair(30) });
+    const second = createMemoryStorage({ a: storedPair(60) });
     const { container, rerender } = render(persisted(first));
     const { handle, capture } = prepareDrag(container);
     pointer('pointerDown', handle, { clientX: 300 });
@@ -448,8 +460,8 @@ describe('SplitView owners', () => {
     expect(handle).toHaveAttribute('aria-valuenow', '60');
     expect(capture.id).toBeNull();
     pointer('pointerCancel', handle, { clientX: 200 });
-    expect(first.getItem('a')).toBe('30');
-    expect(second.getItem('a')).toBe('60');
+    expect(first.getItem('a')).toBe(storedPair(30));
+    expect(second.getItem('a')).toBe(storedPair(60));
   });
 
   it("UIC-SPLIT-VIEW-2.4 abandons a drag when the panes' bounds or units change", () => {
@@ -527,7 +539,7 @@ describe('SplitView owners', () => {
 
   it('UIC-SPLIT-VIEW-2.6 reopens a pane at its earlier size only under the key it collapsed in', async () => {
     const user = userEvent.setup();
-    const storage = createMemoryStorage({ a: '40', b: '0' });
+    const storage = createMemoryStorage({ a: storedPair(40), b: storedPair(0) });
     const foldable: SplitViewPane[] = [
       { id: 'list', minSize: 20, isCollapsible: true },
       { id: 'detail' },
@@ -536,11 +548,11 @@ describe('SplitView owners', () => {
     const handle = screen.getByRole('separator');
     handle.focus();
     await user.keyboard('{Enter}');
-    expect(storage.getItem('a')).toBe('0');
+    expect(storage.getItem('a')).toBe(storedPair(0));
     rerender(persisted(storage, { panes: foldable, persistKey: 'b' }));
     await user.keyboard('{Enter}');
-    expect(storage.getItem('b')).toBe('20');
-    expect(storage.getItem('a')).toBe('0');
+    expect(storage.getItem('b')).toBe(storedPair(20));
+    expect(storage.getItem('a')).toBe(storedPair(0));
   });
 });
 
@@ -643,8 +655,8 @@ describe('SplitView reopening', () => {
   it('UIC-SPLIT-VIEW-2.4 UIC-SPLIT-VIEW-2.6 discards reopening history when the storage adapter changes', () => {
     const handleRef = createRef<SplitViewHandle>();
     const onSizesChangeEnd = vi.fn();
-    const first = createMemoryStorage({ split: '40' });
-    const second = createMemoryStorage({ split: '0' });
+    const first = createMemoryStorage({ split: stored(['a', 'b'], [40, 60]) });
+    const second = createMemoryStorage({ split: stored(['a', 'b'], [0, 100]) });
     const view = (storage: typeof first) => (
       <UiProvider storage={storage}>
         {reopenable(['a', 'b'], { persistKey: 'split', handleRef, onSizesChangeEnd })}
@@ -656,8 +668,8 @@ describe('SplitView reopening', () => {
     expect(document.getElementById('a')).toHaveAttribute('data-collapsed', 'true');
     act(() => requireDefined(handleRef.current).expand('a'));
     expect(onSizesChangeEnd).toHaveBeenLastCalledWith([10, 90]);
-    expect(second.getItem('split')).toBe('10');
-    expect(first.getItem('split')).toBe('0');
+    expect(second.getItem('split')).toBe(stored(['a', 'b'], [10, 90]));
+    expect(first.getItem('split')).toBe(stored(['a', 'b'], [0, 100]));
   });
 
   for (const change of ['bounds', 'units'] as const) {
@@ -780,18 +792,18 @@ describe('SplitView panes', () => {
     expect(requireDefined(document.getElementById('b')).style.flexBasis).toBe('25%');
   });
 
-  it('UIC-SPLIT-VIEW-2.4 saves the sizes of three panes as a list and ignores ones that do not fit', async () => {
+  it('UIC-SPLIT-VIEW-2.4 saves the sizes of three panes by ID and ignores ones that do not fit', async () => {
     const user = userEvent.setup();
-    const storage = createMemoryStorage({ trio: '[40,20,40]' });
+    const storage = createMemoryStorage({ trio: stored(['a', 'b', 'c'], [40, 20, 40]) });
     const { unmount } = render(
       <UiProvider storage={storage}>{threePanes({ persistKey: 'trio' })}</UiProvider>,
     );
     expect(screen.getAllByRole('separator')[0]).toHaveAttribute('aria-valuenow', '40');
     requireDefined(screen.getAllByRole('separator')[1]).focus();
     await user.keyboard('{ArrowRight}');
-    expect(storage.getItem('trio')).toBe('[40,25,35]');
+    expect(storage.getItem('trio')).toBe(stored(['a', 'b', 'c'], [40, 25, 35]));
     unmount();
-    storage.setItem('trio', '[40,60]');
+    storage.setItem('trio', '[40,20,40]');
     render(<UiProvider storage={storage}>{threePanes({ persistKey: 'trio' })}</UiProvider>);
     expect(screen.getAllByRole('separator')[0]).toHaveAttribute('aria-valuenow', '20');
   });
@@ -957,6 +969,36 @@ describe('SplitView panes', () => {
     expect(detail).not.toHaveAttribute('data-collapsed');
     expect(handle).toHaveAttribute('aria-valuenow', '60');
     expect(onExpand).toHaveBeenCalledExactlyOnceWith('detail');
+    expect(onSizesChangeCancel).toHaveBeenCalledOnce();
+  });
+
+  it('UIC-SPLIT-VIEW-2.3 reports nothing for a press that never moved', () => {
+    const onSizesChange = vi.fn();
+    const onSizesChangeEnd = vi.fn();
+    const onSizesChangeCancel = vi.fn();
+    const { container } = render(
+      <SplitView
+        panes={panes}
+        defaultSizes={[60, 40]}
+        onSizesChange={onSizesChange}
+        onSizesChangeEnd={onSizesChangeEnd}
+        onSizesChangeCancel={onSizesChangeCancel}
+      >
+        {[<p key="a">Apples</p>, <p key="b">Bananas</p>]}
+      </SplitView>,
+    );
+    const { handle } = prepareDrag(container);
+    pointer('pointerDown', handle, { clientX: 600 });
+    pointer('pointerUp', handle, { clientX: 600 });
+    expect(handle).toHaveAttribute('aria-valuenow', '60');
+    expect(onSizesChange).not.toHaveBeenCalled();
+    expect(onSizesChangeEnd).not.toHaveBeenCalled();
+    expect(onSizesChangeCancel).not.toHaveBeenCalled();
+    pointer('pointerDown', handle, { clientX: 600 });
+    pointer('pointerMove', handle, { clientX: 700 });
+    pointer('pointerUp', handle, { clientX: 600 });
+    expect(onSizesChange).toHaveBeenCalled();
+    expect(onSizesChangeEnd).not.toHaveBeenCalled();
     expect(onSizesChangeCancel).toHaveBeenCalledOnce();
   });
 

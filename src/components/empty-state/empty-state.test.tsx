@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { FolderGlyph } from '../../core/glyphs.js';
+import { Section } from '../section-header/section-header.js';
 import {
   Empty,
   EmptyContent,
@@ -35,6 +36,24 @@ describe('EmptyState', () => {
     expect(container.querySelector('h1, h2, h3, h4, h5, h6')).toBeNull();
     rerender(<EmptyState title="No files" headingLevel={4} description="Nothing yet." />);
     expect(screen.getByRole('heading', { level: 4, name: 'No files' })).toBeInTheDocument();
+  });
+
+  it('UIC-EMPTY-STATE-1.1 takes its heading level from the enclosing section', () => {
+    render(
+      <Section title="Outer">
+        <Section title="Inner">
+          <EmptyState title="No rows" description="Nothing yet." />
+          <Empty>
+            <EmptyHeader>
+              <EmptyTitle>No files</EmptyTitle>
+            </EmptyHeader>
+          </Empty>
+        </Section>
+      </Section>,
+    );
+    expect(screen.getByRole('heading', { name: 'Inner' })).toHaveProperty('tagName', 'H4');
+    expect(screen.getByRole('heading', { level: 5, name: 'No rows' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 5, name: 'No files' })).toBeInTheDocument();
   });
 
   it('UIC-EMPTY-STATE-1.2 UIC-EMPTY-STATE-1.3 publishes variant and size with defaults', () => {

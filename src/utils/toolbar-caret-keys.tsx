@@ -16,7 +16,16 @@ function isFieldArrow(event: ToolbarKeyEvent): boolean {
   );
 }
 
-const backwardKeys = new Set(['ArrowLeft', 'ArrowUp']);
+/**
+ * Whether the arrow moves the field's caret towards the start of its text. Up is always backward;
+ * Left is backward in left-to-right text and forward in right-to-left text, as the caret moves.
+ */
+function isBackward(field: Element, key: string): boolean {
+  if (key === 'ArrowUp') return true;
+  if (key === 'ArrowDown') return false;
+  const isRtl = window.getComputedStyle(field).direction === 'rtl';
+  return (key === 'ArrowLeft') !== isRtl;
+}
 
 /** Closed pickers that would step their value on Left and Right: selects and listbox buttons. */
 const pickers = [
@@ -41,7 +50,7 @@ function isPickerSideArrow(event: ToolbarKeyEvent): boolean {
 function isAtEdge(field: HTMLInputElement | HTMLTextAreaElement, key: string): boolean {
   const { selectionStart, selectionEnd, value } = field;
   if (selectionStart === null) return false;
-  const edge = backwardKeys.has(key) ? 0 : value.length;
+  const edge = isBackward(field, key) ? 0 : value.length;
   return selectionStart === edge && selectionEnd === edge;
 }
 
@@ -54,7 +63,7 @@ function hasFieldBeyond(field: Element, key: string, toolbar: Element): boolean 
   if (!group || group === toolbar || !toolbar.contains(group)) return false;
   const fields = [...group.querySelectorAll('input, textarea')];
   const at = fields.indexOf(field);
-  return backwardKeys.has(key) ? at > 0 : at < fields.length - 1;
+  return isBackward(field, key) ? at > 0 : at < fields.length - 1;
 }
 
 /**

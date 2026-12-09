@@ -69,6 +69,13 @@ export const getNumberFormat = createFormatCache<
   Intl.NumberFormat
 >((locale, options) => new Intl.NumberFormat(locale, options));
 
+/** A shared `Intl.PluralRules`. */
+export const getPluralRules = createFormatCache<
+  string | undefined,
+  Intl.PluralRulesOptions,
+  Intl.PluralRules
+>((locale, options) => new Intl.PluralRules(locale, options));
+
 /** A shared `Intl.ListFormat`. */
 export const getListFormat = createFormatCache<
   string | undefined,

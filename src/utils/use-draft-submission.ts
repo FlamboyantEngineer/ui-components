@@ -93,7 +93,8 @@ export function useDraftSubmission<T>(options: SubmissionOptions<T>): Submission
       if (revision.current === sent.revision && codec.stringify(draft) === sent.text)
         setDraft(empty);
     } else if (from.key !== undefined && from.storage?.getItem(from.key) === sent.text) {
-      from.storage.setItem(from.key, codec.stringify(empty));
+      // A sent draft is empty, so it leaves the store rather than staying there as an empty value.
+      from.storage.removeItem(from.key);
     }
   };
   const track = (from: DraftOwner, isWaiting: boolean) => {

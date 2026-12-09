@@ -28,7 +28,7 @@ import {
 import { LabSection, mountLab, namesOf, StateMatrix } from './chrome/index.js';
 import {
   AttachedGroups,
-  PendingToolbar,
+  LoadingToolbar,
   PresentationChanges,
   ToolbarEdgeFades,
   ToolbarOverflow,
@@ -431,10 +431,10 @@ mountLab(
       <AttachedGroups />
     </LabSection>
     <LabSection
-      title="Pending toolbar"
+      title="Loading toolbar"
       description="While the editor starts, the row keeps its place but is not painted and its tools are inert, so the text below never moves."
     >
-      <PendingToolbar />
+      <LoadingToolbar />
     </LabSection>
     <LabSection
       title="Status bar"

@@ -30,9 +30,21 @@ function resolvePhase(phase: EnterExitPhase, isOpen: boolean): EnterExitPhase {
   return phase === 'entering' || phase === 'open' ? 'exiting' : phase;
 }
 
-/** Calls `onEnd` once the element's running animations finish, or at once when it has none. */
+/**
+ * Whether an animation will finish by itself: not one that repeats for ever (a host's pulse or
+ * shimmer) and not one that is paused, whose `finished` would never settle.
+ */
+function isEnding(animation: Animation): boolean {
+  const endTime = animation.effect?.getComputedTiming().endTime;
+  return animation.playState !== 'paused' && Number.isFinite(Number(endTime ?? 0));
+}
+
+/**
+ * Calls `onEnd` once the element's running animations that end finish, or at once when it has
+ * none.
+ */
 function waitForAnimations(element: Element | null, onEnd: () => void): () => void {
-  const animations = listAnimations(element);
+  const animations = listAnimations(element).filter(isEnding);
   if (animations.length === 0) {
     onEnd();
     return () => {};

@@ -4,9 +4,9 @@ import type { NameMatch, TestUser } from './test-user.js';
 
 const itemRoles = ['menuitem', 'menuitemcheckbox', 'menuitemradio'] as const;
 
-/** Presses a menu trigger and returns the menu it opened. */
+/** Presses a menu trigger, unless its menu is already open, and returns the menu. */
 export async function openMenu(user: TestUser, trigger: Element): Promise<HTMLElement> {
-  await user.click(trigger);
+  if (trigger.getAttribute('aria-expanded') !== 'true') await user.click(trigger);
   return findPopup(trigger, 'menu');
 }
 

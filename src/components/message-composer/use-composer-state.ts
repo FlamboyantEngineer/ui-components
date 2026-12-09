@@ -84,7 +84,11 @@ function useDraft<T>(options: ComposerStateOptions<T>) {
   const [own, setOwn, flush] = usePersistentState(
     options.persistKey,
     () => options.defaultValue ?? format.empty,
-    { codec: format.codec, writeDelay: draftWriteDelay },
+    {
+      codec: format.codec,
+      writeDelay: draftWriteDelay,
+      isEmpty: (draft) => format.toText(draft) === '',
+    },
   );
   const isControlled = value !== undefined;
   const draft = isControlled ? value : own;
