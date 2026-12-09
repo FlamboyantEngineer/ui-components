@@ -735,6 +735,35 @@ describe('Wizard', () => {
     expect(screen.getByRole('heading', { name: 'City' })).toHaveFocus();
   });
 
+  it('UIC-WIZARD-3.1 leaves focus alone on an owner move after a move the owner refused', async () => {
+    const user = userEvent.setup();
+    const onCurrentKeyChange = vi.fn();
+    const wizard = (currentKey: string) => (
+      <>
+        <Wizard
+          steps={tripSteps()}
+          currentKey={currentKey}
+          onCurrentKeyChange={onCurrentKeyChange}
+        />
+        <input aria-label="Elsewhere" />
+      </>
+    );
+    const { rerender } = render(wizard('note'));
+    await user.click(action('Next'));
+    expect(onCurrentKeyChange).toHaveBeenLastCalledWith('summary');
+    // The owner keeps the step; later it moves on its own while the reader types elsewhere.
+    await user.click(screen.getByRole('textbox', { name: 'Elsewhere' }));
+    rerender(wizard('city'));
+    expect(screen.getByRole('heading', { name: 'City' })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Elsewhere' })).toHaveFocus();
+    // A move the owner takes still brings focus to the new heading.
+    await user.click(screen.getByRole('textbox', { name: 'City name' }));
+    await user.keyboard('Lisbon');
+    await user.click(action('Next'));
+    rerender(wizard('note'));
+    expect(screen.getByRole('heading', { name: 'Note' })).toHaveFocus();
+  });
+
   it('UIC-WIZARD-3.2 works as the body of a modal', async () => {
     render(<TripModal />);
     await userEvent.click(action('Plan a trip'));
