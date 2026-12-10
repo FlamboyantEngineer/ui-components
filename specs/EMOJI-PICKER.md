@@ -41,10 +41,10 @@ Verification: `src/components/emoji-picker/emoji-picker.test.tsx`
 
 ### UIC-EMOJI-PICKER-1.6 - Virtualized grids
 
-By default (`virtualized` is `true` unless the host passes `false`), each grid shall render through React Aria's `Virtualizer` with a grid layout of square cells, at most eight a row ([UIC-COLLECTIONS-1.1](COLLECTIONS.md#uic-collections-11---virtualized-rendering)), and publish `data-virtualized` on the grid and its section: only the cells in view of the grid, which then scrolls itself, are in the document, positioned by the layout, while the arrow keys, Home and End reach every emoji and each cell keeps its hooks and name. With `virtualized={false}` every cell renders, and the section scrolls.
+By default (`virtualized` is `true` unless the host passes `false`), each grid shall render through React Aria's `Virtualizer` with a grid layout of square cells, at most eight a row ([UIC-COLLECTIONS-1.1](COLLECTIONS.md#uic-collections-11---virtualized-rendering)), and publish `data-virtualized` on the grid and its section: only the cells in view of the grid, which then scrolls itself, are in the document, positioned by the layout, while the arrow keys, Home and End reach every emoji and each cell keeps its hooks and name. With `virtualized={false}` every cell renders, and the section scrolls. Cells grow with the grid's width up to 64 pixels square. A grid with no size, inside a hidden container or in a test host where React Aria gives it an infinite width, mounts and re-renders without drawing cells and without looping, and draws them once it has a size.
 
 Implementation: `src/components/emoji-picker/emoji-grid.tsx`, `labs/reference/emoji-picker.css`
-Verification: `src/components/emoji-picker/emoji-picker.test.tsx`, `e2e/emoji-picker.spec.ts`
+Verification: `src/components/emoji-picker/emoji-picker.test.tsx`, `src/components/emoji-picker/emoji-grid-size.test.tsx`, `e2e/emoji-picker.spec.ts`
 
 ## UIC-EMOJI-PICKER-2 - Search, recent and custom emoji, skin tone
 

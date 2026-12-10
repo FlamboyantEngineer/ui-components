@@ -130,18 +130,20 @@ describe('Combobox pages of replaced searches', () => {
     expect(optionLabels()).toEqual(['blue first', 'blue second']);
   });
 
-  it('UIC-COMBOBOX-5.3 searches a replaced loader from its first page, never with the old cursor', async () => {
+  it('UIC-COMBOBOX-5.3 searches a new search key from its first page, never with the old cursor', async () => {
     const observers = stubObservers();
     const user = userEvent.setup();
     const first = vi.fn<ComboboxLoader>(async () => page(['from first'], 'first-next'));
     const second = vi.fn<ComboboxLoader>(async (_query, _signal, cursor) =>
       cursor === undefined ? page(['from second'], 'second-next') : page(['second more']),
     );
-    const { rerender } = render(<Combobox aria-label="Word" loadItems={first} searchDelay={0} />);
+    const { rerender } = render(
+      <Combobox aria-label="Word" loadItems={first} searchKey="first" searchDelay={0} />,
+    );
     await user.click(input());
     await replaceText(user, 'from');
     await waitFor(() => expect(optionLabels()).toEqual(['from first']));
-    rerender(<Combobox aria-label="Word" loadItems={second} searchDelay={0} />);
+    rerender(<Combobox aria-label="Word" loadItems={second} searchKey="second" searchDelay={0} />);
     act(() => observers.at(-1)?.([{ isIntersecting: true }]));
     await waitFor(() => expect(optionLabels()).toEqual(['from second']));
     act(() => observers.at(-1)?.([{ isIntersecting: true }]));

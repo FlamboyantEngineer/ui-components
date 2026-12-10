@@ -4,7 +4,12 @@ import { useEffect, useRef, useState } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import type { BaseProps, Key, RefProps } from '../../core/props.js';
 import { useStrings } from '../../core/provider.js';
-import { type RemoteSearch, useRemoteSearch } from '../../utils/use-remote-search.js';
+import {
+  type RemoteSearch,
+  type RemoteSource,
+  useRemoteSearch,
+  useRemoteSource,
+} from '../../utils/use-remote-search.js';
 import { Button } from '../button/button.js';
 import { SearchField } from '../search-field/search-field.js';
 import { assetPickerHooks as hooks } from './asset-picker-hooks.js';
@@ -16,10 +21,16 @@ export type { AssetPickerItem, AssetPickerLoader, AssetPickerPage } from './asse
 export interface AssetPickerProps extends RefProps<HTMLDivElement>, BaseProps, AriaLabellingProps {
   /**
    * Finds the assets matching a query, or with `cursor` the next page; the empty query, searched
-   * as the picker mounts, browses, as `loadItems` does on the other pickers. It should stop when `signal` aborts. Keep it stable: a new
-   * function ends the running search.
+   * as the picker mounts, browses, as `loadItems` does on the other pickers. It should stop when
+   * `signal` aborts. It may be a new function on every render: the latest one runs, and only
+   * `searchKey` starts a new search.
    */
   loadItems: AssetPickerLoader;
+  /**
+   * Names what `loadItems` searches, such as a folder or a kind of asset: a new value searches the
+   * current query again from its first page.
+   */
+  searchKey?: Key | undefined;
   /** Called with the chosen asset when the reader confirms it. */
   onSelect: (item: AssetPickerItem) => void;
   /** Called when the reader cancels; without it there is no Cancel button. */
@@ -29,17 +40,16 @@ export interface AssetPickerProps extends RefProps<HTMLDivElement>, BaseProps, A
 }
 
 /**
- * A new `loadItems` function ends the running search (it is the search's source), so the picker
- * searches its current query again with it rather than sitting idle with no results.
+ * A new source (a new `searchKey`) ends the running search, so the picker searches its current query
+ * again from it rather than sitting idle with no results.
  */
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- any value serves as the identity whose change resets the state.
-function useSearchAgainWith<T>(load: unknown, search: RemoteSearch<T>) {
-  const previousRef = useRef(load);
+function useSearchAgainWith<T>(source: RemoteSource | undefined, search: RemoteSearch<T>) {
+  const previousRef = useRef(source);
   useEffect(() => {
-    if (previousRef.current === load) return;
-    previousRef.current = load;
+    if (previousRef.current === source) return;
+    previousRef.current = source;
     search.searchNow(search.query);
-  }, [load, search]);
+  }, [source, search]);
 }
 
 /**
@@ -48,6 +58,7 @@ function useSearchAgainWith<T>(load: unknown, search: RemoteSearch<T>) {
  */
 export function AssetPicker({
   loadItems: load,
+  searchKey,
   onSelect,
   onCancel,
   searchDelay,
@@ -56,8 +67,9 @@ export function AssetPicker({
   ...rest
 }: AssetPickerProps) {
   const strings = useStrings();
-  const search = useRemoteSearch({ load, source: load, minSearchLength: 0, searchDelay });
-  useSearchAgainWith(load, search);
+  const source = useRemoteSource(true, searchKey);
+  const search = useRemoteSearch({ load, source, minSearchLength: 0, searchDelay });
+  useSearchAgainWith(source, search);
   const [chosenKey, choose] = useState<Key | null>(null);
   const choice =
     chosenKey === null ? undefined : search.results.findLast(({ id }) => id === chosenKey);

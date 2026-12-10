@@ -126,9 +126,19 @@ export function normalizeMatchText(text: string, options: MatchTextOptions = {})
   return folded;
 }
 
-/** Splits a typed query into normalized, non-empty terms. */
+/**
+ * The most distinct terms a query searches. A search box never needs more, and a pasted page as a
+ * query would otherwise cost terms times occurrences on every text it highlights.
+ */
+const maxMatchTerms = 64;
+
+/**
+ * Splits a typed query into normalized, non-empty terms, each once in the order it first appears,
+ * and at most `maxMatchTerms` of them.
+ */
 export function splitMatchTerms(query: string, options: MatchTextOptions = {}): string[] {
-  return normalizeMatchText(query, options).split(/\s+/).filter(Boolean);
+  const terms = new Set(normalizeMatchText(query, options).split(/\s+/).filter(Boolean));
+  return [...terms].slice(0, maxMatchTerms);
 }
 
 /** How occurrences count: as words, and whether accents may be left out. */
@@ -186,9 +196,20 @@ function findOccurrences(
   return ranges;
 }
 
-/** The terms as the text is searched: folded the same way, empty ones kept so indexes hold. */
-function foldTerms(terms: readonly string[], ignoreAccents: boolean): string[] {
-  return terms.map((term) => normalizeMatchText(term, { ignoreAccents }));
+/**
+ * The terms as the text is searched: folded the same way, empty ones kept so indexes hold. A term
+ * folded the same as an earlier one, or past the first `maxMatchTerms` distinct ones, is `null`, so
+ * a repeated term is searched once under its first index.
+ */
+function foldTerms(terms: readonly string[], ignoreAccents: boolean): Array<string | null> {
+  const seen = new Set<string>();
+  return terms.map((term) => {
+    const folded = normalizeMatchText(term, { ignoreAccents });
+    if (!folded) return folded;
+    if (seen.has(folded) || seen.size >= maxMatchTerms) return null;
+    seen.add(folded);
+    return folded;
+  });
 }
 
 /**
@@ -234,7 +255,7 @@ export function createFoldedTermsTest(
   options: MatchTextOptions = {},
 ): (folded: string) => boolean {
   const ignoreAccents = options.ignoreAccents ?? false;
-  const folded = foldTerms(terms, ignoreAccents);
+  const folded = foldTerms(terms, ignoreAccents).filter((term) => term !== null);
   const rules = { matchWords: false, ignoreAccents };
   return (haystack) =>
     folded.every((term) => term.length > 0 && hasOccurrence(haystack, term, rules));

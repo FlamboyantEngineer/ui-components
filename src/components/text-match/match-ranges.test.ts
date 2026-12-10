@@ -1,0 +1,60 @@
+import { describe, expect, it } from 'vitest';
+import { findTermRanges, splitMatchTerms, textMatchesTerms } from './match-ranges.js';
+
+const words =
+  'the quick brown fox jumps over the lazy dog and the cat sat on the mat with a hat'.split(' ');
+const distinctWords = [...new Set(words)];
+
+/** `count` words of the sample sentence, repeated in order. */
+const paragraph = (count: number) =>
+  Array.from({ length: count }, (_, index) => words[index % words.length]).join(' ');
+
+/** `count` different words that never occur in the sample sentence. */
+const distinctTerms = (count: number) => Array.from({ length: count }, (_, index) => `w${index}x`);
+
+describe('Bounded queries', () => {
+  it('UIC-TEXT-MATCH-1.5 splits a pasted paragraph into each distinct word once, in first order', () => {
+    expect(splitMatchTerms(paragraph(1000))).toEqual(distinctWords);
+    expect(splitMatchTerms('Line LINE line-height')).toEqual(['line', 'height']);
+    expect(splitMatchTerms('Café cafe', { ignoreAccents: true })).toEqual(['cafe']);
+    expect(splitMatchTerms('Café cafe')).toEqual(['café', 'cafe']);
+  });
+
+  it('UIC-TEXT-MATCH-1.5 searches at most 64 distinct terms', () => {
+    const query = distinctTerms(16_000).join(' ');
+    expect(splitMatchTerms(query)).toEqual(distinctTerms(64));
+  });
+
+  it('UIC-TEXT-MATCH-1.5 finds the same ranges for a repeated query as for its distinct words', () => {
+    const text = paragraph(5000);
+    const repeated = findTermRanges(text, splitMatchTerms(paragraph(4000)));
+    const once = findTermRanges(text, distinctWords);
+    expect(repeated).toEqual(once);
+    // Every word of the text is marked once, by the index of its word in the distinct list.
+    expect(repeated).toHaveLength(5000);
+    expect(repeated.slice(0, 3)).toEqual([
+      { start: 0, end: 3, term: 0 },
+      { start: 4, end: 9, term: 1 },
+      { start: 10, end: 15, term: 2 },
+    ]);
+  });
+
+  it('UIC-TEXT-MATCH-1.5 marks a term repeated in the given terms with its first index', () => {
+    const terms = ['fox', 'dog', 'FOX', 'fox'];
+    expect(findTermRanges('a fox and a dog', terms)).toEqual([
+      { start: 2, end: 5, term: 0 },
+      { start: 12, end: 15, term: 1 },
+    ]);
+    expect(textMatchesTerms('a fox and a dog', terms)).toBe(true);
+    expect(textMatchesTerms('a fox', ['fox', '', 'fox'])).toBe(false);
+  });
+
+  it('UIC-TEXT-MATCH-1.5 searches a text of the query size with a pasted page of distinct terms given', () => {
+    const terms = [...distinctTerms(16_000), ...distinctWords];
+    const text = `${distinctTerms(70).join(' ')} ${paragraph(16_000)}`;
+    const ranges = findTermRanges(text, terms);
+    // The first 64 distinct terms are searched; the 65th and later, and every sample word, are not.
+    expect(ranges).toHaveLength(64);
+    expect(ranges.map(({ term }) => term)).toEqual(Array.from({ length: 64 }, (_, index) => index));
+  });
+});

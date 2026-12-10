@@ -3,6 +3,7 @@
 import { createContext, type ReactNode, useContext, useEffect, useMemo } from 'react';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps } from '../../core/props.js';
+import { useLatest } from '../../utils/use-latest.js';
 import { findTermRanges, splitMatchTerms } from './match-ranges.js';
 
 /** Registers a text with the nearest provider and returns the function that unregisters it. */
@@ -15,7 +16,10 @@ export interface TextMatchProviderProps {
   matchWords?: boolean | undefined;
   /** Fold accented letters to their base letter, so `cafe` marks `café`. */
   ignoreAccents?: boolean | undefined;
-  /** Called with each text rendered by a `TextMatch` below; returns its cleanup. */
+  /**
+   * Called with each text rendered by a `TextMatch` below; returns its cleanup. It may be a new
+   * function on every render: the latest one registers, and a new function registers nothing again.
+   */
   registerText?: TextMatchRegister | undefined;
   /**
    * Passes the enclosing provider's query and options through unchanged, ignoring its own, so a
@@ -50,6 +54,20 @@ const TextMatchContext = createContext<TextMatchContextValue>({
 
 const hooks = createHooks('text-match');
 
+/**
+ * The caller's `registerText` as one function for as long as one is given, calling the latest: a
+ * new function each render, such as an inline one that updates state, must not register every text
+ * again, which would update that state again without end.
+ */
+function useStableRegister(registerText: TextMatchRegister | undefined) {
+  const latest = useLatest(registerText);
+  const hasRegister = registerText !== undefined;
+  return useMemo<TextMatchRegister | undefined>(
+    () => (hasRegister ? (text) => latest.current?.(text) ?? (() => {}) : undefined),
+    [hasRegister, latest],
+  );
+}
+
 /** Supplies the query that every `TextMatch` below it highlights. Renders no element. */
 export function TextMatchProvider({
   query = '',
@@ -61,9 +79,10 @@ export function TextMatchProvider({
 }: TextMatchProviderProps) {
   const outer = useContext(TextMatchContext);
   const terms = useMemo(() => splitMatchTerms(query, { ignoreAccents }), [query, ignoreAccents]);
+  const register = useStableRegister(registerText);
   const own = useMemo(
-    () => ({ terms, matchWords, ignoreAccents, registerText }),
-    [terms, matchWords, ignoreAccents, registerText],
+    () => ({ terms, matchWords, ignoreAccents, registerText: register }),
+    [terms, matchWords, ignoreAccents, register],
   );
   return <TextMatchContext value={isInherited ? outer : own}>{children}</TextMatchContext>;
 }

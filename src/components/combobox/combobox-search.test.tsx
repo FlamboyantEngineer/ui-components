@@ -1,5 +1,6 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { type UserEvent, userEvent } from '@testing-library/user-event';
+import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { elementOf } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
@@ -174,19 +175,31 @@ describe('Combobox remote search', () => {
     expect(loadItems).toHaveBeenCalledTimes(1);
   });
 
-  it('UIC-COMBOBOX-5.1 searches the empty text on opening with a zero minimum, and again at once for a new loader', async () => {
+  it('UIC-COMBOBOX-5.1 UIC-COMBOBOX-5.8 searches the empty text on opening with a zero minimum, and again at once for a new search key', async () => {
     const user = userEvent.setup();
     const first = vi.fn<ComboboxLoader>(async () => cities.slice(0, 2));
     const second = vi.fn<ComboboxLoader>(async () => cities.slice(2, 3));
     const { rerender } = render(
-      <Combobox aria-label="City" loadItems={first} minSearchLength={0} searchDelay={5000} />,
+      <Combobox
+        aria-label="City"
+        loadItems={first}
+        searchKey="europe"
+        minSearchLength={0}
+        searchDelay={5000}
+      />,
     );
     await user.click(input());
     await user.keyboard('{ArrowDown}');
     await waitFor(() => expect(optionLabels()).toEqual(['Paris', 'Lima']));
     expect(first).toHaveBeenCalledWith('', expect.any(AbortSignal));
     rerender(
-      <Combobox aria-label="City" loadItems={second} minSearchLength={0} searchDelay={5000} />,
+      <Combobox
+        aria-label="City"
+        loadItems={second}
+        searchKey="north"
+        minSearchLength={0}
+        searchDelay={5000}
+      />,
     );
     await waitFor(() => expect(optionLabels()).toEqual(['Oslo']));
     expect(second).toHaveBeenCalledWith('', expect.any(AbortSignal));
@@ -286,5 +299,39 @@ describe('Combobox remote search', () => {
     const empty = await screen.findByText('No city by that name');
     expect(empty.closest('.ui-combobox__empty')).not.toBeNull();
     expect(screen.queryByText('No results')).not.toBeInTheDocument();
+  });
+
+  it('UIC-COMBOBOX-5.8 searches once with an inline loader that updates state above the combobox', async () => {
+    const user = userEvent.setup();
+    let calls = 0;
+    function Host() {
+      const [count, setCount] = useState(0);
+      return (
+        <>
+          <Combobox
+            aria-label="City"
+            minSearchLength={0}
+            searchDelay={0}
+            loadItems={async () => {
+              calls += 1;
+              setCount((previous) => previous + 1);
+              return cities.slice(0, 2);
+            }}
+          />
+          <p>Searches: {count}</p>
+        </>
+      );
+    }
+    render(<Host />);
+    await user.click(input());
+    await user.keyboard('{ArrowDown}');
+    await waitFor(() => expect(optionLabels()).toEqual(['Paris', 'Lima']));
+    await act(
+      () =>
+        new Promise((resolve) => {
+          setTimeout(resolve, 100);
+        }),
+    );
+    expect(calls).toBe(1);
   });
 });

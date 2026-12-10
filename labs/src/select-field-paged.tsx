@@ -46,6 +46,7 @@ export function Paged() {
         label="Place"
         options={[]}
         loadItems={loadItems}
+        searchKey={place}
         minSearchLength={0}
         searchDelay={0}
         description='Twenty places a page; scrolling to the end loads the next page. Searching "offline" fails, and the failed search offers no page of the search before it. Switching lists searches the new list from its first page.'

@@ -24,6 +24,13 @@ With `onCancel` the actions (`ui-asset-picker__actions`) shall start with a Canc
 Implementation: `src/components/asset-picker/asset-picker.tsx`
 Verification: `src/components/asset-picker/asset-picker.test.tsx`
 
+### UIC-ASSET-PICKER-1.4 - Search source
+
+`loadItems` may be a new function on every render, such as one written inline that updates the caller's state: each search and page calls the latest one, and a new function alone starts no search and keeps the results shown and their next page. A new `searchKey` (a `Key`, such as a folder or a kind of asset the loader reads) ends the running search and its paging and searches the current query again from its first page; an unchanged `searchKey` never searches again.
+
+Implementation: `src/components/asset-picker/asset-picker.tsx`, `src/utils/use-remote-search.ts`
+Verification: `src/components/asset-picker/asset-picker.test.tsx`
+
 ## Hooks
 
 | Hook                           | Kind | Values | Description                                                   |

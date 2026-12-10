@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { Key } from '../core/props.js';
 import { useLatest } from './use-latest.js';
 
 /** One page of a search's results; a `cursor` means another page follows. */
@@ -20,14 +21,37 @@ export type RemoteLoader<T> = (
   cursor?: string,
 ) => Promise<readonly T[] | RemotePage<T>>;
 
+/**
+ * What a search's results come from: a caller's loader together with the `searchKey` that names what
+ * it searches. It is never the loader function, which may be a new one on every render; only a new
+ * key, or a loader given where there was none, is a new source. Made by `useRemoteSource`.
+ */
+export interface RemoteSource {
+  readonly searchKey: Key | undefined;
+}
+
+/**
+ * The source of the results of a caller's `loadItems`: the same object while a loader is given and
+ * `searchKey` keeps its value, whatever the loader's identity; `undefined` without a loader.
+ */
+export function useRemoteSource(
+  hasLoader: boolean,
+  searchKey: Key | undefined,
+): RemoteSource | undefined {
+  return useMemo(() => (hasLoader ? { searchKey } : undefined), [hasLoader, searchKey]);
+}
+
 interface RemoteSearchOptions<T> {
-  /** Without a loader nothing is searched. */
+  /**
+   * Without a loader nothing is searched. The latest loader always runs: a new function is not a
+   * new source and starts no search.
+   */
   load?: RemoteLoader<T> | undefined;
   /**
-   * What the results come from, such as the caller's own loader, as `load` may be a fresh adapter
-   * each render. A new source ends the running search and the paging of the results.
+   * What the results come from (`useRemoteSource`). A new source ends the running search and the
+   * paging of the results.
    */
-  source: unknown;
+  source: RemoteSource | undefined;
   /** Shortest trimmed query that runs a search. Defaults to 1. */
   minSearchLength?: number | undefined;
   /** Milliseconds to wait after the last keystroke before searching. Defaults to 240. */
@@ -99,7 +123,7 @@ function wait(milliseconds: number, signal: AbortSignal): Promise<void> {
  */
 interface SearchState<T> {
   query: string;
-  source: unknown;
+  source: RemoteSource | undefined;
   items: readonly T[];
   cursor: string | undefined;
   status: 'idle' | 'loading' | 'loadingMore' | 'failed' | 'failedMore';
@@ -113,14 +137,16 @@ interface SearchState<T> {
 const canPage = (status: SearchState<unknown>['status']) =>
   status === 'idle' || status === 'loadingMore';
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- any value serves as the identity whose change resets the state.
-function createState<T>(query: string, source: unknown, items: readonly T[] = []): SearchState<T> {
+function createState<T>(
+  query: string,
+  source: RemoteSource | undefined,
+  items: readonly T[] = [],
+): SearchState<T> {
   return { query, source, items, cursor: undefined, status: 'idle', scope: new AbortController() };
 }
 
 /** The search state, read synchronously by the handlers and rendered from React state. */
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- any value serves as the identity whose change resets the state.
-function useSearchState<T>(source: unknown) {
+function useSearchState<T>(source: RemoteSource | undefined) {
   const [state, setState] = useState<SearchState<T>>(() => createState('', source));
   const current = useRef(state);
   const commit = (next: SearchState<T>) => {
@@ -142,8 +168,7 @@ async function loadNextPage<T>(
   commit: (next: SearchState<T>) => void,
   options: {
     run: RemoteLoader<T> | undefined;
-    // oxlint-disable-next-line anti-slop/no-unknown-parameters -- any value serves as the identity of a source.
-    isLatestSource: (source: unknown) => boolean;
+    isLatestSource: (source: RemoteSource | undefined) => boolean;
   },
 ) {
   const from = current.current;

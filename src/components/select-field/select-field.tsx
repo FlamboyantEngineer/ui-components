@@ -55,8 +55,16 @@ interface SelectListFieldProps<M extends SelectFieldSelectionMode = 'single'>
   emptyLabel?: string | undefined;
   /** Draws a filter input in the open list. Defaults to on for more than 10 options or a search. */
   isFilterable?: boolean | undefined;
-  /** Searches options as the reader types in the filter, instead of filtering `options`. */
+  /**
+   * Searches options as the reader types in the filter, instead of filtering `options`. It may be a
+   * new function on every render: the latest one runs, and only `searchKey` starts a new search.
+   */
   loadItems?: SelectFieldLoader | undefined;
+  /**
+   * Names what `loadItems` searches, such as a category the host filters by: a new value searches
+   * the latest query again from its first page.
+   */
+  searchKey?: Key | undefined;
   /** Shortest query that runs `loadItems`. Defaults to 1. */
   minSearchLength?: number | undefined;
   /** Milliseconds to wait after a keystroke before running `loadItems`. Defaults to 240. */
@@ -94,6 +102,7 @@ interface SelectListFieldProps<M extends SelectFieldSelectionMode = 'single'>
  */
 function SelectListField<M extends SelectFieldSelectionMode = 'single'>({
   loadItems,
+  searchKey,
   minSearchLength,
   searchDelay,
   ...props
@@ -101,7 +110,7 @@ function SelectListField<M extends SelectFieldSelectionMode = 'single'>({
   const isMultiple = props.selectionMode === 'multiple';
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- SelectFieldValue<M> is a key array when M is 'multiple' and a key or null otherwise, as isMultiple says.
   const empty = (isMultiple ? [] : null) as SelectFieldValue<M>;
-  const search = useSelectSearch({ loadItems, minSearchLength, searchDelay });
+  const search = useSelectSearch({ loadItems, searchKey, minSearchLength, searchDelay });
   const options = useMemo(() => flattenPickerItems(props.options), [props.options]);
   const hasEmptyId =
     options.some((option) => option.id === '') || search.seen.some((option) => option.id === '');

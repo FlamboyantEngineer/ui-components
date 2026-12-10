@@ -1,11 +1,14 @@
 'use client';
 
 import { useEffect, useMemo, useRef } from 'react';
+import type { Key } from '../../core/props.js';
 import {
   type RemoteLoader,
   type RemotePage,
   type RemoteSearch,
+  type RemoteSource,
   useRemoteSearch,
+  useRemoteSource,
 } from '../../utils/use-remote-search.js';
 import { type ComboboxItem, mergeComboboxResults } from './combobox-options.js';
 
@@ -20,6 +23,8 @@ export type ComboboxLoader = RemoteLoader<ComboboxItem>;
 
 interface ComboboxSearchOptions {
   loadItems?: ComboboxLoader | undefined;
+  /** Names what `loadItems` searches: a new key searches an open list's text again. */
+  searchKey?: Key | undefined;
   minSearchLength?: number | undefined;
   searchDelay?: number | undefined;
   /** The list is open: only an open list searches. */
@@ -30,25 +35,27 @@ interface ComboboxSearchOptions {
 
 /**
  * Searches suggestions through `loadItems` while the list is open: at once when the list opens or
- * the loader changes, and after the search delay when the text changes. A closed list keeps the
+ * the source changes (a new `searchKey`, not a new loader function), and after the search delay when the text changes. A closed list keeps the
  * latest results, so a picked option stays in the collection that names it.
  */
 export function useComboboxSearch({
   loadItems,
+  searchKey,
   minSearchLength,
   searchDelay,
   isOpen,
   text,
 }: ComboboxSearchOptions): RemoteSearch<ComboboxItem> | null {
+  const source = useRemoteSource(loadItems !== undefined, searchKey);
   const search = useRemoteSearch<ComboboxItem>({
     load: loadItems && isOpen ? loadItems : undefined,
-    source: loadItems,
+    source,
     minSearchLength,
     searchDelay,
     searchOnMount: false,
   });
   const query = loadItems && isOpen ? text : null;
-  const last = useRef<{ query: string; loadItems: ComboboxLoader | undefined } | null>(null);
+  const last = useRef<{ query: string; source: RemoteSource | undefined } | null>(null);
   // React can replay effects with the same refs after the search cleanup aborts the request.
   useEffect(
     () => () => {
@@ -56,16 +63,16 @@ export function useComboboxSearch({
     },
     [],
   );
-  // Searching reaches outside React, so it follows the rendered text, open state and loader.
-  // oxlint-disable-next-line @nkzw/require-use-effect-arguments -- the effect compares the last searched query and loader itself, so it runs after every commit.
+  // Searching reaches outside React, so it follows the rendered text, open state and source.
+  // oxlint-disable-next-line @nkzw/require-use-effect-arguments -- the effect compares the last searched query and source itself, so it runs after every commit.
   useEffect(() => {
     const previous = last.current;
-    last.current = query === null ? null : { query, loadItems };
+    last.current = query === null ? null : { query, source };
     if (query === null) {
       if (previous) search.cancel();
       return;
     }
-    if (!previous || previous.loadItems !== loadItems) search.searchNow(query);
+    if (!previous || previous.source !== source) search.searchNow(query);
     else if (previous.query !== query) search.search(query);
   });
   const results = useMemo(() => mergeComboboxResults(search.results), [search.results]);

@@ -266,6 +266,7 @@ function RemoteSearch() {
         minSearchLength={2}
         searchDelay={300}
         loadItems={loadItems}
+        searchKey={filters.join(' ')}
         items={[{ id: 'recent', label: 'Recently used', options: cities.slice(0, 2) }]}
         emptyState={'No city matches; try another region.'}
         listHeader={

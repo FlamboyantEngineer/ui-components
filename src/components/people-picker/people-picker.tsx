@@ -59,8 +59,13 @@ type PeoplePickerComboboxOptions = Pick<
 interface PeoplePickerOptions extends PeoplePickerComboboxOptions {
   /** Field size. Defaults to `md`. */
   size?: Extract<ControlSize, 'sm' | 'md' | 'lg'> | undefined;
-  /** Searches people and groups as the reader types. Keep it stable: a new loader searches again. */
+  /**
+   * Searches people and groups as the reader types. It may be a new function on every render: the
+   * latest one runs, and only `searchKey` starts a new search.
+   */
   loadItems: PeoplePickerLoader;
+  /** Names what `loadItems` searches: a new value searches an open list's text again. */
+  searchKey?: Key | undefined;
   /** The person using the app, listed first before a search and marked wherever listed. */
   currentUser?: PeoplePickerPerson | undefined;
   /** People chosen recently, listed under a heading before a search. */
