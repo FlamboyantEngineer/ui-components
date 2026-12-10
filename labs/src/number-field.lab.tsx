@@ -281,7 +281,7 @@ mountLab(
   <>
     <LabSection
       title="Number bases and units"
-      description="The same numeric value in decimal, binary, octal and hexadecimal, with optional byte units. Nondecimal bases edit integers."
+      description="The same numeric value in decimal, binary, octal and hexadecimal, with optional byte units. Nondecimal bases edit integers. The clamped address shows what its host kept when typing ends."
     >
       <Radices />
     </LabSection>

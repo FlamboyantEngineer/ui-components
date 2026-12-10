@@ -436,4 +436,29 @@ describe('NumberField units precision', () => {
     rerender(field(1.23453));
     expect(input).toHaveValue('1.235');
   });
+
+  it.each(['Tab', 'Enter'])(
+    'UIC-NUMBER-FIELD-2.1 UIC-NUMBER-FIELD-3.4 shows the length the host clamps to after %s',
+    async (finish) => {
+      const user = userEvent.setup();
+      function ClampedLength() {
+        const [value, setValue] = useState<number | null>(500);
+        return (
+          <NumberField
+            label="Length"
+            units={lengths}
+            value={value}
+            onChange={(next) => setValue(Math.min(next ?? 0, 500))}
+          />
+        );
+      }
+      render(<ClampedLength />);
+      const input = screen.getByRole('spinbutton', { name: 'Length' });
+      await user.clear(input);
+      await user.type(input, '2 m');
+      await user.keyboard(finish === 'Tab' ? '{Tab}' : '{Enter}');
+      expect(input).toHaveValue('500');
+      expect(input).toHaveAttribute('aria-valuenow', '500');
+    },
+  );
 });

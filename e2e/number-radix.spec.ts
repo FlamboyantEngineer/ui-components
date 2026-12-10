@@ -49,3 +49,18 @@ test('UIC-NUMBER-FIELD-4.2 shows keyboard focus on the frame in every base', asy
     await expect(group).not.toHaveAttribute('data-focus-within');
   }
 });
+
+test('UIC-NUMBER-FIELD-2.1 UIC-NUMBER-FIELD-4.2 shows the address its host clamped when typing ends', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('number-field');
+  const address = page.getByRole('spinbutton', { name: 'Clamped address' });
+  await expect(address).toHaveValue('0xff');
+  await address.press('End');
+  await address.pressSequentially('a1');
+  await expect(address).toHaveValue('0xffa1');
+  await address.blur();
+  await expect(address).toHaveValue('0xff');
+  await expect(address).toHaveAttribute('aria-valuenow', '255');
+});

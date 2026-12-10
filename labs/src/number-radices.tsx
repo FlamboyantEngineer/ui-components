@@ -33,6 +33,7 @@ export function Radices() {
       <p>
         Numeric value: <output data-lab-output="Radix value">{value ?? 'empty'}</output>
       </p>
+      <ClampedAddress />
       <NumberField
         label="Decimal distance"
         defaultValue={12.5}
@@ -40,5 +41,20 @@ export function Radices() {
         formatOptions={{ style: 'unit', unit: 'kilometer', maximumFractionDigits: 2 }}
       />
     </>
+  );
+}
+
+/** A host that keeps every address at or below 0xff: typing past it shows 0xff again on leaving. */
+function ClampedAddress() {
+  const [value, setValue] = useState<number | null>(0xff);
+  return (
+    <NumberField
+      label="Clamped address"
+      description="The host keeps the address at or below 0xff."
+      radix={16}
+      value={value}
+      onChange={(next) => setValue(next === null ? null : Math.min(next, 0xff))}
+      data-lab-radix="clamped"
+    />
   );
 }
