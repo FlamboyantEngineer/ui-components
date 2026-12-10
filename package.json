@@ -162,6 +162,7 @@
     "build": "node scripts/clean.mjs dist && tsc -p tsconfig.build.json && node scripts/copy-locales.mjs",
     "build:package": "npm run build && node scripts/build-labs.mjs --reference",
     "prepare": "node scripts/prepare.mjs",
+    "postpack": "node scripts/postpack.mjs",
     "build:labs": "node scripts/build-labs.mjs",
     "generate:locales": "node scripts/generate-locales.mjs",
     "labs": "node scripts/start-labs.mjs",

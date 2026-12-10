@@ -34,6 +34,13 @@ Installing a branch or commit shall run `prepare` (`scripts/prepare.mjs`), which
 Implementation: `package.json`, `scripts/prepare.mjs`, `scripts/build-labs.mjs`, `scripts/check-git-install.mjs`, `scripts/check-package.mjs`, `scripts/check-server-components.mjs`, `scripts/release.mjs`, `.github/workflows/ci.yml`
 Verification: `test/package.test.ts`, `test/release.test.ts`
 
+### UIC-LABS-1.13 - Installed commit
+
+A package that npm prepares from Git shall name the commit it was built from in its installed `package.json` as `gitHead`, as npm does for a published package, so a host's tooling can tell which commit a Git-dependency install holds: `prepare` writes the 40-character commit of the prepared tree after the build, and `postpack` takes it back out, so packing a checkout leaves its `package.json` unchanged. A tree outside Git gets no `gitHead`. `npm run check:git-install` checks that both installs carry the installed commit.
+
+Implementation: `scripts/prepare.mjs`, `scripts/postpack.mjs`, `scripts/lib/git-head.mjs`, `scripts/check-git-install.mjs`
+Verification: `test/git-head.test.ts`, `scripts/check-git-install.mjs`
+
 ### UIC-LABS-1.5 - Usable source maps
 
 The installed package shall ship the JavaScript source maps and declaration maps the build emits together with the TypeScript sources they point at (`src/`, without tests), so a debugger shows the original code and an editor's go to definition opens it. `npm run check:package` checks that every built JavaScript and declaration file links to a map in the tarball. It resolves each map's sources and fails unless each is a packed file or its text is embedded in the map.
