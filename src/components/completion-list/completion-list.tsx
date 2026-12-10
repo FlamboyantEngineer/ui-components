@@ -1,6 +1,6 @@
 'use client';
 
-import { type ReactNode, type RefObject, useId, useLayoutEffect, useMemo } from 'react';
+import { type ReactNode, type RefObject, useId, useLayoutEffect, useMemo, useRef } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import type { BaseProps, Key, RefProps } from '../../core/props.js';
 import { useStrings } from '../../core/provider.js';
@@ -94,7 +94,7 @@ const hooks = completionListHooks;
 
 /**
  * Whether the list is on screen: a frame after it opens with something to show, so focus-driven
- * scrolling settles first. `onShownChange` hears each change.
+ * scrolling settles first. `onShownChange` hears each change, never the hidden list it mounts as.
  */
 function useShownList({
   isOpen,
@@ -105,7 +105,12 @@ function useShownList({
 }: CompletionListProps) {
   const isShown = useFrameFlag(isOpen && (items.length > 0 || emptyState !== undefined), anchorRef);
   const report = useLatest(onShownChange);
-  useLayoutEffect(() => report.current?.(isShown), [report, isShown]);
+  const reported = useRef(false);
+  useLayoutEffect(() => {
+    if (reported.current === isShown) return;
+    reported.current = isShown;
+    report.current?.(isShown);
+  }, [report, isShown]);
   return isShown;
 }
 

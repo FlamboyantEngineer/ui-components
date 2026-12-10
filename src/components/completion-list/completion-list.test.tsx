@@ -152,6 +152,17 @@ describe('CompletionList', () => {
     expect(getTargetRect).toHaveBeenCalled();
   });
 
+  it('UIC-COMPLETION-LIST-1.2 reports only the list coming on screen and leaving it', async () => {
+    const shown: boolean[] = [];
+    const onShownChange = (isShown: boolean) => shown.push(isShown);
+    const { rerender } = render(<Harness isOpen={false} onShownChange={onShownChange} />);
+    expect(shown).toEqual([]);
+    rerender(<Harness onShownChange={onShownChange} />);
+    expect(await screen.findByRole('listbox', { name: 'Suggestions' })).toBeInTheDocument();
+    rerender(<Harness isOpen={false} onShownChange={onShownChange} />);
+    expect(shown).toEqual([true, false]);
+  });
+
   it('UIC-COMPLETION-LIST-1.1 stays closed while closed or with nothing to show', () => {
     const { rerender } = render(<Harness isOpen={false} />);
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
