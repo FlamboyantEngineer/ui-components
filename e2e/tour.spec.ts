@@ -282,7 +282,9 @@ test('UIC-TOUR-1.2 follows selector changes and reveals a shared target on the n
   const toggle = demo.getByRole('button', { name: 'Toggle export target' });
   await demo.getByRole('button', { name: 'Open export tour' }).press('Enter');
   await expect(spotlight).toHaveAttribute('data-target-missing', 'true');
-  await toggle.press('Enter');
+  // The step dialog takes focus as it opens and moves: a key pressed on the toggle meanwhile can
+  // lose its key up to the dialog and never press, so the toggle is clicked.
+  await toggle.click();
   await expect(spotlight).not.toHaveAttribute('data-target-missing');
   const scrollTop = () => preview.evaluate((element) => element.scrollTop);
   await expect.poll(scrollTop).toBeGreaterThan(0);
@@ -293,7 +295,7 @@ test('UIC-TOUR-1.2 follows selector changes and reveals a shared target on the n
   await page.getByRole('button', { name: 'Next' }).press('Enter');
   await expect(page.getByRole('dialog', { name: 'Review export options' })).toBeVisible();
   await expect.poll(scrollTop).toBeGreaterThan(0);
-  await toggle.press('Enter');
+  await toggle.click();
   await expect(spotlight).toHaveAttribute('data-target-missing', 'true');
 });
 
