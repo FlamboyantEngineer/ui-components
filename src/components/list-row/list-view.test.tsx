@@ -711,6 +711,13 @@ describe('ListView', () => {
   });
 
   it('UIC-LIST-ROW-3.6 shows the loading row in place of the empty state while loading', () => {
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        observe() {}
+        disconnect() {}
+      },
+    );
     const { container } = render(
       <ListView aria-label="Fetching" items={[]} emptyState="No fruit" loadingState="loading">
         {(item: { id: string; name: string }) => <ListViewItem title={item.name} />}
