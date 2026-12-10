@@ -13,6 +13,7 @@ import {
   Heading,
   useLocale,
 } from '../../primitives/index.js';
+import { readCountProp } from '../../utils/number-props.js';
 import { Button } from '../button/button.js';
 import { MonthCaption, WeekHead, WeekRows } from './calendar-weeks.js';
 import { CalendarHeadingSelects } from './date-time-calendar-heading.js';
@@ -48,18 +49,23 @@ interface CalendarBodyProps {
   getDateState?: ((date: string) => DateTimeFieldDateState | undefined) | undefined;
 }
 
+/** The months shown side by side: a whole number from 1 to 3, else 1. */
+function readVisibleMonths(months: number | undefined): number {
+  return readCountProp(months, { min: 1, max: 3, fallback: 1 }, 'visibleMonths');
+}
+
 /**
  * The props a calendar or range calendar takes for the options: its visible months, paging and
  * first day of the week.
  */
 export function toCalendarProps({
-  months = 1,
+  months,
   paging = 'page',
   firstDayOfWeek,
   weekNumbers,
 }: CalendarOptions) {
   return {
-    visibleDuration: { months },
+    visibleDuration: { months: readVisibleMonths(months) },
     pageBehavior: paging === 'month' ? ('single' as const) : ('visible' as const),
     firstDayOfWeek: firstDayOfWeek ?? (weekNumbers === 'iso' ? ('mon' as const) : undefined),
   };
@@ -137,7 +143,8 @@ function CalendarHeader({ heading }: { heading: DateTimeFieldCalendarHeading }) 
  * captioned with its month when several show and with a week number before each week on request.
  */
 export function CalendarBody({ options = {}, getDateState }: CalendarBodyProps) {
-  const { heading = 'text', months = 1, weekNumbers } = options;
+  const { heading = 'text', weekNumbers } = options;
+  const months = readVisibleMonths(options.months);
   return (
     <>
       <CalendarHeader heading={heading} />

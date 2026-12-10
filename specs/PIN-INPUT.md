@@ -6,7 +6,7 @@
 
 ### UIC-PIN-INPUT-1.1 - Field control
 
-`PinInput` shall render a `Field` around a React Aria `Group` (`ui-pin-input__group`, role `group`) holding `length` cells (`ui-pin-input__cell`, React Aria `Input` elements), built with `useFieldControl`. Its root element is the field's root, which carries `ui-pin-input` beside `ui-field`. The value is the cells' characters joined from the first cell, with no gap: a field given no value, committed value or default starts empty, and Clear empties it. Cell `n` shows the value's `n`th character, and publishes `data-filled` while it holds one; the root publishes `data-complete` while the value is a full code: exactly `length` characters, each one its cells take (UIC-PIN-INPUT-2.6).
+`PinInput` shall render a `Field` around a React Aria `Group` (`ui-pin-input__group`, role `group`) holding `length` cells (a whole number from 1 to 64, [UIC-COMPOSITION-7.1](COMPOSITION.md#uic-composition-71---sizes-and-counts); `ui-pin-input__cell`, React Aria `Input` elements), built with `useFieldControl`. Its root element is the field's root, which carries `ui-pin-input` beside `ui-field`. The value is the cells' characters joined from the first cell, with no gap: a field given no value, committed value or default starts empty, and Clear empties it. Cell `n` shows the value's `n`th character, and publishes `data-filled` while it holds one; the root publishes `data-complete` while the value is a full code: exactly `length` characters, each one its cells take (UIC-PIN-INPUT-2.6).
 
 Implementation: `src/components/pin-input/pin-input.tsx`, `src/components/pin-input/pin-input-cells.tsx`, `labs/reference/pin-input.css`
 Verification: `src/components/pin-input/pin-input.test.tsx`, `e2e/pin-input.spec.ts`

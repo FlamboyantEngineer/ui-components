@@ -12,7 +12,9 @@ import {
 } from '../../primitives/index.js';
 import { clamp } from '../../utils/clamp.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
+import { readSizeProp } from '../../utils/number-props.js';
 import { useLatest } from '../../utils/use-latest.js';
+import { warnInDevelopment } from '../../utils/warn-in-development.js';
 import {
   type FieldControlProps,
   type FieldErrorSource,
@@ -76,6 +78,30 @@ export interface SliderFieldProps<T> extends Omit<FieldInputProps<T>, 'isRequire
 type SliderValue = number | [number, number];
 
 /**
+ * The bounds and step a slider lays its values on (UIC-COMPOSITION-7.1): a bound that is not a finite
+ * number reads as its default (0 and 100), and a step that is not finite and above 0 reads as 1.
+ */
+export function readSliderGrid(props: {
+  minValue?: number | undefined;
+  maxValue?: number | undefined;
+  step?: number | undefined;
+}): SliderGrid {
+  return {
+    minValue: readBound(props.minValue, 0, 'NumberField minValue'),
+    maxValue: readBound(props.maxValue, 100, 'NumberField maxValue'),
+    step: readSizeProp(props.step, 1, 'NumberField step'),
+  };
+}
+
+function readBound(value: number | undefined, fallback: number, name: string): number {
+  if (value === undefined || Number.isFinite(value)) return value ?? fallback;
+  warnInDevelopment(
+    `${name} must be a finite number; ${String(value)} reads as ${String(fallback)}.`,
+  );
+  return fallback;
+}
+
+/**
  * The field of a slider whose value is always on its grid (UIC-NUMBER-FIELD-5.2): a given value, default
  * or committed value is held snapped into the bounds and steps, a range in order, and a given or
  * held value off the grid (as the bounds or step change) moves onto it, reporting the change.
@@ -85,11 +111,7 @@ export function useSliderField<T extends SliderValue, P extends SliderFieldProps
   initialValue: T,
   errorSources?: readonly FieldErrorSource<T>[],
 ) {
-  const grid: SliderGrid = {
-    minValue: props.minValue ?? 0,
-    maxValue: props.maxValue ?? 100,
-    step: props.step ?? 1,
-  };
+  const grid = readSliderGrid(props);
   const normalize = (value: T | undefined) =>
     value === undefined ? undefined : normalizeSliderValue(value, grid);
   const own = {
@@ -107,8 +129,14 @@ export function useSliderField<T extends SliderValue, P extends SliderFieldProps
   const settled = normalizeSliderValue(held, grid);
   // oxlint-disable-next-line typescript/unbound-method -- FieldState's members are closures from useFieldState, so they need no `this`.
   const { setValue } = control.state;
+  // Each held value is reported moved once: an owner that renders again on the report but keeps
+  // passing the same value off the grid would otherwise be told again on every render.
+  const reported = useRef<T | undefined>(undefined);
   useLayoutEffect(() => {
-    if (!isFieldValueEqual(settled, held)) setValue(settled);
+    if (isFieldValueEqual(settled, held)) return;
+    if (reported.current !== undefined && isFieldValueEqual(reported.current, held)) return;
+    reported.current = held;
+    setValue(settled);
   });
   return { ...control, grid };
 }
@@ -287,11 +315,7 @@ export function SliderControl<T extends SliderValue>({
   // The value set during this interaction; the field state's value is the last render's.
   const valueRef = useLatest(state.value);
   const isLocked = state.isReadOnly || state.isDisabled;
-  const grid = {
-    minValue: aria.minValue ?? 0,
-    maxValue: aria.maxValue ?? 100,
-    step: aria.step ?? 1,
-  };
+  const grid = readSliderGrid(aria);
   const scale = resolveSliderScale(scaleOption, grid);
   const values = toValues(state.value);
   const bounds: TrackBounds = {

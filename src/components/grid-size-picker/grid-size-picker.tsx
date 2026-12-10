@@ -6,10 +6,10 @@ import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
 import { useStrings } from '../../core/provider.js';
 import { useHover, useLocale, usePress } from '../../primitives/index.js';
-import { normalizeCount } from '../../utils/count.js';
 import { isFocusLost } from '../../utils/focus-target.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { mergeProps } from '../../utils/merge-props.js';
+import { readCountProp } from '../../utils/number-props.js';
 import { getOwnerDocument } from '../../utils/owner-window.js';
 import { useScopedDisabled } from '../field/field.js';
 import { getShownGridSize, type GridSize, moveGridSize } from './grid-size.js';
@@ -51,15 +51,19 @@ function isSameSize(left: GridSize, right: GridSize): boolean {
   return left.rows === right.rows && left.columns === right.columns;
 }
 
+/** The most rows or columns the grid draws, so a huge bound cannot fill the page with cells. */
+const maxGridSide = 100;
+
 function normalizeBounds(
   rows: number | undefined,
   columns: number | undefined,
   fallback: number,
 ): GridSize {
-  return {
-    rows: Math.max(1, normalizeCount(rows) ?? fallback),
-    columns: Math.max(1, normalizeCount(columns) ?? fallback),
-  };
+  const range = { min: 1, max: maxGridSide, fallback };
+  // A bound that is not finite takes the default, as the picker always read it.
+  const read = (value: number | undefined, name: string) =>
+    readCountProp(Number.isFinite(value) ? value : undefined, range, `GridSizePicker ${name}`);
+  return { rows: read(rows, 'rows'), columns: read(columns, 'columns') };
 }
 
 function clampSize(size: GridSize, max: GridSize): GridSize {

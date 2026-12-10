@@ -132,3 +132,12 @@ The editor recipes shall demonstrate host-owned draft validation and commit, sel
 
 Implementation: `labs/src/composition-editors.tsx`, `labs/src/composition-editors-grid.tsx`
 Verification: `e2e/composition-editors.spec.ts`
+
+## UIC-COMPOSITION-7 - Number props
+
+### UIC-COMPOSITION-7.1 - Sizes and counts
+
+A size in pixels a component lays out with or divides by (a row height, a column width, a slider step) shall be read through `readSizeProp`: a value that is not finite or not above 0, as a setting read from storage or a size measured before layout may be, reads as the component's default size. A count of things a component draws (cells of a code, visible months, rows and columns of a picker) shall be read through `readCountProp`: rounded down to a whole number and kept in the component's range, its default when it is not a number. A bound that is not a finite number reads as its default. A state that resets to a number prop compares with `Object.is`, so a not-a-number value does not reset it on every render. None of these throws, loops or freezes the page; a development build warns about each value it corrected.
+
+Implementation: `src/utils/number-props.ts`
+Verification: `src/utils/number-props.test.ts`, `src/utils/number-props-components.test.tsx`

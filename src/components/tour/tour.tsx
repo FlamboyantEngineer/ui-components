@@ -103,7 +103,8 @@ function useTourStep({
   isOpen,
 }: Pick<TourProps, 'step' | 'defaultStep' | 'onStepChange'> & { isOpen: boolean }) {
   const [ownStep, setOwnStep] = useState(defaultStep);
-  if (!isOpen && step === undefined && ownStep !== defaultStep) setOwnStep(defaultStep);
+  // Object.is, so a not-a-number default (read from storage) does not reset on every render.
+  if (!isOpen && step === undefined && !Object.is(ownStep, defaultStep)) setOwnStep(defaultStep);
   return {
     step: step ?? ownStep,
     moveTo: (next: number) => {
