@@ -32,8 +32,9 @@ export function useDashboardLayout(
   const { items, defaultLayout } = props;
   const layout = useMemo(() => {
     const fallback = defaultLayout ?? [];
-    const placed = items ? placeDashboardTiles(source, items, { columns, fallback }) : source;
-    return normalizeDashboardLayout(placed, columns);
+    return items
+      ? placeDashboardTiles(source, items, { columns, fallback })
+      : normalizeDashboardLayout(source, columns);
   }, [source, items, defaultLayout, columns]);
   const latest = useLatest(props);
   // Who the layout belongs to: a gesture started under one owner never writes to another.

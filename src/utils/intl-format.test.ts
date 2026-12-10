@@ -29,6 +29,11 @@ describe('intl formatters', () => {
     expect(getCollator('sv-SE').compare('z', 'ä')).toBeLessThan(0);
   });
 
+  it('UIC-INTL-FORMAT-1.1 rejects an empty locale even when the default formatter is cached', () => {
+    expect(getNumberFormat(undefined).format(1.5)).toBe(new Intl.NumberFormat().format(1.5));
+    expect(() => getNumberFormat('')).toThrow(RangeError);
+  });
+
   it('UIC-INTL-FORMAT-1.2 evicts old configurations while keeping recently used formatters', () => {
     const first = getNumberFormat('en-US-x-evict');
     const recent = getNumberFormat('en-US-x-keep');

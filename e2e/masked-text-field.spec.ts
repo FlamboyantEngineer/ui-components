@@ -80,6 +80,18 @@ test.describe('Masked Text Field lab', () => {
     await expect(output(page, 'Key')).toHaveText('ABCD12');
     await expect(key).toHaveValue('ABCD 12');
   });
+  test('UIC-MASKED-TEXT-FIELD-2.1 keeps localized literals and normalizes slot digits', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('masked-text-field');
+    const input = page.getByRole('textbox', { name: 'Line code' });
+    await expect(input).toHaveValue('٢-47');
+    await input.selectText();
+    await page.keyboard.insertText('٢-١٥');
+    await expect(input).toHaveValue('٢-15');
+  });
+
   test('UIC-MASKED-TEXT-FIELD-2.1 refuses a key into a full mask and a paste too long for it', async ({
     page,
     lab,

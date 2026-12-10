@@ -135,6 +135,12 @@ mountLab(
         <MaskedTextField label="Postal code" mask="A9A 9A9" defaultValue="K1A0B1" />
       </div>
     </LabSection>
+    <LabSection
+      title="Localized separator"
+      description="Replace the value with ٢-١٥. The mask keeps its prefix and displays the two entered digits as 15."
+    >
+      <MaskedTextField label="Line code" mask="٢-99" defaultValue="47" />
+    </LabSection>
     <LabSection title="Custom tokens" description="The host's own token for hexadecimal digits.">
       <CustomTokens />
       <MaskedTextField label="Letter pair" mask="a🟢a" defaultValue="𐐀𐐁" />

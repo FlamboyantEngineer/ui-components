@@ -151,13 +151,15 @@ interface TimeStep {
   whole: boolean;
   /** The smallest distance from now that still reads in this unit. */
   floor: number;
+  /** The first distance that reads in the next unit. */
+  ceiling: number;
 }
 
 /** The unit that words an instant `offset` milliseconds from now; `null` once it reads in days. */
 function timeStep(offset: number, precision: RelativeTimePrecision): TimeStep | null {
   let floor = 0;
   for (const [step, unit, ceiling, whole] of precision === 'second' ? secondUnits : minuteUnits) {
-    if (Math.abs(offset) < ceiling) return { step, unit, whole, floor };
+    if (Math.abs(offset) < ceiling) return { step, unit, whole, floor, ceiling };
     floor = ceiling;
   }
   return null;
@@ -207,11 +209,13 @@ function describeInstant(
   const untilStep = time.whole ? untilNextWholeStep : untilNextStep;
   // A future instant moves down to the smaller unit once it comes nearer than this unit's floor.
   const nearer = offset > 0 && time.floor > 0 ? offset - time.floor + 1 : Infinity;
+  // A past instant moves up to the larger unit as soon as it reaches this unit's ceiling.
+  const farther = offset <= 0 ? time.ceiling + offset : Infinity;
   return {
     // Intl words a count of 0 minutes `this minute`; within the first minute it reads `now`.
     relative: count === 0 ? formatter.format(0, 'second') : formatter.format(count, time.unit),
     relation: relationOf(count),
-    nextChange: Math.min(untilStep(offset, time.step), nearer),
+    nextChange: Math.min(untilStep(offset, time.step), nearer, farther),
   };
 }
 

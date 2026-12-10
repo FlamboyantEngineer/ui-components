@@ -11,7 +11,7 @@ function createFormatCache<L extends string | undefined, O extends object, F>(
 ) {
   const formats = createLruCache<string, F>(128);
   return (locale: L, options?: O): F => {
-    const key = `${locale ?? ''}\u0000${options ? JSON.stringify(options) : ''}`;
+    const key = JSON.stringify([locale, options]);
     let format = formats.get(key);
     if (format === undefined) {
       format = create(locale, options);

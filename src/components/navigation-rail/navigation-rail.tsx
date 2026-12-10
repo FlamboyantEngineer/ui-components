@@ -11,6 +11,7 @@ import { clamp } from '../../utils/clamp.js';
 import { isEditableTarget } from '../../utils/is-editable-target.js';
 import { isHTMLElement } from '../../utils/is-element.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
+import { isFreeEditKey } from '../../utils/is-free-edit-key.js';
 import { booleanCodec, numberCodec } from '../../utils/json-codec.js';
 import {
   closestHiddenSubtree,
@@ -77,7 +78,7 @@ function RailBody({ id, children }: RailBodyProps) {
       id={id}
       onKeyDown={(event) => {
         const move = bodyKeys.get(event.key);
-        if (!move || !focusManager || event.defaultPrevented) return;
+        if (!move || !focusManager || event.shiftKey || !isFreeEditKey(event.nativeEvent)) return;
         // A field a host places in a section keeps its caret keys.
         if (isEditableTarget(event.target)) return;
         event.preventDefault();

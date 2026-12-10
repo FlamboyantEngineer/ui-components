@@ -228,6 +228,13 @@ test.describe('Image Hotspots lab', () => {
     await expect(demo.getByRole('alert')).toContainText('Side panel');
     await demo.getByRole('button', { name: 'Supply' }).click();
     await expect(demo.locator('[data-lab-output="pressed"]')).toHaveText('supply');
+
+    await demo.getByRole('button', { name: 'No image address' }).click();
+    await expect(surface).toHaveAttribute('data-status', 'error');
+    await expect(demo.getByRole('alert')).toContainText('Drawing of the rear panel');
+    await expect(demo.getByRole('img')).toHaveCount(0);
+    await demo.getByRole('button', { name: 'Input 2' }).click();
+    await expect(demo.locator('[data-lab-output="pressed"]')).toHaveText('input-2');
     await lab.expectAccessible('[data-lab-demo="changing-image"]');
   });
 });

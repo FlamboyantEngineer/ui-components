@@ -42,7 +42,7 @@ import {
   SeededTable,
   SelectionModes,
 } from './table-owned-cases.js';
-import { RevealAcrossThreshold, RevealRows } from './table-reveal-cases.js';
+import { RevealAcrossThreshold, RevealRows, RevealWithNestedTable } from './table-reveal-cases.js';
 import { RepeatedSelection } from './table-selection-cases.js';
 import { Grouping } from './table-sheet-cases.js';
 import {
@@ -397,6 +397,7 @@ mountLab(
     >
       <RevealRows />
       <RevealAcrossThreshold />
+      <RevealWithNestedTable />
     </LabSection>
     <LabSection title="States" description="Each state at both row sizes.">
       <StateMatrix

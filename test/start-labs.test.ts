@@ -2,6 +2,7 @@
 import { spawn, spawnSync } from 'node:child_process';
 import {
   copyFileSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
@@ -15,6 +16,7 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { createFontBundle, FONT_STYLESHEET, fontBundleProblems } from '../scripts/lib/fonts.mjs';
 import { extractTarGz } from '../tooling/lib/tar.mjs';
 
 const fixtures: string[] = [];
@@ -91,6 +93,45 @@ const upToDate = {
   'labs/build/fonts.css': 300,
 };
 
+function checkoutBuildSources() {
+  const fixture = checkout({});
+  copyFileSync(
+    join(process.cwd(), 'scripts/build-labs.mjs'),
+    join(fixture, 'scripts/build-labs.mjs'),
+  );
+  symlinkSync(
+    join(process.cwd(), 'node_modules'),
+    join(fixture, 'node_modules'),
+    process.platform === 'win32' ? 'junction' : 'dir',
+  );
+  for (const [file, content] of Object.entries({
+    'labs/reference.css': '@import "./reference/base.css";',
+    'labs/reference/base.css': ':root { color: black }',
+    'labs/shadcn.css': '@import "./shadcn/bridge.css";',
+    'labs/shadcn/bridge.css': ':root { color: white }',
+    'labs/src/chrome/boot.ts': `document.title = 'Labs';`,
+    'labs/src/index.entry.ts': `import './shared.css'; document.title = 'Labs';`,
+    'labs/src/button.lab.tsx': `import './shared.css'; document.title = 'Button';`,
+    'labs/src/shared.css': ':root { padding: 0 }',
+    'src/core/locales/en.json': '{}',
+    'labs/samples/seasonal-report.pdf': 'Sample document',
+    'labs/samples/seasonal-report-locked.pdf': 'Sample locked document',
+    'labs/samples/landscape.svg': '<svg/>',
+  })) {
+    mkdirSync(dirname(join(fixture, file)), { recursive: true });
+    writeFileSync(join(fixture, file), content);
+  }
+  return fixture;
+}
+
+function buildLabs(fixture: string, ...options: string[]) {
+  const built = spawnSync(process.execPath, [join(fixture, 'scripts/build-labs.mjs'), ...options], {
+    cwd: fixture,
+    encoding: 'utf8',
+  });
+  expect(built.status, built.stderr).toBe(0);
+}
+
 describe('lab start', () => {
   it('UIC-LABS-1.3 installs and builds a fresh checkout', () => {
     expect(dryRun(checkout({ 'package-lock.json': 100, 'src/button.ts': 100 }))).toEqual([
@@ -113,9 +154,8 @@ describe('lab start', () => {
   );
 
   it('UIC-LABS-1.2 UIC-LABS-1.3 packs an empty shared chunk and rejects missing build outputs', () => {
-    const fixture = checkout({});
+    const fixture = checkoutBuildSources();
     for (const script of [
-      'scripts/build-labs.mjs',
       'scripts/pack-labs.mjs',
       'tooling/bin.mjs',
       'tooling/check-references.mjs',
@@ -124,40 +164,17 @@ describe('lab start', () => {
       'tooling/reference-denylist.json',
     ])
       copyFileSync(join(process.cwd(), script), join(fixture, script));
-    symlinkSync(
-      join(process.cwd(), 'node_modules'),
-      join(fixture, 'node_modules'),
-      process.platform === 'win32' ? 'junction' : 'dir',
-    );
-    for (const [file, content] of Object.entries({
-      'labs/index.html': '<title>Labs</title>',
-      'labs/button.html': '<title>Button</title>',
-      'labs/reference.css': '@import "./reference/base.css";',
-      'labs/reference/base.css': ':root { color: black }',
-      'labs/shadcn.css': '@import "./shadcn/bridge.css";',
-      'labs/shadcn/bridge.css': ':root { color: white }',
-      'labs/src/chrome/boot.ts': `document.title = 'Labs';`,
-      'labs/src/index.entry.ts': `import './shared.css'; document.title = 'Labs';`,
-      'labs/src/button.lab.tsx': `import './shared.css'; document.title = 'Button';`,
-      'labs/src/shared.css': ':root { padding: 0 }',
-      'src/core/locales/en.json': '{}',
-      'labs/samples/seasonal-report.pdf': 'Sample document',
-      'labs/samples/seasonal-report-locked.pdf': 'Sample locked document',
-      'labs/samples/landscape.svg': '<svg/>',
-      'package.json': JSON.stringify({ version: '0.0.0' }),
-      'tooling.config.mjs': `export default { references: { verbatim: ${JSON.stringify({
+    writeFileSync(join(fixture, 'labs/index.html'), '<title>Labs</title>');
+    writeFileSync(join(fixture, 'labs/button.html'), '<title>Button</title>');
+    writeFileSync(join(fixture, 'package.json'), JSON.stringify({ version: '0.0.0' }));
+    writeFileSync(
+      join(fixture, 'tooling.config.mjs'),
+      `export default { references: { verbatim: ${JSON.stringify({
         'labs/build/vendor/pdf.min.mjs': 'pdfjs-dist/build/pdf.min.mjs',
         'labs/build/vendor/pdf.worker.min.mjs': 'pdfjs-dist/build/pdf.worker.min.mjs',
       })} } };`,
-    })) {
-      mkdirSync(dirname(join(fixture, file)), { recursive: true });
-      writeFileSync(join(fixture, file), content);
-    }
-    const built = spawnSync(process.execPath, [join(fixture, 'scripts/build-labs.mjs')], {
-      cwd: fixture,
-      encoding: 'utf8',
-    });
-    expect(built.status, built.stderr).toBe(0);
+    );
+    buildLabs(fixture);
     expect(dryRun(fixture)).toEqual(['The labs are up to date.']);
 
     const outdir = join(fixture, 'labs/build');
@@ -191,6 +208,24 @@ describe('lab start', () => {
     const emptyBoot = pack();
     expect(emptyBoot.status).toBe(1);
     expect(emptyBoot.stderr).toContain('Empty labs/build/boot.js in the archive');
+  });
+
+  it.each([
+    { name: 'full development', flags: ['--dev'] },
+    { name: 'reference-only', flags: ['--reference'] },
+  ])('UIC-LABS-1.9 makes a $name custom build with its own font bundle', ({ flags }) => {
+    const fixture = checkoutBuildSources();
+    buildLabs(fixture);
+    const inventory = 'labs/build/outputs.txt';
+    const defaultFiles = [inventory, FONT_STYLESHEET, ...Object.keys(createFontBundle().files)];
+    for (const file of defaultFiles) utimesSync(join(fixture, file), 1, 1);
+
+    const customRoot = join(fixture, 'scratch');
+    buildLabs(fixture, '--outdir', join(customRoot, 'labs/build'), ...flags);
+
+    expect(fontBundleProblems(customRoot)).toEqual([]);
+    expect(existsSync(join(customRoot, inventory))).toBe(false);
+    for (const file of defaultFiles) expect(statSync(join(fixture, file)).mtimeMs).toBe(1000);
   });
 
   it('UIC-LABS-1.3 reinstalls and rebuilds after the lockfile changes', () => {

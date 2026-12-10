@@ -56,7 +56,7 @@ function findCell(row: HTMLElement, options: TableRevealOptions | undefined): HT
   const column = String(options.columnId);
   return (
     [...row.querySelectorAll<HTMLElement>('[data-kind="data"][data-column]')].find(
-      (cell) => cell.dataset.column === column,
+      (cell) => cell.dataset.column === column && cell.closest('[role="row"]') === row,
     ) ?? null
   );
 }
@@ -87,14 +87,15 @@ export function useTableHandle<T extends TableRow>(
     () => (isEnabled ? new Set(visibleRows.map((row) => row.id)) : null),
     [isEnabled, visibleRows],
   );
+  const getScroller = () =>
+    rootRef.current?.querySelector<HTMLElement>(`:scope > .${hooks.slotClass('scroll')}`) ?? null;
   useCollectionHandle(handleRef, {
     locate: (key) => locateTableRow(key, { visibleKeys, rows, getChildRows, grid }),
-    getRoot: () => rootRef.current,
+    getRoot: () => getScroller()?.querySelector<HTMLElement>(`.${hooks.slotClass('grid')}`) ?? null,
     virtual: virtualized
       ? {
           getLayout: () => layoutRef.current,
-          getScroller: () =>
-            rootRef.current?.querySelector<HTMLElement>(`.${hooks.slotClass('scroll')}`) ?? null,
+          getScroller,
         }
       : null,
     findTarget: findCell,

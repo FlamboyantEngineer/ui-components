@@ -1,6 +1,7 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
+import { deferred } from '../../../test/deferred.js';
 import { createFrameRealm } from '../../../test/frame-realm.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { createEngine, renderViewer } from '../../../test/pdf-fixtures.js';
@@ -146,6 +147,26 @@ describe('PdfViewer document', () => {
     expect(screen.queryByLabelText('Password')).not.toBeInTheDocument();
     await screen.findByLabelText('Password');
     expect(engine.getDocument).toHaveBeenLastCalledWith({ url: '/files/Report.pdf' });
+  });
+
+  it('UIC-PDF-VIEWER-1.1 starts no outline request if the replaced loading task resolves late', async () => {
+    const engine = createEngine();
+    const replacement = createEngine();
+    const pending = deferred<typeof engine.pdf>();
+    const open = requireDefined(engine.getDocument.getMockImplementation());
+    engine.getDocument.mockImplementation((params) =>
+      'url' in params && params.url === '/files/Other.pdf'
+        ? replacement.getDocument(params)
+        : { ...open(params), promise: pending.promise },
+    );
+    const { update } = renderViewer({}, engine);
+    await waitFor(() => expect(engine.getDocument).toHaveBeenCalledOnce());
+    update({ source: '/files/Other.pdf' });
+    await screen.findAllByRole('presentation');
+    expect(engine.destroy).toHaveBeenCalledOnce();
+    await act(async () => pending.resolve(engine.pdf));
+    expect(engine.pdf.getOutline).not.toHaveBeenCalled();
+    expect(replacement.pdf.getOutline).toHaveBeenCalledOnce();
   });
 
   it('UIC-PDF-VIEWER-1.7 opens a 250-page document with at most 8 page requests in flight', async () => {

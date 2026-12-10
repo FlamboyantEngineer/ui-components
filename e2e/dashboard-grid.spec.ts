@@ -6,6 +6,15 @@ const overview = (page: Page) => page.locator('[data-lab-demo="overview"]');
 const layout = (page: Page) => overview(page).locator('[data-lab-output="layout"]');
 
 test.describe('Dashboard Grid lab', () => {
+  test('UIC-DASHBOARD-GRID-1.2 adds a tile below the settled layout', async ({ page, lab }) => {
+    await lab.open('dashboard-grid');
+    const demo = page.locator('[data-lab-demo="settled-layout"]');
+    const grid = demo.getByRole('group', { name: 'Settled layout' });
+    await expect(grid.getByRole('group', { name: 'Tile b' })).toHaveCSS('grid-row-start', '2');
+    await demo.getByRole('button', { name: 'Add tile C' }).press('Enter');
+    await expect(grid.getByRole('group', { name: 'Tile c' })).toHaveCSS('grid-row-start', '3');
+  });
+
   test('UIC-DASHBOARD-GRID-2.1 UIC-DASHBOARD-GRID-2.2 drops a pointer preview when editing stops', async ({
     page,
     lab,

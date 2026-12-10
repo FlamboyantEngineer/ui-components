@@ -13,7 +13,12 @@ import { SegmentedChoice } from '../../src/components/segmented-choice/segmented
 import { Switch } from '../../src/components/switch/switch.js';
 import { ChatBubbleCheckGlyph } from '../../src/core/drawn-glyphs.js';
 import type { Key } from '../../src/core/props.js';
-import { PressedControls, StaggeredSheets, ZoomedReview } from './annotation-layer-cases.js';
+import {
+  PressedControls,
+  RetargetedNote,
+  StaggeredSheets,
+  ZoomedReview,
+} from './annotation-layer-cases.js';
 import { LabSection, mountLab, readChoice, StateMatrix } from './chrome/index.js';
 import { requireDefined } from './require-defined.js';
 import { ShadowRootApp } from './shadow-root-host.js';
@@ -392,6 +397,12 @@ mountLab(
       description="The steps scroll inside the layer, and their own button adds a step above the note without the layer rendering. The highlight stays inside the visible part of the phrase, even at the region’s edge, and disappear when it scrolls out. Pressing the phrase makes its note current."
     >
       <ScrollingReview />
+    </LabSection>
+    <LabSection
+      title="Following a new target"
+      description="Mark the bake notes instead of the prep notes. Drag the lower corner of the newly marked text box sideways. The highlight follows its width."
+    >
+      <RetargetedNote />
     </LabSection>
     <LabSection
       title="Zoomed surface"

@@ -20,6 +20,7 @@ interface TimelineRowBodiesProps {
   actions: TimelineChartActions;
   bounds: TimelineRange | undefined;
   labelId: (index: number) => string;
+  onRowFocus: (id: string, row: HTMLDivElement) => void;
   window: ChunkWindow;
 }
 
@@ -38,6 +39,7 @@ export function TimelineRowBodies({
   actions,
   bounds,
   labelId,
+  onRowFocus,
   window,
 }: TimelineRowBodiesProps) {
   return renderTimelineChunks({
@@ -46,34 +48,38 @@ export function TimelineRowBodies({
     rowHeight,
     part: 'body',
     readText: ({ row }) => readItemLabels(layout.rowItems, row.id),
-    renderRow: ({ row }, index) => (
-      <div
-        key={toKeyIdentity(row.id)}
-        ref={window.watchRow(index, 'body')}
-        {...hooks.slot('row')}
-        role="group"
-        aria-labelledby={labelId(index)}
-        style={{ position: 'relative', height: rowHeight }}
-      >
-        {layout.rowItems.get(row.id)?.map((placed) => (
-          <TimelineItemButton
-            key={toKeyIdentity(placed.item.id)}
-            placed={placed}
-            predecessors={layout.predecessors.get(placed.item.id)}
-            scale={scale}
-            dayWidth={axis.dayWidth}
-            canMove={actions.canChange(placed.item, 'move')}
-            canResize={placed.read.kind === 'bar' && actions.canChange(placed.item, 'resize')}
-            isSelectable={actions.isSelectable}
-            isSelected={actions.selectedKeys.has(placed.item.id)}
-            onToggle={actions.onToggleSelection}
-            menu={actions.itemMenu}
-            onDraft={actions.onDraft}
-            onCommit={actions.onCommit}
-            bounds={bounds}
-          />
-        ))}
-      </div>
-    ),
+    renderRow: ({ row }, index) => {
+      const identity = toKeyIdentity(row.id);
+      return (
+        <div
+          key={identity}
+          ref={window.watchRow(index, 'body')}
+          onFocus={(event) => onRowFocus(identity, event.currentTarget)}
+          {...hooks.slot('row')}
+          role="group"
+          aria-labelledby={labelId(index)}
+          style={{ position: 'relative', height: rowHeight }}
+        >
+          {layout.rowItems.get(row.id)?.map((placed) => (
+            <TimelineItemButton
+              key={toKeyIdentity(placed.item.id)}
+              placed={placed}
+              predecessors={layout.predecessors.get(placed.item.id)}
+              scale={scale}
+              dayWidth={axis.dayWidth}
+              canMove={actions.canChange(placed.item, 'move')}
+              canResize={placed.read.kind === 'bar' && actions.canChange(placed.item, 'resize')}
+              isSelectable={actions.isSelectable}
+              isSelected={actions.selectedKeys.has(placed.item.id)}
+              onToggle={actions.onToggleSelection}
+              menu={actions.itemMenu}
+              onDraft={actions.onDraft}
+              onCommit={actions.onCommit}
+              bounds={bounds}
+            />
+          ))}
+        </div>
+      );
+    },
   });
 }

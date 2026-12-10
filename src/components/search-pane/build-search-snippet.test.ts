@@ -144,6 +144,40 @@ describe('buildSearchSnippet', () => {
     expect(snippet).toMatchObject({ start: 2, end: 6, near: '', after: '', match: 'ripe' });
   });
 
+  it('UIC-SEARCH-PANE-4.1 uses the given match offsets with zero context inside a grapheme', () => {
+    const source = 'Xe\u0301Y';
+    const options = { beforeLength: 0, afterLength: 0 };
+    expect(buildSearchSnippet({ source, start: 1, end: 2 }, options)).toMatchObject({
+      start: 1,
+      end: 2,
+      match: 'e',
+      lead: '',
+      near: '',
+      after: '',
+    });
+    expect(buildSearchSnippet({ source, start: 2, end: 3 }, options)).toMatchObject({
+      start: 2,
+      end: 3,
+      match: '\u0301',
+      lead: '',
+      near: '',
+      after: '',
+    });
+  });
+
+  it('UIC-SEARCH-PANE-4.1 keeps the full match when context cuts would cross its edges', () => {
+    const source = `Xe${'\u0301'.repeat(12)}Y`;
+    const options = { beforeLength: 1, afterLength: 1 };
+    expect(buildSearchSnippet({ source, start: 6, end: 8 }, options)).toMatchObject({
+      start: 6,
+      end: 8,
+      match: '\u0301\u0301',
+      lead: '',
+      near: '',
+      after: '',
+    });
+  });
+
   it('UIC-SEARCH-PANE-4.1 bounds invalid counts before scanning for word boundaries', () => {
     const snippet = buildSearchSnippet(
       { source: 'ripe pears', start: Number.NaN, end: 4.5 },

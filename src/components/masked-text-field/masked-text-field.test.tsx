@@ -73,6 +73,17 @@ describe('MaskedTextField', () => {
     expect(formValue('phone')).toBe('');
   });
 
+  it('UIC-MASKED-TEXT-FIELD-2.3 accepts a paste with a decimal mask literal', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<Phone mask="٢-99" onChange={onChange} />);
+    await user.click(textbox());
+    await user.paste('٢-٤٧');
+    expect(textbox()).toHaveValue('٢-47');
+    expect(onChange).toHaveBeenCalledExactlyOnceWith('47');
+    expect(formValue('phone')).toBe('47');
+  });
+
   it('UIC-MASKED-TEXT-FIELD-1.3 reports a partial value and accepts an empty one', async () => {
     const user = userEvent.setup();
     render(<Phone />);

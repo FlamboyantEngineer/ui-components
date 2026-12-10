@@ -293,6 +293,23 @@ test.describe('Menubar lab', () => {
     await expect(page.getByRole('menuitem', { name: 'Guide' })).toBeVisible();
   });
 
+  test('UIC-MENUBAR-1.3 takes the first item from the current order until one is focused', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('menubar');
+    const demo = page.locator('[data-lab-demo="changing"]');
+    const bar = demo.getByRole('menubar', { name: 'Changing menus' });
+    const reverse = demo.getByRole('button', { name: 'Reverse menu order' });
+    await reverse.press('Enter');
+    await page.keyboard.press('Tab');
+    const help = bar.getByRole('menuitem', { name: 'Help' });
+    await expect(help).toBeFocused();
+    await reverse.press('Enter');
+    await page.keyboard.press('Tab');
+    await expect(help).toBeFocused();
+  });
+
   test('UIC-MENUBAR-2.2 keeps the next menu open when the bar scrolls to reveal its item', async ({
     page,
     lab,

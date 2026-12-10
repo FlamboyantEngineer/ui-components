@@ -77,3 +77,24 @@ test.describe('English text in other locales', () => {
     await expect(shown('ru-RU', 1200)).toHaveText(/^1\s200 items · /);
   });
 });
+
+test('UIC-PROVIDER-3.2 UIC-PROVIDER-3.4 keeps each inherited message in its original language', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('languages');
+  await expect(page.locator('[data-lab-output="partial-translation"]')).toHaveText(
+    /^1\s200 items · Asignado a Ana, Ben y Chloé$/,
+  );
+  await expect(
+    page.getByRole('button', { name: /^Charger plus \(1\s200 restants\)$/ }),
+  ).toBeVisible();
+});
+
+test('UIC-PROVIDER-3.6 reads the same absent count as empty text and zero matches', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('languages');
+  await expect(page.getByText('Filter [] · No matches', { exact: true })).toBeVisible();
+});

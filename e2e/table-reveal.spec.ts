@@ -18,6 +18,9 @@ test.describe('Table handle', () => {
     page,
     lab,
   }) => {
+    // About 13 s alone on dev: each press waits on the whole table lab, so a busy CI worker came
+    // within a second of the default limit and crossed it once.
+    test.slow();
     await lab.open('table');
     const section = page.locator('[data-lab-section="Revealing rows by id"]');
     const table = section.getByRole('treegrid', { name: 'Stops' });
@@ -55,7 +58,8 @@ test.describe('Table handle', () => {
     await expect(result).toHaveText('found');
     await expect(pinned).toHaveAttribute('data-pinned', 'bottom');
     await expect(revealPinned).toBeFocused();
-    await lab.expectAccessible();
+    // The whole lab is checked in e2e/accessibility.spec.ts; this checks the section it drove.
+    await lab.expectAccessible('[data-lab-section="Revealing rows by id"]');
   });
 
   test('UIC-TABLE-19.1 scrolls a right-to-left table across to a focused cell', async ({
@@ -76,6 +80,18 @@ test.describe('Table handle', () => {
     const cell = row.locator('[data-column="note"]');
     await expect(cell).toBeFocused();
     expect(await isInView(cell, scroller)).toBe(true);
+  });
+
+  test('UIC-TABLE-19.1 focuses the row in the table whose handle was called', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('table');
+    const demo = page.locator('[data-lab="reveal-nested-table"]');
+    const related = demo.getByRole('grid', { name: 'Related stops' });
+    await expect(related.getByRole('row', { name: /Related stop 2\b/ })).toBeVisible();
+    await demo.getByRole('button', { name: 'Focus the main stop 2' }).click();
+    await expect(demo.getByRole('row', { name: /^Stop 2\b/ })).toBeFocused();
   });
 
   test('UIC-TABLE-7.3 UIC-TABLE-19.1 reveals a row after the table stops virtualizing while scrolled to the end', async ({

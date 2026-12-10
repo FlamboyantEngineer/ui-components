@@ -9,6 +9,7 @@ import {
 } from '../../src/components/navigation-rail/index.js';
 import { NavigationRail } from '../../src/components/navigation-rail/navigation-rail.js';
 import { SegmentedChoice } from '../../src/components/segmented-choice/segmented-choice.js';
+import { useShortcut } from '../../src/components/shortcut/shortcut.js';
 import { Switch } from '../../src/components/switch/switch.js';
 import { FolderGlyph, UsersGlyph } from '../../src/core/glyphs.js';
 import { LabSection, mountLab, namesOf, readChoice, StateMatrix } from './chrome/index.js';
@@ -51,6 +52,8 @@ function GroupToggles() {
 function KitchenWorkspace() {
   const [current, setCurrent] = useState<KitchenPage>('inbox');
   const [width, setWidth] = useState<number | null>(null);
+  const [homeShortcuts, setHomeShortcuts] = useState(0);
+  useShortcut('Control+Home', () => setHomeShortcuts((count) => count + 1));
   return (
     <div style={{ display: 'flex', height: 520 }} data-lab-demo="workspace">
       <KitchenRail
@@ -66,6 +69,9 @@ function KitchenWorkspace() {
       <div style={{ padding: 16 }}>
         <p data-lab-page="">Showing {kitchenPages[current]}</p>
         <p data-lab-width="">{width === null ? 'Not resized yet' : `Resized to ${width}px`}</p>
+        <p>
+          Control+Home requests <output data-lab-output="home-shortcuts">{homeShortcuts}</output>
+        </p>
       </div>
     </div>
   );
@@ -248,7 +254,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="Workspace"
-      description="Press items to move the current page; groups open when the current page moves inside. Collapse the rail or drag its edge, then reload: both persist. Up and Down move between entries."
+      description="Press an item to change pages. Groups open when their page becomes current. The rail remembers its width and collapsed state across reloads. Use Up and Down to move between entries or Control+Home to run the page shortcut without moving focus."
     >
       <KitchenWorkspace />
     </LabSection>

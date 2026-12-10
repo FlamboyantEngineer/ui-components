@@ -148,6 +148,51 @@ describe('Table handle', { timeout: 15_000 }, () => {
     expect(scrolled()).toHaveTextContent('Lisbon');
   });
 
+  it('UIC-TABLE-19.1 UIC-COLLECTIONS-1.6 skips matching keys in another table inside a detail row', async () => {
+    const { handle } = renderPlaces({
+      defaultExpandedKeys: ['pt'],
+      renderRowDetail: (place) =>
+        place.id === 'pt' ? (
+          <Table
+            aria-label="Related places"
+            rows={[{ id: 'no', name: 'Nested match', people: 0 }]}
+            columns={columns}
+          />
+        ) : null,
+    });
+    const wanted = screen.getByRole('row', { name: /Norway/ });
+    expect(screen.getByRole('row', { name: /Nested match/ })).toBeInTheDocument();
+    expect(await handle().focusKey('no')).toEqual({ found: true });
+    expect(wanted).toHaveFocus();
+    expect(scrolled()).toBe(wanted);
+  });
+
+  it('UIC-TABLE-19.1 focuses the row’s own cell when an earlier cell contains the same column in a nested table', async () => {
+    const { handle } = renderPlaces({
+      columns: [
+        {
+          id: 'name',
+          header: 'Name',
+          renderCell: (place) => (
+            <>
+              {place.name}
+              {place.id === 'no' ? (
+                <Table
+                  aria-label="Related places"
+                  rows={[{ id: 'nearby', name: 'Nearby', people: 0 }]}
+                  columns={columns}
+                />
+              ) : null}
+            </>
+          ),
+        },
+        { id: 'people', header: 'People' },
+      ],
+    });
+    expect(await handle().focusKey('no', { columnId: 'people' })).toEqual({ found: true });
+    expect(screen.getByRole('gridcell', { name: '5' })).toHaveFocus();
+  });
+
   it('UIC-TABLE-19.3 draws an offscreen row of a virtualized table, and settles when rows are replaced or it unmounts', async () => {
     // React Aria's virtualizer treats an unmocked test DOM as infinitely large.
     const sizes = { clientWidth: 600, clientHeight: 200 };
@@ -203,9 +248,17 @@ describe('Table handle', { timeout: 15_000 }, () => {
 
       const unmountedRef = createRef<TableHandle>();
       const { unmount } = render(renderMany(many, unmountedRef));
-      const pending = unmountedRef.current?.revealKey('row-450');
-      unmount();
-      expect(await pending).toEqual({ found: false, reason: 'unmounted' });
+      const frame = vi.spyOn(window, 'requestAnimationFrame').mockReturnValue(1001);
+      const cancelFrame = vi.spyOn(window, 'cancelAnimationFrame');
+      try {
+        const pending = unmountedRef.current?.revealKey('row-450');
+        unmount();
+        expect(cancelFrame).toHaveBeenCalledWith(1001);
+        expect(await pending).toEqual({ found: false, reason: 'unmounted' });
+      } finally {
+        frame.mockRestore();
+        cancelFrame.mockRestore();
+      }
     } finally {
       for (const name of Object.keys(sizes)) {
         Reflect.deleteProperty(HTMLElement.prototype, name);

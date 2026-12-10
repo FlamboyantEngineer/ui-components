@@ -96,7 +96,11 @@ test.describe('Navigation Rail lab', () => {
     await page.keyboard.press('End');
     await expect(rail.getByRole('link', { name: 'Alerts' })).toBeFocused();
     await page.keyboard.press('ArrowUp');
-    await expect(rail.getByRole('link', { name: 'Profile' })).toBeFocused();
+    const profile = rail.getByRole('link', { name: 'Profile' });
+    await expect(profile).toBeFocused();
+    await page.keyboard.press('Control+Home');
+    await expect(profile).toBeFocused();
+    await expect(page.locator('[data-lab-output="home-shortcuts"]')).toHaveText('1');
     await page.keyboard.press('Home');
     await expect(rail.getByRole('link', { name: 'Weekly menu' })).toBeFocused();
   });
