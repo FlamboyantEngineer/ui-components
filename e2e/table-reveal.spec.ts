@@ -18,6 +18,9 @@ test.describe('Table handle', () => {
     page,
     lab,
   }) => {
+    // About 13 s alone on dev: each press waits on the whole table lab, so a busy CI worker came
+    // within a second of the default limit and crossed it once.
+    test.slow();
     await lab.open('table');
     const section = page.locator('[data-lab-section="Revealing rows by id"]');
     const table = section.getByRole('treegrid', { name: 'Stops' });
@@ -55,7 +58,8 @@ test.describe('Table handle', () => {
     await expect(result).toHaveText('found');
     await expect(pinned).toHaveAttribute('data-pinned', 'bottom');
     await expect(revealPinned).toBeFocused();
-    await lab.expectAccessible();
+    // The whole lab is checked in e2e/accessibility.spec.ts; this checks the section it drove.
+    await lab.expectAccessible('[data-lab-section="Revealing rows by id"]');
   });
 
   test('UIC-TABLE-19.1 scrolls a right-to-left table across to a focused cell', async ({
