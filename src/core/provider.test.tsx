@@ -9,6 +9,7 @@ import { numberCodec } from '../utils/json-codec.js';
 import { requireDefined } from '../utils/require-defined.js';
 import {
   AlignMiddleCenterGlyph,
+  FileCircuitBoardGlyph,
   SuperscriptGlyph,
   TableBorderBottomGlyph,
 } from './drawn-glyphs.js';
@@ -104,6 +105,16 @@ describe('drawn glyphs', () => {
     }
     expect(strokes[3]).toHaveAttribute('d', 'M2.25 19.5h19.5');
     expect(strokes[3]).not.toHaveAttribute('stroke-dasharray');
+  });
+
+  it('UIC-PROVIDER-2.1 draws the circuit board glyph in its own colors, not the text color', () => {
+    const { container } = render(<Glyph icon={FileCircuitBoardGlyph} />);
+    const [board, traces, pads] = container.querySelectorAll('path');
+    expect(container.querySelector('svg')).toHaveAttribute('stroke', 'currentColor');
+    expect(board).toHaveAttribute('fill', '#2e7d32');
+    expect(traces).toHaveAttribute('stroke', '#81c784');
+    expect(traces).not.toHaveAttribute('fill');
+    expect(pads).toHaveAttribute('fill', '#f5c04a');
   });
 
   it('UIC-PROVIDER-2.2 replaces a document formatting glyph like any other', () => {

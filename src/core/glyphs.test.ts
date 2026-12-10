@@ -5,6 +5,8 @@ import { describe, expect, it } from 'vitest';
 // oxlint-disable-next-line import/no-namespace -- reads every export of the module, which is the point
 import * as fileGlyphPaths from './file-glyph-paths.js';
 // oxlint-disable-next-line import/no-namespace -- reads every export of the module, which is the point
+import * as fileGlyphStrokes from './file-glyph-strokes.js';
+// oxlint-disable-next-line import/no-namespace -- reads every export of the module, which is the point
 import * as outlinePaths from './glyph-paths.js';
 // oxlint-disable-next-line import/no-namespace -- reads every export of the module, which is the point
 import * as glyphStrokes from './glyph-strokes.js';
@@ -143,12 +145,29 @@ describe('file-type glyphs', () => {
     }
   });
 
-  it('UIC-PROVIDER-2.1 draws every file type as its own emblem inside the shared badge', () => {
+  it('UIC-PROVIDER-2.1 draws PDF on the document and the other outline file types in the shared badge', () => {
+    expect(glyphPaths.documentPdfPath.startsWith(glyphPaths.documentPath)).toBe(true);
+    expect(glyphPaths.documentPdfPath.length).toBeGreaterThan(glyphPaths.documentPath.length);
     const badge = glyphPaths.fileBadgePath.slice(0, glyphPaths.fileBadgePath.indexOf('Z') + 1);
-    const paths = Object.values(fileGlyphPaths);
-    expect(paths.length).toBe(15);
+    const { documentPdfPath: _pdf, ...badges } = fileGlyphPaths;
+    const paths = Object.values(badges);
+    expect(paths.length).toBe(12);
     for (const path of paths) expect(path.startsWith(badge), path).toBe(true);
     expect(new Set(paths.map((path) => path.slice(badge.length))).size).toBe(paths.length);
+  });
+
+  it('UIC-PROVIDER-2.1 paints the circuit board and schematic in fixed colors on a filled tile', () => {
+    for (const strokes of [
+      fileGlyphStrokes.circuitBoardStrokes,
+      fileGlyphStrokes.schematicStrokes,
+    ]) {
+      expect(strokes.every((stroke) => stroke.color?.startsWith('#'))).toBe(true);
+      expect(strokes[0]?.fill).toMatch(/^#/);
+      expect(strokes[0]?.d).toBe(fileGlyphStrokes.circuitBoardStrokes[0]?.d);
+    }
+    expect(fileGlyphStrokes.circuitBoardStrokes[0]?.fill).not.toBe(
+      fileGlyphStrokes.schematicStrokes[0]?.fill,
+    );
   });
 });
 
@@ -188,7 +207,7 @@ describe('built-in glyph paths', () => {
       expect(glyphs, name).toMatch(new RegExp(`createGlyph\\([^)]*\\b${name}\\b`));
       expect(path, name).toMatch(/^[Mm][-\d.\s]/);
     }
-    for (const [name, strokes] of Object.entries(glyphStrokes)) {
+    for (const [name, strokes] of Object.entries({ ...glyphStrokes, ...fileGlyphStrokes })) {
       expect(glyphs, name).toMatch(new RegExp(`createGlyph\\([^)]*\\b${name}\\b`));
       for (const stroke of strokes) expect(stroke.d, name).toMatch(/^M[-\d.\s]/);
     }
