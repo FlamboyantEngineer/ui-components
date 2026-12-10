@@ -1,12 +1,13 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
+import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { Dialog } from './dialog.js';
 import { createDialogController, type DialogController } from './dialog-controller.js';
-import { DialogHost } from './dialog-host.js';
+import { DialogHost, useDialogs } from './dialog-host.js';
 
 function renderHost(controller: DialogController = createDialogController()) {
   const view = render(<DialogHost controller={controller} />);
@@ -193,6 +194,23 @@ describe('Dialog controller', () => {
     handle.close();
     expect(listener).toHaveBeenCalledTimes(2);
     expect(controller.getSnapshot()).toEqual([]);
+  });
+
+  it('UIC-DIALOG-24.5 lists the open modals with useDialogs, also on a server render', () => {
+    const controller = createDialogController();
+    function OpenCount() {
+      return <output aria-label="Open">{useDialogs(controller).length}</output>;
+    }
+    void controller.open({ title: 'Lemon' });
+    expect(renderToString(<OpenCount />)).toContain('>1</output>');
+    render(<OpenCount />);
+    expect(screen.getByRole('status', { name: 'Open' })).toHaveTextContent('1');
+    act(() => {
+      void controller.open({ title: 'Lime' });
+    });
+    expect(screen.getByRole('status', { name: 'Open' })).toHaveTextContent('2');
+    act(() => controller.closeAll());
+    expect(screen.getByRole('status', { name: 'Open' })).toHaveTextContent('0');
   });
 
   it('UIC-DIALOG-25.1 shows modals opened before the host mounts, in opening order', async () => {

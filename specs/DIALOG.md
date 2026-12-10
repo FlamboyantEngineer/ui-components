@@ -451,9 +451,9 @@ Verification: `src/components/dialog/dialog-controller.test.tsx`, `e2e/dialog-co
 
 ### UIC-DIALOG-24.5 - Subscription
 
-`getSnapshot()` shall return the open modals oldest first, as a new array after every change and the same array otherwise, and `subscribe(listener)` shall call the listener after every change until the returned function unsubscribes it, so a host can render the list with `useSyncExternalStore`.
+`getSnapshot()` shall return the open modals oldest first, as a new array after every change and the same array otherwise, and `subscribe(listener)` shall call the listener after every change until the returned function unsubscribes it, so a host can render the list. `useDialogs(controller)` shall return that list and keep it current; it passes the same snapshot for a server render, where calling `useSyncExternalStore` with only the two functions throws, so hosts and the lab read the list through it.
 
-Implementation: `src/components/dialog/dialog-controller.ts`
+Implementation: `src/components/dialog/dialog-controller.ts`, `src/components/dialog/dialog-host.tsx`
 Verification: `src/components/dialog/dialog-controller.test.tsx`
 
 ## UIC-DIALOG-25 - Host

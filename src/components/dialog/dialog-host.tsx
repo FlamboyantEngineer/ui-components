@@ -101,13 +101,17 @@ function useLeavingDialogs(shown: readonly DialogEntry[]) {
   return { leaving, finish };
 }
 
+/**
+ * A controller's open modals, oldest first, kept current as they open, change and close. It reads
+ * the same list on a server render, so a host can list the modals anywhere it renders.
+ */
+export function useDialogs(controller: DialogController): readonly DialogEntry[] {
+  return useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot);
+}
+
 /** One controller's open modals, the most recently opened on top. */
 function ControllerDialogs({ controller }: DialogHostProps) {
-  const entries = useSyncExternalStore(
-    controller.subscribe,
-    controller.getSnapshot,
-    controller.getSnapshot,
-  );
+  const entries = useDialogs(controller);
   // A modal hides everything outside itself when it mounts, so modals mounted in the same commit
   // would hide each other. Newly listed modals mount one commit at a time, oldest first: the host
   // shows the modals it already mounted and at most one more. It tracks them by id, since closing
