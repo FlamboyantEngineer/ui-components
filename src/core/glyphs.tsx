@@ -1,5 +1,11 @@
 'use client';
 
+import {
+  fileBadgeArchivePath,
+  fileBadgePath,
+  fileBadgePdfPath,
+  fileBadgeTextPath,
+} from './file-glyph-paths.js';
 import { createGlyph } from './glyph-component.js';
 import {
   adjustmentsHorizontalPath,
@@ -55,10 +61,6 @@ import {
   eyePath,
   eyeSlashPath,
   faceSmilePath,
-  fileBadgeArchivePath,
-  fileBadgePath,
-  fileBadgePdfPath,
-  fileBadgeTextPath,
   folderPath,
   functionPath,
   funnelPath,
