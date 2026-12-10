@@ -3,6 +3,19 @@
 // Glyphs drawn for this library: document formatting, layout, table borders and file types
 // (specs/PROVIDER.md, UIC-PROVIDER-2.1).
 
+import {
+  fileBadge3dModelPath,
+  fileBadgeAudioPath,
+  fileBadgeCircuitBoardPath,
+  fileBadgeDataPath,
+  fileBadgeDocumentPath,
+  fileBadgeGerberPath,
+  fileBadgeImagePath,
+  fileBadgeMarkdownPath,
+  fileBadgeSchematicPath,
+  fileBadgeSpreadsheetPath,
+  fileBadgeVideoPath,
+} from './file-glyph-paths.js';
 import { createGlyph } from './glyph-component.js';
 import {
   abbreviationPath,
@@ -14,12 +27,6 @@ import {
   chatBubblePlusPath,
   chatBubbleXMarkPath,
   crossReferencePath,
-  fileBadgeAudioPath,
-  fileBadgeDataPath,
-  fileBadgeDocumentPath,
-  fileBadgeImagePath,
-  fileBadgeSpreadsheetPath,
-  fileBadgeVideoPath,
   footnotePath,
   layoutAddBelowPath,
   layoutHalvesPath,
@@ -168,6 +175,20 @@ export const FileSpreadsheetGlyph = /* @__PURE__ */ createGlyph(
   'file-spreadsheet',
   fileBadgeSpreadsheetPath,
 );
+export const FileMarkdownGlyph = /* @__PURE__ */ createGlyph(
+  'file-markdown',
+  fileBadgeMarkdownPath,
+);
+export const FileSchematicGlyph = /* @__PURE__ */ createGlyph(
+  'file-schematic',
+  fileBadgeSchematicPath,
+);
+export const FileCircuitBoardGlyph = /* @__PURE__ */ createGlyph(
+  'file-circuit-board',
+  fileBadgeCircuitBoardPath,
+);
+export const FileGerberGlyph = /* @__PURE__ */ createGlyph('file-gerber', fileBadgeGerberPath);
+export const File3dModelGlyph = /* @__PURE__ */ createGlyph('file-3d-model', fileBadge3dModelPath);
 export const TextAlignLeftGlyph = /* @__PURE__ */ createGlyph('text-align-left', textAlignLeftPath);
 export const TextAlignCenterGlyph = /* @__PURE__ */ createGlyph(
   'text-align-center',

@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 // oxlint-disable-next-line import/no-namespace -- reads every export of the module, which is the point
+import * as fileGlyphPaths from './file-glyph-paths.js';
+// oxlint-disable-next-line import/no-namespace -- reads every export of the module, which is the point
 import * as outlinePaths from './glyph-paths.js';
 // oxlint-disable-next-line import/no-namespace -- reads every export of the module, which is the point
 import * as glyphStrokes from './glyph-strokes.js';
@@ -12,7 +14,7 @@ import * as core from './index.js';
 import * as tabularGlyphPaths from './tabular-glyph-paths.js';
 
 const byText = (a = '', b = '') => a.localeCompare(b);
-const glyphPaths = { ...outlinePaths, ...tabularGlyphPaths };
+const glyphPaths = { ...outlinePaths, ...fileGlyphPaths, ...tabularGlyphPaths };
 const root = process.cwd();
 const read = (path: string) => readFileSync(join(root, path), 'utf8');
 
@@ -123,6 +125,30 @@ describe('tabular formatting glyphs', () => {
     }
     const borders = Object.values(glyphStrokes).map((strokes) => JSON.stringify(strokes));
     expect(new Set([...borders, glyphPaths.borderAllPath]).size).toBe(7);
+  });
+});
+
+describe('file-type glyphs', () => {
+  it('UIC-PROVIDER-2.1 exports each file-type glyph under its provider key', () => {
+    const exports = {
+      FileMarkdownGlyph: 'file-markdown',
+      FileSchematicGlyph: 'file-schematic',
+      FileCircuitBoardGlyph: 'file-circuit-board',
+      FileGerberGlyph: 'file-gerber',
+      File3dModelGlyph: 'file-3d-model',
+      FilePdfGlyph: 'file-pdf',
+    } satisfies Record<string, string>;
+    for (const [name, key] of Object.entries(exports)) {
+      expect(glyphNameOf(coreExports.get(name)), name).toBe(key);
+    }
+  });
+
+  it('UIC-PROVIDER-2.1 draws every file type as its own emblem inside the shared badge', () => {
+    const badge = glyphPaths.fileBadgePath.slice(0, glyphPaths.fileBadgePath.indexOf('Z') + 1);
+    const paths = Object.values(fileGlyphPaths);
+    expect(paths.length).toBe(15);
+    for (const path of paths) expect(path.startsWith(badge), path).toBe(true);
+    expect(new Set(paths.map((path) => path.slice(badge.length))).size).toBe(paths.length);
   });
 });
 
