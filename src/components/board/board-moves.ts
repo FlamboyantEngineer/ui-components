@@ -155,14 +155,33 @@ function moveToIndex(
   return { key, ...address, targetKey: others.at(-1) ?? null, position: 'after' };
 }
 
+// React Aria can check every candidate in a cell during one keyboard drag. Index the cell once
+// per layout array, and only when needed. Use each key's first position, like Array#indexOf.
+const cellPositions = new WeakMap<readonly Key[], ReadonlyMap<Key, number>>();
+
+function getCellPositions(cards: readonly Key[]): ReadonlyMap<Key, number> {
+  const previous = cellPositions.get(cards);
+  if (previous) return previous;
+  const positions = new Map<Key, number>();
+  cards.forEach((key, index) => {
+    if (!positions.has(key)) positions.set(key, index);
+  });
+  cellPositions.set(cards, positions);
+  return positions;
+}
+
+/** The position under strict equality, which Array#indexOf does not find for NaN. */
+function cardIndex(positions: ReadonlyMap<Key, number>, key: Key): number {
+  return Number.isNaN(key) ? -1 : (positions.get(key) ?? -1);
+}
+
 /** Whether `move` leaves the card where it already is. */
 function isSamePlace(layout: BoardLayout, move: BoardMove): boolean {
   const current = layout.addresses.get(move.key);
   if (!current || current.column !== move.column || current.lane !== move.lane) return false;
-  const cards = getCellCards(layout, current);
-  const from = cards.indexOf(move.key);
   if (move.targetKey === null) return true;
-  const offset = cards.indexOf(move.targetKey) - from;
+  const positions = getCellPositions(getCellCards(layout, current));
+  const offset = cardIndex(positions, move.targetKey) - cardIndex(positions, move.key);
   return offset === (move.position === 'before' ? 1 : -1);
 }
 
@@ -178,10 +197,12 @@ export function resolveBoardDrop(
   if (!layout.addresses.has(key)) return null;
   let move: BoardMove;
   if (target.type === 'root') {
-    move = moveToIndex(layout, { key, address, index: Number.POSITIVE_INFINITY });
+    const targetKey = getCellCards(layout, address).findLast((card) => card !== key) ?? null;
+    move = { key, ...address, targetKey, position: 'after' };
   } else {
     if (target.dropPosition === 'on' || target.key === key) return null;
-    if (!getCellCards(layout, address).includes(target.key)) return null;
+    const cards = getCellCards(layout, address);
+    if (cards.length === 0 || !getCellPositions(cards).has(target.key)) return null;
     move = { key, ...address, targetKey: target.key, position: target.dropPosition };
   }
   return isSamePlace(layout, move) ? null : move;

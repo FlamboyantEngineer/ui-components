@@ -271,6 +271,32 @@ test('UIC-TOUR-1.2 follows a target replaced or removed while its step shows', a
   await expect(spotlight).not.toHaveAttribute('data-target-missing');
 });
 
+test('UIC-TOUR-1.2 follows selector changes and reveals a shared target on the next step', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('tour');
+  const demo = page.locator('[data-lab-demo="shared-tour-target"]');
+  const preview = demo.getByRole('region', { name: 'Export preview' });
+  const spotlight = page.locator('.ui-tour__spotlight');
+  const toggle = demo.getByRole('button', { name: 'Toggle export target' });
+  await demo.getByRole('button', { name: 'Open export tour' }).press('Enter');
+  await expect(spotlight).toHaveAttribute('data-target-missing', 'true');
+  await toggle.press('Enter');
+  await expect(spotlight).not.toHaveAttribute('data-target-missing');
+  const scrollTop = () => preview.evaluate((element) => element.scrollTop);
+  await expect.poll(scrollTop).toBeGreaterThan(0);
+  await preview.evaluate((element) => {
+    element.scrollTop = 0;
+  });
+  await expect.poll(scrollTop).toBe(0);
+  await page.getByRole('button', { name: 'Next' }).press('Enter');
+  await expect(page.getByRole('dialog', { name: 'Review export options' })).toBeVisible();
+  await expect.poll(scrollTop).toBeGreaterThan(0);
+  await toggle.press('Enter');
+  await expect(spotlight).toHaveAttribute('data-target-missing', 'true');
+});
+
 test('UIC-TOUR-1.4 shows a step as pending while it opens its section, then points at the target', async ({
   page,
   lab,

@@ -139,6 +139,7 @@ export function PeriodField(props: PeriodFieldProps) {
             >
               <Dialog {...hooks.slot('dialog')} aria-label={field.label}>
                 <PeriodPicker
+                  key={granularity}
                   granularity={granularity}
                   value={index}
                   fallback={clampPeriod(current ?? lower, lower, upper)}

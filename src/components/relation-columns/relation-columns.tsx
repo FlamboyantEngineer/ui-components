@@ -43,7 +43,9 @@ export interface RelationColumnsProps<T extends { id: Key }>
   onAction?: ((key: Key) => void) | undefined;
 }
 
-const rowSelector = '[role="row"]';
+const rowSelector = `[role="row"].${hooks.slotClass('item')}`;
+const columnSelector = `.${hooks.slotClass('column')}`;
+const directColumnSelector = `:scope > ${columnSelector}`;
 
 /** The path, the caller's when controlled, otherwise one of its own that resets with the item. */
 function useRelationPath(options: {
@@ -75,8 +77,10 @@ function moveBetweenColumns(event: KeyboardEvent<HTMLElement>, isRightToLeft: bo
   const row = isElement(event.target) ? event.target : null;
   if (!isArrow || !row?.matches(rowSelector) || event.altKey || event.ctrlKey || event.metaKey)
     return;
-  const columns = [...event.currentTarget.querySelectorAll(`.${hooks.slotClass('column')}`)];
-  const index = columns.findIndex((column) => column.contains(row));
+  const column = row.closest(columnSelector);
+  if (column?.parentElement !== event.currentTarget) return;
+  const columns = [...event.currentTarget.querySelectorAll(directColumnSelector)];
+  const index = columns.indexOf(column);
   const step = (event.key === 'ArrowRight') !== isRightToLeft ? 1 : -1;
   const target = columns[index + step];
   event.preventDefault();
@@ -86,7 +90,9 @@ function moveBetweenColumns(event: KeyboardEvent<HTMLElement>, isRightToLeft: bo
 
 /** The row of a column that takes focus: its chosen item, else its first one. */
 function findColumnRow(column: Element): HTMLElement | undefined {
-  const rows = [...column.querySelectorAll<HTMLElement>(rowSelector)];
+  const rows = [...column.querySelectorAll<HTMLElement>(rowSelector)].filter(
+    (row) => row.closest(columnSelector) === column,
+  );
   return rows.find((entry) => entry.getAttribute('aria-selected') === 'true') ?? rows[0];
 }
 
@@ -96,12 +102,10 @@ function findColumnRow(column: Element): HTMLElement | undefined {
  */
 function useColumnFocusRecovery(columnsRef: RefObject<HTMLDivElement | null>) {
   useFocusRecovery(columnsRef, (lost) => {
-    const closed = lost.closest(`.${hooks.slotClass('column')}`);
+    const closed = lost.closest(columnSelector);
     const side = closed?.getAttribute('data-direction');
     const depth = Number(closed?.getAttribute('data-depth'));
-    const columns = [
-      ...(columnsRef.current?.querySelectorAll(`.${hooks.slotClass('column')}`) ?? []),
-    ];
+    const columns = [...(columnsRef.current?.querySelectorAll(directColumnSelector) ?? [])];
     const depthOf = (column: Element) => Number(column.getAttribute('data-depth'));
     const deepest = columns
       .filter((column) => column.getAttribute('data-direction') === side && depthOf(column) < depth)

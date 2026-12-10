@@ -112,6 +112,30 @@ function TraceWalk() {
   );
 }
 
+function NestedWalk() {
+  return (
+    <RelationColumns
+      aria-label="Checkout trace"
+      item={requireDefined(byId.get('req-13'))}
+      getRelated={getRelated}
+      getTextValue={getTextValue}
+      renderItem={(item) => (
+        <>
+          {item.title}
+          {item.id === 'req-13' && (
+            <RelationColumns
+              aria-label="Payment form trace"
+              item={requireDefined(byId.get('des-5'))}
+              getRelated={getRelated}
+              getTextValue={getTextValue}
+            />
+          )}
+        </>
+      )}
+    />
+  );
+}
+
 mountLab(
   <>
     <LabSection
@@ -140,6 +164,12 @@ mountLab(
       description="Choose an item to open the items related to it further along; ArrowLeft and ArrowRight move between columns. Press Enter, or double-click an item, to start the walk from it. The trail above the columns trims the walk back. Changing the starting item’s key clears an uncontrolled walk. Updating its label with the same key keeps the path."
     >
       <TraceWalk />
+    </LabSection>
+    <LabSection
+      title="Nested walks"
+      description="Use the left and right arrows within either walk."
+    >
+      <NestedWalk />
     </LabSection>
   </>,
 );

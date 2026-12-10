@@ -1,6 +1,6 @@
 'use client';
 
-import { type KeyboardEvent, type RefObject, useRef } from 'react';
+import { type KeyboardEvent, type RefObject, useLayoutEffect, useRef } from 'react';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { readCommandKey } from '../shortcut/shortcut.js';
 import {
@@ -16,6 +16,9 @@ import {
 
 interface CodeKeysOptions {
   inputRef: RefObject<HTMLTextAreaElement | null>;
+  value: string;
+  /** The last text the editor handed to its host, as opposed to a replacement from outside. */
+  localValueRef: RefObject<string>;
   applyEdit: (edit: CodeEdit) => void;
   /** Spaces per indentation level. */
   indent: number;
@@ -56,13 +59,16 @@ function hasModifier(event: KeyboardEvent): boolean {
  * and problems. Returns a handler that reports whether it used the key.
  */
 export function useCodeKeys(options: CodeKeysOptions) {
-  const { inputRef, applyEdit, indent, isLocked } = options;
+  const { inputRef, value, localValueRef, applyEdit, indent, isLocked } = options;
   const tabLeaves = useRef(false);
   /**
    * Closers the editor inserted, as distances from the end of the text, innermost last; those the
    * caret has left behind are dropped at the next key.
    */
   const insertedClosers = useRef<number[]>([]);
+  useLayoutEffect(() => {
+    if (value !== localValueRef.current) insertedClosers.current = [];
+  }, [value, localValueRef]);
 
   const editFor = ({ key, shiftKey, value, selection }: KeyTarget): CodeEdit | null => {
     if (key === 'Tab') {

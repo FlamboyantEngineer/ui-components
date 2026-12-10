@@ -381,6 +381,24 @@ test.describe('Dock Panel lab', () => {
     await expect(panel.getByRole('tab', { name: 'Files' })).toBeFocused();
   });
 
+  test('UIC-DOCK-PANEL-2.4 moves focus when the focused launcher becomes disabled', async ({
+    page,
+    lab,
+  }) => {
+    await page.clock.install();
+    await lab.open('dock-panel');
+    await page.clock.pauseAt(Date.now() + 1000);
+    const demo = frame(page, 'changing-launchers');
+    const panel = demo.getByRole('region', { name: 'Workspace resources', exact: true });
+    await demo.getByRole('button', { name: 'Disable Files in one second' }).press('Enter');
+    const files = panel.getByRole('button', { name: 'Files' });
+    await files.focus();
+    await expect(files).toBeFocused();
+    await page.clock.runFor(1000);
+    await expect(files).toBeDisabled();
+    await expect(panel.getByRole('button', { name: 'Notes' })).toBeFocused();
+  });
+
   test('UIC-DOCK-PANEL-4.1 opens a pane in a drawer on a narrow frame', async ({ page, lab }) => {
     await lab.open('dock-panel');
     const panel = page.getByRole('region', { name: 'Helper', exact: true });

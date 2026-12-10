@@ -25,14 +25,14 @@ export function closestHiddenSubtree(element: Element): Element | null {
 }
 
 /**
- * Follows the element holding focus inside `rootRef`, and after each commit that hid or removed it
- * while the page's focus fell with it (to the body, or still on the hidden element), focuses what
- * `recover` picks for it: a surviving neighbour, the control that owns the hidden part, or nothing.
- * Focus that left the component for anywhere else is never taken back.
+ * Follows the element holding focus inside `rootRef`. After a commit where `isUnavailable` says
+ * that element cannot keep focus (hidden or removed by default), focuses the element `recover`
+ * picks for it, provided focus has stayed on it or fallen to the body.
  */
 export function useFocusRecovery(
   rootRef: RefObject<Element | null>,
   recover: (lost: Element) => HTMLElement | null | undefined,
+  isUnavailable = isHiddenOrGone,
 ): void {
   const held = useRef<Element | null>(null);
   const latestRecover = useLatest(recover);
@@ -51,11 +51,10 @@ export function useFocusRecovery(
         held.current = null;
         return;
       }
-      // Focus with no new target: a press on nothing focusable, or the element being hidden or
-      // removed, which a browser may report while removing it. The commit that removes or hides it
-      // checks before the microtask runs; an element still shown then was simply left.
+      // Focus with no new target can mean a press on nothing focusable or a commit made the
+      // element unavailable. Wait for that commit to check before forgetting it.
       queueMicrotask(() => {
-        if (held.current === target && !isHiddenOrGone(target)) held.current = null;
+        if (held.current === target && !isUnavailable(target)) held.current = null;
       });
     };
     root.addEventListener('focusin', onFocusIn);
@@ -64,12 +63,12 @@ export function useFocusRecovery(
       root.removeEventListener('focusin', onFocusIn);
       root.removeEventListener('focusout', onFocusOut);
     };
-  }, [rootRef]);
-  // Every commit: an update anywhere in the component can hide or remove the focused element.
+  }, [rootRef, isUnavailable]);
+  // An update anywhere in the component can make the focused element unavailable.
   useLayoutEffect(() => {
     const lost = held.current;
     const root = rootRef.current;
-    if (!lost || !root || !isHiddenOrGone(lost)) return;
+    if (!lost || !root || !isUnavailable(lost)) return;
     const active = getComposedActiveElement(root);
     if (!isFocusLost(root) && !(active && containsComposed(lost, active))) {
       held.current = null;

@@ -42,6 +42,11 @@ export interface PinInputEdit {
   data?: string | null | undefined;
 }
 
+/** Whether this input event types beside the cell's value. */
+export function isTypingPinEdit({ inputType }: PinInputEdit): boolean {
+  return inputType === 'insertText' || inputType === 'insertCompositionText';
+}
+
 /**
  * The text a cell received. Typing (`insertText`, or an input method's composition) inserts its
  * `data` at the caret, beside the cell's old character when that was not selected, so only `data`
@@ -49,8 +54,7 @@ export interface PinInputEdit {
  * it counts, even when it happens to hold the old character.
  */
 export function readEnteredText(typed: string, edit: PinInputEdit): string {
-  const isTyped = edit.inputType === 'insertText' || edit.inputType === 'insertCompositionText';
-  return isTyped && edit.data ? edit.data : typed;
+  return isTypingPinEdit(edit) && edit.data ? edit.data : typed;
 }
 
 /** Whether `value` is a full code: exactly `length` characters, each one a cell of `type` takes. */

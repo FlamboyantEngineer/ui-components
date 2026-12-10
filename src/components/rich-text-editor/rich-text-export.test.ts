@@ -85,6 +85,52 @@ describe('rich-text export', () => {
     expect(html).toBe('<aside class="note">Hi</aside>');
   });
 
+  it('UIC-RICH-TEXT-EDITOR-10.1 writes void HTML elements without closing tags regardless of case', () => {
+    const schema = createRichTextSchema({
+      nodes: {
+        hardBreak: { inline: true, group: 'inline', toDOM: () => ['BR'] },
+        media: { group: 'block', toDOM: () => ['audio', ['source', { src: '/sample.ogg' }]] },
+      },
+    });
+    const html = serializeRichTextHtml(
+      {
+        type: 'doc',
+        content: [{ type: 'paragraph', content: [{ type: 'hardBreak' }] }, { type: 'media' }],
+      },
+      { schema },
+    );
+    expect(html).toBe('<p><BR></p><audio><source src="/sample.ogg"></audio>');
+  });
+
+  it('UIC-RICH-TEXT-EDITOR-10.1 keeps runs separate for extension marks that do not span nodes', () => {
+    const schema = createRichTextSchema({
+      extensions: [
+        {
+          name: 'separate',
+          marks: [
+            { name: 'sample', order: 0, spec: { spanning: false, toDOM: () => ['samp', 0] } },
+          ],
+        },
+      ],
+    });
+    const html = serializeRichTextHtml(
+      {
+        type: 'doc',
+        content: [
+          {
+            type: 'paragraph',
+            content: [
+              { type: 'text', text: 'pear', marks: [{ type: 'sample' }] },
+              { type: 'text', text: 'fig', marks: [{ type: 'sample' }, { type: 'bold' }] },
+            ],
+          },
+        ],
+      },
+      { schema },
+    );
+    expect(html).toBe('<p><samp>pear</samp><samp><strong>fig</strong></samp></p>');
+  });
+
   it('UIC-RICH-TEXT-EDITOR-10.2 gives one line per text block and a line per hard break', () => {
     expect(serializeRichTextText(document)).toBe('Pears & <figs>\nRipe and sweet\nmarket\nPlums');
   });

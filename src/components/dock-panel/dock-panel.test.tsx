@@ -334,11 +334,17 @@ describe('DockPanel panes', () => {
   });
 });
 
-function renderTools(names: readonly string[]) {
+function renderTools(names: readonly string[], disabledName?: string) {
   return (
     <DockPanel label="Tools" defaultExpanded={false}>
       {names.map((name) => (
-        <DockPanelPane key={name} id={name} label={name} icon={FolderGlyph}>
+        <DockPanelPane
+          key={name}
+          id={name}
+          label={name}
+          icon={FolderGlyph}
+          isDisabled={name === disabledName}
+        >
           {name} content
         </DockPanelPane>
       ))}
@@ -402,6 +408,17 @@ describe('DockPanel keyboard and focus', () => {
     act(() => restored.focus());
     await user.keyboard('{Enter}');
     expect(screen.getByRole('tab', { name: 'Files' })).toHaveFocus();
+  });
+
+  it('UIC-DOCK-PANEL-2.4 gives focus to the first enabled launcher when its focused launcher is disabled', () => {
+    const names = ['Notes', 'Links', 'Files'];
+    const { rerender } = render(renderTools(names));
+    const files = screen.getByRole('button', { name: 'Files' });
+    act(() => files.focus());
+    expect(files).toHaveFocus();
+    rerender(renderTools(names, 'Files'));
+    expect(files).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Notes' })).toHaveFocus();
   });
 });
 

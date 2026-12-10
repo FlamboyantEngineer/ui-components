@@ -306,4 +306,18 @@ test.describe('Comment Composer host cases', () => {
     await expect(box).toContainText('Typed at once');
     await expect(deferred.locator('textarea')).toHaveCount(0);
   });
+
+  test('UIC-COMMENT-COMPOSER-2.6 hands autofocus from the stand-in to the mention field', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('comment-composer');
+    await page.getByRole('button', { name: 'Add autofocus reply' }).click();
+    const composer = page.locator('[data-lab-composer="deferred-autofocus"]');
+    const box = composer.getByRole('textbox', { name: 'Autofocus reply' });
+    await expect(box).toBeFocused();
+    await expect(composer.locator('textarea')).toHaveCount(0);
+    await page.keyboard.type('@ma');
+    await expect(page.getByRole('option', { name: /Maria Santos/ })).toBeVisible();
+  });
 });

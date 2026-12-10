@@ -73,18 +73,20 @@ test.describe('Signature Pad lab', () => {
     await lab.open('signature-pad');
     const field = page.locator('[data-lab-field="live"]');
     const canvas = field.locator('.ui-signature-pad__canvas');
-    await page.getByRole('button', { name: 'Replace in 2 seconds' }).click();
-    await canvas.scrollIntoViewIfNeeded();
-    const box = requireDefined(await canvas.boundingBox());
-    await page.mouse.move(box.x + box.width * 0.2, box.y + box.height * 0.5);
-    await page.mouse.down();
-    await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.6, { steps: 4 });
-    await expect(page.locator('[data-lab-output="Strokes"]')).toHaveText('2');
-    await expect(field.locator('.ui-signature-pad__surface')).not.toHaveAttribute('data-drawing');
-    await page.mouse.move(box.x + box.width * 0.8, box.y + box.height * 0.5, { steps: 4 });
-    await page.mouse.up();
-    await expect(field.locator('.ui-signature-pad__stroke')).toHaveCount(2);
-    await expect(page.locator('[data-lab-output="Commits"]')).toHaveText('0');
+    for (const strokes of [2, 1]) {
+      await page.getByRole('button', { name: 'Replace in 2 seconds' }).click();
+      await canvas.scrollIntoViewIfNeeded();
+      const box = requireDefined(await canvas.boundingBox());
+      await page.mouse.move(box.x + box.width * 0.2, box.y + box.height * 0.5);
+      await page.mouse.down();
+      await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.6, { steps: 4 });
+      await expect(page.locator('[data-lab-output="Strokes"]')).toHaveText(String(strokes));
+      await expect(field.locator('.ui-signature-pad__surface')).not.toHaveAttribute('data-drawing');
+      await page.mouse.move(box.x + box.width * 0.8, box.y + box.height * 0.5, { steps: 4 });
+      await page.mouse.up();
+      await expect(field.locator('.ui-signature-pad__stroke')).toHaveCount(strokes);
+      await expect(page.locator('[data-lab-output="Commits"]')).toHaveText('0');
+    }
   });
 
   test('UIC-SIGNATURE-PAD-3.1 UIC-SIGNATURE-PAD-3.2 types the name as the keyboard alternative', async ({

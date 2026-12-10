@@ -247,6 +247,34 @@ describe('CommentComposer mentions', () => {
 });
 
 describe('CommentComposer deferred mentions', () => {
+  it('UIC-COMMENT-COMPOSER-2.3 UIC-COMMENT-COMPOSER-2.6 transfers mount autofocus to the deferred mention field', async () => {
+    const { container, user } = renderComposer({ autoFocus: true, deferMentions: true });
+    await waitFor(() => expect(container.firstElementChild).not.toHaveAttribute('data-deferred'));
+    const box = screen.getByRole('textbox', { name: 'Add a comment' });
+    expect(box).toHaveFocus();
+    expect(box.closest('.ui-comment-composer__field')).toHaveClass('ui-message-composer');
+    await user.keyboard('@jo');
+    expect(await screen.findByRole('option', { name: 'Jon Berg' })).toBeInTheDocument();
+  });
+
+  it('UIC-COMMENT-COMPOSER-2.6 keeps a previously focused field when the host removes its last mention', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    const mentions = createCommentMentions({ search: searchPeople });
+    const view = (value: string) => (
+      <>
+        <CommentComposer value={value} onSubmit={onSubmit} mentions={mentions} deferMentions />
+        <button type="button">Outside the composer</button>
+      </>
+    );
+    const { rerender } = render(view(serializeMention({ id: 'ana', name: 'Ana Lopez' })));
+    const box = screen.getByRole('textbox', { name: 'Add a comment' });
+    await user.click(box);
+    await user.click(screen.getByRole('button', { name: 'Outside the composer' }));
+    rerender(view(''));
+    expect(screen.getByRole('textbox', { name: 'Add a comment' })).toBe(box);
+  });
+
   it('UIC-COMMENT-COMPOSER-2.6 draws the plain text box until focus enters, then the mention field with focus', async () => {
     const { container, user, box, search } = renderComposer({ deferMentions: true, minRows: 1 });
     const root = container.querySelector('.ui-comment-composer');

@@ -111,4 +111,27 @@ test.describe('Relation Columns lab', () => {
     );
     await expect(column(walk, 'Downstream of Test 8: Pay with a saved card')).toHaveCount(0);
   });
+
+  test('UIC-RELATION-COLUMNS-2.1 keeps horizontal arrows within the focused walk', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('relation-columns');
+    const outer = page.getByRole('group', { name: 'Checkout trace', exact: true });
+    const inner = page.getByRole('group', { name: 'Payment form trace', exact: true });
+    await column(inner, 'Item').getByRole('row').focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(
+      column(inner, 'Downstream of Design 5: Payment form').getByRole('row'),
+    ).toBeFocused();
+
+    await outer
+      .getByRole('row', { name: 'Requirement 13: One-page payment', exact: true })
+      .filter({ has: inner })
+      .focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(
+      column(outer, 'Downstream of Requirement 13: One-page payment').getByRole('row').first(),
+    ).toBeFocused();
+  });
 });

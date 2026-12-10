@@ -137,14 +137,11 @@ function restartReply(engine: ChatEngineContext, failed: ChatMessageData) {
 
 /** Sends the first queued message, or waits while the reader edits it. */
 function sendNextQueued(engine: ChatEngineContext) {
-  const [next, ...rest] = engine.store.get().queue;
-  if (!next) return;
-  if (next.id === engine.editingQueuedId) {
-    engine.isHeldForEdit = true;
-    return;
-  }
-  engine.isHeldForEdit = false;
-  patchState(engine, { queue: rest });
+  const { queue } = engine.store.get();
+  const next = queue[0];
+  engine.isHeldForEdit = next !== undefined && next.id === engine.editingQueuedId;
+  if (!next || engine.isHeldForEdit) return;
+  patchState(engine, { queue: queue.slice(1) });
   startTurn(engine, next);
 }
 
@@ -233,7 +230,13 @@ function steer(engine: ChatEngineContext, id: string) {
  */
 function setEditingQueued(engine: ChatEngineContext, id: string | undefined) {
   engine.editingQueuedId = id;
-  if (id === undefined && engine.isHeldForEdit && !engine.run) sendNextQueued(engine);
+  if (engine.isHeldForEdit && !engine.run) sendNextQueued(engine);
+}
+
+/** A reorder or removal can uncover a new head while a previous head was being edited. */
+function setQueue(engine: ChatEngineContext, queue: readonly ChatQueuedMessage[]) {
+  patchState(engine, { queue });
+  if (engine.isHeldForEdit && !engine.run) sendNextQueued(engine);
 }
 
 /**
@@ -340,7 +343,7 @@ export function createChatEngine(
     },
     resetConversation: (messages: readonly ChatMessageData[] = []) =>
       resetConversation(engine, messages),
-    setQueue: (queue: readonly ChatQueuedMessage[]) => patchState(engine, { queue }),
+    setQueue: (queue: readonly ChatQueuedMessage[]) => setQueue(engine, queue),
     setEditingQueued: (id: string | undefined) => setEditingQueued(engine, id),
     approve: (id: string) => answer(id, { type: 'approval', decision: 'approved' }),
     deny: (id: string, reason?: string) =>

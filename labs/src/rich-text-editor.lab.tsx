@@ -22,7 +22,7 @@ import {
   taskNote,
 } from './rich-text-editor-cases.js';
 import { EngineHostEditor, HeadlessPluginChange } from './rich-text-editor-engine-cases.js';
-import { ExtensionEditor } from './rich-text-editor-extension-cases.js';
+import { ExtensionEditor, ExtensionExport } from './rich-text-editor-extension-cases.js';
 import { RichTextFieldSections } from './rich-text-editor-field-cases.js';
 
 const states = ['resting', 'empty', 'required', 'invalid', 'read-only', 'disabled'] as const;
@@ -126,6 +126,12 @@ mountLab(
       description="A tip block contributed by an extension, with its own view. Start a line with two exclamation marks and a space to wrap it in a tip."
     >
       <ExtensionEditor />
+    </LabSection>
+    <LabSection
+      title="Custom HTML export"
+      description="The custom break exports as a single <BR> tag. The sample mark exports separately around each text node."
+    >
+      <ExtensionExport />
     </LabSection>
     <LabSection
       title="Engine host"

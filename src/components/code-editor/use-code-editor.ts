@@ -73,6 +73,8 @@ export interface CodeEditorModel {
   handleKeyDown: ReturnType<typeof useCodeKeys>;
   /** Makes an edit as one undo step of the text area, then selects the edit's selection. */
   applyEdit: (edit: CodeEdit) => void;
+  /** Reports text changed in the editor, so a matching controlled update keeps inserted pairs. */
+  onChange: (value: string) => void;
   /** Tab indents instead of moving focus. */
   indentWithTab: boolean;
 }
@@ -246,6 +248,19 @@ function useCurrentMatchInView(layers: CodeLayers, currentMatch: CodeRange | und
   }, [layers, currentMatch]);
 }
 
+/** Identifies source updates that acknowledge an edit made in this editor. */
+function useLocalCodeChange(value: string, onChange: CodeEditorOptions['onChange']) {
+  const localValueRef = useRef(value);
+  const reportChange = useCallback(
+    (text: string) => {
+      localValueRef.current = text;
+      onChange?.(text);
+    },
+    [onChange],
+  );
+  return { localValueRef, reportChange };
+}
+
 /**
  * The state of a code editor: its layers, the decorated source (diagnostics, brackets, search
  * matches and the completion caret), completion, search, the hover tip and the editing keys.
@@ -253,7 +268,13 @@ function useCurrentMatchInView(layers: CodeLayers, currentMatch: CodeRange | und
 export function useCodeEditor(options: CodeEditorOptions): CodeEditorModel {
   const { value, onChange, isLocked } = options;
   const layers = useLayers();
-  const applyEdit = useCodeEdits({ inputRef: layers.input, value, onChange, isLocked });
+  const { localValueRef, reportChange } = useLocalCodeChange(value, onChange);
+  const applyEdit = useCodeEdits({
+    inputRef: layers.input,
+    value,
+    onChange: reportChange,
+    isLocked,
+  });
   const snippet = useCodeSnippet(layers.input);
   const completion = useCodeCompletion({
     value,
@@ -297,6 +318,8 @@ export function useCodeEditor(options: CodeEditorOptions): CodeEditorModel {
   };
   const handleKeyDown = useCodeKeys({
     inputRef: layers.input,
+    value,
+    localValueRef,
     applyEdit,
     indent: options.indent ?? 2,
     indentWithTab: Boolean(options.indentWithTab),
@@ -318,6 +341,7 @@ export function useCodeEditor(options: CodeEditorOptions): CodeEditorModel {
     setCaret,
     handleKeyDown,
     applyEdit,
+    onChange: reportChange,
     indentWithTab: Boolean(options.indentWithTab),
   };
 }

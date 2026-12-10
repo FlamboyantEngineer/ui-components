@@ -1215,6 +1215,28 @@ describe('FileUpload', () => {
     expect(screen.getByRole('form', { name: 'Read-only' })).toBeValid();
   });
 
+  it('UIC-FILE-UPLOAD-4.2 clears the required error until an empty replacement is submitted', async () => {
+    const user = userEvent.setup();
+    const { container } = render(
+      <form>
+        <ListingOwner name="attachments" isRequired />
+        <button type="submit">Send</button>
+      </form>,
+    );
+    const send = screen.getByRole('button', { name: 'Send' });
+    const command = screen.getByRole('button', { name: 'Attach' });
+    await user.click(send);
+    expect(command).toHaveAccessibleDescription('A value is required.');
+    await user.upload(chooser(container), file('Report.pdf', 'application/pdf'));
+    expect(screen.queryByText('A value is required.')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Remove Report.pdf' }));
+    expect(screen.queryByText('A value is required.')).not.toBeInTheDocument();
+
+    await user.click(send);
+    expect(command).toHaveFocus();
+    expect(command).toHaveAccessibleDescription('A value is required.');
+  });
+
   it('UIC-FILE-UPLOAD-4.2 submits the listed files with the form the input belongs to now', () => {
     // Without DataTransfer the input holds no files, so form data is filled from the list.
     vi.stubGlobal('DataTransfer', undefined);

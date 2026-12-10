@@ -28,6 +28,7 @@ import {
   filterPinCharacters,
   findActivePinCell,
   isPinCodeComplete,
+  isTypingPinEdit,
   type PinInputEdit,
   type PinInputType,
   readEnteredText,
@@ -138,18 +139,25 @@ function useCellEdits(
   const { value } = state;
   const isEditable = !state.isReadOnly && !state.isDisabled;
   const without = (index: number) => value.slice(0, index) + value.slice(index + 1);
+  const fill = (
+    index: number,
+    text: string,
+    { base = value, isReplacement = false }: { base?: string; isReplacement?: boolean } = {},
+  ) => {
+    const characters = filterPinCharacters(text, type);
+    if (characters === '' || !isEditable) return;
+    const count = characters.length;
+    const next = writePinCharacters(base, { index, characters, length });
+    // A single typed character overwrites one cell, even in a one-cell field. A bulk replacement
+    // (paste or autofill) can complete a full code even when it takes only one character.
+    write(
+      next,
+      Math.min(index + count, length - 1),
+      count >= length && (isReplacement || count > 1),
+    );
+  };
   return {
-    fill: (index: number, text: string) => {
-      const characters = filterPinCharacters(text, type);
-      if (characters === '' || !isEditable) return;
-      const next = writePinCharacters(value, { index, characters, length });
-      // A whole code at once (a paste, autofill) completes even over a full code.
-      write(
-        next,
-        Math.min(index + characters.length, length - 1),
-        Array.from(characters).length >= length,
-      );
-    },
+    fill,
     erase: (index: number) => {
       const target = index < value.length ? index : index - 1;
       if (target >= 0) write(without(target), Math.max(index - 1, 0));
@@ -161,13 +169,7 @@ function useCellEdits(
       if (isEditable) write('', 0);
     },
     /** Replaces the whole code with the accepted characters of `text`, from the first cell. */
-    replace: (text: string) => {
-      const characters = filterPinCharacters(text, type);
-      if (characters === '' || !isEditable) return;
-      const next = writePinCharacters('', { index: 0, characters, length });
-      const count = Array.from(characters).length;
-      write(next, Math.min(count, length - 1), count >= length);
-    },
+    replace: (text: string, isReplacement = false) => fill(0, text, { base: '', isReplacement }),
     /** Enter on a full code commits it and completes it. */
     complete: () => {
       if (!isPinCodeComplete(value, options.cells)) return;
@@ -182,7 +184,11 @@ function useCellEdits(
  * act on the whole code, not the focused cell's one.
  */
 function toCellClipboardProps(
-  whole: { isSelected: boolean; clear: () => void; replace: (text: string) => void },
+  whole: {
+    isSelected: boolean;
+    clear: () => void;
+    replace: (text: string, isReplacement: boolean) => void;
+  },
   cell: { value: string; isEditable: boolean; fill: (text: string) => void },
 ) {
   const { value, isEditable } = cell;
@@ -200,7 +206,7 @@ function toCellClipboardProps(
     onPaste: (event: ClipboardEvent<HTMLInputElement>) => {
       event.preventDefault();
       const text = event.clipboardData.getData('text/plain');
-      if (whole.isSelected) whole.replace(text);
+      if (whole.isSelected) whole.replace(text, true);
       else cell.fill(text);
     },
   };
@@ -301,16 +307,17 @@ export function PinInputCells({ control, state, cells, name, onComplete }: PinIn
             onChange={(event) => {
               const text = event.target.value;
               if (composition.compose(event, index)) return;
-              if (text === '') remove(index);
+              if (text === '') return remove(index);
               // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- an input element's change event comes from an input event
-              else fill(index, readEnteredText(text, event.nativeEvent as PinInputEdit));
+              const edit = event.nativeEvent as PinInputEdit;
+              fill(index, readEnteredText(text, edit), { isReplacement: !isTypingPinEdit(edit) });
             }}
             onCompositionEnd={(event) => composition.end(index, event.data)}
             onPointerDown={whole.release}
             {...toCellClipboardProps(whole, {
               value,
               isEditable,
-              fill: (text) => fill(index, text),
+              fill: (text) => fill(index, text, { isReplacement: true }),
             })}
             onKeyDown={(event) => handleCellKey(event, { ...keys, index })}
             onFocus={(event) => {

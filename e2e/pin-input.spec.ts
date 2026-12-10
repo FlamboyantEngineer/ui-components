@@ -142,6 +142,26 @@ test.describe('Pin Input lab', () => {
     await expect(otp).toHaveAttribute('data-touched', 'true');
   });
 
+  test('UIC-PIN-INPUT-2.5 completes a single digit on paste or Enter after typing only commits it', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('pin-input');
+    const input = page.getByRole('group', { name: 'Single-digit code' }).getByRole('textbox');
+    const completed = output(page, 'Single digit completed');
+    await input.click();
+    await page.keyboard.type('3');
+    await expect(input).toHaveValue('3');
+    await expect(completed).toHaveText('none');
+    await paste(input, '4');
+    await expect(completed).toHaveText('4');
+    await page.keyboard.type('5');
+    await expect(input).toHaveValue('5');
+    await expect(completed).toHaveText('4');
+    await page.keyboard.press('Enter');
+    await expect(completed).toHaveText('5');
+  });
+
   test('UIC-PIN-INPUT-1.5 UIC-PIN-INPUT-2.5 UIC-PIN-INPUT-2.6 reads autofill whole, completes from the rendered code and checks a supplied one', async ({
     page,
     lab,

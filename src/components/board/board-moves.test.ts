@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { Key } from '../../core/props.js';
 import {
   applyBoardMove,
   applyColumnMove,
@@ -37,7 +38,7 @@ function layoutOf(options: { lanes?: boolean } = {}) {
   });
 }
 
-const item = (key: string, dropPosition: 'before' | 'after' | 'on') =>
+const item = (key: Key, dropPosition: 'before' | 'after' | 'on') =>
   ({ type: 'item', key, dropPosition }) as const;
 
 const place = (task: Task, cell: { column: unknown; lane: unknown }) => ({
@@ -118,6 +119,69 @@ describe('board moves', () => {
         target: { type: 'root' },
       }),
     ).toEqual({ key: 'a', column: 'done', lane: 'north', targetKey: null, position: 'after' });
+  });
+
+  it('UIC-BOARD-2.2 checks typed targets and no-op positions against the latest cell order', () => {
+    const address = { column: 'todo', lane: null };
+    const buildLayout = (items: Key[]) =>
+      createBoardLayout({
+        columns: [address.column],
+        lanes: [address.lane],
+        items,
+        getKey: (key) => key,
+        getColumn: () => address.column,
+        getLane: undefined,
+      });
+    const before = buildLayout([1, 'gap', '1']);
+    const after = buildLayout([1, '1', 'gap']);
+    const drop = { key: 1, address, target: item('1', 'before') };
+    expect(resolveBoardDrop(before, drop)).toEqual({
+      key: 1,
+      ...address,
+      targetKey: '1',
+      position: 'before',
+    });
+    expect(resolveBoardDrop(after, drop)).toBeNull();
+    expect(resolveBoardDrop(buildLayout([1, 'gap']), drop)).toBeNull();
+  });
+
+  it('UIC-BOARD-2.2 preserves first positions for duplicates and omits hidden targets', () => {
+    const address = { column: 'todo', lane: null };
+    const layout = createBoardLayout({
+      columns: ['todo', 'done'],
+      lanes: [null],
+      items: [
+        { key: 'source', column: 'todo' },
+        { key: 'target', column: 'todo' },
+        { key: 'repeat', column: 'todo' },
+        { key: 'target', column: 'todo' },
+        { key: 'target', column: 'done' },
+        { key: 'hidden', column: 'hidden' },
+      ],
+      getKey: (item) => item.key,
+      getColumn: (item) => item.column,
+      getLane: undefined,
+    });
+    expect(
+      resolveBoardDrop(layout, { key: 'source', address, target: item('target', 'before') }),
+    ).toBeNull();
+    expect(
+      resolveBoardDrop(layout, { key: 'source', address, target: item('hidden', 'after') }),
+    ).toBeNull();
+    expect(
+      resolveBoardDrop(layout, { key: 'repeat', address, target: item('target', 'before') }),
+    ).toEqual({
+      key: 'repeat',
+      ...address,
+      targetKey: 'target',
+      position: 'before',
+    });
+    expect(resolveBoardDrop(layout, { key: 'target', address, target: { type: 'root' } })).toEqual({
+      key: 'target',
+      ...address,
+      targetKey: 'repeat',
+      position: 'after',
+    });
   });
 
   it('UIC-BOARD-2.3 resolves keyboard moves within a cell and to the neighbouring column', () => {

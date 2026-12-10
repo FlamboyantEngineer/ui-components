@@ -26,6 +26,7 @@ export function StandInField({ field }: { field: CommentMentionFieldProps }) {
       rows={field.minRows}
       value={field.value}
       disabled={field.isDisabled}
+      autoFocus={field.autoFocus}
       onChange={(event) => field.onChange(event.target.value)}
     />
   );
@@ -62,7 +63,10 @@ export function useMentionsDeferred({
   const [reached, setReached] = useState<DeferredPhase>('deferred');
   const defers = mentions !== undefined && deferMentions && !holdsMention(mentions, draft);
   const phase = defers ? reached : 'field';
-  if (phase === 'deferred' && isFocused) setReached('handing');
+  if (mentions && isFocused && reached !== 'field') {
+    if (!defers) setReached('field');
+    else if (reached === 'deferred') setReached('handing');
+  }
   useLayoutEffect(() => {
     const root = rootRef.current;
     if (phase !== 'handing' || !root) return undefined;

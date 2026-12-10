@@ -3,16 +3,16 @@
 // It packs the tree as built (`npm run build:package`, or `build` and `build:labs` in `npm run
 // check`) without running the package scripts, so it never rebuilds files that checks running
 // beside it read. `--dir <path>` checks another package directory instead of the checkout, such as
-// the release tree `npm run release` is about to tag. Every source map in the tarball must resolve
-// each of its sources to a file the tarball ships, or embed it (UIC-LABS-1.5). Every target the
-// `exports` map names must be packed, and every explicit JavaScript entry must import.
+// the release tree `npm run release` is about to tag. Built JavaScript and declarations must link
+// to packed source maps, whose sources must be shipped files or embedded text (UIC-LABS-1.5).
+// Every target the `exports` map names must be packed, and every explicit JavaScript entry must import.
 
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, relative, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { packTarball } from '../tooling/lib/npm.mjs';
-import { reportProblems } from '../tooling/lib/script.mjs';
+import { relativePosix, reportProblems } from '../tooling/lib/script.mjs';
 import { extractTarGz } from '../tooling/lib/tar.mjs';
 import { createFontBundle, FONT_STYLESHEET, fontBundleProblems } from './lib/fonts.mjs';
 import { exportTargetProblems, importableEntries } from './lib/package-exports.mjs';
@@ -30,6 +30,7 @@ const STYLING_DEPENDENCY =
 const IMPORT_ATTRIBUTES =
   /\b(?:from\s*['"][^'"]+['"]|import\s*\(\s*['"][^'"]+['"]\s*,)\s*with\s*\{/;
 const CSS_IMPORT = /(?:from\s*|import\s*\(?\s*)['"][^'"]+\.(?:css|scss|sass|less)['"]/;
+const SOURCE_MAP_LINK = /(?:^|\n)\/\/# sourceMappingURL=(\S+)\s*$/;
 
 /**
  * The library reads private React Aria paths and contexts, so it must get exactly the react-aria and
@@ -66,9 +67,10 @@ function entryImportProblems(installed, entries, packageName) {
     import assert from 'node:assert/strict';
     for (const entry of ${JSON.stringify(entries)}) {
       try {
-        await import(entry);
+        const target = new URL(import.meta.resolve(entry));
+        if (/[.][cm]?js$/.test(target.pathname)) await import(entry);
       } catch (error) {
-        throw new Error('Unable to import ' + entry + ': ' + error);
+        throw new Error('Unable to import ' + entry, { cause: error });
       }
     }
     const group = await import(${JSON.stringify(`${packageName}/button/group`)});
@@ -143,11 +145,6 @@ try {
       problems.push(`tarball must not contain ${file}`);
     }
     if (/^dist\/.*\.test\./.test(file)) problems.push(`tarball must not contain ${file}`);
-    if (file.endsWith('.js') && file.startsWith('dist/')) {
-      const text = readFileSync(join(packageRoot, file), 'utf8');
-      if (CSS_IMPORT.test(text)) problems.push(`${file} imports a stylesheet`);
-      if (IMPORT_ATTRIBUTES.test(text)) problems.push(`${file} uses import attributes`);
-    }
   }
 
   const manifest = JSON.parse(readFileSync(join(packageRoot, 'package.json'), 'utf8'));
@@ -175,14 +172,44 @@ try {
   let mapSources = 0;
   const unresolved = [];
   for (const file of files) {
+    if (file.startsWith('dist/') && /(?:\.js|\.d\.ts)$/.test(file)) {
+      const text = readFileSync(join(installed, file), 'utf8');
+      if (file.endsWith('.js')) {
+        if (CSS_IMPORT.test(text)) problems.push(`${file} imports a stylesheet`);
+        if (IMPORT_ATTRIBUTES.test(text)) problems.push(`${file} uses import attributes`);
+      }
+      const link = SOURCE_MAP_LINK.exec(text)?.[1];
+      if (!link) problems.push(`${file} is missing its source map link`);
+      else {
+        const target = relativePosix(installed, resolve(installed, dirname(file), link));
+        if (!target.endsWith('.map') || !files.has(target))
+          problems.push(`${file} links to missing source map ${target}`);
+      }
+    }
     if (!file.endsWith('.map')) continue;
-    const map = JSON.parse(readFileSync(join(installed, file), 'utf8'));
-    const base = resolve(installed, dirname(file), map.sourceRoot ?? '');
+    const text = readFileSync(join(installed, file), 'utf8');
+    let map;
+    try {
+      map = JSON.parse(text);
+    } catch {
+      problems.push(`${file} contains invalid source map JSON`);
+      continue;
+    }
+    const sourceRoot = map?.sourceRoot ?? '';
+    if (
+      !Array.isArray(map?.sources) ||
+      !map.sources.every((source) => typeof source === 'string') ||
+      typeof sourceRoot !== 'string'
+    ) {
+      problems.push(`${file} has invalid source map paths`);
+      continue;
+    }
+    const base = resolve(installed, dirname(file), sourceRoot);
+    const embedded = Array.isArray(map.sourcesContent) ? map.sourcesContent : [];
     for (const [index, source] of map.sources.entries()) {
       mapSources += 1;
-      const target = resolve(base, source);
-      const isShipped = !relative(installed, target).startsWith('..') && existsSync(target);
-      if (!isShipped && typeof map.sourcesContent?.[index] !== 'string') {
+      const target = relativePosix(installed, resolve(base, source));
+      if (!files.has(target) && typeof embedded[index] !== 'string') {
         unresolved.push(`${file} -> ${source}`);
       }
     }

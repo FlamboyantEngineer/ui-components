@@ -1,12 +1,31 @@
 import { describe, expect, it } from 'vitest';
 import {
+  createSignatureStroke,
   type DrawnSignature,
   formatSignatureDataUrl,
-  formatSignatureStroke,
   formatSignatureSvg,
+  type SignaturePoint,
 } from './signature-path.js';
 
+function formatSignatureStroke(points: SignaturePoint[]): string {
+  const [first] = points;
+  if (!first) return '';
+  return points.map(createSignatureStroke(first)).at(-1) ?? '';
+}
+
 describe('signature paths', () => {
+  it('UIC-SIGNATURE-PAD-2.2 updates only the trailing curve while the endpoint is moving', () => {
+    const append = createSignatureStroke({ x: 0, y: 0 });
+    const pathAt = (x: number) => append({ x, y: 0 });
+    expect([0, 2, 4, 4.4, 7].map(pathAt)).toEqual([
+      'M0 0 L0 0',
+      'M0 0 L2 0',
+      'M0 0 Q2 0 3 0 L4 0',
+      'M0 0 Q2 0 3.2 0 L4.4 0',
+      'M0 0 Q2 0 3 0 Q4 0 5.5 0 L7 0',
+    ]);
+  });
+
   it('UIC-SIGNATURE-PAD-2.2 smooths a stroke with curves through the midpoints', () => {
     expect(
       formatSignatureStroke([

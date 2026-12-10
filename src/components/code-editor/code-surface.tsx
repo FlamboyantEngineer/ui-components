@@ -156,7 +156,6 @@ function CodeSurfaceBody({ view }: { view: ReturnType<typeof useCodeSurface> }) 
   const {
     model,
     value,
-    onChange,
     wrap,
     multiline,
     id,
@@ -189,7 +188,7 @@ function CodeSurfaceBody({ view }: { view: ReturnType<typeof useCodeSurface> }) 
         />
       ) : null}
       <CodeArea
-        {...{ model, value, onChange, wrap, multiline, props, locks, inputRef, caretRef }}
+        {...{ model, value, wrap, multiline, props, locks, inputRef, caretRef }}
         id={id ?? baseId}
         isInvalid={problems.isInvalid}
         listId={listId}

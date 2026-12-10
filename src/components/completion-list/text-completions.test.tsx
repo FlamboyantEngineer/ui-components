@@ -268,6 +268,27 @@ describe('Completions engine', () => {
     expect(input()).toHaveValue('apricot');
   });
 
+  it('UIC-COMPLETION-LIST-2.2 keeps an explicitly selected first option when the pending answer reorders it', async () => {
+    const user = userEvent.setup();
+    const answers: Array<(options: Completion[]) => void> = [];
+    const source: CompletionSource = () =>
+      new Promise((resolve) => {
+        answers.push(resolve);
+      });
+    render(<Notes completions={source} />);
+    await user.click(input());
+    await user.keyboard('a');
+    await act(async () => answers.at(-1)?.(fruit));
+    await waitFor(() => expect(optionTexts()).toEqual(['apple', 'apricot']));
+    await user.keyboard('p{ArrowDown}{ArrowDown}');
+    expect(active()).toBe('apple');
+    await act(async () => answers.at(-1)?.([...fruit].reverse()));
+    expect(optionTexts()).toEqual(['apricot', 'apple']);
+    expect(active()).toBe('apple');
+    await user.keyboard('{Enter}');
+    expect(input()).toHaveValue('apple pie');
+  });
+
   it.each(['rejects', 'throws'])(
     'UIC-COMPLETION-LIST-2.2 hides the options kept while pending when the next lookup %s',
     async (failure) => {

@@ -110,29 +110,40 @@ export function toMessageText(message: ChatMessageData): ChatMessageText {
   return { text: part?.text ?? '', tokens: toComposerTokens(part?.tokens ?? []) };
 }
 
-/**
- * Every message the reader wrote, oldest first, as the composer recalls it: its text parts joined
- * by a blank line, with their mentions, commands and references as the composer's pills.
- */
+const promptByParts = new WeakMap<ChatMessageData['parts'], ChatMessageText | null>();
+
+/** The text and tokens of a prompt are the same while its message keeps these parts. */
+function readPrompt(parts: ChatMessageData['parts']): ChatMessageText | null {
+  const known = promptByParts.get(parts);
+  if (known !== undefined) return known;
+  let text = '';
+  const tokens: ChatTextToken[] = [];
+  for (const part of parts) {
+    if (part.type !== 'text' || !part.text) continue;
+    if (text) text += '\n\n';
+    const offset = text.length;
+    for (const token of toComposerTokens(part.tokens ?? [])) {
+      tokens.push({ ...token, start: token.start + offset, end: token.end + offset });
+    }
+    text += part.text;
+  }
+  const prompt = text ? { text, tokens } : null;
+  promptByParts.set(parts, prompt);
+  return prompt;
+}
+
+/** Every message the reader wrote, oldest first, as the composer recalls it. */
 export function listPrompts(
   messages: readonly ChatMessageData[],
   currentUserId: string,
 ): readonly ChatMessageText[] {
-  return messages.flatMap((message) => {
-    if (message.authorId !== currentUserId || message.isDeleted) return [];
-    let text = '';
-    const tokens: ChatTextToken[] = [];
-    for (const part of message.parts) {
-      if (part.type !== 'text' || !part.text) continue;
-      if (text) text += '\n\n';
-      const offset = text.length;
-      for (const token of toComposerTokens(part.tokens ?? [])) {
-        tokens.push({ ...token, start: token.start + offset, end: token.end + offset });
-      }
-      text += part.text;
-    }
-    return text ? [{ text, tokens }] : [];
-  });
+  const prompts: ChatMessageText[] = [];
+  for (const message of messages) {
+    if (message.authorId !== currentUserId || message.isDeleted) continue;
+    const prompt = readPrompt(message.parts);
+    if (prompt) prompts.push(prompt);
+  }
+  return prompts;
 }
 
 /** Whether the reader may edit or delete a message: their own, not deleted, with text. */

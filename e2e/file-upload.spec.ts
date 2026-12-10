@@ -587,6 +587,11 @@ test.describe('File Upload lab', () => {
     await expect(form.locator('.ui-file-upload__error')).toHaveCount(0);
     await form.getByRole('button', { name: 'Send' }).click();
     await expect(page.locator('[data-lab-output="form-sent"]')).toHaveText('Signed.pdf');
+    await form.getByRole('button', { name: 'Remove Signed.pdf' }).click();
+    await expect(form.locator('.ui-file-upload__error')).toHaveCount(0);
+    await form.getByRole('button', { name: 'Send' }).click();
+    await expect(command).toHaveAccessibleDescription('A value is required.');
+    await expect(command).toBeFocused();
   });
 
   test('UIC-FILE-UPLOAD-4.2 UIC-FIELD-2.6 follows the form its input is moved to', async ({

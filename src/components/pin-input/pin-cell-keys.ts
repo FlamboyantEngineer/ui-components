@@ -28,13 +28,13 @@ interface WholeSelection {
   /** Empties every cell and focuses the first one. */
   clear(): void;
   /** Replaces the whole code with `text`, written from the first cell, as one edit. */
-  replace(text: string): void;
+  replace(text: string, isReplacement?: boolean): void;
 }
 
 /** The whole-code selection: Ctrl or Cmd with A selects every cell until another key or a press. */
 export function useWholeSelection(edits: {
   clear: () => void;
-  replace: (text: string) => void;
+  replace: WholeSelection['replace'];
 }): WholeSelection {
   const [isSelected, setSelected] = useState(false);
   return {
@@ -45,9 +45,9 @@ export function useWholeSelection(edits: {
       setSelected(false);
       edits.clear();
     },
-    replace: (text) => {
+    replace: (text, isReplacement) => {
       setSelected(false);
-      edits.replace(text);
+      edits.replace(text, isReplacement);
     },
   };
 }

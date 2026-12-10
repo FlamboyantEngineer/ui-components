@@ -3,7 +3,12 @@
 import { type RefObject, useCallback, useLayoutEffect, useRef } from 'react';
 import type { Key } from '../../core/props.js';
 import { containsComposed, getComposedActiveElement } from '../../utils/focus-target.js';
-import { closestHiddenSubtree, useFocusRecovery } from '../../utils/use-focus-recovery.js';
+import {
+  closestHiddenSubtree,
+  isHiddenOrGone,
+  useFocusRecovery,
+} from '../../utils/use-focus-recovery.js';
+import { dockPanelHooks as hooks } from './dock-panel-hooks.js';
 
 export interface DockPanelFocus {
   /** Registers the mounted tab of the pane with `key`. */
@@ -47,6 +52,17 @@ function isEnabled(element: HTMLElement | undefined): element is HTMLElement {
   );
 }
 
+const paneControlSelector = `.${hooks.slotClass('tab')}, .${hooks.slotClass('launcher')}`;
+
+/** Native disabled controls and disabled pane navigation yield focus. */
+function isDockFocusUnavailable(element: Element): boolean {
+  return (
+    isHiddenOrGone(element) ||
+    element.matches(':disabled') ||
+    (element.matches(paneControlSelector) && element.getAttribute('aria-disabled') === 'true')
+  );
+}
+
 /**
  * Focus handoff between the collapsed launchers and the expanded tabs: a launcher that expands the
  * panel hands focus to its pane's tab, and when the panel collapses while focus is in its tabs or
@@ -72,15 +88,19 @@ export function useDockPanelFocus({ openKey, enabledKeys, rootRef }: FocusOption
     if (before === null || openKey !== null) return;
     if (isFocusHidden(rootRef.current)) launchersRef.current.get(before)?.focus();
   });
-  useFocusRecovery(rootRef, () => {
-    const shown = openKey === null ? undefined : tabsRef.current.get(openKey);
-    if (shown) return shown;
-    for (const key of enabledKeys) {
-      const launcher = launchersRef.current.get(key);
-      if (isEnabled(launcher)) return launcher;
-    }
-    return undefined;
-  });
+  useFocusRecovery(
+    rootRef,
+    () => {
+      const shown = openKey === null ? undefined : tabsRef.current.get(openKey);
+      if (shown) return shown;
+      for (const key of enabledKeys) {
+        const launcher = launchersRef.current.get(key);
+        if (isEnabled(launcher)) return launcher;
+      }
+      return undefined;
+    },
+    isDockFocusUnavailable,
+  );
 
   return {
     setTabElement,

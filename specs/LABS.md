@@ -36,10 +36,10 @@ Verification: `test/package.test.ts`, `test/release.test.ts`
 
 ### UIC-LABS-1.5 - Usable source maps
 
-The installed package shall ship the JavaScript source maps and declaration maps the build emits together with the TypeScript sources they point at (`src/`, without tests), so a debugger shows the original code and an editor's go to definition opens it. `npm run check:package` resolves every source of every map in the packed tarball and fails when one is neither shipped nor embedded in the map.
+The installed package shall ship the JavaScript source maps and declaration maps the build emits together with the TypeScript sources they point at (`src/`, without tests), so a debugger shows the original code and an editor's go to definition opens it. `npm run check:package` checks that every built JavaScript and declaration file links to a map in the tarball. It resolves each map's sources and fails unless each is a packed file or its text is embedded in the map.
 
 Implementation: `package.json`, `tsconfig.build.json`, `scripts/check-package.mjs`
-Verification: `test/package.test.ts`
+Verification: `test/package.test.ts`, `test/packed-package.test.ts`
 
 ### UIC-LABS-1.6 - Packaged reference stylesheet
 
