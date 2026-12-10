@@ -14,6 +14,8 @@ interface MenuAnchorOptions {
   anchor: MenuAnchor | null;
   /** Placement against an element anchor; omitted, the menu opens at its bottom start corner. */
   placement?: Placement | undefined;
+  /** Placement at a point anchor. Defaults to `end top`, as native menus open. */
+  pointPlacement?: Placement | undefined;
   /** The element a point menu belongs to (React Aria closes the menu when its scroll parent scrolls). */
   owner: RefObject<Element | null>;
 }
@@ -43,7 +45,7 @@ function bottomStartOf(element: Element): DOMRect {
  * it fits and caps its height only when it is taller than the viewport, where `bottom start` would
  * flip it above the point and cut it to the room there.
  */
-const pointPlacement: Placement = 'end top';
+const defaultPointPlacement: Placement = 'end top';
 
 /**
  * The popover props that place a menu at its anchor: after a viewport point, sliding up to fit;
@@ -52,7 +54,12 @@ const pointPlacement: Placement = 'end top';
  * reopening the menu; an element is measured each time the menu is placed, so it follows the
  * element too.
  */
-export function useMenuAnchor({ anchor, placement, owner }: MenuAnchorOptions): MenuAnchorProps {
+export function useMenuAnchor({
+  anchor,
+  placement,
+  pointPlacement = defaultPointPlacement,
+  owner,
+}: MenuAnchorOptions): MenuAnchorProps {
   const element = anchor && isElementAnchor(anchor) ? anchor : null;
   const point = anchor && !isElementAnchor(anchor) ? anchor : null;
 
@@ -73,6 +80,6 @@ export function useMenuAnchor({ anchor, placement, owner }: MenuAnchorOptions): 
   }, [pointX, pointY, element, placement]);
 
   if (!getTargetRect) return { triggerRef, placement };
-  const offset = point ? DEFAULT_POINT_OFFSET : 0;
-  return { triggerRef, getTargetRect, placement: pointPlacement, offset };
+  if (!point) return { triggerRef, getTargetRect, placement: defaultPointPlacement, offset: 0 };
+  return { triggerRef, getTargetRect, placement: pointPlacement, offset: DEFAULT_POINT_OFFSET };
 }

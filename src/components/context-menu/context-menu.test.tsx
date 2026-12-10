@@ -132,6 +132,29 @@ describe('ContextMenu', () => {
     await waitFor(() => expect(cell).toHaveFocus());
   });
 
+  it('UIC-CONTEXT-MENU-1.9 opens at a point after it by default, or below it with pointPlacement', () => {
+    const controller = createMenuController();
+    const view = render(
+      <ContextMenu controller={controller}>
+        <Menu aria-label="Line actions">
+          <MenuItem>Copy</MenuItem>
+        </Menu>
+      </ContextMenu>,
+    );
+    act(() => controller.open({ x: 40, y: 40 }));
+    expect(popover()).toHaveAttribute('data-placement', 'right');
+    act(() => controller.close());
+    view.rerender(
+      <ContextMenu controller={controller} pointPlacement="bottom start">
+        <Menu aria-label="Line actions">
+          <MenuItem>Copy</MenuItem>
+        </Menu>
+      </ContextMenu>,
+    );
+    act(() => controller.open({ x: 40, y: 40 }));
+    expect(popover()).toHaveAttribute('data-placement', 'bottom');
+  });
+
   it('UIC-CONTEXT-MENU-2.3 moves an open menu without remounting it or moving focus', async () => {
     const user = userEvent.setup();
     const controller = createMenuController();
