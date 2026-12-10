@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
@@ -66,6 +67,68 @@ describe('NumberField bases', () => {
     expect(screen.getByRole('spinbutton', { name: 'Integer' })).toHaveValue('0o1.4');
     expect(container.querySelector('.ui-field')).toHaveAttribute('data-validation', 'invalid');
   });
+});
+
+/** A host that keeps 42 whatever is typed, or one that clamps every change to 50 from 50. */
+function HeldHex({ host }: { host: 'keeps' | 'clamps' }) {
+  const [value, setValue] = useState(host === 'keeps' ? 42 : 50);
+  return (
+    <>
+      <NumberField
+        label="Address"
+        radix={16}
+        value={value}
+        onChange={(next) => {
+          if (host === 'clamps') setValue(Math.min(next ?? 0, 50));
+        }}
+      />
+      <button type="button">Elsewhere</button>
+    </>
+  );
+}
+
+describe('NumberField base, controlled value the host holds', () => {
+  const finishNames = ['Tab', 'pointer blur', 'Enter'] as const;
+  const finishes: Record<
+    (typeof finishNames)[number],
+    (user: ReturnType<typeof userEvent.setup>) => Promise<void>
+  > = {
+    Tab: (user: ReturnType<typeof userEvent.setup>) => user.tab(),
+    'pointer blur': (user: ReturnType<typeof userEvent.setup>) =>
+      user.click(screen.getByRole('button', { name: 'Elsewhere' })),
+    Enter: (user: ReturnType<typeof userEvent.setup>) => user.keyboard('{Enter}'),
+  };
+  it.each(
+    (['keeps', 'clamps'] as const).flatMap((host) =>
+      finishNames.map((finish) => [host, finish] as const),
+    ),
+  )(
+    'UIC-NUMBER-FIELD-2.1 UIC-NUMBER-FIELD-4.2 shows the value the host %s after %s',
+    async (host, finish) => {
+      const user = userEvent.setup();
+      render(<HeldHex host={host} />);
+      const input = screen.getByRole('spinbutton', { name: 'Address' });
+      const shown = host === 'keeps' ? '0x2a' : '0x32';
+      await user.click(input);
+      await user.keyboard('a1');
+      expect(input).toHaveValue(`${shown}a1`);
+      await finishes[finish](user);
+      expect(input).toHaveValue(shown);
+      expect(input).toHaveAttribute('aria-valuenow', host === 'keeps' ? '42' : '50');
+    },
+  );
+  it.each(['keeps', 'clamps'] as const)(
+    'UIC-NUMBER-FIELD-2.1 UIC-NUMBER-FIELD-4.2 shows the value the host %s after a step',
+    async (host) => {
+      const user = userEvent.setup();
+      render(<HeldHex host={host} />);
+      const input = screen.getByRole('spinbutton', { name: 'Address' });
+      const shown = host === 'keeps' ? '0x2a' : '0x32';
+      await user.click(input);
+      await user.keyboard('{ArrowUp}');
+      expect(input).toHaveValue(shown);
+    },
+  );
 });
 
 it('UIC-NUMBER-FIELD-4.2 names radix step buttons with provider strings', () => {

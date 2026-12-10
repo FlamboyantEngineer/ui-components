@@ -8,6 +8,19 @@ import type { NumberFieldUnits } from './unit-number.js';
 
 const lengths: NumberFieldUnits = { unit: 'mm', conversions: { cm: 10, m: 1000 } };
 
+/** A host that clamps every length to 500 mm, starting there. */
+function ClampedLength() {
+  const [value, setValue] = useState<number | null>(500);
+  return (
+    <NumberField
+      label="Length"
+      units={lengths}
+      value={value}
+      onChange={(next) => setValue(Math.min(next ?? 0, 500))}
+    />
+  );
+}
+
 describe('NumberField units', () => {
   it('UIC-NUMBER-FIELD-3.4 commits a decimal comma with grouping disabled', async () => {
     const user = userEvent.setup();
@@ -436,4 +449,18 @@ describe('NumberField units precision', () => {
     rerender(field(1.23453));
     expect(input).toHaveValue('1.235');
   });
+
+  it.each(['Tab', 'Enter'])(
+    'UIC-NUMBER-FIELD-2.1 UIC-NUMBER-FIELD-3.4 shows the length the host clamps to after %s',
+    async (finish) => {
+      const user = userEvent.setup();
+      render(<ClampedLength />);
+      const input = screen.getByRole('spinbutton', { name: 'Length' });
+      await user.clear(input);
+      await user.type(input, '2 m');
+      await user.keyboard(finish === 'Tab' ? '{Tab}' : '{Enter}');
+      expect(input).toHaveValue('500');
+      expect(input).toHaveAttribute('aria-valuenow', '500');
+    },
+  );
 });

@@ -70,21 +70,29 @@ interface TextDraft {
 
 /**
  * The input's text, replaced by the value's whenever the value or its formatting changes, even to
- * a value formatted like the last one; a render with the same value keeps what is being typed.
+ * a value formatted like the last one, and on the render after `settle()`, so text the reader
+ * finished shows the value the host kept rather than the one typed; a render with the same value
+ * keeps what is being typed.
  */
 function useDraft(value: number | null, formatted: string) {
   const [draft, setDraft] = useState<TextDraft>({ text: formatted, isEdited: false });
-  const [shown, setShown] = useState({ value, formatted });
-  if (!Object.is(shown.value, value) || shown.formatted !== formatted) {
-    setShown({ value, formatted });
+  const [settled, setSettled] = useState(0);
+  const [shown, setShown] = useState({ value, formatted, settled });
+  if (
+    !Object.is(shown.value, value) ||
+    shown.formatted !== formatted ||
+    shown.settled !== settled
+  ) {
+    setShown({ value, formatted, settled });
     setDraft({ text: formatted, isEdited: false });
   }
-  return [draft, setDraft] as const;
+  const settle = () => setSettled((count) => count + 1);
+  return [draft, setDraft, settle] as const;
 }
 
 function useTextEntry({ state, codec, config, steps }: TextNumberControlProps) {
   const formatted = codec.format(state.value);
-  const [draft, setDraft] = useDraft(state.value, formatted);
+  const [draft, setDraft, settle] = useDraft(state.value, formatted);
   const issue =
     codec.unreadable && draft.isEdited && isUnreadable(codec.parse(draft.text))
       ? codec.unreadable
@@ -94,11 +102,10 @@ function useTextEntry({ state, codec, config, steps }: TextNumberControlProps) {
   useLayoutEffect(() => setDraftIssue(issue));
   /** The number the input stands for: the value while untouched, else what its text spells. */
   const read = () => (draft.isEdited ? codec.parse(draft.text) : state.value);
-  const show = (value: number | null) => setDraft({ text: codec.format(value), isEdited: false });
   const finish = (commit: boolean) => {
     const value = read();
     if (isUnreadable(value)) {
-      if (!codec.unreadable) show(state.value);
+      if (!codec.unreadable) settle();
       return;
     }
     const next =
@@ -106,7 +113,7 @@ function useTextEntry({ state, codec, config, steps }: TextNumberControlProps) {
         ? value
         : snapNumberValue(value, config);
     if (draft.isEdited || !Object.is(next, state.value)) state.setValue(next);
-    show(next);
+    settle();
     if (commit) state.commit();
   };
   /**
@@ -126,7 +133,7 @@ function useTextEntry({ state, codec, config, steps }: TextNumberControlProps) {
           })
         : addStep(value, direction * modifier, steps);
     state.setValue(next);
-    show(next);
+    settle();
     state.commit();
   };
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
