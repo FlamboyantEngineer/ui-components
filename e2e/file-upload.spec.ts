@@ -103,9 +103,7 @@ test.describe('File Upload lab', () => {
       await zone.dispatchEvent('dragenter', { dataTransfer });
       await expect(zone).toHaveAttribute('data-drop-reject', 'true');
       await zone.dispatchEvent('drop', { dataTransfer });
-      await expect(target.getByRole('alert')).toHaveText(
-        '2 files are over the file limit.',
-      );
+      await expect(target.getByRole('alert')).toHaveText('2 files are over the file limit.');
       await expect(page.locator('[data-lab-output="single-refused"]')).toHaveText(
         'First.pdf (count), Second.pdf (count)',
       );
