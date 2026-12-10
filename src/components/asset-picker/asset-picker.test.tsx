@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -125,7 +126,7 @@ describe('AssetPicker', () => {
     expect(onSelect).toHaveBeenCalledExactlyOnceWith(updated);
   });
 
-  it('UIC-ASSET-PICKER-1.1 searches again with a new loadItems function', async () => {
+  it('UIC-ASSET-PICKER-1.4 searches again for a new search key', async () => {
     const user = userEvent.setup();
     let resolveFirst!: (items: AssetPickerItem[]) => void;
     const first = vi.fn(
@@ -139,6 +140,7 @@ describe('AssetPicker', () => {
       <AssetPicker
         aria-label="Insert an image"
         loadItems={first}
+        searchKey="first"
         onSelect={onSelect}
         searchDelay={0}
       />,
@@ -149,6 +151,7 @@ describe('AssetPicker', () => {
       <AssetPicker
         aria-label="Insert an image"
         loadItems={second}
+        searchKey="second"
         onSelect={onSelect}
         searchDelay={0}
       />,
@@ -201,5 +204,37 @@ describe('AssetPicker', () => {
     expect(loadItems).toHaveBeenLastCalledWith('', expect.any(AbortSignal), 'next');
     expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
     vi.unstubAllGlobals();
+  });
+
+  it('UIC-ASSET-PICKER-1.4 searches once with an inline loader that updates state above the picker', async () => {
+    let calls = 0;
+    function Host() {
+      const [count, setCount] = useState(0);
+      return (
+        <>
+          <AssetPicker
+            aria-label="Insert an image"
+            searchDelay={0}
+            onSelect={() => {}}
+            loadItems={async (query) => {
+              calls += 1;
+              setCount((previous) => previous + 1);
+              return searchAssets(query);
+            }}
+          />
+          <output aria-label="Searches">{count}</output>
+        </>
+      );
+    }
+    render(<Host />);
+    expect(await within(grid()).findByRole('row', { name: 'Loaf' })).toBeVisible();
+    await act(
+      () =>
+        new Promise((resolve) => {
+          setTimeout(resolve, 100);
+        }),
+    );
+    expect(calls).toBe(1);
+    expect(screen.getByRole('status', { name: 'Searches' })).toHaveTextContent('1');
   });
 });

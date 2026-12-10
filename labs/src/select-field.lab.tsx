@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import type {
   FieldLabelLayout,
   FieldMenuEntry,
@@ -218,15 +218,14 @@ function Chips() {
 
 function Search() {
   const [calls, setCalls] = useState(0);
-  // A stable loader: a new one would be a new search source, which searches the query again, and
-  // its own counter update would then create another, searching forever.
-  const loadItems = useCallback(async (query: string) => {
+  // Written inline on purpose: a new loader each render is not a new search source.
+  const loadItems = async (query: string) => {
     setCalls((count) => count + 1);
     await new Promise((resolve) => {
       setTimeout(resolve, 300);
     });
     return cities.filter((city) => city.label.toLowerCase().includes(query.toLowerCase()));
-  }, []);
+  };
   return (
     <>
       <SelectField

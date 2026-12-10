@@ -145,13 +145,22 @@ export interface ComboboxOptions<M extends ComboboxSelectionMode>
 
 export interface ComboboxCallerPaging {
   loadItems?: undefined;
+  searchKey?: undefined;
   /** Called when the end of the list scrolls into view, to load more suggestions. */
   onLoadMore?: (() => void) | undefined;
 }
 
 export interface ComboboxManagedPaging {
-  /** Searches as the reader types; `items` or `defaultItems` show while the text is too short. */
+  /**
+   * Searches as the reader types; `items` or `defaultItems` show while the text is too short. It may
+   * be a new function on every render: the latest one runs, and only `searchKey` starts a new search.
+   */
   loadItems?: ComboboxLoader | undefined;
+  /**
+   * Names what `loadItems` searches, such as a filter in the list header: a new value searches an
+   * open list's text again from its first page.
+   */
+  searchKey?: Key | undefined;
   onLoadMore?: undefined;
 }
 
@@ -211,6 +220,7 @@ function omitModelProps<P extends ComboboxModelOptions & ComboboxListProps>(prop
     defaultItems,
     knownOptions,
     loadItems,
+    searchKey,
     minSearchLength,
     searchDelay,
     onLoadMore,

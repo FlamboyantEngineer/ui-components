@@ -36,6 +36,7 @@ type PassedProps = Omit<
   | 'selectionMode'
   | 'emptyLabel'
   | 'loadItems'
+  | 'searchKey'
   | 'minSearchLength'
   | 'searchDelay'
   | 'chipPlacement'

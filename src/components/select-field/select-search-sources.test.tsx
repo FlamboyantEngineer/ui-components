@@ -1,5 +1,6 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SelectField, type SelectFieldLoader } from './select-field.js';
 
@@ -30,13 +31,23 @@ function pendingLoader(name: string, pending: Map<string, (page: Page) => void>)
   );
 }
 
-const wordsField = (load: SelectFieldLoader | undefined) => (
-  <SelectField label="Words" options={[]} loadItems={load} minSearchLength={0} searchDelay={0} />
+const wordsField = (load: SelectFieldLoader | undefined, searchKey?: string) => (
+  <SelectField
+    label="Words"
+    options={[]}
+    loadItems={load}
+    searchKey={searchKey}
+    minSearchLength={0}
+    searchDelay={0}
+  />
 );
 
 function renderField(loadItems: SelectFieldLoader | undefined) {
   const view = render(wordsField(loadItems));
-  return { replace: (next: SelectFieldLoader | undefined) => view.rerender(wordsField(next)) };
+  return {
+    replace: (next: SelectFieldLoader | undefined, searchKey?: string) =>
+      view.rerender(wordsField(next, searchKey)),
+  };
 }
 
 async function open() {
@@ -45,8 +56,8 @@ async function open() {
 
 afterEach(() => vi.unstubAllGlobals());
 
-describe('SelectField searches of a replaced loader', () => {
-  it('UIC-SELECT-FIELD-5.4 searches a new loader from its first page, never with the old cursor', async () => {
+describe('SelectField searches of a new source', () => {
+  it('UIC-SELECT-FIELD-5.4 searches a new search key from its first page, never with the old cursor', async () => {
     const observers = stubObservers();
     const first = vi.fn<SelectFieldLoader>(async () => ({
       items: options(['from first']),
@@ -60,7 +71,7 @@ describe('SelectField searches of a replaced loader', () => {
     const { replace } = renderField(first);
     await open();
     await waitFor(() => expect(optionLabels()).toEqual(['from first']));
-    replace(second);
+    replace(second, 'second');
     reachEnd(observers);
     await waitFor(() => expect(optionLabels()).toEqual(['from second']));
     reachEnd(observers);
@@ -72,7 +83,7 @@ describe('SelectField searches of a replaced loader', () => {
     ]);
   });
 
-  it('UIC-SELECT-FIELD-5.4 drops first and next pages of the old loader that arrive late', async () => {
+  it('UIC-SELECT-FIELD-5.4 drops first and next pages of the old source that arrive late', async () => {
     const observers = stubObservers();
     const pending = new Map<string, (page: Page) => void>();
     const first = pendingLoader('first', pending);
@@ -84,7 +95,7 @@ describe('SelectField searches of a replaced loader', () => {
     );
     reachEnd(observers);
     expect(pending.has('first f2')).toBe(true);
-    replace(second);
+    replace(second, 'second');
     await waitFor(() => expect(pending.has('second first')).toBe(true));
     await act(async () => pending.get('first f2')?.({ items: options(['first two']) }));
     expect(optionLabels()).toEqual(['first one']);
@@ -92,14 +103,14 @@ describe('SelectField searches of a replaced loader', () => {
     expect(optionLabels()).toEqual(['second one']);
   });
 
-  it('UIC-SELECT-FIELD-5.4 drops a first page still loading when the loader changes', async () => {
+  it('UIC-SELECT-FIELD-5.4 drops a first page still loading when the search key changes', async () => {
     stubObservers();
     const pending = new Map<string, (page: Page) => void>();
     const first = pendingLoader('first', pending);
     const second = pendingLoader('second', pending);
     const { replace } = renderField(first);
     await open();
-    replace(second);
+    replace(second, 'second');
     await waitFor(() => expect(pending.has('second first')).toBe(true));
     await act(async () =>
       pending.get('first first')?.({ items: options(['first one']), cursor: 'f2' }),
@@ -135,6 +146,80 @@ describe('SelectField searches of a replaced loader', () => {
     replace(load);
     reachEnd(observers);
     await waitFor(() => expect(optionLabels()).toEqual(['one', 'two']));
+    expect(load).toHaveBeenCalledTimes(2);
+  });
+
+  it('UIC-SELECT-FIELD-5.4 UIC-SELECT-FIELD-5.5 keeps paging when the loader is a new function each render', async () => {
+    const observers = stubObservers();
+    const calls: string[] = [];
+    const makeLoader =
+      (name: string): SelectFieldLoader =>
+      async (_query, _signal, cursor) => {
+        calls.push(`${name} ${cursor ?? 'first'}`);
+        return cursor === undefined
+          ? { items: options([`${name} one`]), cursor: 'next' }
+          : { items: options([`${name} two`]) };
+      };
+    const { replace } = renderField(makeLoader('a'));
+    await open();
+    await waitFor(() => expect(optionLabels()).toEqual(['a one']));
+    replace(makeLoader('b'));
+    replace(makeLoader('c'));
+    reachEnd(observers);
+    await waitFor(() => expect(optionLabels()).toEqual(['a one', 'c two']));
+    expect(calls).toEqual(['a first', 'c next']);
+  });
+
+  it('UIC-SELECT-FIELD-5.5 searches once with an inline loader that updates state above the field', async () => {
+    let calls = 0;
+    function Host() {
+      const [count, setCount] = useState(0);
+      return (
+        <>
+          <SelectField
+            label="Words"
+            options={[]}
+            minSearchLength={0}
+            searchDelay={0}
+            loadItems={async () => {
+              calls += 1;
+              setCount((previous) => previous + 1);
+              return options(['one']);
+            }}
+          />
+          <output aria-label="Searches">{count}</output>
+        </>
+      );
+    }
+    render(<Host />);
+    await waitFor(() =>
+      expect(screen.getByRole('status', { name: 'Searches' })).toHaveTextContent('1'),
+    );
+    await act(
+      () =>
+        new Promise((resolve) => {
+          setTimeout(resolve, 100);
+        }),
+    );
+    expect(calls).toBe(1);
+    expect(screen.getByRole('status', { name: 'Searches' })).toHaveTextContent('1');
+  });
+
+  it('UIC-SELECT-FIELD-5.5 searches the latest query again for a new search key', async () => {
+    stubObservers();
+    const load = vi.fn<SelectFieldLoader>(async (query) => options([`found ${query}`]));
+    const { replace } = renderField(load);
+    await open();
+    await waitFor(() => expect(optionLabels()).toEqual(['found ']));
+    replace(load, 'fruit');
+    await waitFor(() => expect(load).toHaveBeenCalledTimes(2));
+    replace(load, 'fruit');
+    await act(
+      () =>
+        new Promise((resolve) => {
+          setTimeout(resolve, 50);
+        }),
+    );
     expect(load).toHaveBeenCalledTimes(2);
   });
 });

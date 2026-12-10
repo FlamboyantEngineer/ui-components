@@ -1,6 +1,13 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { type RemoteLoader, useRemoteSearch } from './use-remote-search.js';
+import {
+  type RemoteLoader,
+  type RemoteSource,
+  useRemoteSearch,
+  useRemoteSource,
+} from './use-remote-search.js';
+
+const oneSource: RemoteSource = { searchKey: undefined };
 
 const words = ['apple', 'apricot', 'banana', 'cherry'];
 
@@ -16,7 +23,9 @@ describe('useRemoteSearch', () => {
   it('UIC-COMBOBOX-5.1 waits for the search delay unless asked to search at once', async () => {
     vi.useFakeTimers();
     const load = vi.fn<RemoteLoader<string>>(async (query) => findWords(query));
-    const { result } = renderHook(() => useRemoteSearch({ load, source: load, searchDelay: 200 }));
+    const { result } = renderHook(() =>
+      useRemoteSearch({ load, source: oneSource, searchDelay: 200 }),
+    );
     act(() => result.current.search('ap'));
     expect(result.current.isLoading).toBe(true);
     await act(async () => {
@@ -38,7 +47,7 @@ describe('useRemoteSearch', () => {
     vi.useFakeTimers();
     const load = vi.fn<RemoteLoader<string>>(async (query) => findWords(query));
     const { result } = renderHook(() =>
-      useRemoteSearch({ load, source: load, minSearchLength: 0, searchDelay: 200 }),
+      useRemoteSearch({ load, source: oneSource, minSearchLength: 0, searchDelay: 200 }),
     );
     await act(() => vi.advanceTimersByTimeAsync(0));
     expect(load).toHaveBeenCalledWith('', expect.any(AbortSignal));
@@ -51,7 +60,7 @@ describe('useRemoteSearch', () => {
       ({ withLoader }) =>
         useRemoteSearch({
           load: withLoader ? load : undefined,
-          source: withLoader ? load : undefined,
+          source: withLoader ? oneSource : undefined,
           minSearchLength: 2,
         }),
       { initialProps: { withLoader: true } },
@@ -71,7 +80,7 @@ describe('useRemoteSearch', () => {
     const load = vi.fn<RemoteLoader<string>>(async (_query, _signal, cursor) =>
       cursor === undefined ? { items: ['first'], cursor: 'next' } : { items: ['late'] },
     );
-    const { result } = renderHook(() => useRemoteSearch({ load, source: load }));
+    const { result } = renderHook(() => useRemoteSearch({ load, source: oneSource }));
     act(() => result.current.search('queued'));
     act(() => result.current.cancel());
     await act(() => vi.advanceTimersByTimeAsync(250));
@@ -90,7 +99,7 @@ describe('useRemoteSearch', () => {
   it('UIC-COMBOBOX-5.1 skips a cancelled search when the delay has elapsed but the loader has not started', async () => {
     vi.useFakeTimers();
     const load = vi.fn<RemoteLoader<string>>(async (query) => findWords(query));
-    const { result } = renderHook(() => useRemoteSearch({ load, source: load }));
+    const { result } = renderHook(() => useRemoteSearch({ load, source: oneSource }));
     await act(async () => {
       result.current.search('ap');
       // Advancing synchronously runs the timer but leaves the search continuation queued.
@@ -106,7 +115,9 @@ describe('useRemoteSearch', () => {
       if (query === 'fail') throw new Error('offline');
       return cursor === undefined ? { items: ['a1'], cursor: 'next' } : { items: ['a2'] };
     });
-    const { result } = renderHook(() => useRemoteSearch({ load, source: load, searchDelay: 0 }));
+    const { result } = renderHook(() =>
+      useRemoteSearch({ load, source: oneSource, searchDelay: 0 }),
+    );
     act(() => result.current.searchNow('a'));
     await waitFor(() => expect(result.current.hasMore).toBe(true));
     act(() => result.current.loadMore());
@@ -123,7 +134,9 @@ describe('useRemoteSearch', () => {
       if (query === 'blue') throw new Error('offline');
       return cursor === undefined ? { items: ['alpha 1'], cursor: 'alpha-page-2' } : { items: [] };
     });
-    const { result } = renderHook(() => useRemoteSearch({ load, source: load, searchDelay: 0 }));
+    const { result } = renderHook(() =>
+      useRemoteSearch({ load, source: oneSource, searchDelay: 0 }),
+    );
     act(() => result.current.searchNow('alpha'));
     await waitFor(() => expect(result.current.hasMore).toBe(true));
     act(() => result.current.search('blue'));
@@ -146,7 +159,9 @@ describe('useRemoteSearch', () => {
           pending.set(`${query} ${cursor ?? 'first'}`, resolve);
         }),
     );
-    const { result } = renderHook(() => useRemoteSearch({ load, source: load, searchDelay: 0 }));
+    const { result } = renderHook(() =>
+      useRemoteSearch({ load, source: oneSource, searchDelay: 0 }),
+    );
     act(() => result.current.searchNow('alpha'));
     await act(async () => pending.get('alpha first')?.({ items: ['alpha 1'], cursor: 'a2' }));
     act(() => result.current.loadMore());
@@ -163,7 +178,7 @@ describe('useRemoteSearch', () => {
     expect(result.current.hasMore).toBe(false);
   });
 
-  it('UIC-COMBOBOX-5.3 asks a replaced loader for a fresh first page and keeps pages a failed next page left', async () => {
+  it('UIC-COMBOBOX-5.3 asks a new source for a fresh first page and keeps pages a failed next page left', async () => {
     const first = vi.fn<RemoteLoader<string>>(async () => ({
       items: ['one'],
       cursor: 'two',
@@ -173,12 +188,13 @@ describe('useRemoteSearch', () => {
       return { items: ['uno'], cursor: 'dos' };
     });
     const { result, rerender } = renderHook(
-      ({ load }) => useRemoteSearch({ load, source: load, searchDelay: 0 }),
-      { initialProps: { load: first } },
+      ({ load, searchKey }) =>
+        useRemoteSearch({ load, source: useRemoteSource(true, searchKey), searchDelay: 0 }),
+      { initialProps: { load: first, searchKey: 'first' } },
     );
     act(() => result.current.searchNow('n'));
     await waitFor(() => expect(result.current.hasMore).toBe(true));
-    rerender({ load: second });
+    rerender({ load: second, searchKey: 'second' });
     act(() => result.current.searchNow('n'));
     await waitFor(() => expect(result.current.results).toEqual(['uno']));
     expect(second).toHaveBeenCalledWith('n', expect.any(AbortSignal));
@@ -197,7 +213,9 @@ describe('useRemoteSearch', () => {
       if (isOffline) throw new Error('offline');
       return { items: ['two'] };
     });
-    const { result } = renderHook(() => useRemoteSearch({ load, source: load, searchDelay: 0 }));
+    const { result } = renderHook(() =>
+      useRemoteSearch({ load, source: oneSource, searchDelay: 0 }),
+    );
     act(() => result.current.searchNow('n'));
     await waitFor(() => expect(result.current.hasMore).toBe(true));
     act(() => result.current.loadMore());
@@ -208,5 +226,46 @@ describe('useRemoteSearch', () => {
     expect(load).toHaveBeenLastCalledWith('n', expect.any(AbortSignal), 'two');
     expect(result.current.hasFailedMore).toBe(false);
     expect(result.current.hasMore).toBe(false);
+  });
+
+  it('UIC-COMBOBOX-5.8 runs the latest loader without treating a new function as a new source', async () => {
+    const calls: string[] = [];
+    const makeLoader =
+      (name: string): RemoteLoader<string> =>
+      async (query, _signal, cursor) => {
+        calls.push(`${name} ${query} ${cursor ?? 'first'}`);
+        return cursor === undefined
+          ? { items: [`${name} 1`], cursor: 'next' }
+          : { items: [`${name} 2`] };
+      };
+    const { result, rerender } = renderHook(
+      ({ load }) =>
+        useRemoteSearch({ load, source: useRemoteSource(true, 'people'), searchDelay: 0 }),
+      { initialProps: { load: makeLoader('a') } },
+    );
+    act(() => result.current.searchNow('n'));
+    await waitFor(() => expect(result.current.hasMore).toBe(true));
+    rerender({ load: makeLoader('b') });
+    rerender({ load: makeLoader('c') });
+    expect(result.current.hasMore).toBe(true);
+    act(() => result.current.loadMore());
+    await waitFor(() => expect(result.current.results).toEqual(['a 1', 'c 2']));
+    expect(calls).toEqual(['a n first', 'c n next']);
+  });
+
+  it('UIC-COMBOBOX-5.8 keeps one source while the key and the presence of a loader stay', () => {
+    const { result, rerender } = renderHook(
+      ({ hasLoader, searchKey }: { hasLoader: boolean; searchKey: string | undefined }) =>
+        useRemoteSource(hasLoader, searchKey),
+      { initialProps: { hasLoader: true, searchKey: undefined as string | undefined } },
+    );
+    const first = result.current;
+    rerender({ hasLoader: true, searchKey: undefined });
+    expect(result.current).toBe(first);
+    rerender({ hasLoader: true, searchKey: 'docs' });
+    expect(result.current).not.toBe(first);
+    expect(result.current).toEqual({ searchKey: 'docs' });
+    rerender({ hasLoader: false, searchKey: 'docs' });
+    expect(result.current).toBeUndefined();
   });
 });
