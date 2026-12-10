@@ -86,7 +86,10 @@ export function resolveLayeredScrollOverviewSegments(
     { length: Math.max(0, Math.ceil(viewportHeight)) },
     () => [],
   );
-  const ordered = [...layers].sort((left, right) => left.name.localeCompare(right.name));
+  // Code-point order: the same on every machine and in every language, as drawing order must be.
+  const ordered = [...layers].sort((left, right) =>
+    left.name < right.name ? -1 : left.name > right.name ? 1 : 0,
+  );
   for (const layer of ordered) {
     for (const segment of resolveScrollOverviewSegments(
       layer.markers,

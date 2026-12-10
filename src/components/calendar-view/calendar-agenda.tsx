@@ -3,6 +3,8 @@
 import { memo, type ReactNode, useId, useMemo } from 'react';
 import { useHeadingLevel } from '../../core/heading-level.js';
 import { useStrings } from '../../core/provider.js';
+import { useLocale } from '../../primitives/index.js';
+import { getCollator } from '../../utils/intl-format.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import type { CalendarDayContext } from './calendar-day.js';
 import { CalendarEventButton, type CalendarEventContext, toEventKey } from './calendar-event.js';
@@ -91,9 +93,10 @@ export function CalendarAgenda({
   event,
 }: CalendarAgendaProps) {
   const strings = useStrings();
+  const titles = getCollator(useLocale().locale);
   const listed = useMemo(
-    () => layoutAgenda(days, events, { emptyDays }),
-    [days, events, emptyDays],
+    () => layoutAgenda(days, events, { emptyDays, titles }),
+    [days, events, emptyDays, titles],
   );
   const hasEvents = listed.some((entry) => entry.events.length > 0);
   const empty = emptyState;

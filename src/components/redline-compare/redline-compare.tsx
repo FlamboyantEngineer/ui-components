@@ -246,8 +246,9 @@ export function RedlineCompare<B extends DocumentBlock>({
   const canDecide = onResolve !== undefined || onDecisionsChange !== undefined;
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.altKey || event.ctrlKey || event.metaKey || isEditableTarget(event.target)) return;
-    if (event.key === 'n') move(1);
-    else if (event.key === 'p') move(-1);
+    const key = event.key.toLowerCase();
+    if (key === 'n') move(1);
+    else if (key === 'p') move(-1);
     else return;
     event.preventDefault();
   };

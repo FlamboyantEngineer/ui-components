@@ -1,0 +1,124 @@
+import { render, screen } from '@testing-library/react';
+import { type ReactElement, useState } from 'react';
+import { describe, expect, it, vi } from 'vitest';
+import type { DateTimeFieldVisibleMonths } from '../components/date-time-field/calendar-grid.js';
+import { GridSizePicker } from '../components/grid-size-picker/grid-size-picker.js';
+import { MultiDateField } from '../components/multi-date-field/multi-date-field.js';
+import { NumberField } from '../components/number-field/number-field.js';
+import { PinInput } from '../components/pin-input/pin-input.js';
+import { RelationMatrix } from '../components/relation-matrix/relation-matrix.js';
+import { Tour } from '../components/tour/tour.js';
+import { TransferList } from '../components/transfer-list/transfer-list.js';
+import { Tree } from '../components/tree/tree.js';
+
+// Values a host may pass from storage or from a size measured before layout.
+const oddValues = [0, -1, 0.5, Number.NaN, Number.POSITIVE_INFINITY, 1e9];
+
+const items = [
+  { id: 'a', label: 'Alpha' },
+  { id: 'b', label: 'Beta' },
+];
+
+/** A stored setting typed as the prop it feeds, which the type cannot keep in range. */
+function stored(value: number): DateTimeFieldVisibleMonths {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the test passes the out-of-range number a storage read could hand a host.
+  return value as DateTimeFieldVisibleMonths;
+}
+
+/** Each component, drawn with an odd value, and the role of the control it draws. */
+const cases = {
+  'TransferList rowHeight': [
+    'grid',
+    (value) => <TransferList aria-label="Items" items={items} virtualized rowHeight={value} />,
+  ],
+  'Tree rowHeight': [
+    'treegrid',
+    (value) => (
+      <Tree
+        aria-label="Items"
+        items={items}
+        getTextValue={(item) => item.label}
+        virtualized
+        rowHeight={value}
+      />
+    ),
+  ],
+  'RelationMatrix rowHeight and columnWidth': [
+    'grid',
+    (value) => (
+      <RelationMatrix
+        aria-label="Links"
+        rows={items}
+        columns={items}
+        relations={[]}
+        virtualized
+        rowHeight={value}
+        columnWidth={value}
+      />
+    ),
+  ],
+  'MultiDateField visibleMonths': [
+    'grid',
+    (value) => <MultiDateField label="Days" visibleMonths={stored(value)} />,
+  ],
+  'PinInput length': ['textbox', (value) => <PinInput label="Code" length={value} />],
+  'GridSizePicker maxRows and maxColumns': [
+    'grid',
+    (value) => <GridSizePicker onSelect={() => {}} maxRows={value} maxColumns={value} />,
+  ],
+  'NumberField slider step': [
+    'slider',
+    (value) => (
+      <NumberField label="Level" display="slider" range defaultValue={[2, 5]} step={value} />
+    ),
+  ],
+  'NumberField slider bounds': [
+    'slider',
+    (value) => (
+      <NumberField label="Level" display="slider" range minValue={value} maxValue={value * 2} />
+    ),
+  ],
+} satisfies Record<string, [role: string, draw: (value: number) => ReactElement]>;
+
+describe('number props', () => {
+  for (const [name, [role, draw]] of Object.entries(cases)) {
+    it(`UIC-COMPOSITION-7.1 ${name} draws its control for odd values`, () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      for (const value of oddValues) {
+        const view = render(draw(value));
+        expect(screen.getAllByRole(role).length, `${name} = ${String(value)}`).toBeGreaterThan(0);
+        view.unmount();
+      }
+      warn.mockRestore();
+    });
+  }
+
+  it('UIC-COMPOSITION-7.1 UIC-TOUR-2.4 Tour shows its first step for a defaultStep that is no number', () => {
+    const steps = [{ target: '#missing', title: 'First', content: 'One' }];
+    const view = render(<Tour steps={steps} isOpen={false} defaultStep={Number.NaN} />);
+    view.rerender(<Tour steps={steps} isOpen defaultStep={Number.NaN} />);
+    expect(screen.getByRole('dialog', { name: 'First' })).toBeInTheDocument();
+  });
+
+  it('UIC-COMPOSITION-7.1 UIC-NUMBER-FIELD-5.2 reports a value moved onto the grid once to an owner that keeps passing it', () => {
+    const onChange = vi.fn();
+    function Owner() {
+      const [, setChanges] = useState(0);
+      return (
+        <NumberField
+          label="Level"
+          display="slider"
+          step={3}
+          value={4}
+          onChange={(value) => {
+            onChange(value);
+            setChanges((count) => count + 1);
+          }}
+        />
+      );
+    }
+    render(<Owner />);
+    expect(onChange.mock.calls).toEqual([[3]]);
+    expect(screen.getByRole('slider', { name: 'Level' })).toHaveValue('3');
+  });
+});

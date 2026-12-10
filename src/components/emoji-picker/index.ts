@@ -15,6 +15,6 @@ export { EmojiPickerBody } from './emoji-picker-body.js';
 export { useActiveEmoji } from './emoji-picker-context.js';
 export type { EmojiPickerPreviewProps, EmojiPickerSearchProps } from './emoji-picker-parts.js';
 export { EmojiPickerPreview, EmojiPickerSearch } from './emoji-picker-parts.js';
-export { searchEmoji } from './emoji-search.js';
+export { type EmojiSearchOptions, searchEmoji } from './emoji-search.js';
 export type { EmojiPickerSkinTonesProps } from './skin-tone-picker.js';
 export { EmojiPickerSkinTones } from './skin-tone-picker.js';

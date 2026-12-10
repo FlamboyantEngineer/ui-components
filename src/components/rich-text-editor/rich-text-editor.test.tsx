@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { describe, expect, it, vi } from 'vitest';
 import { elementOf, htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
@@ -30,6 +31,16 @@ import {
 import { serializeRichTextHtml } from './rich-text-export.js';
 
 installEditorDom();
+
+/** A ResizeObserver class that records the elements it is asked to observe. */
+const recordingObserver = (into: Element[]) =>
+  class {
+    observe(target: Element) {
+      into.push(target);
+    }
+    unobserve() {}
+    disconnect() {}
+  };
 
 const note: RichTextDocument = {
   type: 'doc',
@@ -208,6 +219,36 @@ describe('RichTextEditor', () => {
     expectHooksMatchSpec(container, 'RICH-TEXT-EDITOR');
     rerender(<RichTextEditor label="Notes" value={value} />);
     expect(getContent().querySelector('[data-severity]')).toBeNull();
+  });
+
+  it('UIC-RICH-TEXT-EDITOR-12.2 watches its block marks with the observers of the window it is drawn in', () => {
+    const frame = document.createElement('iframe');
+    document.body.append(frame);
+    const view = frame.contentWindow;
+    if (!view) throw new Error('The frame has no window.');
+    const observed: Element[] = [];
+    const scriptObserved: Element[] = [];
+    Object.assign(view, { ResizeObserver: recordingObserver(observed) });
+    vi.stubGlobal('ResizeObserver', recordingObserver(scriptObserved));
+    try {
+      render(
+        createPortal(
+          <RichTextEditor
+            label="Notes"
+            defaultValue={{ type: 'doc', content: [paragraph('Plums')] }}
+            blockMarkers={[{ block: 0, message: 'Frost expected.' }]}
+          />,
+          view.document.body,
+        ),
+      );
+      // The marks follow the document's height and the surface's.
+      const content = view.document.querySelector('.ui-rich-text-editor__content');
+      expect(observed).toContain(content);
+      expect(scriptObserved).toEqual([]);
+    } finally {
+      vi.unstubAllGlobals();
+      frame.remove();
+    }
   });
 
   it('UIC-RICH-TEXT-EDITOR-1.2 keeps the engine inside the component and ships no styles', () => {
@@ -517,6 +558,23 @@ describe('RichTextEditor', () => {
     expect(value()?.content?.[0]).toMatchObject({ type: 'heading', attrs: { level: 2 } });
     await user.keyboard('{Control>}{Alt>}0{/Alt}{/Control}');
     expect(blockTypes(value())).toEqual(['paragraph']);
+  });
+
+  it('UIC-RICH-TEXT-EDITOR-3.1 keeps redo with nothing to redo from undoing under Caps Lock', async () => {
+    const { user, value } = renderEditor({
+      defaultValue: { type: 'doc', content: [paragraph('Pick pears')] },
+      children: <ViewProbe />,
+    });
+    selectRange(11);
+    await user.keyboard(' now');
+    // Caps Lock on: the browser reports the lower-case letter with Shift held, as user-event does.
+    const capsRedo = '{Control>}{Shift>}z{/Shift}{/Control}';
+    await user.keyboard(capsRedo);
+    expect(value()?.content?.[0]?.content).toEqual([{ type: 'text', text: 'Pick pears now' }]);
+    await user.keyboard('{Control>}z{/Control}');
+    expect(value()?.content?.[0]?.content).toEqual([{ type: 'text', text: 'Pick pears' }]);
+    await user.keyboard(capsRedo);
+    expect(value()?.content?.[0]?.content).toEqual([{ type: 'text', text: 'Pick pears now' }]);
   });
 
   it('UIC-RICH-TEXT-EDITOR-3.2 turns Markdown shortcuts into blocks and marks', async () => {

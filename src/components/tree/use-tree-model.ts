@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo } from 'react';
 import type { Key } from '../../core/props.js';
+import { readSizeProp } from '../../utils/number-props.js';
 import { toCollectionKey } from '../../utils/to-collection-key.js';
 import { readTreeChildren } from '../../utils/tree-reorder.js';
 import { useKeySet } from '../../utils/use-key-set.js';
@@ -38,6 +39,11 @@ function toMarkData({ current = 'tint', selected = 'tint', new: fresh = 'dot' }:
 function hasStateGlyph(marks: TreeMarks | undefined): boolean {
   const { currentMark, selectedMark } = toMarkData(marks);
   return isGlyphMark(currentMark) || isGlyphMark(selectedMark);
+}
+
+/** A virtualized tree's row height (the size's own unless given), and none for one drawn in flow. */
+function toRowHeight(virtualized: boolean, rowHeight: number | undefined, size: TreeSize) {
+  return virtualized ? readSizeProp(rowHeight, virtualRowHeights[size], 'Tree rowHeight') : null;
 }
 
 /** Separates the props that draw rows, the expansion, the root's own and React Aria's. */
@@ -116,7 +122,7 @@ function splitTreeProps<T extends TreeItemData>({
     reordering: reorder !== undefined && !getSection,
     sectioned: getSection !== undefined,
   };
-  const height = virtualized ? (rowHeight ?? virtualRowHeights[size]) : null;
+  const height = toRowHeight(virtualized, rowHeight, size);
   const root = { className, ref, handleRef, data, rowHeight: height };
   return { row, expansion, state, features, rename: { onRename, canRename }, root, aria };
 }

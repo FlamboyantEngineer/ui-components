@@ -2,6 +2,7 @@
 
 import { useStrings } from '../../core/provider.js';
 import type { UiStrings } from '../../core/strings.js';
+import { readCountProp } from '../../utils/number-props.js';
 import {
   Field,
   type FieldInputProps,
@@ -25,7 +26,7 @@ export type PinInputTextInputProps = Pick<
 >;
 
 export interface PinInputProps extends FieldInputProps<string>, PinInputTextInputProps {
-  /** How many characters the code has: one cell each. */
+  /** How many characters the code has: one cell each, from 1 to 64. */
   length: number;
   /** The characters a cell takes. Defaults to `numeric`. */
   type?: PinInputType | undefined;
@@ -69,6 +70,9 @@ function checkPinCode(
 
 const noSeparators: readonly number[] = [];
 
+/** The cells a code may have; a length that is no number at all draws six. */
+const pinLengths = { min: 1, max: 64, fallback: 6 };
+
 /**
  * A field for a short code, such as a PIN or a one-time code: one single-character input per
  * character, in a group named by the label. Typing advances, Backspace erases and moves back, the
@@ -76,7 +80,7 @@ const noSeparators: readonly number[] = [];
  * validation, dirty state, restore, undo and menu, and reports a partly filled code.
  */
 export function PinInput({
-  length,
+  length: lengthProp,
   type = 'numeric',
   isConcealed = false,
   placeholder,
@@ -87,6 +91,7 @@ export function PinInput({
   ...props
 }: PinInputProps) {
   const strings = useStrings();
+  const length = readCountProp(lengthProp, pinLengths, 'PinInput length');
   const { state, field, rest } = useFieldControl(props, {
     initialValue: '',
     emptyValue: '',

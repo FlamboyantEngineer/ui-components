@@ -110,7 +110,7 @@ Verification: `src/components/emoji-picker/emoji-catalog.test.ts`, `src/componen
 
 ### UIC-EMOJI-PICKER-4.2 - Search ranking
 
-`searchEmoji` shall rank entries by their best match, highest first: the emoji itself (the query's glyph without skin tone modifiers or variation selectors), shortcode exact, shortcode prefix, label exact, label prefix, shortcode substring, label substring, keyword exact, keyword prefix, keyword substring; ties sort by label. Matching ignores case and surrounding colons; a blank query matches nothing. The picker builds the lower-cased search index of its entries once, as it opens and whenever the entries change, so the first key only searches.
+`searchEmoji(entries, query, { limit, locale })` shall rank entries by their best match, highest first: the emoji itself (the query's glyph without skin tone modifiers or variation selectors), shortcode exact, shortcode prefix, label exact, label prefix, shortcode substring, label substring, keyword exact, keyword prefix, keyword substring; ties sort by label in the collation of `locale` (the picker passes the provider's). Matching ignores case, accents (typed whole or apart, as `filterRecords` folds them: `cafe` finds `café`) and surrounding colons; a blank query matches nothing. The picker builds the folded search index of its entries once, as it opens and whenever the entries change, so the first key only searches.
 
 Implementation: `src/components/emoji-picker/emoji-search.ts`
 Verification: `src/components/emoji-picker/emoji-catalog.test.ts`

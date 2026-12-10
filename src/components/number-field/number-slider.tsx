@@ -14,6 +14,7 @@ import { numberFieldHooks as hooks } from './number-field-parts.js';
 import {
   type NumberFieldMark,
   type NumberFieldValueLabel,
+  readSliderGrid,
   SliderControl,
   type SliderFieldProps,
   type SliderOwnProps,
@@ -139,7 +140,7 @@ export function NumberRangeField({
   ...props
 }: NumberRangeFieldProps) {
   const strings = useStrings();
-  const { minValue = 0, maxValue = 100 } = props;
+  const { minValue, maxValue } = readSliderGrid(props);
   const { state, field, rest, grid } = useSliderField(
     props,
     [minValue, maxValue] as NumberRange,

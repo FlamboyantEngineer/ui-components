@@ -538,6 +538,21 @@ describe('Outline', () => {
     expect(link('Abbreviations')).toHaveFocus();
   });
 
+  it('UIC-OUTLINE-5.1 finds a heading by typed letters without its accents', async () => {
+    const user = userEvent.setup();
+    render(
+      <Outline
+        headings={[
+          { id: 'intro', label: 'Introduction', level: 1 },
+          { id: 'schools', label: 'Écoles', level: 1 },
+        ]}
+      />,
+    );
+    act(() => link('Introduction').focus());
+    await user.keyboard('ec');
+    expect(link('Écoles')).toHaveFocus();
+  });
+
   it('UIC-OUTLINE-5.1 swaps Left and Right in a right-to-left locale', async () => {
     const user = userEvent.setup();
     render(

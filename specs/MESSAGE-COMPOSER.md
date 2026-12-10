@@ -186,9 +186,9 @@ Verification: `src/components/message-composer/rich/rich-message-composer.test.t
 
 ### UIC-MESSAGE-COMPOSER-4.6 - Markdown shortcuts
 
-The composer shall have no toolbar and no formatting: the text is Markdown as typed. Ctrl+B (Cmd+B) wraps the selection in `**` and Ctrl+I (Cmd+I) in `_`, keeping the wrapped text selected, or puts a pair around the caret; in a code block they do nothing. Ctrl+Z (Cmd+Z) undoes and Ctrl+Shift+Z or Ctrl+Y redoes.
+The composer shall have no toolbar and no formatting: the text is Markdown as typed. Ctrl+B (Cmd+B) wraps the selection in `**` and Ctrl+I (Cmd+I) in `_`, keeping the wrapped text selected, or puts a pair around the caret; in a code block they do nothing. Ctrl+Z (Cmd+Z) undoes and Ctrl+Shift+Z or Ctrl+Y redoes; Ctrl+Shift+Z with nothing to redo does nothing, also with Caps Lock on, which sends a lower-case `z` with Shift.
 
-Implementation: `src/components/message-composer/rich/composer-commands.ts`
+Implementation: `src/components/message-composer/rich/composer-commands.ts`, `src/components/rich-text-editor/history-keys.ts`
 Verification: `src/components/message-composer/rich/rich-message-composer.test.tsx`
 
 ### UIC-MESSAGE-COMPOSER-4.7 - Paste

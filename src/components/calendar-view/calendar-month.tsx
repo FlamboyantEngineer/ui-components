@@ -1,7 +1,9 @@
 'use client';
 
 import { memo, useMemo } from 'react';
+import { useLocale } from '../../primitives/index.js';
 import { findMaximum } from '../../utils/find-maximum.js';
+import { getCollator } from '../../utils/intl-format.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
 import { CalendarDayCell, type CalendarDayContext, findDayEvents } from './calendar-day.js';
 import { getMonthWeeks, isSameMonth } from './calendar-days.js';
@@ -118,9 +120,10 @@ interface MonthWeekProps extends Pick<
 /** One week row of the month, its events packed into lanes across its days. */
 const MonthWeek = memo(function MonthWeek(props: MonthWeekProps) {
   const { days, events, month, focusedColumn, maxEvents, day, event } = props;
+  const titles = getCollator(useLocale().locale);
   const { segments, previews } = useMemo(
-    () => layoutWeek(days, events, { spansOnly: false }),
-    [days, events],
+    () => layoutWeek(days, events, { spansOnly: false, titles }),
+    [days, events, titles],
   );
   const visibleLanes = countVisibleLanes(segments, maxEvents);
   return (

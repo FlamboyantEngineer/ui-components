@@ -1,7 +1,7 @@
 // Dialog Controller cases for an entry drawn by its own `render`, and a host that subscribes to the
 // controller's list of open modals.
 
-import { useState, useSyncExternalStore } from 'react';
+import { useState } from 'react';
 import { Button } from '../../src/components/button/button.js';
 import { Dialog } from '../../src/components/dialog/dialog.js';
 import {
@@ -10,6 +10,7 @@ import {
   type DialogEntryRenderProps,
   type DialogHandle,
   DialogHost,
+  useDialogs,
 } from '../../src/components/dialog/index.js';
 import { LabSection } from './chrome/index.js';
 import { LabOutput } from './lab-output.js';
@@ -121,9 +122,9 @@ function describe(entries: readonly DialogEntry[]): string[] {
   );
 }
 
-/** The open modals, read with `useSyncExternalStore` from `subscribe` and `getSnapshot`. */
+/** The open modals, read with `useDialogs`, which also renders on a server. */
 function OpenList() {
-  const entries = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
+  const entries = useDialogs(controller);
   const titles = describe(entries);
   return (
     <LabOutput name="Open modals">
@@ -183,7 +184,7 @@ export function DialogControllerCoverageSections() {
       </LabSection>
       <LabSection
         title="Subscribing to the controller"
-        description="useSyncExternalStore reads getSnapshot through subscribe to list the open modals. The button opens Apples, then Pears above it, renames Pears, closes it and then closes all, while a subscription logs the open modals after each change."
+        description="useDialogs lists the open modals. The button opens Apples, then Pears above it, renames Pears, closes it and then closes all, while a subscription logs the open modals after each change."
       >
         <Subscription />
       </LabSection>

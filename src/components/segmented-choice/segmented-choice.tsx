@@ -12,6 +12,7 @@ import type {
 } from '../../core/props.js';
 import { ToggleButtonGroup } from '../../primitives/index.js';
 import { getComposedActiveElement } from '../../utils/composed-focus.js';
+import { isHTMLElement } from '../../utils/is-element.js';
 import { mergeProps } from '../../utils/merge-props.js';
 import type { ElementRender } from '../../utils/render-element.js';
 import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
@@ -140,15 +141,42 @@ interface GroupState {
 const arrowKeys = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']);
 
 /**
- * After the building block's own capture handler moves focus for an arrow key, picks the segment
- * that took focus, so one choice behaves as every radio group does.
+ * The arrows across the group's axis, which the building block leaves alone: as in every radio
+ * group they move too, Down and Right to the next segment, Up and Left to the previous one.
  */
-function pickOnArrow(onArrowPick: (id: Key) => void, options: readonly SegmentedChoiceOption[]) {
+const crossArrows = {
+  horizontal: { ArrowDown: 1, ArrowUp: -1 },
+  vertical: { ArrowRight: 1, ArrowLeft: -1 },
+} as const satisfies Record<Orientation, Record<string, 1 | -1>>;
+
+/** Moves focus to the enabled segment `step` away from the focused one, if there is one. */
+function moveAcross(group: HTMLElement, focused: Element | null, step: 1 | -1) {
+  const segments = [...group.querySelectorAll<HTMLElement>('[role="radio"]:not(:disabled)')];
+  const index = isHTMLElement(focused) ? segments.indexOf(focused) : -1;
+  if (index !== -1) segments[index + step]?.focus();
+}
+
+/**
+ * After the building block's own capture handler moves focus for an arrow key of its orientation,
+ * or after this one moves it for an arrow across it, picks the segment that took focus, so one
+ * choice behaves as every radio group does and no arrow scrolls the page.
+ */
+function pickOnArrow(
+  onArrowPick: (id: Key) => void,
+  options: readonly SegmentedChoiceOption[],
+  orientation: Orientation,
+) {
   return (event: KeyboardEvent<HTMLDivElement>) => {
     if (!arrowKeys.has(event.key) || event.altKey || event.ctrlKey || event.metaKey) return;
-    const focused = getComposedActiveElement(event.currentTarget);
-    const text =
-      focused && event.currentTarget.contains(focused) ? focused.getAttribute('data-value') : null;
+    const group = event.currentTarget;
+    const across: Partial<Record<string, 1 | -1>> = crossArrows[orientation];
+    const step = across[event.key];
+    if (step !== undefined) {
+      event.preventDefault();
+      moveAcross(group, getComposedActiveElement(group), step);
+    }
+    const focused = getComposedActiveElement(group);
+    const text = focused && group.contains(focused) ? focused.getAttribute('data-value') : null;
     const option = options.find((candidate) => String(candidate.id) === text);
     if (option) onArrowPick(option.id);
   };
@@ -174,7 +202,11 @@ function renderGroupState(
           'aria-invalid': isInvalid || undefined,
           'aria-busy': isPending || undefined,
         },
-        { onKeyDownCapture: isSingle ? pickOnArrow(onArrowPick, options) : undefined },
+        {
+          onKeyDownCapture: isSingle
+            ? pickOnArrow(onArrowPick, options, state.orientation)
+            : undefined,
+        },
       );
       return render ? render(merged, state) : <div {...merged} />;
     },

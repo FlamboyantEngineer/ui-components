@@ -254,6 +254,17 @@ describe('RedlineCompare', () => {
     expect(rows[5]).toHaveAttribute('data-current', 'true');
   });
 
+  it('UIC-REDLINE-COMPARE-3.1 steps with N and P as Caps Lock sends them', async () => {
+    const user = userEvent.setup();
+    const { container } = render(<RedlineCompare oldBlocks={before} newBlocks={after} />);
+    const rows = rowsOf(container);
+    await user.click(screen.getByRole('button', { name: 'Next change' }));
+    await user.keyboard('N');
+    expect(rows[3]).toHaveFocus();
+    await user.keyboard('P');
+    expect(rows[1]).toHaveFocus();
+  });
+
   it('UIC-REDLINE-COMPARE-3.1 counts changes and steps between them', async () => {
     const user = userEvent.setup();
     const { container, rerender } = render(<RedlineCompare oldBlocks={before} newBlocks={after} />);

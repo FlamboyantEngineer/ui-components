@@ -6,6 +6,7 @@ import type { BaseProps, RefProps, Selection } from '../../core/props.js';
 import { useStrings } from '../../core/provider.js';
 import { GridList, useFilter } from '../../primitives/index.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
+import { memoizeCollection } from '../../utils/memoize-collection.js';
 import type { AttributionProps } from '../attribution/attribution.js';
 import {
   ContextMenu,
@@ -251,9 +252,10 @@ function listState({
  * A list of conversations to open: a New chat row, an optional search field and heading, a React Aria
  * grid list of rows with an icon or avatar, title, marks, activity, time, last message and unread
  * count, then a Load more row. One conversation is selected at a time; arrow keys move between rows,
- * and each row's context menu holds the host's commands for it.
+ * and each row's context menu holds the host's commands for it. Memoized: a parent render with the
+ * same props, `conversations` holding the same objects, draws no row.
  */
-export function ChatList({
+export const ChatList = memoizeCollection(function ChatList({
   conversations,
   selectedKey,
   onSelectionChange,
@@ -332,7 +334,7 @@ export function ChatList({
       {menu.element}
     </div>
   );
-}
+});
 
 export type { ChatListLoadingRows } from './chat-list-parts.js';
 export type {

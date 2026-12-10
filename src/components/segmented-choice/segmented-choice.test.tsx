@@ -229,6 +229,34 @@ describe('SegmentedChoice', () => {
     expectHooksMatchSpec(container, 'SEGMENTED-CHOICE');
   });
 
+  it('UIC-SEGMENTED-CHOICE-2.1 takes the arrows across its orientation in a single choice', async () => {
+    const onChange = vi.fn();
+    render(<SegmentedChoice aria-label="View" options={views} onChange={onChange} />);
+    await userEvent.tab();
+    expect(screen.getByRole('radio', { name: 'Day' })).toHaveFocus();
+    // The page would scroll by an arrow the choice lets through.
+    const passed: boolean[] = [];
+    const record = (event: KeyboardEvent) => passed.push(!event.defaultPrevented);
+    document.addEventListener('keydown', record);
+    await userEvent.keyboard('{ArrowDown}');
+    document.removeEventListener('keydown', record);
+    expect(passed).toEqual([false]);
+    expect(screen.getByRole('radio', { name: 'Week' })).toHaveFocus();
+    expect(onChange).toHaveBeenLastCalledWith('week');
+    await userEvent.keyboard('{ArrowUp}');
+    expect(screen.getByRole('radio', { name: 'Day' })).toHaveFocus();
+    expect(onChange).toHaveBeenLastCalledWith('day');
+  });
+
+  it('UIC-SEGMENTED-CHOICE-2.1 takes Left and Right in a vertical single choice', async () => {
+    render(<SegmentedChoice aria-label="View" options={views} orientation="vertical" />);
+    await userEvent.tab();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(screen.getByRole('radio', { name: 'Week' })).toBeChecked();
+    await userEvent.keyboard('{ArrowLeft}');
+    expect(screen.getByRole('radio', { name: 'Day' })).toBeChecked();
+  });
+
   it('UIC-SEGMENTED-CHOICE-1.4 lays out vertically and moves focus with the vertical arrows', async () => {
     const { container } = render(
       <SegmentedChoice aria-label="View" options={views} orientation="vertical" />,

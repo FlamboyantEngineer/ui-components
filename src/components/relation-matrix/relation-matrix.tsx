@@ -8,6 +8,7 @@ import { type RefObject, useLayoutEffect, useRef, useState } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
 import { shouldVirtualize } from '../../utils/automatic-virtualization.js';
+import { readSizeProp } from '../../utils/number-props.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import { useElementSize } from '../../utils/use-element-size.js';
@@ -125,7 +126,9 @@ function useMatrixSizing(
   }, [root, isMeasured, rowCount]);
   const size = useElementSize(header, { box: 'border-box', enabled: isMeasured });
   const measured = Math.max(defaultRowHeight, Math.ceil(size?.height ?? 0));
-  const resolvedHeight = rowHeight ?? (isMeasured ? measured : defaultRowHeight);
+  const resolvedHeight = isMeasured
+    ? measured
+    : readSizeProp(rowHeight, defaultRowHeight, 'RelationMatrix rowHeight');
   return { virtualized, rowHeight: resolvedHeight, rowCount, columnCount: columns.length };
 }
 
@@ -220,7 +223,7 @@ export function RelationMatrix({
     virtualized,
     ...counts,
     rowHeight,
-    columnWidth,
+    columnWidth: readSizeProp(columnWidth, defaultColumnWidth, 'RelationMatrix columnWidth'),
     focus: navigation.focus,
   });
   const menus = useMatrixMenu(

@@ -63,10 +63,10 @@ Verification: `src/components/tour/tour.test.tsx`, `e2e/tour.spec.ts`
 
 ### UIC-TOUR-2.4 - A fresh start
 
-An uncontrolled step shall return to `defaultStep` whenever the tour closes, by Finish, Skip or Escape or by the host setting a controlled `isOpen` to `false`, so a tour opened again starts from the beginning.
+An uncontrolled step shall return to `defaultStep` whenever the tour closes, by Finish, Skip or Escape or by the host setting a controlled `isOpen` to `false`, so a tour opened again starts from the beginning. A `defaultStep` that is not a number shows the first step and does not reset on every render ([UIC-COMPOSITION-7.1](COMPOSITION.md#uic-composition-71---sizes-and-counts)).
 
 Implementation: `src/components/tour/tour.tsx`
-Verification: `src/components/tour/tour.test.tsx`
+Verification: `src/components/tour/tour.test.tsx`, `src/utils/number-props-components.test.tsx`
 
 ### UIC-TOUR-2.5 - Focus
 

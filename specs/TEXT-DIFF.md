@@ -80,7 +80,7 @@ Verification: `src/components/text-diff/text-diff.test.tsx`, `src/utils/use-stat
 
 ### UIC-TEXT-DIFF-2.3 - Keyboard
 
-While focus is inside the diff, `n` shall move to the next change and `p` to the previous one, as the buttons do. Keys pressed with Alt, Control or Meta, inside a line widget, or in a text input, select or editable element are left alone. Moving between changes, by key or button, and opening a fold draw again only the rows whose state changed (the rows of the change left and the change reached, or the fold and the lines it shows): the rows are memoized on their line and plain values, so `renderLineWidget` runs again only for those rows while the caller keeps it stable (`useCallback`).
+While focus is inside the diff, `n` shall move to the next change and `p` to the previous one, as the buttons do, in either case (Caps Lock sends `N` and `P`). Keys pressed with Alt, Control or Meta, inside a line widget, or in a text input, select or editable element are left alone. Moving between changes, by key or button, and opening a fold draw again only the rows whose state changed (the rows of the change left and the change reached, or the fold and the lines it shows): the rows are memoized on their line and plain values, so `renderLineWidget` runs again only for those rows while the caller keeps it stable (`useCallback`).
 
 Implementation: `src/components/text-diff/text-diff.tsx`
 Verification: `src/components/text-diff/text-diff.test.tsx`, `src/components/text-diff/text-diff-renders.test.tsx`, `e2e/text-diff.spec.ts`

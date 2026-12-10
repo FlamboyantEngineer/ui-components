@@ -20,7 +20,7 @@ Verification: `src/components/grid-size-picker/grid-size-picker.test.tsx`, `e2e/
 
 ### UIC-GRID-SIZE-PICKER-1.3 - Growth
 
-The grid shall show one row more than the larger of the previewed and focused rows and one column more than the larger of their columns, so the focused cell stays while the pointer previews a smaller size, at least `minRows` rows and `minColumns` columns (5 each by default) and at most `maxRows` rows and `maxColumns` columns (10 each by default). Finite bounds round down to whole cells with a minimum of one. A nonfinite bound takes its default. Setting the minimums to the maximums shows a fixed grid.
+The grid shall show one row more than the larger of the previewed and focused rows and one column more than the larger of their columns, so the focused cell stays while the pointer previews a smaller size, at least `minRows` rows and `minColumns` columns (5 each by default) and at most `maxRows` rows and `maxColumns` columns (10 each by default). Finite bounds round down to whole cells, from one to 100, so a huge bound cannot fill the page with cells ([UIC-COMPOSITION-7.1](COMPOSITION.md#uic-composition-71---sizes-and-counts)). A nonfinite bound takes its default. Setting the minimums to the maximums shows a fixed grid.
 
 Implementation: `src/components/grid-size-picker/grid-size-picker.tsx`, `src/components/grid-size-picker/grid-size.ts`
 Verification: `src/components/grid-size-picker/grid-size.test.ts`, `src/components/grid-size-picker/grid-size-picker.test.tsx`, `e2e/grid-size-picker.spec.ts`

@@ -1,16 +1,13 @@
 // A form lab case: a Save action outside the submit that asks the form whether what its fields show
 // can be saved, without revealing their validation, moving focus or submitting.
 
-import { useState, useSyncExternalStore } from 'react';
+import { useState } from 'react';
 import { Button } from '../../src/components/button/button.js';
 import { ColorField } from '../../src/components/color-field/color-field.js';
 import { DateTimeField } from '../../src/components/date-time-field/date-time-field.js';
-import { Form, type FormValidity, useFormValidity } from '../../src/components/form/form.js';
+import { Form, useFormBlockers, useFormValidity } from '../../src/components/form/form.js';
 import { TextField } from '../../src/components/text-field/text-field.js';
 import { LabOutput } from './lab-output.js';
-
-const noBlockers: FormValidity['getBlockers'] = () => [];
-const ignore = () => () => undefined;
 
 /** The event the form saves. */
 interface EventValues {
@@ -22,10 +19,7 @@ interface EventValues {
 /** The save bar: Save stores the values only while nothing blocks; Check shows what blocks. */
 function SaveBar({ values }: { values: EventValues }) {
   const validity = useFormValidity();
-  const blockers = useSyncExternalStore(
-    validity?.subscribe ?? ignore,
-    validity?.getBlockers ?? noBlockers,
-  );
+  const blockers = useFormBlockers();
   const [saved, setSaved] = useState('nothing yet');
   const save = () => {
     if (validity?.isBlocked()) setSaved('refused');

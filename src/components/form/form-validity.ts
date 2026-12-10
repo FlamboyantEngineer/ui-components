@@ -3,7 +3,7 @@
 // The verdict of a form's fields as they stand, for an action outside the submit, such as a Save
 // button, that must not reveal validation, move focus or submit just to ask.
 
-import { createContext, useContext } from 'react';
+import { createContext, useContext, useSyncExternalStore } from 'react';
 import { type Bounded, useWithinBoundary } from '../../utils/form-boundary.js';
 import type { FieldRegistration } from '../field/field.js';
 import { inDocumentOrder } from './form-problems.js';
@@ -118,4 +118,20 @@ export const FormValidityContext = createContext<Bounded<FormValidity> | null>(n
  */
 export function useFormValidity(): FormValidity | null {
   return useWithinBoundary(useContext(FormValidityContext));
+}
+
+const noBlockers: readonly FormBlocker[] = [];
+const ignore = () => () => undefined;
+
+/**
+ * The fields that block the enclosing form's submit, in document order, kept current as the verdict
+ * changes; an empty list outside a form and on a server render, where no field has checked yet.
+ */
+export function useFormBlockers(): readonly FormBlocker[] {
+  const validity = useFormValidity();
+  return useSyncExternalStore(
+    validity?.subscribe ?? ignore,
+    validity?.getBlockers ?? (() => noBlockers),
+    () => noBlockers,
+  );
 }

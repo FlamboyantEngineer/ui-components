@@ -339,6 +339,17 @@ describe('TextDiff', () => {
     expect(input).toHaveValue('np');
   });
 
+  it('UIC-TEXT-DIFF-2.3 takes N and P as Caps Lock sends them', async () => {
+    const user = userEvent.setup();
+    const { container } = render(<TextDiff oldText={oldText} newText={newText} />);
+    const rows = lineRows(container);
+    await user.click(screen.getByRole('button', { name: 'Next change' }));
+    await user.keyboard('{CapsLock}N');
+    expect(rows[5]).toHaveFocus();
+    await user.keyboard('P');
+    expect(rows[1]).toHaveFocus();
+  });
+
   it('UIC-TEXT-DIFF-3.1 names each row by its change and numbers', () => {
     const { container } = render(<TextDiff oldText={oldText} newText={newText} />);
     const rows = lineRows(container);

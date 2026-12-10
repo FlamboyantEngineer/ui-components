@@ -1,25 +1,25 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import {
-  createRef,
-  type ReactNode,
-  type Ref,
-  useImperativeHandle,
-  useState,
-  useSyncExternalStore,
-} from 'react';
+import { createRef, type ReactNode, type Ref, useImperativeHandle, useState } from 'react';
+import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { ColorField } from '../color-field/color-field.js';
 import { DateTimeField } from '../date-time-field/date-time-field.js';
 import { TextField } from '../text-field/text-field.js';
-import { Form, type FormBlocker, useFormProblems, useFormValidity } from './form.js';
+import {
+  Form,
+  type FormBlocker,
+  useFormBlockers,
+  useFormProblems,
+  useFormValidity,
+} from './form.js';
 
 /** A Save button outside the submit: it saves only while nothing blocks, and asks nothing else. */
 function SaveBar({ onSave }: { onSave: () => void }) {
   const validity = requireDefined(useFormValidity());
-  const blockers = useSyncExternalStore(validity.subscribe, validity.getBlockers);
+  const blockers = useFormBlockers();
   return (
     <>
       <output aria-label="Verdict">
@@ -66,6 +66,10 @@ function ProblemReader({ ref }: { ref: Ref<{ problems: () => readonly string[] }
 const checkCode = (): Promise<null> => {
   throw new Error('Invalid endpoint');
 };
+
+function BlockerCount() {
+  return <output aria-label="Blockers">{useFormBlockers().length}</output>;
+}
 
 describe('Form validity', () => {
   it('UIC-FORM-2.1 UIC-FORM-2.2 UIC-DATE-TIME-FIELD-4.5 blocks on a date typed in part, without revealing or changing anything', async () => {
@@ -117,6 +121,18 @@ describe('Form validity', () => {
     await waitFor(() => expect(verdict()).toHaveTextContent('Accent: invalid'));
     await user.keyboard('{Escape}');
     await waitFor(() => expect(verdict()).toHaveTextContent('ready'));
+  });
+
+  it('UIC-FORM-2.2 reads no blockers with useFormBlockers on a server render or outside a form', () => {
+    const view = renderToString(
+      <Form>
+        <TextField label="Title" isRequired />
+        <BlockerCount />
+      </Form>,
+    );
+    expect(view).toContain('>0</output>');
+    render(<BlockerCount />);
+    expect(screen.getByRole('status', { name: 'Blockers' })).toHaveTextContent('0');
   });
 
   it('UIC-FORM-2.2 follows required, pending and warning checks, disabled fields and unmount', async () => {

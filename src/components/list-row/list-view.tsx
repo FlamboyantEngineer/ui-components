@@ -41,6 +41,7 @@ import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { keepControlFocusReturn } from '../../utils/keep-control-focus-return.js';
 import { keyCollectionChildren } from '../../utils/key-collection-children.js';
 import { memoizeCollection } from '../../utils/memoize-collection.js';
+import { readSizeProp } from '../../utils/number-props.js';
 import { renderTextKeyRow } from '../../utils/text-control-keys.js';
 import { toCollectionItemKey } from '../../utils/to-collection-key.js';
 import { useCarriedFocus } from '../../utils/use-carried-focus.js';
@@ -141,8 +142,6 @@ const ReorderingContext = createContext<DragTrigger | null>(null);
 function renderHandleRow({ draggable: _draggable, ...props }: ComponentProps<'div'>) {
   return renderTextKeyRow(props);
 }
-
-const defaultRowHeight = 48;
 
 const renderDropIndicator = createDropIndicator(viewHooks.slotClass('drop-indicator'));
 
@@ -277,9 +276,9 @@ function ListViewElement<T extends object>({
       <ListViewRows {...{ items, children, dependencies, onLoadMore, isLoadingMore }} />
     </GridList>
   );
-  const height = rowHeight ?? defaultRowHeight;
-  // A list that virtualizes by itself measures its rows, so they keep the heights the stylesheet
-  // gives them.
+  // 48 pixels by default, as `rowHeight` documents.
+  const height = readSizeProp(rowHeight, 48, 'ListView rowHeight');
+  // A list that virtualizes by itself measures its rows, so they keep their stylesheet heights.
   const layoutOptions = measuredRows
     ? { estimatedRowHeight: height, estimatedHeadingHeight: height, loaderHeight: height }
     : { rowHeight: height, headingHeight: height, loaderHeight: height };
