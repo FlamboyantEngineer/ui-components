@@ -1,5 +1,6 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import type { CallbackResult } from '../../core/props.js';
 import { alert, confirm, Dialog, prompt } from './dialog.js';
@@ -27,6 +28,19 @@ function openNote(controller: DialogController, onExitComplete: () => void, titl
     });
   });
   return handle;
+}
+
+/** A render entry's own retained modal, which closes itself with its own open state. */
+function Retained() {
+  const [isOpen, setIsOpen] = useState(true);
+  return (
+    <Dialog title="Draft" keepMounted isOpen={isOpen} onOpenChange={setIsOpen}>
+      <textarea aria-label="Note" />
+      <button type="button" onClick={() => setIsOpen(false)}>
+        Hide
+      </button>
+    </Dialog>
+  );
 }
 
 const closes: Array<[string, Close]> = [
@@ -186,6 +200,30 @@ describe('DialogHost closing a controller modal', () => {
     expect(onApply).not.toHaveBeenCalled();
     await user.keyboard('{Enter}');
     expect(controller.getSnapshot()).toEqual([]);
+  });
+
+  it('UIC-DIALOG-25.4 UIC-DIALOG-9.2 lets an open entry close its retained Dialog and keep its content', async () => {
+    const user = userEvent.setup();
+    const controller = createDialogController();
+    render(<DialogHost controller={controller} />);
+    let handle!: ReturnType<typeof controller.open>;
+    act(() => {
+      handle = controller.open({ render: () => <Retained /> });
+    });
+    const note = await screen.findByRole('textbox', { name: 'Note' });
+    await user.type(note, 'Pack boots');
+    // The Dialog closes itself with its own isOpen; the entry stays listed and open.
+    await user.click(screen.getByRole('button', { name: 'Hide' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(handle.isOpen).toBe(true);
+    expect(controller.getSnapshot()).toHaveLength(1);
+    const overlay = document.querySelector<HTMLElement>('.ui-dialog');
+    expect(overlay).toHaveAttribute('inert');
+    expect(overlay?.style.visibility).toBe('hidden');
+    expect(overlay).not.toHaveAttribute('data-open');
+    // The same text area, still mounted inside the hidden dialog, keeps what was typed.
+    expect(overlay).toContainElement(note);
+    expect(note).toHaveValue('Pack boots');
   });
 
   it('UIC-DIALOG-25.4 dismisses the entry when a render Dialog with its own onOpenChange closes', async () => {

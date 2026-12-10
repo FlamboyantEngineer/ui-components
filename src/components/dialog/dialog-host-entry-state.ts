@@ -14,9 +14,9 @@ export interface DialogHostEntryState {
 }
 
 /**
- * The open state of the `render` entry being drawn. The outermost `Dialog` within it takes this state
- * over its own `isOpen`, so a render that passes its own value cannot keep a closed entry on the
- * page, and the `Dialog` clears it for the dialogs nested inside.
+ * The open state of the `render` entry being drawn. The outermost `Dialog` within it is open only
+ * while the entry is, whatever its own `isOpen`, so a render that passes its own value cannot keep a
+ * closed entry on the page; the `Dialog` clears it for the dialogs nested inside.
  */
 export const DialogHostEntryContext = createContext<DialogHostEntryState | null>(null);
 
@@ -35,8 +35,9 @@ function both<A extends unknown[]>(
 }
 
 /**
- * A `Dialog`'s open props, with the host entry's state over them when the dialog is the modal a
- * `render` entry draws: the entry decides whether it is open, and both the dialog's own callbacks and
+ * A `Dialog`'s open props, with the host entry's state as their ceiling when the dialog is the modal
+ * a `render` entry draws: a closed entry closes it, while an open entry's dialog still closes itself
+ * with its own `isOpen` (and a retained one keeps its content). Both the dialog's own callbacks and
  * the host's run.
  */
 export function useHostEntryOpenProps<P extends OpenProps>(props: P): P {
@@ -44,7 +45,7 @@ export function useHostEntryOpenProps<P extends OpenProps>(props: P): P {
   if (entry === null) return props;
   return {
     ...props,
-    isOpen: entry.isOpen,
+    isOpen: entry.isOpen && (props.isOpen ?? true),
     defaultOpen: undefined,
     onOpenChange: both(props.onOpenChange, entry.onOpenChange),
     onExitComplete: both(props.onExitComplete, entry.onExitComplete),

@@ -94,7 +94,7 @@ Verification: `test/package.test.ts`
 
 ### UIC-LABS-1.13 - Installed commit
 
-A package that npm prepares from Git shall name the commit it was built from in its installed `package.json` as `gitHead`, as npm does for a published package, so a host's tooling can tell which commit a Git-dependency install holds: `prepare` writes the 40-character commit of the prepared tree after the build, and `postpack` takes it back out, so packing a checkout leaves its `package.json` unchanged. A tree outside Git gets no `gitHead`. `npm run check:git-install` checks that both installs carry the installed commit.
+A package that npm prepares from Git shall name the commit it was built from in its installed `package.json` as `gitHead`, as npm does for a published package, so a host's tooling can tell which commit a Git-dependency install holds: `prepare` writes the 40-character commit of the prepared tree after the build: the commit checked out in the package folder when that folder is the top of its own Git work tree, else the commit after `#` in the resolved dependency (`npm_package_resolved`), as for a GitHub dependency npm fetches as a tarball without `.git`; a package folder inside another repository never takes that repository's commit, and `postpack` takes it back out, so packing a checkout leaves its `package.json` unchanged. A tree with neither gets no `gitHead`. `npm run check:git-install` checks that both installs carry the installed commit.
 
 Implementation: `scripts/prepare.mjs`, `scripts/postpack.mjs`, `scripts/lib/git-head.mjs`, `scripts/check-git-install.mjs`
 Verification: `test/git-head.test.ts`
