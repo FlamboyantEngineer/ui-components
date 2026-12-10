@@ -57,10 +57,10 @@ Verification: `src/components/text-match/text-match.test.tsx`
 
 ### UIC-TEXT-MATCH-2.3 - Registration
 
-When the provider has `registerText`, each `TextMatch` shall register its text with it on mount, re-register when its text changes and unregister on unmount, through the cleanup function `registerText` returns, so the host can tell which groups hold a match. The provider renders no element. A provider with `isInherited` passes the enclosing provider's query and options through unchanged, ignoring its own, so a wrapper that highlights only sometimes can stay mounted while it does not.
+When the provider has `registerText`, each `TextMatch` shall register its text with it on mount, re-register when its text changes and unregister on unmount, through the cleanup function `registerText` returns, so the host can tell which groups hold a match. `registerText` may be a new function on every render, such as an inline one that updates the host's state: each registration calls the latest one, and a new function alone registers no text again. The provider renders no element. A provider with `isInherited` passes the enclosing provider's query and options through unchanged, ignoring its own, so a wrapper that highlights only sometimes can stay mounted while it does not.
 
 Implementation: `src/components/text-match/text-match.tsx`
-Verification: `src/components/text-match/text-match.test.tsx`
+Verification: `src/components/text-match/text-match.test.tsx`, `src/components/text-match/text-match-register.test.tsx`
 
 ### UIC-TEXT-MATCH-2.4 - Accessibility
 
