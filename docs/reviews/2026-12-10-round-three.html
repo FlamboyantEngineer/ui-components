@@ -1,0 +1,1117 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Third component library review · UI components</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #fafaf7;
+        --ink: #182a24;
+        --muted: #485c53;
+        --rule: #bfcfc6;
+        --wash: #e7efe7;
+        --link: #116348;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #15201b;
+          --ink: #edf3eb;
+          --muted: #b7c8bd;
+          --rule: #50645a;
+          --wash: #22362c;
+          --link: #a1e4bd;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        scroll-padding-top: 1.2rem;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          1rem/1.57 Inter,
+          system-ui,
+          sans-serif;
+      }
+      .shell {
+        max-width: 71rem;
+        margin: auto;
+        padding: 0 clamp(1rem, 4vw, 3.5rem);
+      }
+      header {
+        padding-block: 2rem 1.65rem;
+      }
+      .mast {
+        display: flex;
+        justify-content: space-between;
+        gap: 0.6rem;
+        flex-wrap: wrap;
+        border-bottom: 1px solid var(--rule);
+        padding-bottom: 0.8rem;
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+      .mast strong {
+        color: var(--ink);
+        font-weight: 650;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1,
+      h2 {
+        font-family: 'STIX Two Text', Georgia, serif;
+        font-weight: 500;
+        letter-spacing: -0.035em;
+      }
+      h1 {
+        font-size: clamp(2.65rem, 6.4vw, 5.1rem);
+        line-height: 1.03;
+        margin: 2.4rem 0 1rem;
+      }
+      header > p {
+        max-width: 62ch;
+        font-size: 1.16rem;
+        color: var(--muted);
+      }
+      .meta,
+      nav {
+        display: flex;
+        flex-wrap: wrap;
+        column-gap: 2.4rem;
+        row-gap: 0.45rem;
+      }
+      .meta {
+        margin-top: 1.8rem;
+        align-items: baseline;
+        color: var(--muted);
+      }
+      .meta b {
+        font:
+          500 1.75rem Georgia,
+          serif;
+        color: var(--ink);
+        margin-right: 0.2rem;
+      }
+      nav {
+        border-block: 1px solid var(--rule);
+        padding: 0.65rem 0;
+      }
+      a {
+        color: var(--link);
+        text-decoration-thickness: 1px;
+        text-underline-offset: 0.2em;
+      }
+      a:hover {
+        text-decoration-thickness: 2px;
+      }
+      a:focus-visible {
+        outline: 2px solid currentColor;
+        outline-offset: 3px;
+      }
+      .skip {
+        position: absolute;
+        transform: translateY(-130%);
+        background: var(--bg);
+        padding: 0.65rem;
+      }
+      .skip:focus {
+        transform: translateY(0);
+      }
+      main > section {
+        margin-top: 2.9rem;
+      }
+      h2 {
+        font-size: clamp(2rem, 4vw, 2.75rem);
+        line-height: 1.14;
+        margin-bottom: 0.8rem;
+      }
+      h3 {
+        font-size: 1.22rem;
+        line-height: 1.35;
+        margin: 1.9rem 0 0.6rem;
+      }
+      section > p {
+        margin: 0.75rem 0;
+        max-width: 83ch;
+      }
+      .toc {
+        margin: 1rem 0 1.8rem;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.35rem 1.3rem;
+        list-style: none;
+        padding: 1rem 1.15rem;
+        background: var(--wash);
+      }
+      .toc li {
+        display: flex;
+        gap: 0.5rem;
+        align-items: baseline;
+      }
+      .toc span {
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+      }
+      .group {
+        margin: 2rem 0;
+      }
+      .group h3 {
+        border-bottom: 2px solid var(--ink);
+        padding-bottom: 0.5rem;
+      }
+      table {
+        border-collapse: collapse;
+        text-align: left;
+        width: 100%;
+      }
+      th,
+      td {
+        vertical-align: top;
+        border-bottom: 1px solid var(--rule);
+        padding: 0.7rem 0.7rem 0.7rem 0;
+      }
+      thead th {
+        font-size: 0.84rem;
+        font-weight: 650;
+        color: var(--muted);
+      }
+      th[scope='row'] {
+        font-weight: 610;
+      }
+      .finds th[scope='row'] {
+        width: 20%;
+      }
+      .finds td {
+        width: 40%;
+      }
+      .refs {
+        font-size: 0.85rem;
+        margin-top: 0.45rem;
+      }
+      .metrics td {
+        font-variant-numeric: tabular-nums;
+      }
+      .evidence {
+        padding-inline-start: 1.3rem;
+      }
+      .evidence li,
+      .shell section > ul li {
+        margin: 0.45rem 0;
+      }
+      .evidence strong {
+        font-weight: 640;
+      }
+      footer {
+        border-top: 1px solid var(--rule);
+        margin-top: 2.5rem;
+        padding: 1.2rem 0 2rem;
+        color: var(--muted);
+        font-size: 0.86rem;
+      }
+      code {
+        overflow-wrap: anywhere;
+      }
+      @media (max-width: 650px) {
+        .toc {
+          grid-template-columns: 1fr;
+        }
+        .meta,
+        nav {
+          column-gap: 1.1rem;
+        }
+        .meta {
+          font-size: 0.9rem;
+        }
+        .meta b {
+          font-size: 1.4rem;
+        }
+        .finds,
+        .finds tbody,
+        .finds tr,
+        .finds th[scope='row'],
+        .finds td {
+          display: block;
+          width: 100%;
+        }
+        .finds thead {
+          position: absolute;
+          width: 1px;
+          height: 1px;
+          overflow: hidden;
+          clip-path: inset(50%);
+        }
+        .finds th[scope='row'],
+        .finds td {
+          border: 0;
+          padding: 0.25rem 0;
+        }
+        .finds th[scope='row'] {
+          padding-top: 0.75rem;
+        }
+        .finds tr {
+          border-bottom: 1px solid var(--rule);
+          padding-bottom: 0.6rem;
+        }
+        .metrics :is(th, td) {
+          padding: 0.45rem 0.3rem 0.45rem 0;
+          overflow-wrap: anywhere;
+        }
+        .metrics {
+          font-size: 0.94rem;
+        }
+      }
+      @media print {
+        .shell {
+          max-width: none;
+          padding: 0;
+        }
+        body {
+          font-size: 10pt;
+          background: white;
+          color: black;
+        }
+        .skip,
+        nav,
+        .toc {
+          display: none;
+        }
+        .group {
+          margin: 1rem 0;
+        }
+        h1,
+        h2,
+        h3 {
+          break-after: avoid;
+        }
+        tr,
+        li {
+          break-inside: avoid;
+        }
+        a {
+          color: inherit;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to findings</a>
+    <div class="shell">
+      <header>
+        <div class="mast">
+          <strong>FlamboyantEngineer / ui-components</strong
+          ><time datetime="2026-12-10">December 10, 2026</time>
+        </div>
+        <h1>Third component library review</h1>
+        <p>
+          Replacing a draft, reordering a queue, and changing a focused control exposed bugs that
+          ordinary first-render tests missed. Three performance changes also reduced repeated work
+          during dragging, drawing, and streaming.
+        </p>
+        <div class="meta">
+          <span><b>22</b> findings addressed</span><span><b>3</b> measured optimizations</span
+          ><span><b>1</b> earlier API decision open</span>
+        </div>
+      </header>
+      <nav aria-label="Report sections">
+        <a href="#findings">Findings</a><a href="#measurements">Measurements</a
+        ><a href="#checks">Verification</a><a href="#scope">Scope and decisions</a
+        ><a href="./2026-12-10-round-three.html" download="2026-12-10-round-three.html"
+          >Download HTML</a
+        >
+      </nav>
+      <main id="main">
+        <section id="findings">
+          <h2>Findings and changes</h2>
+          <ol class="toc">
+            <li><a href="#area-0">Editing and HTML export</a><span>5</span></li>
+            <li><a href="#area-1">Forms and validation</a><span>3</span></li>
+            <li><a href="#area-2">Focus and keyboard navigation</a><span>5</span></li>
+            <li><a href="#area-3">Pivot tables and boards</a><span>2</span></li>
+            <li><a href="#area-4">Chat and completion</a><span>3</span></li>
+            <li><a href="#area-5">Signature capture</a><span>2</span></li>
+            <li><a href="#area-6">Package verification</a><span>2</span></li>
+          </ol>
+          <section class="group" id="area-0">
+            <h3>Editing and HTML export</h3>
+            <table class="finds">
+              <thead>
+                <tr>
+                  <th scope="col">Finding</th>
+                  <th scope="col">What happened</th>
+                  <th scope="col">Change and evidence</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">Paired brackets in a replaced draft</th>
+                  <td>
+                    After a host replaced the source, CodeEditor could swallow a typed closing
+                    bracket at the same position as one inserted in the previous draft.
+                  </td>
+                  <td>
+                    External source changes clear the remembered pair. An acknowledged local edit
+                    preserves it. A controlled editor regression types the bracket in the
+                    replacement text.
+                    <p class="refs">
+                      <a
+                        href="https://github.com/FlamboyantEngineer/ui-components/blob/64be1cb3a58fab633a064ea2c9b531f9604026c3/src/components/code-editor/use-code-keys.ts"
+                        >Implementation</a
+                      >
+                      ·
+                      <a
+                        href="https://github.com/FlamboyantEngineer/ui-components/blob/64be1cb3a58fab633a064ea2c9b531f9604026c3/e2e/code-editor-coverage.spec.ts"
+                        >Regression evidence</a
+                      >
+                    </p>
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">Autofocus in a deferred comment editor</th>
+                  <td>
+                    A comment box configured to focus on mount could open with focus on the page.
+                    Its temporary plain textarea dropped the autofocus request.
+                  </td>
+                  <td>
+                    The stand-in receives autofocus and transfers it to the mention editor when it
+                    loads. A browser test checks the resulting editable element.
+                    <p class="refs">
+                      <a
+                        href="https://github.com/FlamboyantEngineer/ui-components/blob/64be1cb3a58fab633a064ea2c9b531f9604026c3/src/components/comment-composer/deferred-mentions.tsx"
+                        >Implementation</a
+                      >
+                      ·
+                      <a
+                        href="https://github.com/FlamboyantEngineer/ui-components/blob/64be1cb3a58fab633a064ea2c9b531f9604026c3/e2e/comment-composer.spec.ts"
+                        >Regression evidence</a
+                      >
+                    </p>
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">Removing the last mention</th>
+                  <td>
+                    Removing the last mention from an already focused draft could replace its rich
+                    editor with a plain textarea and discard the editing surface.
+                  </td>
+                  <td>
+                    The component remembers that the editor has been reached. The regression checks
+                    that the same editable element survives the host update.
+                    <p class="refs">
+                      <a
+                        href="https://github.com/FlamboyantEngineer/ui-components/blob/64be1cb3a58fab633a064ea2c9b531f9604026c3/src/components/comment-composer/deferred-mentions.tsx"
+                        >Implementation</a
+                      >
+                      ·
+                      <a
+                        href="https://github.com/FlamboyantEngineer/ui-components/blob/64be1cb3a58fab633a064ea2c9b531f9604026c3/src/components/comment-composer/rich/comment-mention-field.test.tsx"
+                        >Regression evidence</a
+                      >
+                    </p>
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">Void HTML tags from rich-text extensions</th>
+                  <td>
+                    Custom schemas could export &lt;BR&gt;&lt;/BR&gt; or
+                    &lt;source&gt;&lt;/source&gt;. A browser can interpret the extra closing BR as a
+                    second line break.
+                  </td>
+                  <td>
+                    Export recognizes HTML void elements regardless of tag-name case and emits a
+                    single opening tag. Unit tests cover the markup, and a browser verifies the
+                    parsed result.
+                    <p class="refs">
+                      <a
+                        href="https://github.com/FlamboyantEngineer/ui-components/blob/64be1cb3a58fab633a064ea2c9b531f9604026c3/src/components/rich-text-editor/rich-text-export.ts"
+                        >Implementation</a
+                      >
+                      ·
+                      <a
+                        href="https://github.com/FlamboyantEngineer/ui-components/blob/64be1cb3a58fab633a064ea2c9b531f9604026c3/e2e/rich-text-editor.spec.ts"
+                        >Regression evidence</a
+                      >
+                    </p>
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">Custom marks with spanning disabled</th>
+                  <td>
+                    HTML export joined neighboring text runs under one wrapper even when an
+                    extension declared spanning: false.
+                  </td>
+                  <td>
+                    The serializer closes the mark at the node boundary. A nested bold mark
+                    exercises the case where only part of the mark stack changes.
+                    <p class="refs">
+                      <a
+                        href="https://github.com/FlamboyantEngineer/ui-components/blob/64be1cb3a58fab633a064ea2c9b531f9604026c3/src/components/rich-text-editor/rich-text-export.ts"
+                        >Implementation</a
+                      >
+                      ·
+                      <a
+                        href="https://github.com/FlamboyantEngineer/ui-components/blob/64be1cb3a58fab633a064ea2c9b531f9604026c3/src/components/rich-text-editor/rich-text-export.test.ts"
+                        >Regression evidence</a
+                      >
+                    </p>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </section>
+          <section class="group" id="area-1">
+            <h3>Forms and validation</h3>
+            <table class="finds">
+              <thead>
+                <tr>
+                  <th scope="col">Finding</th>
+                  <th scope="col">What happened</th>
+                  <th scope="col">Change and evidence</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">One-cell verification codes</th>
+                  <td>
+                    Typing a replacement digit into a completed single-cell PinInput fired
+                    onComplete a second time.
+                  </td>
+                  <td>
+                    Typing into a filled cell commits the change. Completing from empty, pasting a
+                    full code and pressing Enter retain their completion callbacks.
+                    <p class="refs">
+                      <a
+                        href="https://github.com/FlamboyantEngineer/ui-components/blob/64be1cb3a58fab633a064ea2c9b531f9604026c3/src/components/pin-input/pin-input-cells.tsx"
+                        >Implementation</a
+                      >
+                      ·
+                      <a
+                        href="https://github.com/FlamboyantEngineer/ui-components/blob/64be1cb3a58fab633a064ea2c9b531f9604026c3/e2e/pin-input.spec.ts"
+                        >Regression evidence</a
+                      >
+                    </p>
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">Required file validation</th>
+                  <td>
+                    After an empty submission, adding a file cleared the visible error. Removing the
+                    file immediately brought the old error back before another submission.
+                  </td>
+                  <td>
+                    Listing a file clears the prior validation state. A browser test removes the
+                    file and submits again to verify both points in the sequence.
+                    <p class="refs">
+                      <a
+                        href="https://github.com/FlamboyantEngineer/ui-components/blob/64be1cb3a58fab633a064ea2c9b531f9604026c3/src/components/file-upload/file-upload-form.tsx"
+                        >Implementation</a
+                      >
+                      ·
+                      <a
+                        href="https://github.com/FlamboyantEngineer/ui-components/blob/64be1cb3a58fab633a064ea2c9b531f9604026c3/e2e/file-upload.spec.ts"
+                        >Regression evidence</a
+                      >
+                    </p>
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">Month-to-year picker changes</th>
+                  <td>
+                    An open PeriodField reused the month page number as a year-page index. Switching
+                    granularity could display “1 – 1” with the selected year out of view.
+                  </td>
+                  <td>
+                    The picker rebuilds its page and focus for the new granularity while the dialog
+                    stays open. The test changes modes with a selected year of 2027.
+                    <p class="refs">
+                      <a
+                        href="https://github.com/FlamboyantEngineer/ui-components/blob/64be1cb3a58fab633a064ea2c9b531f9604026c3/src/components/period-field/period-field.tsx"
+                        >Implementation</a
+                      >
+                      ·
+                      <a
+                        href="https://github.com/FlamboyantEngineer/ui-components/blob/64be1cb3a58fab633a064ea2c9b531f9604026c3/e2e/period-field.spec.ts"
+                        >Regression evidence</a
+                      >
+                    </p>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </section>
+          <section class="group" id="area-2">
+            <h3>Focus and keyboard navigation</h3>
+            <table class="finds">
+              <thead>
+                <tr>
+                  <th scope="col">Finding</th>
+                  <th scope="col">What happened</th>
+                  <th scope="col">Change and evidence</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">Repeated Tour anchors</th>
+                  <td>
+                    If two steps targeted the same element, advancing to the second step did not
+                    reveal it again after the user scrolled away.
+                  </td>
+                  <td>
+                    The resolved target carries the step identity. Advancing reveals the current
+                    step’s anchor even when the DOM element is shared.
+                    <p class="refs">
+                      <a
+                        href="https://github.com/FlamboyantEngineer/ui-components/blob/64be1cb3a58fab633a064ea2c9b531f9604026c3/src/components/tour/use-tour-target.ts"
+                        >Implementation</a
+                      >
+                      ·
+                      <a
+                        href="https://github.com/FlamboyantEngineer/ui-components/blob/64be1cb3a58fab633a064ea2c9b531f9604026c3/e2e/tour.spec.ts"
+                        >Regression evidence</a
+                      >
+                    </p>
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">Tour targets selected by an attribute</th>
+                  <td>
+                    Changing a class or data attribute on a mounted element could create or remove a
+                    selector match without updating the visible tour.
+                  </td>
+                  <td>
+                    An open selector-based tour observes attribute mutations and looks up its anchor
+                    again. The browser case toggles whether a mounted element matches.
+                    <p class="refs">
+                      <a
+                        href="https://github.com/FlamboyantEngineer/ui-components/blob/64be1cb3a58fab633a064ea2c9b531f9604026c3/src/components/tour/use-tour-target.ts"
+                        >Implementation</a
+                      >
+                      ·
+                      <a
+                        href="https://github.com/FlamboyantEngineer/ui-components/blob/64be1cb3a58fab633a064ea2c9b531f9604026c3/src/components/tour/tour.test.tsx"
+                        >Regression evidence</a
+                      >
+                    </p>
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">Disabling a focused DockPanel launcher</th>
+                  <td>
+                    Disabling the launcher holding focus could strand focus on an unavailable
+                    control or lose it to the page.
+                  </td>
+                  <td>
+                    DockPanel’s recovery policy considers disabled controls. Its browser regression
+                    verifies that focus moves to an enabled launcher.
+                    <p class="refs">
+                      <a
+                        href="https://github.com/FlamboyantEngineer/ui-components/blob/64be1cb3a58fab633a064ea2c9b531f9604026c3/src/components/dock-panel/use-dock-panel-focus.ts"
+                        >Implementation</a
+                      >
+                      ·
+                      <a
+                        href="https://github.com/FlamboyantEngineer/ui-components/blob/64be1cb3a58fab633a064ea2c9b531f9604026c3/e2e/dock-panel.spec.ts"
+                        >Regression evidence</a
+                      >
+                    </p>
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">Disabled ResizeHandle tab stops</th>
+                  <td>
+                    A standalone disabled separator still took keyboard focus when the host
+                    specified tabIndex=0.
+                  </td>
+                  <td>
+                    Disabled handles leave the tab order. Tests also check explicit tab stops on
+                    enabled handles and forwarding of caller event handlers.
+                    <p class="refs">
+                      <a
+                        href="https://github.com/FlamboyantEngineer/ui-components/blob/64be1cb3a58fab633a064ea2c9b531f9604026c3/src/components/split-view/resize-handle.tsx"
+                        >Implementation</a
+                      >
+                      ·
+                      <a
+                        href="https://github.com/FlamboyantEngineer/ui-components/blob/64be1cb3a58fab633a064ea2c9b531f9604026c3/src/components/split-view/split-view.test.tsx"
+                        >Regression evidence</a
+                      >
+                    </p>
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">Nested relation walks</th>
+                  <td>
+                    An outer RelationColumns could intercept an arrow key from a nested walk.
+                    ArrowRight moved focus to an upstream row of the inner walk instead of its
+                    downstream row.
+                  </td>
+                  <td>
+                    Each walk handles rows and columns it directly owns. Browser coverage navigates
+                    the inner and outer walks independently.
+                    <p class="refs">
+                      <a
+                        href="https://github.com/FlamboyantEngineer/ui-components/blob/64be1cb3a58fab633a064ea2c9b531f9604026c3/src/components/relation-columns/relation-columns.tsx"
+                        >Implementation</a
+                      >
+                      ·
+                      <a
+                        href="https://github.com/FlamboyantEngineer/ui-components/blob/64be1cb3a58fab633a064ea2c9b531f9604026c3/e2e/relation-columns.spec.ts"
+                        >Regression evidence</a
+                      >
+                    </p>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </section>
+          <section class="group" id="area-3">
+            <h3>Pivot tables and boards</h3>
+            <table class="finds">
+              <thead>
+                <tr>
+                  <th scope="col">Finding</th>
+                  <th scope="col">What happened</th>
+                  <th scope="col">Change and evidence</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">Mixed PivotTable group order</th>
+                  <td>
+                    The same three keys, −10, −2 and the text “−5”, could appear in three orders
+                    depending on the input order. Both row and column groups were affected.
+                  </td>
+                  <td>
+                    With the requested spreadsheet convention, ascending order places numbers first,
+                    then text, then booleans, then empty groups. Six input permutations now agree on
+                    both axes.
+                    <p class="refs">
+                      <a
+                        href="https://github.com/FlamboyantEngineer/ui-components/blob/64be1cb3a58fab633a064ea2c9b531f9604026c3/src/utils/pivot.ts"
+                        >Implementation</a
+                      >
+                      ·
+                      <a
+                        href="https://github.com/FlamboyantEngineer/ui-components/blob/64be1cb3a58fab633a064ea2c9b531f9604026c3/src/utils/pivot.test.ts"
+                        >Regression evidence</a
+                      >
+                    </p>
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">Board drag target checks</th>
+                  <td>
+                    Checking the available destinations in a long column repeatedly searched the
+                    same card list. The cost grew rapidly as the number of candidate positions
+                    increased.
+                  </td>
+                  <td>
+                    A cell lazily indexes the first occurrence of each key. Dropping at the end
+                    finds the last other card without copying the cell. Across 620,000 differential
+                    cases, moves and rejected targets matched the previous model, including
+                    duplicate and mixed-type keys.
+                    <p class="refs">
+                      <a
+                        href="https://github.com/FlamboyantEngineer/ui-components/blob/64be1cb3a58fab633a064ea2c9b531f9604026c3/src/components/board/board-moves.ts"
+                        >Implementation</a
+                      >
+                      ·
+                      <a
+                        href="https://github.com/FlamboyantEngineer/ui-components/blob/64be1cb3a58fab633a064ea2c9b531f9604026c3/src/components/board/board-moves.test.ts"
+                        >Regression evidence</a
+                      >
+                    </p>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </section>
+          <section class="group" id="area-4">
+            <h3>Chat and completion</h3>
+            <table class="finds">
+              <thead>
+                <tr>
+                  <th scope="col">Finding</th>
+                  <th scope="col">What happened</th>
+                  <th scope="col">Change and evidence</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">Reordering a held chat queue</th>
+                  <td>
+                    Editing the first queued prompt could also block a different message that was
+                    subsequently moved ahead of it.
+                  </td>
+                  <td>
+                    A reorder or removal rechecks the current head. The newly eligible prompt sends
+                    while the draft being edited stays available.
+                    <p class="refs">
+                      <a
+                        href="https://github.com/FlamboyantEngineer/ui-components/blob/64be1cb3a58fab633a064ea2c9b531f9604026c3/src/components/chat/chat-engine.ts"
+                        >Implementation</a
+                      >
+                      ·
+                      <a
+                        href="https://github.com/FlamboyantEngineer/ui-components/blob/64be1cb3a58fab633a064ea2c9b531f9604026c3/e2e/chat.spec.ts"
+                        >Regression evidence</a
+                      >
+                    </p>
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">Recalling prompts during a streamed reply</th>
+                  <td>
+                    Each assistant update reassembled the text and mention tokens of earlier user
+                    prompts, even though their message parts had stayed the same.
+                  </td>
+                  <td>
+                    Prompt text and token offsets are reused by parts identity. Unchanged history
+                    also keeps its array identity for consumers. A regression checks an
+                    assistant-only update.
+                    <p class="refs">
+                      <a
+                        href="https://github.com/FlamboyantEngineer/ui-components/blob/64be1cb3a58fab633a064ea2c9b531f9604026c3/src/components/chat/chat-model.ts"
+                        >Implementation</a
+                      >
+                      ·
+                      <a
+                        href="https://github.com/FlamboyantEngineer/ui-components/blob/64be1cb3a58fab633a064ea2c9b531f9604026c3/src/components/chat/chat-controller.test.tsx"
+                        >Regression evidence</a
+                      >
+                    </p>
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">Refreshing the first keyboard-selected completion</th>
+                  <td>
+                    After explicitly wrapping the selection to the first option, an asynchronous
+                    reorder could switch it to a different suggestion.
+                  </td>
+                  <td>
+                    The component records whether the keyboard selected the option independently of
+                    its index. The browser test reorders the options and accepts the original
+                    suggestion.
+                    <p class="refs">
+                      <a
+                        href="https://github.com/FlamboyantEngineer/ui-components/blob/64be1cb3a58fab633a064ea2c9b531f9604026c3/src/components/completion-list/completion-state.ts"
+                        >Implementation</a
+                      >
+                      ·
+                      <a
+                        href="https://github.com/FlamboyantEngineer/ui-components/blob/64be1cb3a58fab633a064ea2c9b531f9604026c3/e2e/completion-list.spec.ts"
+                        >Regression evidence</a
+                      >
+                    </p>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </section>
+          <section class="group" id="area-5">
+            <h3>Signature capture</h3>
+            <table class="finds">
+              <thead>
+                <tr>
+                  <th scope="col">Finding</th>
+                  <th scope="col">What happened</th>
+                  <th scope="col">Change and evidence</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">Replacing multiline signature paths</th>
+                  <td>
+                    Two SVG strokes and one stroke containing the same lines produced the same owner
+                    key. Replacing the signature while drawing could commit an old stroke into the
+                    new value.
+                  </td>
+                  <td>
+                    The key includes the boundaries between individual paths. The browser test
+                    performs two replacements during drawing and verifies that both cancel the live
+                    stroke without a commit.
+                    <p class="refs">
+                      <a
+                        href="https://github.com/FlamboyantEngineer/ui-components/blob/64be1cb3a58fab633a064ea2c9b531f9604026c3/src/components/signature-pad/signature-surface.tsx"
+                        >Implementation</a
+                      >
+                      ·
+                      <a
+                        href="https://github.com/FlamboyantEngineer/ui-components/blob/64be1cb3a58fab633a064ea2c9b531f9604026c3/e2e/signature-pad.spec.ts"
+                        >Regression evidence</a
+                      >
+                    </p>
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">Incremental SVG stroke drawing</th>
+                  <td>
+                    Each pointer move refiltered every previous sample and formatted the entire
+                    stroke again.
+                  </td>
+                  <td>
+                    The drawing code retains completed curves and updates only the tail. The path
+                    string matched the previous implementation at all 21,143 prefixes across 250
+                    seeded strokes.
+                    <p class="refs">
+                      <a
+                        href="https://github.com/FlamboyantEngineer/ui-components/blob/64be1cb3a58fab633a064ea2c9b531f9604026c3/src/components/signature-pad/signature-path.ts"
+                        >Implementation</a
+                      >
+                      ·
+                      <a
+                        href="https://github.com/FlamboyantEngineer/ui-components/blob/64be1cb3a58fab633a064ea2c9b531f9604026c3/src/components/signature-pad/signature-path.test.ts"
+                        >Regression evidence</a
+                      >
+                    </p>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </section>
+          <section class="group" id="area-6">
+            <h3>Package verification</h3>
+            <table class="finds">
+              <thead>
+                <tr>
+                  <th scope="col">Finding</th>
+                  <th scope="col">What happened</th>
+                  <th scope="col">Change and evidence</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">Missing maps and unresolved map sources</th>
+                  <td>
+                    A packed library could lose a JavaScript or declaration source map, omit its
+                    mapping link, or point to a directory as its original source and still pass
+                    verification.
+                  </td>
+                  <td>
+                    The verifier follows each mapping link to a packed map. Map sources must be
+                    packed files or embedded text. A fixture runs the real checker against valid and
+                    damaged tarballs.
+                    <p class="refs">
+                      <a
+                        href="https://github.com/FlamboyantEngineer/ui-components/blob/64be1cb3a58fab633a064ea2c9b531f9604026c3/scripts/check-package.mjs"
+                        >Implementation</a
+                      >
+                      ·
+                      <a
+                        href="https://github.com/FlamboyantEngineer/ui-components/blob/64be1cb3a58fab633a064ea2c9b531f9604026c3/test/packed-package.test.ts"
+                        >Regression evidence</a
+                      >
+                    </p>
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">Direct JavaScript tooling exports</th>
+                  <td>
+                    The import check skipped direct .mjs and default-only JavaScript exports. A
+                    packaged tooling entry that threw on import could still pass.
+                  </td>
+                  <td>
+                    Node resolves explicit entries using the installed package’s export conditions.
+                    The checker imports each JavaScript target. The tarball fixture also includes a
+                    conditional CSS target.
+                    <p class="refs">
+                      <a
+                        href="https://github.com/FlamboyantEngineer/ui-components/blob/64be1cb3a58fab633a064ea2c9b531f9604026c3/scripts/lib/package-exports.mjs"
+                        >Implementation</a
+                      >
+                      ·
+                      <a
+                        href="https://github.com/FlamboyantEngineer/ui-components/blob/64be1cb3a58fab633a064ea2c9b531f9604026c3/test/packed-package.test.ts"
+                        >Regression evidence</a
+                      >
+                    </p>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </section>
+        </section>
+        <section id="measurements">
+          <h2>Measurements</h2>
+          <table class="metrics">
+            <thead>
+              <tr>
+                <th scope="col">Workload</th>
+                <th scope="col">Before</th>
+                <th scope="col">After</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Board, 40 sweeps of 25 cards</th>
+                <td>0.87 ms</td>
+                <td>1.07 ms</td>
+              </tr>
+              <tr>
+                <th scope="row">Board, 40 sweeps of 250 cards</th>
+                <td>20.54 ms</td>
+                <td>12.98 ms</td>
+              </tr>
+              <tr>
+                <th scope="row">Board, 40 sweeps of 1,000 cards</th>
+                <td>122.40 ms</td>
+                <td>33.24 ms</td>
+              </tr>
+              <tr>
+                <th scope="row">Board, 40 sweeps of 4,000 cards</th>
+                <td>1,776.53 ms</td>
+                <td>124.41 ms</td>
+              </tr>
+              <tr>
+                <th scope="row">Live signature, 1,000 pointer samples</th>
+                <td>341.82 ms</td>
+                <td>16.05 ms</td>
+              </tr>
+              <tr>
+                <th scope="row">Chat, one frame with 250 previous prompts</th>
+                <td>0.0346 ms</td>
+                <td>0.0042 ms</td>
+              </tr>
+              <tr>
+                <th scope="row">Chat, one frame with 1,000 previous prompts</th>
+                <td>0.1392 ms</td>
+                <td>0.0145 ms</td>
+              </tr>
+              <tr>
+                <th scope="row">Chat, one frame with 4,000 previous prompts</th>
+                <td>0.6171 ms</td>
+                <td>0.0608 ms</td>
+              </tr>
+            </tbody>
+          </table>
+          <p>
+            Times are local Node 22 medians. Each Board sample timed root, before-card and
+            after-card candidates across 40 prebuilt layouts. The first lookup in each layout
+            includes the cost of indexing its cell. The 25-card runs show the cost of building the
+            index on a small board. Board and SignaturePad used nine alternating runs. Each
+            signature run materialized the live path at every sample.
+          </p>
+          <p>
+            The Chat measurement used seven timed batches of 120 assistant frames after two
+            warm-ups. Every previous user prompt had two text parts and a mention. These CPU
+            measurements exclude React rendering, DOM updates and browser painting.
+          </p>
+        </section>
+        <section id="checks">
+          <h2>Verification</h2>
+          <ul class="evidence">
+            <li>
+              <strong>Unit tests.</strong> The final dependency-based selection passed 3,404 tests
+              across 313 files. It includes the packed-package fixtures and shared focus and
+              completion consumers.
+            </li>
+            <li>
+              <strong>Browser and accessibility coverage.</strong> All 522 distinct Chromium
+              component and consumer cases passed across the integrated runs, together with 51
+              cross-lab rendering and accessibility cases. After identifying the duplicate Meter
+              change, the complete ProgressBar and Meter browser selection and their accessibility
+              checks were repeated on the rebuilt labs. The final SignaturePad and PivotTable runs
+              also passed.
+            </li>
+            <li>
+              <strong>Reproductions.</strong> All five editor regression cases failed on the review
+              base. Focus, queue ownership, file validation, period granularity, mixed-key sorting
+              and signature replacement also have before-and-after tests.
+            </li>
+            <li>
+              <strong>Performance and equivalence.</strong> 620,000 Board results matched the
+              original model. Signature paths matched at all 21,143 sample prefixes tested. Prompt
+              history retained the same ordered text and mention offsets during streaming.
+            </li>
+            <li>
+              <strong>Packed package.</strong> The real tarball contained 8,884 files and resolved
+              3,444 source-map references. Public type checks covered 1,705 declaration files and
+              ref support for 431 exported components. All nine consumer bundles met their budgets.
+              An installed Next.js 16.5 consumer built, served and hydrated the package.
+            </li>
+            <li>
+              <strong>Repository checks.</strong> Type checking, ESLint, Oxlint, formatting and the
+              repository’s spec, lab, structure, export and client-boundary checks passed. All 179
+              labs built.
+            </li>
+            <li>
+              <strong>Report usability.</strong> The standalone HTML was tested at widths of 320,
+              390 and 1,440 pixels. Offline section navigation, download content, horizontal fit and
+              axe accessibility checks passed.
+            </li>
+          </ul>
+          <p>
+            <a
+              href="https://github.com/FlamboyantEngineer/ui-components/actions/workflows/ci.yml?query=branch%3Areview%2Fui-components-dec-10-round-three"
+              >Full CI for the review branch</a
+            >
+          </p>
+        </section>
+        <section id="scope">
+          <h2>Scope and decisions</h2>
+          <p>
+            Six GPT-6.2 Sol reviewers at high reasoning effort examined authoring, data views,
+            fields, interactions, chat and tooling. The integration review covered signatures,
+            numeric ranges and the combined changes. Additional paths inspected included MergeView,
+            TextDiff, RedlineCompare, ExpressionField, Matrix, Trace, chart axes, navigation menus,
+            shortcut dispatch, upload and retry state, release staging, and package entry discovery.
+          </p>
+          <h3>Mixed PivotTable keys</h3>
+          <p>
+            The requested spreadsheet convention gives number, text, boolean and empty groups a
+            consistent place. Numbers sort numerically, text follows the locale collator, and false
+            precedes true. The change applies on both axes and keeps differently typed keys
+            distinct.
+            <a
+              href="https://github.com/FlamboyantEngineer/ui-components/blob/64be1cb3a58fab633a064ea2c9b531f9604026c3/specs/PIVOT-TABLE.md"
+              >PivotTable specification</a
+            >
+          </p>
+          <h3>Open ChoiceGroup decision</h3>
+          <p>
+            Two sibling options with the values <code>1</code> and <code>"1"</code> can cause
+            selection of the second option to report the first. A typed callback can distinguish the
+            two, while a native form submits the string <code>"1"</code> for either option. The
+            proposed callback fix preserves the selected type and keeps the form payload. Requiring
+            unique string values would instead make hosts change those options. This earlier API
+            decision remains open.
+            <a href="https://github.com/FlamboyantEngineer/ui-components/pull/272"
+              >Earlier discussion and candidate</a
+            >
+          </p>
+          <h3>Relationship to earlier work</h3>
+          <p>
+            This branch starts at the development commit that integrated PR #279. The findings and
+            counts above cover this pass. The first review was merged previously. The second review
+            and PR #145 were open during this pass. The reviewers independently reproduced an
+            overflow in the Meter default optimum, then confirmed that PR #145 already contains the
+            fix and regressions. It is excluded from this review’s count.
+            <a href="https://github.com/FlamboyantEngineer/ui-components/pull/272">First review</a>
+            ·
+            <a href="https://github.com/FlamboyantEngineer/ui-components/pull/282">Second review</a>
+            · <a href="https://github.com/FlamboyantEngineer/ui-components/pull/145">PR #145</a> ·
+            <a href="https://github.com/FlamboyantEngineer/ui-components/pull/279">PR #279</a>
+          </p>
+        </section>
+      </main>
+      <footer>
+        Review base
+        <a
+          href="https://github.com/FlamboyantEngineer/ui-components/commit/1a44c4b6e5f5a8e1900d2f733e06df783d02717a"
+          >1a44c4b6e</a
+        >
+        · Target <code>dev</code> · Branch <code>review/ui-components-dec-10-round-three</code>
+      </footer>
+    </div>
+  </body>
+</html>
