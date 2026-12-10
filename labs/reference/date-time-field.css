@@ -576,5 +576,11 @@
  * its content's width, so a clean field keeps the button's room whenever it draws restore buttons.
  */
 .ui-date-time-field[data-restore-button]:not([data-dirty]) .ui-date-time-field__group {
-  padding-inline-end: calc(8px + var(--ref-field-button));
+  padding-inline-end: calc(var(--ref-control-height) + 2px);
+}
+
+/* As large as the calendar button beside it, so a wrapped row keeps its height. */
+.ui-date-time-field .ui-date-time-field__group > .ui-field-restore-button {
+  width: calc(var(--ref-control-height) - 6px);
+  height: calc(var(--ref-control-height) - 6px);
 }

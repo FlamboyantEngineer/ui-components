@@ -76,6 +76,8 @@ function DateTime({ state }: { state: Dirtiness }) {
     <DateTimeField
       label="Due"
       mode="date-time"
+      // The earlier date takes a line of its own in a narrow column; the row keeps its size.
+      changeLayout="hidden"
       {...useSample<string | null>('2026-04-03T09:30', '2026-04-05T14:00', state)}
     />
   );
