@@ -32,6 +32,13 @@ With `ignoreAccents` (on `TextMatchProvider`, or in the options of `normalizeMat
 Implementation: `src/components/text-match/match-ranges.ts`, `src/components/text-match/text-match.tsx`
 Verification: `src/components/text-match/text-match.test.tsx`, `e2e/text-match.spec.ts`
 
+### UIC-TEXT-MATCH-1.5 - Bounded queries
+
+`splitMatchTerms` shall give each distinct term once, in the order it first appears in the query, and at most the first 64 distinct terms, so a pasted paragraph searches its distinct words and a pasted page no more than 64 of them. `findTermRanges` and `textMatchesTerms` shall search a term that folds the same as an earlier one once, under the earlier term's index, and leave out the terms after the first 64 distinct ones, however the caller built the terms; an empty term still matches nothing. A query's cost is therefore bounded by 64 searches of each text, whatever its length.
+
+Implementation: `src/components/text-match/match-ranges.ts`
+Verification: `src/components/text-match/match-ranges.test.ts`
+
 ## UIC-TEXT-MATCH-2 - Highlighting
 
 ### UIC-TEXT-MATCH-2.1 - Marks
