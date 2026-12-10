@@ -32,6 +32,16 @@ import { serializeRichTextHtml } from './rich-text-export.js';
 
 installEditorDom();
 
+/** A ResizeObserver class that records the elements it is asked to observe. */
+const recordingObserver = (into: Element[]) =>
+  class {
+    observe(target: Element) {
+      into.push(target);
+    }
+    unobserve() {}
+    disconnect() {}
+  };
+
 const note: RichTextDocument = {
   type: 'doc',
   content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Pick pears' }] }],
@@ -218,14 +228,6 @@ describe('RichTextEditor', () => {
     if (!view) throw new Error('The frame has no window.');
     const observed: Element[] = [];
     const scriptObserved: Element[] = [];
-    const recordingObserver = (into: Element[]) =>
-      class {
-        observe(target: Element) {
-          into.push(target);
-        }
-        unobserve() {}
-        disconnect() {}
-      };
     Object.assign(view, { ResizeObserver: recordingObserver(observed) });
     vi.stubGlobal('ResizeObserver', recordingObserver(scriptObserved));
     try {
@@ -556,6 +558,23 @@ describe('RichTextEditor', () => {
     expect(value()?.content?.[0]).toMatchObject({ type: 'heading', attrs: { level: 2 } });
     await user.keyboard('{Control>}{Alt>}0{/Alt}{/Control}');
     expect(blockTypes(value())).toEqual(['paragraph']);
+  });
+
+  it('UIC-RICH-TEXT-EDITOR-3.1 keeps redo with nothing to redo from undoing under Caps Lock', async () => {
+    const { user, value } = renderEditor({
+      defaultValue: { type: 'doc', content: [paragraph('Pick pears')] },
+      children: <ViewProbe />,
+    });
+    selectRange(11);
+    await user.keyboard(' now');
+    // Caps Lock on: the browser reports the lower-case letter with Shift held, as user-event does.
+    const capsRedo = '{Control>}{Shift>}z{/Shift}{/Control}';
+    await user.keyboard(capsRedo);
+    expect(value()?.content?.[0]?.content).toEqual([{ type: 'text', text: 'Pick pears now' }]);
+    await user.keyboard('{Control>}z{/Control}');
+    expect(value()?.content?.[0]?.content).toEqual([{ type: 'text', text: 'Pick pears' }]);
+    await user.keyboard(capsRedo);
+    expect(value()?.content?.[0]?.content).toEqual([{ type: 'text', text: 'Pick pears now' }]);
   });
 
   it('UIC-RICH-TEXT-EDITOR-3.2 turns Markdown shortcuts into blocks and marks', async () => {

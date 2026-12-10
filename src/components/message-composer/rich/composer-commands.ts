@@ -10,7 +10,7 @@ import {
   newlineInCode,
   splitBlock,
 } from 'prosemirror-commands';
-import { closeHistory, history, redo, undo } from 'prosemirror-history';
+import { closeHistory, history } from 'prosemirror-history';
 import { inputRules, textblockTypeInputRule, undoInputRule } from 'prosemirror-inputrules';
 import { keymap } from 'prosemirror-keymap';
 import { Fragment, type Node, type Schema, Slice } from 'prosemirror-model';
@@ -23,6 +23,7 @@ import {
   type Transaction,
 } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
+import { historyKeys } from '../../rich-text-editor/history-keys.js';
 import { type PillAttributes, readPillAttributes, toPillText } from './composer-schema.js';
 
 /** Whether the caret or selection is in a code block. */
@@ -174,9 +175,7 @@ export function createComposerPlugins(schema: Schema): Plugin[] {
     history(),
     inputRules({ rules }),
     keymap({
-      'Mod-z': undo,
-      'Shift-Mod-z': redo,
-      'Mod-y': redo,
+      ...historyKeys,
       'Mod-b': wrapSelection('**'),
       'Mod-i': wrapSelection('_'),
       Backspace: chainCommands(undoInputRule, unwrapEmptyCodeBlock),

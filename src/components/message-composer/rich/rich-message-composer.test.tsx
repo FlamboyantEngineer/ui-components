@@ -311,6 +311,21 @@ describe('RichMessageComposer', () => {
     expect(onChange).toHaveBeenLastCalledWith({ text: '', tokens: [] });
   });
 
+  it('UIC-MESSAGE-COMPOSER-4.6 redoes with Ctrl+Shift+Z under Caps Lock and never undoes with it', async () => {
+    const onChange = vi.fn();
+    const { user } = renderComposer({ onChange });
+    await user.click(box());
+    await user.keyboard('pears');
+    // Caps Lock on: the browser reports the lower-case letter with Shift held, as user-event does.
+    const capsRedo = '{Control>}{Shift>}z{/Shift}{/Control}';
+    await user.keyboard(capsRedo);
+    expect(onChange).toHaveBeenLastCalledWith({ text: 'pears', tokens: [] });
+    await user.keyboard('{Control>}z{/Control}');
+    expect(onChange).toHaveBeenLastCalledWith({ text: '', tokens: [] });
+    await user.keyboard(capsRedo);
+    expect(onChange).toHaveBeenLastCalledWith({ text: 'pears', tokens: [] });
+  });
+
   it('UIC-MESSAGE-COMPOSER-4.7 UIC-MESSAGE-COMPOSER-3.2 pastes plain text with its spacing and attaches pasted and dropped files', async () => {
     const onAttach = vi.fn();
     const onChange = vi.fn();

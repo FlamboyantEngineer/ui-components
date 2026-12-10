@@ -72,9 +72,9 @@ Verification: `src/components/rich-text-editor/rich-text-editor.test.tsx`, `e2e/
 
 ### UIC-RICH-TEXT-EDITOR-3.1 - Keyboard shortcuts
 
-The editor shall run these shortcuts (`Mod` is Ctrl, or Cmd on Apple platforms) when the schema has the types they need: Mod+B bold, Mod+I italic, Mod+U underline, Mod+Shift+S strike, Mod+E inline code; Mod+Alt+0 paragraph, Mod+Alt+1 to 3 headings, Mod+Alt+C code block; Mod+Shift+7 numbered list, Mod+Shift+8 bullet list, Mod+Shift+9 task list, Mod+Shift+B quote; Mod+Z undo, Mod+Shift+Z and Mod+Y redo; Alt+Shift+Up and Down move the block (UIC-RICH-TEXT-EDITOR-5.5); plus ProseMirror's base keys.
+The editor shall run these shortcuts (`Mod` is Ctrl, or Cmd on Apple platforms) when the schema has the types they need: Mod+B bold, Mod+I italic, Mod+U underline, Mod+Shift+S strike, Mod+E inline code; Mod+Alt+0 paragraph, Mod+Alt+1 to 3 headings, Mod+Alt+C code block; Mod+Shift+7 numbered list, Mod+Shift+8 bullet list, Mod+Shift+9 task list, Mod+Shift+B quote; Mod+Z undo, Mod+Shift+Z and Mod+Y redo (Mod+Shift+Z keeps its key with nothing to redo, so with Caps Lock on, which sends a lower-case `z` with Shift, it never undoes); Alt+Shift+Up and Down move the block (UIC-RICH-TEXT-EDITOR-5.5); plus ProseMirror's base keys.
 
-Implementation: `src/components/rich-text-editor/rich-text-keys.ts`
+Implementation: `src/components/rich-text-editor/rich-text-keys.ts`, `src/components/rich-text-editor/history-keys.ts`
 Verification: `src/components/rich-text-editor/rich-text-editor.test.tsx`, `src/components/rich-text-editor/block-handle.test.tsx`, `e2e/rich-text-editor.spec.ts`
 
 ### UIC-RICH-TEXT-EDITOR-3.2 - Markdown shortcuts

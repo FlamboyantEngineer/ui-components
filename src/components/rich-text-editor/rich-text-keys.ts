@@ -15,6 +15,7 @@ import { liftListItem, sinkListItem, splitListItem } from 'prosemirror-schema-li
 import type { Command, EditorState, Plugin } from 'prosemirror-state';
 import { findWrapping } from 'prosemirror-transform';
 import { toEngineCommand } from './engine-commands.js';
+import { historyKeys } from './history-keys.js';
 import { placeAfterLeaf } from './insert-commands.js';
 import { makeItemTask } from './list-conversion.js';
 import type { RichTextCommand } from './rich-text-command.js';
@@ -24,9 +25,6 @@ type RuleRange = [start: number, end: number];
 
 /** Shortcuts that run a library command, by ProseMirror key name (`Mod` is Ctrl, or Cmd on Apple). */
 const commandKeys: ReadonlyArray<[string, RichTextCommand]> = [
-  ['Mod-z', { type: 'undo' }],
-  ['Shift-Mod-z', { type: 'redo' }],
-  ['Mod-y', { type: 'redo' }],
   ['Mod-b', { type: 'toggle-mark', mark: 'bold' }],
   ['Mod-i', { type: 'toggle-mark', mark: 'italic' }],
   ['Mod-u', { type: 'toggle-mark', mark: 'underline' }],
@@ -192,9 +190,10 @@ function structureKeys(schema: Schema): KeyBindings {
 
 /** The editing plugins: history, input rules, shortcuts and the base keys, in that order. */
 export function createEditingPlugins(schema: Schema): Plugin[] {
-  const shortcuts = Object.fromEntries(
-    commandKeys.map(([key, command]) => [key, toEngineCommand(command)]),
-  );
+  const shortcuts = {
+    ...historyKeys,
+    ...Object.fromEntries(commandKeys.map(([key, command]) => [key, toEngineCommand(command)])),
+  };
   return [
     history(),
     inputRules({ rules: [...blockRules(schema), ...markRules(schema)] }),
