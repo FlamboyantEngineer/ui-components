@@ -11,7 +11,7 @@ import { useFieldRestoreEntries } from './field-restore-entries.js';
 import type { FieldState } from './field-state.js';
 
 /** The field's restore button and the way a control takes it into its own frame. */
-export interface FieldRestorePlaceState {
+interface FieldRestorePlaceState {
   /** The restore button while the field is dirty and draws one, else nothing. */
   button: ReactNode;
   /** Tells the field a control draws the button itself; returns the release. */
