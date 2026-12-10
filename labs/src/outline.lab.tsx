@@ -60,7 +60,7 @@ function StateCell({ state, isNumbered }: { state: (typeof states)[number]; isNu
         currentKey="apples-tart"
         isNumbered={isNumbered}
         collapseBelowLevel={state === 'collapsed below 2' ? 1 : undefined}
-        isLoading={state === 'loading'}
+        loadingState={state === 'loading' ? 'loading' : undefined}
         emptyState="No headings yet."
       />
     </div>

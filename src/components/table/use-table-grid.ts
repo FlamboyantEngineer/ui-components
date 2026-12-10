@@ -61,12 +61,12 @@ export interface TableGrid<T> {
 
 type StatusProps = Pick<
   TableProps<TableRow>,
-  'errorMessage' | 'isLoading' | 'loadingMessage' | 'emptyState'
+  'errorMessage' | 'loadingState' | 'loadingMessage' | 'emptyState'
 >;
 
 function resolveStatus(props: StatusProps, isEmpty: boolean): TableStatus | null {
   if (props.errorMessage !== undefined && props.errorMessage !== null) return 'error';
-  if (props.isLoading) return 'loading';
+  if (props.loadingState === 'loading') return 'loading';
   return isEmpty ? 'empty' : null;
 }
 
@@ -188,7 +188,7 @@ function createBody<T extends TableRow>(
     ...parts,
     onRetry: options.onRetry,
     onLoadMore: options.onLoadMore,
-    isLoadingMore: options.isLoadingMore,
+    isLoadingMore: options.loadingState === 'loadingMore',
     loadingMessage: options.loadingMessage,
   };
 }

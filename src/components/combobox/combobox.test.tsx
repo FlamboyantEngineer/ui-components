@@ -151,7 +151,15 @@ describe('Combobox', () => {
     await user.keyboard('{ArrowDown}');
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
 
-    rerender(<Combobox aria-label="Fruit" defaultItems={fruit} isInvalid isRequired isLoading />);
+    rerender(
+      <Combobox
+        aria-label="Fruit"
+        defaultItems={fruit}
+        isInvalid
+        isRequired
+        loadingState="loading"
+      />,
+    );
     expect(root).toHaveAttribute('data-invalid', 'true');
     expect(root).toHaveAttribute('data-required', 'true');
     expect(root).toHaveAttribute('data-loading', 'true');

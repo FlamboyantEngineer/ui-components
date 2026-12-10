@@ -48,7 +48,7 @@ export function AssetResults({ search, chosenKey, onChoose }: AssetResultsProps)
           if (key !== undefined) onChoose(key);
         }}
         onLoadMore={search.hasMore ? search.loadMore : undefined}
-        isLoadingMore={search.isLoadingMore}
+        loadingState={search.isLoadingMore ? 'loadingMore' : undefined}
         emptyState={<EmptyState variant={variant} size="sm" description={description} />}
       >
         {(item) => (

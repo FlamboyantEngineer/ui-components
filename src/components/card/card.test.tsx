@@ -595,7 +595,7 @@ describe('CardGrid', () => {
     expect(screen.getByRole('grid')).toHaveAttribute('data-empty', 'true');
     expect(screen.getByRole('grid')).toHaveTextContent('No cities');
     rerender(
-      <CardGrid aria-label="Cities" isLoadingMore onLoadMore={onLoadMore}>
+      <CardGrid aria-label="Cities" loadingState="loadingMore" onLoadMore={onLoadMore}>
         <CardGridItem id="lisbon" textValue="Lisbon">
           <Card title="Lisbon" role="group" />
         </CardGridItem>
@@ -620,7 +620,11 @@ describe('CardGrid', () => {
     );
     const onLoadMore = vi.fn();
     const grid = (isLoading: boolean, count: number) => (
-      <CardGrid aria-label="Cities" isLoadingMore={isLoading} onLoadMore={onLoadMore}>
+      <CardGrid
+        aria-label="Cities"
+        loadingState={isLoading ? 'loadingMore' : undefined}
+        onLoadMore={onLoadMore}
+      >
         {['Lisbon', 'Oslo', 'Quito'].slice(0, count).map((name) => (
           <CardGridItem key={name} id={name} textValue={name}>
             <Card title={name} role="group" />

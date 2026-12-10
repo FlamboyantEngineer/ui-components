@@ -7,7 +7,14 @@ import type {
   ExpansionProps,
 } from '../../core/events.js';
 import { measuredProperty, splitDataAttributes } from '../../core/hooks.js';
-import type { BaseProps, CallbackResult, Key, RefProps, Size } from '../../core/props.js';
+import type {
+  BaseProps,
+  CallbackResult,
+  Key,
+  LoadingState,
+  RefProps,
+  Size,
+} from '../../core/props.js';
 import { useStrings } from '../../core/provider.js';
 import { Table as AriaTable, useDragAndDrop } from '../../primitives/index.js';
 import { fromCollectionKey } from '../../utils/from-collection-key.js';
@@ -109,10 +116,11 @@ export interface TableProps<T extends TableRow>
   pagination?: TablePagination | undefined;
   /** Asks for more rows when the end of the rows scrolls into view. */
   onLoadMore?: (() => void) | undefined;
-  /** More rows are loading: a loading row follows the rows. */
-  isLoadingMore?: boolean | undefined;
-  /** The rows are loading: a loading notice replaces them. */
-  isLoading?: boolean | undefined;
+  /**
+   * What is loading: `loading` replaces the rows with a loading notice while they are fetched,
+   * `loadingMore` adds a loading row after them.
+   */
+  loadingState?: LoadingState | undefined;
   /** The loading notice. Defaults to the provider's `loading` string. */
   loadingMessage?: ReactNode;
   /** Replaces the rows with an error notice; wins over loading. */

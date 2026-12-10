@@ -669,7 +669,7 @@ describe('ListView', () => {
       <ListView
         aria-label="Few"
         items={fruit.slice(0, count)}
-        isLoadingMore={isLoading}
+        loadingState={isLoading ? 'loadingMore' : undefined}
         onLoadMore={onLoadMore}
       >
         {(item) => <ListViewItem title={item.name} />}
@@ -691,7 +691,12 @@ describe('ListView', () => {
       },
     );
     const { container, unmount } = render(
-      <ListView aria-label="Few" items={fruit.slice(0, 1)} isLoadingMore onLoadMore={() => {}}>
+      <ListView
+        aria-label="Few"
+        items={fruit.slice(0, 1)}
+        loadingState="loadingMore"
+        onLoadMore={() => {}}
+      >
         {(item) => <ListViewItem title={item.name} />}
       </ListView>,
     );
@@ -703,6 +708,17 @@ describe('ListView', () => {
     render(<ListView aria-label="None" items={[]} emptyState={'No fruit'} />);
     expect(screen.getByRole('grid', { name: 'None' })).toHaveAttribute('data-empty', 'true');
     expect(screen.getByRole('grid', { name: 'None' })).toHaveTextContent('No fruit');
+  });
+
+  it('UIC-LIST-ROW-3.6 shows the loading row in place of the empty state while loading', () => {
+    const { container } = render(
+      <ListView aria-label="Fetching" items={[]} emptyState="No fruit" loadingState="loading">
+        {(item: { id: string; name: string }) => <ListViewItem title={item.name} />}
+      </ListView>,
+    );
+    expect(screen.getByRole('grid', { name: 'Fetching' })).not.toHaveTextContent('No fruit');
+    const loader = container.querySelector('.ui-list-view__loader');
+    expect(within(htmlElement(loader)).getByRole('status')).toHaveTextContent('Loading');
   });
 });
 

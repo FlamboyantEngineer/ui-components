@@ -27,7 +27,7 @@ export type { PivotSort, PivotSortTarget } from './pivot-sort.js';
 /** The table props a pivot passes through unchanged: status, size, header and row presentation. */
 type PivotTablePassedProps = Pick<
   TableProps<PivotTableRow>,
-  | 'isLoading'
+  | 'loadingState'
   | 'loadingMessage'
   | 'errorMessage'
   | 'onRetry'
@@ -105,7 +105,7 @@ const targetKey = (sort: PivotSort) =>
  * of its data) stays and draws as unsorted.
  */
 function usePivotSort(
-  props: Pick<PivotTableProps, 'sort' | 'defaultSort' | 'onSortChange' | 'isLoading'>,
+  props: Pick<PivotTableProps, 'sort' | 'defaultSort' | 'onSortChange' | 'loadingState'>,
   targets: ReturnType<typeof getPivotSortTargets>,
 ) {
   const [sort, setSort] = useControllableState(
@@ -117,7 +117,7 @@ function usePivotSort(
   const descriptor = useMemo(() => toTableSort(sort, targets), [sort, targets]);
   const key = sort === null ? null : targetKey(sort);
   const isDrawn = descriptor !== null;
-  const isLoading = props.isLoading === true;
+  const isLoading = props.loadingState === 'loading';
   const drawnKey = useRef<string | null>(null);
   useEffect(() => {
     if (key === null || isDrawn) {
@@ -145,7 +145,7 @@ interface SortedRowsInput {
 /** The table's rows and child rows in the sort's order, and the sort as the table takes it. */
 function useSortedRows(
   { layout, result, columns, locale }: SortedRowsInput,
-  sortProps: Pick<PivotTableProps, 'sort' | 'defaultSort' | 'onSortChange' | 'isLoading'>,
+  sortProps: Pick<PivotTableProps, 'sort' | 'defaultSort' | 'onSortChange' | 'loadingState'>,
 ) {
   const targets = useMemo(() => getPivotSortTargets(layout, result), [layout, result]);
   const sorting = usePivotSort(sortProps, targets);
@@ -184,7 +184,7 @@ function PivotTableElement({
   'aria-describedby': ariaDescribedBy,
   'aria-details': ariaDetails,
   ref,
-  isLoading,
+  loadingState,
   loadingMessage,
   errorMessage,
   onRetry,
@@ -212,7 +212,7 @@ function PivotTableElement({
   );
   const { rows, getChildRows, sorting } = useSortedRows(
     { layout: current, result, columns, locale },
-    { sort, defaultSort, onSortChange, isLoading },
+    { sort, defaultSort, onSortChange, loadingState },
   );
   return (
     <div {...hooks.root({ className, props: rest })} id={id} ref={ref}>
@@ -234,7 +234,7 @@ function PivotTableElement({
         onExpandedChange={onExpandedChange}
         sortDescriptor={sorting.descriptor}
         onSortChange={sorting.onSortChange}
-        {...{ isLoading, loadingMessage, errorMessage, onRetry, emptyState, size, stickyHeader }}
+        {...{ loadingState, loadingMessage, errorMessage, onRetry, emptyState, size, stickyHeader }}
         {...{ cellWrap, virtualized, rowHeight, estimatedRowHeight, handleRef }}
       />
     </div>

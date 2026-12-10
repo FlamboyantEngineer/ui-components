@@ -2,7 +2,7 @@
 
 import { type KeyboardEvent, type ReactNode, useEffect, useId, useMemo, useState } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
-import type { BaseProps, RefProps, Selection } from '../../core/props.js';
+import type { BaseProps, LoadingState, RefProps, Selection } from '../../core/props.js';
 import { useStrings } from '../../core/provider.js';
 import { GridList, useFilter } from '../../primitives/index.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
@@ -58,13 +58,12 @@ export interface ChatListProps
   showEdgeFades?: boolean | undefined;
   /** Receives a failed `onLoadMore`, a throw or a rejected promise; without it the error is rethrown. */
   onLoadMoreError?: LoadMoreProps['onLoadMoreError'];
-  /** The conversations are loading: placeholder rows stand in for them. Defaults to `false`. */
-  isLoading?: boolean | undefined;
   /**
-   * The next conversations are loading: placeholder rows follow the rows and the Load more row is
-   * pending. A promise `onLoadMore` returns does the same until it settles. Defaults to `false`.
+   * What is loading: `loading` while the conversations are fetched puts placeholder rows in their
+   * place; `loadingMore` while the next ones load adds placeholder rows after the rows and keeps the
+   * Load more row pending, as a promise `onLoadMore` returns does until it settles.
    */
-  isLoadingMore?: boolean | undefined;
+  loadingState?: LoadingState | undefined;
   /**
    * The shape of the placeholder rows: `titles` a title line, `icons` an icon and a title, `avatars`
    * an avatar, a title and a last message. Defaults to `titles`.
@@ -266,8 +265,7 @@ export const ChatList = memoizeCollection(function ChatList({
   onLoadMore,
   onLoadMoreError,
   showEdgeFades = true,
-  isLoading = false,
-  isLoadingMore: isHostLoadingMore = false,
+  loadingState,
   loadingRows = 'titles',
   emptyState,
   renderContextMenu,
@@ -280,6 +278,8 @@ export const ChatList = memoizeCollection(function ChatList({
   ...rest
 }: ChatListProps) {
   const strings = useStrings();
+  const isLoading = loadingState === 'loading';
+  const isHostLoadingMore = loadingState === 'loadingMore';
   const headingId = useId();
   const hasHeading = !isEmptyNode(heading);
   const [query, setQuery] = useSearchText(showSearch);

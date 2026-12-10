@@ -614,7 +614,7 @@ export function LoadingMore() {
           stickyHeader
           size="sm"
           onLoadMore={count < allItems.length ? loadMore : undefined}
-          isLoadingMore={isLoading}
+          loadingState={isLoading ? 'loadingMore' : undefined}
           loadingMessage="Loading more items…"
         />
       </div>

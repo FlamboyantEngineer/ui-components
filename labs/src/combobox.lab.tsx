@@ -96,7 +96,7 @@ function Remote() {
         placeholder="Search cities"
         description="Suggestions wait for Deliver suggestions."
         items={items}
-        isLoading={request !== null}
+        loadingState={request !== null ? 'loading' : undefined}
         allowsCustomValue
         onInputChange={(text) => setRequest(text)}
       />
@@ -189,7 +189,7 @@ function Paged() {
       <Combobox
         aria-label="Paged city"
         items={manyCities.slice(0, count)}
-        isLoadingMore={isLoading}
+        loadingState={isLoading ? 'loadingMore' : undefined}
         onLoadMore={() => {
           if (isLoading || count >= 100) return;
           setIsLoading(true);
@@ -601,7 +601,7 @@ mountLab(
             isDisabled={state === 'disabled'}
             isReadOnly={state === 'read-only'}
             isInvalid={state === 'invalid'}
-            isLoading={state === 'loading'}
+            loadingState={state === 'loading' ? 'loading' : undefined}
           />
         )}
       />

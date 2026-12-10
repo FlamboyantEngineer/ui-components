@@ -5,7 +5,7 @@
 import { memo, type ReactElement, type ReactNode } from 'react';
 import type { AriaLabellingProps, CollectionSelectionProps } from '../../core/events.js';
 import { createHooks } from '../../core/hooks.js';
-import type { BaseProps, Key, RefProps } from '../../core/props.js';
+import type { BaseProps, Key, LoadingState, RefProps } from '../../core/props.js';
 import { useStrings } from '../../core/provider.js';
 import {
   Collection,
@@ -55,8 +55,11 @@ export interface CardGridProps<T extends object>
   minItemSize?: CardGridItemSize | undefined;
   /** Asks for more cards when the end of the grid scrolls into view. */
   onLoadMore?: (() => void) | undefined;
-  /** More cards are loading: a loading item follows the cards. */
-  isLoadingMore?: boolean | undefined;
+  /**
+   * What is loading: `loadingMore` adds a loading item after the cards, `loading` shows the loading
+   * item in place of the empty state while the cards are fetched.
+   */
+  loadingState?: LoadingState | undefined;
   /** Draws the grid while it has no cards. */
   emptyState?: ReactNode;
 }
@@ -97,23 +100,24 @@ function toVirtualLayout(layout: CardGridLayout, { width, height }: CardGridItem
 function CardGridCards<T extends object>(
   props: Pick<
     CardGridProps<T>,
-    'items' | 'children' | 'dependencies' | 'onLoadMore' | 'isLoadingMore'
+    'items' | 'children' | 'dependencies' | 'onLoadMore' | 'loadingState'
   >,
 ) {
   const strings = useStrings();
-  const { items, children, dependencies, onLoadMore, isLoadingMore = false } = props;
+  const { items, children, dependencies, onLoadMore, loadingState } = props;
+  const isLoading = loadingState !== undefined;
   return (
     <>
       <Collection items={items} dependencies={dependencies}>
         {children}
       </Collection>
-      {onLoadMore ? (
+      {onLoadMore || isLoading ? (
         <GridListLoadMoreItem
           className={gridHooks.slotClass('loader')}
-          isLoading={isLoadingMore}
+          isLoading={isLoading}
           // React Aria calls it whenever the end is in view; a request already loading waits.
           onLoadMore={() => {
-            if (!isLoadingMore) onLoadMore();
+            if (!isLoading) onLoadMore?.();
           }}
         >
           <EmptyState variant="loading" size="sm" description={strings.loading} />
@@ -137,7 +141,7 @@ function CardGridElement<T extends object>({
   virtualized = false,
   minItemSize = defaultItemSize,
   onLoadMore,
-  isLoadingMore,
+  loadingState,
   emptyState,
   selectedKeys,
   defaultSelectedKeys,
@@ -146,7 +150,7 @@ function CardGridElement<T extends object>({
   ref,
   ...rest
 }: CardGridProps<T>) {
-  const renderEmpty = useEmptyStateRender(emptyState);
+  const renderEmpty = useEmptyStateRender(loadingState === 'loading' ? undefined : emptyState);
   const selection = useHeldSelection({ selectedKeys, defaultSelectedKeys, onSelectionChange });
   const isVirtual = virtualized || layout !== 'grid';
   const carriedRef = useCarriedFocus<HTMLDivElement>(isVirtual ? layout : 'plain');
@@ -160,7 +164,7 @@ function CardGridElement<T extends object>({
       renderEmptyState={renderEmpty}
       {...gridHooks.root({ className, props: rest })}
     >
-      <CardGridCards {...{ items, children, dependencies, onLoadMore, isLoadingMore }} />
+      <CardGridCards {...{ items, children, dependencies, onLoadMore, loadingState }} />
     </GridList>
   );
   if (!isVirtual) return grid;

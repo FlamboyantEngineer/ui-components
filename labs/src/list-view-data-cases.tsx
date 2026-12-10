@@ -51,7 +51,7 @@ function PagedNotes() {
         <ListView
           aria-label="Notes"
           items={notes.slice(0, loaded)}
-          isLoadingMore={isLoading}
+          loadingState={isLoading ? 'loadingMore' : undefined}
           onLoadMore={
             hasMore
               ? () => {

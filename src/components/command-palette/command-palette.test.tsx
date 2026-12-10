@@ -406,7 +406,7 @@ describe('CommandPalette', () => {
         inputValue="par"
         onInputChange={onInputChange}
         filter={null}
-        isLoadingMore
+        loadingState="loadingMore"
       />,
     );
     const search = screen.getByRole('searchbox');
@@ -424,7 +424,7 @@ describe('CommandPalette', () => {
         inputValue="pari"
         onInputChange={onInputChange}
         filter={null}
-        isLoadingMore={false}
+        loadingState={false ? 'loadingMore' : undefined}
       />,
     );
     expect(names(screen.getAllByRole('menuitem'))).toEqual(['Paris']);

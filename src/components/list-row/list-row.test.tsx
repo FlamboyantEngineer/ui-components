@@ -378,7 +378,7 @@ describe('List', () => {
     expect(list).not.toHaveAttribute('aria-busy');
     expect(list).not.toHaveAttribute('data-loading');
     rerender(
-      <List aria-label="Files" isLoading divided>
+      <List aria-label="Files" loadingState="loading" divided>
         <ListRow title="Report.pdf" />
       </List>,
     );

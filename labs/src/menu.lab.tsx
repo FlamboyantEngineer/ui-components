@@ -305,7 +305,7 @@ function PagedMenu() {
       <MenuButton
         label="Paged cities"
         items={entries}
-        isLoadingMore={isLoading}
+        loadingState={isLoading ? 'loadingMore' : undefined}
         onLoadMore={() => {
           if (isLoading || count >= 100) return;
           setIsLoading(true);
@@ -351,7 +351,7 @@ function VirtualizedPagedMenu() {
         items={entries}
         virtualized
         rowHeight={40}
-        isLoadingMore={isLoading}
+        loadingState={isLoading ? 'loadingMore' : undefined}
         onLoadMore={() => {
           if (isLoading || count >= 1000) return;
           setIsLoading(true);
@@ -577,7 +577,7 @@ mountLab(
         axes={{ state: ['filterable', 'no match', 'loading'], size: sizes }}
         render={({ state, size }) =>
           state === 'loading' ? (
-            <Menu aria-label="Loading menu" size={size} items={[]} isLoadingMore />
+            <Menu aria-label="Loading menu" size={size} items={[]} loadingState="loadingMore" />
           ) : (
             <Menu
               aria-label={`${state} menu`}

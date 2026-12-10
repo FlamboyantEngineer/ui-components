@@ -251,7 +251,7 @@ describe('ComboboxField', () => {
 
   it('UIC-COMBOBOX-8.1 keeps loading suggestions apart from a pending check', () => {
     const { container, rerender } = render(
-      <ComboboxField label="City" defaultItems={cities} isLoading />,
+      <ComboboxField label="City" defaultItems={cities} loadingState="loading" />,
     );
     const input = screen.getByRole('combobox', { name: 'City' });
     expect(input).toHaveAttribute('aria-busy', 'true');

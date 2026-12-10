@@ -11,7 +11,7 @@ import {
 } from 'react';
 import { useDataSlotHooks } from '../../core/data-slot-names.js';
 import type { AriaLabellingProps, SelectionProps } from '../../core/events.js';
-import type { BaseProps, Key, RefProps, Selection } from '../../core/props.js';
+import type { BaseProps, Key, LoadingState, RefProps, Selection } from '../../core/props.js';
 import { useStrings } from '../../core/provider.js';
 import {
   Autocomplete,
@@ -90,10 +90,13 @@ export interface MenuProps
   virtualized?: boolean | undefined;
   /** The height of every row of a virtualized menu, in pixels. Defaults to 24, 28 or 32 by `size`. */
   rowHeight?: number | undefined;
-  /** Called when the end of the menu scrolls into view while `isLoadingMore` is false. */
+  /** Called when the end of the menu scrolls into view while nothing loads (`loadingState`). */
   onLoadMore?: (() => void) | undefined;
-  /** More items are loading: the menu ends with a loading row. */
-  isLoadingMore?: boolean | undefined;
+  /**
+   * What is loading: `loadingMore` ends the menu with a loading row, `loading` shows the loading row
+   * alone while the items are fetched.
+   */
+  loadingState?: LoadingState | undefined;
 }
 
 /** A trigger and the `MenuPopover` it opens. */
@@ -108,16 +111,13 @@ const MenuActionContext = createContext<MenuProps['onAction']>(undefined);
 const defaultRowHeights: Record<MenuSize, number> = { sm: 24, md: 28, lg: 32 };
 
 /** The loading sentinel: React Aria calls `onLoadMore` as it scrolls into view and shows the row while loading. */
-function MenuLoader({
-  onLoadMore,
-  isLoadingMore,
-}: Pick<MenuProps, 'onLoadMore' | 'isLoadingMore'>) {
+function MenuLoader({ onLoadMore, loadingState }: Pick<MenuProps, 'onLoadMore' | 'loadingState'>) {
   const strings = useStrings();
   return (
     <MenuLoadMoreItem
       className={hooks.slotClass('load-more')}
       onLoadMore={onLoadMore}
-      isLoading={isLoadingMore}
+      isLoading={loadingState !== undefined}
     >
       <Spinner size="sm" className={hooks.slotClass('load-more-spinner')} /> {strings.loading}
     </MenuLoadMoreItem>
@@ -189,9 +189,9 @@ export function useMenuSelection({
 }
 
 /** While loading, the loading row stands alone; a filtered menu with no match says so. */
-function useEmptyState({ emptyState, isLoadingMore, isFilterable }: MenuProps) {
+function useEmptyState({ emptyState, loadingState, isFilterable }: MenuProps) {
   const strings = useStrings();
-  if (isLoadingMore) return undefined;
+  if (loadingState !== undefined) return undefined;
   if (emptyState !== undefined) return () => emptyState;
   if (!isFilterable) return undefined;
   return () => <span {...hooks.slot('empty')}>{strings.noResults}</span>;
@@ -237,7 +237,7 @@ export function Menu(props: MenuProps) {
     virtualized = false,
     rowHeight,
     onLoadMore,
-    isLoadingMore,
+    loadingState,
     ...rest
   } = props;
   const inheritedSize = useContext(MenuSizeContext);
@@ -262,8 +262,8 @@ export function Menu(props: MenuProps) {
       renderEmptyState={renderEmptyState}
     >
       {entries}
-      {onLoadMore || isLoadingMore ? (
-        <MenuLoader onLoadMore={onLoadMore} isLoadingMore={isLoadingMore} />
+      {onLoadMore || loadingState ? (
+        <MenuLoader onLoadMore={onLoadMore} loadingState={loadingState} />
       ) : null}
     </AriaMenu>
   );
