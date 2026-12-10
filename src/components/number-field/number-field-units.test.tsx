@@ -8,6 +8,19 @@ import type { NumberFieldUnits } from './unit-number.js';
 
 const lengths: NumberFieldUnits = { unit: 'mm', conversions: { cm: 10, m: 1000 } };
 
+/** A host that clamps every length to 500 mm, starting there. */
+function ClampedLength() {
+  const [value, setValue] = useState<number | null>(500);
+  return (
+    <NumberField
+      label="Length"
+      units={lengths}
+      value={value}
+      onChange={(next) => setValue(Math.min(next ?? 0, 500))}
+    />
+  );
+}
+
 describe('NumberField units', () => {
   it('UIC-NUMBER-FIELD-3.4 commits a decimal comma with grouping disabled', async () => {
     const user = userEvent.setup();
@@ -441,17 +454,6 @@ describe('NumberField units precision', () => {
     'UIC-NUMBER-FIELD-2.1 UIC-NUMBER-FIELD-3.4 shows the length the host clamps to after %s',
     async (finish) => {
       const user = userEvent.setup();
-      function ClampedLength() {
-        const [value, setValue] = useState<number | null>(500);
-        return (
-          <NumberField
-            label="Length"
-            units={lengths}
-            value={value}
-            onChange={(next) => setValue(Math.min(next ?? 0, 500))}
-          />
-        );
-      }
       render(<ClampedLength />);
       const input = screen.getByRole('spinbutton', { name: 'Length' });
       await user.clear(input);

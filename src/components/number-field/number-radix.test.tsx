@@ -88,7 +88,11 @@ function HeldHex({ host }: { host: 'keeps' | 'clamps' }) {
 }
 
 describe('NumberField base, controlled value the host holds', () => {
-  const finishes = {
+  const finishNames = ['Tab', 'pointer blur', 'Enter'] as const;
+  const finishes: Record<
+    (typeof finishNames)[number],
+    (user: ReturnType<typeof userEvent.setup>) => Promise<void>
+  > = {
     Tab: (user: ReturnType<typeof userEvent.setup>) => user.tab(),
     'pointer blur': (user: ReturnType<typeof userEvent.setup>) =>
       user.click(screen.getByRole('button', { name: 'Elsewhere' })),
@@ -96,7 +100,7 @@ describe('NumberField base, controlled value the host holds', () => {
   };
   it.each(
     (['keeps', 'clamps'] as const).flatMap((host) =>
-      (Object.keys(finishes) as (keyof typeof finishes)[]).map((finish) => [host, finish] as const),
+      finishNames.map((finish) => [host, finish] as const),
     ),
   )(
     'UIC-NUMBER-FIELD-2.1 UIC-NUMBER-FIELD-4.2 shows the value the host %s after %s',
