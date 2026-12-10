@@ -243,8 +243,9 @@ export function TextDiff({
     if (event.altKey || event.ctrlKey || event.metaKey || isEditableTarget(event.target, widget)) {
       return;
     }
-    if (event.key === 'n') moveTo(next);
-    else if (event.key === 'p') moveTo(previous);
+    const key = event.key.toLowerCase();
+    if (key === 'n') moveTo(next);
+    else if (key === 'p') moveTo(previous);
     else return;
     event.preventDefault();
   };
