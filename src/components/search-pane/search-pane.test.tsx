@@ -595,6 +595,31 @@ describe('SearchPane', () => {
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
   });
 
+  it('UIC-SEARCH-PANE-1.3 UIC-SEARCH-PANE-3.3 starts a new search with no current result after the last match was replaced', async () => {
+    const user = userEvent.setup();
+    const onCurrentKeyChange = vi.fn();
+    function Host() {
+      const [results, setResults] = useState(() => makeResults(1));
+      return pane({
+        replaceMode: 'shown',
+        defaultReplacement: 'plum',
+        results,
+        onCurrentKeyChange,
+        onReplace: () => setResults([]),
+        onQueryChange: () =>
+          setResults(makeResults(3).map((result) => ({ ...result, id: `n${result.id}` }))),
+      });
+    }
+    render(<Host />);
+    await user.click(screen.getByRole('button', { name: 'Next match' }));
+    await user.click(screen.getByRole('button', { name: 'Replace' }));
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    onCurrentKeyChange.mockClear();
+    await user.type(queryBox(), 's');
+    expect(status()).toHaveTextContent('3 matches');
+    expect(onCurrentKeyChange).not.toHaveBeenCalled();
+  });
+
   it('UIC-SEARCH-PANE-1.3 starts a new query with no current result', async () => {
     const user = userEvent.setup();
     const { rerender } = render(pane());

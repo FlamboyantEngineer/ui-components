@@ -14,18 +14,21 @@ import type { MatrixColumnTracks } from './matrix-window.js';
 import type { RelationMatrixItem, RelationMatrixKind } from './relation-matrix.js';
 import { RelationCount } from './relation-matrix-header.js';
 import { relationMatrixHooks as hooks } from './relation-matrix-hooks.js';
-import type { RelationMatrixIndex, RelationMatrixRelation } from './relation-matrix-model.js';
+import type {
+  RelationMatrixRelation,
+  RelationMatrixRowRelations,
+} from './relation-matrix-model.js';
 
 /**
- * What every row of a matrix shares. It keeps its identity while focus moves and while a scroll
- * keeps the same columns, so only the rows whose own props change are drawn again.
+ * What every row of a matrix shares. It keeps its identity while focus moves, while a scroll keeps
+ * the same columns and while relations change, so only the rows whose own props change are drawn
+ * again.
  */
 export interface RelationMatrixRowContext {
   columns: readonly RelationMatrixItem[];
   /** The rendered column indices. */
   indices: readonly number[];
   tracks: MatrixColumnTracks;
-  index: RelationMatrixIndex;
   kinds: ReadonlyMap<string, RelationMatrixKind>;
   /** Whether a press on a body cell is an action. */
   isActionable: boolean;
@@ -42,7 +45,7 @@ export function useRowContext(
   { columns: indices, tracks }: { columns: readonly number[]; tracks: MatrixColumnTracks },
   options: Omit<RelationMatrixRowContext, 'indices' | 'tracks'>,
 ): RelationMatrixRowContext {
-  const { columns, index, kinds, isActionable, virtualized, rowHeight } = options;
+  const { columns, kinds, isActionable, virtualized, rowHeight } = options;
   const latestPress = useLatest(options.onCellPress);
   const onCellPress = useCallback(
     (position: MatrixPosition) => latestPress.current(position),
@@ -53,20 +56,21 @@ export function useRowContext(
       columns,
       indices,
       tracks,
-      index,
       kinds,
       isActionable,
       onCellPress,
       virtualized,
       rowHeight,
     }),
-    [columns, indices, tracks, index, kinds, isActionable, onCellPress, virtualized, rowHeight],
+    [columns, indices, tracks, kinds, isActionable, onCellPress, virtualized, rowHeight],
   );
 }
 
 interface RelationMatrixRowProps {
   row: RelationMatrixItem;
   rowIndex: number;
+  /** The row's relations by column, the same map while they are the same. */
+  relations: RelationMatrixRowRelations | undefined;
   /** The focused column of this row (`-1` for its header), or null when focus is in another row. */
   focusedColumn: number | null;
   /** Whether focus is within the grid on this row. */
@@ -143,13 +147,14 @@ function rowStyle(context: RelationMatrixRowContext, rowIndex: number): CSSPrope
 export const RelationMatrixRow = memo(function RelationMatrixRow({
   row,
   rowIndex,
+  relations,
   focusedColumn,
   isCurrent,
   context,
 }: RelationMatrixRowProps) {
-  const { columns, indices, tracks, index } = context;
+  const { columns, indices, tracks } = context;
   const strings = useStrings();
-  const count = index.countRow(row.id);
+  const count = relations?.size ?? 0;
   return (
     <div
       role="row"
@@ -172,7 +177,7 @@ export const RelationMatrixRow = memo(function RelationMatrixRow({
         return (
           <RelationMatrixCell
             key={toKeyIdentity(column.id)}
-            relation={index.get(row.id, column.id)}
+            relation={relations?.get(column.id)}
             relatedLabel={strings.related}
             row={rowIndex}
             column={columnIndex}

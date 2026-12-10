@@ -1,10 +1,11 @@
 'use client';
 
-import { type ReactNode, useMemo } from 'react';
+import { createContext, type ReactNode, useContext, useEffect, useMemo } from 'react';
 import type { BaseProps, Key, RefProps } from '../../core/props.js';
 import {
   Disclosure as AriaDisclosure,
   DisclosureGroup as AriaDisclosureGroup,
+  DisclosureGroupStateContext,
   FocusScope,
 } from '../../primitives/index.js';
 import { fromCollectionKey } from '../../utils/from-collection-key.js';
@@ -12,6 +13,7 @@ import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { materializeIterator } from '../../utils/materialize-iterator.js';
 import type { ElementRender } from '../../utils/render-element.js';
 import { toCollectionKey } from '../../utils/to-collection-key.js';
+import { warnInDevelopment } from '../../utils/warn-in-development.js';
 import { type HeadingLevel, useHeadingLevel } from '../section-header/section-header.js';
 import {
   disclosureGroupHooks as groupHooks,
@@ -84,9 +86,30 @@ export interface AccordionProps extends BaseProps, RefProps<HTMLDivElement> {
  * React Aria replaces a falsy disclosure id with a generated one, so `0` and `''` would not match
  * the group's keys: ids and keys cross to it encoded.
  */
-function toGroupKeys(keys: Iterable<Key> | undefined): Key[] | undefined {
-  return keys === undefined ? undefined : Array.from(materializeIterator(keys), toCollectionKey);
+function toGroupKeys(
+  keys: Iterable<Key> | undefined,
+  allowsMultipleExpanded: boolean,
+): Key[] | undefined {
+  return limitExpandedKeys(keys, allowsMultipleExpanded)?.map(toCollectionKey);
 }
+
+/**
+ * The expanded keys a disclosure group hands React Aria: all of them, or in one-at-a-time mode at
+ * most the first. React Aria corrects more than one key in that mode on every render and reports
+ * each correction, so a controlled group given two keys would report without end
+ * (UIC-DISCLOSURE-3.2).
+ */
+export function limitExpandedKeys<K>(
+  keys: Iterable<K> | undefined,
+  allowsMultipleExpanded: boolean,
+): K[] | undefined {
+  if (keys === undefined) return undefined;
+  const list = Array.from(materializeIterator(keys));
+  return allowsMultipleExpanded ? list : list.slice(0, 1);
+}
+
+/** Whether a disclosure sits in an `Accordion`, whose keys name it by `id`. */
+const AccordionContext = createContext(false);
 
 /**
  * A collapsible section: a heading whose trigger toggles a panel. With
@@ -102,7 +125,10 @@ export type CollapsibleProps = Omit<
   'title' | 'headingLevel' | 'indicatorPosition'
 >;
 
-export type AccordionItemProps = Omit<DisclosureProps, 'title'>;
+export interface AccordionItemProps extends Omit<DisclosureProps, 'title' | 'id'> {
+  /** The item's key among the accordion's expanded keys. */
+  id: Key;
+}
 
 /** A single show-and-hide region whose trigger need not be a heading. */
 export function Collapsible(props: CollapsibleProps) {
@@ -124,6 +150,15 @@ function DisclosureRoot({
   className,
   ...rest
 }: DisclosureProps & { hasHeading: boolean }) {
+  const isInAccordion = useContext(AccordionContext);
+  const group = useContext(DisclosureGroupStateContext);
+  const isGrouped = isInAccordion && group !== null;
+  useEffect(() => {
+    if (isGrouped && id === undefined)
+      warnInDevelopment(
+        'A disclosure in an Accordion needs an `id`: without one the accordion reports a generated key the host cannot store or pass back.',
+      );
+  }, [isGrouped, id]);
   const level = useHeadingLevel(headingLevel);
   const parts = useMemo(
     () => ({ level, indicatorPosition, hasHeading }),
@@ -157,18 +192,23 @@ export function Accordion({
   expandedKeys,
   defaultExpandedKeys,
   onExpandedChange,
+  allowsMultipleExpanded = false,
   className,
   children,
   ...rest
 }: AccordionProps) {
-  const ariaExpandedKeys = useMemo(() => toGroupKeys(expandedKeys), [expandedKeys]);
+  const ariaExpandedKeys = useMemo(
+    () => toGroupKeys(expandedKeys, allowsMultipleExpanded),
+    [expandedKeys, allowsMultipleExpanded],
+  );
   const ariaDefaultExpandedKeys = useMemo(
-    () => toGroupKeys(defaultExpandedKeys),
-    [defaultExpandedKeys],
+    () => toGroupKeys(defaultExpandedKeys, allowsMultipleExpanded),
+    [defaultExpandedKeys, allowsMultipleExpanded],
   );
   return (
     <AriaDisclosureGroup
       {...rest}
+      allowsMultipleExpanded={allowsMultipleExpanded}
       expandedKeys={ariaExpandedKeys}
       defaultExpandedKeys={ariaDefaultExpandedKeys}
       onExpandedChange={
@@ -177,7 +217,9 @@ export function Accordion({
       }
       {...groupHooks.root({ className })}
     >
-      <FocusScope>{children}</FocusScope>
+      <AccordionContext value>
+        <FocusScope>{children}</FocusScope>
+      </AccordionContext>
     </AriaDisclosureGroup>
   );
 }

@@ -2,6 +2,31 @@
 
 // Collections, selection, lists, grids, trees, tables, tags and virtualization.
 
+import {
+  createElement,
+  type ReactElement,
+  type Ref,
+  type RefAttributes,
+  type RefCallback,
+  useMemo,
+} from 'react';
+import {
+  GridList as AriaGridList,
+  type GridListProps,
+  ListBox as AriaListBox,
+  type ListBoxProps,
+  Menu as AriaMenu,
+  type MenuProps,
+  Table as AriaTable,
+  type TableProps,
+  TagList as AriaTagList,
+  type TagListProps,
+  Tree as AriaTree,
+  type TreeProps,
+} from 'react-aria-components';
+import { containsComposed, getDeepActiveElement } from '../utils/composed-focus.js';
+import { isTextEntryTarget } from '../utils/is-editable-target.js';
+import { isHTMLElement } from '../utils/is-element.js';
 export { useGridListItem } from 'react-aria';
 export { createHideableComponent } from 'react-aria/private/collections/Hidden';
 export type {
@@ -25,13 +50,11 @@ export {
   createLeafComponent,
   DefaultCollectionRenderer,
   GridLayout,
-  GridList,
   GridListHeader,
   GridListItem,
   GridListLoadMoreItem,
   GridListSection,
   LayoutInfo,
-  ListBox,
   ListBoxContext,
   ListBoxItem,
   ListBoxLoadMoreItem,
@@ -44,7 +67,6 @@ export {
   SelectionIndicator,
   SelectionIndicatorContext,
   Size,
-  Table,
   TableBody,
   TableColumnResizeStateContext,
   TableFooter,
@@ -54,8 +76,6 @@ export {
   TableStateContext,
   Tag,
   TagGroup,
-  TagList,
-  Tree,
   TreeHeader,
   TreeItem,
   TreeItemContent,
@@ -69,3 +89,120 @@ export type { ITableCollection, ListState, Node } from 'react-stately';
 // `TagRow` builds its tags from them (src/components/tag-group/tag-row.tsx).
 export { ItemNode } from 'react-aria/private/collections/BaseCollection';
 export { useDescription } from 'react-aria/private/utils/useDescription';
+
+// Home, End, Page Up and Page Down move focus in every selectable collection. React Aria 3.53
+// leaves the browser default on for them unless the move also selects, so a collection in the
+// page's own scroll scrolled the page and the focused item left the screen (UIC-PRIMITIVES-3.1).
+// Each collection below marks its element; one listener per document, after React's handlers,
+// prevents the default for those keys when they reach it from inside a marked collection and no
+// handler took them. A handler that keeps the default (a text control stops the key) is untouched.
+// The page no longer scrolls to the item focus moved to, so once the collection has drawn it, an
+// item outside the window is brought into view by the least scrolling (a table's summary row at
+// the foot of a tall table, say). React Aria 3.54 handles the keys itself; drop this when that
+// version is pinned.
+const PAGE_KEYS = new Set(['Home', 'End', 'PageUp', 'PageDown']);
+const collections = new WeakSet<EventTarget>();
+const listening = new WeakSet<Document>();
+function keepPageStill(event: KeyboardEvent) {
+  if (event.defaultPrevented || event.altKey || !PAGE_KEYS.has(event.key)) return;
+  if (isTextEntryTarget(event.target)) return;
+  const collection = event.composedPath().find((node) => collections.has(node));
+  if (!isHTMLElement(collection)) return;
+  event.preventDefault();
+  const view = collection.ownerDocument.defaultView;
+  view?.requestAnimationFrame(() => revealFocusedItem(collection, view));
+}
+
+/** Scrolls the focused item of `collection` into the window, if it lies outside it. */
+function revealFocusedItem(collection: HTMLElement, view: Window) {
+  const focused = getDeepActiveElement(collection.ownerDocument);
+  if (!focused || !containsComposed(collection, focused)) return;
+  const rect = focused.getBoundingClientRect();
+  const isOutside =
+    rect.top < 0 || rect.bottom > view.innerHeight || rect.left < 0 || rect.right > view.innerWidth;
+  if (isOutside) focused.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+
+function markCollection(element: HTMLElement | null) {
+  if (!element) return undefined;
+  const document = element.ownerDocument;
+  if (!listening.has(document)) {
+    listening.add(document);
+    document.addEventListener('keydown', keepPageStill);
+  }
+  collections.add(element);
+  return () => {
+    collections.delete(element);
+  };
+}
+
+function setRef<T>(ref: Ref<T> | undefined, value: T | null): (() => void) | undefined {
+  if (typeof ref === 'function') {
+    const cleanup = ref(value);
+    return typeof cleanup === 'function' ? cleanup : () => ref(null);
+  }
+  if (ref) {
+    ref.current = value;
+    return () => {
+      ref.current = null;
+    };
+  }
+  return undefined;
+}
+
+/** The caller's ref plus the mark that keeps the page still on the collection's paging keys. */
+function useCollectionRef<T extends HTMLElement>(ref: Ref<T> | undefined): RefCallback<T> {
+  return useMemo(
+    () => (element: T | null) => {
+      const unmark = markCollection(element);
+      const unset = setRef(ref, element);
+      return () => {
+        unmark?.();
+        unset?.();
+      };
+    },
+    [ref],
+  );
+}
+
+export function GridList<T>({
+  ref,
+  ...props
+}: GridListProps<T> & RefAttributes<HTMLDivElement>): ReactElement {
+  return createElement(AriaGridList<T>, { ...props, ref: useCollectionRef(ref) });
+}
+
+export function ListBox<T>({
+  ref,
+  ...props
+}: ListBoxProps<T> & RefAttributes<HTMLDivElement>): ReactElement {
+  return createElement(AriaListBox<T>, { ...props, ref: useCollectionRef(ref) });
+}
+
+export function Menu<T>({
+  ref,
+  ...props
+}: MenuProps<T> & RefAttributes<HTMLDivElement>): ReactElement {
+  return createElement(AriaMenu<T>, { ...props, ref: useCollectionRef(ref) });
+}
+
+export function TagList<T>({
+  ref,
+  ...props
+}: TagListProps<T> & RefAttributes<HTMLDivElement>): ReactElement {
+  return createElement(AriaTagList<T>, { ...props, ref: useCollectionRef(ref) });
+}
+
+export function Tree<T>({
+  ref,
+  ...props
+}: TreeProps<T> & RefAttributes<HTMLDivElement>): ReactElement {
+  return createElement(AriaTree<T>, { ...props, ref: useCollectionRef(ref) });
+}
+
+export function Table({
+  ref,
+  ...props
+}: TableProps & RefAttributes<HTMLDivElement | HTMLTableElement>): ReactElement {
+  return createElement(AriaTable, { ...props, ref: useCollectionRef(ref) });
+}

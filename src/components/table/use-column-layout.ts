@@ -2,6 +2,7 @@
 
 import { useMemo } from 'react';
 import { usePersistentState } from '../../core/provider.js';
+import { useEqualValue } from '../../utils/use-equal-value.js';
 import type { TableColumnWidths } from './column-sizing.js';
 import {
   applyColumnMove,
@@ -12,6 +13,10 @@ import {
   type TableColumnMove,
 } from './table-columns.js';
 import type { TableColumn } from './table-rows.js';
+
+/** Whether two column lists hold the same column objects in the same order. */
+const isSameColumns = <T>(left: readonly T[], right: readonly T[]) =>
+  left.length === right.length && left.every((column, index) => column === right[index]);
 
 interface ColumnLayoutOptions<T> {
   columns: readonly TableColumn<T>[];
@@ -53,7 +58,12 @@ export function useColumnLayout<T>(options: ColumnLayoutOptions<T>): ColumnLayou
     () => columnLayout ?? readColumnLayout(stored, columns),
     [columnLayout, stored, columns],
   );
-  const visibleColumns = useMemo(() => arrangeColumns(columns, layout), [columns, layout]);
+  // A new width changes neither which columns show nor their order: the same array is kept, so the
+  // rows drawn from it are not drawn again (UIC-TABLE-7.6).
+  const visibleColumns = useEqualValue(
+    useMemo(() => arrangeColumns(columns, layout), [columns, layout]),
+    isSameColumns,
+  );
 
   const setLayout = (next: TableColumnLayout) => {
     if (columnLayout === undefined) setStored(next);

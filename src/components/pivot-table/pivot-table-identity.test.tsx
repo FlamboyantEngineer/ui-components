@@ -47,4 +47,19 @@ describe('PivotTable table identity', () => {
     expect(expanded.drawn).not.toHaveProperty('TableDataCell');
     expect(screen.getByRole('row', { name: /Pear/ })).toBeVisible();
   });
+
+  it('UIC-PIVOT-TABLE-2.7 draws nothing when its parent renders again with the same props', async () => {
+    const props = {
+      'aria-label': 'Sales',
+      records,
+      fields,
+      layout,
+      defaultSort: { by: 'rows', direction: 'ascending' } as const,
+    };
+    const { rerender } = render(<PivotTable {...props} />);
+    const again = await countCommits(() => {
+      rerender(<PivotTable {...props} />);
+    });
+    expect(Object.keys(again.drawn)).toEqual([]);
+  });
 });

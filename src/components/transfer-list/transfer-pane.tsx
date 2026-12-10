@@ -1,8 +1,10 @@
 'use client';
 
-import { memo, type ReactNode, useId, useMemo } from 'react';
+import { memo, useId, useMemo } from 'react';
+import { ArrowDownGlyph, ArrowUpGlyph } from '../../core/glyphs.js';
 import type { Key, Selection } from '../../core/props.js';
 import { useStrings } from '../../core/provider.js';
+import { Button } from '../button/button.js';
 import type { IconSource } from '../icon/icon.js';
 import { ListView, ListViewItem } from '../list-row/list-row.js';
 import { SearchField } from '../search-field/search-field.js';
@@ -24,6 +26,9 @@ export interface TransferListItem {
 /** Which side of a transfer list: the items not chosen, or the chosen ones. */
 export type TransferListSide = 'available' | 'chosen';
 
+/** Which way the chosen side's reorder buttons move its selection. */
+export type TransferStepDirection = 'up' | 'down';
+
 interface TransferPaneProps {
   side: TransferListSide;
   label: string;
@@ -43,8 +48,40 @@ interface TransferPaneProps {
   rowHeight?: number | undefined;
   /** Reorders the side's rows by drag and drop, when set. */
   onReorder?: ((drop: TransferDrop) => void) | undefined;
-  /** Controls under the side's header, such as the reorder buttons. */
-  tools?: ReactNode;
+  /** Moves the side's selection up or down, and draws the reorder buttons, when set. */
+  onStep?: ((direction: TransferStepDirection) => void) | undefined;
+  canStepUp?: boolean | undefined;
+  canStepDown?: boolean | undefined;
+}
+
+/** The chosen side's move up and move down buttons. */
+function ReorderButtons({
+  isDisabled,
+  canStep,
+  onStep,
+}: {
+  isDisabled: boolean;
+  canStep: Record<TransferStepDirection, boolean>;
+  onStep: (direction: TransferStepDirection) => void;
+}) {
+  const strings = useStrings();
+  return (
+    <div {...hooks.slot('reorder')}>
+      {(['up', 'down'] as const).map((direction) => (
+        <Button
+          key={direction}
+          icon={direction === 'up' ? ArrowUpGlyph : ArrowDownGlyph}
+          label={strings.moveItem(direction)}
+          tooltip={strings.moveItem(direction)}
+          size="sm"
+          variant="ghost"
+          isDisabled={isDisabled || !canStep[direction]}
+          focusableWhenDisabled={!isDisabled}
+          onPress={() => onStep(direction)}
+        />
+      ))}
+    </div>
+  );
 }
 
 /** One row of a side, the same function on every render so the list keeps its rows. */
@@ -80,7 +117,9 @@ export const TransferPane = memo(function TransferPane({
   virtualized,
   rowHeight,
   onReorder,
-  tools,
+  onStep,
+  canStepUp = false,
+  canStepDown = false,
 }: TransferPaneProps) {
   const strings = useStrings();
   const titleId = useId();
@@ -103,7 +142,13 @@ export const TransferPane = memo(function TransferPane({
           {count}
         </span>
       </div>
-      {tools}
+      {onStep ? (
+        <ReorderButtons
+          isDisabled={isDisabled}
+          canStep={{ up: canStepUp, down: canStepDown }}
+          onStep={onStep}
+        />
+      ) : null}
       <SearchField
         className={hooks.slotClass('search')}
         label={strings.filterLabel(label)}

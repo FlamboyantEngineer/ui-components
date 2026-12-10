@@ -6,7 +6,6 @@ export { useMenuTrigger } from 'react-aria';
 export {
   Autocomplete,
   AutocompleteStateContext,
-  Menu,
   MenuContext,
   MenuItem,
   MenuLoadMoreItem,

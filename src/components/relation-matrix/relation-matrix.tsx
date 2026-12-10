@@ -24,7 +24,7 @@ import {
   type RelationMatrixMenuIcons,
   useMatrixMenu,
 } from './relation-matrix-menu.js';
-import type { RelationMatrixRelation } from './relation-matrix-model.js';
+import type { RelationMatrixIndex, RelationMatrixRelation } from './relation-matrix-model.js';
 import {
   RelationMatrixRow,
   type RelationMatrixRowContext,
@@ -111,12 +111,17 @@ function useMatrixSizing(
   const virtualized = shouldVirtualize(Math.max(rowCount, columns.length), virtualizedProp);
   const isMeasured = virtualized && virtualizedProp === undefined && rowHeight === undefined;
   const [header, setHeader] = useState<HTMLElement | null>(null);
+  // Windowing removes the measured header once it scrolls away; it keeps its last size, and a header
+  // still drawn stays measured when the rows change.
   useLayoutEffect(() => {
     const first = isMeasured
       ? (root.current?.querySelector<HTMLElement>(`.${hooks.slotClass('row-header')}`) ?? null)
       : null;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- The first row header exists only once the rows are committed.
-    setHeader((last) => (last === first ? last : first));
+    setHeader((last) => {
+      if (!isMeasured) return null;
+      return last?.isConnected === true ? last : first;
+    });
   }, [root, isMeasured, rowCount]);
   const size = useElementSize(header, { box: 'border-box', enabled: isMeasured });
   const measured = Math.max(defaultRowHeight, Math.ceil(size?.height ?? 0));
@@ -135,12 +140,14 @@ const defaultColumnWidth = 32;
 function RelationMatrixBody({
   rows,
   rowIndices,
+  index,
   context,
   focus,
   isFocusWithin,
 }: {
   rows: readonly RelationMatrixItem[];
   rowIndices: readonly number[];
+  index: RelationMatrixIndex;
   context: RelationMatrixRowContext;
   focus: MatrixPosition;
   isFocusWithin: boolean;
@@ -160,6 +167,7 @@ function RelationMatrixBody({
           <RelationMatrixRow
             key={toKeyIdentity(row.id)}
             {...{ row, rowIndex, context }}
+            relations={index.row(row.id)}
             focusedColumn={isFocusedRow ? focus.column : null}
             isCurrent={isFocusWithin && isFocusedRow}
           />
@@ -221,7 +229,6 @@ export function RelationMatrix({
   );
   const context = useRowContext(view, {
     columns,
-    index,
     kinds: kindMap,
     isActionable: Boolean(onCellAction),
     onCellPress,
@@ -249,7 +256,7 @@ export function RelationMatrix({
         {...{ focus: navigation.focus, isFocusWithin: navigation.isFocusWithin }}
       />
       <RelationMatrixBody
-        {...{ rows, rowIndices: view.rows, context }}
+        {...{ rows, rowIndices: view.rows, index, context }}
         {...{ focus: navigation.focus, isFocusWithin: navigation.isFocusWithin }}
       />
       {menus.menu}

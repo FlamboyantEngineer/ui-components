@@ -74,6 +74,31 @@ test.describe('Outline lab', () => {
     expect(Math.round(offset)).toBe(40);
   });
 
+  test('UIC-OUTLINE-2.2 UIC-OUTLINE-3.1 keeps a followed entry near the end current until the reader scrolls on', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('outline');
+    const demo = page.locator('[data-lab-demo="reader"]');
+    const outline = demo.getByRole('navigation', { name: 'Guide' });
+    const current = outline.locator('[aria-current="location"]');
+    // Shorten the last two sections, so Bakeries cannot reach the viewport's top.
+    await demo.locator('#guide-bakeries, #guide-notes').evaluateAll((headings) => {
+      for (const heading of headings)
+        heading.closest('section')?.style.setProperty('min-height', '0');
+    });
+    await outline.getByRole('link', { name: '4.2 Bakeries' }).click();
+    await expect(current).toHaveText('4.2 Bakeries');
+    const viewport = demo.getByRole('region', { name: 'Guide text' });
+    await expect.poll(() => viewport.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+    // Long enough for the reveal to end and tracking to read twice.
+    await page.waitForTimeout(400);
+    await expect(current).toHaveText('4.2 Bakeries');
+    await expect(demo.locator('[data-lab-reading]')).toHaveText('guide-bakeries');
+    await viewport.evaluate((element) => element.scrollTo({ top: 0 }));
+    await expect(current).toHaveText('1 Welcome');
+  });
+
   test('UIC-OUTLINE-2.2 UIC-OUTLINE-3.1 follows and jumps to headings inside a shadow root', async ({
     page,
     lab,

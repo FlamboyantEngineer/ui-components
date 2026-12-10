@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
+import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
@@ -336,6 +337,62 @@ describe('PropertyPanel', () => {
     await user.click(stroke);
     expect(onExpandedChange).toHaveBeenLastCalledWith(new Set(['fill', 'stroke']));
     expect(stroke).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('UIC-PROPERTY-PANEL-1.4 server-renders the sections that start open when the panel manages them', () => {
+    const sections = (
+      <>
+        <PropertySection id="fill" title="Fill">
+          <PropertyRow label="Color">red</PropertyRow>
+        </PropertySection>
+        <PropertySection id="stroke" title="Stroke" defaultExpanded={false}>
+          <PropertyRow label="Width">2</PropertyRow>
+        </PropertySection>
+      </>
+    );
+    for (const panel of [
+      <PropertyPanel key="listener" aria-label="Shape" onExpandedChange={() => {}}>
+        {sections}
+      </PropertyPanel>,
+      <PropertyPanel key="accordion" aria-label="Shape" allowsMultipleExpanded={false}>
+        {sections}
+      </PropertyPanel>,
+    ]) {
+      const view = renderToString(panel);
+      expect([...view.matchAll(/aria-expanded="(\w+)"/g)].map((match) => match[1])).toEqual([
+        'true',
+        'false',
+      ]);
+      expect(view).toContain('red');
+    }
+  });
+
+  it('UIC-PROPERTY-PANEL-1.4 opens only the first of several keys as an accordion, and reports nothing for it', () => {
+    const onExpandedChange = vi.fn<(keys: Set<Key>) => void>();
+    const keys = ['fill', 'stroke'];
+    const panel = (
+      <PropertyPanel
+        aria-label="Shape"
+        allowsMultipleExpanded={false}
+        expandedKeys={keys}
+        onExpandedChange={onExpandedChange}
+      >
+        <PropertySection id="fill" title="Fill">
+          <PropertyRow label="Color">red</PropertyRow>
+        </PropertySection>
+        <PropertySection id="stroke" title="Stroke">
+          <PropertyRow label="Width">2</PropertyRow>
+        </PropertySection>
+      </PropertyPanel>
+    );
+    const { rerender } = render(panel);
+    rerender(panel);
+    expect(screen.getByRole('button', { name: /Fill/ })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('button', { name: /Stroke/ })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
+    expect(onExpandedChange).not.toHaveBeenCalled();
   });
 
   it('UIC-PROPERTY-PANEL-1.4 changes nothing for allowsMultipleExpanded at its default', () => {
