@@ -2,7 +2,7 @@
 
 // Card collections: React Aria's grid list in its grid layout, one item per card.
 
-import type { ReactElement, ReactNode } from 'react';
+import { memo, type ReactElement, type ReactNode } from 'react';
 import type { AriaLabellingProps, CollectionSelectionProps } from '../../core/events.js';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, Key, RefProps } from '../../core/props.js';
@@ -18,6 +18,7 @@ import {
   WaterfallLayout,
 } from '../../primitives/index.js';
 import { keepControlFocusReturn } from '../../utils/keep-control-focus-return.js';
+import { memoizeCollection } from '../../utils/memoize-collection.js';
 import { renderTextKeyRow } from '../../utils/text-control-keys.js';
 import { useCarriedFocus } from '../../utils/use-carried-focus.js';
 import { useEmptyStateRender } from '../../utils/use-empty-state-render.js';
@@ -125,9 +126,10 @@ function CardGridCards<T extends object>(
 /**
  * A collection of cards with two-dimensional arrow-key navigation, built on React Aria's grid list
  * in its grid layout: selection with checkboxes, actions, links, typeahead, a virtualized grid or
- * waterfall, loading more and an empty state.
+ * waterfall, loading more and an empty state. Memoized: a parent render with the same props, `items`
+ * holding the same objects and a stable render function, draws no card.
  */
-export function CardGrid<T extends object>({
+function CardGridElement<T extends object>({
   items,
   children,
   dependencies,
@@ -170,16 +172,36 @@ export function CardGrid<T extends object>({
   );
 }
 
-/** The item's content, offering its selection checkbox to the card it holds. */
-function CardGridItemContent({ checkbox, children }: { checkbox: ReactNode; children: ReactNode }) {
+export const CardGrid = memoizeCollection(CardGridElement);
+
+interface CardGridItemContentProps {
+  hasCheckbox: boolean;
+  isSelected: boolean;
+  children: CardGridItemProps['children'];
+}
+
+/**
+ * The item's content, offering its selection checkbox to the card it holds. Memoized: React Aria
+ * draws every item again when one item of the grid changes, and the unchanged ones end here.
+ */
+const CardGridItemContent = memo(function CardGridItemContent({
+  hasCheckbox,
+  isSelected,
+  children,
+}: CardGridItemContentProps) {
+  const checkbox = hasCheckbox ? (
+    <Checkbox size="sm" slot="selection" className={itemHooks.slotClass('checkbox')} />
+  ) : null;
   const { slot, isClaimed } = useCardSelectionSlot(checkbox);
   return (
     <>
       {isClaimed ? null : checkbox}
-      <CardSelectionContext value={slot}>{children}</CardSelectionContext>
+      <CardSelectionContext value={slot}>
+        {typeof children === 'function' ? children({ isSelected }) : children}
+      </CardSelectionContext>
     </>
   );
-}
+});
 
 /**
  * One item of a `CardGrid`, usually holding a `Card`. While the grid selects with toggles, it has a
@@ -197,13 +219,10 @@ export function CardGridItem({ ref, className, children, ...rest }: CardGridItem
     >
       {({ selectionMode, selectionBehavior, isSelected }) => (
         <CardGridItemContent
-          checkbox={
-            selectionMode !== 'none' && selectionBehavior === 'toggle' ? (
-              <Checkbox size="sm" slot="selection" className={itemHooks.slotClass('checkbox')} />
-            ) : null
-          }
+          hasCheckbox={selectionMode !== 'none' && selectionBehavior === 'toggle'}
+          isSelected={isSelected}
         >
-          {typeof children === 'function' ? children({ isSelected }) : children}
+          {children}
         </CardGridItemContent>
       )}
     </GridListItem>
