@@ -42,4 +42,19 @@ describe('useStateFor', () => {
     rerender({ owner: 1 });
     expect(result.current[0]).toBe(0);
   });
+
+  it('UIC-TEXT-DIFF-2.2 UIC-TABLE-17.3 ignores a setter kept from an earlier owner', () => {
+    const { result, rerender } = renderHook(({ owner }) => useStateFor(owner, 0), {
+      initialProps: { owner: 'first' },
+    });
+    const [, setFirst] = result.current;
+    rerender({ owner: 'second' });
+    act(() => result.current[1](2));
+    act(() => setFirst(99));
+    expect(result.current[0]).toBe(2);
+
+    rerender({ owner: 'first' });
+    act(() => setFirst(99));
+    expect(result.current[0]).toBe(0);
+  });
 });

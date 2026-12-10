@@ -126,6 +126,7 @@ async function loadPdf<V extends PdfViewport, C extends PdfTextContent>(
   task.onPassword = (update: (password: string) => void, reason: number) =>
     control.onPassword(update, reason === engine.PasswordResponses.INCORRECT_PASSWORD);
   const document = await task.promise;
+  if (control.isCancelled) return null;
   const [pages, outline] = await Promise.all([
     mapBounded(document.numPages, (index) => document.getPage(index + 1), {
       limit: pdfRequestLimit,

@@ -294,7 +294,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="Following the reader"
-      description="The caller reads the last page's text before it renders, drops a pin where the reader clicks a page, keeps the finished selection to note it, and shows the page and offset at the top of the view. Opening the other copy closes the first document's handle."
+      description="The caller reads the last page's text before it renders, drops a pin where the reader clicks a page, keeps the finished selection to note it, and shows the page and offset at the top of the view. Opening the other copy closes the first document's handle. Switch copies while a document loads to cancel it before any further page or outline requests start."
     >
       <ReadingNotes />
     </LabSection>

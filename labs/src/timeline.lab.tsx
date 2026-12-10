@@ -498,7 +498,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="Long plan"
-      description="405 rows in five groups. Past 100 rows the chart draws its rows in chunks of 50: the chunks near the view draw, and the others stand in as their row names and task labels, as tall as their rows, so the scroll height, the connectors and find in page stay whole. Scroll down, collapse a group, or Tab through the tasks: the rows draw as they come into view."
+      description="405 rows in five groups. Past 100 rows the chart draws its rows in chunks of 50: the chunks near the view draw, and the others stand in as their row names and task labels, as tall as their rows, so the scroll height, the connectors and find in page stay whole. Collapse Survey, focus Task 90, and press F2 to reopen Survey. Task 90 moves to another chunk and keeps keyboard focus."
     >
       <LongPlanDemo />
     </LabSection>

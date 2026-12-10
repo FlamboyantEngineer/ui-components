@@ -54,7 +54,15 @@ function searchLibrary(query: string, signal: AbortSignal): Promise<AssetPickerI
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => {
       const words = query.toLowerCase();
-      resolve(library.filter((asset) => asset.name.toLowerCase().includes(words)));
+      const results =
+        words === 'sliced'
+          ? library.map((asset) =>
+              asset.id === 'loaf'
+                ? { ...asset, name: 'Sliced loaf', alt: 'A sliced loaf on a board', width: 960 }
+                : asset,
+            )
+          : library;
+      resolve(results.filter((asset) => asset.name.toLowerCase().includes(words)));
     }, 300);
     signal.addEventListener('abort', () => {
       clearTimeout(timer);
@@ -103,7 +111,7 @@ mountLab(
   <>
     <LabSection
       title="Browse, search and select"
-      description="The picker browses the library as it opens and searches as you type. Choose an image and confirm the selected asset. Hosts own alternative text, dimensions and alignment."
+      description="The picker browses the library as it opens and searches as you type. Choose Round loaf, then search for sliced to see an updated result for the same image before inserting. Hosts own alternative text, dimensions and alignment."
     >
       <InsertDemo />
     </LabSection>

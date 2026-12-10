@@ -38,9 +38,10 @@ class FakeResizeObserver {
   }
 }
 
-function resize() {
+function resize(target?: Element) {
   act(() => {
     for (const observer of FakeResizeObserver.observers) {
+      if (target && !observer.elements.has(target)) continue;
       observer.callback([], observer);
     }
   });
@@ -223,6 +224,26 @@ describe('AnnotationLayer', () => {
       coords: { clientX: 100, clientY: 125 },
     });
     expect(onCurrentKeyChange).toHaveBeenCalledWith('phrase');
+  });
+
+  it('UIC-ANNOTATION-LAYER-1.4 follows resizes after an annotation points to another target', () => {
+    const content = (
+      <p>
+        <span id="phrase">First target</span> <span id="second">Second target</span>
+      </p>
+    );
+    targetRects.set('second', [{ top: 200, left: 50, width: 20, height: 20 }]);
+    const layer = (targetId: string) => (
+      <AnnotationLayer annotations={[{ id: 'step', targetId }]} data-box="layer">
+        {content}
+      </AnnotationLayer>
+    );
+    const { container, rerender } = render(layer('phrase'));
+    rerender(layer('second'));
+    expect(marks(container)[0]).toHaveStyle({ top: '100px', width: '20px' });
+    targetRects.set('second', [{ top: 220, left: 50, width: 50, height: 20 }]);
+    resize(screen.getByText('Second target'));
+    expect(marks(container)[0]).toHaveStyle({ top: '120px', width: '50px' });
   });
 
   it('UIC-ANNOTATION-LAYER-1.4 measures once a frame, ignores its own scroll and output, and stops on unmount', async () => {

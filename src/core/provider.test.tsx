@@ -219,6 +219,50 @@ describe('text', () => {
     expect(result.current.close).toBe('Dismiss');
   });
 
+  it('UIC-PROVIDER-3.3 UIC-PROVIDER-3.6 changes the active language without recompiling inherited messages', () => {
+    let language = 'en';
+    let replaceCount = false;
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <UiProvider
+        locale="en-US"
+        translation={defineTranslation(language, {})}
+        messages={replaceCount ? { itemCount: en.messages.itemCount } : undefined}
+      >
+        {children}
+      </UiProvider>
+    );
+    const { result, rerender } = renderHook(
+      () => {
+        const strings = useStrings();
+        const format = useFormatMessage();
+        return {
+          strings,
+          guests: format('{count, plural, one {# guest} other {# guests}}', { count: 0 }),
+        };
+      },
+      { wrapper },
+    );
+    const english = result.current.strings;
+    expect(result.current.guests).toBe('0 guests');
+
+    language = 'fr';
+    rerender();
+    expect(result.current.strings).toBe(english);
+    expect(result.current.guests).toBe('0 guest');
+
+    replaceCount = true;
+    rerender();
+    const frenchOverride = result.current.strings;
+    expect(frenchOverride.itemCount(0)).toBe('0 item');
+    rerender();
+    expect(result.current.strings).toBe(frenchOverride);
+
+    language = 'en';
+    rerender();
+    expect(result.current.strings.itemCount(0)).toBe('0 items');
+    expect(result.current.guests).toBe('0 guests');
+  });
+
   it('UIC-PROVIDER-3.4 follows the messages language for plurals and lists and the locale for numbers', () => {
     const messages = {
       itemCount: '{count, plural, one {# élément} other {# éléments}}',
@@ -231,6 +275,21 @@ describe('text', () => {
     );
     const french = '0 élément | 1\u202f200 éléments | Attribué à A, B et C';
     expect(screen.getByRole('status')).toHaveTextContent(french, { normalizeWhitespace: false });
+    rerender(
+      <UiProvider
+        locale="fr-FR"
+        translation={defineTranslation('fr', messages)}
+        messages={{ itemCount: undefined, timelineAssignedTo: 'Pour {names}' }}
+      >
+        <ListProbe />
+      </UiProvider>,
+    );
+    expect(screen.getByRole('status')).toHaveTextContent(
+      '0 élément | 1\u202f200 éléments | Pour A, B et C',
+      {
+        normalizeWhitespace: false,
+      },
+    );
     // A shipped language file carries its language: French plurals without saying so twice.
     rerender(
       <UiProvider locale="fr-FR" translation={fr}>
@@ -269,6 +328,24 @@ describe('text', () => {
       </UiProvider>,
     );
     expect(screen.getByRole('status')).toHaveTextContent(/^0 items \| 1\s200 items/);
+  });
+
+  it('UIC-PROVIDER-3.2 UIC-PROVIDER-3.4 keeps the language of each message inherited by a partial translation', () => {
+    render(
+      <UiProvider
+        translation={defineTranslation('es', { timelineAssignedTo: 'Asignado a {names}' })}
+      >
+        <UiProvider locale="fr-FR" translation={defineTranslation('fr', { close: 'Fermer' })}>
+          <Probe />
+          <ListProbe />
+        </UiProvider>
+      </UiProvider>,
+    );
+    expect(screen.getByRole('button', { name: 'Fermer' })).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(
+      /^0 items \| 1\s200 items \| Asignado a A, B y C$/,
+      { normalizeWhitespace: false },
+    );
   });
 
   it('UIC-PROVIDER-3.6 formats host messages in the provider language and locale', () => {

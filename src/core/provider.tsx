@@ -35,6 +35,8 @@ import { createMemoryStorage, type StoredRead, type UiStorage } from './storage.
 import {
   compileStrings,
   getDefaultStrings,
+  mergeMessages,
+  type MessageCatalog,
   type UiMessages,
   type UiStrings,
   type UiTranslation,
@@ -76,8 +78,8 @@ export interface UiProviderProps {
   /**
    * A language file and its language (a shipped one such as `fr`, or `defineTranslation`): its
    * messages replace the outer provider's text, and its language picks their plural forms and list
-   * words. Unlisted keys keep the outer text; English and `en` below every provider. Compared by its
-   * language and entries, so one written inline recompiles nothing while they stay the same.
+   * words. Unlisted keys keep the outer provider's text and language. Compared by its language and
+   * entries, so one written inline recompiles nothing while they stay the same.
    */
   translation?: UiTranslation | undefined;
   /**
@@ -152,9 +154,9 @@ interface UiRouter {
   useHref?: UiHref | undefined;
 }
 
-/** Built-in text in one language: changing the messages or a locale changes them together. */
+/** Built-in text with inherited message languages, and the locales used for host text. */
 interface UiText {
-  messages: UiMessages;
+  catalog: MessageCatalog;
   locales: MessageLocales;
   strings: UiStrings;
 }
@@ -174,9 +176,12 @@ const renderAnchor: UiLinkRenderer = (props) => <a {...props} />;
 const navigateNatively: UiNavigate = (href) => window.location.assign(href);
 
 const defaultText: UiText = {
-  // Read on first use, as the strings are: loading the library reads no message.
-  get messages() {
-    return en.messages;
+  catalog: {
+    // Read on first use, as the strings are: loading the library reads no message.
+    get messages() {
+      return en.messages;
+    },
+    messageLanguages: new Map(),
   },
   locales: { language: DEFAULT_MESSAGES_LOCALE, locale: DEFAULT_LOCALE },
   get strings() {
@@ -203,8 +208,8 @@ function useShallowStableOption<T extends object>(option: T | undefined): T | un
 }
 
 /**
- * The text a provider supplies: the outer text with its translation and messages over it, in the
- * translation's language (else the outer one) and its locale (else the one React Aria uses).
+ * The text a provider supplies: each inherited message keeps its language, while replacements
+ * use the current translation's language and all numbers use the reader's locale.
  */
 function useProviderText(
   {
@@ -221,25 +226,20 @@ function useProviderText(
   const outerLocale = useAriaLocale().locale;
   const resolvedLocale = locale ?? outerLocale;
   const language = translation?.language ?? parentText.locales.language;
+  const inheritedCatalog = parentText.catalog;
+  const catalog = useMemo(
+    () => mergeMessages(inheritedCatalog, { translated, messages, language }),
+    [inheritedCatalog, translated, messages, language],
+  );
   const text = useMemo<UiText>(() => {
-    const merged =
-      translated || messages
-        ? {
-            ...parentText.messages,
-            ...omitUndefined(translated ?? {}),
-            ...omitUndefined(messages ?? {}),
-          }
-        : parentText.messages;
-    const { locales } = parentText;
-    if (
-      merged === parentText.messages &&
-      resolvedLocale === locales.locale &&
-      language === locales.language
-    )
-      return parentText;
-    const next = { language, locale: resolvedLocale };
-    return { messages: merged, locales: next, strings: compileStrings(merged, next) };
-  }, [parentText, translated, messages, resolvedLocale, language]);
+    const locales = { language, locale: resolvedLocale };
+    if (catalog === inheritedCatalog && resolvedLocale === parentText.locales.locale) {
+      if (language === parentText.locales.language) return parentText;
+      return { catalog, locales, strings: parentText.strings };
+    }
+    const strings = compileStrings(catalog.messages, resolvedLocale, catalog.messageLanguages);
+    return { catalog, locales, strings };
+  }, [parentText, catalog, inheritedCatalog, resolvedLocale, language]);
   return { text, resolvedLocale };
 }
 

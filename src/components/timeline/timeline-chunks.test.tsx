@@ -1,5 +1,6 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import { createPortal } from 'react-dom';
 import { describe, expect, it, vi } from 'vitest';
 import { IntersectionObserverStub } from '../../../test/observers.js';
 import { countCommits } from '../../../test/render-counts.js';
@@ -95,5 +96,95 @@ describe('Timeline chunks', () => {
     expect(screen.queryByRole('group', { name: 'Child 0' })).not.toBeInTheDocument();
     expect(screen.getByRole('group', { name: 'Row 40' })).toBe(row);
     expect(screen.getByRole('button', { name: /Task 40\b/ })).toBe(item);
+  });
+
+  it('UIC-TIMELINE-1.14 keeps a focused item when expansion moves it into an undrawn chunk', async () => {
+    vi.stubGlobal('IntersectionObserver', IntersectionObserverStub);
+    const user = userEvent.setup();
+    const chart = makeChart(200);
+    const view = (expandedKeys: readonly string[]) => (
+      <>
+        <button type="button">Outside</button>
+        <Timeline
+          {...chart}
+          aria-label="Plan"
+          expandedKeys={expandedKeys}
+          getNow={getNow}
+          range={range}
+          timeZone="UTC"
+        />
+      </>
+    );
+    const { rerender } = render(view([]));
+    const item = screen.getByRole('button', { name: 'Task 45' });
+    const row = screen.getByRole('group', { name: 'Row 45' });
+    await user.click(item);
+    expect(item).toHaveFocus();
+    rerender(view(['group']));
+    expect(screen.getByRole('group', { name: 'Row 45' })).toBe(row);
+    expect(screen.getByRole('button', { name: 'Task 45' })).toBe(item);
+    expect(item).toHaveFocus();
+    await user.click(screen.getByRole('button', { name: 'Outside' }));
+    expect(item).not.toBeInTheDocument();
+  });
+
+  it('UIC-TIMELINE-1.14 does not pin a row when focus leaves a portal outside the chart', async () => {
+    vi.stubGlobal('IntersectionObserver', IntersectionObserverStub);
+    const user = userEvent.setup();
+    const chart = makeChart(200);
+    const view = (expandedKeys: readonly string[]) => (
+      <>
+        <button type="button">Outside</button>
+        <Timeline
+          {...chart}
+          aria-label="Plan"
+          expandedKeys={expandedKeys}
+          getNow={getNow}
+          range={range}
+          timeZone="UTC"
+          rowColumns={[
+            {
+              id: 'tools',
+              header: 'Tools',
+              renderValue: ({ row }) =>
+                row.id === 'r45'
+                  ? createPortal(<button type="button">Portal action</button>, document.body)
+                  : null,
+            },
+          ]}
+        />
+      </>
+    );
+    const { rerender } = render(view([]));
+    const item = screen.getByRole('button', { name: 'Task 45' });
+    await user.click(screen.getByRole('button', { name: 'Portal action' }));
+    const outside = screen.getByRole('button', { name: 'Outside' });
+    await user.click(outside);
+    rerender(view(['group']));
+    expect(outside).toHaveFocus();
+    expect(item).not.toBeInTheDocument();
+  });
+
+  it('UIC-TIMELINE-2.5 restores focus after a portalled item menu closes in a chunked chart', async () => {
+    vi.stubGlobal('IntersectionObserver', IntersectionObserverStub);
+    const user = userEvent.setup();
+    render(
+      <Timeline
+        {...makeChart(200)}
+        aria-label="Plan"
+        expandedKeys={[]}
+        getNow={getNow}
+        itemMenu={[{ id: 'details', label: 'Details' }]}
+        range={range}
+        timeZone="UTC"
+      />,
+    );
+    const item = screen.getByRole('button', { name: 'Task 45' });
+    await user.click(item);
+    await user.keyboard('{Shift>}{F10}{/Shift}');
+    const menuItem = await screen.findByRole('menuitem', { name: 'Details' });
+    await waitFor(() => expect(menuItem).toHaveFocus());
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(item).toHaveFocus());
   });
 });

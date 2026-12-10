@@ -52,10 +52,10 @@ Verification: `src/core/provider.test.tsx`, `src/core/message-format.test.ts`, `
 
 ### UIC-PROVIDER-3.2 - Replacing text
 
-`UiProvider`'s `translation` prop shall take a language file with its language (`UiTranslation`, `{ language, messages }`: a shipped one, or `defineTranslation(language, messages)` for a host's own), whose messages replace the parent's by key and whose language becomes the language of the text (UIC-PROVIDER-3.4). Its `messages` prop shall replace messages by key, with any subset of a language file, over the translation in effect and in its language. Keys either leaves out keep the parent's message; a provider without `translation` keeps the parent's language.
+`UiProvider`'s `translation` prop shall take a language file with its language (`UiTranslation`, `{ language, messages }`, a shipped one or `defineTranslation(language, messages)` for a host's own). Its messages replace the parent's by key and its language becomes the active translation language (UIC-PROVIDER-3.4). The `messages` prop shall replace keys over that translation and use its language. A provider without `translation` inherits the parent's active language. A key omitted by both keeps the parent's message and that message's language. Built-in English fallbacks keep English plural rules and list words when a provider supplies a partial translation in another language.
 
-Implementation: `src/core/provider.tsx`
-Verification: `src/core/provider.test.tsx`
+Implementation: `src/core/provider.tsx`, `src/core/strings.ts`
+Verification: `src/core/provider.test.tsx`, `e2e/languages.spec.ts`
 
 ### UIC-PROVIDER-3.3 - Switching language on the fly
 
@@ -66,9 +66,9 @@ Verification: `src/core/provider.test.tsx`, `src/core/provider-options.test.tsx`
 
 ### UIC-PROVIDER-3.4 - Locale rules
 
-Messages shall format with two locales. The language the messages are written in, the `language` of `UiProvider`'s `translation` (inherited from the outer provider, and `en`, the built-in text's language, below every provider), picks plural categories (including languages without plural forms, such as Japanese) and the words and punctuation a list value joins with (`A, B, and C`, `A, B et C`, `A、B、C`). The provider's locale, which is the locale React Aria uses below it (UIC-PROVIDER-4.1), and `en-US` outside every provider, groups the digits of `#` and `{n, number}`. So a host that ships English text only and formats in the reader's locale reads "21 more items" and "0 items" in a Russian or French browser, with the digits grouped the reader's way. A language file carries its language, so a provider given French messages never picks English plurals by omission. Line and column numbers and other identifiers pass as text, so they never group.
+Messages shall format with two locales. Each built-in message keeps the language of the translation or override that supplied it, with `en` for built-in English fallbacks (UIC-PROVIDER-3.2). That language picks plural categories (including languages without plural forms, such as Japanese) and the words and punctuation a list value joins with (`A, B, and C`, `A, B et C`, `A、B、C`). The provider's locale, which is the locale React Aria uses below it (UIC-PROVIDER-4.1), and `en-US` outside every provider, groups the digits of `#` and `{n, number}`. So a host that ships English text only and formats in the reader's locale reads "21 more items" and "0 items" in a Russian or French browser, with the digits grouped the reader's way. A language file carries its language, so a provider given French messages never picks English plurals by omission. Line and column numbers and other identifiers pass as text, so they never group.
 
-Implementation: `src/core/message-format.ts`
+Implementation: `src/core/message-format.ts`, `src/core/provider.tsx`, `src/core/strings.ts`
 Verification: `src/core/message-format.test.ts`, `src/core/provider.test.tsx`, `e2e/languages.spec.ts`
 
 ### UIC-PROVIDER-3.5 - Shipped languages
@@ -80,10 +80,10 @@ Verification: `src/core/locales/index.test.ts`, `e2e/languages.spec.ts`
 
 ### UIC-PROVIDER-3.6 - Host messages
 
-`formatMessage(message, values, locale)` and `useFormatMessage()` shall format a host's own ICU messages with the same rules, so a host builds its sentences, counts and lists the way the library does. `formatMessage` takes one locale for both the language and the numbers, or a `MessageLocales` (`{ language, locale }`) that gives each its own; the hook uses the language of the provider's translation and its locale. A list value `{ items, type: 'or' }` or `{ items, type: 'unit' }` joins its items with "or" or with commas only. An argument passed as `undefined` or `null` reads as empty text, picks a `select`'s `other` branch and counts as zero in a plural (picking its `=0` branch) or a number, at any depth of the message; an argument the message names but `values` leaves out throws, as a malformed message does, so a misspelt argument or a stale translation never prints a silent gap. Only the own entries of `values` are arguments, so a name such as `toString`, `constructor` or `__proto__` is provided or left out like any other.
+`formatMessage(message, values, locale)` and `useFormatMessage()` shall format a host's own ICU messages with the same rules, so a host builds its sentences, counts and lists the way the library does. `formatMessage` takes one locale for both the language and the numbers, or a `MessageLocales` (`{ language, locale }`) that gives each its own; the hook uses the language of the provider's active translation and its locale. A list value `{ items, type: 'or' }` or `{ items, type: 'unit' }` joins its items with "or" or with commas only. An argument passed as `undefined` or `null` reads as empty text, picks a `select`'s `other` branch and counts as zero in a plural (picking its `=0` branch) or a number, at any depth of the message. When a message uses one argument more than once, each occurrence applies its own rule. An argument the message names but `values` leaves out throws, as a malformed message does, so a misspelt argument or a stale translation never prints a silent gap. Only the own entries of `values` are arguments, so a name such as `toString`, `constructor` or `__proto__` is provided or left out like any other.
 
 Implementation: `src/core/message-format.ts`, `src/core/provider.tsx`
-Verification: `src/core/message-format.test.ts`, `src/core/provider.test.tsx`
+Verification: `src/core/message-format.test.ts`, `src/core/provider.test.tsx`, `e2e/languages.spec.ts`
 
 ## UIC-PROVIDER-4 - Locale
 

@@ -46,7 +46,7 @@ describe('describeRelativeTime', () => {
     const late = new Date(now.getTime() - 23.4 * hour).toISOString();
     expect(describeRelativeTime(late, seconds)).toMatchObject({
       relative: '23 hours ago',
-      nextChange: 0.1 * hour + 1,
+      nextChange: 0.1 * hour,
     });
   });
 
@@ -74,6 +74,26 @@ describe('describeRelativeTime', () => {
       nextChange: 0.2 * hour + 1,
     });
   });
+
+  it.each([
+    { precision: 'second', boundary: 59_500, before: '59 seconds ago', after: '1 minute ago' },
+    { precision: 'second', boundary: 59.5 * minute, before: '59 minutes ago', after: '1 hour ago' },
+    { precision: 'second', boundary: 23.5 * hour, before: '23 hours ago', after: 'yesterday' },
+    { precision: 'minute', boundary: 23.5 * hour, before: '23 hours ago', after: 'yesterday' },
+  ] as const)(
+    'UIC-RELATIVE-TIME-2.1 schedules the past unit switch at $boundary ms with $precision precision',
+    ({ precision, boundary, before, after }) => {
+      const value = offset(-boundary + 1);
+      expect(describeRelativeTime(value, { ...options, precision })).toMatchObject({
+        relative: before,
+        nextChange: 1,
+      });
+      expect(
+        describeRelativeTime(value, { ...options, precision, now: new Date(now.getTime() + 1) })
+          ?.relative,
+      ).toBe(after);
+    },
+  );
 
   it('UIC-RELATIVE-TIME-1.2 reads Now for the first minute, then whole minutes, by default', () => {
     expect(describeRelativeTime(at(10, 29, 50), options)).toMatchObject({

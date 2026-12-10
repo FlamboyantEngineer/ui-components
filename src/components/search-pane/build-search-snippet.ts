@@ -145,6 +145,7 @@ function findSnippetStart(
   { segments, window }: { segments: readonly WordSegment[]; window: SegmentWindow },
   reach: number,
 ) {
+  if (reach === 0) return source.start;
   const limit = source.start - reach;
   if (limit <= 0) return 0;
   // The first segment may begin mid-word, where the segmented range was cut.
@@ -152,14 +153,15 @@ function findSnippetStart(
     (segment, position) =>
       position > 0 && !segment.isSpace && segment.index >= limit && segment.index < source.start,
   );
-  return word
-    ? word.index
-    : alignToGrapheme(source.source, {
-        offset: limit,
-        toward: 'end',
-        window,
-        matchEdge: source.start,
-      });
+  const cut =
+    word?.index ??
+    alignToGrapheme(source.source, {
+      offset: limit,
+      toward: 'end',
+      window,
+      matchEdge: source.start,
+    });
+  return Math.min(cut, source.start);
 }
 
 /** Where the snippet ends: the source's end when it is near, else the last word within reach. */
@@ -168,33 +170,34 @@ function findSnippetEnd(
   { segments, window }: { segments: readonly WordSegment[]; window: SegmentWindow },
   reach: number,
 ) {
+  if (reach === 0) return source.end;
   const limit = source.end + reach;
   if (limit >= source.source.length) return source.source.length;
   // The last segment may end mid-word, where the segmented range was cut.
-  const words = segments.filter(
+  const word = segments.findLast(
     (segment, position) =>
       position < segments.length - 1 &&
       !segment.isSpace &&
       segment.end <= limit &&
       segment.end > source.end,
   );
-  const word = words.at(-1);
-  return word
-    ? word.end
-    : alignToGrapheme(source.source, {
-        offset: limit,
-        toward: 'start',
-        window,
-        matchEdge: source.end,
-      });
+  const cut =
+    word?.end ??
+    alignToGrapheme(source.source, {
+      offset: limit,
+      toward: 'start',
+      window,
+      matchEdge: source.end,
+    });
+  return Math.max(cut, source.end);
 }
 
 /** Where the words next to the match start: the last whole word before it, kept with what follows. */
 function findNearStart(segments: readonly WordSegment[], from: number, matchStart: number): number {
-  const words = segments.filter(
+  const word = segments.findLast(
     (segment) => segment.isWordLike && segment.index >= from && segment.end <= matchStart,
   );
-  return words.at(-1)?.index ?? from;
+  return word?.index ?? from;
 }
 
 /** Writes each run of spaces and line breaks as one space, across the parts, so the snippet is one line. */
@@ -225,17 +228,22 @@ export function buildSearchSnippet(
   const afterLength = offset(options.afterLength ?? defaultAfter);
   const start = offset(source.start);
   const end = offset(source.end, start);
-  const match = { source: text, start, end };
-  const window = widenWindow(text, {
-    from: Math.max(0, start - beforeLength * 2),
-    to: Math.min(text.length, end + afterLength * 2),
-    locale,
-  });
-  const segmented = { segments: segmentWords(text, window), window };
-  const snippetStart = findSnippetStart(match, segmented, beforeLength);
-  const snippetEnd = findSnippetEnd(match, segmented, afterLength);
-  const { segments } = segmented;
-  const nearStart = findNearStart(segments, snippetStart, start);
+  let snippetStart = start;
+  let snippetEnd = end;
+  let nearStart = start;
+  if (beforeLength > 0 || afterLength > 0) {
+    const match = { source: text, start, end };
+    const window = widenWindow(text, {
+      from: Math.max(0, start - beforeLength * 2),
+      to: Math.min(text.length, end + afterLength * 2),
+      locale,
+    });
+    const segments = segmentWords(text, window);
+    const segmented = { segments, window };
+    snippetStart = findSnippetStart(match, segmented, beforeLength);
+    snippetEnd = findSnippetEnd(match, segmented, afterLength);
+    nearStart = findNearStart(segments, snippetStart, start);
+  }
   const [lead = '', near = '', matched = '', after = ''] = collapseSpaces([
     text.slice(snippetStart, nearStart),
     text.slice(nearStart, start),

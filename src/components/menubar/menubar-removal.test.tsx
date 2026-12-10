@@ -29,6 +29,19 @@ function bar(labels: string[]) {
 const top = (name: string) => within(screen.getByRole('menubar')).getByRole('menuitem', { name });
 
 describe('Menubar with top-level menus that leave', () => {
+  it('UIC-MENUBAR-1.3 uses the first item in the current order before focus enters the bar', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(bar(['File', 'Edit']));
+    const file = top('File');
+    rerender(bar(['Edit', 'File']));
+    expect(top('File')).toBe(file);
+    await user.tab();
+    expect(top('Edit')).toHaveFocus();
+    rerender(bar(['File', 'Edit']));
+    expect(top('Edit')).toHaveAttribute('tabindex', '0');
+    expect(file).toHaveAttribute('tabindex', '-1');
+  });
+
   it('UIC-MENUBAR-2.6 opens another menu after the open one is removed', async () => {
     const user = userEvent.setup();
     const { rerender } = render(bar(['File', 'Edit', 'View']));

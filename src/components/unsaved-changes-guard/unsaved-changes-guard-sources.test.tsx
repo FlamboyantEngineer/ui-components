@@ -154,23 +154,23 @@ describe('UnsavedChangesGuard sources', () => {
     const save = (name: string) => () => void calls.push(name);
     const profile = { isDirty: true, onSave: () => first.promise };
     const { leave, update } = setup({
+      Address: { isDirty: false, onSave: save('address') },
       Profile: profile,
       Notes: { isDirty: true, onSave: save('old notes') },
       Draft: { isDirty: true, onSave: save('draft') },
-      Address: { isDirty: false, onSave: save('address') },
     });
     const result = leave();
     await screen.findByRole('alertdialog');
     await user.click(screen.getByRole('button', { name: 'Save' }));
     update({
+      Address: { isDirty: true, onSave: save('address') },
       Profile: profile,
       Notes: { isDirty: true, onSave: save('new notes') },
-      Address: { isDirty: true, onSave: save('address') },
       Title: { isDirty: true, onSave: save('title') },
     });
     await act(async () => first.resolve());
     await expect(result).resolves.toBe(true);
-    expect(calls).toEqual(['new notes', 'address', 'title']);
+    expect(calls).toEqual(['address', 'new notes', 'title']);
   });
 
   it('UIC-UNSAVED-CHANGES-GUARD-2.7 discards with the current actions of the current sources', async () => {

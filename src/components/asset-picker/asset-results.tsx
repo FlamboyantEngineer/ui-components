@@ -14,12 +14,12 @@ import type { AssetPickerItem } from './asset-picker-types.js';
 interface AssetResultsProps {
   search: RemoteSearch<AssetPickerItem>;
   chosenKey: Key | null;
-  onChoose: (item: AssetPickerItem) => void;
+  onChoose: (key: Key) => void;
 }
 
 /**
  * The search's assets as a single-selection grid of thumbnails with their names; choosing one
- * reports it, and the grid asks for the next page as its end scrolls into view. A next page that
+ * reports its key, and the grid asks for the next page as its end scrolls into view. A next page that
  * failed is said below the grid, with a retry.
  */
 export function AssetResults({ search, chosenKey, onChoose }: AssetResultsProps) {
@@ -43,9 +43,9 @@ export function AssetResults({ search, chosenKey, onChoose }: AssetResultsProps)
         disallowEmptySelection
         selectedKeys={chosenKey === null ? [] : [chosenKey]}
         onSelectionChange={(keys: 'all' | Set<Key>) => {
-          const [key] = keys === 'all' ? [] : [...keys];
-          const item = search.results.findLast((asset) => asset.id === key);
-          if (item) onChoose(item);
+          if (keys === 'all') return;
+          const [key] = keys;
+          if (key !== undefined) onChoose(key);
         }}
         onLoadMore={search.hasMore ? search.loadMore : undefined}
         isLoadingMore={search.isLoadingMore}

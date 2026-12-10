@@ -7,6 +7,7 @@ import type {
   CollectionRevealResult,
 } from '../core/events.js';
 import type { Key } from '../core/props.js';
+import { getOwnerWindow } from './owner-window.js';
 import { toCollectionKey } from './to-collection-key.js';
 import { useLatest } from './use-latest.js';
 import { useLifetimeSignal } from './use-lifetime-signal.js';
@@ -37,23 +38,31 @@ const drawFrames = 8;
 /** How long to wait for a frame before going on, as a hidden page draws none. */
 const frameTimeout = 100;
 
+const collectionSelector = 'table, [role="table"], [role="grid"], [role="treegrid"]';
+
 function findRow(root: HTMLElement | null, key: Key): HTMLElement | null {
+  if (!root) return null;
   const id = toCollectionKey(key);
   // Collection keys are URI-encoded, so they never hold a quote or a backslash.
-  return root?.querySelector<HTMLElement>(`[role="row"][data-key="${id}"]`) ?? null;
+  const rows = root.querySelectorAll<HTMLElement>(`[role="row"][data-key="${id}"]`);
+  for (const row of rows) if (row.closest(collectionSelector) === root) return row;
+  return null;
 }
 
-/** The next frame of the root's own window, or a short timeout where it draws none. */
-function nextFrame(root: HTMLElement | null): Promise<void> {
-  const view = root?.ownerDocument.defaultView ?? globalThis.window;
+/** Waits for the root's next frame or a short timeout, whichever comes first, unless withdrawn. */
+function nextFrame(root: HTMLElement | null, signal: AbortSignal): Promise<void> {
+  if (signal.aborted) return Promise.resolve();
+  const view = getOwnerWindow(root);
   return new Promise((resolve) => {
     const finish = () => {
       view.cancelAnimationFrame(frame);
       view.clearTimeout(timer);
+      signal.removeEventListener('abort', finish);
       resolve();
     };
     const frame = view.requestAnimationFrame(finish);
     const timer = view.setTimeout(finish, frameTimeout);
+    signal.addEventListener('abort', finish, { once: true });
   });
 }
 
@@ -64,7 +73,8 @@ function scrollToPlace(virtual: NonNullable<CollectionHandleSource<object>['virt
   if (!scroller || !rect) return;
   scroller.scrollTop = Math.max(0, rect.y - (scroller.clientHeight - rect.height) / 2);
   // The virtualizer draws from its scroll event, which a browser sends only after this task.
-  scroller.dispatchEvent(new Event('scroll'));
+  const view = getOwnerWindow(scroller);
+  scroller.dispatchEvent(new view.Event('scroll'));
 }
 
 /**
@@ -86,16 +96,17 @@ export function useCollectionHandle<O extends object>(
       shouldFocus: boolean,
     ): Promise<CollectionRevealResult> => {
       const signal = beginReveal();
+      if (signal.aborted) return { found: false, reason: 'unmounted' };
       const miss = latest.current.locate(key);
       if (miss) return { found: false, reason: miss };
       let row = findRow(latest.current.getRoot(), key);
       const { virtual } = latest.current;
       if (!row && virtual) scrollToPlace(virtual, key);
-      for (let frame = 0; !row && virtual && frame < drawFrames && !signal.aborted; frame += 1) {
-        await nextFrame(latest.current.getRoot());
+      for (let frame = 0; !row && virtual && frame < drawFrames; frame += 1) {
+        await nextFrame(latest.current.getRoot(), signal);
+        if (signal.aborted) return { found: false, reason: 'unmounted' };
         row = findRow(latest.current.getRoot(), key);
       }
-      if (signal.aborted) return { found: false, reason: 'unmounted' };
       if (!row) return { found: false, reason: latest.current.locate(key) ?? 'missing' };
       const target = latest.current.findTarget?.(row, options) ?? row;
       target.scrollIntoView({ block: 'nearest', inline: 'nearest' });

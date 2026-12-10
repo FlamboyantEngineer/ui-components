@@ -116,6 +116,16 @@ describe('text masks', () => {
     expect(unmaskText('ab١', reference)).toBe('AB');
   });
 
+  it('UIC-MASKED-TEXT-FIELD-1.2 keeps a decimal mask literal out of the raw value', () => {
+    const mask = parseTextMask('٢-99');
+    const formatted = maskText('47', mask);
+    expect(formatted).toBe('٢-47');
+    expect(unmaskText(formatted, mask)).toBe('47');
+    expect(readMaskValue('٢-٤٧', mask)).toBe('47');
+    expect(overfillsMask({ before: '', inserted: formatted, after: '' }, mask)).toBe(false);
+    expect(unmaskText('١-٤٧', parseTextMask('1-99'))).toBe('47');
+  });
+
   it('UIC-MASKED-TEXT-FIELD-2.2 deletes forward from a slot and keeps the caret', () => {
     expect(deleteAcrossLiterals('(555) 1234', 1, { direction: 1, mask: phone })).toEqual({
       raw: '551234',

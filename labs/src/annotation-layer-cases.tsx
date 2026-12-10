@@ -20,6 +20,45 @@ const zooms = {
 
 type Zoom = keyof typeof zooms;
 
+const resizableTargets = (
+  <>
+    <p>
+      <textarea
+        aria-label="Prep notes"
+        id="retarget-prep"
+        defaultValue="Chill the dough."
+        style={{ resize: 'horizontal', maxWidth: '100%' }}
+      />
+    </p>
+    <p>
+      <textarea
+        aria-label="Bake notes"
+        id="retarget-bake"
+        defaultValue="Bake until golden."
+        style={{ resize: 'horizontal', maxWidth: '100%' }}
+      />
+    </p>
+  </>
+);
+
+/** An annotation whose target changes while the content stays mounted. */
+export function RetargetedNote() {
+  const [target, setTarget] = useState<'prep' | 'bake'>('prep');
+  return (
+    <div data-lab-demo="retargeted-note">
+      <Button size="sm" isSelected={target === 'prep'} onPress={() => setTarget('prep')}>
+        Mark prep notes
+      </Button>{' '}
+      <Button size="sm" isSelected={target === 'bake'} onPress={() => setTarget('bake')}>
+        Mark bake notes
+      </Button>
+      <AnnotationLayer annotations={[{ id: 'note', targetId: `retarget-${target}` }]}>
+        {resizableTargets}
+      </AnnotationLayer>
+    </div>
+  );
+}
+
 /**
  * A review drawn on a surface the caller zooms with a CSS scale, the same or different across and
  * down. A transform moves nothing the layer can observe, so the caller asks it to measure again.

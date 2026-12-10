@@ -13,8 +13,8 @@ interface TargetObserverOptions {
 }
 
 interface TargetObserver {
-  /** Schedules a measurement for the next animation frame. */
-  schedule: () => void;
+  /** Updates the elements watched for resizes after the layer's props change. */
+  watchTargets: () => void;
   disconnect: () => void;
 }
 
@@ -38,7 +38,7 @@ export function observeTargets(
   { measure, getTargets, isOwnOutput }: TargetObserverOptions,
 ): TargetObserver {
   const view = layer.ownerDocument.defaultView;
-  if (!view) return { schedule: measure, disconnect: () => {} };
+  if (!view) return { watchTargets: () => {}, disconnect: () => {} };
   let current = true;
   let frame: number | null = null;
   const observed = new Set<Element>();
@@ -85,9 +85,8 @@ export function observeTargets(
   };
   layer.addEventListener('scroll', onScroll, { capture: true, passive: true });
   const stopFonts = listenFontsLoaded(layer, schedule);
-  watchTargets();
   return {
-    schedule,
+    watchTargets,
     disconnect() {
       current = false;
       resize?.disconnect();

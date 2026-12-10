@@ -99,6 +99,7 @@ function NewProject() {
         }
       />
       <p data-lab-result>{created ? `Created ${created}` : 'Nothing created yet'}</p>
+      <TextField label="Workspace notes" />
     </div>
   );
 }
@@ -184,6 +185,7 @@ const hostSteps: WizardStep[] = [
 /** A host that moves the step itself: a failure stays with the step whose check produced it. */
 function HostMovesStep() {
   const [currentKey, setCurrentKey] = useState<string | number>('schedule');
+  const [holdsMoves, setHoldsMoves] = useState(false);
   return (
     <div data-lab-demo="host-moves">
       <Button size="sm" onPress={() => setCurrentKey('room')}>
@@ -192,11 +194,22 @@ function HostMovesStep() {
       <Button size="sm" onPress={() => setCurrentKey('schedule')}>
         Show Schedule
       </Button>
+      <Button size="sm" onPress={() => setCurrentKey('confirm')}>
+        Show Confirm
+      </Button>
+      <label>
+        <input
+          type="checkbox"
+          checked={holdsMoves}
+          onChange={(event) => setHoldsMoves(event.target.checked)}
+        />
+        Hold requested moves
+      </label>
       <Wizard
         aria-label="Book a room"
         steps={hostSteps}
         currentKey={currentKey}
-        onCurrentKeyChange={setCurrentKey}
+        onCurrentKeyChange={holdsMoves ? undefined : setCurrentKey}
       />
     </div>
   );
@@ -342,7 +355,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="New project"
-      description="Next checks the required name, then asks a pretend server whether the name is free (Apollo and Atlas are taken). Members can be skipped; Finish creates the project."
+      description="Next checks the project name and asks whether it is free (Apollo and Atlas are taken). Focus Workspace notes while that check runs to keep typing there when the next step appears. Members can be skipped and Finish creates the project."
     >
       <NewProject />
     </LabSection>
@@ -360,7 +373,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="Host moves the step"
-      description="Press Next on Schedule to see its failure, then let the host show Room or Schedule again: the failure stays with the check that produced it and never shows on another step."
+      description="Press Next on Schedule to see its failure, then show Room to clear it. Check Hold requested moves before pressing Next on Room. Show Confirm opens that step from outside the wizard and keeps focus on the button."
     >
       <HostMovesStep />
     </LabSection>

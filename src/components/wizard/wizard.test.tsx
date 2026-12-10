@@ -2,6 +2,7 @@ import { act, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { deferred } from '../../../test/deferred.js';
 import { elementOf, htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
@@ -753,16 +754,42 @@ describe('Wizard', () => {
     expect(onCurrentKeyChange).toHaveBeenLastCalledWith('summary');
     // The owner keeps the step; later it moves on its own while the reader types elsewhere.
     await user.click(screen.getByRole('textbox', { name: 'Elsewhere' }));
-    rerender(wizard('city'));
-    expect(screen.getByRole('heading', { name: 'City' })).toBeInTheDocument();
+    rerender(wizard('summary'));
+    expect(screen.getByRole('heading', { name: 'Summary' })).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'Elsewhere' })).toHaveFocus();
     // A move the owner takes still brings focus to the new heading.
+    rerender(wizard('city'));
     await user.click(screen.getByRole('textbox', { name: 'City name' }));
     await user.keyboard('Lisbon');
     await user.click(action('Next'));
     rerender(wizard('note'));
     expect(screen.getByRole('heading', { name: 'Note' })).toHaveFocus();
   });
+
+  it.each(['Elsewhere', 'Note text'])(
+    'UIC-WIZARD-3.1 handles focus on %s while a pending step check advances the wizard',
+    async (label) => {
+      const user = userEvent.setup();
+      const check = deferred();
+      render(
+        <>
+          <Wizard
+            steps={tripSteps({ note: { validate: () => check.promise } })}
+            defaultCurrentKey="note"
+          />
+          <input aria-label="Elsewhere" />
+        </>,
+      );
+      await user.click(action('Next'));
+      expect(action('Next')).toHaveAttribute('data-pending');
+      const field = screen.getByRole('textbox', { name: label });
+      await user.click(field);
+      await act(async () => check.resolve());
+      const summary = screen.getByRole('heading', { name: 'Summary' });
+      expect(summary).toBeVisible();
+      expect(label === 'Elsewhere' ? field : summary).toHaveFocus();
+    },
+  );
 
   it('UIC-WIZARD-3.2 works as the body of a modal', async () => {
     render(<TripModal />);

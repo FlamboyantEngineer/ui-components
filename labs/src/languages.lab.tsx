@@ -9,7 +9,9 @@ import { SaveStatus } from '../../src/components/save-status/save-status.js';
 import { SelectField } from '../../src/components/select-field/select-field.js';
 // oxlint-disable-next-line import/no-namespace -- reads every export of the module, which is the point
 import * as languages from '../../src/core/locales/index.js';
+import { formatMessage } from '../../src/core/message-format.js';
 import { UiProvider, useFormatMessage, useStrings } from '../../src/core/provider.js';
+import { defineTranslation } from '../../src/core/strings.js';
 import { LabSection, mountLab, namesOf, readChoice, StateMatrix } from './chrome/index.js';
 import { samplePeople } from './people-samples.js';
 
@@ -144,6 +146,34 @@ mountLab(
           </UiProvider>
         )}
       />
+    </LabSection>
+    <LabSection title="Partial translations">
+      <UiProvider
+        translation={defineTranslation(languages.es.language, {
+          timelineAssignedTo: languages.es.messages.timelineAssignedTo,
+        })}
+      >
+        <UiProvider
+          locale="fr-FR"
+          translation={defineTranslation(languages.fr.language, {
+            loadMore: languages.fr.messages.loadMore,
+          })}
+          messages={{ loadMoreWithRemaining: languages.fr.messages.loadMoreWithRemaining }}
+        >
+          <p data-lab-output="partial-translation">
+            <Counted count={1200} />
+          </p>
+          <LoadMore remainingCount={1200} onLoadMore={() => undefined} />
+        </UiProvider>
+      </UiProvider>
+    </LabSection>
+    <LabSection title="Optional message values">
+      <p>
+        {formatMessage(
+          'Filter [{count}] · {count, plural, =0 {No matches} one {# match} other {# matches}}',
+          { count: null },
+        )}
+      </p>
     </LabSection>
   </>,
 );

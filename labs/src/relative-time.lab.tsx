@@ -88,6 +88,9 @@ function LiveStamp() {
       <Button size="sm" onPress={() => setStamp(new Date().toISOString())}>
         Save now
       </Button>
+      <Button size="sm" onPress={() => setStamp(new Date(Date.now() - 59_000).toISOString())}>
+        Set to 59 seconds ago
+      </Button>
     </div>
   );
 }
@@ -295,7 +298,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="Live"
-      description="Stamped on the real clock: it reads now, then seconds and minutes ago, updating on one timer shared by every timestamp on the page."
+      description="Stamp the time now or at 59 seconds ago to watch both precisions change to minutes. Every timestamp shares one timer."
     >
       <LiveStamp />
     </LabSection>

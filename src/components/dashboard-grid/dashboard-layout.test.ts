@@ -100,10 +100,27 @@ describe('dashboard layouts', () => {
       columns: 4,
       fallback: [{ id: 'new', x: 1, y: 0, w: 3, h: 1 }],
     });
-    expect(at(normalizeDashboardLayout(placed, 4))).toEqual([
+    expect(at(placed)).toEqual([
       ['a', 0, 0, 2, 2],
       ['new', 1, 4, 3, 1],
       ['plain', 0, 2, 4, 2],
+    ]);
+  });
+
+  it('UIC-DASHBOARD-GRID-1.2 uses normalized held tiles to find the first row for a new one', () => {
+    const layout = placeDashboardTiles(
+      [
+        { id: 'a', x: 0, y: Number.NaN, w: 1, h: 2 },
+        { id: 'a', x: 0, y: 100, w: 1, h: 1 },
+        { id: 'b', x: 1, y: 2, w: 1, h: 0 },
+      ],
+      ['a', 'b', 'new'],
+      { columns: 2, fallback: [] },
+    );
+    expect(at(layout)).toEqual([
+      ['a', 0, 0, 1, 2],
+      ['b', 1, 2, 1, 1],
+      ['new', 0, 3, 2, 2],
     ]);
   });
 });

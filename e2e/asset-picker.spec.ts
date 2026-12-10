@@ -28,6 +28,20 @@ test.describe('Asset Picker lab', () => {
     await expect(grid.getByRole('row', { name: 'Bread rolls' })).toBeFocused();
   });
 
+  test('UIC-ASSET-PICKER-1.2 inserts the updated result for a selected asset', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('asset-picker');
+    const demo = page.locator('[data-lab-demo="insert"]');
+    const grid = demo.getByRole('grid', { name: 'Images' });
+    await grid.getByRole('row', { name: 'Round loaf' }).click();
+    await demo.getByRole('searchbox', { name: 'Search images' }).fill('sliced');
+    await expect(grid.getByRole('row', { name: 'Sliced loaf', selected: true })).toBeVisible();
+    await demo.getByRole('button', { name: 'Insert' }).click();
+    await expect(demo.locator('[data-lab-inserted]')).toHaveText('Sliced loaf');
+  });
+
   test('UIC-ASSET-PICKER-1.1 says a failed search failed', async ({ page, lab }) => {
     await lab.open('asset-picker');
     const demo = page.locator('[data-lab-demo="failed"]');

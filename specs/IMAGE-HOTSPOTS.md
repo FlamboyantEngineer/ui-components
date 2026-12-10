@@ -48,7 +48,7 @@ Verification: `src/components/image-hotspots/image-hotspots.test.tsx`, `e2e/imag
 
 ### UIC-IMAGE-HOTSPOTS-1.7 - Changing the image
 
-The root shall publish the image's load status as `data-status`, tracked as [Image](IMAGE.md) tracks its own (`useImageLoading`): `loading` from each new `src` until it loads, then `loaded`, or `error` when it fails or `src` is blank. A new `src` replaces the `<img>`, so a report from the previous image never settles the new one. A failed image leaves the canvas and its hotspots in place and shows the provider's `imageLoadFailed` string, from `alt` (or `src` when `alt` is blank), as an alert (`ui-image-hotspots__error`).
+The root shall publish the image's load status as `data-status`, tracked as [Image](IMAGE.md) tracks its own (`useImageLoading`): `loading` from each new `src` until it loads, then `loaded`, or `error` when it fails. An empty or whitespace-only `src` publishes `error` immediately and renders no `<img>` or image request. A new `src` replaces the `<img>`, so a report from the previous image never settles the new one. A failure leaves the canvas and its hotspots in place and shows the provider's `imageLoadFailed` string, from `alt` (or `src` when `alt` is blank), as an alert (`ui-image-hotspots__error`).
 
 Implementation: `src/components/image-hotspots/image-hotspots.tsx`, `src/utils/use-image-loading.ts`
 Verification: `src/components/image-hotspots/image-hotspots.test.tsx`, `e2e/image-hotspots.spec.ts`

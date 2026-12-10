@@ -20,7 +20,7 @@ Verification: `src/components/menubar/menubar.test.tsx`, `e2e/menubar.spec.ts`
 
 ### UIC-MENUBAR-1.3 - One tab stop
 
-The bar shall be one stop in the tab sequence (roving `tabindex`): the first top-level item until another takes focus, then the item focused last, and the first again if that one is removed. Tab and Shift+Tab leave the bar.
+The bar shall be one stop in the tab sequence (roving `tabindex`): the first top-level item in the current order until one takes focus, then the item focused last even if the items reorder, and the first again if that one is removed. Tab and Shift+Tab leave the bar.
 
 Implementation: `src/components/menubar/menubar.tsx`, `src/components/menubar/menubar-state.ts`
 Verification: `src/components/menubar/menubar.test.tsx`, `e2e/menubar.spec.ts`

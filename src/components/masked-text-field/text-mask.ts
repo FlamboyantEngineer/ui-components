@@ -80,7 +80,7 @@ function readThroughMask(text: string, mask: TextMask): MaskReading {
   for (const typed of text) {
     const character = toAsciiDigit(typed);
     const part = mask.parts[place];
-    if (part && 'literal' in part && part.literal === character) {
+    if (part && 'literal' in part && (part.literal === typed || part.literal === character)) {
       place++;
       continue;
     }
@@ -102,8 +102,8 @@ function readThroughMask(text: string, mask: TextMask): MaskReading {
 /**
  * The raw value a text spells through the mask: each character that is the literal at its place
  * passes over it, each one the next slot accepts fills that slot, and any other is dropped. A
- * decimal digit of any script reads as its ASCII digit. A formatted text reads back to its raw
- * value, and so does the raw value itself.
+ * decimal digit of any script reads as its ASCII digit in a slot. A formatted text reads back to
+ * its raw value, and so does the raw value itself.
  */
 export function unmaskText(text: string, mask: TextMask): string {
   return readThroughMask(text, mask).raw;

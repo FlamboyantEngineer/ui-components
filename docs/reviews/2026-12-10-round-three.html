@@ -1011,9 +1011,16 @@
           <h2>Verification</h2>
           <ul class="evidence">
             <li>
-              <strong>Unit tests.</strong> The final dependency-based selection passed 3,404 tests
-              across 313 files. It includes the packed-package fixtures and shared focus and
-              completion consumers.
+              <strong>Integration with the second review.</strong> After PR #282 landed, this branch
+              incorporated its changes from dev. The combined source passed 7,523 affected tests
+              across 728 files, 18 focused Chromium regressions and font checks, and 45 rendering
+              and accessibility checks. The combined package passed its archive, type, bundle budget
+              and installed Next.js consumer checks.
+            </li>
+            <li>
+              <strong>Unit tests.</strong> The dependency-based selection before integration passed
+              3,404 tests across 313 files. It includes the packed-package fixtures and shared focus
+              and completion consumers.
             </li>
             <li>
               <strong>Browser and accessibility coverage.</strong> All 522 distinct Chromium
@@ -1029,15 +1036,17 @@
               and signature replacement also have before-and-after tests.
             </li>
             <li>
-              <strong>Performance and equivalence.</strong> 620,000 Board results matched the
-              original model. Signature paths matched at all 21,143 sample prefixes tested. Prompt
-              history retained the same ordered text and mention offsets during streaming.
+              <strong>Performance and equivalence.</strong> 620,000 Board results and 21,143
+              signature path prefixes matched the original models. Across 1,500 seeded
+              conversations, 6,000 chat history snapshots matched exactly, including the text and
+              token offsets of 19,157 returned prompts.
             </li>
             <li>
-              <strong>Packed package.</strong> The real tarball contained 8,884 files and resolved
-              3,444 source-map references. Public type checks covered 1,705 declaration files and
-              ref support for 431 exported components. All nine consumer bundles met their budgets.
-              An installed Next.js 16.5 consumer built, served and hydrated the package.
+              <strong>Packed package.</strong> Before integration, the real tarball contained 8,884
+              files and resolved 3,444 source-map references. Public type checks covered 1,705
+              declaration files and ref support for 431 exported components. All nine consumer
+              bundles met their budgets. An installed Next.js 16.5 consumer built, served and
+              hydrated the package.
             </li>
             <li>
               <strong>Repository checks.</strong> Type checking, ESLint, Oxlint, formatting and the
@@ -1092,13 +1101,20 @@
           <h3>Relationship to earlier work</h3>
           <p>
             This branch starts at the development commit that integrated PR #279. The findings and
-            counts above cover this pass. The first review was merged previously. The second review
-            and PR #145 were open during this pass. The reviewers independently reproduced an
-            overflow in the Meter default optimum, then confirmed that PR #145 already contains the
-            fix and regressions. It is excluded from this review’s count.
+            counts above cover this pass. The first review was merged previously. PR #282 landed
+            during verification. Its merge commit was integrated into this branch. The only file
+            edited by both passes was the lab specification. PR #145 was open during this pass. The
+            reviewers independently reproduced an overflow in the Meter default optimum, then
+            confirmed that PR #145 already contains the fix and regressions. It is excluded from
+            this review’s count.
             <a href="https://github.com/FlamboyantEngineer/ui-components/pull/272">First review</a>
             ·
             <a href="https://github.com/FlamboyantEngineer/ui-components/pull/282">Second review</a>
+            ·
+            <a
+              href="https://github.com/FlamboyantEngineer/ui-components/commit/7fe6a8cd273ce99a25c933b22617b945e1906a69"
+              >Integrated dev commit</a
+            >
             · <a href="https://github.com/FlamboyantEngineer/ui-components/pull/145">PR #145</a> ·
             <a href="https://github.com/FlamboyantEngineer/ui-components/pull/279">PR #279</a>
           </p>

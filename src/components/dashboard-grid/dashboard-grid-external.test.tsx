@@ -55,6 +55,22 @@ function cancelPointer(pointerId: number) {
 const moved = { move: { y: 1 }, resize: { h: 2 } } as const;
 
 describe('DashboardGrid layout changes during a gesture', () => {
+  it('UIC-DASHBOARD-GRID-1.2 places a newly named tile below an overlapping tile after it settles', () => {
+    render(
+      <DashboardGrid
+        aria-label="Overview"
+        columns={6}
+        items={['a', 'b', 'c']}
+        layout={[tileA, { ...tileA, id: 'b' }]}
+        defaultLayout={[{ ...tileC, x: 3 }]}
+      >
+        {(item) => <DashboardTile label={`Tile ${item.id}`}>{item.id}</DashboardTile>}
+      </DashboardGrid>,
+    );
+    expect(screen.getByRole('group', { name: 'Tile b' })).toHaveStyle({ gridRow: '2 / span 1' });
+    expect(screen.getByRole('group', { name: 'Tile c' })).toHaveStyle({ gridRow: '3 / span 1' });
+  });
+
   it.each(['move', 'resize'] as const)(
     'UIC-DASHBOARD-GRID-2.7 keeps a tile added, removed or moved while a %s lasts',
     async (kind) => {
