@@ -67,9 +67,12 @@ const gridKeys = new Set([
   ' ',
 ]);
 
-// Eight square cells a row with 2-pixel gaps, as the reference sheet draws the plain grid.
+// Eight square cells a row with 2-pixel gaps, as the reference sheet draws the plain grid. Cells
+// grow with the grid up to a bound: without one, a grid with no measured size (React Aria gives it an
+// infinite width in tests) has cells of no finite height, and its content size never settles.
 const virtualLayout = {
   minItemSize: new Size(28, 28),
+  maxItemSize: new Size(64, 64),
   maxColumns: 8,
   minSpace: new Size(2, 2),
   preserveAspectRatio: true,
