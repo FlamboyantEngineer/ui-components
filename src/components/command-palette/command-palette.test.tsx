@@ -424,7 +424,6 @@ describe('CommandPalette', () => {
         inputValue="pari"
         onInputChange={onInputChange}
         filter={null}
-        loadingState={false ? 'loadingMore' : undefined}
       />,
     );
     expect(names(screen.getAllByRole('menuitem'))).toEqual(['Paris']);

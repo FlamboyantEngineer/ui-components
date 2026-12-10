@@ -11,7 +11,7 @@ import {
   useSlottedContext,
 } from '../../primitives/index.js';
 import { Button } from '../button/button.js';
-import { FieldPreviousValue } from '../field/field.js';
+import { FieldPreviousValue, FieldRestorePlace } from '../field/field.js';
 import { Icon, toIconProps } from '../icon/icon.js';
 import { TruncationTooltip } from '../tooltip/tooltip.js';
 import { selectFieldHooks as hooks } from './select-field-hooks.js';
@@ -88,6 +88,7 @@ function TriggerFrame({
         </span>
         <Glyph icon={ChevronDownGlyph} className={hooks.slotClass('chevron')} />
       </AriaButton>
+      <FieldRestorePlace />
       {clearLabel ? (
         // Inside the select every button would otherwise take the trigger's props.
         <ButtonContext value={null}>

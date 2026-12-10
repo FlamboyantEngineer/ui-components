@@ -1,6 +1,6 @@
 'use client';
 
-import { type ReactNode, useRef } from 'react';
+import { type ReactNode, type RefObject, useRef } from 'react';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, NativeProps, RefProps, Size, Tone } from '../../core/props.js';
 import { useStrings } from '../../core/provider.js';
@@ -221,6 +221,33 @@ function renderLabelIcon(source: IconSource, slot: 'start-icon' | 'end-icon') {
   return !source ? null : <Icon {...toIconProps(source)} className={hooks.slotClass(slot)} />;
 }
 
+/** The label text: wrapped in place, or cut with a tooltip that shows it whole. */
+function BadgeLabel({
+  ref,
+  overflow,
+  isHidden,
+  children,
+}: {
+  ref: RefObject<HTMLSpanElement | null>;
+  overflow: BadgeOverflow;
+  isHidden: boolean;
+  children: ReactNode;
+}) {
+  const ariaHidden = isHidden || undefined;
+  if (overflow === 'wrap') {
+    return (
+      <span {...hooks.slot('label')} aria-hidden={ariaHidden}>
+        {children}
+      </span>
+    );
+  }
+  return (
+    <TruncationTooltip ref={ref} className={hooks.slotClass('label')} aria-hidden={ariaHidden}>
+      {children}
+    </TruncationTooltip>
+  );
+}
+
 function LabelBadge({
   variant = 'subtle',
   children,
@@ -258,19 +285,9 @@ function LabelBadge({
     <span {...rest} {...hooks.root({ className, data })} role={role} aria-label={name}>
       {isStatus ? <span {...hooks.slot('dot')} aria-hidden="true" /> : null}
       {renderLabelIcon(startIcon, 'start-icon')}
-      {overflow === 'wrap' ? (
-        <span {...hooks.slot('label')} aria-hidden={hiddenText !== undefined || undefined}>
-          {children}
-        </span>
-      ) : (
-        <TruncationTooltip
-          ref={labelRef}
-          className={hooks.slotClass('label')}
-          aria-hidden={hiddenText !== undefined || undefined}
-        >
-          {children}
-        </TruncationTooltip>
-      )}
+      <BadgeLabel ref={labelRef} overflow={overflow} isHidden={hiddenText !== undefined}>
+        {children}
+      </BadgeLabel>
       {renderLabelIcon(endIcon, 'end-icon')}
       {hiddenText === undefined ? null : <AccessibleLabel>{hiddenText}</AccessibleLabel>}
       {watch}

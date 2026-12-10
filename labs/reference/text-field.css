@@ -180,3 +180,22 @@
 .ui-text-field__completions {
   min-width: var(--ui-trigger-width);
 }
+
+/*
+ * The text gives way to the restore button inside the frame while it shows (UIC-FIELD-4.1). A framed
+ * group holds the button in its row, before the end adornment.
+ */
+.ui-text-field[data-restore-button]
+  .ui-text-field__group:not([data-framed])
+  > .ui-text-field__input {
+  padding-inline-end: calc(8px + var(--ref-field-restore-dirty-room, 0px));
+}
+
+.ui-text-field__group > .ui-field-restore-button {
+  flex: none;
+}
+
+.ui-text-field .ui-field__control > .ui-field-restore-button {
+  position: absolute;
+  margin: 0;
+}

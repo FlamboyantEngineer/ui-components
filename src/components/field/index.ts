@@ -44,6 +44,7 @@ export {
   Field,
   FieldPreviousValue,
   FieldRestoreButton,
+  FieldRestorePlace,
   Fieldset,
   getFieldUndo,
   useFieldControl,

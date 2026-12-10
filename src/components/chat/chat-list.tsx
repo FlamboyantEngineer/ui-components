@@ -279,14 +279,17 @@ export const ChatList = memoizeCollection(function ChatList({
 }: ChatListProps) {
   const strings = useStrings();
   const isLoading = loadingState === 'loading';
-  const isHostLoadingMore = loadingState === 'loadingMore';
   const headingId = useId();
   const hasHeading = !isEmptyNode(heading);
   const [query, setQuery] = useSearchText(showSearch);
   const shown = useShownConversations({ conversations, onSearchChange }, query);
   const selection = useConversationSelection(selectedKey, onSelectionChange);
   const menu = useConversationMenu(renderContextMenu, shown);
-  const { isLoadingMore, ...loadMore } = useListLoadMore(onLoadMore, isHostLoadingMore, shown);
+  const { isLoadingMore, ...loadMore } = useListLoadMore(
+    onLoadMore,
+    loadingState === 'loadingMore',
+    shown,
+  );
   const labelledBy = ariaLabelledby ?? (hasHeading && !ariaLabel ? headingId : undefined);
   return (
     <div
@@ -310,17 +313,12 @@ export const ChatList = memoizeCollection(function ChatList({
       <div {...listHooks.slot('body')}>
         <ListHeading id={headingId} heading={heading} />
         <ConversationGrid
-          query={query}
+          {...{ query, selection, menu, isLoading, loadingRows, emptyState }}
           items={isLoading ? [] : shown}
-          selection={selection}
-          menu={menu}
-          isLoading={isLoading}
-          loadingRows={loadingRows}
-          emptyState={emptyState}
           aria-label={labelledBy ? undefined : (ariaLabel ?? strings.conversations)}
           aria-labelledby={labelledBy}
           timeOptions={{ fallbackAfterDays, getNow, timeZone }}
-          renderContextMenu={renderContextMenu}
+          {...{ renderContextMenu }}
         />
         {isLoading ? null : (
           <ListFooter

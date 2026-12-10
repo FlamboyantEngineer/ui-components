@@ -95,10 +95,7 @@ export interface ListViewProps<T extends object>
   rowHeight?: number | undefined;
   /** Asks for more rows when the end of the list scrolls into view. */
   onLoadMore?: (() => void) | undefined;
-  /**
-   * What is loading: `loadingMore` adds a loading row after the rows, `loading` shows the loading row
-   * in place of the empty state while the rows are fetched.
-   */
+  /** What loads: a loading row follows the rows, and with `loading` replaces the empty state. */
   loadingState?: LoadingState | undefined;
   /** Draws the list while it has no rows. */
   emptyState?: ReactNode;
@@ -185,14 +182,14 @@ function useListDragAndDrop(
 }
 
 /** The rows: children, or the rows drawn from `items`, and the loading row when loading more. */
-function ListViewRows<T extends object>(
-  props: Pick<
-    ListViewProps<T>,
-    'items' | 'children' | 'dependencies' | 'onLoadMore' | 'loadingState'
-  >,
-) {
+function ListViewRows<T extends object>({
+  items,
+  children,
+  dependencies,
+  onLoadMore,
+  loadingState,
+}: Pick<ListViewProps<T>, 'items' | 'children' | 'dependencies' | 'onLoadMore' | 'loadingState'>) {
   const strings = useStrings();
-  const { items, children, dependencies, onLoadMore, loadingState } = props;
   const isLoading = loadingState !== undefined;
   return (
     <>
@@ -204,9 +201,7 @@ function ListViewRows<T extends object>(
           className={viewHooks.slotClass('loader')}
           isLoading={isLoading}
           // React Aria calls it whenever the end is in view; a request already loading waits.
-          onLoadMore={() => {
-            if (!isLoading) onLoadMore?.();
-          }}
+          onLoadMore={isLoading ? undefined : onLoadMore}
         >
           <EmptyState variant="loading" size="sm" description={strings.loading} />
         </GridListLoadMoreItem>

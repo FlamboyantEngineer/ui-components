@@ -214,7 +214,7 @@ describe('SelectField field', () => {
     expect(trigger('Apple Fruit')).toBeDisabled();
   });
 
-  it('UIC-SELECT-FIELD-1.4 restores the committed value', async () => {
+  it('UIC-SELECT-FIELD-1.4 UIC-FIELD-4.1 restores the committed value', async () => {
     const user = userEvent.setup();
     const { container } = render(
       <SelectField showRestoreButton label="Fruit" options={fruit} committedValue="apple" />,
@@ -222,7 +222,12 @@ describe('SelectField field', () => {
     await user.click(trigger('Apple Fruit'));
     await user.click(screen.getByRole('option', { name: 'Fig' }));
     expect(root(container)).toHaveAttribute('data-dirty', 'true');
-    await user.click(screen.getByRole('button', { name: 'Restore Fruit' }));
+    const restore = screen.getByRole('button', { name: 'Restore Fruit' });
+    // UIC-FIELD-4.1: the trigger's frame holds the one restore button, which never opens the list.
+    expect(restore.parentElement).toHaveClass('ui-select-field__frame');
+    expect(container.querySelectorAll('.ui-field-restore-button')).toHaveLength(1);
+    await user.click(restore);
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
     expect(trigger('Apple Fruit')).toHaveFocus();
     expect(root(container)).not.toHaveAttribute('data-dirty');
   });

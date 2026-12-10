@@ -341,9 +341,7 @@ describe('FileUpload', () => {
       );
       expect(onSelect).not.toHaveBeenCalled();
       expect(validate).not.toHaveBeenCalled();
-      expect(screen.getByRole('alert')).toHaveTextContent(
-        '2 files are over the file limit.',
-      );
+      expect(screen.getByRole('alert')).toHaveTextContent('2 files are over the file limit.');
       expect(
         [...container.querySelectorAll('.ui-file-upload__file-name')].map(
           (node) => node.textContent,

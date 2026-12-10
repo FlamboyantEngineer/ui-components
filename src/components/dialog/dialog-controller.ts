@@ -1,6 +1,12 @@
 import type { ReactNode } from 'react';
 import type { DialogProps } from './dialog.js';
 
+/**
+ * How long a closed `render` entry may stay on the page before the host removes it: longer than any
+ * exit animation, short enough that a modal that never reports its exit does not linger.
+ */
+export const DIALOG_ENTRY_EXIT_LIMIT_MS = 1000;
+
 /** One opening of a modal, returned by `DialogController.open`. */
 export interface DialogHandle<T = unknown> {
   /** Unique within its controller. */

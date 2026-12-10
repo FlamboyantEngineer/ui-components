@@ -612,3 +612,37 @@
   border-top: 1px solid var(--ref-border);
   color: var(--ref-muted);
 }
+
+/*
+ * The restore button sits inside the trigger's frame, before its chevron (UIC-FIELD-4.1). The trigger
+ * takes its widest label's width, so it keeps the button's room whenever the field draws restore
+ * buttons.
+ */
+.ui-select-field__frame {
+  position: relative;
+}
+
+.ui-select-field__frame > .ui-field-restore-button {
+  position: absolute;
+  z-index: 1;
+  /* From the bottom: a stacked previous value takes the frame's first row. */
+  inset-block-end: var(--ref-field-restore-inset);
+  inset-inline-end: 28px;
+}
+
+.ui-select-field__frame:has(> .ui-select-field__clear) > .ui-field-restore-button {
+  inset-inline-end: calc(28px + var(--ref-control-height) - 8px);
+}
+
+.ui-select-field[data-restore-button] .ui-select-field__trigger {
+  width: calc(
+    var(--ui-select-field-label-width, 96px) + var(--ref-select-field-trigger-start) + 32px +
+      var(--ref-field-restore-room, 0px)
+  );
+}
+
+.ui-select-field .ui-select-field__chevron {
+  margin-inline-start: auto;
+  padding-inline-start: var(--ref-field-restore-room, 0px);
+  box-sizing: content-box;
+}

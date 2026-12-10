@@ -313,3 +313,16 @@
 .ui-color-field__wheel-track {
   border-radius: 50%;
 }
+
+/*
+ * The restore button sits at the end of the trigger's frame (UIC-FIELD-4.1). The trigger takes its
+ * content's width, so it keeps the button's room whenever the field draws restore buttons.
+ */
+.ui-color-field .ui-color-field__trigger {
+  padding-inline-end: calc(8px + var(--ref-field-restore-room, 0px));
+}
+
+.ui-color-field .ui-field__control > .ui-field-restore-button {
+  position: absolute;
+  margin: 0;
+}

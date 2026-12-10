@@ -348,3 +348,21 @@
   border-top: 1px solid var(--ref-border);
   color: var(--ref-muted);
 }
+
+/*
+ * The restore button sits between the typed text and the clear and chevron buttons (UIC-FIELD-4.1):
+ * the text gives way to it while it shows.
+ */
+.ui-combobox-field .ui-combobox__entry {
+  margin-inline-end: var(--ref-field-restore-dirty-room, 0px);
+}
+
+.ui-combobox-field .ui-field__control > .ui-field-restore-button {
+  position: absolute;
+  margin: 0;
+  inset-inline-end: calc(var(--ref-control-height) + 2px);
+}
+
+.ui-combobox-field:has(.ui-combobox__clear) .ui-field__control > .ui-field-restore-button {
+  inset-inline-end: calc(2 * var(--ref-control-height) - 4px);
+}

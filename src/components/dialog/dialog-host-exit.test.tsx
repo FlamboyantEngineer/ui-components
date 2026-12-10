@@ -3,8 +3,12 @@ import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { CallbackResult } from '../../core/props.js';
 import { alert, confirm, Dialog, prompt } from './dialog.js';
-import { createDialogController, type DialogController } from './dialog-controller.js';
-import { DIALOG_ENTRY_EXIT_LIMIT_MS, DialogHost } from './dialog-host.js';
+import {
+  createDialogController,
+  DIALOG_ENTRY_EXIT_LIMIT_MS,
+  type DialogController,
+} from './dialog-controller.js';
+import { DialogHost } from './dialog-host.js';
 
 type Close = (
   controller: DialogController,
@@ -160,7 +164,12 @@ describe('DialogHost closing a controller modal', () => {
           <Dialog
             isOpen
             title="Filter"
-            primaryAction={{ label: 'Apply', onPress: () => onApply() }}
+            primaryAction={{
+              label: 'Apply',
+              onPress: () => {
+                onApply();
+              },
+            }}
             cancelAction={{ label: 'Keep' }}
           >
             <button type="button" onClick={() => close()}>

@@ -30,6 +30,7 @@ import {
 } from './field-custom-control-cases.js';
 import { FieldFormAssociationSection } from './field-form-association-cases.js';
 import { HelpFromMenu, MenuEverywhere, MenuIcons } from './field-menu-cases.js';
+import { RestoreInFrameSection } from './field-restore-cases.js';
 import { fieldLayouts, type FieldStateName, fieldStates } from './field-states.js';
 import { TooltipMessagesSection } from './field-tooltip-cases.js';
 import { LabOutput } from './lab-output.js';
@@ -575,6 +576,7 @@ mountLab(
     <LabSection title="Dirty and restore" description="Restore puts the committed value back.">
       <DirtyAndRestore />
     </LabSection>
+    <RestoreInFrameSection />
     <LabSection
       title="Reset a custom value"
       description="A form reset restores a value the field compares with its own equality, such as a set of tags."

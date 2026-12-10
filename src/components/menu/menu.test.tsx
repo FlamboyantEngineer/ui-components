@@ -437,7 +437,6 @@ describe('Menu', () => {
         virtualized
         rowHeight={25}
         onLoadMore={onLoadMore}
-        loadingState={false ? 'loadingMore' : undefined}
       />,
     );
     const rows = screen.getAllByRole('menuitem');
@@ -527,12 +526,7 @@ describe('Menu', () => {
     const reportInView = stubIntersections();
     const onLoadMore = vi.fn();
     const { rerender } = render(
-      <Menu
-        aria-label="Cities"
-        items={cityEntries}
-        onLoadMore={onLoadMore}
-        loadingState={false ? 'loadingMore' : undefined}
-      />,
+      <Menu aria-label="Cities" items={cityEntries} onLoadMore={onLoadMore} />,
     );
     expect(document.querySelector('.ui-menu__load-more')).toBeNull();
     reportInView();
@@ -563,14 +557,7 @@ describe('Menu', () => {
     );
     expect(screen.getByRole('menu')).toHaveAttribute('data-empty', 'true');
     expect(screen.getByRole('menu')).toHaveTextContent(/^\s*Loading$/);
-    rerender(
-      <Menu
-        aria-label="Cities"
-        items={[]}
-        loadingState={false ? 'loadingMore' : undefined}
-        emptyState={'Nothing yet'}
-      />,
-    );
+    rerender(<Menu aria-label="Cities" items={[]} emptyState={'Nothing yet'} />);
     expect(screen.getByRole('menu')).toHaveTextContent('Nothing yet');
     vi.unstubAllGlobals();
   });

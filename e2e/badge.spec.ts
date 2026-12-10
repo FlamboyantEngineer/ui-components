@@ -251,7 +251,9 @@ test('UIC-BADGE-1.11 wraps a long label onto more lines in narrow room', async (
   const box = await label.boundingBox();
   expect(box?.width).toBeLessThanOrEqual(48);
   // More than one line: taller than the one-line badge in the wide column.
-  const wide = await matrixCell(page, 'overflow=wrap room=120px').locator('.ui-badge').boundingBox();
+  const wide = await matrixCell(page, 'overflow=wrap room=120px')
+    .locator('.ui-badge')
+    .boundingBox();
   expect(box?.height ?? 0).toBeGreaterThan(wide?.height ?? 0);
   expect(await label.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
 });

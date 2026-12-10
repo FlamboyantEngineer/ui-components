@@ -276,6 +276,11 @@ function useComboboxData({
 }
 
 /** A combobox of either selection mode; `Combobox` is its mode-checked face. */
+/** The list model's loading flags from the caller's `loadingState`. */
+function toLoadingFlags(loadingState: LoadingState | undefined) {
+  return { isLoading: loadingState === 'loading', isLoadingMore: loadingState === 'loadingMore' };
+}
+
 export function ComboboxControl({
   placeholder,
   loadingState,
@@ -296,13 +301,7 @@ export function ComboboxControl({
   const isDisabled = useScopedDisabled(rest.isDisabled);
   const aria = omitModelProps(rest);
   const isMultiple = aria.selectionMode === 'multiple';
-  const modelOptions = {
-    ...rest,
-    isLoading: loadingState === 'loading',
-    isLoadingMore: loadingState === 'loadingMore',
-    isDisabled,
-    isReadOnly,
-  };
+  const modelOptions = { ...rest, ...toLoadingFlags(loadingState), isDisabled, isReadOnly };
   const combobox = useComboboxData({ inputRef, onChange, isMultiple, model: modelOptions, aria });
   const { input, setInput, reasons, model, reset, suggestions, known, collection } = combobox;
   const inline = useInlineCompletionState({ completesInline, suggestions });

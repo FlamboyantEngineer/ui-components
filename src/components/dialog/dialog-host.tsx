@@ -11,13 +11,14 @@ import {
 import { useLatest } from '../../utils/use-latest.js';
 import { warnInDevelopment } from '../../utils/warn-in-development.js';
 import { Dialog } from './dialog.js';
-import type {
-  DialogContentOptions,
-  DialogController,
-  DialogEntry,
-  DialogHandle,
-  DialogOpenOptions,
-  DialogRenderOptions,
+import {
+  DIALOG_ENTRY_EXIT_LIMIT_MS,
+  type DialogContentOptions,
+  type DialogController,
+  type DialogEntry,
+  type DialogHandle,
+  type DialogOpenOptions,
+  type DialogRenderOptions,
 } from './dialog-controller.js';
 import { DialogHostEntryContext, type DialogHostEntryState } from './dialog-host-entry-state.js';
 
@@ -36,12 +37,6 @@ interface DialogHostEntryProps {
 
 /** An open modal has no exit to report yet. */
 function ignoreExit() {}
-
-/**
- * How long a closed `render` entry may stay on the page before the host removes it: longer than any
- * exit animation, short enough that a modal that never reports its exit does not linger.
- */
-export const DIALOG_ENTRY_EXIT_LIMIT_MS = 1000;
 
 /**
  * Removes a closed `render` entry whose modal has not reported its exit in time, such as a modal

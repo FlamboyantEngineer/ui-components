@@ -5,8 +5,8 @@ import type { BaseProps, ControlSize, Key, RefProps } from '../../core/props.js'
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { createSlotRegistry } from '../../utils/slot-registry.js';
 import { type FieldSlots, useFieldBehaviour } from './field-behaviour.js';
-import { type FieldControlHandle, focusControl } from './field-form.js';
-import { FieldFormOwnerContext } from './field-form-owner.js';
+import { FieldControlSlot } from './field-control-slot.js';
+import type { FieldControlHandle } from './field-form.js';
 import { FieldHelpParts } from './field-help.js';
 import {
   defaultFieldMenu,
@@ -27,8 +27,7 @@ import {
   toInnerControlSize,
   useFieldIds,
 } from './field-parts.js';
-import { FieldChangeLayoutContext, FieldRestoreContext } from './field-previous-value.js';
-import { FieldRestoreButton } from './field-restore-button.js';
+import { useFieldRestore } from './field-restore-place.js';
 import type { FieldIssue, FieldState, FieldValidation } from './field-state.js';
 
 export interface FieldProps<T> extends BaseProps, RefProps<HTMLDivElement> {
@@ -119,37 +118,23 @@ export interface FieldProps<T> extends BaseProps, RefProps<HTMLDivElement> {
   children: (control: FieldControlProps) => ReactNode;
 }
 
-/** Puts the committed value back; the button leaves with it, so keyboard focus moves to the control first. */
-function restoreField(state: FieldState<unknown>, slots: FieldSlots) {
-  focusControl(slots.read('control'));
-  state.restore();
-}
-
-/** The parts after the control, one size below the field: restore while dirty if asked, and the help. */
+/** The parts after the control, one size below the field: the help. */
 function FieldButtons({
-  props: { label, size = 'md', help, showHelpButton = true, showRestoreButton = false },
+  label,
+  size = 'md',
+  help,
+  showHelpButton = true,
   ids,
-  state,
-  slots,
   behaviour,
   controlSlot,
-}: {
-  props: Pick<
-    FieldProps<unknown>,
-    'label' | 'size' | 'help' | 'showHelpButton' | 'showRestoreButton'
-  >;
+}: Pick<FieldProps<unknown>, 'label' | 'size' | 'help' | 'showHelpButton'> & {
   ids: ReturnType<typeof useFieldIds>;
-  state: FieldState<unknown>;
-  slots: FieldSlots;
   behaviour: ReturnType<typeof useFieldBehaviour>;
   controlSlot: RefObject<Element | null>;
 }) {
   const button = { label, size: toInnerControlSize(size) };
   return (
     <>
-      {showRestoreButton && state.isDirty ? (
-        <FieldRestoreButton {...button} onPress={() => restoreField(state, slots)} />
-      ) : null}
       {isEmptyNode(help) ? null : (
         <FieldHelpParts
           {...button}
@@ -161,24 +146,6 @@ function FieldButtons({
         />
       )}
     </>
-  );
-}
-
-/** What the control's own parts read from the field: its change layout, restore buttons and form. */
-function FieldControlContexts({
-  changeLayout = 'inline',
-  showRestoreButton = false,
-  form,
-  children,
-}: Pick<FieldProps<unknown>, 'changeLayout' | 'showRestoreButton' | 'form'> & {
-  children: ReactNode;
-}) {
-  return (
-    <FieldChangeLayoutContext value={changeLayout}>
-      <FieldRestoreContext value={showRestoreButton}>
-        <FieldFormOwnerContext value={form}>{children}</FieldFormOwnerContext>
-      </FieldRestoreContext>
-    </FieldChangeLayoutContext>
   );
 }
 
@@ -265,6 +232,7 @@ export function Field<T>({
 }: FieldProps<T>) {
   const ids = useFieldIds(id);
   const [slots] = useState<FieldSlots>(() => createSlotRegistry());
+  const restore = useFieldRestore({ label, size, showRestoreButton, state, slots });
   const behaviour = useFieldBehaviour(state, slots, {
     label,
     menu,
@@ -278,6 +246,7 @@ export function Field<T>({
     onLeave,
     form,
     hasHelp: !isEmptyNode(help),
+    restoreEntries: restore.entries,
   });
   const controlSlot = useRef<HTMLDivElement>(null);
   const hasLabel = labelLayout !== 'control-only';
@@ -298,16 +267,14 @@ export function Field<T>({
   return (
     <div {...hooks.root({ className, props: rest, data })} {...behaviour.rootProps} id={id}>
       {labelLayout === 'control-label' ? null : labelElement}
-      <div {...hooks.slot('control')} ref={controlSlot}>
-        <FieldControlContexts {...{ changeLayout, showRestoreButton, form }}>
-          {children(control)}
-        </FieldControlContexts>
-      </div>
+      <FieldControlSlot
+        slotRef={controlSlot}
+        {...{ changeLayout, showRestoreButton, form, restore }}
+      >
+        {children(control)}
+      </FieldControlSlot>
       {labelLayout === 'control-label' ? labelElement : null}
-      <FieldButtons
-        props={{ label, size, help, showHelpButton, showRestoreButton }}
-        {...{ ids, state, slots, behaviour, controlSlot }}
-      />
+      <FieldButtons {...{ label, size, help, showHelpButton, ids, behaviour, controlSlot }} />
       <FieldNotes {...{ ids, state, decoration, description, renderMessage, tooltip }} />
       {behaviour.menu}
     </div>
@@ -344,6 +311,7 @@ export type { FieldPreviousValueProps } from './field-previous-value.js';
 export { FieldPreviousValue } from './field-previous-value.js';
 export type { FieldRestoreButtonProps } from './field-restore-button.js';
 export { FieldRestoreButton } from './field-restore-button.js';
+export { FieldRestorePlace } from './field-restore-place.js';
 export type { FieldRegistration, FieldScope } from './field-scope.js';
 export {
   FieldScopeContext,

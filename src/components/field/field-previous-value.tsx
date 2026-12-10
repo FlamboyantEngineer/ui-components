@@ -1,10 +1,19 @@
 'use client';
 
-import { createContext, type ReactNode, use, useLayoutEffect, useRef, useState } from 'react';
+import {
+  createContext,
+  type ReactNode,
+  use,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
 import type { FieldChangeLayout } from './field-parts.js';
 import { FieldRestoreButton } from './field-restore-button.js';
+import { useOfferRestoreEntry } from './field-restore-entries.js';
 
 export interface FieldPreviousValueProps extends RefProps<HTMLSpanElement>, BaseProps {
   /** The value the edit replaced or removed: text, or an icon with its label. */
@@ -30,7 +39,9 @@ export const FieldRestoreContext = createContext(true);
 
 /**
  * Marks a value that differs from the field's committed value: the previous value in a `<del>`
- * element, and, when the control can put that one value back, a restore button.
+ * element, and, when the control can put that one value back, a restore button. Inside a field,
+ * such a value is also offered in the field menu, after Reset, as `Restore <label>`, whether or not
+ * the field draws restore buttons or the marker (UIC-FIELD-6.7).
  */
 export function FieldPreviousValue({
   ref,
@@ -47,6 +58,7 @@ export function FieldPreviousValue({
   const [text, setText] = useState(typeof children === 'string' ? children : '');
   useLayoutEffect(() => setText(valueRef.current?.textContent?.trim() ?? ''), [children]);
   const label = restoreLabel ?? text;
+  useOfferRestoreEntry(useId(), { label, isDisabled: Boolean(isDisabled), onRestore });
   const showsRestore = use(FieldRestoreContext);
   // A field that hides what its edits replaced draws no marker, for sighted and assistive readers.
   if (use(FieldChangeLayoutContext) === 'hidden') return null;
