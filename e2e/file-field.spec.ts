@@ -181,7 +181,7 @@ test.describe('File Field lab', () => {
       buffer: Buffer.from('two'),
     });
     await expect(target.locator('.ui-file-upload__rejections')).toHaveText(
-      'Two.txt is over the file limit.',
+      '1 file is over the file limit.',
     );
     await expect(page.locator('[data-lab-output="slow-received"]')).toHaveText('1');
     await expect(page.locator('[data-lab-output="slow-value"]')).toHaveCount(0);
@@ -214,7 +214,7 @@ test.describe('File Field lab', () => {
       buffer: Buffer.from('two'),
     });
     await expect(target.locator('.ui-file-upload__rejections')).toHaveText(
-      'Two.txt is over the file limit.',
+      '1 file is over the file limit.',
     );
     await expect(page.locator('[data-lab-output="committed-change-received"]')).toHaveText(
       'One.txt',

@@ -340,8 +340,11 @@
   flex-wrap: wrap;
 }
 
+/* A full line in a flex row or in a custom control's own inline content alike. */
 .ui-field[data-change-layout='stacked'] .ui-field-previous-value {
+  box-sizing: border-box;
   flex: 0 0 100%;
+  width: 100%;
   max-width: 100%;
 }
 

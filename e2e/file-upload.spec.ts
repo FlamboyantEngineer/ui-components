@@ -104,7 +104,7 @@ test.describe('File Upload lab', () => {
       await expect(zone).toHaveAttribute('data-drop-reject', 'true');
       await zone.dispatchEvent('drop', { dataTransfer });
       await expect(target.getByRole('alert')).toHaveText(
-        'First.pdf and Second.pdf are over the file limit.',
+        '2 files are over the file limit.',
       );
       await expect(page.locator('[data-lab-output="single-refused"]')).toHaveText(
         'First.pdf (count), Second.pdf (count)',
@@ -254,7 +254,7 @@ test.describe('File Upload lab', () => {
     ]);
     await expect(rows).toHaveCount(4);
     await expect(target.locator('.ui-file-upload__rejections')).toHaveText(
-      'Three.txt is over the file limit. Notes.txt: A file with this name is already chosen.',
+      '1 file is over the file limit. Notes.txt: A file with this name is already chosen.',
     );
     await expect(page.locator('[data-lab-output="rules-refused"]')).toHaveText(
       'Notes.txt (invalid), Three.txt (count)',
@@ -696,7 +696,7 @@ test.describe('File Upload lab', () => {
     });
     await page.getByRole('button', { name: 'Supply existing file' }).click();
     await page.clock.runFor(2000);
-    await expect(upload.getByRole('alert')).toHaveText('Pending.txt is over the file limit.');
+    await expect(upload.getByRole('alert')).toHaveText('1 file is over the file limit.');
     await expect(upload.getByRole('listitem')).toHaveText('Existing.txt');
   });
 
