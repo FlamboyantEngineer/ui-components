@@ -220,8 +220,8 @@ test('UIC-BADGE-1.9 collapses a label badge to a dot of its tone when a letter a
   lab,
 }) => {
   await lab.open('badge');
-  const badge = (collapse: string, room: string) =>
-    matrixCell(page, `collapse=${collapse} room=${room}`).locator('.ui-badge');
+  const badge = (overflow: string, room: string) =>
+    matrixCell(page, `overflow=${overflow} room=${room}`).locator('.ui-badge');
   for (const room of ['120px', '48px']) {
     await expect(badge('dot', room)).not.toHaveAttribute('data-collapsed');
   }
@@ -230,12 +230,28 @@ test('UIC-BADGE-1.9 collapses a label badge to a dot of its tone when a letter a
     await expect(dot).toHaveAttribute('data-collapsed', 'true');
     expect(await dot.boundingBox()).toMatchObject({ width: 10, height: 10 });
     await expect(dot.locator('.ui-badge__label')).toHaveText('Approved');
-    await expect(badge('none', room)).not.toHaveAttribute('data-collapsed');
+    await expect(badge('truncate', room)).not.toHaveAttribute('data-collapsed');
   }
   // The room coming back opens the badge again.
-  const column = matrixCell(page, 'collapse=dot room=28px').locator('[data-lab-room]');
+  const column = matrixCell(page, 'overflow=dot room=28px').locator('[data-lab-room]');
   await column.evaluate((element: HTMLElement) => {
     element.style.width = '120px';
   });
   await expect(badge('dot', '28px')).not.toHaveAttribute('data-collapsed');
+});
+
+test('UIC-BADGE-1.11 wraps a long label onto more lines in narrow room', async ({ page, lab }) => {
+  await lab.open('badge');
+  const cell = matrixCell(page, 'overflow=wrap room=48px');
+  const badge = cell.locator('.ui-badge');
+  await expect(badge).toHaveAttribute('data-overflow', 'wrap');
+  await expect(badge).not.toHaveAttribute('data-collapsed');
+  const label = badge.locator('.ui-badge__label');
+  await expect(label).toHaveText('Approved by the review board');
+  const box = await label.boundingBox();
+  expect(box?.width).toBeLessThanOrEqual(48);
+  // More than one line: taller than the one-line badge in the wide column.
+  const wide = await matrixCell(page, 'overflow=wrap room=120px').locator('.ui-badge').boundingBox();
+  expect(box?.height ?? 0).toBeGreaterThan(wide?.height ?? 0);
+  expect(await label.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
 });

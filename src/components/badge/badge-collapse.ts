@@ -9,8 +9,12 @@ import { useLayoutChanges } from '../../utils/use-layout-changes.js';
 import { useResizeObserver } from '../../utils/use-resize-observer.js';
 import { useWidestTextWidth } from '../../utils/use-widest-text-width.js';
 
-/** How a label badge gives way when its room is too narrow for its first letter and an ellipsis. */
-export type BadgeCollapse = 'dot' | 'none';
+/**
+ * How a label badge's label gives way when its room is too narrow: `dot` cuts it and, once even its
+ * first letter and an ellipsis do not fit, draws the badge as a dot; `truncate` only cuts it; `wrap`
+ * wraps it onto more lines and measures nothing.
+ */
+export type BadgeOverflow = 'dot' | 'truncate' | 'wrap';
 
 const ELLIPSIS = '…';
 
@@ -107,9 +111,9 @@ function watchForCut(label: HTMLElement, onCut: () => void): () => void {
 }
 
 /** Whether a label badge's label is cut, watched by the shared observer until it is. */
-function useIsLabelCut(labelRef: RefObject<HTMLElement | null>, collapse: BadgeCollapse): boolean {
+function useIsLabelCut(labelRef: RefObject<HTMLElement | null>, overflow: BadgeOverflow): boolean {
   const [isCut, setCut] = useState(false);
-  const isWatched = collapse === 'dot' && !isCut;
+  const isWatched = overflow === 'dot' && !isCut;
   // Observing reads no layout; doing it before paint lets a badge that is cut at once collapse
   // before it is first drawn.
   useLayoutEffect(() => {
@@ -117,7 +121,7 @@ function useIsLabelCut(labelRef: RefObject<HTMLElement | null>, collapse: BadgeC
     if (!isWatched || !label || !('ResizeObserver' in getOwnerWindow(label))) return undefined;
     return watchForCut(label, () => setCut(true));
   }, [labelRef, isWatched]);
-  return collapse === 'dot' && isCut;
+  return overflow === 'dot' && isCut;
 }
 
 /**
@@ -150,9 +154,9 @@ interface BadgeCollapseState {
  */
 export function useBadgeCollapse(
   labelRef: RefObject<HTMLElement | null>,
-  collapse: BadgeCollapse,
+  overflow: BadgeOverflow,
 ): BadgeCollapseState {
-  const isCut = useIsLabelCut(labelRef, collapse);
+  const isCut = useIsLabelCut(labelRef, overflow);
   const [isCollapsed, setCollapsed] = useState(false);
   return {
     isCollapsed: isCut && isCollapsed,

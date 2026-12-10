@@ -62,16 +62,23 @@ Verification: `src/components/badge/badge.test.tsx`
 
 ### UIC-BADGE-1.9 - Collapsing to a dot
 
-A label badge whose room, with the badge drawn whole, is narrower than its label's first character (a whole grapheme, or the first Unicode code point in a browser without `Intl.Segmenter`) followed by an ellipsis, measured in the label's font, shall publish `data-collapsed`, and the reference sheet draws it as a small round chip (8, 10 or 12 pixels by size) with the variant's own fill and border, a status badge's in its tone, with its label visually hidden and still read by assistive technology. It measures again when its label changes, when fonts load and when it, its host or the host's container resizes, and drops `data-collapsed` once the room fits the letter and the ellipsis. This is the default; `collapse="none"` keeps the cut label. While the label is cut, by an ellipsis or by collapsing, resting the pointer on it shows the whole label in a [Truncation Tooltip](TOOLTIP.md). Count and dot badges never collapse.
+A label badge whose room, with the badge drawn whole, is narrower than its label's first character (a whole grapheme, or the first Unicode code point in a browser without `Intl.Segmenter`) followed by an ellipsis, measured in the label's font, shall publish `data-collapsed`, and the reference sheet draws it as a small round chip (8, 10 or 12 pixels by size) with the variant's own fill and border, a status badge's in its tone, with its label visually hidden and still read by assistive technology. It measures again when its label changes, when fonts load and when it, its host or the host's container resizes, and drops `data-collapsed` once the room fits the letter and the ellipsis. This is the default (`overflow="dot"`); `overflow="truncate"` keeps the cut label. While the label is cut, by an ellipsis or by collapsing, resting the pointer on it shows the whole label in a [Truncation Tooltip](TOOLTIP.md). Count and dot badges never collapse.
 
 Implementation: `src/components/badge/badge.tsx`, `src/components/badge/badge-collapse.ts`, `labs/reference/badge.css`
 Verification: `src/components/badge/badge.test.tsx`, `e2e/badge.spec.ts`
 
 ### UIC-BADGE-1.10 - Measuring only a cut label
 
-A label badge whose label fits shall cost no measuring: it renders once on mount, reads no layout and measures no text, and one `ResizeObserver` shared by every badge of the window watches its label. The observer's callback runs after layout, and a label resizes when its text, its font or its room changes, so it is the moment a label can become cut. Once the label is cut, by more than a pixel, the badge measures as [UIC-BADGE-1.9](#uic-badge-19---collapsing-to-a-dot) says, from then on; the change happens before paint, so a badge too narrow for its letter is first drawn as its dot. `collapse="none"` watches nothing.
+A label badge whose label fits shall cost no measuring: it renders once on mount, reads no layout and measures no text, and one `ResizeObserver` shared by every badge of the window watches its label. The observer's callback runs after layout, and a label resizes when its text, its font or its room changes, so it is the moment a label can become cut. Once the label is cut, by more than a pixel, the badge measures as [UIC-BADGE-1.9](#uic-badge-19---collapsing-to-a-dot) says, from then on; the change happens before paint, so a badge too narrow for its letter is first drawn as its dot. `overflow="truncate"` and `overflow="wrap"` watch nothing.
 
 Implementation: `src/components/badge/badge.tsx`, `src/components/badge/badge-collapse.ts`
+Verification: `src/components/badge/badge-collapse.test.tsx`, `e2e/badge.spec.ts`
+
+### UIC-BADGE-1.11 - Wrapping a long label
+
+A label badge with `overflow="wrap"` shall render its label as plain text, without a [Truncation Tooltip](TOOLTIP.md) or any measuring, and publish `data-overflow="wrap"`; the reference sheet lets the label wrap onto more lines within the badge's room and the badge grow taller, so a status or error sentence in a narrow pane stays readable whole. The badge never collapses to a dot.
+
+Implementation: `src/components/badge/badge.tsx`, `labs/reference/badge.css`
 Verification: `src/components/badge/badge-collapse.test.tsx`, `e2e/badge.spec.ts`
 
 ## UIC-BADGE-2 - Status
@@ -204,6 +211,7 @@ Verification: `src/components/badge/status-light.test.tsx`, `e2e/badge-status-li
 | `data-bare`                  | state     | `true`                                                         | No pill.                                                                    |
 | `data-muted-dot`             | state     | `true`                                                         | A status badge's softened dot.                                              |
 | `data-collapsed`             | state     | `true`                                                         | A label badge too narrow for a letter and an ellipsis, drawn as a dot.      |
+| `data-overflow`              | attribute | `dot`, `truncate`, `wrap`                                      | A label badge: how its label gives way in narrow room.                      |
 | `ui-status-light`            | root      |                                                                | The `<span>`.                                                               |
 | `ui-status-light__dot`       | slot      |                                                                | The decorative dot.                                                         |
 | `ui-status-light__label`     | slot      |                                                                | The visible label, when there is one.                                       |

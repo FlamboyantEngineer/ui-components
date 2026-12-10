@@ -172,6 +172,17 @@
   white-space: nowrap;
 }
 
+/* A wrapping label (overflow="wrap", UIC-BADGE-1.11) takes as many lines as its room needs. */
+.ui-badge[data-overflow='wrap'] {
+  white-space: normal;
+  line-height: 1.25;
+  padding-block: 2px;
+}
+.ui-badge[data-overflow='wrap'] .ui-badge__label {
+  overflow: visible;
+  overflow-wrap: anywhere;
+}
+
 [dir='rtl'] .ui-badge[data-placement='overlay'] {
   transform: translate(-40%, -40%);
 }

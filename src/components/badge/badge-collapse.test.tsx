@@ -78,12 +78,12 @@ describe('Badge measuring', () => {
     expect(observers.length).toBeGreaterThan(before);
   });
 
-  it('UIC-BADGE-1.10 watches nothing with collapse none', () => {
+  it('UIC-BADGE-1.10 watches nothing with overflow truncate', () => {
     render(
       <>
         <Badge>Watched</Badge>
         <Badge>Also watched</Badge>
-        <Badge collapse="none">Kept</Badge>
+        <Badge overflow="truncate">Kept</Badge>
       </>,
     );
     const shared = watching(screen.getByText('Watched')).filter(({ targets }) =>
@@ -91,5 +91,21 @@ describe('Badge measuring', () => {
     );
     expect(shared).toHaveLength(1);
     expect(shared[0]?.targets).not.toContain(screen.getByText('Kept'));
+  });
+
+  it('UIC-BADGE-1.11 renders a wrapping label as plain text and watches nothing', () => {
+    render(
+      <>
+        <Badge>Watched</Badge>
+        <Badge overflow="wrap">Upload failed: the server refused the file</Badge>
+      </>,
+    );
+    const label = screen.getByText('Upload failed: the server refused the file');
+    expect(label).toHaveClass('ui-badge__label');
+    expect(label).not.toHaveClass('ui-truncation-tooltip');
+    expect(label.closest('.ui-badge')).toHaveAttribute('data-overflow', 'wrap');
+    expect(watching(screen.getByText('Watched')).flatMap(({ targets }) => targets)).not.toContain(
+      label,
+    );
   });
 });

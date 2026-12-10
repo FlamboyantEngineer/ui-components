@@ -95,18 +95,22 @@ function defaultDescription(rules: FileRules, strings: UiStrings, locale: string
 /** The most refused files the message names; more are counted by reason. */
 const namedRefusals = 3;
 
-/** Each counted reason, with its provider string and its key in `rejectedFileNamed`. */
+/**
+ * Each counted reason, with its provider string and its key in `rejectedFileNamed`. Files over the
+ * file limit have no key: which of them were refused depends only on the order they came in, so they
+ * are always counted.
+ */
 const countedReasons = [
   ['type', 'type', 'rejectedFileType'],
   ['size', 'size', 'rejectedFileSize'],
   ['min-size', 'small', 'rejectedFileSmall'],
-  ['count', 'count', 'rejectedFileCount'],
+  ['count', null, 'rejectedFileCount'],
   ['unchecked', 'unchecked', 'rejectedFileUnchecked'],
 ] as const;
 
 /**
  * The refusal message: each reason's files by name when three or fewer were refused, else their
- * count, then each file the owner's check refused with its message.
+ * count (always the count for files over the file limit), then each file the owner's check refused with its message.
  */
 function rejectionMessage(rejections: readonly FileRejection[], strings: UiStrings): string {
   const named = rejections.length <= namedRefusals;
@@ -117,7 +121,7 @@ function rejectionMessage(rejections: readonly FileRejection[], strings: UiStrin
       return [file.name];
     });
     if (names.length === 0) return '';
-    return named
+    return named && key !== null
       ? strings.rejectedFileNamed(names, names.length, key)
       : strings[countString](names.length);
   });

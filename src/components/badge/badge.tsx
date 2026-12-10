@@ -10,7 +10,7 @@ import { formatCount, normalizeCount } from '../../utils/count.js';
 import { Icon, type IconSource, toIconProps } from '../icon/icon.js';
 import { TruncationTooltip } from '../tooltip/tooltip.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
-import { type BadgeCollapse, useBadgeCollapse } from './badge-collapse.js';
+import { type BadgeOverflow, useBadgeCollapse } from './badge-collapse.js';
 
 export type BadgeSize = Extract<Size, 'sm' | 'md' | 'lg'>;
 
@@ -52,11 +52,12 @@ export interface BadgeLabelProps extends BadgeCommonProps {
   /** A decorative icon after the label: an imported icon component or rendered element. */
   endIcon?: IconSource;
   /**
-   * `dot` (the default) draws the badge as a dot of its tone once its room is narrower than the
-   * label's first letter and an ellipsis; the text stays for assistive technology and in a tooltip.
-   * `none` keeps cutting the text.
+   * How the label gives way in narrow room. `dot` (the default) cuts it with an ellipsis and draws
+   * the badge as a dot of its tone once its room is narrower than the label's first letter and an
+   * ellipsis; the text stays for assistive technology and in a tooltip. `truncate` keeps cutting the
+   * text. `wrap` wraps a long label, such as a status sentence, onto more lines and measures nothing.
    */
-  collapse?: BadgeCollapse | undefined;
+  overflow?: BadgeOverflow | undefined;
   count?: never;
   max?: never;
   more?: never;
@@ -78,7 +79,7 @@ export interface BadgeCountProps extends BadgeCommonProps {
   /** Count appearance, independent of tone. Defaults to `subtle`. */
   variant?: BadgeCountVariant | undefined;
   children?: never;
-  collapse?: never;
+  overflow?: never;
   announce?: never;
   mutedDot?: never;
   startIcon?: never;
@@ -91,7 +92,7 @@ export interface BadgeDotProps extends BadgeCommonProps {
   /** `overlay` pins the dot to the upper trailing corner of a positioned host. Defaults to `inline`. */
   placement?: BadgePlacement | undefined;
   children?: never;
-  collapse?: never;
+  overflow?: never;
   count?: never;
   max?: never;
   more?: never;
@@ -227,7 +228,7 @@ function LabelBadge({
   mutedDot = false,
   startIcon,
   endIcon,
-  collapse = 'dot',
+  overflow = 'dot',
   tone = 'neutral',
   size = 'md',
   bare = false,
@@ -236,7 +237,7 @@ function LabelBadge({
   ...rest
 }: BadgeLabelProps) {
   const labelRef = useRef<HTMLSpanElement>(null);
-  const { isCollapsed, watch } = useBadgeCollapse(labelRef, collapse);
+  const { isCollapsed, watch } = useBadgeCollapse(labelRef, overflow);
   const isStatus = variant === 'status';
   const role = isStatus && announce ? 'status' : undefined;
   const { name, hiddenText } = resolveLabelName({
@@ -251,18 +252,25 @@ function LabelBadge({
     bare,
     mutedDot: isStatus && mutedDot,
     collapsed: isCollapsed,
+    overflow,
   };
   return (
     <span {...rest} {...hooks.root({ className, data })} role={role} aria-label={name}>
       {isStatus ? <span {...hooks.slot('dot')} aria-hidden="true" /> : null}
       {renderLabelIcon(startIcon, 'start-icon')}
-      <TruncationTooltip
-        ref={labelRef}
-        className={hooks.slotClass('label')}
-        aria-hidden={hiddenText !== undefined || undefined}
-      >
-        {children}
-      </TruncationTooltip>
+      {overflow === 'wrap' ? (
+        <span {...hooks.slot('label')} aria-hidden={hiddenText !== undefined || undefined}>
+          {children}
+        </span>
+      ) : (
+        <TruncationTooltip
+          ref={labelRef}
+          className={hooks.slotClass('label')}
+          aria-hidden={hiddenText !== undefined || undefined}
+        >
+          {children}
+        </TruncationTooltip>
+      )}
       {renderLabelIcon(endIcon, 'end-icon')}
       {hiddenText === undefined ? null : <AccessibleLabel>{hiddenText}</AccessibleLabel>}
       {watch}

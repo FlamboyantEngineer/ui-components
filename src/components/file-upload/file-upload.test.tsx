@@ -342,7 +342,7 @@ describe('FileUpload', () => {
       expect(onSelect).not.toHaveBeenCalled();
       expect(validate).not.toHaveBeenCalled();
       expect(screen.getByRole('alert')).toHaveTextContent(
-        'First.pdf and Second.txt are over the file limit.',
+        '2 files are over the file limit.',
       );
       expect(
         [...container.querySelectorAll('.ui-file-upload__file-name')].map(
@@ -665,7 +665,7 @@ describe('FileUpload', () => {
       { file: c, reason: 'count' },
     ]);
     expect(screen.getByRole('alert')).toHaveTextContent(
-      'tiny.txt is too small. c.txt is over the file limit.',
+      'tiny.txt is too small. 1 file is over the file limit.',
     );
   });
 
@@ -707,7 +707,7 @@ describe('FileUpload', () => {
     await waitFor(() => expect(onReject).toHaveBeenCalledWith([{ file: b, reason: 'count' }]));
     expect(screen.getAllByRole('listitem')).toHaveLength(1);
     expect(screen.getByRole('list')).toHaveTextContent('a.txt');
-    expect(screen.getByRole('alert')).toHaveTextContent('b.txt is over the file limit.');
+    expect(screen.getByRole('alert')).toHaveTextContent('1 file is over the file limit.');
   });
 
   it('UIC-FILE-UPLOAD-2.6 counts handed-on files through its own renders until the owner gives a new list', async () => {

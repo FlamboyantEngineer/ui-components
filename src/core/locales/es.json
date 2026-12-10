@@ -477,7 +477,7 @@
   "rejectedFileCount": "{count, plural, one {# archivo supera el límite de archivos.} other {# archivos superan el límite de archivos.}}",
   "rejectedFileReason": "{name}: {reason}",
   "rejectedFileUnchecked": "{count, plural, one {No se pudo comprobar # archivo.} other {No se pudieron comprobar # archivos.}}",
-  "rejectedFileNamed": "{reason, select, type {{count, plural, one {{names} no es de un tipo aceptado.} other {{names} no son de un tipo aceptado.}}} size {{count, plural, one {{names} es demasiado grande.} other {{names} son demasiado grandes.}}} small {{count, plural, one {{names} es demasiado pequeño.} other {{names} son demasiado pequeños.}}} count {{count, plural, one {{names} supera el límite de archivos.} other {{names} superan el límite de archivos.}}} other {{count, plural, one {No se pudo comprobar {names}.} other {No se pudieron comprobar {names}.}}}}",
+  "rejectedFileNamed": "{reason, select, type {{count, plural, one {{names} no es de un tipo aceptado.} other {{names} no son de un tipo aceptado.}}} size {{count, plural, one {{names} es demasiado grande.} other {{names} son demasiado grandes.}}} small {{count, plural, one {{names} es demasiado pequeño.} other {{names} son demasiado pequeños.}}} other {{count, plural, one {No se pudo comprobar {names}.} other {No se pudieron comprobar {names}.}}}}",
   "fileCountLimit": "{count, plural, one {Un archivo} other {Hasta # archivos}}",
   "fileKindFamily": "{family, select, image {imágenes} video {vídeos} audio {archivos de audio} text {archivos de texto} other {archivos {family}}}",
   "moveFile": "Mover {name}",
