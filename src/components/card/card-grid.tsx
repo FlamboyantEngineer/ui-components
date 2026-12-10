@@ -88,11 +88,26 @@ const itemHooks = createHooks('card-grid-item', ['checkbox']);
 
 const defaultItemSize: CardGridItemSize = { width: 200, height: 200 };
 
+/**
+ * Bounds far beyond any screen for the waterfall's columns and card width. Without them a grid with
+ * no measured size (React Aria gives it an infinite width in tests) asks for infinitely many columns
+ * or cards of no finite height, and its layout throws or never settles.
+ */
+const waterfallColumnLimit = 1000;
+const waterfallWidthLimit = 100_000;
+
 /** React Aria's virtual layout and its options for a layout and a smallest card size. */
 function toVirtualLayout(layout: CardGridLayout, { width, height }: CardGridItemSize) {
   const minItemSize = new LayoutSize(width, height);
   return layout === 'waterfall'
-    ? ({ layout: WaterfallLayout, layoutOptions: { minItemSize } } as const)
+    ? ({
+        layout: WaterfallLayout,
+        layoutOptions: {
+          minItemSize,
+          maxItemSize: new LayoutSize(waterfallWidthLimit, Infinity),
+          maxColumns: waterfallColumnLimit,
+        },
+      } as const)
     : ({ layout: GridLayout, layoutOptions: { minItemSize } } as const);
 }
 
