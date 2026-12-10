@@ -187,7 +187,7 @@ function StateCell({ state }: { state: (typeof listStates)[number] }) {
       <ChatList
         aria-label={`Conversations ${state}`}
         conversations={conversations}
-        isLoading={state === 'loading'}
+        loadingState={state === 'loading' ? 'loading' : undefined}
         selectedKey={state === 'selected' ? 'trip' : null}
         showSearch
         onNew={() => {}}
@@ -232,8 +232,9 @@ function LoadingCell({
         heading="Recents"
         conversations={rows.slice(0, 3)}
         loadingRows={shape}
-        isLoading={state === 'isLoading'}
-        isLoadingMore={state === 'isLoadingMore'}
+        loadingState={
+          state === 'isLoading' ? 'loading' : state === 'isLoadingMore' ? 'loadingMore' : undefined
+        }
         onLoadMore={() => {}}
         getNow={getNow}
       />
@@ -273,7 +274,7 @@ function SlowHistory() {
         <ChatList
           heading="Recents"
           conversations={historyConversations.slice(0, shown)}
-          isLoading={isLoading}
+          loadingState={isLoading ? 'loading' : undefined}
           onLoadMore={shown > 0 && shown < historyConversations.length ? loadMore : undefined}
           getNow={getNow}
         />
@@ -344,7 +345,7 @@ export function ChatListCases() {
       </LabSection>
       <LabSection
         title="Loading"
-        description="Placeholder rows shaped like the rows they stand for (loadingRows): titles, an icon and a title, or an avatar, a title and a last message. With isLoading six of them replace the rows; with isLoadingMore two follow the rows and the Load more row reads Loading with a spinner at its end."
+        description="Placeholder rows shaped like the rows they stand for (loadingRows): titles, an icon and a title, or an avatar, a title and a last message. With loadingState loading six of them replace the rows; with loadingMore two follow the rows and the Load more row reads Loading with a spinner at its end."
       >
         <StateMatrix
           axes={{ shape: loadingShapes, state: loadingStates }}

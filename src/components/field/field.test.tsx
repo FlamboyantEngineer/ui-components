@@ -413,6 +413,19 @@ describe('Field', () => {
     expect(screen.queryByRole('button', { name: 'Restore Fruit' })).not.toBeInTheDocument();
   });
 
+  it('UIC-FIELD-4.1 draws the restore button inside the control slot, after the control, only while dirty', async () => {
+    const user = userEvent.setup();
+    const { container } = render(
+      <TextField showRestoreButton options={{ committedValue: 'Fig' }} />,
+    );
+    const slot = container.querySelector('.ui-field__control');
+    expect(slot?.querySelector('.ui-field-restore-button')).toBeNull();
+    await user.type(screen.getByRole('textbox'), 's');
+    const restore = screen.getByRole('button', { name: 'Restore Fruit' });
+    expect(restore.parentElement).toBe(slot);
+    expect(slot?.lastElementChild).toBe(restore);
+  });
+
   it('UIC-FIELD-4.1 UIC-FIELD-9.2 draws no restore button without showRestoreButton, and keeps Reset in the menu', async () => {
     const user = userEvent.setup();
     const { container, unmount } = render(<Marked />);

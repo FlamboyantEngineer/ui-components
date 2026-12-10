@@ -16,7 +16,7 @@ import {
 } from 'react';
 import type { AriaLabellingProps, ExpansionProps } from '../../core/events.js';
 import { createHooks } from '../../core/hooks.js';
-import type { BaseProps, RefProps } from '../../core/props.js';
+import type { BaseProps, LoadingState, RefProps } from '../../core/props.js';
 import { useStrings } from '../../core/provider.js';
 import { containsComposed } from '../../utils/composed-focus.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
@@ -76,8 +76,10 @@ export interface OutlineProps
   isNumbered?: boolean | undefined;
   /** How numbers are written, for `formatOutlineNumber`. */
   numberOptions?: FormatOutlineNumberOptions | undefined;
-  /** Headings are loading: publishes `aria-busy`, and an empty outline shows a loading notice. */
-  isLoading?: boolean | undefined;
+  /**
+   * What is loading: either value publishes `aria-busy`, and an empty outline shows a loading notice.
+   */
+  loadingState?: LoadingState | undefined;
   /** The notice an empty outline shows when it is not loading. Without it the outline shows nothing. */
   emptyState?: ReactNode;
 }
@@ -239,7 +241,8 @@ function OutlineFocusKeeper(props: {
  * followed, collapses and expands sections, and can number its entries.
  */
 export function Outline(props: OutlineProps) {
-  const { headings, isLoading = false, emptyState, isNumbered = false } = props;
+  const { headings, loadingState, emptyState, isNumbered = false } = props;
+  const isLoading = loadingState !== undefined;
   const { className, id, ref, numberOptions, onNavigate } = props;
   const { 'aria-label': ariaLabel, 'aria-labelledby': labelledBy } = props;
   const { 'aria-describedby': describedBy, 'aria-details': details } = props;

@@ -204,14 +204,17 @@ mountLab(
     </LabSection>
     <LabSection
       title="Narrow room"
-      description="Each badge in a column of the given width. A badge cuts its label with an ellipsis, then becomes a dot of its tone once even the first letter and the ellipsis no longer fit; rest the pointer on a cut label to read it whole. Without grapheme segmentation, the first Unicode code point determines the threshold. With collapse none it keeps cutting the text."
+      description="Each badge in a column of the given width. A badge cuts its label with an ellipsis, then becomes a dot of its tone once even the first letter and the ellipsis no longer fit; rest the pointer on a cut label to read it whole. Without grapheme segmentation, the first Unicode code point determines the threshold. With overflow truncate it keeps cutting the text, and with overflow wrap a long status sentence wraps onto more lines."
     >
       <StateMatrix
-        axes={{ collapse: ['dot', 'none'] as const, room: ['120px', '48px', '28px', '12px'] }}
-        render={({ collapse, room }) => (
+        axes={{
+          overflow: ['dot', 'truncate', 'wrap'] as const,
+          room: ['120px', '48px', '28px', '12px'],
+        }}
+        render={({ overflow, room }) => (
           <div data-lab-room={room} style={{ display: 'flex', width: room, overflow: 'hidden' }}>
-            <Badge tone="success" collapse={collapse}>
-              Approved
+            <Badge tone="success" overflow={overflow}>
+              {overflow === 'wrap' ? 'Approved by the review board' : 'Approved'}
             </Badge>
           </div>
         )}

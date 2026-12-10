@@ -472,7 +472,7 @@ describe('PivotTable', { timeout: 20_000 }, () => {
         layout={byRegionAndYear}
         sort={{ ...sort }}
         onSortChange={onSortChange}
-        isLoading={isLoading}
+        loadingState={isLoading ? 'loading' : undefined}
       />
     );
     const view = render(loading([], true));

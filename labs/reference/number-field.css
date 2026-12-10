@@ -515,3 +515,17 @@
 .ui-number-field[data-value-type='decimal'] .ui-number-field__input {
   text-align: end;
 }
+
+/* The restore button sits before the increment button inside the frame (UIC-FIELD-4.1). */
+.ui-number-field .ui-number-field__input {
+  padding-inline-end: calc(8px + var(--ref-field-restore-dirty-room, 0px));
+}
+
+.ui-number-field .ui-field__control > .ui-field-restore-button {
+  position: absolute;
+  margin: 0;
+}
+
+.ui-number-field:has(.ui-number-field__increment) .ui-field__control > .ui-field-restore-button {
+  inset-inline-end: calc(var(--ref-control-height) - 2px + var(--ref-field-restore-inset));
+}

@@ -78,7 +78,7 @@ Verification: `src/components/command-palette/command-palette.test.tsx`, `e2e/co
 
 ### UIC-COMMAND-PALETTE-2.6 - Typed text and loading results
 
-`inputValue` with `onInputChange` shall control the field's text and `defaultInputValue` set it uncontrolled; each opening of an uncontrolled palette starts from `defaultInputValue` as it is at that opening, empty by default, including an opening that interrupts the exit animation of the previous one. While `isLoadingMore`, the menu ends with the menu's loading row ([UIC-MENU-5.2](MENU.md#uic-menu-52---loading-more)), which stands alone, without the empty state, while there are no commands, so a caller can fetch results for the typed text and show them as they arrive.
+`inputValue` with `onInputChange` shall control the field's text and `defaultInputValue` set it uncontrolled; each opening of an uncontrolled palette starts from `defaultInputValue` as it is at that opening, empty by default, including an opening that interrupts the exit animation of the previous one. While `loadingState` is set, the menu ends with the menu's loading row ([UIC-MENU-5.2](MENU.md#uic-menu-52---loading-more)), which stands alone, without the empty state, while there are no commands, so a caller can fetch results for the typed text and show them as they arrive.
 
 Implementation: `src/components/command-palette/command-palette.tsx`
 Verification: `src/components/command-palette/command-palette.test.tsx`, `e2e/command-palette.spec.ts`

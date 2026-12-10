@@ -171,6 +171,42 @@ test.describe('Field lab', () => {
     await expect(section.locator('.ui-field')).not.toHaveAttribute('data-dirty');
   });
 
+  test('UIC-FIELD-4.1 draws the restore button inside the frame without resizing the control', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('field');
+    const section = page.locator('[data-lab-section="Restore inside the frame"]');
+    // Each kind and the element that frames its value: the button lies inside it.
+    const frames = {
+      text: '.ui-text-field__input',
+      multiline: '.ui-text-field__input',
+      'text with unit': '.ui-text-field__group',
+      'select multiple': '.ui-select-field__trigger',
+      combobox: '.ui-combobox__field',
+      number: '.ui-number-field__group',
+      color: '.ui-color-field__trigger',
+    };
+    for (const [kind, frame] of Object.entries(frames)) {
+      for (const width of ['280px', '160px']) {
+        const clean = matrixCell(section, `kind=${kind} width=${width} state=clean`);
+        const dirty = matrixCell(section, `kind=${kind} width=${width} state=dirty`);
+        await dirty.scrollIntoViewIfNeeded();
+        await expect(clean.locator('.ui-field-restore-button')).toHaveCount(0);
+        const restore = await box(dirty.locator('.ui-field-restore-button'));
+        const framed = await box(dirty.locator(frame).first());
+        const message = `${kind} at ${width}`;
+        expect(restore.x, message).toBeGreaterThanOrEqual(framed.x);
+        expect(restore.x + restore.width, message).toBeLessThanOrEqual(framed.x + framed.width);
+        expect(restore.y, message).toBeGreaterThanOrEqual(framed.y);
+        expect(restore.y + restore.height, message).toBeLessThanOrEqual(framed.y + framed.height);
+        const cleanWidth = (await box(clean.locator('.ui-field__control'))).width;
+        const dirtyWidth = (await box(dirty.locator('.ui-field__control'))).width;
+        expect(Math.abs(cleanWidth - dirtyWidth), message).toBeLessThanOrEqual(1);
+      }
+    }
+  });
+
   test('UIC-FIELD-5.2 UIC-FIELD-5.3 undoes and redoes only the focused field', async ({
     page,
     lab,

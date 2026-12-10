@@ -218,10 +218,11 @@ test.describe('Date Time Field lab', () => {
     await page.keyboard.type('05');
     await expect(bounded).toHaveAttribute('data-dirty', 'true');
     await bounded.getByRole('spinbutton', { name: /^year/ }).focus();
-    await page.keyboard.press('Tab');
-    await expect(bounded.getByRole('button', { name: /Calendar/ })).toBeFocused();
+    // The restore button sits before the calendar button inside the frame, in reading order.
     await page.keyboard.press('Tab');
     await expect(bounded.getByRole('button', { name: 'Restore Delivery' })).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(bounded.getByRole('button', { name: /Calendar/ })).toBeFocused();
     await expect(bounded).toHaveAttribute('data-dirty', 'true');
     await expect(committed(page)).toHaveText('"2026-04-13"');
   });

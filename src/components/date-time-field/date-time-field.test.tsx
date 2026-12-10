@@ -475,7 +475,7 @@ describe('DateTimeField field', () => {
     ).toContain('9:00:00 AM');
   });
 
-  it('UIC-DATE-TIME-FIELD-1.7 restores, undoes and clears from the menu', async () => {
+  it('UIC-DATE-TIME-FIELD-1.7 UIC-FIELD-4.1 restores, undoes and clears from the menu', async () => {
     const user = userEvent.setup();
     const onCommit = vi.fn();
     renderInLocale(
@@ -492,7 +492,12 @@ describe('DateTimeField field', () => {
     await user.keyboard('{Control>}z{/Control}');
     expect(segment(/^day/)).toHaveTextContent('13');
     await user.keyboard('{ArrowUp}{ArrowUp}');
-    await user.click(screen.getByRole('button', { name: 'Restore Due' }));
+    const restore = screen.getByRole('button', { name: 'Restore Due' });
+    // UIC-FIELD-4.1: the group holds the restore button before the calendar button.
+    expect(restore.parentElement).toHaveClass('ui-date-time-field__group');
+    expect(restore.nextElementSibling).toHaveClass('ui-date-time-field__button');
+    await user.click(restore);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(segment(/^day/)).toHaveTextContent('13');
     await chooseFieldMenuItem(user, segment(/^day/), 'Clear');
     expect(onCommit).toHaveBeenLastCalledWith(null);

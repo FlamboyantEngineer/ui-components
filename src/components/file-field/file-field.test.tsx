@@ -71,7 +71,7 @@ describe('FileField', () => {
     await user.tab();
     await user.upload(chooser(view.container), two);
     expect(onSelect).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole('alert')).toHaveTextContent('two.txt is over the file limit.');
+    expect(screen.getByRole('alert')).toHaveTextContent('1 file is over the file limit.');
 
     const uploads: FileUploadItem[] = [{ id: 'one', name: 'one.txt', progress: 0.5 }];
     view.rerender(
@@ -95,7 +95,7 @@ describe('FileField', () => {
     expect(rows(container)[0]).toHaveAttribute('data-change', 'added');
     await user.upload(chooser(container), second);
     expect(onSelect).toHaveBeenCalledExactlyOnceWith([first]);
-    expect(screen.getByRole('alert')).toHaveTextContent('second.txt is over the file limit.');
+    expect(screen.getByRole('alert')).toHaveTextContent('1 file is over the file limit.');
   });
 
   it('UIC-FILE-FIELD-1.3 UIC-FILE-FIELD-3.2 waits to restore until a handed-on file frees its place', async () => {
@@ -202,7 +202,7 @@ describe('FileField', () => {
     expect(chooser(container)).not.toHaveAttribute('multiple');
     await user.upload(chooser(container), new File(['x'], 'Notes.txt', { type: 'text/plain' }));
     expect(onSelect).not.toHaveBeenCalled();
-    expect(screen.getByRole('alert')).toHaveTextContent('Notes.txt is over the file limit.');
+    expect(screen.getByRole('alert')).toHaveTextContent('1 file is over the file limit.');
     rerender(<Attachments value={[report]} onSelect={onSelect} allowsMultiple />);
     expect(chooser(container)).toHaveAttribute('multiple');
     await user.upload(chooser(container), new File(['x'], 'Notes.txt', { type: 'text/plain' }));
@@ -232,7 +232,7 @@ describe('FileField', () => {
     ]);
     expect(onSelect).toHaveBeenCalledWith([expect.objectContaining({ name: 'a.png' })]);
     expect(screen.getByRole('alert')).toHaveTextContent(
-      'b.txt is not an accepted type. c.png is too large. d.png is over the file limit.',
+      'b.txt is not an accepted type. c.png is too large. 1 file is over the file limit.',
     );
   });
 

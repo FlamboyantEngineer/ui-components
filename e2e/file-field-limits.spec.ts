@@ -18,7 +18,7 @@ test.describe('File Field lab limits and forms', () => {
     const target = field(page, 'capped');
     await choose(target, 'fail-one.txt', 'Two.txt');
     await expect(target.locator('.ui-file-upload__rejections')).toHaveText(
-      'Two.txt is over the file limit.',
+      '1 file is over the file limit.',
     );
     await expect(output(page, 'capped-received')).toHaveText('fail-one.txt');
     await expect(target.locator('.ui-file-upload__file[data-status="error"]')).toHaveCount(1);

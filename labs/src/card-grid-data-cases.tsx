@@ -46,7 +46,7 @@ function PagedGrid() {
         <CardGrid
           aria-label="Dishes"
           items={items}
-          isLoadingMore={isLoading}
+          loadingState={isLoading ? 'loadingMore' : undefined}
           onLoadMore={
             hasMore
               ? () => {

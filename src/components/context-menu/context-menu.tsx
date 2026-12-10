@@ -57,6 +57,12 @@ export interface ContextMenuProps extends RefProps<HTMLElement>, BaseProps {
    * corner and slides up until it fits, as at a point.
    */
   placement?: Placement | undefined;
+  /**
+   * Placement at the pointer of a secondary click or a long press. Defaults to `end top`: after the
+   * point with its top edge on it, as native menus open, which covers the rest of the pressed line;
+   * `bottom start` opens below the point and keeps that line in view.
+   */
+  pointPlacement?: Placement | undefined;
   /** Leaves outside content reachable and selectable without locking page scroll. Defaults to false. */
   isNonModal?: boolean | undefined;
   /**
@@ -167,6 +173,7 @@ export function ContextMenu({
   children,
   layer = 'context-menu',
   placement,
+  pointPlacement,
   isNonModal = false,
   triggerRef,
   'aria-label': ariaLabel,
@@ -177,7 +184,12 @@ export function ContextMenu({
   const { isOpen, anchor, items } = useMenuControllerState(controller);
   const fallbackRef = useRef<HTMLSpanElement>(null);
   const state = useRootMenuState(isOpen, controller.close);
-  const anchorProps = useMenuAnchor({ anchor, placement, owner: triggerRef ?? fallbackRef });
+  const anchorProps = useMenuAnchor({
+    anchor,
+    placement,
+    pointPlacement,
+    owner: triggerRef ?? fallbackRef,
+  });
   useCloseOnSecondaryPress(isOpen, state.close, triggerRef ?? fallbackRef);
   const menuDefaults = useMemo(
     () => ({ onClose: state.close, autoFocus: 'first' as const, 'aria-label': label }),

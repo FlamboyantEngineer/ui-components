@@ -326,7 +326,7 @@ describe('DropdownMenu', () => {
         isFilterable
         highlightMatches
         emptyState="No folder matches"
-        isLoadingMore={isLoadingMore}
+        loadingState={isLoadingMore ? 'loadingMore' : undefined}
         onLoadMore={onLoadMore}
         items={items}
       />

@@ -45,6 +45,6 @@ export type {
   DialogRenderOptions,
   DialogUpdateOptions,
 } from './dialog-controller.js';
-export { createDialogController } from './dialog-controller.js';
+export { createDialogController, DIALOG_ENTRY_EXIT_LIMIT_MS } from './dialog-controller.js';
 export { DialogHost, type DialogHostProps, useDialogs } from './dialog-host.js';
 export { isDialogPrimaryShortcut } from './dialog-shortcut.js';

@@ -1,6 +1,12 @@
 import type { ReactNode } from 'react';
 import type { DialogProps } from './dialog.js';
 
+/**
+ * How long a closed `render` entry may stay on the page before the host removes it: longer than any
+ * exit animation, short enough that a modal that never reports its exit does not linger.
+ */
+export const DIALOG_ENTRY_EXIT_LIMIT_MS = 1000;
+
 /** One opening of a modal, returned by `DialogController.open`. */
 export interface DialogHandle<T = unknown> {
   /** Unique within its controller. */
@@ -32,7 +38,8 @@ export interface DialogEntryRenderProps<T = unknown> {
   onOpenChange: (isOpen: boolean) => void;
   /**
    * Pass to the modal's `onExitComplete`: the host keeps the entry drawn after it closes until this
-   * is called, so its exit plays. A modal that never calls it stays mounted, closed.
+   * is called, so its exit plays, and removes it after `DIALOG_ENTRY_EXIT_LIMIT_MS` regardless. A
+   * `Dialog` drawn by the render takes this and `isOpen` from the host itself.
    */
   onExitComplete: () => void;
   /** Closes the entry with a result, like `handle.close`. */
@@ -45,7 +52,8 @@ export interface DialogEntryRenderProps<T = unknown> {
 export interface DialogRenderOptions<T = unknown> {
   /**
    * Draws the modal. It renders while the entry is open and, once it closes, with `isOpen` false
-   * until the modal calls `onExitComplete`.
+   * until the modal calls `onExitComplete`. The outermost `Dialog` it draws follows the entry's open
+   * state whatever `isOpen` it is given.
    */
   render: (props: DialogEntryRenderProps<T>) => ReactNode;
 }

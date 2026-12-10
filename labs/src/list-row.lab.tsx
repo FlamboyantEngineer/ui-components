@@ -261,7 +261,7 @@ mountLab(
       </div>
     </LabSection>
     <LabSection title="Pending" description="A list whose rows are being updated.">
-      <List aria-label="Updating list" isLoading>
+      <List aria-label="Updating list" loadingState="loading">
         <ListRow title="Photos.zip" meta="Uploading" />
         <ListRow title="Notes.txt" meta="Waiting" />
       </List>

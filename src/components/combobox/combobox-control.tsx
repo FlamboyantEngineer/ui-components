@@ -6,6 +6,7 @@ import type {
   BaseProps,
   ControlSize,
   Key,
+  LoadingState,
   RefProps,
   SelectionValue,
   ValueSelectionMode,
@@ -102,8 +103,11 @@ export interface ComboboxOptions<M extends ComboboxSelectionMode>
    * The combobox remembers the options it picked itself, so earlier search results need none.
    */
   knownOptions?: Iterable<ComboboxOption> | undefined;
-  /** The caller is still fetching suggestions: shows a busy indicator and marks the input busy. */
-  isLoading?: boolean | undefined;
+  /**
+   * What the caller is loading: `loading` while it fetches the suggestions shows a busy indicator and
+   * marks the input busy; `loadingMore`, beside `onLoadMore`, ends the list with a loading row.
+   */
+  loadingState?: LoadingState | undefined;
   /** Defaults to `default`. */
   variant?: ComboboxVariant | undefined;
   /** Field size. Defaults to `md`. */
@@ -143,15 +147,12 @@ export interface ComboboxCallerPaging {
   loadItems?: undefined;
   /** Called when the end of the list scrolls into view, to load more suggestions. */
   onLoadMore?: (() => void) | undefined;
-  /** More suggestions are loading: the list ends with a loading row. */
-  isLoadingMore?: boolean | undefined;
 }
 
 export interface ComboboxManagedPaging {
   /** Searches as the reader types; `items` or `defaultItems` show while the text is too short. */
   loadItems?: ComboboxLoader | undefined;
   onLoadMore?: undefined;
-  isLoadingMore?: undefined;
 }
 
 /** One choice by default, or multiple chips with `selectionMode="multiple"`. */
@@ -275,9 +276,14 @@ function useComboboxData({
 }
 
 /** A combobox of either selection mode; `Combobox` is its mode-checked face. */
+/** The list model's loading flags from the caller's `loadingState`. */
+function toLoadingFlags(loadingState: LoadingState | undefined) {
+  return { isLoading: loadingState === 'loading', isLoadingMore: loadingState === 'loadingMore' };
+}
+
 export function ComboboxControl({
   placeholder,
-  isLoading = false,
+  loadingState,
   variant = 'default',
   size = 'md',
   className,
@@ -295,7 +301,7 @@ export function ComboboxControl({
   const isDisabled = useScopedDisabled(rest.isDisabled);
   const aria = omitModelProps(rest);
   const isMultiple = aria.selectionMode === 'multiple';
-  const modelOptions = { ...rest, isLoading, isDisabled, isReadOnly };
+  const modelOptions = { ...rest, ...toLoadingFlags(loadingState), isDisabled, isReadOnly };
   const combobox = useComboboxData({ inputRef, onChange, isMultiple, model: modelOptions, aria });
   const { input, setInput, reasons, model, reset, suggestions, known, collection } = combobox;
   const inline = useInlineCompletionState({ completesInline, suggestions });

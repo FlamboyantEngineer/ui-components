@@ -52,7 +52,7 @@ export interface CommandPaletteProps
   extends
     RefProps<HTMLDivElement>,
     OpenStateProps,
-    Pick<MenuProps, 'children' | 'onAction' | 'isLoadingMore' | 'emptyState'>,
+    Pick<MenuProps, 'children' | 'onAction' | 'loadingState' | 'emptyState'>,
     BaseProps {
   /**
    * The commands as data, used when there are no `children`: menu entries whose commands may carry

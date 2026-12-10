@@ -1,14 +1,26 @@
 'use client';
 
-import { useCallback, useLayoutEffect, useState, useSyncExternalStore } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+} from 'react';
+import { useLatest } from '../../utils/use-latest.js';
+import { warnInDevelopment } from '../../utils/warn-in-development.js';
 import { Dialog } from './dialog.js';
-import type {
-  DialogContentOptions,
-  DialogController,
-  DialogEntry,
-  DialogHandle,
-  DialogOpenOptions,
+import {
+  DIALOG_ENTRY_EXIT_LIMIT_MS,
+  type DialogContentOptions,
+  type DialogController,
+  type DialogEntry,
+  type DialogHandle,
+  type DialogOpenOptions,
+  type DialogRenderOptions,
 } from './dialog-controller.js';
+import { DialogHostEntryContext, type DialogHostEntryState } from './dialog-host-entry-state.js';
 
 export interface DialogHostProps {
   /** The controller whose open modals the host renders. */
@@ -26,6 +38,42 @@ interface DialogHostEntryProps {
 /** An open modal has no exit to report yet. */
 function ignoreExit() {}
 
+/**
+ * Removes a closed `render` entry whose modal has not reported its exit in time, such as a modal
+ * of the host's own that ignores `onExitComplete`, and warns the developer.
+ */
+function useExitLimit(isOpen: boolean, onExitComplete: (() => void) | undefined) {
+  const latest = useLatest(onExitComplete);
+  useEffect(() => {
+    if (isOpen) return undefined;
+    const timer = setTimeout(() => {
+      warnInDevelopment(
+        `A DialogHost entry drawn by \`render\` closed but did not call \`onExitComplete\` within ${DIALOG_ENTRY_EXIT_LIMIT_MS} ms, so the host removed it. Pass the render's \`isOpen\` and \`onExitComplete\` to its modal, or draw it with \`Dialog\`, which takes them from the host.`,
+      );
+      latest.current?.();
+    }, DIALOG_ENTRY_EXIT_LIMIT_MS);
+    return () => clearTimeout(timer);
+  }, [isOpen, latest]);
+}
+
+/** A modal drawn by the entry's `render`, given the host's open state through context too. */
+function RenderedEntry({
+  render,
+  state,
+  handle,
+}: {
+  render: DialogRenderOptions<unknown>['render'];
+  state: DialogHostEntryState;
+  handle: DialogHandle<unknown>;
+}) {
+  useExitLimit(state.isOpen, state.onExitComplete);
+  return (
+    <DialogHostEntryContext value={state}>
+      {render({ ...state, close: (result) => handle.close(result), handle })}
+    </DialogHostEntryContext>
+  );
+}
+
 function DialogHostEntry({ entry, isOpen, onExitComplete }: DialogHostEntryProps) {
   const handle = entry.handle as DialogHandle<unknown>;
   const onOpenChange = useCallback(
@@ -36,14 +84,13 @@ function DialogHostEntry({ entry, isOpen, onExitComplete }: DialogHostEntryProps
   );
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- entries hold the options `open` received, typed for their own result
   const options = entry.options as DialogOpenOptions<unknown>;
+  const exit = onExitComplete ?? ignoreExit;
+  const state = useMemo(
+    () => ({ isOpen, onOpenChange, onExitComplete: exit }),
+    [isOpen, onOpenChange, exit],
+  );
   if ('render' in options) {
-    return options.render({
-      isOpen,
-      onOpenChange,
-      onExitComplete: onExitComplete ?? ignoreExit,
-      close: (result) => handle.close(result),
-      handle,
-    });
+    return <RenderedEntry render={options.render} state={state} handle={handle} />;
   }
   const { content, ...modalProps } = options;
   return (

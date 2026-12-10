@@ -69,7 +69,7 @@ type DropdownMenuMenuProps = Pick<
   | 'virtualized'
   | 'rowHeight'
   | 'onLoadMore'
-  | 'isLoadingMore'
+  | 'loadingState'
   | 'autoFocus'
   | 'aria-label'
   | 'aria-labelledby'
@@ -222,7 +222,7 @@ export function DropdownMenu({
   virtualized,
   rowHeight,
   onLoadMore,
-  isLoadingMore,
+  loadingState,
   autoFocus,
   'aria-label': menuLabel,
   'aria-labelledby': menuLabelledBy,
@@ -247,7 +247,7 @@ export function DropdownMenu({
     virtualized,
     rowHeight,
     onLoadMore,
-    isLoadingMore,
+    loadingState,
     autoFocus,
     'aria-label': menuLabel,
     'aria-labelledby': menuLabelledBy,

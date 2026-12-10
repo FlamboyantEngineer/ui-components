@@ -16,6 +16,7 @@ import {
 import { Menu, type MenuEntry } from '../menu/menu.js';
 import { resolveActionIcon } from '../menu/menu-action-icons.js';
 import type { FieldMenuEntry, FieldMenuIcons } from './field-menu-entries.js';
+import type { FieldRestoreEntry } from './field-restore-entries.js';
 import type { FieldState } from './field-state.js';
 
 interface FieldMenuModel {
@@ -74,10 +75,32 @@ function withHelp(menu: readonly FieldMenuEntry[], hasHelp: boolean): readonly F
   return hasHelp && !hasHelpEntry(menu) ? [...menu, 'help'] : menu;
 }
 
+/** The prefix of the menu ids of the values the field's markers can put back. */
+const restoreEntryPrefix = 'restore-value:';
+
+/**
+ * The menu with one `Restore <label>` entry after Reset for each value the field's markers can put
+ * back (UIC-FIELD-6.7). A menu without Reset offers none.
+ */
+function withRestoreEntries(
+  entries: MenuEntry[],
+  restorable: readonly FieldRestoreEntry[],
+  { strings, isLocked }: { strings: UiStrings; isLocked: boolean },
+): MenuEntry[] {
+  const reset = entries.findIndex((entry) => entry.id === 'reset');
+  if (reset === -1 || restorable.length === 0) return entries;
+  const own = restorable.map((entry): MenuEntry => ({
+    id: `${restoreEntryPrefix}${entry.key}`,
+    label: strings.restoreValue(entry.label),
+    isDisabled: isLocked || entry.isDisabled,
+  }));
+  return [...entries.slice(0, reset + 1), ...own, ...entries.slice(reset + 1)];
+}
+
 /**
  * The field menu's entries in the caller's order, with built-in actions applied to the field state
  * before `onMenuAction` hears of any chosen entry. Help, offered whenever the field has help, shows
- * it through `onHelp`.
+ * it through `onHelp`; each value the field's markers can put back follows Reset.
  */
 export function useFieldMenu(
   state: FieldState<unknown>,
@@ -87,12 +110,18 @@ export function useFieldMenu(
     menuIcons?: FieldMenuIcons | undefined;
     onMenuAction?: ((key: Key) => void) | undefined;
     onHelp?: (() => void) | undefined;
+    restoreEntries?: readonly FieldRestoreEntry[] | undefined;
   },
 ): FieldMenuModel {
   const strings = useStrings();
-  const entries = withHelp(options.menu, options.onHelp !== undefined)
-    .map((entry) => toMenuEntry(entry, state, { strings, icons: options.menuIcons }))
-    .filter((entry) => entry !== null);
+  const restorable = options.restoreEntries ?? [];
+  const entries = withRestoreEntries(
+    withHelp(options.menu, options.onHelp !== undefined)
+      .map((entry) => toMenuEntry(entry, state, { strings, icons: options.menuIcons }))
+      .filter((entry) => entry !== null),
+    restorable,
+    { strings, isLocked: state.isReadOnly || state.isDisabled },
+  );
   return {
     label: strings.fieldActions(label),
     entries,
@@ -101,7 +130,9 @@ export function useFieldMenu(
       const apply = { clear: state.clear, reset: state.restore, 'set-default': state.setToDefault };
       if (key === 'clear' || key === 'reset' || key === 'set-default') apply[key]();
       if (key === 'help') options.onHelp?.();
-      options.onMenuAction?.(key);
+      const restoring = restorable.find((entry) => `${restoreEntryPrefix}${entry.key}` === key);
+      if (restoring) restoring.onRestore();
+      else options.onMenuAction?.(key);
     },
   };
 }

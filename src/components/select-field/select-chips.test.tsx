@@ -2,6 +2,7 @@ import { act, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { PlusGlyph } from '../../core/glyphs.js';
 import type { Key } from '../../core/props.js';
@@ -145,6 +146,45 @@ describe('SelectField chips', () => {
     await user.click(screen.getByRole('button', { name: 'Restore Apple' }));
     expect(onCommit).toHaveBeenCalledWith(['apple', 'pear', 'plum']);
     expect(container.querySelector('.ui-select-field__removed')).toBeNull();
+  });
+
+  it('UIC-SELECT-FIELD-4.3 UIC-FIELD-6.7 offers each removed value in the field menu after Reset', async () => {
+    const user = userEvent.setup();
+    const onCommit = vi.fn();
+    function Picked({ changeLayout }: { changeLayout?: 'hidden' }) {
+      const [value, setValue] = useState<Key[]>(['plum']);
+      return (
+        <SelectField
+          label="Fruit"
+          selectionMode="multiple"
+          options={fruit}
+          changeLayout={changeLayout}
+          committedValue={['apple', 'pear']}
+          value={value}
+          onChange={setValue}
+          onCommit={onCommit}
+        />
+      );
+    }
+    const { unmount } = render(<Picked />);
+    // Without showRestoreButton the markers draw no buttons; the menu still puts each value back.
+    expect(screen.queryByRole('button', { name: 'Restore Apple' })).not.toBeInTheDocument();
+    const select = screen.getByRole('button', { name: /Fruit/ });
+    await chooseFieldMenuItem(user, select, 'Restore Pear');
+    expect(onCommit).toHaveBeenLastCalledWith(['pear', 'plum']);
+    act(() => select.focus());
+    await user.keyboard('{Shift>}{F10}{/Shift}');
+    const menu = await screen.findByRole('menu');
+    expect(
+      within(menu)
+        .getAllByRole('menuitem')
+        .map((item) => item.textContent),
+    ).toEqual(['Clear', 'Reset', 'Restore Apple']);
+    await user.keyboard('{Escape}');
+    unmount();
+    render(<Picked changeLayout="hidden" />);
+    await chooseFieldMenuItem(user, screen.getByRole('button', { name: /Fruit/ }), 'Restore Apple');
+    expect(onCommit).toHaveBeenLastCalledWith(['apple', 'plum']);
   });
 
   it('UIC-SELECT-FIELD-4.4 draws the chips inside a chip frame before the select', async () => {

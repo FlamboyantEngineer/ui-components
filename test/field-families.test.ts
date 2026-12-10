@@ -11,6 +11,7 @@ import type {
   ComboboxField,
   ComboboxLoader,
   Key,
+  LoadingState,
   PeoplePicker,
   PeoplePickerLoader,
   SegmentedChoice,
@@ -87,14 +88,11 @@ it('UIC-SELECT-FIELD-1.2 UIC-SELECT-FIELD-9.1 UIC-SELECT-FIELD-14.2 couples fiel
 
 it('UIC-COMBOBOX-5.3 UIC-SELECT-FIELD-5.1 gives remote loaders ownership of their paging', () => {
   type Managed = { loadItems: ComboboxLoader };
-  type Caller = { onLoadMore: () => void; isLoadingMore: boolean };
+  type Caller = { onLoadMore: () => void; loadingState: LoadingState };
 
   expectTypeOf<Managed>().toExtend<Parameters<typeof Combobox<'single'>>[0]>();
   expectTypeOf<Caller>().toExtend<Parameters<typeof Combobox<'single'>>[0]>();
   expectTypeOf<Managed & { onLoadMore: () => void }>().not.toExtend<
-    Parameters<typeof Combobox<'single'>>[0]
-  >();
-  expectTypeOf<Managed & { isLoadingMore: boolean }>().not.toExtend<
     Parameters<typeof Combobox<'single'>>[0]
   >();
   expectTypeOf<Extract<SelectFieldProps, { mode?: 'list' }>>()

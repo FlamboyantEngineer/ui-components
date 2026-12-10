@@ -18,6 +18,7 @@ import type { OverlaySide } from '../../utils/overlay-position.js';
 import type { ButtonProps, ButtonVariant } from '../button/button.js';
 import type { DialogFocusTarget } from './dialog-focus.js';
 import { dialogHooks, dialogSlotNames } from './dialog-hooks.js';
+import { DialogHostEntryContext, useHostEntryOpenProps } from './dialog-host-entry-state.js';
 import {
   DialogPresentation,
   resolveDismissal,
@@ -181,26 +182,27 @@ function toSlotNames(role: DialogRole | undefined, side: OverlaySide | undefined
   return side ? dialogSlotNames.sheet : dialogSlotNames.dialog;
 }
 
-function DialogOverlay({
-  isOpen,
-  defaultOpen,
-  onOpenChange,
-  isOutsideDismissDisabled,
-  isEscapeDismissDisabled = false,
-  isDismissDisabled = false,
-  shouldCloseOnInteractOutside,
-  isNonModal = false,
-  placement,
-  tone = 'neutral',
-  size = 'md',
-  bodyLayout = 'block',
-  initialFocus = 'first',
-  keepMounted = false,
-  className,
-  ref,
-  side,
-  ...rest
-}: DialogProps & { side?: OverlaySide | undefined }) {
+function DialogOverlay(given: DialogProps & { side?: OverlaySide | undefined }) {
+  const {
+    isOpen,
+    defaultOpen,
+    onOpenChange,
+    isOutsideDismissDisabled,
+    isEscapeDismissDisabled = false,
+    isDismissDisabled = false,
+    shouldCloseOnInteractOutside,
+    isNonModal = false,
+    placement,
+    tone = 'neutral',
+    size = 'md',
+    bodyLayout = 'block',
+    initialFocus = 'first',
+    keepMounted = false,
+    className,
+    ref,
+    side,
+    ...rest
+  } = useHostEntryOpenProps(given);
   const ownState = useDialogOpenState({ isOpen, defaultOpen, onOpenChange });
   const actionState = useDialogActions(ownState, rest);
   const isRetained = useRetention(ownState, keepMounted && !placement);
@@ -247,14 +249,16 @@ function DialogOverlay({
     />
   );
   return (
-    <DataSlotNames names={slotNames}>
-      <DialogPresentation
-        {...dismissal}
-        {...{ state: ownState, rootProps, placement, isFloating, isRetained }}
-      >
-        {dialog}
-      </DialogPresentation>
-    </DataSlotNames>
+    <DialogHostEntryContext value={null}>
+      <DataSlotNames names={slotNames}>
+        <DialogPresentation
+          {...dismissal}
+          {...{ state: ownState, rootProps, placement, isFloating, isRetained }}
+        >
+          {dialog}
+        </DialogPresentation>
+      </DataSlotNames>
+    </DialogHostEntryContext>
   );
 }
 

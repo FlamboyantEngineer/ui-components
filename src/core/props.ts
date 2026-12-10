@@ -73,6 +73,12 @@ export type Orientation = 'horizontal' | 'vertical';
 /** Identifies an item in a collection (a menu item, a row, a tab, a tag). */
 export type Key = string | number;
 
+/**
+ * What a collection is loading: `loading` while its content is fetched, `loadingMore` while a further
+ * page loads after the items it shows. Omit it while nothing loads.
+ */
+export type LoadingState = 'loading' | 'loadingMore';
+
 /** Selected keys, or `'all'` when every item is selected. */
 export type Selection = 'all' | Set<Key>;
 

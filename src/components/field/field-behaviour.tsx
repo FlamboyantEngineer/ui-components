@@ -31,6 +31,7 @@ import { useFieldHelpTooltip } from './field-help.js';
 import { useFieldContextMenu, useFieldMenu } from './field-menu.js';
 import type { FieldMenuEntry, FieldMenuIcons } from './field-menu-entries.js';
 import { type FieldMessageDisplay, useFieldMessageTooltip } from './field-message-tooltip.js';
+import type { FieldRestoreEntry } from './field-restore-entries.js';
 import { useFieldRoot } from './field-root.js';
 import type { FieldState } from './field-state.js';
 import { useFieldUndo } from './field-undo.js';
@@ -109,6 +110,8 @@ interface FieldBehaviourOptions {
   onLeave: (() => void) | undefined;
   /** The id of the form the field's inputs name, when it names one. */
   form: string | undefined;
+  /** The values the field's markers can put back, which its menu offers after Reset. */
+  restoreEntries: readonly FieldRestoreEntry[];
 }
 
 /**

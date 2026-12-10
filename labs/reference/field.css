@@ -1,9 +1,9 @@
 /*
  * Field: label, control and buttons on one wrapping row; description and message below. A field keeps
  * room for what its states add, so turning dirty, invalid or pending never moves its control or its
- * neighbours: the restore button's place, given showRestoreButton, closes the control row, and the
- * message keeps one line.
- * A compact field keeps neither, for dense rows.
+ * neighbours: the restore button, given showRestoreButton, sits inside the end of the control's
+ * frame, and the message keeps one line.
+ * A compact field keeps no message line, for dense rows.
  */
 
 .ui-field {
@@ -176,17 +176,49 @@
   flex: none;
 }
 
-/* The restore button closes the row, and holds its place while the field is clean. */
-.ui-field > .ui-field-restore-button,
-.ui-field[data-restore-button]:not([data-dirty])::after {
-  order: 1;
+/*
+ * The restore button (UIC-FIELD-4.1) sits inside the end of the control's frame, centred on its first
+ * line, before the control's own end buttons (each control's partial moves it past them). A framed control never changes width: a control that fills its slot gives its
+ * text room for the button while the field is dirty (`--ref-field-restore-dirty-room`), and a control
+ * that takes its content's width keeps that room whenever the field draws restore buttons
+ * (`--ref-field-restore-room`), so nothing moves as the field turns dirty or clean.
+ */
+.ui-field {
+  --ref-field-restore-inset: calc((var(--ref-control-height) - var(--ref-field-button)) / 2);
 }
 
-.ui-field[data-restore-button]:not([data-dirty])::after {
-  content: '';
-  flex: none;
-  width: var(--ref-field-button);
-  height: var(--ref-field-button);
+.ui-field[data-restore-button] {
+  --ref-field-restore-room: calc(var(--ref-field-button) + var(--ref-field-restore-inset));
+}
+
+.ui-field[data-restore-button][data-dirty] {
+  --ref-field-restore-dirty-room: var(--ref-field-restore-room);
+}
+
+.ui-field__control {
+  position: relative;
+}
+
+/*
+ * A control without a frame of its own (a checkbox, a group of choices) is followed by the button. A
+ * framed control's partial lays the button over its frame's end (`position: absolute`), as a plain
+ * input or text area does here.
+ */
+.ui-field__control > .ui-field-restore-button {
+  z-index: 1;
+  margin-inline-start: 4px;
+  inset-block-start: var(--ref-field-restore-inset);
+  inset-inline-end: var(--ref-field-restore-inset);
+}
+
+.ui-field__control:has(> :is(input, textarea)) > .ui-field-restore-button {
+  position: absolute;
+  margin: 0;
+}
+
+/* A plain input or text area gives its text room for the button while it shows. */
+.ui-field__control > :is(input, textarea) {
+  padding-inline-end: calc(8px + var(--ref-field-restore-dirty-room, 0px));
 }
 
 .ui-field__decoration {
@@ -252,8 +284,8 @@
 }
 
 /*
- * Compact: as wide as the label and control, with no message line while it is empty and no restore
- * place while clean. A message wraps within the field's width instead of widening it.
+ * Compact: as wide as the label and control, with no message line while it is empty. A message wraps
+ * within the field's width instead of widening it.
  */
 .ui-field[data-density='compact'] {
   width: auto;
@@ -262,10 +294,6 @@
 /* The control shrinks before it leaves its label's line. */
 .ui-field[data-density='compact'] .ui-field__control {
   flex: 1 1 0;
-}
-
-.ui-field[data-density='compact'][data-restore-button]:not([data-dirty])::after {
-  content: none;
 }
 
 .ui-field[data-density='compact'] .ui-field__message {
@@ -312,8 +340,11 @@
   flex-wrap: wrap;
 }
 
+/* A full line in a flex row or in a custom control's own inline content alike. */
 .ui-field[data-change-layout='stacked'] .ui-field-previous-value {
+  box-sizing: border-box;
   flex: 0 0 100%;
+  width: 100%;
   max-width: 100%;
 }
 

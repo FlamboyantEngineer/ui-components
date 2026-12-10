@@ -2,8 +2,12 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { CallbackResult } from '../../core/props.js';
-import { alert, confirm, prompt } from './dialog.js';
-import { createDialogController, type DialogController } from './dialog-controller.js';
+import { alert, confirm, Dialog, prompt } from './dialog.js';
+import {
+  createDialogController,
+  DIALOG_ENTRY_EXIT_LIMIT_MS,
+  type DialogController,
+} from './dialog-controller.js';
 import { DialogHost } from './dialog-host.js';
 
 type Close = (
@@ -147,4 +151,80 @@ describe('DialogHost closing a controller modal', () => {
       }
     },
   );
+
+  it('UIC-DIALOG-25.4 closes a render entry whose Dialog passes its own isOpen', async () => {
+    const user = userEvent.setup();
+    const controller = createDialogController();
+    render(<DialogHost controller={controller} />);
+    const onApply = vi.fn();
+    let handle!: ReturnType<typeof controller.open>;
+    act(() => {
+      handle = controller.open({
+        render: ({ close }) => (
+          <Dialog
+            isOpen
+            title="Filter"
+            primaryAction={{
+              label: 'Apply',
+              onPress: () => {
+                onApply();
+              },
+            }}
+            cancelAction={{ label: 'Keep' }}
+          >
+            <button type="button" onClick={() => close()}>
+              Done
+            </button>
+          </Dialog>
+        ),
+      });
+    });
+    await screen.findByRole('dialog', { name: 'Filter' });
+    act(() => handle.close());
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(screen.queryByRole('button', { name: 'Apply' })).not.toBeInTheDocument();
+    expect(onApply).not.toHaveBeenCalled();
+    await user.keyboard('{Enter}');
+    expect(controller.getSnapshot()).toEqual([]);
+  });
+
+  it('UIC-DIALOG-25.4 dismisses the entry when a render Dialog with its own onOpenChange closes', async () => {
+    const user = userEvent.setup();
+    const controller = createDialogController();
+    render(<DialogHost controller={controller} />);
+    const own = vi.fn();
+    let handle!: ReturnType<typeof controller.open>;
+    act(() => {
+      handle = controller.open({
+        render: () => (
+          <Dialog isOpen onOpenChange={own} title="Sort">
+            Sort by name
+          </Dialog>
+        ),
+      });
+    });
+    await screen.findByRole('dialog', { name: 'Sort' });
+    await user.keyboard('{Escape}');
+    expect(own).toHaveBeenCalledWith(false);
+    expect(handle.isOpen).toBe(false);
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('UIC-DIALOG-25.4 removes a render entry that never reports its exit, with a warning', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const controller = createDialogController();
+    render(<DialogHost controller={controller} />);
+    let handle!: ReturnType<typeof controller.open>;
+    act(() => {
+      handle = controller.open({ render: () => <div role="status">Own modal</div> });
+    });
+    expect(screen.getByRole('status')).toHaveTextContent('Own modal');
+    act(() => handle.close());
+    expect(screen.getByRole('status')).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('status')).not.toBeInTheDocument(), {
+      timeout: DIALOG_ENTRY_EXIT_LIMIT_MS + 1000,
+    });
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('did not call `onExitComplete`'));
+    warn.mockRestore();
+  });
 });

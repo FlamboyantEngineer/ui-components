@@ -236,6 +236,7 @@ export type {
   DragTrigger,
   InteractionState,
   Key,
+  LoadingState,
   NativeProps,
   NumberBounds,
   Orientation,

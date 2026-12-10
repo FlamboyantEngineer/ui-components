@@ -2,7 +2,13 @@
 
 import type { MouseEvent, ReactNode, Ref } from 'react';
 import { createHooks } from '../../core/hooks.js';
-import type { BaseProps, ContainerProps, ControlSize, Tone } from '../../core/props.js';
+import type {
+  BaseProps,
+  ContainerProps,
+  ControlSize,
+  LoadingState,
+  Tone,
+} from '../../core/props.js';
 import { UiLink } from '../../core/provider.js';
 import { Button as AriaButton } from '../../primitives/index.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
@@ -26,8 +32,8 @@ export interface ListHandle {
 }
 
 export interface ListProps extends ContainerProps<'ul'>, BaseProps {
-  /** The rows are being loaded or updated: publishes `aria-busy` and `data-loading`. */
-  isLoading?: boolean | undefined;
+  /** What is loading: either value publishes `aria-busy` and `data-loading`. */
+  loadingState?: LoadingState | undefined;
   /** Ask the stylesheet for dividers between rows. */
   divided?: boolean | undefined;
   /** Called on ArrowUp from the first row, e.g. to return focus to an associated search field. */
@@ -166,7 +172,7 @@ function ListRowPrimary(props: {
  * ordinary roles.
  */
 export function List({
-  isLoading = false,
+  loadingState,
   divided = false,
   onNavigatePastStart,
   handleRef,
@@ -177,6 +183,7 @@ export function List({
   children,
   ...rest
 }: ListProps) {
+  const isLoading = loadingState !== undefined;
   const primaryClass = rowHooks.slotClass('primary');
   const navigation = useListNavigation({ primaryClass, onNavigatePastStart, handleRef, ref });
   const { registry, setRef } = navigation;

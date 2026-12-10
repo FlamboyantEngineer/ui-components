@@ -5,7 +5,7 @@ import type {
   CollectionSelectionProps,
   ExpansionProps,
 } from '../../core/events.js';
-import type { BaseProps, Key, RefProps, Size } from '../../core/props.js';
+import type { BaseProps, Key, LoadingState, RefProps, Size } from '../../core/props.js';
 import type { TreeMoveItem } from '../../utils/tree-reorder.js';
 import type { IconSource } from '../icon/icon.js';
 import type { TreeReorderOptions } from './use-tree-reorder.js';
@@ -118,8 +118,10 @@ export interface TreeProps<T extends TreeItemData>
   renderActions?: ((item: T, state: TreeItemState) => ReactNode) | undefined;
   /** Persists the uncontrolled expansion through the provider's storage under this key. */
   persistKey?: string | undefined;
-  /** Items are loading: publishes `aria-busy`, and an empty tree shows a loading notice. */
-  isLoading?: boolean | undefined;
+  /**
+   * What is loading: either value publishes `aria-busy`, and an empty tree shows a loading notice.
+   */
+  loadingState?: LoadingState | undefined;
   /** The notice an empty tree shows when it is not loading. Without it the tree shows nothing. */
   emptyState?: ReactNode;
   /** The expand button's glyphs. Defaults to `chevron`. */

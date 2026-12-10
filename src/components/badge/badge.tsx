@@ -1,6 +1,6 @@
 'use client';
 
-import { type ReactNode, useRef } from 'react';
+import { type ReactNode, type RefObject, useRef } from 'react';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, NativeProps, RefProps, Size, Tone } from '../../core/props.js';
 import { useStrings } from '../../core/provider.js';
@@ -10,7 +10,7 @@ import { formatCount, normalizeCount } from '../../utils/count.js';
 import { Icon, type IconSource, toIconProps } from '../icon/icon.js';
 import { TruncationTooltip } from '../tooltip/tooltip.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
-import { type BadgeCollapse, useBadgeCollapse } from './badge-collapse.js';
+import { type BadgeOverflow, useBadgeCollapse } from './badge-collapse.js';
 
 export type BadgeSize = Extract<Size, 'sm' | 'md' | 'lg'>;
 
@@ -52,11 +52,12 @@ export interface BadgeLabelProps extends BadgeCommonProps {
   /** A decorative icon after the label: an imported icon component or rendered element. */
   endIcon?: IconSource;
   /**
-   * `dot` (the default) draws the badge as a dot of its tone once its room is narrower than the
-   * label's first letter and an ellipsis; the text stays for assistive technology and in a tooltip.
-   * `none` keeps cutting the text.
+   * How the label gives way in narrow room. `dot` (the default) cuts it with an ellipsis and draws
+   * the badge as a dot of its tone once its room is narrower than the label's first letter and an
+   * ellipsis; the text stays for assistive technology and in a tooltip. `truncate` keeps cutting the
+   * text. `wrap` wraps a long label, such as a status sentence, onto more lines and measures nothing.
    */
-  collapse?: BadgeCollapse | undefined;
+  overflow?: BadgeOverflow | undefined;
   count?: never;
   max?: never;
   more?: never;
@@ -78,7 +79,7 @@ export interface BadgeCountProps extends BadgeCommonProps {
   /** Count appearance, independent of tone. Defaults to `subtle`. */
   variant?: BadgeCountVariant | undefined;
   children?: never;
-  collapse?: never;
+  overflow?: never;
   announce?: never;
   mutedDot?: never;
   startIcon?: never;
@@ -91,7 +92,7 @@ export interface BadgeDotProps extends BadgeCommonProps {
   /** `overlay` pins the dot to the upper trailing corner of a positioned host. Defaults to `inline`. */
   placement?: BadgePlacement | undefined;
   children?: never;
-  collapse?: never;
+  overflow?: never;
   count?: never;
   max?: never;
   more?: never;
@@ -220,6 +221,33 @@ function renderLabelIcon(source: IconSource, slot: 'start-icon' | 'end-icon') {
   return !source ? null : <Icon {...toIconProps(source)} className={hooks.slotClass(slot)} />;
 }
 
+/** The label text: wrapped in place, or cut with a tooltip that shows it whole. */
+function BadgeLabel({
+  ref,
+  overflow,
+  isHidden,
+  children,
+}: {
+  ref: RefObject<HTMLSpanElement | null>;
+  overflow: BadgeOverflow;
+  isHidden: boolean;
+  children: ReactNode;
+}) {
+  const ariaHidden = isHidden || undefined;
+  if (overflow === 'wrap') {
+    return (
+      <span {...hooks.slot('label')} aria-hidden={ariaHidden}>
+        {children}
+      </span>
+    );
+  }
+  return (
+    <TruncationTooltip ref={ref} className={hooks.slotClass('label')} aria-hidden={ariaHidden}>
+      {children}
+    </TruncationTooltip>
+  );
+}
+
 function LabelBadge({
   variant = 'subtle',
   children,
@@ -227,7 +255,7 @@ function LabelBadge({
   mutedDot = false,
   startIcon,
   endIcon,
-  collapse = 'dot',
+  overflow = 'dot',
   tone = 'neutral',
   size = 'md',
   bare = false,
@@ -236,7 +264,7 @@ function LabelBadge({
   ...rest
 }: BadgeLabelProps) {
   const labelRef = useRef<HTMLSpanElement>(null);
-  const { isCollapsed, watch } = useBadgeCollapse(labelRef, collapse);
+  const { isCollapsed, watch } = useBadgeCollapse(labelRef, overflow);
   const isStatus = variant === 'status';
   const role = isStatus && announce ? 'status' : undefined;
   const { name, hiddenText } = resolveLabelName({
@@ -251,18 +279,15 @@ function LabelBadge({
     bare,
     mutedDot: isStatus && mutedDot,
     collapsed: isCollapsed,
+    overflow,
   };
   return (
     <span {...rest} {...hooks.root({ className, data })} role={role} aria-label={name}>
       {isStatus ? <span {...hooks.slot('dot')} aria-hidden="true" /> : null}
       {renderLabelIcon(startIcon, 'start-icon')}
-      <TruncationTooltip
-        ref={labelRef}
-        className={hooks.slotClass('label')}
-        aria-hidden={hiddenText !== undefined || undefined}
-      >
+      <BadgeLabel ref={labelRef} overflow={overflow} isHidden={hiddenText !== undefined}>
         {children}
-      </TruncationTooltip>
+      </BadgeLabel>
       {renderLabelIcon(endIcon, 'end-icon')}
       {hiddenText === undefined ? null : <AccessibleLabel>{hiddenText}</AccessibleLabel>}
       {watch}

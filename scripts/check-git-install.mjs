@@ -61,9 +61,8 @@ const richTextPeers = [
   ...Object.keys(peerDependencies).filter((name) => name.startsWith('prosemirror-')),
 ];
 
-const dependency =
-  process.argv[2] ??
-  `git+${pathToFileURL(root).href}#${execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim()}`;
+const head = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
+const dependency = process.argv[2] ?? `git+${pathToFileURL(root).href}#${head}`;
 const workDir = mkdtempSync(join(tmpdir(), 'ui-git-install-'));
 const consumer = join(workDir, 'consumer');
 
@@ -142,6 +141,12 @@ function check(phase) {
     ...Object.keys(createFontBundle().files),
   ]);
   for (const problem of fontBundleProblems(installed)) problems.push(`${phase}: ${problem}`);
+  // The prepared manifest names the commit it was built from (UIC-LABS-1.13).
+  const { gitHead } = JSON.parse(readFileSync(join(installed, 'package.json'), 'utf8'));
+  if (!/^[0-9a-f]{40}$/.test(String(gitHead)))
+    problems.push(`${phase}: the installed package.json has no gitHead`);
+  else if (process.argv[2] === undefined && gitHead !== head)
+    problems.push(`${phase}: the installed gitHead ${gitHead} is not the installed commit ${head}`);
   for (const file of [
     'dist/index.js',
     'dist/index.d.ts',

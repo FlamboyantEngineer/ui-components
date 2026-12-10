@@ -437,7 +437,6 @@ describe('Menu', () => {
         virtualized
         rowHeight={25}
         onLoadMore={onLoadMore}
-        isLoadingMore={false}
       />,
     );
     const rows = screen.getAllByRole('menuitem');
@@ -527,18 +526,18 @@ describe('Menu', () => {
     const reportInView = stubIntersections();
     const onLoadMore = vi.fn();
     const { rerender } = render(
-      <Menu
-        aria-label="Cities"
-        items={cityEntries}
-        onLoadMore={onLoadMore}
-        isLoadingMore={false}
-      />,
+      <Menu aria-label="Cities" items={cityEntries} onLoadMore={onLoadMore} />,
     );
     expect(document.querySelector('.ui-menu__load-more')).toBeNull();
     reportInView();
     expect(onLoadMore).toHaveBeenCalledTimes(1);
     rerender(
-      <Menu aria-label="Cities" items={cityEntries} onLoadMore={onLoadMore} isLoadingMore />,
+      <Menu
+        aria-label="Cities"
+        items={cityEntries}
+        onLoadMore={onLoadMore}
+        loadingState="loadingMore"
+      />,
     );
     const row = document.querySelector('.ui-menu__load-more');
     expect(row).toHaveTextContent('Loading');
@@ -554,13 +553,11 @@ describe('Menu', () => {
   it('UIC-MENU-5.2 shows only the loading row while an empty menu loads', () => {
     stubIntersections();
     const { rerender } = render(
-      <Menu aria-label="Cities" items={[]} isLoadingMore emptyState={'Nothing yet'} />,
+      <Menu aria-label="Cities" items={[]} loadingState="loadingMore" emptyState={'Nothing yet'} />,
     );
     expect(screen.getByRole('menu')).toHaveAttribute('data-empty', 'true');
     expect(screen.getByRole('menu')).toHaveTextContent(/^\s*Loading$/);
-    rerender(
-      <Menu aria-label="Cities" items={[]} isLoadingMore={false} emptyState={'Nothing yet'} />,
-    );
+    rerender(<Menu aria-label="Cities" items={[]} emptyState={'Nothing yet'} />);
     expect(screen.getByRole('menu')).toHaveTextContent('Nothing yet');
     vi.unstubAllGlobals();
   });

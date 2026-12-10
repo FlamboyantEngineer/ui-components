@@ -5,11 +5,6 @@
   flex: 0 1 auto;
 }
 
-/* With a restore button, the control leaves room for its place at the end of the row. */
-.ui-date-time-field[data-restore-button]:not([data-density='compact']) .ui-field__control {
-  max-width: calc(100% - var(--ref-field-button) - 6px);
-}
-
 /* Stacked labels and feedback follow a content-sized range instead of setting its width. */
 .ui-date-time-field :is(.ui-field__description, .ui-field__message),
 .ui-date-time-field[data-label-layout='label-control'] > .ui-field__label {
@@ -574,4 +569,18 @@
   .ui-date-time-field__calendar-header {
     flex-wrap: wrap;
   }
+}
+
+/*
+ * The restore button sits in the group before the calendar button (UIC-FIELD-4.1). The group takes
+ * its content's width, so a clean field keeps the button's room whenever it draws restore buttons.
+ */
+.ui-date-time-field[data-restore-button]:not([data-dirty]) .ui-date-time-field__group {
+  padding-inline-end: calc(var(--ref-control-height) + 2px);
+}
+
+/* As large as the calendar button beside it, so a wrapped row keeps its height. */
+.ui-date-time-field .ui-date-time-field__group > .ui-field-restore-button {
+  width: calc(var(--ref-control-height) - 6px);
+  height: calc(var(--ref-control-height) - 6px);
 }

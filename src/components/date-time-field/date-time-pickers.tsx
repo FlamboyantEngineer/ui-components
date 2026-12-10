@@ -25,6 +25,7 @@ import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import {
   type FieldControlProps,
   FieldPreviousValue,
+  FieldRestorePlace,
   type FieldState,
   toAriaControlProps,
 } from '../field/field.js';
@@ -189,11 +190,15 @@ function DateGroup({
   );
 }
 
+/** The field's restore button, inside the frame before the calendar button, and the calendar button. */
 function CalendarButton() {
   return (
-    <AriaButton className={hooks.slotClass('button')}>
-      <Glyph icon={CalendarGlyph} />
-    </AriaButton>
+    <>
+      <FieldRestorePlace />
+      <AriaButton className={hooks.slotClass('button')}>
+        <Glyph icon={CalendarGlyph} />
+      </AriaButton>
+    </>
   );
 }
 
@@ -218,13 +223,7 @@ export function DateControl(props: DatePickerControlProps) {
       value={value}
       onChange={(next) => entry.change(next ? formatIsoDate(next, granularity) : null)}
     >
-      <DateGroup
-        root={root}
-        entry={entry}
-        state={state}
-        control={props.control}
-        previous={props.previous}
-      >
+      <DateGroup {...{ root, entry, state }} control={props.control} previous={props.previous}>
         <Segments />
         <CalendarButton />
       </DateGroup>
@@ -335,6 +334,7 @@ export function TimeControl(props: DatePickerControlProps) {
         <DateDraftScope state={state} root={root}>
           <DateStepContext value={entry.runStep}>
             <Segments />
+            <FieldRestorePlace />
             <TimeStepButtons unit={unit} />
           </DateStepContext>
         </DateDraftScope>

@@ -92,6 +92,13 @@ Every hosted CI job that installs dependencies shall restore `node_modules` whol
 Implementation: `.github/workflows/ci.yml`, `.github/actions/setup/action.yml`
 Verification: `test/package.test.ts`
 
+### UIC-LABS-1.13 - Installed commit
+
+A package that npm prepares from Git shall name the commit it was built from in its installed `package.json` as `gitHead`, as npm does for a published package, so a host's tooling can tell which commit a Git-dependency install holds: `prepare` writes the 40-character commit of the prepared tree after the build, and `postpack` takes it back out, so packing a checkout leaves its `package.json` unchanged. A tree outside Git gets no `gitHead`. `npm run check:git-install` checks that both installs carry the installed commit.
+
+Implementation: `scripts/prepare.mjs`, `scripts/postpack.mjs`, `scripts/lib/git-head.mjs`, `scripts/check-git-install.mjs`
+Verification: `test/git-head.test.ts`
+
 ## UIC-LABS-2 - Chrome
 
 ### UIC-LABS-2.1 - Stylesheet picker

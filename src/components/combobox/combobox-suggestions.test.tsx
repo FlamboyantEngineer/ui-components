@@ -147,7 +147,7 @@ describe('Combobox suggestions', () => {
           aria-label="City"
           items={items}
           inputValue={query}
-          isLoading={pending}
+          loadingState={pending ? 'loading' : undefined}
           onInputChange={(value) => {
             setQuery(value);
             setPending(true);
@@ -358,7 +358,7 @@ describe('Combobox suggestions', () => {
           aria-label="City"
           items={items}
           onLoadMore={onLoadMore}
-          isLoadingMore={isLoading}
+          loadingState={isLoading ? 'loadingMore' : undefined}
         />
       );
     }

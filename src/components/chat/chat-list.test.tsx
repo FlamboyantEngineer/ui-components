@@ -274,7 +274,7 @@ describe('ChatList', () => {
   });
 
   it('UIC-CHAT-16.8 stands placeholder rows in for loading conversations', () => {
-    const { container } = render(<ChatList conversations={conversations} isLoading />);
+    const { container } = render(<ChatList conversations={conversations} loadingState="loading" />);
     expect(container.firstElementChild).toHaveAttribute('data-loading', 'true');
     expect(container.firstElementChild).toHaveAttribute('data-loading-rows', 'titles');
     const placeholders = container.querySelectorAll('.ui-chat-list__skeleton');
@@ -292,7 +292,7 @@ describe('ChatList', () => {
 
   it('UIC-CHAT-16.8 shapes the placeholder rows by loadingRows', () => {
     const { container, rerender } = render(
-      <ChatList conversations={[]} isLoading loadingRows="icons" />,
+      <ChatList conversations={[]} loadingState="loading" loadingRows="icons" />,
     );
     const root = container.firstElementChild;
     expect(root).toHaveAttribute('data-loading-rows', 'icons');
@@ -305,7 +305,7 @@ describe('ChatList', () => {
         'ui-chat-list__skeleton-text',
       ],
     });
-    rerender(<ChatList conversations={[]} isLoading loadingRows="avatars" />);
+    rerender(<ChatList conversations={[]} loadingState="loading" loadingRows="avatars" />);
     const avatarRow = container.querySelector('.ui-chat-list__skeleton');
     expect(avatarRow?.querySelector('.ui-chat-list__skeleton-start')).toHaveAttribute(
       'data-shape',
@@ -338,7 +338,9 @@ describe('ChatList', () => {
     expect(root).not.toHaveAttribute('data-loading-more');
     expect(container.querySelectorAll('.ui-chat-list__skeleton')).toHaveLength(0);
     expect(screen.getByRole('status')).toHaveTextContent('');
-    rerender(<ChatList conversations={conversations} onLoadMore={onLoadMore} isLoadingMore />);
+    rerender(
+      <ChatList conversations={conversations} onLoadMore={onLoadMore} loadingState="loadingMore" />,
+    );
     expect(root).toHaveAttribute('data-loading-more', 'true');
     expect(root).toHaveAttribute('data-loading-rows', 'titles');
     expect(container.querySelectorAll('.ui-chat-list__skeleton')).toHaveLength(2);
@@ -358,7 +360,7 @@ describe('ChatList', () => {
       ],
     });
     rerender(
-      <ChatList conversations={conversations} onLoadMore={onLoadMore} isLoadingMore isLoading />,
+      <ChatList conversations={conversations} onLoadMore={onLoadMore} loadingState="loading" />,
     );
     expect(root).not.toHaveAttribute('data-loading-more');
   });
@@ -480,7 +482,9 @@ describe('ChatList', () => {
     expectHooksMatchSpec(container, 'CHAT', {
       slots: ['ui-chat-list__body', 'ui-chat-list__load-more'],
     });
-    rerender(<ChatList conversations={conversations} onLoadMore={onLoadMore} isLoading />);
+    rerender(
+      <ChatList conversations={conversations} onLoadMore={onLoadMore} loadingState="loading" />,
+    );
     expect(screen.queryByRole('button', { name: 'Load more' })).not.toBeInTheDocument();
     rerender(<ChatList conversations={conversations} />);
     expect(root).not.toHaveAttribute('data-has-more');

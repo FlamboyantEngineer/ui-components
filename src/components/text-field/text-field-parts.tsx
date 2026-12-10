@@ -21,6 +21,7 @@ import { mergeProps, mergeRefs } from '../../utils/merge-props.js';
 import { type AutoGrowOptions, useAutoGrow } from '../../utils/use-auto-grow.js';
 import { Button } from '../button/button.js';
 import type { CompletionInputAttributes } from '../completion-list/completion-list.js';
+import { FieldRestorePlace } from '../field/field.js';
 
 /** The element a text field edits in: an input on one line, a text area on several. */
 export type TextFieldElement = HTMLInputElement | HTMLTextAreaElement;
@@ -124,7 +125,8 @@ interface TextFieldAreaProps extends TextFieldInputProps, AutoGrowOptions {
  * The group around the input, with any adornments and the reveal button. It is always there, so
  * adding or removing an adornment never replaces the input (its selection, its composition, the
  * caller's ref); `data-framed` marks it while it holds anything beside the input, when the host
- * frames it as one box. Without it the host lets the input be its own frame.
+ * frames it as one box. Without it the host lets the input be its own frame. A framed group also
+ * holds the field's restore button, before the end adornment (UIC-FIELD-4.1).
  */
 export function TextFieldFrame({
   startAdornment,
@@ -134,10 +136,12 @@ export function TextFieldFrame({
 }: TextFieldFrameProps) {
   const hasStart = !isEmptyNode(startAdornment);
   const hasEnd = !isEmptyNode(endAdornment);
+  const framed = hasStart || hasEnd || reveal !== null;
   return (
-    <Group {...hooks.slot('group', { framed: hasStart || hasEnd || reveal !== null })}>
+    <Group {...hooks.slot('group', { framed })}>
       {hasStart ? <span {...hooks.slot('start')}>{startAdornment}</span> : null}
       {children}
+      {framed ? <FieldRestorePlace /> : null}
       {hasEnd ? <span {...hooks.slot('end')}>{endAdornment}</span> : null}
       {reveal ? <RevealButton {...reveal} /> : null}
     </Group>

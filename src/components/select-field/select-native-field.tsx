@@ -20,6 +20,7 @@ import {
   type FieldControlProps,
   type FieldInputProps,
   FieldPreviousValue,
+  FieldRestorePlace,
   type FieldState,
   type FieldTextInputProps,
   flattenPickerItems,
@@ -242,6 +243,7 @@ function NativeSelect({
         <NativeOptions items={options} />
       </select>
       <Glyph icon={ChevronDownGlyph} className={hooks.slotClass('native-icon')} />
+      <FieldRestorePlace />
     </div>
   );
 }

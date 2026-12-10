@@ -312,6 +312,22 @@ describe('TextField', () => {
     expect(container.querySelector('.ui-text-field__group')).not.toHaveAttribute('data-framed');
   });
 
+  it('UIC-TEXT-FIELD-3.1 UIC-FIELD-4.1 holds the restore button in a framed group, before the end adornment', async () => {
+    const user = userEvent.setup();
+    const { container } = render(
+      <TextField label="Weight" endAdornment="kg" committedValue="12" showRestoreButton />,
+    );
+    await user.type(screen.getByRole('textbox', { name: 'Weight' }), '5');
+    const group = container.querySelector('.ui-text-field__group');
+    const restore = screen.getByRole('button', { name: 'Restore Weight' });
+    expect(restore.parentElement).toBe(group);
+    expect(restore.previousElementSibling).toHaveClass('ui-text-field__input');
+    expect(restore.nextElementSibling).toHaveClass('ui-text-field__end');
+    expect(container.querySelectorAll('.ui-field-restore-button')).toHaveLength(1);
+    await user.click(restore);
+    expect(screen.getByRole('textbox', { name: 'Weight' })).toHaveValue('12');
+  });
+
   it('UIC-TEXT-FIELD-3.1 keeps the input, its selection and its ref as adornments come and go', async () => {
     const user = userEvent.setup();
     const ref = vi.fn();

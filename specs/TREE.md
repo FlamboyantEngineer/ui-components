@@ -118,7 +118,7 @@ Verification: `src/components/tree/tree.test.tsx`, `e2e/tree.spec.ts`
 
 ### UIC-TREE-4.1 - Loading
 
-`isLoading` shall set `data-loading` on the tree, and `aria-busy="true"` while the tree shows items; an empty loading tree is not busy, so no busy ancestor holds back its loading status. A loading tree with no items shall show one loading row holding a small loading `EmptyState` (a polite status, also `ui-tree__empty`) that reads the provider's `loading` string.
+`loadingState` (either value) shall set `data-loading` on the tree, and `aria-busy="true"` while the tree shows items; an empty loading tree is not busy, so no busy ancestor holds back its loading status. A loading tree with no items shall show one loading row holding a small loading `EmptyState` (a polite status, also `ui-tree__empty`) that reads the provider's `loading` string.
 
 Implementation: `src/components/tree/tree.tsx`, `src/components/tree/use-tree-model.ts`, `src/components/tree/tree-item.tsx`
 Verification: `src/components/tree/tree.test.tsx`

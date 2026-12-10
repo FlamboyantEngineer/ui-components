@@ -20,11 +20,12 @@ interface FieldStrings {
   /**
    * Names the chosen files refused for one reason (`small` for too small, `unchecked` when the
    * host's check failed), when three or fewer files were refused; `count` is how many are named.
+   * Files over the upload's file limit are always counted by `rejectedFileCount` instead.
    */
   rejectedFileNamed: (
     names: readonly string[],
     count: number,
-    reason: 'type' | 'size' | 'small' | 'count' | 'unchecked',
+    reason: 'type' | 'size' | 'small' | 'unchecked',
   ) => string;
   /** States how many files an upload holds at most. */
   fileCountLimit: (count: number) => string;
