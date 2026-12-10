@@ -6,6 +6,7 @@ import {
   parseIsoDateTime,
   toCalendarDate,
 } from '../../primitives/index.js';
+import { foldText } from '../../utils/fold-text.js';
 import { isDate } from '../../utils/is-date.js';
 import { toLocalDay } from '../../utils/local-day.js';
 import {
@@ -68,17 +69,6 @@ function toDay(value: Scalar, timeZone: string | undefined): string | null {
   if (value.length === 10) return day;
   const instant = parseIsoDateTime(value, undefined, timeZone);
   return instant ? toDayText(toCalendarDate(instant)) : day;
-}
-
-const marks = /\p{M}/gu;
-
-/**
- * A text folded for comparison without case or accents, the same in every locale: decomposed (NFD)
- * with its combining marks dropped, so `é` and `e` typed whole or apart match, then upper- and
- * lower-cased, so `ß` matches `SS` and a final `ς` matches `σ`.
- */
-function foldText(text: string): string {
-  return text.normalize('NFD').replaceAll(marks, '').toUpperCase().toLowerCase();
 }
 
 function testText(operator: FilterCondition['operator'], needle: string, value: Scalar): boolean {

@@ -3,6 +3,7 @@
 import { memo, useMemo } from 'react';
 import { useStrings } from '../../core/provider.js';
 import { useLocale } from '../../primitives/index.js';
+import { getCollator } from '../../utils/intl-format.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
 import { CalendarDayCell, type CalendarDayContext, findDayEvents } from './calendar-day.js';
 import {
@@ -154,9 +155,10 @@ function readBarFocus(segments: readonly WeekSegment[], focusedColumn: number) {
 export function CalendarWeek({ grid, titleId, days, focused, ...rest }: CalendarWeekProps) {
   const { ref, onKeyDown, onFocus } = grid;
   const { events, timeZone, minEventMinutes, day, event } = rest;
+  const titles = getCollator(useLocale().locale);
   const { segments, laneCount, previews } = useMemo(
-    () => layoutWeek(days, events, { spansOnly: true }),
-    [days, events],
+    () => layoutWeek(days, events, { spansOnly: true, titles }),
+    [days, events, titles],
   );
   const focusedColumn = days.indexOf(focused);
   return (

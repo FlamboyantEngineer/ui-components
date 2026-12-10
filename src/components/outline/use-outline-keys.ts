@@ -9,6 +9,7 @@ import {
   useState,
 } from 'react';
 import { useLocale } from '../../primitives/index.js';
+import { foldText } from '../../utils/fold-text.js';
 import { isHTMLElement } from '../../utils/is-element.js';
 import type { OutlineEntry } from './outline-tree.js';
 
@@ -35,12 +36,12 @@ function isTypedLetter(event: KeyboardEvent) {
   return event.key.length === 1 && event.key !== ' ' && !event.ctrlKey && !event.metaKey;
 }
 
-/** The first shown entry from `start` on, wrapping, whose label starts with `text`. */
+/** The first shown entry from `start` on, wrapping, whose label starts with `text`, case and accents aside. */
 function findByLabel(shown: readonly OutlineEntry[], start: number, text: string) {
-  const query = text.toLocaleLowerCase();
+  const query = foldText(text);
   for (let step = 0; step < shown.length; step += 1) {
     const entry = shown[(start + step) % shown.length];
-    if (entry?.heading.label.toLocaleLowerCase().startsWith(query)) return entry;
+    if (entry && foldText(entry.heading.label).startsWith(query)) return entry;
   }
   return undefined;
 }

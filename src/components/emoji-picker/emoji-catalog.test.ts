@@ -34,6 +34,12 @@ function natives(list: readonly NativeEmoji[]): EmojiEntry[] {
   return list.map((emoji) => ({ kind: 'native', emoji }));
 }
 
+const custom = (shortcode: string, label: string, keywords: string[] = []) =>
+  ({
+    kind: 'custom',
+    emoji: { shortcode, src: `/${shortcode}.png`, label, keywords },
+  }) as const;
+
 describe('emoji catalog', () => {
   it('UIC-EMOJI-PICKER-4.1 parses categories, names, shortcodes, keywords and tone rules', () => {
     const [grinning, wave, pair, heart] = parseEmojiData(fixture);
@@ -78,25 +84,63 @@ describe('emoji catalog', () => {
 
   it('UIC-EMOJI-PICKER-4.2 ranks shortcode, label and keyword matches, custom emoji included', async () => {
     const entries = natives(await loadEmojiData());
-    expect(getEmojiLabel(requireDefined(searchEmoji(entries, ':wave:', 5)[0]))).toBe('waving hand');
-    const grinning = searchEmoji(entries, 'grinning', 60);
+    expect(
+      getEmojiLabel(
+        requireDefined(searchEmoji(entries, ':wave:', { limit: 5, locale: 'en-US' })[0]),
+      ),
+    ).toBe('waving hand');
+    const grinning = searchEmoji(entries, 'grinning', { limit: 60, locale: 'en-US' });
     expect(getEmojiLabel(requireDefined(grinning[0]))).toContain('grinning');
-    expect(searchEmoji(entries, 'zzzznotanemoji', 60)).toEqual([]);
-    expect(searchEmoji(entries, '  ', 60)).toEqual([]);
-    expect(searchEmoji(entries, 'heart', 3)).toHaveLength(3);
+    expect(searchEmoji(entries, 'zzzznotanemoji', { limit: 60, locale: 'en-US' })).toEqual([]);
+    expect(searchEmoji(entries, '  ', { limit: 60, locale: 'en-US' })).toEqual([]);
+    expect(searchEmoji(entries, 'heart', { limit: 3, locale: 'en-US' })).toHaveLength(3);
 
     const mixed = [...natives(parseEmojiData(fixture)), { kind: 'custom', emoji: party } as const];
-    expect(searchEmoji(mixed, 'parrot', 10)).toEqual([{ kind: 'custom', emoji: party }]);
-    expect(searchEmoji(mixed, 'bird', 10)).toHaveLength(1);
-    expect(searchEmoji(mixed, 'HEART', 10).map(getEmojiLabel)).toEqual(['red heart']);
+    expect(searchEmoji(mixed, 'parrot', { limit: 10, locale: 'en-US' })).toEqual([
+      { kind: 'custom', emoji: party },
+    ]);
+    expect(searchEmoji(mixed, 'bird', { limit: 10, locale: 'en-US' })).toHaveLength(1);
+    expect(searchEmoji(mixed, 'HEART', { limit: 10, locale: 'en-US' }).map(getEmojiLabel)).toEqual([
+      'red heart',
+    ]);
+  });
+
+  it('UIC-EMOJI-PICKER-4.2 matches without accents and breaks ties in the reader language', () => {
+    const entries = [
+      custom('heart_red', 'corazón rojo', ['emoción']),
+      custom('cup', 'café'),
+      custom('fox', 'zorro', ['tie']),
+      custom('oak', 'öak', ['tie']),
+    ];
+    const labels = (query: string, locale = 'en-US') =>
+      searchEmoji(entries, query, { limit: 10, locale }).map(getEmojiLabel);
+    expect(labels('corazon')).toEqual(['corazón rojo']);
+    expect(labels('CORAZÓN')).toEqual(['corazón rojo']);
+    expect(labels('cafe')).toEqual(['café']);
+    // An accent typed apart, as a phone keyboard may send it.
+    expect(labels('cafe\u0301')).toEqual(['café']);
+    expect(labels('emocion')).toEqual(['corazón rojo']);
+    // Two contains-matches of equal score: Swedish sorts ö after z, English beside o.
+    expect(labels('tie', 'en-US')).toEqual(['öak', 'zorro']);
+    expect(labels('tie', 'sv-SE')).toEqual(['zorro', 'öak']);
   });
 
   it('UIC-EMOJI-PICKER-4.2 finds an emoji typed or pasted as itself, in any skin tone', async () => {
     const entries = natives(await loadEmojiData());
-    expect(getEmojiLabel(requireDefined(searchEmoji(entries, '😀', 60)[0]))).toBe('grinning face');
-    expect(getEmojiLabel(requireDefined(searchEmoji(entries, ' 👋🏽 ', 60)[0]))).toBe('waving hand');
-    expect(getEmojiLabel(requireDefined(searchEmoji(entries, '❤', 60)[0]))).toBe('red heart');
-    expect(getEmojiLabel(requireDefined(searchEmoji(entries, '❤️', 60)[0]))).toBe('red heart');
+    expect(
+      getEmojiLabel(requireDefined(searchEmoji(entries, '😀', { limit: 60, locale: 'en-US' })[0])),
+    ).toBe('grinning face');
+    expect(
+      getEmojiLabel(
+        requireDefined(searchEmoji(entries, ' 👋🏽 ', { limit: 60, locale: 'en-US' })[0]),
+      ),
+    ).toBe('waving hand');
+    expect(
+      getEmojiLabel(requireDefined(searchEmoji(entries, '❤', { limit: 60, locale: 'en-US' })[0])),
+    ).toBe('red heart');
+    expect(
+      getEmojiLabel(requireDefined(searchEmoji(entries, '❤️', { limit: 60, locale: 'en-US' })[0])),
+    ).toBe('red heart');
   });
 
   it('UIC-EMOJI-PICKER-4.3 applies skin tones only to emoji that take one', () => {
@@ -171,7 +215,7 @@ describe('emoji catalog', () => {
 
   it('UIC-EMOJI-PICKER-2.1 trims the colons of a long query in linear time', () => {
     const started = performance.now();
-    expect(searchEmoji([], `a${':'.repeat(50_000)}a`, 5)).toEqual([]);
+    expect(searchEmoji([], `a${':'.repeat(50_000)}a`, { limit: 5, locale: 'en-US' })).toEqual([]);
     expect(performance.now() - started).toBeLessThan(300);
   });
 });

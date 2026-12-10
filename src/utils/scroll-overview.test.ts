@@ -81,6 +81,17 @@ describe('scroll overview', () => {
     );
   });
 
+  it('UIC-SCROLL-REGION-3.3 orders layer names by code point, not by a language', () => {
+    // A language puts `ä` beside `a`, before `z`; code points put it after `z` on every machine.
+    const layers = [
+      { name: 'ä', markers: [{ top: 990, height: 1, color: 'red', priority: 0 }] },
+      { name: 'z', markers: [{ top: 990, height: 1, color: 'blue', priority: 0 }] },
+    ];
+    expect(resolveLayeredScrollOverviewSegments(layers, 100, 1000)).toEqual([
+      { top: 98, height: 2, color: 'color-mix(in srgb, blue 50%, red)' },
+    ]);
+  });
+
   it('UIC-SCROLL-REGION-3.3 gives three coincident layers a third each, even with repeated colors', () => {
     const layers = ['a', 'b', 'c'].map((name, index) => ({
       name,

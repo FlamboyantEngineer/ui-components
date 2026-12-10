@@ -11,6 +11,7 @@ import {
 } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import { useLocale } from '../../primitives/index.js';
+import { getCollator } from '../../utils/intl-format.js';
 import { callSettling } from '../../utils/is-thenable.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { useRetainedKey } from '../../utils/use-retained-key.js';
@@ -213,7 +214,11 @@ function useEmojiSearch(
   const [query, setQuery] = useState('');
   // The index is built as the picker opens (and its emoji arrive), not on the first key.
   const index = useMemo(() => indexEmoji(entries), [entries]);
-  const results = useMemo(() => searchEmojiIndex(index, query, searchLimit), [index, query]);
+  const labels = getCollator(useLocale().locale);
+  const results = useMemo(
+    () => searchEmojiIndex(index, query, { limit: searchLimit, labels }),
+    [index, query, labels],
+  );
   return {
     query,
     isSearching: query.trim() !== '',

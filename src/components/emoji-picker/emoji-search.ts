@@ -1,6 +1,8 @@
+import { foldText } from '../../utils/fold-text.js';
+import { getCollator } from '../../utils/intl-format.js';
 import { type EmojiEntry, getEmojiLabel, plainGlyph } from './emoji-catalog.js';
 
-/** One entry with the fields the search matches, lower-cased once. */
+/** One entry with the fields the search matches, folded once (no case, no accents). */
 interface IndexedEmoji {
   entry: EmojiEntry;
   /** The plain glyph of a standard emoji, so a query of the emoji itself finds it. */
@@ -17,29 +19,29 @@ const searchWeights = {
   keywords: [30, 25, 10],
 } as const;
 
-function lower(values: readonly string[]): string[] {
-  return values.map((value) => value.toLowerCase());
+function fold(values: readonly string[]): string[] {
+  return values.map(foldText);
 }
 
 function indexEntry(entry: EmojiEntry): IndexedEmoji {
-  const label = getEmojiLabel(entry).toLowerCase();
+  const label = foldText(getEmojiLabel(entry));
   if (entry.kind === 'native') {
     const { unicode, shortcodes, keywords } = entry.emoji;
     return {
       entry,
       glyph: plainGlyph(unicode),
-      shortcodes: lower(shortcodes),
+      shortcodes: fold(shortcodes),
       label,
-      keywords: lower(keywords),
+      keywords: fold(keywords),
     };
   }
   const { shortcode, keywords = [] } = entry.emoji;
   return {
     entry,
     glyph: null,
-    shortcodes: [shortcode.toLowerCase()],
+    shortcodes: [foldText(shortcode)],
     label,
-    keywords: lower(keywords),
+    keywords: fold(keywords),
   };
 }
 
@@ -77,15 +79,23 @@ function scoreEntry(item: IndexedEmoji, query: string, glyph: string): number {
   );
 }
 
+/** How many matches a search returns, and the collation of the labels it breaks ties by. */
+interface IndexSearchOptions {
+  limit: number;
+  labels: Intl.Collator;
+}
+
 /** The indexed entries matching a query, as `searchEmoji` ranks them. */
 export function searchEmojiIndex(
   index: readonly IndexedEmoji[],
   query: string,
-  limit: number,
+  { limit, labels }: IndexSearchOptions,
 ): EmojiEntry[] {
-  const normalized = trimColons(query.trim().toLowerCase());
+  const trimmed = trimColons(query.trim());
+  // Text is matched folded; the emoji itself unfolded, since its variation selector is a mark.
+  const normalized = foldText(trimmed);
   if (!normalized) return [];
-  const glyph = plainGlyph(normalized);
+  const glyph = plainGlyph(trimmed);
   return index
     .flatMap((item) => {
       const match = { item, score: scoreEntry(item, normalized, glyph) };
@@ -93,21 +103,29 @@ export function searchEmojiIndex(
     })
     .sort(
       (a, b) =>
-        b.score - a.score || getEmojiLabel(a.item.entry).localeCompare(getEmojiLabel(b.item.entry)),
+        b.score - a.score ||
+        labels.compare(getEmojiLabel(a.item.entry), getEmojiLabel(b.item.entry)),
     )
     .slice(0, limit)
     .map((match) => match.item.entry);
 }
 
+/** How many matches `searchEmoji` returns, and the language whose collation breaks ties. */
+export interface EmojiSearchOptions {
+  limit: number;
+  /** A BCP 47 locale, as the provider's: ties between equal matches sort by label in it. */
+  locale: string;
+}
+
 /**
  * The entries matching a query by the emoji itself (in any skin tone), shortcode, label or keyword,
- * best first and at most `limit`. Surrounding colons in the query are ignored; an empty query
- * matches nothing.
+ * best first and at most `limit`, ignoring case and accents. Surrounding colons in the query are
+ * ignored; an empty query matches nothing.
  */
 export function searchEmoji(
   entries: readonly EmojiEntry[],
   query: string,
-  limit: number,
+  { limit, locale }: EmojiSearchOptions,
 ): EmojiEntry[] {
-  return searchEmojiIndex(indexEmoji(entries), query, limit);
+  return searchEmojiIndex(indexEmoji(entries), query, { limit, labels: getCollator(locale) });
 }

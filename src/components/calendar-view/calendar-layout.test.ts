@@ -10,6 +10,7 @@ import {
 } from './calendar-layout.js';
 import type { CalendarViewEvent } from './calendar-view.js';
 
+const titles = new Intl.Collator('en-US');
 const day = (text: string) => text;
 const ids = (segments: ReturnType<typeof layoutWeek>['segments']) =>
   segments.map((segment) => [segment.placed.event.id, segment.column, segment.span, segment.lane]);
@@ -27,6 +28,29 @@ const event = (id: string, start: string, end: string): CalendarViewEvent => ({
 });
 
 describe('calendar layout', () => {
+  it('UIC-CALENDAR-VIEW-1.8 UIC-CALENDAR-VIEW-2.3 orders events at the same time by title in the reader language', () => {
+    const same = readEvents(
+      [
+        { id: 'oster', title: 'Öster', start: '2026-11-02', end: '2026-11-03' },
+        { id: 'zon', title: 'Zon', start: '2026-11-02', end: '2026-11-03' },
+      ],
+      'UTC',
+    );
+    const order = (locale: string) =>
+      layoutAgenda(['2026-11-02'], same, {
+        emptyDays: 'hide',
+        titles: new Intl.Collator(locale),
+      })[0]?.events.map((placed) => placed.event.id);
+    expect(order('en-US')).toEqual(['oster', 'zon']);
+    expect(order('sv-SE')).toEqual(['zon', 'oster']);
+    const week = (locale: string) =>
+      layoutWeek(['2026-11-02'], same, {
+        spansOnly: true,
+        titles: new Intl.Collator(locale),
+      }).segments.map((segment) => segment.placed.event.id);
+    expect(week('sv-SE')).toEqual(['zon', 'oster']);
+  });
+
   it('UIC-CALENDAR-VIEW-1.7 packs one day of bars, an event past it spanning the day alone', () => {
     const placed = readEvents(
       [
@@ -35,7 +59,7 @@ describe('calendar layout', () => {
       ],
       'UTC',
     );
-    expect(ids(layoutWeek(['2026-03-04'], placed, { spansOnly: true }).segments)).toEqual([
+    expect(ids(layoutWeek(['2026-03-04'], placed, { spansOnly: true, titles }).segments)).toEqual([
       ['trip', 0, 1, 0],
       ['due', 0, 1, 1],
     ]);
@@ -53,7 +77,7 @@ describe('calendar layout', () => {
     );
     const days = ['2026-03-01', '2026-03-02', '2026-03-03'];
     const listed = (emptyDays: 'hide' | 'show') =>
-      layoutAgenda(days, placed, { emptyDays }).map((entry) => [
+      layoutAgenda(days, placed, { emptyDays, titles }).map((entry) => [
         entry.date,
         entry.events.map((event) => event.event.id),
       ]);
@@ -63,7 +87,7 @@ describe('calendar layout', () => {
     ]);
     expect(listed('show')[0]).toEqual(['2026-03-01', []]);
     const preview = placed.map((entry) => ({ ...entry, isPreview: true }));
-    expect(layoutAgenda(days, preview, { emptyDays: 'hide' })).toEqual([]);
+    expect(layoutAgenda(days, preview, { emptyDays: 'hide', titles })).toEqual([]);
   });
 
   it('UIC-CALENDAR-VIEW-2.1 UIC-CALENDAR-VIEW-1.5 reads all-day and timed events in a time zone', () => {
@@ -121,6 +145,7 @@ describe('calendar layout', () => {
     expect(autumn?.isSpan).toBe(true);
     const bars = layoutWeek(getWeekDays('2026-03-08', { locale: 'en-US' }), placed.slice(0, 1), {
       spansOnly: true,
+      titles,
     });
     expect(bars.segments.map((segment) => [segment.placed.event.id, segment.span])).toEqual([
       ['spring', 1],
@@ -139,7 +164,7 @@ describe('calendar layout', () => {
       'UTC',
     );
     const days = getWeekDays(day('2026-03-18'), { locale: 'en-US' });
-    const { segments, laneCount } = layoutWeek(days, placed, { spansOnly: false });
+    const { segments, laneCount } = layoutWeek(days, placed, { spansOnly: false, titles });
     expect(ids(segments)).toEqual([
       ['trip', 0, 2, 0],
       ['retreat', 2, 5, 0],
@@ -151,13 +176,13 @@ describe('calendar layout', () => {
     const trip = segments[0];
     expect([trip?.continuesBefore, trip?.continuesAfter]).toEqual([true, false]);
     expect(segments[1]?.continuesAfter).toBe(true);
-    const bars = layoutWeek(days, placed, { spansOnly: true });
+    const bars = layoutWeek(days, placed, { spansOnly: true, titles });
     expect(ids(bars.segments).map(([id]) => id)).toEqual(['trip', 'retreat', 'fair']);
     expect(findColumnSegments(segments, 3).map((segment) => segment.placed.event.id)).toEqual([
       'retreat',
       'fair',
     ]);
-    expect(layoutWeek([], placed, { spansOnly: false })).toEqual({
+    expect(layoutWeek([], placed, { spansOnly: false, titles })).toEqual({
       segments: [],
       laneCount: 0,
       previews: [],
@@ -171,7 +196,10 @@ describe('calendar layout', () => {
       start: '2026-03-18',
     }));
     const days = getWeekDays(day('2026-03-18'), { locale: 'en-US' });
-    const crowded = layoutWeek(days, readEvents(many, 'UTC'), { spansOnly: false }).segments;
+    const crowded = layoutWeek(days, readEvents(many, 'UTC'), {
+      spansOnly: false,
+      titles,
+    }).segments;
     expect(countVisibleLanes(crowded, 3)).toBe(2);
     expect(countVisibleLanes(crowded, 4)).toBe(4);
     expect(countVisibleLanes(crowded.slice(0, 3), 3)).toBe(3);
@@ -219,8 +247,8 @@ describe('calendar layout', () => {
     const preview = (placed: typeof review) => (placed ? [{ ...placed, isPreview: true }] : []);
     const settled = [review, trip, ...rest].flatMap((placed) => (placed ? [placed] : []));
     const days = getWeekDays(day('2026-03-18'), { locale: 'en-US' });
-    const week = layoutWeek(days, settled, { spansOnly: true });
-    const dragging = layoutWeek(days, [...settled, ...preview(trip)], { spansOnly: true });
+    const week = layoutWeek(days, settled, { spansOnly: true, titles });
+    const dragging = layoutWeek(days, [...settled, ...preview(trip)], { spansOnly: true, titles });
     expect(ids(dragging.segments)).toEqual(ids(week.segments));
     expect(dragging.laneCount).toBe(week.laneCount);
     expect(ids(dragging.previews)).toEqual([['trip', 2, 3, 0]]);

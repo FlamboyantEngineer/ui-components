@@ -109,14 +109,14 @@ export function readEvents(
   });
 }
 
-/** Bars first, then by start, longer bars first, then by title. */
-function compareEvents(first: PlacedEvent, second: PlacedEvent): number {
+/** Bars first, then by start, longer bars first, then by title in the reader's language. */
+function compareEvents(first: PlacedEvent, second: PlacedEvent, titles: Intl.Collator): number {
   if (first.isSpan !== second.isSpan) return first.isSpan ? -1 : 1;
   const byDay = compareDays(first.startDay, second.startDay);
   if (byDay !== 0) return byDay;
   const byLength = compareDays(second.endDay, first.endDay);
   if (byLength !== 0) return byLength;
-  return first.start - second.start || first.event.title.localeCompare(second.event.title);
+  return first.start - second.start || titles.compare(first.event.title, second.event.title);
 }
 
 /** The first lane whose columns from `column` across `span` are free, taking them; lanes hold taken columns. */
@@ -149,7 +149,7 @@ function readWeekSpan(placed: PlacedEvent, days: readonly string[]) {
 export function layoutWeek(
   days: readonly string[],
   events: readonly PlacedEvent[],
-  { spansOnly }: { spansOnly: boolean },
+  { spansOnly, titles }: { spansOnly: boolean; titles: Intl.Collator },
 ) {
   const [first, last] = [days[0], days.at(-1)];
   if (!first || !last) return { segments: [], laneCount: 0, previews: [] };
@@ -159,7 +159,7 @@ export function layoutWeek(
   const lanes: Array<Set<number>> = [];
   const segments = inWeek
     .filter((placed) => !placed.isPreview)
-    .sort(compareEvents)
+    .sort((first, second) => compareEvents(first, second, titles))
     .map((placed) => {
       const { column, span, ...ends } = readWeekSpan(placed, days);
       const lane = takeFreeLane(lanes, column, span);
@@ -284,13 +284,17 @@ export interface AgendaDay {
   events: PlacedEvent[];
 }
 
-/** All-day events first, then by start, the shorter first, then by title. */
-function compareAgendaEvents(first: PlacedEvent, second: PlacedEvent): number {
+/** All-day events first, then by start, the shorter first, then by title in the reader's language. */
+function compareAgendaEvents(
+  first: PlacedEvent,
+  second: PlacedEvent,
+  titles: Intl.Collator,
+): number {
   if (first.isAllDay !== second.isAllDay) return first.isAllDay ? -1 : 1;
   return (
     first.start - second.start ||
     first.end - second.end ||
-    first.event.title.localeCompare(second.event.title)
+    titles.compare(first.event.title, second.event.title)
   );
 }
 
@@ -302,9 +306,11 @@ function compareAgendaEvents(first: PlacedEvent, second: PlacedEvent): number {
 export function layoutAgenda(
   days: readonly string[],
   events: readonly PlacedEvent[],
-  { emptyDays }: { emptyDays: 'hide' | 'show' },
+  { emptyDays, titles }: { emptyDays: 'hide' | 'show'; titles: Intl.Collator },
 ): AgendaDay[] {
-  const listed = events.filter((placed) => !placed.isPreview).sort(compareAgendaEvents);
+  const listed = events
+    .filter((placed) => !placed.isPreview)
+    .sort((first, second) => compareAgendaEvents(first, second, titles));
   return days.flatMap((date) => {
     const day = {
       date,
