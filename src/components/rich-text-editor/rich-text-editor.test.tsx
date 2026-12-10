@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { describe, expect, it, vi } from 'vitest';
 import { elementOf, htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
@@ -208,6 +209,44 @@ describe('RichTextEditor', () => {
     expectHooksMatchSpec(container, 'RICH-TEXT-EDITOR');
     rerender(<RichTextEditor label="Notes" value={value} />);
     expect(getContent().querySelector('[data-severity]')).toBeNull();
+  });
+
+  it('UIC-RICH-TEXT-EDITOR-12.2 watches its block marks with the observers of the window it is drawn in', () => {
+    const frame = document.createElement('iframe');
+    document.body.append(frame);
+    const view = frame.contentWindow;
+    if (!view) throw new Error('The frame has no window.');
+    const observed: Element[] = [];
+    const scriptObserved: Element[] = [];
+    const recordingObserver = (into: Element[]) =>
+      class {
+        observe(target: Element) {
+          into.push(target);
+        }
+        unobserve() {}
+        disconnect() {}
+      };
+    Object.assign(view, { ResizeObserver: recordingObserver(observed) });
+    vi.stubGlobal('ResizeObserver', recordingObserver(scriptObserved));
+    try {
+      render(
+        createPortal(
+          <RichTextEditor
+            label="Notes"
+            defaultValue={{ type: 'doc', content: [paragraph('Plums')] }}
+            blockMarkers={[{ block: 0, message: 'Frost expected.' }]}
+          />,
+          view.document.body,
+        ),
+      );
+      // The marks follow the document's height and the surface's.
+      const content = view.document.querySelector('.ui-rich-text-editor__content');
+      expect(observed).toContain(content);
+      expect(scriptObserved).toEqual([]);
+    } finally {
+      vi.unstubAllGlobals();
+      frame.remove();
+    }
   });
 
   it('UIC-RICH-TEXT-EDITOR-1.2 keeps the engine inside the component and ships no styles', () => {

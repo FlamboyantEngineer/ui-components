@@ -63,7 +63,9 @@ export function SurfaceScrollbars({ surfaceRef, surfaceId, markers }: SurfaceScr
       const update = () => updateMarks(measureMarks(view, surface, markers));
       update();
       // A new height of the document (an edit, rewrapping) or of the surface moves the marks.
-      const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update);
+      // The observer comes from the window the editor is drawn in, which may not be the script's.
+      const View = surface.ownerDocument.defaultView?.ResizeObserver;
+      const resize = View ? new View(update) : null;
       resize?.observe(surface);
       resize?.observe(view.dom);
       return () => resize?.disconnect();
