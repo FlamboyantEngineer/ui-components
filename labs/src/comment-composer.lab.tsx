@@ -100,6 +100,7 @@ function MentionComposer() {
  * start, so the two can be compared.
  */
 function DeferredComposers() {
+  const [showsAutofocus, setShowsAutofocus] = useState(false);
   return (
     <div>
       {[true, false].map((deferred) => (
@@ -115,6 +116,19 @@ function DeferredComposers() {
           data-lab-composer={deferred ? 'deferred' : 'not-deferred'}
         />
       ))}
+      <Button size="sm" onPress={() => setShowsAutofocus((shown) => !shown)}>
+        {showsAutofocus ? 'Remove autofocus reply' : 'Add autofocus reply'}
+      </Button>
+      {showsAutofocus ? (
+        <CommentComposer
+          label="Autofocus reply"
+          mentions={sampleMentions}
+          deferMentions
+          autoFocus
+          onSubmit={() => undefined}
+          data-lab-composer="deferred-autofocus"
+        />
+      ) : null}
     </div>
   );
 }
@@ -201,7 +215,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="Deferred mentions"
-      description="The first reply box, with deferMentions, is a plain text box until you click or tab into it; it then becomes the mention field, with the focus, and stays one. The second has the mention field from the start. Both look the same at rest."
+      description="The first reply box starts out plain and hands focus to the mention field when you enter it. The second shows the mention field from the start. Add autofocus reply to mount a deferred composer that focuses its mention field immediately."
     >
       <DeferredComposers />
     </LabSection>

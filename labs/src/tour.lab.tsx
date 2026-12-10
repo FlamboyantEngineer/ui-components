@@ -303,6 +303,39 @@ function ReplacedTarget() {
   );
 }
 
+/** Two steps share one target whose eligibility changes without replacing its element. */
+function SharedTarget() {
+  const [isOpen, setOpen] = useState(false);
+  const targetRef = useRef<HTMLParagraphElement>(null);
+  const target = '[data-lab-export-target]';
+  return (
+    <div data-lab-demo="shared-tour-target">
+      <Button onPress={() => setOpen(true)}>Open export tour</Button>{' '}
+      <Button onPress={() => targetRef.current?.toggleAttribute('data-lab-export-target')}>
+        Toggle export target
+      </Button>
+      <div
+        role="region"
+        aria-label="Export preview"
+        tabIndex={0}
+        style={{ height: 100, overflowY: 'auto' }}
+      >
+        <p style={{ minHeight: 180 }}>Use the same settings for every export.</p>
+        <p ref={targetRef}>Export settings summary</p>
+      </div>
+      <Tour
+        isOpen={isOpen}
+        onOpenChange={setOpen}
+        isNonModal
+        steps={[
+          { target, title: 'Choose export options' },
+          { target, title: 'Review export options' },
+        ]}
+      />
+    </div>
+  );
+}
+
 /** A step whose field clears itself on Escape: that Escape stays with the field. */
 function EscapeInContent() {
   const [isOpen, setOpen] = useState(false);
@@ -375,6 +408,12 @@ mountLab(
       description="Open the tour, then refresh the list: the newest order's row is replaced lower down and the spotlight and dialog follow it. Clear the list and the step shows centred; refresh again and it points at the new row."
     >
       <ReplacedTarget />
+    </LabSection>
+    <LabSection
+      title="Shared target"
+      description="Open the tour and toggle the export target. Both steps point at the same summary. Scroll the preview back to its top, then press Next to reveal the summary again."
+    >
+      <SharedTarget />
     </LabSection>
     <LabSection
       title="Escape in the step's content"

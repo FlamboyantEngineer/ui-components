@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useClock, useStrings } from '../../core/provider.js';
 import { useLatest } from '../../utils/use-latest.js';
+import { useStableArray } from '../../utils/use-stable-array.js';
 import { useStoreValue } from '../../utils/use-store-value.js';
 import type { AttachmentData } from '../attachment/attachment.js';
 import type {
@@ -155,7 +156,8 @@ function useChatProps(
   const { messages, isPending, queue, attachments } = state;
   const { currentUserId, upload } = options;
   const canUpload = upload !== undefined;
-  const history = useMemo(() => listPrompts(messages, currentUserId), [messages, currentUserId]);
+  const prompts = useMemo(() => listPrompts(messages, currentUserId), [messages, currentUserId]);
+  const history = useStableArray(prompts);
   const { onSend, onSendNow } = useMemo(
     () => ({
       onSend: (message: ChatOutgoingMessage) => engine.send(message, composerSend),

@@ -142,6 +142,13 @@ function FileFormInput({
   );
 }
 
+/** Reveals the missing-file error on submit and clears it when the owner lists a file. */
+function useMissingFile(hasFiles: boolean) {
+  const [isMissing, setMissing] = useState(false);
+  if (isMissing && hasFiles) setMissing(false);
+  return { missing: isMissing && !hasFiles, markMissing: () => setMissing(true) };
+}
+
 /**
  * Lets an upload take part in a form: a hidden input submits the listed files under `name` and
  * refuses a submit while a required upload lists none, which shows the provider's `valueRequired`
@@ -153,8 +160,7 @@ export function useFileForm(options: FileFormOptions): FileForm {
   const { isDisabled = false, isReadOnly = false } = options;
   const strings = useStrings();
   const errorId = useId();
-  const [isMissing, setMissing] = useState(false);
-  const missing = isMissing && files.length === 0;
+  const { missing, markMissing } = useMissingFile(files.length > 0);
   const error = missing ? strings.valueRequired : isInvalid ? errorMessage : null;
   const hasError = !isEmptyNode(error);
   return {
@@ -167,7 +173,7 @@ export function useFileForm(options: FileFormOptions): FileForm {
           isDisabled={isDisabled}
           files={files.flatMap(({ file }) => (file ? [file] : []))}
           onInvalid={() => {
-            setMissing(true);
+            markMissing();
             commandRef.current?.focus();
           }}
         />

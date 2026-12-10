@@ -351,6 +351,30 @@ describe('useChatController runs', () => {
     expect(result.current.queue).toEqual([]);
   });
 
+  it.each(['reordering', 'removing'] as const)(
+    'UIC-CHAT-12.5 resumes a held queue when %s the edited message uncovers a new head',
+    async (change) => {
+      const { result, at, send } = renderController();
+      act(() => {
+        result.current.send({ text: 'First' });
+        result.current.send({ text: 'Second' });
+        result.current.send({ text: 'Third' });
+      });
+      const second = requireDefined(result.current.queue[0]);
+      const third = requireDefined(result.current.queue[1]);
+      act(() => result.current.props.onQueuedEditChange(second.id));
+      await push(at(), { type: 'finish' });
+      expect(send).toHaveBeenCalledTimes(1);
+      const held = change === 'reordering' ? [second] : [];
+      act(() => result.current.props.onQueueChange([third, ...held]));
+      expect(send).toHaveBeenCalledTimes(2);
+      expect(at().messages.at(-1)?.parts).toEqual([{ type: 'text', text: 'Third' }]);
+      await push(at(), { type: 'finish' });
+      expect(send).toHaveBeenCalledTimes(2);
+      expect(result.current.queue).toEqual(held);
+    },
+  );
+
   it('UIC-CHAT-12.5 keeps the queue held by a stopped reply when an edit from before it ends', async () => {
     const { result, at, send } = renderController();
     act(() => result.current.send({ text: 'First' }));
@@ -399,6 +423,29 @@ describe('useChatController runs', () => {
       { text: 'Hello', tokens: [] },
       { text: '/plan dinner', tokens: [{ ...command, label: 'plan' }] },
     ]);
+  });
+
+  it('UIC-CHAT-12.6 keeps unchanged prompt history through assistant deltas and updates edited text', async () => {
+    const { result, at } = renderController({
+      initialMessages: [textMessage('first', 'ana', 'Earlier')],
+    });
+    act(() => result.current.send({ text: 'Next' }));
+    const history = result.current.props.history;
+    await push(at(), { type: 'text-delta', text: 'A reply' });
+    expect(result.current.props.history).toBe(history);
+
+    act(() => {
+      result.current.updateMessages((messages) =>
+        messages.map((message) =>
+          message.id === 'first' ? textMessage('first', 'ana', 'Earlier, edited') : message,
+        ),
+      );
+    });
+    expect(result.current.props.history).toEqual([
+      { text: 'Earlier, edited', tokens: [] },
+      { text: 'Next', tokens: [] },
+    ]);
+    expect(result.current.props.history[1]).toBe(history[1]);
   });
 
   it('UIC-CHAT-12.7 times reasoning and tool calls the stream leaves untimed, by the provider clock', async () => {

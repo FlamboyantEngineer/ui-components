@@ -84,6 +84,27 @@ export function FailedLookupSection() {
   );
 }
 
+const fruits: Completion[] = [{ label: 'apple' }, { label: 'apricot' }];
+
+/** The service changes the order on a longer query, after the reader can move through the list. */
+const reorderedSource: CompletionSource = ({ query }) => {
+  if (query.length < 2) return fruits;
+  return new Promise((resolve) => {
+    setTimeout(() => resolve(fruits.toReversed()), 1500);
+  });
+};
+
+export function ReorderedAnswerSection() {
+  return (
+    <LabSection
+      title="A lookup that reorders options"
+      description="Type a to see apple and apricot. Type p, then quickly press Down twice to select apple again. Wait for the new order, then press Enter to insert apple."
+    >
+      <TextField label="Fruit" completions={reorderedSource} />
+    </LabSection>
+  );
+}
+
 export function ReloadedTextSection() {
   return (
     <LabSection

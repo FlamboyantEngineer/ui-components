@@ -482,6 +482,7 @@ function PaneTakenAway() {
 
 function ChangingLaunchers() {
   const [panes, setPanes] = useState(['Notes', 'Links', 'Files']);
+  const [filesDisabled, setFilesDisabled] = useState(false);
   const removeFiles = () =>
     window.setTimeout(
       () => setPanes((current) => current.filter((pane) => pane !== 'Files')),
@@ -496,7 +497,13 @@ function ChangingLaunchers() {
       panel={
         <DockPanel label="Workspace resources" defaultExpanded={false}>
           {panes.map((pane) => (
-            <DockPanelPane key={pane} id={pane} label={pane} icon={FolderGlyph}>
+            <DockPanelPane
+              key={pane}
+              id={pane}
+              label={pane}
+              icon={FolderGlyph}
+              isDisabled={pane === 'Files' && filesDisabled}
+            >
               <p>{pane} content</p>
             </DockPanelPane>
           ))}
@@ -510,7 +517,16 @@ function ChangingLaunchers() {
         <button type="button" onClick={removeFiles}>
           Remove Files in one second
         </button>{' '}
-        <button type="button" onClick={() => setPanes(['Files', 'Links', 'Notes'])}>
+        <button type="button" onClick={() => window.setTimeout(() => setFilesDisabled(true), 1000)}>
+          Disable Files in one second
+        </button>{' '}
+        <button
+          type="button"
+          onClick={() => {
+            setPanes(['Files', 'Links', 'Notes']);
+            setFilesDisabled(false);
+          }}
+        >
           Restore Files
         </button>
       </p>
@@ -706,7 +722,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="Changing launchers"
-      description="Reverse the launchers, choose Remove Files in one second, and focus Files before it disappears. Focus moves to Links, now the first launcher. Restore Files and activate it to move focus to its tab."
+      description="Reverse the launchers, then schedule Files to be removed or disabled and focus Files before the change. Focus moves to the first enabled launcher. Restore Files and activate it to move focus to its tab."
     >
       <ChangingLaunchers />
     </LabSection>

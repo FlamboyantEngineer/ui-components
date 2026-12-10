@@ -242,6 +242,24 @@ mountLab(
       />
     </LabSection>
     <LabSection
+      title="Mixed group keys"
+      description="The groups on both axes start with numbers, then show text, booleans, and the empty group. Quotation marks identify text keys."
+    >
+      <PivotTable
+        aria-label="Readings by key"
+        records={[-10, '-5', -2, true, null, false].map((key) => ({ key, reading: 1 }))}
+        fields={[
+          {
+            id: 'key',
+            label: 'Key',
+            formatKey: (key) => (typeof key === 'string' ? JSON.stringify(key) : String(key)),
+          },
+          { id: 'reading', label: 'Reading' },
+        ]}
+        defaultLayout={{ rows: ['key'], columns: ['key'], values: [{ field: 'reading' }] }}
+      />
+    </LabSection>
+    <LabSection
       title="Large dataset"
       description="Minimum, maximum and average summarize 200,000 readings in one compact group."
     >

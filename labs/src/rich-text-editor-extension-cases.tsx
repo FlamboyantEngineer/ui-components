@@ -92,3 +92,37 @@ export function ExtensionEditor() {
     </>
   );
 }
+
+const exportSchema = createRichTextSchema({
+  nodes: { hardBreak: { inline: true, group: 'inline', toDOM: () => ['BR'] } },
+  extensions: [
+    {
+      name: 'sample',
+      marks: [{ name: 'sample', order: 0, spec: { spanning: false, toDOM: () => ['samp', 0] } }],
+    },
+  ],
+});
+
+const exportDocument: RichTextDocument = {
+  type: 'doc',
+  content: [
+    {
+      type: 'paragraph',
+      content: [
+        { type: 'text', text: 'pear ', marks: [{ type: 'sample' }] },
+        { type: 'text', text: 'fig', marks: [{ type: 'sample' }, { type: 'bold' }] },
+        { type: 'hardBreak' },
+        { type: 'text', text: 'Ready to serve.' },
+      ],
+    },
+  ],
+};
+
+/** HTML export from a schema with a custom break and a non-spanning mark. */
+export function ExtensionExport() {
+  return (
+    <pre data-lab-output="extension-export">
+      {serializeRichTextHtml(exportDocument, { schema: exportSchema })}
+    </pre>
+  );
+}

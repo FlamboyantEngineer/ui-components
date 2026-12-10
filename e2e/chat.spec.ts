@@ -276,6 +276,33 @@ test.describe('Chat lab', () => {
     await expect(demo.locator('[data-lab-output="queue-count"]')).toHaveText('0');
   });
 
+  test('UIC-CHAT-3.4 UIC-CHAT-12.5 sends a message reordered ahead of a held edit', async ({
+    page,
+  }) => {
+    await openChat(page, 20);
+    const demo = section(page, 'Shortcuts and queue');
+    await composer(demo).click();
+    for (const text of ['Pick a museum', 'And a café', 'And a park']) {
+      await page.keyboard.type(text);
+      await page.keyboard.press('Enter');
+    }
+    await demo.getByRole('button', { name: 'Actions for queued message 1' }).click();
+    await page.getByRole('menuitem', { name: 'Edit queued message 1' }).click();
+    const state = demo.locator('[data-lab-output="queue-state"]');
+    await expect(state).toHaveText('idle', { timeout: 30_000 });
+    const rows = demo.locator('.ui-chat__queue-item');
+    await expect(rows).toHaveCount(2);
+    await demo.getByRole('button', { name: 'Reorder queued message 2' }).focus();
+    await page.keyboard.press('Enter');
+    await expect(rows.nth(1)).toHaveAttribute('data-dragging', 'true');
+    await expect(rows.first()).toHaveAttribute('data-drop-position', 'before');
+    await page.keyboard.press('Enter');
+    await expect(demo.getByRole('article').filter({ hasText: 'And a park' }).first()).toBeVisible();
+    await expect(rows).toHaveCount(1);
+    await expect(rows.first()).toHaveAttribute('data-editing', 'true');
+    await expect(rows.first()).toContainText('And a café');
+  });
+
   test('UIC-CHAT-3.1 UIC-MESSAGE-COMPOSER-3.10 sends on Enter while idle and queues on Ctrl+Enter while a reply runs', async ({
     page,
   }) => {

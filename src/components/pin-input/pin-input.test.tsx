@@ -624,6 +624,36 @@ describe('PinInput', () => {
     expect(onSubmit).toHaveBeenCalledTimes(1);
   });
 
+  it('UIC-PIN-INPUT-2.5 distinguishes typing over a filled single cell from pasting a whole code', async () => {
+    const user = userEvent.setup();
+    const onComplete = vi.fn();
+    const onCommit = vi.fn();
+    render(<PinInput label="Code" length={1} onComplete={onComplete} onCommit={onCommit} />);
+    const input = screen.getByRole('textbox', { name: 'Character 1 of 1' });
+
+    await user.type(input, '2');
+    expect(onComplete).toHaveBeenCalledExactlyOnceWith('2');
+    await user.keyboard('3');
+    expect(input).toHaveValue('3');
+    expect(onCommit).toHaveBeenLastCalledWith('3');
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    await user.keyboard('{Control>}a{/Control}4');
+    expect(input).toHaveValue('4');
+    expect(onCommit).toHaveBeenLastCalledWith('4');
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    await user.paste('5');
+    expect(input).toHaveValue('5');
+    expect(onComplete.mock.calls).toEqual([['2'], ['5']]);
+    await user.keyboard('{Control>}a{/Control}');
+    await user.paste('6');
+    expect(input).toHaveValue('6');
+    expect(onComplete.mock.calls).toEqual([['2'], ['5'], ['6']]);
+    // eslint-disable-next-line testing-library/prefer-user-event -- autofill replaces the input's value in one change event
+    fireEvent.change(input, { target: { value: '7' } });
+    expect(input).toHaveValue('7');
+    expect(onComplete.mock.calls).toEqual([['2'], ['5'], ['6'], ['7']]);
+  });
+
   it('UIC-PIN-INPUT-2.5 commits and completes with the code a caller changes', async () => {
     const user = userEvent.setup();
     const onComplete = vi.fn();

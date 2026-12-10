@@ -70,6 +70,21 @@ describe('pivot', () => {
     expect(keys.indexOf('item 9')).toBeLessThan(keys.indexOf('Item 10'));
   });
 
+  it.each([
+    { mixed: [-10, -2, '-5'] },
+    { mixed: [-10, '-5', -2] },
+    { mixed: [-2, -10, '-5'] },
+    { mixed: [-2, '-5', -10] },
+    { mixed: ['-5', -10, -2] },
+    { mixed: ['-5', -2, -10] },
+  ])('UIC-PIVOT-TABLE-1.1 orders mixed keys on both axes for $mixed', ({ mixed }) => {
+    const records = [true, ...mixed, 'Item 10', null, 'item 9', false].map((key) => ({ key }));
+    const result = pivot(records, { rows: ['key'], columns: ['key'], values: [] }, 'en-US');
+    const order = [-10, -2, '-5', 'item 9', 'Item 10', false, true, null];
+    expect(result.rows.map((row) => row.value)).toEqual(order);
+    expect(result.columns.map((column) => column.path)).toEqual(order.map((key) => [key]));
+  });
+
   it('UIC-PIVOT-TABLE-1.1 orders text keys in the given locale', () => {
     const records = [{ key: 'ä' }, { key: 'z' }];
     const order = (locale: string) =>

@@ -53,8 +53,8 @@ export function exportTargetProblems(exportMap, files) {
 }
 
 /**
- * The explicit JavaScript entries to import once from the installed package: every export without a
- * `*` that has an `import` condition, as package specifiers.
+ * Explicit package specifiers that can resolve to JavaScript. The installed-package probe
+ * resolves their Node conditions before importing.
  * @param {Readonly<Record<string, import('./package-exports.d.mts').ExportValue>>} exportMap
  * @param {string} packageName
  * @returns {string[]}
@@ -62,7 +62,8 @@ export function exportTargetProblems(exportMap, files) {
 export function importableEntries(exportMap, packageName) {
   return Object.entries(exportMap)
     .filter(
-      ([entry, value]) => !entry.includes('*') && typeof value === 'object' && 'import' in value,
+      ([entry, value]) =>
+        !entry.includes('*') && targetsOf(value).some((target) => /\.[cm]?js$/.test(target)),
     )
     .map(([entry]) => (entry === '.' ? packageName : `${packageName}/${entry.slice(2)}`));
 }

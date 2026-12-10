@@ -149,6 +149,25 @@ test.describe('Split View lab', () => {
     await lab.expectAccessible('[data-lab-section="Separator sizes"]');
   });
 
+  test('UIC-SPLIT-VIEW-3.4 skips the configured tab stop of a locked handle', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('split-view');
+    const demo = page.locator(
+      `[data-lab-section="Standalone handle"] ${cellSelector('state=enabled')}`,
+    );
+    const separator = demo.getByRole('separator', { name: 'Resize details, enabled' });
+    const toggle = demo.getByRole('button', { name: 'Lock handle' });
+    await toggle.focus();
+    await page.keyboard.press('Tab');
+    await expect(separator).toBeFocused();
+    await toggle.press('Enter');
+    await expect(separator).toHaveAttribute('tabindex', '-1');
+    await page.keyboard.press('Tab');
+    await expect(separator).not.toBeFocused();
+  });
+
   test('UIC-SPLIT-VIEW-2.4 restores a persisted size after a reload', async ({ page, lab }) => {
     await lab.open('split-view');
     const separator = page.getByRole('separator', { name: 'Resize persisted panes' });

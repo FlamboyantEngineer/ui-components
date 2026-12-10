@@ -6,10 +6,10 @@
 
 ### UIC-PIVOT-TABLE-1.1 - Groups
 
-`pivot(records, layout, locale)` shall group the records by the layout's row fields into nested row groups (`PivotRow`), outermost first, each with its `key` (its path as JSON), its `field`, its `value` in that field, its `path` of values and the groups of the next row field as `children`; and list the columns (`PivotColumn`) as every combination of the column fields' values the records hold, each with its `key` (its path as JSON) and `path`, or one column with an empty path without column fields. A record's value in a field is its key: a string, finite number or boolean as it is, an empty value (missing, `null` or `''`) as `null`, where a record holds only its own properties, so a field it lacks named like an `Object.prototype` member (`constructor`, `toString`) is missing, while its own fields of those names and records without a prototype read as usual, anything else (`NaN` and infinite numbers included) as text. Keys order numbers by value, `false` before `true`, text naturally ignoring case in `locale` (a BCP 47 tag; Pivot Table passes the provider locale), and `null` last.
+`pivot(records, layout, locale)` shall group the records by the layout's row fields into nested row groups (`PivotRow`), outermost first, each with its `key` (its path as JSON), its `field`, its `value` in that field, its `path` of values and the groups of the next row field as `children`; and list the columns (`PivotColumn`) as every combination of the column fields' values the records hold, each with its `key` (its path as JSON) and `path`, or one column with an empty path without column fields. A record's value in a field is its key: a string, finite number or boolean as it is, an empty value (missing, `null` or `''`) as `null`, where a record holds only its own properties, so a field it lacks named like an `Object.prototype` member (`constructor`, `toString`) is missing, while its own fields of those names and records without a prototype read as usual, anything else (`NaN` and infinite numbers included) as text. At each level of both axes, group keys in ascending order are numbers by value, then text in natural order ignoring case in `locale` (a BCP 47 tag; Pivot Table passes the provider locale), then booleans with `false` before `true`, then `null`.
 
 Implementation: `src/utils/pivot.ts`
-Verification: `src/utils/pivot.test.ts`
+Verification: `src/utils/pivot.test.ts`, `e2e/pivot-table.spec.ts`
 
 ### UIC-PIVOT-TABLE-1.2 - Aggregation
 

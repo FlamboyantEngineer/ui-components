@@ -9,12 +9,13 @@ import { joinIds } from '../../utils/join-ids.js';
 import { mergeRefs } from '../../utils/merge-props.js';
 import { useNativeReset } from '../../utils/use-native-reset.js';
 import { usePointerDrag } from '../../utils/use-pointer-drag.js';
+import { useStableArray } from '../../utils/use-stable-array.js';
 import { Button } from '../button/button.js';
 import type { FieldControlProps } from '../field/field.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
 import {
+  createSignatureStroke,
   type DrawnSignature,
-  formatSignatureStroke,
   type SignaturePoint,
   signatureSpace,
   withoutLastStroke,
@@ -58,10 +59,13 @@ function toDrawingPoint(event: PointerEvent<SVGSVGElement>, size: DrawnSignature
  * far. A stroke begun against one drawing never lands on another, even an equal one a reset puts
  * back; an equal drawing given again on an unrelated render keeps the stroke.
  */
-function useStrokeOwner(size: DrawnSignature, surface: RefObject<Element | null>): string {
+function useStrokeOwner(
+  size: DrawnSignature,
+  surface: RefObject<Element | null>,
+): readonly string[] {
   const [resets, setResets] = useState(0);
   useNativeReset(surface, () => setResets((count) => count + 1));
-  return `${resets} ${size.width} ${size.height}\n${size.paths.join('\n')}`;
+  return useStableArray([`${resets} ${size.width} ${size.height}`, ...size.paths]);
 }
 
 /**
@@ -76,29 +80,23 @@ function useStrokeCapture(
     isEditable,
     owner,
     onStroke,
-  }: { isEditable: boolean; owner: string; onStroke: (path: string) => void },
+  }: { isEditable: boolean; owner: readonly string[]; onStroke: (path: string) => void },
 ) {
   const [livePath, setLivePath] = useState<string | null>(null);
-  const add = (event: PointerEvent<SVGSVGElement>, points: SignaturePoint[]) => {
-    points.push(toDrawingPoint(event, size));
-    setLivePath(formatSignatureStroke(points));
-  };
-  const handlers = usePointerDrag<SVGSVGElement, SignaturePoint[]>({
+  const handlers = usePointerDrag<SVGSVGElement, ReturnType<typeof createSignatureStroke>>({
     isDisabled: !isEditable,
     resetKey: owner,
     onCancel: () => setLivePath(null),
     onStart: (event) => {
       event.preventDefault();
-      const points: SignaturePoint[] = [];
-      add(event, points);
-      return points;
+      const first = toDrawingPoint(event, size);
+      const append = createSignatureStroke(first);
+      setLivePath(append(first));
+      return append;
     },
-    onMove: add,
-    onEnd: (event, points, isCancelled) => {
-      if (!isCancelled) {
-        points.push(toDrawingPoint(event, size));
-        onStroke(formatSignatureStroke(points));
-      }
+    onMove: (event, append) => setLivePath(append(toDrawingPoint(event, size))),
+    onEnd: (event, append, isCancelled) => {
+      if (!isCancelled) onStroke(append(toDrawingPoint(event, size)));
       setLivePath(null);
     },
   });

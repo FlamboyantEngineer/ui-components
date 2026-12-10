@@ -124,6 +124,25 @@ function FixedSource() {
   );
 }
 
+function ReplacementPairEditor() {
+  const [value, setValue] = useState('');
+  return (
+    <div>
+      <Button size="sm" onPress={() => setValue('x)')}>
+        Replace editor source
+      </Button>
+      <CodeEditor
+        variant="surface"
+        aria-label="Pairing after replacement"
+        value={value}
+        onChange={setValue}
+        autoCloseBrackets
+        multiline={false}
+      />
+    </div>
+  );
+}
+
 export function CodeEditorCoverageSections() {
   return (
     <>
@@ -144,6 +163,12 @@ export function CodeEditorCoverageSections() {
         description="resize none: a multiline surface with no grip, at its starting height."
       >
         <FixedSource />
+      </LabSection>
+      <LabSection
+        title="Pairs after source replacement"
+        description="Type an opening parenthesis, replace the source, then type a closing parenthesis before the existing one. The editor inserts a new closer in the replacement."
+      >
+        <ReplacementPairEditor />
       </LabSection>
       <LabSection
         title="Tokenizer helper"

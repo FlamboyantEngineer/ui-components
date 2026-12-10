@@ -243,10 +243,10 @@ Verification: `src/components/code-editor/code-editing.test.ts`, `src/utils/find
 
 ### UIC-CODE-EDITOR-6.4 - Bracket and quote pairs
 
-With `autoCloseBrackets`, typing `(`, `[`, `{`, `"`, `'` or `` ` `` at a caret before the end of the text, a space, a closing bracket or `,`, `;`, `:` (a quote not right after a Unicode letter or decimal digit, including its combining marks, or after `_` or `$`) shall insert its partner too and leave the caret between them; typed over a selection, it wraps the selection. Typing the closer the editor inserted, right before it, steps over it; once the caret has moved past that closer, the editor forgets it, so a closer typed later before another `)` is inserted. Backspace between an empty pair deletes both characters.
+With `autoCloseBrackets`, typing `(`, `[`, `{`, `"`, `'` or `` ` `` at a caret before the end of the text, a space, a closing bracket or `,`, `;`, `:` (a quote not right after a Unicode letter or decimal digit, including its combining marks, or after `_` or `$`) shall insert its partner too and leave the caret between them; typed over a selection, it wraps the selection. Typing the closer the editor inserted, right before it, steps over it; once the caret has moved past that closer, the editor forgets it, so a closer typed later before another `)` is inserted. Replacing the source from outside forgets inserted closers, even when the replacement has the same closer at the same offset. Backspace between an empty pair deletes both characters.
 
-Implementation: `src/components/code-editor/code-editing.ts`, `src/components/code-editor/use-code-keys.ts`
-Verification: `src/components/code-editor/code-editing.test.ts`, `src/components/code-editor/code-editor.test.tsx`, `e2e/code-editor.spec.ts`
+Implementation: `src/components/code-editor/code-editing.ts`, `src/components/code-editor/use-code-editor.ts`, `src/components/code-editor/use-code-keys.ts`
+Verification: `src/components/code-editor/code-editing.test.ts`, `src/components/code-editor/code-editor.test.tsx`, `src/components/code-editor/use-code-keys.test.tsx`, `e2e/code-editor.spec.ts`, `e2e/code-editor-coverage.spec.ts`
 
 ### UIC-CODE-EDITOR-6.5 - Matching brackets
 

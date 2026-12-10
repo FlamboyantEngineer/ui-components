@@ -54,6 +54,25 @@ test.describe('Code Editor lab coverage', () => {
     await expect(output(page, 'invalid')).toHaveText('The order settings are complete.');
   });
 
+  test('UIC-CODE-EDITOR-6.4 forgets inserted closers when the host replaces the source', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('code-editor');
+    const input = page.getByRole('textbox', { name: 'Pairing after replacement' });
+    await input.click();
+    await page.keyboard.type('(');
+    await expect(input).toHaveValue('()');
+    await page.getByRole('button', { name: 'Replace editor source' }).click();
+    await expect(input).toHaveValue('x)');
+    await input.evaluate((box: HTMLTextAreaElement) => {
+      box.focus();
+      box.setSelectionRange(1, 1);
+    });
+    await page.keyboard.type(')');
+    await expect(input).toHaveValue('x))');
+  });
+
   test('UIC-CODE-EDITOR-1.8 UIC-CODE-EDITOR-1.2 never resizes with resize none and shows the tokenizer helper output', async ({
     page,
     lab,

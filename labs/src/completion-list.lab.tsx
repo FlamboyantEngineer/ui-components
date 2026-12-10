@@ -14,6 +14,7 @@ import { TriggeredNote } from './completion-list-note.js';
 import {
   FailedLookupSection,
   ReloadedTextSection,
+  ReorderedAnswerSection,
   SwitchedSourceSection,
 } from './completion-list-reload.js';
 import { LabOutput } from './lab-output.js';
@@ -314,6 +315,7 @@ mountLab(
     <ReloadedTextSection />
     <SwitchedSourceSection />
     <FailedLookupSection />
+    <ReorderedAnswerSection />
     <LabSection
       title="Inside a shadow root"
       description="The long list inside an open shadow root with its portal host there too, as a web component keeps its styles inside. Arrow keys still scroll the active option into view within the list."

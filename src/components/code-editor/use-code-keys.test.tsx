@@ -141,6 +141,30 @@ describe('CodeEditor editing keys', () => {
     expect(marked()).toBe('f())|)');
   });
 
+  it('UIC-CODE-EDITOR-6.4 does not step over an external replacement’s closer at the same offset', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const view = (value: string) => (
+      <CodeEditor
+        variant="surface"
+        aria-label="Source"
+        value={value}
+        onChange={onChange}
+        autoCloseBrackets
+      />
+    );
+    const { rerender } = render(view(''));
+    await user.click(input());
+    await user.keyboard('(');
+    expect(onChange).toHaveBeenLastCalledWith('()');
+    rerender(view('()'));
+    expect(marked()).toBe('(|)');
+    rerender(view('x)'));
+    input().setSelectionRange(1, 1);
+    await user.keyboard(')');
+    expect(onChange).toHaveBeenLastCalledWith('x))');
+  });
+
   it('UIC-CODE-EDITOR-6.4 wraps a selection and types plainly without autoCloseBrackets', async () => {
     const user = userEvent.setup();
     const { unmount } = render(<Editor initialValue="pear" autoCloseBrackets />);

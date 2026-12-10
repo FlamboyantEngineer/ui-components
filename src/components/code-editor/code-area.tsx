@@ -39,7 +39,6 @@ interface CodeAreaLocks {
 interface CodeAreaProps {
   model: CodeEditorModel;
   value: string;
-  onChange: ((value: string) => void) | undefined;
   wrap: 'soft' | 'off';
   /** `false` turns typed and pasted line breaks into spaces. */
   multiline: boolean;
@@ -143,12 +142,7 @@ function caretOf(input: HTMLTextAreaElement): number | null {
 /** The text area's props: the caller's, with the editor's handlers run first. */
 function useInputProps(
   model: CodeEditorModel,
-  {
-    props,
-    onChange,
-    multiline,
-    locks,
-  }: Pick<CodeAreaProps, 'props' | 'onChange' | 'multiline' | 'locks'>,
+  { props, multiline, locks }: Pick<CodeAreaProps, 'props' | 'multiline' | 'locks'>,
 ): TextAreaAttributes {
   const { layers, completion, hover, snippet } = model;
   const { onSubmit: _onSubmit, ...inputProps } = props;
@@ -166,7 +160,7 @@ function useInputProps(
     onCompositionEnd: () => completion.endComposition(),
     onChange: (event) => {
       const text = multiline ? event.target.value : joinLines(event.target);
-      onChange?.(text);
+      model.onChange(text);
       // The caret with the text, so a key renders once, not again when the selection event comes.
       model.setCaret(caretOf(event.target));
       hover.close();
@@ -205,9 +199,9 @@ function useInputProps(
 }
 
 /** The highlighted copy and the text area over it. */
-export function CodeArea({ model, props, locks, onChange, ...area }: CodeAreaProps) {
+export function CodeArea({ model, props, locks, ...area }: CodeAreaProps) {
   const { listId, caretRef, inputRef, id, value, wrap, multiline, isInvalid, describedBy } = area;
-  const inputProps = useInputProps(model, { props, onChange, multiline, locks });
+  const inputProps = useInputProps(model, { props, multiline, locks });
   const form = useFieldFormOwner();
   return (
     <div {...hooks.slot('code')}>

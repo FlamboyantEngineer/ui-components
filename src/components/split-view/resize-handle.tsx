@@ -273,8 +273,10 @@ export function ResizeHandle({
     isDisabled,
     resetKey,
   });
-  // A disabled handle ignores pointer and keys itself; the caller's handlers in `rest` still run.
-  const interactive = isDisabled ? {} : chainHandleEvents(rest, interaction);
+  // A disabled handle leaves the tab order. The caller's pointer and key handlers still run.
+  const interactive = isDisabled
+    ? { tabIndex: rest.tabIndex === undefined ? undefined : -1 }
+    : chainHandleEvents(rest, interaction);
 
   return (
     <>

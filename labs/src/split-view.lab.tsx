@@ -188,6 +188,7 @@ function PixelHandle({ isDisabled = false, label }: { isDisabled?: boolean; labe
         extent={180}
         sizedPane="after"
         isDisabled={isDisabled || isLocked}
+        tabIndex={0}
         aria-label={label}
         onChange={setHeight}
         onResizingChange={(isResizing) => setStatus(isResizing ? 'dragging' : 'idle')}
@@ -380,7 +381,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="Standalone handle"
-      description="A handle sizing the pane after it in pixels, enabled and disabled. Locking during a drag clears its shield and ends the gesture without a commit."
+      description="The handle sizes the pane after it in pixels. Locking it makes Tab skip its configured tab stop. Locking during a drag also clears the shield and ends the gesture."
     >
       <StateMatrix
         axes={{ state: ['enabled', 'disabled'] }}

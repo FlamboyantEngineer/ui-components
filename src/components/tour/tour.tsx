@@ -131,7 +131,7 @@ function useOpening(isOpen: boolean) {
 function useStepPlace(step: TourStep | undefined, index: number, isOpen: boolean) {
   const key = `${useOpening(isOpen)}:${index}:${step?.id ?? ''}`;
   const preparation = useStepPreparation(step?.prepare, key, isOpen);
-  const target = useTourTarget(step?.target, isOpen && preparation.status === 'ready');
+  const target = useTourTarget(step?.target, isOpen && preparation.status === 'ready', key);
   const isWaiting = useTargetWait(key, {
     isReady: preparation.status === 'ready' && target.isResolved,
     hasTarget: target.element !== null,

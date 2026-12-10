@@ -512,6 +512,41 @@ describe('SplitView owners', () => {
     expect(handle).toHaveAttribute('tabindex', '0');
   });
 
+  it('UIC-SPLIT-VIEW-3.4 takes a disabled handle out of the tab order with an explicit tab stop', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(
+      <>
+        <ResizeHandle
+          orientation="vertical"
+          value={300}
+          minValue={120}
+          maxValue={640}
+          tabIndex={0}
+          isDisabled
+        />
+        <button type="button">After handle</button>
+      </>,
+    );
+    const handle = screen.getByRole('separator');
+    expect(handle).toHaveAttribute('aria-disabled', 'true');
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'After handle' })).toHaveFocus();
+    rerender(
+      <>
+        <ResizeHandle
+          orientation="vertical"
+          value={300}
+          minValue={120}
+          maxValue={640}
+          tabIndex={0}
+        />
+        <button type="button">After handle</button>
+      </>,
+    );
+    await user.tab({ shift: true });
+    expect(handle).toHaveFocus();
+  });
+
   it('UIC-SPLIT-VIEW-3.4 abandons a standalone drag when its reset key changes and takes a new press', () => {
     const onChangeEnd = vi.fn();
     const onResizingChange = vi.fn();

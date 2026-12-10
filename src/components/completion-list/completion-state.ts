@@ -1,5 +1,4 @@
 import { isShallowEqual } from '../../utils/is-shallow-equal.js';
-import { requireDefined } from '../../utils/require-defined.js';
 import { type Completion, matchCompletions } from './completion-match.js';
 
 /** What a completion source knows about the place it completes. */
@@ -49,6 +48,8 @@ export interface CompletionState extends CompletionRange {
   /** Whether the options were matched against the typed text, rather than shown as given. */
   isFiltered: boolean;
   activeIndex: number;
+  /** The reader moved to the active option, even when it now appears first. */
+  hasActiveChoice: boolean;
   isOpen: boolean;
   revision: number;
 }
@@ -67,6 +68,7 @@ export const closed: CompletionState = {
   options: [],
   isFiltered: true,
   activeIndex: 0,
+  hasActiveChoice: false,
   isOpen: false,
   revision: 0,
 };
@@ -86,7 +88,34 @@ export function toState(
   const options = lookup.reason === 'move' && !typed ? [] : matched;
   const { caret } = lookup;
   const isOpen = options.length > 0;
-  return { start, end, caret, options, isFiltered, activeIndex: 0, isOpen, revision };
+  return {
+    start,
+    end,
+    caret,
+    options,
+    isFiltered,
+    activeIndex: 0,
+    hasActiveChoice: false,
+    isOpen,
+    revision,
+  };
+}
+
+/** Keeps a choice by label and inserted text across answers, even when its index changes. */
+export function keepActiveChoice(state: CompletionState, next: CompletionState): CompletionState {
+  const active =
+    state.isOpen && state.hasActiveChoice ? state.options[state.activeIndex] : undefined;
+  const chosen = active
+    ? next.options.findIndex(
+        (option) => option.label === active.label && option.insertText === active.insertText,
+      )
+    : -1;
+  return {
+    ...next,
+    activeIndex: Math.max(chosen, 0),
+    hasActiveChoice: chosen >= 0,
+    revision: state.revision + 1,
+  };
 }
 
 /** What to look up: a list completes a typed word (any word when asked); a source decides itself. */
@@ -114,13 +143,15 @@ export function toPendingState(state: CompletionState, lookup: Lookup): Completi
   }
   const typed = lookup.value.slice(state.start, lookup.caret);
   const options = state.isFiltered ? matchCompletions(state.options, typed) : state.options;
-  const active = options.indexOf(requireDefined(state.options[state.activeIndex]));
+  const previous = state.options[state.activeIndex];
+  const active = previous ? options.indexOf(previous) : -1;
   return {
     ...state,
     end: lookup.caret + Math.max(state.end - state.caret, 0),
     caret: lookup.caret,
     options,
     activeIndex: Math.max(active, 0),
+    hasActiveChoice: state.hasActiveChoice && active >= 0,
     isOpen: options.length > 0,
     revision: state.revision + 1,
   };

@@ -97,6 +97,21 @@ async function blockOrder(page: Page): Promise<string[]> {
   );
 }
 test.describe('Rich Text Editor lab', () => {
+  test('UIC-RICH-TEXT-EDITOR-10.1 exports one break and separate non-spanning marks', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('rich-text-editor');
+    const rendered = await output(page, 'extension-export').evaluate((node) => {
+      const html = new DOMParser().parseFromString(node.textContent ?? '', 'text/html');
+      return {
+        breaks: html.querySelectorAll('br').length,
+        marks: Array.from(html.querySelectorAll('samp'), (mark) => mark.textContent),
+      };
+    });
+    expect(rendered).toEqual({ breaks: 1, marks: ['pear ', 'fig'] });
+  });
+
   test('UIC-RICH-TEXT-EDITOR-1.1 UIC-RICH-TEXT-EDITOR-1.4 UIC-RICH-TEXT-EDITOR-3.4 types text, reports the document and undoes', async ({
     page,
     lab,

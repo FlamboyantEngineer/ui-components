@@ -93,6 +93,46 @@ const walkTyped = (id: Key) => (
 );
 
 describe('RelationColumns', () => {
+  it('UIC-RELATION-COLUMNS-2.1 moves between the columns of the focused walk', async () => {
+    const user = userEvent.setup();
+    render(
+      <Walk
+        renderItem={(entry) =>
+          entry.id === 'need' ? (
+            <>
+              {entry.title}
+              <Walk aria-label="Nested trace" item={entryOf('spec')} />
+            </>
+          ) : (
+            entry.title
+          )
+        }
+      />,
+    );
+    const outer = screen.getByRole('group', { name: 'Trace' });
+    const inner = screen.getByRole('group', { name: 'Nested trace' });
+    const innerStart = within(within(inner).getByRole('grid', { name: 'Item' })).getByRole('row');
+    const innerNext = within(
+      within(inner).getByRole('grid', { name: 'Downstream of Design 4' }),
+    ).getByRole('row');
+    const outerStart = requireDefined(
+      within(outer)
+        .getAllByRole('row', { name: /^Requirement 12/ })
+        .find((row) => row.contains(inner)),
+    );
+    const outerNext = within(
+      within(outer).getByRole('grid', { name: 'Downstream of Requirement 12' }),
+    ).getByRole('row', { name: /Design 4/ });
+
+    act(() => innerStart.focus());
+    await user.keyboard('{ArrowRight}');
+    expect(innerNext).toHaveFocus();
+
+    act(() => outerStart.focus());
+    await user.keyboard('{ArrowRight}');
+    expect(outerNext).toHaveFocus();
+  });
+
   it('UIC-RELATION-COLUMNS-1.4 names the trail by the caller labelling elements, or by its own name alone', () => {
     const { unmount } = render(
       <>

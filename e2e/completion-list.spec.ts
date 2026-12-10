@@ -97,6 +97,28 @@ test.describe('Completion List lab', () => {
     await expect(await options()).toHaveText(['almond', 'alpha nut']);
   });
 
+  test('UIC-COMPLETION-LIST-2.2 keeps a choice wrapped back to the first option through a reordered answer', async ({
+    page,
+    lab,
+  }) => {
+    await page.clock.install();
+    await lab.open('completion-list');
+    const field = page.getByRole('textbox', { name: 'Fruit' });
+    const options = page.locator('.ui-text-field__completions').getByRole('option');
+    await field.press('a');
+    await expect(options).toHaveText(['apple', 'apricot']);
+    await page.clock.pauseAt(Date.now() + 1000);
+    await field.press('p');
+    await field.press('ArrowDown');
+    await field.press('ArrowDown');
+    await expect(options.filter({ hasText: 'apple' })).toHaveAttribute('aria-selected', 'true');
+    await page.clock.runFor(1550);
+    await expect(options).toHaveText(['apricot', 'apple']);
+    await expect(options.filter({ hasText: 'apple' })).toHaveAttribute('aria-selected', 'true');
+    await field.press('Enter');
+    await expect(field).toHaveValue('apple');
+  });
+
   test('UIC-COMPLETION-LIST-2.7 drops a late answer from completions the host switched', async ({
     page,
     lab,

@@ -11,7 +11,22 @@ export interface RichTextExportOptions {
   schema?: RichTextSchema | undefined;
 }
 
-const voidElements = new Set(['br', 'hr', 'img', 'input', 'col', 'wbr']);
+const voidElements = new Set([
+  'area',
+  'base',
+  'br',
+  'col',
+  'embed',
+  'hr',
+  'img',
+  'input',
+  'link',
+  'meta',
+  'param',
+  'source',
+  'track',
+  'wbr',
+]);
 const tagName = /^[a-z][a-z0-9-]*$/i;
 const attributeName = /^[a-z_:][a-z0-9_.:-]*$/i;
 
@@ -62,7 +77,7 @@ function renderSpec(spec: DOMOutputSpec, content: string): string {
     .map((child) => (child === 0 ? content : renderSpec(child as DOMOutputSpec, content)))
     .join('');
   const open = `<${name}${isAttributes(attributes) ? renderAttributes(attributes) : ''}>`;
-  return voidElements.has(name) ? open : `${open}${children}</${name}>`;
+  return voidElements.has(name.toLowerCase()) ? open : `${open}${children}</${name}>`;
 }
 
 // The hole of a mark's element while its open and close tags are split apart. Rendered text and
@@ -85,7 +100,8 @@ function renderInline(node: Node): string {
   node.forEach((child) => {
     let keep = 0;
     while (keep < active.length && keep < child.marks.length) {
-      if (!active[keep]?.mark.eq(requireDefined(child.marks[keep]))) break;
+      const mark = requireDefined(active[keep]).mark;
+      if (mark.type.spec.spanning === false || !mark.eq(requireDefined(child.marks[keep]))) break;
       keep += 1;
     }
     for (const { close } of active.slice(keep).reverse()) html += close;

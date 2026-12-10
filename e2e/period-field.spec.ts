@@ -1,5 +1,23 @@
 import { expect, test } from './fixtures.js';
 
+test('UIC-PERIOD-FIELD-1.2 switches an open month grid to the chosen year', async ({
+  page,
+  lab,
+}) => {
+  await page.clock.install();
+  await lab.open('period-field');
+  await page.clock.pauseAt(Date.now() + 1000);
+  const host = page.locator('[data-lab-demo="host-open"]');
+  await host.getByRole('button', { name: 'Switch to years in 2 s' }).click();
+  await host.getByRole('button', { name: 'Open the period grid' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Host-opened period' });
+  await expect(dialog.getByRole('option', { name: 'March 2026' })).toBeFocused();
+  await page.clock.runFor(2000);
+  await expect(dialog.getByRole('listbox')).toHaveAccessibleName('2016 – 2027');
+  await expect(dialog.getByRole('option', { name: '2026', selected: true })).toBeFocused();
+  await page.clock.resume();
+});
+
 test('UIC-PERIOD-FIELD-1.2 UIC-PERIOD-FIELD-1.3 moves through the month grid by keyboard and stops at the bounds', async ({
   page,
   lab,

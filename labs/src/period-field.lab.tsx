@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { PeriodField } from '../../src/components/period-field/index.js';
+import { Button } from '../../src/components/button/button.js';
+import { PeriodField, type PeriodGranularity } from '../../src/components/period-field/index.js';
 import { UiProvider } from '../../src/core/provider.js';
 import { LabSection, mountLab, namesOf, StateMatrix } from './chrome/index.js';
 import { FieldBehaviours } from './field-behaviours.js';
@@ -55,10 +56,30 @@ function FiscalYear() {
 /** The host holds whether the grid is open (see `useHostOpen`), and can lock the field. */
 function HostOpen() {
   const host = useHostOpen('period grid');
+  const [granularity, setGranularity] = useState<PeriodGranularity>('month');
+  const [value, setValue] = useState<string | null>('2026-03');
   return (
     <div data-lab-demo="host-open">
-      <PeriodField label="Host-opened period" defaultValue="2026-03" {...host.props} />
+      <PeriodField
+        label="Host-opened period"
+        granularity={granularity}
+        value={value}
+        onChange={setValue}
+        {...host.props}
+      />
       {host.panel}
+      <Button
+        size="sm"
+        onPress={() =>
+          window.setTimeout(() => {
+            setGranularity('year');
+            setValue((current) => current?.slice(0, 4) ?? null);
+          }, 2000)
+        }
+        isDisabled={granularity === 'year'}
+      >
+        Switch to years in 2 s
+      </Button>
     </div>
   );
 }
@@ -117,7 +138,7 @@ mountLab(
     />
     <LabSection
       title="Open state"
-      description="The host holds whether the grid is open: Open opens it, and Close and the locks wait two seconds so you can open it first. Each request the field makes shows before the host grants it; a locked field stays closed."
+      description="Open opens the grid. Close, the locks and switching to years wait two seconds so you can open it first. Switching to years while the grid is open moves focus to the chosen year."
     >
       <HostOpen />
     </LabSection>

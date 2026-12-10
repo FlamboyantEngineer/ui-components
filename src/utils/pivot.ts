@@ -103,12 +103,15 @@ function readKey(record: PivotRecord, field: string): PivotKey {
   return String(value);
 }
 
-/** Orders keys: numbers by value, booleans false first, text naturally, empty keys last. */
+/** Orders keys by type: numbers by value, then text naturally, then false before true, then empty. */
 function compareKeys(left: PivotKey, right: PivotKey, collator: Intl.Collator): number {
   if (left === null || right === null) return (left === null ? 1 : 0) - (right === null ? 1 : 0);
-  if (typeof left === 'number' && typeof right === 'number') return left - right;
-  if (typeof left === 'boolean' && typeof right === 'boolean') return Number(left) - Number(right);
-  return collator.compare(String(left), String(right));
+  if (typeof left === 'number') return typeof right === 'number' ? left - right : -1;
+  if (typeof right === 'number') return 1;
+  if (typeof left === 'string')
+    return typeof right === 'string' ? collator.compare(left, right) : -1;
+  if (typeof right === 'string') return 1;
+  return Number(left) - Number(right);
 }
 
 /** The records grouped by their key in `field`, groups in key order. */

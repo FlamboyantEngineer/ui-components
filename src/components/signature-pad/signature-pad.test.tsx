@@ -237,6 +237,7 @@ describe('SignaturePad', () => {
   it.each<[string, DrawnSignature]>([
     ['another space', { kind: 'drawn', width: 300, height: 100, paths: ['M5 5 L9 9'] }],
     ['the same space', { kind: 'drawn', width: 600, height: 200, paths: ['M5 5 L9 9'] }],
+    ['one multiline path', { ...drawing, paths: [drawing.paths.join('\n')] }],
   ])(
     'UIC-SIGNATURE-PAD-2.1 drops a stroke under way when the value is replaced in %s',
     (_, next) => {

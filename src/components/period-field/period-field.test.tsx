@@ -142,6 +142,28 @@ describe('PeriodField', () => {
     expect(trigger(/^Period/)).toHaveTextContent('Select an option');
   });
 
+  it('UIC-PERIOD-FIELD-1.2 rebuilds the open page and focus when the granularity changes', async () => {
+    const user = userEvent.setup();
+    const onOpenChange = vi.fn();
+    const onChange = vi.fn();
+    const props = { label: 'Period', isOpen: true, onOpenChange, onChange };
+    const { rerender } = render(<PeriodField {...props} value="2026-03" />);
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    expect(screen.getByRole('listbox')).toHaveAccessibleName('2027');
+
+    rerender(<PeriodField {...props} granularity="year" value="2026" />);
+    expect(screen.getByRole('dialog', { name: 'Period' })).toBeVisible();
+    expect(screen.getByRole('listbox')).toHaveAccessibleName('2016 – 2027');
+    expect(periods()).toHaveLength(12);
+    expect(screen.getByRole('option', { name: '2026', selected: true })).toHaveFocus();
+    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(onChange).not.toHaveBeenCalled();
+
+    rerender(<PeriodField {...props} value="2026-08" />);
+    expect(screen.getByRole('listbox')).toHaveAccessibleName('2026');
+    expect(screen.getByRole('option', { name: 'August 2026', selected: true })).toHaveFocus();
+  });
+
   it('UIC-PERIOD-FIELD-1.2 closes when the chosen period is picked again', async () => {
     const user = userEvent.setup();
     const onCommit = vi.fn();

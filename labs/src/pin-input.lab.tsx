@@ -82,6 +82,17 @@ function OneTimeCode() {
   );
 }
 
+/** A single digit is a complete code, but replacing it by typing only commits the new digit. */
+function OneCellCode() {
+  const [completed, setCompleted] = useState('none');
+  return (
+    <>
+      <PinInput label="Single-digit code" length={1} defaultValue="2" onComplete={setCompleted} />
+      <LabOutput name="Single digit completed">{completed}</LabOutput>
+    </>
+  );
+}
+
 /** The committed code is the caller's: the field stays dirty until Save. */
 function DirtyAndRestore() {
   const [saved, setSaved] = useState('1357');
@@ -235,6 +246,12 @@ mountLab(
       description="Type, paste or autofill a code. onComplete runs when the code is finished or pasted whole, and on Enter; retyping a cell of a full code only commits. Ctrl+A selects the whole code: Backspace empties it, typing or pasting replaces it, and copy or cut take all of it."
     >
       <OneTimeCode />
+    </LabSection>
+    <LabSection
+      title="Single-digit code"
+      description="Type over the digit to edit it. Paste a digit or press Enter to complete the code."
+    >
+      <OneCellCode />
     </LabSection>
     <LabSection
       title="Codes the caller shapes"

@@ -582,7 +582,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="In a form"
-      description="The upload is required: Send refuses an empty upload and moves focus to it; the form data carries the chosen files. Reset leaves the listed files, which the page holds, and the next Send still carries them. Moving the files to the other form makes that form send and reset them, and this one neither."
+      description="Send refuses an empty upload and focuses it. Listing a file clears the error, even if you remove the file before sending again. The form data carries the chosen files. Reset leaves the listed files, which the page holds, and the next Send still carries them. Moving the files to the other form makes that form send and reset them, and this one neither."
     >
       <UploadForm />
     </LabSection>

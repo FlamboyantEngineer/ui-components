@@ -200,6 +200,47 @@ describe('Tour', () => {
     delete HTMLElement.prototype.scrollIntoView;
   });
 
+  it('UIC-TOUR-1.2 scrolls a shared target into view again for each step', async () => {
+    const user = userEvent.setup();
+    render(
+      <button type="button" id="export-target">
+        Export
+      </button>,
+    );
+    const target = screen.getByRole('button', { name: 'Export' });
+    const scrollIntoView = vi.fn();
+    target.scrollIntoView = scrollIntoView;
+    render(
+      <Tour
+        steps={[
+          { target: '#export-target', title: 'Choose a format' },
+          { target: '#export-target', title: 'Save the file' },
+        ]}
+        defaultOpen
+        isNonModal
+      />,
+    );
+    expect(scrollIntoView).toHaveBeenCalledExactlyOnceWith({ block: 'nearest', inline: 'nearest' });
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    expect(screen.getByRole('dialog', { name: 'Save the file' })).toBeInTheDocument();
+    expect(scrollIntoView).toHaveBeenCalledTimes(2);
+  });
+
+  it('UIC-TOUR-1.2 follows an existing target that starts and stops matching the selector', async () => {
+    render(<button type="button">Export</button>);
+    const target = screen.getByRole('button', { name: 'Export' });
+    render(
+      <Tour steps={[{ target: '[data-export-ready]', title: 'Export' }]} defaultOpen isNonModal />,
+    );
+    expect(spotlight()).toHaveAttribute('data-target-missing', 'true');
+    await act(async () => {
+      target.setAttribute('data-export-ready', '');
+    });
+    expect(spotlight()).not.toHaveAttribute('data-target-missing');
+    await act(async () => target.removeAttribute('data-export-ready'));
+    expect(spotlight()).toHaveAttribute('data-target-missing', 'true');
+  });
+
   it('UIC-TOUR-2.1 moves with next and back, and finishes on the last step', async () => {
     const user = userEvent.setup();
     const onStepChange = vi.fn();

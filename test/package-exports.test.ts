@@ -49,9 +49,20 @@ describe('package exports', () => {
   });
 
   it('UIC-PRIMITIVES-2.4 imports every explicit JavaScript entry by its package specifier', () => {
-    expect(importableEntries(exportMap, '@scope/lib')).toEqual([
+    const withTooling = {
+      ...exportMap,
+      './tooling/eslint': './tooling/eslint.mjs',
+      './tooling/build': { default: './tooling/build.cjs' },
+      './tooling/lint': { node: { default: './tooling/lint.mjs' } },
+      './tooling/prettier': './tooling/prettier.json',
+      './conditional-css': { import: './labs/build/reference.css' },
+    };
+    expect(importableEntries(withTooling, '@scope/lib')).toEqual([
       '@scope/lib',
       '@scope/lib/button/group',
+      '@scope/lib/tooling/eslint',
+      '@scope/lib/tooling/build',
+      '@scope/lib/tooling/lint',
     ]);
   });
 });
