@@ -1,10 +1,15 @@
 // Path data of the file-type glyphs, kept apart from `glyph-paths.ts` to hold each module to a
 // readable size. Each path is its own export, so a bundle keeps only the glyphs it uses.
 
+import { documentPath } from './glyph-paths.js';
+
+/** PDF is Heroicons' document holding the letters PDF. */
+export const documentPdfPath = `${documentPath}M6.25 18.5v-6h1.1a1.5 1.5 0 0 1 0 3H6.25M11.05 12.5h.25a2.25 3 0 0 1 0 6h-.25ZM15.75 18.5v-6h2M15.75 15.25h1.6`;
+
 // Drawn for this library in the Heroicons outline style: a rounded badge holding the type's
-// emblem. Markdown is an M beside a down arrow; a schematic a resistor's zigzag wired to a capacitor's two plates; a
-// circuit board two traces with 45 degree bends between round vias; Gerber files their stack of
-// plotted layers; a 3D model an isometric cube.
+// emblem. Markdown is an M beside a down arrow; Gerber files their stack of plotted layers; a 3D
+// model an isometric cube. The circuit board and schematic are drawn in color
+// (`file-glyph-strokes.ts`).
 export const fileBadgePath =
   'M3.75 4h16.5a1.5 1.5 0 0 1 1.5 1.5v13a1.5 1.5 0 0 1-1.5 1.5H3.75a1.5 1.5 0 0 1-1.5-1.5v-13A1.5 1.5 0 0 1 3.75 4ZM7.6 6.85h6.35l2.5 2.5v7.8H7.6ZM13.95 6.85v2.5h2.5';
 export const fileBadgeTextPath =
@@ -23,14 +28,8 @@ export const fileBadgeVideoPath =
   'M3.75 4h16.5a1.5 1.5 0 0 1 1.5 1.5v13a1.5 1.5 0 0 1-1.5 1.5H3.75a1.5 1.5 0 0 1-1.5-1.5v-13A1.5 1.5 0 0 1 3.75 4ZM6.4 8.45h7.6a1.5 1.5 0 0 1 1.5 1.5v4.1a1.5 1.5 0 0 1-1.5 1.5H6.4a1.5 1.5 0 0 1-1.5-1.5v-4.1a1.5 1.5 0 0 1 1.5-1.5ZM15.5 10.6l3.6-1.7v6.2l-3.6-1.7';
 export const fileBadgeImagePath =
   'M3.75 4h16.5a1.5 1.5 0 0 1 1.5 1.5v13a1.5 1.5 0 0 1-1.5 1.5H3.75a1.5 1.5 0 0 1-1.5-1.5v-13A1.5 1.5 0 0 1 3.75 4ZM5.25 16.75 10 11.25l3 3.5 2-2 3.75 4M17 8.75a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z';
-export const fileBadgePdfPath =
-  'M3.75 4h16.5a1.5 1.5 0 0 1 1.5 1.5v13a1.5 1.5 0 0 1-1.5 1.5H3.75a1.5 1.5 0 0 1-1.5-1.5v-13A1.5 1.5 0 0 1 3.75 4ZM6 15.5v-7h2a1.75 1.75 0 0 1 0 3.5H6M10.75 8.5h1a3.5 3.5 0 0 1 0 7h-1ZM16.5 15.5v-7h3M16.5 12h2.5';
 export const fileBadgeMarkdownPath =
   'M3.75 4h16.5a1.5 1.5 0 0 1 1.5 1.5v13a1.5 1.5 0 0 1-1.5 1.5H3.75a1.5 1.5 0 0 1-1.5-1.5v-13A1.5 1.5 0 0 1 3.75 4ZM6 15.5v-7l2.75 3.5 2.75-3.5v7M16 8.5v7M13.75 13.25 16 15.5l2.25-2.25';
-export const fileBadgeSchematicPath =
-  'M3.75 4h16.5a1.5 1.5 0 0 1 1.5 1.5v13a1.5 1.5 0 0 1-1.5 1.5H3.75a1.5 1.5 0 0 1-1.5-1.5v-13A1.5 1.5 0 0 1 3.75 4ZM5 12h1.5l.75-2.5 1.5 5 1.5-5 1.5 5 .75-2.5h1.75M14.25 9v6M15.75 9v6M15.75 12H19';
-export const fileBadgeCircuitBoardPath =
-  'M3.75 4h16.5a1.5 1.5 0 0 1 1.5 1.5v13a1.5 1.5 0 0 1-1.5 1.5H3.75a1.5 1.5 0 0 1-1.5-1.5v-13A1.5 1.5 0 0 1 3.75 4ZM7.4 8.5a.9.9 0 1 1-1.8 0 .9.9 0 1 1 1.8 0M7.4 15.5a.9.9 0 1 1-1.8 0 .9.9 0 1 1 1.8 0M7.4 8.5h4.1l1.5 1.5h3.35M7.4 15.5h4.1l1.5-1.5h3.35M16.35 10a.9.9 0 1 0 1.8 0 .9.9 0 1 0-1.8 0M16.35 14a.9.9 0 1 0 1.8 0 .9.9 0 1 0-1.8 0';
 export const fileBadgeGerberPath =
   'M3.75 4h16.5a1.5 1.5 0 0 1 1.5 1.5v13a1.5 1.5 0 0 1-1.5 1.5H3.75a1.5 1.5 0 0 1-1.5-1.5v-13A1.5 1.5 0 0 1 3.75 4ZM12 6.9l5.5 2.7-5.5 2.7-5.5-2.7ZM6.5 12l5.5 2.7 5.5-2.7M6.5 14.4l5.5 2.7 5.5-2.7';
 export const fileBadge3dModelPath =

@@ -12,7 +12,7 @@ export interface GlyphComponentProps {
   focusable?: boolean | 'true' | 'false';
 }
 
-/** One stroke of a glyph drawn from several, with its own width and dash pattern. */
+/** One stroke of a glyph drawn from several, with its own width, dash pattern and colors. */
 export interface GlyphStroke {
   /** The stroke's path data on the 24 by 24 view box. */
   d: string;
@@ -21,6 +21,10 @@ export interface GlyphStroke {
   /** A dash pattern, such as the dotted lines of a table border glyph. */
   dashArray?: string | undefined;
   dashOffset?: number | undefined;
+  /** A fixed stroke color for the full-color file glyphs; defaults to the text color. */
+  color?: string | undefined;
+  /** A fixed fill color for the full-color file glyphs; defaults to no fill. */
+  fill?: string | undefined;
 }
 
 export type GlyphComponent = ComponentType<GlyphComponentProps> & {

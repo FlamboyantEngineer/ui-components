@@ -1,9 +1,9 @@
 'use client';
 
 import {
+  documentPdfPath,
   fileBadgeArchivePath,
   fileBadgePath,
-  fileBadgePdfPath,
   fileBadgeTextPath,
 } from './file-glyph-paths.js';
 import { createGlyph } from './glyph-component.js';
@@ -192,7 +192,7 @@ export const RotateGlyph = /* @__PURE__ */ createGlyph('rotate', arrowTurnUpRigh
 export const FileGlyph = /* @__PURE__ */ createGlyph('file', fileBadgePath);
 export const ImageGlyph = /* @__PURE__ */ createGlyph('image', photoPath);
 export const AudioGlyph = /* @__PURE__ */ createGlyph('audio', musicalNotePath);
-export const FilePdfGlyph = /* @__PURE__ */ createGlyph('file-pdf', fileBadgePdfPath);
+export const FilePdfGlyph = /* @__PURE__ */ createGlyph('file-pdf', documentPdfPath);
 export const FileArchiveGlyph = /* @__PURE__ */ createGlyph('file-archive', fileBadgeArchivePath);
 export const FileTextGlyph = /* @__PURE__ */ createGlyph('file-text', fileBadgeTextPath);
 export const StarGlyph = /* @__PURE__ */ createGlyph('star', starPath);
