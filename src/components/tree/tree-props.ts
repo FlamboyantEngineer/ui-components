@@ -139,6 +139,11 @@ export interface TreeProps<T extends TreeItemData>
    * wrap or it renames in place; `false` always draws every row.
    */
   virtualized?: boolean | undefined;
+  /**
+   * How many rows a tree that virtualizes draws on the server and while hydrating, drawn in flow,
+   * before it virtualizes on the client. Defaults to 20.
+   */
+  serverRowCount?: number | undefined;
   /** Row height in pixels for a virtualized tree. Defaults to 28, 32 or 40 by size. */
   rowHeight?: number | undefined;
   /** Receives the handle that reveals and focuses rows by item id, drawn or not. */

@@ -59,4 +59,44 @@ describe('Tree on the server', () => {
     act(() => root.unmount());
     container.remove();
   });
+
+  it(
+    'UIC-TREE-4.5 server-renders the first rows of a tree that virtualizes, then virtualizes after hydrating',
+    { timeout: 15_000 },
+    async () => {
+      const many: Place[] = Array.from({ length: 300 }, (_, index) => ({
+        id: `place-${String(index)}`,
+        name: `Place ${String(index)}`,
+      }));
+      const Many = () => (
+        <Tree
+          aria-label="Many"
+          items={many}
+          getTextValue={(item) => item.name}
+          serverRowCount={5}
+          // Rows measured in a test DOM measure nothing.
+          rowHeight={28}
+        />
+      );
+      // eslint-disable-next-line testing-library/render-result-naming-convention -- renderToString returns an HTML string, not a render result
+      const markup = renderToString(<Many />);
+      expect(markup).toContain('Place 4');
+      expect(markup).not.toContain('Place 5<');
+      expect(markup).not.toContain('data-virtualized');
+
+      const container = document.createElement('div');
+      container.innerHTML = markup;
+      document.body.append(container);
+      const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      const root = await act(() => hydrateRoot(container, <Many />));
+      expect(errors).not.toHaveBeenCalled();
+      errors.mockRestore();
+      expect(container.querySelector('[role="treegrid"]')).toHaveAttribute(
+        'data-virtualized',
+        'true',
+      );
+      act(() => root.unmount());
+      container.remove();
+    },
+  );
 });
