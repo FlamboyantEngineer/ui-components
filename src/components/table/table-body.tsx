@@ -94,6 +94,10 @@ export function TableBody<T extends TableRow>(props: TableBodyProps<T>) {
     return (
       <AriaTableBody {...hooks.slot('body')}>
         <TableStateRow status={status} props={props} />
+        {/* An empty first page with more to fetch still asks for it (UIC-COLLECTIONS-1.2). */}
+        {status === 'empty' && onLoadMore ? (
+          <TableLoader {...{ onLoadMore, isLoadingMore, loadingMessage }} />
+        ) : null}
       </AriaTableBody>
     );
   }

@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
+import { useTimeZone } from '../../core/clock.js';
 import type { ExpansionProps } from '../../core/events.js';
 import { useLocale } from '../../primitives/index.js';
 import { walkTree } from '../../utils/walk-tree.js';
@@ -44,6 +45,7 @@ export function useTableGrouping<T extends TableRow>(
   const { groupBy, columns, rows, getChildRows } = options;
   const descriptors = view.sort.descriptors;
   const { locale } = useLocale();
+  const timeZone = useTimeZone();
   const nodes = useMemo(() => {
     const groupings = resolveGroupings(groupBy ?? [], columns, descriptors);
     if (groupings.length === 0) return view.nodes;
@@ -51,8 +53,8 @@ export function useTableGrouping<T extends TableRow>(
       walkTree(rows, (row) => getChildRows?.(row) ?? undefined),
       (row) => row.id,
     );
-    return groupTableNodes(view.nodes, groupings, { locale, reservedKeys: reserved });
-  }, [groupBy, columns, descriptors, view.nodes, rows, getChildRows, locale]);
+    return groupTableNodes(view.nodes, groupings, { locale, reservedKeys: reserved, timeZone });
+  }, [groupBy, columns, descriptors, view.nodes, rows, getChildRows, locale, timeZone]);
   const groupKeys = useMemo(() => listGroupKeys(nodes), [nodes]);
   const expansion = useTableExpansion(options, groupKeys);
   return { nodes, isGrouped: groupKeys.length > 0, expansion };

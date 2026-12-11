@@ -105,8 +105,11 @@ const collections = new WeakSet<EventTarget>();
 const listening = new WeakSet<Document>();
 function keepPageStill(event: KeyboardEvent) {
   if (event.defaultPrevented || event.altKey || !PAGE_KEYS.has(event.key)) return;
-  if (isTextEntryTarget(event.target)) return;
-  const collection = event.composedPath().find((node) => collections.has(node));
+  // At the document an event from inside a shadow root targets its host; the path starts at the
+  // element the key was pressed on.
+  const path = event.composedPath();
+  if (isTextEntryTarget(path[0] ?? event.target)) return;
+  const collection = path.find((node) => collections.has(node));
   if (!isHTMLElement(collection)) return;
   event.preventDefault();
   const view = collection.ownerDocument.defaultView;

@@ -1,9 +1,14 @@
 'use client';
 
-import type { JSX, ReactNode } from 'react';
+import { type JSX, type ReactNode, useContext } from 'react';
 import { useText } from '../../core/provider.js';
 import { commonStrings, contentStrings } from '../../core/strings/index.js';
-import { Cell, Row, TableFooter as AriaTableFooter } from '../../primitives/index.js';
+import {
+  Cell,
+  Row,
+  TableFooter as AriaTableFooter,
+  TableStateContext,
+} from '../../primitives/index.js';
 import { readOwn } from '../../utils/read-own.js';
 import { tableHooks as hooks } from './table-hooks.js';
 import type { TableRow } from './table-rows.js';
@@ -33,15 +38,36 @@ const footerRowId = 'ui-table-footer';
 
 type RowElementProps = JSX.IntrinsicElements['tr' | 'div'];
 
+interface FooterRowElementProps {
+  rowProps: RowElementProps;
+  renderRow: (props: RowElementProps) => ReactNode;
+  /** The footer rows drawn after this one. */
+  rowsAfter: number;
+}
+
+/**
+ * A footer row of a virtualized table, numbered from the end of the grid. React Aria numbers a
+ * virtualized row by its place within its own section, so the first footer row would read as row 2
+ * wherever the reader scrolls; the footer rows are the grid's last, so the last is the grid's row
+ * count (UIC-TABLE-12.1).
+ */
+function FooterRowElement({ rowProps, renderRow, rowsAfter }: FooterRowElementProps) {
+  const state = useContext(TableStateContext);
+  if (rowProps['aria-rowindex'] === undefined || !state) return renderRow(rowProps);
+  const rowCount = state.collection.size + state.collection.headerRows.length;
+  return renderRow({ ...rowProps, 'aria-rowindex': rowCount - rowsAfter });
+}
+
 /**
  * React Aria numbers a tree grid's summary row among the tree's rows with a negative position,
  * which is not a valid one: the row draws without a position in the tree. It is named "Summary",
  * not by its row header cell, which a column without a footer leaves empty.
  */
-function createFooterRow(isVirtualized: boolean, name: string) {
+function createFooterRow(isVirtualized: boolean, name: string, rowsAfter: number) {
   const renderRow = renderNamedRow(isVirtualized, name);
-  return ({ 'aria-posinset': _position, 'aria-setsize': _size, ...props }: RowElementProps) =>
-    renderRow(props);
+  return ({ 'aria-posinset': _position, 'aria-setsize': _size, ...props }: RowElementProps) => (
+    <FooterRowElement rowProps={props} renderRow={renderRow} rowsAfter={rowsAfter} />
+  );
 }
 
 /** Whether any drawn column has a summary cell. */
@@ -57,7 +83,8 @@ function TableSummaryRow<T extends TableRow>({
   structure,
   rows,
   pinOffsets,
-}: Pick<TableFooterProps<T>, 'structure' | 'rows' | 'pinOffsets'>) {
+  rowsAfter,
+}: Pick<TableFooterProps<T>, 'structure' | 'rows' | 'pinOffsets'> & { rowsAfter: number }) {
   const strings = useText(commonStrings, contentStrings);
   const selectionPin = getColumnPin(structure, 'selection');
   const actionsPin = getColumnPin(structure, 'actions');
@@ -69,7 +96,7 @@ function TableSummaryRow<T extends TableRow>({
       isDisabled
       disabledBehavior="selection"
       className={hooks.slotClass('footer-row')}
-      render={createFooterRow(structure.isVirtualized, strings.summary)}
+      render={createFooterRow(structure.isVirtualized, strings.summary, rowsAfter)}
     >
       {structure.hasSelection ? (
         <Cell
@@ -111,7 +138,9 @@ export function TableFooter<T extends TableRow>(props: TableFooterProps<T>) {
   const { structure, trailingContent } = props;
   return (
     <AriaTableFooter {...hooks.slot('footer')}>
-      {props.showSummary && hasTableFooter(structure) ? <TableSummaryRow {...props} /> : null}
+      {props.showSummary && hasTableFooter(structure) ? (
+        <TableSummaryRow {...props} rowsAfter={trailingContent === undefined ? 0 : 1} />
+      ) : null}
       {trailingContent !== undefined ? (
         <Row
           id="ui-table-action"
@@ -119,7 +148,7 @@ export function TableFooter<T extends TableRow>(props: TableFooterProps<T>) {
           isDisabled
           disabledBehavior="selection"
           className={hooks.slotClass('action-row')}
-          render={createFooterRow(structure.isVirtualized, strings.actions)}
+          render={createFooterRow(structure.isVirtualized, strings.actions, 0)}
         >
           <Cell
             colSpan={countTableColumns(structure)}

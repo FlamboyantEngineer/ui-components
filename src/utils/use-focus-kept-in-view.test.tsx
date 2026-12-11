@@ -2,8 +2,8 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useRef } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ResizeObserverStub } from '../../../test/observers.js';
-import { isElement } from '../../utils/is-element.js';
+import { ResizeObserverStub } from '../../test/observers.js';
+import { isElement } from './is-element.js';
 import { useFocusKeptInView } from './use-focus-kept-in-view.js';
 
 class FakeObserver extends ResizeObserverStub {

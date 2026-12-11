@@ -49,9 +49,11 @@ export {
   LayoutTwoThirdsThirdGlyph,
   LibraryGlyph,
   MergeCellsGlyph,
+  OrbitGlyph,
   PageBreakGlyph,
   PageLandscapeGlyph,
   PagePortraitGlyph,
+  PanGlyph,
   PercentGlyph,
   ScientificNotationGlyph,
   SpecialCharacterGlyph,
@@ -72,6 +74,7 @@ export {
   UnitGlyph,
   UnmergeCellsGlyph,
   WrapTextGlyph,
+  ZoomGlyph,
 } from './drawn-glyphs.js';
 export type {
   AriaLabellingProps,

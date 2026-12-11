@@ -33,6 +33,7 @@ import { isTextControlKey } from '../../utils/text-control-keys.js';
 import { toCollectionKey } from '../../utils/to-collection-key.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import { useCollectionDragAndDrop } from '../../utils/use-collection-drag-and-drop.js';
+import { useFocusKeptInView } from '../../utils/use-focus-kept-in-view.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { type CollectionDropTarget, isMoveChord } from '../../utils/use-reorder-drag-and-drop.js';
 import { Button } from '../button/button.js';
@@ -267,6 +268,8 @@ function BoardCards<T extends { id: Key }>({
   const keys = useMemo(() => createKeyIndex(items.map((item) => item.id)), [items]);
   const dragAndDrop = useCellDragAndDrop(drag, address, keys);
   const grid = useCardReveal(virtualized ? options.reveals : null, items);
+  // Cards measured against their estimate move the focused card after the scroll that revealed it.
+  useFocusKeptInView(grid, virtualized, String(dragAndDrop.hasHooks));
   const [layout] = useState(createCardLayout);
   const renderEmptyState = useBoardEmptyState(options.emptyState, address);
   const cardState = { isColumnCollapsed: isCollapsed };

@@ -217,6 +217,9 @@ export type GlyphName =
   | 'font-color'
   | 'background-color'
   | 'increase-font-size'
-  | 'decrease-font-size';
+  | 'decrease-font-size'
+  | 'pan'
+  | 'zoom'
+  | 'orbit';
 
 export type GlyphMap = Record<GlyphName, GlyphComponent>;

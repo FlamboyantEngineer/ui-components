@@ -1,6 +1,7 @@
 'use client';
 
 import { type CSSProperties, type ReactNode, useId } from 'react';
+import { useTimeZone } from '../../core/clock.js';
 import { measuredProperty } from '../../core/hooks.js';
 import { useText } from '../../core/provider.js';
 import {
@@ -14,8 +15,10 @@ import {
   type CellRenderProps,
   Collection,
   Row,
+  useDateFormatter,
   useNumberFormatter,
 } from '../../primitives/index.js';
+import { isDate } from '../../utils/is-date.js';
 import { readOwn } from '../../utils/read-own.js';
 import { toCollectionKey } from '../../utils/to-collection-key.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
@@ -57,11 +60,19 @@ function renderAggregate<T extends TableRow>(
   return value === null ? null : format.format(value);
 }
 
-/** The group's heading as text: the grouping's name and the group's value. */
-function useGroupHeading<T>(group: TableGroup<T>): string {
+/**
+ * The group's heading as text: the grouping's name and the group's value, a date as its day in the
+ * provider's time zone and a number in the provider's number format.
+ */
+function useGroupHeading<T>(group: TableGroup<T>, format: Intl.NumberFormat): string {
   const strings = useText(commonStrings, contentStrings, historyStrings, tableStrings);
-  const value = formatGroupValue(group.value);
-  return strings.groupHeading(group.label, value === '' ? strings.emptyValue : value);
+  const days = useDateFormatter({ dateStyle: 'medium', timeZone: useTimeZone() });
+  const { value } = group;
+  const text = formatGroupValue(value);
+  if (text === '') return strings.groupHeading(group.label, strings.emptyValue);
+  if (isDate(value)) return strings.groupHeading(group.label, days.format(value));
+  if (typeof value === 'number') return strings.groupHeading(group.label, format.format(value));
+  return strings.groupHeading(group.label, text);
 }
 
 /** The group cell's content: the expand button, the label and the number of rows. */
@@ -121,7 +132,7 @@ function TableGroupRow<T extends TableRow>({
   const format = useNumberFormatter();
   const { group } = node;
   const { structure, pinOffsets } = model;
-  const heading = useGroupHeading(group);
+  const heading = useGroupHeading(group, format);
   const firstColumn = structure.columns[0];
   const labelPin = firstColumn ? getColumnPin(structure, firstColumn) : undefined;
   const labelStyle = ({ level }: CellRenderProps): CSSProperties => ({

@@ -165,22 +165,24 @@ describe('table row helpers', () => {
     expect(getRowText({ id: 7, name: '', weight: Number.NaN, tags: [] }, [{ id: 'tags' }])).toBe(
       '7',
     );
-    expect(filterTableRows(fruit, columns, { query: 'an 12' }).map((row) => row.id)).toEqual([
-      'banana',
-    ]);
-    expect(filterTableRows(fruit, columns, { query: 'CHER' })).toEqual([fruit[2]]);
-    expect(filterTableRows(fruit, columns, { query: '   ' })).toBe(fruit);
+    expect(
+      filterTableRows(fruit, { columns, filter: { query: 'an 12' } }).map((row) => row.id),
+    ).toEqual(['banana']);
+    expect(filterTableRows(fruit, { columns, filter: { query: 'CHER' } })).toEqual([fruit[2]]);
+    expect(filterTableRows(fruit, { columns, filter: { query: '   ' } })).toBe(fruit);
   });
 
   it('UIC-TABLE-2.5 reads and folds a row text once for the keystrokes of a query', () => {
     const getValue = vi.fn((item: Fruit) => item.name);
     const searched = [{ id: 'name', getValue }];
     for (const query of ['b', 'ba', 'ban', 'bana']) {
-      expect(filterTableRows(fruit, searched, { query }).map((row) => row.id)).toEqual(['banana']);
+      expect(
+        filterTableRows(fruit, { columns: searched, filter: { query } }).map((row) => row.id),
+      ).toEqual(['banana']);
     }
     expect(getValue).toHaveBeenCalledTimes(fruit.length);
     // Another array of columns reads the rows again.
-    filterTableRows(fruit, [...searched], { query: 'ban' });
+    filterTableRows(fruit, { columns: [...searched], filter: { query: 'ban' } });
     expect(getValue).toHaveBeenCalledTimes(fruit.length * 2);
   });
 
@@ -281,8 +283,11 @@ describe('table values from another window', () => {
     expect(compareCellValues(first, second, collator)).toBeLessThan(0);
     expect(compareCellValues(local, first, collator)).toBeGreaterThan(0);
     for (const column of [byDefault, byGetter]) {
-      const kept = filterTableRows(rows, [column], {
-        columns: { seen: { start: '2026-11-04', end: '2026-11-05' } },
+      const kept = filterTableRows(rows, {
+        columns: [column],
+        filter: {
+          columns: { seen: { start: '2026-11-04', end: '2026-11-05' } },
+        },
       });
       expect(kept.map((row) => row.id)).toEqual(['b', 'a']);
     }

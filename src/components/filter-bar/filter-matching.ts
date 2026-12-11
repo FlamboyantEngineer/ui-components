@@ -1,14 +1,9 @@
 // Tests records against filter conditions, so a host filters its own data the way the bar reads.
 
-import {
-  fromDate,
-  parseIsoDate,
-  parseIsoDateTime,
-  toCalendarDate,
-} from '../../primitives/index.js';
+import { parseIsoDate, parseIsoDateTime, toCalendarDate } from '../../primitives/index.js';
 import { foldText } from '../../utils/fold-text.js';
 import { isDate } from '../../utils/is-date.js';
-import { toLocalDay } from '../../utils/local-day.js';
+import { toDayText, toZonedDay } from '../../utils/local-day.js';
 import {
   type FilterCondition,
   type FilterField,
@@ -42,18 +37,6 @@ function isEmptyRecordValue(value: FilterRecordValue): boolean {
 
 function isList(value: FilterRecordValue): value is readonly (string | number)[] {
   return Array.isArray(value);
-}
-
-/** A calendar date as `YYYY-MM-DD` in years 1 to 9999 (AD), else no day. */
-function toDayText(date: ReturnType<typeof toCalendarDate>): string | null {
-  return date.era === 'AD' && date.year <= 9999 ? date.toString() : null;
-}
-
-/** A date's day in `timeZone`, or in local time without one. */
-function toZonedDay(date: Date, timeZone: string | undefined): string | null {
-  if (!timeZone) return toLocalDay(date);
-  if (Number.isNaN(date.getTime())) return null;
-  return toDayText(toCalendarDate(fromDate(new Date(date.getTime()), timeZone)));
 }
 
 /**
