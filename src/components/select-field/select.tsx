@@ -92,7 +92,13 @@ export function Select({
       value={value === null ? null : toCollectionKey(value)}
       onChange={(key) => onChange(key === null ? null : fromCollectionKey(key))}
     >
-      {isEmptyNode(label) ? null : <Label {...hooks.slot('select-label')}>{label}</Label>}
+      {isEmptyNode(label) ? null : (
+        // A real label element: its popup, opened over a page made inert, keeps the name it reads
+        // from it, where Chromium reads nothing from an inert span.
+        <Label {...hooks.slot('select-label')} elementType="label">
+          {label}
+        </Label>
+      )}
       {children}
       <FieldFormValue
         name={name}

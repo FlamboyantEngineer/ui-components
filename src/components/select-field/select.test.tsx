@@ -72,7 +72,11 @@ it('UIC-SELECT-FIELD-15.1 composes a labelled single select with original keys a
   const trigger = screen.getByRole('button', { name: /Pick a size.*Capacity/ });
   expect(valueRef).toHaveBeenLastCalledWith(trigger.querySelector('.ui-select-field__value'));
   await user.click(trigger);
-  const group = within(await screen.findByRole('listbox')).getByRole('group', {
+  const listbox = await screen.findByRole('listbox');
+  // A label element, which names the popup over the inert page in Chromium (a span does not).
+  expect(document.querySelector('.ui-select-field__select-label')?.tagName).toBe('LABEL');
+  expect(listbox).toHaveAccessibleName(expect.stringContaining('Capacity'));
+  const group = within(listbox).getByRole('group', {
     name: 'Available',
   });
   expectHooksMatchSpec(document.body, 'SELECT-FIELD', {

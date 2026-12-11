@@ -114,6 +114,15 @@ describe('PreviewTrigger', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
+  it('UIC-HOVER-CARD-4.5 names a press preview by text, not by the trigger the page makes inert', async () => {
+    const user = userEvent.setup();
+    renderTrigger();
+    await user.click(screen.getByRole('button', { name: 'Maria Santos' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Maria Santos' });
+    expect(dialog).toHaveAttribute('aria-label', 'Maria Santos');
+    expect(dialog).not.toHaveAttribute('aria-labelledby');
+  });
+
   it('UIC-HOVER-CARD-4.2 closes the preview before reporting an action', async () => {
     const { onAction } = renderTrigger();
     const trigger = screen.getByRole('button', { name: 'Maria Santos' });
