@@ -491,14 +491,14 @@ describe('ChatList', () => {
     expect(screen.queryByRole('button', { name: 'Load more' })).not.toBeInTheDocument();
   });
 
-  it('UIC-CHAT-16.11 asks for the last rows to fade by default, and not with showEdgeFades={false}', () => {
+  it('UIC-CHAT-16.11 fades the last rows only when enabled', () => {
     const onLoadMore = vi.fn();
     const { container, rerender } = render(
-      <ChatList conversations={conversations} onLoadMore={onLoadMore} showEdgeFades={false} />,
+      <ChatList conversations={conversations} onLoadMore={onLoadMore} />,
     );
     const root = container.firstElementChild;
     expect(root).not.toHaveAttribute('data-edge-fades');
-    rerender(<ChatList conversations={conversations} onLoadMore={onLoadMore} />);
+    rerender(<ChatList conversations={conversations} onLoadMore={onLoadMore} showEdgeFades />);
     expect(root).toHaveAttribute('data-edge-fades', 'true');
     expectHooksMatchSpec(container, 'CHAT');
   });

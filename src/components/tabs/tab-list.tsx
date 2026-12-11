@@ -75,7 +75,7 @@ export interface TabsListProps extends BaseProps, AriaLabellingProps, RefProps<H
   scrollButtons?: boolean | undefined;
   /**
    * Draws a decorative fade over each edge of a horizontal list that scrolls while that edge hides
-   * tabs. Defaults to `true`; `false` draws none.
+   * tabs. Defaults to `false`.
    */
   showEdgeFades?: boolean | undefined;
   /**
@@ -282,7 +282,7 @@ export function TabsList({
   overflow = 'scroll',
   variant = 'default',
   scrollButtons = false,
-  showEdgeFades = true,
+  showEdgeFades = false,
   onRemove,
   onAdd,
   renderAfterTab,

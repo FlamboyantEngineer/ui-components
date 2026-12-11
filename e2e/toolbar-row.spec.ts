@@ -296,7 +296,7 @@ test('UIC-TOOLBAR-ROW-1.4 reveals focused tools without optional paging buttons'
   const demo = page.locator(cell('Scroll buttons', 'buttons=off'));
   const strip = demo.getByRole('toolbar', { name: 'Recipe tools, buttons off' });
   await expect(demo.locator('.ui-toolbar-row__scroll-button')).toHaveCount(0);
-  await expect(demo.locator('.ui-toolbar-row__fade')).toHaveCount(2);
+  await expect(demo.locator('.ui-toolbar-row__fade')).toHaveCount(0);
   await demo.getByRole('button', { name: 'Undo' }).focus();
   for (let step = 0; step < 6; step += 1) await page.keyboard.press('ArrowRight');
   await expect(demo.getByRole('button', { name: 'Scale servings' })).toBeFocused();

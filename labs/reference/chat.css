@@ -70,6 +70,48 @@
   min-width: 0;
 }
 
+.ui-dock-panel__pane:has(> .ui-dock-panel__content .ui-chat),
+.ui-dock-panel__content:has(.ui-chat) {
+  padding: 0;
+}
+
+:where(.ui-dock-panel__content) .ui-chat > .ui-chat__transcript {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+:where(.ui-dock-panel__content) .ui-chat > .ui-chat__compose {
+  margin-inline: 5px;
+  margin-block-end: 10px;
+}
+
+:where(.ui-dock-panel__content .ui-chat)
+  > .ui-chat__transcript
+  .ui-chat-transcript__log
+  > .ui-scroll-region__viewport {
+  margin-inline-end: 2px;
+  padding-block-start: 0;
+  padding-inline: 10px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--ref-border-strong) transparent;
+
+  @supports selector(::-webkit-scrollbar) {
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+
+    &::-webkit-scrollbar {
+      width: 5px;
+      background: transparent;
+    }
+
+    &::-webkit-scrollbar-thumb {
+      border-radius: var(--ref-radius-full);
+      background: var(--ref-border-strong);
+    }
+  }
+}
+
 /*
  * The composer is one rounded box: the text on top, then its controls, the start ones (such as
  * "+" or attach) and the send button round at either end. Queued messages sit on its top edge.
@@ -603,7 +645,7 @@
 }
 
 /*
- * With the edge fades (on by default), while more can load, the last rows fade toward the Load
+ * With edge fades enabled, while more can load, the last rows fade toward the Load
  * more row: a veil of the canvas over each, so the rows keep their own colors underneath.
  */
 .ui-chat-list[data-has-more][data-edge-fades] .ui-chat-list__conversation:nth-last-child(-n + 2) {

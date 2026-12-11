@@ -38,6 +38,7 @@ test.describe('Character Grid lab', () => {
   }) => {
     await lab.open('character-grid');
     const grid = field(page, 'inline');
+    await expect(grid.locator('.ui-character-grid__grid')).toHaveCSS('background-image', 'none');
     await grid.getByRole('row', { name: 'Leftwards arrow' }).click();
     await expect(output(page, 'inline')).toHaveText('← Leftwards arrow');
     await expect(grid.locator('.ui-character-grid__heading').first()).toHaveText('Recently used');

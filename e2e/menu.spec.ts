@@ -318,6 +318,7 @@ test.describe('Menu lab', () => {
     await page.keyboard.press('ArrowDown');
     const popover = popovers(page);
     const box = await popover.boundingBox();
+    await expect(popover).toHaveCSS('background-image', 'none');
     expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(500 - 8 + 1);
     expect(box?.y ?? -1).toBeGreaterThanOrEqual(8 - 1);
     expect(await popover.evaluate((node) => node.scrollHeight > node.clientHeight)).toBe(true);

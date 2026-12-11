@@ -1200,14 +1200,18 @@ describe('ScrollRegion', () => {
     expect(root.style.getPropertyValue('--ui-scroll-region-overflow-y-start')).toBe('');
   });
 
-  it('UIC-SCROLL-REGION-4.6 asks for edge fades by default on a scrolling region', () => {
-    const { container, rerender } = render(<ScrollRegion showEdgeFades={false}>Rows</ScrollRegion>);
+  it('UIC-SCROLL-REGION-4.6 adds edge fades only when enabled on a scrolling region', () => {
+    const { container, rerender } = render(<ScrollRegion>Rows</ScrollRegion>);
     const root = htmlElement(container.firstElementChild);
     expect(root).not.toHaveAttribute('data-edge-fades');
-    rerender(<ScrollRegion>Rows</ScrollRegion>);
+    rerender(<ScrollRegion showEdgeFades>Rows</ScrollRegion>);
     expect(root).toHaveAttribute('data-edge-fades', 'true');
     expectHooksMatchSpec(container, 'SCROLL-REGION');
-    rerender(<ScrollRegion axis="none">Rows</ScrollRegion>);
+    rerender(
+      <ScrollRegion axis="none" showEdgeFades>
+        Rows
+      </ScrollRegion>,
+    );
     expect(root).not.toHaveAttribute('data-edge-fades');
   });
 
