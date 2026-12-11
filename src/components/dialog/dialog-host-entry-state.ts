@@ -20,7 +20,7 @@ export interface DialogHostEntryClaim {
 }
 
 /** The `render` entry being drawn: its open state and the claim on it. */
-export interface DialogHostEntry {
+interface DialogHostEntry {
   state: DialogHostEntryState;
   claim: DialogHostEntryClaim;
 }
