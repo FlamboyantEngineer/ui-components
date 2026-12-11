@@ -1,0 +1,5 @@
+---
+'@flamboyantengineer/ui-components': minor
+---
+
+Fields, pickers and dates read every locale's numbers and calendars. A number field in an Arabic, Persian or Urdu locale reads a decimal point typed after Latin digits as a decimal point, and currency and unit fields accept their own grouping. A date field in a Thai or other Buddhist-era locale keeps its date while a year is typed and commits the Gregorian date it names. `CalendarView` draws months of the locale's calendar, so a Persian month runs from the 1st of Esfand to its end. Time zone names read their offsets in every locale. `FileUpload` names its list of files by the new `filesLabel` (the provider's `attachmentList` string by default) instead of the command's label, and a read-only `FileField` points its label at that list. Server-rendered questionnaires, choice groups, multi-date fields and emoji pickers match their first client render, and an emoji picker inside a dialog keeps its own id. The primitives export `hasIsoYear`, `createCalendar`, `toCalendar` and the `CalendarSystem` type.

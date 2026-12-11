@@ -7,6 +7,7 @@ import {
 } from '../../src/components/date-time-field/date-time-field.js';
 import type { FieldLabelLayout } from '../../src/components/field/field.js';
 import { Form as UiForm } from '../../src/components/form/form.js';
+import { UiProvider } from '../../src/core/provider.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
 import { CalendarMonths, CalendarWeeks, RangeAvailability } from './date-calendar-cases.js';
 import { DateStates } from './date-states.js';
@@ -339,6 +340,23 @@ function ServerErrors() {
 }
 
 /** Bounds written in another shape than the value, each with a value just outside. */
+function BuddhistYear() {
+  const [committed, setCommitted] = useState<AnyValue>('2026-04-13');
+  return (
+    <UiProvider locale="th-TH">
+      <DateTimeField
+        label="วันส่งของ"
+        defaultValue="2026-04-13"
+        onCommit={setCommitted}
+        data-lab-field="buddhist"
+      />
+      <p>
+        Committed: <output data-lab-output="Buddhist">{JSON.stringify(committed)}</output>
+      </p>
+    </UiProvider>
+  );
+}
+
 function BoundsByMeaning() {
   return (
     <div data-lab-demo="bounds-by-meaning">
@@ -436,6 +454,12 @@ mountLab(
       description="A day bounds a date and time from the start of that day to its end; a date and time bounds a date by its day. Each field here holds a value just outside its bound, so each is invalid."
     >
       <BoundsByMeaning />
+    </LabSection>
+    <LabSection
+      title="Buddhist calendar years"
+      description="The Thai locale shows years in the Buddhist era: 13 April 2026 reads 13/4/2569. Typing another year keeps the date while it is short, and commits the Gregorian date it names."
+    >
+      <BuddhistYear />
     </LabSection>
     <LabSection title="Date and time" description="Edits local time; Now picks the current minute.">
       <DateTimeField label="Meeting" mode="date-time" data-lab-field="instant" />

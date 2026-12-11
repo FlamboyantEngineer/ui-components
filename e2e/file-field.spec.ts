@@ -234,3 +234,22 @@ test.describe('File Field lab', () => {
     await lab.expectAccessible();
   });
 });
+
+test.describe('File Field lab, names', () => {
+  test('UIC-FILE-FIELD-1.5 ties a read-only label to its file list, named by the label', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('file-field');
+    const readOnly = cell(page, 'read-only', 'label-control');
+    const list = readOnly.getByRole('list', { name: 'Attachments' });
+    await expect(list).toBeVisible();
+    await expect(readOnly.locator('label.ui-field__label')).toHaveAttribute(
+      'for',
+      (await list.getAttribute('id')) ?? 'missing',
+    );
+    await expect(
+      cell(page, 'resting', 'label-control').getByRole('list', { name: 'Attachments' }),
+    ).toBeVisible();
+  });
+});
