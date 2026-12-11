@@ -659,7 +659,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="Positions and states"
-      description="Each position expanded and collapsed. Expanded, one strip of tabs sits beside the collapse button; collapsed, a 40 pixel rail of launchers, read bottom to top beside a side edge. Counts above 9 show 9+; the last pane is disabled."
+      description="Each position expanded and collapsed. The resize handle has its own fill and a single line along each long edge. Expanded, one strip of tabs sits beside the collapse button; collapsed, a 40 pixel rail of launchers, read bottom to top beside a side edge. Counts above 9 show 9+; the last pane is disabled."
     >
       <StateMatrix
         axes={{ position: ['start', 'end', 'bottom'], state: ['expanded', 'collapsed'] }}

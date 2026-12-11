@@ -91,7 +91,9 @@ Verification: `src/components/dock-panel/dock-panel.test.tsx`, `e2e/dock-panel.s
 
 While docked, a `ResizeHandle` in a `ui-dock-panel__handle` slot shall resize the panel from its inner edge: a vertical bar beside a side edge and a horizontal one at the bottom, named by the provider's `resizePanel` string from the panel's label, controlling the body and reporting the size and its bounds. Moving it toward the main content grows the panel, in either reading direction. Expanded, it is in the tab order: the arrow keys step 10 pixels, Shift+arrows 2, and Home and End jump to the bounds. Collapsed, it stays visible and draggable but leaves the tab order (`tabIndex="-1"`): the toggle and the launchers expand the panel from the keyboard; with `resizableWhileCollapsed={false}` the collapsed panel has no separator at all. It is disabled without an enabled pane. A pointer drag follows the pointer pixel for pixel in the panel's own pixels, under an ancestor scale too, and the root publishes `data-resizing` while it lasts.
 
-Implementation: `src/components/dock-panel/dock-panel-parts.tsx`, `src/components/split-view/resize-handle.tsx`
+The reference and shadcn stylesheets shall give the separator an opaque fill distinct from the adjacent surfaces and draw one line along each long edge. When the separator is absent, the panel draws a single line along its inner edge.
+
+Implementation: `src/components/dock-panel/dock-panel-parts.tsx`, `src/components/split-view/resize-handle.tsx`, `labs/reference/dock-panel.css`, `labs/shadcn/dock-panel.css`
 Verification: `src/components/dock-panel/dock-panel.test.tsx`, `e2e/dock-panel.spec.ts`
 
 ### UIC-DOCK-PANEL-3.3 - Drag to expand
