@@ -37,12 +37,18 @@ const inYear = (year: number) => {
 };
 
 const between = (start: string, end: string) =>
-  ids(filterTableRows(fruit, columns, { columns: { picked: { start, end } } }));
+  ids(
+    filterTableRows(fruit, { columns: columns, filter: { columns: { picked: { start, end } } } }),
+  );
 
 describe('table filter helpers', () => {
   it('UIC-TABLE-2.9 keeps cells containing a text value, ignoring case', () => {
-    expect(ids(filterTableRows(fruit, columns, { columns: { name: 'AN' } }))).toEqual(['banana']);
-    expect(ids(filterTableRows(fruit, columns, { columns: { weight: '' } }))).toEqual(ids(fruit));
+    expect(
+      ids(filterTableRows(fruit, { columns: columns, filter: { columns: { name: 'AN' } } })),
+    ).toEqual(['banana']);
+    expect(
+      ids(filterTableRows(fruit, { columns: columns, filter: { columns: { weight: '' } } })),
+    ).toEqual(ids(fruit));
   });
 
   it('UIC-TABLE-2.9 matches text and query terms whatever their composition, case and accents', () => {
@@ -50,8 +56,8 @@ describe('table filter helpers', () => {
       { id: 'nfd', name: 'Cre\u0300me brule\u0301e', color: 'Gold', weight: 1, picked: 'soon' },
       { id: 'sharp', name: 'STRAẞE', color: 'Grey', weight: 2, picked: 'soon' },
     ];
-    const matching = (filter: Parameters<typeof filterTableRows>[2]) =>
-      ids(filterTableRows(spelled, columns, filter));
+    const matching = (filter: Parameters<typeof filterTableRows>[1]['filter']) =>
+      ids(filterTableRows(spelled, { columns: columns, filter: filter }));
     expect(matching({ columns: { name: 'CRÈME' } })).toEqual(['nfd']);
     expect(matching({ query: 'brûlée crème' })).toEqual(['nfd']);
     expect(matching({ query: 'brulee creme' })).toEqual(['nfd']);
@@ -62,7 +68,9 @@ describe('table filter helpers', () => {
 
   it('UIC-TABLE-2.9 keeps number cells inside a range with open bounds', () => {
     const within = (min?: number | null, max?: number | null) =>
-      ids(filterTableRows(fruit, columns, { columns: { weight: { min, max } } }));
+      ids(
+        filterTableRows(fruit, { columns: columns, filter: { columns: { weight: { min, max } } } }),
+      );
     expect(within(50, 110)).toEqual(['lemon']);
     expect(within(100)).toEqual(['banana', 'lemon']);
     expect(within(null, 30)).toEqual(['apple']);
@@ -84,25 +92,57 @@ describe('table filter helpers', () => {
       picked: inYear(year),
     }));
     const between = (start: string, end: string) =>
-      ids(filterTableRows(dated, columns, { columns: { picked: { start, end } } }));
+      ids(
+        filterTableRows(dated, {
+          columns: columns,
+          filter: { columns: { picked: { start, end } } },
+        }),
+      );
     expect(between('2024-01-01', '2024-12-31')).toEqual(['2024']);
     expect(between('0999-05-01', '0999-05-01')).toEqual(['999']);
     // 23:30 local time stays on its local day.
     expect(between('2024-05-02', '2024-05-02')).toEqual([]);
   });
 
+  it('UIC-TABLE-2.9 reads a date on its day in the given time zone', () => {
+    // 20:00 UTC on 7 March is 8 March in Tokyo and still 7 March in New York.
+    const dated: Fruit[] = [
+      {
+        id: 'late',
+        name: 'Fig',
+        color: 'Purple',
+        weight: 40,
+        picked: new Date('2026-03-07T20:00:00Z'),
+      },
+    ];
+    const on = (day: string, timeZone: string) =>
+      ids(
+        filterTableRows(dated, {
+          columns: columns,
+          filter: { columns: { picked: { start: day, end: day } } },
+          timeZone: timeZone,
+        }),
+      );
+    expect(on('2026-03-08', 'Asia/Tokyo')).toEqual(['late']);
+    expect(on('2026-03-07', 'Asia/Tokyo')).toEqual([]);
+    expect(on('2026-03-07', 'America/New_York')).toEqual(['late']);
+  });
+
   it('UIC-TABLE-2.9 keeps cells holding a ticked value of a set', () => {
-    expect(ids(filterTableRows(fruit, columns, { columns: { color: ['Red'] } }))).toEqual([
-      'apple',
-      'cherry',
-    ]);
-    expect(ids(filterTableRows(fruit, columns, { columns: { color: [] } }))).toEqual(ids(fruit));
+    expect(
+      ids(filterTableRows(fruit, { columns: columns, filter: { columns: { color: ['Red'] } } })),
+    ).toEqual(['apple', 'cherry']);
+    expect(
+      ids(filterTableRows(fruit, { columns: columns, filter: { columns: { color: [] } } })),
+    ).toEqual(ids(fruit));
   });
 
   it('UIC-TABLE-2.9 combines the query with every column value', () => {
     const filter = { query: 'e', columns: { color: ['Yellow'], weight: { max: 110 } } };
-    expect(ids(filterTableRows(fruit, columns, filter))).toEqual(['lemon']);
-    expect(filterTableRows(fruit, columns, { columns: { unknown: 'x' } })).toBe(fruit);
+    expect(ids(filterTableRows(fruit, { columns: columns, filter: filter }))).toEqual(['lemon']);
+    expect(
+      filterTableRows(fruit, { columns: columns, filter: { columns: { unknown: 'x' } } }),
+    ).toBe(fruit);
   });
 
   it('UIC-TABLE-2.9 drops values that filter nothing', () => {

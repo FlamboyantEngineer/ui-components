@@ -280,7 +280,7 @@ export function CallerFilter() {
   const [filter, setFilter] = useState<TableFilter>({ columns: { color: ['Purple'] } });
   const columns = [requireDefined(filterColumns[0]), requireDefined(filterColumns[1])];
   // The caller filters as the table would, as a server could.
-  const rows = filterTableRows(produce, columns, filter);
+  const rows = filterTableRows(produce, { columns: columns, filter: filter });
   return (
     <div data-lab="caller-filter">
       <Table
