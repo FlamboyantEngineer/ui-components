@@ -242,6 +242,8 @@ export function TableColumnResizer(props: TableColumnResizerProps) {
         pointer.onPointerDown(event);
       }}
       onClick={(event) => event.stopPropagation()}
+      // A touch drag sideways would be taken as a pan and cancelled (UIC-TABLE-4.2).
+      style={{ touchAction: 'none' }}
       {...hooks.slot('resizer', {
         hovered: isHovered,
         resizing: resize.resized !== null,

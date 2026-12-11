@@ -245,4 +245,34 @@ describe('Table row groups', { timeout: 20_000 }, () => {
     rerender(<Table aria-label="Items" rows={[]} columns={columns} groupBy={['kind']} />);
     expect(screen.getByRole('grid', { name: 'Items' })).toBeInTheDocument();
   });
+
+  it('UIC-TABLE-13.1 UIC-TABLE-13.2 heads a date group by its day in the provider zone and a number group in its format', () => {
+    interface Due {
+      id: string;
+      due: Date;
+      amount: number;
+    }
+    // 20:00 UTC on 7 March is already 8 March in Tokyo.
+    const dues: Due[] = [
+      { id: 'a', due: new Date('2026-03-07T20:00:00Z'), amount: 1_234_567.5 },
+      { id: 'b', due: new Date('2026-03-08T01:00:00Z'), amount: 1_234_567.5 },
+    ];
+    const dueColumns: TableColumn<Due>[] = [
+      { id: 'id', header: 'Id' },
+      { id: 'due', header: 'Due' },
+      { id: 'amount', header: 'Amount' },
+    ];
+    const { rerender } = render(
+      <UiProvider locale="en-US" timeZone="Asia/Tokyo">
+        <Table aria-label="Dues" rows={dues} columns={dueColumns} groupBy={['due']} />
+      </UiProvider>,
+    );
+    expect(groups()).toEqual(['Due: Mar 8, 2026']);
+    rerender(
+      <UiProvider locale="de-DE" timeZone="Asia/Tokyo">
+        <Table aria-label="Dues" rows={dues} columns={dueColumns} groupBy={['amount']} />
+      </UiProvider>,
+    );
+    expect(groups()).toEqual(['Amount: 1.234.567,5']);
+  });
 });

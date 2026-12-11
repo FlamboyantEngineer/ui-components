@@ -1,6 +1,6 @@
 import type { NumberBounds } from '../../core/props.js';
 import { isDate } from '../../utils/is-date.js';
-import { toLocalDay } from '../../utils/local-day.js';
+import { toZonedDay } from '../../utils/local-day.js';
 import type { DateRangeValue } from '../date-time-field/date-time-field.js';
 import {
   createFoldedTermsTest,
@@ -63,8 +63,8 @@ function isBound(value: number | null | undefined): value is number {
  * A cell's day as `YYYY-MM-DD`: a date's in local time (years 1 to 9999), or that of a text
  * starting with one.
  */
-function toDay(value: TableCellValue): string | null {
-  if (isDate(value)) return toLocalDay(value);
+function toDay(value: TableCellValue, timeZone: string | undefined): string | null {
+  if (isDate(value)) return toZonedDay(value, timeZone);
   return typeof value === 'string' && isoDay.test(value) ? value.slice(0, 10) : null;
 }
 
@@ -82,9 +82,9 @@ function testNumber({ min, max }: NumberBounds): CellTest {
     typeof value === 'number' && (!isBound(min) || value >= min) && (!isBound(max) || value <= max);
 }
 
-function testDate({ start, end }: DateRangeValue): CellTest {
+function testDate({ start, end }: DateRangeValue, timeZone: string | undefined): CellTest {
   return (value) => {
-    const day = toDay(value);
+    const day = toDay(value, timeZone);
     return day !== null && day >= start && day <= end;
   };
 }
@@ -95,10 +95,10 @@ function testSet(values: readonly string[]): CellTest {
 }
 
 /** The test a column's filter value makes of a cell, or null when the value filters nothing. */
-function createCellTest(value: TableColumnFilterValue): CellTest | null {
+function createCellTest(value: TableColumnFilterValue, timeZone?: string): CellTest | null {
   if (typeof value === 'string') return value.trim() ? testText(value) : null;
   if (Array.isArray(value)) return value.length > 0 ? testSet(value) : null;
-  if (isDateRange(value)) return testDate(value);
+  if (isDateRange(value)) return testDate(value, timeZone);
   if (isNumberRange(value))
     return isBound(value.min) || isBound(value.max) ? testNumber(value) : null;
   return null;
@@ -146,11 +146,12 @@ function readFoldedRowText<T extends TableRow>(row: T, columns: readonly FilterC
 export function createRowMatcher<T extends TableRow>(
   columns: readonly FilterColumn<T>[],
   filter: TableFilter,
+  timeZone?: string,
 ): ((row: T) => boolean) | null {
   const terms = splitMatchTerms(filter.query ?? '', foldAccents);
   const tests = Object.entries(filter.columns ?? {}).flatMap(([id, value]) => {
     const column = columns.find((candidate) => candidate.id === id);
-    const test = createCellTest(value);
+    const test = createCellTest(value, timeZone);
     return column && test ? [{ column, test }] : [];
   });
   if (terms.length === 0 && tests.length === 0) return null;
@@ -163,16 +164,25 @@ export function createRowMatcher<T extends TableRow>(
   };
 }
 
+/** What `filterTableRows` filters by. */
+export interface TableRowFilterOptions<T extends TableRow> {
+  /** The columns whose text the query searches and whose filters apply. */
+  columns: readonly Pick<TableColumn<T>, 'id' | 'getValue' | 'filter'>[];
+  filter: TableFilter;
+  /** The time zone a date's day is read in, as the table reads it in the provider's; else local. */
+  timeZone?: string | undefined;
+}
+
 /**
  * The rows the filter keeps: the query's terms are searched in the text of `columns`, and each
- * column value applies that column's filter. The input array is never modified.
+ * column value applies that column's filter, reading a date's day in `timeZone`. The input array is
+ * never modified.
  */
 export function filterTableRows<T extends TableRow>(
   rows: readonly T[],
-  columns: readonly FilterColumn<T>[],
-  filter: TableFilter,
+  { columns, filter, timeZone }: TableRowFilterOptions<T>,
 ): readonly T[] {
-  const matches = createRowMatcher(columns, filter);
+  const matches = createRowMatcher(columns, filter, timeZone);
   return matches ? rows.filter(matches) : rows;
 }
 

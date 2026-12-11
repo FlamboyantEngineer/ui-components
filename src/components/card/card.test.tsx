@@ -606,6 +606,28 @@ describe('CardGrid', () => {
     expectHooksMatchSpec(container, 'CARD', { slots: ['loader'] });
   });
 
+  it('UIC-CARD-5.2 UIC-COLLECTIONS-1.2 draws the loading item alone while an empty grid loads more', () => {
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        observe() {}
+        disconnect() {}
+      },
+    );
+    const { container } = render(
+      <CardGrid
+        aria-label="Cities"
+        items={[]}
+        emptyState="No cities"
+        loadingState="loadingMore"
+        onLoadMore={() => {}}
+      />,
+    );
+    expect(screen.getByRole('grid')).not.toHaveTextContent('No cities');
+    const loader = container.querySelector('.ui-card-grid__loader');
+    expect(within(htmlElement(loader)).getByRole('status')).toHaveTextContent('Loading');
+  });
+
   it('UIC-CARD-5.2 asks for more cards only while none are loading', () => {
     // An observer that reports the loader in view as soon as it watches it.
     vi.stubGlobal(

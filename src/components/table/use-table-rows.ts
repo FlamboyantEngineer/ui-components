@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import { useTimeZone } from '../../core/clock.js';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { Key } from '../../core/props.js';
 import { useLocale } from '../../primitives/index.js';
@@ -180,6 +181,7 @@ export function useTableRows<T extends TableRow>(options: TableRowsOptions<T>): 
   const columnIds = useMemo(() => new Set(columns.map((column) => String(column.id))), [columns]);
   const sort = useTableSort(options, columnIds, resetPage);
   const { locale } = useLocale();
+  const timeZone = useTimeZone();
 
   // Each step is kept on its own inputs, so a new sort reuses the built and filtered rows, and a
   // new filter the built rows (UIC-TABLE-2.11).
@@ -189,9 +191,9 @@ export function useTableRows<T extends TableRow>(options: TableRowsOptions<T>): 
   );
   const filtered = useMemo(() => {
     const applied = hasQuery ? filter : { ...filter, query: undefined };
-    const matches = isFilterOwned ? createRowMatcher(columns, applied) : null;
+    const matches = isFilterOwned ? createRowMatcher(columns, applied, timeZone) : null;
     return matches ? filterTableNodes(tree, matches) : tree;
-  }, [tree, columns, filter, hasQuery, isFilterOwned]);
+  }, [tree, columns, filter, hasQuery, isFilterOwned, timeZone]);
   const presented = useMemo(() => {
     const compare = sort.isControlled
       ? null

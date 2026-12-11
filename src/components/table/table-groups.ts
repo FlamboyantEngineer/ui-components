@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { Key, SortDescriptor, SortDirection } from '../../core/props.js';
 import { isDate } from '../../utils/is-date.js';
-import { toLocalDay } from '../../utils/local-day.js';
+import { toZonedDay } from '../../utils/local-day.js';
 import { summarizeNumbers } from '../../utils/summarize-numbers.js';
 import { walkTree } from '../../utils/walk-tree.js';
 import { getColumnText } from './table-columns.js';
@@ -83,12 +83,13 @@ function isEmptyCellValue(value: TableCellValue): boolean {
 }
 
 /**
- * A value as the text of a group key or a group header: dates as their local `YYYY-MM-DD` day, as
- * the date filter reads them (a year outside 1 to 9999 as its UTC day in ISO 8601's expanded form).
+ * A value as the text of a group key: dates as their `YYYY-MM-DD` day in `timeZone` (else local
+ * time), as the date filter reads them (a year outside 1 to 9999 as its UTC day in ISO 8601's
+ * expanded form).
  */
-export function formatGroupValue(value: TableCellValue): string {
+export function formatGroupValue(value: TableCellValue, timeZone?: string): string {
   if (isEmptyCellValue(value)) return '';
-  if (isDate(value)) return toLocalDay(value) ?? value.toISOString().split('T')[0] ?? '';
+  if (isDate(value)) return toZonedDay(value, timeZone) ?? value.toISOString().split('T')[0] ?? '';
   return String(value);
 }
 
@@ -142,6 +143,7 @@ interface GroupLevel {
   level: number;
   reserved: Set<Key>;
   collator: Intl.Collator;
+  timeZone: string | undefined;
 }
 
 function encodeGroupPart(value: string): string {
@@ -172,12 +174,13 @@ interface GroupBucket<T> {
 function bucketNodes<T>(
   nodes: readonly TableNode<T>[],
   grouping: ResolvedGrouping<T>,
+  timeZone: string | undefined,
 ): GroupBucket<T>[] {
   const buckets = new Map<string, GroupBucket<T>>();
   for (const node of nodes) {
     const value = grouping.getValue(node.row);
     const kind = getGroupValueKind(value);
-    const text = formatGroupValue(value);
+    const text = formatGroupValue(value, timeZone);
     const identity = `${kind}:${text}`;
     const bucket = buckets.get(identity) ?? { value, kind, text, nodes: [] };
     bucket.nodes.push(node);
@@ -209,7 +212,7 @@ function groupLevel<T>(
   if (!grouping) return nodes;
   const { direction, compareValues } = grouping;
   const order = { direction, compareValues, collator: at.collator };
-  const ordered = bucketNodes(nodes, grouping).sort(
+  const ordered = bucketNodes(nodes, grouping, at.timeZone).sort(
     (left, right) =>
       compareGroupValues(left.value, right.value, order) || compareKinds(left.kind, right.kind),
   );
@@ -230,6 +233,7 @@ function groupLevel<T>(
         level: at.level + 1,
         reserved: at.reserved,
         collator: at.collator,
+        timeZone: at.timeZone,
       }),
     };
   });
@@ -240,6 +244,8 @@ interface GroupNodesOptions {
   locale: string;
   /** Keys group keys must avoid, such as every row id. */
   reservedKeys?: Iterable<Key> | undefined;
+  /** The time zone whose day groups a date, else local time. */
+  timeZone?: string | undefined;
 }
 
 /**
@@ -253,11 +259,12 @@ export function groupTableNodes<T>(
   options: GroupNodesOptions,
 ): readonly TableBodyNode<T>[] {
   if (groupings.length === 0) return nodes;
-  const { locale, reservedKeys = [] } = options;
+  const { locale, reservedKeys = [], timeZone } = options;
   const reserved = new Set(reservedKeys);
   for (const node of walkTree(nodes, (node) => node.children)) reserved.add(node.id);
   const collator = getTextCollator(locale);
-  return groupLevel(nodes, groupings, { prefix: groupKeyPrefix, level: 1, reserved, collator });
+  const at = { prefix: groupKeyPrefix, level: 1, reserved, collator, timeZone };
+  return groupLevel(nodes, groupings, at);
 }
 
 /** The keys of every group header row, nested ones included. */
