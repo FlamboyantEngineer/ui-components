@@ -15,7 +15,8 @@ import {
 } from 'react';
 import { measuredProperty } from '../../core/hooks.js';
 import type { BaseProps, ContainerProps, RefProps } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { codeStrings } from '../../core/strings/index.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { useScrollOverflow } from '../../utils/use-scroll-overflow.js';
 import type { CodeEditorWrap } from '../code-editor/code-editor.js';
@@ -125,7 +126,7 @@ export function CodeBlockActions({ className, ...rest }: CodeBlockActionsProps) 
 
 /** Copies `value`, as the data block's Copy button does. */
 export function CodeBlockCopyButton({ label, className, ...rest }: CodeBlockCopyButtonProps) {
-  const strings = useStrings();
+  const strings = useText(codeStrings);
   return (
     <CopyButton
       {...rest}
@@ -173,6 +174,7 @@ export function CodeBlockContent({
     <pre
       {...rest}
       {...hooks.slot('code', { overflowing: isOverflowing, wrap, lineNumbers }, className)}
+      dir="ltr"
       ref={refs}
       style={style}
       tabIndex={isOverflowing ? 0 : undefined}

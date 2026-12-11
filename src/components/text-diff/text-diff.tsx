@@ -12,7 +12,8 @@ import {
 } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings, diffStrings, historyStrings } from '../../core/strings/index.js';
 import { isEditableTarget } from '../../utils/is-editable-target.js';
 import { getElementByIdWithin } from '../../utils/owner-window.js';
 import { measureInScroller } from '../../utils/scroll-geometry.js';
@@ -97,7 +98,7 @@ function readRowAnchors(container: HTMLElement): ScrollAnchor[] {
 }
 
 function TextDiffHeader({ added, removed, previous, next, changes, onMove }: HeaderProps) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, diffStrings, historyStrings);
   return (
     <div {...hooks.slot('header')}>
       <span {...hooks.slot('summary')}>
@@ -128,7 +129,7 @@ function TextDiffHeader({ added, removed, previous, next, changes, onMove }: Hea
 
 /** The scrolling lines: one pane, or two side by side that scroll together. */
 function TextDiffBody({ blocks, isSplit, fold, options }: BodyProps) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, diffStrings, historyStrings);
   const [oldPane, setOldPane] = useState<HTMLElement | null>(null);
   const [newPane, setNewPane] = useState<HTMLElement | null>(null);
   useSyncedScroll([oldPane, newPane], { getAnchors: readRowAnchors, enabled: isSplit });

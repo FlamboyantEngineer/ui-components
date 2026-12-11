@@ -2,7 +2,8 @@
 
 import { type KeyboardEvent, useRef, useState } from 'react';
 import type { Key, Selection } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings, pickerStrings } from '../../core/strings/index.js';
 import { Dialog } from '../../primitives/index.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { isElement } from '../../utils/is-element.js';
@@ -122,7 +123,7 @@ function TreeSelectDialog<T extends TreeItemData>({
   onChoose,
   onClose,
 }: TreeSelectPopoverProps<T>) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, pickerStrings);
   const [filterText, setFilterText] = useState('');
   const treeRef = useRef<HTMLDivElement>(null);
   const isVirtualized = usePickerVirtualized(virtualized, index.size);

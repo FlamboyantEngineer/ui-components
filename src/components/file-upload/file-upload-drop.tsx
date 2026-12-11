@@ -10,7 +10,8 @@ import {
 } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import { UploadGlyph } from '../../core/glyphs.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { fieldStrings } from '../../core/strings/index.js';
 import { DropZone } from '../../primitives/index.js';
 import { joinIds } from '../../utils/join-ids.js';
 import { Button } from '../button/button.js';
@@ -112,7 +113,7 @@ export function DropZoneCommand(props: CommandProps) {
   const { label, hint, isDisabled, withChooser, readDrop, isDragAcceptable, acceptDirectory } =
     props;
   const { commandId, commandRef, naming, describedBy } = props;
-  const strings = useStrings();
+  const strings = useText(fieldStrings);
   const labelId = useId();
   const ownId = useId();
   const browseId = commandId ?? ownId;

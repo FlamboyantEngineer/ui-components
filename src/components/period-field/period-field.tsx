@@ -2,7 +2,9 @@
 
 import { useToday } from '../../core/clock.js';
 import type { OpenStateProps } from '../../core/events.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import type { TextOfModules } from '../../core/strings.js';
+import { fieldStrings, tableStrings } from '../../core/strings/index.js';
 import { Dialog, DialogTrigger } from '../../primitives/index.js';
 import { readDateBounds } from '../../utils/date-bounds.js';
 import { DEFAULT_DROPDOWN_OFFSET } from '../../utils/overlay-defaults.js';
@@ -44,7 +46,10 @@ type PeriodFormats = ReturnType<typeof usePeriodFormats>;
 function checkPeriod(
   value: string | null,
   options: { granularity: PeriodGranularity; min: number | null; max: number | null },
-  messages: { strings: ReturnType<typeof useStrings>; formats: PeriodFormats },
+  messages: {
+    strings: TextOfModules<[typeof fieldStrings, typeof tableStrings]>;
+    formats: PeriodFormats;
+  },
 ): FieldIssue | null {
   if (value === null) return null;
   const { strings, formats } = messages;
@@ -92,7 +97,7 @@ function clampPeriod(index: PeriodIndex, lower: PeriodIndex, upper: PeriodIndex)
  * with page buttons, bounds and the field's validation, dirty state, restore, undo and menu.
  */
 export function PeriodField(props: PeriodFieldProps) {
-  const strings = useStrings();
+  const strings = useText(fieldStrings, tableStrings);
   const { granularity = 'month', minValue, maxValue } = props;
   const formats = usePeriodFormats(granularity);
   const read = readDateBounds({ minValue, maxValue }, granularity, 'PeriodField');

@@ -7,8 +7,9 @@ import { type DragEvent, type FocusEvent, useLayoutEffect, useState } from 'reac
 import { DragHandleGlyph, MoreVerticalGlyph } from '../../core/glyphs.js';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, Key, RefProps } from '../../core/props.js';
-import { Glyph, useStrings } from '../../core/provider.js';
-import type { UiStrings } from '../../core/strings.js';
+import { Glyph, useText } from '../../core/provider.js';
+import type { TextOfModules } from '../../core/strings.js';
+import { commonStrings, contentStrings, richTextStrings } from '../../core/strings/index.js';
 import { isHTMLElement } from '../../utils/is-element.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { DropdownMenu } from '../dropdown-menu/dropdown-menu.js';
@@ -32,7 +33,10 @@ export interface BlockHandleProps extends RefProps<HTMLDivElement>, BaseProps {
 const hooks = createHooks('block-handle', ['grip', 'menu', 'drop-indicator']);
 
 /** The block menu's commands by entry key: the turn-into entries, then the block actions. */
-function getBlockCommands(strings: UiStrings, controller: RichTextController) {
+function getBlockCommands(
+  strings: TextOfModules<[typeof commonStrings, typeof contentStrings, typeof richTextStrings]>,
+  controller: RichTextController,
+) {
   const turnInto = [...getBlockItems(strings), ...getWrapItems(strings)].filter((item) =>
     controller.supports(item.command),
   );
@@ -50,7 +54,7 @@ function getBlockCommands(strings: UiStrings, controller: RichTextController) {
 }
 
 function toMenuEntries(
-  strings: UiStrings,
+  strings: TextOfModules<[typeof commonStrings, typeof contentStrings, typeof richTextStrings]>,
   controller: RichTextController,
   { turnInto, actions }: ReturnType<typeof getBlockCommands>,
 ): MenuEntry[] {
@@ -94,7 +98,7 @@ function selectBlock(view: EditorView, pos: number) {
  */
 export function BlockHandle({ className, grip = true, menu = true, ...props }: BlockHandleProps) {
   const { ref, ...rest } = props;
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings, richTextStrings);
   const controller = useRichTextController();
   const { surfaceRef, reserveGutter } = useRichTextEditorContext('BlockHandle');
   const hasControls = grip || menu;

@@ -2,7 +2,8 @@
 
 import { type FocusEvent, type ReactNode, useContext, useMemo } from 'react';
 import type { BaseProps } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings, fieldStrings } from '../../core/strings/index.js';
 import {
   Autocomplete,
   type AutocompleteProps,
@@ -62,7 +63,7 @@ function moveCaretToEnd(event: FocusEvent<HTMLInputElement>) {
 }
 
 function OptionList(props: SelectListProps) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, fieldStrings);
   const { items, more, emptyMessage, isMultiple, blockedKeys, renderOption } = props;
   const display = { isMultiple, blockedKeys, renderOption };
   const list = (
@@ -107,7 +108,7 @@ export function SelectList(props: SelectListProps) {
 }
 
 function SelectPopover(props: SelectListProps) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, fieldStrings);
   const state = useContext(OverlayTriggerStateContext);
   const style = usePickerPopoverStyle();
   const { contains } = useFilter({ sensitivity: 'base' });

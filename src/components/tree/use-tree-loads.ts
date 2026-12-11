@@ -2,7 +2,8 @@
 
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Key } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings, contentStrings } from '../../core/strings/index.js';
 import { toErrorMessage } from '../../utils/to-error-message.js';
 import { useLatest } from '../../utils/use-latest.js';
 
@@ -51,7 +52,7 @@ export function useTreeLoads(
   onLoad: ((key: Key) => unknown) | undefined,
   isListed: (key: Key) => boolean,
 ): TreeLoads {
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings);
   const [loads, setLoads] = useState<ReadonlyMap<Key, BranchLoad>>(() => new Map());
   const [prunedFor, setPrunedFor] = useState(() => isListed);
   if (prunedFor !== isListed) {

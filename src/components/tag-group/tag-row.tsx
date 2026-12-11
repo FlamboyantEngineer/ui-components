@@ -14,7 +14,8 @@ import {
 } from 'react';
 import { pickDataAttributes } from '../../core/hooks.js';
 import type { BaseProps, Key, RefProps } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { fieldStrings } from '../../core/strings/index.js';
 import {
   ButtonContext,
   CollectionRendererContext,
@@ -94,7 +95,7 @@ function useRemoveKeys(state: ListState<unknown>, itemKey: Key, isDisabled: bool
  * `removeTagDescription`. Set when the row takes focus, so only the focused row renders for it.
  */
 function useRemoveDescription(allowsRemoving: boolean) {
-  const strings = useStrings();
+  const strings = useText(fieldStrings);
   const [isDescribed, setDescribed] = useState(false);
   const description = useDescription(
     allowsRemoving && isDescribed ? strings.removeTagDescription : undefined,

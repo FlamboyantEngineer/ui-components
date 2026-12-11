@@ -1,6 +1,4 @@
 import { omitUndefined } from '../utils/omit-undefined.js';
-import { requireDefined } from '../utils/require-defined.js';
-import { en } from './locales/index.js';
 import {
   DEFAULT_LOCALE,
   DEFAULT_MESSAGES_LOCALE,
@@ -8,8 +6,8 @@ import {
   type MessageValues,
   type StringModule,
 } from './message-format.js';
-// oxlint-disable-next-line import/no-namespace -- reads every export of the module, which is the point
-import * as modules from './strings/index.js';
+// oxlint-disable-next-line import/no-namespace -- types every export of the module, which is the point
+import type * as modules from './strings/index.js';
 
 type TextOf<M> = M extends StringModule<infer S> ? S : never;
 type Intersection<U> = (U extends unknown ? (value: U) => void : never) extends (
@@ -17,6 +15,12 @@ type Intersection<U> = (U extends unknown ? (value: U) => void : never) extends 
 ) => void
   ? I
   : never;
+
+/** Any text module, whatever text it declares. */
+export type AnyStringModule = StringModule<unknown>;
+
+/** The text of the given modules together: each module's keys, compiled. */
+export type TextOfModules<M extends readonly AnyStringModule[]> = Intersection<TextOf<M[number]>>;
 
 /**
  * Built-in text every component draws from, compiled from a language file for one locale. Text
@@ -40,9 +44,12 @@ export interface UiTranslation<M extends Partial<UiMessages> = Partial<UiMessage
   messages: M;
 }
 
-/** Built-in messages and the language of each supplied replacement. */
+/**
+ * The messages that replace the built-in English, and the language of each. Keys it does not hold
+ * keep their module's English.
+ */
 export interface MessageCatalog {
-  messages: UiMessages;
+  messages: Readonly<Partial<Record<string, string>>>;
   messageLanguages: ReadonlyMap<string, string>;
 }
 
@@ -58,11 +65,8 @@ type ToMessageValues = (...args: never[]) => MessageValues;
 
 type Formatter = (...args: never[]) => string;
 
-const messageArguments: ReadonlyMap<string, ToMessageValues> = new Map(
-  Object.values(modules).flatMap((module: StringModule<unknown>) =>
-    Object.entries<ToMessageValues>(module.arguments),
-  ),
-);
+/** No replacement: every module renders its English. */
+export const englishCatalog: MessageCatalog = { messages: {}, messageLanguages: new Map() };
 
 /** Layers a partial translation and caller overrides over the inherited message catalog. */
 export function mergeMessages(
@@ -90,32 +94,91 @@ export function mergeMessages(
   };
 }
 
-/** Compiles text in each message's language, with numbers in the reader's locale. */
-export function compileStrings(
-  messages: UiMessages,
-  locale: string,
-  messageLanguages?: ReadonlyMap<string, string>,
-): UiStrings {
-  const byKey = new Map(Object.entries(messages));
-  const formatters = [...messageArguments].map(([key, toValues]) => {
-    const message = requireDefined(byKey.get(key));
-    const language = messageLanguages?.get(key) ?? DEFAULT_MESSAGES_LOCALE;
-    const locales = { language, locale };
-    const format: Formatter = (...args) => formatMessage(message, toValues(...args), locales);
-    return [key, format] as const;
-  });
-  const compiled = Object.fromEntries<string | Formatter>([...byKey, ...formatters]);
-  // oxlint-disable-next-line quality/no-chained-type-assertions, typescript/no-unsafe-type-assertion -- every message key is a string or a formatter after compiling, matching UiStrings
-  return compiled as unknown as UiStrings;
+/**
+ * The text a provider (or the defaults, outside every provider) supplies in one locale: modules
+ * compile on first use, once each, and keep their compiled text for later reads.
+ */
+export interface TextSource {
+  catalog: MessageCatalog;
+  locale: string;
+  /** Each module's compiled text. */
+  modules: WeakMap<AnyStringModule, object>;
+  /** The compiled text of modules read together, keyed by their ids. */
+  groups: Map<string, object>;
 }
 
-let defaultStrings: UiStrings | undefined;
+const moduleIds = new WeakMap<AnyStringModule, number>();
+let lastModuleId = 0;
+
+/** A number for the module, given on its first read, which keys the groups it is read in. */
+function idOf(module: AnyStringModule): number {
+  let id = moduleIds.get(module);
+  if (id === undefined) {
+    lastModuleId += 1;
+    id = lastModuleId;
+    moduleIds.set(module, id);
+  }
+  return id;
+}
+
+/** Compiles one module's text in each message's language, with numbers in the reader's locale. */
+function compileModule(module: AnyStringModule, { catalog, locale }: TextSource): object {
+  const toValues = new Map(Object.entries<ToMessageValues>(module.arguments));
+  const entries = Object.entries<string>(module.english).map(([key, english]) => {
+    const message = catalog.messages[key] ?? english;
+    const values = toValues.get(key);
+    if (!values) return [key, message] as const;
+    const language = catalog.messageLanguages.get(key) ?? DEFAULT_MESSAGES_LOCALE;
+    const locales = { language, locale };
+    const format: Formatter = (...args) => formatMessage(message, values(...args), locales);
+    return [key, format] as const;
+  });
+  return Object.fromEntries<string | Formatter>(entries);
+}
+
+/** The compiled text of `modules` from `source`, the same object for the same modules. */
+export function readText<M extends readonly AnyStringModule[]>(
+  source: TextSource,
+  modules: M,
+): TextOfModules<M> {
+  const [only] = modules;
+  let text: object | undefined;
+  if (modules.length === 1 && only) text = compileOne(source, only);
+  else {
+    const key = modules.map(idOf).join(',');
+    text = source.groups.get(key);
+    if (!text) {
+      text = {};
+      for (const module of modules) Object.assign(text, compileOne(source, module));
+      source.groups.set(key, text);
+    }
+  }
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the object holds every key of the modules, each a string or a formatter after compiling
+  return text as TextOfModules<M>;
+}
+
+function compileOne(source: TextSource, module: AnyStringModule): object {
+  let text = source.modules.get(module);
+  if (!text) {
+    text = compileModule(module, source);
+    source.modules.set(module, text);
+  }
+  return text;
+}
+
+/** A source of text in `locale` from `catalog`, compiling nothing until a module is read. */
+export function createTextSource(catalog: MessageCatalog, locale: string): TextSource {
+  return { catalog, locale, modules: new WeakMap(), groups: new Map() };
+}
+
+const defaultSource = createTextSource(englishCatalog, DEFAULT_LOCALE);
 
 /**
- * The built-in English text, compiled on first use rather than when the library loads, so
- * importing a component does no string work until one renders outside every provider.
+ * The built-in English text of `modules`, compiled on first use rather than when the library loads,
+ * so importing a component does no string work until one renders outside every provider.
  */
-export function getDefaultStrings(): UiStrings {
-  defaultStrings ??= compileStrings(en.messages, DEFAULT_LOCALE);
-  return defaultStrings;
+export function getDefaultText<M extends readonly AnyStringModule[]>(
+  ...modules: M
+): TextOfModules<M> {
+  return readText(defaultSource, modules);
 }

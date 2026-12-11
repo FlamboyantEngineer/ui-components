@@ -1,6 +1,7 @@
 // Names accepted file types as kinds a reader knows: `CSV, PDF` and `images` rather than MIME types.
 
-import type { UiStrings } from '../../core/strings.js';
+import type { TextOfModules } from '../../core/strings.js';
+import type { commonStrings, contentStrings, fieldStrings } from '../../core/strings/index.js';
 
 /** MIME types whose subtype does not read as the short name readers know. */
 const knownTypes = new Map<string, string>([
@@ -22,7 +23,10 @@ const knownTypes = new Map<string, string>([
 const plainSubtype = /^(?:x-)?([a-z0-9]{2,5})$/;
 
 /** One accepted type as a reader's kind: `.pdf` and `application/pdf` read `PDF`. */
-function nameFileKind(entry: string, strings: UiStrings): string {
+function nameFileKind(
+  entry: string,
+  strings: TextOfModules<[typeof commonStrings, typeof contentStrings, typeof fieldStrings]>,
+): string {
   const type = entry.trim().toLowerCase();
   if (type.startsWith('.')) return type.slice(1).toUpperCase();
   const [family = '', subtype = ''] = type.split('/');
@@ -32,9 +36,12 @@ function nameFileKind(entry: string, strings: UiStrings): string {
 }
 
 /** The accepted types as distinct kinds, in order, for the default description. */
-export function nameFileKinds(types: readonly string[] | undefined, strings: UiStrings): string {
+export function nameFileKinds(
+  types: readonly string[] | undefined,
+  strings: TextOfModules<[typeof commonStrings, typeof contentStrings, typeof fieldStrings]>,
+): string {
   const kinds = new Set(
     (types ?? []).filter((type) => type.trim()).map((type) => nameFileKind(type, strings)),
   );
-  return [...kinds].join(', ');
+  return strings.itemList([...kinds], 'or');
 }

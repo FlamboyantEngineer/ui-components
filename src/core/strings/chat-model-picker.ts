@@ -1,6 +1,7 @@
+import { english } from '../locales/en/chat-model-picker.js';
 import { defineStrings } from '../message-format.js';
 /** Strings of the chat model picker: its trigger's name and its menu's section titles. */
-interface ChatModelPickerStrings {
+export interface ChatModelPickerStrings {
   /** Titles the menu's section of models. */
   chatModel: string;
   /** Titles the menu's section of reasoning efforts. */
@@ -13,6 +14,6 @@ interface ChatModelPickerStrings {
 }
 
 /** The module's text, with the message values each text function reads its arguments as. */
-export const chatModelPickerStrings = defineStrings<ChatModelPickerStrings>({
+export const chatModelPickerStrings = defineStrings<ChatModelPickerStrings>(english, {
   chatModelTrigger: (model, effort) => ({ model, effort, hasEffort: effort !== undefined }),
 });

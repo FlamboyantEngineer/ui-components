@@ -1,7 +1,8 @@
 // The text codecs of the number fields that type into a text input: nondecimal bases and quantities
 // with units.
 
-import type { UiStrings } from '../../core/strings.js';
+import type { TextOfModules } from '../../core/strings.js';
+import type { contentStrings, fieldStrings } from '../../core/strings/index.js';
 import { getListFormat } from '../../utils/intl-format.js';
 import { formatRadixNumber, type NumberFieldRadix, parseRadixNumber } from './radix-number.js';
 import type { NumberTextCodec } from './text-number-control.js';
@@ -24,7 +25,7 @@ interface QuantityCodecOptions {
   formatOptions: Intl.NumberFormatOptions | undefined;
   /** Formats a number in the field's unit, as its format options say. */
   format: (value: number) => string;
-  strings: UiStrings;
+  strings: TextOfModules<[typeof contentStrings, typeof fieldStrings]>;
 }
 
 /**

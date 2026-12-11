@@ -2,7 +2,8 @@
 
 import type { ReactNode } from 'react';
 import type { CallbackResult } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings, contentStrings } from '../../core/strings/index.js';
 import {
   Collection,
   TableBody as AriaTableBody,
@@ -68,7 +69,7 @@ function TableLoader({
   isLoadingMore,
   loadingMessage,
 }: Pick<TableBodyProps<unknown>, 'onLoadMore' | 'isLoadingMore' | 'loadingMessage'>) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings);
   return (
     <TableLoadMoreItem
       className={hooks.slotClass('loader')}

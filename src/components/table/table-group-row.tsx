@@ -3,7 +3,13 @@
 import { type CSSProperties, type ReactNode, useId } from 'react';
 import { useTimeZone } from '../../core/clock.js';
 import { measuredProperty } from '../../core/hooks.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import {
+  commonStrings,
+  contentStrings,
+  historyStrings,
+  tableStrings,
+} from '../../core/strings/index.js';
 import {
   Cell,
   type CellRenderProps,
@@ -59,7 +65,7 @@ function renderAggregate<T extends TableRow>(
  * provider's time zone and a number in the provider's number format.
  */
 function useGroupHeading<T>(group: TableGroup<T>, format: Intl.NumberFormat): string {
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings, historyStrings, tableStrings);
   const days = useDateFormatter({ dateStyle: 'medium', timeZone: useTimeZone() });
   const { value } = group;
   const text = formatGroupValue(value);
@@ -78,7 +84,7 @@ function GroupLabel<T>(props: {
   label: ReactNode;
   format: Intl.NumberFormat;
 }) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings, historyStrings, tableStrings);
   const count = props.group.rows.length;
   return (
     <>
@@ -122,7 +128,7 @@ function TableGroupRow<T extends TableRow>({
   node: TableGroupNode<T>;
   model: TableRowModel<T>;
 }) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings, historyStrings, tableStrings);
   const format = useNumberFormatter();
   const { group } = node;
   const { structure, pinOffsets } = model;

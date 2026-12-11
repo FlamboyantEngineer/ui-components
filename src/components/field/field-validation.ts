@@ -2,7 +2,8 @@
 
 // How a field decides its validation: its issues, its status and message, and when it shows them.
 import { useCallback, useState } from 'react';
-import type { UiStrings } from '../../core/strings.js';
+import type { TextOfModules } from '../../core/strings.js';
+import type { contentStrings, fieldStrings } from '../../core/strings/index.js';
 import { isEmptyValue } from '../../utils/is-empty-value.js';
 import type { FieldValidationErrors, FieldValidationMode } from './field-scope.js';
 import { isFieldValueEqual } from './field-value.js';
@@ -75,7 +76,7 @@ export function checkFieldValue<T>(
     /** Defaults to `isEmptyValue`. */
     isEmpty?: ((value: T) => boolean) | undefined;
   },
-  strings: UiStrings,
+  strings: TextOfModules<[typeof contentStrings, typeof fieldStrings]>,
 ): FieldIssue[] {
   if (rules.isRequired && (rules.isEmpty ?? isEmptyValue)(value)) {
     return [{ severity: 'error', message: strings.valueRequired, validity: 'valueMissing' }];
@@ -90,7 +91,7 @@ export function checkFieldValue<T>(
 export function resolveFieldValidation(
   issues: readonly FieldIssue[],
   isPending: boolean,
-  strings: UiStrings,
+  strings: TextOfModules<[typeof contentStrings, typeof fieldStrings]>,
 ): FieldValidationResult {
   const errors = issues.filter((issue) => issue.severity === 'error');
   const warnings = issues.filter((issue) => issue.severity === 'warning');
@@ -110,7 +111,7 @@ export function resolveFieldValidation(
 export function selectShownValidation(
   realtime: FieldValidationResult,
   shown: { external: readonly FieldIssue[]; isRevealed: boolean },
-  strings: UiStrings,
+  strings: TextOfModules<[typeof contentStrings, typeof fieldStrings]>,
 ): FieldValidationResult {
   if (shown.isRevealed) return realtime;
   return shown.external.length > 0 ? resolveFieldValidation(shown.external, false, strings) : valid;

@@ -18,7 +18,8 @@ import {
 import { TextMatchProvider } from '../../src/components/text-match/text-match.js';
 import { PlusGlyph, RedoGlyph, UndoGlyph } from '../../src/core/glyphs.js';
 import type { Key } from '../../src/core/props.js';
-import { UiProvider, useStrings } from '../../src/core/provider.js';
+import { UiProvider } from '../../src/core/provider.js';
+import { useStrings } from '../../src/core/use-strings.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
 import { CompactFieldsSection } from './field-compact-cases.js';
 import { ControllerForm } from './field-controller-cases.js';

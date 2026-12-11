@@ -2,6 +2,8 @@
 
 import type { KeyboardEvent } from 'react';
 import type { Key } from '../../core/props.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings, fieldStrings } from '../../core/strings/index.js';
 import { clamp } from '../../utils/clamp.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import type { LinearScale } from '../../utils/linear-scale.js';
@@ -164,6 +166,7 @@ export function MovableChartMarks({
   view: NumericViewport;
   lanes: readonly DrawnChannel[];
 }) {
+  const strings = useText(commonStrings, fieldStrings);
   const bottom = lanes[0]?.y.range[0] ?? 0;
   return (
     <>
@@ -198,7 +201,10 @@ export function MovableChartMarks({
               aria-valuenow={position}
               aria-valuemin={0}
               aria-valuemax={100}
-              aria-valuetext={[view.writeX(m.x), ...describeReadings(lanes, m.x)].join(', ')}
+              aria-valuetext={strings.itemList(
+                [view.writeX(m.x), ...describeReadings(lanes, m.x)],
+                'unit',
+              )}
               onKeyDown={(e) => moveMarkByKey(e, { ...m, value: m.x }, view.axis)}
             >
               <rect x={x - 8} y={0} width={16} height={bottom} fill="transparent" />

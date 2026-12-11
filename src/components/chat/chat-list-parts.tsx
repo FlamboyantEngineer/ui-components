@@ -2,7 +2,8 @@
 
 import type { ReactNode } from 'react';
 import { PlusGlyph } from '../../core/glyphs.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { chatListStrings } from '../../core/strings/index.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { Button } from '../button/button.js';
 import { EmptyState } from '../empty-state/empty-state.js';
@@ -37,7 +38,7 @@ export function SkeletonRows({ count, shape }: { count: number; shape: ChatListL
 
 /** Placeholder rows while the conversations load, and a loading announcement. */
 function LoadingRows({ shape }: { shape: ChatListLoadingRows }) {
-  const strings = useStrings();
+  const strings = useText(chatListStrings);
   return (
     <>
       <SkeletonRows count={loadingRowCount} shape={shape} />
@@ -58,7 +59,7 @@ export function ListEmptyState({
   isSearching: boolean;
   emptyState: ReactNode;
 }) {
-  const strings = useStrings();
+  const strings = useText(chatListStrings);
   if (isLoading) return <LoadingRows shape={loadingRows} />;
   return (
     <div {...listHooks.slot('empty')}>
@@ -83,7 +84,7 @@ export function ListHeader({
   onNew: (() => void) | undefined;
   showSearch: boolean;
 }) {
-  const strings = useStrings();
+  const strings = useText(chatListStrings);
   if (!onNew && !showSearch) return null;
   return (
     <div {...listHooks.slot('header')}>

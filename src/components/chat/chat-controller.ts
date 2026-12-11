@@ -1,7 +1,13 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { useClock, useStrings } from '../../core/provider.js';
+import { useClock, useText } from '../../core/provider.js';
+import {
+  chatControllerStrings,
+  commonStrings,
+  contentStrings,
+  reviewStrings,
+} from '../../core/strings/index.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { useStableArray } from '../../utils/use-stable-array.js';
 import { useStoreValue } from '../../utils/use-store-value.js';
@@ -201,7 +207,7 @@ const composerSend: ChatSendOptions = { allowsEmpty: true };
  * questions, prompt history and uploads. It keeps no backend of its own.
  */
 export function useChatController(options: ChatControllerOptions): ChatController {
-  const strings = useStrings();
+  const strings = useText(chatControllerStrings, commonStrings, contentStrings, reviewStrings);
   const { getNow } = useClock();
   const config = useLatest<ChatEngineConfig>({
     ...options,

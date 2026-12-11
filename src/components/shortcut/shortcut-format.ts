@@ -1,6 +1,7 @@
 // Keyboard chord formatting: one canonical chord, shown in the notation of the reader's platform.
 
-import { getDefaultStrings } from '../../core/strings.js';
+import { getDefaultText } from '../../core/strings.js';
+import { commonStrings } from '../../core/strings/index.js';
 import { warnInDevelopment } from '../../utils/warn-in-development.js';
 
 export type ShortcutPlatform = 'mac' | 'windows' | 'linux';
@@ -209,9 +210,12 @@ export function getShortcutKeySeparator(platform: ShortcutPlatform): string {
   return platform === 'mac' ? '' : '+';
 }
 
+/** A space is drawn by its name: the key itself would draw an empty keycap. */
+const spaceKeycap = 'Space';
+
 /**
  * The keycaps of a chord in display order: modifiers (Control, Alt/Option, Shift, Meta/Command,
- * each once) then the key. An empty key yields no keycaps.
+ * each once) then the key, a space as `Space`. An empty key yields no keycaps.
  */
 export function formatShortcutKeys(
   chord: ShortcutChord,
@@ -220,7 +224,7 @@ export function formatShortcutKeys(
   const { key, modifiers } = resolveChord(chord, platform);
   if (!key) return [];
   const names = keycaps[platform === 'mac' ? 'mac' : 'other'];
-  return [...modifiers.map((modifier) => names[modifier]), key];
+  return [...modifiers.map((modifier) => names[modifier]), key === ' ' ? spaceKeycap : key];
 }
 
 /**
@@ -251,8 +255,8 @@ export function formatShortcutAccessibleText(
   chord: ShortcutChord | ShortcutSequence,
   {
     platform = getShortcutPlatform(),
-    keyName = getDefaultStrings().shortcutKeyName,
-    joinSteps = getDefaultStrings().shortcutThen,
+    keyName = getDefaultText(commonStrings).shortcutKeyName,
+    joinSteps = getDefaultText(commonStrings).shortcutThen,
   }: ShortcutTextOptions = {},
 ): string {
   const names = spokenModifiers[platform === 'mac' ? 'mac' : 'other'];

@@ -141,6 +141,7 @@
 
 .ui-diagram-canvas__node {
   box-sizing: border-box;
+  user-select: none;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -188,6 +189,7 @@
 
 .ui-diagram-canvas__port {
   box-sizing: border-box;
+  user-select: none;
   width: 10px;
   height: 10px;
   padding: 0;

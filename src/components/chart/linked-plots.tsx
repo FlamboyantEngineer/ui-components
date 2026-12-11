@@ -1,7 +1,8 @@
 'use client';
 
 import { useMemo } from 'react';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { contentStrings, dashboardStrings } from '../../core/strings/index.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import type { ChartPlacement } from './chart-placement.js';
 import { LinkedLane } from './linked-lane.js';
@@ -25,7 +26,7 @@ export function LinkedPlots({
   highlights: readonly LinkedChartHighlight[];
 }) {
   const { view, width, height, lanes } = model;
-  const strings = useStrings();
+  const strings = useText(contentStrings, dashboardStrings);
   const { xLabel = strings.chartXAxis, xReferences = [] } = props;
   const xTicks = useMemo(() => view.axis.ticks(), [view.axis]);
   return props.layout === 'overlay' ? (

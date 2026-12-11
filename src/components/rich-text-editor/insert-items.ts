@@ -1,7 +1,8 @@
 import { type GlyphComponent, MinusGlyph } from '../../core/glyphs.js';
 // The blocks the insert menus offer, and how a typed query finds them.
 import type { Key } from '../../core/props.js';
-import type { UiStrings } from '../../core/strings.js';
+import type { TextOfModules } from '../../core/strings.js';
+import type { richTextStrings } from '../../core/strings/index.js';
 import { scoreCompletion } from '../completion-list/completion-match.js';
 import { getBlockItems, getWrapItems } from './format-items.js';
 import type { RichTextCommand } from './rich-text-command.js';
@@ -46,7 +47,7 @@ function scoreInsertItem(item: InsertMenuItem, query: string): number | null {
 
 /** The built-in entries: text blocks, lists, quote and divider, then the caller's own. */
 export function getInsertItems(
-  strings: UiStrings,
+  strings: TextOfModules<[typeof richTextStrings]>,
   extra: readonly InsertMenuItem[] = [],
 ): InsertMenuItem[] {
   const builtIn = [

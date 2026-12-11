@@ -9,7 +9,8 @@
 //     implemented by some spec, and with `everyModuleImplemented` every library module is;
 //   - the reference stylesheet partials (labs/reference/) style every root and slot hook and read
 //     every measured property hook;
-//   - every relative link in specs/ and docs/ reaches a file, and a heading of it when it names one.
+//   - every relative link in specs/ and docs/ reaches a file, and a heading of it when it names one;
+//   - every requirement ID that specs, src/, e2e/ and labs/src/ name is defined by some spec.
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -215,6 +216,25 @@ for (const name of specFiles) {
     hooks?.push(line.trim());
   }
   flush();
+}
+
+// Every requirement ID that running text, source, browser tests and labs name must exist: a renamed
+// or renumbered requirement must not leave stale names behind (the checker's own fixtures in test/
+// are not scanned).
+const ID_MENTION = new RegExp(`\\b${ID}\\b`, 'g');
+const mentionSources = [
+  ...specFiles.map((name) => join(specsDir, name)),
+  ...['src', 'e2e', join('labs', 'src')].flatMap((dir) =>
+    existsSync(join(root, dir)) ? walk(join(root, dir)) : [],
+  ),
+].filter((file) => /\.(md|tsx?|mjs)$/.test(file));
+for (const full of mentionSources) {
+  const text = readFileSync(full, 'utf8');
+  for (const [mention] of text.matchAll(ID_MENTION)) {
+    // A group name (UIC-AREA-2) is defined by its group heading, as a requirement by its own.
+    if (!ids.has(mention))
+      problems.push(`${relativePosix(root, full)}: names ${mention}, which no spec defines`);
+  }
 }
 
 const componentsDir = join(root, 'src', 'components');

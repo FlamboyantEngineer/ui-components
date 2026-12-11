@@ -78,6 +78,13 @@ A typed key, at 5,000 lines of a preset language, takes under 16 ms from key dow
 Implementation: `src/components/code-editor/code-chunks.ts`, `src/components/code-editor/use-code-window.ts`, `src/components/code-editor/code-highlight.tsx`, `src/components/code-editor/code-area.tsx`
 Verification: `src/components/code-editor/code-chunks.test.ts`, `src/components/code-editor/code-layers.test.tsx`, `src/components/code-editor/code-editor.test.tsx`, `e2e/code-editor.spec.ts`
 
+### UIC-CODE-EDITOR-1.11 - Code reads left to right
+
+The editor's surface (`ui-code-editor__surface`, holding the text area, its highlighted copy and the gutter) shall carry `dir="ltr"`, so on a right-to-left page the source the reader edits keeps its order, with the gutter at the left; fields built on the editor, such as an expression field or a math field, follow it. The toolbar and the field's label and messages follow the page.
+
+Implementation: `src/components/code-editor/code-surface.tsx`
+Verification: `src/components/code-editor/code-editor.test.tsx`, `e2e/code-editor.spec.ts`
+
 ## UIC-CODE-EDITOR-2 - Line numbers
 
 ### UIC-CODE-EDITOR-2.1 - Gutter

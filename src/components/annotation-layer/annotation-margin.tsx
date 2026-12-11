@@ -11,7 +11,8 @@ import {
 import { useControllableState } from '../../core/controllable-state.js';
 import type { AriaLabellingProps } from '../../core/events.js';
 import type { BaseProps, Key, RefProps } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings, diffStrings } from '../../core/strings/index.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import { useLatest } from '../../utils/use-latest.js';
@@ -251,7 +252,7 @@ export function AnnotationMargin({
   className,
   ...rest
 }: AnnotationMarginProps) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, diffStrings);
   const [margin, setMargin] = useState<HTMLDivElement | null>(null);
   const rootRefs = useMergedRefs(setMargin, ref);
   const layout = useMarginLayout(margin, { gap, crowding, clearsCurrentOnBlur });

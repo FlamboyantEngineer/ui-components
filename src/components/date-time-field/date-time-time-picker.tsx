@@ -1,7 +1,8 @@
 'use client';
 
 import { useContext } from 'react';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { fieldStrings } from '../../core/strings/index.js';
 import {
   DatePickerStateContext,
   DateRangePickerStateContext,
@@ -82,7 +83,7 @@ function parseDateTimeBounds({ settings, bounds }: PickerTimeProps): PickerBound
 export function DatePickerTime(props: PickerTimeProps) {
   const { settings } = props;
   const bounds = parseDateTimeBounds(props);
-  const strings = useStrings();
+  const strings = useText(fieldStrings);
   const state = useContext(DatePickerStateContext);
   if (!state) return null;
   return (
@@ -101,7 +102,7 @@ export function DatePickerTime(props: PickerTimeProps) {
 export function DateRangePickerTime(props: PickerTimeProps) {
   const { settings } = props;
   const bounds = parseDateTimeBounds(props);
-  const strings = useStrings();
+  const strings = useText(fieldStrings);
   const state = useContext(DateRangePickerStateContext);
   if (!state) return null;
   const shared = {

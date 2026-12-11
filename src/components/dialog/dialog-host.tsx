@@ -20,7 +20,11 @@ import {
   type DialogOpenOptions,
   type DialogRenderOptions,
 } from './dialog-controller.js';
-import { DialogHostEntryContext, type DialogHostEntryState } from './dialog-host-entry-state.js';
+import {
+  type DialogHostEntryClaim,
+  DialogHostEntryContext,
+  type DialogHostEntryState,
+} from './dialog-host-entry-state.js';
 
 export interface DialogHostProps {
   /** The controller whose open modals the host renders. */
@@ -67,8 +71,10 @@ function RenderedEntry({
   handle: DialogHandle<unknown>;
 }) {
   useExitLimit(state.isOpen, state.onExitComplete);
+  const [claim] = useState<DialogHostEntryClaim>(() => ({ owner: null }));
+  const entry = useMemo(() => ({ state, claim }), [state, claim]);
   return (
-    <DialogHostEntryContext value={state}>
+    <DialogHostEntryContext value={entry}>
       {render({ ...state, close: (result) => handle.close(result), handle })}
     </DialogHostEntryContext>
   );

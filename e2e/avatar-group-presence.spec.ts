@@ -45,7 +45,7 @@ test.describe('AvatarGroup presence layouts', () => {
       family: 'avatar-group-presence-cases',
     });
     await expect(cell.getByRole('group')).toHaveAccessibleName(
-      'Maria Santos, Jon Berg, Lena Ortiz, Sam Okafor, Priya Nair, Tom Li, Ines Duarte, Kofi Mensah',
+      'Maria Santos, Jon Berg, Lena Ortiz, Sam Okafor, Priya Nair, Tom Li, Ines Duarte, and Kofi Mensah',
     );
     await expect(
       cell.getByRole('img', {

@@ -56,7 +56,6 @@
   border-radius: var(--ref-radius-sm);
   background: none;
   color: var(--ref-muted);
-  touch-action: none;
 }
 
 /* The grip sits at the middle of the top edge, where tile titles and toolbars rarely reach. */

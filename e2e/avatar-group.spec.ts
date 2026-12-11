@@ -38,7 +38,7 @@ test.describe('Avatar Group lab', () => {
     const cell = matrixCell(page, 'setup=max 3 list=no', { family: 'avatar-group-main' });
     const group = cell.getByRole('group');
     await expect(group).toHaveAccessibleName(
-      'Maria Santos, Jon Berg, Lena Ortiz, Sam Okafor, Priya Nair, Tom Li',
+      'Maria Santos, Jon Berg, Lena Ortiz, Sam Okafor, Priya Nair, and Tom Li',
     );
     await expect(
       group.getByRole('img', { name: '3 more people: Sam Okafor, Priya Nair, Tom Li' }),
@@ -57,7 +57,7 @@ test.describe('Avatar Group lab', () => {
     await lab.open('avatar-group');
     const group = matrix(page, 'avatar-group-main').locator('[data-lab-group="list"]');
     await expect(group).toHaveAccessibleName(
-      'Maria Santos, Jon Berg, Lena Ortiz, Sam Okafor, Priya Nair, Tom Li',
+      'Maria Santos, Jon Berg, Lena Ortiz, Sam Okafor, Priya Nair, and Tom Li',
     );
     const trigger = group.getByRole('button');
     // Styled avatars are boxes, which the name computation pads with spaces.

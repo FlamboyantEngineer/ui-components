@@ -22,7 +22,6 @@ import { useShallowStable } from '../utils/use-shallow-stable.js';
 import { readStoredItem, useDelayedWrite } from './delayed-write.js';
 import type { GlyphComponent, GlyphMap, GlyphName } from './glyph-types.js';
 import { composedDataSlot, mergeClassNames } from './hooks.js';
-import { en } from './locales/index.js';
 import {
   DEFAULT_LOCALE,
   DEFAULT_MESSAGES_LOCALE,
@@ -33,12 +32,16 @@ import {
 import { OverlayPresenceScope } from './overlay-presence.js';
 import { createMemoryStorage, type StoredRead, type UiStorage } from './storage.js';
 import {
-  compileStrings,
-  getDefaultStrings,
+  type AnyStringModule,
+  createTextSource,
+  englishCatalog,
+  getDefaultText,
   mergeMessages,
   type MessageCatalog,
+  readText,
+  type TextOfModules,
+  type TextSource,
   type UiMessages,
-  type UiStrings,
   type UiTranslation,
 } from './strings.js';
 
@@ -158,7 +161,8 @@ interface UiRouter {
 interface UiText {
   catalog: MessageCatalog;
   locales: MessageLocales;
-  strings: UiStrings;
+  /** Compiles each module's text in `locales.locale` on first read; null outside every provider. */
+  source: TextSource | null;
 }
 
 /** The clock and time zone a provider supplies; unset values fall back to the device's. */
@@ -176,17 +180,9 @@ const renderAnchor: UiLinkRenderer = (props) => <a {...props} />;
 const navigateNatively: UiNavigate = (href) => window.location.assign(href);
 
 const defaultText: UiText = {
-  catalog: {
-    // Read on first use, as the strings are: loading the library reads no message.
-    get messages() {
-      return en.messages;
-    },
-    messageLanguages: new Map(),
-  },
+  catalog: englishCatalog,
   locales: { language: DEFAULT_MESSAGES_LOCALE, locale: DEFAULT_LOCALE },
-  get strings() {
-    return getDefaultStrings();
-  },
+  source: null,
 };
 
 // One context per service that changes on its own, so a change to one (a new storage adapter, a
@@ -235,10 +231,9 @@ function useProviderText(
     const locales = { language, locale: resolvedLocale };
     if (catalog === inheritedCatalog && resolvedLocale === parentText.locales.locale) {
       if (language === parentText.locales.language) return parentText;
-      return { catalog, locales, strings: parentText.strings };
+      return { catalog, locales, source: parentText.source };
     }
-    const strings = compileStrings(catalog.messages, resolvedLocale, catalog.messageLanguages);
-    return { catalog, locales, strings };
+    return { catalog, locales, source: createTextSource(catalog, resolvedLocale) };
   }, [parentText, catalog, inheritedCatalog, resolvedLocale, language]);
   return { text, resolvedLocale };
 }
@@ -323,9 +318,13 @@ export function useGlyph(name: GlyphName, fallback: GlyphComponent): GlyphCompon
   return useContext(GlyphContext)[name] ?? fallback;
 }
 
-/** The built-in text in the provider's language. */
-export function useStrings(): UiStrings {
-  return useContext(TextContext).strings;
+/**
+ * The built-in text of the given modules (`src/core/strings/`) in the provider's language. A
+ * component names the modules it reads, so it bundles only their English.
+ */
+export function useText<M extends readonly AnyStringModule[]>(...modules: M): TextOfModules<M> {
+  const { source } = useContext(TextContext);
+  return source ? readText(source, modules) : getDefaultText(...modules);
 }
 
 /**

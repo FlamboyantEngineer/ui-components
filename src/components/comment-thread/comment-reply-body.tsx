@@ -3,7 +3,8 @@
 // A comment's body as text and its default editor, with the thread's mentions
 // (specs/COMMENT-THREAD.md, UIC-COMMENT-THREAD-2.3, UIC-COMMENT-THREAD-3.1).
 
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings, contentStrings } from '../../core/strings/index.js';
 import { CommentComposer } from '../comment-composer/comment-composer.js';
 import type { CommentMentions } from '../comment-composer/comment-mentions.js';
 import { CommentText } from './comment-text.js';
@@ -17,7 +18,7 @@ function DefaultEditor({
   mentions,
   ...options
 }: CommentEditorOptions & { mentions: CommentMentions | undefined }) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings);
   return (
     <CommentComposer
       {...options}

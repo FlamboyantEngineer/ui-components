@@ -145,10 +145,10 @@ describe('StateMachineGraph', () => {
     expect(marker('Shipped')).toHaveAttribute('data-current', 'true');
     expect(marker('Paid')).not.toHaveAttribute('data-current');
     expect(state('Shipped')).toHaveAccessibleDescription(
-      'Current state. Leads to Delivered (deliver), Paid (return). Comes from Paid (ship).',
+      'Current state. Leads to Delivered (deliver) and Paid (return). Comes from Paid (ship).',
     );
     expect(state('Placed')).toHaveAccessibleDescription(
-      'Initial state. Leads to Paid (pay), Cancelled (cancel).',
+      'Initial state. Leads to Paid (pay) and Cancelled (cancel).',
     );
     expect(state('Cancelled')).toHaveAccessibleDescription(
       'Final state. Comes from Placed (cancel).',

@@ -1,6 +1,12 @@
 'use client';
 
-import type { useStrings } from '../../core/provider.js';
+import type { TextOfModules } from '../../core/strings.js';
+import type {
+  commonStrings,
+  contentStrings,
+  dashboardStrings,
+  fieldStrings,
+} from '../../core/strings/index.js';
 import type { MenuEntry } from '../menu/menu.js';
 import type { ChartPlacement } from './chart-placement.js';
 import type { NumericViewport } from './chart-viewport.js';
@@ -23,7 +29,9 @@ export function regionMenuAt(options: {
   yAxes: LinkedChartYAxes;
   /** The bottom of the plot's drawing area, in plot coordinates. */
   bottom: number;
-  s: ReturnType<typeof useStrings>;
+  s: TextOfModules<
+    [typeof commonStrings, typeof contentStrings, typeof dashboardStrings, typeof fieldStrings]
+  >;
 }) {
   const { view, placement, axes, yAxes, bottom, s } = options;
   const plotLeft = view.axis.range[0];

@@ -1,7 +1,8 @@
 'use client';
 
 import type { Selection } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { contentStrings } from '../../core/strings/index.js';
 import { DropdownMenu } from '../dropdown-menu/dropdown-menu.js';
 import { getColumnText } from './table-columns.js';
 import { tableHooks as hooks } from './table-hooks.js';
@@ -33,7 +34,7 @@ function toHidden<T>(
  * menu stays open while columns are toggled.
  */
 export function TableColumnsMenu<T>({ columns, hidden, onHiddenChange }: TableColumnsMenuProps<T>) {
-  const strings = useStrings();
+  const strings = useText(contentStrings);
   const hideable = columns.filter((column) => column.allowsHiding);
   return (
     <DropdownMenu

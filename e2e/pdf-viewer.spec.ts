@@ -815,6 +815,10 @@ test.describe('PDF Viewer lab', () => {
       await page.getByRole('menu').getByRole('menuitem', { name }).click();
     };
     const first = reader.locator('.ui-pdf-viewer__page').first();
+    // UIC-DROPDOWN-MENU-1.3: the menu of a button that mounted disabled, while loading, is named.
+    await reader.getByRole('button', { name: 'More options' }).click();
+    await expect(page.getByRole('menu', { name: 'More options' })).toBeVisible();
+    await page.keyboard.press('Escape');
     await choose('Rotate clockwise');
     await expect.poll(async () => (await box(first)).width > (await box(first)).height).toBe(true);
     const pageBox = await box(first);
@@ -1145,4 +1149,29 @@ test('UIC-PDF-VIEWER-3.7 UIC-PDF-VIEWER-5.9 caller results activate and zoom res
   await reader.getByRole('button', { name: 'Find pears', exact: true }).click();
   await reader.getByRole('button', { name: 'Page 2: Pear', exact: true }).click();
   await expect(reader.locator('[data-lab-output="match"]')).toHaveText('1');
+});
+
+test('UIC-PDF-VIEWER-2.3 keeps the view centre when zooming on a right-to-left page', async ({
+  page,
+  lab,
+}) => {
+  const root = await openCase(page, lab, 'rtl');
+  const scroller = root.locator('.ui-pdf-viewer__scroller');
+  await expect(scroller).toHaveCSS('direction', 'ltr');
+  // The left edge of the zoomed page, then the share of its width in the middle of the view.
+  const centre = () =>
+    scroller.evaluate((element) => {
+      const page = element.querySelector('.ui-pdf-viewer__page');
+      if (!(page instanceof HTMLElement)) throw new Error('no page');
+      const view = element.getBoundingClientRect();
+      const box = page.getBoundingClientRect();
+      return (view.left + view.width / 2 - box.left) / box.width;
+    });
+  await scroller.evaluate((element) => {
+    element.scrollLeft = 0;
+  });
+  const before = await centre();
+  await root.getByRole('button', { name: 'Zoom in' }).click();
+  await expect.poll(() => root.locator('.ui-zoom-control__value').textContent()).not.toBe('200%');
+  await expect.poll(centre).toBeCloseTo(before, 1);
 });

@@ -12,7 +12,8 @@ import {
   SuccessGlyph,
 } from '../../core/glyphs.js';
 import { createHooks } from '../../core/hooks.js';
-import { Glyph, useStrings } from '../../core/provider.js';
+import { Glyph, useText } from '../../core/provider.js';
+import { chatMessageStrings, commonStrings, contentStrings } from '../../core/strings/index.js';
 import { useLocale } from '../../primitives/index.js';
 import { isFocusableElement } from '../../utils/focus-target.js';
 import { formatAbsoluteTime } from '../../utils/relative-time.js';
@@ -150,7 +151,7 @@ function RetryButton({
   onRetry: () => void;
   ref: RefCallback<HTMLButtonElement> | undefined;
 }) {
-  const strings = useStrings();
+  const strings = useText(chatMessageStrings, commonStrings, contentStrings);
   return (
     <Button
       ref={ref}
@@ -184,7 +185,7 @@ function ChatMessageFooter({
     'time' | 'getNow' | 'isEdited' | 'isCancelled' | 'delivery' | 'deliveryPresentation' | 'onRetry'
   > & { retryRef: RefCallback<HTMLButtonElement> }
 >) {
-  const strings = useStrings();
+  const strings = useText(chatMessageStrings, commonStrings, contentStrings);
   if (!time && !isEdited && !isCancelled && !delivery) return null;
   const timeOnly = !isEdited && !isCancelled && !delivery;
   return (
@@ -273,7 +274,7 @@ export function ChatMessageBody({
   origin,
   variant,
 }: ChatMessageBodyProps) {
-  const strings = useStrings();
+  const strings = useText(chatMessageStrings, commonStrings, contentStrings);
   // A transcript announces the failure through its own live region, once: an alert here would be
   // read again each time a virtualized transcript mounts the message.
   const isInTranscript = useIsInTranscript();

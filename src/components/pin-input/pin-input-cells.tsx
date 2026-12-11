@@ -9,7 +9,13 @@ import {
   useState,
 } from 'react';
 import { createHooks } from '../../core/hooks.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import {
+  commonStrings,
+  contentStrings,
+  fieldStrings,
+  tableStrings,
+} from '../../core/strings/index.js';
 import { Group, Input } from '../../primitives/index.js';
 import { clamp } from '../../utils/clamp.js';
 import { containsFocus } from '../../utils/focus-target.js';
@@ -251,7 +257,7 @@ const codeTyping = { spellCheck: false, autoCapitalize: 'off', autoCorrect: 'off
  */
 export function PinInputCells({ control, state, cells, name, onComplete }: PinInputCellsProps) {
   const { length, type } = cells;
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings, fieldStrings, tableStrings);
   const [slots] = useState<CellSlots>(() => createSlotRegistry());
   const firstRef = useMemo(
     () => mergeRefs(control.ref, slots.refAt('cell', 0)),

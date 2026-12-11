@@ -5,7 +5,8 @@ import { useControllableState } from '../../core/controllable-state.js';
 import { ChevronLeftGlyph, ChevronRightGlyph } from '../../core/glyphs.js';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { contentStrings } from '../../core/strings/index.js';
 import { useLocale, useNumberFormatter } from '../../primitives/index.js';
 import { clamp } from '../../utils/clamp.js';
 import { Button } from '../button/button.js';
@@ -97,7 +98,7 @@ export const Pagination = memo(function Pagination({
   id,
   ...rest
 }: PaginationProps) {
-  const strings = useStrings();
+  const strings = useText(contentStrings);
   const { direction } = useLocale();
   const numberFormat = useNumberFormatter();
   const [requested, setPage] = useControllableState(page, defaultPage, onPageChange);

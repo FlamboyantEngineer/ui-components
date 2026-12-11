@@ -4,7 +4,8 @@ import { type KeyboardEvent, useCallback, useMemo } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { AriaLabellingProps, ExpansionProps } from '../../core/events.js';
 import type { BaseProps, Key, RefProps } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings, historyStrings, structureStrings } from '../../core/strings/index.js';
 import {
   type ComparedTreeRow,
   type CompareTreeNode,
@@ -151,7 +152,7 @@ function useTreeCompareRowCallbacks<T extends CompareTreeNode>(
   renderLabel: TreeCompareLabelRenderer<T> | undefined,
   reveal: (key: Key) => void,
 ) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, historyStrings, structureStrings);
   const latestReveal = useLatest(reveal);
   const getTextValue = useCallback((row: Row<T>) => nameRow(row, strings), [strings]);
   const renderRow = useCallback(
@@ -180,7 +181,7 @@ function useTreeCompareRowCallbacks<T extends CompareTreeNode>(
  * between a moved node's two positions and a summary of the counts.
  */
 export function TreeCompare<T extends CompareTreeNode>(props: TreeCompareProps<T>) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, historyStrings, structureStrings);
   const model = useTreeCompareModel(props);
   const { navigation, rows, counts, hasChanges, isFiltered, setFiltered } = model;
   const { expanded, setExpanded, onAction, onItemKeyDown } = model;

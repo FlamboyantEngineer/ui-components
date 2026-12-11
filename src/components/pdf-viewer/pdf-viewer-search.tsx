@@ -2,7 +2,8 @@
 
 import type { RefObject } from 'react';
 import type { Key } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { contentStrings } from '../../core/strings/index.js';
 import { FindBar, FindBarLandmarkContext } from '../find-bar/find-bar.js';
 import type { PdfSearchOptions } from './pdf-search.js';
 import { pdfViewerHooks as hooks } from './styling-hooks.js';
@@ -30,7 +31,7 @@ function toSearchOptions(keys: ReadonlySet<Key>): PdfSearchOptions {
 
 /** The viewer's find row, a Find Bar: the find box, the result count, the match buttons and the options. */
 export function PdfViewerSearch({ search, fieldRef }: PdfViewerSearchProps) {
-  const strings = useStrings();
+  const strings = useText(contentStrings);
   const { options, setOptions } = search;
   return (
     // The find row is part of its component, not a landmark of the page.

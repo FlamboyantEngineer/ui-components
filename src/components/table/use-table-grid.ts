@@ -2,7 +2,8 @@
 
 import { type ReactNode, useMemo } from 'react';
 import type { Key, Selection } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings, contentStrings, planningStrings } from '../../core/strings/index.js';
 import { mergeProps } from '../../utils/merge-props.js';
 import type { CollectionDragAndDropOptions } from '../../utils/use-reorder-drag-and-drop.js';
 import type { TableProps } from './table.js';
@@ -75,7 +76,7 @@ function resolveStatus(props: StatusProps, isEmpty: boolean): TableStatus | null
 }
 
 function useStatusMessage(props: StatusProps, status: TableStatus | null): ReactNode {
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings, planningStrings);
   if (status === 'error') return props.errorMessage;
   if (status === 'loading') return props.loadingMessage ?? strings.loading;
   return props.emptyState ?? strings.noResults;

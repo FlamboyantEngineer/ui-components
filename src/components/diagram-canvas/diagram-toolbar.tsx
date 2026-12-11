@@ -1,7 +1,8 @@
 'use client';
 
 import { ExpandGlyph } from '../../core/glyphs.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings, diagramStrings } from '../../core/strings/index.js';
 import { Button } from '../button/button.js';
 import { SegmentedChoice } from '../segmented-choice/segmented-choice.js';
 import { ZoomControl } from '../zoom-control/zoom-control.js';
@@ -26,7 +27,7 @@ export function DiagramToolbar({
   showZoomReset,
   onViewChange,
 }: DiagramToolbarProps) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, diagramStrings);
   const { viewport, zoomTo, fit } = controller.view;
   return (
     <div {...hooks.slot('toolbar')}>

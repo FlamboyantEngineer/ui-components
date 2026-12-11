@@ -438,7 +438,7 @@ Verification: `src/components/message-composer/message-reference.test.tsx`, `src
 
 ### UIC-MESSAGE-COMPOSER-10.2 - Reference preview
 
-A reference's `preview` shall open on hover and on keyboard focus, so pointer and keyboard users reach it alike. With `href` the link is the trigger and the preview opens in a [Hover Card](HOVER-CARD.md) (`ui-message-reference__preview`). Without `href` the label becomes a hover [Preview Trigger](HOVER-CARD.md) button, named by the label, whose preview opens without taking focus. Without `preview` the label is a link or plain text, and takes no focus of its own.
+A reference's `preview` shall open on hover and on keyboard focus, so pointer and keyboard users reach it alike. With `href` the link is the trigger and the preview opens in a [Hover Card](HOVER-CARD.md) (`ui-message-reference__preview`), a dialog named by the reference's label and name. Without `href` the label becomes a hover [Preview Trigger](HOVER-CARD.md) button, named by the label, whose preview opens without taking focus. Without `preview` the label is a link or plain text, and takes no focus of its own.
 
 Implementation: `src/components/message-composer/message-reference.tsx`
 Verification: `src/components/message-composer/message-reference.test.tsx`

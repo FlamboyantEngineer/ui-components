@@ -2,7 +2,8 @@
 
 import { ChevronLeftGlyph, ChevronRightGlyph } from '../../core/glyphs.js';
 import type { BaseProps } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings } from '../../core/strings/index.js';
 import { useLocale } from '../../primitives/index.js';
 import { Button } from './button.js';
 
@@ -17,7 +18,7 @@ interface ScrollStripButtonProps extends BaseProps {
  * button, so the strip's fade, not a boxed button, marks the edge.
  */
 export function ScrollStripButton({ edge, isHidden, onPress, ...rest }: ScrollStripButtonProps) {
-  const strings = useStrings();
+  const strings = useText(commonStrings);
   const pointsLeft = (edge === 'start') !== (useLocale().direction === 'rtl');
   return (
     <Button

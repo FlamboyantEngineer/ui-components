@@ -283,6 +283,7 @@ export function ResizeHandle({
       <div
         {...rest}
         {...interactive}
+        style={{ touchAction: 'none' }}
         role="separator"
         aria-orientation={orientation}
         aria-valuenow={Math.round(value)}

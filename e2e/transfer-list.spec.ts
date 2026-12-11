@@ -25,7 +25,7 @@ test.describe('Transfer List lab', () => {
       'true',
     );
     await expect(
-      cell('disabled').getByRole('searchbox', { name: 'Filter available' }),
+      cell('disabled').getByRole('searchbox', { name: 'Filter Available' }),
     ).toBeDisabled();
     await expect(cell('empty').locator('.ui-transfer-list__empty')).toHaveText([
       'No items',
@@ -93,13 +93,13 @@ test.describe('Transfer List lab', () => {
   }) => {
     await lab.open('transfer-list');
     const itinerary = field(page, 'itinerary');
-    await itinerary.getByRole('searchbox', { name: 'Filter available' }).fill('LI');
+    await itinerary.getByRole('searchbox', { name: 'Filter Available' }).fill('LI');
     await expect(itinerary.getByRole('grid', { name: 'Available' }).getByRole('row')).toHaveCount(
       2,
     );
-    await itinerary.getByRole('button', { name: 'Move all to chosen' }).click();
+    await itinerary.getByRole('button', { name: 'Move all to Chosen' }).click();
     await expect(output(page, 'itinerary')).toHaveText('lisbon, lima');
-    await itinerary.getByRole('searchbox', { name: 'Filter available' }).fill('zz');
+    await itinerary.getByRole('searchbox', { name: 'Filter Available' }).fill('zz');
     await expect(itinerary.locator('[data-side="available"] .ui-transfer-list__empty')).toHaveText(
       'No results',
     );
@@ -119,11 +119,11 @@ test.describe('Transfer List lab', () => {
     await lab.open('transfer-list');
     const selectMatches = async (name: string, query: string, firstRow: string) => {
       const example = field(page, name);
-      const filter = example.getByRole('searchbox', { name: 'Filter available' });
+      const filter = example.getByRole('searchbox', { name: 'Filter Available' });
       await filter.fill(query);
       await example.getByRole('row', { name: firstRow }).press('Control+a');
       await filter.fill('');
-      await example.getByRole('button', { name: 'Move selected to chosen' }).click();
+      await example.getByRole('button', { name: 'Move selected to Chosen' }).click();
     };
 
     await selectMatches('itinerary', 'LI', 'Lisbon');
@@ -148,7 +148,7 @@ test.describe('Transfer List lab', () => {
     await expect(available.getByRole('row', { name: 'Record 5000' })).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(output(page, 'records')).toHaveText('1 chosen');
-    await records.getByRole('button', { name: 'Move all to chosen' }).click();
+    await records.getByRole('button', { name: 'Move all to Chosen' }).click();
     await expect(output(page, 'records')).toHaveText('5000 chosen');
     const chosen = records.getByRole('grid', { name: 'Chosen' });
     await expect(chosen.locator('.ui-transfer-list__count')).toHaveCount(0);

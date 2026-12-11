@@ -1,8 +1,9 @@
 'use client';
 
 import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { useStrings } from '../../core/provider.js';
-import type { UiStrings } from '../../core/strings.js';
+import { useText } from '../../core/provider.js';
+import type { TextOfModules } from '../../core/strings.js';
+import { fieldStrings } from '../../core/strings/index.js';
 import { Button as AriaButton, Input, TextField } from '../../primitives/index.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { joinIds } from '../../utils/join-ids.js';
@@ -49,7 +50,11 @@ function findDraftIssue(
     valueFormat,
     isRequired,
     strings,
-  }: { valueFormat: ColorFieldFormat; isRequired: boolean; strings: UiStrings },
+  }: {
+    valueFormat: ColorFieldFormat;
+    isRequired: boolean;
+    strings: TextOfModules<[typeof fieldStrings]>;
+  },
 ): FieldIssue | null {
   if (draft === null) return null;
   if (!draft.trim()) {
@@ -92,7 +97,7 @@ export function ColorEntry({
   textInput,
   pickerIssue,
 }: ColorEntryProps) {
-  const strings = useStrings();
+  const strings = useText(fieldStrings);
   const alphaId = useId();
   const { spellCheck, ...typing } = textInput;
   const aria = toAriaControlProps(control);

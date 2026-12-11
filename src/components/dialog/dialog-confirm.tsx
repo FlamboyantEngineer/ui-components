@@ -3,7 +3,8 @@
 import { type ReactNode, useId, useRef } from 'react';
 import { InfoGlyph, SuccessGlyph, WarningGlyph } from '../../core/glyphs.js';
 import type { BaseProps, CallbackResult, RefProps, Tone } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings } from '../../core/strings/index.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { Icon, type IconSource, toIconProps } from '../icon/icon.js';
 import { AlertDialog, type DialogAction, type DialogProps } from './dialog.js';
@@ -110,7 +111,7 @@ export function AlertDialogConfirmation({
   className,
   ...rest
 }: AlertDialogConfirmationProps) {
-  const strings = useStrings();
+  const strings = useText(commonStrings);
   const messageId = useId();
   const { isClosingByAction, toAction } = useClosingAction();
   const hasCancel = cancelLabel !== null;

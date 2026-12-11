@@ -2,7 +2,9 @@
 
 import { memo, type ReactNode, type RefCallback, type RefObject, useMemo } from 'react';
 import type { Key } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import type { TextOfModules } from '../../core/strings.js';
+import { diagramStrings } from '../../core/strings/index.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import { type DiagramLinks, formatDiagramLink } from './diagram-links.js';
 import type { DiagramNode } from './diagram-model.js';
@@ -28,17 +30,13 @@ interface DiagramNodesProps<T> {
 /** Each node's description: the labels of the nodes it leads to and comes from. */
 function describeLinks(
   links: ReadonlyMap<Key, DiagramLinks>,
-  strings: ReturnType<typeof useStrings>,
+  strings: TextOfModules<[typeof diagramStrings]>,
 ): Map<Key, string> {
   const descriptions = new Map<Key, string>();
   for (const [id, { outgoing, incoming }] of links) {
     const parts = [
-      outgoing.length > 0
-        ? strings.diagramOutgoing(outgoing.map(formatDiagramLink).join(', '))
-        : '',
-      incoming.length > 0
-        ? strings.diagramIncoming(incoming.map(formatDiagramLink).join(', '))
-        : '',
+      outgoing.length > 0 ? strings.diagramOutgoing(outgoing.map(formatDiagramLink)) : '',
+      incoming.length > 0 ? strings.diagramIncoming(incoming.map(formatDiagramLink)) : '',
     ];
     descriptions.set(id, parts.filter(Boolean).join(' '));
   }
@@ -57,7 +55,7 @@ function DiagramNodesLayer<T>({
   controller,
   renderNode,
 }: DiagramNodesProps<T>) {
-  const strings = useStrings();
+  const strings = useText(diagramStrings);
   const descriptions = useMemo(() => describeLinks(links, strings), [links, strings]);
   return (
     <>

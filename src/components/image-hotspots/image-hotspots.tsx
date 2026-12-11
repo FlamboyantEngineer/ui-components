@@ -5,7 +5,8 @@ import { useControllableState } from '../../core/controllable-state.js';
 import type { AriaLabellingProps } from '../../core/events.js';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, Key, RefProps, Tone } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings, contentStrings, mediaStrings } from '../../core/strings/index.js';
 import { layoutMedia } from '../../utils/layout-media.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import { useElementSize } from '../../utils/use-element-size.js';
@@ -191,7 +192,7 @@ export function ImageHotspots({
   'aria-details': ariaDetails,
   ...rest
 }: ImageHotspotsProps) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings, mediaStrings);
   const { viewportRef, canvasRef, zoom, setZoom, canvas, onKeyDown } = useSurfaceZoom({
     natural: { width, height },
     zoom: givenZoom,

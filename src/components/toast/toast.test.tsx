@@ -391,6 +391,22 @@ describe('ToastRegion', () => {
     expect(contentRole('Sent')).toHaveAttribute('aria-atomic', 'true');
   });
 
+  it('UIC-TOAST-2.2 announces a polite toast through a live region already on the page', () => {
+    const queue = createToastQueue({ defaultTimeout: 0 });
+    const { container } = render(<ToastRegion queue={queue} />);
+    // The region's announcer is on the page before any toast arrives.
+    const polite = container.querySelector('.ui-announcer__polite');
+    expect(polite).toHaveAttribute('role', 'status');
+    expect(polite).toBeEmptyDOMElement();
+    act(() => {
+      queue.add({ tone: 'info', title: 'Draft saved', description: 'Saved to Report.pdf' });
+      queue.add({ tone: 'danger', title: 'Upload failed' });
+    });
+    expect(polite).toHaveTextContent('Draft saved Saved to Report.pdf');
+    expect(polite).not.toHaveTextContent('Upload failed');
+    expect(contentRole('Draft saved')).toHaveAttribute('role', 'status');
+  });
+
   it('UIC-TOAST-2.2 moves focus to the next toast when a focused toast closes', async () => {
     const user = userEvent.setup();
     const queue = createToastQueue({ defaultTimeout: 0 });

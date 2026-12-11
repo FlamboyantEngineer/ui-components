@@ -1,12 +1,22 @@
 'use client';
 
-import { createContext, type ReactNode, useContext, useId, useRef } from 'react';
+import {
+  createContext,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useId,
+  useRef,
+  useState,
+} from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { OpenStateProps, PressEventProps } from '../../core/events.js';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
 import { Button as AriaButton, Dialog, Provider } from '../../primitives/index.js';
 import { containsFocus } from '../../utils/focus-target.js';
+import { isElement } from '../../utils/is-element.js';
+import { getElementByIdFrom } from '../../utils/owner-window.js';
 import { useCloseWhenLocked } from '../../utils/use-close-when-locked.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { PopoverPanel } from '../popover/popover.js';
@@ -64,7 +74,32 @@ export function usePreviewOwner(): PreviewOwner | null {
   return useContext(PreviewOwnerContext);
 }
 
-/** Hover previews announce their content without taking focus; press previews take dialog focus. */
+/**
+ * The text an element is named by from its content, as the accessible-name rules read it for a
+ * button: an `aria-label` stands for its element, hidden parts are skipped, and text is joined.
+ */
+function readContentName(node: Node): string {
+  if (node.nodeType === node.TEXT_NODE) return node.textContent ?? '';
+  if (!isElement(node)) return '';
+  if (node.getAttribute('aria-hidden') === 'true' || node.hasAttribute('hidden')) return '';
+  const label = node.getAttribute('aria-label');
+  if (label !== null && label.trim() !== '') return ` ${label} `;
+  return Array.from(node.childNodes, readContentName).join('');
+}
+
+/** The name a trigger gives itself, for a dialog that can no longer read it from the trigger. */
+function readTriggerName(trigger: HTMLElement | null): string | undefined {
+  if (!trigger) return undefined;
+  const name = readContentName(trigger).replaceAll(/\s+/g, ' ').trim();
+  return name === '' ? undefined : name;
+}
+
+/**
+ * Hover previews announce their content without taking focus and are named by their trigger.
+ * Press previews take dialog focus over a page made inert, where a name read through
+ * `aria-labelledby` from the inert trigger is empty in Chromium, so they copy the trigger's name
+ * when they open.
+ */
 function PreviewDialog({
   isPreview,
   label,
@@ -76,17 +111,29 @@ function PreviewDialog({
   triggerId: string;
   children: ReactNode;
 }) {
+  // Read from the page as the preview opens, through the dialog's own element.
+  const [modalName, setModalName] = useState<string>();
+  const readsName = label === undefined && !isPreview;
+  const nameRef = useCallback(
+    (node: HTMLElement | null) => {
+      if (node && readsName) setModalName(readTriggerName(getElementByIdFrom(node, triggerId)));
+    },
+    [readsName, triggerId],
+  );
+  const name = label ?? modalName;
   const props = {
     className: hooks.slotClass('content'),
-    'aria-label': label,
-    'aria-labelledby': label ? undefined : triggerId,
+    'aria-label': name,
+    'aria-labelledby': name ? undefined : triggerId,
   };
   return isPreview ? (
     <section {...props} role="dialog">
       {children}
     </section>
   ) : (
-    <Dialog {...props}>{children}</Dialog>
+    <Dialog {...props} ref={nameRef}>
+      {children}
+    </Dialog>
   );
 }
 

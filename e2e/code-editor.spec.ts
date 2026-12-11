@@ -1040,3 +1040,48 @@ test('UIC-CODE-EDITOR-1.7 keeps the caret after lines pasted into the middle of 
   await expect(input).toHaveValue('pick(a b cfruit.ripe)');
   expect(await input.evaluate((element: HTMLTextAreaElement) => element.selectionStart)).toBe(10);
 });
+
+test('UIC-CODE-EDITOR-1.11 keeps the source left to right on a right-to-left page', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('code-editor');
+  const demo = page.locator('[data-lab-demo="rtl"]');
+  const editor = demo.getByRole('textbox', { name: 'Source' });
+  expect(await editor.evaluate((element) => getComputedStyle(element).direction)).toBe('ltr');
+  const highlight = demo.locator('.ui-code-editor__highlight');
+  expect(await highlight.evaluate((element) => getComputedStyle(element).direction)).toBe('ltr');
+  const lefts = await highlight.evaluate(characterLefts, 'function total(items) {');
+  expect(lefts?.first).toBeLessThan(lefts?.last ?? 0);
+  // The gutter stays at the left of the text.
+  const gutter = await demo.locator('.ui-code-editor__gutter').boundingBox();
+  const text = await editor.boundingBox();
+  expect(gutter?.x ?? 0).toBeLessThan(text?.x ?? 0);
+});
+
+/**
+ * Where the first and last characters of `text`'s first occurrence inside `root` are drawn, from
+ * the left: left to right text draws the first one further left.
+ */
+function characterLefts(root: Element, text: string): { first: number; last: number } | null {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  let whole = '';
+  const nodes: Array<{ node: Text; start: number }> = [];
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if (node instanceof Text) {
+      nodes.push({ node, start: whole.length });
+      whole += node.data;
+    }
+  }
+  const at = whole.indexOf(text);
+  if (at < 0) return null;
+  const leftOf = (offset: number) => {
+    const holder = nodes.findLast((entry) => entry.start <= offset);
+    if (!holder) return Number.NaN;
+    const range = document.createRange();
+    range.setStart(holder.node, offset - holder.start);
+    range.setEnd(holder.node, offset - holder.start + 1);
+    return range.getBoundingClientRect().left;
+  };
+  return { first: leftOf(at), last: leftOf(at + text.length - 1) };
+}

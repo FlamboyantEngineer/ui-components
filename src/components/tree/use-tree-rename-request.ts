@@ -1,7 +1,8 @@
 'use client';
 
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings, contentStrings } from '../../core/strings/index.js';
 import { toErrorMessage } from '../../utils/to-error-message.js';
 
 interface TreeRenameRequest {
@@ -14,7 +15,7 @@ interface TreeRenameRequest {
 
 /** An inline rename's pending/error feedback, scoped to the editing session that submitted it. */
 export function useTreeRenameRequest(): TreeRenameRequest {
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings);
   const token = useRef<symbol | null>(null);
   const [pending, setPending] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);

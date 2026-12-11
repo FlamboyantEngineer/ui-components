@@ -11,7 +11,8 @@ import {
 } from 'react';
 import { PlusGlyph } from '../../core/glyphs.js';
 import type { Key } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings, planningStrings } from '../../core/strings/index.js';
 import {
   type DragAndDropOptions,
   GridList,
@@ -337,7 +338,7 @@ function BoardCards<T extends { id: Key }>({
  * collapsed column's cell keeps its cards mounted, drawn narrower, without the add-card button.
  */
 export function BoardCell<T extends { id: Key }>(props: BoardCellProps<T>) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, planningStrings);
   const { address, isCollapsed, isOverLimit, labelledBy, options } = props;
   const { onAddCard } = options;
   const data = { collapsed: isCollapsed, overLimit: isOverLimit };

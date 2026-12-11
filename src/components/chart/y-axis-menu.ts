@@ -1,11 +1,12 @@
 'use client';
 
-import type { useStrings } from '../../core/provider.js';
+import type { TextOfModules } from '../../core/strings.js';
+import type { dashboardStrings } from '../../core/strings/index.js';
 import type { MenuEntry } from '../menu/menu.js';
 import type { LinkedChartAxis } from './linked-model.js';
 import { type LinkedChartYAxes, showsZero } from './use-y-zoom.js';
 
-type Strings = ReturnType<typeof useStrings>;
+type Strings = TextOfModules<[typeof dashboardStrings]>;
 type PlaceZero = (axis: LinkedChartAxis, pixel: number) => void;
 
 /**

@@ -4,7 +4,8 @@ import { memo, type ReactNode, useMemo } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import { mergeClassNames } from '../../core/hooks.js';
 import type { BaseProps, Orientation, RefProps } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { contentStrings, dashboardStrings } from '../../core/strings/index.js';
 import { useLocale } from '../../primitives/index.js';
 import { getNumberFormat } from '../../utils/intl-format.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -96,7 +97,7 @@ interface BarPlotProps {
  */
 const BarPlot = memo(function BarPlot(props: BarPlotProps) {
   const { geometry, width, height, categories, series, orientation, references } = props;
-  const strings = useStrings();
+  const strings = useText(contentStrings, dashboardStrings);
   const { writeValue } = props;
   const isVertical = orientation === 'vertical';
   const points = useChartPoints(geometry.bars, !isVertical);
@@ -178,7 +179,7 @@ export function BarChart(props: BarChartProps) {
     ref,
     ...rest
   } = chartProps;
-  const strings = useStrings();
+  const strings = useText(contentStrings, dashboardStrings);
   const { width, element, frameRef } = useChartFrame(ref);
   const format = getNumberFormat(useLocale().locale, scale.formatOptions);
   const [hidden, setHidden] = useHiddenKeys({ hiddenKeys, defaultHiddenKeys, onHiddenKeysChange });

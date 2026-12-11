@@ -2,7 +2,8 @@
 
 import { memo } from 'react';
 import { PlusGlyph } from '../../core/glyphs.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { queryStrings } from '../../core/strings/index.js';
 import { isOneOf } from '../../utils/is-one-of.js';
 import { Button } from '../button/button.js';
 import { SegmentedChoice } from '../segmented-choice/segmented-choice.js';
@@ -25,7 +26,7 @@ interface ConditionGroupViewProps {
 
 /** A group's buttons that add a rule and, above the depth limit, a nested group. */
 function GroupActions({ groupId, depth }: { groupId: string; depth: number }) {
-  const strings = useStrings();
+  const strings = useText(queryStrings);
   const { maxDepth, actions, elementId } = useConditionBuilder();
   return (
     <div {...hooks.slot('group-actions')}>
@@ -64,7 +65,7 @@ export const ConditionGroupView = memo(function ConditionGroupView({
   index,
   count,
 }: ConditionGroupViewProps) {
-  const strings = useStrings();
+  const strings = useText(queryStrings);
   const { actions, elementId, showActionButtons } = useConditionBuilder();
   const isRoot = index === undefined;
   const size = group.rules.length;

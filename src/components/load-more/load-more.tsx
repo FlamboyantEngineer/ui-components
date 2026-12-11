@@ -3,8 +3,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createHooks, mergeClassNames } from '../../core/hooks.js';
 import type { BaseProps, CallbackResult, ControlSize, RefProps } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
-import type { UiStrings } from '../../core/strings.js';
+import { useText } from '../../core/provider.js';
+import type { TextOfModules } from '../../core/strings.js';
+import { commonStrings, contentStrings } from '../../core/strings/index.js';
 import { normalizeCount } from '../../utils/count.js';
 import { isThenable } from '../../utils/is-thenable.js';
 import { mergeRefs } from '../../utils/merge-props.js';
@@ -52,7 +53,11 @@ export interface LoadMoreProps
 const hooks = createHooks('load-more');
 
 /** The visible text: the label, then the remaining count when it is a known, nonnegative number. */
-function toVisibleText(label: string, remainingCount: number | undefined, strings: UiStrings) {
+function toVisibleText(
+  label: string,
+  remainingCount: number | undefined,
+  strings: TextOfModules<[typeof commonStrings, typeof contentStrings]>,
+) {
   const remaining =
     remainingCount !== undefined && remainingCount >= 0
       ? normalizeCount(remainingCount)
@@ -174,7 +179,7 @@ export function LoadMore({
   ref,
   ...rest
 }: LoadMoreProps) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings);
   const text = toVisibleText(label ?? strings.loadMore, remainingCount, strings);
   const collection = itemLabel?.trim();
   const [button, setButton] = useState<HTMLButtonElement | null>(null);

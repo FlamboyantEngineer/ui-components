@@ -3,8 +3,9 @@
 import { type CSSProperties, type ReactNode, useId, useMemo, useRef } from 'react';
 import { measuredProperty } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
-import type { UiStrings } from '../../core/strings.js';
+import { useText } from '../../core/provider.js';
+import type { TextOfModules } from '../../core/strings.js';
+import { codeStrings } from '../../core/strings/index.js';
 import { useScrollOverflow } from '../../utils/use-scroll-overflow.js';
 import { Button } from '../button/button.js';
 import type { CodeEditorWrap, CodeTokenizer } from '../code-editor/code-editor.js';
@@ -92,7 +93,11 @@ function isDataBlock(props: CodeBlockProps): props is CodeBlockDataProps {
   return props.code !== undefined;
 }
 
-function readCopyLabel(strings: UiStrings, variant: CodeBlockVariant, commands: TerminalLine[]) {
+function readCopyLabel(
+  strings: TextOfModules<[typeof codeStrings]>,
+  variant: CodeBlockVariant,
+  commands: TerminalLine[],
+) {
   if (variant === 'code') return strings.codeBlockCopy;
   // A continuation line belongs to the command above it.
   const count = commands.filter((line) => !line.isContinuation).length;
@@ -135,7 +140,7 @@ function DataCodeBlockHeader(props: {
   copyLabel: string;
 }) {
   const { onApply, value } = props;
-  const strings = useStrings();
+  const strings = useText(codeStrings);
   return (
     <div {...hooks.slot('header')}>
       <span {...hooks.slot('title')} id={props.titleId}>
@@ -176,7 +181,7 @@ function DataCodeBlock({
   id,
   ...rest
 }: CodeBlockDataProps) {
-  const strings = useStrings();
+  const strings = useText(codeStrings);
   const titleId = useId();
   const codeRef = useRef<HTMLPreElement>(null);
   const isOverflowing = useScrollOverflow(codeRef);
@@ -205,6 +210,7 @@ function DataCodeBlock({
       />
       <pre
         {...hooks.slot('code', { overflowing: isOverflowing, wrap, lineNumbers })}
+        dir="ltr"
         ref={codeRef}
         style={readGutterStyle(numbered)}
         tabIndex={isOverflowing ? 0 : undefined}

@@ -42,14 +42,28 @@ export interface ChunkWindow {
   reveal: (row: number) => void;
 }
 
-/** The nearest ancestor that scrolls its content vertically, or `null` for the viewport. */
-function findScrollRoot(element: Element): Element | null {
+/** The ancestors a chunk window watches within. */
+interface ScrollRoots {
+  /** The nearest ancestor that scrolls its content vertically and clips it; `null` for the viewport. */
+  root: Element | null;
+  /**
+   * The ancestors whose size changes can make another one the root: each scroller up to the root,
+   * which may start or stop clipping.
+   */
+  sized: Element[];
+}
+
+function findScrollRoot(element: Element): ScrollRoots {
   const view = getOwnerWindow(element);
+  const sized: Element[] = [];
   for (let node = element.parentElement; node; node = node.parentElement) {
     const { overflowY } = view.getComputedStyle(node);
-    if (overflowY === 'auto' || overflowY === 'scroll') return node;
+    if (overflowY !== 'auto' && overflowY !== 'scroll') continue;
+    sized.push(node);
+    // A scroller as tall as its content clips nothing: its view would hold every chunk.
+    if (node.scrollHeight > node.clientHeight) return { root: node, sized };
   }
-  return null;
+  return { root: null, sized };
 }
 
 function sameSet(a: ReadonlySet<number>, b: ReadonlySet<number>) {
@@ -68,21 +82,108 @@ interface Watched {
   elements: Map<Element, number>;
   /** The observer while the window watches, one at most. */
   observers: Set<IntersectionObserver>;
+  /** The root the observer watches within; `undefined` while there is none. */
+  root?: Element | null | undefined;
+  /** Called when an element is watched, to check the root again once the commit is done. */
+  onWatch?: (() => void) | undefined;
 }
 
-/** The chunks with a watched element in view or not reported yet, or one holding focus. */
+/** The nodes holding the ends of the document's selection, when it is not collapsed. */
+function selectionEnds(element: Element): Node[] {
+  const selection = getOwnerWindow(element).getSelection();
+  if (!selection || selection.isCollapsed) return [];
+  return [selection.anchorNode, selection.focusNode].filter((node) => node !== null);
+}
+
+/**
+ * The chunks with a watched element in view or not reported yet, or one holding focus or an end
+ * of the selection: a chunk that stands in replaces its nodes, which would move the selection.
+ */
 function readNearChunks(watched: Watched, seen: WeakMap<Element, boolean>) {
   const near = new Set<number>();
+  const first = watched.elements.keys().next().value;
+  const ends = first ? selectionEnds(first) : [];
   for (const [element, index] of watched.elements) {
-    if (seen.get(element) !== false || containsFocus(element)) near.add(index);
+    if (
+      seen.get(element) !== false ||
+      containsFocus(element) ||
+      ends.some((node) => element.contains(node))
+    ) {
+      near.add(index);
+    }
   }
   return near;
 }
 
+/** Whether the first watched element's root is no longer the one the observer watches within. */
+function hasRootMoved(state: Watched): boolean {
+  const first = state.elements.keys().next().value;
+  if (state.root === undefined || !first) return false;
+  return findScrollRoot(first).root !== state.root;
+}
+
+/** What a window reports while it watches. */
+interface WatchReport {
+  near: (near: ReadonlySet<number>) => void;
+  all: () => void;
+  /** Watches again within the root the elements have now. */
+  rootMoved: () => void;
+}
+
 /**
- * Watches the window's elements once it windows, within a viewport of the nearest scrolling
- * ancestor's view, and reports the chunks near it; reports that every chunk draws without an
- * observer.
+ * Watches `state`'s elements within the first one's root, and checks the root again once a commit
+ * that watched new elements is done and when a scroller on the way to it resizes. Returns the
+ * cleanup.
+ */
+function watchElements(state: Watched, first: Element, report: WatchReport): () => void {
+  const view = getOwnerWindow(first);
+  const View = view.IntersectionObserver;
+  if (typeof View !== 'function') {
+    report.all();
+    return () => {};
+  }
+  const seen = new WeakMap<Element, boolean>();
+  const { root, sized } = findScrollRoot(first);
+  const observer = new View(
+    (entries) => {
+      for (const entry of entries) seen.set(entry.target, entry.isIntersecting);
+      report.near(readNearChunks(state, seen));
+    },
+    { root, rootMargin: '100% 0px' },
+  );
+  const check = () => {
+    if (hasRootMoved(state)) report.rootMoved();
+  };
+  state.root = root;
+  // Elements watched in one commit check the root once, after the commit, when refs are set.
+  let isCheckQueued = false;
+  state.onWatch = () => {
+    if (isCheckQueued) return;
+    isCheckQueued = true;
+    queueMicrotask(() => {
+      isCheckQueued = false;
+      check();
+    });
+  };
+  state.observers.add(observer);
+  for (const element of state.elements.keys()) observer.observe(element);
+  const Resize = view.ResizeObserver;
+  const resizes = typeof Resize === 'function' ? new Resize(check) : null;
+  for (const scroller of sized) resizes?.observe(scroller);
+  return () => {
+    resizes?.disconnect();
+    observer.disconnect();
+    state.observers.delete(observer);
+    state.root = undefined;
+    state.onWatch = undefined;
+  };
+}
+
+/**
+ * Watches the window's elements once it windows, within a viewport of the nearest clipping
+ * scroller's view, and reports the chunks near it; reports that every chunk draws without an
+ * observer. Watches again within another root when the elements move to another scroller, as
+ * when a layout change replaces it, or a scroller starts or stops clipping.
  */
 function useWatcher(
   isWindowed: boolean,
@@ -90,31 +191,17 @@ function useWatcher(
   report: { near: (near: ReadonlySet<number>) => void; all: () => void },
 ) {
   const { near, all } = report;
+  const [rootChecks, setRootChecks] = useState(0);
   useEffect(() => {
-    // Refs are set before effects run, so the elements of the first render are known here.
-    const state = watched.current;
-    const first = state.elements.keys().next().value;
+    // Refs are set before effects run, so the elements of this render are known here.
+    const first = watched.current.elements.keys().next().value;
     if (!isWindowed || !first) return undefined;
-    const View = getOwnerWindow(first).IntersectionObserver;
-    if (typeof View !== 'function') {
-      all();
-      return undefined;
-    }
-    const seen = new WeakMap<Element, boolean>();
-    const observer = new View(
-      (entries) => {
-        for (const entry of entries) seen.set(entry.target, entry.isIntersecting);
-        near(readNearChunks(state, seen));
-      },
-      { root: findScrollRoot(first), rootMargin: '100% 0px' },
-    );
-    state.observers.add(observer);
-    for (const element of state.elements.keys()) observer.observe(element);
-    return () => {
-      observer.disconnect();
-      state.observers.delete(observer);
-    };
-  }, [isWindowed, watched, near, all]);
+    return watchElements(watched.current, first, {
+      near,
+      all,
+      rootMoved: () => setRootChecks((count) => count + 1),
+    });
+  }, [isWindowed, watched, near, all, rootChecks]);
 }
 
 /** Ref callbacks that watch elements by chunk, one cached callback per element name. */
@@ -134,6 +221,7 @@ function useWatchRefs(watched: RefObject<Watched>) {
           current = element;
           if (!element) return;
           elements.set(element, index);
+          watched.current.onWatch?.();
           for (const observer of observers) observer.observe(element);
         };
         refs.current.set(name, ref);
@@ -157,18 +245,29 @@ function useWatchRefs(watched: RefObject<Watched>) {
 
 /**
  * Cuts `rows` rows into chunks of 50 when there are more than 100 and draws only the chunks within
- * a viewport of the view (of the nearest scrolling ancestor, or the page), the first one until
- * the view is known, and the pinned rows' chunks. A server render draws the same, so hydration
- * matches; without `IntersectionObserver` every chunk draws once mounted. A chunk that holds focus
- * stays drawn.
+ * a viewport of the view (of the nearest scroller that clips its content, or the page), the first
+ * one until the view is known, and the pinned rows' chunks. A server render draws the same, so
+ * hydration matches; without `IntersectionObserver` every chunk draws once mounted. A chunk that
+ * holds focus or an end of the selection stays drawn, and a mounted run that starts to window
+ * draws every chunk until the view is known.
  */
 export function useChunkWindow({ rows, pinned = [] }: ChunkWindowOptions): ChunkWindow {
   const isWindowed = rows > AUTOMATIC_VIRTUALIZATION_COUNT;
   const count = isWindowed ? Math.ceil(rows / CHUNK_ROWS) : 1;
   const [near, setNear] = useState<ReadonlySet<number>>(() => new Set([0]));
+  // A run that starts to window once mounted keeps every chunk drawn until the first report, so
+  // the rows it drew a moment ago do not stand in for a frame; only a first render draws one.
+  const [wasWindowed, setWasWindowed] = useState(isWindowed);
+  if (wasWindowed !== isWindowed) {
+    setWasWindowed(isWindowed);
+    if (isWindowed) setNear(new Set(Array.from({ length: count }, (_, index) => index)));
+  }
   // Without an observer every chunk draws, once mounted, so a server render matches the first.
   const [drawsAll, setDrawsAll] = useState(false);
-  const watched = useRef<Watched>({ elements: new Map(), observers: new Set() });
+  const watched = useRef<Watched>({
+    elements: new Map(),
+    observers: new Set(),
+  });
   const report = useMemo(
     () => ({
       near: (next: ReadonlySet<number>) =>

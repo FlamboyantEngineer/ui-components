@@ -14,7 +14,8 @@ import {
 } from 'react';
 import { DataSlotNames } from '../../core/data-slot-names.js';
 import type { BaseProps, Key, Placement, RefProps } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings } from '../../core/strings/index.js';
 import {
   MenuContext,
   type RootMenuTriggerState,
@@ -179,7 +180,7 @@ export function ContextMenu({
   'aria-label': ariaLabel,
   ...rest
 }: ContextMenuProps) {
-  const strings = useStrings();
+  const strings = useText(commonStrings);
   const label = ariaLabel ?? strings.contextMenu;
   const { isOpen, anchor, items } = useMenuControllerState(controller);
   const fallbackRef = useRef<HTMLSpanElement>(null);

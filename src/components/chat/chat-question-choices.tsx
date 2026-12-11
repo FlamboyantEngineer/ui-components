@@ -1,7 +1,8 @@
 'use client';
 
 import { type FocusEvent, useId, useRef, useState } from 'react';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { chatQuestionStrings, contentStrings } from '../../core/strings/index.js';
 import { isHTMLElement } from '../../utils/is-element.js';
 import { Markdown } from '../markdown/markdown.js';
 import { QuestionnaireChoices } from '../questionnaire/questionnaire.js';
@@ -45,7 +46,7 @@ function readFocusedValue(target: EventTarget): string | null {
  * (one option) or a checkbox group (any options), named by the question.
  */
 function ChoiceGroup({ item, draft, otherValue, onPick }: ChoiceGroupProps) {
-  const strings = useStrings();
+  const strings = useText(chatQuestionStrings, contentStrings);
   const isMultiple = item.selectionMode === 'multiple';
   return (
     <QuestionnaireChoices
@@ -79,7 +80,7 @@ function ChoiceGroup({ item, draft, otherValue, onPick }: ChoiceGroupProps) {
 
 /** The preview of the focused or chosen option, as Markdown, in a group named after the option. */
 function ChoicePreview({ label, source }: { label: string; source: string }) {
-  const strings = useStrings();
+  const strings = useText(chatQuestionStrings, contentStrings);
   return (
     <div {...hooks.slot('preview')} role="group" aria-label={strings.questionPreview(label)}>
       <Markdown source={source} />
@@ -93,7 +94,7 @@ function ChoicePreview({ label, source }: { label: string; source: string }) {
  * an arrow key chose it while moving through the radios, so the arrow keys keep moving.
  */
 export function QuestionChoices({ item, draft, onDraftChange, isRevealed }: QuestionChoicesProps) {
-  const strings = useStrings();
+  const strings = useText(chatQuestionStrings, contentStrings);
   const otherValue = `${useId()}-other`;
   const [focusedId, setFocusedId] = useState<string | null>(null);
   const [focusesOther, setFocusesOther] = useState(false);

@@ -22,13 +22,11 @@ import type {
   RefProps,
   ReorderOptions,
 } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
 import {
   Collection,
   GridList,
   GridListHeader,
   GridListItem,
-  GridListLoadMoreItem,
   GridListSection,
   ListLayout,
   useDragAndDrop,
@@ -59,9 +57,9 @@ import {
 } from '../../utils/use-reorder-drag-and-drop.js';
 import { Checkbox } from '../checkbox/checkbox.js';
 import { armHandleDrag, DragHandle } from '../drag-handle/drag-handle.js';
-import { EmptyState } from '../empty-state/empty-state.js';
 import { ListRowContent, type ListRowContentProps, type ListRowTone } from './list-row.js';
 import { useListRowCount } from './list-view-count.js';
+import { ListViewLoader } from './list-view-loader.js';
 
 /** Rows as children, or a function drawing a row or section from each of `items`. */
 export type ListViewChildren<T> = ReactNode | ((item: T) => ReactElement);
@@ -190,7 +188,6 @@ function ListViewRows<T extends object>({
   onLoadMore,
   loadingState,
 }: Pick<ListViewProps<T>, 'items' | 'children' | 'dependencies' | 'onLoadMore' | 'loadingState'>) {
-  const strings = useStrings();
   const isLoading = loadingState !== undefined;
   return (
     <>
@@ -198,14 +195,11 @@ function ListViewRows<T extends object>({
         {keyCollectionChildren(children)}
       </Collection>
       {onLoadMore || isLoading ? (
-        <GridListLoadMoreItem
+        <ListViewLoader
           className={viewHooks.slotClass('loader')}
           isLoading={isLoading}
-          // React Aria calls it whenever the end is in view; a request already loading waits.
-          onLoadMore={isLoading ? undefined : onLoadMore}
-        >
-          <EmptyState variant="loading" size="sm" description={strings.loading} />
-        </GridListLoadMoreItem>
+          onLoadMore={onLoadMore}
+        />
       ) : null}
     </>
   );

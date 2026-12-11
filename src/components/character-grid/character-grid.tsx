@@ -4,7 +4,8 @@ import { type KeyboardEvent, type RefObject, useMemo, useRef, useState } from 'r
 import type { AriaLabellingProps } from '../../core/events.js';
 import { createHooks, measuredProperty, type MeasuredStyle } from '../../core/hooks.js';
 import type { BaseProps, Key, RefProps } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings, pickerStrings } from '../../core/strings/index.js';
 import { GridList, GridListHeader, GridListItem, GridListSection } from '../../primitives/index.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { isElement } from '../../utils/is-element.js';
@@ -230,7 +231,7 @@ function useSections(
   query: string,
   recent: readonly CharacterGridCharacter[],
 ) {
-  const { recentCharacters } = useStrings();
+  const { recentCharacters } = useText(commonStrings, pickerStrings);
   return useMemo(() => {
     const shown: CharacterSection[] = limitMatches(
       filterCharacterCategories(categories, query),
@@ -272,7 +273,7 @@ export function CharacterGrid({
   ...rest
 }: CharacterGridProps) {
   const font = toFontProperties({ fontFamily, fontWeight, fontStyle, color });
-  const strings = useStrings();
+  const strings = useText(commonStrings, pickerStrings);
   const [query, setQuery] = useState('');
   const [active] = useState(() => createValueStore<CharacterGridCharacter | null>(null));
   const { characters: recent, choose } = useRecentCharacters(

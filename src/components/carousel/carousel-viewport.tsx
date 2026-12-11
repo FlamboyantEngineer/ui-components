@@ -11,7 +11,8 @@ import {
   useState,
 } from 'react';
 import { measuredProperty, type MeasuredStyle } from '../../core/hooks.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings, contentStrings, presentationStrings } from '../../core/strings/index.js';
 import { isHTMLElement } from '../../utils/is-element.js';
 import { useFocusRecovery } from '../../utils/use-focus-recovery.js';
 import { carouselHooks as hooks } from './carousel-hooks.js';
@@ -86,7 +87,7 @@ export function CarouselViewport({
   mountSlides,
   swipe,
 }: CarouselViewportProps) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings, presentationStrings);
   const viewportRef = useSlideFocus();
   const keys = slides.map(toSlideKey);
   const shownKeys = keys.slice(index, index + perPage);

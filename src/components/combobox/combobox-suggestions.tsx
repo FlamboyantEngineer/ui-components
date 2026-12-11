@@ -3,7 +3,8 @@
 import { type ReactNode, type RefObject, useContext, useId } from 'react';
 import type { OverlayPositionProps } from '../../core/events.js';
 import type { BaseProps, ControlSize, RefProps, SelectableState } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings, fieldStrings } from '../../core/strings/index.js';
 import {
   Collection,
   ComboBoxStateContext,
@@ -139,7 +140,7 @@ function CreateRow({
   onCreate: (text: string) => void;
   createdRef: RefObject<string | null>;
 }) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, fieldStrings);
   const id = useId();
   const runMarked = useMarkedAction();
   return (
@@ -163,7 +164,7 @@ function CreateRow({
 }
 
 function OptionList(props: ComboboxSuggestionsProps & { filterText: string }) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, fieldStrings);
   const { items, onCreateOption, loading, inputText, renderEmpty } = props;
   const created = inputText.trim();
   const options = flattenPickerItems(items);
@@ -218,7 +219,7 @@ function LoadFailed({
   inputRef: RefObject<HTMLInputElement | null>;
   onRetry: () => void;
 }) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, fieldStrings);
   return (
     <ComboboxListHeader slot={hooks.slot('load-failed')} inputRef={inputRef}>
       <span role="status">{strings.searchFailed}</span>

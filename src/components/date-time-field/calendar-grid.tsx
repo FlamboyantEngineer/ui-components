@@ -2,7 +2,8 @@
 
 import { useId } from 'react';
 import { ChevronLeftGlyph, ChevronRightGlyph } from '../../core/glyphs.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings } from '../../core/strings/index.js';
 import {
   CalendarCell,
   type CalendarDate,
@@ -109,7 +110,7 @@ function DateCell({
 }
 
 function CalendarHeader({ heading }: { heading: DateTimeFieldCalendarHeading }) {
-  const strings = useStrings();
+  const strings = useText(commonStrings);
   // Previous sits at the inline start and points there; right to left that is the right edge.
   const isRtl = useLocale().direction === 'rtl';
   return (

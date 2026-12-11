@@ -2,7 +2,8 @@
 
 import { type KeyboardEvent, type MouseEvent, type ReactNode, useMemo, useState } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings, dashboardStrings } from '../../core/strings/index.js';
 import { useLocale } from '../../primitives/index.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { isContextMenuKey } from '../../utils/is-context-menu-key.js';
@@ -155,7 +156,7 @@ function useViewportMenu(
   view: NumericViewport,
   { getItems, startMark, menuAt }: Pick<ViewportSurfaceProps, 'getItems' | 'startMark' | 'menuAt'>,
 ) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, dashboardStrings);
   const [location, setLocation] = useState<MenuLocation>();
   const { axis } = view;
   const middle = axis.invert((axis.range[0] + axis.range[1]) / 2);
@@ -219,6 +220,8 @@ export function ViewportSurface({
         role="group"
         aria-label={label}
         tabIndex={0}
+        // Touch drags pan and brush the chart; a vertical swipe still scrolls the page.
+        style={{ touchAction: 'pan-y' }}
         onKeyDown={keyDown}
         onPointerDownCapture={(event) => {
           if (event.pointerType === 'touch') locatePointer(event);

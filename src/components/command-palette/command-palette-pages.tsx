@@ -4,7 +4,8 @@ import { type KeyboardEvent, useCallback, useMemo, useRef, useState } from 'reac
 import { useControllableState } from '../../core/controllable-state.js';
 import { ChevronLeftGlyph, ChevronRightGlyph } from '../../core/glyphs.js';
 import type { Key } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings, contentStrings } from '../../core/strings/index.js';
 import { useFilter, useLocale } from '../../primitives/index.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { useLatest } from '../../utils/use-latest.js';
@@ -116,7 +117,7 @@ export function useCommandPages(options: CommandPagesOptions) {
 
 /** Above the search field on an inner page: a Back button and the page's title. */
 export function CommandPageHeader({ pages, onBack }: { pages: CommandPage[]; onBack: () => void }) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings);
   const isRtl = useLocale().direction === 'rtl';
   const current = pages.at(-1);
   if (!current) return null;

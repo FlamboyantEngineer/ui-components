@@ -2,7 +2,8 @@
 
 import { RestoreGlyph } from '../../core/glyphs.js';
 import { createHooks } from '../../core/hooks.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { fieldStrings } from '../../core/strings/index.js';
 import { Button, type ButtonProps } from '../button/button.js';
 
 export interface FieldRestoreButtonProps extends Omit<
@@ -20,7 +21,7 @@ const hooks = createHooks('field-restore-button');
  * control being edited.
  */
 export function FieldRestoreButton({ label, className, ...rest }: FieldRestoreButtonProps) {
-  const strings = useStrings();
+  const strings = useText(fieldStrings);
   return (
     <Button
       {...rest}

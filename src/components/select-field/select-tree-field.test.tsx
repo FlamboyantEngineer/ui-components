@@ -179,7 +179,7 @@ describe('SelectTreeField', () => {
     expect(onOpenChange).toHaveBeenLastCalledWith(true);
     const dialog = screen.getByRole('dialog', { name: 'Place' });
     expect(dialog).toHaveClass('ui-select-field__dialog');
-    expect(within(dialog).getByRole('searchbox', { name: 'Filter place' })).toHaveFocus();
+    expect(within(dialog).getByRole('searchbox', { name: 'Filter Place' })).toHaveFocus();
     expect(tree()).toHaveClass('ui-tree', 'ui-select-field__tree');
     expect(tree()).toHaveAttribute('data-variant', 'picker');
     expect(row('Bergen')).toHaveAttribute('aria-selected', 'true');
@@ -201,7 +201,7 @@ describe('SelectTreeField', () => {
     await user.click(row('Bergen'));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     await user.click(trigger('Place Bergen'));
-    expect(screen.getByRole('searchbox', { name: 'Filter place' })).toHaveValue('');
+    expect(screen.getByRole('searchbox', { name: 'Filter Place' })).toHaveValue('');
     expect(row('Norway')).toHaveAttribute('aria-expanded', 'true');
     expect(row('Bergen')).toHaveAttribute('aria-selected', 'true');
     expect(row('Americas')).toHaveAttribute('aria-expanded', 'false');

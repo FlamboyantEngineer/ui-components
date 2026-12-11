@@ -1,7 +1,8 @@
 'use client';
 
 import { useDeferredValue, useMemo } from 'react';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { contentStrings, fieldStrings, tableStrings } from '../../core/strings/index.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { Button } from '../button/button.js';
 import {
@@ -39,7 +40,7 @@ interface CodeFormatProps {
  * leaves the field and when the text is formatted. Blank text is valid unless the field is required.
  */
 function CodeFormat({ isFieldDisabled, isFormattable, onPress }: CodeFormatProps) {
-  const strings = useStrings();
+  const strings = useText(contentStrings, fieldStrings, tableStrings);
   return (
     <Button
       className={hooks.slotClass('format')}
@@ -60,7 +61,7 @@ function CodeFormat({ isFieldDisabled, isFormattable, onPress }: CodeFormatProps
  * does like the caller's diagnostics, else the caller's first error.
  */
 function useCodeFieldCheck(props: CodeEditorFieldProps) {
-  const strings = useStrings();
+  const strings = useText(contentStrings, fieldStrings, tableStrings);
   const { schema, language = 'text', firstLineNumber } = props;
   const isJson = language === 'json';
   const problem = props.diagnostics?.find(

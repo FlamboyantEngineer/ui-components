@@ -15,7 +15,7 @@ test.describe('Filter Bar lab', () => {
       text: 'Title contains sea',
       number: 'Pages is between 150 and 300',
       date: 'Published is after Jan 1, 2020',
-      choice: 'Genre is any of History, Travel',
+      choice: 'Genre is any of History or Travel',
       person: 'Reader is none of Jon Berg',
       boolean: 'Available is False',
     };
@@ -86,7 +86,7 @@ test.describe('Filter Bar lab', () => {
     await expect(demo.locator('[data-lab-results] li')).toHaveText(['The Salt Road']);
     await demo.getByRole('searchbox', { name: 'Search books' }).fill('');
     await demo
-      .getByRole('button', { name: 'Remove filter Genre is any of History, Travel' })
+      .getByRole('button', { name: 'Remove filter Genre is any of History or Travel' })
       .click();
     await expect(demo.getByRole('button', { name: 'Add filter' })).toBeFocused();
     await expect(demo.locator('[data-lab-count]')).toHaveText('8 of 8 books');

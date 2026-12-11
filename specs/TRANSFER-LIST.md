@@ -91,7 +91,7 @@ Verification: `src/components/transfer-list/transfer-list.test.tsx`
 
 ### UIC-TRANSFER-LIST-2.7 - Announcing moves
 
-Each move across, by a move button, a double click or Enter, shall announce through the nearest [Announcer](ANNOUNCER.md) (`useAnnounce`, polite) how many items it moved and the title of the side they moved to, by the provider string `itemsMovedTo` (`2 items moved to chosen`), since focus stays where it was and the rows change out of sight. A move that takes nothing announces nothing; reordering within the chosen side is not a move across.
+Each move across, by a move button, a double click or Enter, shall announce through the nearest [Announcer](ANNOUNCER.md) (`useAnnounce`, polite) how many items it moved and the title of the side they moved to, by the provider string `itemsMovedTo` (`2 items moved to Chosen`), since focus stays where it was and the rows change out of sight. A move that takes nothing announces nothing; reordering within the chosen side is not a move across.
 
 Implementation: `src/components/transfer-list/transfer-list.tsx`, `src/components/transfer-list/use-transfer-list.ts`, `src/core/strings/picker.ts`
 Verification: `src/components/transfer-list/transfer-list.test.tsx`

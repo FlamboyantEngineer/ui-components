@@ -178,6 +178,10 @@ for (const [name, hook] of Object.entries(overlayHandles)) {
     const handle = page.locator(hook).first();
     await expect(handle).toBeVisible();
     await expect(handle).toHaveCSS('position', 'absolute');
-    await expect(handle).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    // The dock panel's separator is an opaque band (UIC-DOCK-PANEL-3.2, e2e/dock-panel.spec.ts);
+    // the rail's handle stays an invisible band.
+    if (name === 'navigation-rail') {
+      await expect(handle).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    }
   });
 }
