@@ -226,6 +226,32 @@ const longEdited = longText.map((line, index) =>
 const shortList = Array.from({ length: 24 }, (_, index) => `${cities[index % 8]} ${index + 1}`);
 const longList = Array.from({ length: 60 }, (_, index) => `Stop ${index + 1}`);
 
+/** The long diff, whose layout the reader switches: its rows draw again in the new panes. */
+function LongDiff() {
+  const [layout, setLayout] = useState<TextDiffLayout>('unified');
+  return (
+    <div style={{ display: 'grid', gap: 8 }}>
+      <SegmentedChoice
+        aria-label="Long diff layout"
+        options={[
+          { id: 'unified', label: 'Unified' },
+          { id: 'split', label: 'Split' },
+        ]}
+        value={layout}
+        onChange={(value) => setLayout(value === 'unified' ? 'unified' : 'split')}
+      />
+      <TextDiff
+        aria-label="Long diff"
+        data-lab-demo="long"
+        oldText={longText.join('\n')}
+        newText={longEdited.join('\n')}
+        context={3000}
+        layout={layout}
+      />
+    </div>
+  );
+}
+
 /** Two lists of different lengths that scroll together by the same fraction of their range. */
 function SyncedLists() {
   const [first, setFirst] = useState<HTMLDivElement | null>(null);
@@ -326,15 +352,9 @@ mountLab(
     </LabSection>
     <LabSection
       title="Long diff"
-      description="Three thousand lines, ten edited, with every line shown: only the rows near the view draw, fifty at a time, and the rest stand in as plain text. Step to a far change and its rows draw before it takes focus."
+      description="Three thousand lines, ten edited, with every line shown: only the rows near the view draw, fifty at a time, and the rest stand in as plain text. Step to a far change and its rows draw before it takes focus. Switch the layout and the rows near the view draw in the new panes."
     >
-      <TextDiff
-        aria-label="Long diff"
-        data-lab-demo="long"
-        oldText={longText.join('\n')}
-        newText={longEdited.join('\n')}
-        context={3000}
-      />
+      <LongDiff />
     </LabSection>
     <LabSection
       title="Folded context"

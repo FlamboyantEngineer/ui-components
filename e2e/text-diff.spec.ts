@@ -35,7 +35,7 @@ test.describe('Text Diff lab', () => {
   }) => {
     await lab.open('text-diff');
     const diff = page.locator(cell('content=edited layout=split'));
-    const oldPane = diff.locator('.ui-text-diff__pane[data-side="old"]');
+    const oldPane = diff.locator('.ui-text-diff__pane.ui-text-diff__pane[data-side="old"]');
     const newPane = diff.locator('.ui-text-diff__pane[data-side="new"]');
     await expect(diff.getByRole('group', { name: 'Before' })).toBeVisible();
     await expect(diff.getByRole('group', { name: 'After' })).toBeVisible();
@@ -91,7 +91,9 @@ test.describe('Text Diff lab', () => {
     await expect(diff.locator('.ui-text-diff__line').nth(5)).toContainText('retries = 3');
 
     const split = page.locator(cell('layout=split'));
-    const oldFold = split.locator('.ui-text-diff__pane[data-side="old"] .ui-text-diff__fold');
+    const oldFold = split.locator(
+      '.ui-text-diff__pane.ui-text-diff__pane[data-side="old"] .ui-text-diff__fold',
+    );
     await expect(oldFold.first()).toHaveText('Show 9 more lines');
     await expect(oldFold.getByRole('button')).toHaveCount(0);
   });
@@ -104,7 +106,7 @@ test.describe('Text Diff lab', () => {
     const demo = page.locator('[data-lab-demo="review"]');
     const diff = demo.locator('.ui-text-diff');
     const oldPane = diff.locator(
-      '.ui-text-diff__pane[data-side="old"] .ui-scroll-region__viewport',
+      '.ui-text-diff__pane.ui-text-diff__pane[data-side="old"] .ui-scroll-region__viewport',
     );
     const newPane = diff.locator(
       '.ui-text-diff__pane[data-side="new"] .ui-scroll-region__viewport',
@@ -269,5 +271,38 @@ test('UIC-TEXT-DIFF-1.8 draws a long diff a chunk at a time and draws a change b
   await demo.locator('.ui-scroll-region__viewport').evaluate((element) => {
     element.scrollTop = 0;
   });
+  await expect(demo.locator('.ui-text-diff__line', { hasText: 'record 1:' })).toBeVisible();
+});
+
+test('UIC-TEXT-DIFF-1.8 draws the rows near the view again after the layout switches', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('text-diff');
+  const demo = page.locator('[data-lab-demo="long"]');
+  const lines = demo.locator('.ui-text-diff__line');
+  await expect(lines.first()).toBeVisible();
+  const layout = page.getByRole('radiogroup', { name: 'Long diff layout' });
+  await layout.getByRole('radio', { name: 'Split' }).click();
+  await expect(demo.locator('.ui-text-diff__pane[data-side="old"]')).toBeVisible();
+  // The new panes draw their first rows, and only a few chunks of them.
+  await expect(
+    demo.locator('.ui-text-diff__pane[data-side="old"] .ui-text-diff__line', {
+      hasText: 'record 1:',
+    }),
+  ).toBeVisible();
+  expect(await lines.count()).toBeLessThanOrEqual(2 * 150);
+  // Scrolling the new pane draws the rows it reaches.
+  await demo
+    .locator('.ui-text-diff__pane[data-side="new"] .ui-scroll-region__viewport')
+    .evaluate((element) => {
+      element.scrollTop = element.scrollHeight / 2;
+    });
+  await expect(
+    demo.locator('.ui-text-diff__pane[data-side="new"] .ui-text-diff__line', {
+      hasText: 'record 1500:',
+    }),
+  ).toBeVisible();
+  await layout.getByRole('radio', { name: 'Unified' }).click();
   await expect(demo.locator('.ui-text-diff__line', { hasText: 'record 1:' })).toBeVisible();
 });

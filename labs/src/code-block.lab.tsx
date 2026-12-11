@@ -352,6 +352,14 @@ mountLab(
       <LargeFileDemo />
     </LabSection>
     <LabSection
+      title="Large file, page scrolling"
+      description="The same file with no height bound: the page scrolls instead of the code, and still only the lines near the page's view are drawn."
+    >
+      <div data-lab-demo="large-page" style={{ maxWidth: 640 }}>
+        <CodeBlock code={largeFile} language="ts" tokenize={tokenizeTypeScript} lineNumbers />
+      </div>
+    </LabSection>
+    <LabSection
       title="Long lines"
       description="A long line scrolls sideways instead of wrapping; the code joins the tab order, so the keyboard can scroll it."
     >

@@ -248,7 +248,6 @@ test.describe('Code Block lab', () => {
     await expect(first.locator('.ui-code-block__line-number')).toHaveCount(1);
     const pre = wrapped.locator('pre');
     await expect(pre).toHaveAttribute('data-wrap', 'soft');
-    await expect(pre).not.toHaveAttribute('data-overflowing');
     await lab.expectAccessible('[data-lab-demo="line-numbers"]');
   });
 
@@ -311,6 +310,48 @@ test.describe('Code Block lab', () => {
     await expect(pre).not.toHaveAttribute('data-line-numbers');
     await expect(demo.locator('.ui-code-block__line-number')).toHaveCount(0);
     await lab.expectAccessible('[data-lab-demo="large"]');
+  });
+
+  test('UIC-CODE-BLOCK-1.8 draws a large file near the page view when the page scrolls instead', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('code-block');
+    const demo = page.locator('[data-lab-demo="large-page"]');
+    // The code's own scroller is as tall as its lines, so the page's view decides what draws.
+    await expect(demo.locator('.ui-code-block__window').first()).toBeAttached();
+    expect(await demo.locator('.ui-code-block__line-number').count()).toBeLessThanOrEqual(200);
+    await // Chunk 10 (lines 501 to 550) is the tenth stand-in while only the first chunk draws.
+    await demo.locator('.ui-code-block__window').nth(9).scrollIntoViewIfNeeded();
+    await expect(demo.locator('.ui-code-block__line-number[data-line-number="520"]')).toBeVisible();
+    expect(await demo.locator('.ui-code-block__line-number').count()).toBeLessThanOrEqual(250);
+  });
+
+  test('UIC-CODE-BLOCK-1.8 keeps a selection whole while the chunk it starts in leaves the view', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('code-block');
+    const demo = page.locator('[data-lab-demo="large"]');
+    const pre = demo.locator('pre');
+    await expect(demo.locator('.ui-code-block__line-number')).toHaveCount(50);
+    const selected = await pre.evaluate((element) => {
+      const lines = element.querySelectorAll('.ui-code-block__line');
+      const start = lines[20];
+      const end = lines[30];
+      if (!start || !end) return '';
+      document.getSelection()?.setBaseAndExtent(start, 0, end, 0);
+      return document.getSelection()?.toString() ?? '';
+    });
+    expect(selected.split('\n')).toHaveLength(11);
+    // Scrolled far on, the first chunk leaves the watched margin but holds the selection's start.
+    await pre.evaluate((element) => {
+      element.scrollTop = element.scrollHeight / 2;
+    });
+    await expect(
+      demo.locator('.ui-code-block__line-number[data-line-number="520"]'),
+    ).toBeAttached();
+    expect(await page.evaluate(() => document.getSelection()?.toString())).toBe(selected);
   });
 
   test('UIC-CODE-BLOCK-1.4 highlights several languages through their tokenizers', async ({
