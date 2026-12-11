@@ -168,9 +168,7 @@ describe('table row helpers', () => {
     expect(
       filterTableRows(fruit, { columns, filter: { query: 'an 12' } }).map((row) => row.id),
     ).toEqual(['banana']);
-    expect(filterTableRows(fruit, { columns, filter: { query: 'CHER' } })).toEqual([
-      fruit[2],
-    ]);
+    expect(filterTableRows(fruit, { columns, filter: { query: 'CHER' } })).toEqual([fruit[2]]);
     expect(filterTableRows(fruit, { columns, filter: { query: '   ' } })).toBe(fruit);
   });
 

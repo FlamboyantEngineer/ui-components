@@ -39,7 +39,7 @@ import type { TableCellWrap, TableColumn, TableRow } from './table-rows.js';
 import { TableScroll } from './table-scroll.js';
 import { TableControls } from './table-toolbar.js';
 import type { TableChildRows } from './table-tree.js';
-import { useVirtualized } from './table-virtualization.js';
+import { useClientVirtualized } from './table-virtualization.js';
 import type { TableCellEdit } from './use-cell-editing.js';
 import { useContentWidths } from './use-content-widths.js';
 import { useOrderedDropKeys } from './use-ordered-drop-keys.js';
@@ -150,6 +150,11 @@ export interface TableProps<T extends TableRow>
    * pins a column or rows or wraps cells in fixed-height rows; `false` always draws every row.
    */
   virtualized?: boolean | undefined;
+  /**
+   * How many rows a table that virtualizes draws on the server and while hydrating, as a plain
+   * table, before it virtualizes on the client. Defaults to 20.
+   */
+  serverRowCount?: number | undefined;
   /**
    * Row height in pixels for a virtualized table, or `auto` to measure each row's natural height.
    * Defaults to 40, or 32 at size `sm`.
@@ -299,9 +304,10 @@ function TableElement<T extends TableRow>({
   ...rest
 }: TableProps<T>) {
   const strings = useStrings();
-  const isVirtualized = useVirtualized({ ...rest, rowHeight });
+  const virtualization = useClientVirtualized({ ...rest, rowHeight });
+  const isVirtualized = virtualization.virtualized;
   const [dataAttributes, gridProps] = splitDataAttributes(rest);
-  const grid = useTableGrid({ ...gridProps, virtualized: isVirtualized, stickyHeader });
+  const grid = useTableGrid({ ...gridProps, ...virtualization, stickyHeader });
   const { view } = grid;
   const { height, measuresRows } = readRowHeight({ rowHeight, estimatedRowHeight, size });
   const reveal = useTableHandle(handleRef, { ...rest, virtualized: isVirtualized, grid, ref });

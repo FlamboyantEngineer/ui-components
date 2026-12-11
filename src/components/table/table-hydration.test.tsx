@@ -21,7 +21,7 @@ function Lines() {
 }
 
 describe('Table hydration', () => {
-  it('UIC-TABLE-7.3 hydrates a virtualized table drawn without rows, then draws its rows', async () => {
+  it('UIC-TABLE-7.3 hydrates the first rows of a table that virtualizes, then virtualizes', async () => {
     // React Aria's virtualizer treats an unmocked test DOM as infinitely large.
     const sizes = { clientWidth: 600, clientHeight: 200 };
     for (const [name, value] of Object.entries(sizes)) {
@@ -29,7 +29,9 @@ describe('Table hydration', () => {
     }
     // eslint-disable-next-line testing-library/render-result-naming-convention -- renderToString returns an HTML string, not a render result
     const markup = renderToString(<Lines />);
-    expect(markup).not.toContain('Line 0<');
+    // The server draws the first rows as a plain table; the client virtualizes after hydrating.
+    expect(markup).toContain('Line 19<');
+    expect(markup).not.toContain('Line 20<');
     const container = document.createElement('div');
     container.innerHTML = markup;
     document.body.append(container);
@@ -38,6 +40,7 @@ describe('Table hydration', () => {
       const root = await act(() => hydrateRoot(container, <Lines />));
       expect(errors).not.toHaveBeenCalled();
       expect(await screen.findByRole('rowheader', { name: 'Line 0' })).toBeInTheDocument();
+      expect(container.querySelector('.ui-table')).toHaveAttribute('data-virtualized', 'true');
       expect(screen.getByRole('grid', { name: 'Lines' })).toHaveAttribute('aria-rowcount', '501');
       act(() => root.unmount());
     } finally {

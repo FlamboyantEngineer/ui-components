@@ -4,7 +4,6 @@ import { type ReactNode, useMemo } from 'react';
 import type { Key, Selection } from '../../core/props.js';
 import { useStrings } from '../../core/provider.js';
 import { mergeProps } from '../../utils/merge-props.js';
-import { useIsClient } from '../../utils/use-is-client.js';
 import type { CollectionDragAndDropOptions } from '../../utils/use-reorder-drag-and-drop.js';
 import type { TableProps } from './table.js';
 import { createTableAriaKeys, createTableRowAction, useTableKeyIndex } from './table-aria-keys.js';
@@ -184,21 +183,46 @@ function mergeRootProps<T extends TableRow>(
   );
 }
 
-const noNodes: readonly never[] = [];
+/**
+ * The first `budget.left` nodes in reading order, nested ones counted, each kept whole where none of
+ * its descendants is dropped.
+ */
+function takeNodes<T, N extends TableBodyNode<T>>(
+  nodes: readonly N[],
+  budget: { left: number },
+): N[] {
+  const taken: N[] = [];
+  for (const node of nodes) {
+    if (budget.left <= 0) break;
+    budget.left -= 1;
+    // A group's children are rows or groups, a row's are rows: each keeps its own kind.
+    const children: readonly TableBodyNode<T>[] = takeNodes<T, TableBodyNode<T>>(
+      node.children,
+      budget,
+    );
+    taken.push(children.length === node.children.length ? node : { ...node, children });
+  }
+  return taken;
+}
 
 /**
- * The body nodes the grid hands React Aria's collection. On the server and while hydrating, a
- * virtualized table draws no rows (no viewport is known), yet React Aria would build its server
- * collection from every row, committing the table once per row, which grows with the square of the
- * rows; it is given none, which draws the same header-only markup, and every row on the first
- * client render after hydration (UIC-TABLE-7.3).
+ * The body nodes the grid hands React Aria's collection: every node, or only the first
+ * `serverRowCount` while a table that virtualizes is drawn on the server and hydrated as a plain
+ * table (UIC-TABLE-7.3). React Aria builds a table's server collection by committing it once per
+ * row, each commit reading every row so far, so handing it every row would cost time growing with
+ * the square of the rows.
  */
 function useDrawnNodes<T>(
   nodes: readonly TableBodyNode<T>[],
-  structure: Pick<TableStructure<T>, 'isVirtualized'>,
+  serverRowCount: number | undefined,
 ): readonly TableBodyNode<T>[] {
-  const isClient = useIsClient();
-  return structure.isVirtualized && !isClient ? noNodes : nodes;
+  return useMemo(
+    () =>
+      serverRowCount === undefined
+        ? nodes
+        : takeNodes<T, TableBodyNode<T>>(nodes, { left: serverRowCount }),
+    [nodes, serverRowCount],
+  );
 }
 
 /** The current body and the caller's loading and retry controls. */
@@ -282,7 +306,7 @@ export function useTableGrid<T extends TableRow>(options: TableGridOptions<T>): 
     !structure.isVirtualized && view.pinned.top.length + view.pinned.bottom.length > 0;
   const rowPins = usePinnedOffsets(hasPinnedRows);
   const status = resolveStatus(options, body.nodes.length === 0);
-  const drawnNodes = useDrawnNodes(body.nodes, structure);
+  const drawnNodes = useDrawnNodes(body.nodes, options.serverRowCount);
   const message = useStatusMessage(options, status);
   const activeReordering = reorderView.reorder ? reordering : null;
   const model = useRowModel(options, {
