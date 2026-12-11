@@ -2,7 +2,8 @@
 
 import { useRef } from 'react';
 import type { CallbackResult } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { chatQuestionStrings, commonStrings } from '../../core/strings/index.js';
 import { isThenable } from '../../utils/is-thenable.js';
 import { toErrorMessage } from '../../utils/to-error-message.js';
 import { useRetainedState } from '../../utils/use-retained-state.js';
@@ -44,7 +45,7 @@ function startState(scope: string | undefined): RequestState {
  * trace unless it throws.
  */
 export function useQuestionRequest(scope: string | undefined): QuestionRequest {
-  const strings = useStrings();
+  const strings = useText(chatQuestionStrings, commonStrings);
   const [state, setState] = useRetainedState(
     scope === undefined ? undefined : `question-request:${scope}`,
     () => startState(scope),

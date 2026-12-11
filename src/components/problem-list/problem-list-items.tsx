@@ -3,7 +3,8 @@
 import { ErrorGlyph, InfoGlyph, WarningGlyph } from '../../core/glyphs.js';
 import { createHooks } from '../../core/hooks.js';
 import type { Key } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { contentStrings, fieldStrings } from '../../core/strings/index.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import { Button } from '../button/button.js';
 import type { FieldSeverity } from '../field/field.js';
@@ -46,7 +47,7 @@ const hooks = problemListHooks;
 
 /** The glyph, the severity read aloud, the label and the message of one problem. */
 function ProblemText({ problem }: { problem: ShownProblem }) {
-  const strings = useStrings();
+  const strings = useText(contentStrings, fieldStrings);
   return (
     <>
       <Icon

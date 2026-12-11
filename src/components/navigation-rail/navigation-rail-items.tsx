@@ -6,7 +6,8 @@ import { type ReactNode, useContext, useId, useLayoutEffect } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { PressEvent } from '../../core/events.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { Glyph, useStrings } from '../../core/provider.js';
+import { Glyph, useText } from '../../core/provider.js';
+import { commonStrings } from '../../core/strings/index.js';
 import {
   Button as AriaButton,
   Disclosure as AriaDisclosure,
@@ -173,7 +174,7 @@ export function NavigationRailItem({
   className,
   ...rest
 }: NavigationRailItemProps) {
-  const strings = useStrings();
+  const strings = useText(commonStrings);
   const { isCollapsed } = useContext(NavigationRailContext);
   const descriptionId = useId();
   useReportCurrent(isCurrent);

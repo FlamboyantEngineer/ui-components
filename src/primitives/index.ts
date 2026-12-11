@@ -118,11 +118,13 @@ export {
 export { mergeProps, Provider, useObjectRef, useSlottedContext } from './core.js';
 export {
   type CalendarDate,
+  createCalendar,
   DateFormatter,
   type DateValue,
   formatIsoDate,
   fromDate,
   getLocalTimeZone,
+  hasIsoYear,
   parseIsoDate,
   parseIsoDateTime,
   parseIsoTime,
@@ -131,6 +133,7 @@ export {
   setLocalTimeZone,
   startOfWeek,
   Time,
+  toCalendar,
   toCalendarDate,
   toCalendarDateTime,
   toZoned,

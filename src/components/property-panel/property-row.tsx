@@ -4,7 +4,8 @@ import { type ReactNode, useContext, useId } from 'react';
 import { UndoGlyph } from '../../core/glyphs.js';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings } from '../../core/strings/index.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { Button } from '../button/button.js';
 import { FieldScopeContext, useRevealScope } from '../field/field.js';
@@ -115,7 +116,7 @@ function RowControl({ labelId, htmlFor, unit, hint, children }: RowControlProps)
 
 /** The inherited value under the control, introduced by a label and followed by its source. */
 function RowInheritance({ value, source }: PropertyInheritance) {
-  const strings = useStrings();
+  const strings = useText(commonStrings);
   return (
     <div {...hooks.slot('inherited')}>
       <span {...hooks.slot('inherited-label')}>{strings.inheritedValue}</span>{' '}
@@ -132,7 +133,7 @@ function RowInheritance({ value, source }: PropertyInheritance) {
 
 /** The button that drops an overridden row's value, described by the row's label. */
 function RowReset({ labelId, onReset }: { labelId: string; onReset: () => void }) {
-  const strings = useStrings();
+  const strings = useText(commonStrings);
   return (
     <Button
       {...hooks.slot('reset')}

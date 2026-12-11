@@ -10,7 +10,8 @@ import type {
   Size,
   Tone,
 } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings } from '../../core/strings/index.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 
 export type StatusLightSize = Extract<Size, 'sm' | 'md' | 'lg'>;
@@ -45,7 +46,7 @@ export function StatusLight({
   'aria-label': ariaLabel,
   ...rest
 }: StatusLightProps) {
-  const strings = useStrings();
+  const strings = useText(commonStrings);
   const presenceLabel = status && !ariaLabel ? strings.presenceStatus(status) : undefined;
   const label = isEmptyNode(children) ? presenceLabel : children;
   const data = { tone, size, status, pending: isPending };

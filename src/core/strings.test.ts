@@ -1,51 +1,65 @@
-import { describe, expect, it, vi } from 'vitest';
-// oxlint-disable-next-line import/no-namespace -- the module's whole shape (typeof the namespace) is the type it checks or fakes
-import type * as Locales from './locales/index.js';
+import { describe, expect, it } from 'vitest';
 import { en } from './locales/index.js';
-import { compileStrings } from './strings.js';
+import { DEFAULT_LOCALE } from './message-format.js';
+import {
+  createTextSource,
+  englishCatalog,
+  getDefaultText,
+  mergeMessages,
+  readText,
+} from './strings.js';
+import { chatSourcesStrings, commonStrings } from './strings/index.js';
 // oxlint-disable-next-line import/no-namespace -- reads every export of the module, which is the point
 import * as modules from './strings/index.js';
 
 describe('default strings (UIC-PROVIDER-3.1)', () => {
-  it('compiles the English text on first use, not when the library loads', async () => {
-    vi.resetModules();
-    let reads = 0;
-    // oxlint-disable-next-line anti-slop/no-module-mocking -- wraps the real English strings, unchanged, to count reads and show they compile on first use; nothing is replaced.
-    vi.doMock('./locales/index.js', async (load) => {
-      const actual = await load<typeof Locales>();
-      const en = new Proxy(actual.en, {
-        get(target, key, receiver) {
-          reads += 1;
-          // oxlint-disable-next-line quality/no-reflect-get -- a Proxy get trap forwards the read unchanged.
-          return Reflect.get(target, key, receiver) as unknown;
-        },
-        ownKeys(target) {
-          reads += 1;
-          return Reflect.ownKeys(target);
-        },
-      });
-      return { ...actual, en };
-    });
-    const { getDefaultStrings } = await import('./strings.js');
-    await import('./provider.js');
-    expect(reads).toBe(0);
-    const strings = getDefaultStrings();
-    expect(reads).toBeGreaterThan(0);
+  it('UIC-PROVIDER-3.1 compiles a module on first read and keeps its text', () => {
+    const strings = getDefaultText(commonStrings);
     expect(strings.close).toBe('Close');
-    expect(getDefaultStrings()).toBe(strings);
-    vi.doUnmock('./locales/index.js');
-  }, 30_000);
+    expect(getDefaultText(commonStrings)).toBe(strings);
+    expect(getDefaultText(commonStrings, chatSourcesStrings)).toBe(
+      getDefaultText(commonStrings, chatSourcesStrings),
+    );
+  });
+
+  it('UIC-PROVIDER-3.1 splits the English file by module, every key in exactly one', () => {
+    const english = Object.values(modules).flatMap((module) => Object.entries(module.english));
+    expect(english.map(([key]) => key).toSorted()).toEqual(Object.keys(en.messages).toSorted());
+    expect(Object.fromEntries(english)).toEqual(en.messages);
+  });
+
+  it('UIC-PROVIDER-3.1 compiles only the modules a reader names', () => {
+    const source = createTextSource(englishCatalog, DEFAULT_LOCALE);
+    const text = readText(source, [chatSourcesStrings]);
+    expect(text.chatSourcesLabel(2)).toBe('Sources (2)');
+    expect(source.modules.has(chatSourcesStrings)).toBe(true);
+    expect(source.modules.has(commonStrings)).toBe(false);
+    // @ts-expect-error A key of another module is not in this module's text.
+    expect(text.close).toBeUndefined();
+  });
 
   it('UIC-PROVIDER-3.1 gathers the text of every module the strings index lists', () => {
-    const strings = compileStrings(en.messages, 'en-US');
-    const functions = Object.values(modules).flatMap((module) => Object.keys(module.arguments));
-    expect(functions.length).toBeGreaterThan(0);
-    for (const key of functions) {
-      expect(typeof Object.getOwnPropertyDescriptor(strings, key)?.value, key).toBe('function');
+    const source = createTextSource(englishCatalog, 'en-US');
+    for (const module of Object.values(modules)) {
+      const text: object = readText(source, [module]);
+      for (const key of Object.keys(module.arguments)) {
+        expect(typeof Object.getOwnPropertyDescriptor(text, key)?.value, key).toBe('function');
+      }
     }
-    expect(strings.chatReplyFailed).toBe(en.messages.chatReplyFailed);
-    expect(strings.chatSourcesLabel(2)).toBe('Sources (2)');
-    // @ts-expect-error A key no module declares is not built-in text.
-    expect(strings.notDeclared).toBeUndefined();
+  });
+
+  it('UIC-PROVIDER-3.3 renders a replacement in its own language, other keys in English', () => {
+    const catalog = mergeMessages(englishCatalog, {
+      translated: {
+        close: 'Fermer',
+        chatSourcesLabel: '{count, plural, one {# source} other {# sources}}',
+      },
+      messages: undefined,
+      language: 'fr',
+    });
+    const text = readText(createTextSource(catalog, 'fr-FR'), [commonStrings, chatSourcesStrings]);
+    expect(text.close).toBe('Fermer');
+    expect(text.dismiss).toBe('Dismiss');
+    expect(text.chatSourcesLabel(1)).toBe('1 source');
   });
 });

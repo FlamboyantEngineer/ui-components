@@ -67,6 +67,24 @@ describe('NumberField typed decimal sign', () => {
     }
   }
 
+  // Locales with their own digits, where a keyboard of Latin digits types the dot as the decimal sign.
+  for (const locale of ['ar-EG', 'fa-IR', 'ur-IN'] as const) {
+    for (const variant of ['plain', 'decimal', 'units'] as const) {
+      it(`UIC-NUMBER-FIELD-1.2 keeps a dot typed after Latin digits in ${locale} (${variant})`, async () => {
+        const { value } = await typeIn(locale, variant, '1234.5');
+        expect(value).toBe(variant === 'decimal' ? '1234.5' : 1234.5);
+      });
+    }
+  }
+
+  for (const locale of ['ar-EG', 'fa-IR', 'ps-AF'] as const) {
+    it(`UIC-NUMBER-FIELD-1.2 reads a dot typed after the locale's own digits in ${locale}`, async () => {
+      const digits = new Intl.NumberFormat(locale, { useGrouping: false });
+      const { value } = await typeIn(locale, 'plain', `${digits.format(12)}.${digits.format(5)}`);
+      expect(value).toBe(12.5);
+    });
+  }
+
   it('UIC-NUMBER-FIELD-1.2 still reads the locale decimal sign and the grouping in fr-CA', async () => {
     const { value } = await typeIn('fr-CA', 'plain', '1 234,5');
     expect(value).toBe(1234.5);
@@ -151,4 +169,29 @@ describe('NumberField malformed grouping', () => {
     expect(input).toHaveValue('1,5');
     expect(container.querySelector('.ui-field__message')?.textContent ?? '').toBe('');
   });
+});
+
+describe('NumberField currency symbols that hold a dot', () => {
+  for (const [locale, currency] of [
+    ['es-PA', 'PAB'],
+    ['si-LK', 'LKR'],
+  ] as const) {
+    it(`UIC-NUMBER-FIELD-1.2 stays valid when ${currency} in ${locale} is left untouched`, async () => {
+      const user = userEvent.setup();
+      render(
+        <UiProvider locale={locale}>
+          <NumberField
+            label="Amount"
+            defaultValue={5.5}
+            formatOptions={{ style: 'currency', currency }}
+          />
+        </UiProvider>,
+      );
+      const input = amountInput();
+      await user.click(input);
+      await user.tab();
+      expect(input).not.toHaveAttribute('aria-invalid', 'true');
+      expect(input).toHaveDisplayValue(/5\.50/);
+    });
+  }
 });

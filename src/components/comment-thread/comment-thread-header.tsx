@@ -3,7 +3,8 @@
 import type { ReactNode, RefCallback } from 'react';
 import { CheckGlyph, CloseGlyph, UndoGlyph } from '../../core/glyphs.js';
 import type { Key } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings, contentStrings } from '../../core/strings/index.js';
 import { Focusable } from '../../primitives/index.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { useFocusHandover } from '../../utils/use-focus-handover.js';
@@ -50,7 +51,7 @@ const reopenKey = 'ui-comment-thread-reopen';
  * tooltip that shows the label reaches keyboard readers too. It is an image, not a button.
  */
 function ResolvedStatus({ iconOnly }: { iconOnly: boolean | undefined }) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings);
   if (!iconOnly) {
     return (
       <Badge tone="success" size="sm" className={hooks.slotClass('status')}>
@@ -89,7 +90,7 @@ function HeaderMenu({
 }: Pick<CommentThreadHeaderProps, 'menuItems' | 'onAction' | 'firstMenu'> & {
   reopen: (() => void) | null;
 }) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings);
   const first = firstMenu?.entries ?? [];
   const items = [
     ...first,
@@ -126,7 +127,7 @@ function ResolveButton({
   onToggle: () => void;
   ref: RefCallback<HTMLButtonElement>;
 }) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings);
   const label = isResolved ? strings.reopen : strings.resolve;
   const icon = isResolved ? UndoGlyph : CheckGlyph;
   return (
@@ -163,7 +164,7 @@ function hasContent(props: CommentThreadHeaderProps, showsAuthor: boolean): bool
  */
 export function CommentThreadHeader(props: CommentThreadHeaderProps) {
   const { quote, isResolved, onToggle, headerActions, author, onClose } = props;
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings);
   // Resolve moving into the header menu takes focus to the menu's button.
   const resolveRef = useFocusHandover<HTMLButtonElement>((header) =>
     header?.querySelector<HTMLElement>(`.${hooks.slotClass('menu')}`),

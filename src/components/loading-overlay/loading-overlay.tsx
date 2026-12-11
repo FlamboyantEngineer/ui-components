@@ -4,7 +4,8 @@ import { type ReactNode, useId, useRef } from 'react';
 import { createHooks, splitDataAttributes } from '../../core/hooks.js';
 import { LoadingBoundaryProvider } from '../../core/loading-boundary.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings, contentStrings } from '../../core/strings/index.js';
 import { useNumberFormatter } from '../../primitives/index.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { useActiveAfter } from '../../utils/use-delayed-flag.js';
@@ -144,7 +145,7 @@ function LoadingCardBar({
 
 /** The quiet footer pairing the hint with the step counter; nothing when both are absent. */
 function LoadingCardFooter({ hint, step }: Pick<LoadingCardProps, 'hint' | 'step'>) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings);
   const stepLabel = isValidStep(step) ? strings.stepOfTotal(step.current, step.total) : null;
   if (isEmptyNode(hint) && stepLabel === null) return null;
   return (
@@ -171,7 +172,7 @@ export function LoadingCard({
   className,
   ...rest
 }: LoadingCardProps) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings);
   const labelId = useId();
   const isDeterminate = isMeasured(progress);
 

@@ -3,7 +3,8 @@
 import type { AriaLabellingProps } from '../../core/events.js';
 import { createHooks, measuredProperty } from '../../core/hooks.js';
 import type { BaseProps, RefProps, Size } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { fieldStrings } from '../../core/strings/index.js';
 import { ColorSwatch as AriaColorSwatch, parseColor } from '../../primitives/index.js';
 
 export interface ColorSwatchProps extends BaseProps, RefProps<HTMLDivElement>, AriaLabellingProps {
@@ -43,7 +44,7 @@ export function ColorSwatch({
   colorName,
   ...rest
 }: ColorSwatchProps) {
-  const strings = useStrings();
+  const strings = useText(fieldStrings);
   const fill = toSwatchFill(color);
   const drawn = fill === undefined ? undefined : (color ?? undefined);
   return (

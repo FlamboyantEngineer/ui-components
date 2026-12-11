@@ -5,7 +5,8 @@ import { useControllableState } from '../../core/controllable-state.js';
 import type { AriaLabellingProps } from '../../core/events.js';
 import { PlusGlyph } from '../../core/glyphs.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings, contentStrings, editingStrings } from '../../core/strings/index.js';
 import { getComposedActiveElement } from '../../utils/focus-target.js';
 import { isHTMLElement } from '../../utils/is-element.js';
 import { formatOutlineNumber } from '../../utils/outline-number.js';
@@ -74,7 +75,7 @@ function useStepActions(options: {
   root: RefObject<HTMLDivElement | null>;
 }) {
   const { steps, setSteps, root } = options;
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings, editingStrings);
   const createId = useIdFactory();
   const requestFocus = useFocusRequest();
   const focusStep = (id: string, part: StepFocusPart) =>
@@ -184,7 +185,7 @@ export function StepListEditor({
   'aria-label': ariaLabel,
   ...rest
 }: StepListEditorProps) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings, editingStrings);
   const [steps, setSteps] = useControllableState(value, defaultValue, onChange);
   const root = useRef<HTMLDivElement>(null);
   const rootRefs = useMergedRefs(root, ref);

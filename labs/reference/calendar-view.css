@@ -290,7 +290,6 @@
 
 .ui-calendar-view__event[data-movable] {
   cursor: grab;
-  touch-action: none;
   user-select: none;
 }
 
@@ -317,7 +316,6 @@
   border-radius: var(--ref-radius-sm);
   background: none;
   cursor: ew-resize;
-  touch-action: none;
 }
 
 .ui-calendar-view__event-start {

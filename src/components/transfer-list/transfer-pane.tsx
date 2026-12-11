@@ -3,7 +3,8 @@
 import { memo, useId, useMemo } from 'react';
 import { ArrowDownGlyph, ArrowUpGlyph } from '../../core/glyphs.js';
 import type { Key, Selection } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings, pickerStrings } from '../../core/strings/index.js';
 import { Button } from '../button/button.js';
 import type { IconSource } from '../icon/icon.js';
 import { ListView, ListViewItem } from '../list-row/list-row.js';
@@ -64,7 +65,7 @@ function ReorderButtons({
   canStep: Record<TransferStepDirection, boolean>;
   onStep: (direction: TransferStepDirection) => void;
 }) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, pickerStrings);
   return (
     <div {...hooks.slot('reorder')}>
       {(['up', 'down'] as const).map((direction) => (
@@ -121,7 +122,7 @@ export const TransferPane = memo(function TransferPane({
   canStepUp = false,
   canStepDown = false,
 }: TransferPaneProps) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, pickerStrings);
   const titleId = useId();
   const countId = useId();
   const count =

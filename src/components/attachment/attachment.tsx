@@ -2,7 +2,8 @@
 
 import { type RefObject, useLayoutEffect, useRef } from 'react';
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { attachmentStrings } from '../../core/strings/index.js';
 import { useLocale } from '../../primitives/index.js';
 import { isFocusLost } from '../../utils/focus-target.js';
 import { getOwnerDocument } from '../../utils/owner-window.js';
@@ -105,7 +106,7 @@ function AttachmentFile({
   className,
   ...rest
 }: AttachmentFileProps) {
-  const strings = useStrings();
+  const strings = useText(attachmentStrings);
   const { locale } = useLocale();
   const rootRef = useRef<HTMLDivElement>(null);
   const rootRefs = useMergedRefs(rootRef, ref);

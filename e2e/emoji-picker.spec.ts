@@ -391,3 +391,18 @@ test.describe('Emoji Picker lifetime', () => {
     await lab.expectAccessible('[data-lab-demo="emoji-autofocus"]');
   });
 });
+
+test.describe('Emoji Picker lab, inside a dialog', () => {
+  test('UIC-EMOJI-PICKER-3.2 keeps the ids of a modal and the picker inside it apart', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('emoji-picker');
+    await page.getByRole('button', { name: 'Choose a status emoji' }).click();
+    const modal = page.getByRole('dialog', { name: 'Status emoji' });
+    await expect(modal).toBeVisible();
+    const picker = modal.locator('[data-lab-picker="modal"]');
+    await expect(picker).toHaveAttribute('role', 'dialog');
+    expect(await picker.getAttribute('id')).not.toBe(await modal.getAttribute('id'));
+  });
+});

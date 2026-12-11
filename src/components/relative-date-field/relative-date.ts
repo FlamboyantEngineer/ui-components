@@ -1,7 +1,13 @@
 // Relative date text (`Tomorrow`, `In 3 days`, `5 minutes ago`) and preset values, formatted through
 // Intl for the reader's locale.
 
-import { getDefaultStrings } from '../../core/strings.js';
+import { getDefaultText } from '../../core/strings.js';
+import {
+  commonStrings,
+  contentStrings,
+  fieldStrings,
+  planningStrings,
+} from '../../core/strings/index.js';
 import {
   type CalendarDate,
   formatIsoDate,
@@ -142,7 +148,10 @@ export function describeRelativeRange(
   const absolute = formatDayRange(range, options.locale);
   if (!start || !end || absolute === null) return null;
   return {
-    relative: (options.joinRange ?? getDefaultStrings().valueRange)(start.relative, end.relative),
+    relative: (
+      options.joinRange ??
+      getDefaultText(commonStrings, contentStrings, fieldStrings, planningStrings).valueRange
+    )(start.relative, end.relative),
     absolute,
     relation: rangeRelation(range, toZonedDay(options.now, options.timeZone)),
     // The relation moves on at midnight, with the ends' day counts.

@@ -2,7 +2,8 @@
 
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { BaseProps, CallbackResult, RefProps } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { chatQuestionStrings } from '../../core/strings/index.js';
 import { containsFocus, isFocusLost } from '../../utils/focus-target.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { useRetainedStateReset } from '../../utils/use-retained-state.js';
@@ -73,7 +74,7 @@ function useSettledFocus(status: ChatQuestionData['status']) {
  * card.
  */
 function useCardName(questions: ChatQuestionData['questions']) {
-  const strings = useStrings();
+  const strings = useText(chatQuestionStrings);
   const first = questions[0]?.question;
   const text = useMemo(() => (first === undefined ? undefined : readQuestionText(first)), [first]);
   return {

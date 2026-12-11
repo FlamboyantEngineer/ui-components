@@ -52,10 +52,20 @@ it('UIC-MESSAGE-COMPOSER-10.2 previews a reference without a link from a focusab
 
 it('UIC-MESSAGE-COMPOSER-10.2 previews a linked reference from its link', async () => {
   const user = userEvent.setup();
-  render(<MessageReference label="NOTE-4" href="/notes/4" preview={<p>Three items</p>} />);
+  render(
+    <MessageReference
+      label="NOTE-4"
+      name="Packing list"
+      href="/notes/4"
+      preview={<p>Three items</p>}
+    />,
+  );
   await user.tab();
-  expect(screen.getByRole('link', { name: 'NOTE-4' })).toHaveFocus();
+  expect(screen.getByRole('link', { name: 'NOTE-4 Packing list' })).toHaveFocus();
   expect(await screen.findByText('Three items', {}, { timeout: 3000 })).toBeInTheDocument();
+  expect(screen.getByRole('dialog', { name: 'NOTE-4 Packing list' })).toHaveTextContent(
+    'Three items',
+  );
 });
 
 it('UIC-MESSAGE-COMPOSER-10.1 puts the caller ref, id and data attributes on the root', () => {

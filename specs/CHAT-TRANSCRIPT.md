@@ -269,7 +269,7 @@ Verification: `src/components/chat-transcript/chat-quote.test.tsx`, `e2e/chat-tr
 
 ### UIC-CHAT-TRANSCRIPT-5.2 - Date separator
 
-`ChatDateSeparator` shall render a `ui-chat-date-separator` that is a [Marker](MARKER.md) of variant `separator`, whose `MarkerContent` holds a [Relative Time](RELATIVE-TIME.md) (`ui-chat-date-separator__label`, without a tooltip) for the local day of `date` (a `YYYY-MM-DD` date, or a date and time read as the reader's local day) against `getNow`: `Today`, `Yesterday`, or the full date in the provider's locale (`Saturday, April 18, 2026`). Its words move on at midnight. It has no role, so it may sit between the articles of a feed. An unreadable `date` renders nothing.
+`ChatDateSeparator` shall render a `ui-chat-date-separator` that is a [Marker](MARKER.md) of variant `separator`, whose `MarkerContent` holds a [Relative Time](RELATIVE-TIME.md) (`ui-chat-date-separator__label`, without a tooltip) for the day of `date` (a `YYYY-MM-DD` date, or a date and time read as a day in the provider's time zone, the device's once the clock may be read and UTC on the server and while hydrating, as Relative Time reads today) against `getNow`: `Today`, `Yesterday`, or the full date in the provider's locale (`Saturday, April 18, 2026`). Its words move on at midnight. It has no role, so it may sit between the articles of a feed. An unreadable `date` renders nothing.
 
 Implementation: `src/components/chat-transcript/chat-date-separator.tsx`
 Verification: `src/components/chat-transcript/chat-date-separator.test.tsx`, `e2e/chat-transcript.spec.ts`

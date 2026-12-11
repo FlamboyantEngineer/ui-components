@@ -4,7 +4,8 @@ import { type FocusEvent, useMemo, useRef } from 'react';
 import { useIsClockReadable, useToday } from '../../core/clock.js';
 import { createHooks } from '../../core/hooks.js';
 import type { Key } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { fieldStrings } from '../../core/strings/index.js';
 import {
   Calendar,
   type CalendarDate,
@@ -74,7 +75,7 @@ function DateTags({
   isDisabled: boolean;
   onRemove: (keys: Set<Key>) => void;
 }) {
-  const strings = useStrings();
+  const strings = useText(fieldStrings);
   const { locale } = useLocale();
   const items = useMemo(() => dates.map((date) => ({ date })), [dates]);
   if (dates.length === 0) return null;
@@ -94,8 +95,10 @@ function DateTags({
 /**
  * The field's control: an inline calendar whose pressed days join or leave the set, the chosen
  * dates as tags, and a hidden input per date for the form. Removing the last tag returns focus to
- * the calendar. The calendar draws once the device's clock may be read, after hydration, since its
- * today mark is the device's.
+ * the calendar. The server draws the calendar when the field has dates, on the month of the first;
+ * an empty field's calendar waits for the device's clock (its month is today's), and its control
+ * meanwhile carries `data-calendar-pending` so a stylesheet can keep the calendar's room. Once the
+ * clock may be read the calendar is drawn afresh, so its today mark is the device's.
  */
 export function MultiDateControl(props: MultiDateControlProps) {
   const { control, state, rules, calendar } = props;
@@ -125,11 +128,13 @@ export function MultiDateControl(props: MultiDateControlProps) {
   const delegateFocus = (event: FocusEvent<HTMLDivElement>) => {
     if (event.target === event.currentTarget) focusCalendar();
   };
+  const isDrawn = isReadable || value.length > 0;
   return (
-    <div {...hooks.slot('control')} ref={root}>
+    <div {...hooks.slot('control', { calendarPending: !isDrawn })} ref={root}>
       <div ref={controlRef} tabIndex={-1} onFocus={delegateFocus}>
-        {isReadable ? (
+        {isDrawn ? (
           <Calendar<CalendarDate, 'multiple'>
+            key={isReadable ? 'clock' : 'server'}
             {...toAriaControlProps(controlProps)}
             {...toCalendarProps(calendar)}
             className={hooks.slotClass('calendar')}

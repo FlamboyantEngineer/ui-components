@@ -120,6 +120,14 @@ function Formats() {
           data-lab-field="french"
         />
       </UiProvider>
+      <UiProvider locale="ar-EG">
+        <NumberField
+          label="المبلغ"
+          description="Type 1234.5 with Latin digits or ١٢٣٤.٥ with Arabic ones: both read as 1234.5."
+          defaultValue={12.5}
+          data-lab-field="arabic"
+        />
+      </UiProvider>
     </>
   );
 }

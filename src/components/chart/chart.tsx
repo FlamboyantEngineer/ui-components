@@ -5,7 +5,8 @@ import { useControllableState } from '../../core/controllable-state.js';
 import type { AriaLabellingProps } from '../../core/events.js';
 import { TableGlyph } from '../../core/glyphs.js';
 import type { BaseProps, Key, RefProps, Tone } from '../../core/props.js';
-import { Glyph, useStrings } from '../../core/provider.js';
+import { Glyph, useText } from '../../core/provider.js';
+import { contentStrings, dashboardStrings } from '../../core/strings/index.js';
 import { ToggleButton } from '../../primitives/index.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { ProseTable } from '../prose-table/prose-table.js';
@@ -134,7 +135,7 @@ export function Chart({
   'aria-describedby': describedBy,
   ...rest
 }: ChartProps) {
-  const strings = useStrings();
+  const strings = useText(contentStrings, dashboardStrings);
   const titleId = useId();
   const summaryId = useId();
   const [shown, setShown] = useControllableState(view, defaultView, onViewChange);

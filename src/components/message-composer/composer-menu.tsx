@@ -6,7 +6,8 @@ import { type ReactElement, useLayoutEffect, useRef } from 'react';
 import { PlusGlyph } from '../../core/glyphs.js';
 import { mergeClassNames } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { composerStrings } from '../../core/strings/index.js';
 import { useFocusHandback } from '../../utils/use-focus-handback.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { Button } from '../button/button.js';
@@ -175,7 +176,7 @@ export function ComposerMenuButton({
   isFilterable,
   ...props
 }: MessageComposerMenuButtonProps) {
-  const strings = useStrings();
+  const strings = useText(composerStrings);
   const composer = useComposerControlsValue('MessageComposerMenuButton');
   const { rootRef, isDisabled, onAttach, menuSections } = composer;
   const allSections = menuSections.length ? [...sections, ...menuSections] : sections;

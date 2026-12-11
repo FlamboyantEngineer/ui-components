@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { getDefaultStrings } from '../../core/strings.js';
+import { getDefaultText } from '../../core/strings.js';
 
-const defaultStrings = getDefaultStrings();
+const defaultStrings = getDefaultText(contentStrings, fieldStrings);
+import { contentStrings, fieldStrings } from '../../core/strings/index.js';
 import { checkJsonText, createJsonChecker } from './json-check.js';
 import type { JsonSchema } from './json-schema.js';
 

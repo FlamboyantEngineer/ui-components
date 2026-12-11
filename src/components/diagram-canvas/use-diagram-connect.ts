@@ -2,7 +2,8 @@
 
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { Key } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { contentStrings, diagramStrings } from '../../core/strings/index.js';
 import type { DiagramNode } from './diagram-model.js';
 import type { DiagramPoint } from './edge-route.js';
 
@@ -57,7 +58,7 @@ export function useDiagramConnect({
   onConnect: ((connection: DiagramConnection) => void) | undefined;
   announce: (message: string) => void;
 }): DiagramConnect {
-  const strings = useStrings();
+  const strings = useText(contentStrings, diagramStrings);
   const [connecting, setConnecting] = useState<DiagramConnecting | null>(null);
   // A connection whose canvas stops being editable or shown, or whose source port goes, is
   // dropped in the same render; the effect announces it once.

@@ -1,9 +1,10 @@
+import { english } from '../locales/en/content.js';
 import { defineStrings, toSelectKey } from '../message-format.js';
 /**
  * Strings of code and JSON editors, completions, conversations, emoji picker, PDF viewer,
  * data tables, timestamps, save status, outlines, comments and reactions.
  */
-interface ContentStrings {
+export interface ContentStrings {
   rename: string;
   /** Names the field that renames an item, from its current name. */
   renameItem: (name: string) => string;
@@ -183,7 +184,7 @@ interface ContentStrings {
 }
 
 /** The module's text, with the message values each text function reads its arguments as. */
-export const contentStrings = defineStrings<ContentStrings>({
+export const contentStrings = defineStrings<ContentStrings>(english, {
   renameItem: (name) => ({ name }),
   invalidJsonAt: (line, column) => ({ line: String(line), column: String(column) }),
   jsonTypeMismatch: (types) => ({ types: { items: types, type: 'or' } }),

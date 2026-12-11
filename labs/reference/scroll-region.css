@@ -331,7 +331,6 @@
   border-radius: var(--ref-radius-full);
   background: color-mix(in srgb, var(--ref-text) 18%, transparent);
   cursor: default;
-  touch-action: none;
 }
 
 .ui-scroll-overview__thumb:hover {

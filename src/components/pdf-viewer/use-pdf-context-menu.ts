@@ -1,7 +1,8 @@
 'use client';
 
 import { type MouseEvent, type RefObject, useCallback } from 'react';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings, contentStrings } from '../../core/strings/index.js';
 import { copyText } from '../../utils/clipboard.js';
 import { isNode } from '../../utils/is-element.js';
 import { useLatest } from '../../utils/use-latest.js';
@@ -98,7 +99,7 @@ export function usePdfContextMenu<V extends PdfViewport, C extends PdfTextConten
   options: UsePdfContextMenuOptions<V, C>,
 ) {
   const controller = useMenuController();
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings);
   const latest = useLatest(options);
   const onContextMenu = useCallback(
     (event: MouseEvent<HTMLElement>) => {

@@ -78,7 +78,6 @@
   align-self: stretch;
   justify-content: center;
   box-sizing: border-box;
-  touch-action: none;
   background: var(--ref-surface);
 }
 

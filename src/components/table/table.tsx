@@ -15,7 +15,8 @@ import type {
   RefProps,
   Size,
 } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings, contentStrings } from '../../core/strings/index.js';
 import { Table as AriaTable, useDragAndDrop } from '../../primitives/index.js';
 import { fromCollectionKey } from '../../utils/from-collection-key.js';
 import { memoizeCollection } from '../../utils/memoize-collection.js';
@@ -298,7 +299,7 @@ function TableElement<T extends TableRow>({
   handleRef,
   ...rest
 }: TableProps<T>) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings);
   const isVirtualized = useVirtualized({ ...rest, rowHeight });
   const [dataAttributes, gridProps] = splitDataAttributes(rest);
   const grid = useTableGrid({ ...gridProps, virtualized: isVirtualized, stickyHeader });

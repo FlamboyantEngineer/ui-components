@@ -1,6 +1,7 @@
+import { english } from '../locales/en/media.js';
 import { defineStrings } from '../message-format.js';
 /** Strings of media viewers, attached file lists and mini-apps. */
-interface MediaStrings {
+export interface MediaStrings {
   /** Names a link that downloads a file, from the file name. */
   downloadFile: (name: string) => string;
   /** Stands in for a file a media viewer cannot show. */
@@ -28,7 +29,7 @@ interface MediaStrings {
 }
 
 /** The module's text, with the message values each text function reads its arguments as. */
-export const mediaStrings = defineStrings<MediaStrings>({
+export const mediaStrings = defineStrings<MediaStrings>(english, {
   downloadFile: (name) => ({ name }),
   imageLoadFailed: (name) => ({ name }),
   mediaStage: (name) => ({ name }),

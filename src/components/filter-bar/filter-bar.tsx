@@ -5,7 +5,13 @@ import { useControllableState } from '../../core/controllable-state.js';
 import type { AriaLabellingProps } from '../../core/events.js';
 import { PlusGlyph } from '../../core/glyphs.js';
 import type { BaseProps, Key, RefProps } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import {
+  commonStrings,
+  contentStrings,
+  queryStrings,
+  tableStrings,
+} from '../../core/strings/index.js';
 import { isFilterableLength } from '../../utils/filterable-list.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { assignOccurrenceKeys, toOccurrenceKey } from '../../utils/stable-keys.js';
@@ -95,7 +101,7 @@ export function FilterBar({
   'aria-label': ariaLabel,
   ...rest
 }: FilterBarProps) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings, queryStrings, tableStrings);
   const [value, setValue] = useControllableState<readonly FilterCondition[]>(
     controlledValue,
     defaultValue,

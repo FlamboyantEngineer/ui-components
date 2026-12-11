@@ -1,6 +1,7 @@
+import { english } from '../locales/en/diff.js';
 import { defineStrings } from '../message-format.js';
 /** Strings of text diffs and annotation margins. */
-interface DiffStrings {
+export interface DiffStrings {
   /** The lines a text diff adds and removes, by their counts. */
   textDiffSummary: (added: number, removed: number) => string;
   /** Names one line of a text diff: how it changed, then its old and new numbers where it has them. */
@@ -24,7 +25,7 @@ interface DiffStrings {
 }
 
 /** The module's text, with the message values each text function reads its arguments as. */
-export const diffStrings = defineStrings<DiffStrings>({
+export const diffStrings = defineStrings<DiffStrings>(english, {
   textDiffSummary: (added, removed) => ({ added, removed }),
   textDiffLine: (change, oldNumber, newNumber) => ({
     change,

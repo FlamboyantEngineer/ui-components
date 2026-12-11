@@ -1,6 +1,7 @@
+import { english } from '../locales/en/picker.js';
 import { defineStrings } from '../message-format.js';
 /** Strings of grid size pickers, character grids, transfer lists, tree select and cascader fields. */
-interface PickerStrings {
+export interface PickerStrings {
   /** Names a grid size picker that has no label of its own. */
   gridSizePicker: string;
   /** A grid size picker's readout of the previewed size (`3 × 4`). */
@@ -32,9 +33,9 @@ interface PickerStrings {
 }
 
 /** The module's text, with the message values each text function reads its arguments as. */
-export const pickerStrings = defineStrings<PickerStrings>({
+export const pickerStrings = defineStrings<PickerStrings>(english, {
   gridSize: (rows, columns) => ({ rows, columns }),
   gridSizeCell: (rows, columns) => ({ rows, columns }),
-  moveSelectedTo: (label) => ({ label: label.toLocaleLowerCase() }),
-  moveAllTo: (label) => ({ label: label.toLocaleLowerCase() }),
+  moveSelectedTo: (label) => ({ label }),
+  moveAllTo: (label) => ({ label }),
 });

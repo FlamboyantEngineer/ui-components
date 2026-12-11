@@ -238,7 +238,26 @@ describe('check-specs', () => {
       'UIC-SAMPLE-1.1 is not named by any test it lists in Verification:',
     );
     writeFileSync(join(dir, 'src/sample.test.ts'), '// UIC-SAMPLE-1.1, UIC-SAMPLE-1.18\n');
-    expect(run(dir).status).toBe(0);
+    const named = run(dir);
+    expect(named.stderr).not.toContain('is not named by any test');
+    expect(named.stderr).toContain('names UIC-SAMPLE-1.18, which no spec defines');
+  });
+
+  it('UIC-TOOLING-2.2 rejects a requirement ID that no spec defines in specs, source and labs', () => {
+    const result = check(['## UIC-SAMPLE-1 - First', 'UIC-SAMPLE-1.1']);
+    expect(result.status).toBe(0);
+    const dir = requireDefined(dirs.at(-1));
+    mkdirSync(join(dir, 'labs/src'), { recursive: true });
+    // A group name is defined by its group heading.
+    writeFileSync(join(dir, 'src/sample.ts'), '// UIC-SAMPLE-1 and UIC-SAMPLE-1.1\n');
+    writeFileSync(join(dir, 'labs/src/sample.lab.tsx'), '// UIC-SAMPLE-2.4\n');
+    writeFileSync(join(dir, 'specs/OTHER.md'), '# Other\n\nSee UIC-SAMPLE-1.9.\n');
+    const { stderr } = run(dir);
+    expect(stderr).toContain(
+      'labs/src/sample.lab.tsx: names UIC-SAMPLE-2.4, which no spec defines',
+    );
+    expect(stderr).toContain('specs/OTHER.md: names UIC-SAMPLE-1.9, which no spec defines');
+    expect(stderr).not.toContain('src/sample.ts: names');
   });
 
   it('UIC-TOOLING-2.2 requires a requirement for every library module when configured', () => {

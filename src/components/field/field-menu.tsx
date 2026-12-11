@@ -3,8 +3,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { CloseGlyph, HelpGlyph, RefreshGlyph, RestoreGlyph } from '../../core/glyphs.js';
 import type { Key } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
-import type { UiStrings } from '../../core/strings.js';
+import { useText } from '../../core/provider.js';
+import type { TextOfModules } from '../../core/strings.js';
+import { commonStrings, contentStrings, fieldStrings } from '../../core/strings/index.js';
 import { getComposedActiveElement } from '../../utils/focus-target.js';
 import {
   ContextMenu,
@@ -30,7 +31,13 @@ interface FieldMenuModel {
 function toMenuEntry(
   entry: FieldMenuEntry,
   state: FieldState<unknown>,
-  { strings, icons }: { strings: UiStrings; icons: FieldMenuIcons | undefined },
+  {
+    strings,
+    icons,
+  }: {
+    strings: TextOfModules<[typeof commonStrings, typeof contentStrings, typeof fieldStrings]>;
+    icons: FieldMenuIcons | undefined;
+  },
 ): MenuEntry | null {
   if (entry === 'clear') {
     // A field that can never be cleared does not offer it.
@@ -85,7 +92,13 @@ const restoreEntryPrefix = 'restore-value:';
 function withRestoreEntries(
   entries: MenuEntry[],
   restorable: readonly FieldRestoreEntry[],
-  { strings, isLocked }: { strings: UiStrings; isLocked: boolean },
+  {
+    strings,
+    isLocked,
+  }: {
+    strings: TextOfModules<[typeof commonStrings, typeof contentStrings, typeof fieldStrings]>;
+    isLocked: boolean;
+  },
 ): MenuEntry[] {
   const reset = entries.findIndex((entry) => entry.id === 'reset');
   if (reset === -1 || restorable.length === 0) return entries;
@@ -113,7 +126,7 @@ export function useFieldMenu(
     restoreEntries?: readonly FieldRestoreEntry[] | undefined;
   },
 ): FieldMenuModel {
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings, fieldStrings);
   const restorable = options.restoreEntries ?? [];
   const entries = withRestoreEntries(
     withHelp(options.menu, options.onHelp !== undefined)

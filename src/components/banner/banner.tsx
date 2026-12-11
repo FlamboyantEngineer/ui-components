@@ -4,7 +4,8 @@ import { type ReactNode, useEffect, useRef } from 'react';
 import { CloseGlyph } from '../../core/glyphs.js';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, NativeProps, RefProps, Tone } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings } from '../../core/strings/index.js';
 import { getToneGlyph } from '../../core/tone-glyphs.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
@@ -74,7 +75,7 @@ function BannerLead({ icon, isPending }: { icon: IconSource; isPending: boolean 
 }
 
 function BannerClose({ label, onClose }: { label?: string | undefined; onClose: () => void }) {
-  const strings = useStrings();
+  const strings = useText(commonStrings);
   return (
     <Button
       icon={CloseGlyph}

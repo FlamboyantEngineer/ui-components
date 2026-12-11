@@ -4,7 +4,8 @@ import { type ReactNode, useEffect, useState } from 'react';
 import { CloseGlyph, DragHandleGlyph } from '../../core/glyphs.js';
 import { createHooks } from '../../core/hooks.js';
 import type { Key } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings, fieldStrings } from '../../core/strings/index.js';
 import { FallbackImage } from '../../utils/fallback-image.js';
 import { getFileGlyph } from '../../utils/file-glyph.js';
 import { formatBytes } from '../../utils/format-bytes.js';
@@ -55,8 +56,12 @@ interface FileUploadRowOptions {
 }
 
 interface FileUploadFilesProps extends FileUploadRowOptions {
-  /** Names the list. */
+  /** Names the list by what it holds; `labelledBy` wins. */
   label: string;
+  /** The id of the element that names the list, such as its field's label. */
+  labelledBy?: string | undefined;
+  /** The list's id: a read-only field's control, which its label points at. */
+  id?: string | undefined;
   files: readonly FileUploadItem[];
 }
 
@@ -147,7 +152,7 @@ function FilePreview({
 }
 
 function FileRow({ item, options }: { item: FileUploadItem; options: FileUploadRowOptions }) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, fieldStrings);
   const { locale, onRemove, renderFileActions } = options;
   const status = getFileUploadStatus(item);
   const actions = renderFileActions?.(item);
@@ -203,9 +208,20 @@ function FileRow({ item, options }: { item: FileUploadItem; options: FileUploadR
 }
 
 /** The listed files, each with its drag handle, preview, size, upload progress or error, actions and remove button. */
-export function FileUploadFiles({ label, files, ...options }: FileUploadFilesProps) {
+export function FileUploadFiles({
+  label,
+  labelledBy,
+  id,
+  files,
+  ...options
+}: FileUploadFilesProps) {
   return (
-    <ul {...hooks.slot('files')} aria-label={label}>
+    <ul
+      {...hooks.slot('files')}
+      id={id}
+      aria-label={labelledBy ? undefined : label}
+      aria-labelledby={labelledBy}
+    >
       {files.map((item) => (
         <FileRow key={toKeyIdentity(item.id)} item={item} options={options} />
       ))}

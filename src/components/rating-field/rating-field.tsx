@@ -1,7 +1,8 @@
 'use client';
 
 import { useLayoutEffect, useRef, useState } from 'react';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { fieldStrings, tableStrings } from '../../core/strings/index.js';
 import { Radio, RadioGroup as AriaRadioGroup } from '../../primitives/index.js';
 import { containsFocus, isFocused } from '../../utils/focus-target.js';
 import {
@@ -52,7 +53,7 @@ function picksOf(position: number, step: RatingFieldStep): number[] {
  * leaving restores the picked one; the radios hold the picked value throughout.
  */
 function RatingGroup({ control, state, name, max, step, icon, emptyIcon }: RatingGroupProps) {
-  const strings = useStrings();
+  const strings = useText(fieldStrings, tableStrings);
   const [preview, setPreview] = useState<number | null>(null);
   const pick = toRatingPick(state.value, max, step);
   const isLocked = state.isReadOnly || state.isDisabled;

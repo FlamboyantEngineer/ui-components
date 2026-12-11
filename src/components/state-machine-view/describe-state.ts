@@ -1,5 +1,6 @@
 import type { Key } from '../../core/props.js';
-import type { UiStrings } from '../../core/strings.js';
+import type { TextOfModules } from '../../core/strings.js';
+import type { commonStrings, diagramStrings } from '../../core/strings/index.js';
 import { normalizeCount } from '../../utils/count.js';
 import type { StateMachineState } from './state-machine-model.js';
 
@@ -26,7 +27,7 @@ export function getStateCount(state: StateMachineState): StateCount | undefined 
 export function describeState(
   state: StateMachineState,
   machine: { initial: Key | undefined; current: Key | undefined; withCount: boolean },
-  strings: UiStrings,
+  strings: TextOfModules<[typeof commonStrings, typeof diagramStrings]>,
 ): string {
   const count = machine.withCount ? getStateCount(state) : undefined;
   return [

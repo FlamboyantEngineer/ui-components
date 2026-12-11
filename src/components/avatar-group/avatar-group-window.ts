@@ -1,6 +1,7 @@
 'use client';
 
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings } from '../../core/strings/index.js';
 import { assignOccurrenceKeys, type KeyedValue } from '../../utils/stable-keys.js';
 import { getDisplayName } from '../avatar/avatar.js';
 import type { AvatarGroupManagedProps, AvatarGroupPerson } from './avatar-group.js';
@@ -57,12 +58,15 @@ export function usePresenceLabels({
   hidden,
   overflow,
 }: PresenceLabelOptions) {
-  const strings = useStrings();
+  const strings = useText(commonStrings);
   const displayName = (person: AvatarGroupPerson) => getDisplayName(person.name, strings.unnamed);
   const extraNames = hiddenNames.map((name) => name.trim()).filter(Boolean);
   const allNames = [...people.map(displayName), ...extraNames];
   return {
-    group: ariaLabel?.trim() || allNames.join(', ') || strings.morePeople(overflow, []),
+    group:
+      ariaLabel?.trim() ||
+      (allNames.length > 0 ? strings.itemList(allNames) : '') ||
+      strings.morePeople(overflow, []),
     overflow: strings.morePeople(overflow, [
       ...hidden.map(({ value }) => displayName(value)),
       ...extraNames,

@@ -3,7 +3,8 @@
 import { type ReactNode, useId } from 'react';
 import { DownloadGlyph } from '../../core/glyphs.js';
 import { createHooks } from '../../core/hooks.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { fieldStrings, mediaStrings } from '../../core/strings/index.js';
 import { useLocale } from '../../primitives/index.js';
 import { getFileGlyph } from '../../utils/file-glyph.js';
 import { formatBytes } from '../../utils/format-bytes.js';
@@ -29,7 +30,7 @@ const hooks = fileFieldHooks;
 
 /** A link that downloads a held file under its name. */
 function FileDownloadLink({ item, href }: { item: FileFieldItem; href: string }) {
-  const strings = useStrings();
+  const strings = useText(fieldStrings, mediaStrings);
   return (
     <Link
       className={hooks.slotClass('download')}
@@ -115,7 +116,7 @@ export function RemovedFiles({
   isDisabled: boolean;
   onRestore: (item: FileFieldItem) => void;
 }) {
-  const strings = useStrings();
+  const strings = useText(fieldStrings, mediaStrings);
   const labelId = useId();
   if (removed.length === 0) return null;
   return (

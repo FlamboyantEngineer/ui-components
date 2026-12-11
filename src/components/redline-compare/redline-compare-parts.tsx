@@ -3,8 +3,9 @@
 import type { ReactNode } from 'react';
 import { EditGlyph, MinusGlyph, MoveGlyph, PlusGlyph } from '../../core/glyphs.js';
 import { createHooks } from '../../core/hooks.js';
-import { Glyph, UiLink, useStrings } from '../../core/provider.js';
-import type { UiStrings } from '../../core/strings.js';
+import { Glyph, UiLink, useText } from '../../core/provider.js';
+import type { TextOfModules } from '../../core/strings.js';
+import { commonStrings, redlineStrings } from '../../core/strings/index.js';
 import type { BlockChangeCounts, DocumentBlock, DocumentMark } from '../../utils/compare-blocks.js';
 import { isSafeUrl } from '../../utils/safe-url.js';
 import { ChangeNavigation } from '../text-diff/text-diff.js';
@@ -56,7 +57,10 @@ const markElements = {
 } as const;
 
 /** The name of a block's kind, with its level where the kind has one. */
-export function nameBlockType(block: DocumentBlock, strings: UiStrings): string {
+export function nameBlockType(
+  block: DocumentBlock,
+  strings: TextOfModules<[typeof commonStrings, typeof redlineStrings]>,
+): string {
   return strings.redlineBlockType(block.type, block.level ?? null);
 }
 
@@ -106,7 +110,7 @@ export function RedlineCompareHeader(props: {
   canMove: { previous: boolean; next: boolean };
   onMove: (step: 1 | -1) => void;
 }) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, redlineStrings);
   return (
     <div {...hooks.slot('header')}>
       <p {...hooks.slot('summary')}>{strings.redlineSummary(props.counts)}</p>

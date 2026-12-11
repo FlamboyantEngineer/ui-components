@@ -65,8 +65,8 @@ describe('Table locale', { timeout: 15_000 }, () => {
         <Table aria-label="Words" rows={words} columns={columns} />
       </UiProvider>,
     );
-    await user.click(screen.getByRole('button', { name: 'Filter word' }));
-    const dialog = screen.getByRole('dialog', { name: 'Filter word' });
+    await user.click(screen.getByRole('button', { name: 'Filter Word' }));
+    const dialog = screen.getByRole('dialog', { name: 'Filter Word' });
     expect(
       within(dialog)
         .getAllByRole('checkbox')

@@ -1,6 +1,6 @@
 'use client';
 
-import { type KeyboardEvent, type ReactNode, type Ref, useRef } from 'react';
+import { type KeyboardEvent, type ReactNode, type Ref, useLayoutEffect, useRef } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import type {
   BaseProps,
@@ -270,6 +270,11 @@ function useComboboxData({
   const { picked, remember } = usePickedOptions(model.flatOptions);
   // The last option a single combobox reported as picked.
   const lastPick = useRef<ComboboxStateValue>(null);
+  // The memory lasts as long as the refusal it describes: a value the host sets, whether it took
+  // the pick or moved elsewhere, makes a later pick of that option a new one.
+  useLayoutEffect(() => {
+    lastPick.current = null;
+  }, [aria.value]);
   const reset = useHeldChange(reasons.probeRef, (next) => {
     // Leaving with Tab or a blur commits the highlighted option; when that is the pick just
     // reported and not taken (the host kept its value), the host has already heard it.

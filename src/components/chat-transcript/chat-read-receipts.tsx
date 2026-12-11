@@ -2,7 +2,8 @@
 
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { chatMessageStrings, commonStrings } from '../../core/strings/index.js';
 import { getDisplayName } from '../avatar/avatar.js';
 import { AvatarGroup, type AvatarGroupPerson } from '../avatar-group/avatar-group.js';
 
@@ -29,7 +30,7 @@ export function ChatReadReceipts({
   className,
   ...rest
 }: ChatReadReceiptsProps) {
-  const strings = useStrings();
+  const strings = useText(chatMessageStrings, commonStrings);
   const names = readers.map((reader) => getDisplayName(reader.name, strings.unnamed));
   return (
     <AvatarGroup

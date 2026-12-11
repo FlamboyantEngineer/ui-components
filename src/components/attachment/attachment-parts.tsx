@@ -3,7 +3,8 @@
 import { type RefObject, useCallback, useContext, useState } from 'react';
 import { CloseGlyph, DownloadGlyph, type GlyphComponent } from '../../core/glyphs.js';
 import { createHooks } from '../../core/hooks.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { attachmentStrings, commonStrings, mediaStrings } from '../../core/strings/index.js';
 import { formatBytes } from '../../utils/format-bytes.js';
 import { getOwnerWindow } from '../../utils/owner-window.js';
 import { untrustedImageProps } from '../../utils/safe-url.js';
@@ -127,7 +128,7 @@ export function AttachmentThumbnail({
   onPreview,
   onError,
 }: AttachmentThumbnailProps) {
-  const strings = useStrings();
+  const strings = useText(attachmentStrings, commonStrings, mediaStrings);
   if (!onPreview) {
     return <ThumbnailImage key={src} src={src} alt={name} size={size} onError={onError} />;
   }
@@ -163,7 +164,7 @@ export function AttachmentChip({ glyph, name, size, locale }: AttachmentChipProp
 
 /** The upload's progress, named for the file: measured from `progress` (0 to 1), else indeterminate. */
 export function AttachmentProgress({ name, progress }: { name: string; progress?: number }) {
-  const strings = useStrings();
+  const strings = useText(attachmentStrings, commonStrings, mediaStrings);
   return (
     <ProgressBar
       className={hooks.slotClass('progress')}
@@ -212,7 +213,7 @@ export function AttachmentDownload({
   name: string;
   onDownload?: (() => void) | undefined;
 }) {
-  const strings = useStrings();
+  const strings = useText(attachmentStrings, commonStrings, mediaStrings);
   const label = strings.downloadFile(name);
   const { isDownloadable, ref } = useIsDownloadable(href);
   if (onDownload) {
@@ -256,7 +257,7 @@ export function AttachmentRemove({
   buttonRef: RefObject<HTMLElement | null>;
   onRemove: () => void;
 }) {
-  const strings = useStrings();
+  const strings = useText(attachmentStrings, commonStrings, mediaStrings);
   const removal = useContext(AttachmentRemovalContext);
   return (
     <Button

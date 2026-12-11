@@ -12,7 +12,8 @@ import {
 } from 'react';
 import { ChevronDownGlyph } from '../../core/glyphs.js';
 import type { Key } from '../../core/props.js';
-import { Glyph, useStrings } from '../../core/provider.js';
+import { Glyph, useText } from '../../core/provider.js';
+import { contentStrings, fieldStrings, tableStrings } from '../../core/strings/index.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import {
@@ -192,7 +193,7 @@ function NativeSelect({
   name,
   selectRef,
 }: NativeSelectProps) {
-  const strings = useStrings();
+  const strings = useText(contentStrings, fieldStrings, tableStrings);
   const form = useFieldFormOwner();
   const flat = flattenPickerItems(options);
   const chosen = findOption(flat, state.value);

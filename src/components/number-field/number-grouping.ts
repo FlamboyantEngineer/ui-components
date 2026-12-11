@@ -75,6 +75,18 @@ function readGroups(whole: string, { group, digits }: GroupingSigns): string[] {
 }
 
 /**
+ * The text from its first digit to its last: the number without the signs a format writes around
+ * it, whose dots (`B/.` for the balboa, `රු.` for the rupee, `Cg.`) are not decimal signs.
+ */
+function digitSpan(text: string, { digits }: GroupingSigns): string {
+  const characters = Array.from(text);
+  const isDigit = (character: string) => digits.has(character) || /\p{Nd}/u.test(character);
+  const first = characters.findIndex(isDigit);
+  if (first < 0) return '';
+  return characters.slice(first, characters.findLastIndex(isDigit) + 1).join('');
+}
+
+/**
  * Whether a typed number groups its digits in a way no locale writes, such as `1.5` or `12.50` in
  * German, where the dot groups thousands: the last group before the decimal sign must hold three
  * digits, the groups before it two or three (`12,34,567` in Indian English), and the first one to
@@ -84,11 +96,12 @@ function readGroups(whole: string, { group, digits }: GroupingSigns): string[] {
 export function hasMalformedGrouping(text: string, locale: string): boolean {
   const signs = readSigns(locale);
   const { decimal } = signs;
-  const decimalAt = text.indexOf(decimal);
-  if (decimalAt >= 0 && hasSignInFraction(text.slice(decimalAt + decimal.length), signs)) {
+  const number = digitSpan(text, signs);
+  const decimalAt = number.indexOf(decimal);
+  if (decimalAt >= 0 && hasSignInFraction(number.slice(decimalAt + decimal.length), signs)) {
     return true;
   }
-  const whole = decimalAt >= 0 ? text.slice(0, decimalAt) : text;
+  const whole = decimalAt >= 0 ? number.slice(0, decimalAt) : number;
   const groups = readGroups(whole.trim(), signs);
   if (groups.length < 2) return false;
   const [first = '', ...rest] = groups;

@@ -1,7 +1,8 @@
 'use client';
 
 import type { Key } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings, fieldStrings, mediaStrings } from '../../core/strings/index.js';
 import type { RemoteSearch } from '../../utils/use-remote-search.js';
 import { Button } from '../button/button.js';
 import { CardGrid, CardGridItem } from '../card/card.js';
@@ -23,7 +24,7 @@ interface AssetResultsProps {
  * failed is said below the grid, with a retry.
  */
 export function AssetResults({ search, chosenKey, onChoose }: AssetResultsProps) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, fieldStrings, mediaStrings);
   const variant = search.isLoading ? 'loading' : search.hasFailed ? 'error' : 'empty';
   const description = {
     loading: strings.loading,

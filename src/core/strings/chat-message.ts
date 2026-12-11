@@ -1,9 +1,10 @@
+import { english } from '../locales/en/chat-message.js';
 import { defineStrings } from '../message-format.js';
 /**
  * Strings of chat messages and the parts around them: message names, delivery, markers, quotes,
  * typing, read receipts and the unread divider.
  */
-interface ChatMessageStrings {
+export interface ChatMessageStrings {
   /**
    * Names a message by its author and its absolute date and time (`Maria Santos, Apr 20, 2026,
    * 10:12 AM`); either part may be missing.
@@ -28,7 +29,7 @@ interface ChatMessageStrings {
 }
 
 /** The module's text, with the message values each text function reads its arguments as. */
-export const chatMessageStrings = defineStrings<ChatMessageStrings>({
+export const chatMessageStrings = defineStrings<ChatMessageStrings>(english, {
   chatMessageLabel: (author, time) => ({ author, time, hasBoth: Boolean(author) && Boolean(time) }),
   chatDelivery: (delivery) => ({ delivery }),
   chatQuoteLabel: (authorName, excerpt) => ({ authorName, excerpt }),

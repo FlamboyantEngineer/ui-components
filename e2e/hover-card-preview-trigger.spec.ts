@@ -1,3 +1,4 @@
+import { chromiumName } from './chromium-name.js';
 import { expect, matrix, test } from './fixtures.js';
 
 test.describe('Preview Trigger lab', () => {
@@ -112,6 +113,17 @@ test.describe('Preview Trigger lab', () => {
           ]),
       ).toEqual(['inline-flex', 'middle']);
     }
+  });
+
+  test('UIC-HOVER-CARD-4.5 names a pressed card in Chromium while the page behind it is inert', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('hover-card');
+    await matrix(page, 'preview-trigger').locator('[data-lab-trigger="identity"]').click();
+    const card = page.getByRole('dialog', { name: 'Jon Berg' });
+    await expect(card).toBeVisible();
+    expect(await chromiumName(card)).toContain('Jon Berg');
   });
 
   test('UIC-HOVER-CARD-4.2 closes the card before reporting an action', async ({ page, lab }) => {

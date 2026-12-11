@@ -1,6 +1,12 @@
 'use client';
 
-import type { useStrings } from '../../core/provider.js';
+import type { TextOfModules } from '../../core/strings.js';
+import type {
+  commonStrings,
+  contentStrings,
+  dashboardStrings,
+  fieldStrings,
+} from '../../core/strings/index.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import type { MenuEntry } from '../menu/menu.js';
 import {
@@ -18,7 +24,9 @@ interface MenuContext {
   /** The channels this plot draws: one in a stacked lane, all in an overlay. */
   lanes: readonly DrawnChannel[];
   at: number;
-  strings: ReturnType<typeof useStrings>;
+  strings: TextOfModules<
+    [typeof commonStrings, typeof contentStrings, typeof dashboardStrings, typeof fieldStrings]
+  >;
 }
 
 function endpointChoices(

@@ -4,7 +4,8 @@ import type { ReactNode } from 'react';
 import { CloseGlyph } from '../../core/glyphs.js';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings } from '../../core/strings/index.js';
 import { Button } from '../button/button.js';
 import { HoverCard, HoverCardTrigger, PreviewTrigger } from '../hover-card/hover-card.js';
 import type { IconSource } from '../icon/icon.js';
@@ -63,8 +64,9 @@ export function MessageReference({
   ref,
   ...rest
 }: MessageReferenceProps) {
-  const strings = useStrings();
-  const content = <Label icon={icon} label={name ? `${label} ${name}` : label} />;
+  const strings = useText(commonStrings);
+  const text = name ? `${label} ${name}` : label;
+  const content = <Label icon={icon} label={text} />;
   const hasPreview = preview !== undefined && preview !== null && preview !== false;
   // A link opens the preview on hover and focus; without one the label is a button that does.
   const target = href ? (
@@ -74,7 +76,11 @@ export function MessageReference({
           {content}
         </Link>
       </span>
-      {hasPreview ? <HoverCard className={hooks.slotClass('preview')}>{preview}</HoverCard> : null}
+      {hasPreview ? (
+        <HoverCard className={hooks.slotClass('preview')} aria-label={text}>
+          {preview}
+        </HoverCard>
+      ) : null}
     </HoverCardTrigger>
   ) : (
     <span {...hooks.slot('content')}>

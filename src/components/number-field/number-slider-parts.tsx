@@ -133,7 +133,11 @@ export function useSliderField<T extends SliderValue, P extends SliderFieldProps
   // passing the same value off the grid would otherwise be told again on every render.
   const reported = useRef<T | undefined>(undefined);
   useLayoutEffect(() => {
-    if (isFieldValueEqual(settled, held)) return;
+    // On the grid again, nothing is outstanding: the next time this value falls off is news.
+    if (isFieldValueEqual(settled, held)) {
+      reported.current = undefined;
+      return;
+    }
     if (reported.current !== undefined && isFieldValueEqual(reported.current, held)) return;
     reported.current = held;
     setValue(settled);

@@ -2,7 +2,8 @@
 
 import { ChevronDownGlyph } from '../../core/glyphs.js';
 import type { ControlSize } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings, contentStrings } from '../../core/strings/index.js';
 import { DropdownMenu } from '../dropdown-menu/dropdown-menu.js';
 import type { MenuItemEntry } from '../menu/menu.js';
 
@@ -35,7 +36,7 @@ export function ZoomPresetMenu({
   onRequest,
   ...trigger
 }: ZoomPresetMenuProps) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings);
   if (presets.length === 0) return null;
   const items = presets.map((preset): MenuItemEntry =>
     typeof preset === 'number'

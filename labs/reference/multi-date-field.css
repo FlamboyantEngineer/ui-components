@@ -33,3 +33,9 @@
 .ui-multi-date-field__tags {
   max-width: 100%;
 }
+
+/* Before the device's clock may be read an empty field draws no calendar: keep its room. */
+.ui-multi-date-field__control[data-calendar-pending] > :first-child {
+  /* layout-exempt: a loading mode, the room of the calendar drawn once the clock may be read */
+  min-height: 272px;
+}

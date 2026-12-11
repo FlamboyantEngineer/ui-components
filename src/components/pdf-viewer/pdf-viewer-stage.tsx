@@ -7,7 +7,8 @@ import {
   type RefObject,
   useState,
 } from 'react';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { contentStrings } from '../../core/strings/index.js';
 import { useDevicePixelRatio } from '../../utils/use-device-pixel-ratio.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { ContextMenu, type ContextMenuProps } from '../context-menu/context-menu.js';
@@ -56,7 +57,7 @@ const noRanges: readonly PdfMatchRange[] = [];
 
 /** What covers the stage until the document opens: the loading overlay, the error or the password. */
 function PdfViewerStageCover({ pdf }: Pick<PdfViewerStageProps, 'pdf'>) {
-  const strings = useStrings();
+  const strings = useText(contentStrings);
   const { status, password, retry } = pdf;
   if (status === 'loading') return <LoadingOverlay />;
   if (status === 'error')
@@ -108,6 +109,9 @@ export function PdfViewerStage<V extends PdfViewport, C extends PdfTextContent>(
       <div
         {...hooks.slot('scroller')}
         ref={scrollerRef}
+        // A PDF page is laid out left to right whatever the interface language, and the scroll
+        // arithmetic (zoom anchors, destinations) counts scrollLeft from the left.
+        dir="ltr"
         role="document"
         aria-label={label}
         // Only the document is busy: the loading overlay's status sits beside it, not inside.

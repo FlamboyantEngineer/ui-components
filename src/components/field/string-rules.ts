@@ -1,4 +1,5 @@
-import type { UiStrings } from '../../core/strings.js';
+import type { TextOfModules } from '../../core/strings.js';
+import type { contentStrings, fieldStrings } from '../../core/strings/index.js';
 import type { FieldIssue, FieldValidity } from './field-state.js';
 
 /** Rules for a text value. An empty text passes them all; a required field reports it instead. */
@@ -17,7 +18,10 @@ export interface StringRules {
 }
 
 /** The provider strings the rules report with. */
-export type StringRuleMessages = Pick<UiStrings, 'tooShort' | 'tooLong' | 'patternMismatch'>;
+export type StringRuleMessages = Pick<
+  TextOfModules<[typeof contentStrings, typeof fieldStrings]>,
+  'tooShort' | 'tooLong' | 'patternMismatch'
+>;
 
 /**
  * The whole-text form of each caller pattern, built once: a pattern's source and flags never change,

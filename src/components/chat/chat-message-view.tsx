@@ -1,7 +1,8 @@
 'use client';
 
 import { memo, type ReactNode } from 'react';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { chatMessageStrings, contentStrings } from '../../core/strings/index.js';
 import { isShallowEqual } from '../../utils/is-shallow-equal.js';
 import { readOwn } from '../../utils/read-own.js';
 import {
@@ -95,7 +96,7 @@ function useQuote(
   quoted: ChatMessageData | undefined,
   context: ChatMessageContext,
 ): ChatQuoteData | undefined {
-  const strings = useStrings();
+  const strings = useText(chatMessageStrings, contentStrings);
   if (!quoted) return undefined;
   const author = context.participants.get(quoted.authorId ?? '');
   const excerpt = quoted.isDeleted

@@ -10,8 +10,9 @@ import { SelectField } from '../../src/components/select-field/select-field.js';
 // oxlint-disable-next-line import/no-namespace -- reads every export of the module, which is the point
 import * as languages from '../../src/core/locales/index.js';
 import { formatMessage } from '../../src/core/message-format.js';
-import { UiProvider, useFormatMessage, useStrings } from '../../src/core/provider.js';
+import { UiProvider, useFormatMessage } from '../../src/core/provider.js';
 import { defineTranslation } from '../../src/core/strings.js';
+import { useStrings } from '../../src/core/use-strings.js';
 import { LabSection, mountLab, namesOf, readChoice, StateMatrix } from './chrome/index.js';
 import { samplePeople } from './people-samples.js';
 

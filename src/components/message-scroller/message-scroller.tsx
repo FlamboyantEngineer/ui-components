@@ -9,7 +9,8 @@ import {
   useSyncExternalStore,
 } from 'react';
 import type { BaseProps, ContainerProps } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { chatStrings, commonStrings, contentStrings } from '../../core/strings/index.js';
 import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import { Announcer, useAnnounce } from '../announcer/announcer.js';
 import { Button, type ButtonProps } from '../button/button.js';
@@ -87,7 +88,7 @@ export function MessageScrollerProvider({
 
 function ScrollerAnnouncements() {
   const runtime = useScrollerRuntime();
-  const strings = useStrings();
+  const strings = useText(chatStrings, commonStrings, contentStrings);
   const announce = useAnnounce();
   useLayoutEffect(
     () => runtime.subscribeAnnouncements((count) => announce(strings.newMessageCount(count))),
@@ -112,7 +113,7 @@ export function MessageScrollerViewport({
   ...props
 }: MessageScrollerViewportProps) {
   const runtime = useScrollerRuntime();
-  const strings = useStrings();
+  const strings = useText(chatStrings, commonStrings, contentStrings);
   const [viewportRef, setViewport] = useForwardedRef(ref);
   useLayoutEffect(() => {
     const viewport = viewportRef.current;
@@ -188,7 +189,7 @@ export function MessageScrollerButton({
   ...props
 }: MessageScrollerButtonProps) {
   const runtime = useScrollerRuntime();
-  const strings = useStrings();
+  const strings = useText(chatStrings, commonStrings, contentStrings);
   const edges = useSyncExternalStore(runtime.subscribe, runtime.edges, runtime.serverEdges);
   if (!edges[direction]) return null;
   return (

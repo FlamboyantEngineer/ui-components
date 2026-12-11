@@ -5,7 +5,8 @@
 
 import { ClipboardGlyph, DeleteGlyph, UndoGlyph, UploadGlyph } from '../../core/glyphs.js';
 import type { Key } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings, fieldStrings } from '../../core/strings/index.js';
 import type { FieldState } from '../field/field.js';
 import {
   defaultFieldMenu,
@@ -67,7 +68,7 @@ function usePadEntries(
   { takesImage, hasImage, drawing }: ReturnType<typeof readPadValue>,
   { isLocked, icons }: { isLocked: boolean; icons: SignaturePadMenuIcons | undefined },
 ): MenuItemEntry[] {
-  const strings = useStrings();
+  const strings = useText(commonStrings, fieldStrings);
   const entry = (id: SignaturePadAction, label: string, glyph: IconSource): MenuItemEntry => ({
     id,
     label,

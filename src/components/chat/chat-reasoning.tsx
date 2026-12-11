@@ -2,7 +2,8 @@
 
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { chatActivityStrings } from '../../core/strings/index.js';
 import { Markdown } from '../markdown/markdown.js';
 import { ActivityDisclosure, type ActivityExpansionProps } from './activity-disclosure.js';
 import {
@@ -37,7 +38,7 @@ export function ChatReasoning({
   className,
   ...rest
 }: ChatReasoningProps) {
-  const strings = useStrings();
+  const strings = useText(chatActivityStrings);
   const isStreaming = status === 'streaming';
   const label = isStreaming
     ? title || strings.chatReasoningStreaming

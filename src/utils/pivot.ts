@@ -223,8 +223,8 @@ function buildRows(
 /**
  * Pivots records: rows grouped by the layout's row fields (nested, outermost first) and columns by
  * its column fields, every cell and total aggregating the values over the records it covers. Keys
- * order numerically, false before true, text naturally in `locale` ignoring case, and empty values
- * last as `null` keys.
+ * order numbers first (numerically), then text (naturally in `locale`, ignoring case), then
+ * booleans (false before true), and empty values last as `null` keys (UIC-PIVOT-TABLE-1.1).
  */
 export function pivot(
   records: readonly PivotRecord[],

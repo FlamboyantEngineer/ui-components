@@ -1,3 +1,4 @@
+import { english } from '../locales/en/query.js';
 import { defineStrings, toSelectKey } from '../message-format.js';
 /** How a filter condition compares a record's value with the condition's value. */
 export type FilterOperator =
@@ -19,7 +20,7 @@ export type FilterOperator =
   | 'not-empty';
 
 /** Strings of filter bars, condition builders, query fields and facet lists. */
-interface QueryStrings {
+export interface QueryStrings {
   /** Default accessible name of a filter bar. */
   filters: string;
   /** Opens the menu of fields to filter by. */
@@ -67,7 +68,7 @@ interface QueryStrings {
 }
 
 /** The module's text, with the message values each text function reads its arguments as. */
-export const queryStrings = defineStrings<QueryStrings>({
+export const queryStrings = defineStrings<QueryStrings>(english, {
   removeFilter: (filter) => ({ filter }),
   filterOperator: (operator) => ({ operator: toSelectKey(operator) }),
   filterRange: (start, end) => ({ start, end }),

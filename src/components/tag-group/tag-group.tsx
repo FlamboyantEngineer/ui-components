@@ -14,7 +14,8 @@ import type { AriaLabellingProps, SelectionProps } from '../../core/events.js';
 import { CloseGlyph } from '../../core/glyphs.js';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, Key, RefProps, Size, Tone } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { fieldStrings } from '../../core/strings/index.js';
 import { Button as AriaButton, TagGroup as AriaTagGroup, TagList } from '../../primitives/index.js';
 import {
   fromCollectionSelection,
@@ -151,7 +152,7 @@ const TagContent = memo(function TagContent({
   rowId,
 }: TagContentProps) {
   const hooks = useDataSlotHooks(tagGroupHooks);
-  const strings = useStrings();
+  const strings = useText(fieldStrings);
   const onRemove = useContext(TagRemoveContext);
   const buttonId = useId();
   return (

@@ -12,8 +12,7 @@ import { useControllableState } from '../../core/controllable-state.js';
 import type { AriaLabellingProps } from '../../core/events.js';
 import { ArrowDownGlyph, ArrowUpGlyph, CloseGlyph } from '../../core/glyphs.js';
 import type { BaseProps, Key, RefProps } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
-import type { UiStrings } from '../../core/strings.js';
+import { useText } from '../../core/provider.js';
 import { getComposedActiveElement } from '../../utils/focus-target.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { isElement, isNode } from '../../utils/is-element.js';
@@ -23,6 +22,8 @@ import { SearchField } from '../search-field/search-field.js';
 import { findBarHooks as hooks, FindBarLandmarkContext, searchLandmark } from './find-bar-hooks.js';
 
 export { FindBarLandmarkContext, searchLandmark } from './find-bar-hooks.js';
+import type { TextOfModules } from '../../core/strings.js';
+import { commonStrings, contentStrings } from '../../core/strings/index.js';
 import { FindBarOptions, FindBarReplace } from './find-bar-parts.js';
 
 /** A way of matching the reader can turn on or off, such as matching case or whole words. */
@@ -98,7 +99,7 @@ const noOptions: readonly Key[] = [];
 /** What the status reads: searching, the current match of the total, the total, no results, or nothing. */
 function describeStatus(
   { matchCount, currentIndex = -1, isPending }: FindBarStatus,
-  strings: UiStrings,
+  strings: TextOfModules<[typeof commonStrings, typeof contentStrings]>,
 ): string {
   if (isPending) return strings.searching;
   if (matchCount === undefined) return '';
@@ -134,7 +135,7 @@ function FindBarFind({
   emptyNavigation = 'disabled',
   ...props
 }: FindBarFindProps) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings);
   const [query, setQuery] = useControllableState(
     props.query,
     props.defaultQuery ?? '',
@@ -282,7 +283,7 @@ export function FindBar({
   id,
   ...rest
 }: FindBarProps) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings);
   const isLandmark = useContext(FindBarLandmarkContext);
   const [rootRef, setRootRef] = useForwardedRef(ref);
   useFocusLeavesDisabledButtons(rootRef);

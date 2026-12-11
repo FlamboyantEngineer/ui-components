@@ -4,7 +4,8 @@ import { type ReactNode, useMemo } from 'react';
 import { useTimeZone } from '../../core/clock.js';
 import type { AriaLabellingProps } from '../../core/events.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { chatMessageStrings } from '../../core/strings/index.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { readOwn } from '../../utils/read-own.js';
 import { RetainedStateContext, useRetainedStateScope } from '../../utils/use-retained-state.js';
@@ -162,7 +163,7 @@ function ChatTyping({ props, participants }: Omit<ChatModel, 'context'>) {
 
 /** The header's line: who is typing, else what the assistant is doing. */
 function useHeaderStatus({ props, participants }: Omit<ChatModel, 'context'>) {
-  const strings = useStrings();
+  const strings = useText(chatMessageStrings);
   const typing = listTypingNames(props.typingIds, participants, props.currentUserId);
   return typing.length > 0 ? strings.chatTyping(typing) : findStatusText(props.messages);
 }

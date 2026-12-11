@@ -1,3 +1,4 @@
+import { chromiumName } from './chromium-name.js';
 import { expect, test } from './fixtures.js';
 
 test('UIC-SELECT-FIELD-15.1 groups the options and returns focus after a keyboard pick', async ({
@@ -9,6 +10,8 @@ test('UIC-SELECT-FIELD-15.1 groups the options and returns focus after a keyboar
   await trigger.focus();
   await trigger.press('ArrowDown');
   const listbox = page.getByRole('listbox');
+  // The label is a label element, so Chromium names the list although the page behind is inert.
+  expect(await chromiumName(listbox)).toBe('Paper size');
   const a4 = listbox.getByRole('group', { name: 'Metric' }).getByRole('option', { name: 'A4' });
   await expect(a4).toBeFocused();
   await lab.expectAccessible('.ui-select-field__popover');

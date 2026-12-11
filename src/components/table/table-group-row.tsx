@@ -2,7 +2,13 @@
 
 import { type CSSProperties, type ReactNode, useId } from 'react';
 import { measuredProperty } from '../../core/hooks.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import {
+  commonStrings,
+  contentStrings,
+  historyStrings,
+  tableStrings,
+} from '../../core/strings/index.js';
 import {
   Cell,
   type CellRenderProps,
@@ -53,7 +59,7 @@ function renderAggregate<T extends TableRow>(
 
 /** The group's heading as text: the grouping's name and the group's value. */
 function useGroupHeading<T>(group: TableGroup<T>): string {
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings, historyStrings, tableStrings);
   const value = formatGroupValue(group.value);
   return strings.groupHeading(group.label, value === '' ? strings.emptyValue : value);
 }
@@ -67,7 +73,7 @@ function GroupLabel<T>(props: {
   label: ReactNode;
   format: Intl.NumberFormat;
 }) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings, historyStrings, tableStrings);
   const count = props.group.rows.length;
   return (
     <>
@@ -111,7 +117,7 @@ function TableGroupRow<T extends TableRow>({
   node: TableGroupNode<T>;
   model: TableRowModel<T>;
 }) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings, historyStrings, tableStrings);
   const format = useNumberFormatter();
   const { group } = node;
   const { structure, pinOffsets } = model;

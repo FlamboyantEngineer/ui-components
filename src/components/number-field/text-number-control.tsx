@@ -2,7 +2,8 @@
 
 import { type KeyboardEvent, useLayoutEffect, useState } from 'react';
 import { type GlyphComponent, MinusGlyph, PlusGlyph } from '../../core/glyphs.js';
-import { Glyph, useStrings } from '../../core/provider.js';
+import { Glyph, useText } from '../../core/provider.js';
+import { commonStrings, contentStrings, fieldStrings } from '../../core/strings/index.js';
 import {
   Button as AriaButton,
   Group,
@@ -177,7 +178,7 @@ function TextNumberStepper({
   labelledBy?: string | undefined;
   onStep: (size?: number) => void;
 }) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings, fieldStrings);
   const slot = direction === 1 ? 'increment' : 'decrement';
   const bound = direction === 1 ? steps.maxValue : steps.minValue;
   const atBound =

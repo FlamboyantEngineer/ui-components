@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { chromiumName } from './chromium-name.js';
 import { expect, matrix, matrixCell, test } from './fixtures.js';
 const section = (page: Page, title: string) =>
   matrix(page, 'chat-parts').locator(`[data-lab-section="${title}"]`);
@@ -50,6 +51,16 @@ test.describe('Chat Parts lab', () => {
       await expect(chips.nth(2)).toHaveText('Missing item');
       await expect(chips.nth(3)).toHaveText('Restricted item');
     }
+    // UIC-MESSAGE-COMPOSER-10.2: a linked reference's preview is named by the reference.
+    await matrixCell(matrix(page, 'chat-parts'), 'content=references format=markdown')
+      .locator('.ui-chat-parts__token[data-kind="reference"]')
+      .first()
+      .getByRole('link')
+      .focus();
+    const preview = page.getByRole('dialog', { name: 'TRIP-4 Lisbon weekend' });
+    await expect(preview).toBeVisible();
+    expect(await chromiumName(preview)).toBe('TRIP-4 Lisbon weekend');
+    await page.keyboard.press('Escape');
     // UIC-MESSAGE-COMPOSER-10.2: a reference without a link previews from its label on focus.
     const restricted = matrixCell(matrix(page, 'chat-parts'), 'content=references format=plain')
       .locator('.ui-chat-parts__token[data-kind="reference"]')

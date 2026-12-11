@@ -2,7 +2,8 @@
 
 import { type MouseEvent, useId, useMemo, useRef, useState } from 'react';
 import { measuredProperty } from '../../core/hooks.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { contentStrings, diagramStrings } from '../../core/strings/index.js';
 import { Button } from '../../primitives/index.js';
 import { isElement } from '../../utils/is-element.js';
 import { mergeRefs } from '../../utils/merge-props.js';
@@ -136,7 +137,7 @@ function StateMachineSequenceLabels({ props, layout }: SequencePartsProps) {
 
 /** The focusable note shown while there are no states, the keyboard's way to the background menu. */
 function StateMachineSequenceEmpty({ props }: { props: StateMachineSequenceProps }) {
-  const strings = useStrings();
+  const strings = useText(contentStrings, diagramStrings);
   const contentId = useId();
   const menu = getContextMenuRequestHandlers(props.onBackgroundContextMenu);
   const content = props.emptyState;
@@ -196,7 +197,7 @@ export function StateMachineSequence({
   ...hostProps
 }: StateMachineSequenceProps) {
   const props = useSequenceSelection(hostProps);
-  const strings = useStrings();
+  const strings = useText(contentStrings, diagramStrings);
   const rootRef = useRef<HTMLDivElement>(null);
   const rootRefs = useMemo(() => mergeRefs(rootRef, ref), [ref]);
   const focus = useStateFocusRecovery(rootRef, props.states);

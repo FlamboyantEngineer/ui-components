@@ -128,7 +128,7 @@ test.describe('File Upload lab', () => {
     const zone = cell(page, 'described', 'dropzone').locator('.ui-file-upload__dropzone');
     await expect(zone.locator('.ui-file-upload__label')).toHaveText('Drop files here');
     await expect(zone.locator('.ui-file-upload__description')).toHaveText(
-      'PDF, images · Up to 5.0 MB',
+      'PDF or images · Up to 5.0 MB',
     );
     await expect(zone).toHaveCSS('border-top-style', 'dashed');
     const disabled = cell(page, 'disabled', 'dropzone');

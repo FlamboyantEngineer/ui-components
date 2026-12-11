@@ -73,40 +73,31 @@ Verification: `src/components/toolbar-row/toolbar-row-menu.test.tsx`, `e2e/toolb
 
 ## Hooks
 
-| Hook                            | Kind      | Values                                                                | Description                                                 |
-| ------------------------------- | --------- | --------------------------------------------------------------------- | ----------------------------------------------------------- |
-| `ui-toolbar-row__strip`         | slot      |                                                                       | The element holding a toolbar row's controls in every mode. |
-| `ui-toolbar-row__item`          | slot      |                                                                       | One tool drawn from `items`.                                |
-| `ui-toolbar-row__overflow`      | slot      |                                                                       | The element holding the menu of hidden tools.               |
-| `ui-toolbar-row__fade`          | slot      |                                                                       | A decorative fade at an edge of a scrolling row.            |
-| `ui-toolbar-row__scroll-button` | slot      |                                                                       | A scroll button at an edge of a scrolling row.              |
-| `ui-toolbar-row__group`         | slot      |                                                                       | `ToolbarRowGroup`'s `role="group"` element.                 |
-| `ui-toolbar-row__separator`     | slot      |                                                                       | `ToolbarRowSeparator`'s separator.                          |
-| `ui-toolbar-row`                | root      |                                                                       | `ToolbarRow`'s `<div>`.                                     |
-| `data-space`                    | attribute | `none`, `3xs`, `2xs`, `xs`, `sm`, `md`, `lg`, `xl`, `2xl`, `3xl`      | Gap between children.                                       |
-| `data-gutter`                   | attribute | `none`, `3xs`, `2xs`, `xs`, `sm`, `md`, `lg`, `xl`, `2xl`, `3xl`      | Padding of `Page` and `Grid`.                               |
-| `data-align`                    | attribute | `start`, `center`, `end`, `stretch`, `baseline`                       | Cross-axis alignment.                                       |
-| `data-justify`                  | attribute | `normal`, `start`, `center`, `end`, `between`                         | Main-axis distribution.                                     |
-| `data-wrap`                     | attribute | `wrap`, `nowrap`                                                      | Whether children wrap; also on toolbar groups.              |
-| `data-columns`                  | attribute | `1`, `2`, `3`, `4`, `6`, `12`, `fit`, `none`                          | `Grid` column template.                                     |
-| `data-min-column-width`         | attribute | `sm`, `md`, `lg`, `xl`                                                | Smallest column of `columns="fit"`.                         |
-| `data-width`                    | attribute | `full`, `wide`, `reading`, `narrow`                                   | `Page` maximum width.                                       |
-| `data-span`                     | attribute | `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, `9`, `10`, `11`, `12`, `full` | `GridItem` columns covered.                                 |
-| `data-offset`                   | attribute | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, `9`, `10`, `11`          | `GridItem` empty columns before it.                         |
-| `data-ratio`                    | attribute | `1-1`, `4-3`, `3-2`, `16-9`, `21-9`, `3-4`, `2-3`, `9-16`             | `AspectRatio` width to height.                              |
-| `data-variant`                  | attribute | `plain`, `surface`                                                    | `ToolbarRow` surface.                                       |
-| `data-overflow`                 | attribute | `wrap`, `scroll`, `menu`, `none`                                      | What a toolbar row does with controls that do not fit.      |
-| `data-edge`                     | attribute | `start`, `end`                                                        | The edge a scrolling row's fade or scroll button sits at.   |
-| `data-overflow-start`           | state     | `true`                                                                | A scrolling row hides controls past its start.              |
-| `data-overflow-end`             | state     | `true`                                                                | A scrolling row hides controls past its end.                |
-| `data-attached`                 | state     | `true`                                                                | A toolbar group whose controls are joined.                  |
-| `data-loading`                  | state     | `true`                                                                | A toolbar row whose controls are inert while it starts.     |
-| `data-grow`                     | state     | `true`, `auto`, `none`                                                | Growth inside a flex parent; absent for the default sizing. |
-| `data-fill`                     | state     | `true`                                                                | Takes the containing block's full block size.               |
-| `data-clip`                     | state     | `true`                                                                | Clips overflowing content.                                  |
-| `data-inline`                   | state     | `true`                                                                | Flows inline with surrounding text.                         |
-| `data-divided`                  | state     | `true`                                                                | A stack or cluster draws dividers between its children.     |
-| `data-orientation`              | attribute | `horizontal`, `vertical`                                              | A toolbar row's direction, its groups' and its separators'. |
-| `data-focus-within`             | state     | `true`                                                                | A toolbar group holds focus (React Aria).                   |
-| `data-focus-visible`            | state     | `true`                                                                | A toolbar group holds keyboard focus (React Aria).          |
-| `data-hovered`                  | state     | `true`                                                                | The pointer is over a toolbar group (React Aria).           |
+| Hook                            | Kind      | Values                                                           | Description                                                 |
+| ------------------------------- | --------- | ---------------------------------------------------------------- | ----------------------------------------------------------- |
+| `ui-toolbar-row__strip`         | slot      |                                                                  | The element holding a toolbar row's controls in every mode. |
+| `ui-toolbar-row__item`          | slot      |                                                                  | One tool drawn from `items`.                                |
+| `ui-toolbar-row__overflow`      | slot      |                                                                  | The element holding the menu of hidden tools.               |
+| `ui-toolbar-row__fade`          | slot      |                                                                  | A decorative fade at an edge of a scrolling row.            |
+| `ui-toolbar-row__scroll-button` | slot      |                                                                  | A scroll button at an edge of a scrolling row.              |
+| `ui-toolbar-row__group`         | slot      |                                                                  | `ToolbarRowGroup`'s `role="group"` element.                 |
+| `ui-toolbar-row__separator`     | slot      |                                                                  | `ToolbarRowSeparator`'s separator.                          |
+| `ui-toolbar-row`                | root      |                                                                  | `ToolbarRow`'s `<div>`.                                     |
+| `data-space`                    | attribute | `none`, `3xs`, `2xs`, `xs`, `sm`, `md`, `lg`, `xl`, `2xl`, `3xl` | Gap between children.                                       |
+| `data-align`                    | attribute | `start`, `center`, `end`, `stretch`, `baseline`                  | Cross-axis alignment.                                       |
+| `data-justify`                  | attribute | `normal`, `start`, `center`, `end`, `between`                    | Main-axis distribution.                                     |
+| `data-wrap`                     | attribute | `wrap`, `nowrap`                                                 | Whether the row and its groups wrap.                        |
+| `data-variant`                  | attribute | `plain`, `surface`                                               | `ToolbarRow` surface.                                       |
+| `data-overflow`                 | attribute | `wrap`, `scroll`, `menu`, `none`                                 | What a toolbar row does with controls that do not fit.      |
+| `data-edge`                     | attribute | `start`, `end`                                                   | The edge a scrolling row's fade or scroll button sits at.   |
+| `data-overflow-start`           | state     | `true`                                                           | A scrolling row hides controls past its start.              |
+| `data-overflow-end`             | state     | `true`                                                           | A scrolling row hides controls past its end.                |
+| `data-attached`                 | state     | `true`                                                           | A toolbar group whose controls are joined.                  |
+| `data-loading`                  | state     | `true`                                                           | A toolbar row whose controls are inert while it starts.     |
+| `data-grow`                     | state     | `true`, `auto`, `none`                                           | Growth inside a flex parent; absent for the default sizing. |
+| `data-fill`                     | state     | `true`                                                           | Takes the containing block's full block size.               |
+| `data-clip`                     | state     | `true`                                                           | Clips overflowing content.                                  |
+| `data-orientation`              | attribute | `horizontal`, `vertical`                                         | A toolbar row's direction, its groups' and its separators'. |
+| `data-focus-within`             | state     | `true`                                                           | A toolbar group holds focus (React Aria).                   |
+| `data-focus-visible`            | state     | `true`                                                           | A toolbar group holds keyboard focus (React Aria).          |
+| `data-hovered`                  | state     | `true`                                                           | The pointer is over a toolbar group (React Aria).           |

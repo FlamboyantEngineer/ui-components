@@ -1,7 +1,8 @@
 'use client';
 
 import { memo, useMemo } from 'react';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { contentStrings, fieldStrings, planningStrings } from '../../core/strings/index.js';
 import { useLocale } from '../../primitives/index.js';
 import { getCollator } from '../../utils/intl-format.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
@@ -56,7 +57,7 @@ const hours = Array.from({ length: 24 }, (_, hour) => hour);
 
 /** The hour labels beside the time grid, decorative: each day's events read their own times. */
 function WeekGutter({ day }: Pick<CalendarWeekProps, 'day'>) {
-  const strings = useStrings();
+  const strings = useText(contentStrings, fieldStrings, planningStrings);
   return (
     <div aria-hidden="true" {...hooks.slot('gutter')}>
       <div {...hooks.slot('all-day')}>{strings.allDay}</div>

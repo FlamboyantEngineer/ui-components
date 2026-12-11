@@ -3,7 +3,8 @@
 import { type CSSProperties, type ReactNode, useState } from 'react';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, NativeProps, RefProps } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings, mediaStrings } from '../../core/strings/index.js';
 import { isFocusableElement } from '../../utils/focus-target.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { useFocusHandover } from '../../utils/use-focus-handover.js';
@@ -107,7 +108,7 @@ export function Image({
   className,
   ...rest
 }: ImageProps) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, mediaStrings);
   const source = useImageSource({ src, fallbackSrc, srcSet, sizes, crossOrigin, referrerPolicy });
   const { imageRef, generation, settle, ...picture } = useImageLoading(source.request, (next) =>
     onLoadingStatusChange?.(next === 'idle' ? 'error' : next),

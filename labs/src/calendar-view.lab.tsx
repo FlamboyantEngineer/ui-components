@@ -678,5 +678,15 @@ mountLab(
         </div>
       </div>
     </LabSection>
+    <LabSection
+      title="Persian calendar"
+      description="The Persian locale counts months in its own calendar: the page for 18 March 2026 is Esfand 1404, from 20 February to 20 March, and Next turns to Farvardin 1405."
+    >
+      <div style={frame(900)} data-lab-demo="persian" dir="rtl">
+        <UiProvider locale="fa-IR">
+          <CalendarView events={events} timeZone="UTC" getNow={getNow} defaultDate="2026-03-18" />
+        </UiProvider>
+      </div>
+    </LabSection>
   </>,
 );

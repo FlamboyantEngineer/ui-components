@@ -5,7 +5,7 @@ import { useTimeZone } from '../../core/clock.js';
 import type { AriaLabellingProps } from '../../core/events.js';
 import { mergeClassNames } from '../../core/hooks.js';
 import type { BaseProps, Key, RefProps } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
 import { useLocale } from '../../primitives/index.js';
 import { getNumberFormat } from '../../utils/intl-format.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -27,6 +27,7 @@ import type { LineChartX } from './line-x-axis.js';
 
 /** One drawn series' line, area and points. */
 type LinePath = LineGeometry['lines'][number];
+import { contentStrings, dashboardStrings } from '../../core/strings/index.js';
 import { useChartFrame } from './use-chart-box.js';
 
 export type { LineChartPoint } from './line-geometry.js';
@@ -126,7 +127,7 @@ function useLineShapes(
     writeValue,
   }: Pick<LinePlotProps, 'series' | 'writeValue'> & Pick<LineGeometry, 'lines' | 'xAxis'>,
 ) {
-  const strings = useStrings();
+  const strings = useText(contentStrings, dashboardStrings);
   const shapesByLine = useMemo(
     () =>
       new Map(
@@ -247,7 +248,7 @@ export function LineChart(props: LineChartProps) {
     ref,
     ...rest
   } = chartProps;
-  const strings = useStrings();
+  const strings = useText(contentStrings, dashboardStrings);
   const timeZone = useTimeZone(timeZoneProp);
   const { width, element, frameRef } = useChartFrame(ref);
   const format = getNumberFormat(useLocale().locale, options.formatOptions);

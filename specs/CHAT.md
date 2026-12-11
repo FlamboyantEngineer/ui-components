@@ -1648,7 +1648,7 @@ Verification: `src/components/chat/tool-call-approval.test.tsx`, `e2e/chat-chat-
 
 ### UIC-CHAT-43.1 - Thread and prompt
 
-The [assistant thread lab](../labs/assistant-chat.html) shall compose a named `MessageScroller` with an end-aligned `Bubble` for the reader's question and a plain `Message` with `ChatParts` and a reply action for the assistant. An empty conversation shows its welcome until the first message. A native form with `InputGroupTextarea` submits one prompt per send, uses Send and Stop controls, and stays outside the viewport. With `autoScroll`, the sent prompt anchors before the streamed reply fills the available space, then the scroller follows the reply to its end. Starting a new conversation resets the thread and draft.
+The [assistant thread lab](../labs/assistant-chat.html) shall compose a named `MessageScroller` with an end-aligned `Bubble` for the reader's question and a plain `Message` with `ChatParts` and a reply action for the assistant. An empty conversation shows its welcome until the first message. A native form with `InputGroupTextarea` submits one prompt per send, uses Send and Stop controls, and stays outside the viewport. With `scrollMode="anchor"` on its `MessageScrollerProvider`, the sent prompt anchors before the streamed reply fills the available space, then the scroller follows the reply to its end. Starting a new conversation resets the thread and draft.
 
 Implementation: `labs/src/assistant-chat.lab.tsx`, `labs/src/assistant-chat-cases.tsx`, `labs/src/assistant-chat-data.ts`
 Verification: `e2e/assistant-chat.spec.ts`

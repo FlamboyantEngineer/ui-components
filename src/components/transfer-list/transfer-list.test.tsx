@@ -55,7 +55,7 @@ describe('TransferList', () => {
       <TransferList aria-label="Cities" items={cities} disabledKeys={disabledKeys} />,
     );
     rerender(<TransferList aria-label="Cities" items={[...cities]} disabledKeys={disabledKeys} />);
-    await user.click(screen.getByRole('button', { name: 'Move all to chosen' }));
+    await user.click(screen.getByRole('button', { name: 'Move all to Chosen' }));
     expect(rows('Available')).toEqual(['Quito']);
   });
 
@@ -77,7 +77,7 @@ describe('TransferList', () => {
     await user.keyboard('{Enter}');
     expect(onChange).toHaveBeenLastCalledWith([1, '1']);
     expect(rows('Chosen')).toEqual(['Numeric item', 'Text item']);
-    await user.click(screen.getByRole('button', { name: 'Move selected to available' }));
+    await user.click(screen.getByRole('button', { name: 'Move selected to Available' }));
     expect(onChange).toHaveBeenLastCalledWith([1]);
     expect(rows('Chosen')).toEqual(['Numeric item']);
     expect(rows('Available')).toEqual(['Text item']);
@@ -99,17 +99,17 @@ describe('TransferList', () => {
     expect(root).toHaveAttribute('id', 'cities');
     expect(container.querySelectorAll('.ui-transfer-list__pane')).toHaveLength(2);
     expect(side('Available')).toHaveClass('ui-transfer-list__list');
-    expect(screen.getByRole('searchbox', { name: 'Filter available' })).toBeInTheDocument();
-    expect(screen.getByRole('searchbox', { name: 'Filter chosen' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Move selected to chosen' })).toHaveAttribute(
+    expect(screen.getByRole('searchbox', { name: 'Filter Available' })).toBeInTheDocument();
+    expect(screen.getByRole('searchbox', { name: 'Filter Chosen' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Move selected to Chosen' })).toHaveAttribute(
       'data-scope',
       'selected',
     );
-    expect(screen.getByRole('button', { name: 'Move all to chosen' })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: 'Move all to Chosen' })).toHaveAttribute(
       'data-target',
       'chosen',
     );
-    expect(screen.getByRole('button', { name: 'Move all to available' })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: 'Move all to Available' })).toHaveAttribute(
       'data-target',
       'available',
     );
@@ -133,7 +133,7 @@ describe('TransferList', () => {
     );
     expect(side('Places')).toBeInTheDocument();
     expect(side('Trip')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Move selected to trip' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Move selected to Trip' })).toBeInTheDocument();
   });
 
   it('UIC-TRANSFER-LIST-1.2 lists available items in items order and chosen ones in value order', () => {
@@ -178,7 +178,7 @@ describe('TransferList', () => {
           virtualized={virtualized}
         />,
       );
-      const filter = screen.getByRole('searchbox', { name: 'Filter available' });
+      const filter = screen.getByRole('searchbox', { name: 'Filter Available' });
       await user.type(filter, 'al');
       await user.click(row('Alder'));
       await user.keyboard('{Control>}a{/Control}');
@@ -187,7 +187,7 @@ describe('TransferList', () => {
 
       await user.clear(filter);
       expect(row('Birch')).toHaveAttribute('aria-selected', 'false');
-      await user.click(screen.getByRole('button', { name: 'Move selected to chosen' }));
+      await user.click(screen.getByRole('button', { name: 'Move selected to Chosen' }));
       expect(onChange).toHaveBeenCalledExactlyOnceWith([1, '1']);
       expect(rows('Available')).toEqual(['Algae', 'Birch']);
     },
@@ -228,19 +228,19 @@ describe('TransferList', () => {
     const { container } = render(
       <TransferList aria-label="Cities" items={cities} defaultValue={['oslo']} />,
     );
-    await user.type(screen.getByRole('searchbox', { name: 'Filter available' }), 'MALMO');
+    await user.type(screen.getByRole('searchbox', { name: 'Filter Available' }), 'MALMO');
     expect(rows('Available')).toEqual(['Malmö']);
-    await user.type(screen.getByRole('searchbox', { name: 'Filter chosen' }), 'paris');
+    await user.type(screen.getByRole('searchbox', { name: 'Filter Chosen' }), 'paris');
     expect(
       container.querySelector('[data-side="chosen"] .ui-transfer-list__empty'),
     ).toHaveTextContent('No results');
-    expect(screen.getByRole('button', { name: 'Move all to available' })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: 'Move all to Available' })).toHaveAttribute(
       'aria-disabled',
       'true',
     );
-    await user.clear(screen.getByRole('searchbox', { name: 'Filter chosen' }));
+    await user.clear(screen.getByRole('searchbox', { name: 'Filter Chosen' }));
     expect(container.querySelector('[data-side="chosen"] .ui-transfer-list__empty')).toBeNull();
-    await user.click(screen.getByRole('button', { name: 'Move all to available' }));
+    await user.click(screen.getByRole('button', { name: 'Move all to Available' }));
     expect(rows('Chosen')).toEqual([]);
     expect(
       container.querySelector('[data-side="chosen"] .ui-transfer-list__empty'),
@@ -251,7 +251,7 @@ describe('TransferList', () => {
   it('UIC-TRANSFER-LIST-2.2 keeps focus on a move button its own press disables', async () => {
     const user = userEvent.setup();
     render(<TransferList aria-label="Cities" items={cities.slice(0, 1)} />);
-    const moveAll = screen.getByRole('button', { name: 'Move all to chosen' });
+    const moveAll = screen.getByRole('button', { name: 'Move all to Chosen' });
     moveAll.focus();
     await user.keyboard('{Enter}');
     expect(rows('Chosen')).toEqual(['Lisbon']);
@@ -262,14 +262,14 @@ describe('TransferList', () => {
 
   it('UIC-TRANSFER-LIST-2.5 natively disables every move button of a disabled list', () => {
     render(<TransferList aria-label="Cities" items={cities} isDisabled />);
-    expect(screen.getByRole('button', { name: 'Move all to chosen' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Move all to Chosen' })).toBeDisabled();
   });
 
   it('UIC-TRANSFER-LIST-2.2 moves the selection or every shown item, which becomes the new selection', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
     render(<Controlled onChange={onChange} />);
-    const forward = screen.getByRole('button', { name: 'Move selected to chosen' });
+    const forward = screen.getByRole('button', { name: 'Move selected to Chosen' });
     expect(forward).toHaveAttribute('aria-disabled', 'true');
     await user.click(within(side('Available')).getByRole('row', { name: 'Lima' }));
     await user.keyboard('{Control>}');
@@ -286,13 +286,13 @@ describe('TransferList', () => {
       'aria-selected',
       'false',
     );
-    await user.click(screen.getByRole('button', { name: 'Move selected to available' }));
+    await user.click(screen.getByRole('button', { name: 'Move selected to Available' }));
     expect(rows('Chosen')).toEqual(['Quito']);
     expect(rows('Available')).toEqual(['Lisbon', 'Oslo', 'Lima', 'Malmö']);
-    await user.type(screen.getByRole('searchbox', { name: 'Filter available' }), 'l');
-    await user.click(screen.getByRole('button', { name: 'Move all to chosen' }));
+    await user.type(screen.getByRole('searchbox', { name: 'Filter Available' }), 'l');
+    await user.click(screen.getByRole('button', { name: 'Move all to Chosen' }));
     expect(onChange).toHaveBeenLastCalledWith(['quito', 'lisbon', 'oslo', 'lima', 'malmo']);
-    expect(screen.getByRole('button', { name: 'Move all to chosen' })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: 'Move all to Chosen' })).toHaveAttribute(
       'aria-disabled',
       'true',
     );
@@ -311,8 +311,8 @@ describe('TransferList', () => {
         defaultValue={['new']}
       />,
     );
-    await user.type(screen.getByRole('searchbox', { name: 'Filter available' }), 'MALMO_OLD');
-    await user.type(screen.getByRole('searchbox', { name: 'Filter chosen' }), 'town-malmo');
+    await user.type(screen.getByRole('searchbox', { name: 'Filter Available' }), 'MALMO_OLD');
+    await user.type(screen.getByRole('searchbox', { name: 'Filter Chosen' }), 'town-malmo');
     expect(rows('Available')).toEqual(['Malmö / Old-town']);
     expect(rows('Chosen')).toEqual(['Malmö New town']);
   });
@@ -343,7 +343,7 @@ describe('TransferList', () => {
         allowsReordering
       />,
     );
-    await user.type(screen.getByRole('searchbox', { name: 'Filter chosen' }), 'li');
+    await user.type(screen.getByRole('searchbox', { name: 'Filter Chosen' }), 'li');
     expect(rows('Chosen')).toEqual(['Lisbon', 'Lima']);
     await user.click(within(side('Chosen')).getByRole('row', { name: 'Lima' }));
     await user.click(screen.getByRole('button', { name: 'Move up' }));
@@ -401,7 +401,7 @@ describe('TransferList', () => {
     );
     await user.dblClick(within(side('Available')).getByRole('row', { name: 'Oslo' }));
     expect(onChange).not.toHaveBeenCalled();
-    await user.click(screen.getByRole('button', { name: 'Move all to chosen' }));
+    await user.click(screen.getByRole('button', { name: 'Move all to Chosen' }));
     expect(onChange).toHaveBeenLastCalledWith(['lisbon', 'quito', 'lima', 'malmo']);
     rerender(
       <TransferList aria-label="Cities" items={cities} isDisabled defaultValue={['lima']} />,
@@ -409,7 +409,7 @@ describe('TransferList', () => {
     expect(container.querySelector('.ui-transfer-list')).toHaveAttribute('data-disabled', 'true');
     for (const button of screen.getAllByRole('button', { name: /^Move/ }))
       expect(button).toBeDisabled();
-    expect(screen.getByRole('searchbox', { name: 'Filter available' })).toBeDisabled();
+    expect(screen.getByRole('searchbox', { name: 'Filter Available' })).toBeDisabled();
     expectHooksMatchSpec(container, 'TRANSFER-LIST');
   });
 
@@ -448,7 +448,7 @@ describe('TransferList', () => {
         await waitFor(() =>
           expect(side('Available')).toHaveAccessibleDescription(/^1,999 items\b/),
         );
-        await user.click(screen.getByRole('button', { name: 'Move all to chosen' }));
+        await user.click(screen.getByRole('button', { name: 'Move all to Chosen' }));
         const value = requireDefined(onChange.mock.lastCall)[0];
         expect(value).toHaveLength(2000);
         expect(value.slice(0, 2)).toEqual([1999, 0]);
@@ -494,7 +494,7 @@ describe('TransferList', () => {
     const user = userEvent.setup();
     const many = Array.from({ length: 50 }, (_, index) => ({ id: index, label: `Item ${index}` }));
     render(<TransferList aria-label="Many" items={many} defaultValue={[]} />);
-    const filter = screen.getByRole('searchbox', { name: 'Filter chosen' });
+    const filter = screen.getByRole('searchbox', { name: 'Filter Chosen' });
     await user.click(filter);
     const typed = await countCommits(() => user.keyboard('x'));
     expect(typed.drawn['TransferPane']).toBe(1);
@@ -506,7 +506,7 @@ describe('TransferList', () => {
     const user = userEvent.setup();
     const many = Array.from({ length: 50 }, (_, index) => ({ id: index, label: `Item ${index}` }));
     render(<TransferList aria-label="Many" items={many} defaultValue={[1, 2]} allowsReordering />);
-    const filter = screen.getByRole('searchbox', { name: 'Filter available' });
+    const filter = screen.getByRole('searchbox', { name: 'Filter Available' });
     await user.click(filter);
     const typed = await countCommits(() => user.keyboard('x'));
     expect(typed.drawn['TransferPane']).toBe(1);

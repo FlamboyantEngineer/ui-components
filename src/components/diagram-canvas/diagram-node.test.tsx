@@ -548,7 +548,7 @@ describe('DiagramCanvas nodes', () => {
     });
     expect(status()).toHaveTextContent('Connected Pump to Tank');
     expect(root).not.toHaveAttribute('data-connecting');
-    expect(node('Tank')).toHaveAccessibleDescription('Comes from Valve, Pump.');
+    expect(node('Tank')).toHaveAccessibleDescription('Comes from Valve and Pump.');
     act(() => screen.getByRole('button', { name: 'Valve, outlet' }).focus());
     await userEvent.keyboard(' ');
     act(() => screen.getByRole('button', { name: 'Valve, inlet' }).focus());

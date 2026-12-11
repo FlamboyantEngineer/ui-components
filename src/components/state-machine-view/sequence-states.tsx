@@ -5,7 +5,8 @@
 
 import { type RefObject, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Key } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings, contentStrings, diagramStrings } from '../../core/strings/index.js';
 import { Button } from '../../primitives/index.js';
 import { getComposedActiveElement, isFocusLost } from '../../utils/composed-focus.js';
 import { isContextMenuKey } from '../../utils/is-context-menu-key.js';
@@ -214,7 +215,7 @@ function SequenceState({
   onBlur,
   moveFocus,
 }: SequenceStateProps) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings, diagramStrings);
   const initial = props.initialKey ?? props.states[0]?.id;
   const flags = getStateFlags(props, state, { index, count: layout.states.length });
   const menu = getContextMenuRequestHandlers(

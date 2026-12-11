@@ -118,6 +118,8 @@ With `isEditing`, which publishes `data-editing` on the root, dragging a node sh
 
 Controls and editable content that `renderNode` puts in a node (links, buttons, fields, selects, labels, editable content and elements with a control role) shall own their presses: a press on one, or a press its own handler already prevented, starts no selection, move, pointer capture, connection completion or background pan, so the control activates and a drag in a field selects its text. A press on the rest of the node's content still selects and moves it.
 
+A node or connection drag selects no text on its way (UIC-DRAG-INTERACTIONS-1.6). A host stylesheet should still give nodes and ports `user-select: none`, as the reference stylesheet does, so a press that does not drag selects no label either; content that should stay selectable opts back in.
+
 Implementation: `src/components/diagram-canvas/use-node-moves.ts`, `src/components/diagram-canvas/diagram-node.tsx`, `src/utils/is-interactive-target.ts`
 Verification: `src/components/diagram-canvas/diagram-node.test.tsx`, `src/components/diagram-canvas/diagram-model.test.ts`, `src/utils/is-interactive-target.test.ts`, `e2e/diagram-canvas.spec.ts`
 

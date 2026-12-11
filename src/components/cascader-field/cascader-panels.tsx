@@ -3,7 +3,8 @@
 import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import { ChevronRightGlyph } from '../../core/glyphs.js';
 import type { Key } from '../../core/props.js';
-import { Glyph, useStrings } from '../../core/provider.js';
+import { Glyph, useText } from '../../core/provider.js';
+import { commonStrings, contentStrings, pickerStrings } from '../../core/strings/index.js';
 import { ListBox, ListBoxItem, Text, useLocale } from '../../primitives/index.js';
 import { containsFocus } from '../../utils/composed-focus.js';
 import { fromCollectionKey } from '../../utils/from-collection-key.js';
@@ -48,7 +49,7 @@ interface CascaderPanelsProps {
 }
 
 function CascaderOptionRow({ id, option }: { id: string; option: CascaderOption }) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings, pickerStrings);
   const isBranch = isCascaderBranch(option);
   return (
     <ListBoxItem
@@ -96,7 +97,7 @@ function CascaderListBox({
   isFocusRequested: boolean;
   onActivate: (level: number, option: CascaderOption) => void;
 }) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings, pickerStrings);
   // React Aria reads autoFocus again until the items arrive, so it keeps its value from mounting.
   const [autoFocus] = useState<'first' | undefined>(isFocusRequested ? 'first' : undefined);
   return (
@@ -128,7 +129,7 @@ function CascaderListBox({
 
 /** The loading or failure status of a level whose options are not there yet. */
 function CascaderStatus({ panel, onRetry }: { panel: CascaderPanelModel; onRetry: () => void }) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings, pickerStrings);
   return (
     <div {...hooks.slot('status', { status: panel.status })} role="status">
       {panel.status === 'loading' ? strings.loading : strings.cascaderLoadFailed}

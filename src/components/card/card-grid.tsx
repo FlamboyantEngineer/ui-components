@@ -6,7 +6,8 @@ import { memo, type ReactElement, type ReactNode } from 'react';
 import type { AriaLabellingProps, CollectionSelectionProps } from '../../core/events.js';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, Key, LoadingState, RefProps } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings } from '../../core/strings/index.js';
 import {
   Collection,
   GridLayout,
@@ -118,7 +119,7 @@ function CardGridCards<T extends object>(
     'items' | 'children' | 'dependencies' | 'onLoadMore' | 'loadingState'
   >,
 ) {
-  const strings = useStrings();
+  const strings = useText(commonStrings);
   const { items, children, dependencies, onLoadMore, loadingState } = props;
   const isLoading = loadingState !== undefined;
   return (

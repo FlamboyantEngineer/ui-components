@@ -8,7 +8,8 @@ import { useGetNow, useNow, useTimeZone } from '../../core/clock.js';
 import { useControllableState } from '../../core/controllable-state.js';
 import { ChevronLeftGlyph, ChevronRightGlyph } from '../../core/glyphs.js';
 import type { BaseProps, Key, RefProps, Tone } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { fieldStrings, planningStrings } from '../../core/strings/index.js';
 import { useLocale } from '../../primitives/index.js';
 import { toPlanningDate } from '../../utils/planning-dates.js';
 import type { TimeScaleWeekday } from '../../utils/time-scale.js';
@@ -19,6 +20,7 @@ import { CalendarAgenda } from './calendar-agenda.js';
 import {
   type CalendarPeriod,
   getDayOf,
+  getLocaleCalendar,
   getPeriodDays,
   isSameMonth,
   shiftPeriod,
@@ -212,7 +214,7 @@ function CalendarToolbar(props: {
   onModeChange: (mode: CalendarViewMode) => void;
 }) {
   const { mode, period, views, title, titleId, onMove, onModeChange } = props;
-  const strings = useStrings();
+  const strings = useText(fieldStrings, planningStrings);
   const { direction } = useLocale();
   const isRightToLeft = direction === 'rtl';
   return (
@@ -369,7 +371,7 @@ function CalendarContent(
   const format = useCalendarFormat(timeZone);
   const { firstDayOfWeek } = props;
   const week = useMemo(
-    () => ({ locale: format.locale, firstDayOfWeek }),
+    () => ({ locale: format.locale, firstDayOfWeek, calendar: getLocaleCalendar(format.locale) }),
     [format.locale, firstDayOfWeek],
   );
   const placed = usePlacedEvents(events, timeZone);
@@ -377,12 +379,12 @@ function CalendarContent(
     focused,
     setFocused: onFocusedChange,
     period,
-    isInPeriod: (day) => mode !== 'month' || isSameMonth(day, focused),
+    isInPeriod: (day) => mode !== 'month' || isSameMonth(day, focused, week.calendar),
     week,
   });
   const days = useStableArray(getPeriodDays(period, focused, week));
-  const onMove = (direction: -1 | 0 | 1) =>
-    onFocusedChange(direction === 0 ? getToday() : shiftPeriod(focused, period, direction));
+  const shift = (step: number) => shiftPeriod(focused, { period, step }, week.calendar);
+  const onMove = (step: -1 | 0 | 1) => onFocusedChange(step === 0 ? getToday() : shift(step));
   const { event, drawn } = useEventChanges(props, { placed, format });
   const day = useMemo(() => ({ today, format, week, renderDay }), [today, format, week, renderDay]);
   const shared = { events: drawn, titleId, day, event };

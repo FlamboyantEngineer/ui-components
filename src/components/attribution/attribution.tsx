@@ -3,7 +3,8 @@
 import { Fragment, type ReactNode } from 'react';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings, contentStrings } from '../../core/strings/index.js';
 import { Avatar, type AvatarIdentity, getDisplayName } from '../avatar/avatar.js';
 import { PreviewTrigger, type PreviewTriggerType } from '../hover-card/hover-card.js';
 import { RelativeTime, type RelativeTimeProps } from '../relative-time/relative-time.js';
@@ -40,7 +41,7 @@ function AttributionPerson({
   card,
   cardTrigger,
 }: Pick<AttributionProps, 'person' | 'showAvatar' | 'card' | 'cardTrigger'>) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings);
   const content = (
     <>
       {person && showAvatar ? (
@@ -75,7 +76,7 @@ export function Attribution({
   className,
   ...rest
 }: AttributionProps) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings);
   const segments = parseAttributionTemplate(template ?? (person ? strings.attribution : '{time}'));
   const capitalize = isTimeFirst(segments);
   return (

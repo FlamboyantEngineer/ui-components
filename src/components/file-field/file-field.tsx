@@ -2,7 +2,8 @@
 
 import { type ReactNode, useMemo } from 'react';
 import type { Key } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { fieldStrings, tableStrings } from '../../core/strings/index.js';
 import { useShallowStable } from '../../utils/use-shallow-stable.js';
 import {
   Field,
@@ -87,7 +88,7 @@ function toUploadControlProps(control: FieldControlProps) {
     validationBehavior: _behavior,
     ...props
   } = toAriaControlProps(control);
-  return { ...props, commandId: id };
+  return { ...props, commandId: id, filesLabelledBy: props['aria-labelledby'] };
 }
 
 /** Splits the rules the upload takes as they are from the field's other props. */
@@ -173,7 +174,7 @@ export function FileField(all: FileFieldProps) {
   const { allowsMultiple: _multiple, maxFiles: _maxFiles, ...fieldProps } = props;
   const allowsMultiple = Boolean(all.allowsMultiple || rules.acceptDirectory);
   const maxFiles = all.maxFiles ?? (allowsMultiple ? undefined : 1);
-  const strings = useStrings();
+  const strings = useText(fieldStrings, tableStrings);
   const { state, field, rest } = useFieldControl(
     { ...fieldProps, isPending: Boolean(props.isPending) || uploads.some(isUploading) },
     { initialValue: [], emptyValue: [] },

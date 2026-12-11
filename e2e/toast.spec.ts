@@ -111,6 +111,24 @@ test.describe('Toast lab', () => {
     await lab.expectAccessible('.ui-toast-region');
   });
 
+  test('UIC-TOAST-2.2 announces a polite toast through a live region already on the page', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('toast');
+    // Every polite live region on the page before any toast arrives is marked.
+    const polite = page.locator('.ui-announcer__polite');
+    await expect(polite).not.toHaveCount(0);
+    await polite.evaluateAll((nodes) => {
+      for (const node of nodes) node.setAttribute('data-lab-mark', 'before');
+    });
+    await page.locator('[data-lab-push="info"]').click();
+    // The toast's text arrives in one of them, so the change is announced.
+    const announced = polite.filter({ hasText: 'Draft saved' });
+    await expect(announced).toHaveCount(1);
+    await expect(announced).toHaveAttribute('data-lab-mark', 'before');
+  });
+
   test('UIC-TOAST-3.3 UIC-TOAST-3.4 runs the action or dismisses', async ({ page, lab }) => {
     await lab.open('toast');
     await page.locator('[data-lab-push="action"]').click();

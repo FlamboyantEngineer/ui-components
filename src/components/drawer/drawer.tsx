@@ -7,7 +7,8 @@ import { dialogTitleLevel, HeadingLevelContext } from '../../core/heading-level.
 import { createHooks } from '../../core/hooks.js';
 import { AvailableLoadingBoundary, useHoldFocusOnLeave } from '../../core/loading-boundary.js';
 import type { BaseProps, RefProps, Size } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings } from '../../core/strings/index.js';
 import {
   DialogContext,
   Heading,
@@ -29,6 +30,7 @@ import { type OverlayEdge, resolveOverlayEdge } from '../../utils/overlay-edge.j
 import { getOwnerDocument } from '../../utils/owner-window.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { Button } from '../button/button.js';
+import { DialogHostEntryContext } from '../dialog/dialog.js';
 import type { OverlayLayer } from '../portal/layers.js';
 import {
   OverlayLayerScope,
@@ -110,7 +112,7 @@ const hooks = createHooks(
 );
 
 function DrawerHeader({ title, showCloseButton, isDisabled, onClose }: DrawerHeaderProps) {
-  const strings = useStrings();
+  const strings = useText(commonStrings);
   return (
     <div {...hooks.slot('header')}>
       <Heading slot="title" {...hooks.slot('title')}>
@@ -198,7 +200,7 @@ function createEscapeRefusal(isEscapeDismissDisabled: boolean) {
  * stays inside; Escape, an outside press and a swipe toward its edge close it, and focus returns to
  * the trigger. Snap points, swipe directions and nested drawers come from React Aria.
  */
-export function Drawer({
+function DrawerOverlay({
   ref,
   side = 'end',
   size = 'md',
@@ -277,5 +279,17 @@ export function Drawer({
         </DrawerOpening>
       )}
     </SheetOverlay>
+  );
+}
+
+/**
+ * A drawer whose dialogs are never the modal of a dialog host entry that drew it: the drawer is that
+ * modal, and the dialogs inside keep their own open state.
+ */
+export function Drawer(props: DrawerProps) {
+  return (
+    <DialogHostEntryContext value={null}>
+      <DrawerOverlay {...props} />
+    </DialogHostEntryContext>
   );
 }

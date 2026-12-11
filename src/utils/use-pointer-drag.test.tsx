@@ -173,6 +173,24 @@ describe('usePointerDrag', () => {
     expect(onEnd.mock.calls).toEqual([[true], [true]]);
   });
 
+  it('UIC-DRAG-INTERACTIONS-1.6 starts no text selection while a gesture is active', async () => {
+    const user = userEvent.setup();
+    render(<Gesture onMove={vi.fn()} onEnd={vi.fn()} />);
+    const button = screen.getByRole('button', { name: 'Move' });
+    observeCapture(button);
+    expect(
+      fireEvent(document.body, new Event('selectstart', { bubbles: true, cancelable: true })),
+    ).toBe(true);
+    await user.pointer({ keys: '[MouseLeft>]', target: button });
+    expect(
+      fireEvent(document.body, new Event('selectstart', { bubbles: true, cancelable: true })),
+    ).toBe(false);
+    await user.pointer({ keys: '[/MouseLeft]' });
+    expect(
+      fireEvent(document.body, new Event('selectstart', { bubbles: true, cancelable: true })),
+    ).toBe(true);
+  });
+
   it('UIC-DRAG-INTERACTIONS-1.3 UIC-DRAG-INTERACTIONS-1.4 releases a deferred capture on unmount without reporting a drop', async () => {
     const user = userEvent.setup();
     const onEnd = vi.fn();

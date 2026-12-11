@@ -4,7 +4,8 @@ import type { ReactNode } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import { createHooks, mergeClassNames } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { richTextStrings } from '../../core/strings/index.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { ToolbarRow, ToolbarRowSeparator } from '../toolbar-row/toolbar-row.js';
 import { BlockTypeSelect, FormatButtons, LinkButton } from './format-controls.js';
@@ -41,7 +42,7 @@ export function FormatToolbar({
   blockTypeLabels = 'preview',
   ...rest
 }: FormatToolbarProps) {
-  const strings = useStrings();
+  const strings = useText(richTextStrings);
   const controller = useRichTextController();
   const { ref: returnFocusRef, request: returnFocus } = useFocusReturn(controller);
   const rootRefs = useMergedRefs(returnFocusRef, ref);

@@ -13,7 +13,8 @@ import type { FocusEventProps, KeyboardEventProps } from '../../core/events.js';
 import { CloseGlyph, SearchGlyph } from '../../core/glyphs.js';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, ControlSize, RefProps } from '../../core/props.js';
-import { Glyph, useStrings } from '../../core/provider.js';
+import { Glyph, useText } from '../../core/provider.js';
+import { contentStrings, fieldStrings } from '../../core/strings/index.js';
 import {
   ButtonContext,
   Group,
@@ -206,7 +207,7 @@ function useQueryValidation(
     input: RefObject<HTMLInputElement | null>;
   },
 ): FieldValidation {
-  const strings = useStrings();
+  const strings = useText(contentStrings, fieldStrings);
   const { validation } = resolveFieldValidation(toIssueList(validate?.(query)), false, strings);
   const validity =
     validationBehavior === 'native' && validation.status === 'invalid'
@@ -295,7 +296,7 @@ export function SearchField({
   validationBehavior,
   ...rest
 }: SearchFieldProps) {
-  const strings = useStrings();
+  const strings = useText(contentStrings, fieldStrings);
   const [input, setInput] = useForwardedRef(inputRef);
   const messageId = useId();
   const { query, change } = useQuery({ value, defaultValue, onChange }, input);

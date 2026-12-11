@@ -4,7 +4,8 @@ import { type ReactNode, useId } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, CallbackResult, Key, Orientation, RefProps } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings, contentStrings } from '../../core/strings/index.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import { Button } from '../button/button.js';
 import { Form } from '../form/form.js';
@@ -79,7 +80,7 @@ const hooks = createHooks('wizard', [
 ]);
 
 function WizardFooter({ navigation, steps, onCancel, finishLabel }: FooterProps) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings);
   const { index, isPending, isFinished, goTo, skip } = navigation;
   const previous = steps[index - 1];
   const step = steps[index];
