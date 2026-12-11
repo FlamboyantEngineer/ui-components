@@ -81,6 +81,44 @@ test.describe('Dock Panel lab', () => {
     await lab.expectAccessible();
   });
 
+  for (const stylesheet of ['reference', 'shadcn']) {
+    test(`UIC-DOCK-PANEL-3.2 paints an opaque separator with two edge lines in ${stylesheet}`, async ({
+      page,
+      lab,
+    }) => {
+      await lab.open('dock-panel', {
+        stylesheet,
+        theme: stylesheet === 'shadcn' ? 'dark' : 'light',
+      });
+      for (const [position, axis, edge] of [
+        ['start', 'inline', 'inline-end'],
+        ['end', 'inline', 'inline-start'],
+        ['bottom', 'block', 'block-start'],
+      ]) {
+        const cell = matrixCell(page, `position=${position} state=expanded`);
+        const panel = cell.getByRole('region');
+        const separator = panel.getByRole('separator', { name: /^Resize/ });
+        const [canvasFill, panelFill, handleFill] = await separator.evaluate((handle) => {
+          const dock = handle.closest('.ui-dock-panel');
+          const context = new OffscreenCanvas(1, 1).getContext('2d');
+          if (!dock || !context) throw new Error('Cannot read the dock separator colors');
+          return [document.documentElement, dock, handle].map((element) => {
+            context.clearRect(0, 0, 1, 1);
+            context.fillStyle = getComputedStyle(element).backgroundColor;
+            context.fillRect(0, 0, 1, 1);
+            return Array.from(context.getImageData(0, 0, 1, 1).data);
+          });
+        });
+        expect(handleFill?.[3]).toBe(255);
+        expect(handleFill).not.toEqual(canvasFill);
+        expect(handleFill).not.toEqual(panelFill);
+        await expect(separator).toHaveCSS(`border-${axis}-start-width`, '1px');
+        await expect(separator).toHaveCSS(`border-${axis}-end-width`, '1px');
+        await expect(panel).toHaveCSS(`border-${edge}-color`, 'rgba(0, 0, 0, 0)');
+      }
+    });
+  }
+
   test('UIC-DOCK-PANEL-1.2 UIC-DOCK-PANEL-1.3 caps counts at 9+ and keeps the full count accessible', async ({
     page,
     lab,
