@@ -293,6 +293,31 @@ describe('NumberField slider display', () => {
     expect(thumbs().map((thumb) => thumb.value)).toEqual(['20', '80']);
   });
 
+  it('UIC-NUMBER-FIELD-5.2 reports the same value moved off the grid a second time', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const slider = (maxValue: number) => (
+      <NumberField
+        display="slider"
+        label="Level"
+        defaultValue={80}
+        maxValue={maxValue}
+        onChange={onChange}
+      />
+    );
+    const { rerender } = render(slider(100));
+    rerender(slider(50));
+    expect(onChange).toHaveBeenLastCalledWith(50);
+    rerender(slider(100));
+    await user.click(screen.getByRole('slider'));
+    await user.keyboard('{PageUp}{PageUp}{PageUp}');
+    expect(thumbs()[0]).toHaveValue('80');
+    onChange.mockClear();
+    rerender(slider(50));
+    expect(thumbs()[0]).toHaveValue('50');
+    expect(onChange).toHaveBeenCalledExactlyOnceWith(50);
+  });
+
   it('UIC-NUMBER-FIELD-5.2 moves a held value onto a narrowed range as a change', () => {
     const onChange = vi.fn();
     const onCommit = vi.fn();
