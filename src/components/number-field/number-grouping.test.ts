@@ -98,3 +98,104 @@ describe('group sign variants and digits', () => {
     expect(parseLocaleNumber('一,二三四', 'en-u-nu-hanidec')).toBe(1234);
   });
 });
+
+describe('signs a format writes around the number', () => {
+  const formatted = [
+    ['es-PA', { style: 'currency', currency: 'PAB' }],
+    ['si-LK', { style: 'currency', currency: 'LKR' }],
+    ['en-US', { style: 'currency', currency: 'XCG' }],
+    ['be-BY', { style: 'currency', currency: 'BYN', currencyDisplay: 'narrowSymbol' }],
+    ['si-LK', { style: 'unit', unit: 'gram' }],
+    ['si-LK', { style: 'unit', unit: 'celsius' }],
+  ] as const;
+
+  for (const [locale, options] of formatted) {
+    it(`UIC-NUMBER-FIELD-1.2 reads its own text in ${locale} ${JSON.stringify(options)}`, () => {
+      for (const value of [5.5, 1234.5, -0.25]) {
+        const text = new Intl.NumberFormat(locale, { ...options, minimumFractionDigits: 2 }).format(
+          value,
+        );
+        expect(hasMalformedGrouping(text, locale), text).toBe(false);
+        expect(parseLocaleNumber(text, locale, options), text).toBeCloseTo(value);
+      }
+    });
+  }
+
+  it('UIC-NUMBER-FIELD-1.2 refuses no locale its own currency, unit and percent text', () => {
+    const locales = Intl.DateTimeFormat.supportedLocalesOf([
+      'af',
+      'ar',
+      'be',
+      'bg',
+      'bn',
+      'cs',
+      'da',
+      'de',
+      'de-CH',
+      'el',
+      'en',
+      'en-IN',
+      'es',
+      'es-PA',
+      'et',
+      'fa',
+      'fi',
+      'fr',
+      'fr-CH',
+      'he',
+      'hi',
+      'hu',
+      'id',
+      'it',
+      'ja',
+      'ka',
+      'kk',
+      'ko',
+      'lt',
+      'lv',
+      'mk',
+      'mr',
+      'ms',
+      'my',
+      'nb',
+      'ne',
+      'nl',
+      'pl',
+      'ps',
+      'pt',
+      'ro',
+      'ru',
+      'si',
+      'sk',
+      'sl',
+      'sr',
+      'sv',
+      'sw',
+      'ta',
+      'th',
+      'tr',
+      'uk',
+      'ur',
+      'uz',
+      'vi',
+      'zh',
+    ]);
+    const formats: Intl.NumberFormatOptions[] = [
+      {},
+      { style: 'percent', minimumFractionDigits: 1 },
+      { style: 'currency', currency: 'USD' },
+      { style: 'currency', currency: 'EUR' },
+      { style: 'unit', unit: 'kilometer' },
+      { style: 'unit', unit: 'gram', unitDisplay: 'short' },
+    ];
+    const refused = locales.flatMap((locale) =>
+      formats
+        .flatMap((options) =>
+          [5.5, 12_345.75].map((value) => new Intl.NumberFormat(locale, options).format(value)),
+        )
+        .filter((text) => hasMalformedGrouping(text, locale))
+        .map((text) => `${locale}: ${text}`),
+    );
+    expect(refused).toEqual([]);
+  });
+});

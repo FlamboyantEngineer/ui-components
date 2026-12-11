@@ -170,3 +170,28 @@ describe('NumberField malformed grouping', () => {
     expect(container.querySelector('.ui-field__message')?.textContent ?? '').toBe('');
   });
 });
+
+describe('NumberField currency symbols that hold a dot', () => {
+  for (const [locale, currency] of [
+    ['es-PA', 'PAB'],
+    ['si-LK', 'LKR'],
+  ] as const) {
+    it(`UIC-NUMBER-FIELD-1.2 stays valid when ${currency} in ${locale} is left untouched`, async () => {
+      const user = userEvent.setup();
+      render(
+        <UiProvider locale={locale}>
+          <NumberField
+            label="Amount"
+            defaultValue={5.5}
+            formatOptions={{ style: 'currency', currency }}
+          />
+        </UiProvider>,
+      );
+      const input = amountInput();
+      await user.click(input);
+      await user.tab();
+      expect(input).not.toHaveAttribute('aria-invalid', 'true');
+      expect(input.value).toContain('5');
+    });
+  }
+});
