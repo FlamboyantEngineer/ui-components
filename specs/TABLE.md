@@ -363,8 +363,8 @@ Measuring has costs that a fixed height does not, and they are kept visible rath
 - React Aria draws only the columns in view, so a row's height comes from its drawn cells; a taller cell in a column scrolled into view sideways makes the row taller when it is drawn.
 - Each measurement writes the cell's size: scrolling 120 steps through the measured-rows lab wrote styles about 16 times as often as with fixed rows (7437 against 449), at the same median frame time (34 against 33 ms for two frames) and a slightly higher 95th percentile (47 to 51 against 43 to 46 ms), with the same number of rows in the document.
 
-Implementation: `src/components/table/table.tsx`, `src/components/table/table-virtualizer.tsx`, `src/components/table/use-focus-kept-in-view.ts`, `labs/reference/table.css`
-Verification: `src/components/table/table-virtualizer.test.tsx`, `src/components/table/use-focus-kept-in-view.test.tsx`, `e2e/table-virtualized.spec.ts`
+Implementation: `src/components/table/table.tsx`, `src/components/table/table-virtualizer.tsx`, `src/utils/use-focus-kept-in-view.ts`, `labs/reference/table.css`
+Verification: `src/components/table/table-virtualizer.test.tsx`, `src/utils/use-focus-kept-in-view.test.tsx`, `e2e/table-virtualized.spec.ts`
 
 ### UIC-TABLE-7.6 - Unchanged props render nothing
 

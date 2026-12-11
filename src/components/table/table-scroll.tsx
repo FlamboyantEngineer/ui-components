@@ -6,11 +6,11 @@ import { ResizableTableContainer } from '../../primitives/index.js';
 import { useCarriedFocus } from '../../utils/use-carried-focus.js';
 import { useCarriedScroll } from '../../utils/use-carried-scroll.js';
 import type { RevealLayout } from '../../utils/use-collection-handle.js';
+import { useFocusKeptInView } from '../../utils/use-focus-kept-in-view.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { tableHooks as hooks } from './table-hooks.js';
 import { TableVirtualizer } from './table-virtualizer.js';
 import { useCoveredEdges } from './use-covered-edges.js';
-import { useFocusKeptInView } from './use-focus-kept-in-view.js';
 
 interface TableScrollProps {
   /**
@@ -50,7 +50,7 @@ export function TableScroll(props: TableScrollProps) {
   const scrollRef = useCarriedScroll<HTMLDivElement>(mode);
   const carriedRef = useCarriedFocus<HTMLDivElement>(mode);
   const ref = useMergedRefs(scrollRef, carriedRef);
-  useFocusKeptInView(scrollRef, isVirtualized && measuresRows);
+  useFocusKeptInView(scrollRef, isVirtualized && measuresRows, mode);
   useCoveredEdges(scrollRef, mode);
   if (!isVirtualized)
     return (
