@@ -167,7 +167,7 @@ export function createRowMatcher<T extends TableRow>(
 /** What `filterTableRows` filters by. */
 export interface TableRowFilterOptions<T extends TableRow> {
   /** The columns whose text the query searches and whose filters apply. */
-  columns: readonly FilterColumn<T>[];
+  columns: readonly Pick<TableColumn<T>, 'id' | 'getValue' | 'filter'>[];
   filter: TableFilter;
   /** The time zone a date's day is read in, as the table reads it in the provider's; else local. */
   timeZone?: string | undefined;

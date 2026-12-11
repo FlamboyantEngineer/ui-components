@@ -23,6 +23,10 @@ export function toZonedDay(date: Date, timeZone: string | undefined): string | n
 }
 
 /** A calendar date as `YYYY-MM-DD` in years 1 to 9999 (AD), else no day. */
-export function toDayText(date: ReturnType<typeof toCalendarDate>): string | null {
+export function toDayText(date: {
+  era: string;
+  year: number;
+  toString: () => string;
+}): string | null {
   return date.era === 'AD' && date.year <= 9999 ? date.toString() : null;
 }
