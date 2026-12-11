@@ -27,7 +27,7 @@ Verification: `src/components/message-scroller/message-scroller.test.tsx`, `e2e/
 
 ### UIC-MESSAGE-SCROLLER-2.2 - Opening, history and jump controls
 
-The default opening position is `end`. Use `start` to open at the top or `last-anchor` to restore the latest marked anchor. History prepended while reading keeps the first visible message at the same offset when the scroll range permits. The optional jump button appears when its edge is out of view and brings that edge into view immediately on activation, returning focus to the viewport.
+`MessageScrollerProvider`'s `defaultScrollPosition` sets where an existing conversation opens: `end` (the default), `start` to open at the top, or `last-anchor` to restore the latest marked anchor. History prepended while reading keeps the first visible message at the same offset when the scroll range permits. The optional jump button appears when its edge is out of view and brings that edge into view immediately on activation, returning focus to the viewport.
 
 Implementation: `src/components/message-scroller/message-scroller.tsx`, `src/components/message-scroller/scroller-runtime.ts`, `src/components/chat-transcript/transcript-scroll.ts`
 Verification: `src/components/message-scroller/message-scroller.test.tsx`, `e2e/message-scroller.spec.ts`

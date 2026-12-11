@@ -161,7 +161,7 @@ Verification: `src/components/dialog/dialog.test.tsx`
 
 ### UIC-DIALOG-4.3 - Body
 
-The children shall render in the body. Children given as a function receive `close`, which closes the modal, and `runPrimaryAction` ([UIC-DIALOG-6.3](#uic-dialog-63---primary-action-from-the-content)). The body publishes the title's heading level (2) to its content, so automatic headings in it, such as a `SectionHeader`, `Card` or `Disclosure` title, start at level 3 wherever the dialog was opened ([UIC-SECTION-HEADER-2.1](SECTION-HEADER.md#uic-section-header-21---automatic-heading-levels)).
+The children shall render in the body. Children given as a function receive `close`, which closes the modal, and `runPrimaryAction` ([UIC-DIALOG-6.3](#uic-dialog-63---primary-action-from-the-content)). The body publishes the title's heading level (2) to its content, so automatic headings in it, such as a `SectionHeader`, `Card` or `Disclosure` title, start at level 3 wherever the dialog was opened ([UIC-SECTION-HEADER-2.1](SECTION-HEADER.md#uic-section-header-21---automatic-heading-levels)). `bodyLayout` (`block` by default) publishes `data-body-layout` on the overlay: `column` lays the body out as a vertical stack, so one child (a list, an editor) can take the remaining height while the header and footer stay in view.
 
 Implementation: `src/components/dialog/dialog.tsx`
 Verification: `src/components/dialog/dialog.test.tsx`

@@ -701,7 +701,7 @@ test.describe('Scroll Region options', () => {
     ]);
   });
 
-  test('UIC-SCROLL-REGION-1.3 fills and clips a bounded host and lays fit columns out by width, gap and alignment', async ({
+  test('UIC-SCROLL-REGION-1.2 fills and clips a bounded host and lays fit columns out by width, gap and alignment', async ({
     page,
     lab,
   }) => {
