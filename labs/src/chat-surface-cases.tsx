@@ -1,6 +1,6 @@
-// The Chat lab's surfaces: the chat is inline, so a host places it in a drawer, a popover or a tab.
 import { Button } from '../../src/components/button/button.js';
 import { Chat, useChatController } from '../../src/components/chat/index.js';
+import { DockPanel, DockPanelPane } from '../../src/components/dock-panel/dock-panel.js';
 import { Drawer, DrawerTrigger } from '../../src/components/drawer/drawer.js';
 import { Popover, PopoverTrigger } from '../../src/components/popover/popover.js';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../src/components/tabs/tabs.js';
@@ -106,15 +106,57 @@ function TabDemo() {
   );
 }
 
+function DockPanelDemo() {
+  const controller = useSurfaceAssistant();
+  return (
+    <div
+      style={{
+        display: 'flex',
+        height: 420,
+        maxWidth: 880,
+        border: '1px solid var(--ref-border)',
+      }}
+    >
+      <div style={{ flex: '1 1 0', minWidth: 0, padding: 16, overflow: 'auto' }}>
+        <h3 style={{ marginTop: 0 }}>Weekend itinerary</h3>
+        <ul>
+          <li>Explore Alfama and visit the castle on Saturday.</li>
+          <li>Take the tram to Belém on Sunday.</li>
+        </ul>
+      </div>
+      <DockPanel
+        label="Trip tools"
+        defaultSize={360}
+        minSize={260}
+        minMainSize={200}
+        overlayBelow={480}
+      >
+        <DockPanelPane id="planner" label="Trip planner" icon={HelpGlyph}>
+          <Chat
+            {...controller.props}
+            aria-label="Conversation with the docked trip planner"
+            participants={assistantPeople}
+            currentUserId={readerId}
+            placeholder="Ask the trip planner…"
+            emptyState={emptyHint}
+            presentation="embedded"
+          />
+        </DockPanelPane>
+      </DockPanel>
+    </div>
+  );
+}
+
 export function ChatSurfaceCases() {
   return (
     <LabSection
       title="Surfaces"
-      description="Chat is inline: the host places it. Here the same trip planner opens in a side Drawer, and from a floating launcher button as a Popover; each conversation lives in the host's controller, so closing the surface keeps it. The small launcher follows the latest message (scrollMode follow) instead of anchoring your question at the top. In a panel's tab the chat is embedded (presentation embedded): its transcript draws no frame of its own, so the panel's surface shows through."
+      description="Chat is inline: the host places it. Here the same trip planner opens in a side Drawer, and from a floating launcher button as a Popover; each conversation lives in the host's controller, so closing the surface keeps it. The small launcher follows the latest message (scrollMode follow) instead of anchoring your question at the top. In the tab and the Dock Panel the chat is embedded (presentation embedded), so the surrounding surface shows through. Drag the separator to resize the docked trip planner beside the itinerary."
     >
       <DrawerDemo />
       <LauncherDemo />
       <TabDemo />
+      <DockPanelDemo />
     </LabSection>
   );
 }

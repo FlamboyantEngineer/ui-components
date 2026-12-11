@@ -832,6 +832,26 @@ test.describe('Chat lab', () => {
       await lab.expectAccessible('[data-lab-demo="tab"]');
     }
   });
+
+  test('UIC-CHAT-1.7 UIC-DOCK-PANEL-2.3 keeps a docked chat draft across collapse', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('chat');
+    const panel = page.getByRole('region', { name: 'Trip tools' });
+    const pane = panel.getByRole('tabpanel', { name: 'Trip planner' });
+    const draft = composer(pane);
+    await expect(pane.locator('.ui-chat__transcript')).toHaveAttribute(
+      'data-presentation',
+      'embedded',
+    );
+    await draft.fill('Find an early train');
+    await panel.getByRole('button', { name: 'Collapse Trip tools' }).click();
+    await expect(pane).toBeHidden();
+    await panel.getByRole('button', { name: 'Trip planner', exact: true }).click();
+    await expect(draft).toBeVisible();
+    await expect(draft).toHaveText('Find an early train');
+  });
 });
 
 const everything = (page: Page) => section(page, 'Everything in one chat');
