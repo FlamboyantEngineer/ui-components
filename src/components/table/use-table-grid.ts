@@ -4,11 +4,12 @@ import { type ReactNode, useMemo } from 'react';
 import type { Key, Selection } from '../../core/props.js';
 import { useStrings } from '../../core/provider.js';
 import { mergeProps } from '../../utils/merge-props.js';
+import { useIsClient } from '../../utils/use-is-client.js';
 import type { CollectionDragAndDropOptions } from '../../utils/use-reorder-drag-and-drop.js';
 import type { TableProps } from './table.js';
 import { createTableAriaKeys, createTableRowAction, useTableKeyIndex } from './table-aria-keys.js';
 import type { TableBodyProps, TableStatus } from './table-body.js';
-import { listVisibleRows } from './table-groups.js';
+import { listVisibleRows, type TableBodyNode } from './table-groups.js';
 import { pickAriaProps, type TableAriaProps } from './table-props.js';
 import { resolveGroupReorder } from './table-reorder-groups.js';
 import type { TableColumn, TableRow } from './table-rows.js';
@@ -183,6 +184,23 @@ function mergeRootProps<T extends TableRow>(
   );
 }
 
+const noNodes: readonly never[] = [];
+
+/**
+ * The body nodes the grid hands React Aria's collection. On the server and while hydrating, a
+ * virtualized table draws no rows (no viewport is known), yet React Aria would build its server
+ * collection from every row, committing the table once per row, which grows with the square of the
+ * rows; it is given none, which draws the same header-only markup, and every row on the first
+ * client render after hydration (UIC-TABLE-7.3).
+ */
+function useDrawnNodes<T>(
+  nodes: readonly TableBodyNode<T>[],
+  structure: Pick<TableStructure<T>, 'isVirtualized'>,
+): readonly TableBodyNode<T>[] {
+  const isClient = useIsClient();
+  return structure.isVirtualized && !isClient ? noNodes : nodes;
+}
+
 /** The current body and the caller's loading and retry controls. */
 function createBody<T extends TableRow>(
   options: TableGridOptions<T>,
@@ -264,6 +282,7 @@ export function useTableGrid<T extends TableRow>(options: TableGridOptions<T>): 
     !structure.isVirtualized && view.pinned.top.length + view.pinned.bottom.length > 0;
   const rowPins = usePinnedOffsets(hasPinnedRows);
   const status = resolveStatus(options, body.nodes.length === 0);
+  const drawnNodes = useDrawnNodes(body.nodes, structure);
   const message = useStatusMessage(options, status);
   const activeReordering = reorderView.reorder ? reordering : null;
   const model = useRowModel(options, {
@@ -301,7 +320,7 @@ export function useTableGrid<T extends TableRow>(options: TableGridOptions<T>): 
     pinOffsets: pinned.offsets,
     onPinOffsets: pinned.report,
     onRowAction: createTableRowAction(keyIndex, onRowAction),
-    body: createBody(options, { nodes: body.nodes, model, status, message }),
+    body: createBody(options, { nodes: drawnNodes, model, status, message }),
     rootProps: mergeRootProps(columns, {
       reordering: activeReordering,
       sort: view.sort,
