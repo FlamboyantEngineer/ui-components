@@ -1,6 +1,7 @@
 'use client';
 
-import { createContext, use } from 'react';
+import { createContext, use, useContext, useId, useLayoutEffect } from 'react';
+import { OverlayTriggerStateContext } from '../../primitives/index.js';
 import type { DialogProps } from './dialog.js';
 
 /** The open state `DialogHost` gives the modal a `render` entry draws. */
@@ -13,12 +14,50 @@ export interface DialogHostEntryState {
   onExitComplete: () => void;
 }
 
+/** Which dialog drawn by an entry is its modal: the id of the first one that claimed it. */
+export interface DialogHostEntryClaim {
+  owner: string | null;
+}
+
+/** The `render` entry being drawn: its open state and the claim on it. */
+export interface DialogHostEntry {
+  state: DialogHostEntryState;
+  claim: DialogHostEntryClaim;
+}
+
 /**
- * The open state of the `render` entry being drawn. The outermost `Dialog` within it is open only
- * while the entry is, whatever its own `isOpen`, so a render that passes its own value cannot keep a
- * closed entry on the page; the `Dialog` clears it for the dialogs nested inside.
+ * The `render` entry being drawn. The first `Dialog` within it that is not inside a trigger claims
+ * it: that dialog is open only while the entry is, whatever its own `isOpen`, so a render that
+ * passes its own value cannot keep a closed entry on the page. Every other dialog (a sibling, one a
+ * trigger opens, one inside a `Drawer` or inside the modal) keeps its own open props; the claiming
+ * `Dialog` and `Drawer` clear the entry for what they hold.
  */
-export const DialogHostEntryContext = createContext<DialogHostEntryState | null>(null);
+export const DialogHostEntryContext = createContext<DialogHostEntry | null>(null);
+
+/** Takes the entry for `id` when no other dialog holds it; whether `id` holds it now. */
+function takeClaim(claim: DialogHostEntryClaim, id: string): boolean {
+  claim.owner ??= id;
+  return claim.owner === id;
+}
+
+function releaseClaim(claim: DialogHostEntryClaim, id: string) {
+  if (claim.owner === id) claim.owner = null;
+}
+
+/** The entry this dialog is the modal of, if it claimed one: the first dialog outside a trigger. */
+function useClaimedEntry(): DialogHostEntryState | null {
+  const entry = use(DialogHostEntryContext);
+  const trigger = useContext(OverlayTriggerStateContext);
+  const id = useId();
+  const candidate = trigger === null ? entry : null;
+  const claims = candidate !== null && takeClaim(candidate.claim, id);
+  useLayoutEffect(() => {
+    if (candidate === null) return undefined;
+    takeClaim(candidate.claim, id);
+    return () => releaseClaim(candidate.claim, id);
+  }, [candidate, id]);
+  return claims ? candidate.state : null;
+}
 
 type OpenProps = Pick<DialogProps, 'isOpen' | 'defaultOpen' | 'onOpenChange' | 'onExitComplete'>;
 
@@ -41,7 +80,7 @@ function both<A extends unknown[]>(
  * the host's run.
  */
 export function useHostEntryOpenProps<P extends OpenProps>(props: P): P {
-  const entry = use(DialogHostEntryContext);
+  const entry = useClaimedEntry();
   if (entry === null) return props;
   return {
     ...props,
