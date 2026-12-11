@@ -260,7 +260,7 @@ describe('MultiDateField', () => {
     expect(screen.getAllByRole('rowheader').length).toBeGreaterThan(0);
   });
 
-  it('UIC-MULTI-DATE-FIELD-1.1 renders the tags and form values on the server without the calendar', () => {
+  it('UIC-MULTI-DATE-FIELD-1.1 renders the calendar of its first date on the server', () => {
     const view = renderToString(
       <UiProvider locale="en-US">
         <MultiDateField label="Days off" name="day" defaultValue={['2026-04-14']} />
@@ -268,6 +268,18 @@ describe('MultiDateField', () => {
     );
     expect(view).toContain('ui-multi-date-field__tags');
     expect(view).toContain('value="2026-04-14"');
+    expect(view).toContain('ui-multi-date-field__calendar');
+    expect(view).toContain('April 2026');
+    expect(view).not.toContain('data-calendar-pending');
+  });
+
+  it('UIC-MULTI-DATE-FIELD-1.1 marks an empty field\'s calendar pending on the server', () => {
+    const view = renderToString(
+      <UiProvider locale="en-US">
+        <MultiDateField label="Days off" name="day" />
+      </UiProvider>,
+    );
     expect(view).not.toContain('ui-multi-date-field__calendar');
+    expect(view).toContain('data-calendar-pending');
   });
 });
