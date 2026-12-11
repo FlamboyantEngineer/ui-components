@@ -6,6 +6,9 @@
 
 .ui-chat-transcript__jump {
   border: 1px solid var(--border);
-  background: var(--background);
   box-shadow: var(--ref-shadcn-shadow-sm);
+}
+
+.ui-button.ui-chat-transcript__jump {
+  background: var(--background);
 }

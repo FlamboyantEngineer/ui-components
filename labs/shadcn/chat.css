@@ -26,7 +26,6 @@
     > .ui-chat__transcript
     .ui-chat-transcript__log
     > .ui-scroll-region__viewport {
-    --ref-chat-docked-scrollbar-width: 5px;
     scrollbar-width: auto;
     scrollbar-color: auto;
   }

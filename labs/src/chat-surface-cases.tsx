@@ -173,7 +173,7 @@ export function ChatSurfaceCases() {
   return (
     <LabSection
       title="Surfaces"
-      description="The trip planner opens in a side drawer or from a floating popover button. Each conversation lives in the host's controller, so closing the surface keeps it. The small launcher follows the latest message. The tab uses presentation embedded, and the Dock Panel applies its compact chat layout automatically. Drag its separator to resize the trip planner beside the itinerary."
+      description="The trip planner opens in a side drawer or from a floating popover button. Each conversation lives in the host's controller, so closing the surface keeps it. The small launcher follows the latest message. The tab uses presentation embedded, and the Dock Panel applies its compact chat layout automatically. Drag the separator to resize the planner, or scroll up in the conversation to try Jump to latest."
     >
       <DrawerDemo />
       <LauncherDemo />

@@ -102,13 +102,21 @@
 /* A round button centred over the log's bottom edge, just above the composer. */
 .ui-chat-transcript__jump {
   position: absolute;
+  z-index: 1;
   bottom: 12px;
   left: 50%;
   transform: translateX(-50%);
   border-color: var(--ref-border);
   border-radius: var(--ref-radius-full);
-  background: var(--ref-raised);
   box-shadow: var(--ref-shadow);
+}
+
+.ui-button.ui-chat-transcript__jump {
+  background: var(--ref-raised);
+}
+
+.ui-button.ui-chat-transcript__jump:is([data-hovered], [data-pressed]) {
+  background: color-mix(in srgb, var(--ref-raised), var(--ref-text) var(--ref-tint-subtle));
 }
 
 /*

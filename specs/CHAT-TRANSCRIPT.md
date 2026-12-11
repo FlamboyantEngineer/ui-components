@@ -22,10 +22,10 @@ Verification: `src/components/chat-transcript/chat-transcript.test.tsx`, `src/co
 
 ### UIC-CHAT-TRANSCRIPT-1.3 - Jump to latest
 
-While the reader is scrolled away from the bottom, a button (`ui-chat-transcript__jump`, a `Button` with the `arrow-down` glyph) shall show after the log: an icon-only button named by the provider string `jumpToLatest`, or, while new messages arrived out of view, the glyph followed by their count (UIC-CHAT-TRANSCRIPT-4.4). Pressing it scrolls to the latest message, which follows again, moves focus to the latest message and hides the button. Scrolling back to the bottom hides it too.
+While the reader is scrolled away from the bottom, a button (`ui-chat-transcript__jump`, a `Button` with the `arrow-down` glyph) shall show after the log: an icon-only button named by the provider string `jumpToLatest`, or, while new messages arrived out of view, the glyph followed by their count (UIC-CHAT-TRANSCRIPT-4.4). The bundled stylesheets layer it over the messages with a solid fill. Pressing it scrolls to the latest message, which follows again, moves focus to the latest message and hides the button. Scrolling back to the bottom hides it too.
 
-Implementation: `src/components/chat-transcript/chat-transcript.tsx`, `src/components/chat-transcript/use-transcript.ts`, `src/core/strings/content.ts`
-Verification: `src/components/chat-transcript/chat-transcript.test.tsx`, `e2e/chat-transcript.spec.ts`
+Implementation: `src/components/chat-transcript/chat-transcript.tsx`, `src/components/chat-transcript/use-transcript.ts`, `src/core/strings/content.ts`, `labs/reference/chat-transcript.css`, `labs/shadcn/chat-transcript.css`
+Verification: `src/components/chat-transcript/chat-transcript.test.tsx`, `e2e/chat-transcript.spec.ts`, `e2e/chat-dock-panel.spec.ts`
 
 ### UIC-CHAT-TRANSCRIPT-1.4 - Hooks and caller attributes
 
