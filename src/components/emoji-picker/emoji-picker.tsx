@@ -1,6 +1,6 @@
 'use client';
 
-import { type ReactNode, useContext, useRef } from 'react';
+import { type ReactNode, useContext, useEffect, useRef } from 'react';
 import type {
   AriaLabellingProps,
   OpenStateProps,
@@ -14,6 +14,7 @@ import {
   OverlayTriggerStateContext,
   useSlottedContext,
 } from '../../primitives/index.js';
+import { containsFocus } from '../../utils/composed-focus.js';
 import { createListCodec } from '../../utils/json-codec.js';
 import { useLockedOpenState } from '../../utils/use-locked-open-state.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
@@ -167,6 +168,7 @@ export function EmojiPicker({
       {...rest}
       ref={rootRefs}
       role="dialog"
+      tabIndex={-1}
       {...hooks.root({ className, data: { loading: !state.data.emoji && !state.data.failed } })}
       aria-label={
         rest['aria-labelledby'] ? rest['aria-label'] : (rest['aria-label'] ?? strings.emojiPicker)
@@ -180,13 +182,20 @@ export function EmojiPicker({
 }
 
 /** The trigger's picker, which closes the trigger's own popover when the reader chooses. */
-function TriggeredEmojiPicker(props: EmojiPickerProps) {
+function TriggeredEmojiPicker({ ref: callerRef, ...props }: EmojiPickerProps) {
   const overlay = useContext(OverlayTriggerStateContext);
   // The trigger's own dialog: the id its button controls.
   const trigger = useSlottedContext(DialogContext);
+  const rootRef = useRef<HTMLElement>(null);
+  const ref = useMergedRefs(rootRef, callerRef);
+  // The popover takes focus as it opens: into the search field, or the picker itself without it.
+  useEffect(() => {
+    const root = rootRef.current;
+    if (root && !containsFocus(root)) root.focus();
+  }, []);
   return (
     <EmojiPickerDismissContext value={overlay ? () => overlay.close() : null}>
-      <EmojiPicker autoFocus id={trigger?.id} {...props} />
+      <EmojiPicker autoFocus id={trigger?.id} {...props} ref={ref} />
     </EmojiPickerDismissContext>
   );
 }

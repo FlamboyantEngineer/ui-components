@@ -87,7 +87,7 @@ Verification: `src/components/emoji-picker/emoji-picker.test.tsx`, `src/componen
 
 ### UIC-EMOJI-PICKER-3.2 - Accessibility
 
-The picker shall be a `role="dialog"` named by `aria-label` (or `aria-labelledby`) or, by default, the `emojiPicker` string, and described by `aria-describedby`; it takes the labelling props and its own, and no other dialog props. `autoFocus` focuses the search field when the picker mounts. Without it the picker moves no focus: shown inline it leaves focus where it was when it mounts or hydrates, and placed inside another dialog or popover it keeps an id of its own rather than the one that dialog's trigger controls; `EmojiPickerTrigger` gives its picker the id its button controls and focuses the search field when the popover opens.
+The picker shall be a `role="dialog"` named by `aria-label` (or `aria-labelledby`) or, by default, the `emojiPicker` string, and described by `aria-describedby`; it takes the labelling props and its own, and no other dialog props. `autoFocus` focuses the search field when the picker mounts. Without it the picker moves no focus: shown inline it leaves focus where it was when it mounts or hydrates, and placed inside another dialog or popover it keeps an id of its own rather than the one that dialog's trigger controls; `EmojiPickerTrigger` gives its picker the id its button controls and, when the popover opens, focuses the search field, or the picker itself when `autoFocus` is `false`.
 
 Implementation: `src/components/emoji-picker/emoji-picker.tsx`
 Verification: `src/components/emoji-picker/emoji-picker.test.tsx`, `e2e/emoji-picker.spec.ts`
