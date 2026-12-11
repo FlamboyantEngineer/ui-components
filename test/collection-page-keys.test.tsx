@@ -120,4 +120,27 @@ describe('collection paging keys', () => {
     await user.keyboard('{End}');
     expect(lastKeyKeptDefault()).toBe(true);
   });
+
+  it('UIC-PRIMITIVES-3.1 keeps the default for a text field inside an item in a shadow root', async () => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const container = host.attachShadow({ mode: 'open' }).appendChild(document.createElement('div'));
+    render(
+      <GridList aria-label="Names">
+        <GridListItem id="a" textValue="Alpha">
+          <input aria-label="Rename" defaultValue="Alpha" />
+        </GridListItem>
+      </GridList>,
+      { container },
+    );
+    const field = container.querySelector('input');
+    expect(field).not.toBeNull();
+    for (const key of ['Home', 'End', 'PageUp', 'PageDown']) {
+      field?.dispatchEvent(
+        new KeyboardEvent('keydown', { key, bubbles: true, composed: true, cancelable: true }),
+      );
+      expect(lastKeyKeptDefault(), key).toBe(true);
+    }
+    host.remove();
+  });
 });
