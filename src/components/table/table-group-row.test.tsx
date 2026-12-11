@@ -254,8 +254,8 @@ describe('Table row groups', { timeout: 20_000 }, () => {
     }
     // 20:00 UTC on 7 March is already 8 March in Tokyo.
     const dues: Due[] = [
-      { id: 'a', due: new Date('2026-03-07T20:00:00Z'), amount: 1234567.5 },
-      { id: 'b', due: new Date('2026-03-08T01:00:00Z'), amount: 1234567.5 },
+      { id: 'a', due: new Date('2026-03-07T20:00:00Z'), amount: 1_234_567.5 },
+      { id: 'b', due: new Date('2026-03-08T01:00:00Z'), amount: 1_234_567.5 },
     ];
     const dueColumns: TableColumn<Due>[] = [
       { id: 'id', header: 'Id' },

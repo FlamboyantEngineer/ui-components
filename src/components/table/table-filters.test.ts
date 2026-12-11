@@ -37,18 +37,16 @@ const inYear = (year: number) => {
 };
 
 const between = (start: string, end: string) =>
-  ids(
-    filterTableRows(fruit, { columns: columns, filter: { columns: { picked: { start, end } } } }),
-  );
+  ids(filterTableRows(fruit, { columns, filter: { columns: { picked: { start, end } } } }));
 
 describe('table filter helpers', () => {
   it('UIC-TABLE-2.9 keeps cells containing a text value, ignoring case', () => {
-    expect(
-      ids(filterTableRows(fruit, { columns: columns, filter: { columns: { name: 'AN' } } })),
-    ).toEqual(['banana']);
-    expect(
-      ids(filterTableRows(fruit, { columns: columns, filter: { columns: { weight: '' } } })),
-    ).toEqual(ids(fruit));
+    expect(ids(filterTableRows(fruit, { columns, filter: { columns: { name: 'AN' } } }))).toEqual([
+      'banana',
+    ]);
+    expect(ids(filterTableRows(fruit, { columns, filter: { columns: { weight: '' } } }))).toEqual(
+      ids(fruit),
+    );
   });
 
   it('UIC-TABLE-2.9 matches text and query terms whatever their composition, case and accents', () => {
@@ -57,7 +55,7 @@ describe('table filter helpers', () => {
       { id: 'sharp', name: 'STRAẞE', color: 'Grey', weight: 2, picked: 'soon' },
     ];
     const matching = (filter: Parameters<typeof filterTableRows>[1]['filter']) =>
-      ids(filterTableRows(spelled, { columns: columns, filter: filter }));
+      ids(filterTableRows(spelled, { columns, filter }));
     expect(matching({ columns: { name: 'CRÈME' } })).toEqual(['nfd']);
     expect(matching({ query: 'brûlée crème' })).toEqual(['nfd']);
     expect(matching({ query: 'brulee creme' })).toEqual(['nfd']);
@@ -68,9 +66,7 @@ describe('table filter helpers', () => {
 
   it('UIC-TABLE-2.9 keeps number cells inside a range with open bounds', () => {
     const within = (min?: number | null, max?: number | null) =>
-      ids(
-        filterTableRows(fruit, { columns: columns, filter: { columns: { weight: { min, max } } } }),
-      );
+      ids(filterTableRows(fruit, { columns, filter: { columns: { weight: { min, max } } } }));
     expect(within(50, 110)).toEqual(['lemon']);
     expect(within(100)).toEqual(['banana', 'lemon']);
     expect(within(null, 30)).toEqual(['apple']);
@@ -94,7 +90,7 @@ describe('table filter helpers', () => {
     const between = (start: string, end: string) =>
       ids(
         filterTableRows(dated, {
-          columns: columns,
+          columns,
           filter: { columns: { picked: { start, end } } },
         }),
       );
@@ -118,9 +114,9 @@ describe('table filter helpers', () => {
     const on = (day: string, timeZone: string) =>
       ids(
         filterTableRows(dated, {
-          columns: columns,
+          columns,
           filter: { columns: { picked: { start: day, end: day } } },
-          timeZone: timeZone,
+          timeZone,
         }),
       );
     expect(on('2026-03-08', 'Asia/Tokyo')).toEqual(['late']);
@@ -130,19 +126,17 @@ describe('table filter helpers', () => {
 
   it('UIC-TABLE-2.9 keeps cells holding a ticked value of a set', () => {
     expect(
-      ids(filterTableRows(fruit, { columns: columns, filter: { columns: { color: ['Red'] } } })),
+      ids(filterTableRows(fruit, { columns, filter: { columns: { color: ['Red'] } } })),
     ).toEqual(['apple', 'cherry']);
-    expect(
-      ids(filterTableRows(fruit, { columns: columns, filter: { columns: { color: [] } } })),
-    ).toEqual(ids(fruit));
+    expect(ids(filterTableRows(fruit, { columns, filter: { columns: { color: [] } } }))).toEqual(
+      ids(fruit),
+    );
   });
 
   it('UIC-TABLE-2.9 combines the query with every column value', () => {
     const filter = { query: 'e', columns: { color: ['Yellow'], weight: { max: 110 } } };
-    expect(ids(filterTableRows(fruit, { columns: columns, filter: filter }))).toEqual(['lemon']);
-    expect(
-      filterTableRows(fruit, { columns: columns, filter: { columns: { unknown: 'x' } } }),
-    ).toBe(fruit);
+    expect(ids(filterTableRows(fruit, { columns, filter }))).toEqual(['lemon']);
+    expect(filterTableRows(fruit, { columns, filter: { columns: { unknown: 'x' } } })).toBe(fruit);
   });
 
   it('UIC-TABLE-2.9 drops values that filter nothing', () => {

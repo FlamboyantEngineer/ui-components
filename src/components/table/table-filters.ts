@@ -97,7 +97,7 @@ function testSet(values: readonly string[]): CellTest {
 /** The test a column's filter value makes of a cell, or null when the value filters nothing. */
 function createCellTest(
   value: TableColumnFilterValue,
-  timeZone?: string | undefined,
+  timeZone?: string,
 ): CellTest | null {
   if (typeof value === 'string') return value.trim() ? testText(value) : null;
   if (Array.isArray(value)) return value.length > 0 ? testSet(value) : null;

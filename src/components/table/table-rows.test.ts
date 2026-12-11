@@ -166,12 +166,12 @@ describe('table row helpers', () => {
       '7',
     );
     expect(
-      filterTableRows(fruit, { columns: columns, filter: { query: 'an 12' } }).map((row) => row.id),
+      filterTableRows(fruit, { columns, filter: { query: 'an 12' } }).map((row) => row.id),
     ).toEqual(['banana']);
-    expect(filterTableRows(fruit, { columns: columns, filter: { query: 'CHER' } })).toEqual([
+    expect(filterTableRows(fruit, { columns, filter: { query: 'CHER' } })).toEqual([
       fruit[2],
     ]);
-    expect(filterTableRows(fruit, { columns: columns, filter: { query: '   ' } })).toBe(fruit);
+    expect(filterTableRows(fruit, { columns, filter: { query: '   ' } })).toBe(fruit);
   });
 
   it('UIC-TABLE-2.5 reads and folds a row text once for the keystrokes of a query', () => {

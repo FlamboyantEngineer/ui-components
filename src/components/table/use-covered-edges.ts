@@ -1,7 +1,6 @@
 'use client';
 
 import { type RefObject, useEffect } from 'react';
-import { measuredProperty } from '../../core/hooks.js';
 
 /** The heights, in pixels, that rows sticking at each edge of the scroll area cover. */
 interface CoveredEdges {
@@ -46,14 +45,13 @@ function measureCoveredEdges(scroller: HTMLElement): CoveredEdges {
 /** Writes the covered heights on the scroll area, where they change. */
 function publishCoveredEdges(scroller: HTMLElement) {
   const { start, end } = measureCoveredEdges(scroller);
-  for (const [name, value] of [
-    ['table-covered-start', start],
-    ['table-covered-end', end],
+  for (const [property, value] of [
+    ['--ui-table-covered-start', start],
+    ['--ui-table-covered-end', end],
   ] as const) {
-    for (const [property, text] of Object.entries(measuredProperty(name, value))) {
-      if (scroller.style.getPropertyValue(property) !== text)
-        scroller.style.setProperty(property, text);
-    }
+    const text = `${String(value)}px`;
+    if (scroller.style.getPropertyValue(property) !== text)
+      scroller.style.setProperty(property, text);
   }
 }
 

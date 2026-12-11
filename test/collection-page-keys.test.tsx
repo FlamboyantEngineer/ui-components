@@ -124,9 +124,8 @@ describe('collection paging keys', () => {
   it('UIC-PRIMITIVES-3.1 keeps the default for a text field inside an item in a shadow root', async () => {
     const host = document.createElement('div');
     document.body.append(host);
-    const container = host
-      .attachShadow({ mode: 'open' })
-      .appendChild(document.createElement('div'));
+    const container = document.createElement('div');
+    host.attachShadow({ mode: 'open' }).append(container);
     render(
       <GridList aria-label="Names">
         <GridListItem id="a" textValue="Alpha">
