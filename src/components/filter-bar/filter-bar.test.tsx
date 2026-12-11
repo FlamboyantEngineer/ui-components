@@ -68,7 +68,7 @@ describe('FilterBar', () => {
     expect(chips[0]).not.toHaveAttribute('data-incomplete');
     expect(chips[1]).toHaveAttribute('data-incomplete', 'true');
     const button = within(requireDefined(chips[0])).getByRole('button', {
-      name: 'Genre is any of History, Travel',
+      name: 'Genre is any of History or Travel',
     });
     expect(button).toHaveAttribute('aria-expanded', 'false');
     expect(requireDefined(chips[0]).querySelector('.ui-filter-bar__chip-field')).toHaveTextContent(
@@ -78,7 +78,7 @@ describe('FilterBar', () => {
       requireDefined(chips[0]).querySelector('.ui-filter-bar__chip-operator'),
     ).toHaveTextContent('is any of');
     expect(requireDefined(chips[0]).querySelector('.ui-filter-bar__chip-value')).toHaveTextContent(
-      'History, Travel',
+      'History or Travel',
     );
     expect(
       within(requireDefined(chips[1])).getByRole('button', { name: 'Pages is at least' }),
@@ -86,7 +86,7 @@ describe('FilterBar', () => {
     expect(requireDefined(chips[1]).querySelector('.ui-filter-bar__chip-value')).toBeNull();
     expect(
       within(requireDefined(chips[0])).getByRole('button', {
-        name: 'Remove filter Genre is any of History, Travel',
+        name: 'Remove filter Genre is any of History or Travel',
       }),
     ).toHaveClass('ui-filter-bar__chip-remove');
   });
@@ -202,7 +202,7 @@ describe('FilterBar', () => {
     const onValue = vi.fn();
     render(<Controlled onValue={onValue} />);
     await user.click(
-      screen.getByRole('button', { name: 'Remove filter Genre is any of History, Travel' }),
+      screen.getByRole('button', { name: 'Remove filter Genre is any of History or Travel' }),
     );
     expect(onValue).toHaveBeenLastCalledWith([pages]);
     expect(screen.getByRole('button', { name: 'Add filter' })).toHaveFocus();

@@ -13,7 +13,7 @@ Verification: `src/components/shortcut/shortcut-format.test.ts`
 
 ### UIC-SHORTCUT-1.2 - Platform notation
 
-`formatShortcut(chord, platform)` shall draw modifiers in the order Control, Alt (Option), Shift, Meta (Command), each once however often or in whatever order the chord names them. On `mac` they are `⌃⌥⇧⌘` with no separator; on `windows` and `linux` they are `Ctrl`, `Alt`, `Shift` and `Meta`, joined to the key by `+`. Punctuation keys (including `+`), arrow symbols and named keys such as `Enter` and `Escape` are drawn as written. A chord with an empty key formats as empty text. `formatShortcutKeys` returns the same keycaps as a list.
+`formatShortcut(chord, platform)` shall draw modifiers in the order Control, Alt (Option), Shift, Meta (Command), each once however often or in whatever order the chord names them. On `mac` they are `⌃⌥⇧⌘` with no separator; on `windows` and `linux` they are `Ctrl`, `Alt`, `Shift` and `Meta`, joined to the key by `+`. Punctuation keys (including `+`) and arrow symbols are drawn as written; a named key is drawn as the key it names, so `Esc` draws `Escape` and `PgUp` draws `PageUp`, and a space, written `Space`, `Spacebar` or as the key `' '`, draws `Space`, never an empty keycap. A chord with an empty key formats as empty text. `formatShortcutKeys` returns the same keycaps as a list.
 
 Implementation: `src/components/shortcut/shortcut-format.ts`
 Verification: `src/components/shortcut/shortcut-format.test.ts`, `e2e/shortcut.spec.ts`
@@ -48,7 +48,7 @@ Verification: `src/components/shortcut/shortcut-format.test.ts`
 
 ### UIC-SHORTCUT-1.7 - Key sequences
 
-A sequence shall be an array of chords pressed one after another, such as `['G', 'I']` or `['Ctrl+K', 'Ctrl+C']`. `formatShortcut` shall draw each chord in platform notation and join them with a space (`G I`, `⌘K ⌘C`), and `formatShortcutAccessibleText` shall join the chords' readable words with the provider string `shortcutSequence` (`G, then I`), which the `joinSteps` option replaces for one call. Chords with an empty key are skipped, a sequence of one chord reads as that chord, and `formatShortcutTooltip` and `formatShortcutDescription` take sequences too. `formatAriaKeyShortcuts` takes single chords only, because `aria-keyshortcuts` cannot express a sequence.
+A sequence shall be an array of chords pressed one after another, such as `['G', 'I']` or `['Ctrl+K', 'Ctrl+C']`. `formatShortcut` shall draw each chord in platform notation and join them with a space (`G I`, `⌘K ⌘C`), and `formatShortcutAccessibleText` shall join the chords' readable words with the provider string `shortcutThen` (`G, then I`), which the `joinSteps` option replaces for one call. Chords with an empty key are skipped, a sequence of one chord reads as that chord, and `formatShortcutTooltip` and `formatShortcutDescription` take sequences too. `formatAriaKeyShortcuts` takes single chords only, because `aria-keyshortcuts` cannot express a sequence.
 
 Implementation: `src/components/shortcut/shortcut-format.ts`, `src/core/strings/common.ts`
 Verification: `src/components/shortcut/shortcut-format.test.ts`

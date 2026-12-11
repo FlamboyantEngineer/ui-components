@@ -4,7 +4,8 @@ import { useId } from 'react';
 import type { GlyphComponent } from '../../core/glyphs.js';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps } from '../../core/props.js';
-import { Glyph, useStrings } from '../../core/provider.js';
+import { Glyph, useText } from '../../core/provider.js';
+import { fieldStrings } from '../../core/strings/index.js';
 import { parseColor, useLocale } from '../../primitives/index.js';
 import { Button, type ButtonProps } from '../button/button.js';
 import { ColorSwatch, isSwatchColor } from './color-swatch.js';
@@ -42,7 +43,7 @@ export function ColorSwatchButton({
   className,
   ...rest
 }: ColorSwatchButtonProps) {
-  const strings = useStrings();
+  const strings = useText(fieldStrings);
   const { locale } = useLocale();
   const descriptionId = useId();
   // Named as the swatch is, in text: a description reads text, not a referenced image's label.

@@ -1,7 +1,8 @@
 'use client';
 
 import { memo } from 'react';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { fieldStrings, tableStrings } from '../../core/strings/index.js';
 import { useLocale } from '../../primitives/index.js';
 import { readDateBounds } from '../../utils/date-bounds.js';
 import {
@@ -53,7 +54,7 @@ const errorIssue = (message: string, validity: FieldIssue['validity']): FieldIss
 
 /** The field's own check: a set with an unreadable, out-of-bounds or unavailable date, or too many. */
 function useDatesCheck(rules: MultiDateRules) {
-  const strings = useStrings();
+  const strings = useText(fieldStrings, tableStrings);
   const { locale } = useLocale();
   return (dates: string[]): FieldIssue | null => {
     const issue = findDatesIssue(dates, rules);

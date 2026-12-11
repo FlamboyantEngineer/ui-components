@@ -3,7 +3,8 @@
 // What a calendar heatmap draws and says: its days, its legend, its summary and its table.
 
 import { useMemo } from 'react';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { contentStrings, dashboardStrings, planningStrings } from '../../core/strings/index.js';
 import { useLocale } from '../../primitives/index.js';
 import { getDateTimeFormat } from '../../utils/intl-format.js';
 import { summarizeNumbers } from '../../utils/summarize-numbers.js';
@@ -48,7 +49,7 @@ export type HeatmapDayFormats = ReturnType<typeof useDayFormats>;
 
 /** The legend: each level by the values it spans, then the missing and absent days drawn. */
 export function useHeatmapLegendItems(geometry: HeatmapGeometry, format: Intl.NumberFormat) {
-  const strings = useStrings();
+  const strings = useText(contentStrings, dashboardStrings, planningStrings);
   const { axis, levels } = geometry.scale;
   const items: HeatmapLegendItem[] = [
     { key: 'level-0', level: 0, label: strings.heatmapAtMost(format.format(axis.domain[0])) },
@@ -84,7 +85,7 @@ export type HeatmapValueWriter = (date: string, value: number) => string;
 export function useHeatmapModel(input: HeatmapModelInput) {
   const { element, format, writeValue, ...layout } = input;
   const { days, start, end, firstDayOfWeek, minValue, maxValue, levels, cellSize, width } = layout;
-  const strings = useStrings();
+  const strings = useText(contentStrings, dashboardStrings, planningStrings);
   const { locale, direction } = useLocale();
   const formats = useDayFormats();
   const weekdayLabels = useMemo(

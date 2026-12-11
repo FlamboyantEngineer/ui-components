@@ -18,7 +18,8 @@ import {
   useRef,
   useState,
 } from 'react';
-import { useStrings } from '../../../core/provider.js';
+import { useText } from '../../../core/provider.js';
+import { commonStrings, composerStrings, contentStrings } from '../../../core/strings/index.js';
 import { useFocusRing, useHover } from '../../../primitives/index.js';
 import { isComposingKey } from '../../../utils/is-composing-key.js';
 import { mergeProps } from '../../../utils/merge-props.js';
@@ -172,7 +173,7 @@ function renderMention(item: CompletionListItem) {
 
 /** What the list shows without options: that the answer is loading, failed or found nothing. */
 function useEmptyState(completions: RichCompletions) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, composerStrings, contentStrings);
   if (completions.status === 'pending') return strings.loading;
   if (completions.status === 'error') return strings.actionFailed;
   return strings.noResults;
@@ -225,7 +226,7 @@ function useAutoFocus(autoFocus: boolean) {
 /** The editable document, a multi-line text box, with its completion list and announcements. */
 export function RichComposerContent(editor: RichComposerEditorProps) {
   const { props, state, rootRef } = editor;
-  const strings = useStrings();
+  const strings = useText(commonStrings, composerStrings, contentStrings);
   const isEditable = !props.isDisabled;
   const hasCompletions = Boolean(
     props.mentions?.length || props.commands?.length || props.triggers?.length,

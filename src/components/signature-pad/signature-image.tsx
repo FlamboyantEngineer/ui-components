@@ -2,7 +2,8 @@
 
 import { type RefObject, useEffect, useId, useRef, useState } from 'react';
 import { ClipboardGlyph, DeleteGlyph, UploadGlyph } from '../../core/glyphs.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings, contentStrings, fieldStrings } from '../../core/strings/index.js';
 import { useLocale } from '../../primitives/index.js';
 import { formatBytes } from '../../utils/format-bytes.js';
 import { joinIds } from '../../utils/join-ids.js';
@@ -55,7 +56,7 @@ export interface ImageIntake {
  */
 export function useImageIntake(options: ImageIntakeOptions): ImageIntake {
   const { maxSize, isActive, isEditable, value, onImage } = options;
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings, fieldStrings);
   const { locale } = useLocale();
   const latest = useRef(0);
   const chooserRef = useRef<HTMLInputElement>(null);
@@ -158,7 +159,7 @@ interface SignatureImageAreaProps {
 export function SignatureImageArea(props: SignatureImageAreaProps) {
   const { control, image, isEditable, intake } = props;
   const { ref: controlRef, ...controlProps } = control;
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings, fieldStrings);
   const hintId = useId();
   return (
     <div

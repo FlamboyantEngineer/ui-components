@@ -1,6 +1,7 @@
 // How typed or pasted text becomes tags: where it splits, which tags a field refuses and why.
 
-import type { UiStrings } from '../../core/strings.js';
+import type { TextOfModules } from '../../core/strings.js';
+import type { commonStrings, contentStrings, fieldStrings } from '../../core/strings/index.js';
 import type { FieldIssue } from '../field/field.js';
 
 /** What a field accepts as a new tag. */
@@ -18,7 +19,7 @@ export interface TagRules {
   collator: Intl.Collator | null;
   /** The caller's check: a message refuses the tag. */
   validateTag: ((tag: string) => string | null | undefined) | undefined;
-  strings: UiStrings;
+  strings: TextOfModules<[typeof commonStrings, typeof contentStrings, typeof fieldStrings]>;
 }
 
 /** The outcome of entering text: the tags it adds and what stays in the input. */

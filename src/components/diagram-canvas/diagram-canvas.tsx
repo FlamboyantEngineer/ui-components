@@ -4,7 +4,13 @@ import { type KeyboardEvent, type ReactNode, useMemo, useRef } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { AriaLabellingProps, SelectionProps } from '../../core/events.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import {
+  commonStrings,
+  contentStrings,
+  diagramStrings,
+  fieldStrings,
+} from '../../core/strings/index.js';
 import { isEditableTarget } from '../../utils/is-editable-target.js';
 import { mergeProps, mergeRefs } from '../../utils/merge-props.js';
 import { useLatest } from '../../utils/use-latest.js';
@@ -175,7 +181,7 @@ function DiagramViewportArea<T>({
     controller: DiagramController;
     palette: DiagramPalette;
   }) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings, diagramStrings, fieldStrings);
   const ref = useRef<HTMLDivElement>(null);
   useNodeFocusRecovery(ref);
   const viewportRef = useMemo(
@@ -235,7 +241,7 @@ function DiagramViewportArea<T>({
 
 /** The caller's palette of nodes to add, in a named group, when there is one. */
 function DiagramPaletteArea({ content }: { content: ReactNode }) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings, diagramStrings, fieldStrings);
   if (!content) return null;
   return (
     <div {...hooks.slot('palette')} role="group" aria-label={strings.diagramPalette}>
@@ -280,7 +286,7 @@ export function DiagramCanvas<T = unknown>({
   className,
   ...rest
 }: DiagramCanvasProps<T>) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings, diagramStrings, fieldStrings);
   const [view, setView] = useControllableState(viewProp, defaultView, onViewChange);
   const controller = useDiagramController({
     nodes,

@@ -5,7 +5,8 @@ import type { AriaLabellingProps } from '../../core/events.js';
 import { PlusGlyph } from '../../core/glyphs.js';
 import { createHooks, mergeClassNames } from '../../core/hooks.js';
 import type { BaseProps, Key, RefProps } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { contentStrings, richTextStrings } from '../../core/strings/index.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { CompletionList, getCompletionOptionId } from '../completion-list/completion-list.js';
 import { DropdownMenu } from '../dropdown-menu/dropdown-menu.js';
@@ -30,7 +31,7 @@ const buttonHooks = createHooks('insert-menu-button');
 
 /** The entries the schema and the editor's state allow. */
 function useAvailableItems(items: readonly InsertMenuItem[] | undefined) {
-  const strings = useStrings();
+  const strings = useText(contentStrings, richTextStrings);
   const controller = useRichTextController();
   return useMemo(
     () => getInsertItems(strings, items).filter((item) => controller.supports(item.command)),
@@ -44,7 +45,7 @@ function useAvailableItems(items: readonly InsertMenuItem[] | undefined) {
  * follows the slash. Arrow keys move through the list, Enter or Tab inserts, Escape closes it.
  */
 export function InsertMenu({ items, className, ...rest }: InsertMenuProps) {
-  const strings = useStrings();
+  const strings = useText(contentStrings, richTextStrings);
   const { surfaceRef, setContentAttributes } = useRichTextEditorContext('InsertMenu');
   const available = useAvailableItems(items);
   const menu = useSlashMenu(available, surfaceRef);
@@ -100,7 +101,7 @@ export function InsertMenu({ items, className, ...rest }: InsertMenuProps) {
  * `RichTextEditor`, for its toolbar.
  */
 export function InsertMenuButton({ ref, items, className, ...rest }: InsertMenuButtonProps) {
-  const strings = useStrings();
+  const strings = useText(contentStrings, richTextStrings);
   const controller = useRichTextController();
   const { ref: returnFocusRef, request: returnFocus } = useFocusReturn(controller);
   const rootRefs = useMergedRefs(returnFocusRef, ref);

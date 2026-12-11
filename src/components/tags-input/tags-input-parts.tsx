@@ -10,7 +10,13 @@ import {
   useMemo,
   useState,
 } from 'react';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import {
+  commonStrings,
+  contentStrings,
+  fieldStrings,
+  historyStrings,
+} from '../../core/strings/index.js';
 import { Group, Input, type Key, useLocale } from '../../primitives/index.js';
 import { isComposingInput, isComposingKey } from '../../utils/is-composing-key.js';
 import { mergeRefs } from '../../utils/merge-props.js';
@@ -137,7 +143,7 @@ const TagsInputTags = memo(function TagsInputTags({
   edit: TagEdit | null;
   renderEditor: ((edit: TagEdit) => ReactNode) | null;
 }) {
-  const { emptyValue } = useStrings();
+  const { emptyValue } = useText(commonStrings, contentStrings, fieldStrings, historyStrings);
   // A blank tag's text is the provider's word for an empty value, for typeahead and React Aria.
   const textOf = (value: string) => (value.trim() === '' ? emptyValue : value);
   // The collection caches each tag's render by its item, so the edited tag gets a new item.
@@ -198,7 +204,7 @@ export function TagsInputControl({
   name,
   editing,
 }: TagsInputControlProps) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings, fieldStrings, historyStrings);
   const [slots] = useState<TagsInputSlots>(() => createSlotRegistry());
   const inputRef = useMemo(() => mergeRefs(control.ref, slots.ref('input')), [control.ref, slots]);
   const { focusInput, onInputKeyDown, onTagKeyDownCapture, onBlur } = useEntryKeys(entry, slots);

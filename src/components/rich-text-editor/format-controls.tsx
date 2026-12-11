@@ -3,7 +3,13 @@
 import { type FormEvent, type ReactNode, useState } from 'react';
 import { LinkGlyph, UnlinkGlyph } from '../../core/glyphs.js';
 import type { Key } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import {
+  contentStrings,
+  fieldStrings,
+  richTextStrings,
+  tableStrings,
+} from '../../core/strings/index.js';
 import { isSafeUrl } from '../../utils/safe-url.js';
 import { Button } from '../button/button.js';
 import { Popover, PopoverTrigger } from '../popover/popover.js';
@@ -71,7 +77,7 @@ export function BlockTypeSelect({
   onCommand,
   renderPreview,
 }: BlockTypeSelectProps) {
-  const strings = useStrings();
+  const strings = useText(contentStrings, fieldStrings, richTextStrings, tableStrings);
   const items = getBlockItems(strings).filter((item) => controller.supports(item.command));
   const value = items.find((item) => controller.isActive(item.command))?.id ?? null;
   const choose = (key: Key | null) => {
@@ -128,7 +134,7 @@ const sampleLink: RichTextCommand = { type: 'set-link', href: 'https://example.o
  * (or inserts the address at a caret), and a button that removes the link.
  */
 export function LinkButton({ controller, className, onCommand }: OverlayControlProps) {
-  const strings = useStrings();
+  const strings = useText(contentStrings, fieldStrings, richTextStrings, tableStrings);
   const [isOpen, setOpen] = useState(false);
   const [address, setAddress] = useState('');
   if (isOpen && !controller.isEditable) setOpen(false);

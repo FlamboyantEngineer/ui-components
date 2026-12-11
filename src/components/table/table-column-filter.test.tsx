@@ -37,8 +37,8 @@ function renderFruit(props: Partial<TableProps<Fruit>> = {}) {
 
 async function openFilter(name: string) {
   const user = userEvent.setup();
-  await user.click(screen.getByRole('button', { name: `Filter ${name.toLowerCase()}` }));
-  return { user, dialog: screen.getByRole('dialog', { name: `Filter ${name.toLowerCase()}` }) };
+  await user.click(screen.getByRole('button', { name: `Filter ${name}` }));
+  return { user, dialog: screen.getByRole('dialog', { name: `Filter ${name}` }) };
 }
 
 // Full React Aria tables and fields driven by userEvent are slow in jsdom on a busy machine.
@@ -46,7 +46,7 @@ describe('Table column filters', { timeout: 20_000 }, () => {
   it('UIC-TABLE-2.8 filters by a text column from the header button and clears it', async () => {
     const onFilterChange = vi.fn();
     const { container } = renderFruit({ onFilterChange });
-    const button = screen.getByRole('button', { name: 'Filter name' });
+    const button = screen.getByRole('button', { name: 'Filter Name' });
     expect(button.querySelector('[data-glyph]')).toHaveAttribute('data-glyph', 'filter');
     expect(button).toHaveClass('ui-table__column-filter', 'ui-button');
     const { user, dialog } = await openFilter('Name');
@@ -66,10 +66,10 @@ describe('Table column filters', { timeout: 20_000 }, () => {
     renderFruit();
     const { user } = await openFilter('Name');
     await user.keyboard('{Escape}');
-    const button = screen.getByRole('button', { name: 'Filter name' });
+    const button = screen.getByRole('button', { name: 'Filter Name' });
     await waitFor(() => expect(button).toHaveFocus());
     await user.keyboard('{Enter}');
-    expect(await screen.findByRole('dialog', { name: 'Filter name' })).toBeInTheDocument();
+    expect(await screen.findByRole('dialog', { name: 'Filter Name' })).toBeInTheDocument();
   });
 
   it('UIC-TABLE-2.8 filters by ticked values listed from the rows', async () => {

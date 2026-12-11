@@ -462,4 +462,22 @@ describe('ChatToolCall', () => {
     expect(getToolCallTrigger(container)).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByRole('group', { name: 'Result' })).toBeVisible();
   });
+
+  it('UIC-CHAT-40.1 lays the arguments and result out left to right', () => {
+    const { container } = render(
+      <div dir="rtl">
+        <ChatToolCall
+          id="call"
+          name="search"
+          status="succeeded"
+          args={{ query: 'soup' }}
+          result={{ count: 3 }}
+          defaultExpanded
+        />
+      </div>,
+    );
+    const values = [...container.querySelectorAll('.ui-chat-tool-call__json pre')];
+    expect(values).toHaveLength(2);
+    for (const value of values) expect(value).toHaveAttribute('dir', 'ltr');
+  });
 });

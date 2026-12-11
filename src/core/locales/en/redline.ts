@@ -1,0 +1,7 @@
+// Generated from en.json by scripts/generate-locales.mjs. Edit the JSON file, not this one.
+import type { ModuleMessages } from '../../message-format.js';
+import type { RedlineStrings } from '../../strings/redline.js';
+
+/** The English text of `src/core/strings/redline.ts`, the default it renders with. */
+// prettier-ignore
+export const english: ModuleMessages<RedlineStrings> = {"redlineComparison":"Document comparison","redlineSummary":"{total, plural, =0 {No differences} other {{added, plural, =0 {} other {# added}}{addedAndMore, select, true {, } other {}}{removed, plural, =0 {} other {# removed}}{removedAndMore, select, true {, } other {}}{changed, plural, =0 {} other {# changed}}{changedAndMore, select, true {, } other {}}{moved, plural, =0 {} other {# moved}}}}","redlineBlockType":"{type, select, heading {{level, plural, =0 {Heading} other {Heading #}}} listItem {{level, plural, =0 {List item} =1 {List item} other {List item, level #}}} paragraph {Paragraph} quote {Quote} other {Code block}}","redlineRow":"{change, select, unchanged {Unchanged} changed {Changed} added {Added} removed {Removed} movedFrom {Moved away} other {Moved here}}: {blockType}","redlineTypeChange":"{oldType} became {newType}","redlineFormatChange":"Formatting changed","redlineGoToNewPosition":"Go to new position","redlineGoToOldPosition":"Go to old position","redlinePreviousChange":"Previous change","redlineNextChange":"Next change","redlineAccept":"Accept","redlineReject":"Reject"};

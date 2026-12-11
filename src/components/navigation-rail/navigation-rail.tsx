@@ -5,7 +5,8 @@ import type { AriaLabellingProps } from '../../core/events.js';
 import { ChevronDoubleLeftGlyph, ChevronDoubleRightGlyph } from '../../core/glyphs.js';
 import { measuredProperty } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { useStorage, useStrings } from '../../core/provider.js';
+import { useStorage, useText } from '../../core/provider.js';
+import { commonStrings } from '../../core/strings/index.js';
 import { FocusScope, useFocusManager, useLocale } from '../../primitives/index.js';
 import { clamp } from '../../utils/clamp.js';
 import { isEditableTarget } from '../../utils/is-editable-target.js';
@@ -109,7 +110,7 @@ function RailResizeHandle({
   onResizeEnd,
   owner,
 }: RailResizeProps) {
-  const strings = useStrings();
+  const strings = useText(commonStrings);
   return (
     <ResizeHandle
       {...hooks.slot('resize-handle')}
@@ -138,7 +139,7 @@ interface RailToggleProps {
 
 /** The button that collapses the rail, pointing to the inline start, or expands it again. */
 function RailToggle({ isCollapsed, bodyId, onPress }: RailToggleProps) {
-  const strings = useStrings();
+  const strings = useText(commonStrings);
   const { direction } = useLocale();
   const label = strings.toggleNavigation(isCollapsed);
   const pointsLeft = isCollapsed === (direction === 'rtl');

@@ -1,7 +1,8 @@
 // The problems of JSON text: where it stops parsing, or where it breaks its schema, as code editor
 // diagnostics and as the field's message.
 
-import type { UiStrings } from '../../core/strings.js';
+import type { TextOfModules } from '../../core/strings.js';
+import type { contentStrings, fieldStrings } from '../../core/strings/index.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import type { FieldIssue } from '../field/field.js';
 import type { CodeDiagnostic } from './code-editor.js';
@@ -21,7 +22,7 @@ const noProblems: JsonCheck = { diagnostics: [], issue: null };
 /** What JSON text is checked against, and how its lines are numbered. */
 interface JsonCheckOptions {
   schema: JsonSchema | undefined;
-  strings: UiStrings;
+  strings: TextOfModules<[typeof contentStrings, typeof fieldStrings]>;
   /** The number of the text's first line, as the editor's gutter numbers it. Defaults to 1. */
   firstLine?: number | undefined;
 }
@@ -38,7 +39,11 @@ function placeOf(starts: readonly number[], offset: number, firstLine: number) {
   return { line: low + firstLine, column: offset - requireDefined(starts[low]) + 1 };
 }
 
-function checkParse(source: string, strings: UiStrings, firstLine: number): JsonCheck | null {
+function checkParse(
+  source: string,
+  strings: TextOfModules<[typeof contentStrings, typeof fieldStrings]>,
+  firstLine: number,
+): JsonCheck | null {
   const error = findJsonError(source);
   if (!error) return null;
   const location = error.location && {

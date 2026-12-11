@@ -1,7 +1,8 @@
 'use client';
 
 import type { RefObject } from 'react';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { relationStrings } from '../../core/strings/index.js';
 import { useLocale } from '../../primitives/index.js';
 import { formatCount } from '../../utils/count.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -37,7 +38,7 @@ export function RelationCount({
   count: number;
   slot: 'row-count' | 'column-count';
 }) {
-  const strings = useStrings();
+  const strings = useText(relationStrings);
   const { locale } = useLocale();
   return (
     <span {...hooks.slot(slot)}>
@@ -63,7 +64,7 @@ export function RelationMatrixHeader({
   focus,
   isFocusWithin,
 }: RelationMatrixHeaderProps) {
-  const strings = useStrings();
+  const strings = useText(relationStrings);
   return (
     <div
       ref={headerRef}

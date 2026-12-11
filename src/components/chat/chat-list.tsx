@@ -3,7 +3,8 @@
 import { type KeyboardEvent, type ReactNode, useEffect, useId, useMemo, useState } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import type { BaseProps, LoadingState, RefProps, Selection } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { chatListStrings, commonStrings, contentStrings } from '../../core/strings/index.js';
 import { GridList, useFilter } from '../../primitives/index.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { memoizeCollection } from '../../utils/memoize-collection.js';
@@ -110,7 +111,7 @@ function useConversationMenu(
   renderContextMenu: ChatListProps['renderContextMenu'],
   conversations: readonly ChatConversation[],
 ) {
-  const strings = useStrings();
+  const strings = useText(chatListStrings, commonStrings, contentStrings);
   const controller = useMenuController();
   const { isOpen } = useMenuControllerState(controller);
   const [menuKey, setMenuKey] = useState<string | null>(null);
@@ -277,7 +278,7 @@ export const ChatList = memoizeCollection(function ChatList({
   className,
   ...rest
 }: ChatListProps) {
-  const strings = useStrings();
+  const strings = useText(chatListStrings, commonStrings, contentStrings);
   const isLoading = loadingState === 'loading';
   const headingId = useId();
   const hasHeading = !isEmptyNode(heading);

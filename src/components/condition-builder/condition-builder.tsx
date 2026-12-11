@@ -4,7 +4,8 @@ import { type RefObject, useCallback, useId, useMemo, useRef } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { AriaLabellingProps } from '../../core/events.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { contentStrings, queryStrings } from '../../core/strings/index.js';
 import { isHTMLElement } from '../../utils/is-element.js';
 import { getElementByIdFrom } from '../../utils/owner-window.js';
 import { useFocusRequest } from '../../utils/use-focus-request.js';
@@ -200,7 +201,7 @@ export function ConditionBuilder({
 }: ConditionBuilderProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const rootRefs = useMergedRefs(rootRef, ref);
-  const strings = useStrings();
+  const strings = useText(contentStrings, queryStrings);
   const [tree, setTree] = useControllableState(value, defaultValue, onChange);
   const baseId = useId();
   const elementId = useCallback(

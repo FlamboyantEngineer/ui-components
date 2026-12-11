@@ -15,6 +15,22 @@ describe('formatMessage', () => {
     expect(formatMessage('{count, plural, other {# 件}}', { count: 3 }, 'ja-JP')).toBe('3 件');
   });
 
+  it('UIC-PROVIDER-3.4 formats a number in a plain argument with the locale, as in a plural', () => {
+    expect(formatMessage('{count} selected', { count: 12_345 }, 'de-DE')).toBe('12.345 selected');
+    expect(
+      formatMessage('{count} 件', { count: 12_345 }, { language: 'ja', locale: 'ja-JP' }),
+    ).toBe('12,345 件');
+    expect(
+      formatMessage(
+        '{count, plural, one {# card} other {# cards}}, limit {count}',
+        { count: 12_345 },
+        { language: 'en', locale: 'ar-EG' },
+      ),
+    ).toBe('١٢٬٣٤٥ cards, limit ١٢٬٣٤٥');
+    // Identifiers arrive as text and stay as written.
+    expect(formatMessage('Line {line}', { line: '12_345' }, 'de-DE')).toBe('Line 12_345');
+  });
+
   it('UIC-PROVIDER-3.4 reads lists, booleans and missing values', () => {
     const items = ['Ana', 'Ben', 'Chloé'];
     expect(formatMessage('{names}', { names: items })).toBe('Ana, Ben, and Chloé');

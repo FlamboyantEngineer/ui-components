@@ -5,7 +5,8 @@ import type { AriaLabellingProps } from '../../core/events.js';
 import { CheckGlyph, ErrorGlyph, MinusGlyph } from '../../core/glyphs.js';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, Density, Key, Orientation, RefProps } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings, contentStrings } from '../../core/strings/index.js';
 import { Button as AriaButton, useNumberFormatter } from '../../primitives/index.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
@@ -129,7 +130,7 @@ function StepMarker({
 
 /** The label with the status words assistive technology reads after it, then the extra lines. */
 function StepText({ item, status, isCurrent, isCompact, isComplete, isLast }: StepProps) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings);
   const settled = status === 'complete' || status === 'error' || status === 'skipped';
   const label = (
     <span {...hooks.slot('label')}>
@@ -213,7 +214,7 @@ export function Steps({
   className,
   ...rest
 }: StepsProps) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings);
   const currentIndex = items.findIndex((item) => item.id === currentKey);
   const named = rest['aria-label'] !== undefined || rest['aria-labelledby'] !== undefined;
   return (

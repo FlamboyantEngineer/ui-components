@@ -1,7 +1,8 @@
 'use client';
 
 import { memo } from 'react';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { contentStrings, timelineStrings } from '../../core/strings/index.js';
 import { useDateFormatter, useLocale } from '../../primitives/index.js';
 import type { TimeScaleUnit } from '../../utils/time-scale.js';
 import {
@@ -34,7 +35,7 @@ const labelFormats = new Map<string, Intl.DateTimeFormatOptions>([
 function useScaleLabel(
   scale: TimelineScale,
 ): (date: string, unit: TimeScaleUnit, tier: ScaleTier) => string {
-  const strings = useStrings();
+  const strings = useText(contentStrings, timelineStrings);
   const plan = timelineScales[scale];
   const major = useDateFormatter({ ...labelFormats.get(`major:${plan.major}`), timeZone: 'UTC' });
   const minor = useDateFormatter({ ...labelFormats.get(`minor:${plan.minor}`), timeZone: 'UTC' });

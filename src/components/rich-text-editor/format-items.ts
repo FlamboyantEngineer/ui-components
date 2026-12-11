@@ -17,8 +17,9 @@ import {
   UnderlineGlyph,
   UndoGlyph,
 } from '../../core/glyphs.js';
+import type { TextOfModules } from '../../core/strings.js';
+import type { richTextStrings } from '../../core/strings/index.js';
 // The formatting commands the toolbars, the insert menu and the block menu offer.
-import type { UiStrings } from '../../core/strings.js';
 import type { RichTextCommand } from './rich-text-command.js';
 
 /** A command with its label, glyph and shortcut. */
@@ -31,7 +32,7 @@ export interface FormatItem {
   shortcut?: string | undefined;
 }
 
-export function getMarkItems(strings: UiStrings): FormatItem[] {
+export function getMarkItems(strings: TextOfModules<[typeof richTextStrings]>): FormatItem[] {
   const marks: Array<[mark: string, label: string, icon: GlyphComponent, shortcut: string]> = [
     ['bold', strings.bold, BoldGlyph, 'Ctrl+B'],
     ['italic', strings.italic, ItalicGlyph, 'Ctrl+I'],
@@ -49,7 +50,7 @@ export function getMarkItems(strings: UiStrings): FormatItem[] {
 }
 
 /** The text block types: paragraph, headings and code block. */
-export function getBlockItems(strings: UiStrings): FormatItem[] {
+export function getBlockItems(strings: TextOfModules<[typeof richTextStrings]>): FormatItem[] {
   const heading = (level: 1 | 2 | 3): FormatItem => ({
     id: `heading-${level}`,
     label: strings.heading(level),
@@ -79,7 +80,7 @@ export function getBlockItems(strings: UiStrings): FormatItem[] {
 }
 
 /** The lists and the quote that wrap blocks. */
-export function getWrapItems(strings: UiStrings): FormatItem[] {
+export function getWrapItems(strings: TextOfModules<[typeof richTextStrings]>): FormatItem[] {
   const wrappers: Array<
     [id: string, node: string, label: string, icon: GlyphComponent, keys: string]
   > = [
@@ -98,7 +99,7 @@ export function getWrapItems(strings: UiStrings): FormatItem[] {
 }
 
 /** The commands that undo and redo. */
-export function getHistoryItems(strings: UiStrings): FormatItem[] {
+export function getHistoryItems(strings: TextOfModules<[typeof richTextStrings]>): FormatItem[] {
   return [
     {
       id: 'undo',

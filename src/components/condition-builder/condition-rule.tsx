@@ -1,7 +1,8 @@
 'use client';
 
 import { memo, useId } from 'react';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { contentStrings, queryStrings, tableStrings } from '../../core/strings/index.js';
 import {
   createFilterCondition,
   FilterConditionFields,
@@ -27,7 +28,7 @@ export const ConditionRuleRow = memo(function ConditionRuleRow({
   index,
   count,
 }: ConditionRuleRowProps) {
-  const strings = useStrings();
+  const strings = useText(contentStrings, queryStrings, tableStrings);
   const { fields, validate, actions, elementId, showActionButtons } = useConditionBuilder();
   const messageId = useId();
   const field = fields.find((candidate) => candidate.id === rule.field);

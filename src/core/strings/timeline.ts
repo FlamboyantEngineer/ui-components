@@ -1,6 +1,7 @@
+import { english } from '../locales/en/timeline.js';
 import { defineStrings } from '../message-format.js';
 /** Strings of timelines: their default name, item descriptions, scale labels and table headings. */
-interface TimelineStrings {
+export interface TimelineStrings {
   /** Default accessible name of a timeline. */
   timeline: string;
   /** Describes a bar's dates, from its formatted first and last days. */
@@ -48,7 +49,7 @@ interface TimelineStrings {
 }
 
 /** The module's text, with the message values each text function reads its arguments as. */
-export const timelineStrings = defineStrings<TimelineStrings>({
+export const timelineStrings = defineStrings<TimelineStrings>(english, {
   timelineDates: (dates) => ({ ...dates }),
   timelineMilestone: (date) => ({ date }),
   timelineProgress: (percent) => ({ percent }),

@@ -1,7 +1,8 @@
 'use client';
 
 import type { CSSProperties, RefCallback, RefObject } from 'react';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings, diagramStrings } from '../../core/strings/index.js';
 import { usePointerDrag } from '../../utils/use-pointer-drag.js';
 import { diagramHooks as hooks } from './diagram-hooks.js';
 import type { DiagramNode, DiagramPort } from './diagram-model.js';
@@ -44,7 +45,7 @@ export function DiagramPortView({
   isEditing,
   isConnectSource,
 }: DiagramPortViewProps) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, diagramStrings);
   const connect = () => controller.current.connect;
   const data = { side: port.side, connectSource: isConnectSource };
   const drag = usePointerDrag<HTMLButtonElement, { x: number; y: number; isDragging: boolean }>({

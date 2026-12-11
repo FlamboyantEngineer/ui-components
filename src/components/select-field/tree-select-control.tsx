@@ -3,7 +3,8 @@
 import { useLayoutEffect, useMemo } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { Key } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings, contentStrings, fieldStrings } from '../../core/strings/index.js';
 import { formatPath } from '../../utils/path.js';
 import { readTreeChildren } from '../../utils/tree-reorder.js';
 import { useCloseWhenLocked } from '../../utils/use-close-when-locked.js';
@@ -92,7 +93,7 @@ function useChosenNodes<T extends TreeItemData>(props: TreeSelectControlProps<T>
     isMultiple,
     selectionPropagation = true,
   } = props;
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings, fieldStrings);
   const index = useMemo(() => indexTreeItems(items, getChildren), [items, getChildren]);
   const cascade = isMultiple && selectionPropagation;
   const held = toKeys(state.value);
@@ -143,7 +144,7 @@ interface TreeSelectChipsProps {
 
 /** A multiple choice's chosen nodes as removable chips, one per chosen branch. */
 function TreeSelectChips({ label, chosen, onRemove }: TreeSelectChipsProps) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings, fieldStrings);
   return (
     <TagGroup
       className={hooks.slotClass('chips')}
@@ -176,7 +177,7 @@ function toSingleFormValue(key: Key | undefined): string | null {
  */
 export function TreeSelectControl<T extends TreeItemData>(props: TreeSelectControlProps<T>) {
   const { control, state, label, isMultiple } = props;
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings, fieldStrings);
   const nodes = useChosenNodes(props);
   const [open, setOpen] = useControllableState(
     props.isOpen,

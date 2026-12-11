@@ -278,9 +278,9 @@ export {
   useLocale,
   usePersistentState,
   useStorage,
-  useStrings,
 } from './provider.js';
 export type { UiStorage } from './storage.js';
 export { createMemoryStorage, createSafeStorage } from './storage.js';
 export type { UiMessages, UiStrings, UiTranslation } from './strings.js';
 export { defineTranslation } from './strings.js';
+export { useStrings } from './use-strings.js';

@@ -1,7 +1,8 @@
 'use client';
 
 import { memo, type ReactNode, type RefCallback, useId } from 'react';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { analysisStrings } from '../../core/strings/index.js';
 import type { ChunkWindow } from '../../utils/use-chunk-window.js';
 import { ScrollRegion } from '../scroll-region/scroll-region.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
@@ -35,7 +36,7 @@ interface MergeSidePaneProps extends MergePaneProps {
 const markers = { unchanged: '', changed: '•', conflict: '!' } as const;
 
 function LineRow({ line, rowRef }: { line: MergeLine; rowRef: RefCallback<Element> }) {
-  const strings = useStrings();
+  const strings = useText(analysisStrings);
   return (
     <tr ref={rowRef} {...hooks.slot('line', { change: line.change })}>
       <td {...hooks.slot('number')}>
@@ -45,7 +46,9 @@ function LineRow({ line, rowRef }: { line: MergeLine; rowRef: RefCallback<Elemen
         <span aria-hidden="true">{markers[line.change]}</span>
         <VisuallyHidden as="span">{strings.mergeViewLine(line.change, line.number)}</VisuallyHidden>
       </td>
-      <td {...hooks.slot('content')}>{line.text}</td>
+      <td {...hooks.slot('content')} dir="auto">
+        {line.text}
+      </td>
     </tr>
   );
 }
@@ -101,7 +104,9 @@ const ChunkRows = memo(function ChunkRows(props: ChunkRowsProps) {
               ref={watchChunk(group.chunk, `${side} ${String(block.index)}`)}
               {...hooks.slot('window')}
             >
-              <td colSpan={3}>{text.join('\n')}</td>
+              <td colSpan={3} dir="auto">
+                {text.join('\n')}
+              </td>
             </tr>
           );
         }

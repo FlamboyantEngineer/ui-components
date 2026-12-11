@@ -4,7 +4,8 @@ import { type ReactNode, useId } from 'react';
 import { HelpGlyph } from '../../core/glyphs.js';
 import { type ComponentHooks, createHooks } from '../../core/hooks.js';
 import type { ControlSize, Density } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings, contentStrings, fieldStrings } from '../../core/strings/index.js';
 import { joinIds } from '../../utils/join-ids.js';
 import type { SlotRef } from '../../utils/slot-registry.js';
 import { Button } from '../button/button.js';
@@ -141,7 +142,7 @@ export function FieldLabel({
   layout: FieldLabelLayout;
   isRequired: boolean;
 }) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings, fieldStrings);
   return (
     <label {...fieldHooks.slot('label')} id={ids.label} htmlFor={ids.control}>
       <TextMatch>{label}</TextMatch>
@@ -203,7 +204,7 @@ export function FieldHelp({
   size: ControlSize;
   children: ReactNode;
 }) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings, fieldStrings);
   return (
     <>
       <Button

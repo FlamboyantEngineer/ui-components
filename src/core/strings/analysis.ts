@@ -1,6 +1,7 @@
+import { english } from '../locales/en/analysis.js';
 import { defineStrings } from '../message-format.js';
 /** Strings of merge views and pivot tables. */
-interface AnalysisStrings {
+export interface AnalysisStrings {
   /** Names our side of a three-way merge. */
   mergeViewOurs: string;
   /** Names the common base of a three-way merge. */
@@ -54,7 +55,7 @@ interface AnalysisStrings {
 }
 
 /** The module's text, with the message values each text function reads its arguments as. */
-export const analysisStrings = defineStrings<AnalysisStrings>({
+export const analysisStrings = defineStrings<AnalysisStrings>(english, {
   mergeViewConflictCount: (unresolved, total) => ({ unresolved, total }),
   mergeViewConflict: (index, total) => ({ index, total }),
   mergeViewConflictResult: (index) => ({ index }),

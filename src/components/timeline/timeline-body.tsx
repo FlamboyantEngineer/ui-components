@@ -1,6 +1,9 @@
 'use client';
 
 import type { Key } from '../../core/props.js';
+import { useText } from '../../core/provider.js';
+import type { TextOfModules } from '../../core/strings.js';
+import { commonStrings } from '../../core/strings/index.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import type { ChunkWindow } from '../../utils/use-chunk-window.js';
 import type { TimelineChartActions } from './timeline-chart.js';
@@ -25,8 +28,15 @@ interface TimelineRowBodiesProps {
 }
 
 /** The labels of a row's items, which the row stands in as while its chunk is not drawn. */
-function readItemLabels(rowItems: TimelineLayout['rowItems'], id: Key) {
-  return (rowItems.get(id) ?? []).map((placed) => placed.item.label).join(', ');
+function readItemLabels(
+  rowItems: TimelineLayout['rowItems'],
+  id: Key,
+  strings: TextOfModules<[typeof commonStrings]>,
+) {
+  return strings.itemList(
+    (rowItems.get(id) ?? []).map((placed) => placed.item.label),
+    'unit',
+  );
 }
 
 /** The body's rows of items, each a group named by its row label, a chunk at a time. */
@@ -42,12 +52,13 @@ export function TimelineRowBodies({
   onRowFocus,
   window,
 }: TimelineRowBodiesProps) {
+  const strings = useText(commonStrings);
   return renderTimelineChunks({
     window,
     rows,
     rowHeight,
     part: 'body',
-    readText: ({ row }) => readItemLabels(layout.rowItems, row.id),
+    readText: ({ row }) => readItemLabels(layout.rowItems, row.id, strings),
     renderRow: ({ row }, index) => {
       const identity = toKeyIdentity(row.id);
       return (

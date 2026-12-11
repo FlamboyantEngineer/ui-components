@@ -1,6 +1,7 @@
 'use client';
 
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { fieldStrings, tableStrings } from '../../core/strings/index.js';
 import { Field, type FieldInputProps, useFieldControl } from '../field/field.js';
 import { BooleanControl, type BooleanFieldVariant } from './boolean-controls.js';
 import { booleanFieldHooks as hooks } from './boolean-field-hooks.js';
@@ -53,7 +54,7 @@ export function BooleanField({
   allowsUnset = false,
   ...props
 }: BooleanFieldProps) {
-  const strings = useStrings();
+  const strings = useText(fieldStrings, tableStrings);
   const isTwoState = !allowsUnset && twoStateVariants.has(variant);
   const { state, field } = useFieldControl(props, {
     initialValue: isTwoState ? false : null,

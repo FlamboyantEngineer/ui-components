@@ -17,7 +17,8 @@ import {
 import type { AriaLabellingProps, ExpansionProps } from '../../core/events.js';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, LoadingState, RefProps } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings, contentStrings, richTextStrings } from '../../core/strings/index.js';
 import { containsComposed } from '../../utils/composed-focus.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import {
@@ -164,7 +165,7 @@ const OutlineList = memo(function OutlineList(props: {
 
 /** One entry, drawn again only when its own marks change (UIC-OUTLINE-2.3). */
 const OutlineItem = memo(function OutlineItem({ entry }: { entry: OutlineEntry }) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings, richTextStrings);
   const context = requireDefined(useContext(OutlineContext));
   const { heading, children } = entry;
   const marks = useSyncExternalStore(
@@ -246,7 +247,7 @@ export function Outline(props: OutlineProps) {
   const { className, id, ref, numberOptions, onNavigate } = props;
   const { 'aria-label': ariaLabel, 'aria-labelledby': labelledBy } = props;
   const { 'aria-describedby': describedBy, 'aria-details': details } = props;
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings, richTextStrings);
   const baseId = useId();
   const roots = useMemo(() => nestOutlineHeadings(headings), [headings]);
   const entries = useMemo(() => flattenOutline(roots), [roots]);

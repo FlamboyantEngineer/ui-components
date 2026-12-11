@@ -2,8 +2,9 @@ import { memo, useEffect, useRef, useState } from 'react';
 import { Button } from '../../src/components/button/button.js';
 import { useNow } from '../../src/core/clock.js';
 import { CloseGlyph, PauseGlyph } from '../../src/core/glyphs.js';
-import { UiProvider, useGlyph, useStorage, useStrings } from '../../src/core/provider.js';
+import { UiProvider, useGlyph, useStorage } from '../../src/core/provider.js';
 import { createMemoryStorage } from '../../src/core/storage.js';
+import { useStrings } from '../../src/core/use-strings.js';
 
 /** Counts its own commits into its output without rendering again for it. */
 function useCommitCount() {

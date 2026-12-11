@@ -1,6 +1,7 @@
+import { english } from '../locales/en/field.js';
 import { defineStrings } from '../message-format.js';
 /** Strings of the field base and the field controls. */
-interface FieldStrings {
+export interface FieldStrings {
   /** Opens a file chooser. */
   browse: string;
   /** States a size limit, from the formatted size. */
@@ -238,7 +239,7 @@ interface FieldStrings {
 }
 
 /** The module's text, with the message values each text function reads its arguments as. */
-export const fieldStrings = defineStrings<FieldStrings>({
+export const fieldStrings = defineStrings<FieldStrings>(english, {
   fileSizeLimit: (size) => ({ size }),
   rejectedFileType: (count) => ({ count }),
   rejectedFileSize: (count) => ({ count }),

@@ -11,7 +11,8 @@ import {
 } from 'react';
 import { ChevronDownGlyph, CloseGlyph, SearchGlyph } from '../../core/glyphs.js';
 import type { BaseProps, ControlSize, RefProps } from '../../core/props.js';
-import { Glyph, useStrings } from '../../core/provider.js';
+import { Glyph, useText } from '../../core/provider.js';
+import { commonStrings } from '../../core/strings/index.js';
 import {
   Button as AriaButton,
   ComboBoxStateContext,
@@ -66,7 +67,7 @@ interface Selection {
  */
 function ClearButton({ inputRef }: { inputRef: RefObject<HTMLInputElement | null> }) {
   const state = useContext(ComboBoxStateContext);
-  const strings = useStrings();
+  const strings = useText(commonStrings);
   const runMarked = useMarkedAction();
   if (!state || state.inputValue === '') return null;
   return (

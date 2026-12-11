@@ -1,6 +1,7 @@
+import { english } from '../locales/en/attachment.js';
 import { defineStrings } from '../message-format.js';
 /** Strings of attachments and attachment lists. */
-interface AttachmentStrings {
+export interface AttachmentStrings {
   /** Names a list of attachments. */
   attachmentList: string;
   /** Names the button that opens an image attachment in the media viewer, from the file name. */
@@ -12,7 +13,7 @@ interface AttachmentStrings {
 }
 
 /** The module's text, with the message values each text function reads its arguments as. */
-export const attachmentStrings = defineStrings<AttachmentStrings>({
+export const attachmentStrings = defineStrings<AttachmentStrings>(english, {
   viewAttachment: (name) => ({ name }),
   attachmentUploading: (name) => ({ name }),
   attachmentFailed: (name) => ({ name }),

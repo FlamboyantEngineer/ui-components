@@ -109,7 +109,7 @@ describe('FacetList', () => {
       ...['Quebec', 'Tbilisi', 'Ushuaia', 'Tromsø'].map((label) => ({ value: label, label })),
     ];
     render(<FacetList label="City" options={many} defaultValue={['oslo']} onChange={onChange} />);
-    const search = screen.getByRole('searchbox', { name: 'Filter city' });
+    const search = screen.getByRole('searchbox', { name: 'Filter City' });
     expect(search.closest('.ui-search-field')).toHaveClass('ui-facet-list__search');
     await user.type(search, 'LI');
     expect(names()).toEqual(['Lisbon, 1,280', 'Lima, 61', 'Tbilisi']);
@@ -150,7 +150,7 @@ describe('FacetList', () => {
       label: index === 3 ? 'Oslo' : `City ${index}`,
     }));
     const { rerender } = render(<FacetList label="City" options={many} />);
-    await user.type(screen.getByRole('searchbox', { name: 'Filter city' }), 'os');
+    await user.type(screen.getByRole('searchbox', { name: 'Filter City' }), 'os');
     expect(screen.getAllByRole('checkbox')).toHaveLength(1);
     rerender(<FacetList label="City" options={many.slice(0, 9)} />);
     expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();

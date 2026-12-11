@@ -1,6 +1,7 @@
+import { english } from '../locales/en/chat.js';
 import { defineStrings } from '../message-format.js';
 /** Strings of a conversation's transcript: its announcements, history and unread messages. */
-interface ChatStrings {
+export interface ChatStrings {
   /** Announces one new message, from its author's name (`null` for a notice) and its text. */
   newMessageAnnouncement: (author: string | null, text: string) => string;
   /** Counts new messages: on the jump button while scrolled away, and in announcements. */
@@ -16,7 +17,7 @@ interface ChatStrings {
 }
 
 /** The module's text, with the message values each text function reads its arguments as. */
-export const chatStrings = defineStrings<ChatStrings>({
+export const chatStrings = defineStrings<ChatStrings>(english, {
   newMessageAnnouncement: (author, text) => ({ author, text, hasAuthor: author !== null }),
   newMessageCount: (count) => ({ count }),
   unreadMessageCount: (count) => ({ count }),

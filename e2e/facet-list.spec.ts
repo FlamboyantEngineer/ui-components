@@ -32,15 +32,15 @@ test.describe('Facet List lab', () => {
     const demo = page.locator('[data-lab-demo="facets"]');
     const boxes = demo.getByRole('checkbox');
     await expect(boxes.first()).toHaveAccessibleName('Oslo, 96');
-    await demo.getByRole('searchbox', { name: 'Filter city' }).fill('or');
+    await demo.getByRole('searchbox', { name: 'Filter City' }).fill('or');
     await expect(boxes).toHaveCount(1);
     await demo.locator('.ui-facet-list__option', { hasText: 'Cork' }).click();
     await expect(demo.getByRole('checkbox', { name: 'Cork, 12' })).toBeChecked();
     await expect(demo.locator('[data-lab-value]')).toHaveText('oslo, cork');
     // Québec is written with a combining accent; a composed, upper-case search finds it.
-    await demo.getByRole('searchbox', { name: 'Filter city' }).fill('QUÉBEC');
+    await demo.getByRole('searchbox', { name: 'Filter City' }).fill('QUÉBEC');
     await expect(boxes).toHaveCount(1);
-    await demo.getByRole('searchbox', { name: 'Filter city' }).fill('');
+    await demo.getByRole('searchbox', { name: 'Filter City' }).fill('');
     await expect(boxes.first()).toHaveAccessibleName('Oslo, 96');
     await page.getByRole('heading', { name: 'Narrowing a list' }).click();
     await expect(boxes.nth(1)).toHaveAccessibleName('Cork, 12');
@@ -68,7 +68,7 @@ test.describe('Facet List lab', () => {
     await expect(toggle).toBeFocused();
     await toggle.click();
     await expect(boxes).toHaveCount(5);
-    await demo.getByRole('searchbox', { name: 'Filter code' }).fill('code');
+    await demo.getByRole('searchbox', { name: 'Filter Code' }).fill('code');
     await expect(boxes).toHaveCount(100);
     await expect(toggle).toHaveText('Show 100 more');
     await lab.expectAccessible();

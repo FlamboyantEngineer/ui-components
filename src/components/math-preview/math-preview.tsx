@@ -2,7 +2,8 @@
 
 import { type ReactNode, useCallback, useLayoutEffect, useRef, useState } from 'react';
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { codeStrings, contentStrings } from '../../core/strings/index.js';
 import { isOverflowing } from '../../utils/is-overflowing.js';
 import { useResizeObserver } from '../../utils/use-resize-observer.js';
 import { renderKatexMath } from './katex-renderer.js';
@@ -60,7 +61,7 @@ export function MathPreviewContent({
   source: string;
   maxLength: number;
 }) {
-  const strings = useStrings();
+  const strings = useText(codeStrings, contentStrings);
   if (preview.status === 'invalid') {
     return (
       <>
@@ -72,7 +73,9 @@ export function MathPreviewContent({
             <span {...hooks.slot('detail')}>{preview.message}</span>{' '}
           </>
         )}
-        <code {...hooks.slot('source')}>{source}</code>
+        <code {...hooks.slot('source')} dir="ltr">
+          {source}
+        </code>
       </>
     );
   }

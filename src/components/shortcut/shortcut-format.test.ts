@@ -47,6 +47,14 @@ describe('shortcut formatting', () => {
     expect(formatShortcutKeys('', 'linux')).toEqual([]);
   });
 
+  it('UIC-SHORTCUT-1.2 draws a space as the Space keycap, however the chord names it', () => {
+    expect(formatShortcutKeys('Ctrl+Space', 'windows')).toEqual(['Ctrl', 'Space']);
+    expect(formatShortcutKeys({ key: ' ', modifiers: ['shift'] }, 'mac')).toEqual(['⇧', 'Space']);
+    expect(formatShortcut('Ctrl+Spacebar', 'linux')).toBe('Ctrl+Space');
+    expect(formatShortcut('Shift+Space', 'mac')).toBe('⇧Space');
+    expect(formatShortcutTooltip('Play', 'Space', 'windows')).toBe('Play (Space)');
+  });
+
   it('UIC-SHORTCUT-1.3 reads chords as words with named symbol keys', () => {
     expect(formatShortcutAccessibleText('Ctrl+Shift+K', { platform: 'mac' })).toBe(
       'Shift Command K',

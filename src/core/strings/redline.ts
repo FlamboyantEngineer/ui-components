@@ -1,6 +1,7 @@
+import { english } from '../locales/en/redline.js';
 import { defineStrings, toSelectKey } from '../message-format.js';
 /** Strings of document redline compares and spreadsheet formula bars. */
-interface RedlineStrings {
+export interface RedlineStrings {
   /** Default accessible name of a redline compare. */
   redlineComparison: string;
   /** Counts the blocks a redline compare adds, removes, changes and moves, or says none differ. */
@@ -39,7 +40,7 @@ interface RedlineStrings {
 }
 
 /** The module's text, with the message values each text function reads its arguments as. */
-export const redlineStrings = defineStrings<RedlineStrings>({
+export const redlineStrings = defineStrings<RedlineStrings>(english, {
   redlineSummary: ({ added, removed, changed, moved }) => ({
     added,
     removed,

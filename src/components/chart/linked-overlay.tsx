@@ -2,7 +2,13 @@
 
 import { useId, useState } from 'react';
 import type { Key } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import {
+  commonStrings,
+  contentStrings,
+  dashboardStrings,
+  fieldStrings,
+} from '../../core/strings/index.js';
 import { useLocale } from '../../primitives/index.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import { ChartAxis, type ChartAxisProps } from './chart-axis.js';
@@ -244,7 +250,7 @@ export function LinkedOverlay({
   const diff = lanes.flatMap((lane, index) =>
     getDifferentialMarks(placement, lane).filter((m) => index === 0 || m.axis === 'y'),
   );
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings, dashboardStrings, fieldStrings);
   const getItems = usePlacementMenu(lanes, placement, { view, axes, yAxes, getPlotActions });
   return (
     <section {...hooks.slot('overlay')} aria-label={label} aria-describedby={clip + '-x-label'}>

@@ -4,7 +4,8 @@ import type { Ref } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import { ChevronDownGlyph, ChevronRightGlyph } from '../../core/glyphs.js';
 import type { BaseProps, Key, RefProps } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings, contentStrings, fieldStrings } from '../../core/strings/index.js';
 import { Button } from '../button/button.js';
 import {
   FindBar,
@@ -128,7 +129,7 @@ function toFindBarReplace(
 
 /** The message a state shows in place of results, if any. */
 function SearchPaneMessage({ state, message }: { state: SearchPaneState; message?: string }) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings, fieldStrings);
   const texts: Record<SearchPaneState, string | null> = {
     empty: strings.searchPrompt,
     'no-results': strings.noResults,
@@ -149,7 +150,7 @@ function SearchPaneMessage({ state, message }: { state: SearchPaneState; message
 
 /** The toggle that shows and hides the replace controls. */
 function ReplaceToggle({ isExpanded, onToggle }: { isExpanded: boolean; onToggle: () => void }) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings, fieldStrings);
   return (
     <Button
       className={hooks.slotClass('replace-toggle')}
@@ -171,7 +172,7 @@ function ReplaceToggle({ isExpanded, onToggle }: { isExpanded: boolean; onToggle
  */
 export function SearchPane(props: SearchPaneProps) {
   const { ref, className, id, results = noResults, status = 'ready', onClose } = props;
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings, fieldStrings);
   const replaceMode = props.replaceMode ?? 'none';
   const isReplaceMode = replaceMode !== 'none';
   const pane = useSearchPane({ ...props, results, status, replaceMode });

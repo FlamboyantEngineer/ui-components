@@ -7,7 +7,8 @@ import type {
   OverlayPositionProps,
 } from '../../core/events.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { usePersistentState, useStrings } from '../../core/provider.js';
+import { usePersistentState, useText } from '../../core/provider.js';
+import { commonStrings, contentStrings } from '../../core/strings/index.js';
 import {
   DialogContext,
   DialogTrigger,
@@ -140,7 +141,7 @@ export function EmojiPicker({
   className,
   ...rest
 }: EmojiPickerProps) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings);
   const rootRef = useRef<HTMLElement>(null);
   const rootRefs = useMergedRefs(rootRef, ref);
   const recent = useRecentEmoji({ recentEmoji, onRecentEmojiChange, persistKey });

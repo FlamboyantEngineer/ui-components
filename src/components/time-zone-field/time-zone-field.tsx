@@ -4,7 +4,8 @@ import { type RefObject, startTransition, useEffect, useMemo, useRef, useState }
 import { useNow } from '../../core/clock.js';
 import { createHooks, mergeClassNames } from '../../core/hooks.js';
 import type { Key } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings, contentStrings, fieldStrings } from '../../core/strings/index.js';
 import { useLocale } from '../../primitives/index.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
@@ -180,7 +181,7 @@ export function TimeZoneField(props: TimeZoneFieldProps) {
     }),
   );
   const options = useZoneOptions(props, isOpened || props.isOpen === true);
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings, fieldStrings);
   const { validate } = props;
   // Every option's id is a string, so the select's keys are the zone identifiers.
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- every option id is a string zone name, so the select's props fit

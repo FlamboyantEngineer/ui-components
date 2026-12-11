@@ -9,7 +9,8 @@ import {
   ChevronRightGlyph,
 } from '../../core/glyphs.js';
 import type { BaseProps, Key, RefProps, Selection } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { pickerStrings } from '../../core/strings/index.js';
 import { shouldVirtualize } from '../../utils/automatic-virtualization.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { Button } from '../button/button.js';
@@ -65,7 +66,7 @@ interface MoveButtonsProps {
 
 /** The two buttons that move one side's selected items, or all it shows, to the other side. */
 function MoveButtons({ from, side, toLabel, onTransfer, isDisabled }: MoveButtonsProps) {
-  const strings = useStrings();
+  const strings = useText(pickerStrings);
   const isForward = from === 'available';
   return (
     <>
@@ -151,7 +152,7 @@ export function TransferList({
   id,
   ...rest
 }: TransferListProps) {
-  const strings = useStrings();
+  const strings = useText(pickerStrings);
   const model = useTransferList({ items, value, defaultValue, onChange, disabledKeys, isDisabled });
   const { sides } = model;
   const handlers = useSideHandlers(model);

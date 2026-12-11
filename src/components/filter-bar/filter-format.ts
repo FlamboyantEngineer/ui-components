@@ -1,8 +1,14 @@
 'use client';
 
 import type { NumberBounds } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
-import type { UiStrings } from '../../core/strings.js';
+import { useText } from '../../core/provider.js';
+import type { TextOfModules } from '../../core/strings.js';
+import {
+  commonStrings,
+  contentStrings,
+  fieldStrings,
+  queryStrings,
+} from '../../core/strings/index.js';
 import type { FilterOperator } from '../../core/strings/query.js';
 import { useLocale, useNumberFormatter } from '../../primitives/index.js';
 import { formatDateValue } from '../date-time-field/date-time-field.js';
@@ -26,16 +32,24 @@ interface FilterConditionText {
 }
 
 interface FormatContext {
-  strings: UiStrings;
+  strings: TextOfModules<
+    [typeof commonStrings, typeof contentStrings, typeof fieldStrings, typeof queryStrings]
+  >;
   locale: string;
   number: Intl.NumberFormat;
 }
 
-function formatList(values: readonly string[], field: FilterField): string {
+function formatList(
+  values: readonly string[],
+  field: FilterField,
+  strings: TextOfModules<
+    [typeof commonStrings, typeof contentStrings, typeof fieldStrings, typeof queryStrings]
+  >,
+): string {
   const labels = values.map(
     (value) => field.options?.find((option) => option.value === value)?.label ?? value,
   );
-  return labels.join(', ');
+  return strings.itemList(labels, 'or');
 }
 
 /** A single number, or nothing when the value is not one. */
@@ -67,7 +81,7 @@ function formatValue(condition: FilterCondition, field: FilterField, context: Fo
         ? formatDateValue(value, 'date-range', { locale, joinRange: strings.valueRange })
         : '';
     case 'list':
-      return formatList(readList(value), field);
+      return formatList(readList(value), field, strings);
     case 'boolean':
       return value ? strings.valueTrue : strings.valueFalse;
     case 'text':
@@ -97,7 +111,7 @@ export function useFilterConditionText(): (
   condition: FilterCondition,
   field: FilterField,
 ) => FilterConditionText {
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings, fieldStrings, queryStrings);
   const { locale } = useLocale();
   const number = useNumberFormatter();
   return (condition, field) => {

@@ -13,7 +13,8 @@ import {
 } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import { createHooks } from '../../core/hooks.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings, fieldStrings } from '../../core/strings/index.js';
 import { isComposingInput, isComposingKey } from '../../utils/is-composing-key.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
@@ -153,7 +154,7 @@ function readEdit(element: HTMLInputElement, { inputType, data, dataTransfer }: 
  * The capture phase on the input runs before React's own listener.
  */
 function useOverfillRefusal(input: RefObject<HTMLInputElement | null>, mask: TextMask) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, fieldStrings);
   const announce = useAnnounce();
   const [isPasteRefused, setPasteRefused] = useState(false);
   const refusePaste = useLatest(() => {
@@ -242,7 +243,7 @@ export function MaskedTextField({
   description,
   ...props
 }: MaskedTextFieldProps) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, fieldStrings);
   const mask = useMemo(() => parseTextMask(pattern, tokens), [pattern, tokens]);
   // Typed text is formatted; a value the host gives may be raw or formatted.
   const toRaw = (text: string) => unmaskText(text, mask);

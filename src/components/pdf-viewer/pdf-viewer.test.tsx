@@ -182,6 +182,8 @@ describe('PdfViewer', () => {
     const scroller = screen.getByRole('document', { name: 'Document' });
     expect(scroller).toHaveClass('ui-pdf-viewer__scroller');
     expect(scroller).toHaveAttribute('tabindex', '0');
+    // Left to right whatever the page's direction, so scroll offsets count from the left.
+    expect(scroller).toHaveAttribute('dir', 'ltr');
   });
 
   it('UIC-PDF-VIEWER-3.1 steps the zoom along the grid and reports the applied zoom', async () => {

@@ -1,7 +1,8 @@
 'use client';
 
 import { memo, type ReactNode, type Ref } from 'react';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { diffStrings } from '../../core/strings/index.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import type { ChunkWindow } from '../../utils/use-chunk-window.js';
@@ -93,7 +94,7 @@ const LineRows = memo(function LineRows({
   renderLineWidget,
   rowRef,
 }: LineRowsProps) {
-  const strings = useStrings();
+  const strings = useText(diffStrings);
   const widget = drawsWidget(line, side) ? renderLineWidget?.(toPublicLine(line)) : null;
   const label = strings.textDiffLine(
     line.change,
@@ -114,7 +115,7 @@ const LineRows = memo(function LineRows({
           <span aria-hidden="true">{markers[line.change]}</span>
           <VisuallyHidden as="span">{label}</VisuallyHidden>
         </td>
-        <td {...hooks.slot('content')}>
+        <td {...hooks.slot('content')} dir="auto">
           <LineText line={line} />
         </td>
       </tr>
@@ -145,7 +146,7 @@ const FoldRows = memo(function FoldRows({
   onExpand: TableOptions['onExpand'];
   rowRef: Ref<HTMLTableRowElement>;
 }) {
-  const strings = useStrings();
+  const strings = useText(diffStrings);
   const label = strings.textDiffShowLines(fold.count);
   return (
     <tr ref={rowRef} {...hooks.slot('fold')}>
@@ -217,7 +218,9 @@ function ChunkedBody<R>({
     return (
       <tbody key={chunk} ref={window.watchChunk(chunk, part)} {...hooks.slot('window')}>
         <tr>
-          <td colSpan={colSpan}>{chunkRows.map(textOf).join('\n')}</td>
+          <td colSpan={colSpan} dir="auto">
+            {chunkRows.map(textOf).join('\n')}
+          </td>
         </tr>
       </tbody>
     );
@@ -234,7 +237,7 @@ export function UnifiedTable({
   options: TableOptions;
   window: ChunkWindow;
 }) {
-  const strings = useStrings();
+  const strings = useText(diffStrings);
   return (
     <table {...hooks.slot('table')}>
       <ChunkedBody
@@ -283,7 +286,7 @@ export function SplitTable({
   options: TableOptions;
   window: ChunkWindow;
 }) {
-  const strings = useStrings();
+  const strings = useText(diffStrings);
   return (
     <table {...hooks.slot('table')}>
       <ChunkedBody

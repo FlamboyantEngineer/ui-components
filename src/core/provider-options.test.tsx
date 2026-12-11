@@ -10,8 +10,9 @@ import {
   useFormatMessage,
   useGlyph,
   useLocale,
-  useStrings,
+  useText,
 } from './provider.js';
+import { commonStrings } from './strings/index.js';
 
 // Optional provider options come and go without remounting the children (UIC-PROVIDER-3.3).
 
@@ -141,7 +142,7 @@ describe('UiProvider options', () => {
   it('UIC-PROVIDER-3.3 republishes nothing for inline messages and icons that hold the same entries', () => {
     const onRender = vi.fn();
     function Consumer() {
-      const strings = useStrings();
+      const strings = useText(commonStrings);
       const Glyph = useGlyph('close', CloseGlyph);
       onRender();
       return <output aria-label="Close text">{`${strings.close} ${Glyph === PauseGlyph}`}</output>;

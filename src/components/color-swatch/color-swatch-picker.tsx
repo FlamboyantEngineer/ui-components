@@ -13,7 +13,8 @@ import { useControllableState } from '../../core/controllable-state.js';
 import type { AriaLabellingProps } from '../../core/events.js';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, RefProps, Size } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings, fieldStrings } from '../../core/strings/index.js';
 import {
   type Color,
   ColorSwatchPickerContext,
@@ -125,7 +126,7 @@ export function ColorSwatchPicker({
   onChange,
   ...rest
 }: ColorSwatchPickerProps) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, fieldStrings);
   const surrounding = useSurroundingPicker();
   const [picked, setPicked] = useControllableState<string | null>(
     value !== undefined ? value : surrounding.value,

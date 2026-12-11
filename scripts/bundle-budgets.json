@@ -5,40 +5,40 @@
   },
   "consumers": {
     "button-root": {
-      "raw": 167127,
-      "gzip": 54159
+      "raw": 132329,
+      "gzip": 43137
     },
     "button": {
-      "raw": 167127,
-      "gzip": 54159
+      "raw": 132329,
+      "gzip": 43137
     },
     "button-with-reference-css": {
-      "raw": 666094,
-      "gzip": 129308
+      "raw": 654012,
+      "gzip": 122020
     },
     "text-field": {
-      "raw": 394598,
-      "gzip": 122002
+      "raw": 380343,
+      "gzip": 118404
     },
     "table": {
-      "raw": 883769,
-      "gzip": 268276
+      "raw": 890253,
+      "gzip": 271184
     },
     "markdown": {
-      "raw": 201838,
-      "gzip": 74078
+      "raw": 166807,
+      "gzip": 63324
     },
     "rich-text-editor": {
-      "raw": 684784,
-      "gzip": 209255
+      "raw": 671823,
+      "gzip": 206179
     },
     "pdf-viewer": {
-      "raw": 710009,
-      "gzip": 218141
+      "raw": 709599,
+      "gzip": 218785
     },
     "math-preview": {
-      "raw": 92465,
-      "gzip": 29998
+      "raw": 55940,
+      "gzip": 18234
     }
   }
 }

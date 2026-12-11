@@ -4,7 +4,8 @@ import { type FocusEvent, type KeyboardEvent, useLayoutEffect, useRef, useState 
 import type { AriaLabellingProps } from '../../core/events.js';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { contentStrings, pickerStrings } from '../../core/strings/index.js';
 import { useHover, useLocale, usePress } from '../../primitives/index.js';
 import { isFocusLost } from '../../utils/focus-target.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
@@ -83,7 +84,7 @@ function GridCell({
   onSelect,
   focusRef,
 }: GridCellProps) {
-  const strings = useStrings();
+  const strings = useText(contentStrings, pickerStrings);
   const size = { rows, columns };
   const isPreview = isSameSize(size, preview);
   const isFocused = isSameSize(size, focused);
@@ -194,7 +195,7 @@ export function GridSizePicker({
   id,
   ...rest
 }: GridSizePickerProps) {
-  const strings = useStrings();
+  const strings = useText(contentStrings, pickerStrings);
   const isDisabled = useScopedDisabled(ownDisabled);
   const max = normalizeBounds(maxRows, maxColumns, 10);
   const { preview, focused, setPreview, focusCell, move, focusRef, gridProps } = useGridPreview(

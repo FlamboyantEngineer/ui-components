@@ -11,7 +11,8 @@ import {
 } from '../../core/glyphs.js';
 import { mergeClassNames } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings, composerStrings, contentStrings } from '../../core/strings/index.js';
 import { FileTrigger } from '../../primitives/index.js';
 import { useActiveAfter } from '../../utils/use-delayed-flag.js';
 import { useFocusHandback } from '../../utils/use-focus-handback.js';
@@ -47,7 +48,7 @@ function toActionMode(composer: ComposerControlsValue): ComposerActionMode {
  * `onAttach` it renders nothing.
  */
 export function MessageComposerAttachButton(props: MessageComposerAttachButtonProps) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, composerStrings, contentStrings);
   const composer = useComposerControlsValue('MessageComposerAttachButton');
   const { onAttach } = composer;
   if (!onAttach) return null;
@@ -70,7 +71,7 @@ export function MessageComposerAttachButton(props: MessageComposerAttachButtonPr
  * caret, and focus goes back to the text once the picker has closed.
  */
 export function MessageComposerEmojiButton(props: MessageComposerEmojiButtonProps) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, composerStrings, contentStrings);
   const composer = useComposerControlsValue('MessageComposerEmojiButton');
   const { ref: returnFocusRef, request: returnFocus } = useFocusHandback(composer.focusInput);
   const { ref } = props;
@@ -100,7 +101,7 @@ export function MessageComposerEmojiButton(props: MessageComposerEmojiButtonProp
 
 /** Leaves edit mode without saving. */
 function CancelButton({ composer }: { composer: ComposerControlsValue }) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, composerStrings, contentStrings);
   return (
     <Button
       className={hooks.slotClass('cancel')}
@@ -123,7 +124,7 @@ export function ComposerSendControl({
   composer,
   ...props
 }: MessageComposerSendButtonProps & { composer: ComposerControlsValue }) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, composerStrings, contentStrings);
   const { isDisabled } = composer;
   const mode = toActionMode(composer);
   const isStop = mode === 'stop';

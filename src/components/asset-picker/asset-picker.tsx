@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import type { BaseProps, Key, RefProps } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings, mediaStrings, richTextStrings } from '../../core/strings/index.js';
 import {
   type RemoteSearch,
   type RemoteSource,
@@ -66,7 +67,7 @@ export function AssetPicker({
   ref,
   ...rest
 }: AssetPickerProps) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, mediaStrings, richTextStrings);
   const source = useRemoteSource(true, searchKey);
   const search = useRemoteSearch({ load, source, minSearchLength: 0, searchDelay });
   useSearchAgainWith(source, search);

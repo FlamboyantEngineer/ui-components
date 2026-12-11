@@ -8,7 +8,8 @@ import {
   useRef,
   useState,
 } from 'react';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { fieldStrings } from '../../core/strings/index.js';
 import type { FieldIssue, FieldState } from '../field/field.js';
 import { hasMalformedGrouping } from './number-grouping.js';
 
@@ -38,7 +39,7 @@ export function useRefusedGrouping(
   state: FieldState<number | null>,
   locale: string,
 ) {
-  const strings = useStrings();
+  const strings = useText(fieldStrings);
   const [refusal, setRefusal] = useState<Refusal | null>(null);
   const current = refusal && Object.is(refusal.value, state.value) ? refusal : null;
   // Text read as typing ends, before React Aria parses it.

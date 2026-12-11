@@ -202,6 +202,15 @@ describe('createTimeScale', () => {
     ]);
   });
 
+  it('UIC-SCALES-2.4 ticks midnights, not one thinned time of day, across a short multi-day domain', () => {
+    const twoDays = utc({ domain: ['2027-01-20T00:33:00Z', '2027-01-22T00:33:00Z'] });
+    expect(twoDays.ticks({ count: 3 }).map(({ label }) => label)).toEqual(['Jan 21', 'Jan 22']);
+    const longer = utc({ domain: ['2027-01-20T08:00:00Z', '2027-01-22T20:00:00Z'] });
+    expect(longer.ticks({ count: 4 }).map(({ label }) => label)).toEqual(['Jan 21', 'Jan 22']);
+    // Days too many for the count are thinned at midnights too.
+    expect(longer.ticks({ count: 1 }).map(({ value }) => value)).toEqual(['2027-01-21']);
+  });
+
   it('UIC-SCALES-2.4 ticks hours and minutes across a domain of date-times shorter than days', () => {
     const hourly = utc({ domain: ['2026-03-01T00:00:00Z', '2026-03-01T23:00:00Z'] });
     expect(hourly.ticks().map(({ value }) => value)).toEqual(

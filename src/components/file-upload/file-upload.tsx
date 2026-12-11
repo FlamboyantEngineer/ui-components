@@ -3,8 +3,14 @@
 import { type ReactNode, type Ref, type RefObject, useId, useMemo, useRef } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import type { BaseProps, Key, RefProps, ReorderOptions } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
-import type { UiStrings } from '../../core/strings.js';
+import { useText } from '../../core/provider.js';
+import type { TextOfModules } from '../../core/strings.js';
+import {
+  attachmentStrings,
+  commonStrings,
+  contentStrings,
+  fieldStrings,
+} from '../../core/strings/index.js';
 import { FileTrigger, useLocale } from '../../primitives/index.js';
 import { formatBytes } from '../../utils/format-bytes.js';
 import { mergeRefs } from '../../utils/merge-props.js';
@@ -88,7 +94,11 @@ export interface FileUploadProps
   renderFilePreview?: ((file: FileUploadItem) => ReactNode) | undefined;
 }
 
-function defaultDescription(rules: FileRules, strings: UiStrings, locale: string): string {
+function defaultDescription(
+  rules: FileRules,
+  strings: TextOfModules<[typeof commonStrings, typeof contentStrings, typeof fieldStrings]>,
+  locale: string,
+): string {
   const size = rules.maxSize ? strings.fileSizeLimit(formatBytes(rules.maxSize, locale)) : '';
   const count = rules.maxFiles ? strings.fileCountLimit(rules.maxFiles) : '';
   return formatMetaLine([nameFileKinds(rules.acceptedFileTypes, strings), size, count]);
@@ -114,7 +124,10 @@ const countedReasons = [
  * The refusal message: each reason's files by name when three or fewer were refused, else their
  * count (always the count for files over the file limit), then each file the owner's check refused with its message.
  */
-function rejectionMessage(rejections: readonly FileRejection[], strings: UiStrings): string {
+function rejectionMessage(
+  rejections: readonly FileRejection[],
+  strings: TextOfModules<[typeof commonStrings, typeof contentStrings, typeof fieldStrings]>,
+): string {
   const named = rejections.length <= namedRefusals;
   const counts = countedReasons.map(([reason, key, countString]) => {
     const names = rejections.flatMap((entry) => {
@@ -143,7 +156,7 @@ function useFileCommand(
   form: { error: boolean; errorId: string; commandRef: RefObject<HTMLButtonElement | null> },
 ): CommandProps {
   const { label, description, allowsMultiple, acceptDirectory = false } = props;
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings, fieldStrings);
   const { locale } = useLocale();
   const hintId = useId();
   const ownerRef = props.commandRef;
@@ -240,7 +253,7 @@ function toFilesNaming(props: FileUploadControlProps, fallback: string) {
 export function FileUploadControl({ listIdentity, renderAfter, ...props }: FileUploadControlProps) {
   const { ref } = props;
   const { variant = 'button', files = noFiles, className, id, isReadOnly } = props;
-  const strings = useStrings();
+  const strings = useText(attachmentStrings, commonStrings, contentStrings, fieldStrings);
   const { locale } = useLocale();
   const commandRef = useRef<HTMLButtonElement>(null);
   const intake = useFileIntake(props, { held: files.length, identity: listIdentity ?? files });

@@ -1,3 +1,4 @@
+import { english } from '../locales/en/common.js';
 import { defineStrings, toSelectKey } from '../message-format.js';
 import type { PresenceStatus } from '../props.js';
 /** The formatted parts of a segmented progress bar's value text. */
@@ -13,7 +14,7 @@ interface SegmentProgressText {
 }
 
 /** Strings shared by actions, navigation, overlays, collections and people. */
-interface CommonStrings {
+export interface CommonStrings {
   close: string;
   dismiss: string;
   confirm: string;
@@ -126,6 +127,11 @@ interface CommonStrings {
   overflowCount: (count: number) => string;
   /** A range of two values already formatted, when no localized range format applies. */
   valueRange: (start: string, end: string) => string;
+  /**
+   * Items read as one list in the message's language: `and` (`A, B, and C`), `or` (`A, B, or C`)
+   * or `unit` (`A, B, C`, for readings that are not a sentence).
+   */
+  itemList: (items: readonly string[], type?: 'and' | 'or' | 'unit') => string;
   /** What stands between the two ends of a range drawn as separate elements (` – `). */
   rangeSeparator: string;
   /** The punctuation that follows a label before its value (`:`). */
@@ -211,7 +217,7 @@ const spokenKeys = new Map<string, string>([
 ]);
 
 /** The module's text, with the message values each text function reads its arguments as. */
-export const commonStrings = defineStrings<CommonStrings>({
+export const commonStrings = defineStrings<CommonStrings>(english, {
   moreItems: (count) => ({ count }),
   panelPanes: (panel) => ({ panel }),
   collapsePanel: (panel) => ({ panel }),
@@ -238,11 +244,12 @@ export const commonStrings = defineStrings<CommonStrings>({
   countOrMore: (count) => ({ count }),
   overflowCount: (count) => ({ count }),
   valueRange: (start, end) => ({ start, end }),
+  itemList: (items, type = 'and') => ({ items: { items, type } }),
   stepOfTotal: (current, total) => ({ current, total }),
   segmentCount: (progress) => ({ ...progress }),
   segmentProgress: (progress) => ({ ...progress, hasCurrent: progress.current !== undefined }),
   totalCount: (total) => ({ total }),
-  filterLabel: (label) => ({ label: label.toLocaleLowerCase() }),
+  filterLabel: (label) => ({ label }),
   noPropertyMatches: (query) => ({ query }),
   boxSide: (side) => ({ side }),
   logicalBoxSide: (side) => ({ side: toSelectKey(side) }),

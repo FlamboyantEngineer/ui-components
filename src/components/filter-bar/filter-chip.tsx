@@ -1,7 +1,8 @@
 'use client';
 
 import { CloseGlyph } from '../../core/glyphs.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings, queryStrings, tableStrings } from '../../core/strings/index.js';
 import { Button } from '../button/button.js';
 import { Popover, PopoverTrigger } from '../popover/popover.js';
 import { filterBarHooks as hooks } from './filter-bar-hooks.js';
@@ -33,7 +34,7 @@ export function FilterChip({
   onOpenChange,
   ...actions
 }: FilterChipProps) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, queryStrings, tableStrings);
   const text = useFilterConditionText()(condition, field);
   const isIncomplete = !isFilterConditionComplete(condition, field);
   return (
@@ -82,7 +83,7 @@ export function UnavailableFilterChip({
   fieldId: string;
   onRemove: () => void;
 }) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, queryStrings, tableStrings);
   const text = strings.conditionFieldUnavailable(fieldId);
   return (
     <li {...hooks.slot('chip', { field: fieldId, unavailable: true })}>

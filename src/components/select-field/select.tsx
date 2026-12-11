@@ -10,7 +10,8 @@ import type {
 import { ChevronDownGlyph } from '../../core/glyphs.js';
 import { mergeClassNames } from '../../core/hooks.js';
 import type { BaseProps, Key, RefProps } from '../../core/props.js';
-import { Glyph, useStrings } from '../../core/provider.js';
+import { Glyph, useText } from '../../core/provider.js';
+import { fieldStrings } from '../../core/strings/index.js';
 import {
   Button,
   Header,
@@ -74,7 +75,7 @@ export function Select({
   ...rest
 }: SelectProps) {
   const disabled = useScopedDisabled(isDisabled);
-  const strings = useStrings();
+  const strings = useText(fieldStrings);
   const [open, setOpen] = useControllableState(isOpen, defaultOpen ?? false, onOpenChange);
   useCloseWhenLocked(open, disabled, () => setOpen(false));
   return (
@@ -92,7 +93,13 @@ export function Select({
       value={value === null ? null : toCollectionKey(value)}
       onChange={(key) => onChange(key === null ? null : fromCollectionKey(key))}
     >
-      {isEmptyNode(label) ? null : <Label {...hooks.slot('select-label')}>{label}</Label>}
+      {isEmptyNode(label) ? null : (
+        // A real label element: its popup, opened over a page made inert, keeps the name it reads
+        // from it, where Chromium reads nothing from an inert span.
+        <Label {...hooks.slot('select-label')} elementType="label">
+          {label}
+        </Label>
+      )}
       {children}
       <FieldFormValue
         name={name}

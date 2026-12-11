@@ -1,7 +1,8 @@
+import { english } from '../locales/en/chat-widget.js';
 import { defineStrings } from '../message-format.js';
 
 /** Strings of the `Chat` widget: its search, the reply and edit banners, the queue and sending. */
-interface ChatWidgetStrings {
+export interface ChatWidgetStrings {
   /** Names the button that opens the search within a conversation, and its find box. */
   chatSearch: string;
   /** Leads the banner above the composer while the reader writes a reply. */
@@ -41,7 +42,7 @@ interface ChatWidgetStrings {
 }
 
 /** The module's text, with the message values each text function reads its arguments as. */
-export const chatWidgetStrings = defineStrings<ChatWidgetStrings>({
+export const chatWidgetStrings = defineStrings<ChatWidgetStrings>(english, {
   chatQueuedMessages: (count) => ({ count }),
   chatSteerQueued: (position) => ({ position }),
   chatEditQueued: (position) => ({ position }),

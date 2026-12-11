@@ -47,7 +47,7 @@ const cases: Array<[FilterCondition, string]> = [
   ],
   [
     { field: 'genre', operator: 'any-of', value: ['history', 'travel', 'other'] },
-    'Genre is any of History, Travel, other',
+    'Genre is any of History, Travel, or other',
   ],
   [{ field: 'available', operator: 'equals', value: false }, 'Available is False'],
   [{ field: 'genre', operator: 'empty', value: null }, 'Genre is empty'],

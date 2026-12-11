@@ -19,6 +19,8 @@ import type { ButtonProps, ButtonVariant } from '../button/button.js';
 import type { DialogFocusTarget } from './dialog-focus.js';
 import { dialogHooks, dialogSlotNames } from './dialog-hooks.js';
 import { DialogHostEntryContext, useHostEntryOpenProps } from './dialog-host-entry-state.js';
+
+export { DialogHostEntryContext } from './dialog-host-entry-state.js';
 import {
   DialogPresentation,
   resolveDismissal,

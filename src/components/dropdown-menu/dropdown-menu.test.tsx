@@ -110,6 +110,19 @@ describe('DropdownMenu', () => {
     expect(await screen.findByRole('menu')).toHaveAccessibleName('Tools');
   });
 
+  it.each([
+    ['a menu button', {}],
+    ['an icon-only menu button', { iconOnly: true }],
+    ['a split button', { onPress: () => {} }],
+  ])('UIC-DROPDOWN-MENU-1.3 names the menu of %s that starts disabled', async (_case, extra) => {
+    const user = userEvent.setup();
+    const { rerender } = render(<DropdownMenu label="More" isDisabled items={items} {...extra} />);
+    rerender(<DropdownMenu label="More" items={items} {...extra} />);
+    const name = 'onPress' in extra ? 'More options' : 'More';
+    await user.click(screen.getByRole('button', { name }));
+    expect(await screen.findByRole('menu')).toHaveAccessibleName(name);
+  });
+
   it('UIC-DROPDOWN-MENU-1.3 focuses the item autoFocus names on a menu opened by the caller', async () => {
     const { rerender } = render(
       <DropdownMenu label="Edit" items={items} isOpen={false} autoFocus="first" />,

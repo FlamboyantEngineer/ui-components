@@ -2,7 +2,7 @@
 
 import { type RefObject, useContext, useLayoutEffect, useMemo, useRef } from 'react';
 import type { Key } from '../../core/props.js';
-import { isFocusLost } from '../../utils/composed-focus.js';
+import { containsFocus, isFocusLost } from '../../utils/composed-focus.js';
 import { type TabListModel, type TabsShared, TabsSharedContext } from './tab-actions.js';
 import { tabsHooks as hooks } from './tab-hooks.js';
 
@@ -85,21 +85,27 @@ export function reportsSelection(shared: TabsShared, key: Key): boolean {
 
 /**
  * Keeps focus in the list's place when its last tab closes and focus went with it: on the list's
- * add button when it has one, else on the list itself.
+ * add button when it has one, else on the list itself. Focus went with it only when the list held
+ * focus at its previous commit: a list that empties for one commit while hydrating (React Aria
+ * swaps its server collection for an empty client one) never held it, so a loading page keeps
+ * focus where it was.
  */
 export function useLastTabFocus(state: TabListModel, listRef: RefObject<HTMLElement | null>) {
   const hadTabs = useRef(false);
+  const heldFocus = useRef(false);
   useLayoutEffect(() => {
     const hasTabs = !state.collection[Symbol.iterator]().next().done;
     const emptied = hadTabs.current && !hasTabs;
-    hadTabs.current = hasTabs;
     const list = listRef.current;
-    if (!emptied || !list || !isFocusLost(list)) return;
+    const wasFocused = heldFocus.current;
+    hadTabs.current = hasTabs;
+    heldFocus.current = containsFocus(list);
+    if (!emptied || !wasFocused || !list || !isFocusLost(list)) return;
     const add = list
       .closest(`.${hooks.slotClass('bar')}`)
       ?.querySelector<HTMLElement>(`.${hooks.slotClass('add')}`);
     if (add) {
-      add.focus();
+      add.focus({ preventScroll: true });
       return;
     }
     // An empty list takes focus for as long as it holds it, then leaves the tab order as it was.
@@ -107,7 +113,7 @@ export function useLastTabFocus(state: TabListModel, listRef: RefObject<HTMLElem
       list.tabIndex = -1;
       list.addEventListener('blur', () => list.removeAttribute('tabindex'), { once: true });
     }
-    list.focus();
+    list.focus({ preventScroll: true });
   });
 }
 

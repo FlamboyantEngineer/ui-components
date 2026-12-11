@@ -52,14 +52,14 @@ Verification: `src/components/toast/toast.test.tsx`, `e2e/toast.spec.ts`
 
 ### UIC-TOAST-2.1 - Landmark
 
-`ToastRegion` shall render nothing while its queue is empty and, while it has toasts, portal a `ui-toast-region` landmark (`role="region"`, named by `aria-label` or by React Aria's localised count of notifications) into the overlay container ([UIC-TOAST-2.4](#uic-toast-24---overlay-layer)), holding the toasts in an ordered list (`ui-toast-list`). The landmark is reachable with React Aria's landmark navigation (F6). Showing a toast never moves focus.
+`ToastRegion` shall render in place only its [Announcer](ANNOUNCER.md)'s two visually hidden live regions while its queue is empty (on the server too) and, while it has toasts, portal a `ui-toast-region` landmark (`role="region"`, named by `aria-label` or by React Aria's localised count of notifications) into the overlay container ([UIC-TOAST-2.4](#uic-toast-24---overlay-layer)), holding the toasts in an ordered list (`ui-toast-list`). The landmark is reachable with React Aria's landmark navigation (F6). Showing a toast never moves focus.
 
 Implementation: `src/components/toast/toast.tsx`
 Verification: `src/components/toast/toast.test.tsx`, `e2e/toast.spec.ts`
 
 ### UIC-TOAST-2.2 - Toast semantics
 
-Each toast shall be a non-modal `alertdialog` in the tab order, labelled by its title and described by its description. Its `ui-toast__content` is an atomic live region: `role="status"` (polite) for `info` and `success`, `role="alert"` (assertive) for `warning` and `danger`. When a focused toast closes, focus moves to the next toast, or back to where it was before the region.
+Each toast shall be a non-modal `alertdialog` in the tab order, labelled by its title and described by its description. Its `ui-toast__content` is an atomic live region: `role="status"` (polite) for `info` and `success`, `role="alert"` (assertive) for `warning` and `danger`. A live region added to the page together with its text is skipped by several screen readers, so a polite toast in a `ToastRegion` announces its first title and description through the region's announcer, which is on the page before the toast, and its content becomes the `status` region once it is on the page, so later updates are read from it. (Checked in the browser's accessibility tree, not yet heard in a screen reader.) Toasts drawn by a `ToastList` keep `role="status"` from the start. When a focused toast closes, focus moves to the next toast, or back to where it was before the region.
 
 Implementation: `src/components/toast/toast.tsx`
 Verification: `src/components/toast/toast.test.tsx`, `e2e/toast.spec.ts`

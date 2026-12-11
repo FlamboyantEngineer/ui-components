@@ -3,7 +3,8 @@
 import { type ReactNode, type RefObject, useLayoutEffect, useMemo, useRef } from 'react';
 import { DragHandleGlyph, ResizeGlyph } from '../../core/glyphs.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { Glyph, useStrings } from '../../core/provider.js';
+import { Glyph, useText } from '../../core/provider.js';
+import { contentStrings, dashboardStrings } from '../../core/strings/index.js';
 import { isFocused } from '../../utils/focus-target.js';
 import {
   dashboardGridHooks as hooks,
@@ -42,7 +43,7 @@ function TileHandle({
   minColumnSpan,
   minRowSpan,
 }: TileHandleProps) {
-  const strings = useStrings();
+  const strings = useText(contentStrings, dashboardStrings);
   const moveProps = useTileMove({
     item: grid.item,
     kind,
@@ -77,6 +78,7 @@ function TileHandle({
       {...hooks.slot(kind)}
       ref={ref}
       type="button"
+      style={{ touchAction: 'none' }}
       aria-label={kind === 'move' ? strings.moveTile(label) : strings.resizeTile(label)}
     >
       <Glyph icon={kind === 'move' ? DragHandleGlyph : ResizeGlyph} />

@@ -299,4 +299,15 @@ describe('Markdown', () => {
       expect(code).not.toMatch(/dangerouslySetInnerHTML|innerHTML|DOMParser|document\./);
     }
   });
+
+  it('UIC-MARKDOWN-1.14 lays inline code and code blocks out left to right', () => {
+    const { container } = render(
+      <div dir="rtl">
+        <Markdown source={'النص `items.length;` هنا.\n\n```json\n{ "count": 12 }\n```'} />
+      </div>,
+    );
+    expect(container.querySelector('p code')).toHaveAttribute('dir', 'ltr');
+    expect(container.querySelector('pre')).toHaveAttribute('dir', 'ltr');
+    expect(container.querySelector('p')).not.toHaveAttribute('dir');
+  });
 });

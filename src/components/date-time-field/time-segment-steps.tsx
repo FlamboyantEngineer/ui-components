@@ -5,7 +5,8 @@
 
 import { type RefObject, useContext } from 'react';
 import { ChevronDownGlyph, ChevronUpGlyph } from '../../core/glyphs.js';
-import { Glyph, useStrings } from '../../core/provider.js';
+import { Glyph, useText } from '../../core/provider.js';
+import { fieldStrings } from '../../core/strings/index.js';
 import {
   Button as AriaButton,
   DateFieldStateContext,
@@ -56,7 +57,7 @@ export function useSegmentWheel(
  * a focused segment already.
  */
 export function TimeStepButtons({ unit }: { unit: TimeUnit }) {
-  const strings = useStrings();
+  const strings = useText(fieldStrings);
   const state = useContext(TimeFieldStateContext);
   const runStep = useRunStep();
   const isLocked = !state || state.isDisabled || state.isReadOnly;

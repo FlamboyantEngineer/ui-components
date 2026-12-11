@@ -3,16 +3,14 @@
 import { isValidElement, type ReactNode, useEffect, useRef, useState } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import type { BaseProps, CallbackResult, Key, RefProps } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { contentStrings } from '../../core/strings/index.js';
 import { flattenChildren } from '../../utils/flatten-children.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { useFocusRequest } from '../../utils/use-focus-request.js';
 import type { AvatarIdentity } from '../avatar/avatar.js';
 import { Button } from '../button/button.js';
-import {
-  CommentComposer,
-  type CommentComposerProps,
-} from '../comment-composer/comment-composer.js';
+import type { CommentComposerProps } from '../comment-composer/comment-composer.js';
 import type { CommentMentions } from '../comment-composer/comment-mentions.js';
 import { InlineError } from '../inline-error/inline-error.js';
 import type { MenuEntry } from '../menu/menu.js';
@@ -20,6 +18,7 @@ import {
   type CommentThreadActivity,
   CommentThreadActivityList,
 } from './comment-thread-activity.js';
+import { ThreadComposer } from './comment-thread-composer.js';
 import { CommentThreadContext, useThreadContext } from './comment-thread-context.js';
 import { CommentThreadHeader } from './comment-thread-header.js';
 import { commentThreadHooks as hooks } from './comment-thread-hooks.js';
@@ -139,7 +138,7 @@ function CommentList({
   /** Where the opening comment hands its menu to the header, with `firstInMenu`. */
   firstMenu: FirstCommentMenuStore | null;
 }) {
-  const strings = useStrings();
+  const strings = useText(contentStrings);
   const [isExpanded, setIsExpanded] = useState(false);
   const revealedRef = useRef<HTMLLIElement>(null);
   const highlightedRef = useRef<HTMLLIElement>(null);
@@ -207,41 +206,6 @@ function CommentList({
         );
       })}
     </ol>
-  );
-}
-
-/**
- * The caller's composer, or the default one when the thread takes replies. While replying is not
- * possible it stays mounted but hidden, so an unsent reply and a pending one outlast a resolve or a
- * read-only spell.
- */
-function ThreadComposer({
-  composer,
-  onReply,
-  onReplyError,
-  mentions,
-  isFirst,
-  isHidden,
-}: Pick<CommentThreadProps, 'composer' | 'onReply' | 'onReplyError' | 'mentions'> & {
-  isFirst: boolean;
-  isHidden: boolean;
-}) {
-  const strings = useStrings();
-  const content =
-    composer ??
-    (onReply ? (
-      <CommentComposer
-        onSubmit={onReply}
-        onSubmitError={onReplyError}
-        mentions={mentions}
-        label={isFirst ? strings.addComment : strings.reply}
-        submitLabel={isFirst ? strings.comment : strings.reply}
-      />
-    ) : null);
-  return isEmptyNode(content) ? null : (
-    <div {...hooks.slot('composer')} hidden={isHidden || undefined}>
-      {content}
-    </div>
   );
 }
 
@@ -339,7 +303,7 @@ export function CommentThread({
   className,
   ...rest
 }: CommentThreadProps) {
-  const strings = useStrings();
+  const strings = useText(contentStrings);
   const threadContext = useThreadContext(isReadOnly, rest.mentions, confirmsDelete);
   const { resolved, isPending, toggle } = useResolvedState({
     isResolved,

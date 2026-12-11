@@ -1,7 +1,8 @@
 'use client';
 
 import { memo, type ReactNode, type RefCallback } from 'react';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings, redlineStrings } from '../../core/strings/index.js';
 import type { BlockChange, ComparedBlockRow } from '../../utils/compare-blocks.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { Button } from '../button/button.js';
@@ -48,7 +49,7 @@ function RedlineCell({ row, side }: { row: ComparedBlockRow; side: RedlineSide }
 
 /** The notes under a row: a changed kind, changed formatting, and a moved block's jump button. */
 function RedlineNotes({ row, onJump }: Pick<RedlineRowProps, 'row' | 'onJump'>) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, redlineStrings);
   const { oldBlock, newBlock } = row;
   const notes: ReactNode[] = [];
   if (row.isTypeChanged && oldBlock && newBlock) {
@@ -90,7 +91,7 @@ function RedlineActions(props: {
   labelId: string;
   onResolve: (decision: RedlineDecision) => void;
 }) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, redlineStrings);
   const choices = [
     { decision: 'accepted', slot: 'accept', label: strings.redlineAccept },
     { decision: 'rejected', slot: 'reject', label: strings.redlineReject },
@@ -129,7 +130,7 @@ export const RedlineRow = memo(function RedlineRow({
   onResolve,
   onJump,
 }: RedlineRowProps) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, redlineStrings);
   const labelId = `${rowId}-label`;
   const label = strings.redlineRow(
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a row without a move has a change other than moved

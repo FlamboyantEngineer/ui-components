@@ -83,16 +83,35 @@ function heaviestCommonWords(a: WordSequence, b: WordSequence, maxMatches: numbe
   return best(b.ids.length);
 }
 
+/** How much of two texts a word diff could keep, and would likely keep, in characters. */
+interface KeptCharacters {
+  /**
+   * The most it can keep: the heaviest shared word sequence and every space and punctuation mark
+   * the shorter side holds.
+   */
+  most: number;
+  /**
+   * What it likely keeps: the heaviest shared word sequence, with the texts' spaces and
+   * punctuation in the same proportion as their words. Pairing decides by it once its diffs
+   * have spent their total.
+   */
+  likely: number;
+}
+
 /**
- * The most characters a word diff of the two texts can keep: their heaviest shared word sequence
- * and every space and punctuation mark the shorter side holds. `null` when counting it would cost
+ * How much of two texts a word diff can keep and likely keeps; `null` when counting it would cost
  * more than a diff.
  */
-export function mostKeptCharacters(
+export function keptCharacters(
   a: WordSequence,
   b: WordSequence,
   maxMatches: number,
-): number | null {
+): KeptCharacters | null {
   const words = heaviestCommonWords(a, b, maxMatches);
-  return words === null ? null : words + Math.min(a.separatorLength, b.separatorLength);
+  if (words === null) return null;
+  const separators = Math.min(a.separatorLength, b.separatorLength);
+  const wordCharacters = a.length - a.separatorLength + b.length - b.separatorLength;
+  const likely =
+    wordCharacters === 0 ? separators : (words * (a.length + b.length)) / wordCharacters;
+  return { most: words + separators, likely };
 }

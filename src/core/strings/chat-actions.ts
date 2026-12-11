@@ -1,6 +1,7 @@
+import { english } from '../locales/en/chat-actions.js';
 import { defineStrings } from '../message-format.js';
 /** Strings of a chat message's actions: the action bar, its context menu, feedback and deleting. */
-interface ChatActionsStrings {
+export interface ChatActionsStrings {
   /** Names a message's action bar and its context menu. */
   messageActions: string;
   /** Rates a reply as good (thumbs up). */
@@ -23,6 +24,6 @@ interface ChatActionsStrings {
 }
 
 /** The module's text, with the message values each text function reads its arguments as. */
-export const chatActionsStrings = defineStrings<ChatActionsStrings>({
+export const chatActionsStrings = defineStrings<ChatActionsStrings>(english, {
   feedbackDetails: (rating) => ({ rating }),
 });

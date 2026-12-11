@@ -68,7 +68,17 @@ function clockTicks(spans: readonly ClockSpan[], plan: ClockPlan, budget: number
   return { unit: plan.unit, instants };
 }
 
-/** Explicit clock ticks, or the finest clock plan fitting a short date-time domain. */
+/** Clock ticks; `thinned` when no clock step fitted and every few of the coarsest were kept. */
+interface ClockTicks {
+  unit: ClockPlan['unit'];
+  instants: number[];
+  thinned?: true;
+}
+
+/**
+ * Explicit clock ticks, or the finest clock plan fitting a short date-time domain. When none fits
+ * unthinned, the coarsest is thinned and marked, so the caller tries whole days first.
+ */
 export function findClockTicks(
   span: TimeSpan,
   {
@@ -78,12 +88,12 @@ export function findClockTicks(
     countDays,
   }: { unit?: string | undefined; most: number; hasClock: boolean; countDays: () => number },
   timeZone: string,
-): { unit: ClockPlan['unit']; instants: number[] } | undefined {
+): ClockTicks | undefined {
   if (unit === 'hour' || unit === 'minute')
     return clockTicks(clockSpans(span, timeZone), { unit, step: 1 }, Infinity);
   if (unit || !hasClock || countDays() >= 3) return undefined;
   const spans = clockSpans(span, timeZone);
-  let coarsest: { unit: ClockPlan['unit']; instants: number[] } | undefined;
+  let coarsest: ClockTicks | undefined;
   for (const plan of clockPlans) {
     const ticks = clockTicks(spans, plan, Math.max(most, 1000));
     if (!ticks || ticks.instants.length === 0) continue;
@@ -96,5 +106,6 @@ export function findClockTicks(
   return {
     unit: coarsest.unit,
     instants: coarsest.instants.filter((_, index) => index % every === 0),
+    thinned: true,
   };
 }

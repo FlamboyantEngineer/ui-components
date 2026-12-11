@@ -2,7 +2,8 @@
 
 import type { ReactNode } from 'react';
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings, contentStrings } from '../../core/strings/index.js';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../tabs/tabs.js';
 import { EmojiGrid } from './emoji-grid.js';
 import { useEmojiPickerContext } from './emoji-picker-context.js';
@@ -38,7 +39,7 @@ function EmojiMessage({
 }
 
 function EmojiTabs({ className, ...rest }: EmojiPickerBodyProps) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings);
   const { tabs, tab, setTabId, grid } = useEmojiPickerContext();
   return (
     <Tabs
@@ -66,7 +67,7 @@ function EmojiTabs({ className, ...rest }: EmojiPickerBodyProps) {
 
 /** The loading or failure message, the category tabs, or the search results. */
 export function EmojiPickerBody(props: EmojiPickerBodyProps) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings);
   const { data, search, grid } = useEmojiPickerContext();
   if (data.failed) return <EmojiMessage {...props}>{strings.emojiLoadFailed}</EmojiMessage>;
   if (!data.emoji) return <EmojiMessage {...props}>{strings.loading}</EmojiMessage>;

@@ -105,7 +105,7 @@ Without `card` (`undefined`, `null` or `false`), `PreviewTrigger` shall be a pla
 Implementation: `src/components/hover-card/preview-trigger.tsx`
 Verification: `src/components/hover-card/preview-trigger.test.tsx`
 
-`PreviewTrigger` accepts arbitrary `preview` content. It owns the named dialog and focus behavior: press previews take focus through React Aria Dialog; hover previews retain focus on the trigger. `previewLabel` overrides the dialog name, which otherwise comes from the trigger. Actions can call `usePreviewOwner()?.dismiss(event.target)` before host policy.
+`PreviewTrigger` accepts arbitrary `preview` content. It owns the named dialog and focus behavior: press previews take focus through React Aria Dialog; hover previews retain focus on the trigger. `previewLabel` overrides the dialog name, which otherwise comes from the trigger: a hover preview references the trigger through `aria-labelledby`, while a press preview, which makes the page behind it inert, copies the trigger's name (its `aria-label`, else its content's text, where an element's `aria-label` stands for it and hidden parts are skipped) into its own `aria-label` as it opens, since Chromium reads no name from an inert trigger. Actions can call `usePreviewOwner()?.dismiss(event.target)` before host policy.
 
 ## Hooks
 

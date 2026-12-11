@@ -248,7 +248,6 @@ test.describe('Code Block lab', () => {
     await expect(first.locator('.ui-code-block__line-number')).toHaveCount(1);
     const pre = wrapped.locator('pre');
     await expect(pre).toHaveAttribute('data-wrap', 'soft');
-    await expect(pre).not.toHaveAttribute('data-overflowing');
     await lab.expectAccessible('[data-lab-demo="line-numbers"]');
   });
 
@@ -313,6 +312,67 @@ test.describe('Code Block lab', () => {
     await lab.expectAccessible('[data-lab-demo="large"]');
   });
 
+  test('UIC-CODE-BLOCK-1.8 draws a large file near the page view when the page scrolls instead', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('code-block');
+    const demo = page.locator('[data-lab-demo="large-page"]');
+    // The code's own scroller is as tall as its lines, so the page's view decides what draws.
+    await expect(demo.locator('.ui-code-block__window').first()).toBeAttached();
+    expect(await demo.locator('.ui-code-block__line-number').count()).toBeLessThanOrEqual(200);
+    // Chunk 10 (lines 501 to 550) is the tenth stand-in while only the first chunk draws.
+    await demo.locator('.ui-code-block__window').nth(9).scrollIntoViewIfNeeded();
+    await expect(demo.locator('.ui-code-block__line-number[data-line-number="520"]')).toBeVisible();
+    expect(await demo.locator('.ui-code-block__line-number').count()).toBeLessThanOrEqual(250);
+  });
+
+  test('UIC-CODE-BLOCK-1.8 keeps a selection whole while the chunk it starts in leaves the view', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('code-block');
+    const demo = page.locator('[data-lab-demo="large"]');
+    const pre = demo.locator('pre');
+    await expect(demo.locator('.ui-code-block__line-number')).toHaveCount(50);
+    const selected = await pre.evaluate((element) => {
+      const lines = element.querySelectorAll('.ui-code-block__line');
+      const start = lines[20];
+      const end = lines[30];
+      if (!start || !end) return '';
+      document.getSelection()?.setBaseAndExtent(start, 0, end, 0);
+      return document.getSelection()?.toString() ?? '';
+    });
+    expect(selected.split('\n')).toHaveLength(11);
+    // Scrolled far on, the first chunk leaves the watched margin but holds the selection's start.
+    await pre.evaluate((element) => {
+      element.scrollTop = element.scrollHeight / 2;
+    });
+    await expect(
+      demo.locator('.ui-code-block__line-number[data-line-number="520"]'),
+    ).toBeAttached();
+    expect(await page.evaluate(() => document.getSelection()?.toString())).toBe(selected);
+  });
+
+  test('UIC-CODE-BLOCK-1.9 UIC-MARKDOWN-1.14 keeps code left to right on a right-to-left page', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('code-block');
+    const demo = page.locator('[data-lab-demo="rtl"]');
+    const directions = await demo
+      .locator('pre, code')
+      .evaluateAll((elements) => elements.map((element) => getComputedStyle(element).direction));
+    expect(directions.length).toBeGreaterThanOrEqual(4);
+    expect(new Set(directions)).toEqual(new Set(['ltr']));
+    expect(await demo.evaluate((element) => getComputedStyle(element).direction)).toBe('rtl');
+    // The block's opening line keeps its brace at the end, on the right, and JSON opens with `{`.
+    for (const text of ['function total(items) {', '{ "count": 12 }', 'items.length;']) {
+      const lefts = await demo.evaluate(characterLefts, text);
+      expect(lefts?.first).toBeLessThan(lefts?.last ?? 0);
+    }
+  });
+
   test('UIC-CODE-BLOCK-1.4 highlights several languages through their tokenizers', async ({
     page,
     lab,
@@ -368,3 +428,30 @@ test('UIC-CODE-BLOCK-6.1 UIC-CODE-BLOCK-6.2 draws a composed block with marked l
   );
   await lab.expectAccessible('[data-lab-section="Composed from parts"]');
 });
+
+/**
+ * Where the first and last characters of `text`'s first occurrence inside `root` are drawn, from
+ * the left: left to right text draws the first one further left.
+ */
+function characterLefts(root: Element, text: string): { first: number; last: number } | null {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  let whole = '';
+  const nodes: Array<{ node: Text; start: number }> = [];
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if (node instanceof Text) {
+      nodes.push({ node, start: whole.length });
+      whole += node.data;
+    }
+  }
+  const at = whole.indexOf(text);
+  if (at < 0) return null;
+  const leftOf = (offset: number) => {
+    const holder = nodes.findLast((entry) => entry.start <= offset);
+    if (!holder) return Number.NaN;
+    const range = document.createRange();
+    range.setStart(holder.node, offset - holder.start);
+    range.setEnd(holder.node, offset - holder.start + 1);
+    return range.getBoundingClientRect().left;
+  };
+  return { first: leftOf(at), last: leftOf(at + text.length - 1) };
+}

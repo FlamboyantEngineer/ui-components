@@ -2,7 +2,13 @@
 
 import { cloneElement, type KeyboardEvent, type ReactElement } from 'react';
 import type { Key } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import {
+  commonStrings,
+  contentStrings,
+  fieldStrings,
+  queryStrings,
+} from '../../core/strings/index.js';
 import { nodeOf } from '../../utils/is-element.js';
 import { ContextMenuTrigger } from '../context-menu/context-menu.js';
 import { DropdownMenu } from '../dropdown-menu/dropdown-menu.js';
@@ -35,7 +41,7 @@ function toMoveDelta(event: KeyboardEvent): -1 | 1 | undefined {
 
 /** A rule's or a group's actions, as its menu button and its context menu offer them. */
 function useConditionMenu({ id, index, count }: ConditionActionsProps) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings, fieldStrings, queryStrings);
   const { actions, menuIcons } = useConditionBuilder();
   const isFirst = index === 0;
   const isLast = index === count - 1;

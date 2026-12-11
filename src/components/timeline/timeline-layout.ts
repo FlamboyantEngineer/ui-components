@@ -76,7 +76,7 @@ type ReadLookup = (id: Key) => { item: TimelineItem; read: ReadItem | null } | u
 /**
  * What earlier layouts made, by item object: an item the host passes again keeps its read days and
  * its placed object while its place is the same, so its button need not render again
- * (UIC-TIMELINE-8.4). Predecessors are kept by item id while they say the same.
+ * (UIC-TIMELINE-2.1). Predecessors are kept by item id while they say the same.
  */
 interface TimelineLayoutCache {
   entries: WeakMap<TimelineItem, ReadTimelineEntry>;

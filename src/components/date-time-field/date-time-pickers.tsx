@@ -3,7 +3,8 @@
 import { type FocusEvent, useMemo, useRef, useState } from 'react';
 import { useToday } from '../../core/clock.js';
 import { useControllableState } from '../../core/controllable-state.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings } from '../../core/strings/index.js';
 import {
   Calendar,
   DatePicker,
@@ -199,7 +200,7 @@ export function DateControl(props: DatePickerControlProps) {
 
 /** A range of dates, or of dates and times, typed in two segment groups or picked from a calendar. */
 export function DateRangeControl(props: DatePickerControlProps) {
-  const strings = useStrings();
+  const strings = useText(commonStrings);
   const { state, mode, settings, onPick } = props;
   const single = mode === 'date-range' ? 'date' : 'date-time';
   const range = typeof state.value === 'object' ? state.value : null;

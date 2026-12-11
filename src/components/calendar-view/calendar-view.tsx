@@ -8,7 +8,8 @@ import { useGetNow, useNow, useTimeZone } from '../../core/clock.js';
 import { useControllableState } from '../../core/controllable-state.js';
 import { ChevronLeftGlyph, ChevronRightGlyph } from '../../core/glyphs.js';
 import type { BaseProps, Key, RefProps, Tone } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { fieldStrings, planningStrings } from '../../core/strings/index.js';
 import { useLocale } from '../../primitives/index.js';
 import { toPlanningDate } from '../../utils/planning-dates.js';
 import type { TimeScaleWeekday } from '../../utils/time-scale.js';
@@ -213,7 +214,7 @@ function CalendarToolbar(props: {
   onModeChange: (mode: CalendarViewMode) => void;
 }) {
   const { mode, period, views, title, titleId, onMove, onModeChange } = props;
-  const strings = useStrings();
+  const strings = useText(fieldStrings, planningStrings);
   const { direction } = useLocale();
   const isRightToLeft = direction === 'rtl';
   return (

@@ -542,4 +542,11 @@ describe('MergeView', { timeout: 15_000 }, () => {
     expect(root).toHaveAttribute('aria-describedby', 'hint');
     expectHooksMatchSpec(container, 'MERGE-VIEW', { callerAttributes: ['data-testid'] });
   });
+
+  it('UIC-MERGE-VIEW-1.5 lets each line and clean block take the direction of its own text', () => {
+    const { container } = render(<MergeView base={base} ours={ours} theirs={theirs} />);
+    const cells = [...container.querySelectorAll('.ui-merge-view__content, .ui-merge-view__text')];
+    expect(cells.length).toBeGreaterThan(0);
+    for (const cell of cells) expect(cell).toHaveAttribute('dir', 'auto');
+  });
 });

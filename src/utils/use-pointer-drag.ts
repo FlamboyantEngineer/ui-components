@@ -35,6 +35,14 @@ interface PointerDrag<E extends Element, T> {
 }
 
 /**
+ * Refuses a text selection: a drag selects no text on its way, whatever the stylesheet, so the
+ * browser never starts a selection that would auto-scroll the page once the pointer leaves it.
+ */
+function keepSelection(event: Event) {
+  event.preventDefault();
+}
+
+/**
  * Calls `onRelease` when the document sees `pointerId` released or cancelled. Without capture, a
  * release outside the element reaches only the document; one over the element bubbles there after
  * the element's own handler has ended the drag, so it finds nothing to end.
@@ -46,9 +54,11 @@ function watchRelease(element: Element, pointerId: number, onRelease: () => void
   };
   owner.addEventListener('pointerup', listener);
   owner.addEventListener('pointercancel', listener);
+  owner.addEventListener('selectstart', keepSelection);
   return () => {
     owner.removeEventListener('pointerup', listener);
     owner.removeEventListener('pointercancel', listener);
+    owner.removeEventListener('selectstart', keepSelection);
   };
 }
 

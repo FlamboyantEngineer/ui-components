@@ -3,7 +3,8 @@
 import { useId } from 'react';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { Glyph, useStrings } from '../../core/provider.js';
+import { Glyph, useText } from '../../core/provider.js';
+import { chatSourcesStrings } from '../../core/strings/index.js';
 import { Button as AriaButton, Disclosure, DisclosurePanel } from '../../primitives/index.js';
 import { useExpandGlyph } from '../expand-toggle/expand-toggle.js';
 import { type ChatSource, ChatSourceSummary } from './chat-source-summary.js';
@@ -52,7 +53,7 @@ function SourcesIndicator({ isExpanded }: { isExpanded: boolean }) {
  * snippet. Numbers match `ChatCitation` markers.
  */
 export function ChatSources({ ref, sources, className, id, ...rest }: ChatSourcesProps) {
-  const strings = useStrings();
+  const strings = useText(chatSourcesStrings);
   const labelId = useId();
   return (
     <Disclosure
