@@ -22,6 +22,8 @@ import {
   bars3CenterMiddlePath,
   borderAllPath,
   chatBubbleCheckPath,
+  chatBubbleLeftPlusPath,
+  chatBubbleLeftWatchPath,
   chatBubblePath,
   chatBubblePlusPath,
   chatBubbleXMarkPath,
@@ -267,3 +269,11 @@ export const DecreaseFontSizeGlyph = /* @__PURE__ */ createGlyph(
 export const PanGlyph = /* @__PURE__ */ createGlyph('pan', panPath);
 export const ZoomGlyph = /* @__PURE__ */ createGlyph('zoom', zoomPerspectivePath);
 export const OrbitGlyph = /* @__PURE__ */ createGlyph('orbit', orbitStrokes);
+export const ChatBubbleLeftPlusGlyph = /* @__PURE__ */ createGlyph(
+  'chat-bubble-left-plus',
+  chatBubbleLeftPlusPath,
+);
+export const ChatBubbleLeftWatchGlyph = /* @__PURE__ */ createGlyph(
+  'chat-bubble-left-watch',
+  chatBubbleLeftWatchPath,
+);

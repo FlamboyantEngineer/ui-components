@@ -33,6 +33,7 @@ import {
   bookOpenPath,
   calendarPath,
   chatBubbleBottomCenterTextPath,
+  chatBubbleLeftPath,
   checkCirclePath,
   checkPath,
   chevronDoubleLeftPath,
@@ -219,6 +220,10 @@ export const Heading3Glyph = /* @__PURE__ */ createGlyph('heading-3', h3Path);
 export const ListBulletGlyph = /* @__PURE__ */ createGlyph('list-bullet', listBulletPath);
 export const ListNumberedGlyph = /* @__PURE__ */ createGlyph('list-numbered', numberedListPath);
 export const ListTaskGlyph = /* @__PURE__ */ createGlyph('list-task', clipboardDocumentCheckPath);
+export const ChatBubbleLeftGlyph = /* @__PURE__ */ createGlyph(
+  'chat-bubble-left',
+  chatBubbleLeftPath,
+);
 export const QuoteGlyph = /* @__PURE__ */ createGlyph('quote', chatBubbleBottomCenterTextPath);
 export const UnlinkGlyph = /* @__PURE__ */ createGlyph('unlink', linkSlashPath);
 export const PendingGlyph = /* @__PURE__ */ createGlyph('pending', ellipsisHorizontalCirclePath);
