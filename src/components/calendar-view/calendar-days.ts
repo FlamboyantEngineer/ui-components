@@ -15,9 +15,6 @@ import {
 import { getDateTimeFormat } from '../../utils/intl-format.js';
 import type { TimeScaleWeekday } from '../../utils/time-scale.js';
 
-/** A calendar system, such as the Gregorian or the Persian one. */
-type CalendarSystem = ReturnType<typeof createCalendar>;
-
 /** A shift of a day by whole days, weeks or months. */
 interface DayShift {
   days?: number | undefined;
@@ -50,9 +47,10 @@ const countedCalendars = [
   'roc',
 ] as const;
 
-type CountedCalendar = (typeof countedCalendars)[number];
+/** A calendar whose months the date library counts, by its Unicode name (`persian`). */
+type CalendarSystem = (typeof countedCalendars)[number];
 
-function isCountedCalendar(name: string): name is CountedCalendar {
+function isCountedCalendar(name: string): name is CalendarSystem {
   return countedCalendars.some((counted) => counted === name);
 }
 
@@ -62,13 +60,13 @@ function isCountedCalendar(name: string): name is CountedCalendar {
  */
 export function getLocaleCalendar(locale: string): CalendarSystem {
   const { calendar } = getDateTimeFormat(locale, { timeZone: 'UTC' }).resolvedOptions();
-  return createCalendar(isCountedCalendar(calendar) ? calendar : 'gregory');
+  return isCountedCalendar(calendar) ? calendar : 'gregory';
 }
 
 /** A `YYYY-MM-DD` day in `calendar`, for counting months there; `toString` writes it back. */
 function readDayIn(text: string, calendar: CalendarSystem | undefined): CalendarDate {
   const day = readDay(text);
-  return calendar ? toCalendar(day, calendar) : day;
+  return calendar ? toCalendar(day, createCalendar(calendar)) : day;
 }
 
 /**

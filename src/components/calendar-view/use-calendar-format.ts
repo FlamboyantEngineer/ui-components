@@ -37,7 +37,7 @@ export function useCalendarFormat(timeZone: string): CalendarFormat {
   const { valueRange } = useStrings();
   return useMemo(() => {
     // The calendar month views lay out in, so a title and day numbers name the days shown.
-    const { identifier: calendar } = getLocaleCalendar(locale);
+    const calendar = getLocaleCalendar(locale);
     const make = (options: Intl.DateTimeFormatOptions) =>
       getDateFormatter(locale, { timeZone, calendar, ...options });
     const month = make({ month: 'long', year: 'numeric' });
