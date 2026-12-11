@@ -249,7 +249,8 @@ function ListViewElement<T extends object>({
   );
   const keptRef = useKeptCollectionAttributes<HTMLDivElement>(rest);
   const listRef = useMergedRefs(carriedRef, keptRef, ref);
-  const renderEmpty = useEmptyStateRender(loadingState === 'loading' ? undefined : emptyState);
+  // While any loading state is set, the loader stands in for the empty state (UIC-COLLECTIONS-1.2).
+  const renderEmpty = useEmptyStateRender(loadingState === undefined ? emptyState : undefined);
   const list = (
     <GridList
       key={String(drag.hasHooks)}

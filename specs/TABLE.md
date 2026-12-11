@@ -523,7 +523,7 @@ Verification: `src/components/table/table-footer.test.tsx`, `e2e/table.spec.ts`,
 
 ### UIC-TABLE-12.2 - Loading more
 
-`onLoadMore` shall be called when the end of the rows scrolls into the scroll area's view while `loadingState` is unset, through React Aria's `TableLoadMoreItem` after the rows (`ui-table__loader`), virtualized or not. While `loadingState` is `loadingMore`, the loader row shows the library's loading `EmptyState` (a polite status) reading `loadingMessage` as given, text or other content, the provider's `loading` string by default, below the rows it keeps, so a table announces the same message whether it loads its first rows or more of them.
+`onLoadMore` shall be called when the end of the rows scrolls into the scroll area's view while `loadingState` is unset, through React Aria's `TableLoadMoreItem` after the rows (`ui-table__loader`), virtualized or not. While `loadingState` is `loadingMore`, the loader row shows the library's loading `EmptyState` (a polite status) reading `loadingMessage` as given, text or other content, the provider's `loading` string by default, below the rows it keeps, so a table announces the same message whether it loads its first rows or more of them. A table with no rows follows [UIC-COLLECTIONS-1.2](COLLECTIONS.md#uic-collections-12---loading-more-inside-a-collection): while `loadingState` is `loadingMore` the loader row stands alone in place of the empty notice, and with `onLoadMore` and no loading state the empty notice row is followed by the loader, so an empty first page with more to fetch still asks for it.
 
 Implementation: `src/components/table/table-body.tsx`
 Verification: `src/components/table/table-body.test.tsx`, `e2e/table.spec.ts`

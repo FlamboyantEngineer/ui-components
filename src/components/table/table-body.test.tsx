@@ -231,4 +231,27 @@ describe('Table notices', { timeout: 15_000 }, () => {
     expect(within(requireDefined(loader())).getByRole('status')).toHaveTextContent('Loading');
     vi.unstubAllGlobals();
   });
+
+  it('UIC-TABLE-12.2 UIC-COLLECTIONS-1.2 draws the loader alone while an empty table loads more, and asks for more when empty', () => {
+    const intersections = recordIntersections();
+    const onLoadMore = vi.fn();
+    const { container, rerender } = renderCities({ rows: [], onLoadMore });
+    // An empty first page with more to fetch shows the empty notice and still asks for more.
+    expect(stateRow(container)).toHaveTextContent('No results');
+    act(() => intersections.reportInView(intersections.observed[0]));
+    expect(onLoadMore).toHaveBeenCalledTimes(1);
+    rerender(
+      <Table
+        aria-label="Cities"
+        rows={[]}
+        columns={[{ id: 'name', header: 'Name' }]}
+        onLoadMore={onLoadMore}
+        loadingState="loadingMore"
+      />,
+    );
+    expect(screen.queryByText('No results')).not.toBeInTheDocument();
+    const loader = htmlElement(container.querySelector('.ui-table__loader'));
+    expect(within(loader).getByRole('status')).toHaveTextContent('Loading');
+    vi.unstubAllGlobals();
+  });
 });

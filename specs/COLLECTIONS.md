@@ -15,8 +15,8 @@ Verification: `src/components/menu/menu.test.tsx`
 
 A library collection component that loads incrementally shall take `onLoadMore` and `loadingState` (`'loading' | 'loadingMore'`, the shared `LoadingState`) props and render the building block's loading sentinel after its items itself, in a slot hook of its own: the sentinel calls `onLoadMore` when it scrolls into the collection's view while `loadingState` is unset, virtualized or not, and while it is set draws a loading row reading the provider's `loading` string, alone in place of the empty state while there are no items.
 
-Implementation: `src/components/menu/menu.tsx`
-Verification: `src/components/menu/menu.test.tsx`
+Implementation: `src/components/menu/menu.tsx`, `src/components/table/table-body.tsx`, `src/components/table/use-table-grid.ts`, `src/components/list-row/list-view.tsx`, `src/components/card/card-grid.tsx`
+Verification: `src/components/menu/menu.test.tsx`, `src/components/table/table-body.test.tsx`, `src/components/list-row/list-view.test.tsx`, `src/components/card/card.test.tsx`
 
 ### UIC-COLLECTIONS-1.3 - Loading more outside a collection
 

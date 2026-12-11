@@ -64,10 +64,14 @@ type StatusProps = Pick<
   'errorMessage' | 'loadingState' | 'loadingMessage' | 'emptyState'
 >;
 
+/**
+ * The notice the body shows in place of its rows. While more rows load, an empty table shows the
+ * loader row alone, not the empty notice (UIC-COLLECTIONS-1.2).
+ */
 function resolveStatus(props: StatusProps, isEmpty: boolean): TableStatus | null {
   if (props.errorMessage !== undefined && props.errorMessage !== null) return 'error';
   if (props.loadingState === 'loading') return 'loading';
-  return isEmpty ? 'empty' : null;
+  return isEmpty && props.loadingState !== 'loadingMore' ? 'empty' : null;
 }
 
 function useStatusMessage(props: StatusProps, status: TableStatus | null): ReactNode {
