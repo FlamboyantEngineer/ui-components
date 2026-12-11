@@ -71,7 +71,7 @@ Verification: `src/components/pdf-viewer/pdf-viewer.test.tsx`, `e2e/pdf-viewer.s
 
 ### UIC-PDF-VIEWER-2.3 - Page scroller
 
-The pages shall scroll in `ui-pdf-viewer__scroller`, a focusable `role="document"` element named by `aria-label` (the provider's `document` string by default), so the keyboard scrolls the document once it has focus. A new document starts at its first page, unless it opens at `defaultPage` (UIC-PDF-VIEWER-4.4). Opening a new document or removing the viewer shall cancel any queued scroll capture in the scroller's own window and ignore its late callback.
+The pages shall scroll in `ui-pdf-viewer__scroller`, a focusable `role="document"` element named by `aria-label` (the provider's `document` string by default), so the keyboard scrolls the document once it has focus. A PDF page is laid out left to right whatever the interface language, so the scroller carries `dir="ltr"`: on a right-to-left page the zoom keeps the view's horizontal centre and a destination brings its left half into view as on a left-to-right page. The caller's overlay (`ui-pdf-viewer__overlay`) and a page's error keep the provider's direction. A new document starts at its first page, unless it opens at `defaultPage` (UIC-PDF-VIEWER-4.4). Opening a new document or removing the viewer shall cancel any queued scroll capture in the scroller's own window and ignore its late callback.
 
 Implementation: `src/components/pdf-viewer/pdf-viewer-stage.tsx`, `src/components/pdf-viewer/use-pdf-pages.ts`
 Verification: `src/components/pdf-viewer/pdf-viewer.test.tsx`, `src/components/pdf-viewer/use-pdf-pages.test.tsx`, `e2e/pdf-viewer.spec.ts`
