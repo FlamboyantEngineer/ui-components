@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { UiProvider } from '../../core/provider.js';
 import { ChatDateSeparator } from './chat-date-separator.js';
 
 const getNow = () => new Date('2026-04-20T10:30:00');
@@ -8,6 +9,8 @@ const getNow = () => new Date('2026-04-20T10:30:00');
 function label(container: HTMLElement) {
   return container.querySelector('.ui-chat-date-separator__label');
 }
+
+const tokyoNow = () => new Date('2026-03-08T03:00:00Z');
 
 describe('ChatDateSeparator', () => {
   it('UIC-CHAT-TRANSCRIPT-5.2 says Today, Yesterday or the full date', () => {
@@ -55,5 +58,16 @@ describe('ChatDateSeparator', () => {
     expect(separator).toHaveClass('caller');
     expect(separator).toHaveAttribute('data-testid', 'probe');
     expectHooksMatchSpec(container, 'CHAT-TRANSCRIPT', { callerAttributes: ['data-testid'] });
+  });
+
+  it('UIC-CHAT-TRANSCRIPT-5.2 reads an instant as a day in the provider time zone', () => {
+    // 20:00 UTC on 7 March is 05:00 on 8 March in Tokyo, whatever zone the machine is in.
+    const { container } = render(
+      <UiProvider timeZone="Asia/Tokyo" getNow={tokyoNow}>
+        <ChatDateSeparator date="2026-03-07T20:00:00Z" />
+      </UiProvider>,
+    );
+    expect(label(container)).toHaveAttribute('datetime', '2026-03-08');
+    expect(label(container)).toHaveTextContent('Today');
   });
 });
