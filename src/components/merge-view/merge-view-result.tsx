@@ -115,7 +115,9 @@ const ConflictBlock = memo(function ConflictBlock(props: ConflictBlockProps) {
 const CleanBlock = memo(function CleanBlock({ block }: { block: MergeBlock }) {
   return (
     <div {...hooks.slot('block', { kind: block.chunk.kind })}>
-      <pre {...hooks.slot('text')}>{getCleanLines(block.chunk).join('\n')}</pre>
+      <pre {...hooks.slot('text')} dir="auto">
+        {getCleanLines(block.chunk).join('\n')}
+      </pre>
     </div>
   );
 });

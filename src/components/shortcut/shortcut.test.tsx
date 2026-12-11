@@ -71,6 +71,13 @@ describe('Shortcut', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
+  it('UIC-SHORTCUT-1.2 UIC-SHORTCUT-2.1 draws a chord with Space as a Space keycap', () => {
+    const { container } = render(<Shortcut chord="Ctrl+Space" platform="windows" />);
+    const keycaps = [...container.querySelectorAll('kbd kbd')].map((key) => key.textContent);
+    expect(keycaps).toEqual(['Ctrl', 'Space']);
+    expect(container.querySelector('.ui-shortcut__text')).toHaveTextContent('Control Space');
+  });
+
   it('UIC-SHORTCUT-2.2 hides the keycaps and supplies readable text unless decorative', () => {
     const { container, rerender } = render(<Shortcut chord="Ctrl+Shift+K" platform="mac" />);
     const keys = container.querySelector('.ui-shortcut__keys');

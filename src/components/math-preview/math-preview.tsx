@@ -72,7 +72,9 @@ export function MathPreviewContent({
             <span {...hooks.slot('detail')}>{preview.message}</span>{' '}
           </>
         )}
-        <code {...hooks.slot('source')}>{source}</code>
+        <code {...hooks.slot('source')} dir="ltr">
+          {source}
+        </code>
       </>
     );
   }

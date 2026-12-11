@@ -1,8 +1,8 @@
 // Aligns the blocks of two rich documents (specs/REDLINE-COMPARE.md): a block-level redline.
 
 import type { Key } from '../core/props.js';
-import { pairSimilar } from './compare-blocks-pairing.js';
-import { diffSequences, diffWords, type WordDiffHunk } from './diff.js';
+import { maxPairingWork, pairSimilar } from './compare-blocks-pairing.js';
+import { diffSequences, diffWords, type DiffWork, type WordDiffHunk } from './diff.js';
 import { requireDefined } from './require-defined.js';
 import { toKeyIdentity } from './to-key-identity.js';
 
@@ -82,6 +82,8 @@ interface Alignment<B extends DocumentBlock> {
   /** Old index → new index of each moved block, and the reverse. */
   movedTo: Map<number, number>;
   movedFrom: Map<number, number>;
+  /** The token comparisons the similarity diffs of the comparison may still make together. */
+  pairingWork: DiffWork;
   counts: BlockChangeCounts;
 }
 
@@ -288,6 +290,7 @@ export function compareBlocks<B extends DocumentBlock>(
     newBlocks,
     movedTo: new Map(),
     movedFrom: new Map(),
+    pairingWork: { remaining: maxPairingWork },
     counts: { added: 0, removed: 0, changed: 0, moved: 0 },
   };
   const segments = segmentBlocks(oldBlocks, newBlocks);

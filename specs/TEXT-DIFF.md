@@ -57,10 +57,17 @@ Verification: `src/components/text-diff/text-diff.test.tsx`, `src/utils/use-gene
 
 ### UIC-TEXT-DIFF-1.8 - Long diffs draw in chunks
 
-A table of more than 100 rows (lines, fillers and folds, after folding) shall draw its rows in chunks of 50, past the [automatic virtualization](TABLE.md#uic-table-73---virtualization) threshold: each chunk within a viewport of its pane's view draws its rows in a `tbody`, and every other chunk stands in as a `ui-text-diff__window` body of one row whose one cell, spanning the table, holds its rows' markers and text, a line each, so the diff's text and find in page stay whole while a long diff mounts a few chunks. Both panes of a split diff draw the same chunks, so their rows stay level. A first render, on a server too, draws the first chunk and the current change's; once mounted, chunks draw as the reader scrolls and stand in again once left, unless they hold focus. Moving to a change draws its chunk before focusing its row. A line widget ([UIC-TEXT-DIFF-1.7](#uic-text-diff-17---line-widgets)) draws only while its line's chunk does. Where `IntersectionObserver` is missing every chunk draws.
+A table of more than 100 rows (lines, fillers and folds, after folding) shall draw its rows in chunks of 50, past the [automatic virtualization](TABLE.md#uic-table-73---virtualization) threshold: each chunk within a viewport of its pane's view draws its rows in a `tbody`, and every other chunk stands in as a `ui-text-diff__window` body of one row whose one cell, spanning the table, holds its rows' markers and text, a line each, so the diff's text and find in page stay whole while a long diff mounts a few chunks. Both panes of a split diff draw the same chunks, so their rows stay level. A first render, on a server too, draws the first chunk and the current change's; once mounted, chunks draw as the reader scrolls and stand in again once left, unless they hold focus or an end of the selection. Moving to a change draws its chunk before focusing its row. A line widget ([UIC-TEXT-DIFF-1.7](#uic-text-diff-17---line-widgets)) draws only while its line's chunk does. Where `IntersectionObserver` is missing every chunk draws. The view is that of the nearest ancestor that scrolls vertically and clips its content, or else the page: a scroller as tall as its content, with no height bound, holds every chunk in its view, so it does not count. The view is chosen again when the rows move to another scroller, as when a layout switch replaces it, and when a scroller starts or stops clipping. A chunk holding an end of a selection that is not collapsed stays drawn as one holding focus does, since standing in replaces its nodes and would move the selection. A run that grows past 100 rows once mounted keeps every chunk drawn until the view is first reported, so the rows it drew a moment ago never stand in for a frame.
 
 Implementation: `src/components/text-diff/text-diff.tsx`, `src/components/text-diff/text-diff-table.tsx`, `src/utils/use-chunk-window.ts`
-Verification: `src/components/text-diff/text-diff-renders.test.tsx`, `e2e/text-diff.spec.ts`
+Verification: `src/components/text-diff/text-diff-renders.test.tsx`, `src/utils/use-chunk-window.test.tsx`, `e2e/text-diff.spec.ts`
+
+### UIC-TEXT-DIFF-1.9 - Line direction
+
+Each line's text cell, and each stand-in's, shall carry `dir="auto"`, so a line takes the direction of its own first strong character: on a right-to-left page a code line still reads left to right, and an Arabic or Hebrew line right to left on any page.
+
+Implementation: `src/components/text-diff/text-diff-table.tsx`
+Verification: `src/components/text-diff/text-diff.test.tsx`, `e2e/text-diff.spec.ts`
 
 ## UIC-TEXT-DIFF-2 - Summary and navigation
 

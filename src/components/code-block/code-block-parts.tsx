@@ -173,6 +173,7 @@ export function CodeBlockContent({
     <pre
       {...rest}
       {...hooks.slot('code', { overflowing: isOverflowing, wrap, lineNumbers }, className)}
+      dir="ltr"
       ref={refs}
       style={style}
       tabIndex={isOverflowing ? 0 : undefined}
