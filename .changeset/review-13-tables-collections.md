@@ -1,0 +1,5 @@
+---
+'@flamboyantengineer/ui-components': minor
+---
+
+Tables and collections: a focused table row stays clear of the sticky header, summary and pinned rows (the scroll area publishes `--ui-table-covered-start` and `--ui-table-covered-end` for `scroll-padding-block`); Board cells and measured List Views keep the focused item in view while items are measured; the static column resizer drags by touch; a virtualized table no longer builds every row on the server, and tables and trees that virtualize server-render their first `serverRowCount` rows (20 by default); an empty collection that is loading more shows its loader alone, and an empty table with `onLoadMore` still asks for more; the summary row of a virtualized table is numbered as the grid's last row; group headings show dates in the provider's time zone and locale and numbers in its number format, and the date filter reads days in the provider's zone (`filterTableRows(rows, { columns, filter, timeZone })`); TransferList announces each move through the nearest Announcer (`itemsMovedTo`); Home, End and page keys keep working in a text field inside a collection in a shadow root.
