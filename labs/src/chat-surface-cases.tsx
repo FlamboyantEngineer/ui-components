@@ -1,20 +1,21 @@
 import { Button } from '../../src/components/button/button.js';
-import { Chat, useChatController } from '../../src/components/chat/index.js';
+import { Chat, type ChatMessageData, useChatController } from '../../src/components/chat/index.js';
 import { DockPanel, DockPanelPane } from '../../src/components/dock-panel/dock-panel.js';
 import { Drawer, DrawerTrigger } from '../../src/components/drawer/drawer.js';
 import { Popover, PopoverTrigger } from '../../src/components/popover/popover.js';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../src/components/tabs/tabs.js';
 import { HelpGlyph } from '../../src/core/glyphs.js';
 import { agents } from './chat-agent.js';
-import { assistantPeople, plannerId, readerId } from './chat-samples.js';
+import { assistantPeople, getLabNow, plannerId, readerId, textMessage } from './chat-samples.js';
 import { LabSection } from './chrome/index.js';
 
 /** A trip planner whose conversation outlives the surface it is shown in. */
-function useSurfaceAssistant() {
+function useSurfaceAssistant(initialMessages?: readonly ChatMessageData[]) {
   return useChatController({
     send: agents.answer,
     currentUserId: readerId,
     assistantId: plannerId,
+    initialMessages,
   });
 }
 
@@ -106,8 +107,30 @@ function TabDemo() {
   );
 }
 
+const dockMessages = [
+  textMessage({
+    id: 'docked-question',
+    authorId: readerId,
+    time: '2026-04-20T09:00:00',
+    text: 'Can you help me plan the weekend without a car?',
+  }),
+  textMessage({
+    id: 'docked-answer',
+    authorId: plannerId,
+    time: '2026-04-20T09:01:00',
+    text: [
+      '**Saturday in Alfama**',
+      'Start at the castle before the crowds. Walk downhill through Alfama and stop at the Santa Luzia viewpoint before lunch.',
+      'Leave the afternoon free for the narrow streets below the cathedral. The walk back to the river is mostly downhill.',
+      '**Sunday in Belém**',
+      'Take the tram from the city center in the morning. Get off near the monastery, then walk to the waterfront and stop for a pastry on the way back.',
+      'Check the return timetable before dinner. If the tram is full, the train from Belém also runs back toward the center.',
+    ].join('\n\n'),
+  }),
+];
+
 function DockPanelDemo() {
-  const controller = useSurfaceAssistant();
+  const controller = useSurfaceAssistant(dockMessages);
   return (
     <div
       style={{
@@ -137,9 +160,8 @@ function DockPanelDemo() {
             aria-label="Conversation with the docked trip planner"
             participants={assistantPeople}
             currentUserId={readerId}
+            getNow={getLabNow}
             placeholder="Ask the trip planner…"
-            emptyState={emptyHint}
-            presentation="embedded"
           />
         </DockPanelPane>
       </DockPanel>
@@ -151,7 +173,7 @@ export function ChatSurfaceCases() {
   return (
     <LabSection
       title="Surfaces"
-      description="Chat is inline: the host places it. Here the same trip planner opens in a side Drawer, and from a floating launcher button as a Popover; each conversation lives in the host's controller, so closing the surface keeps it. The small launcher follows the latest message (scrollMode follow) instead of anchoring your question at the top. In the tab and the Dock Panel the chat is embedded (presentation embedded), so the surrounding surface shows through. Drag the separator to resize the docked trip planner beside the itinerary."
+      description="The trip planner opens in a side drawer or from a floating popover button. Each conversation lives in the host's controller, so closing the surface keeps it. The small launcher follows the latest message. The tab uses presentation embedded, and the Dock Panel applies its compact chat layout automatically. Drag its separator to resize the trip planner beside the itinerary."
     >
       <DrawerDemo />
       <LauncherDemo />

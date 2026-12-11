@@ -843,7 +843,7 @@ test.describe('Chat lab', () => {
     const draft = composer(pane);
     await expect(pane.locator('.ui-chat__transcript')).toHaveAttribute(
       'data-presentation',
-      'embedded',
+      'framed',
     );
     await draft.fill('Find an early train');
     await panel.getByRole('button', { name: 'Collapse Trip tools' }).click();
