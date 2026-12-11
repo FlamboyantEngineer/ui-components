@@ -19,6 +19,23 @@ function DeleteTrigger() {
   );
 }
 
+function Pair() {
+  const [isAsking, setIsAsking] = useState(true);
+  return (
+    <>
+      <Dialog title="Settings">
+        <p>Dark mode</p>
+      </Dialog>
+      <Dialog
+        isOpen={isAsking}
+        onOpenChange={setIsAsking}
+        title="Discard changes?"
+        cancelAction={{ label: 'Keep editing' }}
+      />
+    </>
+  );
+}
+
 describe('DialogHost entry claimed by one dialog', () => {
   beforeAll(() => {
     Element.prototype.scrollTo = () => {};
@@ -78,22 +95,6 @@ describe('DialogHost entry claimed by one dialog', () => {
   it('UIC-DIALOG-25.4 keeps the entry when a sibling confirmation closes', async () => {
     const user = userEvent.setup();
     const controller = createDialogController();
-    function Pair() {
-      const [isAsking, setIsAsking] = useState(true);
-      return (
-        <>
-          <Dialog title="Settings">
-            <p>Dark mode</p>
-          </Dialog>
-          <Dialog
-            isOpen={isAsking}
-            onOpenChange={setIsAsking}
-            title="Discard changes?"
-            cancelAction={{ label: 'Keep editing' }}
-          />
-        </>
-      );
-    }
     render(<DialogHost controller={controller} />);
     act(() => {
       controller.open({ render: () => <Pair /> });

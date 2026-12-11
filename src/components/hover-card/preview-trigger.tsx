@@ -90,7 +90,7 @@ function readContentName(node: Node): string {
 /** The name a trigger gives itself, for a dialog that can no longer read it from the trigger. */
 function readTriggerName(trigger: HTMLElement | null): string | undefined {
   if (!trigger) return undefined;
-  const name = readContentName(trigger).replace(/\s+/g, ' ').trim();
+  const name = readContentName(trigger).replaceAll(/\s+/g, ' ').trim();
   return name === '' ? undefined : name;
 }
 
