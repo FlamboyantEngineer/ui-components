@@ -125,8 +125,36 @@ describe('tabular formatting glyphs', () => {
       expect(drawn.every(Boolean), group.join()).toBe(true);
       expect(new Set(drawn).size, group.join()).toBe(group.length);
     }
-    const borders = Object.values(glyphStrokes).map((strokes) => JSON.stringify(strokes));
+    const borders = Object.entries(glyphStrokes)
+      .filter(([name]) => name.startsWith('border'))
+      .map(([, strokes]) => JSON.stringify(strokes));
     expect(new Set([...borders, glyphPaths.borderAllPath]).size).toBe(7);
+  });
+});
+
+describe('view navigation glyphs', () => {
+  it('UIC-PROVIDER-2.1 exports pan, zoom and orbit under their provider keys', () => {
+    const exports = { PanGlyph: 'pan', ZoomGlyph: 'zoom', OrbitGlyph: 'orbit' };
+    for (const [name, key] of Object.entries(exports)) {
+      expect(glyphNameOf(coreExports.get(name)), name).toBe(key);
+    }
+  });
+
+  it('UIC-PROVIDER-2.1 draws the orbit axis as dashed runs above and below a solid sphere and ring', () => {
+    const [body, ...axis] = glyphStrokes.orbitStrokes;
+    expect(body?.dashArray).toBeUndefined();
+    expect(axis.map((stroke) => stroke.d)).toEqual(['M12 2.25V6', 'M12 18v3.75']);
+    expect(axis.every((stroke) => stroke.dashArray !== undefined)).toBe(true);
+  });
+
+  it('UIC-PROVIDER-2.1 draws pan and zoom apart from the move and expand arrows', () => {
+    const drawn = [
+      glyphPaths.panPath,
+      glyphPaths.zoomPerspectivePath,
+      glyphPaths.arrowsUpDownPath,
+      glyphPaths.arrowsPointingOutPath,
+    ];
+    expect(new Set(drawn).size).toBe(drawn.length);
   });
 });
 
