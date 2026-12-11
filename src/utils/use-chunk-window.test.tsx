@@ -1,5 +1,4 @@
 import { act, render, screen } from '@testing-library/react';
-import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { intersectionEntry, IntersectionObserverStub } from '../../test/observers.js';
 import { requireDefined } from './require-defined.js';
@@ -113,7 +112,7 @@ describe('useChunkWindow', () => {
     expect(screen.getAllByRole('listitem')).toHaveLength(400);
   });
 
-  it('UIC-TEXT-DIFF-1.8 watches within the new scroller when the old one is replaced', () => {
+  it('UIC-TEXT-DIFF-1.8 watches within the new scroller when the old one is replaced', async () => {
     vi.stubGlobal('IntersectionObserver', ReportingObserver);
     const restore = stubClipping();
     try {
@@ -124,6 +123,8 @@ describe('useChunkWindow', () => {
       expect(made.at(-1)?.root).toBe(container.firstElementChild);
       // A layout switch mounts a new scroller: the window watches within it, not the old one.
       rerender(<Rows count={500} scroller={{ name: 'split', clips: true }} />);
+      // The root is checked once the commit is done.
+      await act(async () => {});
       const scroller = container.firstElementChild;
       expect(made.at(-1)?.root).toBe(scroller);
       made.at(-1)?.report((element) => element.textContent === 'stand-in 100-150');
@@ -178,15 +179,9 @@ describe('useChunkWindow', () => {
     vi.stubGlobal('IntersectionObserver', ReportingObserver);
     try {
       made.length = 0;
-      let grow = () => {};
-      function Growing() {
-        const [count, setCount] = useState(100);
-        grow = () => setCount(101);
-        return <Rows count={count} />;
-      }
-      render(<Growing />);
+      const { rerender } = render(<Rows count={100} />);
       expect(screen.getAllByRole('listitem')).toHaveLength(100);
-      act(() => grow());
+      rerender(<Rows count={101} />);
       // Before the observer reports, the rows drawn a moment ago stay drawn.
       expect(screen.getAllByRole('listitem')).toHaveLength(101);
       made

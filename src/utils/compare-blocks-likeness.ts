@@ -84,7 +84,7 @@ function heaviestCommonWords(a: WordSequence, b: WordSequence, maxMatches: numbe
 }
 
 /** How much of two texts a word diff could keep, and would likely keep, in characters. */
-export interface KeptCharacters {
+interface KeptCharacters {
   /**
    * The most it can keep: the heaviest shared word sequence and every space and punctuation mark
    * the shorter side holds.

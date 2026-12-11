@@ -42,13 +42,18 @@ export interface ChunkWindow {
   reveal: (row: number) => void;
 }
 
-/**
- * The ancestors an element's chunk window watches within: `root`, the nearest one that scrolls its
- * content vertically and clips it, or `null` for the viewport; `sized`, the ones whose size
- * changes can make another ancestor the root (each scroller up to the root, which may start or
- * stop clipping).
- */
-function findScrollRoot(element: Element): { root: Element | null; sized: Element[] } {
+/** The ancestors a chunk window watches within. */
+interface ScrollRoots {
+  /** The nearest ancestor that scrolls its content vertically and clips it; `null` for the viewport. */
+  root: Element | null;
+  /**
+   * The ancestors whose size changes can make another one the root: each scroller up to the root,
+   * which may start or stop clipping.
+   */
+  sized: Element[];
+}
+
+function findScrollRoot(element: Element): ScrollRoots {
   const view = getOwnerWindow(element);
   const sized: Element[] = [];
   for (let node = element.parentElement; node; node = node.parentElement) {
@@ -79,8 +84,8 @@ interface Watched {
   observers: Set<IntersectionObserver>;
   /** The root the observer watches within; `undefined` while there is none. */
   root?: Element | null | undefined;
-  /** Whether an element was watched since the root was last checked. */
-  isRootUnchecked: boolean;
+  /** Called when an element is watched, to check the root again once the commit is done. */
+  onWatch?: (() => void) | undefined;
 }
 
 /** The nodes holding the ends of the document's selection, when it is not collapsed. */
@@ -125,15 +130,10 @@ function useWatcher(
   const [rootChecks, setRootChecks] = useState(0);
   const checkRoot = useCallback(() => {
     const state = watched.current;
-    state.isRootUnchecked = false;
     const first = state.elements.keys().next().value;
     if (state.root === undefined || !first) return;
     if (findScrollRoot(first).root !== state.root) setRootChecks((count) => count + 1);
   }, [watched]);
-  // Refs are set before effects run, so the elements this render watched are known here.
-  useEffect(() => {
-    if (watched.current.isRootUnchecked) checkRoot();
-  });
   useEffect(() => {
     const state = watched.current;
     const first = state.elements.keys().next().value;
@@ -154,7 +154,16 @@ function useWatcher(
       { root, rootMargin: '100% 0px' },
     );
     state.root = root;
-    state.isRootUnchecked = false;
+    // Elements watched in one commit check the root once, after the commit, when refs are set.
+    let isCheckQueued = false;
+    state.onWatch = () => {
+      if (isCheckQueued) return;
+      isCheckQueued = true;
+      queueMicrotask(() => {
+        isCheckQueued = false;
+        checkRoot();
+      });
+    };
     state.observers.add(observer);
     for (const element of state.elements.keys()) observer.observe(element);
     const Resize = view.ResizeObserver;
@@ -165,6 +174,7 @@ function useWatcher(
       observer.disconnect();
       state.observers.delete(observer);
       state.root = undefined;
+      state.onWatch = undefined;
     };
   }, [isWindowed, watched, near, all, checkRoot, rootChecks]);
 }
@@ -186,7 +196,7 @@ function useWatchRefs(watched: RefObject<Watched>) {
           current = element;
           if (!element) return;
           elements.set(element, index);
-          watched.current.isRootUnchecked = true;
+          watched.current.onWatch?.();
           for (const observer of observers) observer.observe(element);
         };
         refs.current.set(name, ref);
@@ -232,7 +242,6 @@ export function useChunkWindow({ rows, pinned = [] }: ChunkWindowOptions): Chunk
   const watched = useRef<Watched>({
     elements: new Map(),
     observers: new Set(),
-    isRootUnchecked: false,
   });
   const report = useMemo(
     () => ({

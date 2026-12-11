@@ -321,7 +321,7 @@ test.describe('Code Block lab', () => {
     // The code's own scroller is as tall as its lines, so the page's view decides what draws.
     await expect(demo.locator('.ui-code-block__window').first()).toBeAttached();
     expect(await demo.locator('.ui-code-block__line-number').count()).toBeLessThanOrEqual(200);
-    await // Chunk 10 (lines 501 to 550) is the tenth stand-in while only the first chunk draws.
+    // Chunk 10 (lines 501 to 550) is the tenth stand-in while only the first chunk draws.
     await demo.locator('.ui-code-block__window').nth(9).scrollIntoViewIfNeeded();
     await expect(demo.locator('.ui-code-block__line-number[data-line-number="520"]')).toBeVisible();
     expect(await demo.locator('.ui-code-block__line-number').count()).toBeLessThanOrEqual(250);
