@@ -268,7 +268,10 @@ export function createTimeScale(options: TimeScaleOptions): TimeScale {
       { unit: tickOptions.unit, most, hasClock, countDays },
       timeZone,
     );
-    if (clock) return clock.instants.map((at) => toTick(new Date(at).toISOString(), clock.unit));
+    // Thinned clock ticks land on one time of day, each labelled without its date ("12:00 PM" on
+    // every tick): a domain that holds a midnight ticks at midnights instead.
+    if (clock && !(clock.thinned && countDays() >= 1))
+      return clock.instants.map((at) => toTick(new Date(at).toISOString(), clock.unit));
     const plan = planTicks(
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- tick options name a time scale unit when they name one
       { unit: tickOptions.unit as TimeScaleUnit | undefined, most },
