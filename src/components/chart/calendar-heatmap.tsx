@@ -4,7 +4,9 @@ import { memo, type ReactNode, useMemo } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import { mergeClassNames } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import type { TextOfModules } from '../../core/strings.js';
+import { contentStrings, dashboardStrings, planningStrings } from '../../core/strings/index.js';
 import { useLocale } from '../../primitives/index.js';
 import { getNumberFormat } from '../../utils/intl-format.js';
 import {
@@ -71,7 +73,7 @@ function HeatmapLegend({
   format: Intl.NumberFormat;
 }) {
   const items = useHeatmapLegendItems(geometry, format);
-  const strings = useStrings();
+  const strings = useText(contentStrings, dashboardStrings, planningStrings);
   return (
     <ul {...hooks.slot('legend')} aria-label={strings.heatmapLegend}>
       {items.map((item) => (
@@ -101,7 +103,10 @@ function toDayDatum(date: string, value: number): ChartDatum<string> {
 }
 
 /** A day's value as text: the number, or what stands for its absence. */
-function createValueText(writeValue: HeatmapValueWriter, strings: ReturnType<typeof useStrings>) {
+function createValueText(
+  writeValue: HeatmapValueWriter,
+  strings: TextOfModules<[typeof contentStrings, typeof dashboardStrings, typeof planningStrings]>,
+) {
   return (cell: HeatmapCell) =>
     cell.value !== null
       ? writeValue(cell.key, cell.value)
@@ -153,7 +158,7 @@ const HeatmapPlot = memo(function HeatmapPlot(props: HeatmapPlotProps) {
   const { geometry, formats, writeValue, renderTooltip } = props;
   const { cells, cell: size, width, height } = geometry;
   const points = useChartPoints(cells);
-  const strings = useStrings();
+  const strings = useText(contentStrings, dashboardStrings, planningStrings);
   const valueText = useMemo(() => createValueText(writeValue, strings), [writeValue, strings]);
   const active = cells.find((cell) => cell.key === points.activeKey);
   // Each day's name is written once per geometry, so a hover renders only the days it changes.
@@ -230,7 +235,7 @@ export function CalendarHeatmap({
   ref,
   ...rest
 }: CalendarHeatmapProps) {
-  const strings = useStrings();
+  const strings = useText(contentStrings, dashboardStrings, planningStrings);
   const { width, element, frameRef } = useChartFrame(ref);
   const { locale, direction } = useLocale();
   const format = getNumberFormat(locale, formatOptions);

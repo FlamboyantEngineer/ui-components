@@ -1,6 +1,7 @@
+import { english } from '../locales/en/editing.js';
 import { defineStrings } from '../message-format.js';
 /** Strings of step list editors and form layout designers. */
-interface EditingStrings {
+export interface EditingStrings {
   /** Names a step from its number (`Step 2`). */
   stepLabel: (number: string) => string;
   /** Names the menu of a step's actions, from its number. */
@@ -42,7 +43,7 @@ interface EditingStrings {
 }
 
 /** The module's text, with the message values each text function reads its arguments as. */
-export const editingStrings = defineStrings<EditingStrings>({
+export const editingStrings = defineStrings<EditingStrings>(english, {
   stepLabel: (number) => ({ number }),
   stepActions: (number) => ({ number }),
   moveStep: (number) => ({ number }),

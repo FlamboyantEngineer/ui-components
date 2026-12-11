@@ -1,7 +1,8 @@
 'use client';
 
 import { useMemo } from 'react';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings, contentStrings } from '../../core/strings/index.js';
 import { useLocale } from '../../primitives/index.js';
 import { getDateFormatter, normalizeIntlSpaces } from '../../utils/intl-format.js';
 import { type CalendarPeriod, getDayStart, isRepeatedTime } from './calendar-days.js';
@@ -29,7 +30,7 @@ export interface CalendarFormat {
 /** The formatters of a calendar view, made once per locale and time zone. */
 export function useCalendarFormat(timeZone: string): CalendarFormat {
   const { locale } = useLocale();
-  const { valueRange } = useStrings();
+  const { valueRange } = useText(commonStrings, contentStrings);
   return useMemo(() => {
     const make = (options: Intl.DateTimeFormatOptions) =>
       getDateFormatter(locale, { timeZone, ...options });

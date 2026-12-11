@@ -3,7 +3,8 @@
 import { memo, type ReactNode } from 'react';
 import { CheckGlyph, MinusGlyph } from '../../core/glyphs.js';
 import type { Key, SelectableState } from '../../core/props.js';
-import { Glyph, useStrings } from '../../core/provider.js';
+import { Glyph, useText } from '../../core/provider.js';
+import { fieldStrings } from '../../core/strings/index.js';
 import { Collection, Header, ListBoxSection, Text } from '../../primitives/index.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { toCollectionKey } from '../../utils/to-collection-key.js';
@@ -36,7 +37,7 @@ function OptionRow({
   display: SelectOptionsDisplay;
 }) {
   const { isMultiple, blockedKeys, renderOption } = display;
-  const strings = useStrings();
+  const strings = useText(fieldStrings);
   return (
     <PickerOptionRow
       id={id}

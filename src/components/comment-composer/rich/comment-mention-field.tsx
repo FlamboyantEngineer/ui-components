@@ -4,8 +4,9 @@
 // completions (specs/COMMENT-COMPOSER.md, UIC-COMMENT-COMPOSER-2).
 
 import { useMemo } from 'react';
-import { useStrings } from '../../../core/provider.js';
-import type { UiStrings } from '../../../core/strings.js';
+import { useText } from '../../../core/provider.js';
+import type { TextOfModules } from '../../../core/strings.js';
+import { commonStrings, contentStrings } from '../../../core/strings/index.js';
 import { Avatar } from '../../avatar/avatar.js';
 import type { MessageComposerMessage } from '../../message-composer/composer-message.js';
 import {
@@ -26,7 +27,11 @@ const mentionTrigger = 'mention';
  * A suggestion for a candidate: its name, picture and second line (with a group's member count),
  * and the token it inserts.
  */
-function toSuggestion(candidate: MentionCandidate, mentions: CommentMentions, strings: UiStrings) {
+function toSuggestion(
+  candidate: MentionCandidate,
+  mentions: CommentMentions,
+  strings: TextOfModules<[typeof commonStrings, typeof contentStrings]>,
+) {
   const count = candidate.count === undefined ? null : strings.mentionGroupCount(candidate.count);
   const description = [candidate.description, count].filter(Boolean).join(' · ');
   return {
@@ -39,7 +44,10 @@ function toSuggestion(candidate: MentionCandidate, mentions: CommentMentions, st
 }
 
 /** `@` as a trigger whose source is the host's search. */
-function toMentionTrigger(mentions: CommentMentions, strings: UiStrings): MessageComposerTrigger {
+function toMentionTrigger(
+  mentions: CommentMentions,
+  strings: TextOfModules<[typeof commonStrings, typeof contentStrings]>,
+): MessageComposerTrigger {
   return {
     id: mentionTrigger,
     character: '@',
@@ -91,7 +99,7 @@ export function CommentMentionField({
   field: CommentMentionFieldProps;
   mentions: CommentMentions;
 }) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings);
   const triggers = useMemo(() => [toMentionTrigger(mentions, strings)], [mentions, strings]);
   const { value } = field;
   const { parse } = mentions;

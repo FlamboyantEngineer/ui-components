@@ -8,8 +8,9 @@ import { type KeyboardEvent, type RefObject, useEffect, useRef, useState } from 
 import type { GlyphComponent } from '../../core/glyph-types.js';
 import { CheckGlyph } from '../../core/glyphs.js';
 import type { Key, Tone } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
-import type { UiStrings } from '../../core/strings.js';
+import { useText } from '../../core/provider.js';
+import type { TextOfModules } from '../../core/strings.js';
+import { commonStrings, contentStrings, relationStrings } from '../../core/strings/index.js';
 import { useLocale } from '../../primitives/index.js';
 import { isFocusLost } from '../../utils/composed-focus.js';
 import { isContextMenuKey } from '../../utils/is-context-menu-key.js';
@@ -110,7 +111,10 @@ function separator(id: string): MenuEntry {
 }
 
 /** The kinds a cell menu offers: the matrix's kinds, or one kindless `related` entry. */
-function offeredKinds(kinds: readonly RelationMatrixKind[] | undefined, strings: UiStrings) {
+function offeredKinds(
+  kinds: readonly RelationMatrixKind[] | undefined,
+  strings: TextOfModules<[typeof commonStrings, typeof contentStrings, typeof relationStrings]>,
+) {
   return kinds?.length ? kinds : [{ id: '', label: strings.related }];
 }
 
@@ -123,7 +127,7 @@ const relationKind = (relation: RelationMatrixRelation | null) => relation?.kind
 function cellMenu(
   target: { row: RelationMatrixItem; column: RelationMatrixItem },
   options: MatrixMenuOptions,
-  strings: UiStrings,
+  strings: TextOfModules<[typeof commonStrings, typeof contentStrings, typeof relationStrings]>,
 ): MenuModel {
   const { row, column } = { row: target.row.id, column: target.column.id };
   const relation = options.index.get(row, column) ?? null;
@@ -170,7 +174,13 @@ function axisSides(axis: 'row' | 'column', isRtl: boolean) {
 function axisMenu(
   target: { axis: 'row' | 'column'; item: RelationMatrixItem; at: number; count: number },
   options: MatrixMenuOptions,
-  { strings, isRtl }: { strings: UiStrings; isRtl: boolean },
+  {
+    strings,
+    isRtl,
+  }: {
+    strings: TextOfModules<[typeof commonStrings, typeof contentStrings, typeof relationStrings]>;
+    isRtl: boolean;
+  },
 ): MenuModel {
   const sides = axisSides(target.axis, isRtl);
   const mirrored = target.axis === 'column' && isRtl;
@@ -214,7 +224,10 @@ function axisMenu(
 function resolveMenu(
   target: MenuTarget | null,
   options: MatrixMenuOptions,
-  context: { strings: UiStrings; isRtl: boolean },
+  context: {
+    strings: TextOfModules<[typeof commonStrings, typeof contentStrings, typeof relationStrings]>;
+    isRtl: boolean;
+  },
 ): MenuModel | null {
   if (!target) return null;
   const { rows, columns } = options;
@@ -278,7 +291,7 @@ export function useMatrixMenu(
     onKeyDown: (event: KeyboardEvent<HTMLElement>) => void;
   },
 ) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings, relationStrings);
   const { direction } = useLocale();
   const controller = useMenuController();
   const targetRef = useRef<HTMLElement | null>(null);

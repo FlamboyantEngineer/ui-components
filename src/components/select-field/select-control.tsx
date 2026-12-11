@@ -3,7 +3,8 @@
 import { useMemo, useRef } from 'react';
 import { measuredProperty } from '../../core/hooks.js';
 import type { Key } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings, contentStrings, fieldStrings } from '../../core/strings/index.js';
 import { isFilterableLength } from '../../utils/filterable-list.js';
 import { fromCollectionKey } from '../../utils/from-collection-key.js';
 import { toCollectionKey } from '../../utils/to-collection-key.js';
@@ -83,7 +84,7 @@ function useTrigger(
   props: Omit<SelectControlProps, 'control' | 'label'>,
   model: SelectModel,
 ) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings, fieldStrings);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const labelRef = useRef<HTMLSpanElement | null>(null);
   const ref = useMergedRefs(triggerRef, control.ref, props.triggerRef);
@@ -180,7 +181,7 @@ export function SelectControl({
   ...props
 }: SelectControlProps) {
   const { state, isMultiple } = props;
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings, fieldStrings);
   const model = useSelectModel(props);
   const list = useListProps(props, model);
   const actions = useSelectActions(props, model, list.isFilterable);

@@ -4,7 +4,8 @@ import { type ReactNode, type Ref, useContext, useLayoutEffect, useRef, useState
 import { DeleteGlyph, EditGlyph } from '../../core/glyphs.js';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, CallbackResult, Key, RefProps } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings, contentStrings } from '../../core/strings/index.js';
 import { isFocusLost } from '../../utils/focus-target.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { isThenable } from '../../utils/is-thenable.js';
@@ -109,7 +110,7 @@ function useMenuEntries({
   onEdit,
   onDelete,
 }: Pick<CommentThreadReplyProps, 'menuItems' | 'onEdit' | 'onDelete'>): MenuEntry[] {
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings);
   return [
     ...(onEdit ? [{ id: editKey, label: strings.edit, icon: EditGlyph }] : []),
     ...(onDelete
@@ -131,7 +132,7 @@ function CommentAuthor({
   isEdited: boolean;
   timeOptions: TimeOptions;
 }) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings);
   // A comment without a time, such as a proposed change's own post, shows none.
   const timeLine = time ? (
     <Attribution time={time} {...timeOptions} className={hooks.slotClass('time')} />
@@ -173,7 +174,7 @@ function CommentMenu({
   onEditStart: () => void;
   menuRef: Ref<HTMLButtonElement | HTMLAnchorElement>;
 }) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings);
   const [isConfirming, setIsConfirming] = useState(false);
   // A confirmation whose Delete is withdrawn ends, rather than coming back with it.
   if (isConfirming && !onDelete) setIsConfirming(false);
@@ -236,7 +237,7 @@ interface EditSession {
  * closes and takes the focus with it, the focus returns to the reply's menu.
  */
 function useReplyEditing(onEdit: CommentThreadReplyProps['onEdit'], canEdit: boolean) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings);
   const [session, setSession] = useState<EditSession | null>(null);
   if (session && !canEdit) setSession(null);
   const isEditing = session !== null && canEdit;
@@ -312,7 +313,7 @@ export function CommentThreadReply({
     save,
     menuRef,
   } = useReplyEditing(onEdit, onEdit !== undefined && !isReadOnly);
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings);
   return (
     <article
       {...rest}

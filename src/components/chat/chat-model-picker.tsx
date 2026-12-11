@@ -3,7 +3,8 @@
 import { SparklesGlyph } from '../../core/glyphs.js';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, Key, RefProps } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { chatModelPickerStrings } from '../../core/strings/index.js';
 import { Badge } from '../badge/badge.js';
 import type { IconSource } from '../icon/icon.js';
 import { Menu, MenuItem, MenuPopover, MenuSection, MenuTrigger } from '../menu/menu.js';
@@ -129,7 +130,7 @@ function ChatModelMenu({
   choice: ChatModelChoice;
   isDisabled: boolean;
 }) {
-  const strings = useStrings();
+  const strings = useText(chatModelPickerStrings);
   const { model, effort } = choice;
   const choose = (key: Key) => {
     // A menu still open as the picker becomes disabled closes; its items choose nothing meanwhile.
@@ -170,7 +171,7 @@ function ChatModelMenu({
  */
 export function ChatModelPicker(props: ChatModelPickerProps) {
   const { models, className, id, ref } = props;
-  const strings = useStrings();
+  const strings = useText(chatModelPickerStrings);
   const composer = useMessageComposerControls();
   // Disabled itself or with its composer: the trigger refuses to open and an open menu closes.
   const isDisabled = Boolean(props.isDisabled) || composer.isDisabled;

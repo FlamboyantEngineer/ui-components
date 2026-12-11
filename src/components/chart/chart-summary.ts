@@ -1,6 +1,7 @@
 'use client';
 
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { contentStrings, dashboardStrings } from '../../core/strings/index.js';
 import { useLocale } from '../../primitives/index.js';
 import { getListFormat } from '../../utils/intl-format.js';
 import { summarizeNumbers } from '../../utils/summarize-numbers.js';
@@ -18,7 +19,7 @@ interface ValueSummaryOptions {
 /** The text that describes drawn values: how many series and values, and the lowest and highest. */
 export function useValueSummary(options: ValueSummaryOptions): string {
   const { values, series, format, references = [] } = options;
-  const strings = useStrings();
+  const strings = useText(contentStrings, dashboardStrings);
   const { locale } = useLocale();
   const summary = summarizeNumbers(values);
   if (summary.count === 0) return strings.noData;

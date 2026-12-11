@@ -2,7 +2,8 @@
 
 import { type ReactNode, useId } from 'react';
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings, editingStrings } from '../../core/strings/index.js';
 import { usePress } from '../../primitives/index.js';
 import { mergeProps } from '../../utils/merge-props.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
@@ -69,7 +70,7 @@ function PaletteEntry({
  */
 export function FormLayoutDesigner<D = unknown>(props: FormLayoutDesignerProps<D>) {
   const { ref, className, id, renderInspector, palette = [], 'aria-label': ariaLabel } = props;
-  const strings = useStrings();
+  const strings = useText(commonStrings, editingStrings);
   const hintId = useId();
   const { model, canvasRef } = useFormLayoutDesigner(props);
   const { layout, selectedKey } = model;

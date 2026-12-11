@@ -8,7 +8,8 @@ import {
   type ReactNode,
   useContext,
 } from 'react';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings, contentStrings, fieldStrings } from '../../core/strings/index.js';
 import {
   CalendarStateContext,
   RangeCalendarStateContext,
@@ -45,7 +46,7 @@ function withLeadingCell(rows: ReactNode, renderCell: (index: number) => ReactNo
  * the week; it is no date, so it takes no focus and no selection.
  */
 function WeekNumber({ rowStart, rule }: { rowStart: string; rule: DateTimeFieldWeekNumbers }) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings, fieldStrings);
   const { locale } = useLocale();
   const week = getWeekNumber(rowStart, getMinimalWeekDays(rule, locale));
   return (
@@ -91,7 +92,7 @@ export function MonthCaption({ offset, months }: { offset: number; months: numbe
 
 /** Renders a grid's weekday header row after a week column header. */
 export function WeekHead(props: ComponentProps<'thead'>) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings, fieldStrings);
   return (
     <thead {...props}>
       {withLeadingCell(props.children, () => (

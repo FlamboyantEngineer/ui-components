@@ -1,6 +1,7 @@
+import { english } from '../locales/en/code.js';
 import { defineStrings } from '../message-format.js';
 /** Strings of code blocks. */
-interface CodeStrings {
+export interface CodeStrings {
   /** The heading of a code block without a title or language, by its variant (`code`, `terminal`). */
   codeBlockTitle: (variant: 'code' | 'terminal') => string;
   /** Copies a code block's code. */
@@ -22,7 +23,7 @@ interface CodeStrings {
 }
 
 /** The module's text, with the message values each text function reads its arguments as. */
-export const codeStrings = defineStrings<CodeStrings>({
+export const codeStrings = defineStrings<CodeStrings>(english, {
   codeBlockTitle: (variant) => ({ variant }),
   codeBlockCopyCommands: (count) => ({ count }),
   mathTooLong: (maxLength) => ({ maxLength }),

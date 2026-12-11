@@ -4,7 +4,8 @@ import { useMemo } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { presentationStrings } from '../../core/strings/index.js';
 import { type BarcodeFormat, encodeBarcode } from './encode-barcode.js';
 
 export interface BarcodeProps extends BaseProps, AriaLabellingProps, RefProps<HTMLDivElement> {
@@ -85,7 +86,7 @@ export function Barcode({
   'aria-label': ariaLabel,
   ...rest
 }: BarcodeProps) {
-  const strings = useStrings();
+  const strings = useText(presentationStrings);
   const { symbol, invalid } = useMemo(() => encodeBarcode(value, format), [value, format]);
   const name = formatNames[format];
   const label = symbol ? strings.barcodeOf(name, symbol.text) : strings.barcodeInvalid(name);

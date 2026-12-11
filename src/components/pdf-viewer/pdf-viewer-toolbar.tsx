@@ -10,7 +10,8 @@ import {
   MoreVerticalGlyph,
   SidebarGlyph,
 } from '../../core/glyphs.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings, contentStrings } from '../../core/strings/index.js';
 import { Input, Label, NumberField, useLocale } from '../../primitives/index.js';
 import { getNumberFormat } from '../../utils/intl-format.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
@@ -91,7 +92,7 @@ function pickSearchControls(search: PdfSearchControls): PdfSearchControls {
 
 /** The menu of document commands: rotating the pages, printing them and saving the file. */
 function PdfViewerCommands({ isReady, commands }: { isReady: boolean; commands: PdfCommands }) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings);
   return (
     <DropdownMenu
       iconOnly
@@ -124,7 +125,7 @@ function PdfViewerPageNav({
   currentPage,
   onPageChange,
 }: PdfViewerPageNavProps) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings);
   const { locale } = useLocale();
   return (
     <div {...hooks.slot('group')}>
@@ -199,7 +200,7 @@ export function PdfViewerToolbar({
   renderSearch,
   ...page
 }: PdfViewerToolbarProps) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings);
   return (
     <div {...hooks.slot('toolbar')} onKeyDown={onKeyDown}>
       <ToolbarRow overflow="scroll" justify="start" aria-label={strings.controlsFor(label)}>

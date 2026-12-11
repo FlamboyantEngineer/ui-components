@@ -12,7 +12,8 @@ import {
 } from 'react';
 import { ChevronDownGlyph, ChevronLeftGlyph, ChevronRightGlyph } from '../../core/glyphs.js';
 import type { BaseProps, ControlSize, Key, NativeProps, RefProps } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings } from '../../core/strings/index.js';
 import {
   Breadcrumb as AriaBreadcrumb,
   Breadcrumbs as AriaBreadcrumbs,
@@ -143,7 +144,7 @@ function moveFocus(event: KeyboardEvent<HTMLElement>, rtl: boolean) {
 
 /** The button after a crumb that opens the menu of the places beside it. */
 function CrumbMenu({ item, index, isDisabled, onAction }: CrumbMenuProps) {
-  const strings = useStrings();
+  const strings = useText(commonStrings);
   return (
     <DropdownMenu
       iconOnly

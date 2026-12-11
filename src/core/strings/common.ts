@@ -1,3 +1,4 @@
+import { english } from '../locales/en/common.js';
 import { defineStrings, toSelectKey } from '../message-format.js';
 import type { PresenceStatus } from '../props.js';
 /** The formatted parts of a segmented progress bar's value text. */
@@ -13,7 +14,7 @@ interface SegmentProgressText {
 }
 
 /** Strings shared by actions, navigation, overlays, collections and people. */
-interface CommonStrings {
+export interface CommonStrings {
   close: string;
   dismiss: string;
   confirm: string;
@@ -216,7 +217,7 @@ const spokenKeys = new Map<string, string>([
 ]);
 
 /** The module's text, with the message values each text function reads its arguments as. */
-export const commonStrings = defineStrings<CommonStrings>({
+export const commonStrings = defineStrings<CommonStrings>(english, {
   moreItems: (count) => ({ count }),
   panelPanes: (panel) => ({ panel }),
   collapsePanel: (panel) => ({ panel }),

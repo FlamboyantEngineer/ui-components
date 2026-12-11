@@ -1,6 +1,7 @@
 'use client';
 
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { chatQuestionStrings, commonStrings } from '../../core/strings/index.js';
 import { readOwn } from '../../utils/read-own.js';
 import { useRetainedState } from '../../utils/use-retained-state.js';
 import { Button } from '../button/button.js';
@@ -61,7 +62,7 @@ interface QuestionActionsProps {
  */
 function QuestionActions(props: QuestionActionsProps) {
   const { isSingle, canStep, isComplete, running, canSubmit, onDismiss } = props;
-  const strings = useStrings();
+  const strings = useText(chatQuestionStrings, commonStrings);
   if (isSingle && !canSubmit && !onDismiss) return null;
   return (
     <QuestionnaireActions className={hooks.slotClass('actions')}>

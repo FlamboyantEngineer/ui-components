@@ -4,7 +4,8 @@ import { type FocusEvent, useMemo, useRef } from 'react';
 import { useIsClockReadable, useToday } from '../../core/clock.js';
 import { createHooks } from '../../core/hooks.js';
 import type { Key } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { fieldStrings } from '../../core/strings/index.js';
 import {
   Calendar,
   type CalendarDate,
@@ -74,7 +75,7 @@ function DateTags({
   isDisabled: boolean;
   onRemove: (keys: Set<Key>) => void;
 }) {
-  const strings = useStrings();
+  const strings = useText(fieldStrings);
   const { locale } = useLocale();
   const items = useMemo(() => dates.map((date) => ({ date })), [dates]);
   if (dates.length === 0) return null;

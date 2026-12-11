@@ -3,7 +3,8 @@
 import { type JSX, type ReactElement, type ReactNode, useCallback } from 'react';
 import { measuredProperty } from '../../core/hooks.js';
 import type { Key } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings } from '../../core/strings/index.js';
 import {
   Collection,
   TreeItem,
@@ -129,7 +130,7 @@ function createRowElement<T>(options: RowElementOptions<T>) {
  */
 function TreeLoaderRow<T>(props: { itemKey: Key; isPending: boolean; store: TreeRowStore<T> }) {
   const { itemKey, store } = props;
-  const strings = useStrings();
+  const strings = useText(commonStrings);
   const isLoading = useTreeRowState(store, (states) => states.loads?.isLoading(itemKey) ?? false);
   // A branch loads once: not again after it loaded or failed (the row then offers a retry).
   const canLoad = useTreeRowState(
@@ -150,7 +151,7 @@ function TreeLoaderRow<T>(props: { itemKey: Key; isPending: boolean; store: Tree
 
 /** The notice an empty tree shows: a loading notice while loading, else the caller's message. */
 export function TreeEmptyState(props: { isLoading: boolean; emptyState: ReactNode }) {
-  const strings = useStrings();
+  const strings = useText(commonStrings);
   return (
     <EmptyState
       variant={props.isLoading ? 'loading' : 'empty'}
@@ -191,7 +192,7 @@ export function useTreeItemRenderer<T extends TreeItemData>(
 ): (item: T) => ReactElement {
   const { getTextValue, getChildren, hasChildItems, isItemPending, getHref } = options;
   const { reordering, registerRow, isItemNew } = options;
-  const newDescription = useStrings().treeItemNew;
+  const newDescription = useText(commonStrings).treeItemNew;
   const { currentKey, isIndeterminate, rename, loads } = options;
   const canMove = reordering?.isMovable;
   const store = useTreeRowStore<T>({ currentKey, isIndeterminate, rename, loads, canMove });

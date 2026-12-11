@@ -14,7 +14,8 @@ import {
 } from 'react';
 import { EyeGlyph, EyeSlashGlyph } from '../../core/glyphs.js';
 import { createHooks, type HookProps } from '../../core/hooks.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { fieldStrings } from '../../core/strings/index.js';
 import { Group, Input, TextArea } from '../../primitives/index.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { mergeProps, mergeRefs } from '../../utils/merge-props.js';
@@ -153,7 +154,7 @@ export function TextFieldFrame({
  * focus, and the caret, in the input.
  */
 function RevealButton({ label, isRevealed, isDisabled, onChange }: RevealButtonProps) {
-  const strings = useStrings();
+  const strings = useText(fieldStrings);
   return (
     <Button
       className={hooks.slotClass('reveal')}
@@ -170,7 +171,7 @@ function RevealButton({ label, isRevealed, isDisabled, onChange }: RevealButtonP
 
 /** The text's length, against `maxLength` when it has one. */
 function CharacterCount({ count, maxLength }: { count: number; maxLength?: number | undefined }) {
-  const strings = useStrings();
+  const strings = useText(fieldStrings);
   return <span {...hooks.slot('count')}>{strings.characterCount(count, maxLength)}</span>;
 }
 

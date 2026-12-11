@@ -3,7 +3,8 @@
 import type { ReactNode } from 'react';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { chatMessageStrings } from '../../core/strings/index.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { Spinner } from '../progress-bar/progress-bar.js';
 import { ActivityAnnouncer } from './activity-announcer.js';
@@ -38,7 +39,7 @@ export function ChatStatusLine({
   className,
   ...rest
 }: ChatStatusLineProps) {
-  const strings = useStrings();
+  const strings = useText(chatMessageStrings);
   if (!isRunning) return null;
   const label = activity === 'writing' ? '' : text || strings.chatThinking;
   return (

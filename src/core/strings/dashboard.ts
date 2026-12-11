@@ -1,6 +1,7 @@
+import { english } from '../locales/en/dashboard.js';
 import { defineStrings } from '../message-format.js';
 /** Strings of charts and dashboard grids. */
-interface DashboardStrings {
+export interface DashboardStrings {
   chartDifferentials: string;
   chartAddDifferential: (axis: string) => string;
   chartFreePosition: string;
@@ -124,7 +125,7 @@ interface DashboardStrings {
 }
 
 /** The module's text, with the message values each text function reads its arguments as. */
-export const dashboardStrings = defineStrings<DashboardStrings>({
+export const dashboardStrings = defineStrings<DashboardStrings>(english, {
   chartAddDifferential: (axis) => ({ axis }),
   chartCursor: (name) => ({ name }),
   chartAlignZero: (axis) => ({ axis }),

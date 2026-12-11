@@ -1,7 +1,8 @@
 // The rules of a decimal field: its bounds, step grid and scale, how a value is checked against
 // them, and how a value the reader typed or stepped settles onto them.
 
-import type { UiStrings } from '../../core/strings.js';
+import type { TextOfModules } from '../../core/strings.js';
+import type { fieldStrings } from '../../core/strings/index.js';
 import { warnInDevelopment } from '../../utils/warn-in-development.js';
 import type { FieldIssue } from '../field/field.js';
 import {
@@ -70,7 +71,7 @@ export function toDecimalRules(props: DecimalRuleProps): DecimalRules {
 }
 
 interface CheckContext {
-  strings: UiStrings;
+  strings: TextOfModules<[typeof fieldStrings]>;
   /** Writes a decimal in the locale, for the messages. */
   format: (value: string) => string;
 }

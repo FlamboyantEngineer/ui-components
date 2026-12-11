@@ -4,7 +4,8 @@ import { useId } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { contentStrings } from '../../core/strings/index.js';
 import { useNumberFormatter } from '../../primitives/index.js';
 import {
   resolveSparklineGeometry,
@@ -43,7 +44,7 @@ function useSeriesSummary(
   points: SparklineGeometry['points'],
   formatOptions: Intl.NumberFormatOptions | undefined,
 ): string {
-  const strings = useStrings();
+  const strings = useText(contentStrings);
   const { min, max, last } = points;
   const format = useNumberFormatter(formatOptions);
   if (!min || !max || !last) return strings.noData;

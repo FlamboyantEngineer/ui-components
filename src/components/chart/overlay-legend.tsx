@@ -1,7 +1,8 @@
 'use client';
 
 import type { Key } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { dashboardStrings } from '../../core/strings/index.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import { chartHooks, linkedChartHooks as hooks } from './chart-hooks.js';
 import { ChartLegend } from './chart-legend.js';
@@ -27,7 +28,7 @@ export function OverlayLegend({
   visibility: Visibility;
   onHighlight: (channel: Key) => void;
 }) {
-  const s = useStrings();
+  const s = useText(dashboardStrings);
   return (
     <div {...chartHooks.slot('legend')}>
       {lanes.map(({ channel }, series) => {

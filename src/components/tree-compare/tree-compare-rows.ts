@@ -1,7 +1,8 @@
 // What the tree comparison derives from its aligned rows: filtering, order, ancestors and names.
 
 import type { Key } from '../../core/props.js';
-import type { UiStrings } from '../../core/strings.js';
+import type { TextOfModules } from '../../core/strings.js';
+import type { commonStrings, structureStrings } from '../../core/strings/index.js';
 import type { ComparedTreeRow, CompareTreeNode } from '../../utils/compare-trees.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { walkTree } from '../../utils/walk-tree.js';
@@ -85,7 +86,10 @@ export function findNextChange<T extends CompareTreeNode>(
 }
 
 /** A row's accessible name and typeahead text: its label and how it differs. */
-export function nameRow<T extends CompareTreeNode>(row: ComparedTreeRow<T>, strings: UiStrings) {
+export function nameRow<T extends CompareTreeNode>(
+  row: ComparedTreeRow<T>,
+  strings: TextOfModules<[typeof commonStrings, typeof structureStrings]>,
+) {
   const { left, right } = row;
   const label = (right ?? left)?.label ?? '';
   switch (row.change) {

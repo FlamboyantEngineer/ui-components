@@ -1,6 +1,7 @@
+import { english } from '../locales/en/presentation.js';
 import { defineStrings } from '../message-format.js';
 /** Strings of carousels, guided tours, avatar groups, QR codes and barcodes. */
-interface PresentationStrings {
+export interface PresentationStrings {
   /** Describes the role of a carousel (`carousel`), read before its name. */
   carousel: string;
   /** Describes the role of a carousel's slide (`slide`), read before its position. */
@@ -30,7 +31,7 @@ interface PresentationStrings {
 }
 
 /** The module's text, with the message values each text function reads its arguments as. */
-export const presentationStrings = defineStrings<PresentationStrings>({
+export const presentationStrings = defineStrings<PresentationStrings>(english, {
   goToSlide: (position) => ({ position }),
   peopleCount: (count) => ({ count }),
   qrCodeOf: (value) => ({ value }),

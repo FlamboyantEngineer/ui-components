@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
-import { getDefaultStrings } from '../../core/strings.js';
+import { getDefaultText } from '../../core/strings.js';
 
-const defaultStrings = getDefaultStrings();
+const defaultStrings = getDefaultText(contentStrings, fieldStrings);
+import { contentStrings, fieldStrings } from '../../core/strings/index.js';
 import { countCodePoints, validateString } from './string-rules.js';
 
 describe('validateString', () => {

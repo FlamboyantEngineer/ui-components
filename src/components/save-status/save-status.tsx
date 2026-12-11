@@ -4,7 +4,8 @@ import { useRef, useState } from 'react';
 import { CheckGlyph, ErrorGlyph, type GlyphComponent, OfflineGlyph } from '../../core/glyphs.js';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings, contentStrings } from '../../core/strings/index.js';
 import { useDelayedFlag } from '../../utils/use-delayed-flag.js';
 import { useEnterExit } from '../../utils/use-enter-exit.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
@@ -53,7 +54,7 @@ export function SaveStatus({
   className,
   ...rest
 }: SaveStatusProps) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings);
   const rootRef = useRef<HTMLSpanElement>(null);
   const rootRefs = useMergedRefs(rootRef, ref);
   const isHidden = useDelayedFlag(phase === 'saved', hideSavedAfter);

@@ -2,7 +2,8 @@
 
 import { type RefCallback, useMemo, useRef, useState } from 'react';
 import type { Key } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { chatListStrings, commonStrings, contentStrings } from '../../core/strings/index.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import { useFocusHandover } from '../../utils/use-focus-handover.js';
 import { useLatest } from '../../utils/use-latest.js';
@@ -86,7 +87,7 @@ function ListLoadMore({
 }: Partial<Pick<LoadMoreProps, 'onLoadMore' | 'onLoadMoreError' | 'ref'>> & {
   isLoadingMore: boolean;
 }) {
-  const strings = useStrings();
+  const strings = useText(chatListStrings, commonStrings, contentStrings);
   if (!onLoadMore) return null;
   return (
     <LoadMore
@@ -111,7 +112,7 @@ function LoadingMoreRows({
   isLoadingMore: boolean;
   shape: ChatListLoadingRows;
 }) {
-  const strings = useStrings();
+  const strings = useText(chatListStrings, commonStrings, contentStrings);
   // The status stays mounted so a screen reader hears its text when the load starts.
   return (
     <>

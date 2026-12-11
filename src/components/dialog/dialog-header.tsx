@@ -1,7 +1,8 @@
 'use client';
 
 import { CloseGlyph } from '../../core/glyphs.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings } from '../../core/strings/index.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import type { DialogProps } from './dialog.js';
 import { dialogHooks as hooks } from './dialog-hooks.js';
@@ -19,7 +20,7 @@ export function BuiltInHeader({
   headerActions,
   showCloseButton,
 }: BuiltInHeaderProps) {
-  const strings = useStrings();
+  const strings = useText(commonStrings);
   return (
     <DialogHeader>
       <div {...hooks.slot('heading')}>

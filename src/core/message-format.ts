@@ -180,19 +180,27 @@ type MessageArguments<S> = {
     : never;
 };
 
+/** A text module's messages: one ICU MessageFormat message for each of its text keys. */
+export type ModuleMessages<S> = { readonly [K in keyof S]-?: string };
+
 /**
- * A module of built-in text (`src/core/strings/`): the message values each of its text functions
- * reads its arguments as, typed by the text `S` it declares.
+ * A module of built-in text (`src/core/strings/`): its English messages, the default text, and the
+ * message values each of its text functions reads its arguments as, typed by the text `S` it
+ * declares. A component reads only the modules it names, so it bundles only their English.
  */
 export interface StringModule<S> {
+  readonly english: ModuleMessages<S>;
   readonly arguments: MessageArguments<S>;
-  /** Carries the module's text type for `UiStrings`; never set. */
+  /** Carries the module's text type for `TextOfModules<[typeof commonStrings, typeof contentStrings]>`; never set. */
   readonly text?: S;
 }
 
-/** Declares a module of built-in text from the message values its text functions read. */
-export function defineStrings<S>(args: MessageArguments<S>): StringModule<S> {
-  return { arguments: args };
+/** Declares a module of built-in text from its English and the message values its text functions read. */
+export function defineStrings<S>(
+  english: ModuleMessages<S>,
+  args: MessageArguments<S>,
+): StringModule<S> {
+  return { english, arguments: args };
 }
 
 /** A kebab-case value as a `select` branch name, which cannot hold `-`: `in-progress` → `inProgress`. */

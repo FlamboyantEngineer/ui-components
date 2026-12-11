@@ -2,8 +2,9 @@
 
 import type { ReactElement, ReactNode } from 'react';
 import type { GlyphComponent } from '../../core/glyphs.js';
-import { useStrings } from '../../core/provider.js';
-import type { UiStrings } from '../../core/strings.js';
+import { useText } from '../../core/provider.js';
+import type { TextOfModules } from '../../core/strings.js';
+import { contentStrings, fieldStrings, tableStrings } from '../../core/strings/index.js';
 import { useLocale, useNumberFormatter } from '../../primitives/index.js';
 import {
   Field,
@@ -142,7 +143,7 @@ interface NumberRules {
   maxValue?: number | undefined;
   step?: number | undefined;
   format: (value: number) => string;
-  strings: UiStrings;
+  strings: TextOfModules<[typeof contentStrings, typeof fieldStrings, typeof tableStrings]>;
 }
 
 /** A finite number: NaN and the infinities read as no value, shown and submitted empty. */
@@ -194,7 +195,7 @@ interface NumberControlProps {
  * codec for a nondecimal base or quantities with units.
  */
 function NumberControl({ state, control, steps, config, radix, units }: NumberControlProps) {
-  const strings = useStrings();
+  const strings = useText(contentStrings, fieldStrings, tableStrings);
   const { locale } = useLocale();
   const formatter = useNumberFormatter(config.formatOptions);
   if (radix === 10 && !units) {
@@ -244,7 +245,7 @@ function NumberEntryField({
   units,
   ...props
 }: NumberEntryFieldProps) {
-  const strings = useStrings();
+  const strings = useText(contentStrings, fieldStrings, tableStrings);
   const { minValue, maxValue, step, formatOptions } = props;
   const formatter = useNumberFormatter(formatOptions);
   const {

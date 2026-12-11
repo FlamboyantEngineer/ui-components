@@ -5,7 +5,8 @@ import { useControllableState } from '../../core/controllable-state.js';
 import type { ExpansionProps } from '../../core/events.js';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, Key, NativeProps, RefProps } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings } from '../../core/strings/index.js';
 import { DisclosureGroup, DisclosureGroupStateContext } from '../../primitives/index.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { limitExpandedKeys } from '../disclosure/disclosure.js';
@@ -201,7 +202,7 @@ export function PropertyPanel({
   ...rest
 }: PropertyPanelProps) {
   const parent = useFieldScope();
-  const strings = useStrings();
+  const strings = useText(commonStrings);
   const [query, setQuery] = useControllableState(
     controlledQuery,
     defaultQuery ?? '',

@@ -1,7 +1,8 @@
 'use client';
 
 import type { JSX, ReactNode } from 'react';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings, contentStrings } from '../../core/strings/index.js';
 import { Cell, Row, TableFooter as AriaTableFooter } from '../../primitives/index.js';
 import { readOwn } from '../../utils/read-own.js';
 import { tableHooks as hooks } from './table-hooks.js';
@@ -57,7 +58,7 @@ function TableSummaryRow<T extends TableRow>({
   rows,
   pinOffsets,
 }: Pick<TableFooterProps<T>, 'structure' | 'rows' | 'pinOffsets'>) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings);
   const selectionPin = getColumnPin(structure, 'selection');
   const actionsPin = getColumnPin(structure, 'actions');
   return (
@@ -106,7 +107,7 @@ function TableSummaryRow<T extends TableRow>({
 
 /** Summary cells and optional ordinary actions remain outside the table's selectable rows. */
 export function TableFooter<T extends TableRow>(props: TableFooterProps<T>) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings);
   const { structure, trailingContent } = props;
   return (
     <AriaTableFooter {...hooks.slot('footer')}>

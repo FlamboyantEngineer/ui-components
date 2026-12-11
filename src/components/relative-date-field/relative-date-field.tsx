@@ -3,8 +3,9 @@
 import { useGetNow, useNow, useTimeZone } from '../../core/clock.js';
 import { useClockTick } from '../../core/clock-tick.js';
 import type { OpenStateProps } from '../../core/events.js';
-import { useStrings } from '../../core/provider.js';
-import type { UiStrings } from '../../core/strings.js';
+import { useText } from '../../core/provider.js';
+import type { TextOfModules } from '../../core/strings.js';
+import { commonStrings, fieldStrings, tableStrings } from '../../core/strings/index.js';
 import { useLocale } from '../../primitives/index.js';
 import { readDateBounds } from '../../utils/date-bounds.js';
 import { formatStableTime, untilMidnight } from '../../utils/relative-time.js';
@@ -125,7 +126,7 @@ function resolvePreset(preset: AnyPreset, context: PresetContext): RelativeDateV
 function labelPreset(
   preset: AnyPreset,
   context: Pick<PresetContext, 'kind' | 'locale'>,
-  strings: UiStrings,
+  strings: TextOfModules<[typeof commonStrings, typeof fieldStrings, typeof tableStrings]>,
 ): string {
   if ('getValue' in preset) return preset.label;
   if (context.kind !== 'date-range' || preset.label || preset.amount === 0) {
@@ -184,7 +185,7 @@ function isPickableValue(
  * reason or the bound in the message.
  */
 function useValueCheck(kind: RelativeDateFieldMode, bounds: ZonedBounds) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, fieldStrings, tableStrings);
   const { locale } = useLocale();
   return (value: RelativeDateValue | null): FieldIssue | null => {
     if (value !== null && !isReadableRelativeValue(value, kind)) {
@@ -205,7 +206,7 @@ function useValueCheck(kind: RelativeDateFieldMode, bounds: ZonedBounds) {
  * `<time>` element per end.
  */
 function Preview({ value, absolute }: { value: RelativeDateValue; absolute: string }) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, fieldStrings, tableStrings);
   const { locale } = useLocale();
   if (typeof value === 'string') {
     return (
@@ -273,7 +274,7 @@ function readPresets(
 export function RelativeDateField<K extends RelativeDateFieldMode = 'date'>(
   props: RelativeDateFieldProps<K>,
 ) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, fieldStrings, tableStrings);
   const { locale } = useLocale();
   const kind: RelativeDateFieldMode = props.mode ?? 'date';
   const timeZone = useTimeZone(props.timeZone);

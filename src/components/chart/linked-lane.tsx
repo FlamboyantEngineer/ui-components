@@ -1,7 +1,13 @@
 'use client';
 
 import { useId } from 'react';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import {
+  commonStrings,
+  contentStrings,
+  dashboardStrings,
+  fieldStrings,
+} from '../../core/strings/index.js';
 import { useLocale } from '../../primitives/index.js';
 import { isElement } from '../../utils/is-element.js';
 import { ChartAxis, type ChartAxisProps } from './chart-axis.js';
@@ -156,7 +162,7 @@ export function LinkedLane(settings: LaneProps) {
   const marks = getChartMarks(placement, [lane]);
   const diff = getDifferentialMarks(placement, lane);
   const { yAxis, yAxes } = settings;
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings, dashboardStrings, fieldStrings);
   const getItems = usePlacementMenu([lane], placement, {
     view,
     axes: yAxis ? [yAxis] : [],

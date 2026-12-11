@@ -1,6 +1,7 @@
+import { english } from '../locales/en/chat-tool.js';
 import { defineStrings, toSelectKey } from '../message-format.js';
 /** Strings of a chat's tool calls and their approvals. */
-interface ChatToolStrings {
+export interface ChatToolStrings {
   /** A tool call's status, shown beside its label. */
   toolCallStatus: (
     status:
@@ -60,7 +61,7 @@ function toDurationParts(milliseconds: number) {
 }
 
 /** The module's text, with the message values each text function reads its arguments as. */
-export const chatToolStrings = defineStrings<ChatToolStrings>({
+export const chatToolStrings = defineStrings<ChatToolStrings>(english, {
   toolCallStatus: (status) => ({ status: toSelectKey(status) }),
   toolCallDuration: (milliseconds, style) => ({ style, ...toDurationParts(milliseconds) }),
   copyToolCallPart: (part) => ({ part }),

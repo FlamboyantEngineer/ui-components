@@ -4,7 +4,8 @@
 
 import { useState } from 'react';
 import { ChevronLeftGlyph, ChevronRightGlyph } from '../../core/glyphs.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings, contentStrings, planningStrings } from '../../core/strings/index.js';
 import { ListBox, ListBoxItem, useLocale } from '../../primitives/index.js';
 import { getDateTimeFormat } from '../../utils/intl-format.js';
 import { Button } from '../button/button.js';
@@ -33,7 +34,7 @@ function toPeriodCalendar(locale: string): { calendar?: string } {
 /** The writers of a period in the locale: its full name, and its short text in the grid. */
 export function usePeriodFormats(granularity: PeriodGranularity) {
   const { locale } = useLocale();
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings, planningStrings);
   const isMonth = granularity === 'month';
   const calendar = toPeriodCalendar(locale);
   const fullOptions: Intl.DateTimeFormatOptions = { year: 'numeric', timeZone: 'UTC', ...calendar };
@@ -77,7 +78,7 @@ interface PeriodPickerProps {
  */
 export function PeriodPicker(props: PeriodPickerProps) {
   const { granularity, value, min, max, onPick } = props;
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings, planningStrings);
   const isRtl = useLocale().direction === 'rtl';
   const formats = usePeriodFormats(granularity);
   const [page, setPage] = useState(() => toPage(value ?? props.fallback));

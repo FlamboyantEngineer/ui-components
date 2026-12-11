@@ -3,8 +3,9 @@
 import type { ReactNode, Ref } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { FocusEventProps, KeyboardEventProps } from '../../core/events.js';
-import { useStrings } from '../../core/provider.js';
-import type { UiStrings } from '../../core/strings.js';
+import { useText } from '../../core/provider.js';
+import type { TextOfModules } from '../../core/strings.js';
+import { fieldStrings, tableStrings } from '../../core/strings/index.js';
 import { TextField as AriaTextField } from '../../primitives/index.js';
 import { isAutoGrowing } from '../../utils/use-auto-grow.js';
 import {
@@ -107,7 +108,11 @@ function isAbsoluteUrl(text: string): boolean {
  * form and a native submit agree: an email field takes one email address, a URL field an absolute
  * URL. Other types, and an empty value, have no type check.
  */
-function checkTextType(value: string, type: TextFieldType | undefined, strings: UiStrings) {
+function checkTextType(
+  value: string,
+  type: TextFieldType | undefined,
+  strings: TextOfModules<[typeof fieldStrings, typeof tableStrings]>,
+) {
   const text = value.trim();
   if (text === '') return null;
   if (type === 'email' && !emailPattern.test(text)) {
@@ -130,7 +135,7 @@ function checkTextType(value: string, type: TextFieldType | undefined, strings: 
 function useTextFieldControl<
   P extends FieldInputProps<string> & { type?: TextFieldType | undefined },
 >(props: P, rules: StringRules) {
-  const strings = useStrings();
+  const strings = useText(fieldStrings, tableStrings);
   return useFieldControl(props, {
     initialValue: '',
     emptyValue: '',

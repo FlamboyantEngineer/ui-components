@@ -1,7 +1,8 @@
 // A documented subset of JSON Schema checked against a JSON tree: types, enumerations, constants,
 // object properties, array items and the number, string and array limits.
 
-import type { UiStrings } from '../../core/strings.js';
+import type { TextOfModules } from '../../core/strings.js';
+import type { contentStrings, fieldStrings } from '../../core/strings/index.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import type { JsonNode, JsonPathStep } from './json-tree.js';
 import { isJsonValueEqual, stringifyJsonValue } from './json-value.js';
@@ -47,7 +48,7 @@ interface JsonSchemaIssue {
 interface Check {
   node: JsonNode;
   schema: JsonSchema;
-  strings: UiStrings;
+  strings: TextOfModules<[typeof contentStrings, typeof fieldStrings]>;
   issues: JsonSchemaIssue[];
 }
 
@@ -165,7 +166,7 @@ function getPropertySchema(schema: JsonSchema, key: string): JsonSchema | undefi
 export function validateJsonSchema(
   node: JsonNode,
   schema: JsonSchema,
-  strings: UiStrings,
+  strings: TextOfModules<[typeof contentStrings, typeof fieldStrings]>,
 ): JsonSchemaIssue[] {
   const issues: JsonSchemaIssue[] = [];
   const pending: Check[] = [{ node, schema, strings, issues }];

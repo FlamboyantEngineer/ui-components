@@ -1,7 +1,8 @@
 'use client';
 
-import { useStrings } from '../../core/provider.js';
-import type { UiStrings } from '../../core/strings.js';
+import { useText } from '../../core/provider.js';
+import type { TextOfModules } from '../../core/strings.js';
+import { fieldStrings, tableStrings } from '../../core/strings/index.js';
 import { readCountProp } from '../../utils/number-props.js';
 import {
   Field,
@@ -52,7 +53,7 @@ export interface PinInputProps extends FieldInputProps<string>, PinInputTextInpu
 function checkPinCode(
   value: string,
   cells: { length: number; type: PinInputType },
-  strings: UiStrings,
+  strings: TextOfModules<[typeof fieldStrings, typeof tableStrings]>,
 ): FieldIssue | null {
   const { length, type } = cells;
   if (value === '') return null;
@@ -90,7 +91,7 @@ export function PinInput({
   onComplete,
   ...props
 }: PinInputProps) {
-  const strings = useStrings();
+  const strings = useText(fieldStrings, tableStrings);
   const length = readCountProp(lengthProp, pinLengths, 'PinInput length');
   const { state, field, rest } = useFieldControl(props, {
     initialValue: '',

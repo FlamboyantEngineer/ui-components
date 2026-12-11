@@ -2,7 +2,8 @@
 
 import { useMemo } from 'react';
 import type { Key, Selection, SelectionMode } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { contentStrings, timelineStrings } from '../../core/strings/index.js';
 import { useDateFormatter, useNumberFormatter } from '../../primitives/index.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
@@ -83,7 +84,7 @@ function assigneesColumn(header: string, unassigned: string): TableColumns[numbe
 }
 
 function useColumns(hasAssignees: boolean): TableColumns {
-  const strings = useStrings();
+  const strings = useText(contentStrings, timelineStrings);
   const days = useDateFormatter({ dateStyle: 'medium', timeZone: 'UTC' });
   const percent = useNumberFormatter(percentFormat);
   return useMemo(() => {

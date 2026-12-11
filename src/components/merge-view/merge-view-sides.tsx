@@ -1,7 +1,8 @@
 'use client';
 
 import { memo, type ReactNode, type RefCallback, useId } from 'react';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { analysisStrings } from '../../core/strings/index.js';
 import type { ChunkWindow } from '../../utils/use-chunk-window.js';
 import { ScrollRegion } from '../scroll-region/scroll-region.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
@@ -35,7 +36,7 @@ interface MergeSidePaneProps extends MergePaneProps {
 const markers = { unchanged: '', changed: '•', conflict: '!' } as const;
 
 function LineRow({ line, rowRef }: { line: MergeLine; rowRef: RefCallback<Element> }) {
-  const strings = useStrings();
+  const strings = useText(analysisStrings);
   return (
     <tr ref={rowRef} {...hooks.slot('line', { change: line.change })}>
       <td {...hooks.slot('number')}>

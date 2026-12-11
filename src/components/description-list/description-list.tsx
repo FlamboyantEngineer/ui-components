@@ -4,7 +4,8 @@ import type { ReactNode } from 'react';
 import { useTimeZone } from '../../core/clock.js';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, NativeProps, RefProps } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings } from '../../core/strings/index.js';
 import { useLocale } from '../../primitives/index.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import {
@@ -89,7 +90,7 @@ export function DescriptionRow({
 }: DescriptionRowProps) {
   const { locale } = useLocale();
   const timeZone = useTimeZone();
-  const strings = useStrings();
+  const strings = useText(commonStrings);
   const shown =
     children === undefined && value !== undefined
       ? formatDescriptionValue(value, {

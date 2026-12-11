@@ -2,7 +2,8 @@
 
 import type { ReactNode } from 'react';
 import type { Orientation } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { fieldStrings, tableStrings } from '../../core/strings/index.js';
 import {
   Field,
   type FieldControlProps,
@@ -139,7 +140,7 @@ export function NumberRangeField({
   minStepsBetweenThumbs = 0,
   ...props
 }: NumberRangeFieldProps) {
-  const strings = useStrings();
+  const strings = useText(fieldStrings, tableStrings);
   const { minValue, maxValue } = readSliderGrid(props);
   const { state, field, rest, grid } = useSliderField(
     props,

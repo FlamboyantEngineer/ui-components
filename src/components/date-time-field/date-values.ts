@@ -1,7 +1,8 @@
 // A date-time field's value model: ISO 8601 texts by mode, the field's bounds, unavailable dates and
 // the localized text it shows for a value.
 
-import { getDefaultStrings } from '../../core/strings.js';
+import { getDefaultText } from '../../core/strings.js';
+import { commonStrings, contentStrings, fieldStrings } from '../../core/strings/index.js';
 import {
   formatIsoDate,
   fromDate,
@@ -264,13 +265,14 @@ export function formatDateValue(
     const start = toDate(value.start, single, options);
     const end = toDate(value.end, single, options);
     if (!start || !end) {
-      return (options.joinRange ?? getDefaultStrings().valueRange)(value.start, value.end);
+      return (
+        options.joinRange ?? getDefaultText(commonStrings, contentStrings, fieldStrings).valueRange
+      )(value.start, value.end);
     }
     if (end < start) {
-      return (options.joinRange ?? getDefaultStrings().valueRange)(
-        formatter.format(start),
-        formatter.format(end),
-      );
+      return (
+        options.joinRange ?? getDefaultText(commonStrings, contentStrings, fieldStrings).valueRange
+      )(formatter.format(start), formatter.format(end));
     }
     return formatter.formatRange(start, end);
   }

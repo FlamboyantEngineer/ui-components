@@ -2,7 +2,8 @@
 
 import { type ReactNode, useId } from 'react';
 import type { Key } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings, relationStrings } from '../../core/strings/index.js';
 import { useLocale } from '../../primitives/index.js';
 import { formatCount } from '../../utils/count.js';
 import { EmptyState } from '../empty-state/empty-state.js';
@@ -46,7 +47,7 @@ function Count({
 
 /** The column's title: what it lists, by the item it lists them for. */
 function useColumnTitle<T>(column: RelationColumn<T>, getTextValue: (item: T) => string): string {
-  const strings = useStrings();
+  const strings = useText(commonStrings, relationStrings);
   if (column.direction === 'item') return strings.relationItem;
   const source = getTextValue(column.source);
   return column.direction === 'upstream'
@@ -64,7 +65,7 @@ export function RelationColumnView<T extends { id: Key }>({
   column,
   context,
 }: RelationColumnViewProps<T>) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, relationStrings);
   const titleId = useId();
   const title = useColumnTitle(column, context.getTextValue);
   const { direction } = column;

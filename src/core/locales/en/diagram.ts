@@ -1,0 +1,7 @@
+// Generated from en.json by scripts/generate-locales.mjs. Edit the JSON file, not this one.
+import type { ModuleMessages } from '../../message-format.js';
+import type { DiagramStrings } from '../../strings/diagram.js';
+
+/** The English text of `src/core/strings/diagram.ts`, the default it renders with. */
+// prettier-ignore
+export const english: ModuleMessages<DiagramStrings> = {"diagram":"Diagram","diagramView":"View","diagramCanvasView":"Diagram","diagramOutlineView":"Outline","diagramNode":"node","diagramFit":"Fit to view","diagramPalette":"Palette","diagramEmpty":"No nodes","diagramSelected":"Selected.","diagramPortLabel":"{node}, {port}","diagramLeadsTo":"Leads to","diagramComesFrom":"Comes from","diagramOutgoing":"Leads to {labels}.","diagramIncoming":"Comes from {labels}.","diagramMoved":"{count, plural, one {{label} moved} other {# nodes moved}}","diagramConnecting":"Connecting from {port}. Choose a node or port and press Enter, or press Escape to cancel.","diagramConnected":"Connected {source} to {target}","diagramConnectCancelled":"Connection cancelled","diagramRemoved":"{count, plural, one {# item removed} other {# items removed}}","diagramRemoveConnection":"Remove connection from {source} to {target}","stateMachine":"State machine","stateMachineCurrent":"Current state.","stateMachineInitial":"Initial state.","stateMachineFinal":"Final state.","stateMachineAddTransition":"new transition","stateMachineEmpty":"No states"};

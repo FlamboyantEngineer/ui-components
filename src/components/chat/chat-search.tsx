@@ -2,7 +2,8 @@
 
 import { type RefObject, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { SearchGlyph } from '../../core/glyphs.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { chatWidgetStrings, commonStrings, contentStrings } from '../../core/strings/index.js';
 import { Button } from '../button/button.js';
 import { FindBar, FindBarLandmarkContext } from '../find-bar/find-bar.js';
 import { chatHooks as hooks } from './chat-hooks.js';
@@ -90,7 +91,7 @@ export function useChatSearch(messages: readonly ChatMessageData[]): ChatSearchM
 
 /** The button in the header that opens and closes the search. */
 export function ChatSearchToggle({ search }: { search: ChatSearchModel }) {
-  const strings = useStrings();
+  const strings = useText(chatWidgetStrings, commonStrings, contentStrings);
   const { toggleRef, isOpen, barId, toggle } = search;
   return (
     <Button
@@ -108,7 +109,7 @@ export function ChatSearchToggle({ search }: { search: ChatSearchModel }) {
 
 /** The find row under the header: the query, the match count, the steps and Close. */
 export function ChatSearchBar({ search }: { search: ChatSearchModel }) {
-  const strings = useStrings();
+  const strings = useText(chatWidgetStrings, commonStrings, contentStrings);
   if (!search.isOpen) return null;
   return (
     // The find row is part of its component, not a landmark of the page.

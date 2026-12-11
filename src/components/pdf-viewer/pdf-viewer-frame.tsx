@@ -1,7 +1,8 @@
 'use client';
 
 import { type KeyboardEvent, type ReactNode, useId, useState } from 'react';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { contentStrings } from '../../core/strings/index.js';
 import { clamp } from '../../utils/clamp.js';
 import { useElementSize } from '../../utils/use-element-size.js';
 import { ResizeHandle } from '../split-view/split-view.js';
@@ -24,7 +25,7 @@ export function PdfViewerFrame<V extends PdfViewport, C extends PdfTextContent>(
   sidebar,
   onKeyDown,
 }: PdfViewerFrameProps<V, C>) {
-  const strings = useStrings();
+  const strings = useText(contentStrings);
   const sidebarId = useId();
   const [element, setElement] = useState<HTMLDivElement | null>(null);
   const [preferredWidth, setPreferredWidth] = useState(200);

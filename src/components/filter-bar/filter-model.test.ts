@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { getDefaultStrings } from '../../core/strings.js';
+import { getDefaultText } from '../../core/strings.js';
 
-const defaultStrings = getDefaultStrings();
+const defaultStrings = getDefaultText(queryStrings);
+import { queryStrings } from '../../core/strings/index.js';
 import {
   changeFilterOperator,
   createFilterCondition,

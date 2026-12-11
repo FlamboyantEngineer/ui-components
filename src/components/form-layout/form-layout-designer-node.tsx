@@ -2,7 +2,8 @@
 
 import { createContext, type KeyboardEvent, type MouseEvent, use, useRef } from 'react';
 import { CloseGlyph, DragHandleGlyph } from '../../core/glyphs.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { contentStrings, editingStrings, fieldStrings } from '../../core/strings/index.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { isElement } from '../../utils/is-element.js';
 import { isMoveChord } from '../../utils/use-reorder-drag-and-drop.js';
@@ -42,7 +43,7 @@ function FormLayoutSlot({
   name: string;
 }) {
   const { model } = useDesigner();
-  const strings = useStrings();
+  const strings = useText(contentStrings, editingStrings, fieldStrings);
   const ref = useRef<HTMLDivElement>(null);
   const { dropProps, isDropTarget } = useFormLayoutSlotDrop({
     ref,
@@ -145,7 +146,7 @@ function NodeHeader({
   handleProps: Pick<ButtonProps, 'onPress' | 'onPressStart'>;
   onRemove: () => void;
 }) {
-  const strings = useStrings();
+  const strings = useText(contentStrings, editingStrings, fieldStrings);
   return (
     <div {...hooks.slot('header')}>
       {canEdit ? (

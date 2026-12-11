@@ -10,7 +10,8 @@ import {
   useRef,
   useState,
 } from 'react';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings, contentStrings } from '../../core/strings/index.js';
 import { clamp } from '../../utils/clamp.js';
 import { measureScale } from '../../utils/element-scale.js';
 import { isFocused } from '../../utils/focus-target.js';
@@ -123,7 +124,7 @@ function useThumbDrag(thumb: ThumbProps, travel: number) {
 
 function OverlayThumb({ onFocusChange, ...props }: ThumbProps & FocusProps) {
   const { orientation, viewport, viewportId, track, page, max, value, rtl } = props;
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings);
   const thumb = useFocusHandback(viewport, onFocusChange);
   useThumbWheel(thumb, { viewport, page, rtl });
   useThumbKeys(thumb, props);

@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from 'react';
 import type { Key } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { contentStrings, dashboardStrings } from '../../core/strings/index.js';
 import { linkedChartHooks as hooks } from './chart-hooks.js';
 import {
   type ChartHiddenKeysProps,
@@ -68,7 +69,7 @@ export function useChannelVisibility() {
 }
 
 export function useLinkedLegend(channel: LinkedChartChannel, visibility: ChartHiddenKeysProps) {
-  const strings = useStrings();
+  const strings = useText(contentStrings, dashboardStrings);
   const items = useMemo(() => legendItems(channel), [channel]);
   const [hidden, setHidden] = useHiddenKeys(visibility);
   const [front, setFront] = useState<Key>();

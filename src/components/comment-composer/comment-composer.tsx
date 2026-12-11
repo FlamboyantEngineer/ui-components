@@ -3,7 +3,8 @@
 import { type FocusEvent, type KeyboardEvent, useState } from 'react';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, CallbackResult, RefProps } from '../../core/props.js';
-import { usePersistentState, useStrings } from '../../core/provider.js';
+import { usePersistentState, useText } from '../../core/provider.js';
+import { commonStrings, contentStrings, tableStrings } from '../../core/strings/index.js';
 import { containsFocus, getComposedActiveElement } from '../../utils/composed-focus.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { isHTMLElement } from '../../utils/is-element.js';
@@ -248,7 +249,7 @@ function ComposerButtons({
   cancel: () => void;
   onSubmitted: () => void;
 }) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings, tableStrings);
   return (
     <div {...hooks.slot('actions')}>
       {actions.canCancel ? (
@@ -298,7 +299,7 @@ export function CommentComposer({
   ref,
   ...rest
 }: CommentComposerProps) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings, tableStrings);
   const [rootRef, setRootRef] = useForwardedRef(ref);
   const requestFocus = useFocusRequest();
   const focusTextBox = () => requestFocus(() => findTextBox(rootRef.current));

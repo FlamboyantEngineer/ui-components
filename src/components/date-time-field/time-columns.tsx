@@ -1,7 +1,8 @@
 'use client';
 
 import { useId, useMemo, useRef } from 'react';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { contentStrings, fieldStrings } from '../../core/strings/index.js';
 import { ListBox, ListBoxItem, useLocale } from '../../primitives/index.js';
 import { getDateTimeFormat, getNumberFormat } from '../../utils/intl-format.js';
 import { useWheelSteps } from '../../utils/use-wheel-steps.js';
@@ -138,7 +139,7 @@ export function TimeColumns({
   hourCycle: fieldHourCycle,
   bounds = wholeDay,
 }: TimeColumnsProps) {
-  const strings = useStrings();
+  const strings = useText(contentStrings, fieldStrings);
   const labelId = useId();
   const hourCycle = useHourCycle(fieldHourCycle);
   const text = useOptionText(hourCycle);

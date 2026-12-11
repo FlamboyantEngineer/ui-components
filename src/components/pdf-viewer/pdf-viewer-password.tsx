@@ -1,7 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { contentStrings } from '../../core/strings/index.js';
 import { Button } from '../button/button.js';
 import { TextField } from '../text-field/text-field.js';
 import { pdfViewerHooks as hooks } from './styling-hooks.js';
@@ -16,7 +17,7 @@ interface PdfViewerPasswordProps {
  * field, marked incorrect until it is changed.
  */
 export function PdfViewerPassword({ request }: PdfViewerPasswordProps) {
-  const strings = useStrings();
+  const strings = useText(contentStrings);
   const [password, setPassword] = useState('');
   const [submitted, setSubmitted] = useState<string | null>(null);
   const isRejected = request.failures > 0 && !request.isChecking;

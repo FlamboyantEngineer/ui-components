@@ -1,7 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings } from '../../core/strings/index.js';
 import { toErrorMessage } from '../../utils/to-error-message.js';
 import { runPendingAction } from '../button/button.js';
 import type { DialogAction } from './dialog.js';
@@ -36,7 +37,7 @@ export function useDialogActions(
   state: { isOpen: boolean; close: () => void },
   { primaryAction, secondaryAction }: DialogActionsOptions,
 ): DialogActions {
-  const strings = useStrings();
+  const strings = useText(commonStrings);
   const [running, setRunning] = useState<DialogActionSlot | null>(null);
   // Refuses a second request issued in the same turn, before the pending state renders.
   const runningRef = useRef<DialogActionSlot | null>(null);

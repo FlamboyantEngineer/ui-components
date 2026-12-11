@@ -1,6 +1,7 @@
 // Keyboard chord formatting: one canonical chord, shown in the notation of the reader's platform.
 
-import { getDefaultStrings } from '../../core/strings.js';
+import { getDefaultText } from '../../core/strings.js';
+import { commonStrings } from '../../core/strings/index.js';
 import { warnInDevelopment } from '../../utils/warn-in-development.js';
 
 export type ShortcutPlatform = 'mac' | 'windows' | 'linux';
@@ -254,8 +255,8 @@ export function formatShortcutAccessibleText(
   chord: ShortcutChord | ShortcutSequence,
   {
     platform = getShortcutPlatform(),
-    keyName = getDefaultStrings().shortcutKeyName,
-    joinSteps = getDefaultStrings().shortcutThen,
+    keyName = getDefaultText(commonStrings).shortcutKeyName,
+    joinSteps = getDefaultText(commonStrings).shortcutThen,
   }: ShortcutTextOptions = {},
 ): string {
   const names = spokenModifiers[platform === 'mac' ? 'mac' : 'other'];

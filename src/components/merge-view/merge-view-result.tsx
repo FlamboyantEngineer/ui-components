@@ -1,7 +1,8 @@
 'use client';
 
 import { memo } from 'react';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { analysisStrings } from '../../core/strings/index.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { Button } from '../button/button.js';
 import { TextField } from '../text-field/text-field.js';
@@ -55,7 +56,7 @@ export function getConflictId(baseId: string, conflict: number): string {
 /** One conflict, memoized on plain values, so typing in one conflict draws only that conflict. */
 const ConflictBlock = memo(function ConflictBlock(props: ConflictBlockProps) {
   const { block, conflict, total, state, labels, id, isCurrent, onResolve } = props;
-  const strings = useStrings();
+  const strings = useText(analysisStrings);
   const markers: ConflictMarkers = { ours: labels.ours, theirs: labels.theirs };
   const position = conflict + 1;
   const text = getConflictText(block.chunk, state, markers);

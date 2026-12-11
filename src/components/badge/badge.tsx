@@ -3,8 +3,9 @@
 import { type ReactNode, type RefObject, useRef } from 'react';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, NativeProps, RefProps, Size, Tone } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
-import type { UiStrings } from '../../core/strings.js';
+import { useText } from '../../core/provider.js';
+import type { TextOfModules } from '../../core/strings.js';
+import { commonStrings } from '../../core/strings/index.js';
 import { useLocale } from '../../primitives/index.js';
 import { formatCount, normalizeCount } from '../../utils/count.js';
 import { Icon, type IconSource, toIconProps } from '../icon/icon.js';
@@ -133,7 +134,7 @@ function AccessibleLabel({ children }: { children: string }) {
 /** The text a count is read as: the caller's label, else the uncapped count ("12 or more" with `more`). */
 function describeCount(
   { count, more, 'aria-label': ariaLabel }: Pick<BadgeCountProps, 'count' | 'more' | 'aria-label'>,
-  strings: UiStrings,
+  strings: TextOfModules<[typeof commonStrings]>,
   locale: string,
 ): string {
   if (ariaLabel !== undefined) return ariaLabel;
@@ -156,7 +157,7 @@ function CountBadge({
   'aria-label': ariaLabel,
   ...rest
 }: BadgeCountProps) {
-  const strings = useStrings();
+  const strings = useText(commonStrings);
   const { locale } = useLocale();
   const exact = normalizeCount(count);
   if (exact === undefined || (!showZero && exact === 0 && !more)) return null;

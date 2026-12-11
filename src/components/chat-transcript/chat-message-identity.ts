@@ -1,7 +1,8 @@
 'use client';
 
 import { useId } from 'react';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { chatMessageStrings, commonStrings } from '../../core/strings/index.js';
 import { getDisplayName } from '../avatar/avatar.js';
 import type { ChatMessageOrigin, ChatMessageProps, ChatMessageStatus } from './chat-message.js';
 import { useAbsoluteTime } from './chat-message-parts.js';
@@ -25,7 +26,7 @@ interface MessageIdentity {
 
 /** Generated DOM identities never replace the explicit aliases a transcript registers. */
 export function useMessageIdentity(options: MessageIdentityOptions): MessageIdentity {
-  const strings = useStrings();
+  const strings = useText(chatMessageStrings, commonStrings);
   const labelId = useId();
   const authorName = options.author
     ? getDisplayName(options.author.name, strings.unnamed)

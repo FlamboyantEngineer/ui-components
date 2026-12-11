@@ -2,7 +2,8 @@
 
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { chatMessageStrings, commonStrings } from '../../core/strings/index.js';
 import { getDisplayName } from '../avatar/avatar.js';
 
 export interface ChatTypingIndicatorProps extends RefProps<HTMLDivElement>, BaseProps {
@@ -20,7 +21,7 @@ const dotKeys = ['first', 'second', 'third'] as const;
  * mounted, empty while nobody types, so changes are announced.
  */
 export function ChatTypingIndicator({ names = [], className, ...rest }: ChatTypingIndicatorProps) {
-  const strings = useStrings();
+  const strings = useText(chatMessageStrings, commonStrings);
   const displayNames = names.map((name) => getDisplayName(name, strings.unnamed));
   const text = displayNames.length > 0 ? strings.chatTyping(displayNames) : null;
   return (

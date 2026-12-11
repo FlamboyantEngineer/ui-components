@@ -10,7 +10,8 @@ import {
 } from 'react';
 import { DragHandleGlyph } from '../../core/glyphs.js';
 import type { Key } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings, planningStrings } from '../../core/strings/index.js';
 import { useLocale } from '../../primitives/index.js';
 import { formatCount } from '../../utils/count.js';
 import { isElement } from '../../utils/is-element.js';
@@ -107,7 +108,7 @@ function ColumnHeaderLabel({
   limit,
   isCollapsed,
 }: Pick<BoardColumnHeaderProps, 'title' | 'titleId' | 'count' | 'limit' | 'isCollapsed'>) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, planningStrings);
   const { locale } = useLocale();
   const label = (
     <>
@@ -135,7 +136,7 @@ function ColumnHeaderLabel({
 export function BoardColumnHeader(props: BoardColumnHeaderProps) {
   const { columnKey, title, icon, titleId, count, limit, isOverLimit, isCollapsed } = props;
   const { onCollapsedChange, drag, onStep, actions } = props;
-  const strings = useStrings();
+  const strings = useText(commonStrings, planningStrings);
   const { direction } = useLocale();
   const columnDrag = useColumnHeaderDrag({ columnKey, title, drag });
   const { ref, isDragging, dropPosition, describedBy, startDrag } = columnDrag;

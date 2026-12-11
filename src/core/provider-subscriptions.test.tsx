@@ -11,9 +11,10 @@ import {
   useFormatMessage,
   useGlyph,
   useStorage,
-  useStrings,
+  useText,
 } from './provider.js';
 import { createMemoryStorage } from './storage.js';
+import { commonStrings, contentStrings, richTextStrings } from './strings/index.js';
 
 // Memoized consumer probes, one per service, count the renders a provider change causes through
 // context alone: their parent never re-renders them (UIC-PROVIDER-1.3).
@@ -34,7 +35,11 @@ const GlyphProbe = memo(function GlyphProbe() {
 });
 const StringsProbe = memo(function StringsProbe() {
   renders.strings();
-  return <output aria-label="Strings">{useStrings().close}</output>;
+  return (
+    <output aria-label="Strings">
+      {useText(commonStrings, contentStrings, richTextStrings).close}
+    </output>
+  );
 });
 const FormatProbe = memo(function FormatProbe() {
   renders.format();
