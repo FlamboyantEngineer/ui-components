@@ -1,7 +1,10 @@
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { TextField } from '../text-field/text-field.js';
 import { FieldPreviousValue } from './field.js';
 
 describe('FieldPreviousValue', () => {
@@ -68,5 +71,31 @@ describe('FieldPreviousValue', () => {
     );
     await user.click(screen.getByRole('button', { name: 'Restore Old' }));
     expect(onRestore).toHaveBeenCalledTimes(1);
+  });
+});
+
+/** A name field that hides its markers, its old name marked by plain text. */
+function Renamed() {
+  const [value, setValue] = useState('New name');
+  return (
+    <TextField
+      label="Name"
+      changeLayout="hidden"
+      value={value}
+      onChange={setValue}
+      endAdornment={
+        <FieldPreviousValue onRestore={() => setValue('Old name')}>Old name</FieldPreviousValue>
+      }
+    />
+  );
+}
+
+describe('FieldPreviousValue in a field that hides its markers', () => {
+  it("UIC-FIELD-6.7 offers Restore named by the marker's own text", async () => {
+    const user = userEvent.setup();
+    render(<Renamed />);
+    const input = screen.getByRole('textbox', { name: 'Name' });
+    await chooseFieldMenuItem(user, input, 'Restore Old name');
+    expect(input).toHaveValue('Old name');
   });
 });
