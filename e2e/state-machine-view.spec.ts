@@ -26,7 +26,7 @@ test.describe('State Machine View lab', () => {
     await expect(resting.locator('.ui-state-machine-view__initial-marker')).toHaveCount(1);
     await expect(resting.locator('.ui-diagram-canvas__edge')).toHaveCount(4);
     await expect(stateOf(resting, 'Closed')).toHaveAccessibleDescription(
-      'Initial state. Leads to Open (open), Locked (lock). Comes from Open (close), Locked (unlock).',
+      'Initial state. Leads to Open (open) and Locked (lock). Comes from Open (close) and Locked (unlock).',
     );
     await expect(
       stateOf(cell('current', 'vertical'), 'Open').locator('.ui-state-machine-view__state'),
