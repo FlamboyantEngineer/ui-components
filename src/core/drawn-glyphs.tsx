@@ -1,7 +1,7 @@
 'use client';
 
-// Glyphs drawn for this library: document formatting, layout, table borders and file types
-// (specs/PROVIDER.md, UIC-PROVIDER-2.1).
+// Glyphs drawn for this library: document formatting, layout, table borders, file types and view
+// navigation (specs/PROVIDER.md, UIC-PROVIDER-2.1).
 
 import {
   fileBadge3dModelPath,
@@ -38,12 +38,14 @@ import {
   pageFitHeightPath,
   pageLandscapePath,
   pagePortraitPath,
+  panPath,
   subscriptPath,
   superscriptPath,
   symbolPath,
   tableMergePath,
   tableOfContentsPath,
   tableUnmergePath,
+  zoomPerspectivePath,
 } from './glyph-paths.js';
 import {
   borderBottomStrokes,
@@ -52,6 +54,7 @@ import {
   borderOutsideStrokes,
   borderRightStrokes,
   borderTopStrokes,
+  orbitStrokes,
 } from './glyph-strokes.js';
 import {
   alignBottomCenterPath,
@@ -261,3 +264,6 @@ export const DecreaseFontSizeGlyph = /* @__PURE__ */ createGlyph(
   'decrease-font-size',
   decreaseFontSizePath,
 );
+export const PanGlyph = /* @__PURE__ */ createGlyph('pan', panPath);
+export const ZoomGlyph = /* @__PURE__ */ createGlyph('zoom', zoomPerspectivePath);
+export const OrbitGlyph = /* @__PURE__ */ createGlyph('orbit', orbitStrokes);

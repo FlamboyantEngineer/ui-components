@@ -276,3 +276,7 @@ export const tableOfContentsPath =
   'M3.75 6h1.5M8.25 6h12M6 12h1.5M10.5 12h9.75M6 18h1.5M10.5 18h9.75';
 export const borderAllPath =
   'M2.25 19.5h19.5M2.25 4.5h19.5M2.25 4.5v15M21.75 4.5v15M2.25 12h19.5M12 4.5v15';
+export const panPath =
+  'M12 3v18M3 12h18M14.121 5.121 12 3 9.879 5.121M9.879 18.879 12 21l2.121-2.121M5.121 9.879 3 12l2.121 2.121M18.879 14.121 21 12l-2.121-2.121';
+export const zoomPerspectivePath =
+  'M12 2.25 16.125 7.5h-2.25L15 15h3.75L12 21.75 5.25 15H9l1.125-7.5h-2.25Z';

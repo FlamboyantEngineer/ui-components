@@ -1,5 +1,5 @@
 // Glyphs drawn from several strokes of their own width and dash pattern: the table border glyphs,
-// a dotted grid of thin strokes with the chosen edges solid. Drawn for this library in the
+// a dotted grid of thin strokes with the chosen edges solid, and the orbit glyph's dashed axis. Drawn for this library in the
 // Heroicons outline style.
 
 import type { GlyphStroke } from './glyph-types.js';
@@ -22,4 +22,17 @@ export const borderTopStrokes: readonly GlyphStroke[] = [...dottedGrid, { d: 'M2
 export const borderOutsideStrokes: readonly GlyphStroke[] = [
   ...dottedGrid,
   { d: 'M2.25 19.5h19.5M2.25 4.5h19.5M2.25 4.5v15M21.75 4.5v15' },
+];
+
+/**
+ * A sphere with an orbit ring tilted toward the viewer: the ring crosses in front of the sphere,
+ * whose outline breaks under it, hides behind it at the back and ends in an arrowhead. The dashed
+ * axis shows above and below the sphere; each run starts and ends on a dash.
+ */
+export const orbitStrokes: readonly GlyphStroke[] = [
+  {
+    d: 'M16.137 15.232a5.25 5.25 0 0 1-8.274 0M6.774 12.503a5.25 5.25 0 1 1 10.452 0M2.838 10.224A9.75 3 0 1 0 19.469 9.322M21.828 8.228l-2.359 1.094 1.093 2.359',
+  },
+  { d: 'M12 2.25V6', dashArray: '0.75 2.25' },
+  { d: 'M12 18v3.75', dashArray: '0.75 2.25' },
 ];
