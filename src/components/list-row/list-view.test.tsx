@@ -710,7 +710,7 @@ describe('ListView', () => {
     expect(screen.getByRole('grid', { name: 'None' })).toHaveTextContent('No fruit');
   });
 
-  it('UIC-LIST-ROW-3.6 shows the loading row in place of the empty state while loading', () => {
+  it('UIC-LIST-ROW-3.6 UIC-COLLECTIONS-1.2 shows the loading row in place of the empty state while loading', () => {
     vi.stubGlobal(
       'IntersectionObserver',
       class {
@@ -718,14 +718,25 @@ describe('ListView', () => {
         disconnect() {}
       },
     );
-    const { container } = render(
-      <ListView aria-label="Fetching" items={[]} emptyState="No fruit" loadingState="loading">
-        {(item: { id: string; name: string }) => <ListViewItem title={item.name} />}
-      </ListView>,
-    );
-    expect(screen.getByRole('grid', { name: 'Fetching' })).not.toHaveTextContent('No fruit');
-    const loader = container.querySelector('.ui-list-view__loader');
-    expect(within(htmlElement(loader)).getByRole('status')).toHaveTextContent('Loading');
+    for (const loadingState of ['loading', 'loadingMore'] as const) {
+      const { container, unmount } = render(
+        <ListView
+          aria-label="Fetching"
+          items={[]}
+          emptyState="No fruit"
+          loadingState={loadingState}
+          onLoadMore={() => {}}
+        >
+          {(item: { id: string; name: string }) => <ListViewItem title={item.name} />}
+        </ListView>,
+      );
+      expect(screen.getByRole('grid', { name: 'Fetching' }), loadingState).not.toHaveTextContent(
+        'No fruit',
+      );
+      const loader = container.querySelector('.ui-list-view__loader');
+      expect(within(htmlElement(loader)).getByRole('status')).toHaveTextContent('Loading');
+      unmount();
+    }
   });
 });
 

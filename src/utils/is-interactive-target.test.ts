@@ -28,7 +28,7 @@ describe('isInteractiveTarget', () => {
     expect(isInteractiveTarget(null, container)).toBe(false);
   });
 
-  it('UIC-TABLE-14.1 UIC-PDF-VIEWER-11.2 leaves presses on focusable and editable content to it', () => {
+  it('UIC-TABLE-3.4 UIC-PDF-VIEWER-11.2 leaves presses on focusable and editable content to it', () => {
     const { container, find } = render(
       '<span class="tab" tabindex="0">Tab</span><span class="skip" tabindex="-1">Focus</span>' +
         '<span contenteditable="">Edit</span><span contenteditable="plaintext-only">Text</span>',
@@ -46,7 +46,7 @@ describe('isInteractiveTarget', () => {
     expect(isInteractiveTarget(find('.plain'), container)).toBe(false);
   });
 
-  it('UIC-TABLE-14.1 UIC-CARD-3.2 leaves presses on the library gesture surfaces to them', () => {
+  it('UIC-TABLE-3.4 UIC-CARD-3.2 leaves presses on the library gesture surfaces to them', () => {
     const { container, find } = render(
       '<div class="ui-number-field__track"><span class="ui-number-field__thumb"><b>thumb</b></span></div>' +
         '<span class="ui-number-field__scrubber" aria-hidden="true"></span>' +

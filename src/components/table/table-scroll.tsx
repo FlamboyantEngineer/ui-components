@@ -6,10 +6,11 @@ import { ResizableTableContainer } from '../../primitives/index.js';
 import { useCarriedFocus } from '../../utils/use-carried-focus.js';
 import { useCarriedScroll } from '../../utils/use-carried-scroll.js';
 import type { RevealLayout } from '../../utils/use-collection-handle.js';
+import { useFocusKeptInView } from '../../utils/use-focus-kept-in-view.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { tableHooks as hooks } from './table-hooks.js';
 import { TableVirtualizer } from './table-virtualizer.js';
-import { useFocusKeptInView } from './use-focus-kept-in-view.js';
+import { useCoveredEdges } from './use-covered-edges.js';
 
 interface TableScrollProps {
   /**
@@ -36,8 +37,9 @@ interface TableScrollProps {
 /**
  * The table's scroll area: a plain one around a static table, else React Aria's resizable container,
  * which measures its width for the column widths, around the virtualizer. A measured table keeps
- * the focused cell in view while its rows are measured. Focus and the scroll offset survive the
- * area or the grid mounting afresh.
+ * the focused cell in view while its rows are measured, and the area publishes what its sticky
+ * header, summary and pinned rows cover. Focus and the scroll offset survive the area or the grid
+ * mounting afresh.
  */
 export function TableScroll(props: TableScrollProps) {
   const { isVirtualized, layoutRef, rowHeight, measuresRows, hasGroupRow, widths, children } =
@@ -48,7 +50,8 @@ export function TableScroll(props: TableScrollProps) {
   const scrollRef = useCarriedScroll<HTMLDivElement>(mode);
   const carriedRef = useCarriedFocus<HTMLDivElement>(mode);
   const ref = useMergedRefs(scrollRef, carriedRef);
-  useFocusKeptInView(scrollRef, isVirtualized && measuresRows);
+  useFocusKeptInView(scrollRef, isVirtualized && measuresRows, mode);
+  useCoveredEdges(scrollRef, mode);
   if (!isVirtualized)
     return (
       <div ref={ref} className={hooks.slotClass('scroll')}>

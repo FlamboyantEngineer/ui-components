@@ -117,7 +117,7 @@ test.describe('Table lab', () => {
     await expect(demo.getByRole('row', { name: 'Child row' })).toBeVisible();
   });
 
-  test('UIC-TABLE-1.1 UIC-TABLE-3.1 UIC-TABLE-9.1 UIC-TABLE-11.1 UIC-TABLE-14.8 keeps similar row keys independent', async ({
+  test('UIC-TABLE-1.1 UIC-TABLE-3.1 UIC-TABLE-9.1 UIC-TABLE-11.1 keeps similar row keys independent', async ({
     page,
     lab,
   }) => {
@@ -989,8 +989,8 @@ test.describe('Table lab', () => {
     });
     const labels = grid.locator('.ui-table__group-label');
     await expect(labels).toHaveCount(3);
-    await expect(labels.nth(0)).toContainText('0999-05-01');
-    await expect(labels.nth(1)).toContainText('2024-05-01');
+    await expect(labels.nth(0)).toContainText('May 1, 999');
+    await expect(labels.nth(1)).toContainText('May 1, 2024');
     await expect(grid.locator('.ui-table__group-count')).toHaveText(['1', '2', '1']);
     await expect(grid.getByRole('row', { name: /^Unreadable crate/ })).toBeVisible();
     await lab.expectAccessible('[data-lab="grouping-dates"]');

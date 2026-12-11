@@ -47,6 +47,7 @@ import { useCarriedFocus } from '../../utils/use-carried-focus.js';
 import { useCarriedScroll } from '../../utils/use-carried-scroll.js';
 import { useCollectionDragAndDrop } from '../../utils/use-collection-drag-and-drop.js';
 import { useEmptyStateRender } from '../../utils/use-empty-state-render.js';
+import { useFocusKeptInView } from '../../utils/use-focus-kept-in-view.js';
 import { useHeldSelection } from '../../utils/use-held-selection.js';
 import { useKeptCollectionAttributes } from '../../utils/use-kept-collection-attributes.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
@@ -237,13 +238,15 @@ function ListViewElement<T extends object>({
   // Turning virtualization on or off, or reordering on for the first time, mounts the list afresh;
   // the focused row and the scroll offset carry over.
   const mode = `${String(virtualized)} ${String(drag.hasHooks)}`;
-  const carriedRef = useMergedRefs(
-    useCarriedFocus<HTMLDivElement>(mode),
-    useCarriedScroll<HTMLDivElement>(mode),
-  );
+  const scrollRef = useCarriedScroll<HTMLDivElement>(mode);
+  const carriedRef = useMergedRefs(useCarriedFocus<HTMLDivElement>(mode), scrollRef);
+  // Rows measured shorter or taller than their estimate move the focused row after the scroll that
+  // revealed it, so it is revealed again (UIC-LIST-ROW-3.6).
+  useFocusKeptInView(scrollRef, measuredRows, mode);
   const keptRef = useKeptCollectionAttributes<HTMLDivElement>(rest);
   const listRef = useMergedRefs(carriedRef, keptRef, ref);
-  const renderEmpty = useEmptyStateRender(loadingState === 'loading' ? undefined : emptyState);
+  // While any loading state is set, the loader stands in for the empty state (UIC-COLLECTIONS-1.2).
+  const renderEmpty = useEmptyStateRender(loadingState === undefined ? emptyState : undefined);
   const list = (
     <GridList
       key={String(drag.hasHooks)}

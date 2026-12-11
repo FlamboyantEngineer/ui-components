@@ -1,7 +1,10 @@
+'use client';
+
 // Whether a table renders only the rows in view (specs/TABLE.md, UIC-TABLE-7.3).
 
 import { useMemo } from 'react';
 import { AUTOMATIC_VIRTUALIZATION_COUNT } from '../../utils/automatic-virtualization.js';
+import { useIsClient } from '../../utils/use-is-client.js';
 import { hasMoreItems } from '../../utils/walk-tree.js';
 import type { TableProps } from './table.js';
 import type { TableRow } from './table-rows.js';
@@ -16,6 +19,7 @@ type VirtualizationProps<T extends TableRow> = Pick<
   | 'pinnedRows'
   | 'cellWrap'
   | 'rowHeight'
+  | 'serverRowCount'
 >;
 
 /** Whether the table draws more than 100 rows at once, nested rows included, open or not. */
@@ -35,7 +39,7 @@ function hasMoreRows<T extends TableRow>(
  * `resolveVirtualized` for a rendering table: the rows are counted again only when they, their
  * nested rows or the page size change, so sorting or filtering reads no row again.
  */
-export function useVirtualized<T extends TableRow>(props: VirtualizationProps<T>): boolean {
+function useVirtualized<T extends TableRow>(props: VirtualizationProps<T>): boolean {
   const { virtualized, rows, getChildRows, pagination } = props;
   const pageSize = pagination?.pageSize;
   const hasManyRows = useMemo(
@@ -43,6 +47,30 @@ export function useVirtualized<T extends TableRow>(props: VirtualizationProps<T>
     [virtualized, rows, getChildRows, pageSize],
   );
   return resolveVirtualized(props, hasManyRows);
+}
+
+/** The rows a table that virtualizes draws on the server by default. */
+const SERVER_ROW_COUNT = 20;
+
+/** Whether a table virtualizes now, and the rows it draws on the server while it does not yet. */
+interface ClientVirtualization {
+  virtualized: boolean;
+  serverRowCount: number | undefined;
+}
+
+/**
+ * Whether the table virtualizes now, and how many rows it draws while it does not yet. The server
+ * knows no viewport, so a virtualizer would draw no row there: a table that virtualizes draws its
+ * first `serverRowCount` rows as a plain table on the server and while hydrating, so the first
+ * paint shows data, and virtualizes from the first client render after hydration (UIC-TABLE-7.3).
+ */
+export function useClientVirtualized<T extends TableRow>(
+  props: VirtualizationProps<T>,
+): ClientVirtualization {
+  const virtualizes = useVirtualized(props);
+  const isClient = useIsClient();
+  if (!virtualizes || isClient) return { virtualized: virtualizes, serverRowCount: undefined };
+  return { virtualized: false, serverRowCount: props.serverRowCount ?? SERVER_ROW_COUNT };
 }
 
 /**

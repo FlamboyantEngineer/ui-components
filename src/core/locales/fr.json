@@ -608,6 +608,7 @@
   "noItems": "Aucun élément",
   "moveSelectedTo": "Déplacer la sélection vers {label}",
   "moveAllTo": "Tout déplacer vers {label}",
+  "itemsMovedTo": "{count, plural, one {# élément déplacé vers {label}} other {# éléments déplacés vers {label}}}",
   "cascaderLoadFailed": "Impossible de charger ces options",
   "cascaderOpensLevel": "Ouvre d’autres options",
   "cascaderPathSeparator": "/",

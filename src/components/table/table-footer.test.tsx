@@ -131,8 +131,12 @@ describe('Table summary row', { timeout: 15_000 }, () => {
     try {
       renderFruit({ rows: many, virtualized: true, rowHeight: 28 });
       const footer = requireDefined(document.querySelector('.ui-table__footer'));
-      expect(within(htmlElement(footer)).getByRole('row')).toHaveTextContent('500 fruit500 g');
+      const summary = within(htmlElement(footer)).getByRole('row');
+      expect(summary).toHaveTextContent('500 fruit500 g');
       expect(screen.queryByRole('row', { name: /Fruit 500/ })).not.toBeInTheDocument();
+      // The header, 500 rows and the summary: the summary is the grid's last row.
+      expect(screen.getByRole('grid')).toHaveAttribute('aria-rowcount', '502');
+      expect(summary).toHaveAttribute('aria-rowindex', '502');
     } finally {
       for (const name of Object.keys(sizes)) {
         Reflect.deleteProperty(HTMLElement.prototype, name);

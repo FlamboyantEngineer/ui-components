@@ -9,7 +9,7 @@ import type { CollectionDragAndDropOptions } from '../../utils/use-reorder-drag-
 import type { TableProps } from './table.js';
 import { createTableAriaKeys, createTableRowAction, useTableKeyIndex } from './table-aria-keys.js';
 import type { TableBodyProps, TableStatus } from './table-body.js';
-import { listVisibleRows } from './table-groups.js';
+import { listVisibleRows, type TableBodyNode } from './table-groups.js';
 import { pickAriaProps, type TableAriaProps } from './table-props.js';
 import { resolveGroupReorder } from './table-reorder-groups.js';
 import type { TableColumn, TableRow } from './table-rows.js';
@@ -65,10 +65,14 @@ type StatusProps = Pick<
   'errorMessage' | 'loadingState' | 'loadingMessage' | 'emptyState'
 >;
 
+/**
+ * The notice the body shows in place of its rows. While more rows load, an empty table shows the
+ * loader row alone, not the empty notice (UIC-COLLECTIONS-1.2).
+ */
 function resolveStatus(props: StatusProps, isEmpty: boolean): TableStatus | null {
   if (props.errorMessage !== undefined && props.errorMessage !== null) return 'error';
   if (props.loadingState === 'loading') return 'loading';
-  return isEmpty ? 'empty' : null;
+  return isEmpty && props.loadingState !== 'loadingMore' ? 'empty' : null;
 }
 
 function useStatusMessage(props: StatusProps, status: TableStatus | null): ReactNode {
@@ -180,6 +184,48 @@ function mergeRootProps<T extends TableRow>(
   );
 }
 
+/**
+ * The first `budget.left` nodes in reading order, nested ones counted, each kept whole where none of
+ * its descendants is dropped.
+ */
+function takeNodes<T, N extends TableBodyNode<T>>(
+  nodes: readonly N[],
+  budget: { left: number },
+): N[] {
+  const taken: N[] = [];
+  for (const node of nodes) {
+    if (budget.left <= 0) break;
+    budget.left -= 1;
+    // A group's children are rows or groups, a row's are rows: each keeps its own kind.
+    const children: readonly TableBodyNode<T>[] = takeNodes<T, TableBodyNode<T>>(
+      node.children,
+      budget,
+    );
+    taken.push(children.length === node.children.length ? node : { ...node, children });
+  }
+  return taken;
+}
+
+/**
+ * The body nodes the grid hands React Aria's collection: every node, or only the first
+ * `serverRowCount` while a table that virtualizes is drawn on the server and hydrated as a plain
+ * table (UIC-TABLE-7.3). React Aria builds a table's server collection by committing it once per
+ * row, each commit reading every row so far, so handing it every row would cost time growing with
+ * the square of the rows.
+ */
+function useDrawnNodes<T>(
+  nodes: readonly TableBodyNode<T>[],
+  serverRowCount: number | undefined,
+): readonly TableBodyNode<T>[] {
+  return useMemo(
+    () =>
+      serverRowCount === undefined
+        ? nodes
+        : takeNodes<T, TableBodyNode<T>>(nodes, { left: serverRowCount }),
+    [nodes, serverRowCount],
+  );
+}
+
 /** The current body and the caller's loading and retry controls. */
 function createBody<T extends TableRow>(
   options: TableGridOptions<T>,
@@ -261,6 +307,7 @@ export function useTableGrid<T extends TableRow>(options: TableGridOptions<T>): 
     !structure.isVirtualized && view.pinned.top.length + view.pinned.bottom.length > 0;
   const rowPins = usePinnedOffsets(hasPinnedRows);
   const status = resolveStatus(options, body.nodes.length === 0);
+  const drawnNodes = useDrawnNodes(body.nodes, options.serverRowCount);
   const message = useStatusMessage(options, status);
   const activeReordering = reorderView.reorder ? reordering : null;
   const model = useRowModel(options, {
@@ -298,7 +345,7 @@ export function useTableGrid<T extends TableRow>(options: TableGridOptions<T>): 
     pinOffsets: pinned.offsets,
     onPinOffsets: pinned.report,
     onRowAction: createTableRowAction(keyIndex, onRowAction),
-    body: createBody(options, { nodes: body.nodes, model, status, message }),
+    body: createBody(options, { nodes: drawnNodes, model, status, message }),
     rootProps: mergeRootProps(columns, {
       reordering: activeReordering,
       sort: view.sort,

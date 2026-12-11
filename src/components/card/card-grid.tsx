@@ -166,7 +166,8 @@ function CardGridElement<T extends object>({
   ref,
   ...rest
 }: CardGridProps<T>) {
-  const renderEmpty = useEmptyStateRender(loadingState === 'loading' ? undefined : emptyState);
+  // While any loading state is set, the loader stands in for the empty state (UIC-COLLECTIONS-1.2).
+  const renderEmpty = useEmptyStateRender(loadingState === undefined ? emptyState : undefined);
   const selection = useHeldSelection({ selectedKeys, defaultSelectedKeys, onSelectionChange });
   const isVirtual = virtualized || layout !== 'grid';
   const carriedRef = useCarriedFocus<HTMLDivElement>(isVirtual ? layout : 'plain');

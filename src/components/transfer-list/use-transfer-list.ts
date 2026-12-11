@@ -25,6 +25,8 @@ interface TransferListOptions {
   onChange: ((value: Key[]) => void) | undefined;
   disabledKeys: Iterable<Key> | undefined;
   isDisabled: boolean;
+  /** Called with the number of items a move across took and the side they left. */
+  onTransferred?: ((count: number, from: TransferListSide) => void) | undefined;
 }
 
 /** One side's rows, filter and selection, as its pane draws them. */
@@ -145,6 +147,7 @@ export function useTransferList(options: TransferListOptions) {
         ? { available: noKeys, chosen: moved }
         : { available: moved, chosen: noKeys },
     );
+    options.onTransferred?.(moved.size, from);
   };
   // Up and down step among the rows the chosen side shows; rows its filter hides keep their places.
   const shownChosen = sides.chosen.shown.map((item) => item.id);

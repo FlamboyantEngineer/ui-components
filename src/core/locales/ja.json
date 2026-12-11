@@ -608,6 +608,7 @@
   "noItems": "項目はありません",
   "moveSelectedTo": "選択した項目を{label}へ移動",
   "moveAllTo": "すべてを{label}へ移動",
+  "itemsMovedTo": "{count} 件を{label}へ移動しました",
   "cascaderLoadFailed": "これらのオプションを読み込めませんでした",
   "cascaderOpensLevel": "さらにオプションを開きます",
   "cascaderPathSeparator": "/",

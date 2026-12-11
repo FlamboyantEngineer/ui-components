@@ -87,6 +87,8 @@
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
+  /* Reveals stop a focused row clear of the sticky header, summary and pinned rows. */
+  scroll-padding-block: var(--ui-table-covered-start, 0) var(--ui-table-covered-end, 0);
   border: 1px solid var(--ref-border);
   border-radius: var(--ref-radius);
   background: var(--ref-canvas);
