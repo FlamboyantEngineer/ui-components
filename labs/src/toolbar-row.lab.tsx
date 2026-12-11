@@ -84,7 +84,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="Toolbar edge fades"
-      description="Edge fades are on by default: a fade covers each edge that hides tools, under the chevron. With showEdgeFades={false} a scrolling row draws only its chevrons, on the canvas."
+      description="The fades=on example enables showEdgeFades. Each fade sits under the chevron at an edge that hides tools."
     >
       <ToolbarEdgeFades />
     </LabSection>

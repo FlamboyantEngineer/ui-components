@@ -243,7 +243,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="Overflow"
-      description="Ten long tabs in a 360px column. Selecting a tab glides it toward the middle of the strip, and a fade covers each edge that hides tabs."
+      description="Ten long tabs in a 360px column. Selecting a tab glides it toward the middle of the strip."
     >
       <div data-lab-overflow="" style={{ width: 360 }}>
         <CityTabs label="Cities" />
@@ -251,14 +251,14 @@ mountLab(
     </LabSection>
     <LabSection
       title="Edge fades"
-      description="Fades are on by default: roll the wheel over the first list and a fade covers each edge that hides tabs, as in the toolbar scroller. The second list passes showEdgeFades={false}."
+      description="The first list enables showEdgeFades. Scroll it to see the fade at each edge that hides tabs. The second list uses the default."
     >
       <div style={{ display: 'grid', gap: 16 }}>
         <div data-lab-fades="on" style={{ width: 360 }}>
-          <CityTabs label="Places with fades" />
+          <CityTabs label="Places with fades" showEdgeFades />
         </div>
         <div data-lab-fades="off" style={{ width: 360 }}>
-          <CityTabs label="Places without fades" showEdgeFades={false} />
+          <CityTabs label="Places without fades" />
         </div>
       </div>
     </LabSection>

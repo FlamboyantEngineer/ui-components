@@ -55,7 +55,7 @@ export interface ChatListProps
    * are no more. A returned promise keeps the row pending until it settles.
    */
   onLoadMore?: LoadMoreProps['onLoadMore'];
-  /** Asks the stylesheet to fade the last rows toward the Load more row (`data-edge-fades`). Defaults to `true`; `false` draws none. */
+  /** Asks the stylesheet to fade the last rows toward the Load more row (`data-edge-fades`). Defaults to `false`. */
   showEdgeFades?: boolean | undefined;
   /** Receives a failed `onLoadMore`, a throw or a rejected promise; without it the error is rethrown. */
   onLoadMoreError?: LoadMoreProps['onLoadMoreError'];
@@ -265,7 +265,7 @@ export const ChatList = memoizeCollection(function ChatList({
   heading,
   onLoadMore,
   onLoadMoreError,
-  showEdgeFades = true,
+  showEdgeFades = false,
   loadingState,
   loadingRows = 'titles',
   emptyState,

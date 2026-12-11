@@ -522,7 +522,7 @@ mountLab(
     <ScrollRegionOptionCases />
     <LabSection
       title="Edge distances"
-      description="Every region publishes how far the content reaches past each edge, with native and overlay scrollbars. By default the reference stylesheet fades each such edge, as deep as the distance up to 8px; the fades=off column passes showEdgeFades={false}."
+      description="Every region publishes how far the content reaches past each edge, with native and overlay scrollbars. The fades=on column enables showEdgeFades. Each edge fades to the measured distance, up to 8px."
     >
       <StateMatrix
         axes={{ scrollbar: ['native', 'overlay'] as const, fades: ['off', 'on'] as const }}
@@ -530,7 +530,7 @@ mountLab(
           <div style={frame(220, 120)}>
             <ScrollRegion
               scrollbar={scrollbar}
-              showEdgeFades={fades === 'on'}
+              showEdgeFades={fades === 'on' || undefined}
               role="region"
               aria-label={`Cities, ${scrollbar}, fades ${fades}`}
               tabIndex={0}

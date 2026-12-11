@@ -60,7 +60,7 @@ export interface ToolbarRowProps<T extends ToolbarRowItem = ToolbarRowItem>
   items?: readonly T[] | undefined;
   /** Draws one tool of `items`. */
   renderItem?: ((item: T) => ReactNode) | undefined;
-  /** With `overflow="scroll"`, draws a decorative fade over each edge that hides controls. Defaults to `true`; `false` draws none. */
+  /** With `overflow="scroll"`, draws a decorative fade over each edge that hides controls. Defaults to `false`. */
   showEdgeFades?: boolean | undefined;
   /** With scrolling overflow, draw paging buttons at overflowing edges. Defaults to true. */
   showScrollButtons?: boolean | undefined;
@@ -152,7 +152,7 @@ function ToolbarRowStrip({ role, orientation, stripRef, children, ...rest }: Too
 function resolveScrollControls({
   isScroll,
   showScrollButtons = true,
-  showEdgeFades = true,
+  showEdgeFades = false,
 }: {
   isScroll: boolean;
   showScrollButtons: boolean | undefined;
