@@ -4,7 +4,12 @@ import { useMemo } from 'react';
 import { useStrings } from '../../core/provider.js';
 import { useLocale } from '../../primitives/index.js';
 import { getDateFormatter, normalizeIntlSpaces } from '../../utils/intl-format.js';
-import { type CalendarPeriod, getDayStart, isRepeatedTime } from './calendar-days.js';
+import {
+  type CalendarPeriod,
+  getDayStart,
+  getLocaleCalendar,
+  isRepeatedTime,
+} from './calendar-days.js';
 import type { PlacedEvent } from './calendar-layout.js';
 
 /** The texts a calendar view shows and reads out, in the provider's locale and the view's time zone. */
@@ -31,8 +36,10 @@ export function useCalendarFormat(timeZone: string): CalendarFormat {
   const { locale } = useLocale();
   const { valueRange } = useStrings();
   return useMemo(() => {
+    // The calendar month views lay out in, so a title and day numbers name the days shown.
+    const { identifier: calendar } = getLocaleCalendar(locale);
     const make = (options: Intl.DateTimeFormatOptions) =>
-      getDateFormatter(locale, { timeZone, ...options });
+      getDateFormatter(locale, { timeZone, calendar, ...options });
     const month = make({ month: 'long', year: 'numeric' });
     const weekRange = make({ month: 'short', day: 'numeric', year: 'numeric' });
     const day = make({ weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });

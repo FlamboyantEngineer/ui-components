@@ -22,8 +22,9 @@ import {
   type ZonedDateTime,
 } from '@internationalized/date';
 
-export type { CalendarDate, DateValue } from '@internationalized/date';
+export type { CalendarDate, Calendar as CalendarSystem, DateValue } from '@internationalized/date';
 export {
+  createCalendar,
   DateFormatter,
   fromDate,
   getLocalTimeZone,
@@ -31,6 +32,7 @@ export {
   setLocalTimeZone,
   startOfWeek,
   Time,
+  toCalendar,
   toCalendarDate,
   toCalendarDateTime,
   toZoned,

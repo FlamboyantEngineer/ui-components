@@ -189,12 +189,12 @@ describe('signs a format writes around the number', () => {
       { style: 'unit', unit: 'gram', unitDisplay: 'short' },
     ];
     const refused = locales.flatMap((locale) =>
-      formats
-        .flatMap((options) =>
-          [5.5, 12_345.75].map((value) => new Intl.NumberFormat(locale, options).format(value)),
-        )
-        .filter((text) => hasMalformedGrouping(text, locale))
-        .map((text) => `${locale}: ${text}`),
+      formats.flatMap((options) =>
+        [5.5, 12_345.75].flatMap((value) => {
+          const text = new Intl.NumberFormat(locale, options).format(value);
+          return hasMalformedGrouping(text, locale) ? [`${locale}: ${text}`] : [];
+        }),
+      ),
     );
     expect(refused).toEqual([]);
   });
