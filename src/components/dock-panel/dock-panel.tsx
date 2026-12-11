@@ -74,7 +74,7 @@ export interface DockPanelProps extends RefProps<HTMLElement>, BaseProps {
   collapseBelow?: number | undefined;
   /** Whether the collapsed panel keeps its separator, which a drag expands it by. Defaults to `true`. */
   resizableWhileCollapsed?: boolean | undefined;
-  /** Draws a decorative fade over each edge of the tabs or launchers that hides some. Defaults to `true`; `false` draws none. */
+  /** Draws a decorative fade over each edge of the tabs or launchers that hides some. Defaults to `false`. */
   showEdgeFades?: boolean | undefined;
 }
 
@@ -186,7 +186,7 @@ export function DockPanel({
   overlayBelow,
   collapseBelow,
   resizableWhileCollapsed = true,
-  showEdgeFades = true,
+  showEdgeFades = false,
   className,
   id,
   ...rest

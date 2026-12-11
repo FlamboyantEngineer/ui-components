@@ -547,7 +547,7 @@ const projects = [
 /** Many panes with long labels: the tabs scroll freely, and the rail scrolls on a short frame. */
 function Overflowing({
   state,
-  showEdgeFades = true,
+  showEdgeFades,
 }: {
   state: 'expanded' | 'collapsed';
   showEdgeFades?: boolean;
@@ -585,7 +585,7 @@ function Overflowing({
       <p>
         {showEdgeFades
           ? 'Wheel over the tabs to scroll them; fades mark the edges that hide tabs, and the selected tab shows clear of them when the panel expands or resizes.'
-          : 'With showEdgeFades={false} the strip draws no fades, and the selected tab only needs to be inside the strip.'}
+          : 'By default the selected tab stays in view as the panel resizes.'}
       </p>
     </Frame>
   );
@@ -728,11 +728,11 @@ mountLab(
     </LabSection>
     <LabSection
       title="Overflow"
-      description="Seven panes with long labels. Expanded, the tabs scroll freely by wheel or swipe, without snapping or steppers; collapsed, the short rail keeps its labels and scrolls natively. The first two draw edge fades, as by default; the last passes showEdgeFades={false}."
+      description="Seven panes with long labels. Expanded, the tabs scroll freely by wheel or swipe, without snapping or steppers; collapsed, the short rail keeps its labels and scrolls natively. The first two examples enable showEdgeFades. The last uses the default."
     >
+      <Overflowing state="expanded" showEdgeFades />
+      <Overflowing state="collapsed" showEdgeFades />
       <Overflowing state="expanded" />
-      <Overflowing state="collapsed" />
-      <Overflowing state="expanded" showEdgeFades={false} />
     </LabSection>
     <LabSection
       title="Drag to expand"

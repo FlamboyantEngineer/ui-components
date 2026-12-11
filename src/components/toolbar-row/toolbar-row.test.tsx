@@ -9,7 +9,12 @@ import { ToolbarRow, ToolbarRowGroup, ToolbarRowSeparator } from './toolbar-row.
 const rowOf = (element: Element) => requireDefined(element.closest('.ui-toolbar-row'));
 
 const row = (showScrollButtons: boolean) => (
-  <ToolbarRow aria-label="Tools" overflow="scroll" showScrollButtons={showScrollButtons}>
+  <ToolbarRow
+    aria-label="Tools"
+    overflow="scroll"
+    showScrollButtons={showScrollButtons}
+    showEdgeFades
+  >
     <button type="button">Edit</button>
   </ToolbarRow>
 );
@@ -134,9 +139,9 @@ describe('ToolbarRow', () => {
     expect(rule).toHaveAttribute('data-orientation', 'horizontal');
   });
 
-  it('UIC-TOOLBAR-ROW-1.4 draws no scrolling row fades with showEdgeFades={false}', () => {
+  it('UIC-TOOLBAR-ROW-1.4 draws no scrolling row fades by default', () => {
     const { container } = render(
-      <ToolbarRow aria-label="Kitchen" overflow="scroll" showEdgeFades={false}>
+      <ToolbarRow aria-label="Kitchen" overflow="scroll">
         <button type="button">Peel</button>
       </ToolbarRow>,
     );

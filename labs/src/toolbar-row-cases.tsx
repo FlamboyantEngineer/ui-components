@@ -31,12 +31,12 @@ const frameStyle = (width: number): CSSProperties => ({
 function KitchenTools({
   name,
   overflow,
-  showEdgeFades = true,
+  showEdgeFades,
   showScrollButtons = true,
 }: {
   name: string;
   overflow: ToolbarRowOverflow;
-  showEdgeFades?: boolean;
+  showEdgeFades?: boolean | undefined;
   showScrollButtons?: boolean;
 }) {
   return (
@@ -95,7 +95,7 @@ export function ToolbarEdgeFades() {
           <KitchenTools
             name={`Recipe tools, fades ${fades}`}
             overflow="scroll"
-            showEdgeFades={fades === 'on'}
+            showEdgeFades={fades === 'on' || undefined}
           />
         </div>
       )}

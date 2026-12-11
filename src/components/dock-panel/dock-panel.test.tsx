@@ -54,10 +54,10 @@ describe('DockPanel structure', () => {
     });
   });
 
-  it('UIC-DOCK-PANEL-2.5 draws strip fades by default, and none with showEdgeFades={false}', () => {
-    const { container, rerender } = render(<Panel showEdgeFades={false} />);
+  it('UIC-DOCK-PANEL-2.5 draws strip fades only when enabled', () => {
+    const { container, rerender } = render(<Panel />);
     expect(container.querySelector('.ui-dock-panel__fade')).toBeNull();
-    rerender(<Panel />);
+    rerender(<Panel showEdgeFades />);
     expect(container.querySelectorAll('.ui-dock-panel__fade')).toHaveLength(2);
   });
 

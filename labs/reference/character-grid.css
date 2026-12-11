@@ -1,8 +1,7 @@
 /*
  * Character Grid: a search, headed sections of cells eight to a row, and a preview. Cells and
  * headings have fixed heights, so the grid is as tall as a heading and six rows and ends on a whole
- * row; scrolling settles on a whole row too, and each edge the cells run past fades, as a scroll
- * region's edge fades do (a shade fixed to the edge under a cover that scrolls with the cells).
+ * row. Scrolling settles on a whole row too.
  */
 
 .ui-character-grid {
@@ -27,16 +26,10 @@
 .ui-character-grid__grid {
   --ref-character-grid-cell: 34px;
   --ref-character-grid-heading: 24px;
-  --ref-character-grid-shade: color-mix(in srgb, var(--ref-text) var(--ref-tint), transparent);
 
   max-height: calc(var(--ref-character-grid-heading) + 6 * (var(--ref-character-grid-cell) + 2px));
   overflow-y: auto;
   scroll-snap-type: y proximity;
-  background:
-    linear-gradient(var(--ref-raised) 50%, transparent) top / 100% 16px no-repeat local,
-    linear-gradient(transparent, var(--ref-raised) 50%) bottom / 100% 16px no-repeat local,
-    linear-gradient(var(--ref-character-grid-shade), transparent) top / 100% 8px no-repeat scroll,
-    linear-gradient(transparent, var(--ref-character-grid-shade)) bottom / 100% 8px no-repeat scroll;
   outline: none;
 }
 
