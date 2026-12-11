@@ -61,7 +61,8 @@ function useBuiltInValue(predecessors: ReadonlyMap<Key, ItemPredecessors>) {
     if (!only) return null;
     if (items.length > 1) return strings.timelineItemCount(items.length);
     if (kind === 'dependencies') {
-      return predecessors.get(only.id)?.names.join(', ') ?? strings.timelineNone;
+      const names = predecessors.get(only.id)?.names;
+      return names ? strings.itemList(names) : strings.timelineNone;
     }
     const read = readTimelineItem(only);
     if (!read) return null;

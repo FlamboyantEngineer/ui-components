@@ -222,7 +222,7 @@ function EventButton({
       {...drag.pointer}
       {...hooks.slot('event', { ...data, movable: gestures.move, dragging: isDragged })}
       excludeFromTabOrder={!isTabbable}
-      style={hasEdges ? undefined : style}
+      style={{ ...(hasEdges ? undefined : style), touchAction: gestures.move ? 'none' : undefined }}
       onKeyDown={(key) => {
         eventMenu.targetProps.onKeyDown(key);
         drag.onKey(key);

@@ -1,6 +1,6 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { type ComponentProps, Profiler, useState } from 'react';
+import { type ComponentProps, Profiler, StrictMode, useState } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -675,6 +675,34 @@ const element = (storage: ReturnType<typeof createMemoryStorage>) => (
     <Fruit persistKey="fruit-tab" defaultSelectedKey="banana" />
   </UiProvider>
 );
+
+describe('Tabs hydration', () => {
+  it.each([false, true])(
+    'UIC-TABS-2.8 hydrates without taking focus (StrictMode %s)',
+    async (strict) => {
+      const page = (
+        <UiProvider locale="en-US">
+          <h1>Page</h1>
+          <Fruit defaultSelectedKey="banana" />
+        </UiProvider>
+      );
+      const host = document.createElement('div');
+      document.body.append(host);
+      host.innerHTML = renderToString(page);
+      const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+      let app: ReturnType<typeof hydrateRoot> | undefined;
+      await act(async () => {
+        app = hydrateRoot(host, strict ? <StrictMode>{page}</StrictMode> : page);
+      });
+      expect(document.body).toHaveFocus();
+      expect(focus).not.toHaveBeenCalled();
+      expect(screen.getByRole('tab', { name: 'Banana' })).toHaveAttribute('aria-selected', 'true');
+      focus.mockRestore();
+      act(() => app?.unmount());
+      host.remove();
+    },
+  );
+});
 
 describe('Tabs remembered selection', () => {
   it('UIC-TABS-3.7 hydrates the default tab, then restores the stored one', async () => {

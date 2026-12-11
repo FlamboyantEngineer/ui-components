@@ -64,7 +64,8 @@ export function MessageReference({
   ...rest
 }: MessageReferenceProps) {
   const strings = useStrings();
-  const content = <Label icon={icon} label={name ? `${label} ${name}` : label} />;
+  const text = name ? `${label} ${name}` : label;
+  const content = <Label icon={icon} label={text} />;
   const hasPreview = preview !== undefined && preview !== null && preview !== false;
   // A link opens the preview on hover and focus; without one the label is a button that does.
   const target = href ? (
@@ -74,7 +75,11 @@ export function MessageReference({
           {content}
         </Link>
       </span>
-      {hasPreview ? <HoverCard className={hooks.slotClass('preview')}>{preview}</HoverCard> : null}
+      {hasPreview ? (
+        <HoverCard className={hooks.slotClass('preview')} aria-label={text}>
+          {preview}
+        </HoverCard>
+      ) : null}
     </HoverCardTrigger>
   ) : (
     <span {...hooks.slot('content')}>

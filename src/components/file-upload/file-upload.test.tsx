@@ -170,9 +170,9 @@ describe('FileUpload', () => {
       />,
     );
     const description = container.querySelector('.ui-file-upload__description');
-    expect(description).toHaveTextContent('PDF, images · Up to 5.0 MB');
+    expect(description).toHaveTextContent('PDF or images · Up to 5.0 MB');
     expect(screen.getByRole('button', { name: 'Attach' })).toHaveAccessibleDescription(
-      'PDF, images · Up to 5.0 MB',
+      'PDF or images · Up to 5.0 MB',
     );
     rerender(
       <FileUpload label="Attach" description="CSV exports only" maxSize={10} onSelect={() => {}} />,
@@ -187,17 +187,17 @@ describe('FileUpload', () => {
   });
 
   it.each([
-    [['text/csv', 'application/pdf'], 'CSV, PDF'],
-    [['.csv', 'text/csv', 'application/vnd.ms-excel'], 'CSV, XLS'],
-    [['image/png', 'image/jpeg', '.JPG', 'image/svg+xml'], 'PNG, JPEG, JPG, SVG'],
-    [['video/*', 'audio/*', 'text/*', 'font/*'], 'videos, audio files, text files, font files'],
+    [['text/csv', 'application/pdf'], 'CSV or PDF'],
+    [['.csv', 'text/csv', 'application/vnd.ms-excel'], 'CSV or XLS'],
+    [['image/png', 'image/jpeg', '.JPG', 'image/svg+xml'], 'PNG, JPEG, JPG, or SVG'],
+    [['video/*', 'audio/*', 'text/*', 'font/*'], 'videos, audio files, text files, or font files'],
     [
       [
         'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
         'application/x-zip-compressed',
         'model/gltf+json',
       ],
-      'DOCX, ZIP, model/gltf+json',
+      'DOCX, ZIP, or model/gltf+json',
     ],
   ])('UIC-FILE-UPLOAD-1.2 names accepted %j as kinds a reader knows', (types, hint) => {
     const { container } = render(
@@ -213,7 +213,7 @@ describe('FileUpload', () => {
       </UiProvider>,
     );
     expect(container.querySelector('.ui-file-upload__description')).toHaveTextContent(
-      'images, PDF',
+      'images or PDF',
     );
   });
 

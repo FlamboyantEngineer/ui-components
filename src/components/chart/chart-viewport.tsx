@@ -219,6 +219,8 @@ export function ViewportSurface({
         role="group"
         aria-label={label}
         tabIndex={0}
+        // Touch drags pan and brush the chart; a vertical swipe still scrolls the page.
+        style={{ touchAction: 'pan-y' }}
         onKeyDown={keyDown}
         onPointerDownCapture={(event) => {
           if (event.pointerType === 'touch') locatePointer(event);

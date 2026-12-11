@@ -65,7 +65,7 @@ it('UIC-TABLE-15.1 UIC-TABLE-15.2 UIC-TABLE-16.3 UIC-TABLE-16.4 applies a host b
   expect(preview).not.toHaveTextContent('Mint');
 });
 
-it('UIC-TABLE-20.1 keeps raw source and reference state in the host', async () => {
+it('UIC-COMPOSITION-6.4 keeps raw source and reference state in the host', async () => {
   const user = userEvent.setup();
   render(<FormulaBarComposition />);
   await user.click(screen.getByRole('button', { name: 'Insert SUM' }));

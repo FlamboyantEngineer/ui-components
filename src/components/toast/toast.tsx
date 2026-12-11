@@ -9,20 +9,18 @@ import { useStrings } from '../../core/provider.js';
 import { getToneGlyph } from '../../core/tone-glyphs.js';
 import {
   type QueuedToast,
-  Text,
   type ToastState,
   UNSTABLE_Toast as AriaToast,
-  UNSTABLE_ToastContent as AriaToastContent,
   UNSTABLE_ToastList as AriaToastList,
   UNSTABLE_ToastQueue as AriaToastQueue,
   UNSTABLE_ToastRegion as AriaToastRegion,
   UNSTABLE_ToastStateContext as ToastStateContext,
   useLocale,
 } from '../../primitives/index.js';
-import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { mergeProps } from '../../utils/merge-props.js';
 import { resolveOverlayEdge } from '../../utils/overlay-edge.js';
 import { useEnterExit } from '../../utils/use-enter-exit.js';
+import { Announcer } from '../announcer/announcer.js';
 import { Button } from '../button/button.js';
 import { Icon, toIconProps } from '../icon/icon.js';
 import { useLayerZIndex } from '../portal/portal.js';
@@ -32,7 +30,6 @@ import {
   type ToastContent,
   type ToastQueue,
   type ToastQueueOptions,
-  type ToastTone,
 } from './toast-queue.js';
 import {
   ToastStackProvider,
@@ -42,6 +39,7 @@ import {
   useToastStack,
   useToastStackPosition,
 } from './toast-stack.js';
+import { toastHooks, ToastRegionAnnouncer, ToastText } from './toast-text.js';
 import { useToastPresence, useToastSnapshot, useToastTimer } from './use-toast-lifecycle.js';
 import { useToastSwipe } from './use-toast-swipe.js';
 
@@ -69,21 +67,8 @@ export interface ToastListProps extends RefProps<HTMLOListElement>, ToastStackSe
   queue: ToastQueue;
 }
 
-const toastHooks = createHooks('toast', [
-  'icon',
-  'spinner',
-  'content',
-  'title',
-  'description',
-  'action',
-  'close',
-]);
 const regionHooks = createHooks('toast-region');
 const listHooks = createHooks('toast-list');
-
-function isAssertive(tone: ToastTone): boolean {
-  return tone === 'warning' || tone === 'danger';
-}
 
 /** The building block's queue behind each library queue. */
 const ariaQueues = new WeakMap<ToastQueue, AriaToastQueue<ToastContent>>();
@@ -106,26 +91,6 @@ function useVisibleToasts(ariaQueue: AriaToastQueue<ToastContent>) {
 
 function renderToast({ toast }: { toast: QueuedToast<ToastContent> }) {
   return <Toast toast={toast} />;
-}
-
-/** The toast's live region: its title and, when set, its description. */
-function ToastText({
-  tone,
-  title,
-  description,
-}: Pick<ToastContent, 'title' | 'description'> & { tone: ToastTone }) {
-  return (
-    <AriaToastContent {...toastHooks.slot('content')} role={isAssertive(tone) ? 'alert' : 'status'}>
-      <Text slot="title" className={toastHooks.slotClass('title')}>
-        {title}
-      </Text>
-      {isEmptyNode(description) ? null : (
-        <Text slot="description" className={toastHooks.slotClass('description')}>
-          {description}
-        </Text>
-      )}
-    </AriaToastContent>
-  );
 }
 
 function ToastActionButton({
@@ -243,18 +208,22 @@ export function ToastRegion({
   const stack = useToastStack({ swipeDirection, swipeThreshold }, isPaused);
   const zIndex = useLayerZIndex('toast');
   return (
-    <ToastStackProvider value={stack}>
-      <AriaToastRegion
-        {...rest}
-        queue={ariaQueue}
-        {...regionHooks.root({ className, data: { expanded: isExpanded } })}
-        style={{ zIndex }}
-        // React Aria's region forwards no focus handlers, so they join its props here.
-        render={(props) => <div {...mergeProps(props, regionProps)} />}
-      >
-        <AriaToastList className={listHooks.className}>{renderToast}</AriaToastList>
-      </AriaToastRegion>
-    </ToastStackProvider>
+    <Announcer>
+      <ToastRegionAnnouncer>
+        <ToastStackProvider value={stack}>
+          <AriaToastRegion
+            {...rest}
+            queue={ariaQueue}
+            {...regionHooks.root({ className, data: { expanded: isExpanded } })}
+            style={{ zIndex }}
+            // React Aria's region forwards no focus handlers, so they join its props here.
+            render={(props) => <div {...mergeProps(props, regionProps)} />}
+          >
+            <AriaToastList className={listHooks.className}>{renderToast}</AriaToastList>
+          </AriaToastRegion>
+        </ToastStackProvider>
+      </ToastRegionAnnouncer>
+    </Announcer>
   );
 }
 

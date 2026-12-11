@@ -82,6 +82,8 @@ Verification: `test/lint-rules.test.ts`, `test/package.test.ts`, `test/package-b
 
 A component may set inline styles only for values it computes at runtime: positions, measured sizes, layout tracks (column widths, virtual offsets), layering and interaction locks. It may expose a measured value as a custom property named `--ui-<name>` (for example `--ui-trigger-width`), which its spec lists with kind `property`. Colors, spacing, borders, typography, shadows and every other visual property belong to the host stylesheet. Literal class names in library markup are hook classes only.
 
+A surface the component drags by pointer sets its own `touch-action` inline, so a touch drag is not taken by the browser as a pan whatever the host stylesheet says: `none` on scrollbar and overview thumbs, split view handles, dashboard tile handles, calendar event bodies and edges, diagram canvases, the minimap, signature surfaces, timeline items and number field sliders, and `pan-y` on chart viewports and swiping carousels. The one exception is a toast, whose swipe shares its gesture with the scroll of an expanded stack laid out by the stylesheet: the reference toast stylesheet sets `none`, and `pan-y` on a horizontally swiped toast in an expanded region.
+
 Implementation: `eslint-rules/index.js`, `src/core/hooks.ts`
 Verification: `test/lint-rules.test.ts`, `src/core/hooks.test.ts`
 

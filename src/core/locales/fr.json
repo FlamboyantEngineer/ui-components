@@ -204,6 +204,7 @@
   "countOrMore": "{count} ou plus",
   "overflowCount": "+{count, number}",
   "valueRange": "{start} – {end}",
+  "itemList": "{items}",
   "rangeSeparator": " – ",
   "labelColon": " :",
   "stepOfTotal": "{current} sur {total}",

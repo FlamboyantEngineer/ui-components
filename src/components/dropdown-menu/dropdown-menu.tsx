@@ -1,6 +1,6 @@
 'use client';
 
-import { type ReactNode, useContext } from 'react';
+import { type ReactNode, useContext, useId } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import { ChevronDownGlyph, MoreGlyph } from '../../core/glyphs.js';
 import { createHooks, splitDataAttributes } from '../../core/hooks.js';
@@ -144,7 +144,9 @@ function DropdownSplitButton({
   placement,
   open,
   onPress,
+  toggleId,
 }: DropdownMenuPartsProps & {
+  toggleId: string;
   open: Pick<DropdownMenuProps, 'isOpen' | 'defaultOpen' | 'onOpenChange'>;
   onPress: NonNullable<DropdownMenuProps['onPress']>;
 }) {
@@ -183,6 +185,7 @@ function DropdownSplitButton({
       <MenuTrigger isOpen={isOpen} onOpenChange={setOpen} isDisabled={isDisabled}>
         <Button
           {...shared}
+          id={toggleId}
           icon={ChevronDownGlyph}
           label={triggerLabel ?? strings.moreOptions}
           className={hooks.slotClass('toggle')}
@@ -232,6 +235,11 @@ export function DropdownMenu({
 }: DropdownMenuProps) {
   // Held above the popover, which unmounts the menu on close, so reopening keeps the choice.
   const selection = useMenuSelection({ selectedKeys, defaultSelectedKeys, onSelectionChange });
+  // The trigger's id, made here: one React Aria hands down is dropped by a trigger that mounts
+  // disabled, and the menu would then be labelled by an id no element has.
+  const generatedId = useId();
+  const triggerId = onPress ? `${generatedId}-toggle` : (trigger.id ?? generatedId);
+  const labelledBy = menuLabelledBy ?? (menuLabel === undefined ? triggerId : undefined);
   const menu: MenuProps = {
     items,
     children,
@@ -250,7 +258,7 @@ export function DropdownMenu({
     loadingState,
     autoFocus,
     'aria-label': menuLabel,
-    'aria-labelledby': menuLabelledBy,
+    'aria-labelledby': labelledBy,
     size: menuSize ?? (size === 'xs' ? 'sm' : size),
   };
   const parts = { trigger: { ...trigger, size }, menu, placement };
@@ -258,6 +266,7 @@ export function DropdownMenu({
     return (
       <DropdownSplitButton
         {...parts}
+        toggleId={triggerId}
         open={{ isOpen, defaultOpen, onOpenChange }}
         onPress={onPress}
       />
@@ -270,7 +279,7 @@ export function DropdownMenu({
       onOpenChange={onOpenChange}
       isDisabled={trigger.isDisabled}
     >
-      <DropdownMenuTrigger {...parts.trigger} />
+      <DropdownMenuTrigger {...parts.trigger} id={triggerId} />
       <MenuPopover placement={placement}>
         <Menu {...menu} />
       </MenuPopover>

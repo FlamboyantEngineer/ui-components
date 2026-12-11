@@ -82,7 +82,7 @@ interface ScaledSliderProps<T extends number | number[]> {
 }
 
 /**
- * React Aria's slider on a scale (UIC-NUMBER-FIELD-5.9): its state and group, with the thumbs,
+ * React Aria's slider on a scale (UIC-NUMBER-FIELD-5.8): its state and group, with the thumbs,
  * fill, track presses and drags placed by the scale's positions. The parts inside are React Aria's
  * own, reading the scaled state, so they keep their behaviour, ARIA and render states.
  */

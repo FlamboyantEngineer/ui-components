@@ -31,11 +31,11 @@ interface FormatContext {
   number: Intl.NumberFormat;
 }
 
-function formatList(values: readonly string[], field: FilterField): string {
+function formatList(values: readonly string[], field: FilterField, strings: UiStrings): string {
   const labels = values.map(
     (value) => field.options?.find((option) => option.value === value)?.label ?? value,
   );
-  return labels.join(', ');
+  return strings.itemList(labels, 'or');
 }
 
 /** A single number, or nothing when the value is not one. */
@@ -67,7 +67,7 @@ function formatValue(condition: FilterCondition, field: FilterField, context: Fo
         ? formatDateValue(value, 'date-range', { locale, joinRange: strings.valueRange })
         : '';
     case 'list':
-      return formatList(readList(value), field);
+      return formatList(readList(value), field, strings);
     case 'boolean':
       return value ? strings.valueTrue : strings.valueFalse;
     case 'text':

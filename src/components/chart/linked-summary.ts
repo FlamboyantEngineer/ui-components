@@ -44,7 +44,11 @@ export function chartSummary(
   strings: ReturnType<typeof useStrings>,
 ) {
   const parts = [
-    summary ?? channels.map((channel) => channel.label).join(', '),
+    summary ??
+      strings.itemList(
+        channels.map((channel) => channel.label),
+        'unit',
+      ),
     ...xReferences.map((reference) =>
       strings.chartReferenceLine(reference.label, formatX(reference.value)),
     ),

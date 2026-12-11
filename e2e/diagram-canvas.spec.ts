@@ -407,6 +407,35 @@ test.describe('Diagram Canvas lab', () => {
     await expect(plant(page).locator('.ui-diagram-canvas__status')).toHaveText('Pump moved');
   });
 
+  test('UIC-DIAGRAM-CANVAS-4.3 UIC-DRAG-INTERACTIONS-1.6 selects no text while a node is dragged', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('diagram-canvas');
+    // Text stays selectable, as under a host stylesheet without the rule: the drag keeps it off.
+    await page.addStyleTag({
+      content:
+        '.ui-diagram-canvas__node, .ui-diagram-canvas__port { user-select: text !important; }',
+    });
+    await viewportBox(page);
+    const start = await centreOf(part(page, 'Pump'));
+    await page.mouse.move(start.x, start.y);
+    await page.mouse.down();
+    const selected: string[] = [];
+    for (const [dx, dy] of [
+      [80, 0],
+      [160, 40],
+      [-200, 80],
+      [-300, -60],
+    ] as const) {
+      await page.mouse.move(start.x + dx, start.y + dy, { steps: 8 });
+      selected.push(await page.evaluate(() => getSelection()?.toString() ?? ''));
+    }
+    await expect(part(page, 'Pump')).toHaveAttribute('data-moving', 'true');
+    await page.mouse.up();
+    expect(selected).toEqual(['', '', '', '']);
+  });
+
   test('UIC-DIAGRAM-CANVAS-4.3 discards a move when the dragged parts are removed mid-drag', async ({
     page,
     lab,

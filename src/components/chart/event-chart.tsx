@@ -3,6 +3,7 @@
 import { type ReactNode, useMemo } from 'react';
 import type { Key } from '../../core/props.js';
 import { useStrings } from '../../core/provider.js';
+import type { UiStrings } from '../../core/strings.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import { Chart, type ChartProps } from './chart.js';
 import { ChartAxis } from './chart-axis.js';
@@ -72,12 +73,17 @@ function writeEvent(event: EventChartItem, formatX: EventPlotProps['formatX']) {
   };
 }
 
-function describeEvent(event: EventChartItem, formatX: EventPlotProps['formatX']) {
+function describeEvent(
+  event: EventChartItem,
+  formatX: EventPlotProps['formatX'],
+  strings: UiStrings,
+) {
   const { start, end } = writeEvent(event, formatX);
-  return end === undefined ? start : `${start} – ${end}`;
+  return end === undefined ? start : strings.valueRange(start, end);
 }
 
 function EventPlot({ events, view, width, label, formatX, renderTooltip }: EventPlotProps) {
+  const strings = useStrings();
   const { axis } = view;
   const [left, right] = axis.range;
   const points = useMemo(
@@ -95,7 +101,7 @@ function EventPlot({ events, view, width, label, formatX, renderTooltip }: Event
   );
   const focus = useChartPoints(points);
   const active = points.find((p) => p.key === focus.activeKey)?.event;
-  const detail = (e: EventChartItem) => describeEvent(e, formatX);
+  const detail = (e: EventChartItem) => describeEvent(e, formatX, strings);
   const shapes = useMemo(
     () =>
       points.map(({ event, key }): ChartMarkShape => {
@@ -106,7 +112,7 @@ function EventPlot({ events, view, width, label, formatX, renderTooltip }: Event
           key,
           element: isInstant ? 'circle' : 'rect',
           hooks: (isActive) => hooks.slot('event', { active: isActive }),
-          label: `${event.label}, ${describeEvent(event, formatX)}`,
+          label: strings.itemList([event.label, describeEvent(event, formatX, strings)], 'unit'),
           geometry: isInstant
             ? { cx: pos, cy: eventTrack.centerY, r: eventTrack.radius }
             : {
@@ -117,7 +123,7 @@ function EventPlot({ events, view, width, label, formatX, renderTooltip }: Event
               },
         };
       }),
-    [points, axis, left, right, formatX],
+    [points, axis, left, right, formatX, strings],
   );
   return (
     <ViewportSurface view={view} label={label}>

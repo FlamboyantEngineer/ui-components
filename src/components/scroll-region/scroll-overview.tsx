@@ -154,7 +154,12 @@ export function ScrollOverview({
       <div
         {...hooks.slot('thumb')}
         hidden={thumb === null}
-        style={{ position: 'absolute', top: thumb?.offset ?? 0, height: thumb?.size ?? 0 }}
+        style={{
+          position: 'absolute',
+          top: thumb?.offset ?? 0,
+          height: thumb?.size ?? 0,
+          touchAction: 'none',
+        }}
         {...drag}
       />
     </div>

@@ -108,6 +108,9 @@ export function PdfViewerStage<V extends PdfViewport, C extends PdfTextContent>(
       <div
         {...hooks.slot('scroller')}
         ref={scrollerRef}
+        // A PDF page is laid out left to right whatever the interface language, and the scroll
+        // arithmetic (zoom anchors, destinations) counts scrollLeft from the left.
+        dir="ltr"
         role="document"
         aria-label={label}
         // Only the document is busy: the loading overlay's status sits beside it, not inside.

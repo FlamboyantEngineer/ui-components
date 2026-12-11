@@ -35,6 +35,6 @@ interface PickerStrings {
 export const pickerStrings = defineStrings<PickerStrings>({
   gridSize: (rows, columns) => ({ rows, columns }),
   gridSizeCell: (rows, columns) => ({ rows, columns }),
-  moveSelectedTo: (label) => ({ label: label.toLocaleLowerCase() }),
-  moveAllTo: (label) => ({ label: label.toLocaleLowerCase() }),
+  moveSelectedTo: (label) => ({ label }),
+  moveAllTo: (label) => ({ label }),
 });

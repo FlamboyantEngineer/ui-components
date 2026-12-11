@@ -43,6 +43,13 @@ An active gesture shall keep its starting data while invoking the callbacks from
 Implementation: `src/utils/use-pointer-drag.ts`
 Verification: `src/utils/use-pointer-drag.test.tsx`
 
+### UIC-DRAG-INTERACTIONS-1.6 - No text selection
+
+While a gesture is active, the document shall start no text selection (`selectstart` is prevented until the gesture ends), so a drag that passes over text selects none of it and the browser's selection auto-scroll never moves the page under the drag. Selection works again once the gesture ends.
+
+Implementation: `src/utils/use-pointer-drag.ts`
+Verification: `src/utils/use-pointer-drag.test.tsx`
+
 ## UIC-DRAG-INTERACTIONS-2 - Native drag and drop
 
 ### UIC-DRAG-INTERACTIONS-2.1 - Arming

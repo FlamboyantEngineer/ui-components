@@ -152,8 +152,14 @@ export function formatMessage(
     const numericName = numericNames.get(name);
     const empty = value === undefined || value === null;
     const argument = toArgument(value, locales.language);
-    args[name] = empty && numericName === name ? 0 : argument;
-    if (numericName !== undefined && numericName !== name) args[numericName] = empty ? 0 : argument;
+    if (numericName === name) {
+      args[name] = empty ? 0 : argument;
+      continue;
+    }
+    // A number in a plain `{count}` formats as the locale writes numbers, as it does in a plural.
+    args[name] =
+      typeof argument === 'number' ? getNumberFormat(locales.locale).format(argument) : argument;
+    if (numericName !== undefined) args[numericName] = empty ? 0 : argument;
   }
   for (const [alias, name] of aliases) {
     if (Object.hasOwn(args, alias)) continue;

@@ -102,7 +102,7 @@ describe('AvatarGroup', () => {
     );
     const group = screen.getByRole('group');
     expect(group).toHaveAccessibleName(
-      'Maria Santos, Jon Berg, Lena Ortiz, Sam Okafor, Priya Nair, Unnamed',
+      'Maria Santos, Jon Berg, Lena Ortiz, Sam Okafor, Priya Nair, and Unnamed',
     );
     expect(root(container)).not.toHaveAttribute('data-shows-list');
     expect(
@@ -132,7 +132,9 @@ describe('AvatarGroup', () => {
       />,
     );
     expect(root(container)).toHaveAttribute('data-shows-list', 'true');
-    expect(screen.getByRole('group')).toHaveAccessibleName(names.join(', '));
+    expect(screen.getByRole('group')).toHaveAccessibleName(
+      'Maria Santos, Jon Berg, Lena Ortiz, Sam Okafor, Priya Nair, and Tom Li',
+    );
     const trigger = screen.getByRole('button', {
       name: 'Maria Santos, Jon Berg, Lena Ortiz, 3 more people: Sam Okafor, Priya Nair, Tom Li',
     });

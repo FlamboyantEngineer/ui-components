@@ -62,7 +62,10 @@ export function usePresenceLabels({
   const extraNames = hiddenNames.map((name) => name.trim()).filter(Boolean);
   const allNames = [...people.map(displayName), ...extraNames];
   return {
-    group: ariaLabel?.trim() || allNames.join(', ') || strings.morePeople(overflow, []),
+    group:
+      ariaLabel?.trim() ||
+      (allNames.length > 0 ? strings.itemList(allNames) : '') ||
+      strings.morePeople(overflow, []),
     overflow: strings.morePeople(overflow, [
       ...hidden.map(({ value }) => displayName(value)),
       ...extraNames,

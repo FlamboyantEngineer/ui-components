@@ -263,6 +263,20 @@ mountLab(
       <Reader />
     </LabSection>
     <LabSection
+      title="Right-to-left page"
+      description="A viewer on a right-to-left page keeps its pages and scrolling left to right: zoom in, scroll to the left edge and zoom again, and the same part of the page stays in the middle."
+    >
+      <div dir="rtl" data-lab-case="rtl" style={{ width: 340, height: 360 }}>
+        <PdfViewer
+          aria-label="Report on a right-to-left page"
+          source={sampleUrl}
+          loadEngine={loadEngine}
+          workerSrc={workerSrc}
+          defaultZoom={200}
+        />
+      </div>
+    </LabSection>
+    <LabSection
       title="Long document"
       description={`A 250-page report built in the lab. Enter a distant page number and zoom to check the readout of the page and offset at the top of the view. Scroll the sidebar to draw its nearby thumbnails, or find quinceberry on page ${longSampleMarkedPage}.`}
     >

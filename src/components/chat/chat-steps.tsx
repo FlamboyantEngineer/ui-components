@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
 import { Glyph, useStrings } from '../../core/provider.js';
+import { useLocale } from '../../primitives/index.js';
 import { ActivityDisclosure, type ActivityExpansionProps } from './activity-disclosure.js';
 import { toWholeSeconds } from './chat-activity.js';
 import { type ChatToolCallKind, toolCallKindGlyphs } from './chat-tool-call.js';
@@ -30,6 +31,13 @@ export interface ChatStepsAction {
 
 const hooks = createHooks('chat-steps', ['trigger', 'glyph', 'label', 'spinner', 'panel']);
 
+/** The phrases with the first one capitalized in the provider's locale, since they start a sentence. */
+function capitalizeFirst(phrases: readonly string[], locale: string): string[] {
+  return phrases.map((phrase, index) =>
+    index === 0 ? phrase.charAt(0).toLocaleUpperCase(locale) + phrase.slice(1) : phrase,
+  );
+}
+
 /**
  * The consecutive reasoning and tool calls of one reply folded into one disclosure. While the run
  * goes on it is open (unless it does not expand automatically), labelled by its `title` or
@@ -46,10 +54,14 @@ export function ChatSteps({
   ...rest
 }: ChatStepsProps) {
   const strings = useStrings();
+  const { locale } = useLocale();
   const label = isRunning
     ? title || strings.chatStepsRunning
     : strings.chatStepsComplete(
-        actions.map(({ kind, count }) => strings.chatStepsAction(kind, count)),
+        capitalizeFirst(
+          actions.map(({ kind, count }) => strings.chatStepsAction(kind, count)),
+          locale,
+        ),
         toWholeSeconds(durationMs),
       );
   const [first] = actions;
