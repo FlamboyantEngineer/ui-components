@@ -32,6 +32,13 @@ Input panes of more than 100 rows in all (lines and fillers) shall draw their ro
 Implementation: `src/components/merge-view/merge-view.tsx`, `src/components/merge-view/merge-view-sides.tsx`, `src/utils/use-chunk-window.ts`
 Verification: `src/components/merge-view/merge-view.test.tsx`, `e2e/merge-view.spec.ts`
 
+### UIC-MERGE-VIEW-1.5 - Line direction
+
+Each input line's text cell, each stand-in's and each clean result block's `<pre>` shall carry `dir="auto"`, so lines take the direction of their own text, as in [UIC-TEXT-DIFF-1.9](TEXT-DIFF.md#uic-text-diff-19---line-direction); a conflict's editor reads left to right ([UIC-CODE-EDITOR-1.11](CODE-EDITOR.md#uic-code-editor-111---code-reads-left-to-right)).
+
+Implementation: `src/components/merge-view/merge-view-sides.tsx`, `src/components/merge-view/merge-view-result.tsx`
+Verification: `src/components/merge-view/merge-view.test.tsx`
+
 ## UIC-MERGE-VIEW-2 - Result
 
 ### UIC-MERGE-VIEW-2.1 - Clean chunks

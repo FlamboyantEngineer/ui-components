@@ -60,6 +60,13 @@ A block of more than 100 lines, code or terminal, shall draw its lines in chunks
 Implementation: `src/components/code-block/code-block-content.tsx`, `src/utils/use-chunk-window.ts`
 Verification: `src/components/code-block/code-block-streaming.test.tsx`, `src/utils/use-chunk-window.test.tsx`, `e2e/code-block.spec.ts`
 
+### UIC-CODE-BLOCK-1.9 - Code reads left to right
+
+The `<pre>` of a block, code or terminal, shall carry `dir="ltr"`, so on a right-to-left page code keeps its order: brackets, quotes and punctuation stay where they are written, lines start at the left and a long line scrolls from the left edge. The header, its title and actions follow the page.
+
+Implementation: `src/components/code-block/code-block.tsx`, `src/components/code-block/code-block-parts.tsx`
+Verification: `src/components/code-block/code-block.test.tsx`, `e2e/code-block.spec.ts`
+
 ## UIC-CODE-BLOCK-2 - Actions
 
 ### UIC-CODE-BLOCK-2.1 - Copy

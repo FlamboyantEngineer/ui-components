@@ -306,3 +306,15 @@ test('UIC-TEXT-DIFF-1.8 draws the rows near the view again after the layout swit
   await layout.getByRole('radio', { name: 'Unified' }).click();
   await expect(demo.locator('.ui-text-diff__line', { hasText: 'record 1:' })).toBeVisible();
 });
+
+test('UIC-TEXT-DIFF-1.9 gives each line the direction of its own text on a right-to-left page', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('text-diff');
+  const demo = page.locator('[data-lab-demo="rtl"]');
+  const code = demo.locator('.ui-text-diff__content', { hasText: 'const total' }).first();
+  const arabic = demo.locator('.ui-text-diff__content', { hasText: 'المجموع' }).first();
+  expect(await code.evaluate((element) => getComputedStyle(element).direction)).toBe('ltr');
+  expect(await arabic.evaluate((element) => getComputedStyle(element).direction)).toBe('rtl');
+});

@@ -425,6 +425,18 @@ mountLab(
       />
     </LabSection>
     <LabSection
+      title="Right-to-left page"
+      description="On a right-to-left page each line takes the direction of its own text: code lines stay left to right, Arabic lines read right to left."
+    >
+      <div data-lab-demo="rtl" dir="rtl" lang="ar">
+        <TextDiff
+          aria-label="Right-to-left diff"
+          oldText={'const total = items.length;\nالمجموع: ٣'}
+          newText={'const total = items.length + 1;\nالمجموع: ٤'}
+        />
+      </div>
+    </LabSection>
+    <LabSection
       title="Inside a shadow root"
       description="Folded settings inside an open shadow root, as a web component holds them: moving between changes and showing folded lines still move focus to the right row."
     >

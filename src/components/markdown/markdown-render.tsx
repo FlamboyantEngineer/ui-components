@@ -205,7 +205,7 @@ function renderInline(
       return <TextMatch>{node.text}</TextMatch>;
     case 'inlineCode':
       return (
-        <code {...hooks.slot('code')}>
+        <code {...hooks.slot('code')} dir="ltr">
           <TextMatch>{node.text}</TextMatch>
         </code>
       );
@@ -280,7 +280,7 @@ function renderBlock(
       return isTight ? children : <p>{children}</p>;
     case 'codeBlock':
       return (
-        <pre {...hooks.slot('code-block', { language: node.language })}>
+        <pre {...hooks.slot('code-block', { language: node.language })} dir="ltr">
           <code>
             <TextMatch>{node.text}</TextMatch>
           </code>

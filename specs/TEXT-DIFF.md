@@ -62,6 +62,13 @@ A table of more than 100 rows (lines, fillers and folds, after folding) shall dr
 Implementation: `src/components/text-diff/text-diff.tsx`, `src/components/text-diff/text-diff-table.tsx`, `src/utils/use-chunk-window.ts`
 Verification: `src/components/text-diff/text-diff-renders.test.tsx`, `src/utils/use-chunk-window.test.tsx`, `e2e/text-diff.spec.ts`
 
+### UIC-TEXT-DIFF-1.9 - Line direction
+
+Each line's text cell, and each stand-in's, shall carry `dir="auto"`, so a line takes the direction of its own first strong character: on a right-to-left page a code line still reads left to right, and an Arabic or Hebrew line right to left on any page.
+
+Implementation: `src/components/text-diff/text-diff-table.tsx`
+Verification: `src/components/text-diff/text-diff.test.tsx`, `e2e/text-diff.spec.ts`
+
 ## UIC-TEXT-DIFF-2 - Summary and navigation
 
 ### UIC-TEXT-DIFF-2.1 - Summary

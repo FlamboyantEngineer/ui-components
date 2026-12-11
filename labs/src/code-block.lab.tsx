@@ -360,6 +360,26 @@ mountLab(
       </div>
     </LabSection>
     <LabSection
+      title="Right-to-left page"
+      description="On a right-to-left page code stays left to right, in a block, in a Markdown answer and inline, so brackets and punctuation keep their places."
+    >
+      <div
+        data-lab-demo="rtl"
+        dir="rtl"
+        lang="ar"
+        style={{ display: 'grid', gap: 8, maxWidth: 640 }}
+      >
+        <p>مثال على الشيفرة:</p>
+        <CodeBlock
+          code={'function total(items) {\n  return items.length;\n}\nconsole.log(total([1, 2]));'}
+          language="ts"
+          tokenize={tokenizeTypeScript}
+          lineNumbers
+        />
+        <Markdown source={'النص `items.length;` هنا.\n\n```json\n{ "count": 12 }\n```'} />
+      </div>
+    </LabSection>
+    <LabSection
       title="Long lines"
       description="A long line scrolls sideways instead of wrapping; the code joins the tab order, so the keyboard can scroll it."
     >

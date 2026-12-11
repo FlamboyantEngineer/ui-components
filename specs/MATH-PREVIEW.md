@@ -13,7 +13,7 @@ Verification: `src/components/math-preview/math-preview.test.tsx`, `e2e/math-pre
 
 ### UIC-MATH-PREVIEW-1.2 - Invalid source
 
-A source that does not typeset shall show the provider string `mathInvalid` in `ui-math-preview__error`, then the renderer's message, the reason, in `ui-math-preview__detail`, then the source as written in `ui-math-preview__source`; a host replaces the fixed message through the provider's strings. A source longer than `maxLength` characters (10000 by default) is not typeset; its error is the provider string `mathTooLong`. A source that is too long shows no detail. A renderer that throws or rejects shows its error's message as the detail.
+A source that does not typeset shall show the provider string `mathInvalid` in `ui-math-preview__error`, then the renderer's message, the reason, in `ui-math-preview__detail`, then the source as written in `ui-math-preview__source`, which carries `dir="ltr"` so it keeps its order on a right-to-left page; a host replaces the fixed message through the provider's strings. A source longer than `maxLength` characters (10000 by default) is not typeset; its error is the provider string `mathTooLong`. A source that is too long shows no detail. A renderer that throws or rejects shows its error's message as the detail.
 
 Implementation: `src/components/math-preview/math-preview.tsx`, `src/components/math-preview/math-render.ts`
 Verification: `src/components/math-preview/math-preview.test.tsx`, `e2e/math-preview.spec.ts`

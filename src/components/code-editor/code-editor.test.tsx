@@ -842,4 +842,16 @@ describe('CodeEditor on one line', () => {
       frame.remove();
     }
   });
+
+  it('UIC-CODE-EDITOR-1.11 lays the source out left to right on a right-to-left page', () => {
+    const { container } = render(
+      <div dir="rtl">
+        <CodeEditor variant="surface" aria-label="Source" value={'{ "count": 12 }'} lineNumbers />
+      </div>,
+    );
+    const surface = container.querySelector('.ui-code-editor__surface');
+    expect(surface).toHaveAttribute('dir', 'ltr');
+    expect(surface).toContainElement(screen.getByRole('textbox', { name: 'Source' }));
+    expect(surface).toContainElement(container.querySelector('.ui-code-editor__gutter'));
+  });
 });
