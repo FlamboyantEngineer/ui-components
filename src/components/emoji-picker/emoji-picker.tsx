@@ -8,7 +8,12 @@ import type {
 } from '../../core/events.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
 import { usePersistentState, useStrings } from '../../core/provider.js';
-import { Dialog, DialogTrigger, OverlayTriggerStateContext } from '../../primitives/index.js';
+import {
+  DialogContext,
+  DialogTrigger,
+  OverlayTriggerStateContext,
+  useSlottedContext,
+} from '../../primitives/index.js';
 import { createListCodec } from '../../utils/json-codec.js';
 import { useLockedOpenState } from '../../utils/use-locked-open-state.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
@@ -155,26 +160,33 @@ export function EmojiPicker({
     filterEmoji,
     rootRef,
   });
+  // A plain labelled element, not React Aria's dialog: that one focuses itself on mount, wherever
+  // focus was, and takes the id a dialog trigger above it hands its own dialog.
   return (
-    <Dialog
+    <section
       {...rest}
       ref={rootRefs}
+      role="dialog"
       {...hooks.root({ className, data: { loading: !state.data.emoji && !state.data.failed } })}
-      aria-label={rest['aria-label'] ?? strings.emojiPicker}
+      aria-label={
+        rest['aria-labelledby'] ? rest['aria-label'] : (rest['aria-label'] ?? strings.emojiPicker)
+      }
     >
       <EmojiPickerContext value={state}>
         {children ?? <EmojiPickerLayout hideSkinTones={hideSkinTones} />}
       </EmojiPickerContext>
-    </Dialog>
+    </section>
   );
 }
 
 /** The trigger's picker, which closes the trigger's own popover when the reader chooses. */
 function TriggeredEmojiPicker(props: EmojiPickerProps) {
   const overlay = useContext(OverlayTriggerStateContext);
+  // The trigger's own dialog: the id its button controls.
+  const trigger = useSlottedContext(DialogContext);
   return (
     <EmojiPickerDismissContext value={overlay ? () => overlay.close() : null}>
-      <EmojiPicker autoFocus {...props} />
+      <EmojiPicker autoFocus id={trigger?.id} {...props} />
     </EmojiPickerDismissContext>
   );
 }

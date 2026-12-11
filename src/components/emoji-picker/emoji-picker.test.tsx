@@ -9,7 +9,7 @@ import { countCommits } from '../../../test/render-counts.js';
 import { UiProvider } from '../../core/provider.js';
 import { createMemoryStorage } from '../../core/storage.js';
 import { Button } from '../button/button.js';
-import { Dialog } from '../dialog/dialog.js';
+import { Dialog, DialogTrigger } from '../dialog/dialog.js';
 import { type CustomEmoji, type NativeEmoji, parseEmojiData } from './emoji-catalog.js';
 import { EmojiPicker, EmojiPickerTrigger } from './emoji-picker.js';
 import { EmojiPickerBody } from './emoji-picker-body.js';
@@ -849,5 +849,53 @@ describe('EmojiPicker', { timeout: 15_000 }, () => {
     expect(screen.getByText('none')).toBeInTheDocument();
     await userEvent.hover(screen.getByRole('row', { name: 'waving hand' }));
     expect(screen.getByText('👋🏿 waving hand')).toBeInTheDocument();
+  });
+});
+
+describe('EmojiPicker shown inline', () => {
+  it('UIC-EMOJI-PICKER-3.2 leaves focus where it was when it mounts and hydrates', async () => {
+    const { hydrateRoot } = await import('react-dom/client');
+    const { renderToString } = await import('react-dom/server');
+    const page = (
+      <UiProvider>
+        <input aria-label="Message" />
+        <EmojiPicker aria-label="Emoji" loadEmoji={loadFixture} />
+      </UiProvider>
+    );
+    const container = document.createElement('div');
+    container.innerHTML = renderToString(page);
+    document.body.append(container);
+    const message = screen.getByRole('textbox', { name: 'Message' });
+    message.focus();
+    const root = await act(async () => hydrateRoot(container, page));
+    expect(message).toHaveFocus();
+    act(() => root.unmount());
+    container.remove();
+    render(
+      <UiProvider>
+        <input aria-label="Name" autoFocus />
+        <EmojiPicker aria-label="Emoji" loadEmoji={loadFixture} />
+      </UiProvider>,
+    );
+    await screen.findByRole('grid');
+    expect(screen.getByRole('textbox', { name: 'Name' })).toHaveFocus();
+  });
+
+  it('UIC-EMOJI-PICKER-3.2 does not take the id of a dialog it is placed in', async () => {
+    const user = userEvent.setup();
+    render(
+      <DialogTrigger>
+        <Button>Choose a status emoji</Button>
+        <Dialog title="Status">
+          <EmojiPicker loadEmoji={loadFixture} />
+        </Dialog>
+      </DialogTrigger>,
+    );
+    await user.click(screen.getByRole('button', { name: 'Choose a status emoji' }));
+    const outer = await screen.findByRole('dialog', { name: 'Status' });
+    const picker = screen.getByRole('dialog', { name: 'Emoji picker' });
+    expect(picker.id).not.toBe(outer.id);
+    const ids = Array.from(document.querySelectorAll('[id]'), (element) => element.id);
+    expect(new Set(ids).size).toBe(ids.length);
   });
 });
