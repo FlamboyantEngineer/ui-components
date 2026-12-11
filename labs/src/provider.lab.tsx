@@ -53,6 +53,7 @@ const sampleArguments: Partial<Record<keyof UiStrings, readonly unknown[]>> = {
   gridSizeCell: [3, 4],
   moveSelectedTo: ['Chosen'],
   moveAllTo: ['Available'],
+  itemsMovedTo: [3, 'Chosen'],
   skinToneName: ['medium-light'],
   reactionLabel: ['👍', 3, ['Jon Berg', 'Lena Ortiz', 'Sam Okafor']],
   reactionSummary: [4, ['👍 3, reacted by Jon Berg', '🎉 1'], ['🎉']],
