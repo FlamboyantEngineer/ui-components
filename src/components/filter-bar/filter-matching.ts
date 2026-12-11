@@ -1,10 +1,6 @@
 // Tests records against filter conditions, so a host filters its own data the way the bar reads.
 
-import {
-  parseIsoDate,
-  parseIsoDateTime,
-  toCalendarDate,
-} from '../../primitives/index.js';
+import { parseIsoDate, parseIsoDateTime, toCalendarDate } from '../../primitives/index.js';
 import { foldText } from '../../utils/fold-text.js';
 import { isDate } from '../../utils/is-date.js';
 import { toDayText, toZonedDay } from '../../utils/local-day.js';
