@@ -132,6 +132,26 @@ describe('tabular formatting glyphs', () => {
   });
 });
 
+describe('left chat bubble glyphs', () => {
+  it('UIC-PROVIDER-2.1 exports the left chat bubble and its plus and watch marks under their keys', () => {
+    const exports = {
+      ChatBubbleLeftGlyph: 'chat-bubble-left',
+      ChatBubbleLeftPlusGlyph: 'chat-bubble-left-plus',
+      ChatBubbleLeftWatchGlyph: 'chat-bubble-left-watch',
+    };
+    for (const [name, key] of Object.entries(exports)) {
+      expect(glyphNameOf(coreExports.get(name)), name).toBe(key);
+    }
+  });
+
+  it('UIC-PROVIDER-2.1 draws the plus and watch inside the left chat bubble', () => {
+    const { chatBubbleLeftPath, chatBubbleLeftPlusPath, chatBubbleLeftWatchPath } = glyphPaths;
+    expect(chatBubbleLeftPlusPath.startsWith(chatBubbleLeftPath)).toBe(true);
+    expect(chatBubbleLeftWatchPath.startsWith(chatBubbleLeftPath)).toBe(true);
+    expect(chatBubbleLeftPlusPath).not.toBe(chatBubbleLeftWatchPath);
+  });
+});
+
 describe('view navigation glyphs', () => {
   it('UIC-PROVIDER-2.1 exports pan, zoom and orbit under their provider keys', () => {
     const exports = { PanGlyph: 'pan', ZoomGlyph: 'zoom', OrbitGlyph: 'orbit' };
