@@ -1,3 +1,5 @@
+'use client';
+
 // Whether a table renders only the rows in view (specs/TABLE.md, UIC-TABLE-7.3).
 
 import { useMemo } from 'react';
