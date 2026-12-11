@@ -95,6 +95,13 @@ Verification: `src/components/markdown/parse-markdown.test.ts`
 Implementation: `src/components/markdown/markdown-inlines.ts`, `src/components/markdown/markdown-emphasis.ts`, `src/components/markdown/markdown-inline-syntax.ts`, `src/components/markdown/markdown-streaming-inlines.ts`, `src/components/markdown/markdown-blocks.ts`, `src/components/markdown/markdown-lines.ts`, `src/components/markdown/markdown-paragraph-state.ts`
 Verification: `src/components/markdown/parse-markdown.test.ts`, `src/components/markdown/markdown-scaling.test.tsx`, `src/components/markdown/markdown-table-scaling.test.ts`, `src/components/markdown/markdown-tables.test.tsx`, `e2e/markdown.spec.ts`
 
+### UIC-MARKDOWN-1.14 - Code reads left to right
+
+Inline code and a fenced or indented code block's `<pre>` shall carry `dir="ltr"`, so on a right-to-left page code keeps its order; inline code sits in the text as an isolated run, so it does not reorder the prose around it.
+
+Implementation: `src/components/markdown/markdown-render.tsx`
+Verification: `src/components/markdown/markdown.test.tsx`, `e2e/code-block.spec.ts`
+
 ## UIC-MARKDOWN-2 - Rendering
 
 ### UIC-MARKDOWN-2.1 - Elements

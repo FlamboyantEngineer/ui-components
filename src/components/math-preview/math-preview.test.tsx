@@ -92,6 +92,7 @@ describe('MathPreview', () => {
     expect(container.querySelector('.ui-math-preview__source')).toHaveTextContent(
       String.raw`\frac{1`,
     );
+    expect(container.querySelector('.ui-math-preview__source')).toHaveAttribute('dir', 'ltr');
     expectHooksMatchSpec(container, 'MATH-PREVIEW', { slots: ['error', 'detail', 'source'] });
   });
 

@@ -481,6 +481,19 @@ mountLab(
     {languageExamples}
     <div data-lab-family="surface">
       <LabSection
+        title="Right-to-left page"
+        description="On a right-to-left page the editor stays left to right: its text, highlighting and gutter keep brackets and punctuation in their places."
+      >
+        <div data-lab-demo="rtl" dir="rtl" lang="ar">
+          <Editor
+            initialValue={
+              'function total(items) {\n  return items.length;\n}\nconsole.log(total([1, 2]));'
+            }
+            lineNumbers
+          />
+        </div>
+      </LabSection>
+      <LabSection
         title="Autocomplete"
         description="Pass completions: a list of words ({ label, description }) or a source function that answers at once or with a promise. Suggestions open as you type a word and on Ctrl+Space with nothing typed. Arrow keys move, Enter or Tab inserts, a click inserts, Escape closes. In the first editor type ba and pick basket. In the second, type p and wait for the market's stalls, or type or and insert the order snippet: Tab moves from stall to crates. The next editor keeps its list below the caret, shorter when the page leaves little room there, rather than opening it above. The three editors below scroll and resize: open the list near the bottom of each and it stays at the caret."
       >

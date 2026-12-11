@@ -205,6 +205,7 @@ function DataCodeBlock({
       />
       <pre
         {...hooks.slot('code', { overflowing: isOverflowing, wrap, lineNumbers })}
+        dir="ltr"
         ref={codeRef}
         style={readGutterStyle(numbered)}
         tabIndex={isOverflowing ? 0 : undefined}

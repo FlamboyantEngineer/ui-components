@@ -114,7 +114,7 @@ const LineRows = memo(function LineRows({
           <span aria-hidden="true">{markers[line.change]}</span>
           <VisuallyHidden as="span">{label}</VisuallyHidden>
         </td>
-        <td {...hooks.slot('content')}>
+        <td {...hooks.slot('content')} dir="auto">
           <LineText line={line} />
         </td>
       </tr>
@@ -217,7 +217,9 @@ function ChunkedBody<R>({
     return (
       <tbody key={chunk} ref={window.watchChunk(chunk, part)} {...hooks.slot('window')}>
         <tr>
-          <td colSpan={colSpan}>{chunkRows.map(textOf).join('\n')}</td>
+          <td colSpan={colSpan} dir="auto">
+            {chunkRows.map(textOf).join('\n')}
+          </td>
         </tr>
       </tbody>
     );

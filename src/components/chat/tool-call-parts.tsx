@@ -225,7 +225,7 @@ function ToolCallPart({ part, value }: { part: ToolCallPartName; value: unknown 
         tabIndex={0}
         aria-labelledby={titleId}
       >
-        <pre>
+        <pre dir="ltr">
           <code>{text}</code>
         </pre>
       </ScrollRegion>

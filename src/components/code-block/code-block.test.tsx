@@ -423,4 +423,15 @@ describe('CodeBlock', () => {
     expect(pre).toHaveAttribute('data-wrap', 'soft');
     expectHooksMatchSpec(container, 'CODE-BLOCK', { slots: ['line', 'line-number'] });
   });
+
+  it('UIC-CODE-BLOCK-1.9 lays code out left to right on a right-to-left page', () => {
+    const { container } = render(
+      <div dir="rtl">
+        <CodeBlock code={'const total = { "count": 12 };'} title="total.ts" />
+      </div>,
+    );
+    expect(container.querySelector('pre')).toHaveAttribute('dir', 'ltr');
+    // The header follows the page.
+    expect(container.querySelector('.ui-code-block__header')).not.toHaveAttribute('dir');
+  });
 });
