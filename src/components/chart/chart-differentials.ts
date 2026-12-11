@@ -1,7 +1,8 @@
 'use client';
 
 import type { Key } from '../../core/props.js';
-import type { useStrings } from '../../core/provider.js';
+import type { TextOfModules } from '../../core/strings.js';
+import type { contentStrings, dashboardStrings } from '../../core/strings/index.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import type { ChartReferenceLine } from './chart-references.js';
 import { readSourceSample } from './cursor-sampling.js';
@@ -106,7 +107,7 @@ export function readDifferential(
 export function endpointLabel(
   end: LinkedChartEndpoint,
   sources: DifferentialSources,
-  s: ReturnType<typeof useStrings>,
+  s: TextOfModules<[typeof contentStrings, typeof dashboardStrings]>,
 ) {
   if (typeof end === 'number') return s.chartFreePosition;
   switch (end.type) {

@@ -2,7 +2,14 @@
 
 import { type RefObject, useRef, useState } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import {
+  commonStrings,
+  contentStrings,
+  editingStrings,
+  fieldStrings,
+  richTextStrings,
+} from '../../core/strings/index.js';
 import { REANNOUNCE_MARK } from '../../utils/reannounce.js';
 import { useFocusRequest } from '../../utils/use-focus-request.js';
 import {
@@ -126,7 +133,13 @@ function useFormLayoutEdits<D>({
   focusNode,
 }: EditContext<D>) {
   const { types, palette = [], onChange } = props;
-  const strings = useStrings();
+  const strings = useText(
+    commonStrings,
+    contentStrings,
+    editingStrings,
+    fieldStrings,
+    richTextStrings,
+  );
   // Every other announcement carries the mark, so the same words in a row are read again.
   const [announced, setAnnounced] = useState({ text: '', count: 0 });
   const setAnnouncement = (text: string) =>

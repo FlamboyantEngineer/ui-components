@@ -1,6 +1,7 @@
+import { english } from '../locales/en/planning.js';
 import { defineStrings } from '../message-format.js';
 /** Strings of boards and calendar views. */
-interface PlanningStrings {
+export interface PlanningStrings {
   /** The command that adds a card to a board column. */
   addCard: string;
   /** Fills a board cell that holds no card. */
@@ -48,7 +49,7 @@ function getLimitState(count: number, limit: number | undefined) {
 }
 
 /** The module's text, with the message values each text function reads its arguments as. */
-export const planningStrings = defineStrings<PlanningStrings>({
+export const planningStrings = defineStrings<PlanningStrings>(english, {
   cardCount: (count, limit) => ({ count, limit, state: getLimitState(count, limit) }),
   cardCountOfLimit: (count, limit) => ({ count, limit }),
   moveColumn: (column) => ({ column }),

@@ -4,7 +4,8 @@
 
 import { createContext, useContext, useId, useLayoutEffect } from 'react';
 import type { Key } from '../../core/props.js';
-import { usePersistentState, useStrings } from '../../core/provider.js';
+import { usePersistentState, useText } from '../../core/provider.js';
+import { commonStrings } from '../../core/strings/index.js';
 import { DisclosureGroupStateContext } from '../../primitives/index.js';
 import { booleanCodec } from '../../utils/json-codec.js';
 
@@ -133,6 +134,6 @@ export function useSectionExpansion({
 
 /** The mark of a section or card that holds a property overriding an inherited value. */
 export function OverrideMark({ className }: { className: string }) {
-  const strings = useStrings();
+  const strings = useText(commonStrings);
   return <span className={className} role="img" aria-label={strings.containsOverrides} />;
 }

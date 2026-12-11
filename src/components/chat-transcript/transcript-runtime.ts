@@ -1,5 +1,6 @@
 import type { Dispatch, RefObject, SetStateAction } from 'react';
-import type { UiStrings } from '../../core/strings.js';
+import type { TextOfModules } from '../../core/strings.js';
+import type { chatStrings, commonStrings, contentStrings } from '../../core/strings/index.js';
 import type { TranscriptAnnouncer } from './transcript-announcer.js';
 import type { RevealAlignment } from './transcript-geometry.js';
 import { createTranscriptRegistry, type TranscriptRegistry } from './transcript-registry.js';
@@ -31,7 +32,7 @@ export interface TranscriptSettings {
   firstUnreadId?: string | undefined;
   onRead?: ((lastSeenId: string) => void) | undefined;
   onEscape?: (() => void) | undefined;
-  strings: UiStrings;
+  strings: TextOfModules<[typeof chatStrings, typeof commonStrings, typeof contentStrings]>;
   announcer: TranscriptAnnouncer;
   setUi: Dispatch<SetStateAction<TranscriptUi>>;
   setRange: Dispatch<SetStateAction<WindowRange | null>>;

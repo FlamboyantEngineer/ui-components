@@ -4,8 +4,9 @@ import { createContext, type ReactNode, useContext } from 'react';
 import type { PressEvent } from '../../core/events.js';
 import { UsersGlyph } from '../../core/glyphs.js';
 import type { BaseProps, PresenceStatus, RefProps, Size } from '../../core/props.js';
-import { Glyph, useStrings } from '../../core/provider.js';
-import type { UiStrings } from '../../core/strings.js';
+import { Glyph, useText } from '../../core/provider.js';
+import type { TextOfModules } from '../../core/strings.js';
+import { commonStrings } from '../../core/strings/index.js';
 import { getInitials } from '../../utils/initials.js';
 import { type ImageLoading, useImageLoading } from '../../utils/use-image-loading.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
@@ -191,7 +192,7 @@ export function splitAvatarIdentity<P extends AvatarIdentity>(
  */
 export function resolveStatusLabel(
   { status, statusLabel }: Pick<AvatarProps, 'status' | 'statusLabel'>,
-  strings: UiStrings,
+  strings: TextOfModules<[typeof commonStrings]>,
 ): string | undefined {
   return statusLabel?.trim() || (status ? strings.presenceStatus(status) : undefined);
 }
@@ -211,7 +212,7 @@ function useAvatarPresentation(
   > &
     Pick<AvatarIdentity, 'name'>,
 ) {
-  const strings = useStrings();
+  const strings = useText(commonStrings);
   const named = [resolveStatusLabel(props, strings), props.badgeLabel?.trim()].reduce(
     (name: string, detail) => (detail ? strings.nameWithStatus(name, detail) : name),
     getDisplayName(props.name, strings.unnamed),

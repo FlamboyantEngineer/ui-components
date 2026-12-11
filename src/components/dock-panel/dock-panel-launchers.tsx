@@ -9,7 +9,8 @@ import {
   type GlyphComponent,
 } from '../../core/glyphs.js';
 import type { Key } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings } from '../../core/strings/index.js';
 import { Button as AriaButton, Toolbar, useLocale } from '../../primitives/index.js';
 import { normalizeCount } from '../../utils/count.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
@@ -139,7 +140,7 @@ function DockPanelLauncher({
   setLauncherElement,
   onPress,
 }: DockPanelLauncherProps) {
-  const strings = useStrings();
+  const strings = useText(commonStrings);
   const countId = useId();
   const count = normalizeCount(pane.count) || undefined;
   const { id } = pane;
@@ -195,7 +196,7 @@ export function DockPanelLaunchers({
   onLaunch,
   showEdgeFades,
 }: DockPanelLaunchersProps) {
-  const strings = useStrings();
+  const strings = useText(commonStrings);
   const orientation = position === 'bottom' ? 'horizontal' : 'vertical';
   const backKey = previousKey(orientation, useLocale().direction === 'rtl');
   const listRef = useRef<HTMLDivElement>(null);
@@ -240,7 +241,7 @@ export function DockPanelToggle({
   isOverlay,
   bodyId,
 }: DockPanelToggleProps) {
-  const strings = useStrings();
+  const strings = useText(commonStrings);
   const isRtl = useLocale().direction === 'rtl';
   const { isOpen } = state;
   const toggleLabel = isOpen ? strings.collapsePanel(label) : strings.expandPanel(label);

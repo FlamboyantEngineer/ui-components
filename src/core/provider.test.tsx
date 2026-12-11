@@ -24,15 +24,16 @@ import {
   useGlyph,
   usePersistentState,
   useStorage,
-  useStrings,
+  useText,
 } from './provider.js';
 import { createMemoryStorage, createSafeStorage, type UiStorage } from './storage.js';
-import { defineTranslation, getDefaultStrings } from './strings.js';
+import { defineTranslation, getDefaultText } from './strings.js';
+import { commonStrings, timelineStrings } from './strings/index.js';
 
-const defaultStrings = getDefaultStrings();
+const defaultStrings = getDefaultText(commonStrings, timelineStrings);
 
 function Probe() {
-  const strings = useStrings();
+  const strings = useText(commonStrings, timelineStrings);
   return (
     <button type="button" aria-label={strings.close} data-count={strings.itemCount(2)}>
       <Glyph icon={CloseGlyph} className="ui-probe__close" />
@@ -157,7 +158,7 @@ describe('glyph replacement', () => {
 });
 
 function ListProbe() {
-  const strings = useStrings();
+  const strings = useText(commonStrings, timelineStrings);
   return (
     <output>
       {[
@@ -222,7 +223,9 @@ describe('text', () => {
         <UiProvider messages={messages}>{children}</UiProvider>
       </UiProvider>
     );
-    const { result, rerender } = renderHook(() => useStrings(), { wrapper });
+    const { result, rerender } = renderHook(() => useText(commonStrings, timelineStrings), {
+      wrapper,
+    });
     const strings = result.current;
     storage = createMemoryStorage();
     rerender();
@@ -244,7 +247,7 @@ describe('text', () => {
     );
     const { result, rerender } = renderHook(
       () => {
-        const strings = useStrings();
+        const strings = useText(commonStrings, timelineStrings);
         const format = useFormatMessage();
         return {
           strings,
@@ -329,7 +332,7 @@ describe('text', () => {
     expect(screen.getByRole('status')).toHaveTextContent(
       /^0 items \| 1\s200 items \| Assigned to A, B, and C$/,
     );
-    const { result } = renderHook(() => useStrings(), {
+    const { result } = renderHook(() => useText(commonStrings, timelineStrings), {
       wrapper: ({ children }) => <UiProvider locale="ru-RU">{children}</UiProvider>,
     });
     expect(result.current.moreItems(21)).toBe('21 more items');

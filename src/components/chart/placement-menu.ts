@@ -1,6 +1,13 @@
 'use client';
 
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import type { TextOfModules } from '../../core/strings.js';
+import {
+  commonStrings,
+  contentStrings,
+  dashboardStrings,
+  fieldStrings,
+} from '../../core/strings/index.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import type { MenuEntry } from '../menu/menu.js';
 import type { ChartPlacement } from './chart-placement.js';
@@ -15,7 +22,9 @@ import type { PlotPoint } from './use-plot-pointer.js';
 import type { LinkedChartYAxes } from './use-y-zoom.js';
 import { yAxisMenu } from './y-axis-menu.js';
 
-type Strings = ReturnType<typeof useStrings>;
+type Strings = TextOfModules<
+  [typeof commonStrings, typeof contentStrings, typeof dashboardStrings, typeof fieldStrings]
+>;
 
 function laneSources(lane: DrawnChannel, at: number, s: Strings) {
   const { measurements: m } = lane;
@@ -113,7 +122,7 @@ export function usePlacementMenu(
     getPlotActions?: LinkedChartGetPlotActions | undefined;
   },
 ) {
-  const s = useStrings();
+  const s = useText(commonStrings, contentStrings, dashboardStrings, fieldStrings);
   return (at: number, target?: string, point?: PlotPoint): MenuEntry[] => {
     const context = { lanes, at, s };
     const hit = placement.cursors.find((c) => cursorKey(c.id) === target);

@@ -2,7 +2,8 @@
 
 import type { KeyboardEvent } from 'react';
 import type { Key } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings, fieldStrings } from '../../core/strings/index.js';
 import { clamp } from '../../utils/clamp.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import type { LinearScale } from '../../utils/linear-scale.js';
@@ -165,7 +166,7 @@ export function MovableChartMarks({
   view: NumericViewport;
   lanes: readonly DrawnChannel[];
 }) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, fieldStrings);
   const bottom = lanes[0]?.y.range[0] ?? 0;
   return (
     <>

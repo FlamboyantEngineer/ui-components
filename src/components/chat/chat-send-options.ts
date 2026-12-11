@@ -1,7 +1,8 @@
 'use client';
 
 import { useCallback, useMemo } from 'react';
-import { usePersistentState, useStrings } from '../../core/provider.js';
+import { usePersistentState, useText } from '../../core/provider.js';
+import { chatWidgetStrings } from '../../core/strings/index.js';
 import { booleanCodec } from '../../utils/json-codec.js';
 import { useLatest } from '../../utils/use-latest.js';
 import type {
@@ -73,7 +74,7 @@ const modifierSend = 'Ctrl+Enter';
  * "+" menu section that offers them while `showSendOptions` holds.
  */
 export function useChatSendOptions(input: ChatSendOptionsInput) {
-  const strings = useStrings();
+  const strings = useText(chatWidgetStrings);
   const canSteer = Boolean(input.onSendNow && input.onQueueChange);
   const [steers, setSteers] = useOption({
     key: 'chat-steers-while-pending',

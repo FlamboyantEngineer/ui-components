@@ -6,7 +6,8 @@
 import { type ReactNode, type Ref, useMemo } from 'react';
 import type { ComponentHooks } from '../../core/hooks.js';
 import type { Key } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings } from '../../core/strings/index.js';
 import { mergeRefs } from '../../utils/merge-props.js';
 import { toOverflowMenuEntry } from '../../utils/overflow-menu-entry.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
@@ -49,7 +50,7 @@ function OverflowMenu<T extends ToolbarRowItem>({
   hidden: readonly T[];
   hooks: RowHooks;
 }) {
-  const strings = useStrings();
+  const strings = useText(commonStrings);
   return (
     <div {...hooks.slot('overflow')}>
       <DropdownMenu

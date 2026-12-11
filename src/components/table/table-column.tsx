@@ -8,7 +8,8 @@ import {
   SortNoneGlyph,
 } from '../../core/glyphs.js';
 import type { SortDirection } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings } from '../../core/strings/index.js';
 import { Column, ColumnResizer } from '../../primitives/index.js';
 import { FreeControls } from '../../utils/free-controls.js';
 import { isInteractiveTarget } from '../../utils/is-interactive-target.js';
@@ -97,7 +98,7 @@ function ColumnResize<T>({
   state: TableColumnHeaderState;
   columnLabelId: string;
 }) {
-  const strings = useStrings();
+  const strings = useText(commonStrings);
   if (state.isVirtualized) {
     return <ColumnResizer className={hooks.slotClass('resizer')} aria-label={strings.resize} />;
   }

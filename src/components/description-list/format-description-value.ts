@@ -1,6 +1,7 @@
 // Locale-aware text for the values a description row formats itself.
 
-import { getDefaultStrings } from '../../core/strings.js';
+import { getDefaultText } from '../../core/strings.js';
+import { commonStrings, contentStrings } from '../../core/strings/index.js';
 import { getDateTimeFormat, getListFormat, getNumberFormat } from '../../utils/intl-format.js';
 import { readTimeInstant } from '../../utils/read-time-instant.js';
 
@@ -71,7 +72,10 @@ function formatDate(
   }
   const [start, end] = [read(value.start), read(value.end)];
   if (Number.isNaN(start) || Number.isNaN(end)) {
-    return (joinRange ?? getDefaultStrings().valueRange)(value.start, value.end);
+    return (joinRange ?? getDefaultText(commonStrings, contentStrings).valueRange)(
+      value.start,
+      value.end,
+    );
   }
   return format.formatRange(start, end);
 }
@@ -86,7 +90,10 @@ function formatNumber(
   const { start, end } = value;
   // `formatRange` throws for an end that is not finite; the ends are then joined as written.
   if (!Number.isFinite(start) || !Number.isFinite(end)) {
-    return (joinRange ?? getDefaultStrings().valueRange)(format.format(start), format.format(end));
+    return (joinRange ?? getDefaultText(commonStrings, contentStrings).valueRange)(
+      format.format(start),
+      format.format(end),
+    );
   }
   return format.formatRange(start, end);
 }

@@ -4,7 +4,9 @@ import { memo, type ReactNode, useMemo } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import { mergeClassNames } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import type { TextOfModules } from '../../core/strings.js';
+import { contentStrings, dashboardStrings } from '../../core/strings/index.js';
 import { useLocale } from '../../primitives/index.js';
 import { getNumberFormat } from '../../utils/intl-format.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -97,7 +99,7 @@ interface ScatterPlotProps {
 
 /** An observation's name, and its coordinates for the tooltip. */
 function createMarkText(options: {
-  strings: ReturnType<typeof useStrings>;
+  strings: TextOfModules<[typeof contentStrings, typeof dashboardStrings]>;
   series: readonly ScatterChartSeries[];
   writers: ScatterWriters;
   axisNames: ScatterPlotProps['axisNames'];
@@ -128,7 +130,7 @@ const ScatterPlot = memo(function ScatterPlot(props: ScatterPlotProps) {
   const { geometry, width, height, series } = props;
   const { plot, marks, xScale, yScale } = geometry;
   const points = useChartPoints(marks);
-  const strings = useStrings();
+  const strings = useText(contentStrings, dashboardStrings);
   const { writers, axisNames, renderTooltip } = props;
   const text = useMemo(
     () => createMarkText({ strings, series, writers, axisNames }),
@@ -220,7 +222,7 @@ export function ScatterChart({
   ref,
   ...rest
 }: ScatterChartProps) {
-  const strings = useStrings();
+  const strings = useText(contentStrings, dashboardStrings);
   const { width, element, frameRef } = useChartFrame(ref);
   const format = getNumberFormat(useLocale().locale, formatOptions);
   const [hidden, setHidden] = useHiddenKeys({ hiddenKeys, defaultHiddenKeys, onHiddenKeysChange });

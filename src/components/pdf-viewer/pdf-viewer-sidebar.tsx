@@ -1,7 +1,8 @@
 'use client';
 
 import { useMemo, useRef } from 'react';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { contentStrings } from '../../core/strings/index.js';
 import type { Key } from '../../primitives/index.js';
 import { isSafeUrl } from '../../utils/safe-url.js';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../tabs/tabs.js';
@@ -63,7 +64,7 @@ function PdfViewerOutline({
   // oxlint-disable-next-line anti-slop/no-unknown-parameters -- pdf.js destinations and actions are opaque values handed back to pdf.js.
   followDestination: (destination: unknown) => void;
 }) {
-  const strings = useStrings();
+  const strings = useText(contentStrings);
   const tree = useMemo(() => buildOutlineTree(outline), [outline]);
   return (
     <Tree
@@ -97,7 +98,7 @@ export function PdfViewerSidebar<V extends PdfViewport, C extends PdfTextContent
   onPageChange,
   followDestination,
 }: PdfViewerSidebarProps<V, C>) {
-  const strings = useStrings();
+  const strings = useText(contentStrings);
   const hasOutline = view.outline.length > 0;
   const thumbnailsRef = useRef<HTMLDivElement | null>(null);
   return (

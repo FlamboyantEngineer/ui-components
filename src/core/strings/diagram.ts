@@ -1,6 +1,7 @@
+import { english } from '../locales/en/diagram.js';
 import { defineStrings } from '../message-format.js';
 /** Strings of diagram canvases and the views drawn on them. */
-interface DiagramStrings {
+export interface DiagramStrings {
   /** Default accessible name of a diagram canvas. */
   diagram: string;
   /** Names the switch between the canvas and the outline. */
@@ -56,7 +57,7 @@ interface DiagramStrings {
 }
 
 /** The module's text, with the message values each text function reads its arguments as. */
-export const diagramStrings = defineStrings<DiagramStrings>({
+export const diagramStrings = defineStrings<DiagramStrings>(english, {
   diagramPortLabel: (node, port) => ({ node, port }),
   diagramOutgoing: (labels) => ({ labels }),
   diagramIncoming: (labels) => ({ labels }),

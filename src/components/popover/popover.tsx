@@ -18,7 +18,8 @@ import type {
 import { CloseGlyph } from '../../core/glyphs.js';
 import { dialogTitleLevel, HeadingLevelContext } from '../../core/heading-level.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings, contentStrings } from '../../core/strings/index.js';
 import {
   Dialog,
   DialogTrigger,
@@ -127,7 +128,7 @@ function useTriggerDismissal(
 }
 
 function DefaultPopoverHeader({ title, showCloseButton, onClose }: DefaultPopoverHeaderProps) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings);
   if (isEmptyNode(title) && !showCloseButton) return null;
   return (
     <PopoverHeader>

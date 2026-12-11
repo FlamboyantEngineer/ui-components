@@ -1,7 +1,8 @@
 'use client';
 
 import { type ReactNode, useRef, useState } from 'react';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { contentStrings, dashboardStrings, fieldStrings } from '../../core/strings/index.js';
 import { isContextMenuKey } from '../../utils/is-context-menu-key.js';
 import { isElement } from '../../utils/is-element.js';
 import {
@@ -31,7 +32,7 @@ export function CursorRowMenu({
   >[];
   onActivate: (id: string) => void;
 }) {
-  const s = useStrings();
+  const s = useText(contentStrings, dashboardStrings, fieldStrings);
   const controller = useMenuController();
   const targetRef = useRef<HTMLElement | null>(null);
   const [name, setName] = useState<string>();

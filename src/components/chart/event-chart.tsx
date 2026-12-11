@@ -2,8 +2,14 @@
 
 import { type ReactNode, useMemo } from 'react';
 import type { Key } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
-import type { UiStrings } from '../../core/strings.js';
+import { useText } from '../../core/provider.js';
+import type { TextOfModules } from '../../core/strings.js';
+import {
+  commonStrings,
+  contentStrings,
+  dashboardStrings,
+  timelineStrings,
+} from '../../core/strings/index.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import { Chart, type ChartProps } from './chart.js';
 import { ChartAxis } from './chart-axis.js';
@@ -76,14 +82,16 @@ function writeEvent(event: EventChartItem, formatX: EventPlotProps['formatX']) {
 function describeEvent(
   event: EventChartItem,
   formatX: EventPlotProps['formatX'],
-  strings: UiStrings,
+  strings: TextOfModules<
+    [typeof commonStrings, typeof contentStrings, typeof dashboardStrings, typeof timelineStrings]
+  >,
 ) {
   const { start, end } = writeEvent(event, formatX);
   return end === undefined ? start : strings.valueRange(start, end);
 }
 
 function EventPlot({ events, view, width, label, formatX, renderTooltip }: EventPlotProps) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings, dashboardStrings, timelineStrings);
   const { axis } = view;
   const [left, right] = axis.range;
   const points = useMemo(
@@ -175,7 +183,7 @@ export function EventChart({
   className,
   ...rest
 }: EventChartProps) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings, dashboardStrings, timelineStrings);
   const { width, frameRef } = useChartFrame(ref);
   const valid = useMemo(() => orderEvents(events), [events]);
   const drawable = useMemo(

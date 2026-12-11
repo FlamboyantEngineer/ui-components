@@ -3,7 +3,8 @@
 import { type FormEvent, type RefObject, useEffect, useRef, useState } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { Key } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings } from '../../core/strings/index.js';
 import { getComposedActiveElement, isFocusLost } from '../../utils/composed-focus.js';
 import { toErrorMessage } from '../../utils/to-error-message.js';
 import { useRetainedKey } from '../../utils/use-retained-key.js';
@@ -173,7 +174,7 @@ function useStepFocus(shownId: Key | null, workflow: readonly Key[]) {
  */
 export function useWizardNavigation(options: NavigationOptions): WizardNavigation {
   const { steps } = options;
-  const strings = useStrings();
+  const strings = useText(commonStrings);
   const [currentKey, setCurrentId] = useControllableState<Key | undefined>(
     options.currentKey,
     options.defaultCurrentKey ?? steps[0]?.id,

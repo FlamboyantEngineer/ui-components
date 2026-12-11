@@ -2,7 +2,8 @@
 
 import { type KeyboardEvent, useMemo } from 'react';
 import { CheckGlyph } from '../../core/glyphs.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { chatQuestionStrings } from '../../core/strings/index.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { Badge } from '../badge/badge.js';
 import { Icon } from '../icon/icon.js';
@@ -57,7 +58,7 @@ export function QuestionTextField({
   isRevealed,
   autoFocus,
 }: QuestionTextFieldProps) {
-  const strings = useStrings();
+  const strings = useText(chatQuestionStrings);
   const { questionnaire } = useQuestionnaireItem('QuestionTextField');
   const { isReadOnly } = questionnaire;
   return (
@@ -90,7 +91,7 @@ export function QuestionTextField({
  * option of a single-choice question ends with a check.
  */
 export function ChoiceOption({ option, isSelected, isOther, isSingle }: ChoiceOptionProps) {
-  const strings = useStrings();
+  const strings = useText(chatQuestionStrings);
   const description = useMemo(
     () => (option.description ? renderOptionDescription(option.description) : null),
     [option.description],

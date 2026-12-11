@@ -1,9 +1,10 @@
+import { english } from '../locales/en/chat-activity.js';
 import { defineStrings, toSelectKey } from '../message-format.js';
 
 type ChatPlanStepStatus = 'pending' | 'in-progress' | 'done' | 'failed' | 'skipped';
 
 /** Strings of an assistant's activity in a chat: reasoning, groups of steps and plans. */
-interface ChatActivityStrings {
+export interface ChatActivityStrings {
   /** Labels reasoning while it streams in. */
   chatReasoningStreaming: string;
   /** Labels finished reasoning by how long it took in whole seconds; `0` or none reads as a moment. */
@@ -40,7 +41,7 @@ function toDuration(seconds = 0) {
 }
 
 /** The module's text, with the message values each text function reads its arguments as. */
-export const chatActivityStrings = defineStrings<ChatActivityStrings>({
+export const chatActivityStrings = defineStrings<ChatActivityStrings>(english, {
   chatReasoningComplete: (seconds) => toDuration(seconds),
   chatStepsComplete: (actions, seconds) => ({
     ...toDuration(seconds),

@@ -3,7 +3,8 @@
 import type { ReactNode } from 'react';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { Glyph, useStrings } from '../../core/provider.js';
+import { Glyph, useText } from '../../core/provider.js';
+import { chatActivityStrings } from '../../core/strings/index.js';
 import { useLocale } from '../../primitives/index.js';
 import { ActivityDisclosure, type ActivityExpansionProps } from './activity-disclosure.js';
 import { toWholeSeconds } from './chat-activity.js';
@@ -53,7 +54,7 @@ export function ChatSteps({
   className,
   ...rest
 }: ChatStepsProps) {
-  const strings = useStrings();
+  const strings = useText(chatActivityStrings);
   const { locale } = useLocale();
   const label = isRunning
     ? title || strings.chatStepsRunning

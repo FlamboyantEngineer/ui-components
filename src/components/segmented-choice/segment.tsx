@@ -1,7 +1,8 @@
 'use client';
 
 import type { ControlSize } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings } from '../../core/strings/index.js';
 import { SelectionIndicator, ToggleButton, useLocale } from '../../primitives/index.js';
 import { formatCount, normalizeCount } from '../../utils/count.js';
 import { Badge, type BadgeCountVariant } from '../badge/badge.js';
@@ -41,7 +42,7 @@ export function Segment({
   showZero,
   countVariant,
 }: SegmentProps) {
-  const strings = useStrings();
+  const strings = useText(commonStrings);
   const { locale } = useLocale();
   const showsIconOnly = iconOnly && hasIcon(option.icon);
   const count = resolveSegmentCount(option.count, showZero);

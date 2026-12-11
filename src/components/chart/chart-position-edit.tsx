@@ -1,6 +1,7 @@
 'use client';
 
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { dashboardStrings } from '../../core/strings/index.js';
 import type { ScaleInterval } from '../../utils/linear-scale.js';
 import { InlineEdit } from '../inline-edit/inline-edit.js';
 import { linkedChartHooks as hooks } from './chart-hooks.js';
@@ -32,7 +33,7 @@ export function ChartPositionEdit({
   move: (x: number) => void;
   format: PositionFormat;
 }) {
-  const s = useStrings();
+  const s = useText(dashboardStrings);
   const shown = format.formatX(x);
   const draft = Number.isFinite(parsePosition(shown, format.units)) ? shown : String(x);
   const save = (text: string) => {

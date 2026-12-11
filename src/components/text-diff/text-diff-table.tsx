@@ -1,7 +1,8 @@
 'use client';
 
 import { memo, type ReactNode, type Ref } from 'react';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { diffStrings } from '../../core/strings/index.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import type { ChunkWindow } from '../../utils/use-chunk-window.js';
@@ -93,7 +94,7 @@ const LineRows = memo(function LineRows({
   renderLineWidget,
   rowRef,
 }: LineRowsProps) {
-  const strings = useStrings();
+  const strings = useText(diffStrings);
   const widget = drawsWidget(line, side) ? renderLineWidget?.(toPublicLine(line)) : null;
   const label = strings.textDiffLine(
     line.change,
@@ -145,7 +146,7 @@ const FoldRows = memo(function FoldRows({
   onExpand: TableOptions['onExpand'];
   rowRef: Ref<HTMLTableRowElement>;
 }) {
-  const strings = useStrings();
+  const strings = useText(diffStrings);
   const label = strings.textDiffShowLines(fold.count);
   return (
     <tr ref={rowRef} {...hooks.slot('fold')}>
@@ -236,7 +237,7 @@ export function UnifiedTable({
   options: TableOptions;
   window: ChunkWindow;
 }) {
-  const strings = useStrings();
+  const strings = useText(diffStrings);
   return (
     <table {...hooks.slot('table')}>
       <ChunkedBody
@@ -285,7 +286,7 @@ export function SplitTable({
   options: TableOptions;
   window: ChunkWindow;
 }) {
-  const strings = useStrings();
+  const strings = useText(diffStrings);
   return (
     <table {...hooks.slot('table')}>
       <ChunkedBody

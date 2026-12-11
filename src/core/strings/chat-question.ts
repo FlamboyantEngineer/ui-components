@@ -1,6 +1,7 @@
+import { english } from '../locales/en/chat-question.js';
 import { defineStrings } from '../message-format.js';
 /** Strings of the cards in which an agent asks the reader questions in a chat. */
-interface ChatQuestionStrings {
+export interface ChatQuestionStrings {
   /** Sends the reader's answers to an agent's questions. */
   questionSubmit: string;
   /** The choice that answers a question in the reader's own words. */
@@ -38,7 +39,7 @@ interface ChatQuestionStrings {
 }
 
 /** The module's text, with the message values each text function reads its arguments as. */
-export const chatQuestionStrings = defineStrings<ChatQuestionStrings>({
+export const chatQuestionStrings = defineStrings<ChatQuestionStrings>(english, {
   questionStep: (position) => ({ position }),
   questionProgress: (position, count) => ({ position, count }),
   questionCounter: (position, count) => ({ position, count }),

@@ -1,7 +1,8 @@
 // The table columns and column groups a pivot result draws as: the row groups' header column, one
 // column per column key and value, and the row totals, with column totals in the summary row.
 
-import type { UiStrings } from '../../core/strings.js';
+import type { TextOfModules } from '../../core/strings.js';
+import type { analysisStrings, contentStrings, tableStrings } from '../../core/strings/index.js';
 import { getNumberFormat } from '../../utils/intl-format.js';
 import type {
   PivotAggregateName,
@@ -44,7 +45,7 @@ interface PivotColumnsInput {
   result: PivotResult;
   layout: PivotLayout;
   fields: readonly PivotTableField[];
-  strings: UiStrings;
+  strings: TextOfModules<[typeof analysisStrings, typeof contentStrings, typeof tableStrings]>;
   locale: string;
 }
 
@@ -74,7 +75,11 @@ interface ValueColumnOptions {
 }
 
 /** The text of a key in a field's headers: the field's format, or the key as text. */
-function formatKey(field: PivotTableField, key: PivotKey, strings: UiStrings): string {
+function formatKey(
+  field: PivotTableField,
+  key: PivotKey,
+  strings: TextOfModules<[typeof analysisStrings, typeof contentStrings, typeof tableStrings]>,
+): string {
   if (key === null) return strings.pivotEmptyKey;
   return field.formatKey ? field.formatKey(key) : String(key);
 }
@@ -108,7 +113,7 @@ function columnLabel(column: PivotColumn, options: PivotColumnsOptions): string 
 export function getValueLabel(
   value: PivotValue,
   field: PivotTableField,
-  strings: UiStrings,
+  strings: TextOfModules<[typeof analysisStrings, typeof contentStrings, typeof tableStrings]>,
 ): string {
   if (value.label) return value.label;
   const { aggregate = 'sum' } = value;

@@ -10,7 +10,8 @@ import {
 } from '../../core/glyphs.js';
 import { createHooks, mergeClassNames } from '../../core/hooks.js';
 import type { BaseProps } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings } from '../../core/strings/index.js';
 import { DisclosureStateContext, useLocale } from '../../primitives/index.js';
 import { Button, type ButtonProps } from '../button/button.js';
 import { hasIcon, type IconSource } from '../icon/icon.js';
@@ -77,7 +78,7 @@ export function ExpandToggle({
   className,
   ...rest
 }: ExpandToggleProps) {
-  const strings = useStrings();
+  const strings = useText(commonStrings);
   // A disclosure owns the state, the panel's id and the press that toggles it.
   const disclosure = useContext(DisclosureStateContext);
   const [own, setOwn] = useControllableState(isExpanded, defaultExpanded, onExpandedChange);

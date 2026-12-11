@@ -10,7 +10,8 @@ import {
 } from '../../core/glyphs.js';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { Glyph, useStrings } from '../../core/provider.js';
+import { Glyph, useText } from '../../core/provider.js';
+import { chatActivityStrings } from '../../core/strings/index.js';
 import { Spinner } from '../progress-bar/progress-bar.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
 import { ActivityAnnouncer, type ActivityAnnouncerProps } from './activity-announcer.js';
@@ -49,7 +50,7 @@ const statusGlyphs: Readonly<Record<Exclude<ChatPlanStepStatus, 'in-progress'>, 
  * at the first render, or a step added as pending, is not a change.
  */
 function usePlanAnnouncement(steps: readonly ChatPlanStep[]): ActivityAnnouncerProps {
-  const strings = useStrings();
+  const strings = useText(chatActivityStrings);
   const [announced, setAnnounced] = useState(() => mapStepStatuses(steps));
   const changes = listChangedSteps(steps, announced);
   return {
@@ -65,7 +66,7 @@ function usePlanAnnouncement(steps: readonly ChatPlanStep[]): ActivityAnnouncerP
 
 /** One step: its status glyph or spinner, its label and the status words read after it. */
 function ChatPlanItem({ step }: { step: ChatPlanStep }) {
-  const strings = useStrings();
+  const strings = useText(chatActivityStrings);
   const { status } = step;
   return (
     <li
@@ -89,7 +90,7 @@ function ChatPlanItem({ step }: { step: ChatPlanStep }) {
  * are announced politely, at most one announcement every two seconds.
  */
 export function ChatPlan({ title, steps, className, ...rest }: ChatPlanProps) {
-  const strings = useStrings();
+  const strings = useText(chatActivityStrings);
   const titleId = useId();
   const progressId = useId();
   const announcement = usePlanAnnouncement(steps);

@@ -1,6 +1,7 @@
+import { english } from '../locales/en/rich-text.js';
 import { defineStrings } from '../message-format.js';
 /** Strings of the rich-text editor and its toolbars and menus. */
-interface RichTextStrings {
+export interface RichTextStrings {
   /** Names a rich-text editor's formatting toolbar. */
   textFormatting: string;
   /** Names the toolbar that floats over selected text. */
@@ -45,6 +46,6 @@ interface RichTextStrings {
 }
 
 /** The module's text, with the message values each text function reads its arguments as. */
-export const richTextStrings = defineStrings<RichTextStrings>({
+export const richTextStrings = defineStrings<RichTextStrings>(english, {
   heading: (level) => ({ level }),
 });

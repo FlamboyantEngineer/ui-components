@@ -3,7 +3,13 @@
 import { Fragment, useEffect, useState } from 'react';
 import type { OpenStateProps } from '../../core/events.js';
 import type { Key } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import {
+  commonStrings,
+  fieldStrings,
+  pickerStrings,
+  tableStrings,
+} from '../../core/strings/index.js';
 import { Dialog, DialogTrigger } from '../../primitives/index.js';
 import { DEFAULT_DROPDOWN_OFFSET } from '../../utils/overlay-defaults.js';
 import { useLatest } from '../../utils/use-latest.js';
@@ -209,7 +215,7 @@ function CascaderTrigger({
   chosen: readonly CascaderOption[];
   placeholder: string;
 }) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, fieldStrings, pickerStrings, tableStrings);
   const path = state.value ?? [];
   // An id whose option is not loaded shows itself, so a restored path still reads in full.
   const labels = path.map((key, index) => chosen[index]?.label ?? String(key));
@@ -243,7 +249,7 @@ function CascaderTrigger({
  * choosing a leaf stores the path of ids down to it. With `name`, a hidden input submits the leaf's id.
  */
 export function CascaderField(props: CascaderFieldProps) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, fieldStrings, pickerStrings, tableStrings);
   const model = useCascaderField(props);
   const { state, field, navigation } = model;
   const leaf = state.value?.at(-1);

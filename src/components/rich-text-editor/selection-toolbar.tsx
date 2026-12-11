@@ -11,7 +11,8 @@ import { type FocusEvent, type ReactNode, useRef, useState } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { contentStrings, richTextStrings } from '../../core/strings/index.js';
 import { isElement } from '../../utils/is-element.js';
 import { autoUpdateOverlay } from '../../utils/overlay-auto-update.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
@@ -98,7 +99,7 @@ function useSelectionBox(canShow: (box: SelectionBox) => boolean): SelectionBox 
  * marks and the link button. Alt+F10 moves focus into it from the document and Escape returns.
  */
 export function SelectionToolbar({ ref, className, children, ...rest }: SelectionToolbarProps) {
-  const strings = useStrings();
+  const strings = useText(contentStrings, richTextStrings);
   const controller = useRichTextController();
   const { ref: returnFocusRef, request: returnFocus } = useFocusReturn(controller);
   const { surfaceRef } = useRichTextEditorContext('SelectionToolbar');

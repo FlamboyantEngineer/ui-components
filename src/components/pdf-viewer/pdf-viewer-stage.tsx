@@ -7,7 +7,8 @@ import {
   type RefObject,
   useState,
 } from 'react';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { contentStrings } from '../../core/strings/index.js';
 import { useDevicePixelRatio } from '../../utils/use-device-pixel-ratio.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { ContextMenu, type ContextMenuProps } from '../context-menu/context-menu.js';
@@ -56,7 +57,7 @@ const noRanges: readonly PdfMatchRange[] = [];
 
 /** What covers the stage until the document opens: the loading overlay, the error or the password. */
 function PdfViewerStageCover({ pdf }: Pick<PdfViewerStageProps, 'pdf'>) {
-  const strings = useStrings();
+  const strings = useText(contentStrings);
   const { status, password, retry } = pdf;
   if (status === 'loading') return <LoadingOverlay />;
   if (status === 'error')

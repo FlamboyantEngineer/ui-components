@@ -4,7 +4,8 @@ import { type ComponentProps, type ReactNode, useContext, useState } from 'react
 import { ExternalLinkGlyph } from '../../core/glyphs.js';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, ControlSize } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings, richTextStrings } from '../../core/strings/index.js';
 import {
   Button as AriaButton,
   FocusableContext,
@@ -114,7 +115,7 @@ const hooks = createHooks(
 
 /** The busy indicator of a pending button: the library spinner, named so it is announced. */
 export function ButtonSpinner({ className, label }: ButtonSpinnerProps) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, richTextStrings);
   return <Spinner label={label ?? strings.loading} className={className} />;
 }
 
@@ -133,7 +134,7 @@ function ButtonParts({
   pendingLabel,
   opensNewTab = false,
 }: ButtonPartsProps) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, richTextStrings);
   const children = isEmptyNode(given) ? fallbackLabel : given;
   return (
     <>
@@ -228,7 +229,7 @@ function useNewTab(
   props: Pick<ButtonProps, 'href' | 'target' | 'isExternal' | 'endIcon' | 'aria-label'>,
   { isDisabled, isIcon, name }: { isDisabled: boolean; isIcon: boolean; name?: string | undefined },
 ) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, richTextStrings);
   const target = props.target ?? (props.isExternal ? '_blank' : undefined);
   const opensNewTab = props.href !== undefined && isNewContextTarget(target) && !isDisabled;
   const iconName = opensNewTab ? `${name} ${strings.opensInNewTab}` : name;

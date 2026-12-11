@@ -5,7 +5,8 @@
 
 import type { ReactNode } from 'react';
 import type { Key } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings, timelineStrings } from '../../core/strings/index.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
 import { readTimelineItem, type TimelineItem } from './timeline-geometry.js';
 import { timelineHooks as hooks } from './timeline-hooks.js';
@@ -42,7 +43,7 @@ function readColumnId(column: TimelineRowColumnEntry): string {
 
 /** The heading of a column. */
 function useColumnHeader() {
-  const strings = useStrings();
+  const strings = useText(commonStrings, timelineStrings);
   return (column: TimelineRowColumnEntry) => {
     if (column === 'duration') return strings.timelineDurationColumn;
     if (column === 'dependencies') return strings.timelineDependenciesColumn;
@@ -55,7 +56,7 @@ function useColumnHeader() {
  * several shows how many it holds rather than an aggregate; a row without items shows nothing.
  */
 function useBuiltInValue(predecessors: ReadonlyMap<Key, ItemPredecessors>) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, timelineStrings);
   return (kind: TimelineRowColumnKind, items: readonly TimelineItem[]): ReactNode => {
     const [only] = items;
     if (!only) return null;

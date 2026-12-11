@@ -14,7 +14,8 @@ import {
   useRef,
   useState,
 } from 'react';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings, contentStrings, fieldStrings } from '../../core/strings/index.js';
 import { DateFieldStateContext, TimeFieldStateContext } from '../../primitives/index.js';
 import { useNativeReset } from '../../utils/use-native-reset.js';
 import type { FieldState } from '../field/field.js';
@@ -156,7 +157,7 @@ export function DateDraftScope({
   children: ReactNode;
 }) {
   const register = useGroupReset(root);
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings, fieldStrings);
   const [fills, setFills] = useState<Readonly<Record<string, DraftFill>>>({});
   const report = useCallback<ReportFill>((slot, fill) => {
     setFills((previous) => (previous[slot] === fill ? previous : { ...previous, [slot]: fill }));

@@ -5,7 +5,8 @@ import { useToday } from '../../core/clock.js';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { AriaLabellingProps, ExpansionProps, SelectionProps } from '../../core/events.js';
 import type { BaseProps, Key, RefProps, Selection, SelectionMode } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings, contentStrings, timelineStrings } from '../../core/strings/index.js';
 import { useLocale } from '../../primitives/index.js';
 import { materializeIterator } from '../../utils/materialize-iterator.js';
 import type { TimeScaleWeekday } from '../../utils/time-scale.js';
@@ -274,7 +275,7 @@ export function Timeline({
   className,
   ...rest
 }: TimelineProps) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings, timelineStrings);
   const { locale } = useLocale();
   const { selectionMode, selectedKeys, defaultSelectedKeys, onSelectionChange, ...elementProps } =
     rest;

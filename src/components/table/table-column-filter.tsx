@@ -3,7 +3,8 @@
 import { useRef } from 'react';
 import { FilterGlyph } from '../../core/glyphs.js';
 import type { NumberBounds } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings, contentStrings } from '../../core/strings/index.js';
 import {
   CheckboxContext,
   CheckboxFieldContext,
@@ -59,7 +60,7 @@ function toDateRange(value: TableColumnFilterValue | undefined): DateRangeValue 
 
 /** Two bounds for a `number` filter; either may stay empty. */
 function NumberRangeFields<T extends TableRow>({ value, onChange }: TableColumnFilterProps<T>) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings);
   const range = toRange(value);
   const min = range.min ?? null;
   const max = range.max ?? null;
@@ -83,7 +84,7 @@ function NumberRangeFields<T extends TableRow>({ value, onChange }: TableColumnF
 
 /** The field a column's filter type edits its value with. */
 function TableFilterField<T extends TableRow>(props: TableColumnFilterProps<T>) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings);
   const { locale } = useLocale();
   const { column, label, value, onChange } = props;
   switch (column.filter?.type) {
@@ -172,7 +173,7 @@ function keepFocusOnButton(button: HTMLElement | null) {
  * type and a button that clears it. The rows follow each change as it is made.
  */
 export function TableColumnFilter<T extends TableRow>(props: TableColumnFilterProps<T>) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings);
   const title = strings.filterLabel(props.label);
   const buttonRef = useRef<HTMLButtonElement>(null);
   return (

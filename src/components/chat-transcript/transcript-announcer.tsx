@@ -1,7 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { UiStrings } from '../../core/strings.js';
+import type { TextOfModules } from '../../core/strings.js';
+import type { chatStrings } from '../../core/strings/index.js';
 import { REANNOUNCE_MARK } from '../../utils/reannounce.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
@@ -29,7 +30,7 @@ const announceInterval = 1000;
 function composeAnnouncement(
   messages: readonly MessageAnnouncement[],
   notices: readonly string[],
-  strings: UiStrings,
+  strings: TextOfModules<[typeof chatStrings]>,
 ): string {
   const [first] = messages;
   const parts = [...notices];
@@ -42,7 +43,9 @@ function composeAnnouncement(
  * Queues announcements and reads them out through one polite live region at most once a
  * second: the first right away, then what arrived meanwhile as one announcement.
  */
-export function useTranscriptAnnouncer(strings: UiStrings): TranscriptAnnouncer {
+export function useTranscriptAnnouncer(
+  strings: TextOfModules<[typeof chatStrings]>,
+): TranscriptAnnouncer {
   const [text, setText] = useState('');
   const queue = useRef({ messages: [] as MessageAnnouncement[], notices: [] as string[] });
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);

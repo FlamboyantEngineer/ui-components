@@ -15,7 +15,8 @@ import { SearchGlyph } from '../../core/glyphs.js';
 import { splitDataAttributes } from '../../core/hooks.js';
 import { AvailableLoadingBoundary, useHoldFocusOnLeave } from '../../core/loading-boundary.js';
 import type { BaseProps, Key, RefProps } from '../../core/props.js';
-import { Glyph, useStrings } from '../../core/provider.js';
+import { Glyph, useText } from '../../core/provider.js';
+import { commonStrings, contentStrings } from '../../core/strings/index.js';
 import {
   Autocomplete,
   Dialog,
@@ -157,7 +158,7 @@ function CommandPaletteDialog({
   virtualized,
   ...menu
 }: CommandPaletteDialogProps) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings);
   const { contains } = useFilter({ sensitivity: 'base' });
   const [query, setQuery] = useControllableState(
     inputValue,
@@ -228,7 +229,7 @@ function CommandList({
   emptyState: CommandPaletteProps['emptyState'];
   isVirtualized: boolean;
 }) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings);
   const empty = emptyState === undefined ? strings.noResults : emptyState;
   const emptyElement = useMemo(() => <span {...hooks.slot('empty')}>{empty}</span>, [empty]);
   const list = (

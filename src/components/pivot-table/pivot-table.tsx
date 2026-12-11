@@ -4,7 +4,13 @@ import { memo, useCallback, useEffect, useMemo, useRef } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { AriaLabellingProps, ExpansionProps } from '../../core/events.js';
 import type { BaseProps, RefProps, SortDescriptor } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import {
+  analysisStrings,
+  commonStrings,
+  contentStrings,
+  tableStrings,
+} from '../../core/strings/index.js';
 import { useLocale } from '../../primitives/index.js';
 import {
   pivot,
@@ -198,7 +204,7 @@ function PivotTableElement({
   handleRef,
   ...rest
 }: PivotTableProps) {
-  const strings = useStrings();
+  const strings = useText(analysisStrings, commonStrings, contentStrings, tableStrings);
   const { locale } = useLocale();
   const [current, setCurrent] = useControllableState(
     layout,

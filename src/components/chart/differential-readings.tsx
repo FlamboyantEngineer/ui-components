@@ -1,6 +1,7 @@
 'use client';
 
-import type { useStrings } from '../../core/provider.js';
+import type { TextOfModules } from '../../core/strings.js';
+import type { contentStrings, dashboardStrings } from '../../core/strings/index.js';
 import { differentialKey, endpointLabel } from './chart-differentials.js';
 import { linkedChartHooks as hooks } from './chart-hooks.js';
 import type { ChartPlacement } from './chart-placement.js';
@@ -17,7 +18,7 @@ export function differentialRows(
     formatX: (value: number) => string;
     lanes: readonly DrawnChannel[];
   },
-  s: ReturnType<typeof useStrings>,
+  s: TextOfModules<[typeof contentStrings, typeof dashboardStrings]>,
 ) {
   return placement.differentials.readings.map(({ differential: pair, from, to, delta }) => {
     const result = (format: (n: number) => string) => {

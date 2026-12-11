@@ -2,7 +2,8 @@
 
 import { memo, type ReactNode, useId, useMemo } from 'react';
 import { useHeadingLevel } from '../../core/heading-level.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { contentStrings, fieldStrings, planningStrings } from '../../core/strings/index.js';
 import { useLocale } from '../../primitives/index.js';
 import { getCollator } from '../../utils/intl-format.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
@@ -92,7 +93,7 @@ export function CalendarAgenda({
   day,
   event,
 }: CalendarAgendaProps) {
-  const strings = useStrings();
+  const strings = useText(contentStrings, fieldStrings, planningStrings);
   const titles = getCollator(useLocale().locale);
   const listed = useMemo(
     () => layoutAgenda(days, events, { emptyDays, titles }),

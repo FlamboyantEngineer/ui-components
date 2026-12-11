@@ -6,7 +6,8 @@
 import { useControllableState } from '../../core/controllable-state.js';
 import { mergeClassNames } from '../../core/hooks.js';
 import type { BaseProps, Key, RefProps } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { composerStrings, contentStrings } from '../../core/strings/index.js';
 import type { IconSource } from '../icon/icon.js';
 import { Menu, MenuItem, MenuPopover, MenuTrigger } from '../menu/menu.js';
 import { ComposerControlButton } from './composer-control-button.js';
@@ -85,7 +86,7 @@ export function MessageComposerSelect({
   isDisabled = false,
   ...props
 }: MessageComposerSelectProps) {
-  const strings = useStrings();
+  const strings = useText(composerStrings, contentStrings);
   // Disabled itself or with its composer: the trigger refuses to open and an open menu closes.
   const composer = useMessageComposerControls();
   const isOff = isDisabled || composer.isDisabled;

@@ -1,7 +1,8 @@
 'use client';
 
 import { useMemo, useRef, useState } from 'react';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings, contentStrings } from '../../core/strings/index.js';
 import type { PdfTextContent, PdfViewport } from './pdf-engine.js';
 import type { PdfViewerProps } from './pdf-viewer.js';
 import type { PdfSize } from './pdf-zoom.js';
@@ -40,7 +41,7 @@ function useAnnotatedView<V extends PdfViewport, C extends PdfTextContent>(
 export function usePdfViewer<V extends PdfViewport, C extends PdfTextContent>(
   props: PdfViewerProps<V, C>,
 ) {
-  const strings = useStrings();
+  const strings = useText(commonStrings, contentStrings);
   const label = props['aria-label'] ?? strings.document;
   const scrollerRef = useRef<HTMLDivElement | null>(null);
   const pagesRef = useRef<HTMLDivElement | null>(null);

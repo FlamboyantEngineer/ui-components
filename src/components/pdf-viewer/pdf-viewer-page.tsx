@@ -1,7 +1,8 @@
 'use client';
 
 import { memo, type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
-import { useStrings } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
+import { contentStrings } from '../../core/strings/index.js';
 import { useLocale } from '../../primitives/index.js';
 import { InlineError } from '../inline-error/inline-error.js';
 import { highlightTextRuns } from './highlights.js';
@@ -92,7 +93,7 @@ function readPageSize<V extends PdfViewport, C extends PdfTextContent>({
  */
 /** A page that failed to draw, in the page's direction although the scroller is left to right. */
 function PageError({ pageIndex, onRetry }: { pageIndex: number; onRetry: () => void }) {
-  const strings = useStrings();
+  const strings = useText(contentStrings);
   const { direction } = useLocale();
   return (
     <div {...hooks.slot('page-error')} dir={direction} style={{ position: 'absolute', inset: 0 }}>
