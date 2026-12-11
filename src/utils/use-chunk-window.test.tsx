@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { intersectionEntry, IntersectionObserverStub } from '../../test/observers.js';
 import { requireDefined } from './require-defined.js';
@@ -124,9 +124,8 @@ describe('useChunkWindow', () => {
       // A layout switch mounts a new scroller: the window watches within it, not the old one.
       rerender(<Rows count={500} scroller={{ name: 'split', clips: true }} />);
       // The root is checked once the commit is done.
-      await act(async () => {});
       const scroller = container.firstElementChild;
-      expect(made.at(-1)?.root).toBe(scroller);
+      await waitFor(() => expect(made.at(-1)?.root).toBe(scroller));
       made.at(-1)?.report((element) => element.textContent === 'stand-in 100-150');
       expect(screen.getByText('row 120')).toBeInTheDocument();
     } finally {

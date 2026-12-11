@@ -30,7 +30,7 @@ describe('Markdown wide tables', () => {
       expect(view.match(/<th\b/g)).toHaveLength(width);
       expect(view.match(/<td\b/g)).toHaveLength(width * 2);
       expect(view).toContain('Column 128');
-      expect(view).toContain('<code class="ui-markdown__code">c|d</code>');
+      expect(view).toContain('<code class="ui-markdown__code" dir="ltr">c|d</code>');
       render(<Markdown source={source} />);
       const table = screen.getByRole('table');
       const headers = within(table).getAllByRole('columnheader');

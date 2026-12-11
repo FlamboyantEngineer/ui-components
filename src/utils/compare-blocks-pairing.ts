@@ -3,7 +3,7 @@
 
 import type { DocumentBlock } from './compare-blocks.js';
 import { createWordReader, keptCharacters, type WordSequence } from './compare-blocks-likeness.js';
-import { type DiffWork, diffWords, splitWords } from './diff.js';
+import { diffWords, type DiffWork, splitWords } from './diff.js';
 import { requireDefined } from './require-defined.js';
 
 /** The deleted and inserted blocks between two runs of shared blocks, by index. */

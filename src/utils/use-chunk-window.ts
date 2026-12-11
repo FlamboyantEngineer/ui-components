@@ -115,6 +115,70 @@ function readNearChunks(watched: Watched, seen: WeakMap<Element, boolean>) {
   return near;
 }
 
+/** Whether the first watched element's root is no longer the one the observer watches within. */
+function hasRootMoved(state: Watched): boolean {
+  const first = state.elements.keys().next().value;
+  if (state.root === undefined || !first) return false;
+  return findScrollRoot(first).root !== state.root;
+}
+
+/** What a window reports while it watches. */
+interface WatchReport {
+  near: (near: ReadonlySet<number>) => void;
+  all: () => void;
+  /** Watches again within the root the elements have now. */
+  rootMoved: () => void;
+}
+
+/**
+ * Watches `state`'s elements within the first one's root, and checks the root again once a commit
+ * that watched new elements is done and when a scroller on the way to it resizes. Returns the
+ * cleanup.
+ */
+function watchElements(state: Watched, first: Element, report: WatchReport): () => void {
+  const view = getOwnerWindow(first);
+  const View = view.IntersectionObserver;
+  if (typeof View !== 'function') {
+    report.all();
+    return () => {};
+  }
+  const seen = new WeakMap<Element, boolean>();
+  const { root, sized } = findScrollRoot(first);
+  const observer = new View(
+    (entries) => {
+      for (const entry of entries) seen.set(entry.target, entry.isIntersecting);
+      report.near(readNearChunks(state, seen));
+    },
+    { root, rootMargin: '100% 0px' },
+  );
+  const check = () => {
+    if (hasRootMoved(state)) report.rootMoved();
+  };
+  state.root = root;
+  // Elements watched in one commit check the root once, after the commit, when refs are set.
+  let isCheckQueued = false;
+  state.onWatch = () => {
+    if (isCheckQueued) return;
+    isCheckQueued = true;
+    queueMicrotask(() => {
+      isCheckQueued = false;
+      check();
+    });
+  };
+  state.observers.add(observer);
+  for (const element of state.elements.keys()) observer.observe(element);
+  const Resize = view.ResizeObserver;
+  const resizes = typeof Resize === 'function' ? new Resize(check) : null;
+  for (const scroller of sized) resizes?.observe(scroller);
+  return () => {
+    resizes?.disconnect();
+    observer.disconnect();
+    state.observers.delete(observer);
+    state.root = undefined;
+    state.onWatch = undefined;
+  };
+}
+
 /**
  * Watches the window's elements once it windows, within a viewport of the nearest clipping
  * scroller's view, and reports the chunks near it; reports that every chunk draws without an
@@ -128,55 +192,16 @@ function useWatcher(
 ) {
   const { near, all } = report;
   const [rootChecks, setRootChecks] = useState(0);
-  const checkRoot = useCallback(() => {
-    const state = watched.current;
-    const first = state.elements.keys().next().value;
-    if (state.root === undefined || !first) return;
-    if (findScrollRoot(first).root !== state.root) setRootChecks((count) => count + 1);
-  }, [watched]);
   useEffect(() => {
-    const state = watched.current;
-    const first = state.elements.keys().next().value;
+    // Refs are set before effects run, so the elements of this render are known here.
+    const first = watched.current.elements.keys().next().value;
     if (!isWindowed || !first) return undefined;
-    const view = getOwnerWindow(first);
-    const View = view.IntersectionObserver;
-    if (typeof View !== 'function') {
-      all();
-      return undefined;
-    }
-    const seen = new WeakMap<Element, boolean>();
-    const { root, sized } = findScrollRoot(first);
-    const observer = new View(
-      (entries) => {
-        for (const entry of entries) seen.set(entry.target, entry.isIntersecting);
-        near(readNearChunks(state, seen));
-      },
-      { root, rootMargin: '100% 0px' },
-    );
-    state.root = root;
-    // Elements watched in one commit check the root once, after the commit, when refs are set.
-    let isCheckQueued = false;
-    state.onWatch = () => {
-      if (isCheckQueued) return;
-      isCheckQueued = true;
-      queueMicrotask(() => {
-        isCheckQueued = false;
-        checkRoot();
-      });
-    };
-    state.observers.add(observer);
-    for (const element of state.elements.keys()) observer.observe(element);
-    const Resize = view.ResizeObserver;
-    const resizes = typeof Resize === 'function' ? new Resize(checkRoot) : null;
-    for (const scroller of sized) resizes?.observe(scroller);
-    return () => {
-      resizes?.disconnect();
-      observer.disconnect();
-      state.observers.delete(observer);
-      state.root = undefined;
-      state.onWatch = undefined;
-    };
-  }, [isWindowed, watched, near, all, checkRoot, rootChecks]);
+    return watchElements(watched.current, first, {
+      near,
+      all,
+      rootMoved: () => setRootChecks((count) => count + 1),
+    });
+  }, [isWindowed, watched, near, all, rootChecks]);
 }
 
 /** Ref callbacks that watch elements by chunk, one cached callback per element name. */

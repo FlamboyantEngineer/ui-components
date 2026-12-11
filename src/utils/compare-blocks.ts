@@ -2,7 +2,7 @@
 
 import type { Key } from '../core/props.js';
 import { maxPairingWork, pairSimilar } from './compare-blocks-pairing.js';
-import { type DiffWork, diffSequences, diffWords, type WordDiffHunk } from './diff.js';
+import { diffSequences, diffWords, type DiffWork, type WordDiffHunk } from './diff.js';
 import { requireDefined } from './require-defined.js';
 import { toKeyIdentity } from './to-key-identity.js';
 
