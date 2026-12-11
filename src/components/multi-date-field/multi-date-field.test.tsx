@@ -273,7 +273,7 @@ describe('MultiDateField', () => {
     expect(view).not.toContain('data-calendar-pending');
   });
 
-  it('UIC-MULTI-DATE-FIELD-1.1 marks an empty field\'s calendar pending on the server', () => {
+  it("UIC-MULTI-DATE-FIELD-1.1 marks an empty field's calendar pending on the server", () => {
     const view = renderToString(
       <UiProvider locale="en-US">
         <MultiDateField label="Days off" name="day" />

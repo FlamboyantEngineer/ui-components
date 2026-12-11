@@ -3,7 +3,6 @@
 
 import {
   type CalendarDate,
-  type CalendarSystem,
   createCalendar,
   fromDate,
   parseIsoDate,
@@ -15,6 +14,9 @@ import {
 } from '../../primitives/index.js';
 import { getDateTimeFormat } from '../../utils/intl-format.js';
 import type { TimeScaleWeekday } from '../../utils/time-scale.js';
+
+/** A calendar system, such as the Gregorian or the Persian one. */
+type CalendarSystem = ReturnType<typeof createCalendar>;
 
 /** A shift of a day by whole days, weeks or months. */
 interface DayShift {

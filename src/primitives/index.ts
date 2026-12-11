@@ -118,7 +118,6 @@ export {
 export { mergeProps, Provider, useObjectRef, useSlottedContext } from './core.js';
 export {
   type CalendarDate,
-  type CalendarSystem,
   createCalendar,
   DateFormatter,
   type DateValue,

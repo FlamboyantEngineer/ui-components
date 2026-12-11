@@ -22,7 +22,7 @@ import {
   type ZonedDateTime,
 } from '@internationalized/date';
 
-export type { CalendarDate, Calendar as CalendarSystem, DateValue } from '@internationalized/date';
+export type { CalendarDate, DateValue } from '@internationalized/date';
 export {
   createCalendar,
   DateFormatter,
