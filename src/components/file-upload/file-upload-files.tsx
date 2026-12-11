@@ -55,8 +55,12 @@ interface FileUploadRowOptions {
 }
 
 interface FileUploadFilesProps extends FileUploadRowOptions {
-  /** Names the list. */
+  /** Names the list by what it holds; `labelledBy` wins. */
   label: string;
+  /** The id of the element that names the list, such as its field's label. */
+  labelledBy?: string | undefined;
+  /** The list's id: a read-only field's control, which its label points at. */
+  id?: string | undefined;
   files: readonly FileUploadItem[];
 }
 
@@ -203,9 +207,20 @@ function FileRow({ item, options }: { item: FileUploadItem; options: FileUploadR
 }
 
 /** The listed files, each with its drag handle, preview, size, upload progress or error, actions and remove button. */
-export function FileUploadFiles({ label, files, ...options }: FileUploadFilesProps) {
+export function FileUploadFiles({
+  label,
+  labelledBy,
+  id,
+  files,
+  ...options
+}: FileUploadFilesProps) {
   return (
-    <ul {...hooks.slot('files')} aria-label={label}>
+    <ul
+      {...hooks.slot('files')}
+      id={id}
+      aria-label={labelledBy ? undefined : label}
+      aria-labelledby={labelledBy}
+    >
       {files.map((item) => (
         <FileRow key={toKeyIdentity(item.id)} item={item} options={options} />
       ))}

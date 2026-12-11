@@ -37,6 +37,8 @@ export interface FileUploadProps
     Pick<AriaLabellingProps, 'aria-label' | 'aria-labelledby' | 'aria-describedby'> {
   /** The command's text: the button label, or the drop zone's title. */
   label: string;
+  /** Names the list of files. Defaults to the provider's `attachmentList` (`Attachments`). */
+  filesLabel?: string | undefined;
   /** Takes several files at once from the chooser and a drop. */
   allowsMultiple?: boolean | undefined;
   /** Handles several offered files in single-file mode; `first` by default, or `reject` all. */
@@ -183,6 +185,8 @@ function useFileCommand(
 const noFiles: readonly FileUploadItem[] = [];
 
 interface FileUploadControlProps extends FileUploadProps {
+  /** The id of the field label that names the list of files, in place of `filesLabel`. */
+  filesLabelledBy?: string | undefined;
   /** The owner's list identity when a composed control decorates the displayed rows. */
   listIdentity?: object | undefined;
   /** Adjacent field controls that need the capacity including files just handed on. */
@@ -221,6 +225,15 @@ function useUploadReorder(props: FileUploadProps, files: readonly FileUploadItem
  */
 export function FileUpload(props: FileUploadProps) {
   return <FileUploadControl {...props} />;
+}
+
+/** Names the file list: its own label, or the owner's label, which a read-only field points at it. */
+function toFilesNaming(props: FileUploadControlProps, fallback: string) {
+  return {
+    label: props.filesLabel ?? fallback,
+    labelledBy: props.filesLabelledBy,
+    id: props.isReadOnly ? props.commandId : undefined,
+  };
 }
 
 /** Shares the upload control with FileField, whose displayed rows also reflect committed changes. */
@@ -262,7 +275,7 @@ export function FileUploadControl({ listIdentity, renderAfter, ...props }: FileU
         ) : null}
         {files.length > 0 ? (
           <FileUploadFiles
-            label={props.label}
+            {...toFilesNaming(props, strings.attachmentList)}
             files={files}
             locale={locale}
             onRemove={isReadOnly ? undefined : props.onRemove}
