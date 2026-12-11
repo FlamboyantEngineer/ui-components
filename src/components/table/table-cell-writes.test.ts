@@ -29,7 +29,7 @@ const columns: TableColumn<Row>[] = [
   { id: 'note', header: 'Note' },
 ];
 describe('table cell write helpers', () => {
-  it('UIC-TABLE-14.8 writes values as text and reads text as values', () => {
+  it('UIC-TABLE-11.2 UIC-TABLE-16.2 writes values as text and reads text as values', () => {
     expect(formatCellText(new Date('2026-10-02T00:00:00Z'))).toBe('2026-10-02T00:00:00.000Z');
     expect(formatCellText(null)).toBe('');
     expect(formatCellText(new Date(Number.NaN))).toBe('');

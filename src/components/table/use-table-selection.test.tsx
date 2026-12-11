@@ -4,7 +4,7 @@ import type { TableNode } from './table-tree.js';
 import { useTableSelection } from './use-table-selection.js';
 
 describe('table selection', () => {
-  it('UIC-TABLE-15.1 collects nested selections in reading order and excludes disabled rows', () => {
+  it('UIC-TABLE-3.1 collects nested selections in reading order and excludes disabled rows', () => {
     const nodes = [
       { id: 1, row: { id: 1 }, children: [{ id: 2, row: { id: 2 }, children: [] }] },
       { id: 3, row: { id: 3 }, children: [] },
@@ -19,7 +19,7 @@ describe('table selection', () => {
     expect(result.current.selectedRows.map((row) => row.id)).toEqual([1, 3]);
   });
 
-  it('UIC-TABLE-15.1 distinguishes numeric and text keys in selections and disabled rows', () => {
+  it('UIC-TABLE-3.1 distinguishes numeric and text keys in selections and disabled rows', () => {
     const nodes = [
       { id: 1, row: { id: 1 }, children: [] },
       { id: '1', row: { id: '1' }, children: [] },
@@ -35,7 +35,7 @@ describe('table selection', () => {
     expect(result.current.isRowDisabled({ id: '1' })).toBe(false);
   });
 
-  it('UIC-TABLE-15.1 does not read presented rows when the selection is empty', () => {
+  it('UIC-TABLE-3.1 does not read presented rows when the selection is empty', () => {
     const nodes = [
       {
         id: 1,
@@ -49,7 +49,7 @@ describe('table selection', () => {
     expect(result.current.selectedRows).toEqual([]);
   });
 
-  it('UIC-TABLE-3.1 UIC-TABLE-15.1 retains disabled keys from one-shot iterables for the collection', () => {
+  it('UIC-TABLE-3.1 retains disabled keys from one-shot iterables for the collection', () => {
     const disabledKeys = [1][Symbol.iterator]();
     const { result } = renderHook(() =>
       useTableSelection({ selectedKeys: 'all', disabledKeys }, [
@@ -60,7 +60,7 @@ describe('table selection', () => {
     expect([...result.current.disabledKeys]).toEqual([1]);
   });
 
-  it('UIC-TABLE-15.1 collects a deep selection without repeated descendant arrays', () => {
+  it('UIC-TABLE-3.1 collects a deep selection without repeated descendant arrays', () => {
     let node: TableNode<{ id: number }> = { id: 20_000, row: { id: 20_000 }, children: [] };
     for (let id = 19_999; id >= 0; id -= 1) node = { id, row: { id }, children: [node] };
     const { result } = renderHook(() => useTableSelection({ selectedKeys: 'all' }, [node]));

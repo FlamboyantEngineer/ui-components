@@ -117,7 +117,7 @@ test.describe('Table lab', () => {
     await expect(demo.getByRole('row', { name: 'Child row' })).toBeVisible();
   });
 
-  test('UIC-TABLE-1.1 UIC-TABLE-3.1 UIC-TABLE-9.1 UIC-TABLE-11.1 UIC-TABLE-14.8 keeps similar row keys independent', async ({
+  test('UIC-TABLE-1.1 UIC-TABLE-3.1 UIC-TABLE-9.1 UIC-TABLE-11.1 keeps similar row keys independent', async ({
     page,
     lab,
   }) => {

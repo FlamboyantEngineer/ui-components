@@ -16,7 +16,7 @@ describe('findMaximum', () => {
     expect(reads).toBe(values.length);
   });
 
-  it('UIC-TABLE-14.3 UIC-PDF-VIEWER-3.2 retains empty defaults and non-finite values', () => {
+  it('UIC-PDF-VIEWER-3.2 retains empty defaults and non-finite values', () => {
     expect(findMaximum([], read)).toBe(-Infinity);
     expect(findMaximum([], read, 1)).toBe(1);
     expect(findMaximum([-4, -2], read)).toBe(-2);
