@@ -33,12 +33,8 @@ function describeLinks(
   const descriptions = new Map<Key, string>();
   for (const [id, { outgoing, incoming }] of links) {
     const parts = [
-      outgoing.length > 0
-        ? strings.diagramOutgoing(outgoing.map(formatDiagramLink).join(', '))
-        : '',
-      incoming.length > 0
-        ? strings.diagramIncoming(incoming.map(formatDiagramLink).join(', '))
-        : '',
+      outgoing.length > 0 ? strings.diagramOutgoing(outgoing.map(formatDiagramLink)) : '',
+      incoming.length > 0 ? strings.diagramIncoming(incoming.map(formatDiagramLink)) : '',
     ];
     descriptions.set(id, parts.filter(Boolean).join(' '));
   }

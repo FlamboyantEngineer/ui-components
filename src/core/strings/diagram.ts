@@ -26,9 +26,9 @@ interface DiagramStrings {
   /** Labels the list of the nodes that lead to a node, in the outline. */
   diagramComesFrom: string;
   /** Lists the labels of the nodes a node leads to. */
-  diagramOutgoing: (labels: string) => string;
+  diagramOutgoing: (labels: readonly string[]) => string;
   /** Lists the labels of the nodes that lead to a node. */
-  diagramIncoming: (labels: string) => string;
+  diagramIncoming: (labels: readonly string[]) => string;
   /** Announces moved nodes, from the first node's label and the count. */
   diagramMoved: (label: string, count: number) => string;
   /** Announces a connection started from a port, from its name. */

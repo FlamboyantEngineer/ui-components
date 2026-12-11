@@ -124,7 +124,7 @@ describe('AvatarGroup', () => {
     );
     const group = screen.getByRole('group');
     expect(group).toHaveAccessibleName(
-      'Maria Santos, Jon Berg, Lena Ortiz, Sam Okafor, Priya Nair, Unnamed, Ines Duarte',
+      'Maria Santos, Jon Berg, Lena Ortiz, Sam Okafor, Priya Nair, Unnamed, and Ines Duarte',
     );
     expect(
       within(group).getByRole('img', {

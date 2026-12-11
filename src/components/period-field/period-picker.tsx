@@ -33,6 +33,7 @@ function toPeriodCalendar(locale: string): { calendar?: string } {
 /** The writers of a period in the locale: its full name, and its short text in the grid. */
 export function usePeriodFormats(granularity: PeriodGranularity) {
   const { locale } = useLocale();
+  const strings = useStrings();
   const isMonth = granularity === 'month';
   const calendar = toPeriodCalendar(locale);
   const fullOptions: Intl.DateTimeFormatOptions = { year: 'numeric', timeZone: 'UTC', ...calendar };
@@ -52,7 +53,7 @@ export function usePeriodFormats(granularity: PeriodGranularity) {
       const periods = listPage(page, granularity);
       const first = year.format(toFormatDate(periods[0] ?? 0, granularity));
       const last = year.format(toFormatDate(periods.at(-1) ?? 0, granularity));
-      return isMonth ? first : `${first} – ${last}`;
+      return isMonth ? first : strings.valueRange(first, last);
     },
   };
 }

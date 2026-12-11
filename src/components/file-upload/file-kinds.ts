@@ -36,5 +36,5 @@ export function nameFileKinds(types: readonly string[] | undefined, strings: UiS
   const kinds = new Set(
     (types ?? []).filter((type) => type.trim()).map((type) => nameFileKind(type, strings)),
   );
-  return [...kinds].join(', ');
+  return strings.itemList([...kinds], 'or');
 }

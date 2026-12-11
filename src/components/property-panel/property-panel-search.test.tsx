@@ -44,7 +44,7 @@ describe('PropertyPanel', () => {
     const search = htmlElement(header.querySelector('.ui-property-panel__search'));
     expect(search).toHaveClass('ui-search-field');
     expect(search).toHaveAttribute('data-empty', 'true');
-    const input = within(header).getByRole('searchbox', { name: 'Filter fruit settings' });
+    const input = within(header).getByRole('searchbox', { name: 'Filter Fruit Settings' });
     expect(input).toHaveAttribute('placeholder', 'Filter fruit');
     expect(panel.querySelector('.ui-property-panel__body > .ui-property-scope')).not.toBeNull();
     expectHooksMatchSpec(container, 'PROPERTY-PANEL', {
@@ -63,7 +63,7 @@ describe('PropertyPanel', () => {
         <Fruit />
       </UiProvider>,
     );
-    expect(screen.getByRole('searchbox', { name: 'Filtrer fruit settings' })).toBeInTheDocument();
+    expect(screen.getByRole('searchbox', { name: 'Filtrer Fruit Settings' })).toBeInTheDocument();
   });
 
   it('UIC-PROPERTY-PANEL-5.2 clears the query from its clear button and from Escape, keeping focus in the input', async () => {
@@ -124,7 +124,7 @@ describe('PropertyPanel', () => {
       );
     }
     render(<Controlled />);
-    const input = screen.getByRole('searchbox', { name: 'Filter fruit settings' });
+    const input = screen.getByRole('searchbox', { name: 'Filter Fruit Settings' });
     expect(input).toHaveValue('pear');
     expect(rowOf('Apple')).toHaveAttribute('hidden');
     await user.clear(input);
@@ -145,7 +145,7 @@ describe('PropertyPanel', () => {
 it('UIC-PROPERTY-PANEL-5.1 keeps supplied header content beside its optional built-in search', () => {
   const { rerender } = render(<Fruit header={<h2>Fruit tools</h2>} />);
   expect(screen.getByRole('heading', { name: 'Fruit tools' })).toBeVisible();
-  expect(screen.getByRole('searchbox', { name: 'Filter fruit settings' })).toBeVisible();
+  expect(screen.getByRole('searchbox', { name: 'Filter Fruit Settings' })).toBeVisible();
   rerender(<Fruit isSearchable={false} header={<h2>Fruit tools</h2>} />);
   expect(screen.getByRole('heading', { name: 'Fruit tools' })).toBeVisible();
   expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
