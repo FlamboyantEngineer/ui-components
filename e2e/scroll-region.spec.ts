@@ -138,6 +138,29 @@ test.describe('Scroll Region lab', () => {
     expect(Math.abs(scrollTop - (scrollHeight - clientHeight) / 2)).toBeLessThan(3);
   });
 
+  test('UIC-SCROLL-REGION-2.4 UIC-HOOKS-3.2 drags a thumb by touch', async ({ page, lab }) => {
+    await lab.open('scroll-region');
+    const region = page.locator('[data-lab-region="overlay"]');
+    const viewport = region.locator('.ui-scroll-region__viewport');
+    const thumb = region.locator('.ui-scroll-region__thumb[data-orientation="vertical"]');
+    await region.scrollIntoViewIfNeeded();
+    // The thumb owns its touch-action, whatever the stylesheet says.
+    await expect(thumb).toHaveCSS('touch-action', 'none');
+    const start = await box(thumb);
+    const x = start.x + start.width / 2;
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', y: number) =>
+      cdp.send('Input.dispatchTouchEvent', {
+        type,
+        touchPoints: type === 'touchEnd' ? [] : [{ x, y }],
+      });
+    await touch('touchStart', start.y + 4);
+    for (const step of [10, 20, 30, 40, 50, 60]) await touch('touchMove', start.y + 4 + step);
+    await touch('touchEnd', start.y + 64);
+    await expect.poll(async () => (await metrics(viewport)).scrollTop).toBeGreaterThan(60);
+  });
+
   test('UIC-SCROLL-REGION-2.4 scrolls the viewport and not the page with the wheel over a thumb', async ({
     page,
     lab,
