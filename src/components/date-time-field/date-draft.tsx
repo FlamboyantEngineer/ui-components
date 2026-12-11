@@ -148,11 +148,14 @@ export function DraftAwareSegment({
 export function DateDraftScope({
   state,
   root,
+  isHeld = false,
   children,
 }: {
   state: Pick<FieldState<unknown>, 'setDraftIssue'>;
   /** An element of the field, which finds the form whose reset the segments follow. */
   root: RefObject<Element | null>;
+  /** The segments show a date the picker holds back while its year is typed (not yet a value). */
+  isHeld?: boolean | undefined;
   children: ReactNode;
 }) {
   const register = useGroupReset(root);
@@ -166,7 +169,7 @@ export function DateDraftScope({
         return rest;
       });
   }, []);
-  const incomplete = isIncomplete(Object.values(fills));
+  const incomplete = isHeld || isIncomplete(Object.values(fills));
   const { setDraftIssue } = state;
   useLayoutEffect(() => {
     setDraftIssue(
@@ -180,4 +183,24 @@ export function DateDraftScope({
       <GroupContext value={register}>{children}</GroupContext>
     </DraftContext>
   );
+}
+
+/**
+ * The picker's own value while the reader types a year a host cannot be given (`hasIsoYear`): the
+ * first digit of a Buddhist year is a day before 1 AD. The picker shows it so its day and month stay,
+ * and the field reports nothing until the date has a four-digit Gregorian year again; the held
+ * value is forgotten when the field's value changes.
+ */
+export function useHeldDraft<T>(value: T) {
+  const [held, setHeld] = useState<{ over: T; draft: T } | null>(null);
+  const draft = held?.over === value ? held.draft : null;
+  return {
+    shown: draft ?? value,
+    isHeld: draft !== null,
+    /** Holds `next` when `isWritable` refuses it, and says whether it did. */
+    hold: (next: T, isWritable: boolean) => {
+      setHeld(isWritable ? null : { over: value, draft: next });
+      return !isWritable;
+    },
+  };
 }

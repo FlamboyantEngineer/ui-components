@@ -1,7 +1,6 @@
 'use client';
 
 import { type FocusEvent, type ReactNode, type RefObject, useMemo, useRef, useState } from 'react';
-import { useToday } from '../../core/clock.js';
 import { useControllableState } from '../../core/controllable-state.js';
 import { CalendarGlyph } from '../../core/glyphs.js';
 import { Glyph, useStrings } from '../../core/provider.js';
@@ -13,13 +12,11 @@ import {
   type DateValue,
   formatIsoDate,
   Group,
-  parseIsoDate,
-  parseIsoDateTime,
+  hasIsoYear,
   parseIsoTime,
   RangeCalendar,
   TimeField,
   toCalendarDate,
-  toZoned,
 } from '../../primitives/index.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import {
@@ -30,8 +27,9 @@ import {
   toAriaControlProps,
 } from '../field/field.js';
 import { CalendarBody, type CalendarOptions, toCalendarProps } from './calendar-grid.js';
-import { DateDraftScope } from './date-draft.js';
+import { DateDraftScope, useHeldDraft } from './date-draft.js';
 import { type DateEntryHandlers, DateStepContext, useDateEntry } from './date-entry.js';
+import { toPickerValue, useBoundValues, usePlaceholderValue } from './date-picker-values.js';
 import { Segments } from './date-segments.js';
 import { CalendarPopover, type DateTimeFieldPreset } from './date-time-calendar.js';
 import type { DateTimeFieldDateState } from './date-time-field.js';
@@ -84,15 +82,6 @@ export interface DatePickerControlProps extends DateEntryHandlers {
   onOpenChange?: ((isOpen: boolean) => void) | undefined;
 }
 
-/** A date or a date and time text as the value the date pickers edit, or `null`. */
-function toPickerValue(
-  text: string | null | undefined,
-  mode: 'date' | 'date-time',
-  { timeZone, localZone }: DateValueOptions,
-) {
-  return mode === 'date' ? parseIsoDate(text) : parseIsoDateTime(text, timeZone, localZone);
-}
-
 /** The building block's unavailable-date check, asking the caller's about the calendar date. */
 function toUnavailableCheck(isDateUnavailable: DateControlSettings['isDateUnavailable']) {
   if (!isDateUnavailable) return undefined;
@@ -129,32 +118,6 @@ function useDatePickerProps(props: DatePickerControlProps) {
   };
 }
 
-/**
- * A zoned starting point, so an empty date-time field in a time zone types zoned values: midnight
- * of today by the provider's clock in that zone, once the clock may be read.
- */
-function usePlaceholderValue({ mode, settings }: DatePickerControlProps) {
-  const zone = toSingleMode(mode) === 'date-time' ? settings.timeZone : undefined;
-  const day = useToday(zone);
-  return useMemo(() => {
-    const date = zone ? parseIsoDate(day) : null;
-    return date && zone ? toZoned(date, zone) : undefined;
-  }, [zone, day]);
-}
-
-function useBoundValues({ mode, bounds, settings }: DatePickerControlProps) {
-  const single = toSingleMode(mode) === 'date' ? 'date' : 'date-time';
-  const { timeZone, localZone } = settings;
-  const { minValue, maxValue } = bounds;
-  return useMemo(
-    () => ({
-      minValue: toPickerValue(minValue, single, { timeZone, localZone }),
-      maxValue: toPickerValue(maxValue, single, { timeZone, localZone }),
-    }),
-    [single, timeZone, localZone, minValue, maxValue],
-  );
-}
-
 function PreviousValue({ previous }: { previous: string | null }) {
   return previous ? (
     <FieldPreviousValue className={hooks.slotClass('previous')}>{previous}</FieldPreviousValue>
@@ -173,17 +136,20 @@ function DateGroup({
   state,
   control,
   previous,
+  isHeld,
   children,
 }: Pick<DatePickerControlProps, 'state' | 'control' | 'previous'> & {
   root: RefObject<HTMLElement | null>;
   entry: DateEntry;
+  /** Whether the picker holds a typed date it cannot report yet (`useHeldDraft`). */
+  isHeld: boolean;
   children: ReactNode;
 }) {
   const ref = useMergedRefs<HTMLElement>(control.ref, root);
   return (
     <Group className={hooks.slotClass('group')} ref={ref} onKeyDownCapture={entry.onKeyDown}>
       <PreviousValue previous={previous} />
-      <DateDraftScope state={state} root={root}>
+      <DateDraftScope state={state} root={root} isHeld={isHeld}>
         <DateStepContext value={entry.runStep}>{children}</DateStepContext>
       </DateDraftScope>
     </Group>
@@ -212,6 +178,7 @@ export function DateControl(props: DatePickerControlProps) {
     () => toPickerValue(text, single, { timeZone, localZone }),
     [text, single, timeZone, localZone],
   );
+  const held = useHeldDraft(value);
   const root = useRef<HTMLElement>(null);
   const entry = useDateEntry(root, props);
   return (
@@ -220,10 +187,18 @@ export function DateControl(props: DatePickerControlProps) {
       {...useBoundValues(props)}
       shouldCloseOnSelect={single === 'date'}
       placeholderValue={usePlaceholderValue(props)}
-      value={value}
-      onChange={(next) => entry.change(next ? formatIsoDate(next, granularity) : null)}
+      value={held.shown}
+      onChange={(next) => {
+        if (held.hold(next, !next || hasIsoYear(next))) return;
+        entry.change(next ? formatIsoDate(next, granularity) : null);
+      }}
     >
-      <DateGroup {...{ root, entry, state }} control={props.control} previous={props.previous}>
+      <DateGroup
+        {...{ root, entry, state }}
+        control={props.control}
+        previous={props.previous}
+        isHeld={held.isHeld}
+      >
         <Segments />
         <CalendarButton />
       </DateGroup>
@@ -252,6 +227,7 @@ export function DateRangeControl(props: DatePickerControlProps) {
     return first && last ? { start: first, end: last } : null;
   }, [start, end, single, timeZone, localZone]);
   const toText = (date: DateValue) => formatIsoDate(date, granularity);
+  const held = useHeldDraft(value);
   const root = useRef<HTMLElement>(null);
   const entry = useDateEntry(root, props);
   return (
@@ -261,8 +237,9 @@ export function DateRangeControl(props: DatePickerControlProps) {
       shouldCloseOnSelect={single === 'date'}
       allowsNonContiguousRanges={settings.rangeAvailability === 'endpoints'}
       placeholderValue={usePlaceholderValue(props)}
-      value={value}
+      value={held.shown}
       onChange={(next) => {
+        if (held.hold(next, !next || (hasIsoYear(next.start) && hasIsoYear(next.end)))) return;
         const picked: DateRangeValue | null = next
           ? { start: toText(next.start), end: toText(next.end) }
           : null;
@@ -275,6 +252,7 @@ export function DateRangeControl(props: DatePickerControlProps) {
         state={state}
         control={props.control}
         previous={props.previous}
+        isHeld={held.isHeld}
       >
         <Segments slot="start" />
         <span {...hooks.slot('separator')} aria-hidden="true">

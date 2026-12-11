@@ -123,6 +123,7 @@ export {
   formatIsoDate,
   fromDate,
   getLocalTimeZone,
+  hasIsoYear,
   parseIsoDate,
   parseIsoDateTime,
   parseIsoTime,

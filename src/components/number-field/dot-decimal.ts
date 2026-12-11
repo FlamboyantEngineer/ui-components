@@ -25,7 +25,7 @@ const ownDigit = /[^\P{Nd}0-9]/u;
  * digits counts as Latin. Pashto groups Latin digits with the dot, so there a dot after Latin
  * digits stays a dot.
  */
-function toDotDecimalSigns(locale: string): { latin: string | null; own: string | null } {
+function toDotDecimalSigns(locale: string) {
   const own = toDotDecimalSign(locale);
   const ownSystem = getNumberFormat(locale, {}).resolvedOptions().numberingSystem;
   return { own, latin: ownSystem === 'latn' ? own : toDotDecimalSign(locale, 'latn') };
