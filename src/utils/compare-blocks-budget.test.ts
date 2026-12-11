@@ -1,11 +1,23 @@
 import { describe, expect, it, vi } from 'vitest';
 import { compareBlocks, type DocumentBlock } from './compare-blocks.js';
+import { maxPairingWork } from './compare-blocks-pairing.js';
 import { diffWords } from './diff.js';
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- spies on the real word diff, unchanged, to count the diffs a comparison runs; nothing is replaced.
+/** The token comparisons the spied word diffs have made since the last count. */
+const spent = vi.hoisted(() => ({ steps: 0 }));
+
+// oxlint-disable-next-line anti-slop/no-module-mocking -- spies on the real word diff, unchanged, to count the diffs a comparison runs and the work they do; nothing is replaced.
 vi.mock('./diff.js', async (importOriginal) => {
   const original = await importOriginal<typeof DiffModule>();
-  return { ...original, diffWords: vi.fn(original.diffWords) };
+  return {
+    ...original,
+    diffWords: vi.fn((...[oldText, newText, work]: Parameters<typeof original.diffWords>) => {
+      const before = work?.remaining ?? 0;
+      const hunks = original.diffWords(oldText, newText, work);
+      spent.steps += before - (work?.remaining ?? 0);
+      return hunks;
+    }),
+  };
 });
 
 // oxlint-disable-next-line import/no-namespace -- the module's whole shape (typeof the namespace) is the type it checks or fakes
@@ -36,8 +48,29 @@ const paragraphs = (texts: readonly string[]): DocumentBlock[] =>
 function countDiffs(oldTexts: readonly string[], newTexts: readonly string[]) {
   const diffs = vi.mocked(diffWords);
   diffs.mockClear();
+  spent.steps = 0;
   const { counts } = compareBlocks(paragraphs(oldTexts), paragraphs(newTexts));
   return { counts, diffs: diffs.mock.calls.length };
+}
+
+/**
+ * `blocks` paragraphs of `words` words filled from one template: each keeps a template word with
+ * chance `kept` and puts a word of its own in place of the others, so any two share about
+ * `kept` squared of their words, in order.
+ */
+function templated(blocks: number, words: number, kept: number, seed: number): string[] {
+  let state = seed;
+  const next = () => {
+    state = (state * 48_271) % 2_147_483_647;
+    return state / 2_147_483_647;
+  };
+  return Array.from(
+    { length: blocks },
+    () =>
+      Array.from({ length: words }, (_, index) =>
+        next() < kept ? `clause${String(index)}` : `own${Math.floor(next() * 1e9).toString(36)}`,
+      ).join(' ') + '.',
+  );
 }
 
 /** Prose of common and rarer words in an order fixed by `seed`, and edits replacing a fifth of it. */
@@ -183,5 +216,41 @@ describe('compareBlocks pairing budget', () => {
       expect(counts).toEqual({ added: 0, removed: 0, changed: 1, moved: 0 });
       expect(performance.now() - started).toBeLessThan(1000);
     }
+  });
+
+  it('UIC-REDLINE-COMPARE-1.2 bounds the total work of a comparison of documents built from one template', () => {
+    // Blocks near the threshold are the ones a diff cannot give up on early: before the total
+    // bound, the first three took 4 to 24 seconds, every deleted block running eight diffs to
+    // their end and weighing all its candidates; now each takes under a second.
+    for (const [blocks, words] of [
+      [100, 600],
+      [300, 600],
+      [100, 1500],
+      // This one spends the whole total and decides its last pairs by the words shared in order.
+      [300, 1500],
+    ] as const) {
+      const oldTexts = templated(blocks, words, 0.7, 7);
+      const newTexts = templated(blocks, words, 0.7, 99);
+      const { counts, diffs } = countDiffs(oldTexts, newTexts);
+      // The pairing diffs stay within the total; the changed rows' own word diffs come on top.
+      expect(spent.steps).toBeLessThanOrEqual(maxPairingWork + counts.changed * words * 8);
+      expect(diffs).toBeLessThanOrEqual(blocks * 8 + counts.changed);
+      expect(counts.added + counts.changed).toBe(blocks);
+    }
+  }, 20_000);
+
+  it('UIC-REDLINE-COMPARE-1.2 pairs a lightly edited block with one similarity diff, ahead of a likely but weaker candidate', () => {
+    const text = createProse(5);
+    const old = text.paragraph(200);
+    const edited = text.edited(old);
+    // The first candidate shares the opening half; the edited block, further on, the whole text.
+    const half = `${old.split(' ').slice(0, 120).join(' ')} ${text.paragraph(80)}`;
+    const { counts, diffs } = countDiffs(
+      ['Opening.', old, 'Closing.'],
+      ['Opening.', half, edited, 'Closing.'],
+    );
+    expect(counts).toEqual({ added: 1, removed: 0, changed: 1, moved: 0 });
+    // One diff to pair, one for the row's word diff.
+    expect(diffs).toBe(2);
   });
 });
