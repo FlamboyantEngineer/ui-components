@@ -170,6 +170,7 @@ export function QuestionnaireItem({
       setShown((parts) => (parts[part] === isShown ? parts : { ...parts, [part]: isShown })),
     [],
   );
+  questionnaire.declareRequired(name, isRequired && !isDisabled);
   const isInvalid = questionnaire.isInvalid(name);
   const isCurrent = questionnaire.currentKey === name;
   const item: QuestionnaireItemState = {
