@@ -191,7 +191,7 @@ describe('NumberField currency symbols that hold a dot', () => {
       await user.click(input);
       await user.tab();
       expect(input).not.toHaveAttribute('aria-invalid', 'true');
-      expect(input.value).toContain('5');
+      expect(input).toHaveValue(expect.stringContaining('5'));
     });
   }
 });
