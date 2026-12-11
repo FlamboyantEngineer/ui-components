@@ -50,6 +50,12 @@ function useVirtualized<T extends TableRow>(props: VirtualizationProps<T>): bool
 /** The rows a table that virtualizes draws on the server by default. */
 const SERVER_ROW_COUNT = 20;
 
+/** Whether a table virtualizes now, and the rows it draws on the server while it does not yet. */
+interface ClientVirtualization {
+  virtualized: boolean;
+  serverRowCount: number | undefined;
+}
+
 /**
  * Whether the table virtualizes now, and how many rows it draws while it does not yet. The server
  * knows no viewport, so a virtualizer would draw no row there: a table that virtualizes draws its
@@ -58,7 +64,7 @@ const SERVER_ROW_COUNT = 20;
  */
 export function useClientVirtualized<T extends TableRow>(
   props: VirtualizationProps<T>,
-): { virtualized: boolean; serverRowCount: number | undefined } {
+): ClientVirtualization {
   const virtualizes = useVirtualized(props);
   const isClient = useIsClient();
   if (!virtualizes || isClient) return { virtualized: virtualizes, serverRowCount: undefined };
