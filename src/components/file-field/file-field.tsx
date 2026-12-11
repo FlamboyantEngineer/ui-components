@@ -88,7 +88,7 @@ function toUploadControlProps(control: FieldControlProps) {
     validationBehavior: _behavior,
     ...props
   } = toAriaControlProps(control);
-  return { ...props, commandId: id };
+  return { ...props, commandId: id, filesLabelledBy: props['aria-labelledby'] };
 }
 
 /** Splits the rules the upload takes as they are from the field's other props. */

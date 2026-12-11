@@ -64,7 +64,8 @@ function useChoiceControl(
   onListedChange: ChoiceBoxProps['onListedChange'],
 ) {
   const box = useRef<HTMLDivElement>(null);
-  const [enabled, setEnabled] = useState<readonly string[]>([]);
+  // The enabled choices' values, `null` until the committed DOM is read (never on the server).
+  const [enabled, setEnabled] = useState<readonly string[] | null>(null);
   useLayoutEffect(() => {
     const update = () => {
       const listed = [
@@ -107,15 +108,18 @@ function SelectAll({
   state,
 }: {
   label: string;
-  enabled: readonly string[];
+  enabled: readonly string[] | null;
   state: ChoiceState;
 }) {
   const settings = useContext(ChoiceContext);
   const value = Array.isArray(state.value) ? state.value : [];
   const selected = new Set(value.map(String));
-  const count = enabled.filter((key) => selected.has(key)).length;
-  const all = enabled.length > 0 && count === enabled.length;
+  // Before the choices are read (the server and the first render), the value alone says whether
+  // some are picked; the box is enabled, as choices are there to pick.
+  const count = enabled ? enabled.filter((key) => selected.has(key)).length : value.length;
+  const all = enabled !== null && enabled.length > 0 && count === enabled.length;
   const pick = () => {
+    if (!enabled) return;
     const next = all
       ? value.filter((key) => !enabled.includes(String(key)))
       : [
@@ -134,7 +138,7 @@ function SelectAll({
         size={settings.size}
         isSelected={all}
         isIndeterminate={count > 0 && !all}
-        isDisabled={state.isDisabled || enabled.length === 0}
+        isDisabled={state.isDisabled || enabled?.length === 0}
         isReadOnly={state.isReadOnly}
         onChange={pick}
       >
@@ -155,12 +159,12 @@ function HeldChoices({
   state,
 }: {
   name: string | undefined;
-  enabled: readonly string[];
+  enabled: readonly string[] | null;
   listed: readonly string[] | null;
   state: ChoiceState;
 }) {
   const held = toTexts(state.value).filter(
-    (key) => listed?.includes(key) && !enabled.includes(key),
+    (key) => listed?.includes(key) && !enabled?.includes(key),
   );
   return <FieldFormValue name={name} value={held} isDisabled={state.isDisabled} />;
 }

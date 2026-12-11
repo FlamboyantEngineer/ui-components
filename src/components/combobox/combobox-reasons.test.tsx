@@ -258,4 +258,33 @@ describe('Combobox change reasons', () => {
     expect(onChange).toHaveBeenCalledTimes(1);
     expect(onChange.mock.calls[0]?.[1]).toEqual({ reason: 'select' });
   });
+
+  it('UIC-COMBOBOX-6.2 reports a Tab pick of the option picked before, once the host moved the value away', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const { rerender } = render(
+      <Combobox aria-label="Fruit" defaultItems={fruit} value="apple" onChange={onChange} />,
+    );
+    await user.clear(input());
+    await user.type(input(), 'ban');
+    await user.click(await screen.findByRole('option', { name: 'Banana' }));
+    rerender(
+      <Combobox aria-label="Fruit" defaultItems={fruit} value="banana" onChange={onChange} />,
+    );
+    // Another record loaded into the form: the host moves the value back without the combobox.
+    rerender(
+      <Combobox aria-label="Fruit" defaultItems={fruit} value="apple" onChange={onChange} />,
+    );
+    onChange.mockClear();
+    await user.click(input());
+    await user.keyboard('{ArrowDown}');
+    const banana = await screen.findByRole('option', { name: 'Banana' });
+    for (let step = 0; step < fruit.length; step += 1) {
+      if (input().getAttribute('aria-activedescendant') === banana.id) break;
+      await user.keyboard('{ArrowDown}');
+    }
+    expect(input()).toHaveAttribute('aria-activedescendant', banana.id);
+    await user.tab();
+    expect(onChange).toHaveBeenCalledExactlyOnceWith('banana', { reason: 'select' });
+  });
 });

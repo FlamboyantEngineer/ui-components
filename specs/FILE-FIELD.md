@@ -34,7 +34,7 @@ Verification: `src/components/file-field/file-field.test.tsx`, `e2e/file-field.s
 
 ### UIC-FILE-FIELD-1.5 - Read-only and disabled
 
-A read-only field shall list its files with their previews, download links and actions but offer no command and no removal. A disabled field disables the command and the remove buttons.
+A read-only field shall list its files with their previews, download links and actions but offer no command and no removal. A disabled field disables the command and the remove buttons. Its files list is named by the field's label, and, as a read-only field draws no command, the list takes the control's id, so the label points at the files it names.
 
 Implementation: `src/components/file-field/file-field.tsx`
 Verification: `src/components/file-field/file-field.test.tsx`

@@ -315,6 +315,17 @@ describe('FileField', () => {
     expectHooksMatchSpec(container, 'FILE-FIELD');
   });
 
+  it('UIC-FILE-FIELD-1.5 names its files list by its label, which a read-only field points at', () => {
+    const { container, rerender } = render(
+      <FileField label="Evidence" onSelect={() => {}} defaultValue={[report]} />,
+    );
+    expect(screen.getByRole('list', { name: 'Evidence' })).toBeInTheDocument();
+    rerender(<FileField label="Evidence" onSelect={() => {}} isReadOnly defaultValue={[report]} />);
+    const list = screen.getByRole('list', { name: 'Evidence' });
+    const label = container.querySelector('.ui-field__label');
+    expect(label?.getAttribute('for')).toBe(list.id);
+  });
+
   it('UIC-FILE-FIELD-1.6 submits each held file id under the form name', () => {
     const { container, rerender } = render(
       <form>

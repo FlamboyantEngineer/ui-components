@@ -64,7 +64,7 @@ const makePlatformFormat: DateFormatMaker = (locale, options) =>
 interface ZoneTexts {
   name: string;
   offsetText: string;
-  /** The offset in minutes, read from the offset text or a neutral one. */
+  /** The offset in minutes, read from the offset text where the locale's are read right, else a neutral one. */
   offset: number;
 }
 
@@ -80,7 +80,8 @@ function describeOne(
     return {
       name: readPart(name, at),
       offsetText,
-      offset: readOffset(offsetText) ?? neutralOffset(make, { id, at }),
+      offset:
+        (readsOffsets(locale) ? readOffset(offsetText) : null) ?? neutralOffset(make, { id, at }),
     };
   } catch {
     return null;
@@ -124,7 +125,35 @@ function readPart(format: Intl.DateTimeFormat, at: Date): string {
   return format.formatToParts(at).find((part) => part.type === 'timeZoneName')?.value ?? '';
 }
 
-/** A zone's offset at `at` from a neutral offset text, for a locale that writes other digits. */
+/** Offsets whose texts show every way a locale may write one: minutes, and a minus. */
+const offsetProbes = [
+  { id: 'Asia/Kathmandu', minutes: 345 },
+  { id: 'America/St_Johns', minutes: -210 },
+] as const;
+const probeInstant = new Date(Date.UTC(2026, 0, 15));
+const readableLocales = new Map<string, boolean>();
+
+/**
+ * Whether `readOffset` reads a locale's offset texts right, checked once per locale on two zones:
+ * Danish and Finnish write the minutes after a dot (`UTC+05.45`) and Basque a minus as an en dash,
+ * which it would misread. Those locales take their offsets from a neutral text instead.
+ */
+function readsOffsets(locale: string): boolean {
+  let reads = readableLocales.get(locale);
+  if (reads === undefined) {
+    reads = offsetProbes.every(({ id, minutes }) => {
+      const format = makePlatformFormat(locale, { timeZone: id, timeZoneName: 'longOffset' });
+      return readOffset(readPart(format, probeInstant)) === minutes;
+    });
+    readableLocales.set(locale, reads);
+  }
+  return reads;
+}
+
+/**
+ * A zone's offset at `at`, read from its `en-US` offset text: the reader's own text writes the
+ * minutes after a dot (Danish, Finnish), a minus as an en dash (Basque) or other digits.
+ */
 function neutralOffset(make: DateFormatMaker, { id, at }: { id: string; at: Date }): number {
   try {
     const format = make('en-US', { timeZone: id, timeZoneName: 'longOffset' });

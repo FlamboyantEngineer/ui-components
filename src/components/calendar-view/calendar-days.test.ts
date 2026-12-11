@@ -70,9 +70,9 @@ describe('calendar days', () => {
   });
 
   it('UIC-CALENDAR-VIEW-1.3 shifts by the period of each view', () => {
-    expect(shiftPeriod('2026-03-18', 'month', 1)).toBe('2026-04-18');
-    expect(shiftPeriod('2026-03-18', 'week', -1)).toBe('2026-03-11');
-    expect(shiftPeriod('2026-03-18', 'day', 1)).toBe('2026-03-19');
+    expect(shiftPeriod('2026-03-18', { period: 'month', step: 1 })).toBe('2026-04-18');
+    expect(shiftPeriod('2026-03-18', { period: 'week', step: -1 })).toBe('2026-03-11');
+    expect(shiftPeriod('2026-03-18', { period: 'day', step: 1 })).toBe('2026-03-19');
   });
 
   it('UIC-CALENDAR-VIEW-1.8 lists the days of a month', () => {

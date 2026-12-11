@@ -1,19 +1,17 @@
 'use client';
 
-import { type FocusEvent, type ReactNode, type RefObject, useMemo, useRef, useState } from 'react';
+import { type FocusEvent, useMemo, useRef, useState } from 'react';
 import { useToday } from '../../core/clock.js';
 import { useControllableState } from '../../core/controllable-state.js';
-import { CalendarGlyph } from '../../core/glyphs.js';
-import { Glyph, useText } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
 import { commonStrings } from '../../core/strings/index.js';
 import {
-  Button as AriaButton,
   Calendar,
   DatePicker,
   DateRangePicker,
   type DateValue,
   formatIsoDate,
-  Group,
+  hasIsoYear,
   parseIsoDate,
   parseIsoDateTime,
   parseIsoTime,
@@ -25,14 +23,14 @@ import {
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import {
   type FieldControlProps,
-  FieldPreviousValue,
   FieldRestorePlace,
   type FieldState,
   toAriaControlProps,
 } from '../field/field.js';
 import { CalendarBody, type CalendarOptions, toCalendarProps } from './calendar-grid.js';
-import { DateDraftScope } from './date-draft.js';
+import { DateDraftScope, useHeldDraft } from './date-draft.js';
 import { type DateEntryHandlers, DateStepContext, useDateEntry } from './date-entry.js';
+import { CalendarButton, DateGroup, PreviousValue } from './date-picker-group.js';
 import { Segments } from './date-segments.js';
 import { CalendarPopover, type DateTimeFieldPreset } from './date-time-calendar.js';
 import type { DateTimeFieldDateState } from './date-time-field.js';
@@ -94,6 +92,32 @@ function toPickerValue(
   return mode === 'date' ? parseIsoDate(text) : parseIsoDateTime(text, timeZone, localZone);
 }
 
+/**
+ * A zoned starting point, so an empty date-time field in a time zone types zoned values: midnight
+ * of today by the provider's clock in that zone, once the clock may be read.
+ */
+function usePlaceholderValue({ mode, settings }: DatePickerControlProps) {
+  const zone = toSingleMode(mode) === 'date-time' ? settings.timeZone : undefined;
+  const day = useToday(zone);
+  return useMemo(() => {
+    const date = zone ? parseIsoDate(day) : null;
+    return date && zone ? toZoned(date, zone) : undefined;
+  }, [zone, day]);
+}
+
+function useBoundValues({ mode, bounds, settings }: DatePickerControlProps) {
+  const single = toSingleMode(mode) === 'date' ? 'date' : 'date-time';
+  const { timeZone, localZone } = settings;
+  const { minValue, maxValue } = bounds;
+  return useMemo(
+    () => ({
+      minValue: toPickerValue(minValue, single, { timeZone, localZone }),
+      maxValue: toPickerValue(maxValue, single, { timeZone, localZone }),
+    }),
+    [single, timeZone, localZone, minValue, maxValue],
+  );
+}
+
 /** The building block's unavailable-date check, asking the caller's about the calendar date. */
 function toUnavailableCheck(isDateUnavailable: DateControlSettings['isDateUnavailable']) {
   if (!isDateUnavailable) return undefined;
@@ -130,79 +154,6 @@ function useDatePickerProps(props: DatePickerControlProps) {
   };
 }
 
-/**
- * A zoned starting point, so an empty date-time field in a time zone types zoned values: midnight
- * of today by the provider's clock in that zone, once the clock may be read.
- */
-function usePlaceholderValue({ mode, settings }: DatePickerControlProps) {
-  const zone = toSingleMode(mode) === 'date-time' ? settings.timeZone : undefined;
-  const day = useToday(zone);
-  return useMemo(() => {
-    const date = zone ? parseIsoDate(day) : null;
-    return date && zone ? toZoned(date, zone) : undefined;
-  }, [zone, day]);
-}
-
-function useBoundValues({ mode, bounds, settings }: DatePickerControlProps) {
-  const single = toSingleMode(mode) === 'date' ? 'date' : 'date-time';
-  const { timeZone, localZone } = settings;
-  const { minValue, maxValue } = bounds;
-  return useMemo(
-    () => ({
-      minValue: toPickerValue(minValue, single, { timeZone, localZone }),
-      maxValue: toPickerValue(maxValue, single, { timeZone, localZone }),
-    }),
-    [single, timeZone, localZone, minValue, maxValue],
-  );
-}
-
-function PreviousValue({ previous }: { previous: string | null }) {
-  return previous ? (
-    <FieldPreviousValue className={hooks.slotClass('previous')}>{previous}</FieldPreviousValue>
-  ) : null;
-}
-
-type DateEntry = ReturnType<typeof useDateEntry>;
-
-/**
- * A picker's framed group: the previous value while dirty, the segments and the button. `root` is
- * the group element, for the draft's form reset and for telling a typed change from a pick.
- */
-function DateGroup({
-  root,
-  entry,
-  state,
-  control,
-  previous,
-  children,
-}: Pick<DatePickerControlProps, 'state' | 'control' | 'previous'> & {
-  root: RefObject<HTMLElement | null>;
-  entry: DateEntry;
-  children: ReactNode;
-}) {
-  const ref = useMergedRefs<HTMLElement>(control.ref, root);
-  return (
-    <Group className={hooks.slotClass('group')} ref={ref} onKeyDownCapture={entry.onKeyDown}>
-      <PreviousValue previous={previous} />
-      <DateDraftScope state={state} root={root}>
-        <DateStepContext value={entry.runStep}>{children}</DateStepContext>
-      </DateDraftScope>
-    </Group>
-  );
-}
-
-/** The field's restore button, inside the frame before the calendar button, and the calendar button. */
-function CalendarButton() {
-  return (
-    <>
-      <FieldRestorePlace />
-      <AriaButton className={hooks.slotClass('button')}>
-        <Glyph icon={CalendarGlyph} />
-      </AriaButton>
-    </>
-  );
-}
-
 /** A date, or a date and time, typed in segments or picked from a calendar. */
 export function DateControl(props: DatePickerControlProps) {
   const { state, mode, settings, onPick } = props;
@@ -213,6 +164,7 @@ export function DateControl(props: DatePickerControlProps) {
     () => toPickerValue(text, single, { timeZone, localZone }),
     [text, single, timeZone, localZone],
   );
+  const held = useHeldDraft(value);
   const root = useRef<HTMLElement>(null);
   const entry = useDateEntry(root, props);
   return (
@@ -221,10 +173,18 @@ export function DateControl(props: DatePickerControlProps) {
       {...useBoundValues(props)}
       shouldCloseOnSelect={single === 'date'}
       placeholderValue={usePlaceholderValue(props)}
-      value={value}
-      onChange={(next) => entry.change(next ? formatIsoDate(next, granularity) : null)}
+      value={held.shown}
+      onChange={(next) => {
+        if (held.hold(next, !next || hasIsoYear(next))) return;
+        entry.change(next ? formatIsoDate(next, granularity) : null);
+      }}
     >
-      <DateGroup {...{ root, entry, state }} control={props.control} previous={props.previous}>
+      <DateGroup
+        {...{ root, entry, state }}
+        control={props.control}
+        previous={props.previous}
+        isHeld={held.isHeld}
+      >
         <Segments />
         <CalendarButton />
       </DateGroup>
@@ -253,6 +213,7 @@ export function DateRangeControl(props: DatePickerControlProps) {
     return first && last ? { start: first, end: last } : null;
   }, [start, end, single, timeZone, localZone]);
   const toText = (date: DateValue) => formatIsoDate(date, granularity);
+  const held = useHeldDraft(value);
   const root = useRef<HTMLElement>(null);
   const entry = useDateEntry(root, props);
   return (
@@ -262,8 +223,9 @@ export function DateRangeControl(props: DatePickerControlProps) {
       shouldCloseOnSelect={single === 'date'}
       allowsNonContiguousRanges={settings.rangeAvailability === 'endpoints'}
       placeholderValue={usePlaceholderValue(props)}
-      value={value}
+      value={held.shown}
       onChange={(next) => {
+        if (held.hold(next, !next || (hasIsoYear(next.start) && hasIsoYear(next.end)))) return;
         const picked: DateRangeValue | null = next
           ? { start: toText(next.start), end: toText(next.end) }
           : null;
@@ -276,6 +238,7 @@ export function DateRangeControl(props: DatePickerControlProps) {
         state={state}
         control={props.control}
         previous={props.previous}
+        isHeld={held.isHeld}
       >
         <Segments slot="start" />
         <span {...hooks.slot('separator')} aria-hidden="true">

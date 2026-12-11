@@ -521,9 +521,27 @@
   padding-inline-end: calc(8px + var(--ref-field-restore-dirty-room, 0px));
 }
 
-.ui-number-field .ui-field__control > .ui-field-restore-button {
+.ui-number-field .ui-field__control:not(:has(.ui-number-field__slider)) > .ui-field-restore-button {
   position: absolute;
   margin: 0;
+}
+
+/*
+ * The slider display has no frame: its row keeps the button's room at its end whenever the field
+ * draws restore buttons, so the button never covers the output and the track keeps its length as
+ * the field turns dirty or clean (UIC-NUMBER-FIELD-5.3).
+ */
+.ui-number-field .ui-field__control:has(> .ui-number-field__slider) {
+  display: flex;
+  align-items: center;
+  padding-inline-end: var(--ref-field-restore-room, 0px);
+}
+
+.ui-number-field .ui-field__control:has(> .ui-number-field__slider) > .ui-field-restore-button {
+  position: absolute;
+  margin: 0;
+  inset-block-start: 50%;
+  translate: 0 -50%;
 }
 
 .ui-number-field:has(.ui-number-field__increment) .ui-field__control > .ui-field-restore-button {

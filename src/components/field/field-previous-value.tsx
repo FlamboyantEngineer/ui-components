@@ -20,7 +20,11 @@ export interface FieldPreviousValueProps extends RefProps<HTMLSpanElement>, Base
   children: ReactNode;
   /** Puts this one value back. Without it the marker only shows the value. */
   onRestore?: (() => void) | undefined;
-  /** Names the restore button (`Restore <restoreLabel>`); defaults to the text content of `children`. */
+  /**
+   * Names the restore button (`Restore <restoreLabel>`); defaults to `children` when it is a string,
+   * else to the text it renders. A field with `changeLayout="hidden"` renders no marker, so there
+   * content that is not a string needs `restoreLabel` to be offered in the field menu.
+   */
   restoreLabel?: string | undefined;
   /** The field is locked: the restore button is disabled. */
   isDisabled?: boolean | undefined;
@@ -54,10 +58,13 @@ export function FieldPreviousValue({
   ...rest
 }: FieldPreviousValueProps) {
   const valueRef = useRef<HTMLModElement>(null);
-  // Content that is not plain text (an icon and its label) is named by the text it renders.
-  const [text, setText] = useState(typeof children === 'string' ? children : '');
-  useLayoutEffect(() => setText(valueRef.current?.textContent?.trim() ?? ''), [children]);
-  const label = restoreLabel ?? text;
+  // Content that is not plain text (an icon and its label) is named by the text it renders, which
+  // a hidden marker does not render: there it needs `restoreLabel`.
+  const [renderedText, setRenderedText] = useState('');
+  useLayoutEffect(() => {
+    if (typeof children !== 'string') setRenderedText(valueRef.current?.textContent?.trim() ?? '');
+  }, [children]);
+  const label = restoreLabel ?? (typeof children === 'string' ? children.trim() : renderedText);
   useOfferRestoreEntry(useId(), { label, isDisabled: Boolean(isDisabled), onRestore });
   const showsRestore = use(FieldRestoreContext);
   // A field that hides what its edits replaced draws no marker, for sighted and assistive readers.

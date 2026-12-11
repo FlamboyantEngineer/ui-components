@@ -28,8 +28,6 @@ interface Snapshot {
   required: ReadonlySet<string>;
 }
 
-const emptySnapshot: Snapshot = { answered: new Set(), required: new Set() };
-
 function readItems(form: HTMLFormElement | null) {
   return Array.from(
     form?.querySelectorAll<HTMLFieldSetElement>(`.${hooks.slotClass('item')}`) ?? [],
@@ -40,6 +38,13 @@ function readItems(form: HTMLFormElement | null) {
  * The non-empty values each question submits, by name: from `given` when the caller keeps them. A
  * name such as `__proto__` is a key of its own.
  */
+/** The non-empty texts of one answer. */
+function filledValues(values: readonly unknown[]): string[] {
+  return values
+    .filter((value): value is string => typeof value === 'string')
+    .filter((value) => value.trim() !== '');
+}
+
 function readAnswers(
   form: HTMLFormElement | null,
   given: QuestionnaireAnswers | undefined,
@@ -50,10 +55,7 @@ function readAnswers(
       const values: unknown[] = given
         ? (readOwn(given, item.name) ?? [])
         : (data?.getAll(item.name) ?? []);
-      const filled = values
-        .filter((value): value is string => typeof value === 'string')
-        .filter((value) => value.trim() !== '');
-      return [item.name, filled];
+      return [item.name, filledValues(values)];
     }),
   );
 }
@@ -127,14 +129,15 @@ function observeAncestorDisabled(form: HTMLFormElement, onChange: () => void) {
 /** Re-reads the questions after every render and on every change, keeping the last equal read. */
 function useSnapshot(given: QuestionnaireAnswers | undefined) {
   const formRef = useRef<HTMLFormElement>(null);
-  const [snapshot, setSnapshot] = useState(emptySnapshot);
+  // `null` until the committed form is first read, which never happens on the server.
+  const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   // Bumped on each change to the answers: the next commit re-reads them.
   const [, setChanges] = useState(0);
   const noteChange = () => setChanges((count) => count + 1);
   const refresh = () => {
     const next = readSnapshot(formRef.current, given);
     setSnapshot((shown) =>
-      isSameSet(shown.answered, next.answered) && isSameSet(shown.required, next.required)
+      shown && isSameSet(shown.answered, next.answered) && isSameSet(shown.required, next.required)
         ? shown
         : next,
     );
@@ -212,6 +215,15 @@ export function useQuestionnaire(options: QuestionnaireOptions) {
     if (items?.includes(first.name)) goTo(items.indexOf(first.name));
     focusItem(formRef.current, first.name);
   };
+  // Until the form is read, what the props already say: the answers the caller keeps, and the
+  // questions each item declares required as it renders, which come before the actions.
+  const [declared] = useState(() => new Map<string, boolean>());
+  const isAnswered = (name: string) =>
+    snapshot
+      ? snapshot.answered.has(name)
+      : filledValues(readOwn(options.answers ?? {}, name) ?? []).length > 0;
+  const isRequired = (name: string) =>
+    snapshot ? snapshot.required.has(name) : declared.get(name) === true;
   const state: QuestionnaireState = {
     isStepping: items !== null,
     isReadOnly: options.isReadOnly,
@@ -219,10 +231,10 @@ export function useQuestionnaire(options: QuestionnaireOptions) {
     position,
     count,
     statusOf: (name: string) =>
-      snapshot.answered.has(name) ? 'answered' : skipped.has(name) ? 'skipped' : 'unanswered',
-    isInvalid: (name: string) =>
-      snapshot.required.has(name) && marked.has(name) && !snapshot.answered.has(name),
-    isRequired: (name: string) => snapshot.required.has(name),
+      isAnswered(name) ? 'answered' : skipped.has(name) ? 'skipped' : 'unanswered',
+    isInvalid: (name: string) => isRequired(name) && marked.has(name) && !isAnswered(name),
+    isRequired,
+    declareRequired: (name: string, required: boolean) => void declared.set(name, required),
     noteChange,
     goPrevious: () => goTo(position - 1),
     goNext,
