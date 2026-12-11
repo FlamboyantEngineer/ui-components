@@ -152,6 +152,7 @@ function OverlayThumb({ onFocusChange, ...props }: ThumbProps & FocusProps) {
       style={{
         position: 'absolute',
         pointerEvents: 'auto',
+        touchAction: 'none',
         ...(vertical ? { top: offset, height: size } : { left: offset, width: size }),
       }}
       {...dragHandlers}

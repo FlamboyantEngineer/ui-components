@@ -77,6 +77,7 @@ function TileHandle({
       {...hooks.slot(kind)}
       ref={ref}
       type="button"
+      style={{ touchAction: 'none' }}
       aria-label={kind === 'move' ? strings.moveTile(label) : strings.resizeTile(label)}
     >
       <Glyph icon={kind === 'move' ? DragHandleGlyph : ResizeGlyph} />

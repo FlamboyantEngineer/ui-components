@@ -299,12 +299,11 @@ export function EventEdge({ placed, edge, placement, context, isTabbable }: Even
       {...hooks.slot(edge === 'start' ? 'event-start' : 'event-end', { dragging: drag.isDragging })}
       ref={ref}
       type="button"
+      style={{ touchAction: 'none' }}
       tabIndex={isTabbable ? 0 : -1}
-      aria-label={
-        edge === 'start'
-          ? strings.changeEventStart(event.title)
-          : strings.changeEventEnd(event.title)
-      }
+      aria-label={(edge === 'start' ? strings.changeEventStart : strings.changeEventEnd)(
+        event.title,
+      )}
       onKeyDown={(key) => {
         if (drag.onKey(key)) key.stopPropagation();
       }}
