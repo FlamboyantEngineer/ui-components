@@ -435,3 +435,26 @@ test.describe('Number Field lab, logarithmic slider', () => {
     await expect(input).toHaveValue('11');
   });
 });
+
+test('UIC-NUMBER-FIELD-5.3 draws the restore button beside the slider output, not over it', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('number-field');
+  const saved = field(page, 'saved');
+  const thumb = saved.getByRole('slider', { name: 'Volume' });
+  const track = saved.locator('.ui-number-field__track');
+  const clean = await track.boundingBox();
+  await thumb.focus();
+  await thumb.press('End');
+  const restore = saved.getByRole('button', { name: 'Restore Volume' });
+  await expect(restore).toBeVisible();
+  const button = await restore.boundingBox();
+  const value = await saved.locator('.ui-number-field__output').boundingBox();
+  const dirty = await track.boundingBox();
+  expect(button && value).toBeTruthy();
+  if (!button || !value) return;
+  const apart = button.x >= value.x + value.width || button.x + button.width <= value.x;
+  expect(apart).toBe(true);
+  expect(dirty?.width).toBe(clean?.width);
+});

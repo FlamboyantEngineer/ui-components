@@ -327,3 +327,18 @@ test.describe('Calendar View lab', () => {
     await expect(french.getByRole('button', { name: /^Audit, 08:00/ })).toBeVisible();
   });
 });
+
+test.describe('Calendar View lab, Persian calendar', () => {
+  test('UIC-CALENDAR-VIEW-1.5 draws and turns months of the locale calendar', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('calendar-view');
+    const persian = page.locator('[data-lab-demo="persian"]');
+    const inMonth = persian.locator('.ui-calendar-view__day:not([data-outside-month])');
+    await expect(inMonth.first()).toHaveAttribute('data-date', '2026-02-20');
+    await expect(inMonth.last()).toHaveAttribute('data-date', '2026-03-20');
+    await persian.locator('.ui-calendar-view__next').click();
+    await expect(inMonth.first()).toHaveAttribute('data-date', '2026-03-21');
+  });
+});

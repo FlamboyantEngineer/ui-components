@@ -362,3 +362,21 @@ test.describe('Number Field lab', () => {
     await lab.expectAccessible('[data-lab-field="font-size"]');
   });
 });
+
+test.describe('Number Field lab, Arabic locale', () => {
+  test('UIC-NUMBER-FIELD-1.2 reads a decimal point after Latin digits in an Arabic field', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('number-field');
+    const input = field(page, 'arabic').getByRole('textbox', { name: 'المبلغ' });
+    await input.selectText();
+    await input.pressSequentially('1234.5');
+    await input.press('Enter');
+    await expect(input).toHaveValue('1,234.5');
+    await input.selectText();
+    await input.pressSequentially('٧٫٢٥');
+    await input.press('Tab');
+    await expect(input).toHaveValue('٧٫٢٥');
+  });
+});

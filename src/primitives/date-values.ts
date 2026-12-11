@@ -8,11 +8,13 @@ import {
   type CalendarDateTime,
   fromAbsolute,
   getLocalTimeZone,
+  GregorianCalendar,
   parseDate,
   parseDateTime,
   parseTime,
   parseZonedDateTime,
   type Time,
+  toCalendar,
   toCalendarDate,
   toCalendarDateTime,
   toTimeZone,
@@ -22,6 +24,7 @@ import {
 
 export type { CalendarDate, DateValue } from '@internationalized/date';
 export {
+  createCalendar,
   DateFormatter,
   fromDate,
   getLocalTimeZone,
@@ -29,6 +32,7 @@ export {
   setLocalTimeZone,
   startOfWeek,
   Time,
+  toCalendar,
   toCalendarDate,
   toCalendarDateTime,
   toZoned,
@@ -144,6 +148,16 @@ function truncateZoned(
 ): ZonedDateTime {
   const occurrences = [value.set(parts, 'earlier'), value.set(parts, 'later')];
   return occurrences.find((candidate) => candidate.offset === value.offset) ?? value.set(parts);
+}
+
+/**
+ * Whether a date object's day falls in the years `formatIsoDate` writes as `YYYY`: 0001 to 9999 of
+ * the Gregorian calendar. A year typed in part in a calendar that counts from before 1 AD (Buddhist
+ * year 2 is 542 BC) does not, and would be written as an expanded year (`-000541`).
+ */
+export function hasIsoYear(value: CalendarDate | CalendarDateTime | ZonedDateTime): boolean {
+  const day = toCalendar(toCalendarDate(value), new GregorianCalendar());
+  return day.era === 'AD' && day.year <= 9999;
 }
 
 /**

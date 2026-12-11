@@ -6,7 +6,7 @@ import { findMaximum } from '../../utils/find-maximum.js';
 import { getCollator } from '../../utils/intl-format.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
 import { CalendarDayCell, type CalendarDayContext, findDayEvents } from './calendar-day.js';
-import { getMonthWeeks, isSameMonth } from './calendar-days.js';
+import { getMonthStart, getMonthWeeks, isSameMonth } from './calendar-days.js';
 import {
   type CalendarEventContext,
   CalendarEventLanes,
@@ -136,7 +136,7 @@ const MonthWeek = memo(function MonthWeek(props: MonthWeekProps) {
             date={date}
             column={column}
             isFocused={column === focusedColumn}
-            isOutsideMonth={!isSameMonth(date, month)}
+            isOutsideMonth={!isSameMonth(date, month, day.week.calendar)}
             focusedColumn={readBarFocus(covering, column, focusedColumn)}
             covering={covering}
             previews={previews.filter((segment) => segment.column === column)}
@@ -154,7 +154,7 @@ const MonthWeek = memo(function MonthWeek(props: MonthWeekProps) {
 /** The month view: weekday headers, then one row per week of the focused day's month. */
 export function CalendarMonth({ grid, titleId, focused, ...rest }: CalendarMonthProps) {
   const { ref, onKeyDown, onFocus } = grid;
-  const month = `${focused.slice(0, 8)}01`;
+  const month = getMonthStart(focused, rest.day.week.calendar);
   const weeks = useMemo(() => getMonthWeeks(month, rest.day.week), [month, rest.day.week]);
   return (
     <div

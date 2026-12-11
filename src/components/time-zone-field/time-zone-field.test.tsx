@@ -282,7 +282,7 @@ describe('time zone checks', () => {
   });
 
   it('UIC-TIME-ZONE-FIELD-1.2 reads offsets in locales that write minus signs or other digits', () => {
-    for (const locale of ['fr', 'ar-EG', 'fa', 'bn']) {
+    for (const locale of ['fr', 'ar-EG', 'fa', 'bn', 'da', 'fi', 'id', 'si', 'sl', 'eu']) {
       const entries = sortZones(describeZones(zones, { locale, at: january }));
       expect(entries.map(({ id, offset }) => [id, offset])).toEqual([
         ['America/New_York', -300],

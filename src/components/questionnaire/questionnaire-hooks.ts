@@ -58,6 +58,8 @@ export interface QuestionnaireState {
   statusOf: (name: string) => QuestionnaireItemStatus;
   isInvalid: (name: string) => boolean;
   isRequired: (name: string) => boolean;
+  /** Notes, as an item renders, whether it is required, for the render before the form is read. */
+  declareRequired: (name: string, required: boolean) => void;
   /** Re-reads the answers once a change to them has committed. */
   noteChange: () => void;
   goPrevious: () => void;

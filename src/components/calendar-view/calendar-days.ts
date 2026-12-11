@@ -3,13 +3,16 @@
 
 import {
   type CalendarDate,
+  createCalendar,
   fromDate,
   parseIsoDate,
   startOfWeek,
+  toCalendar,
   toCalendarDate,
   toCalendarDateTime,
   toZoned,
 } from '../../primitives/index.js';
+import { getDateTimeFormat } from '../../utils/intl-format.js';
 import type { TimeScaleWeekday } from '../../utils/time-scale.js';
 
 /** A shift of a day by whole days, weeks or months. */
@@ -26,10 +29,53 @@ function readDay(text: string): CalendarDate {
   return day;
 }
 
-/** The day `amount` away from `day`; a month shift keeps the day of the month where it can. */
-export function shiftDay(day: string, amount: DayShift): string {
+/** The calendars whose months the date library counts, by their Unicode names. */
+const countedCalendars = [
+  'gregory',
+  'buddhist',
+  'coptic',
+  'ethioaa',
+  'ethiopic',
+  'hebrew',
+  'indian',
+  'islamic-civil',
+  'islamic-tbla',
+  'islamic-umalqura',
+  'iso8601',
+  'japanese',
+  'persian',
+  'roc',
+] as const;
+
+/** A calendar whose months the date library counts, by its Unicode name (`persian`). */
+type CalendarSystem = (typeof countedCalendars)[number];
+
+function isCountedCalendar(name: string): name is CalendarSystem {
+  return countedCalendars.some((counted) => counted === name);
+}
+
+/**
+ * The calendar a locale counts its months in (Persian in `fa-IR`), which month views lay out; the
+ * Gregorian calendar where the date library does not count the locale's (Chinese, `islamic`).
+ */
+export function getLocaleCalendar(locale: string): CalendarSystem {
+  const { calendar } = getDateTimeFormat(locale, { timeZone: 'UTC' }).resolvedOptions();
+  return isCountedCalendar(calendar) ? calendar : 'gregory';
+}
+
+/** A `YYYY-MM-DD` day in `calendar`, for counting months there; `toString` writes it back. */
+function readDayIn(text: string, calendar: CalendarSystem | undefined): CalendarDate {
+  const day = readDay(text);
+  return calendar ? toCalendar(day, createCalendar(calendar)) : day;
+}
+
+/**
+ * The day `amount` away from `day`; a month shift counts the months of `calendar` (Gregorian by
+ * default) and keeps the day of the month where it can.
+ */
+export function shiftDay(day: string, amount: DayShift, calendar?: CalendarSystem): string {
   const { days = 0, weeks = 0, months = 0 } = amount;
-  return readDay(day).add({ days, weeks, months }).toString();
+  return readDayIn(day, calendar).add({ days, weeks, months }).toString();
 }
 
 /** Orders two days in calendar order, for sorting. */
@@ -59,10 +105,14 @@ export function isRepeatedTime(instant: number, timeZone: string): boolean {
   return toZoned(wall, timeZone, 'earlier').compare(toZoned(wall, timeZone, 'later')) !== 0;
 }
 
-/** Where weeks start: on `firstDayOfWeek` when given, else on the locale's first day. */
+/**
+ * Where weeks start, on `firstDayOfWeek` when given, else on the locale's first day; and the
+ * calendar months are counted in, the locale's own (`getLocaleCalendar`) or else Gregorian.
+ */
 export interface CalendarWeekStart {
   locale: string;
   firstDayOfWeek?: TimeScaleWeekday | undefined;
+  calendar?: CalendarSystem | undefined;
 }
 
 /** The days of the week holding `day`, from the week's first day. */
@@ -73,7 +123,7 @@ export function getWeekDays(day: string, week: CalendarWeekStart): string[] {
 
 /** The weeks that show the month holding `day`, each from the week's first day. */
 export function getMonthWeeks(day: string, week: CalendarWeekStart): string[][] {
-  const first = readDay(day).set({ day: 1 });
+  const first = readDayIn(day, week.calendar).set({ day: 1 });
   const last = first.add({ months: 1 }).subtract({ days: 1 });
   const weeks: string[][] = [];
   for (
@@ -95,21 +145,32 @@ const periodUnits: Readonly<Record<CalendarPeriod, keyof DayShift>> = {
   day: 'days',
 };
 
-/** The day `step` periods away from `day`: months, weeks, or days. */
-export function shiftPeriod(day: string, period: CalendarPeriod, step: number): string {
-  return shiftDay(day, { [periodUnits[period]]: step });
+/** The day `step` periods away from `day`: months of `calendar`, weeks, or days. */
+export function shiftPeriod(
+  day: string,
+  { period, step }: { period: CalendarPeriod; step: number },
+  calendar?: CalendarSystem,
+): string {
+  return shiftDay(day, { [periodUnits[period]]: step }, calendar);
 }
 
-/** The days of the month holding `day`, from its first to its last. */
-export function getMonthDays(day: string): string[] {
-  const first = readDay(day).set({ day: 1 });
+/** The days of the month of `calendar` holding `day`, from its first to its last. */
+export function getMonthDays(day: string, calendar?: CalendarSystem): string[] {
+  const first = readDayIn(day, calendar).set({ day: 1 });
   const length = first.add({ months: 1 }).subtract({ days: 1 }).day;
   return Array.from({ length }, (_, index) => first.add({ days: index }).toString());
 }
 
-/** Whether two days fall in the same month. */
-export function isSameMonth(first: string, second: string): boolean {
-  return first.slice(0, 7) === second.slice(0, 7);
+/** The first day of the month of `calendar` holding `day`. */
+export function getMonthStart(day: string, calendar?: CalendarSystem): string {
+  return readDayIn(day, calendar).set({ day: 1 }).toString();
+}
+
+/** Whether two days fall in the same month of `calendar`. */
+export function isSameMonth(first: string, second: string, calendar?: CalendarSystem): boolean {
+  if (!calendar) return first.slice(0, 7) === second.slice(0, 7);
+  const [a, b] = [readDayIn(first, calendar), readDayIn(second, calendar)];
+  return a.era === b.era && a.year === b.year && a.month === b.month;
 }
 
 /** The day a key moves a calendar grid's focused day to, or `null` for any other key. */
@@ -129,8 +190,8 @@ export function moveFocusedDay(
     ['ArrowDown', () => shiftDay(day, { weeks: 1 })],
     ['Home', () => getWeekDays(day, week)[0] ?? day],
     ['End', () => getWeekDays(day, week)[6] ?? day],
-    ['PageUp', () => shiftPeriod(day, period, -1)],
-    ['PageDown', () => shiftPeriod(day, period, 1)],
+    ['PageUp', () => shiftPeriod(day, { period, step: -1 }, week.calendar)],
+    ['PageDown', () => shiftPeriod(day, { period, step: 1 }, week.calendar)],
   ]);
   return moves.get(key)?.() ?? null;
 }
@@ -142,5 +203,5 @@ export function getPeriodDays(
   week: CalendarWeekStart,
 ): string[] {
   if (period === 'day') return [focused];
-  return period === 'month' ? getMonthDays(focused) : getWeekDays(focused, week);
+  return period === 'month' ? getMonthDays(focused, week.calendar) : getWeekDays(focused, week);
 }

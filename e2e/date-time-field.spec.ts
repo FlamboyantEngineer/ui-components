@@ -504,3 +504,19 @@ test.describe('Date Time Field time picker', () => {
     ).toHaveAttribute('aria-disabled', 'true');
   });
 });
+
+test.describe('Date Time Field lab, Buddhist calendar', () => {
+  test('UIC-DATE-TIME-FIELD-1.3 keeps the date while a Buddhist year is typed and commits it', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('date-time-field');
+    const buddhist = field(page, 'buddhist');
+    await buddhist.locator('[data-type="year"]').click();
+    await page.keyboard.type('2570');
+    await expect(buddhist.locator('[data-type="day"]')).toHaveText('13');
+    await expect(buddhist.locator('[data-type="month"]')).toHaveText('4');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('[data-lab-output="Buddhist"]')).toHaveText('"2027-04-13"');
+  });
+});
