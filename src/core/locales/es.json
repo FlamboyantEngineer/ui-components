@@ -607,6 +607,7 @@
   "noItems": "Sin elementos",
   "moveSelectedTo": "Mover la selección a {label}",
   "moveAllTo": "Mover todo a {label}",
+  "itemsMovedTo": "{count, plural, one {# elemento movido a {label}} other {# elementos movidos a {label}}}",
   "cascaderLoadFailed": "No se pudieron cargar estas opciones",
   "cascaderOpensLevel": "Abre más opciones",
   "cascaderPathSeparator": "/",

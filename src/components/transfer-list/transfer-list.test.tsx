@@ -9,6 +9,7 @@ import { countCommits } from '../../../test/render-counts.js';
 import { StarGlyph } from '../../core/glyphs.js';
 import type { Key } from '../../core/props.js';
 import { requireDefined } from '../../utils/require-defined.js';
+import { Announcer } from '../announcer/announcer.js';
 import { TransferList, type TransferListItem } from './transfer-list.js';
 
 const cities: TransferListItem[] = [
@@ -246,6 +247,23 @@ describe('TransferList', () => {
       container.querySelector('[data-side="chosen"] .ui-transfer-list__empty'),
     ).toHaveTextContent('No items');
     expectHooksMatchSpec(container, 'TRANSFER-LIST', { slots: ['empty'] });
+  });
+
+  it('UIC-TRANSFER-LIST-2.7 announces how many items each move took and where', async () => {
+    const user = userEvent.setup();
+    render(
+      <Announcer>
+        <TransferList aria-label="Cities" items={cities} />
+      </Announcer>,
+    );
+    const status = screen.getByRole('status');
+    await user.click(row('Lisbon'));
+    await user.click(screen.getByRole('button', { name: 'Move selected to chosen' }));
+    expect(status).toHaveTextContent('1 item moved to chosen');
+    await user.click(screen.getByRole('button', { name: 'Move all to chosen' }));
+    expect(status).toHaveTextContent('4 items moved to chosen');
+    await user.dblClick(within(side('Chosen')).getByRole('row', { name: 'Oslo' }));
+    expect(status).toHaveTextContent('1 item moved to available');
   });
 
   it('UIC-TRANSFER-LIST-2.2 keeps focus on a move button its own press disables', async () => {

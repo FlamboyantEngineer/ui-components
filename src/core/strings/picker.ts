@@ -23,6 +23,8 @@ interface PickerStrings {
   moveSelectedTo: (label: string) => string;
   /** Moves every item a transfer list's side shows to the other side, from that side's label. */
   moveAllTo: (label: string) => string;
+  /** Announces how many items a transfer list moved, and the label of the side they moved to. */
+  itemsMovedTo: (count: number, label: string) => string;
   /** Says a cascader field's level could not load its options. */
   cascaderLoadFailed: string;
   /** Describes a cascader field's option that opens a level of its own. */
@@ -37,4 +39,5 @@ export const pickerStrings = defineStrings<PickerStrings>({
   gridSizeCell: (rows, columns) => ({ rows, columns }),
   moveSelectedTo: (label) => ({ label: label.toLocaleLowerCase() }),
   moveAllTo: (label) => ({ label: label.toLocaleLowerCase() }),
+  itemsMovedTo: (count, label) => ({ count, label: label.toLocaleLowerCase() }),
 });

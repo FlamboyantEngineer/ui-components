@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Announcer } from '../../src/components/announcer/announcer.js';
 import {
   TransferList,
   type TransferListItem,
@@ -123,8 +124,9 @@ function ManyRecords() {
   );
 }
 
+// Each move is read out through the announcer around the page (UIC-TRANSFER-LIST-2.7).
 mountLab(
-  <>
+  <Announcer>
     <LabSection
       title="States"
       description="Nothing chosen, some chosen, a allowsReordering chosen side, disabled items, a disabled list and no items."
@@ -149,5 +151,5 @@ mountLab(
     >
       <ManyRecords />
     </LabSection>
-  </>,
+  </Announcer>,
 );

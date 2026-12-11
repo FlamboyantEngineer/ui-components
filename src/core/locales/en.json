@@ -607,6 +607,7 @@
   "noItems": "No items",
   "moveSelectedTo": "Move selected to {label}",
   "moveAllTo": "Move all to {label}",
+  "itemsMovedTo": "{count, plural, one {# item moved to {label}} other {# items moved to {label}}}",
   "cascaderLoadFailed": "Could not load these options",
   "cascaderOpensLevel": "Opens more options",
   "cascaderPathSeparator": "/",

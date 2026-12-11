@@ -12,6 +12,7 @@ import type { BaseProps, Key, RefProps, Selection } from '../../core/props.js';
 import { useStrings } from '../../core/provider.js';
 import { shouldVirtualize } from '../../utils/automatic-virtualization.js';
 import { useLatest } from '../../utils/use-latest.js';
+import { useAnnounce } from '../announcer/announcer.js';
 import { Button } from '../button/button.js';
 import { transferListHooks as hooks } from './transfer-list-hooks.js';
 import type { TransferDrop } from './transfer-moves.js';
@@ -118,6 +119,30 @@ function useSideHandlers(model: TransferModel) {
   }, [latest]);
 }
 
+type TransferListOptions = Omit<Parameters<typeof useTransferList>[0], 'onTransferred'>;
+
+/**
+ * The transfer list's model and side titles, announcing each move across: focus stays on the
+ * button or row that moved the items, so the result is read out (UIC-TRANSFER-LIST-2.7).
+ */
+function useAnnouncedTransferList(
+  options: TransferListOptions,
+  given: Record<TransferListSide, string | undefined>,
+) {
+  const strings = useStrings();
+  const announce = useAnnounce();
+  const labels: Record<TransferListSide, string> = {
+    available: given.available ?? strings.availableItems,
+    chosen: given.chosen ?? strings.chosenItems,
+  };
+  const model = useTransferList({
+    ...options,
+    onTransferred: (count, from) =>
+      announce(strings.itemsMovedTo(count, labels[from === 'available' ? 'chosen' : 'available'])),
+  });
+  return { model, labels };
+}
+
 /** Whether either side virtualizes, as each side's list decides it. */
 function isVirtualized(
   sides: Record<TransferListSide, { shown: readonly unknown[] }>,
@@ -151,14 +176,12 @@ export function TransferList({
   id,
   ...rest
 }: TransferListProps) {
-  const strings = useStrings();
-  const model = useTransferList({ items, value, defaultValue, onChange, disabledKeys, isDisabled });
+  const { model, labels } = useAnnouncedTransferList(
+    { items, value, defaultValue, onChange, disabledKeys, isDisabled },
+    { available: availableLabel, chosen: chosenLabel },
+  );
   const { sides } = model;
   const handlers = useSideHandlers(model);
-  const labels = {
-    available: availableLabel ?? strings.availableItems,
-    chosen: chosenLabel ?? strings.chosenItems,
-  };
   const pane = (side: TransferListSide) => ({
     side,
     label: labels[side],
