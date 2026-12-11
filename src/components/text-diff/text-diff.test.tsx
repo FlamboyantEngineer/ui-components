@@ -411,4 +411,17 @@ describe('TextDiff', () => {
     expect(root).toHaveAttribute('aria-describedby', 'hint');
     expectHooksMatchSpec(container, 'TEXT-DIFF', { callerAttributes: ['data-test'] });
   });
+
+  it('UIC-TEXT-DIFF-1.9 lets each line take the direction of its own text', () => {
+    const { container } = render(
+      <TextDiff
+        aria-label="Changes"
+        oldText={'const a = 1;\nالمجموع'}
+        newText={'const a = 2;\nالمجموع'}
+      />,
+    );
+    const cells = [...container.querySelectorAll('.ui-text-diff__content')];
+    expect(cells.length).toBeGreaterThan(0);
+    for (const cell of cells) expect(cell).toHaveAttribute('dir', 'auto');
+  });
 });

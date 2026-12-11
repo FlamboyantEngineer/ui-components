@@ -174,7 +174,7 @@ function CodeSurfaceBody({ view }: { view: ReturnType<typeof useCodeSurface> }) 
   const { layers } = model;
   const severities = useMemo(() => severitiesByLine(located), [located]);
   return (
-    <div {...hooks.slot('surface')}>
+    <div {...hooks.slot('surface')} dir="ltr">
       {lineNumbers || located.length > 0 ? (
         <CodeGutter
           measurement={!lineNumbers}
