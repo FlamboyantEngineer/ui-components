@@ -5,6 +5,7 @@
  * whatever the generic Tabs rules say, because the Tabs root inside it lays nothing out.
  */
 .ui-dock-panel {
+  --ref-dock-panel-edge: 1px solid var(--ref-border);
   position: relative;
   display: flex;
   flex: none;
@@ -24,16 +25,21 @@
   user-select: none;
 }
 
+/* Reserve the half of the separator that crosses into the panel. The handle paints both lines. */
+.ui-dock-panel:has(> .ui-dock-panel__tabs > .ui-dock-panel__handle) {
+  --ref-dock-panel-edge: 3px solid transparent;
+}
+
 .ui-dock-panel[data-position='end'] {
-  border-inline-start: 1px solid var(--ref-border);
+  border-inline-start: var(--ref-dock-panel-edge);
 }
 
 .ui-dock-panel[data-position='start'] {
-  border-inline-end: 1px solid var(--ref-border);
+  border-inline-end: var(--ref-dock-panel-edge);
 }
 
 .ui-dock-panel[data-position='bottom'] {
-  border-block-start: 1px solid var(--ref-border);
+  border-block-start: var(--ref-dock-panel-edge);
 }
 
 /* Collapsed, the panel is a 40 pixel rail: a column beside a side edge, a bar at the bottom. */
@@ -49,8 +55,7 @@
 .ui-resize-handle.ui-dock-panel__handle {
   position: absolute;
   z-index: 1;
-  border: 0;
-  background: transparent;
+  background: color-mix(in srgb, var(--ref-surface) 94%, var(--ref-text));
 }
 
 .ui-resize-handle.ui-dock-panel__handle[data-orientation='vertical'] {
@@ -59,17 +64,25 @@
 }
 
 .ui-dock-panel[data-position='end'] > .ui-tabs > .ui-dock-panel__handle {
-  inset-inline-start: -4px;
+  inset-inline-start: -6px;
 }
 
 .ui-dock-panel[data-position='start'] > .ui-tabs > .ui-dock-panel__handle {
-  inset-inline-end: -4px;
+  inset-inline-end: -6px;
 }
 
 .ui-resize-handle.ui-dock-panel__handle[data-orientation='horizontal'] {
   inset-inline: 0;
-  inset-block-start: -4px;
+  inset-block-start: -6px;
   height: 6px;
+}
+
+.ui-resize-handle.ui-dock-panel__handle[data-disabled] {
+  opacity: 1;
+}
+
+.ui-dock-panel__handle[data-disabled] .ui-resize-handle__grip {
+  opacity: var(--ref-disabled-opacity);
 }
 
 /* The header: the tab strip and the toggle in a row, or the toggle above the launchers. */
