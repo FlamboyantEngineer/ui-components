@@ -63,16 +63,22 @@ export function MenuFlowScope({ surface, isSubmenu, placement, children }: MenuF
   const [flow, setFlow] = useState<MenuFlow>(inherited);
   useLayoutEffect(() => {
     const element = surface.current;
-    if (!element || !placement) return;
+    if (!element || !placement) return undefined;
     const isRightToLeft = direction === 'rtl';
-    setFlow(
-      chooseMenuFlow({
-        rect: element.getBoundingClientRect(),
-        viewportWidth: element.ownerDocument.documentElement.clientWidth,
-        preferred: isSubmenu ? openedSide(placement, isRightToLeft) : 'end',
-        isRightToLeft,
-      }),
-    );
-  });
+    const measure = () =>
+      setFlow(
+        chooseMenuFlow({
+          rect: element.getBoundingClientRect(),
+          viewportWidth: element.ownerDocument.documentElement.clientWidth,
+          preferred: isSubmenu ? openedSide(placement, isRightToLeft) : 'end',
+          isRightToLeft,
+        }),
+      );
+
+    measure();
+    const view = element.ownerDocument.defaultView;
+    view?.addEventListener('resize', measure);
+    return () => view?.removeEventListener('resize', measure);
+  }, [surface, placement, direction, isSubmenu]);
   return <MenuFlowContext value={flow}>{children}</MenuFlowContext>;
 }

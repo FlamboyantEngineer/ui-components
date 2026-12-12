@@ -31,10 +31,10 @@ import {
 import { useFollowAnchor } from '../../utils/use-follow-anchor.js';
 import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import { useScrollGuardedState } from '../../utils/use-scroll-guarded-state.js';
-import { MenuFlowContext } from './menu-context.js';
-import { MenuFlowScope, submenuPlacement } from './menu-flow.js';
 import { PopoverPresence } from '../popover/popover.js';
 import { type PortalProps, useLayerZIndex } from '../portal/portal.js';
+import { MenuFlowContext } from './menu-context.js';
+import { MenuFlowScope, submenuPlacement } from './menu-flow.js';
 
 export interface MenuPopoverProps extends BaseProps, OverlayPositionProps, RefProps<HTMLElement> {
   /**
