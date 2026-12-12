@@ -232,9 +232,10 @@ test.describe('Rich Text Editor lab', () => {
     // The link popover restores the editor's selection when its exit ends; wait for that first.
     await expect(address).toHaveCount(0);
     // Put the caret inside the link whether the applied link left it selected or collapsed at its
-    // end, where an exclusive link mark no longer applies.
-    await page.keyboard.press('End');
-    await page.keyboard.press('ArrowLeft');
+    // end, where an exclusive link mark no longer applies. A press inside the link places it there
+    // without depending on where the closing popover's focus hand-back left keyboard focus.
+    await box.locator('a').click();
+    await expect(box).toBeFocused();
     await expect(toolbar.getByRole('button', { name: 'Link' })).toHaveAttribute(
       'aria-pressed',
       'true',
