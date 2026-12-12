@@ -99,6 +99,30 @@ describe('relative time clock', () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
+  it('UIC-RELATIVE-TIME-2.2 removes staggered timestamps in order without resetting the timer per row', () => {
+    const start = Date.now();
+    const removed = vi.fn<() => void>();
+    const last = vi.fn();
+    const timers = vi.spyOn(globalThis, 'setTimeout');
+    try {
+      const stops = Array.from({ length: 1000 }, (_, i) =>
+        subscribeClock(start + i + 1, () => removed()),
+      );
+      subscribeClock(start + 2000, last);
+      for (const stop of stops) stop();
+      expect(timers).toHaveBeenCalledOnce();
+      vi.advanceTimersByTime(1999);
+      expect(removed).not.toHaveBeenCalled();
+      expect(last).not.toHaveBeenCalled();
+      expect(vi.getTimerCount()).toBe(1);
+      vi.advanceTimersByTime(1);
+      expect(last).toHaveBeenCalledOnce();
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      timers.mockRestore();
+    }
+  });
+
   it('UIC-RELATIVE-TIME-2.2 cancels a large batch sharing the earliest moment', () => {
     const wake = vi.fn<() => void>();
     const at = Date.now() + 1000;
