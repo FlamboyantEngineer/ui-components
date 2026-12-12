@@ -305,8 +305,8 @@ test.describe('Dropdown Menu lab', () => {
       }
       // Each level opens past the one before, toward the start, without folding back over it.
       const towardStart = open === 'ArrowRight' ? -1 : 1;
-      for (let level = 1; level < boxes.length; level += 1) {
-        const step = boxes[level]!.left - boxes[level - 1]!.left;
+      for (const [index, box] of boxes.slice(1).entries()) {
+        const step = box.left - (boxes[index]?.left ?? box.left);
         expect(Math.sign(step)).toBe(towardStart);
         expect(Math.abs(step)).toBeGreaterThan(100);
       }
