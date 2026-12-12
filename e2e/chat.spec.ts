@@ -923,6 +923,35 @@ test.describe('Chat lab, everything in one chat', () => {
   });
 });
 
+test('UIC-CHAT-1.11 UIC-CHAT-2.2 keeps the header and composer available and copies without a listener', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('chat');
+  const demo = section(page, 'Header, search and conversation list');
+  await demo.getByRole('button', { name: 'Check route' }).press('Enter');
+  const stop = demo.getByRole('button', { name: 'Stop checking' });
+  await expect(stop).toBeVisible();
+  const viewport = demo.locator('.ui-chat-transcript__log > .ui-scroll-region__viewport');
+  await expect(viewport).toHaveAttribute('inert', '');
+  await page.keyboard.press('Tab');
+  await expect(stop).toBeFocused();
+  await demo.getByRole('button', { name: 'Mute', exact: true }).click();
+  await expect(demo.getByRole('button', { name: 'Muted', exact: true })).toBeVisible();
+  await composer(demo).click();
+  await page.keyboard.type('Can we walk?');
+  await stop.click();
+  await expect(viewport).not.toHaveAttribute('inert');
+  await expect(composer(demo)).toContainText('Can we walk?');
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], {
+    origin: new URL(page.url()).origin,
+  });
+  const last = message(demo, 'chrome-team-3');
+  await last.hover();
+  await last.getByRole('button', { name: 'Copy', exact: true }).click();
+  await expect(last.locator('.ui-chat-message-actions__status')).toHaveText('Copied');
+});
+
 /** Rates a finished reply with a reason and copies it, checking what the host receives. */
 async function rateAndCopy(page: Page, reply: Locator) {
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], {

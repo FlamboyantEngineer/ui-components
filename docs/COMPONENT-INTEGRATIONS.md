@@ -41,3 +41,28 @@ return (
 ```
 
 Use `selectPane(key)` to change the selected pane without opening a closed panel. Use `open()`, `close()` or `toggle()` to act on the current selection. The handle honors forced collapse and disabled panes. In drawer mode the saved expansion preference stays intact. For controlled props, apply the requested selection and expansion in their change callbacks. [Try both modes](../labs/dock-panel.html).
+
+## Suspend transcript interactions
+
+Previously the host mounted a portal in the log, changed `inert`, hid the jump buttons and repeated the setup after each conversation change. Both [Chat](../labs/chat.html) and [ChatTranscript](../labs/chat-transcript.html) accept the same two props.
+
+```tsx
+<Chat
+  {...chatProps}
+  isTranscriptInert={waiting}
+  transcriptOverlay={
+    waiting && (
+      <div>
+        <p role="status">Waiting for a result</p>
+        <Button onPress={stop}>Stop</Button>
+      </div>
+    )
+  }
+/>
+```
+
+The overlay sits outside the inert log. The header and composer remain available. Supply an accessible name for interactive controls and localize the status. Omit `isTranscriptInert` when the log should remain interactive.
+
+## Offer Copy without an observer
+
+Replace `onCopy={() => {}}` with `<Chat {...chatProps} allowsCopy />`. Supply `onCopy={recordCopy}` only when the host needs notification. Existing callbacks still enable Copy by default. [See message actions](../labs/chat.html).

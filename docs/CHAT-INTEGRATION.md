@@ -32,6 +32,30 @@ Omitting `thinkingIcon` uses the default spinner, `null` makes the thinking line
 
 `deliveryPresentation: 'label' | 'fade'` defaults to label. Fade dims the content of a sent message with `delivery: 'sending'` and keeps its Sending label visually hidden for assistive technology. The host owns delivery state; update it to sent, delivered, read or failed when the transport settles. The normal appearance and error/retry controls return on settlement. Composer acceptance progress and message delivery are distinct states.
 
+## Transcript overlay and Copy
+
+`Chat` and `ChatTranscript` accept the same overlay props. A waiting card can sit above the messages without a portal or manual updates to `inert`. Give the status its own accessible text, separate from the controls. Use `LoadingCard` for a progress indicator or `LoadingOverlay` for a cover with no custom controls.
+
+```tsx
+<Chat
+  {...conversation}
+  isTranscriptInert={waiting}
+  transcriptOverlay={
+    waiting && (
+      <section aria-label="Availability check">
+        <p role="status">Checking departures…</p>
+        <Button onPress={stop}>Stop</Button>
+      </section>
+    )
+  }
+  allowsCopy
+/>
+```
+
+The composer and header remain usable. An inert transcript hides its jump buttons, pauses read receipts and groups new message announcements until the reader can interact again. Leave `isTranscriptInert` off for a nonblocking overlay. The reference sheet positions `.ui-chat-transcript__overlay` over the transcript. A custom stylesheet can use a relatively positioned transcript root and an absolutely positioned overlay with `inset: 0`.
+
+Use `<Chat {...conversation} allowsCopy />` for the built-in clipboard action without an empty `onCopy` handler. A supplied `onCopy` still enables Copy and receives the message ID after success. Set `allowsCopy={false}` to hide it even when a listener is supplied.
+
 ## Standalone results
 
 Keep significant result labels outside automatic tool groups with an explicit grouping policy. Ordinary tool calls still group consecutively.

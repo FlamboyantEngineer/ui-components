@@ -184,7 +184,7 @@ function DisplayDemo() {
           collapseFooterTime={collapseFooterTime}
           sentVariant={sentBubble ? 'bubble' : 'plain'}
           receivedVariant={receivedBubble ? 'bubble' : 'plain'}
-          onCopy={() => undefined}
+          allowsCopy
         />
       </div>
     </Stack>

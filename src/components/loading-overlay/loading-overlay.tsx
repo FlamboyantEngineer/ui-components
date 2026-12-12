@@ -8,6 +8,7 @@ import { useText } from '../../core/provider.js';
 import { commonStrings, contentStrings } from '../../core/strings/index.js';
 import { useNumberFormatter } from '../../primitives/index.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
+import { useBlockedFocus } from '../../utils/use-blocked-focus.js';
 import { useActiveAfter } from '../../utils/use-delayed-flag.js';
 import { useEnterExit } from '../../utils/use-enter-exit.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
@@ -19,7 +20,6 @@ import {
   toProgressRatio,
 } from '../progress-bar/progress-bar.js';
 import { TruncationTooltip } from '../tooltip/tooltip.js';
-import { useBlockedFocus } from './use-blocked-focus.js';
 
 /** Measured progress for the card's bar. Without it, or when indeterminate, the bar has no level. */
 export type LoadingProgress = Pick<

@@ -82,20 +82,27 @@ In a [Dock Panel](DOCK-PANEL.md) pane the bundled stylesheets shall place the tr
 Implementation: `labs/reference/chat.css`, `labs/shadcn/chat.css`, `labs/reference/chat-transcript.css`, `labs/reference/message-composer.css`, `labs/reference/loading-overlay.css`
 Verification: `e2e/chat-native.spec.ts`, `e2e/chat-dock-panel.spec.ts`
 
+### UIC-CHAT-1.11 - Transcript overlay
+
+`Chat` shall pass `transcriptOverlay` and `isTranscriptInert` through to [Chat Transcript](CHAT-TRANSCRIPT.md#uic-chat-transcript-18---transcript-overlay). The header, search and composer remain available. When search closes while the transcript is inert, focus returns to the search button.
+
+Implementation: `src/components/chat/chat.tsx`, `src/components/chat/chat-search.tsx`
+Verification: `src/components/chat/chat.test.tsx`, `src/components/chat/chat-search.test.tsx`, `e2e/chat.spec.ts`
+
 ## UIC-CHAT-2 - Message commands
 
 ### UIC-CHAT-2.1 - Commands offered
 
-Each message shall offer, through `ChatMessageActionsMenu` (an action bar and a context menu), only the commands whose callback the chat has, and none on a deleted message or a notice: Copy (`onCopy`) and the ratings (`onFeedback`, on an assistant's messages) once the message's status is `complete`; in chats between people, Reply (`allowsReply`) and React (`onReact`) on every message, and Edit (`onEdit`, on the reader's messages that have text) and Delete (`onDelete`) on the reader's own messages; and in an assistant chat, Reply (`allowsReply`) on every message that has text once its status is `complete`, the reader's and the assistant's alike, so the reader can quote an answer in a follow-up. An assistant chat never offers React, Edit or Delete. A host names Reply as it likes, for example Quote, through the provider strings `reply`, `chatReplyingTo` and `chatCancelReply`. `messageMenuIcons` sets the icons of every message's menu commands, as `ChatMessageActionsMenu`'s `menuIcons` ([UIC-CHAT-21.1](CHAT.md#uic-chat-211---menu)); a map written inline keeps the messages, as `feedbackReasons` does.
+Each message shall offer, through `ChatMessageActionsMenu` (an action bar and a context menu), only enabled commands, and none on a deleted message or a notice: Copy (`allowsCopy`, on messages with text) and the ratings (`onFeedback`, on an assistant's messages) once the message's status is `complete`; in chats between people, Reply (`allowsReply`) and React (`onReact`) on every message, and Edit (`onEdit`, on the reader's messages that have text) and Delete (`onDelete`) on the reader's own messages; and in an assistant chat, Reply (`allowsReply`) on every message that has text once its status is `complete`, the reader's and the assistant's alike, so the reader can quote an answer in a follow-up. An assistant chat never offers React, Edit or Delete. A host names Reply as it likes, for example Quote, through the provider strings `reply`, `chatReplyingTo` and `chatCancelReply`. `messageMenuIcons` sets the icons of every message's menu commands, as `ChatMessageActionsMenu`'s `menuIcons` ([UIC-CHAT-21.1](CHAT.md#uic-chat-211---menu)); a map written inline keeps the messages, as `feedbackReasons` does.
 
 Implementation: `src/components/chat/chat-commands.ts`, `src/components/chat/chat-message-view.tsx`, `src/components/chat/use-message-context.ts`
 Verification: `src/components/chat/chat-commands.test.ts`, `src/components/chat/chat.test.tsx`
 
 ### UIC-CHAT-2.2 - Copy and feedback
 
-Copy shall put the message's text on the clipboard, its text parts then its code, one block each, and call `onCopy` with the message's id once it is there. The ratings show the message's `feedback`, offer the chat's `feedbackReasons`, and call `onFeedback` with the message's id and the reader's feedback.
+`allowsCopy` shall enable Copy without requiring a callback. When omitted, it defaults to whether `onCopy` is present. An explicit `false` hides Copy in both the bar and menu. Copy shall put the message's text on the clipboard, its text parts then its code, one block each, and call the optional `onCopy` with the message's id once it is there. The ratings show the message's `feedback`, offer the chat's `feedbackReasons`, and call `onFeedback` with the message's id and the reader's feedback.
 
-Implementation: `src/components/chat/chat-commands.ts`, `src/components/chat/chat-model.ts`
+Implementation: `src/components/chat/chat-commands.ts`, `src/components/chat/chat-model.ts`, `src/components/chat/use-message-context.ts`
 Verification: `src/components/chat/chat-commands.test.ts`, `src/components/chat/chat.test.tsx`, `src/components/chat/chat-instance-identity.test.tsx`
 
 ### UIC-CHAT-2.3 - Reactions

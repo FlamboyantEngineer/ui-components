@@ -62,6 +62,8 @@ export interface ChatProps
     Pick<
       ChatTranscriptProps,
       | 'emptyState'
+      | 'transcriptOverlay'
+      | 'isTranscriptInert'
       | 'presentation'
       | 'onLoadOlder'
       | 'hasOlder'
@@ -184,7 +186,7 @@ export function Chat(props: ChatProps) {
   const isAssistantChat = useMemo(() => hasAssistant(list), [list]);
   const state = useChatState(props.conversationId);
   const retained = useRetainedStateScope(props.conversationId);
-  const search = useChatSearch(messages);
+  const search = useChatSearch(messages, props.isTranscriptInert);
   const context = useMessageContext(props, state, { participants, isAssistantChat });
   const display = useMessageDisplay(props);
   const sequence = useSequence({ props, context, display }, state.expanded);
@@ -224,6 +226,8 @@ export function Chat(props: ChatProps) {
             aria-describedby={describedBy}
             aria-details={details}
             emptyState={props.emptyState}
+            transcriptOverlay={props.transcriptOverlay}
+            isTranscriptInert={props.isTranscriptInert}
             presentation={props.presentation}
             scrollMode={props.scrollMode ?? (isAssistantChat ? 'anchor' : 'follow')}
             onEscape={props.onSend ? () => state.composerRef.current?.focus() : undefined}

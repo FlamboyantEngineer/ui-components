@@ -214,6 +214,36 @@ test.describe('Chat Transcript lab: transcript behaviour', () => {
     await expect(unread.getByRole('button', { name: '2 new messages' })).toBeVisible();
   });
 
+  test('UIC-CHAT-TRANSCRIPT-1.8 keeps place and new arrivals across an interactive overlay', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('chat-transcript');
+    const section = page.locator('[data-lab-section="Unread messages"]');
+    const unread = transcript(page, 'unread');
+    const viewport = viewportOf(page, 'unread');
+    const jump = unread.getByRole('button', { name: 'Jump to latest' });
+    await viewport.evaluate((node) =>
+      node.scrollTo({ top: node.scrollHeight - node.clientHeight - 100 }),
+    );
+    await expect(jump).toBeVisible();
+    const top = await viewport.evaluate((node) => node.scrollTop);
+    await section.getByRole('button', { name: 'Check departures' }).press('Enter');
+    await expect(viewport).toHaveAttribute('inert', '');
+    await expect(unread.getByRole('button', { name: /Jump/ })).toHaveCount(0);
+    await page.keyboard.press('Tab');
+    const stop = unread.getByRole('button', { name: 'Stop checking' });
+    await expect(stop).toBeFocused();
+    await lab.expectAccessible('[data-lab-section="Unread messages"]');
+    await section.getByRole('button', { name: 'Receive a message' }).press('Enter');
+    await expect(unread.locator('.ui-chat-transcript__announcer')).toBeEmpty();
+    await stop.press('Enter');
+    await expect(unread).toBeFocused();
+    await expect(unread.getByRole('button', { name: '1 new message' })).toBeVisible();
+    await expect(unread.locator('.ui-chat-transcript__announcer')).toContainText('Ferry tickets');
+    await expect.poll(() => viewport.evaluate((node) => node.scrollTop)).toBe(top);
+  });
+
   test('UIC-CHAT-TRANSCRIPT-1.6 virtualizes five thousand messages and keeps the place on prepend', async ({
     page,
     lab,

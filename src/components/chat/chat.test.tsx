@@ -483,6 +483,46 @@ describe('Chat', () => {
     await waitFor(() => expect(onCopy).toHaveBeenCalledWith('m3'));
   });
 
+  it('UIC-CHAT-2.1 UIC-CHAT-2.2 copies without a listener and allows an explicit opt-out', async () => {
+    const { user, rerenderWith } = renderChat({ allowsCopy: true, onCopy: undefined });
+    await user.hover(article('m3'));
+    await user.click(within(article('m3')).getByRole('button', { name: 'Copy' }));
+    expect(await navigator.clipboard.readText()).toBe('I will bring **snacks**.');
+    rerenderWith({ allowsCopy: false });
+    expect(screen.queryByRole('button', { name: 'Copy' })).not.toBeInTheDocument();
+    rerenderWith({ onCopy: undefined });
+    expect(screen.queryByRole('button', { name: 'Copy' })).not.toBeInTheDocument();
+  });
+
+  it('UIC-CHAT-1.11 suspends only the transcript and leaves focus in the composer when it resumes', async () => {
+    const stop = vi.fn();
+    const { user, rerenderWith } = renderChat({
+      isTranscriptInert: true,
+      transcriptOverlay: (
+        <button type="button" onClick={stop}>
+          Stop
+        </button>
+      ),
+      headerActions: <button type="button">Settings</button>,
+    });
+    const overlay = screen.getByRole('button', { name: 'Stop' });
+    expect(overlay.closest('.ui-chat__transcript')).toBeInTheDocument();
+    expect(overlay.closest('[inert]')).toBeNull();
+    const feed = screen.getByRole('feed');
+    const settings = screen.getByRole('button', { name: 'Settings' });
+    expect(feed.closest('[inert]')).toBeInTheDocument();
+    expect(settings.closest('[inert]')).toBeNull();
+    await user.click(overlay);
+    expect(stop).toHaveBeenCalledOnce();
+    const composer = screen.getByRole('textbox');
+    expect(composer.closest('[inert]')).toBeNull();
+    await user.click(composer);
+    rerenderWith({});
+    expect(composer).toHaveFocus();
+    expect(feed).toBeInTheDocument();
+    expect(feed.closest('[inert]')).toBeNull();
+  });
+
   it('UIC-CHAT-2.3 toggles a reaction chip through onReact', async () => {
     const liked = message('l1', 'ana', { reactions: [{ emoji: '👍', people: ['Ben Carter'] }] });
     const { user, onReact } = renderChat({ messages: [liked] });

@@ -119,7 +119,7 @@ function InlineOptionsHost() {
               onDraw={() => setRedraws((value) => (value === null ? null : value + 1))}
             />
           )}
-          onCopy={() => undefined}
+          allowsCopy
           onRetry={() => undefined}
           placeholder="Ask the trip planner…"
           onSend={() => undefined}
