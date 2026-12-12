@@ -1,10 +1,5 @@
 import { isShallowEqual } from '../../utils/is-shallow-equal.js';
-import {
-  findLastVisible,
-  readDistanceToBottom,
-  readOffset,
-  readOffsetBox,
-} from './transcript-geometry.js';
+import { findLastVisible, isAtBottom, readOffset, readOffsetBox } from './transcript-geometry.js';
 import {
   cancelPendingReports,
   resolveMessageKey,
@@ -57,7 +52,7 @@ function updateWindow(runtime: TranscriptRuntime, settings: TranscriptSettings) 
 function updateUi(runtime: TranscriptRuntime, settings: TranscriptSettings) {
   const viewport = runtime.viewport.current;
   if (!viewport) return;
-  const isAway = readDistanceToBottom(viewport) > 1;
+  const isAway = !isAtBottom(viewport);
   if (!isAway) runtime.unseen.clear();
   const next: TranscriptUi = {
     isAway,

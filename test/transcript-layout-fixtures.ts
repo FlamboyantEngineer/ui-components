@@ -15,6 +15,11 @@ export interface TranscriptLayout {
   historyHeight: number;
   /** The height of any other element holding only text, such as a separator. */
   textHeight: number;
+  /**
+   * How far short of `scrollHeight - clientHeight` the viewport stops, as a browser's can when it
+   * rounds fractional heights to whole pixels.
+   */
+  endShortfall: number;
 }
 
 const VIEWPORT = 'ui-scroll-region__viewport';
@@ -95,6 +100,11 @@ function readScrollTop(element: Element): number {
   return scrollTops.get(element) ?? 0;
 }
 
+/** The furthest the viewport scrolls, short of its rounded heights' difference by `endShortfall`. */
+function scrollRange(viewport: HTMLElement): number {
+  return Math.max(0, viewport.scrollHeight - viewport.clientHeight - current().endShortfall);
+}
+
 /** Where the fake layout puts an element, relative to the viewport. */
 function fakeBoundingRect(this: Element) {
   if (isViewport(this)) return rect(0, current().viewportHeight);
@@ -111,6 +121,7 @@ export function installTranscriptLayout(sizes: Partial<TranscriptLayout> = {}): 
     heights: new Map(),
     historyHeight: 30,
     textHeight: 20,
+    endShortfall: 0,
     ...sizes,
   };
   Object.defineProperty(HTMLElement.prototype, 'clientHeight', {
@@ -132,12 +143,11 @@ export function installTranscriptLayout(sizes: Partial<TranscriptLayout> = {}): 
     get(this: HTMLElement) {
       // A viewport whose content shrank scrolls back within its range, as a browser's does.
       if (!isViewport(this)) return 0;
-      return Math.min(readScrollTop(this), Math.max(0, this.scrollHeight - this.clientHeight));
+      return Math.min(readScrollTop(this), scrollRange(this));
     },
     set(this: HTMLElement, value: number) {
       if (!isViewport(this)) return;
-      const range = Math.max(0, this.scrollHeight - this.clientHeight);
-      scrollTops.set(this, Math.min(Math.max(0, Math.round(value)), range));
+      scrollTops.set(this, Math.min(Math.max(0, Math.round(value)), scrollRange(this)));
     },
   });
   Element.prototype.getBoundingClientRect = fakeBoundingRect;

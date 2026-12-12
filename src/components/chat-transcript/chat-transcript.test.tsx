@@ -151,6 +151,20 @@ describe('ChatTranscript', () => {
     expect(screen.queryByRole('button', { name: 'Jump to latest' })).not.toBeInTheDocument();
   });
 
+  it('UIC-CHAT-TRANSCRIPT-1.3 hides the jump button at the furthest the reader can scroll', () => {
+    layout.endShortfall = 1.5;
+    const { rerender } = render(<Conversation count={3} />);
+    const viewport = getViewport();
+    scrollViewport(viewport, 50);
+    expect(screen.getByRole('button', { name: 'Jump to latest' })).toBeInTheDocument();
+    scrollViewport(viewport, 1000);
+    expect(viewport.scrollTop).toBe(198.5);
+    expect(screen.queryByRole('button', { name: 'Jump to latest' })).not.toBeInTheDocument();
+    rerender(<Conversation count={4} />);
+    expect(viewport.scrollTop).toBe(298.5);
+    expect(screen.queryByRole('button', { name: 'Jump to latest' })).not.toBeInTheDocument();
+  });
+
   it('UIC-CHAT-TRANSCRIPT-1.4 forwards attributes to the root and names the feed', () => {
     const { container } = render(
       <ChatTranscript

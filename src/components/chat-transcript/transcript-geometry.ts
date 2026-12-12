@@ -32,6 +32,16 @@ export function readDistanceToBottom(viewport: HTMLElement): number {
   return viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop;
 }
 
+/**
+ * Whether the viewport sits at its bottom. Browsers round `scrollHeight` and `clientHeight` to
+ * whole pixels while content heights and the scroll position stay fractional, so the furthest a
+ * reader can scroll can stop a pixel or more short of their difference: anything under two pixels
+ * counts as the bottom.
+ */
+export function isAtBottom(viewport: HTMLElement): boolean {
+  return readDistanceToBottom(viewport) < 2;
+}
+
 /** The scroll position that puts the element's top at the top of the viewport's content box. */
 export function resolveTopAlignment(element: Element, viewport: HTMLElement): number {
   return viewport.scrollTop + readOffset(element, viewport) - readViewportPadding(viewport).top;
