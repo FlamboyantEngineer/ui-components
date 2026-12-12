@@ -3,12 +3,24 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      const prefersDark = matchMedia('(prefers-color-scheme: dark)');
+      document.documentElement.dataset.theme = prefersDark.matches ? 'dark' : 'light';
+    </script>
     <title>Component review · 12 December 2026</title>
     <style>
       * {
         box-sizing: border-box;
       }
       :root {
+        color-scheme: light;
+        --panel: #ffffff;
+        --control-line: #8796a2;
+        --hover: #edf2f5;
+        --link: #285571;
+        --orange: #9d4919;
+        --focus: #1173ad;
         --ink: #192c3a;
         --soft: #536578;
         --line: #d7dee3;
@@ -22,6 +34,27 @@
         color: var(--ink);
         background: var(--paper);
       }
+      @media screen {
+        :root[data-theme='dark'] {
+          color-scheme: dark;
+          --ink: #e8eff6;
+          --soft: #b3c3d1;
+          --line: #394956;
+          --paper: #0e151d;
+          --panel: #17212c;
+          --control-line: #647889;
+          --hover: #243646;
+          --link: #9dd3ff;
+          --green: #74e3c6;
+          --mint: #164038;
+          --orange: #ffb389;
+          --focus: #83caff;
+        }
+      }
+      ::placeholder {
+        color: var(--soft);
+        opacity: 1;
+      }
       body,
       h1,
       h2,
@@ -34,8 +67,8 @@
       input {
         font: inherit;
         color: inherit;
-        background: white;
-        border: 1px solid #bccad3;
+        background: var(--panel);
+        border: 1px solid var(--control-line);
         border-radius: 7px;
         padding: 8px 12px;
         min-width: 0;
@@ -48,14 +81,14 @@
       }
       button:hover,
       select:hover {
-        background: #f1f5f8;
+        background: var(--hover);
       }
       button:disabled {
         opacity: 0.5;
         cursor: default;
       }
       :focus-visible {
-        outline: 3px solid #1681c0;
+        outline: 3px solid var(--focus);
         outline-offset: 3px;
       }
       header,
@@ -86,11 +119,13 @@
         color: #e3faf1;
         font: 14px system-ui;
       }
+      #theme,
       header button {
         background: #214854;
         color: #fff;
         border-color: #60838a;
       }
+      #theme:hover,
       header button:hover {
         background: #325a65;
       }
@@ -107,7 +142,7 @@
         display: flex;
         flex-direction: column;
         border-right: 1px solid var(--line);
-        background: white;
+        background: var(--panel);
       }
       .tools {
         padding: 20px 16px 15px;
@@ -136,17 +171,17 @@
         gap: 5px;
         font-size: 14px;
         text-decoration: none;
-        color: #274056;
+        color: var(--ink);
         border-radius: 6px;
         line-height: 1.36;
       }
       nav a:hover {
-        background: #eff4f5;
+        background: var(--hover);
       }
       nav a[aria-current] {
         background: var(--mint);
         font-weight: 650;
-        color: #005545;
+        color: var(--green);
       }
       nav b {
         font: 12px var(--mono);
@@ -181,7 +216,7 @@
       }
       .tag i {
         font-style: normal;
-        color: #985000;
+        color: var(--orange);
       }
       h2 {
         font-size: clamp(1.48rem, 2.4vw, 2rem);
@@ -197,8 +232,8 @@
       }
       .side {
         border: 1px solid var(--line);
-        border-top: 3px solid #b36132;
-        background: white;
+        border-top: 3px solid var(--orange);
+        background: var(--panel);
         border-radius: 10px;
         display: flex;
         flex-direction: column;
@@ -207,7 +242,7 @@
         border-top-color: var(--green);
       }
       .side h3 {
-        color: #9d4919;
+        color: var(--orange);
         margin: 16px 18px 7px;
       }
       .side + .side h3 {
@@ -230,8 +265,8 @@
       }
       code {
         font: 0.9em var(--mono);
-        color: #1a4762;
-        background: #edf2f5;
+        color: var(--link);
+        background: var(--hover);
         border-radius: 4px;
         padding: 1px 3px;
         white-space: pre-wrap;
@@ -264,7 +299,7 @@
       }
       .source a {
         font: 12px/1.5 var(--mono);
-        color: #375e79;
+        color: var(--link);
         text-underline-offset: 3px;
         overflow-wrap: anywhere;
       }
@@ -286,7 +321,7 @@
       }
       button[aria-pressed='true'],
       button.primary {
-        background: var(--green);
+        background: #006956;
         border-color: var(--green);
         color: white;
       }
@@ -295,7 +330,7 @@
       }
       button[data-choice='Hold'][aria-pressed='true'] {
         background: #874200;
-        border-color: #874200;
+        border-color: var(--orange);
       }
       #back {
         margin-left: auto;
@@ -308,6 +343,7 @@
         font-size: 0.92rem;
       }
       dialog {
+        background: var(--panel);
         width: min(94vw, 620px);
         border: 1px solid var(--line);
         border-radius: 14px;
@@ -452,7 +488,7 @@
           font-size: 10px;
         }
         body {
-          background: white;
+          background: var(--panel);
         }
       }
     </style>
@@ -462,6 +498,11 @@
       <h1>UI components</h1>
       <span>dev / 6e2015130</span>
       <div id="count" aria-live="polite"></div>
+      <select id="theme" aria-label="Review theme">
+        <option value="system">System theme</option>
+        <option value="light">Light</option>
+        <option value="dark">Dark</option>
+      </select>
       <button id="summary">Review decisions</button>
     </header>
     <div class="shell">
@@ -1190,6 +1231,20 @@
         a.title = path;
         return a;
       }
+      function syncFrame(frame) {
+        const root = frame.contentDocument?.documentElement;
+        if (root) root.dataset.theme = document.documentElement.dataset.theme;
+      }
+      function applyTheme() {
+        const theme = $('#theme').value;
+        document.documentElement.dataset.theme =
+          theme === 'system' ? (prefersDark.matches ? 'dark' : 'light') : theme;
+        document.querySelectorAll('iframe').forEach(syncFrame);
+      }
+      $('#theme').onchange = applyTheme;
+      prefersDark.addEventListener('change', applyTheme);
+      applyTheme();
+
       const live = !!$('#before');
       const payload = live
         ? {
@@ -1269,9 +1324,10 @@
         const frame = node('iframe');
         frame.title = item.area + ' ' + key;
         frame.height = item.height;
+        frame.onload = () => syncFrame(frame);
         const { css, [key]: js } = payload;
         frame.srcdoc =
-          '<!doctype html><html lang="en" data-reference-document><meta charset="utf-8"><style>' +
+          `<!doctype html><html lang="en" data-theme="${document.documentElement.dataset.theme}" data-reference-document><meta charset="utf-8"><style>` +
           css +
           '</style><body data-example="' +
           item.id +
