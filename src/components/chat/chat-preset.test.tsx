@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { article, assistantPeople, message, renderChat } from '../../../test/chat-fixtures.js';
 import { installEditorDom } from '../../../test/rich-text-fixtures.js';
@@ -64,5 +64,29 @@ describe('Chat presets', () => {
     rerenderWith({ ...chat, preset: 'assistant', showAvatars: true, showAuthorNames: true });
     expect(article('r1').querySelector('.ui-chat-message__avatar')).not.toBeNull();
     expect(article('r1').querySelector('.ui-chat-message__author')).not.toBeNull();
+  });
+
+  it('UIC-CHAT-1.11 UIC-CHAT-3.6 UIC-CHAT-3.14 gives an assistant chat the command menu, the sending options and the model picker', async () => {
+    const extras = {
+      commands: [{ id: 'plan', label: 'plan', description: 'Make a plan' }],
+      modelPicker: { models: [{ id: 'fast', label: 'Fast' }] },
+    };
+    const { user, onSend, rerenderWith } = renderChat({ ...chat, ...extras, preset: 'assistant' });
+    expect(screen.getByRole('button', { name: /^Model: Fast/ })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Add and more' }));
+    const menu = await screen.findByRole('menu', { name: 'Add and more' });
+    expect(within(menu).getByRole('group', { name: 'Commands' })).toBeInTheDocument();
+    expect(within(menu).getByRole('group', { name: 'Sending' })).toBeInTheDocument();
+    await user.click(within(menu).getByRole('menuitem', { name: /^\/plan/ }));
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Message' })).toHaveFocus());
+    await user.keyboard('the day{Enter}');
+    expect(onSend).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tokens: [expect.objectContaining({ kind: 'command', id: 'plan' })],
+      }),
+    );
+    rerenderWith({ ...chat, ...extras, preset: 'standard' });
+    expect(screen.queryByRole('button', { name: /^Model:/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Add and more' })).not.toBeInTheDocument();
   });
 });

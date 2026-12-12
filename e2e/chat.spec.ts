@@ -954,7 +954,7 @@ async function rateAndCopy(page: Page, reply: Locator) {
 }
 
 test.describe('Chat lab: presets', () => {
-  test('UIC-CHAT-1.11 UIC-CHAT-1.8 shows a standard chat without agent controls and an assistant chat without avatars or names', async ({
+  test('UIC-CHAT-1.11 UIC-CHAT-1.8 shows a standard chat without agent controls and an assistant chat without avatars or names, with its picker and + menu', async ({
     page,
     lab,
   }) => {
@@ -967,6 +967,14 @@ test.describe('Chat lab: presets', () => {
     await expect(standard.locator('.ui-chat-message__avatar').first()).toBeVisible();
     await expect(assistant.locator('.ui-chat-message__avatar')).toHaveCount(0);
     await expect(assistant.locator('.ui-chat-message__author')).toHaveCount(0);
+    await expect(assistant.getByRole('button', { name: /^Model: / })).toBeVisible();
+    await assistant.getByRole('button', { name: 'Add and more' }).click();
+    const menu = page.getByRole('menu', { name: 'Add and more' });
+    await expect(menu.getByRole('group', { name: 'Commands' })).toBeVisible();
+    await expect(menu.getByRole('group', { name: 'Sending' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(standard.getByRole('button', { name: 'Add and more' })).toHaveCount(0);
+    await expect(standard.getByRole('button', { name: /^Model: / })).toHaveCount(0);
     const docked = page.locator('[data-lab-demo="preset-assistant-docked"]');
     await expect(docked.getByRole('region', { name: 'Assistant' })).toBeVisible();
     await expect(docked.locator('.ui-chat-message__content').first()).toBeVisible();

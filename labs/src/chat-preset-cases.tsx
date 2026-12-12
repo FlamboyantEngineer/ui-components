@@ -4,6 +4,8 @@ import { Chat, type ChatMessageData } from '../../src/components/chat/index.js';
 import { DockPanel, DockPanelPane } from '../../src/components/dock-panel/dock-panel.js';
 import { Grid, Stack } from '../../src/components/layout/layout.js';
 import { HelpGlyph } from '../../src/core/glyphs.js';
+import { useLabModelChoice } from './chat-assistant-host.js';
+import { plannerCommands } from './chat-everything-samples.js';
 import { lookReply } from './chat-look-samples.js';
 import { usePeopleHost } from './chat-people-host.js';
 import {
@@ -111,6 +113,7 @@ function AssistantDemo() {
     initialMessages: lookReply,
     replier: { id: plannerId, replies: plannerReplies },
   });
+  const { modelPicker } = useLabModelChoice();
   return (
     <Stack space="sm" data-lab-demo="preset-assistant">
       <h3>Assistant chat</h3>
@@ -118,11 +121,13 @@ function AssistantDemo() {
         <Chat
           {...host}
           preset="assistant"
+          modelPicker={modelPicker}
+          commands={plannerCommands}
           participants={assistantPeople}
           currentUserId={readerId}
           conversationId="lab-preset-assistant"
           title="Trip planner"
-          placeholder="Ask the planner"
+          placeholder="Ask the planner, or type / for a command"
         />
       </div>
     </Stack>
@@ -135,6 +140,7 @@ function DockedAssistantDemo() {
     initialMessages: lookReply,
     replier: { id: plannerId, replies: plannerReplies },
   });
+  const { modelPicker } = useLabModelChoice();
   return (
     <Stack space="sm" data-lab-demo="preset-assistant-docked">
       <h3>Assistant chat, docked</h3>
@@ -154,11 +160,13 @@ function DockedAssistantDemo() {
             <Chat
               {...host}
               preset="assistant"
+              modelPicker={modelPicker}
+              commands={plannerCommands}
               aria-label="Conversation with the docked assistant"
               participants={assistantPeople}
               currentUserId={readerId}
               conversationId="lab-preset-assistant-docked"
-              placeholder="Ask the planner"
+              placeholder="Ask the planner, or type / for a command"
             />
           </DockPanelPane>
         </DockPanel>
@@ -171,7 +179,7 @@ export function ChatPresetCases() {
   return (
     <LabSection
       title="Presets"
-      description="Two ready styles a host picks with preset. standard is a chat between people, with or without agents: the default look without agent controls (no reasoning, tool calls, Stop, queue, feedback or approvals). assistant is a person talking to an agent: the default look without avatars or names. In both, a message’s time keeps its line below the bubble and shows on hover, only on the last message of a burst (one author’s messages within 5 minutes; groupGap changes it). Below them, the assistant chat docked beside a page."
+      description="Two ready styles a host picks with preset. standard is a chat between people, with or without agents: the default look without agent controls (no reasoning, tool calls, Stop, queue, feedback or approvals). assistant is a person talking to an agent: the default look without avatars or names, with the model picker and the + menu (commands and sending options). In both, a message’s time keeps its line below the bubble and shows on hover, only on the last message of a burst (one author’s messages within 5 minutes; groupGap changes it). Below them, the assistant chat docked beside a page."
     >
       <Grid columns={2} minColumnWidth="md">
         <StandardDemo />

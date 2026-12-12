@@ -120,6 +120,7 @@
   "chatRemoveQueued": "Quitar el mensaje en cola {position}",
   "chatProgress": "{action, select, queue {Poniendo en cola…} steer {Reorientando…} save {Guardando…} remove {Quitando…} other {Enviando…}}",
   "chatSendOptions": "Envío",
+  "chatCommands": "Comandos",
   "chatSteerWhilePending": "Reorientar automáticamente",
   "chatSteerWhilePendingNote": "Enviar durante una respuesta en lugar de ponerlo en cola",
   "chatSendWith": "Enviar con",

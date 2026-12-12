@@ -29,6 +29,8 @@ export interface ChatWidgetStrings {
   chatRemoveQueued: (position: number) => string;
   /** The line above the composer while the host takes time to accept what the reader did. */
   chatProgress: (action: 'send' | 'queue' | 'steer' | 'save' | 'remove') => string;
+  /** Heads the chat's commands in the composer's "+" menu. */
+  chatCommands: string;
   /** Heads the reader's sending options in the composer's "+" menu. */
   chatSendOptions: string;
   /** Names the option that sends a message written during a reply at once instead of queuing it. */
