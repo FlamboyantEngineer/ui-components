@@ -22,10 +22,7 @@
 }
 
 @supports selector(::-webkit-scrollbar) {
-  :where(.ui-dock-panel__content .ui-chat)
-    > .ui-chat__transcript
-    .ui-chat-transcript__log
-    > .ui-scroll-region__viewport {
+  :where(.ui-chat) > .ui-chat__transcript .ui-chat-transcript__log > .ui-scroll-region__viewport {
     scrollbar-width: auto;
     scrollbar-color: auto;
   }

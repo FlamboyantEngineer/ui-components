@@ -53,14 +53,16 @@ describe('Chat presets', () => {
     expect(screen.getByRole('button', { name: /emoji/i })).toBeInTheDocument();
   });
 
-  it('UIC-CHAT-1.11 draws an assistant chat without avatars unless the host shows them', () => {
+  it('UIC-CHAT-1.11 draws an assistant chat without avatars or names unless the host shows them', () => {
     const { rerenderWith } = renderChat({ ...chat, preset: 'assistant' });
     for (const id of ['q1', 'r1']) {
       expect(article(id).querySelector('.ui-chat-message__avatar')).toBeNull();
       expect(article(id)).toHaveAttribute('data-avatar-hidden');
+      expect(article(id).querySelector('.ui-chat-message__author')).toBeNull();
     }
     expect(article('r1').querySelector('.ui-chat-tool-call')).not.toBeNull();
-    rerenderWith({ ...chat, preset: 'assistant', showAvatars: true });
+    rerenderWith({ ...chat, preset: 'assistant', showAvatars: true, showAuthorNames: true });
     expect(article('r1').querySelector('.ui-chat-message__avatar')).not.toBeNull();
+    expect(article('r1').querySelector('.ui-chat-message__author')).not.toBeNull();
   });
 });

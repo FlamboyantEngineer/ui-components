@@ -93,6 +93,13 @@
   margin-inline-end: 2px;
   padding-block-start: 0;
   padding-inline: 10px;
+}
+
+/*
+ * The transcript's native scrollbar is the thin one: a 5 pixel thumb on a transparent track where
+ * the browser supports custom scrollbar dimensions, the native thin scrollbar elsewhere.
+ */
+:where(.ui-chat) > .ui-chat__transcript .ui-chat-transcript__log > .ui-scroll-region__viewport {
   scrollbar-width: thin;
   scrollbar-color: var(--ref-border-strong) transparent;
 

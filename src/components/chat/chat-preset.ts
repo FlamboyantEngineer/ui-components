@@ -6,7 +6,7 @@ import type { ChatMessageData, ChatParticipant } from './chat-parts.js';
 /**
  * A ready-made kind of chat. `standard`: two or more people, with or without assistants, talk;
  * nothing that drives an assistant shows. `assistant`: a reader talks with an assistant, without
- * avatars. Without a preset every option is the host's to set.
+ * avatars or author names. Without a preset every option is the host's to set.
  */
 export type ChatPreset = 'standard' | 'assistant';
 
@@ -24,6 +24,7 @@ interface ChatPresetOptions {
   messages: readonly ChatMessageData[];
   participants: readonly ChatParticipant[];
   showAvatars?: boolean | undefined;
+  showAuthorNames?: boolean | undefined;
 }
 
 /** What a standard chat removes: the controls that drive an assistant and their answers. */
@@ -88,7 +89,14 @@ export function useChatPreset<P extends ChatPresetOptions>(props: P): ChatPreset
     };
   }
   if (preset === 'assistant') {
-    return { props: { ...props, showAvatars: props.showAvatars ?? false }, isAssistantChat: true };
+    return {
+      props: {
+        ...props,
+        showAvatars: props.showAvatars ?? false,
+        showAuthorNames: props.showAuthorNames ?? false,
+      },
+      isAssistantChat: true,
+    };
   }
   return { props, isAssistantChat: hasAssistantParticipant };
 }

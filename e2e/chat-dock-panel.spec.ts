@@ -50,6 +50,26 @@ for (const stylesheet of ['reference', 'shadcn']) {
     }
   });
 
+  test(`UIC-CHAT-1.10 draws the thin scrollbar on an undocked chat too in ${stylesheet}`, async ({
+    page,
+    lab,
+    browserName,
+  }) => {
+    test.skip(browserName === 'firefox', 'Headless Firefox can suppress all native scrollbars.');
+    await lab.open('chat', { stylesheet });
+    const viewport = page
+      .locator('[data-lab-demo="preset-standard"]')
+      .locator('.ui-chat-transcript__log > .ui-scroll-region__viewport');
+    await expect
+      .poll(() => viewport.evaluate((node) => node.scrollHeight - node.clientHeight))
+      .toBeGreaterThan(0);
+    const scrollbar = await viewport.evaluate((node) => {
+      const style = getComputedStyle(node, '::-webkit-scrollbar');
+      return { width: style.width, background: style.backgroundColor };
+    });
+    expect(scrollbar).toEqual({ width: '5px', background: 'rgba(0, 0, 0, 0)' });
+  });
+
   test(`UIC-CHAT-TRANSCRIPT-1.3 keeps Jump to latest opaque over the docked messages in ${stylesheet}`, async ({
     page,
     lab,

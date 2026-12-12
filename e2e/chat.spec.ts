@@ -954,7 +954,7 @@ async function rateAndCopy(page: Page, reply: Locator) {
 }
 
 test.describe('Chat lab: presets', () => {
-  test('UIC-CHAT-1.11 UIC-CHAT-1.8 shows a standard chat without agent controls and an assistant chat without avatars', async ({
+  test('UIC-CHAT-1.11 UIC-CHAT-1.8 shows a standard chat without agent controls and an assistant chat without avatars or names', async ({
     page,
     lab,
   }) => {
@@ -966,6 +966,7 @@ test.describe('Chat lab: presets', () => {
     await expect(standard.locator('.ui-chat-reasoning, .ui-chat-tool-call')).toHaveCount(0);
     await expect(standard.locator('.ui-chat-message__avatar').first()).toBeVisible();
     await expect(assistant.locator('.ui-chat-message__avatar')).toHaveCount(0);
+    await expect(assistant.locator('.ui-chat-message__author')).toHaveCount(0);
     await expect(assistant.locator('.ui-chat-tool-call').first()).toBeVisible();
 
     // Ana's burst of three shows one time, on its last message; Ben's gap of 11 minutes starts a new burst.

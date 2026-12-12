@@ -103,7 +103,7 @@ function StandardDemo() {
   );
 }
 
-/** The assistant chat: one person and an agent, without avatars. */
+/** The assistant chat: one person and an agent, without avatars or names. */
 function AssistantDemo() {
   const host = usePeopleHost({
     initialMessages: lookReply,
@@ -131,7 +131,7 @@ export function ChatPresetCases() {
   return (
     <LabSection
       title="Presets"
-      description="Two ready styles a host picks with preset. standard is a chat between people, with or without agents: the default look without agent controls (no reasoning, tool calls, Stop, queue, feedback or approvals). assistant is a person talking to an agent: the default look without avatars. In both, a message’s time keeps its line below the bubble and shows on hover, only on the last message of a burst (one author’s messages within 5 minutes; groupGap changes it)."
+      description="Two ready styles a host picks with preset. standard is a chat between people, with or without agents: the default look without agent controls (no reasoning, tool calls, Stop, queue, feedback or approvals). assistant is a person talking to an agent: the default look without avatars or names. In both, a message’s time keeps its line below the bubble and shows on hover, only on the last message of a burst (one author’s messages within 5 minutes; groupGap changes it)."
     >
       <Grid columns={2} minColumnWidth="md">
         <StandardDemo />
