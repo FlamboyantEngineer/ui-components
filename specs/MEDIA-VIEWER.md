@@ -76,6 +76,15 @@ Verification: `src/components/media-viewer/media-viewer.test.tsx`, `e2e/media-vi
 Implementation: `src/components/media-viewer/use-media-view.ts`, `src/components/media-viewer/media-viewer.tsx`
 Verification: `src/components/media-viewer/media-viewer.test.tsx`
 
+### UIC-MEDIA-VIEWER-2.7 - Refreshing the shown image
+
+Changing `src` for the same typed image `id` while the viewer is open shall retain the zoom, rotation and last decoded canvas dimensions during loading. The reference stylesheet keeps the loading status in view while panned. On success the point at the viewport's centre, measured as a fraction across and down the turned canvas, stays at its centre as far as the new scroll bounds allow. This preserves the pan exactly for unchanged dimensions. A failed refresh retains that point for Retry or a replacement URL. Only the latest request can apply new dimensions. Moving to a different item or closing discards the pending restoration.
+
+For example, render `<MediaViewer items={[{ id, name, src: latestUrl }]} isOpen />` as the URL changes. Keep the same `id` for revisions and give a different image a new `id`. The caller can drop the separately staged URL, scroll snapshot and image-load observer. See [the integration example](../docs/COMPONENT-INTEGRATIONS.md#keep-the-same-image-in-view).
+
+Implementation: `src/components/media-viewer/media-stage.tsx`, `src/components/media-viewer/use-image-request.ts`, `src/utils/use-zoom-viewport.ts`, `labs/reference/media-viewer.css`
+Verification: `src/components/media-viewer/media-viewer.test.tsx`, `e2e/media-viewer-refresh.spec.ts`
+
 ## UIC-MEDIA-VIEWER-3 - Other files
 
 ### UIC-MEDIA-VIEWER-3.1 - Caller rendering

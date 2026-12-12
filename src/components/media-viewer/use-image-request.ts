@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react';
 import type { Key } from '../../core/props.js';
+import type { MediaSize } from '../../utils/layout-media.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { isImageItem, type MediaViewerItem } from './media-viewer-parts.js';
 
@@ -14,18 +15,18 @@ export interface MediaImageRequest {
   id: number;
   /** `loaded` for an item that is not an image, which has nothing to load. */
   status: MediaImageStatus;
-  /** Reports what request `id` came to; a report for any other request is ignored. */
-  settle: (id: number, status: Exclude<MediaImageStatus, 'loading'>) => void;
+  /** Last decoded size of this item, including while its next source loads. */
+  natural: MediaSize | null;
+  /** A null result means the image failed. Reports for any other request are ignored. */
+  settle: (id: number, result: MediaSize | null) => void;
   /** Requests the image again. */
   retry: () => void;
 }
 
-interface ImageAttempt {
+interface ImageAttempt extends Pick<MediaImageRequest, 'id' | 'status' | 'natural'> {
   key: Key | undefined;
   source: string | undefined;
   isOpen: boolean;
-  id: number;
-  status: MediaImageStatus;
 }
 
 /**
@@ -46,12 +47,20 @@ export function useImageRequest(
     source,
     isOpen,
     id: 0,
+    natural: null,
     status: 'loading',
   });
   if (attempt.key !== key || attempt.source !== source || attempt.isOpen !== isOpen) {
     setAttempt(
       isOpen
-        ? { key, source, isOpen, id: attempt.id + 1, status: 'loading' }
+        ? {
+            key,
+            source,
+            isOpen,
+            id: attempt.id + 1,
+            status: 'loading',
+            natural: attempt.isOpen && key === attempt.key ? attempt.natural : null,
+          }
         : { ...attempt, key, source, isOpen },
     );
   }
@@ -60,7 +69,8 @@ export function useImageRequest(
   return {
     id: attempt.id,
     status: source === undefined ? 'loaded' : attempt.status,
-    settle: (id, status) => {
+    natural: attempt.natural,
+    settle: (id, result) => {
       const current = latest.current;
       if (
         !current.attempt.isOpen ||
@@ -69,10 +79,14 @@ export function useImageRequest(
         lastSettledId.current === id
       )
         return;
-      const settled = { ...current.attempt, status };
+      const settled: ImageAttempt = {
+        ...current.attempt,
+        status: result ? 'loaded' : 'failed',
+        natural: result ?? current.attempt.natural,
+      };
       lastSettledId.current = id;
       setAttempt((previous) => (previous.id === id ? settled : previous));
-      if (status === 'failed') current.onImageError?.(current.item);
+      if (!result) current.onImageError?.(current.item);
     },
     retry: () =>
       setAttempt((previous) =>

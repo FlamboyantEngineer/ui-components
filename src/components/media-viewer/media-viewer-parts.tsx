@@ -17,7 +17,7 @@ import { ZoomControl } from '../zoom-control/zoom-control.js';
 
 /** One file a media viewer shows: an image it draws itself, or another file the caller renders. */
 export interface MediaViewerItem {
-  /** Unique among the viewer's items. */
+  /** Unique among the viewer's items. Keep it for a new image URL to preserve zoom, turn and pan. */
   id: Key;
   /** The image's URL, or the file's for the caller's `renderItem`. */
   src: string;
