@@ -182,6 +182,17 @@ function followsBottom(viewport: HTMLElement, known: number | null) {
   return isAtBottom(viewport);
 }
 
+/**
+ * Whether a view held at the bottom only lost the last pixel of its range to layout: content
+ * that shrinks by a fraction of a pixel lowers the furthest scroll position without changing the
+ * rounded `scrollHeight`, so `isClamped` cannot see it. A reader's own step arrives with its scroll
+ * event, which `scrolled` reads back instead.
+ */
+function isRoundedEndShift(position: KeeperPosition, viewport: HTMLElement, known: number) {
+  const drop = known - viewport.scrollTop;
+  return position.hold === 'bottom' && drop > 0 && drop <= 1 && isAtBottom(viewport);
+}
+
 function classifyPosition(
   position: KeeperPosition,
   sources: ScrollKeeperSources,
@@ -228,7 +239,8 @@ function settlePosition(
   if (
     known !== null &&
     Math.abs(viewport.scrollTop - known) >= ownScrollTolerance &&
-    !isClamped(viewport, known)
+    !isClamped(viewport, known) &&
+    !isRoundedEndShift(position, viewport, known)
   ) {
     classifyPosition(position, sources, canFollowLiveEnd);
   }
