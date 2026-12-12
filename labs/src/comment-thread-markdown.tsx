@@ -1,9 +1,6 @@
 import { useState } from 'react';
-import {
-  CommentText,
-  CommentThread,
-  CommentThreadReply,
-} from '../../src/components/comment-thread/index.js';
+import { CommentThreadReply } from '../../src/components/comment-thread/formatted/index.js';
+import { CommentThread } from '../../src/components/comment-thread/index.js';
 import { renderSampleCard, sampleMentions } from './comment-mention-samples.js';
 import { samplePicture } from './people-samples.js';
 
@@ -72,9 +69,10 @@ export function BlockMarkdownThread() {
       data-lab-thread="block-markdown"
       quote="Ship the tasting samples by Friday"
       mentions={sampleMentions}
-      onReply={(text) =>
-        setComments((list) => [...list, { id: list.length + 1, author: maria, text }])
-      }
+      reply={{
+        onSubmit: (text) =>
+          setComments((list) => [...list, { id: list.length + 1, author: maria, text }]),
+      }}
     >
       {comments.map((comment) => (
         <CommentThreadReply
@@ -84,14 +82,9 @@ export function BlockMarkdownThread() {
           text={comment.text}
           isEdited={comment.isEdited}
           onEdit={comment.author === maria ? (text) => update(comment.id, text) : undefined}
-        >
-          <CommentText
-            format="markdown"
-            text={comment.text}
-            parse={sampleMentions.parse}
-            renderCard={renderSampleCard}
-          />
-        </CommentThreadReply>
+          format="markdown"
+          renderMentionCard={renderSampleCard}
+        />
       ))}
     </CommentThread>
   );

@@ -3,9 +3,12 @@
 // What is happening after a thread's replies: a reply being posted, someone typing, a reply that
 // failed, each with optional Cancel and Retry (specs/COMMENT-THREAD.md, UIC-COMMENT-THREAD-1.12).
 
+import type { RefCallback } from 'react';
 import type { Key } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings } from '../../core/strings/index.js';
+import { listTabbables } from '../../utils/tabbable.js';
+import { useFocusHandover } from '../../utils/use-focus-handover.js';
 import { Button } from '../button/button.js';
 import { Spinner } from '../progress-bar/progress-bar.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
@@ -27,7 +30,28 @@ export interface CommentThreadActivity {
   onRetry?: (() => void) | undefined;
 }
 
-function ActivityRow({ entry }: { entry: CommentThreadActivity }) {
+/** Prefer a replacement action in the same row, then any remaining action or the reply box. */
+function findActivityFallback(parent: Element | null) {
+  const thread = parent?.closest<HTMLElement>(`.${hooks.className}`);
+  if (!thread) return null;
+  const body = parent?.closest(`.${hooks.slotClass('body')}`);
+  const row = parent?.closest(`.${hooks.slotClass('activity-item')}`);
+  const activity = body?.querySelector(`:scope > .${hooks.slotClass('activity')}`);
+  const composer = body?.querySelector(`:scope > .${hooks.slotClass('composer')}`);
+  for (const slot of [row, activity, composer]) {
+    const control = slot && listTabbables(slot)[0];
+    if (control) return control;
+  }
+  return thread;
+}
+
+function ActivityRow({
+  entry,
+  actionRef,
+}: {
+  entry: CommentThreadActivity;
+  actionRef: RefCallback<HTMLButtonElement>;
+}) {
   const strings = useText(commonStrings);
   return (
     <li {...hooks.slot('activity-item', { kind: entry.kind })}>
@@ -35,6 +59,7 @@ function ActivityRow({ entry }: { entry: CommentThreadActivity }) {
       <span {...hooks.slot('activity-label')}>{entry.label}</span>
       {entry.onCancel ? (
         <Button
+          ref={actionRef}
           variant="ghost"
           size="xs"
           className={hooks.slotClass('activity-cancel')}
@@ -45,6 +70,7 @@ function ActivityRow({ entry }: { entry: CommentThreadActivity }) {
       ) : null}
       {entry.onRetry ? (
         <Button
+          ref={actionRef}
           variant="ghost"
           size="xs"
           className={hooks.slotClass('activity-retry')}
@@ -66,13 +92,14 @@ export function CommentThreadActivityList({
 }: {
   activity: readonly CommentThreadActivity[] | undefined;
 }) {
+  const actionRef = useFocusHandover<HTMLButtonElement>(findActivityFallback);
   if (activity === undefined) return null;
   return (
     <>
       {activity.length === 0 ? null : (
         <ul {...hooks.slot('activity')}>
           {activity.map((entry) => (
-            <ActivityRow key={entry.key} entry={entry} />
+            <ActivityRow key={entry.key} entry={entry} actionRef={actionRef} />
           ))}
         </ul>
       )}

@@ -15,6 +15,7 @@ import {
   MarkdownComments,
   MentionThread,
 } from './comment-thread-mentions.js';
+import { CommentThreadMutationCases } from './comment-thread-mutation-cases.js';
 import { CommentThreadZoneCases } from './comment-thread-zone-cases.js';
 import { samplePicture } from './people-samples.js';
 
@@ -97,6 +98,7 @@ function renderComments(comments: readonly LabComment[]) {
 /** A thread the reader can reply to, react in, edit and delete their own comments, and resolve. */
 function LiveThread() {
   const [comments, setComments] = useState(opening);
+  const [limitReplies, setLimitReplies] = useState(false);
   const [failNext, setFailNext] = useState(false);
   const [canChange, setCanChange] = useState(true);
   const [confirmsDelete, setConfirmsDelete] = useState(true);
@@ -109,7 +111,13 @@ function LiveThread() {
     setError(null);
     setComments((list) => [
       ...list,
-      { id: list.length + 1, author: maria, time: new Date().toISOString(), text, reactions: [] },
+      {
+        id: (list.at(-1)?.id ?? 0) + 1,
+        author: maria,
+        time: new Date().toISOString(),
+        text,
+        reactions: [],
+      },
     ]);
     return undefined;
   };
@@ -136,12 +144,18 @@ function LiveThread() {
       </Switch>{' '}
       <Switch isSelected={confirmsDelete} onChange={setConfirmsDelete}>
         Confirm before deleting
+      </Switch>{' '}
+      <Switch isSelected={limitReplies} onChange={setLimitReplies}>
+        Show only the latest two replies
       </Switch>
       <CommentThread
         quote={quote}
         confirmsDelete={confirmsDelete}
-        onReply={reply}
-        onReplyError={() => setError('The reply could not be posted. Try again.')}
+        visibleReplies={limitReplies ? 2 : undefined}
+        reply={{
+          onSubmit: reply,
+          onSubmitError: () => setError('The reply could not be posted. Try again.'),
+        }}
         defaultResolved={false}
         onResolvedChange={(isResolved) =>
           settle(() => setLastAction(isResolved ? 'resolved' : 'reopened'))
@@ -239,7 +253,7 @@ function IndentedThread({ isIndented }: { isIndented: boolean }) {
       isResolved={isResolved}
       onResolvedChange={setIsResolved}
       visibleReplies={2}
-      onReply={() => {}}
+      reply={{ onSubmit: () => {} }}
       data-lab-thread={isIndented ? 'indented' : 'flat'}
     >
       {renderComments(longThread.slice(0, 5))}
@@ -266,7 +280,7 @@ function StatusThread({
       isResolved={isResolved}
       onResolvedChange={setIsResolved}
       isReadOnly={mode === 'read-only'}
-      onReply={() => {}}
+      reply={{ onSubmit: () => {} }}
       data-lab-thread={`status-${chip}-${mode}`}
     >
       {renderComments(longThread.slice(0, 2))}
@@ -289,7 +303,7 @@ mountLab(
             onResolvedChange={() => {}}
             isReadOnly={mode === 'read-only'}
             isSelected={thread === 'open' && mode === 'interactive'}
-            onReply={() => {}}
+            reply={{ onSubmit: () => {} }}
           >
             {thread === 'new' ? null : renderComments(opening.slice(0, 2))}
           </CommentThread>
@@ -325,10 +339,11 @@ mountLab(
     </LabSection>
     <LabSection
       title="Live"
-      description="Reply (Ctrl+Enter sends), react, edit or delete your own comments from their menu, copy a link, and resolve or reopen: an unsent reply waits, hidden, while the thread is resolved. Edits and deletes take a moment to save: the editor or the confirmation stays open, pending, until they do. Switch on the failure to see the error and the kept draft or edit. Switch off changing your comments while editing or confirming: the editor or confirmation ends, and does not come back when you switch it on. Switch off confirming to delete at once."
+      description="Reply with Ctrl+Enter, react, edit or delete a comment, or resolve and reopen the thread. Try a failed save, or withdraw permission to edit while the editor is open. To see a draft survive a new reply, turn on the two-reply limit, edit the first reply and post another."
     >
       <LiveThread />
     </LabSection>
+    <CommentThreadMutationCases />
     <LabSection
       title="Mentions, emoji and reactions"
       description="The thread's composer and editor are the rich composer: type @ and pick a person to insert a pill, or use the emoji button to insert at the caret. Sent comments draw their mentions as pills through the chat parts renderer, and editing your own comment starts from its mentions and keeps them. Add a reaction from the smiley button, or press a reaction to toggle yours."
@@ -349,13 +364,13 @@ mountLab(
     </LabSection>
     <LabSection
       title="Collapsible threads"
-      description="With isCollapsible, a toggle beside the quote, or a click on the quote away from its link, collapses the whole thread to its header; resolve and the menu still work while collapsed, and a draft in the reply box survives. Selecting a marker selects its thread, which expands it, and composerOnSelect shows its reply box only then. The titles are inline Markdown, and the expanded state is controlled."
+      description="Select a marker to expand its thread and show the reply box. Click a title or use its toggle to collapse the thread. Switching off collapse keeps drafts intact. The second thread accepts mentions and loads its editor on focus."
     >
       <CollapsibleThreads />
     </LabSection>
     <LabSection
       title="Highlighted comment"
-      description="Pick a comment: it is highlighted, revealed if hidden, and scrolled into view within the panel."
+      description="Pick a comment to bring it into view. If the thread is collapsed, it scrolls to the comment when you expand it."
     >
       <HighlightThread />
     </LabSection>
@@ -367,7 +382,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="Block Markdown"
-      description="CommentText with format markdown reads lists, task lists, quotes, code blocks and tables as well as the inline syntax, with mentions kept as chips; a token in a code block shows as written. Reply or edit your own comment in Markdown to see it drawn."
+      description="Formatted replies support lists, tasks, quotes, code blocks and tables. Mention chips stay visible outside code. Try editing your reply in Markdown."
     >
       <BlockMarkdownThread />
     </LabSection>

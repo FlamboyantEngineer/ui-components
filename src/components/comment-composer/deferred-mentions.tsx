@@ -61,7 +61,11 @@ export function useMentionsDeferred({
   rootRef: RefObject<HTMLElement | null>;
 }): DeferredPhase {
   const [reached, setReached] = useState<DeferredPhase>('deferred');
-  const defers = mentions !== undefined && deferMentions && !holdsMention(mentions, draft);
+  const defers =
+    reached !== 'field' &&
+    mentions !== undefined &&
+    deferMentions &&
+    !holdsMention(mentions, draft);
   const phase = defers ? reached : 'field';
   if (mentions && isFocused && reached !== 'field') {
     if (!defers) setReached('field');

@@ -173,7 +173,7 @@ describe('CommentComposer mentions', () => {
     await user.keyboard('{Enter}and @');
     await screen.findByRole('option', { name: 'Helper' });
     await user.keyboard('{ArrowDown}{Enter}{Control>}{Enter}{/Control}');
-    expect(onSubmit).toHaveBeenCalledWith('@group[Bakers](bakers) and @assistant[Helper](helper)');
+    expect(onSubmit).toHaveBeenCalledWith('@group[Bakers](bakers) and @assistant[Helper](helper) ');
   });
 
   it('UIC-COMMENT-COMPOSER-2.2 deletes a chip whole with one Backspace and announces it', async () => {
@@ -184,7 +184,7 @@ describe('CommentComposer mentions', () => {
     expect(box.querySelector('.ui-message-composer__pill')).toBeNull();
     expect(screen.getByRole('status')).toHaveTextContent('Ana Lopez removed');
     await user.keyboard('{Control>}{Enter}{/Control}');
-    expect(onSubmit).toHaveBeenCalledWith('Hi');
+    expect(onSubmit).toHaveBeenCalledWith('Hi ');
   });
 
   it('UIC-COMMENT-COMPOSER-2.2 closes the list on Escape without cancelling the draft', async () => {

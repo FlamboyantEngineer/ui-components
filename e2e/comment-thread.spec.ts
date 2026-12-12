@@ -399,6 +399,13 @@ test.describe('Comment Thread reply time zones', () => {
     await thread.getByRole('button', { name: 'Collapse' }).press('Space');
     await thread.getByRole('button', { name: 'Expand' }).press('Space');
     await expect(thread.getByRole('textbox', { name: 'Reply' })).toHaveValue('Keep me');
+    const collapsible = demo.getByRole('switch', { name: 'Allow collapsing threads' });
+    await collapsible.press('Space');
+    await expect(thread.getByRole('button', { name: 'Collapse' })).toHaveCount(0);
+    await expect(thread.getByRole('textbox', { name: 'Reply' })).toHaveValue('Keep me');
+    await collapsible.press('Space');
+    await expect(thread.getByRole('button', { name: 'Collapse' })).toBeVisible();
+    await expect(thread.getByRole('textbox', { name: 'Reply' })).toHaveValue('Keep me');
     await lab.expectAccessible('[data-lab-demo="collapsible"]');
   });
 
@@ -416,6 +423,8 @@ test.describe('Comment Thread reply time zones', () => {
       'https://example.com/recipe',
     );
     await expect(markdown).toContainText('<b>raw</b> stays text.');
+    await expect(markdown).toContainText('Keep @[Maria](maria) literal.');
+    await expect(markdown.getByRole('link')).toHaveCount(1);
     await markdown.getByRole('button', { name: 'Jon Berg' }).click();
     await expect(page.getByRole('dialog')).toContainText('Jon Berg');
     await page.keyboard.press('Escape');
@@ -425,7 +434,7 @@ test.describe('Comment Thread reply time zones', () => {
     await lab.expectAccessible('[data-lab-demo="markdown-comment"]');
   });
 
-  test('UIC-COMMENT-THREAD-3.4 reads block Markdown and draws a reply written in it', async ({
+  test('UIC-COMMENT-THREAD-3.4 UIC-COMMENT-THREAD-3.5 reads block Markdown and draws a reply written in it', async ({
     page,
     lab,
   }) => {
@@ -468,10 +477,12 @@ test.describe('Comment Thread reply time zones', () => {
     await page.clock.runFor(1000);
     await expect(rows.last()).toHaveAttribute('data-kind', 'error');
     await lab.expectAccessible('[data-lab-demo="activity"]');
-    await demo.getByRole('button', { name: 'Retry' }).click();
+    await demo.getByRole('button', { name: 'Retry' }).press('Enter');
+    await expect(rows.getByRole('button', { name: 'Cancel' })).toBeFocused();
     await page.clock.runFor(1000);
     await expect(demo.getByRole('article')).toHaveCount(2);
     await expect(rows).toHaveText(['Jon Berg is typing…']);
+    await expect(demo.getByRole('textbox', { name: 'Reply' })).toBeFocused();
   });
 
   test('UIC-COMMENT-THREAD-1.13 highlights a comment and scrolls it into view', async ({
@@ -481,16 +492,27 @@ test.describe('Comment Thread reply time zones', () => {
     await lab.open('comment-thread');
     const demo = page.locator('[data-lab-demo="highlight"]');
     const panel = demo.locator('[data-lab-panel="highlight"]');
-    await demo.getByRole('button', { name: 'Highlight comment 2' }).click();
     const item = demo.locator('.ui-comment-thread__item[data-highlighted]');
+    const expectInPanel = () =>
+      expect(async () => {
+        const [itemBox, panelBox] = [await item.boundingBox(), await panel.boundingBox()];
+        expect(itemBox && panelBox && itemBox.y >= panelBox.y - 1).toBe(true);
+        expect(
+          itemBox && panelBox && itemBox.y + itemBox.height <= panelBox.y + panelBox.height + 1,
+        ).toBe(true);
+      }).toPass();
+    await demo.getByRole('button', { name: 'Highlight comment 2' }).click();
     await expect(item).toContainText('Bananas are on the list.');
     await expect(demo.getByRole('article')).toHaveCount(7);
-    await expect(async () => {
-      const [itemBox, panelBox] = [await item.boundingBox(), await panel.boundingBox()];
-      expect(itemBox && panelBox && itemBox.y >= panelBox.y - 1).toBe(true);
-      expect(
-        itemBox && panelBox && itemBox.y + itemBox.height <= panelBox.y + panelBox.height + 1,
-      ).toBe(true);
-    }).toPass();
+    await expectInPanel();
+
+    const collapse = demo.getByRole('button', { name: 'Collapse' });
+    await collapse.press('Enter');
+    await demo.getByRole('button', { name: 'Highlight comment 6' }).press('Enter');
+    await expect(item).toBeHidden();
+    await demo.getByRole('button', { name: 'Expand' }).press('Enter');
+    await expect(item).toContainText('Grapes are on the list.');
+    await expectInPanel();
+    await expect(collapse).toBeFocused();
   });
 });

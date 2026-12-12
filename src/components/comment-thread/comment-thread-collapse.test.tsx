@@ -11,11 +11,11 @@ import { CommentThreadReply } from './comment-thread-reply.js';
 const ana = { name: 'Ana Lima', colorKey: 'ana' };
 const quote = 'Ship the samples by Friday';
 
-type ThreadProps = Omit<CommentThreadProps, 'children'>;
+type ThreadProps = Omit<CommentThreadProps, 'children' | 'composer' | 'composerVisibility'>;
 
 function Thread(props: ThreadProps) {
   return (
-    <CommentThread quote={quote} aria-label="Samples" onReply={vi.fn()} {...props}>
+    <CommentThread quote={quote} aria-label="Samples" reply={{ onSubmit: vi.fn() }} {...props}>
       <CommentThreadReply author={ana} time={null} text="Pears are in." />
     </CommentThread>
   );
@@ -27,10 +27,10 @@ const replyBox = () => screen.queryByRole('textbox', { name: 'Reply' });
 const thread = () => screen.getByRole('group', { name: 'Samples' });
 
 describe('CommentThread collapse', () => {
-  it('UIC-COMMENT-THREAD-1.19 draws a thread without isCollapsible as before', () => {
+  it('UIC-COMMENT-THREAD-1.19 keeps the body and omits the toggle without isCollapsible', () => {
     const { container } = render(<Thread />);
     expect(screen.queryByRole('button', { name: /^(Collapse|Expand)$/ })).not.toBeInTheDocument();
-    expect(container.querySelector('.ui-comment-thread__body')).toBeNull();
+    expect(container.querySelector('.ui-comment-thread__body')).toBeVisible();
     expect(container.querySelector('.ui-comment-thread__quote')).not.toHaveAttribute(
       'data-toggles',
     );
@@ -130,7 +130,7 @@ describe('CommentThread collapse', () => {
     const user = userEvent.setup();
     const task = deferred();
     const onReply = vi.fn(() => task.promise);
-    render(<Thread isCollapsible onReply={onReply} />);
+    render(<Thread isCollapsible reply={{ onSubmit: onReply }} />);
     await user.type(requireDefined(replyBox()), 'Unsent');
     await user.click(toggle());
     await user.click(toggle());

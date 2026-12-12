@@ -1,22 +1,24 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { deferred } from '../../../test/deferred.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import type { CallbackResult } from '../../core/props.js';
+import { UiProvider } from '../../core/provider.js';
+import { requireDefined } from '../../utils/require-defined.js';
 import { CommentThread } from './comment-thread.js';
-import { CommentThreadReply, type CommentThreadReplyProps } from './comment-thread-reply.js';
+import {
+  type CommentEditorOptions,
+  CommentThreadReply,
+  type CommentThreadReplyProps,
+} from './comment-thread-reply.js';
 
 const ana = { name: 'Ana Lima', colorKey: 'ana' };
 
-beforeAll(() => {
-  // jsdom has no Web Animations; React Aria reads running animations when overlays change.
-  if (typeof Element.prototype.getAnimations !== 'function') {
-    Element.prototype.getAnimations = () => [];
-  }
-});
-
-type ReplyProps = Partial<Pick<CommentThreadReplyProps, 'onEdit' | 'onDelete' | 'renderEditor'>>;
+type ReplyProps = Pick<
+  CommentThreadReplyProps,
+  'onEdit' | 'onDelete' | 'renderEditor' | 'confirmsDelete'
+>;
 
 /** A reply inside a thread whose permissions the test changes. */
 function Reply({ isReadOnly = false, ...props }: ReplyProps & { isReadOnly?: boolean }) {
@@ -98,6 +100,19 @@ describe('CommentThreadReply permissions', () => {
     expect(elsewhere).toHaveFocus();
   });
 
+  it('UIC-COMMENT-THREAD-2.7 discards a confirmation when confirmation is switched off', async () => {
+    const user = userEvent.setup();
+    const onDelete = vi.fn();
+    const { rerender } = render(<Reply onDelete={onDelete} />);
+    await startDelete(user);
+    rerender(<Reply onDelete={onDelete} confirmsDelete={false} />);
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    rerender(<Reply onDelete={onDelete} />);
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(onDelete).not.toHaveBeenCalled();
+    expect(await startDelete(user)).toBeVisible();
+  });
+
   it('UIC-COMMENT-THREAD-2.7 ends the confirmation when Delete is withdrawn, and keeps it ended', async () => {
     const user = userEvent.setup();
     const onDelete = vi.fn();
@@ -159,6 +174,77 @@ describe('CommentThreadReply mutations', () => {
     },
   );
 
+  it('UIC-COMMENT-THREAD-2.3 keeps edits typed after Save and prevents a second Edit', async () => {
+    const user = userEvent.setup();
+    const task = deferred();
+    const onEdit = vi.fn(() => task.promise);
+    render(<Reply onEdit={onEdit} />);
+    await startEdit(user);
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await user.type(requireDefined(editBox()), ' and more');
+    await user.click(menuButton());
+    expect(await screen.findByRole('menuitem', { name: 'Edit' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+    await user.keyboard('{Escape}');
+    await act(async () => task.resolve());
+    expect(editBox()).toHaveValue('New text and more');
+    expect(onEdit).toHaveBeenCalledExactlyOnceWith('New text');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(onEdit).toHaveBeenLastCalledWith('New text and more');
+    await waitFor(() => expect(editBox()).not.toBeInTheDocument());
+  });
+
+  it('UIC-COMMENT-THREAD-2.3 expires retained editor callbacks on cancel and permission loss', async () => {
+    const user = userEvent.setup();
+    const onEdit = vi.fn();
+    const editor = vi.fn((_options: CommentEditorOptions) => renderEditor());
+    const view = <Reply onEdit={onEdit} renderEditor={editor} />;
+    const { rerender } = render(view);
+    const open = async () => {
+      await user.click(menuButton());
+      await user.click(await screen.findByRole('menuitem', { name: 'Edit' }));
+      return requireDefined(editor.mock.lastCall)[0];
+    };
+    const cancelled = await open();
+    act(() => cancelled.onCancel());
+    const withdrawn = await open();
+    rerender(<Reply isReadOnly onEdit={onEdit} renderEditor={editor} />);
+    rerender(view);
+    const current = await open();
+    act(() => {
+      void cancelled.onSubmit('Cancelled');
+      void withdrawn.onSubmit('Withdrawn');
+      cancelled.onCancel();
+      withdrawn.onCancel();
+    });
+    expect(onEdit).not.toHaveBeenCalled();
+    expect(screen.getByRole('textbox', { name: 'Rich edit' })).toBeVisible();
+    act(() => {
+      void current.onSubmit('Current');
+    });
+    expect(onEdit).toHaveBeenCalledExactlyOnceWith('Current');
+  });
+
+  it('UIC-COMMENT-THREAD-2.3 accepts only one concurrent save from a custom editor', async () => {
+    const user = userEvent.setup();
+    const task = deferred();
+    const onEdit = vi.fn(() => task.promise);
+    const editor = vi.fn((_options: CommentEditorOptions) => renderEditor());
+    render(<Reply onEdit={onEdit} renderEditor={editor} />);
+    await user.click(menuButton());
+    await user.click(await screen.findByRole('menuitem', { name: 'Edit' }));
+    const { onSubmit } = requireDefined(editor.mock.lastCall)[0];
+    act(() => {
+      void onSubmit('First');
+      void onSubmit('Second');
+    });
+    expect(onEdit).toHaveBeenCalledExactlyOnceWith('First');
+    await act(async () => task.resolve());
+    expect(screen.queryByRole('textbox', { name: 'Rich edit' })).not.toBeInTheDocument();
+  });
+
   it('UIC-COMMENT-THREAD-2.3 settles a save only for its own editor', async () => {
     const user = userEvent.setup();
     const task = deferred();
@@ -171,6 +257,52 @@ describe('CommentThreadReply mutations', () => {
     await act(async () => task.reject(new Error('Offline')));
     expect(editBox()).not.toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('UIC-COMMENT-THREAD-2.4 locks immediate Delete and allows a retry after failure', async () => {
+    const user = userEvent.setup();
+    const task = deferred();
+    const onDelete = vi.fn<() => CallbackResult>().mockReturnValueOnce(task.promise);
+    render(
+      <UiProvider messages={{ actionFailed: 'Please try again.' }}>
+        <Reply confirmsDelete={false} onDelete={onDelete} />
+      </UiProvider>,
+    );
+    const chooseDelete = async () => {
+      await user.click(menuButton());
+      await user.click(await screen.findByRole('menuitem', { name: 'Delete' }));
+    };
+    await chooseDelete();
+    await user.click(menuButton());
+    const item = await screen.findByRole('menuitem', { name: 'Delete' });
+    expect(item).toHaveAttribute('aria-disabled', 'true');
+    expect(item).toHaveAttribute('data-pending', 'true');
+    await user.click(item);
+    expect(onDelete).toHaveBeenCalledTimes(1);
+    await user.keyboard('{Escape}');
+    await act(async () => task.reject(new Error('Private information')));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Please try again.');
+    expect(screen.getByRole('alert')).not.toHaveTextContent('Private information');
+    await chooseDelete();
+    expect(onDelete).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('UIC-COMMENT-THREAD-2.4 shows a local alert when immediate Delete throws', async () => {
+    const user = userEvent.setup();
+    render(
+      <UiProvider messages={{ actionFailed: 'Could not remove.' }}>
+        <Reply
+          confirmsDelete={false}
+          onDelete={() => {
+            throw new Error('Unexpected');
+          }}
+        />
+      </UiProvider>,
+    );
+    await user.click(menuButton());
+    await user.click(await screen.findByRole('menuitem', { name: 'Delete' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not remove.');
   });
 
   it('UIC-COMMENT-THREAD-2.4 keeps the confirmation pending, and open with the failure when Delete fails', async () => {

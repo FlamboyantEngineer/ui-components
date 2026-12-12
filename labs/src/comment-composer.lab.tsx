@@ -19,6 +19,7 @@ function PendingComposer() {
       setStatus('sending');
       window.setTimeout(() => {
         if (shouldFail) {
+          setStatus('failed');
           reject(new Error('offline'));
           return;
         }
@@ -40,7 +41,6 @@ function PendingComposer() {
           label="Reply"
           submitLabel="Send"
           onSubmit={submit}
-          onSubmitError={() => setStatus('failed')}
           data-lab-composer="pending"
         />
       </Activity>
@@ -49,9 +49,30 @@ function PendingComposer() {
       </p>
       <ol data-lab-output="posted">
         {posted.map((text, index) => (
-          <li key={index}>{text}</li>
+          <li key={index}>
+            <pre>{text}</pre>
+          </li>
         ))}
       </ol>
+    </div>
+  );
+}
+
+/** The page can release its draft to the composer without reverting to the original text. */
+function DraftHandover() {
+  const [controlled, setControlled] = useState(true);
+  const [draft, setDraft] = useState('Draft from the page');
+  return (
+    <div>
+      <Switch isSelected={controlled} onChange={setControlled}>
+        Page controls the draft
+      </Switch>
+      <CommentComposer
+        label="Local reply"
+        value={controlled ? draft : undefined}
+        onChange={setDraft}
+        onSubmit={() => {}}
+      />
     </div>
   );
 }
@@ -197,9 +218,15 @@ mountLab(
     </LabSection>
     <LabSection
       title="Pending submits"
-      description="Hide and show a sending reply to check that an accepted draft clears. Ctrl+Enter or Command+Enter sends and the composer stays pending for 1.5 seconds and keeps the draft when the submit fails. Text typed while it sends stays once the submit succeeds. Keys that confirm or cancel an input method composition neither send nor cancel."
+      description="Hide and show a sending reply to check that an accepted draft clears. Ctrl+Enter or Command+Enter sends the full draft, including indentation. The composer stays pending for 1.5 seconds. A failed submit keeps the draft and shows an alert until you edit, retry or cancel. Text typed while it sends stays once the submit succeeds. Keys that confirm or cancel an input method composition neither send nor cancel."
     >
       <PendingComposer />
+    </LabSection>
+    <LabSection
+      title="Draft handover"
+      description="Edit the reply and turn off page control. Without a storage key the composer keeps the latest text. You can continue editing it."
+    >
+      <DraftHandover />
     </LabSection>
     <LabSection
       title="Stored draft"

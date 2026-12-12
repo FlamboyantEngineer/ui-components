@@ -1,0 +1,74 @@
+// An atom survives Markdown as one unit, even when a name contains punctuation, spaces or a
+// table divider. Quoted tokens show their text in prose and keep their backslash in code.
+import {
+  type CommentTextSegment,
+  parseMentions,
+  readMention,
+} from '../comment-composer/comment-mentions.js';
+import type { CommentTextProps } from './comment-text.js';
+
+type Atom =
+  Extract<CommentTextSegment, { kind: 'mention' }> | { kind: 'literal'; text: string; raw: string };
+
+// The Markdown parser accepts a string. An unpaired high surrogate followed by a decimal index
+// cannot come from Unicode text or entity decoding. Preserve even malformed UTF-16 by quoting
+// unpaired occurrences in the input as literal atoms before encoding.
+const reference = /\ud800(\d+)z/g;
+
+function writeText(text: string, write: (atom: Atom) => string, readsMentions: boolean): string {
+  const tokens = /\\+|@|\ud800(?![\udc00-\udfff])/g;
+  const parts: string[] = [];
+  let start = 0;
+  for (let match = tokens.exec(text); match; match = tokens.exec(text)) {
+    const run = match[0];
+    if (run === '\ud800') {
+      parts.push(text.slice(start, match.index), write({ kind: 'literal', text: run, raw: run }));
+    } else {
+      // An even number of backslashes are pairs left for Markdown to unescape.
+      const quoted = run !== '@';
+      if (quoted ? run.length % 2 === 0 : !readsMentions) continue;
+      const at = quoted ? tokens.lastIndex : match.index;
+      const mention = readMention(text, at);
+      if (mention?.kind !== 'mention') continue;
+      const literal = { kind: 'literal', text: mention.text, raw: '\\' + mention.text } as const;
+      parts.push(text.slice(start, quoted ? at - 1 : at), write(quoted ? literal : mention));
+      tokens.lastIndex = at + mention.text.length;
+    }
+    start = tokens.lastIndex;
+  }
+  parts.push(text.slice(start));
+  return parts.join('');
+}
+
+/** Markdown owns code boundaries, which end at block boundaries even with unmatched backticks. */
+export function tokenizeComment(text: string, parse: CommentTextProps['parse'] = parseMentions) {
+  const atoms: Atom[] = [];
+  const write = (atom: Atom) => `\ud800${atoms.push(atom) - 1}z`;
+  const source =
+    parse === parseMentions
+      ? writeText(text, write, true)
+      : parse(text)
+          .map((part) => (part.kind === 'text' ? writeText(part.text, write, false) : write(part)))
+          .join('');
+
+  function restore(value: string): string {
+    return value.replaceAll(reference, (match, index: string) => {
+      const atom = atoms[Number(index)];
+      return atom?.kind === 'literal' ? atom.raw : (atom?.text ?? match);
+    });
+  }
+
+  function* read(value: string) {
+    let start = 0;
+    for (const match of value.matchAll(reference)) {
+      const atom = atoms[Number(match[1])];
+      if (!atom) continue;
+      if (match.index > start) yield value.slice(start, match.index);
+      yield atom.kind === 'literal' ? atom.text : atom;
+      start = match.index + match[0].length;
+    }
+    if (start < value.length) yield value.slice(start);
+  }
+
+  return { source, restore, read };
+}

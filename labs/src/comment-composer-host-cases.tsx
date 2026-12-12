@@ -1,12 +1,42 @@
 import { useState } from 'react';
 import { Button } from '../../src/components/button/button.js';
 import { CommentComposer } from '../../src/components/comment-composer/comment-composer.js';
+import { createCommentMentions } from '../../src/components/comment-composer/rich/index.js';
 import { SegmentedChoice } from '../../src/components/segmented-choice/segmented-choice.js';
 import { LabSection } from './chrome/index.js';
 import { sampleMentions } from './comment-mention-samples.js';
 import { LabOutput } from './lab-output.js';
 
 const outcomes = ['succeeds', 'fails'] as const;
+
+const kitchenMentions = createCommentMentions({
+  search: (query) =>
+    Promise.resolve(
+      [
+        { id: '7', name: 'Ana' },
+        { kind: 'group', id: '7', name: 'Bakers', count: 4 },
+      ].filter(({ name }) => name.toLowerCase().startsWith(query.toLowerCase())),
+    ),
+});
+
+function MentionDrafts() {
+  const [isKitchen, setKitchen] = useState(true);
+  const [posted, setPosted] = useState('');
+  return (
+    <div data-lab-demo="mention-drafts">
+      <Button size="sm" onPress={() => setKitchen((current) => !current)}>
+        {isKitchen ? 'Switch to market' : 'Switch to kitchen'}
+      </Button>
+      <CommentComposer
+        label={isKitchen ? 'Kitchen reply' : 'Market reply'}
+        persistKey={isKitchen ? 'lab:kitchen' : 'lab:market'}
+        mentions={isKitchen ? kitchenMentions : sampleMentions}
+        onSubmit={setPosted}
+      />
+      <LabOutput name="mention-draft">{JSON.stringify(posted)}</LabOutput>
+    </div>
+  );
+}
 
 /** A draft the page owns: it replaces and resets the text, and its submits settle after a second. */
 function HostDraft() {
@@ -109,6 +139,12 @@ export function CommentComposerHostCases() {
         description="The same reply with mentions: the rich text box takes focus once its editable exists."
       >
         <OpenOnDemand withMentions />
+      </LabSection>
+      <LabSection
+        title="Drafts with separate mention lists"
+        description="In the kitchen, type @ to find Ana and the Bakers group. They share an id. Enter or Tab inserts the highlighted choice. Ctrl+Enter or Command+Enter sends the current text. Try typing @[Ana](7) or prefix it with a backslash to quote it. Switch drafts to try another list with its own undo history."
+      >
+        <MentionDrafts />
       </LabSection>
     </div>
   );

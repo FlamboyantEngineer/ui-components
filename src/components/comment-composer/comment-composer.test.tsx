@@ -55,7 +55,7 @@ describe('CommentComposer', () => {
     expect(screen.queryByRole('button', { name: 'Comment' })).not.toBeInTheDocument();
   });
 
-  it('UIC-COMMENT-COMPOSER-1.2 submits the trimmed text by button or chord, then clears', async () => {
+  it('UIC-COMMENT-COMPOSER-1.2 preserves whitespace on submit by button or chord, then clears', async () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn();
     render(<CommentComposer onSubmit={onSubmit} label="Reply" submitLabel="Send" />);
@@ -66,12 +66,12 @@ describe('CommentComposer', () => {
     expect(box).toHaveValue('   Ripe bananas\ntoday  ');
     expect(onSubmit).not.toHaveBeenCalled();
     await user.click(screen.getByRole('button', { name: 'Send' }));
-    expect(onSubmit).toHaveBeenLastCalledWith('Ripe bananas\ntoday');
+    expect(onSubmit).toHaveBeenLastCalledWith('   Ripe bananas\ntoday  ');
     expect(box).toHaveValue('');
     await waitFor(() => expect(box).toHaveFocus());
-    await user.type(box, 'Pears');
+    await user.type(box, '{Enter}Pears{Enter}');
     await user.keyboard('{Control>}{Enter}{/Control}');
-    expect(onSubmit).toHaveBeenLastCalledWith('Pears');
+    expect(onSubmit).toHaveBeenLastCalledWith('\nPears\n');
     await user.type(box, 'Plums');
     await user.keyboard('{Meta>}{Enter}{/Meta}');
     expect(onSubmit).toHaveBeenLastCalledWith('Plums');
@@ -102,10 +102,47 @@ describe('CommentComposer', () => {
     const failure = new Error('offline');
     await act(async () => settle.reject(failure));
     expect(onSubmitError).toHaveBeenCalledExactlyOnceWith(failure);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(root).not.toHaveAttribute('data-pending');
     expect(box).toHaveValue('Figs');
     await user.click(screen.getByRole('button', { name: 'Comment' }));
     await act(async () => settle.resolve());
+    expect(box).toHaveValue('');
+  });
+
+  it('UIC-COMMENT-COMPOSER-1.3 announces failures in the host language until an edit, retry or cancel', async () => {
+    const user = userEvent.setup();
+    const failure = new Error('private details');
+    const retry = deferred();
+    const onSubmit = vi
+      .fn()
+      .mockImplementationOnce(() => {
+        throw failure;
+      })
+      .mockRejectedValueOnce(failure)
+      .mockReturnValueOnce(retry.promise);
+    const { container } = render(
+      <UiProvider messages={{ actionFailed: 'Bitte erneut versuchen' }}>
+        <CommentComposer defaultValue="Figs" onSubmit={onSubmit} />
+      </UiProvider>,
+    );
+    const box = screen.getByRole('textbox');
+    const submit = screen.getByRole('button', { name: 'Comment' });
+    await user.click(submit);
+    expect(screen.getByRole('alert')).toHaveTextContent(/^Bitte erneut versuchen$/);
+    expectHooksMatchSpec(container, 'COMMENT-COMPOSER', { slots: ['error'] });
+    expect(box).toHaveValue('Figs');
+    await user.type(box, ' too');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    await user.click(submit);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Bitte erneut versuchen');
+    expect(box).toHaveValue('Figs too');
+    await user.click(submit);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    await act(async () => retry.reject(failure));
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(box).toHaveValue('');
   });
 

@@ -1,10 +1,13 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import { EditorState, Selection } from 'prosemirror-state';
 import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { installEditorDom } from '../../../../test/rich-text-fixtures.js';
 import { MoreGlyph } from '../../../core/glyphs.js';
 import type { MessageComposerMessage } from '../composer-message.js';
+import { parseComposerMessage } from './composer-markdown.js';
+import { findTrigger, toTriggerVocabulary } from './composer-triggers.js';
 import {
   type MessageComposerHandle,
   type MessageComposerSuggestion,
@@ -66,6 +69,25 @@ function deferredSource() {
 }
 
 describe('RichMessageComposer custom triggers', () => {
+  it('UIC-MESSAGE-COMPOSER-4.13 checks each trigger against its own whitespace boundaries in one pass', () => {
+    const vocabularies = [
+      toTriggerVocabulary(tools),
+      toTriggerVocabulary({ ...tools, character: '@', id: 'people', allowsSpaces: true }),
+    ];
+    const find = (text: string) => {
+      const doc = parseComposerMessage({ text, tokens: [] });
+      return findTrigger(
+        EditorState.create({ doc, selection: Selection.atEnd(doc) }),
+        vocabularies,
+      );
+    };
+    expect(find('@Ana $sum')?.query).toBe('sum');
+    expect(find('@Ana $sum now')?.query).toBe('Ana $sum now');
+    expect(find('$sum now')).toBeNull();
+    // Invalid spaced triggers share long suffixes, which used to be scanned repeatedly.
+    expect(find('@ '.repeat(200_000) + '語')).toBeNull();
+  });
+
   it('UIC-MESSAGE-COMPOSER-4.13 keeps the open list across parent renders with triggers and mentions given inline', async () => {
     const { trigger, calls } = deferredSource();
     const props = (): Partial<RichMessageComposerProps> => ({

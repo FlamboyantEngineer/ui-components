@@ -117,7 +117,10 @@ export function Markdown({
  * Inline nodes as a paragraph renders them, for a caller that draws them where blocks cannot go,
  * such as a fieldset's legend.
  */
-export function renderMarkdownInlines(nodes: readonly MarkdownInline[]): ReactNode[] {
-  const context = { renderNode: undefined, headingIdPrefix: undefined, images: 'show' } as const;
+export function renderMarkdownInlines(
+  nodes: readonly MarkdownInline[],
+  renderNode?: MarkdownRenderNode,
+): ReactNode[] {
+  const context = { renderNode, headingIdPrefix: undefined, images: 'show' } as const;
   return renderMarkdownNodes(nodes, { ...context, headingIds: new Set() });
 }
