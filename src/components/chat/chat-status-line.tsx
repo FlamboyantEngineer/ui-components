@@ -15,7 +15,10 @@ export type ChatStatusLineActivity = 'thinking' | 'writing';
 export interface ChatStatusLineProps extends RefProps<HTMLDivElement>, BaseProps {
   /** What the assistant is doing now, such as "Searching trains…". Defaults to "Thinking…". */
   text?: string | undefined;
-  /** Omitted uses the busy indicator; `null` hides it; a supplied node replaces it. */
+  /**
+   * Omitted draws no indicator while thinking (the text alone, for a stylesheet to animate) and the
+   * busy indicator while writing; `true` shows the busy indicator; `null` hides it; a node replaces it.
+   */
   icon?: ReactNode;
   /** `writing` shows the indicator alone, without text or announcement. Defaults to `thinking`. */
   activity?: ChatStatusLineActivity | undefined;
@@ -27,7 +30,8 @@ const hooks = createHooks('chat-status-line', ['spinner', 'icon', 'text']);
 
 /**
  * One line saying what an assistant is doing while it works ("Thinking…" unless told otherwise),
- * with a decorative busy indicator or the caller's icon; while it writes, the indicator alone. Its
+ * with the caller's icon or, on request, a decorative busy indicator; while it writes, the
+ * indicator alone. Its
  * text is announced politely as it changes, at most once every two seconds; the visible text stays
  * out of the accessibility tree so the reader hears it once. The line is gone once the work ends.
  */
@@ -44,7 +48,7 @@ export function ChatStatusLine({
   const label = activity === 'writing' ? '' : text || strings.chatThinking;
   return (
     <div {...rest} {...hooks.root({ className, props: rest, data: { activity } })}>
-      {icon === undefined ? (
+      {icon === true || (icon === undefined && activity === 'writing') ? (
         <Spinner size="sm" className={hooks.slotClass('spinner')} />
       ) : isEmptyNode(icon) ? null : (
         <span {...hooks.slot('icon')} aria-hidden="true">

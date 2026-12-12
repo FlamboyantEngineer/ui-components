@@ -120,6 +120,7 @@
   "chatRemoveQueued": "Retirer le message en file d’attente {position}",
   "chatProgress": "{action, select, queue {Mise en file d’attente…} steer {Réorientation…} save {Enregistrement…} remove {Suppression…} other {Envoi…}}",
   "chatSendOptions": "Envoi",
+  "chatCommands": "Commandes",
   "chatSteerWhilePending": "Réorienter automatiquement",
   "chatSteerWhilePendingNote": "Envoyer pendant une réponse au lieu de mettre en file d’attente",
   "chatSendWith": "Envoyer avec",

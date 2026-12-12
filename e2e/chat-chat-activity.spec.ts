@@ -13,7 +13,16 @@ test.describe('Chat Activity lab', () => {
     const streaming = matrixCell(matrix(page, 'chat-activity'), 'format=markdown state=streaming');
     const thinking = streaming.getByRole('button', { name: 'Thinking…' });
     await expect(thinking).toHaveAttribute('aria-expanded', 'true');
-    await expect(streaming.locator('.ui-chat-reasoning__spinner')).toBeVisible();
+    await expect(streaming.locator('.ui-chat-reasoning__spinner')).toHaveCount(0);
+    await expect(streaming.locator('.ui-chat-reasoning__label')).toHaveCSS(
+      'animation-name',
+      /shimmer/,
+    );
+    await expect(
+      matrixCell(matrix(page, 'chat-activity'), 'format=markdown state=streaming-spinner').locator(
+        '.ui-chat-reasoning__spinner',
+      ),
+    ).toBeVisible();
     const panel = streaming.getByRole('group', { name: 'Thinking…' });
     await expect(panel).toHaveAttribute('aria-busy', 'true');
     await expect(panel.locator('strong')).toHaveText('Porto');
@@ -47,7 +56,7 @@ test.describe('Chat Activity lab', () => {
       'aria-expanded',
       'false',
     );
-    await expect(closed.locator('.ui-chat-reasoning__spinner')).toBeVisible();
+    await expect(closed.locator('.ui-chat-reasoning__spinner')).toHaveCount(0);
     await lab.expectAccessible('[data-lab-section="Reasoning"]');
   });
   test('UIC-CHAT-8.1 UIC-CHAT-8.2 UIC-CHAT-8.3 UIC-CHAT-8.4 draws steps in every state', async ({
@@ -125,6 +134,10 @@ test.describe('Chat Activity lab', () => {
       'animation-name',
       /shimmer/,
     );
+    await expect(thinking.locator('.ui-chat-status-line__spinner')).toHaveCount(0);
+    const spinner = matrixCell(matrix(page, 'chat-activity'), 'running=running content=spinner');
+    await expect(spinner.locator('.ui-chat-status-line__spinner')).toBeVisible();
+    await expect(spinner.locator('.ui-chat-status-line__text')).toHaveText('Thinking…');
     const icon = matrixCell(matrix(page, 'chat-activity'), 'running=running content=icon');
     await expect(icon.locator('.ui-chat-status-line__icon .ui-icon')).toBeVisible();
     await expect(icon.locator('.ui-chat-status-line__spinner')).toHaveCount(0);
@@ -140,7 +153,7 @@ test.describe('Chat Activity lab', () => {
       'data-activity',
       'thinking',
     );
-    for (const content of ['text', 'thinking', 'icon', 'writing']) {
+    for (const content of ['text', 'thinking', 'icon', 'spinner', 'writing']) {
       await expect(
         matrixCell(matrix(page, 'chat-activity'), `running=stopped content=${content}`).locator(
           '.ui-chat-status-line',

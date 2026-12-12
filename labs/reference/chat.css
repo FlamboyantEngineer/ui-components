@@ -93,6 +93,20 @@
   margin-inline-end: 2px;
   padding-block-start: 0;
   padding-inline: 10px;
+}
+
+/* The transcript keeps 2 pixels between its scrollbar and the list's border. */
+:where(.ui-chat) > .ui-chat__transcript .ui-chat-transcript__log > .ui-scroll-region__viewport {
+  margin-inline-end: 2px;
+}
+
+/*
+ * Everything that scrolls in a chat (the transcript, code blocks, tables, the composer) draws the
+ * thin scrollbar: a 5 pixel thumb on a transparent track where the browser supports custom
+ * scrollbar dimensions, the native thin scrollbar elsewhere. The rule weighs nothing, so a part
+ * that hides its scrollbar keeps it hidden.
+ */
+:where(.ui-chat, .ui-chat *) {
   scrollbar-width: thin;
   scrollbar-color: var(--ref-border-strong) transparent;
 
@@ -102,12 +116,17 @@
 
     &::-webkit-scrollbar {
       width: 5px;
+      height: 5px;
       background: transparent;
     }
 
     &::-webkit-scrollbar-thumb {
       border-radius: var(--ref-radius-full);
       background: var(--ref-border-strong);
+    }
+
+    &::-webkit-scrollbar-corner {
+      background: transparent;
     }
   }
 }

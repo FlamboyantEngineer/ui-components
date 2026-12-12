@@ -17,6 +17,7 @@ import { LabOutput } from './lab-output.js';
 const formats = ['markdown', 'plain'] as const satisfies readonly ChatReasoningFormat[];
 const reasoningStates = [
   'streaming',
+  'streaming-spinner',
   'complete',
   'no-duration',
   'reader-opened',
@@ -42,9 +43,11 @@ function ReasoningCell({
   format: ChatReasoningFormat;
   state: (typeof reasoningStates)[number];
 }) {
-  const isStreaming = state === 'streaming' || state === 'reader-closed';
+  const isStreaming =
+    state === 'streaming' || state === 'streaming-spinner' || state === 'reader-closed';
   return (
     <ChatReasoning
+      showSpinner={state === 'streaming-spinner'}
       text={isStreaming ? reasoningText.slice(0, 90) : reasoningText}
       status={isStreaming ? 'streaming' : 'complete'}
       durationMs={reasoningDurations[state]}
@@ -190,7 +193,7 @@ export function ChatActivityCases() {
     <div data-lab-family="chat-activity">
       <LabSection
         title="Reasoning"
-        description="Streaming reasoning is open and busy, labelled Thinking…; complete reasoning collapses to how long it took, or a moment without a duration. The reader's choice (defaultExpanded here) wins over the status. Markdown is the default format; plain shows the text as written."
+        description="Streaming reasoning is open and busy, labelled Thinking… with the label shimmering and no spinner unless showSpinner asks for one; complete reasoning collapses to how long it took, or a moment without a duration. The reader's choice (defaultExpanded here) wins over the status. Markdown is the default format; plain shows the text as written."
       >
         <StateMatrix
           axes={{ format: formats, state: reasoningStates }}
@@ -248,12 +251,12 @@ export function ChatActivityCases() {
       </LabSection>
       <LabSection
         title="Status line"
-        description="A live line while the assistant works, its text shimmering: what it does, Thinking… without a text, or an icon in place of the busy indicator. While it writes its answer (activity writing) the indicator shows alone, without text or announcement, even with a text given. Nothing once it stops."
+        description="A live line while the assistant works, its text shimmering with no indicator by default: what it does, Thinking… without a text, an icon, or the busy indicator with icon true. While it writes its answer (activity writing) the busy indicator shows alone, without text or announcement, even with a text given. Nothing once it stops."
       >
         <StateMatrix
           axes={{
             running: ['running', 'stopped'],
-            content: ['text', 'thinking', 'icon', 'writing', 'text-only'],
+            content: ['text', 'thinking', 'icon', 'spinner', 'writing'],
           }}
           render={({ running, content }) => (
             <ChatStatusLine
@@ -264,7 +267,9 @@ export function ChatActivityCases() {
               }
               activity={content === 'writing' ? 'writing' : 'thinking'}
               icon={
-                content === 'text-only' ? null : content === 'icon' ? (
+                content === 'spinner' ? (
+                  true
+                ) : content === 'icon' ? (
                   <Icon icon={SearchGlyph} size="sm" />
                 ) : undefined
               }
