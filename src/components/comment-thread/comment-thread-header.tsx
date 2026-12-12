@@ -1,11 +1,12 @@
 'use client';
 
-import type { ReactNode, RefCallback } from 'react';
+import type { MouseEvent, ReactNode, RefCallback } from 'react';
 import { CheckGlyph, CloseGlyph, UndoGlyph } from '../../core/glyphs.js';
 import type { Key } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, contentStrings } from '../../core/strings/index.js';
 import { Focusable } from '../../primitives/index.js';
+import { isElement } from '../../utils/is-element.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { useFocusHandover } from '../../utils/use-focus-handover.js';
 import { Attribution } from '../attribution/attribution.js';
@@ -13,9 +14,11 @@ import type { AvatarIdentity } from '../avatar/avatar.js';
 import { Badge } from '../badge/badge.js';
 import { Button } from '../button/button.js';
 import { DropdownMenu } from '../dropdown-menu/dropdown-menu.js';
+import { ExpandToggle } from '../expand-toggle/expand-toggle.js';
 import type { MenuEntry } from '../menu/menu.js';
 import { Tooltip } from '../tooltip/tooltip.js';
 import { UserIdentity } from '../user-identity/user-identity.js';
+import type { ThreadExpansion } from './comment-thread-expansion.js';
 import { commentThreadHooks as hooks } from './comment-thread-hooks.js';
 import type { FirstCommentMenu } from './first-comment-menu.js';
 
@@ -42,6 +45,39 @@ interface CommentThreadHeaderProps {
   author: AvatarIdentity | undefined;
   time: string | null | undefined;
   hasComments: boolean;
+  /** The expansion of a collapsible thread, or `null`. */
+  expansion: ThreadExpansion | null;
+}
+
+/** What a click on the quote leaves to the element it landed on, such as a link in the quote. */
+const interactiveTarget = 'a[href], button, input, select, textarea, [role="button"], [tabindex]';
+
+/**
+ * A click on a collapsible thread's quote toggles it, unless it lands on a link or another control
+ * in the quote, or ends a text selection.
+ */
+function toggleFromQuote(event: MouseEvent<HTMLElement>, toggle: () => void) {
+  const { target, currentTarget } = event;
+  const control = isElement(target) ? target.closest(interactiveTarget) : null;
+  if (control && currentTarget.contains(control)) return;
+  const selection = currentTarget.ownerDocument.getSelection();
+  if (selection && !selection.isCollapsed && currentTarget.contains(selection.anchorNode)) return;
+  toggle();
+}
+
+/** The quote; a collapsible thread's toggles the thread on a click (the toggle beside it is the keyboard way). */
+function Quote({ quote, expansion }: Pick<CommentThreadHeaderProps, 'quote' | 'expansion'>) {
+  if (isEmptyNode(quote)) return null;
+  if (!expansion) return <blockquote {...hooks.slot('quote')}>{quote}</blockquote>;
+  return (
+    // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- a pointer shortcut; the ExpandToggle beside it is the keyboard control
+    <blockquote
+      {...hooks.slot('quote', { toggles: true })}
+      onClick={(event) => toggleFromQuote(event, expansion.toggle)}
+    >
+      {quote}
+    </blockquote>
+  );
 }
 
 const reopenKey = 'ui-comment-thread-reopen';
@@ -147,6 +183,7 @@ function ResolveButton({
 function hasContent(props: CommentThreadHeaderProps, showsAuthor: boolean): boolean {
   const { quote, isResolved, onToggle, headerActions, menuItems = [], firstMenu, onClose } = props;
   return (
+    props.expansion !== null ||
     !isEmptyNode(quote) ||
     isResolved ||
     onToggle !== null ||
@@ -182,7 +219,15 @@ export function CommentThreadHeader(props: CommentThreadHeaderProps) {
           description={props.time ? <Attribution time={props.time} /> : undefined}
         />
       ) : null}
-      {isEmptyNode(quote) ? null : <blockquote {...hooks.slot('quote')}>{quote}</blockquote>}
+      {props.expansion ? (
+        <ExpandToggle
+          className={hooks.slotClass('expand')}
+          isExpanded={props.expansion.isExpanded}
+          onExpandedChange={props.expansion.toggle}
+          aria-controls={props.expansion.bodyId}
+        />
+      ) : null}
+      <Quote quote={quote} expansion={props.expansion} />
       {isResolved ? <ResolvedStatus iconOnly={props.statusIconOnly} /> : null}
       {onToggle && !isReopenInMenu ? (
         <ResolveButton {...props} onToggle={onToggle} ref={resolveRef} />
