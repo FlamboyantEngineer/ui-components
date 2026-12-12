@@ -42,6 +42,7 @@ export type ChatPartOptions = Pick<
   | 'expandsActivity'
   | 'toolRenderers'
   | 'toolGlyphs'
+  | 'animatedToolGlyphs'
   | 'onApprove'
   | 'onDeny'
   | 'onAlwaysAllow'

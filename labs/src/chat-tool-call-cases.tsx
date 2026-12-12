@@ -64,6 +64,9 @@ const kindCalls = {
 
 const kinds = namesOf(kindCalls);
 
+/** The kinds whose glyph moves while the call runs. */
+const animatedKinds = ['command', 'search', 'fetch', 'other'] as const;
+
 /** Calls of tools without a glyph of their own, each named by its source or its tool name. */
 const letterCalls = {
   source: { name: 'read_files', label: 'Read', source: 'OneDrive', target: 'menu.docx' },
@@ -200,7 +203,7 @@ export function ChatToolCallCases() {
       </LabSection>
       <LabSection
         title="Kinds"
-        description="Each kind running and once it succeeded: a finished call trades the status glyph for its kind's (a file for read, a pencil for edit, a terminal for command, a magnifier for search, a globe for fetch and, for any other, the letter of its tool or a wrench), and shows its target after the label."
+        description="Each kind running and once it succeeded: a running read or edit shows the spinner and the other kinds their animated glyph; a finished call trades the status glyph for its kind's (a file for read, a pencil for edit, a terminal for command, a magnifier for search, a globe for fetch and, for any other, the letter of its tool or a wrench), and shows its target after the label."
       >
         <StateMatrix
           axes={{ kind: kinds, status: ['running', 'succeeded'] }}
@@ -212,6 +215,24 @@ export function ChatToolCallCases() {
               variant="row"
               status={status}
               durationMs={status === 'succeeded' ? 500 : undefined}
+            />
+          )}
+        />
+      </LabSection>
+      <LabSection
+        title="Animated glyphs"
+        description="While it runs, a call of kind command, search, fetch or other shows its kind's glyph animated in place of the spinner: the terminal prints and scrolls, the magnifier reads blurred text, the globe sends links between places and a nut turns by the wrench. animatesGlyph (animatedToolGlyphs on Chat and ChatParts) turns them off, which brings the spinner back, as does a reader's request for reduced motion."
+      >
+        <StateMatrix
+          axes={{ kind: animatedKinds, animation: ['on', 'off'] }}
+          render={({ kind, animation }) => (
+            <ChatToolCall
+              id={`animated-${kind}-${animation}`}
+              {...kindCalls[kind]}
+              kind={kind}
+              variant="row"
+              status="running"
+              animatesGlyph={animation === 'on'}
             />
           )}
         />
