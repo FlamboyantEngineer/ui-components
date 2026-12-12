@@ -260,6 +260,67 @@ test.describe('Comment Composer host cases', () => {
     );
   });
 
+  test('UIC-COMMENT-COMPOSER-2.3 keeps the source through copy, cut, paste and undo', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('comment-composer');
+    const box = page.locator('[data-lab-composer="mentions"]').getByRole('textbox');
+    const source = 'Ask @[Lena Ortiz](lena)\n\n````js\ncode\n````\nNext';
+    await box.focus();
+    await box.press('ControlOrMeta+a');
+    await box.evaluate((input, text) => {
+      const clipboardData = new DataTransfer();
+      clipboardData.setData('text/plain', text);
+      input.dispatchEvent(
+        new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }),
+      );
+    }, source);
+    await expect(box).toContainText('Next');
+    await box.press('ControlOrMeta+a');
+    for (const action of ['copy', 'cut']) {
+      const copied = await box.evaluate((input, type) => {
+        const clipboardData = new DataTransfer();
+        input.dispatchEvent(
+          new ClipboardEvent(type, { clipboardData, bubbles: true, cancelable: true }),
+        );
+        return clipboardData.getData('text/plain');
+      }, action);
+      expect(copied).toBe(source);
+    }
+    await expect(box).toHaveText('');
+    await box.press('ControlOrMeta+z');
+    await expect(box).toContainText('Next');
+    await box.press('ControlOrMeta+Enter');
+    await expect(page.locator('[data-lab-output="mentions"] li')).toHaveJSProperty(
+      'textContent',
+      source,
+    );
+  });
+
+  test('UIC-COMMENT-COMPOSER-2.6 honors the first click in a deferred draft', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('comment-composer');
+    const draft = page.locator('[data-lab-composer="deferred-draft"]');
+    const input = draft.locator('textarea');
+    await input.scrollIntoViewIfNeeded();
+    const text = await input.inputValue();
+    const rect = await input.boundingBox();
+    if (!rect) throw new Error('Expected a visible draft');
+    await page.mouse.move(rect.x + 44, rect.y + 15);
+    await page.mouse.down();
+    const at = await input.evaluate((node: HTMLTextAreaElement) => node.selectionStart);
+    expect(at).toBeGreaterThan(0);
+    expect(at).toBeLessThan(text.length);
+    await page.mouse.up();
+    const box = draft.getByRole('textbox');
+    await expect(box).toBeFocused();
+    await page.keyboard.type('X');
+    await expect(box).toHaveText(text.slice(0, at) + 'X' + text.slice(at));
+  });
+
   test('UIC-COMMENT-COMPOSER-2.4 mentions a group with its size', async ({ page, lab }) => {
     await lab.open('comment-composer');
     const composer = page.locator('[data-lab-composer="mentions"]');

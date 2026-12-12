@@ -16,6 +16,7 @@ import type { MessageComposerSharedProps } from '../message-composer.js';
 import type { MessageReferenceResolver } from '../message-reference.js';
 import { type ComposerFormat, useComposerState } from '../use-composer-state.js';
 import type { MessageComposerRange } from './composer-edits.js';
+import type { PlainField } from './composer-field.js';
 import type { MessageComposerPaste, MessageComposerPasteResult } from './composer-paste.js';
 import type { PillAttributes } from './composer-schema.js';
 import type { MessageComposerTrigger } from './composer-triggers.js';
@@ -131,9 +132,9 @@ interface RichMessageFieldProps extends Pick<
   | 'persistKey'
   | 'minRows'
   | 'maxRows'
-  | 'onPaste'
   | 'completionBoundary'
 > {
+  field?: PlainField | undefined;
   value: MessageComposerMessage;
   onChange: (value: MessageComposerMessage) => void;
   /** Replacing the source restarts an open lookup without resetting the editor's history. */
@@ -220,6 +221,7 @@ export function RichMessageField({
   className,
   autoFocus,
   completionSource,
+  field,
   ...props
 }: RichMessageFieldProps) {
   const { isDisabled = false } = props;
@@ -237,6 +239,7 @@ export function RichMessageField({
         state={state}
         keys={fieldKeys}
         fieldOwner={fieldOwner}
+        field={field}
         rootRef={rootRef}
         handleRef={handleRef}
         autoFocus={autoFocus}

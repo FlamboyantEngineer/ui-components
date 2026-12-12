@@ -104,9 +104,13 @@ describe('CommentThread activity', () => {
       </>
     );
     const { rerender } = render(example(true));
+    const group = screen.getByRole('group', { name: 'Samples' });
+    expect(group).not.toHaveAttribute('tabindex');
     await user.click(screen.getByRole('button', { name: 'Retry' }));
     rerender(example(false));
-    expect(screen.getByRole('group', { name: 'Samples' })).toHaveFocus();
+    expect(group).toHaveFocus();
+    await user.click(screen.getByRole('button', { name: 'Elsewhere' }));
+    expect(group).not.toHaveAttribute('tabindex');
     rerender(example(true));
     await user.click(screen.getByRole('button', { name: 'Elsewhere' }));
     rerender(example(false));

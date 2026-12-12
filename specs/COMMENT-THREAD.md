@@ -9,25 +9,28 @@
 `CommentThread` shall render a `ui-comment-thread` group with an optional header followed by a stable `ui-comment-thread__body` containing the comments, activity, error and composer in that order. The `ui-comment-thread__header` holds the quote, status and header controls when present. The `quote` renders in a `<blockquote>` with the `ui-comment-thread__quote` hook.
 
 The opening comment and replies form an ordered list (`ui-comment-thread__comments`), each in its own `ui-comment-thread__item`. Children of fragments count individually at any depth and keep their keys. A thread without comments, including one with only empty fragments, draws no list.
+Use stable React keys for dynamic comments. When a child has no explicit key, its `id` supplies its identity. Children without either use their position. Moving a comment preserves its editor within the same fragment. Replacing a comment with a different ID discards its editor and confirmation.
 
 Implementation: `src/components/comment-thread/comment-thread.tsx`, `src/components/comment-thread/comment-thread-list.tsx`
-Verification: `src/components/comment-thread/comment-thread.test.tsx`, `src/components/comment-thread/comment-thread-drafts.test.tsx`, `src/utils/flatten-children.test.tsx`, `e2e/comment-thread.spec.ts`
+Verification: `src/components/comment-thread/comment-thread.test.tsx`, `src/components/comment-thread/comment-thread-drafts.test.tsx`, `e2e/comment-thread.spec.ts`, `src/components/comment-thread/comment-thread-identity.test.tsx`
 
 ### UIC-COMMENT-THREAD-1.2 - Default composer
 
 With `reply`, the thread shall render a [Comment Composer](COMMENT-COMPOSER.md) in `ui-comment-thread__composer`. Its required `onSubmit` receives the exact nonblank text. A throw or rejection leaves the draft in place and calls `reply.onSubmitError` when supplied. Otherwise the composer displays the localized failure inline. Without `reply` or `composer` the slot is absent.
 
 `CommentThreadReplyOptions` accepts `persistKey`, `defaultValue`, `onChange`, `minRows`, `actionsOnFocus`, `placeholder`, `label`, `submitLabel` and `deferMentions` from the composer, plus [visibility](#uic-comment-thread-118---composer-on-selection). The label and submit action both default to the provider's `reply`, or to `addComment` and `comment` for a new thread. A built-in reply box with mentions defers its rich editor until activation by default. Set `reply.deferMentions` to `false` to mount it immediately.
+An activity update with unchanged reply settings leaves a deferred composer mounted without parsing its draft again.
 
 Implementation: `src/components/comment-thread/comment-thread.tsx`, `src/core/strings/content.ts`, `src/components/comment-thread/comment-thread-composer.tsx`
-Verification: `src/components/comment-thread/comment-thread.test.tsx`, `src/components/comment-thread/comment-thread-drafts.test.tsx`, `e2e/comment-thread.spec.ts`, `src/components/comment-thread/comment-thread-updates.test.tsx`
+Verification: `src/components/comment-thread/comment-thread.test.tsx`, `src/components/comment-thread/comment-thread-drafts.test.tsx`, `e2e/comment-thread.spec.ts`, `src/components/comment-thread/comment-thread-updates.test.tsx`, `src/components/comment-thread/comment-thread-identity.test.tsx`
 
 ### UIC-COMMENT-THREAD-1.3 - Caller composer
 
 A caller may supply `composer` in place of `reply`. The two props are mutually exclusive. The slot accepts a custom editor such as a [Rich Message Composer](MESSAGE-COMPOSER.md) for attachments or rich text. The host manages its tokens, draws the body in the comment's children and can provide a matching `renderEditor`. For [mentions](#uic-comment-thread-3---mentions) alone, the built-in composer stores the tokens in the text.
+The custom slot is a fieldset with a content wrapper. When the editor is hidden by selection, resolution, read-only mode or collapse, the disabled fieldset excludes its controls from parent form validation and submission.
 
 Implementation: `src/components/comment-thread/comment-thread.tsx`, `src/components/comment-thread/comment-thread-composer.tsx`
-Verification: `src/components/comment-thread/comment-thread.test.tsx`, `e2e/comment-thread.spec.ts`, `src/components/comment-thread/comment-thread-updates.test.tsx`
+Verification: `src/components/comment-thread/comment-thread.test.tsx`, `e2e/comment-thread.spec.ts`, `src/components/comment-thread/comment-thread-updates.test.tsx`, `src/components/comment-thread/comment-thread-identity.test.tsx`, `e2e/comment-thread-layout.spec.ts`
 
 ### UIC-COMMENT-THREAD-1.4 - Resolve and reopen
 
@@ -41,9 +44,10 @@ Verification: `src/components/comment-thread/comment-thread.test.tsx`, `e2e/comm
 ### UIC-COMMENT-THREAD-1.5 - Long threads
 
 With `visibleReplies`, a thread with more replies than that shall show the opening comment, then a `ui-comment-thread__more` list item holding a ghost `Button` (`ui-comment-thread__show-more`) that reads the provider's `showMoreReplies` string with the number of hidden replies, then the latest `visibleReplies` replies. Pressing it shows every reply and moves focus to the first revealed reply's list item, which takes focus programmatically only. Finite limits are truncated and clamped to zero or greater. Omitting the limit or passing a nonfinite value shows all replies. A keyed comment retains its editor if it becomes the opener. If new replies or a smaller limit would hide a comment being edited, the list reveals all replies and keeps the active editor mounted.
+A confirmation or pending save or deletion also keeps its row mounted. With unchanged children, activity updates reuse the list. Rendering a limited window skips the hidden range.
 
 Implementation: `src/components/comment-thread/comment-thread.tsx`, `src/components/comment-thread/comment-thread-list.tsx`
-Verification: `src/components/comment-thread/comment-thread.test.tsx`, `src/components/comment-thread/comment-thread-drafts.test.tsx`, `src/utils/flatten-children.test.tsx`, `e2e/comment-thread.spec.ts`, `src/components/comment-thread/comment-thread-updates.test.tsx`, `e2e/comment-thread-interactions.spec.ts`
+Verification: `src/components/comment-thread/comment-thread.test.tsx`, `src/components/comment-thread/comment-thread-drafts.test.tsx`, `e2e/comment-thread.spec.ts`, `src/components/comment-thread/comment-thread-updates.test.tsx`, `e2e/comment-thread-interactions.spec.ts`, `src/components/comment-thread/comment-thread-reply-concurrency.test.tsx`
 
 ### UIC-COMMENT-THREAD-1.6 - Read-only and selected
 
@@ -62,16 +66,18 @@ Verification: `src/components/comment-thread/comment-thread.test.tsx`, `e2e/comm
 ### UIC-COMMENT-THREAD-1.8 - Accessibility, hooks and caller attributes
 
 The root shall be a `role="group"` named by `aria-label` or `aria-labelledby`, else by the provider's `commentThread` string. It shall carry the hooks below, append the caller's `className`, and forward caller `data-*` attributes and `id`.
+When a focused control is hidden or removed, the thread preserves focus on a nearby action, header control, composer or the group itself. Focus already moved elsewhere stays there. The group only receives a temporary tab index for this recovery so ordinary clicks still reach the keyboard navigation of a containing collection. In the reference styles the thread fits narrow containers, wrapping text and allowing wide tables and code blocks to scroll locally.
 
-Implementation: `src/components/comment-thread/comment-thread.tsx`
-Verification: `src/components/comment-thread/comment-thread.test.tsx`, `e2e/comment-thread.spec.ts`
+Implementation: `src/components/comment-thread/comment-thread.tsx`, `src/components/comment-thread/use-thread-focus.ts`
+Verification: `src/components/comment-thread/comment-thread.test.tsx`, `e2e/comment-thread.spec.ts`, `src/components/comment-thread/comment-thread-identity.test.tsx`, `e2e/comment-thread-layout.spec.ts`
 
 ### UIC-COMMENT-THREAD-1.9 - Replies outlast a closed thread
 
 Once the thread has drawn its composer, the composer shall stay mounted while the thread is resolved or read-only, its slot carrying `hidden`, so an unsent reply in the default composer, the state of a caller's composer and a pending reply all return when replying is possible again. A resolve or a read-only spell neither submits, clears nor cancels the draft, and a reply sent before it settles as before: once accepted it clears the draft only while the draft is still the text it sent ([UIC-COMMENT-COMPOSER-1.3](COMMENT-COMPOSER.md#uic-comment-composer-13---pending-submits)). Each thread keeps its own draft. A thread that is resolved or read-only from the start draws no composer until replying is possible. Removing the composer configuration or changing the editor's identity ends that lifetime.
+A change of `threadKey` resets local state, including the draft, pending actions, expansion and resolution. Without `threadKey`, the DOM `id` identifies the discussion. A caller reusing a surface without either must supply a distinct React key when changing discussions. Persistent storage is addressed separately by `reply.persistKey`. Use a distinct storage key for each independent draft.
 
 Implementation: `src/components/comment-thread/comment-thread.tsx`, `src/components/comment-thread/comment-thread-composer.tsx`
-Verification: `src/components/comment-thread/comment-thread-drafts.test.tsx`, `e2e/comment-thread.spec.ts`
+Verification: `src/components/comment-thread/comment-thread-drafts.test.tsx`, `e2e/comment-thread.spec.ts`, `src/components/comment-thread/comment-thread-identity.test.tsx`, `e2e/comment-thread-layout.spec.ts`
 
 ### UIC-COMMENT-THREAD-1.10 - Indented replies
 
@@ -91,7 +97,7 @@ Verification: `src/components/comment-thread/comment-thread.test.tsx`, `e2e/comm
 
 With `activity`, the thread shall list each entry after the comments and before the error, in a `ui-comment-thread__activity` list whose `ui-comment-thread__activity-item` items publish the entry's `kind` in `data-kind` (`pending` for a reply being posted, `typing` for someone writing, `error` for a reply that failed) and are keyed by its `key`. A pending or typing row starts with a decorative [Spinner](PROGRESS-BAR.md); each row shows its `label` in `ui-comment-thread__activity-label`, then, with `onCancel`, an extra-small ghost Button reading the provider's `cancel` string (`ui-comment-thread__activity-cancel`) and, with `onRetry`, one reading `retry` (`ui-comment-thread__activity-retry`). A visually hidden `ui-comment-thread__activity-status` with `role="status"` holds the labels, joined by spaces, so each change is announced politely; it is rendered whenever `activity` is given, an empty list included, so the first row is announced too. Without `activity` neither renders. When the focused action disappears, focus moves to an available control in the same row, then to another activity action, the composer or finally the thread group. The group accepts programmatic focus only.
 
-Implementation: `src/components/comment-thread/comment-thread-activity.tsx`, `src/components/comment-thread/comment-thread.tsx`
+Implementation: `src/components/comment-thread/comment-thread-activity.tsx`, `src/components/comment-thread/comment-thread.tsx`, `src/components/comment-thread/use-thread-focus.ts`
 Verification: `src/components/comment-thread/comment-thread-activity.test.tsx`, `e2e/comment-thread.spec.ts`
 
 ### UIC-COMMENT-THREAD-1.13 - Highlighted comment
@@ -111,9 +117,10 @@ Verification: `src/components/comment-thread/comment-thread-header.test.tsx`
 ### UIC-COMMENT-THREAD-1.15 - Header menu
 
 `menuItems` (menu entries, named as on the thread's comments) shall add an icon-only `DropdownMenu` named by the provider's `moreActions` string in the `ui-comment-thread__menu` slot, after the header's controls and before the close button, which calls `onAction` with the chosen entry's `id`. The menu shows while the thread is resolved or read-only too, so a reader can still copy a link. With `firstInMenu`, the opening comment's own menu (its Edit and Delete, then its `menuItems`) moves into this menu ahead of the thread's `menuItems`, and the comment draws no menu of its own; Edit there opens that comment's editor in place, Delete its confirmation ([UIC-COMMENT-THREAD-2.4](#uic-comment-thread-24---deleting)), and its own entries call its `onAction`. An opening comment that offers nothing, or a read-only thread, leaves only the thread's `menuItems`. The combined menu uses the latest labels, availability and callbacks. Each action, including a nested entry, goes to its owner with its original key even when the same key occurs in different menus or matches a built-in action.
+If the opening comment changes while its menu is open, the menu closes. Keyboard activation of the old item cannot act on the new opener.
 
 Implementation: `src/components/comment-thread/comment-thread-header.tsx`, `src/components/comment-thread/first-comment-menu.ts`, `src/components/comment-thread/comment-thread-reply.tsx`
-Verification: `src/components/comment-thread/comment-thread-header.test.tsx`, `e2e/comment-thread-interactions.spec.ts`
+Verification: `src/components/comment-thread/comment-thread-header.test.tsx`, `e2e/comment-thread-interactions.spec.ts`, `src/components/comment-thread/comment-thread-identity.test.tsx`
 
 ### UIC-COMMENT-THREAD-1.16 - Reopen in the menu
 
@@ -134,7 +141,7 @@ Verification: `src/components/comment-thread/comment-thread-header.test.tsx`
 With `reply.visibility` set to `'selected'`, or `composerVisibility="selected"` for a custom editor, the composer slot shall carry `hidden` while `isSelected` is false. The draft stays mounted as in [UIC-COMMENT-THREAD-1.9](#uic-comment-thread-19---replies-outlast-a-closed-thread). The default for either is `'always'`.
 
 Implementation: `src/components/comment-thread/comment-thread.tsx`, `src/components/comment-thread/comment-thread-composer.tsx`
-Verification: `src/components/comment-thread/comment-thread-header.test.tsx`, `e2e/comment-thread-interactions.spec.ts`
+Verification: `src/components/comment-thread/comment-thread-header.test.tsx`, `e2e/comment-thread-interactions.spec.ts`, `e2e/comment-thread-layout.spec.ts`
 
 ### UIC-COMMENT-THREAD-1.19 - Collapsible thread
 
@@ -143,9 +150,10 @@ The body shall stay mounted when `isCollapsible` changes. With this option enabl
 `isExpanded` controls expansion. Otherwise the thread starts at `defaultExpanded` (default `true`). Each change request calls `onExpandedChange`. Pressing the toggle with Enter, Space or a pointer, or clicking the quote with `data-toggles`, requests the other state. Selecting text or using an interactive descendant of the quote leaves expansion alone.
 
 The header remains usable while collapsed. Choosing Edit requests expansion and opens the comment editor only when the body becomes visible. Other header actions leave expansion alone. Selecting a collapsed thread also requests expansion. The reader may then collapse it again.
+Clicks in a portal rendered by the quote leave expansion unchanged. A controlled collapse closes body menus and confirmations and returns body focus to Expand. An open editor and its draft remain mounted.
 
-Implementation: `src/components/comment-thread/comment-thread.tsx`, `src/components/comment-thread/comment-thread-expansion.tsx`, `src/components/comment-thread/comment-thread-header.tsx`
-Verification: `src/components/comment-thread/comment-thread-collapse.test.tsx`, `e2e/comment-thread.spec.ts`, `src/components/comment-thread/comment-thread-updates.test.tsx`, `e2e/comment-thread-interactions.spec.ts`, `src/components/comment-thread/comment-thread-header.test.tsx`
+Implementation: `src/components/comment-thread/comment-thread.tsx`, `src/components/comment-thread/comment-thread-expansion.tsx`, `src/components/comment-thread/comment-thread-header.tsx`, `src/components/comment-thread/use-thread-focus.ts`
+Verification: `src/components/comment-thread/comment-thread-collapse.test.tsx`, `e2e/comment-thread.spec.ts`, `src/components/comment-thread/comment-thread-updates.test.tsx`, `e2e/comment-thread-interactions.spec.ts`, `src/components/comment-thread/comment-thread-header.test.tsx`, `e2e/comment-thread-layout.spec.ts`, `src/components/comment-thread/comment-thread-reply-concurrency.test.tsx`
 
 ## UIC-COMMENT-THREAD-2 - Comments
 
@@ -155,15 +163,17 @@ Verification: `src/components/comment-thread/comment-thread-collapse.test.tsx`, 
 
 The body in `ui-comment-thread-reply__body` shows the caller's children when supplied and otherwise `text`. The `ui-comment-thread-reply__reactions` slot follows it with `reactions`, such as a [Reaction Bar](REACTION-BAR.md). The reference stylesheet aligns the body, reactions, editor and error under the author's name, trims the outer margins of a body the host renders in blocks, and lets the composer fill the thread's width.
 
-Implementation: `src/components/comment-thread/comment-thread-reply.tsx`
-Verification: `src/components/comment-thread/comment-thread-reply.test.tsx`, `e2e/comment-thread.spec.ts`
+The plain and formatted reply shall skip rendering unchanged content when a parent renders again with shallowly equal props. Updated callbacks and context take effect on the next render. Changing a standalone reply's `id` starts a new reply with its own editor and actions.
+
+Implementation: `src/components/comment-thread/comment-thread-reply.tsx`, `src/components/comment-thread/formatted/comment-thread-reply.tsx`
+Verification: `src/components/comment-thread/comment-thread-reply.test.tsx`, `src/components/comment-thread/comment-thread-reply-concurrency.test.tsx`, `e2e/comment-thread.spec.ts`
 
 ### UIC-COMMENT-THREAD-2.2 - Comment menu
 
 When the comment has `menuItems`, `onEdit` or `onDelete`, its header shall end with an icon-only `DropdownMenu` (`ui-comment-thread-reply__actions`) named by the provider's `commentActions` string. It lists Edit (`edit` glyph) with `onEdit`, then Delete (`delete` glyph, `danger` tone) with `onDelete`, then `menuItems`. A caller's item, including one in a section or submenu, calls its comment's `onAction` with the original `id` and type. Caller IDs such as `edit` and `delete` are independent of built-in actions, including when the menu appears in the thread header.
 
-Implementation: `src/components/comment-thread/comment-thread-reply.tsx`, `src/components/comment-thread/first-comment-menu.ts`
-Verification: `src/components/comment-thread/comment-thread-reply.test.tsx`, `e2e/comment-thread.spec.ts`
+Implementation: `src/components/comment-thread/comment-thread-reply.tsx`, `src/components/comment-thread/use-reply-actions.ts`, `src/components/comment-thread/first-comment-menu.ts`
+Verification: `src/components/comment-thread/comment-thread-reply.test.tsx`, `src/components/comment-thread/comment-thread-reply-concurrency.test.tsx`, `e2e/comment-thread.spec.ts`
 
 ### UIC-COMMENT-THREAD-2.3 - Editing in place
 
@@ -171,19 +181,25 @@ Edit shall replace the body and reactions with an editor in `ui-comment-thread-r
 
 Submitting calls `onEdit` once with the edited text, preserving leading and trailing whitespace. Both editors ignore another submission while a save is pending. A successful save closes the editor, immediately for a synchronous callback or when its promise resolves. If the reader has changed the built-in editor's draft since submitting, it stays open with those changes for another save. A throw or rejection keeps the editor open with its draft. The editor shows the error's message or the provider's `actionFailed` string as an `InlineError` alert in `ui-comment-thread-reply__error` until the next save. A caller's editor handles the throw or rejection from `onSubmit`.
 
+A comment accepts one save or deletion at a time. Until it settles, both built-in menu actions are disabled and a custom editor cannot submit again. While deleting, the built-in editor is disabled. Changing permissions or closing a control does not release an in-flight operation. Other replies remain independent.
+
+A save that settles inside a hidden React `Activity` shall reconcile when revealed. Success closes the unchanged editor, subsequent edits stay open and failure restores the draft with the error. An editor that was actually closed does not reopen.
+
 Cancel or Escape closes the editor unchanged. Reopening starts from the current `text`. A closed editor's submit and cancel callbacks do nothing, and a pending save can settle only its own editor. When closing leaves focus on the page, focus returns to the menu that opened the editor, including the thread header's menu. Focus elsewhere stays there.
 
-Implementation: `src/components/comment-thread/comment-thread-reply.tsx`, `src/components/comment-thread/comment-reply-body.tsx`
-Verification: `src/components/comment-thread/comment-thread-reply.test.tsx`, `src/components/comment-thread/comment-thread-reply-mutations.test.tsx`, `e2e/comment-thread.spec.ts`, `e2e/comment-thread-interactions.spec.ts`
+Implementation: `src/components/comment-thread/comment-thread-reply.tsx`, `src/components/comment-thread/use-reply-actions.ts`, `src/components/comment-thread/comment-reply-body.tsx`
+Verification: `src/components/comment-thread/comment-thread-reply.test.tsx`, `src/components/comment-thread/comment-thread-reply-concurrency.test.tsx`, `src/components/comment-thread/comment-thread-reply-mutations.test.tsx`, `e2e/comment-thread.spec.ts`, `e2e/comment-thread-interactions.spec.ts`
 
 ### UIC-COMMENT-THREAD-2.4 - Deleting
 
 Delete shall open a danger `Dialog` titled by the provider's `deleteComment` string with the `deleteCommentMessage` message and a `delete` confirm action. Confirming calls `onDelete` and cancelling changes nothing. A promise from `onDelete` keeps the confirm action pending until it settles. The dialog closes on success and stays open with the failure on rejection ([UIC-DIALOG-5.3](DIALOG.md#uic-dialog-53---failed-actions)).
 
+Dismissing a pending confirmation leaves the deletion running. Its menu item stays pending and refuses another request until settlement. A rejection after dismissal goes to `onDeleteError` or shows the localized inline failure as for immediate deletion. A reply with an open confirmation or pending operation stays mounted if another reply would push it past `visibleReplies`.
+
 With `confirmsDelete={false}`, Delete calls `onDelete` immediately. The comment's setting takes precedence over the thread's, defaulting to `true`. While an immediate deletion is pending, Delete shows a pending indicator and refuses another activation, including in the thread header. A throw or rejection goes to `onDeleteError` when supplied. Otherwise the reply shows the provider's `actionFailed` string as an `InlineError` alert in `ui-comment-thread-reply__error` until the next deletion attempt.
 
-Implementation: `src/components/comment-thread/comment-thread-reply.tsx`
-Verification: `src/components/comment-thread/comment-thread-reply.test.tsx`, `src/components/comment-thread/comment-thread-reply-mutations.test.tsx`, `e2e/comment-thread.spec.ts`, `e2e/comment-thread-interactions.spec.ts`
+Implementation: `src/components/comment-thread/comment-thread-reply.tsx`, `src/components/comment-thread/use-reply-actions.ts`
+Verification: `src/components/comment-thread/comment-thread-reply.test.tsx`, `src/components/comment-thread/comment-thread-reply-concurrency.test.tsx`, `src/components/comment-thread/comment-thread-reply-mutations.test.tsx`, `e2e/comment-thread.spec.ts`, `e2e/comment-thread-interactions.spec.ts`
 
 ### UIC-COMMENT-THREAD-2.5 - Inside a read-only thread
 
@@ -201,10 +217,10 @@ Verification: `src/components/comment-thread/comment-thread-reply.test.tsx`
 
 ### UIC-COMMENT-THREAD-2.7 - Withdrawn actions
 
-When an open editor loses `onEdit` or the thread becomes read-only, the editor shall discard its draft and return to the body without calling `onEdit`. Restoring permission leaves the editor closed. When a comment loses `onDelete`, stops requiring confirmation or becomes read-only, an open delete confirmation shall close without calling `onDelete`. Restoring the previous settings leaves the confirmation closed. Focus the editor held returns to the menu button when available. Focus elsewhere stays where it is.
+When an open editor loses `onEdit` or the thread becomes read-only, the editor shall discard its draft and return to the body without calling `onEdit`. Restoring permission leaves the editor closed. When a comment loses `onDelete`, stops requiring confirmation or becomes read-only, an open delete confirmation shall close without calling `onDelete`. Restoring the previous settings leaves the confirmation closed. Collapsing the thread closes menus and confirmations in its body. The header menu and confirmations opened from it remain available. Focus the editor held returns to the menu button when available. Focus elsewhere stays where it is.
 
-Implementation: `src/components/comment-thread/comment-thread-reply.tsx`
-Verification: `src/components/comment-thread/comment-thread-reply-mutations.test.tsx`, `e2e/comment-thread.spec.ts`
+Implementation: `src/components/comment-thread/comment-thread-reply.tsx`, `src/components/comment-thread/use-reply-actions.ts`
+Verification: `src/components/comment-thread/comment-thread-reply-mutations.test.tsx`, `src/components/comment-thread/comment-thread-reply-concurrency.test.tsx`, `e2e/comment-thread.spec.ts`
 
 ## UIC-COMMENT-THREAD-3 - Mentions
 
@@ -219,26 +235,32 @@ Verification: `src/components/comment-thread/comment-thread-mentions.test.tsx`, 
 
 ### UIC-COMMENT-THREAD-3.2 - Comment text
 
-`CommentText` shall render a comment's stored `text` in a `ui-comment-text` `<span>` (a `<div>` for block Markdown): its plain runs as text, and each mention that `parse` finds (by default `parseMentions`, for `@[Name](id)`) as a `ui-comment-text__mention` chip that shows the name, which is what assistive technology reads, and publishes what the mention names in `data-kind` (`person` when the parser gives no `mentionKind`, else `group`, `assistant` or the host's own kind). Tokens inside a code span or after a backslash stay text (UIC-COMMENT-COMPOSER-2.4). With `renderCard`, which receives the mention's `id`, `name` and `kind`, a mention whose card it returns sits in a [Preview Trigger](HOVER-CARD.md), a button named by the person that opens the card; a mention it returns nothing for stays a plain chip. It reads the text again only when `text`, `parse` or `format` changes, so a thread that renders again does not parse every comment again. It appends the caller's `className` and forwards caller `data-*` attributes, `id` and `ref`. It needs no rich text peer, so a host shows mentions anywhere it shows comments.
+`CommentText` shall render a comment's stored `text` in a `ui-comment-text` `<span>` (a `<div>` for block Markdown): its plain runs as text, and each mention that `parse` finds (by default `parseMentions`, for `@[Name](id)`) as a `ui-comment-text__mention` chip that shows the name, which is what assistive technology reads, and publishes what the mention names in `data-kind` (`person` when the parser gives no `mentionKind`, else `group`, `assistant` or the host's own kind). Tokens inside a code span or after a backslash stay text (UIC-COMMENT-COMPOSER-2.4). With `renderCard`, which receives the mention's `id`, `name` and `kind`, a mention whose card it returns sits in a [Preview Trigger](HOVER-CARD.md), a button named by the person that opens the card. Returning `null`, `undefined`, a boolean or a blank string leaves a plain chip. Numeric zero is content. When a mention at the same position changes kind or id, its open preview closes and releases its state. A name change alone keeps the preview open.
+
+`CommentText` reads the text again only when `text`, `parse` or `format` changes, so a thread that renders again does not parse every comment again. It appends the caller's `className` and forwards caller `data-*` attributes, `id` and `ref`. It needs no rich text peer, so a host shows mentions anywhere it shows comments.
 
 Implementation: `src/components/comment-thread/comment-text.tsx`, `src/components/comment-thread/plain-comment-text.tsx`, `src/components/comment-thread/comment-text-hooks.ts`, `src/components/comment-composer/comment-mentions.ts`
-Verification: `src/components/comment-thread/comment-text.test.tsx`, `e2e/comment-thread.spec.ts`
+Verification: `src/components/comment-thread/comment-text.test.tsx`, `src/components/comment-thread/comment-text-mentions.test.tsx`, `e2e/comment-thread.spec.ts`
 
 ### UIC-COMMENT-THREAD-3.3 - Inline Markdown
 
-`CommentText` shall publish `format` in `data-format`: `plain` (the default) shows the text as written, `markdown` reads block Markdown ([UIC-COMMENT-THREAD-3.4](#uic-comment-thread-34---block-markdown)), and `markdown-inline` reads it as inline [Markdown](MARKDOWN.md) only: emphasis, strong, strikethrough, code spans, links, autolinks, escapes, entities and hard line breaks, while block syntax (headings, lists, quotes) stays text. Mentions are found first, with the same rules for code spans and escapes (UIC-COMMENT-COMPOSER-2.4), and stay chips wherever the Markdown puts them, inside emphasis or a link included; a token inside a code span shows as written. Raw HTML stays text, a link renders through [Link](LINK.md) only for a safe destination (UIC-MARKDOWN-1.12) and otherwise as its text; a mention inside a link's address or title is written there as its token, and the address is checked again with that token in place. An image shows as its alt text. A chip inside a link opens no card, so no button sits inside the link.
+`CommentText` shall publish `format` in `data-format`: `plain` (the default) shows the text as written, `markdown` reads block Markdown ([UIC-COMMENT-THREAD-3.4](#uic-comment-thread-34---block-markdown)), and `markdown-inline` reads it as inline [Markdown](MARKDOWN.md) only: emphasis, strong, strikethrough, code spans, links, autolinks, escapes, entities and hard line breaks, while block syntax (headings, lists, quotes) stays text. Mentions are found first, with the same rules for code spans and escapes (UIC-COMMENT-COMPOSER-2.4), and stay chips wherever the Markdown puts them, inside emphasis or a link included; a token inside a code span shows as written. Raw HTML stays text, a link renders through [Link](LINK.md) only for a safe destination (UIC-MARKDOWN-1.12) and otherwise as its text; a mention inside a link's address or title is written there as its token, and the address is checked again with that token in place. An autolink inside a link label keeps its own destination and prevents the enclosing link. An image shows its alt text with any mention tokens written literally, even if its source is rejected. A chip inside a link opens no card, so no button sits inside the link.
 
-Both Markdown modes preserve literal Unicode characters and decoded entities as text. Only parsed mentions become chips. A backslash before a default token quotes it, so `\@[Ana](ana)` reads as literal `@[Ana](ana)` without a link or a chip. Code keeps the backslash. Both modes use the [Markdown nesting limit](MARKUP.md#uic-markup-16---nesting-depth), unwrapping excess levels and keeping their content in order on the server and in the browser.
+Both Markdown modes preserve literal Unicode characters and decoded entities as text. Only parsed mentions become chips. Malformed default tokens and tokens the host parser leaves as text stay literal, without turning into Markdown links. A backslash before a default token quotes it, so `\@[Ana](ana)` reads as literal `@[Ana](ana)` without a link or a chip. Code keeps the backslash. Both modes use the [Markdown nesting limit](MARKUP.md#uic-markup-16---nesting-depth), unwrapping excess levels and keeping their content in order on the server and in the browser.
 
 Implementation: `src/components/comment-thread/comment-text.tsx`, `src/components/comment-thread/comment-text-markdown.tsx`, `src/components/comment-thread/comment-text-tokens.ts`, `src/components/markdown/markdown-inlines.ts`, `src/components/markdown/markdown.tsx`
-Verification: `src/components/comment-thread/comment-text.test.tsx`, `e2e/comment-thread.spec.ts`
+Verification: `src/components/comment-thread/comment-text.test.tsx`, `src/components/comment-thread/comment-text-mentions.test.tsx`, `src/components/comment-thread/comment-text-literal.test.tsx`, `e2e/comment-thread.spec.ts`
 
 ### UIC-COMMENT-THREAD-3.4 - Block Markdown
 
-With `format` `markdown`, `CommentText` shall render its root as a `<div>`, since blocks cannot sit in a `<span>`, holding a [Markdown](MARKDOWN.md) document of the text: everything `markdown-inline` reads (UIC-COMMENT-THREAD-3.3), with the same rules for mentions, raw HTML, links and images, plus ordered and unordered lists (nested, and task items as read-only checkboxes), block quotes, fenced and indented code blocks, tables and thematic breaks. A token inside a code block shows as written, and a chip inside a link or a task item's label opens no card. A heading reads as a paragraph of strong text, so a comment adds no heading to the page's outline.
+With `format` `markdown`, `CommentText` shall render its root as a `<div>`, since blocks cannot sit in a `<span>`, holding a [Markdown](MARKDOWN.md) document of the text: everything `markdown-inline` reads (UIC-COMMENT-THREAD-3.3), with the same rules for mentions, raw HTML, links and images, plus ordered and unordered lists (nested, and task items as read-only checkboxes), block quotes, fenced and indented code blocks, tables and thematic breaks. A token inside a code block shows as written, and a chip inside a link or a task item's label opens no card. Links and autolinks in a task label show their text without interactive controls. A heading reads as a paragraph of strong text, so a comment adds no heading to the page's outline.
+
+The host parser receives the entire source. A wrapper around `parseMentions` recognizes mentions after a blank line even when the previous paragraph has an unmatched backtick. Markdown matches reference labels by the original text of their tokens, including when a custom parser recognizes the same token in both a label and its definition.
+
+The reference and shadcn/ui stylesheets shall keep wide code blocks and tables within the thread. A code block enters the tab order only while its contents overflow, so keyboard users can scroll it.
 
 Implementation: `src/components/comment-thread/comment-text.tsx`, `src/components/comment-thread/comment-text-markdown.tsx`, `src/components/comment-thread/comment-text-tokens.ts`, `src/components/markdown/markdown.tsx`
-Verification: `src/components/comment-thread/comment-text.test.tsx`, `e2e/comment-thread.spec.ts`
+Verification: `src/components/comment-thread/comment-text.test.tsx`, `src/components/comment-thread/comment-text-mentions.test.tsx`, `src/components/comment-thread/comment-text-literal.test.tsx`, `e2e/comment-thread.spec.ts`, `e2e/comment-thread-layout.spec.ts`
 
 ### UIC-COMMENT-THREAD-3.5 - Formatted replies
 

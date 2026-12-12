@@ -7,13 +7,14 @@ import {
   useEditorState,
 } from '@handlewithcare/react-prosemirror';
 import type { EditorState } from 'prosemirror-state';
-import type { EditorView } from 'prosemirror-view';
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { isThenable } from '../../../utils/is-thenable.js';
 import { useLatest } from '../../../utils/use-latest.js';
 import { useStateFor } from '../../../utils/use-state-for.js';
 import { getCompletionOptionId } from '../../completion-list/completion-list.js';
 import { replaceWithPill } from './composer-commands.js';
+import type { PlainField } from './composer-field.js';
+import { toTextOffset } from './composer-offsets.js';
 import {
   findTrigger,
   type MessageComposerTrigger,
@@ -35,6 +36,7 @@ interface RichCompletionsOptions {
   owner: object;
   /** A standalone field resets even a completed search when its source or draft changes. */
   fieldOwner?: object | undefined;
+  canTrigger?: PlainField['canTrigger'];
 }
 
 /** A vocabulary's answer to one query: its options, or that it is on its way or failed. */
@@ -133,22 +135,36 @@ function isAcceptKey(event: KeyboardEvent, isField: boolean): boolean {
   return event.key === 'Enter' || event.key === 'Tab';
 }
 
-/** Replaces the trigger and query with the chosen option's pill and a space after it. */
-function insertPill(
-  view: EditorView,
-  item: RichCompletionItem,
-  vocabularies: readonly Vocabulary[],
-) {
-  const range = findTrigger(view.state, vocabularies);
-  if (range) replaceWithPill(view, range, item.pill);
-}
-
 /** Whether the answer has something to show: options, or a host vocabulary's state. */
 function hasContent(answer: Answer | null, range: TriggerRange | null): boolean {
   if (!answer || !range) return false;
   if (answer.items.length > 0) return true;
   if (isSpacedMiss(answer)) return false;
   return answer.status !== 'ready' || range.vocabulary.showsEmpty;
+}
+
+function findActiveTrigger(
+  state: EditorState,
+  vocabularies: readonly Vocabulary[],
+  options: RichCompletionsOptions,
+) {
+  if (!options.isEditable) return null;
+  const trigger = findTrigger(state, vocabularies);
+  if (trigger && options.canTrigger && !options.canTrigger(toTextOffset(state.doc, trigger.from))) {
+    return null;
+  }
+  return trigger;
+}
+
+function useEditorFocus() {
+  const [hasFocus, setFocus] = useState(false);
+  // A view focused before it heard focus, as one handed the focus as it mounts, has it already.
+  useEditorEffect((view) => {
+    if (view.hasFocus()) setFocus(true);
+  }, []);
+  useEditorEventListener('focus', () => (setFocus(true), false));
+  useEditorEventListener('blur', () => (setFocus(false), false));
+  return hasFocus;
 }
 
 /**
@@ -161,8 +177,8 @@ function hasContent(answer: Answer | null, range: TriggerRange | null): boolean 
 export function useRichCompletions(options: RichCompletionsOptions) {
   const state = useEditorState();
   const vocabularies = useStableVocabularies(options);
-  const range = options.isEditable ? findTrigger(state, vocabularies) : null;
-  const [hasFocus, setFocus] = useState(false);
+  const range = findActiveTrigger(state, vocabularies, options);
+  const hasFocus = useEditorFocus();
   const [dismissedIn, setDismissedIn] = useState<EditorState | null>(null);
   const answer = useAnswer(range, options, hasFocus && dismissedIn !== state);
   const matches = answer?.items ?? [];
@@ -177,14 +193,11 @@ export function useRichCompletions(options: RichCompletionsOptions) {
   const activeIndex = active.query === query ? Math.min(active.index, matches.length - 1) : 0;
   const activeItem = isOpen ? matches[activeIndex] : undefined;
 
-  // A view focused before it heard focus, as one handed the focus as it mounts, has it already.
-  useEditorEffect((view) => {
-    if (view.hasFocus()) setFocus(true);
-  }, []);
-  useEditorEventListener('focus', () => (setFocus(true), false));
-  useEditorEventListener('blur', () => (setFocus(false), false));
   const choose = useEditorEventCallback((view, item: RichCompletionItem) => {
-    insertPill(view, item, vocabularies);
+    const current = findActiveTrigger(view.state, vocabularies, options);
+    if (current) {
+      replaceWithPill(view, { ...current, advancesCaret: Boolean(options.fieldOwner) }, item.pill);
+    }
     view.focus();
   });
 

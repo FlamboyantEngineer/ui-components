@@ -76,7 +76,7 @@ Verification: `src/components/markdown/parse-markdown.test.ts`
 
 ### UIC-MARKDOWN-1.11 - Links and images
 
-Inline links `[text](destination "title")`, reference links (`[text][label]`, `[label][]`, `[label]`) resolved against the document's `[label]: destination "title"` definitions (the first of a label wins, labels match ignoring case and spacing), autolinks (`<https://…>`, `<name@example.com>`) and images `![alt](source "title")` shall become `link` and `image` nodes. A link holds no other link; an image's `alt` is the plain text of its description. A bracket that matches no target stays text.
+Inline links `[text](destination "title")`, reference links (`[text][label]`, `[label][]`, `[label]`) resolved against the document's `[label]: destination "title"` definitions (the first of a label wins, labels match ignoring case and spacing), autolinks (`<https://…>`, `<name@example.com>`) and images `![alt](source "title")` shall become `link` and `image` nodes. A link holds no other link. When a label contains a link, including an autolink, that inner link wins and the surrounding link syntax stays text. An image's `alt` is the plain text of its description. A link within the description contributes its text and leaves any link around the image intact. A bracket that matches no target stays text.
 
 Implementation: `src/components/markdown/markdown-inlines.ts`, `src/components/markdown/markdown-inline-syntax.ts`, `src/components/markdown/markdown-blocks.ts`
 Verification: `src/components/markdown/parse-markdown.test.ts`
@@ -120,7 +120,7 @@ Verification: `src/components/markdown/markdown.test.tsx`, `src/components/markd
 
 ### UIC-MARKDOWN-2.3 - Links
 
-Links shall render through [Link](LINK.md), so they navigate through the provider's link renderer and `navigate` ([UIC-PROVIDER-5](PROVIDER.md#uic-provider-5---links)). A link to an absolute `http` or `https` URL opens in a new tab, with Link's safe `rel` and new-tab text; other links stay in the page. A link's title, inline or from its reference definition, becomes the anchor's `title` (an empty title is left out); the link's text stays its name.
+Links shall render through [Link](LINK.md), so they navigate through the provider's link renderer and `navigate` ([UIC-PROVIDER-5](PROVIDER.md#uic-provider-5---links)). A link to an absolute `http` or `https` URL opens in a new tab, with Link's safe `rel` and new-tab text; other links stay in the page. A link's title, inline or from its reference definition, becomes the anchor's `title` (an empty title is left out); the link's text stays its name. Inside a task label or an existing link in a supplied document, a link renders its formatted children without another anchor.
 
 Implementation: `src/components/markdown/markdown.tsx`, `src/components/markdown/markdown-render.tsx`
 Verification: `src/components/markdown/markdown.test.tsx`, `src/components/markdown/markdown-link-titles.test.tsx`, `e2e/markdown.spec.ts`
@@ -141,7 +141,7 @@ Verification: `src/components/markdown/markdown.test.tsx`, `src/components/markd
 
 ### UIC-MARKDOWN-2.6 - Task items
 
-A task item shall render as an `<li>` in the `ui-markdown__task` slot holding a read-only [Checkbox](CHECKBOX.md), ticked when the item is checked and labelled by the item's first paragraph, followed by the item's other blocks.
+A task item shall render as an `<li>` in the `ui-markdown__task` slot holding a read-only [Checkbox](CHECKBOX.md), ticked when the item is checked and labelled by the item's first paragraph, followed by the item's other blocks. Links and autolinks in that label keep their text and formatting. Links in later paragraphs remain interactive.
 
 Implementation: `src/components/markdown/markdown-render.tsx`, `labs/reference/markdown.css`
 Verification: `src/components/markdown/markdown.test.tsx`, `e2e/markdown.spec.ts`

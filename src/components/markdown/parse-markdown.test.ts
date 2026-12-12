@@ -473,6 +473,41 @@ describe('parseMarkdown', () => {
     expect(blocks('[only]: /x')).toEqual([]);
   });
 
+  it('UIC-MARKDOWN-1.11 keeps an autolink from nesting inside an inline or reference link', () => {
+    expect(inlines('[Ask <help@example.com>](/help)')).toEqual([
+      text('[Ask '),
+      {
+        type: 'link',
+        href: 'mailto:help@example.com',
+        title: null,
+        children: [text('help@example.com')],
+      },
+      text('](/help)'),
+    ]);
+    expect(inlines('[<https://example.com>][guide]\n\n[guide]: /docs')).toEqual([
+      text('['),
+      {
+        type: 'link',
+        href: 'https://example.com',
+        title: null,
+        children: [text('https://example.com')],
+      },
+      text(']'),
+      { type: 'link', href: '/docs', title: null, children: [text('guide')] },
+    ]);
+  });
+
+  it('UIC-MARKDOWN-1.11 keeps an image description separate from the surrounding link', () => {
+    expect(inlines('[![Ask <help@example.com>](/help.png)](/help)')).toEqual([
+      {
+        type: 'link',
+        href: '/help',
+        title: null,
+        children: [{ type: 'image', src: '/help.png', title: null, alt: 'Ask help@example.com' }],
+      },
+    ]);
+  });
+
   it('UIC-MARKDOWN-1.12 keeps raw HTML as text and drops unsafe link and image URLs', () => {
     expect(blocks('<script>alert(1)</script>\n\n<b>bold</b>')).toEqual([
       { type: 'paragraph', children: [text('<script>alert(1)</script>')] },

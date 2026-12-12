@@ -13,6 +13,7 @@ import { Button } from '../button/button.js';
 import { Spinner } from '../progress-bar/progress-bar.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
 import { commentThreadHooks as hooks } from './comment-thread-hooks.js';
+import { threadFocusTarget } from './use-thread-focus.js';
 
 /** What an activity row says is happening. */
 export type CommentThreadActivityKind = 'pending' | 'typing' | 'error';
@@ -42,7 +43,7 @@ function findActivityFallback(parent: Element | null) {
     const control = slot && listTabbables(slot)[0];
     if (control) return control;
   }
-  return thread;
+  return threadFocusTarget(thread);
 }
 
 function ActivityRow({

@@ -114,6 +114,48 @@ function StartedThread({ onAction }: { onAction: (action: string) => void }) {
   );
 }
 
+/** A reused surface switches discussions. Within a discussion the opener can change independently. */
+function SwitchingThread({ onAction }: { onAction: (action: string) => void }) {
+  const [delivery, setDelivery] = useState(true);
+  const [swapped, setSwapped] = useState(false);
+  const topic = delivery ? 'Delivery' : 'Packing';
+  const first = { author: maria, text: delivery ? 'Can we send these Friday?' : 'Use two crates?' };
+  const second = {
+    author: lena,
+    text: delivery ? 'Thursday works too.' : 'Three would be better.',
+  };
+  const comment = ({ author, text }: typeof first) => (
+    <CommentThreadReply
+      id={`discussion-${author.colorKey}`}
+      author={author}
+      text={text}
+      onEdit={(next) => onAction(`edited ${author.name} in ${topic} to "${next}"`)}
+      onDelete={() => onAction(`deleted ${author.name} in ${topic}`)}
+    />
+  );
+  return (
+    <>
+      <Button size="sm" variant="secondary" onPress={() => setSwapped((value) => !value)}>
+        Swap opening comment
+      </Button>
+      <Button size="sm" variant="secondary" onPress={() => setDelivery((value) => !value)}>
+        Switch discussion
+      </Button>
+      <CommentThread
+        threadKey={topic}
+        quote={topic}
+        firstInMenu
+        aria-label={topic}
+        data-lab-thread="switching"
+        reply={{ onSubmit: (draft) => onAction(`replied in ${topic}: ${draft}`) }}
+      >
+        {comment(swapped ? second : first)}
+        {comment(swapped ? first : second)}
+      </CommentThread>
+    </>
+  );
+}
+
 /** Header controls, the header menu, a close button and compact composers. */
 export function CommentThreadHeaderCases() {
   const [lastAction, setLastAction] = useState('none');
@@ -121,7 +163,7 @@ export function CommentThreadHeaderCases() {
   return (
     <LabSection
       title="Header controls and menu"
-      description="The first discussion offers Accept and Reject. In the second thread, choose Edit from More actions to expand the thread and edit the opening comment. Select the thread to enable Copy comment link and reveal its reply box. Resolve the thread to find Reopen in the same menu. The third thread has a close button."
+      description="The first discussion offers Accept and Reject. In the second thread, choose Edit from More actions to expand the thread and edit the opening comment. Select the thread to enable Copy comment link and reveal its reply box. Resolve the thread to find Reopen in the same menu. The third thread has a close button. In the last thread, swap the opener during an edit to follow its draft, or switch discussions to start fresh."
     >
       <ChangeDiscussion onAction={setLastAction} />
       <Button size="sm" variant="secondary" onPress={() => setIsSelected((value) => !value)}>
@@ -129,6 +171,7 @@ export function CommentThreadHeaderCases() {
       </Button>
       <MenuThread isSelected={isSelected} onAction={setLastAction} />
       <StartedThread onAction={setLastAction} />
+      <SwitchingThread onAction={setLastAction} />
       <p>
         Last action: <output data-lab-output="header-action">{lastAction}</output>
       </p>

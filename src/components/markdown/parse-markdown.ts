@@ -15,7 +15,7 @@ import {
 } from './markdown-blocks.js';
 import { readBlockquote, readList } from './markdown-containers.js';
 import { createHeadingIdAllocator, toPlainText } from './markdown-headings.js';
-import { parseMarkdownInlines } from './markdown-inlines.js';
+import { type MarkdownTokens, parseMarkdownInlines } from './markdown-inlines.js';
 import { isBlank, toBlockLine } from './markdown-lines.js';
 import type { MarkdownBlock, MarkdownDocument } from './markdown-nodes.js';
 
@@ -103,10 +103,12 @@ interface ParsedBlocks {
 export function parseMarkdownBlocks(
   source: string,
   takenIds: readonly string[] = [],
+  tokens?: MarkdownTokens,
 ): ParsedBlocks {
   const lines = source.split(/\r\n?|\n/).map(toBlockLine);
   const frames: BlockFrame[] = [];
   const context: BlockContext = {
+    tokens,
     definitions: new Map(),
     inlines: [],
     headings: [],
@@ -117,7 +119,8 @@ export function parseMarkdownBlocks(
   const blocks = queueBlocks(frames, lines, 0);
   readBlocks(frames, context);
   for (const { target, text } of context.inlines) {
-    for (const inline of parseMarkdownInlines(text, context.definitions)) target.push(inline);
+    for (const inline of parseMarkdownInlines(text, context.definitions, tokens))
+      target.push(inline);
   }
   const allocateId = createHeadingIdAllocator(takenIds);
   for (const heading of context.headings) heading.id = allocateId(toPlainText(heading.children));

@@ -151,15 +151,18 @@ function createLineTokens(sorted: readonly MessageComposerToken[]) {
  * for each fenced run of lines. An unclosed fence stays text. It reads the text in linear time:
  * no line is searched again for each opener before it.
  */
-export function parseComposerMessage(message: MessageComposerMessage): Node {
+export function parseComposerMessage(
+  message: MessageComposerMessage,
+  format: 'markdown' | 'plain' = 'markdown',
+): Node {
   const lines = message.text.split('\n');
-  const findClosingFence = createFenceFinder(lines);
+  const findClosingFence = format === 'markdown' ? createFenceFinder(lines) : undefined;
   const lineTokens = createLineTokens(orderedMessageTokens(message));
   const blocks: Node[] = [];
   let start = 0;
   for (let index = 0; index < lines.length;) {
     const line = lines[index] ?? '';
-    const close = findClosingFence(index);
+    const close = findClosingFence?.(index) ?? -1;
     if (close === -1) {
       blocks.push(parseLine(line, start, lineTokens(start, start + line.length)));
       start += line.length + 1;

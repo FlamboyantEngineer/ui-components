@@ -1,6 +1,6 @@
 'use client';
 
-import { useContext, useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import type { CallbackResult } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, contentStrings } from '../../core/strings/index.js';
@@ -10,7 +10,6 @@ import { useLatest } from '../../utils/use-latest.js';
 import { CommentComposer } from '../comment-composer/comment-composer.js';
 import type { CommentMentions } from '../comment-composer/comment-mentions.js';
 import { InlineError } from '../inline-error/inline-error.js';
-import { CommentItemContext } from './comment-item-context.js';
 import type { CommentEditorOptions, CommentThreadReplyProps } from './comment-thread-reply.js';
 import { PlainCommentText } from './plain-comment-text.js';
 
@@ -21,6 +20,8 @@ interface ReplyEditorProps extends Pick<CommentThreadReplyProps, 'renderEditor' 
   text: string;
   onEdit: NonNullable<CommentThreadReplyProps['onEdit']>;
   onClose: () => void;
+  isBusy: () => boolean;
+  isDeleting: boolean;
   errorClassName: string;
 }
 
@@ -28,9 +29,10 @@ interface ReplyEditorProps extends Pick<CommentThreadReplyProps, 'renderEditor' 
  * Each opening mounts its own editor. A caller may keep callbacks during an upload, so closing
  * retires them immediately, even if another editor has since opened for the same reply.
  */
-function useEditSession({ onEdit, onClose, text }: ReplyEditorProps) {
+function useEditSession({ onEdit, onClose, isBusy, text }: ReplyEditorProps) {
   const strings = useText(commonStrings);
-  const latest = useLatest({ onEdit, onClose });
+  const latest = useLatest({ onEdit, onClose, isBusy });
+  const [accepted, setAccepted] = useState(false);
   const [defaultValue] = useState(text);
   const [failure, setFailure] = useState<string | null>(null);
   const live = useRef(true);
@@ -42,6 +44,10 @@ function useEditSession({ onEdit, onClose, text }: ReplyEditorProps) {
       live.current = false;
     };
   }, []);
+  // Activity pauses effects but preserves state. Only a still-mounted editor can consume acceptance.
+  useLayoutEffect(() => {
+    if (accepted) latest.current.onClose();
+  }, [accepted, latest]);
   const onCancel = () => {
     if (!live.current) return;
     live.current = false;
@@ -51,17 +57,17 @@ function useEditSession({ onEdit, onClose, text }: ReplyEditorProps) {
     if (saving.current) changed.current = true;
   };
   const onSubmit = (edited: string) => {
-    if (!live.current || saving.current) return;
+    if (!live.current || saving.current || latest.current.isBusy()) return;
     saving.current = true;
     changed.current = false;
     setFailure(null);
     const succeed = () => {
-      saving.current = false;
-      if (!changed.current) onCancel();
+      if (changed.current) saving.current = false;
+      else setAccepted(true);
     };
     const fail = (cause: unknown) => {
       saving.current = false;
-      if (live.current) setFailure(toErrorMessage(cause, strings.actionFailed));
+      setFailure(toErrorMessage(cause, strings.actionFailed));
       throw cause;
     };
     let result: CallbackResult;
@@ -80,11 +86,6 @@ function useEditSession({ onEdit, onClose, text }: ReplyEditorProps) {
 export function ReplyEditor(props: ReplyEditorProps) {
   const strings = useText(commonStrings, contentStrings);
   const { options, onChange, failure } = useEditSession(props);
-  const item = useContext(CommentItemContext);
-  useLayoutEffect(() => {
-    item?.setEditing(true);
-    return () => item?.setEditing(false);
-  }, [item]);
   return (
     <>
       {props.renderEditor ? (
@@ -94,6 +95,7 @@ export function ReplyEditor(props: ReplyEditorProps) {
           {...options}
           onChange={onChange}
           onSubmitError={showsFailureBelow}
+          isDisabled={props.isDeleting}
           mentions={props.mentions}
           label={strings.editComment}
           submitLabel={strings.save}

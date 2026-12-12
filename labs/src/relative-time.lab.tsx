@@ -117,7 +117,12 @@ function FrozenClock() {
 }
 
 function SharedClock() {
-  const [stamp] = useState(() => new Date().toISOString());
+  const [stamps] = useState(() => {
+    const start = Date.now();
+    return Array.from({ length: 20 }, (_, index) =>
+      new Date(start - (20 - index) * 1000).toISOString(),
+    );
+  });
   const [isVisible, setVisible] = useState(true);
   return (
     <div data-lab-demo="shared-clock">
@@ -126,8 +131,8 @@ function SharedClock() {
       </Button>
       {isVisible ? (
         <ul>
-          {Array.from({ length: 20 }, (_, index) => (
-            <li key={index}>
+          {stamps.map((stamp, index) => (
+            <li key={stamp}>
               Entry {index + 1}: <RelativeTime value={stamp} showTooltip={false} />
             </li>
           ))}
@@ -323,7 +328,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="Shared clock"
-      description="A batch of timestamps shares the same deadline and timer. Remove and remount them while the clock runs."
+      description="Each entry is a second newer than the last. Remove and remount the timestamps to see them change one by one on a shared timer."
     >
       <SharedClock />
     </LabSection>

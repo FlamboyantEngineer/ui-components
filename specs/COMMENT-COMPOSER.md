@@ -13,23 +13,25 @@ Verification: `src/components/comment-composer/comment-composer.test.tsx`, `e2e/
 
 ### UIC-COMMENT-COMPOSER-1.2 - Submitting
 
-Pressing the submit button, or Ctrl+Enter or Command+Enter in the composer, shall call `onSubmit` once with the full draft, including leading and trailing whitespace, then clear the draft. A submit from the button moves focus to the text box, so the reader can write the next reply at once. Enter alone starts a new line. An empty or whitespace-only draft submits nothing. A key that belongs to an input method composition (pressed while composing, or reported with key code 229) shall neither submit nor cancel ([UIC-COMMENT-COMPOSER-1.4](#uic-comment-composer-14---cancelling)): the composer leaves it to the input method and to the surface around it, so an enclosing dialog does not close on it either.
+Pressing the submit button, or Ctrl+Enter or Command+Enter in the composer, shall call `onSubmit` once with the full draft, including leading and trailing whitespace, then clear the accepted draft. If the host changes the value or owner during a synchronous submit, preserve the replacement, even when the host queues that update in the same event. A submit from the button moves focus to the text box, so the reader can write the next reply at once. Enter alone starts a new line. An empty or whitespace-only draft submits nothing. A key that belongs to an input method composition (pressed while composing, or reported with key code 229) shall neither submit nor cancel ([UIC-COMMENT-COMPOSER-1.4](#uic-comment-composer-14---cancelling)): the composer leaves it to the input method and to the surface around it, so an enclosing dialog does not close on it either.
 
 Implementation: `src/components/comment-composer/comment-composer.tsx`, `src/utils/is-composing-key.ts`
-Verification: `src/components/comment-composer/comment-composer.test.tsx`, `src/components/comment-composer/comment-composer-keys.test.tsx`, `e2e/comment-composer.spec.ts`
+Verification: `src/components/comment-composer/comment-composer.test.tsx`, `src/components/comment-composer/comment-composer-keys.test.tsx`, `src/components/comment-composer/comment-composer-races.test.tsx`, `e2e/comment-composer.spec.ts`
 
 ### UIC-COMMENT-COMPOSER-1.3 - Pending submits
 
-When `onSubmit` returns a promise, the composer shall be pending until it settles: the root carries `data-pending`, the submit button shows its spinner and refuses presses, the chord submits nothing and there is no cancel. The text box stays editable. When the promise resolves, the composer shall clear the draft only if it is still the one submitted and still belongs to the same owner: text typed since stays, and where the key or the storage adapter changed, or the composer unmounted, only the stored draft it was submitted from clears (its key is removed from storage, as an emptied draft's always is), if it still holds that text, while the draft shown now is left alone and is not pending. If the former adapter refuses access, the new draft stays usable.
+When `onSubmit` returns a promise, the composer shall be pending until it settles: the root carries `data-pending`, the submit button shows its spinner and refuses presses, the chord submits nothing and there is no cancel. The text box stays editable. On acceptance, clear only the unchanged draft. A change of control mode, key or storage adapter gives the new owner an independent draft and pending state, even when the text is identical.
 
-A throw or rejection keeps the draft for another try. By default the composer shall announce the provider's `actionFailed` string in an [Inline Error](INLINE-ERROR.md) in `ui-comment-composer__error`, without exposing the error details. Editing, cancelling or retrying clears the alert. A failure in one draft shall never show up under another storage key or adapter. Supplying `onSubmitError` takes over reporting the cause and suppresses the built-in alert.
+Within an app, uncontrolled composers with the same storage adapter and `persistKey` share one pending submit, including when the sender unmounts and a new editor opens before acceptance. They cannot send a duplicate. Acceptance clears unchanged copies of the submitted draft and removes the matching stored text immediately, even if the sender has unmounted. A newer edit in another copy survives. Clearing a submitted draft never schedules a delayed removal that could discard a later write. If the former adapter refuses access, the new draft stays usable.
+
+A throw or rejection keeps the draft for another try. By default the composer shall announce the provider's `actionFailed` string in an [Inline Error](INLINE-ERROR.md) in `ui-comment-composer__error`, without exposing the error details. Editing, cancelling or retrying clears the alert. A failure in one draft shall never show up under another owner. A late rejection goes to the original owner’s error handler. Supplying `onSubmitError` takes over reporting the cause and suppresses the built-in alert.
 
 Edits to another draft leave acceptance of the submitted draft independent, even when the reader returns to it before acceptance. Retyping the same words in the submitted draft preserves them even if the reader switches away again before acceptance.
 
 An accepted submission under a hidden React `Activity` clears its matching stored text at once. The composer reconciles the retained draft on reveal, clearing only unchanged text under the original owner. Acceptance after reveal follows the same checks. An unmounted composer never asks a detached controller to clear its draft.
 
-Implementation: `src/components/comment-composer/comment-composer.tsx`, `src/utils/use-draft-submission.ts`
-Verification: `src/components/comment-composer/comment-composer.test.tsx`, `src/components/comment-composer/comment-composer-submit.test.tsx`, `e2e/comment-composer.spec.ts`
+Implementation: `src/components/comment-composer/comment-composer.tsx`, `src/utils/use-draft-submission.ts`, `src/utils/stored-draft-submission.ts`
+Verification: `src/components/comment-composer/comment-composer.test.tsx`, `src/components/comment-composer/comment-composer-submit.test.tsx`, `src/components/comment-composer/comment-composer-races.test.tsx`, `e2e/comment-composer.spec.ts`
 
 ### UIC-COMMENT-COMPOSER-1.4 - Cancelling
 
@@ -40,12 +42,12 @@ Verification: `src/components/comment-composer/comment-composer.test.tsx`, `e2e/
 
 ### UIC-COMMENT-COMPOSER-1.5 - Draft
 
-The draft shall be controlled by `value` with `onChange`, which reports every edit; uncontrolled, it starts at `defaultValue` (empty by default). With `persistKey`, an uncontrolled draft is read from and written to the provider storage under that key ([UIC-PROVIDER-6.1](PROVIDER.md#uic-provider-61---storage-adapter)), so a composer mounted again resumes it. Storage hears of an edit once typing pauses for 300 ms, as a message composer's draft does, and at once when focus leaves the composer, so typing does not write storage on every key.
+The draft shall be controlled by `value` with `onChange`, which reports every edit; uncontrolled, it starts at `defaultValue` (empty by default). With `persistKey`, an uncontrolled draft is read from and written to the provider storage under that key ([UIC-PROVIDER-6.1](PROVIDER.md#uic-provider-61---storage-adapter)), so a composer mounted again resumes it. Storage hears of an edit once typing pauses for 300 ms, as a message composer's draft does, and at once when the composer submits or focus leaves it, so typing does not write storage on every key.
 
 A controlled draft skips storage reads and writes. When control ends without a `persistKey`, keep the latest controlled draft without calling `onChange` ([UIC-COMPOSITION-5.1](COMPOSITION.md#uic-composition-51---controllable-values)). When control ends with a `persistKey`, read the current saved draft for that key, falling back to the default if it is missing or unreadable.
 
-Implementation: `src/core/controllable-state.ts`, `src/utils/use-draft-storage.ts`, `src/components/comment-composer/comment-composer.tsx`
-Verification: `src/components/comment-composer/comment-composer.test.tsx`, `src/components/comment-composer/comment-composer-submit.test.tsx`, `e2e/comment-composer.spec.ts`
+Implementation: `src/core/controllable-state.ts`, `src/core/use-stored-state.ts`, `src/utils/use-draft-storage.ts`, `src/components/comment-composer/comment-composer.tsx`
+Verification: `src/components/comment-composer/comment-composer.test.tsx`, `src/components/comment-composer/comment-composer-submit.test.tsx`, `src/components/comment-composer/comment-composer-races.test.tsx`, `e2e/comment-composer.spec.ts`
 
 ### UIC-COMMENT-COMPOSER-1.6 - Disabled
 
@@ -74,30 +76,34 @@ Verification: `src/components/comment-composer/comment-composer.test.tsx`
 
 Create a stable `mentions` object with `createCommentMentions({ search, serialize, parse })` from `@flamboyantengineer/ui-components/comment-composer/rich`. Only the rich entry needs the [Rich Message Composer](MESSAGE-COMPOSER.md)'s optional peers ([UIC-MESSAGE-COMPOSER-4.1](MESSAGE-COMPOSER.md#uic-message-composer-41---entry-point-and-engine)). With `mentions`, the `ui-comment-composer__field` slot holds the rich editor (`ui-message-composer`) with a `role="textbox"` input named by `label`.
 
-At the start of a line or after a space, typing `@` shall call `search` with the query following it and an `AbortSignal`. The signal aborts when the query changes, the list closes, the composer unmounts or the host replaces the `mentions` object. A new source answers the current open query afresh. A late answer never replaces its results. Each character narrows the list, including spaces within a name (`@Ana Lo`). Once a query containing a space finds nobody, the list closes and typing on stops searching (UIC-MESSAGE-COMPOSER-4.13).
+At the start of a line or after a space, typing `@` shall call `search` with the query following it and an `AbortSignal`. The signal aborts when the query changes, the list closes, the composer unmounts or the host replaces the `mentions` object. A new source answers the current open query afresh. A late answer never replaces its results. The default parser suppresses lookups inside closed code spans, including spans across lines. Each character narrows the list, including spaces within a name (`@Ana Lo`). Once a query containing a space finds nobody, the list closes and typing on stops searching (UIC-MESSAGE-COMPOSER-4.13).
 
 The text box publishes `aria-haspopup="listbox"` and `aria-autocomplete="list"`, `aria-controls` while the list is open and `aria-activedescendant` for the active option. The listbox (`ui-message-composer__completions`) is named by the provider's `suggestions` string. Options show the candidate's avatar, name and `description`. A pending search displays a loading message and a rejected one shows the provider's `actionFailed` string. The list opens below the composer, aligned with its start, or above it if there is too little room below including the popover's margin. It stays inside the element returned by `getListBoundary`, defaulting to the document's body.
 
 Implementation: `src/components/comment-composer/rich/comment-mention-field.tsx`, `src/components/message-composer/rich/rich-message-composer.tsx`, `src/components/message-composer/rich/use-rich-completions.ts`
-Verification: `src/components/comment-composer/rich/comment-mention-interactions.test.tsx`, `src/components/comment-composer/rich/comment-mention-field.test.tsx`, `e2e/comment-composer.spec.ts`
+Verification: `src/components/comment-composer/rich/comment-mention-editing.test.tsx`, `src/components/comment-composer/rich/comment-mention-interactions.test.tsx`, `src/components/comment-composer/rich/comment-mention-field.test.tsx`, `e2e/comment-composer.spec.ts`
 
 ### UIC-COMMENT-COMPOSER-2.2 - Choosing a person
 
-The arrows shall move the active option, wrapping at the ends. Plain Enter or Tab inserts the visible active option as an atomic chip (`ui-message-composer__pill` with `data-kind="trigger"`) showing its name, followed by a space. Without a visible option, Enter breaks the line and Tab moves focus onward. Ctrl+Enter or Command+Enter submits the current text even while suggestions are visible (UIC-COMMENT-COMPOSER-1.2).
+The arrows shall move the active option, wrapping at the ends. Plain Enter or Tab inserts the visible active option as an atomic chip (`ui-message-composer__pill` with `data-kind="trigger"`) showing its name, followed by a space. An existing following space is reused and the caret moves past it. Without a visible option, Enter breaks the line and Tab moves focus onward. Ctrl+Enter or Command+Enter submits the current text even while suggestions are visible (UIC-COMMENT-COMPOSER-1.2).
 
 Escape closes the list until the next edit or caret move. A second Escape cancels the draft as usual. Backspace or Delete next to a chip removes it whole and announces the removal in a status region.
 
 Implementation: `src/components/comment-composer/rich/comment-mention-field.tsx`, `src/components/message-composer/rich/rich-content.tsx`, `src/components/message-composer/rich/use-rich-completions.ts`
-Verification: `src/components/comment-composer/rich/comment-mention-interactions.test.tsx`, `src/components/comment-composer/rich/comment-mention-field.test.tsx`, `e2e/comment-composer.spec.ts`
+Verification: `src/components/comment-composer/rich/comment-mention-editing.test.tsx`, `src/components/comment-composer/rich/comment-mention-interactions.test.tsx`, `src/components/comment-composer/rich/comment-mention-field.test.tsx`, `e2e/comment-composer.spec.ts`
 
 ### UIC-COMMENT-COMPOSER-2.3 - Tokens in the text
 
 The draft, `onChange` and `onSubmit` shall hold plain text in which each chip is the token `serialize` writes for its person, by default `serializeMention`'s `@[Name](id)`, which escapes `\`, `]` in the name and `\`, `)` in the id with a backslash. A `defaultValue`, `value` or stored draft is read back with `parse`, by default `parseMentions`, which splits text into `text` runs and `mention` segments (the raw token, `id` and `name`); each mention shows as a chip. `serialize` and `parse` let a host keep its own token format, as long as `parse` reads what `serialize` writes. While disabled, the editor refuses typing and asks `search` nothing; `autoFocus` focuses it on mount.
 
+The mention field edits plain text with atomic mentions. Typing backticks or pressing Ctrl+B or Ctrl+I leaves the source free of automatic formatting. Stored code fences, language names and line breaks stay intact on unrelated edits. Copy and cut write the selected source to the plain-text clipboard, including the raw tokens and one newline per line break.
+
+Token recognition belongs to the edit that produced the token. Each paste or cut starts a new undo step. Undo and redo include that conversion and keep earlier edits available, even when a custom parser updates a chip's name. A caret inside a newly recognized token snaps to the nearer edge without selecting the chip.
+
 Changing `persistKey`, switching storage adapters or handing a keyed draft between the host and storage resets the editor's undo history, moves the caret to the end and discards outstanding suggestion requests. This applies even when both drafts have the same text. The mention field receives an opaque `draftKey` for keyed drafts.
 
-Implementation: `src/components/comment-composer/comment-composer.tsx`, `src/components/message-composer/rich/rich-message-composer.tsx`, `src/components/comment-composer/comment-mentions.ts`, `src/components/comment-composer/rich/comment-mention-field.tsx`
-Verification: `src/components/comment-composer/rich/comment-mention-interactions.test.tsx`, `src/components/comment-composer/comment-mentions.test.ts`, `src/components/comment-composer/rich/comment-mention-field.test.tsx`, `e2e/comment-composer.spec.ts`
+Implementation: `src/components/message-composer/rich/composer-field.ts`, `src/components/comment-composer/comment-composer.tsx`, `src/components/message-composer/rich/rich-message-composer.tsx`, `src/components/comment-composer/comment-mentions.ts`, `src/components/comment-composer/rich/comment-mention-field.tsx`
+Verification: `src/components/comment-composer/rich/comment-mention-editing.test.tsx`, `src/components/comment-composer/rich/comment-mention-interactions.test.tsx`, `src/components/comment-composer/comment-mentions.test.ts`, `src/components/comment-composer/rich/comment-mention-field.test.tsx`, `e2e/comment-composer.spec.ts`
 
 ### UIC-COMMENT-COMPOSER-2.4 - Mention kinds
 
@@ -114,21 +120,25 @@ Verification: `src/components/comment-composer/rich/comment-mention-interactions
 
 The parser recognizes complete tokens however they enter the draft. Typing or pasting `@[Ana](7)` produces a chip with the default parser. Write `\@[Ana](7)` to keep the token literal. An ordinary name such as `@Ana` stays plain text unless the user chooses a suggestion or the host resolves a paste.
 
+The default name and id must each contain a non-whitespace character. Blank values stay literal in stored text, throw on serialization and disqualify only their own suggestion. Within a name or id, a backslash quotes another backslash, an `@` or the field's closing delimiter (`]` for names and `)` for ids). Other backslashes stay in the value. The serializer quotes embedded mention openers. A fresh unescaped opener starts a new token, so `@[First](oops and @[Ana](a)` keeps the unfinished part visible and mentions Ana.
+
+A single line break can occur in a backtick code span. A blank line ends the paragraph, so a stray backtick cannot hide mentions in the next paragraph.
+
 `resolvePaste` receives pasted plain text before insertion. Its returned segments replace the paste with the text and serialized mentions they contain. Returning `null` or `undefined` inserts the original text. Typing never calls `resolvePaste`.
 
-Implementation: `src/components/comment-composer/rich/comment-mention-field.tsx`, `src/components/comment-composer/rich/create-comment-mentions.tsx`
-Verification: `src/components/comment-composer/rich/comment-mention-interactions.test.tsx`, `src/components/comment-composer/rich/comment-mention-field.test.tsx`
+Implementation: `src/components/comment-composer/comment-mentions.ts`, `src/components/comment-composer/rich/comment-mention-field.tsx`, `src/components/comment-composer/rich/create-comment-mentions.tsx`
+Verification: `src/components/comment-composer/comment-mentions.test.ts`, `src/components/comment-composer/rich/comment-mention-interactions.test.tsx`, `src/components/comment-composer/rich/comment-mention-field.test.tsx`
 
 ### UIC-COMMENT-COMPOSER-2.6 - Deferred mention field
 
-With `mentions` and `deferMentions`, the composer shall draw a plain text area in the mention field's place, as its `ui-comment-composer__field` slot, carrying `data-deferred` on its root, while focus has not entered the composer and the draft holds no mention: a composer far from view, such as the reply box of one of many comment cards, then costs a text area rather than an editor: no field parts, no measured rows. The text area has the same label, placeholder, draft and rows. Once focus enters it, the mention field shall be drawn after it with the draft and focus itself as soon as its editor exists, and the text area shall go once focus has left it for the field: until then the text area keeps the focus and what is typed, so no key is lost however soon it comes, and the reader types on in the field and `@` lists people at once, including the first keys after a click or Tab; the field then stays for the composer's life, whatever `deferMentions` later says. A draft holding a mention, or `deferMentions` false, draws the mention field from the start. A mention field focused before it has heard focus, as this one is, lists suggestions all the same. The reference stylesheet, which the shadcn/ui one builds on here, draws the stand-in as the field at rest, its frame, padding and editor's line, so nothing moves as one replaces the other, and gives it no width of its own: a composer sized to its content, such as a card sized to its text, is no wider for the stand-in than for the field. A host's own sheet gives the stand-in (`textarea.ui-comment-composer__field`) the same.
+With `mentions` and `deferMentions`, the composer shall draw a plain text area in the mention field's place, as its `ui-comment-composer__field` slot, carrying `data-deferred` on its root, while focus has not entered the composer and the draft holds no mention: a composer far from view, such as the reply box of one of many comment cards, then costs a text area rather than an editor: no field parts, no measured rows. The text area has the same label, placeholder, draft and rows. Once focus enters it, the mention field shall be drawn after it with the draft and focus itself as soon as its editor exists, and the text area shall go once focus has left it for the field: until then the text area keeps the focus and what is typed, so no key is lost however soon it comes, and the reader types on in the field and `@` lists people at once, including the first keys after a click or Tab; the field then stays for the composer's life, whatever `deferMentions` later says. A draft holding a mention, or `deferMentions` false, draws the mention field from the start. The handoff preserves the text area's selection and its direction. A pointer places its caret or finishes selecting before focus moves. A mention field focused before it has heard focus, as this one is, lists suggestions all the same. The reference stylesheet, which the shadcn/ui one builds on here, draws the stand-in as the field at rest, its frame, padding and editor's line, so nothing moves as one replaces the other, and gives it no width of its own: a composer sized to its content, such as a card sized to its text, is no wider for the stand-in than for the field. A host's own sheet gives the stand-in (`textarea.ui-comment-composer__field`) the same.
 
 `autoFocus` focuses the stand-in on mount and starts the same handoff. A mention field drawn from the start also stays mounted after it receives focus, even if the draft later loses its last mention.
 
 Once the mention field has taken focus, the composer stops checking whether it may defer the field. The field parses each new draft once.
 
 Implementation: `src/components/comment-composer/comment-composer.tsx`, `src/components/comment-composer/deferred-mentions.tsx`, `src/components/message-composer/rich/use-rich-completions.ts`, `src/components/message-composer/rich/rich-content.tsx`, `labs/reference/comment-composer.css`
-Verification: `src/components/comment-composer/rich/comment-mention-interactions.test.tsx`, `src/components/comment-composer/rich/comment-mention-field.test.tsx`, `e2e/comment-composer.spec.ts`
+Verification: `src/components/comment-composer/rich/comment-mention-editing.test.tsx`, `src/components/comment-composer/rich/comment-mention-interactions.test.tsx`, `src/components/comment-composer/rich/comment-mention-field.test.tsx`, `e2e/comment-composer.spec.ts`
 
 ## Hooks
 

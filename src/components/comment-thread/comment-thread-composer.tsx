@@ -1,11 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { useText } from '../../core/provider.js';
 import { contentStrings } from '../../core/strings/index.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { CommentComposer } from '../comment-composer/comment-composer.js';
-import type { CommentThreadProps } from './comment-thread.js';
+import type { CommentThreadProps, CommentThreadReplyOptions } from './comment-thread.js';
 import { commentThreadHooks as hooks } from './comment-thread-hooks.js';
 
 type ThreadComposerProps = Pick<
@@ -14,22 +14,24 @@ type ThreadComposerProps = Pick<
 > & {
   isFirst: boolean;
   canReply: boolean;
+  isCollapsed: boolean;
 };
 
-function DefaultComposer({ reply, mentions, isFirst }: ThreadComposerProps) {
+const DefaultComposer = memo(function DefaultComposer({
+  visibility: _visibility,
+  isFirst,
+  ...options
+}: CommentThreadReplyOptions & Pick<ThreadComposerProps, 'isFirst' | 'mentions'>) {
   const strings = useText(contentStrings);
-  if (!reply) return null;
-  const { visibility: _visibility, ...options } = reply;
   return (
     <CommentComposer
       {...options}
-      mentions={mentions}
-      deferMentions={reply.deferMentions ?? true}
-      label={reply.label ?? (isFirst ? strings.addComment : strings.reply)}
-      submitLabel={reply.submitLabel ?? (isFirst ? strings.comment : strings.reply)}
+      deferMentions={options.deferMentions ?? true}
+      label={options.label ?? (isFirst ? strings.addComment : strings.reply)}
+      submitLabel={options.submitLabel ?? (isFirst ? strings.comment : strings.reply)}
     />
   );
-}
+});
 
 /** A closed thread keeps a previously mounted composer and its draft, including a caller's own editor. */
 export function ThreadComposer(props: ThreadComposerProps) {
@@ -41,9 +43,19 @@ export function ThreadComposer(props: ThreadComposerProps) {
   if (!keep) return null;
   const visibility = reply?.visibility ?? composerVisibility;
   const hidden = !canReply || (visibility === 'selected' && !isSelected);
+  const slot = { ...hooks.slot('composer'), hidden: hidden || undefined };
+  if (!reply) {
+    // A disabled fieldset excludes hidden controls from validation and submission. Keep any
+    // caller-supplied legend below the wrapper so none of its descendants are exempt.
+    return (
+      <fieldset {...slot} role="presentation" disabled={hidden || props.isCollapsed}>
+        <div>{composer}</div>
+      </fieldset>
+    );
+  }
   return (
-    <div {...hooks.slot('composer')} hidden={hidden || undefined}>
-      {reply ? <DefaultComposer {...props} /> : composer}
+    <div {...slot}>
+      <DefaultComposer {...reply} isFirst={props.isFirst} mentions={props.mentions} />
     </div>
   );
 }

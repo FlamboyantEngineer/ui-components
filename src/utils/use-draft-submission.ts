@@ -8,6 +8,7 @@ import type { CallbackResult } from '../core/props.js';
 import { type PersistentStateCodec, useStorage } from '../core/provider.js';
 import { createSafeStorage, type UiStorage } from '../core/storage.js';
 import { isThenable } from './is-thenable.js';
+import { useStoredDraftSubmission } from './stored-draft-submission.js';
 import { useLatest } from './use-latest.js';
 
 /** Hands a value to the host, which may accept it later through a promise. */
@@ -31,6 +32,8 @@ interface SubmissionOptions<T> {
   codec: PersistentStateCodec<T>;
   /** The host holds the draft, so the provider's storage does not. */
   isControlled: boolean;
+  /** Comment editors coordinate acceptance across persisted copies of the same draft. */
+  storedDraft?: { flush: () => void; clear: () => void };
   draft: T;
   setDraft: (next: T) => void;
 }
@@ -56,8 +59,21 @@ interface Submission<T> {
  */
 interface DraftOwner {
   visit: object | undefined;
+  controlled: boolean;
   key: string | undefined;
   storage: UiStorage | undefined;
+}
+
+function draftOwner<T>(
+  { persistKey, isControlled, visit }: SubmissionOptions<T>,
+  adapter: UiStorage,
+): DraftOwner {
+  return {
+    visit,
+    key: persistKey,
+    controlled: isControlled,
+    storage: persistKey === undefined || isControlled ? undefined : createSafeStorage(adapter),
+  };
 }
 
 interface PendingSubmission extends AcceptedDraft {
@@ -65,7 +81,10 @@ interface PendingSubmission extends AcceptedDraft {
 }
 
 const isSameOwner = (a: DraftOwner, b: DraftOwner) =>
-  a.visit === b.visit && a.key === b.key && a.storage === b.storage;
+  a.visit === b.visit &&
+  a.key === b.key &&
+  a.storage === b.storage &&
+  a.controlled === b.controlled;
 
 interface AcceptedDraft {
   owner: DraftOwner;
@@ -82,6 +101,9 @@ function useClearAccepted<T>(
   options: RefObject<SubmissionOptions<T>>,
   owner: RefObject<DraftOwner>,
 ) {
+  // A synchronous submit can queue a new controlled value or owner in the same event.
+  // Inspect the committed field before asking its controller to clear it.
+  const [, requestCheck] = useState(0);
   const connected = useRef(false);
   const retained = useRef<AcceptedDraft | null>(null);
   useLayoutEffect(() => {
@@ -90,19 +112,26 @@ function useClearAccepted<T>(
     retained.current = null;
     if (accepted && isSameOwner(owner.current, accepted.owner)) {
       const { storage, key } = accepted.owner;
-      // A different editor may have saved a new copy while this one was hidden.
-      const stored = key === undefined ? null : storage?.getItem(key);
+      // Comment editors already checked storage at settlement. Reconcile only the field here.
+      const stored =
+        key === undefined || options.current.storedDraft ? null : storage?.getItem(key);
       if (stored === null || stored === undefined || stored === accepted.sent)
         clearMatchingDraft(options.current, accepted);
     }
     return () => {
       connected.current = false;
     };
-  }, [options, owner]);
+  });
 
   return (accepted: PendingSubmission) => {
     const { owner: from, wasEdited } = accepted;
     if (wasEdited) return;
+    if (options.current.storedDraft) {
+      if (!isSameOwner(owner.current, from)) return;
+      retained.current = accepted;
+      requestCheck((version) => version + 1);
+      return;
+    }
     if (isSameOwner(owner.current, from)) {
       if (connected.current) return clearMatchingDraft(options.current, accepted);
       retained.current = accepted;
@@ -113,13 +142,13 @@ function useClearAccepted<T>(
   };
 }
 
-function clearMatchingDraft<T>(
-  { draft, empty, codec, setDraft, draftSession }: SubmissionOptions<T>,
-  { sent, session }: AcceptedDraft,
-) {
+function clearMatchingDraft<T>(options: SubmissionOptions<T>, { sent, session }: AcceptedDraft) {
+  const { draft, empty, codec, setDraft, storedDraft, isControlled, persistKey, draftSession } =
+    options;
   if (draftSession?.id !== session || codec.stringify(draft) !== sent) return;
   draftSession?.onAccepted();
-  setDraft(empty);
+  if (storedDraft && !isControlled && persistKey !== undefined) storedDraft.clear();
+  else setDraft(empty);
 }
 
 /**
@@ -131,16 +160,8 @@ function clearMatchingDraft<T>(
  * and goes to `onSubmitError`, or is rethrown without it.
  */
 export function useDraftSubmission<T>(options: SubmissionOptions<T>): Submission<T> {
-  const adapter = useStorage();
   const latest = useLatest(options);
-  const owner: DraftOwner = {
-    key: options.persistKey,
-    visit: options.visit,
-    storage:
-      options.persistKey === undefined || options.isControlled
-        ? undefined
-        : createSafeStorage(adapter),
-  };
+  const owner = draftOwner(options, useStorage());
   const latestOwner = useLatest(owner);
   const [waiting, setWaiting] = useState<readonly DraftOwner[]>([]);
   const inFlight = useRef<PendingSubmission[]>([]);
@@ -159,45 +180,65 @@ export function useDraftSubmission<T>(options: SubmissionOptions<T>): Submission
     setWaiting(inFlight.current.map((entry) => entry.owner));
   };
 
+  const shared = useStoredDraftSubmission(
+    options.storedDraft ? owner.storage : undefined,
+    owner.key,
+    (sent) => clear({ owner, wasEdited: false, sent, session: options.draftSession?.id }),
+  );
+  const prepare = (value: T) => {
+    const encoded = options.storedDraft ? options.codec.stringify(value) : undefined;
+    const finish = encoded === undefined ? undefined : shared.begin?.(encoded);
+    if (finish) options.storedDraft?.flush();
+    return { encoded, finish };
+  };
   const send = (value: T, clearsDraft: boolean, submitter = options.onSubmit) => {
     if (!submitter || inFlight.current.some((entry) => isSameOwner(entry.owner, owner))) return;
+    const { encoded, finish } = prepare(value);
+    if (shared.begin && !finish) return;
+    const session = options.draftSession?.id;
     let result: CallbackResult;
     try {
       result = submitter(value);
     } catch (error) {
+      finish?.(false);
       fail(error);
       return;
     }
-    if (!isThenable(result)) {
-      if (clearsDraft) {
+    // Only an asynchronous acceptance needs the sent text, to clear a draft not edited since.
+    const submission: PendingSubmission = { owner, wasEdited: false, sent: encoded ?? '', session };
+    const accept = (isImmediate: boolean) => {
+      if (finish) return finish(true);
+      if (!clearsDraft) return;
+      if (isImmediate && encoded === undefined) {
         options.draftSession?.onAccepted();
         options.setDraft(options.empty);
-      }
-      return;
-    }
-    const submission = {
-      owner,
-      wasEdited: false,
-      sent: options.codec.stringify(value),
-      session: options.draftSession?.id,
+      } else clear(submission);
     };
-    track(submission, true);
+    if (!isThenable(result)) return accept(true);
+    submission.sent = encoded ?? options.codec.stringify(value);
+    if (!finish) track(submission, true);
     void Promise.resolve(result).then(
       () => {
-        track(submission, false);
-        if (clearsDraft) clear(submission);
+        if (!finish) track(submission, false);
+        accept(false);
       },
-      // oxlint-disable-next-line anti-slop/no-unknown-parameters -- a promise's rejection reason can be any value; it is read into a message here.
+      // oxlint-disable-next-line anti-slop/no-unknown-parameters -- a promise's rejection reason can be any value.
       (error: unknown) => {
-        track(submission, false);
+        if (finish) finish(false);
+        else track(submission, false);
         fail(error);
       },
     );
   };
   const setDraft = (next: T) => {
+    shared.edit();
     const pending = inFlight.current.find((entry) => isSameOwner(entry.owner, owner));
     if (pending) pending.wasEdited = true;
     options.setDraft(next);
   };
-  return { isSubmitting: waiting.some((entry) => isSameOwner(entry, owner)), send, setDraft };
+  return {
+    isSubmitting: shared.pending || waiting.some((entry) => isSameOwner(entry, owner)),
+    send,
+    setDraft,
+  };
 }

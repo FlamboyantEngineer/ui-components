@@ -1,7 +1,10 @@
 'use client';
 
 import {
+  Children,
+  Fragment,
   isValidElement,
+  memo,
   type ReactNode,
   type Ref,
   useCallback,
@@ -13,6 +16,7 @@ import {
 import type { Key } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { contentStrings } from '../../core/strings/index.js';
+import { requireDefined } from '../../utils/require-defined.js';
 import { useFocusRequest } from '../../utils/use-focus-request.js';
 import { Button } from '../button/button.js';
 import { CommentItemContext } from './comment-item-context.js';
@@ -21,40 +25,81 @@ import { commentThreadHooks as hooks } from './comment-thread-hooks.js';
 import { FirstCommentMenuContext, type FirstCommentMenuStore } from './first-comment-menu.js';
 
 type CommentListProps = Pick<CommentThreadProps, 'visibleReplies' | 'highlightedId'> & {
-  comments: readonly ReactNode[];
+  comments: readonly CommentRow[];
   firstMenu: FirstCommentMenuStore | null;
   isCollapsed: boolean;
 };
 
-function commentKey(comment: ReactNode, index: number): Key {
-  return isValidElement(comment) ? (comment.key ?? index) : index;
+interface CommentRow {
+  key: string;
+  content: ReactNode;
+  id: string | undefined;
+}
+
+function isGroup(node: ReactNode): node is Iterable<ReactNode> {
+  return typeof node === 'object' && node !== null && Symbol.iterator in node;
+}
+
+/** Keep each group's key scope and read IDs before React can assign a positional key. */
+export function collectComments(children: ReactNode): CommentRow[] {
+  const rows: CommentRow[] = [];
+  function visit(nodes: ReactNode, scope: string) {
+    const append = (content: ReactNode, index: number) => {
+      if (content === null || content === undefined || typeof content === 'boolean') return;
+      if (isGroup(content)) return visit(content, scope + 'group:' + String(index) + '/');
+      const element = isValidElement<{ id?: string; children?: ReactNode }>(content)
+        ? content
+        : null;
+      const id = element?.props.id;
+      const key =
+        element && element.key !== null
+          ? 'key:' + String(element.key)
+          : id !== undefined
+            ? 'id:' + id
+            : 'index:' + String(index);
+      if (element?.type === Fragment) {
+        visit(element.props.children, scope + String(key.length) + '/' + key);
+      } else {
+        rows.push({ content, id, key: scope + key });
+      }
+    };
+    if (isGroup(nodes)) {
+      let index = 0;
+      for (const child of nodes) append(child, index++);
+    } else Children.forEach(nodes, append);
+  }
+  visit(children, '');
+  return rows;
 }
 
 /** The opener and later comments have the same parents so promotion keeps the editor mounted. */
 function CommentItem({
   itemKey,
   firstMenu,
-  onEditingChange,
+  onBusyChange,
   children,
   isReply,
+  isCollapsed,
   isHighlighted,
   isRevealed,
   ref,
 }: {
   itemKey: Key;
   firstMenu: FirstCommentMenuStore | null;
-  onEditingChange: (key: Key, editing: boolean) => void;
+  onBusyChange: (key: Key, busy: boolean) => void;
   children: ReactNode;
   isReply: boolean;
+  isCollapsed: boolean;
   isHighlighted: boolean;
   isRevealed: boolean;
   ref: Ref<HTMLLIElement> | undefined;
 }) {
   const item = useMemo(
     () => ({
-      setEditing: (editing: boolean) => onEditingChange(itemKey, editing),
+      isCollapsed,
+      setBusy: (busy: boolean) => onBusyChange(itemKey, busy),
     }),
-    [itemKey, onEditingChange],
+    [itemKey, onBusyChange, isCollapsed],
   );
   return (
     <li
@@ -76,9 +121,9 @@ function countHidden(total: number, limit: number | undefined) {
 
 function useVisibleComments({ comments, visibleReplies, highlightedId }: CommentListProps) {
   const [expanded, setExpanded] = useState(false);
-  const [editing, setEditing] = useState<ReadonlySet<Key>>(() => new Set());
-  const onEditingChange = useCallback((key: Key, active: boolean) => {
-    setEditing((current) => {
+  const [busy, setBusy] = useState<ReadonlySet<Key>>(() => new Set());
+  const onBusyChange = useCallback((key: Key, active: boolean) => {
+    setBusy((current) => {
       if (current.has(key) === active) return current;
       const next = new Set(current);
       if (active) next.add(key);
@@ -87,29 +132,24 @@ function useVisibleComments({ comments, visibleReplies, highlightedId }: Comment
     });
   }, []);
   const highlighted =
-    highlightedId === undefined
-      ? -1
-      : comments.findIndex(
-          (comment) =>
-            isValidElement<{ id?: string }>(comment) && comment.props.id === highlightedId,
-        );
+    highlightedId === undefined ? -1 : comments.findIndex((row) => row.id === highlightedId);
   const hidden = expanded ? 0 : countHidden(comments.length, visibleReplies);
-  // A new reply can push an editor out of the window. Reveal it before React unmounts it.
+  // A new reply can push a busy row out of the window. Reveal it before React unmounts it.
   if (
     hidden > 0 &&
     ((highlighted > 0 && highlighted <= hidden) ||
-      (editing.size > 0 &&
-        comments.some((comment, i) => i > 0 && i <= hidden && editing.has(commentKey(comment, i)))))
+      (busy.size > 0 &&
+        comments.some((comment, i) => i > 0 && i <= hidden && busy.has(comment.key))))
   ) {
     setExpanded(true);
   }
-  return { expanded, setExpanded, hidden, highlighted, onEditingChange };
+  return { expanded, setExpanded, hidden, highlighted, onBusyChange };
 }
 
-export function CommentList(props: CommentListProps) {
+export const CommentList = memo(function CommentList(props: CommentListProps) {
   const { comments, firstMenu, highlightedId, isCollapsed } = props;
   const strings = useText(contentStrings);
-  const { expanded, setExpanded, hidden, highlighted, onEditingChange } = useVisibleComments(props);
+  const { expanded, setExpanded, hidden, highlighted, onBusyChange } = useVisibleComments(props);
   const revealedRef = useRef<HTMLLIElement>(null);
   const highlightedRef = useRef<HTMLLIElement>(null);
   const requestFocus = useFocusRequest();
@@ -124,8 +164,25 @@ export function CommentList(props: CommentListProps) {
 
   if (comments.length === 0) return null;
   const items = [];
-  for (const [index, comment] of comments.entries()) {
-    if (index === 1 && hidden > 0) {
+  for (let index = 0; index < comments.length; index = index === 0 ? hidden + 1 : index + 1) {
+    const { key: itemKey, content } = requireDefined(comments[index]);
+    const isRevealed = expanded && index === 1;
+    items.push(
+      <CommentItem
+        key={itemKey}
+        itemKey={itemKey}
+        firstMenu={index === 0 ? firstMenu : null}
+        isCollapsed={isCollapsed}
+        isReply={index > 0}
+        isHighlighted={highlighted === index}
+        isRevealed={isRevealed}
+        ref={highlighted === index ? highlightedRef : isRevealed ? revealedRef : undefined}
+        onBusyChange={onBusyChange}
+      >
+        {content}
+      </CommentItem>,
+    );
+    if (index === 0 && hidden > 0) {
       items.push(
         <li key="more" {...hooks.slot('more', { reply: true })}>
           <Button
@@ -142,23 +199,6 @@ export function CommentList(props: CommentListProps) {
         </li>,
       );
     }
-    if (index > 0 && index <= hidden) continue;
-    const itemKey = commentKey(comment, index);
-    const isRevealed = expanded && index === 1;
-    items.push(
-      <CommentItem
-        key={itemKey}
-        itemKey={itemKey}
-        firstMenu={index === 0 ? firstMenu : null}
-        isReply={index > 0}
-        isHighlighted={highlighted === index}
-        isRevealed={isRevealed}
-        ref={highlighted === index ? highlightedRef : isRevealed ? revealedRef : undefined}
-        onEditingChange={onEditingChange}
-      >
-        {comment}
-      </CommentItem>,
-    );
   }
   return <ol {...hooks.slot('comments')}>{items}</ol>;
-}
+});

@@ -19,6 +19,38 @@ const kitchenMentions = createCommentMentions({
     ),
 });
 
+function PendingDraft() {
+  const [version, setVersion] = useState(0);
+  const [accept, setAccept] = useState<(() => void) | null>(null);
+  return (
+    <div data-lab-demo="pending-draft">
+      <CommentComposer
+        key={version}
+        label="Saved reply"
+        persistKey="lab:pending-reply"
+        onSubmit={() =>
+          new Promise<void>((resolve) => {
+            setAccept(() => resolve);
+          })
+        }
+      />
+      <Button size="sm" onPress={() => setVersion((current) => current + 1)}>
+        Remount editor
+      </Button>{' '}
+      <Button
+        size="sm"
+        isDisabled={!accept}
+        onPress={() => {
+          accept?.();
+          setAccept(null);
+        }}
+      >
+        Accept reply
+      </Button>
+    </div>
+  );
+}
+
 function MentionDrafts() {
   const [isKitchen, setKitchen] = useState(true);
   const [posted, setPosted] = useState('');
@@ -127,6 +159,12 @@ export function CommentComposerHostCases() {
         description="value and onChange bind the draft to the page, which can replace or reset it. A submit settles after a second: a success clears the draft only if it is still the one sent, and a failure keeps it. Change the draft while a submit is pending to see the difference."
       >
         <HostDraft />
+      </LabSection>
+      <LabSection
+        title="Sending a saved draft"
+        description="Send a reply and remount the editor while the reply is pending. Accept the reply to clear the saved draft. Repeat and edit the draft before accepting to keep the new text."
+      >
+        <PendingDraft />
       </LabSection>
       <LabSection
         title="Placeholder and focus on mount"
