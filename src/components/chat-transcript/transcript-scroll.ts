@@ -1,5 +1,6 @@
 import {
   findFirstVisible,
+  isAtBottom,
   readDistanceToBottom,
   readOffset,
   readViewportPadding,
@@ -116,11 +117,11 @@ function resolveHold(
   { anchorKey, current }: { anchorKey: string | null; current: TranscriptHold },
 ): TranscriptHold {
   const element = anchorKey === null ? null : sources.element(anchorKey);
-  const isAtBottom = readDistanceToBottom(viewport) <= 1;
+  const isAtEnd = isAtBottom(viewport);
   const isAtAnchor =
     element !== null && Math.abs(resolveTopAlignment(element, viewport) - viewport.scrollTop) <= 1;
-  if (isAtAnchor && (current === 'anchor' || !isAtBottom)) return 'anchor';
-  return isAtBottom ? 'bottom' : 'free';
+  if (isAtAnchor && (current === 'anchor' || !isAtEnd)) return 'anchor';
+  return isAtEnd ? 'bottom' : 'free';
 }
 
 /**
@@ -132,11 +133,7 @@ function resolveHold(
  */
 function isClamped(viewport: HTMLElement, known: number): boolean {
   const end = viewport.scrollHeight - viewport.clientHeight;
-  return (
-    viewport.scrollTop < known &&
-    end <= known - ownScrollTolerance &&
-    readDistanceToBottom(viewport) <= 1
-  );
+  return viewport.scrollTop < known && end <= known - ownScrollTolerance && isAtBottom(viewport);
 }
 
 /** Scrolls so the message that was first in view sits where it was. */
