@@ -29,7 +29,7 @@ import { Icon, type IconSource, toIconProps } from '../icon/icon.js';
 import { Spinner } from '../progress-bar/progress-bar.js';
 import { Separator } from '../separator/separator.js';
 import { Shortcut, type ShortcutProps } from '../shortcut/shortcut.js';
-import { MenuSizeContext } from './menu-context.js';
+import { MenuFlowContext, MenuSizeContext } from './menu-context.js';
 import { menuItemHooks, menuSectionHooks, menuSeparatorHooks } from './menu-hooks.js';
 
 /** Emphasis of a menu item: `danger` marks a destructive action. */
@@ -223,6 +223,9 @@ function MenuItemContent({
   const itemHooks = useDataSlotHooks(menuItemHooks);
   const size = useContext(MenuSizeContext);
   const { direction } = useLocale();
+  // The chevron points to the side its submenu opens on: the reading end, or the start when the
+  // menu has no room there.
+  const pointsLeft = (direction === 'rtl') !== (useContext(MenuFlowContext) === 'start');
   const iconBox = icon ? (
     <Icon {...toIconProps(icon)} size={size} className={itemHooks.slotClass('icon')} />
   ) : null;
@@ -256,7 +259,7 @@ function MenuItemContent({
       )}
       {state.hasSubmenu ? (
         <Glyph
-          icon={direction === 'rtl' ? ChevronLeftGlyph : ChevronRightGlyph}
+          icon={pointsLeft ? ChevronLeftGlyph : ChevronRightGlyph}
           className={itemHooks.slotClass('submenu-indicator')}
         />
       ) : null}
