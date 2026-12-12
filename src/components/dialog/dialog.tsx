@@ -66,9 +66,9 @@ export interface DialogCancelAction
 }
 
 export interface DialogRenderProps {
-  /** Closes the modal. */
+  /** Closes this opening only. */
   close: () => void;
-  /** Runs the primary action as a press does, such as from Enter in a field; nothing when it cannot run. */
+  /** Runs the current primary action while this opening is active and the action is enabled. */
   runPrimaryAction: () => void;
 }
 

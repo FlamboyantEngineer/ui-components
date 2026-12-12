@@ -5,6 +5,7 @@ import {
   type ColorFieldFormat,
   type ColorFieldHueControl,
 } from '../../src/components/color-field/color-field.js';
+import { FieldMenus } from '../../src/components/field/menus/index.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
 import { AlphaScales } from './color-field-alpha-scales.js';
 import {
@@ -256,16 +257,17 @@ function Saved() {
   const [value, setValue] = useState<string | null>('#336699');
   return (
     <>
-      <ColorField
-        label="Theme"
-        value={value}
-        onChange={setValue}
-        committedValue={saved}
-        defaultValue="#000000"
-        menu={['clear', 'reset', 'set-default']}
-        showRestoreButton
-        data-lab-field="dirty"
-      />
+      <FieldMenus menu={['clear', 'reset', 'set-default']}>
+        <ColorField
+          label="Theme"
+          value={value}
+          onChange={setValue}
+          committedValue={saved}
+          defaultValue="#000000"
+          showRestoreButton
+          data-lab-field="dirty"
+        />
+      </FieldMenus>
       <Button onPress={() => setSaved(value)}>Save</Button>
       <LabOutput name="Saved">{saved ?? 'empty'}</LabOutput>
     </>

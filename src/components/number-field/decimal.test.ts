@@ -3,6 +3,7 @@ import {
   addDecimals,
   compareDecimals,
   isOnDecimalStep,
+  reachableDecimals,
   roundDecimal,
   snapDecimal,
   stepDecimal,
@@ -45,6 +46,27 @@ describe('exact decimals', () => {
     expect(roundDecimal('-2.349', 2, 'trunc')).toBe('-2.34');
     expect(roundDecimal('2.3', 2, 'halfExpand')).toBe('2.3');
     expect(roundDecimal('0.004', 2, 'halfExpand')).toBe('0');
+  });
+
+  it('UIC-NUMBER-FIELD-10.2 intersects a very fine grid without losing the origin or any digits', () => {
+    const origin = '9007199254740993.00000000000000000001';
+    const step = '0.00000000000000000003';
+    const range = reachableDecimals({ minValue: origin }, { origin, step }, 0);
+    expect(range?.grid).toEqual({ origin: '9007199254740994', step: '3' });
+    expect(range?.minValue).toBe('9007199254740994');
+  });
+
+  it('UIC-NUMBER-FIELD-10.3 keeps scaled values within bounds when there is no step', () => {
+    expect(reachableDecimals({ minValue: '0.01', maxValue: '0.29' }, null, 1)).toEqual({
+      minValue: '0.1',
+      maxValue: '0.2',
+      grid: null,
+    });
+    expect(reachableDecimals({ minValue: '-0.29', maxValue: '-0.01' }, null, 1)).toEqual({
+      minValue: '-0.2',
+      maxValue: '-0.1',
+      grid: null,
+    });
   });
 
   it('UIC-NUMBER-FIELD-10.1 UIC-NUMBER-FIELD-10.5 checks, snaps and steps on the grid within bounds', () => {

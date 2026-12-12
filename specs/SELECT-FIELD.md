@@ -27,7 +27,7 @@ Verification: `src/components/select-field/select-field.test.tsx`, `e2e/select-f
 
 ### UIC-SELECT-FIELD-1.4 - Restore, undo and menu
 
-The field base's restore button (given `showRestoreButton`), undo and redo chords and field menu shall apply to the select's value: Clear sets `null` for a single select and an empty list for a multiple select (the default `emptyValue`), and Set to default sets `defaultValue`.
+The field base's restore button (given `showRestoreButton`), undo and redo chords and optional field menu from `FieldMenus` shall apply to the select's value: Clear sets `null` for a single select and an empty list for a multiple select (the default `emptyValue`), and Set to default sets `defaultValue`.
 
 Implementation: `src/components/select-field/select-field.tsx`
 Verification: `src/components/select-field/select-field.test.tsx`, `e2e/select-field.spec.ts`

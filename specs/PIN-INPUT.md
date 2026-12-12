@@ -1,6 +1,6 @@
 # Pin Input
 
-`PinInput` is a [field](FIELD.md) for a short code of a fixed length, such as a PIN or a one-time code: one single-character input per character, in a group named by the label. Typing advances to the next cell, Backspace erases and moves back, the arrow keys move between cells, and a paste fills the cells from the focused one. It takes the field's props (`FieldInputProps<string>`), so it has a label and layout, a description, validation, dirty state and restore, undo and redo, and the field menu. A free-length text is a [Text Field](TEXT-FIELD.md) (with `type="password"` for a secret).
+`PinInput` is a [field](FIELD.md) for a short code of a fixed length, such as a PIN or a one-time code: one single-character input per character, in a group named by the label. Typing advances to the next cell, Backspace erases and moves back, the arrow keys move between cells, and a paste fills the cells from the focused one. It takes the field's props (`FieldInputProps<string>`), so it has a label and layout, a description, validation, dirty state and restore, undo and redo, and an optional field menu. A free-length text is a [Text Field](TEXT-FIELD.md) (with `type="password"` for a secret).
 
 ## UIC-PIN-INPUT-1 - Contract
 
@@ -113,7 +113,7 @@ Verification: `src/components/pin-input/pin-input.test.tsx`, `src/components/pin
 
 ### UIC-PIN-INPUT-2.7 - Field behaviour
 
-`PinInput` shall show each validation status, show dirty state, with a restore button given `showRestoreButton`, undo and redo with the field's chords from its cells, and offer the field menu, whose Clear empties the code.
+`PinInput` shall show each validation status, show dirty state, with a restore button given `showRestoreButton`, undo and redo with the field's chords from its cells, and, inside `FieldMenus`, offer the field menu, whose Clear empties the code.
 
 Implementation: `src/components/pin-input/pin-input.tsx`, `src/components/field/field.tsx`
 Verification: `src/components/pin-input/pin-input.test.tsx`, `e2e/pin-input.spec.ts`

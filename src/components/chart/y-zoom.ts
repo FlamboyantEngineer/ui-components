@@ -1,4 +1,3 @@
-import type { Key } from '../../core/props.js';
 import { clamp } from '../../utils/clamp.js';
 import type { ScaleInterval } from '../../utils/linear-scale.js';
 import { type ChartAxisScale, isAxisRange } from './numeric-axis.js';
@@ -108,12 +107,12 @@ export function findGutterAxis(
 
 /** Sets or clears one axis's range in a copy of the host's ranges. */
 export function replaceAxisRange(
-  ranges: ReadonlyMap<Key, ScaleInterval>,
-  axis: { id: Key; home: ScaleInterval },
+  ranges: ReadonlyMap<string, ScaleInterval>,
+  axis: { key: string; home: ScaleInterval },
   range: ScaleInterval,
 ) {
   const next = new Map(ranges);
-  if (range[0] === axis.home[0] && range[1] === axis.home[1]) next.delete(axis.id);
-  else next.set(axis.id, range);
+  if (range[0] === axis.home[0] && range[1] === axis.home[1]) next.delete(axis.key);
+  else next.set(axis.key, range);
   return next;
 }

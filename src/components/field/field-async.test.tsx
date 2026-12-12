@@ -1,5 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { deferred } from '../../../test/deferred.js';
 import { type FieldIssues, type FieldStateOptions, useFieldState } from './field-state.js';
 
 function renderField(options: FieldStateOptions<string>) {
@@ -66,10 +67,37 @@ describe('asynchronous validation', () => {
     expect(result.current.validation.message).toBe('A value is required.');
   });
 
-  it('UIC-FIELD-3.8 reports no issue for a check that fails', async () => {
-    const validateAsync = vi.fn(() => Promise.reject(new Error('offline')));
+  it('UIC-FIELD-3.8 blocks on rejection and retries the same value once', async () => {
+    const validateAsync = vi
+      .fn(() => Promise.resolve(null))
+      .mockRejectedValueOnce(new Error('offline'));
     const { result } = renderField({ defaultValue: 'free', validateAsync });
     await act(() => vi.advanceTimersByTimeAsync(10));
+    expect(result.current.validation).toEqual({
+      status: 'invalid',
+      message: 'This value could not be checked.',
+    });
+    expect(result.current.issues[0]?.validity).toBe('customError');
+    const retry = result.current.retryValidation;
+    act(() => retry?.());
+    expect(result.current.validation.status).toBe('pending');
+    expect(result.current.retryValidation).toBeUndefined();
+    await act(() => vi.advanceTimersByTimeAsync(10));
+    expect(validateAsync).toHaveBeenCalledTimes(2);
+    expect(validateAsync).toHaveBeenLastCalledWith('free', expect.any(AbortSignal));
+    act(() => retry?.());
+    expect(result.current.validation.status).toBe('valid');
+  });
+
+  it('UIC-FIELD-3.8 ignores a superseded rejection', async () => {
+    const wait = deferred<null>();
+    const validateAsync = vi.fn(() => Promise.resolve(null)).mockReturnValueOnce(wait.promise);
+    const { result } = renderField({ defaultValue: 'old', validateAsync });
+    await act(() => vi.advanceTimersByTimeAsync(10));
+    act(() => result.current.setValue('new'));
+    await act(() => vi.advanceTimersByTimeAsync(10));
+    await act(async () => wait.reject(new Error('offline')));
+    expect(result.current.retryValidation).toBeUndefined();
     expect(result.current.validation.status).toBe('valid');
   });
 
@@ -87,8 +115,8 @@ describe('asynchronous validation', () => {
     await act(() => vi.advanceTimersByTimeAsync(100));
     expect(validateAsync).toHaveBeenCalledTimes(1);
     expect(validateAsync).toHaveBeenLastCalledWith('the user', expect.any(AbortSignal));
-    expect(result.current.validation.status).toBe('valid');
-    expect(result.current.realtimeValidation.status).toBe('valid');
+    expect(result.current.validation.status).toBe('invalid');
+    expect(result.current.realtimeValidation.status).toBe('invalid');
     act(() => result.current.setValue('taken'));
     expect(result.current.realtimeValidation.status).toBe('pending');
     await act(() => vi.advanceTimersByTimeAsync(100));

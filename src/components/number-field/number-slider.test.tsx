@@ -6,6 +6,7 @@ import { elementOf, htmlElement } from '../../../test/elements.js';
 import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { Fieldset } from '../field/field.js';
+import { FieldMenus } from '../field/menus/index.js';
 import { Form } from '../form/form.js';
 import { NumberField, type NumberRange } from './number-field.js';
 import { keepThumbsApart } from './thumb-spacing.js';
@@ -577,17 +578,18 @@ describe('NumberField slider display', () => {
   it('UIC-NUMBER-FIELD-7.1 shows validation, restores, undoes and sets the default from the menu', async () => {
     const user = userEvent.setup();
     const { container } = render(
-      <NumberField
-        showRestoreButton
-        display="slider"
-        label="Volume"
-        committedValue={20}
-        defaultValue={50}
-        menu={['set-default']}
-        validate={(value) =>
-          (value ?? 0) > 20 ? { severity: 'warning', message: 'Louder than usual.' } : null
-        }
-      />,
+      <FieldMenus menu={['set-default']}>
+        <NumberField
+          showRestoreButton
+          display="slider"
+          label="Volume"
+          committedValue={20}
+          defaultValue={50}
+          validate={(value) =>
+            (value ?? 0) > 20 ? { severity: 'warning', message: 'Louder than usual.' } : null
+          }
+        />
+      </FieldMenus>,
     );
     const [thumb] = thumbs();
     await user.tab();

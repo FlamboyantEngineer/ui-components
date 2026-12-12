@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { Activity, type ReactNode, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -12,7 +12,7 @@ import { Button } from '../button/button.js';
 import { DropdownMenu } from '../dropdown-menu/dropdown-menu.js';
 import { Portal, PortalContainerProvider } from '../portal/portal.js';
 import { Section, SectionHeader } from '../section-header/section-header.js';
-import { Dialog, type DialogProps, DialogTrigger } from './dialog.js';
+import { Dialog, type DialogProps, type DialogRenderProps, DialogTrigger } from './dialog.js';
 import { isDialogPrimaryShortcut } from './dialog-shortcut.js';
 
 type HarnessProps = Omit<DialogProps, 'isOpen' | 'title'> & {
@@ -1062,6 +1062,80 @@ describe('Dialog', () => {
     });
   });
 
+  it('UIC-DIALOG-4.3 UIC-DIALOG-5.4 retires content callbacks on close, reopen and unmount', async () => {
+    const user = userEvent.setup();
+    const onPress = vi.fn();
+    const onOpenChange = vi.fn();
+    const save = vi.fn<(actions: DialogRenderProps) => void>();
+    const modal = (isOpen: boolean) => (
+      <Dialog
+        title="Draft"
+        isOpen={isOpen}
+        onOpenChange={onOpenChange}
+        primaryAction={{ label: 'Save', onPress }}
+      >
+        {(actions) => (
+          <button type="button" onClick={() => save(actions)}>
+            Remember
+          </button>
+        )}
+      </Dialog>
+    );
+    const { rerender, unmount } = render(modal(true));
+    await user.click(screen.getByRole('button', { name: 'Remember' }));
+    const first = requireDefined(save.mock.calls[0]?.[0]);
+    rerender(modal(false));
+    act(() => {
+      first.close();
+      first.runPrimaryAction();
+    });
+    rerender(modal(true));
+    act(() => {
+      first.close();
+      first.runPrimaryAction();
+    });
+    await user.click(screen.getByRole('button', { name: 'Remember' }));
+    const second = requireDefined(save.mock.calls[1]?.[0]);
+    unmount();
+    second.close();
+    second.runPrimaryAction();
+    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(onPress).not.toHaveBeenCalled();
+  });
+
+  it('UIC-DIALOG-4.3 UIC-DIALOG-6.3 uses the latest enabled primary action within an opening', async () => {
+    const user = userEvent.setup();
+    const previous = vi.fn();
+    const current = vi.fn();
+    const save = vi.fn<(run: () => void) => void>();
+    const modal = (onPress: () => void, isDisabled = false, actions?: ReactNode) => (
+      <Dialog
+        title="Draft"
+        isOpen
+        primaryAction={{ label: 'Save', onPress, isDisabled }}
+        actions={actions}
+      >
+        {({ runPrimaryAction }) => (
+          <button type="button" onClick={() => save(runPrimaryAction)}>
+            Remember
+          </button>
+        )}
+      </Dialog>
+    );
+    const { rerender } = render(modal(previous));
+    await user.click(screen.getByRole('button', { name: 'Remember' }));
+    const run = requireDefined(save.mock.calls[0]?.[0]);
+    rerender(modal(current, true));
+    act(run);
+    rerender(modal(current, false, 'Custom footer'));
+    act(run);
+    expect(current).not.toHaveBeenCalled();
+    rerender(modal(current));
+    await act(async () => run());
+    expect(previous).not.toHaveBeenCalled();
+    expect(current).toHaveBeenCalledOnce();
+  });
+
   describe('keyboard primary action', () => {
     it('UIC-DIALOG-6.1 accepts Enter with exactly one of Control or Command', () => {
       const base = { key: 'Enter', ctrlKey: true, metaKey: false, altKey: false, shiftKey: false };
@@ -1073,6 +1147,7 @@ describe('Dialog', () => {
       expect(isDialogPrimaryShortcut({ ...base, shiftKey: true })).toBe(false);
       expect(isDialogPrimaryShortcut({ ...base, repeat: true })).toBe(false);
       expect(isDialogPrimaryShortcut({ ...base, isComposing: true })).toBe(false);
+      expect(isDialogPrimaryShortcut({ ...base, keyCode: 229 })).toBe(false);
       expect(isDialogPrimaryShortcut({ ...base, defaultPrevented: true })).toBe(false);
       expect(isDialogPrimaryShortcut({ ...base, key: 'Escape' })).toBe(false);
     });
@@ -1095,6 +1170,9 @@ describe('Dialog', () => {
         </Dialog>,
       );
       await user.keyboard('{Enter}');
+      expect(onPress).not.toHaveBeenCalled();
+      // eslint-disable-next-line testing-library/prefer-user-event -- Modified Enter at the end of IME composition.
+      fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Enter', ctrlKey: true, keyCode: 229 });
       expect(onPress).not.toHaveBeenCalled();
       await user.keyboard('{Control>}{Shift>}{Enter}{/Shift}{/Control}');
       expect(onPress).not.toHaveBeenCalled();

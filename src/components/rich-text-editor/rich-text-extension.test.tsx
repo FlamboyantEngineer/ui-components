@@ -1,11 +1,19 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { NodeViewComponentProps } from '@handlewithcare/react-prosemirror';
-import { screen } from '@testing-library/react';
-import { Plugin } from 'prosemirror-state';
+import { act, render, screen } from '@testing-library/react';
+import { EditorState, Plugin } from 'prosemirror-state';
 import { describe, expect, it } from 'vitest';
-import { installEditorDom, renderEditor } from '../../../test/rich-text-fixtures.js';
+import {
+  editorView,
+  getContent,
+  installEditorDom,
+  renderEditor,
+  ViewProbe,
+} from '../../../test/rich-text-fixtures.js';
+import { getFieldUndo } from '../field/field.js';
 import { getRichTextKit } from './engine-schema.js';
+import { type RichTextDocument, RichTextEditor } from './rich-text-editor.js';
 import { createRichTextKit, type RichTextExtension } from './rich-text-extension.js';
 import { createRichTextSchema } from './rich-text-schema.js';
 
@@ -199,4 +207,82 @@ describe('RichTextEditor with extensions', () => {
     expect(callout).toHaveTextContent('Mind the step');
     expect(screen.getByRole('textbox', { name: 'Notes' })).toHaveAttribute('data-extended', 'true');
   });
+});
+
+const filteredSchema = createRichTextSchema({
+  extensions: [
+    {
+      name: 'punctuation',
+      plugins: [
+        {
+          name: 'punctuation',
+          priority: 900,
+          build: () => [
+            new Plugin({
+              filterTransaction: (tr) => !tr.doc.textContent.includes('X'),
+              appendTransaction: (_transactions, _before, state) =>
+                state.doc.textContent.endsWith('a')
+                  ? state.tr.insertText('!', state.doc.content.size - 1)
+                  : null,
+            }),
+          ],
+        },
+      ],
+    },
+  ],
+});
+
+it('UIC-RICH-TEXT-EDITOR-13.5 submits and reports only edits that survive the plugin pipeline', () => {
+  const changes: RichTextDocument[] = [];
+  render(
+    <form aria-label="Plan">
+      <RichTextEditor
+        name="notes"
+        label="Notes"
+        schema={filteredSchema}
+        onChange={(next) => changes.push(next)}
+      >
+        <ViewProbe />
+      </RichTextEditor>
+    </form>,
+  );
+  const view = editorView.current;
+  if (!view) throw new Error('Missing editor view');
+  const form = screen.getByRole<HTMLFormElement>('form', { name: 'Plan' });
+  const submitted = () => new FormData(form).get('notes');
+  const empty = submitted();
+  act(() => view.dispatch(view.state.tr.insertText('X')));
+  expect(changes).toEqual([]);
+  expect(submitted()).toBe(empty);
+  act(() => view.dispatch(view.state.tr.insertText('a')));
+  expect(getContent()).toHaveTextContent('a!');
+  expect(changes).toEqual([
+    { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'a!' }] }] },
+  ]);
+  expect(submitted()).toBe(JSON.stringify(changes[0]));
+  act(() => getFieldUndo(getContent())?.undo());
+  expect(submitted()).toBe(empty);
+  act(() => getFieldUndo(getContent())?.redo());
+  expect(submitted()).toBe(JSON.stringify(changes[0]));
+  expect(changes).toHaveLength(3);
+});
+
+it('UIC-RICH-TEXT-EDITOR-13.5 keeps batched controlled edits in one history', () => {
+  const { changes } = renderEditor({
+    value: { type: 'doc', content: [{ type: 'paragraph' }] },
+    schema: filteredSchema,
+    children: <ViewProbe />,
+  });
+  const view = editorView.current;
+  if (!view) throw new Error('Missing editor view');
+  const first = view.state.tr.insertText('b');
+  const second = EditorState.create({ doc: first.doc }).tr.insertText('a', 2);
+  act(() => {
+    view.dispatch(first.setMeta('async', true));
+    view.dispatch(second.setMeta('async', true));
+  });
+  expect(changes.map((doc) => doc.content?.[0]?.content?.[0]?.text)).toEqual(['b', 'ba!']);
+  expect(getContent()).toHaveTextContent('ba!');
+  act(() => getFieldUndo(getContent())?.undo());
+  expect(view.state.doc.firstChild?.content.size).toBe(0);
 });

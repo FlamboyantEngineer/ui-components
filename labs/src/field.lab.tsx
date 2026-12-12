@@ -5,7 +5,6 @@ import {
   Field,
   type FieldIssue,
   type FieldIssues,
-  type FieldMenuEntry,
   type FieldProps,
   FieldRestoreButton,
   type FieldStateOptions,
@@ -15,6 +14,7 @@ import {
   useFieldState,
   validateString,
 } from '../../src/components/field/field.js';
+import { type FieldMenuEntry, FieldMenus } from '../../src/components/field/menus/index.js';
 import { TextMatchProvider } from '../../src/components/text-match/text-match.js';
 import { PlusGlyph, RedoGlyph, UndoGlyph } from '../../src/core/glyphs.js';
 import type { Key } from '../../src/core/props.js';
@@ -30,7 +30,7 @@ import {
   PreviousValues,
 } from './field-custom-control-cases.js';
 import { FieldFormAssociationSection } from './field-form-association-cases.js';
-import { HelpFromMenu, MenuEverywhere, MenuIcons } from './field-menu-cases.js';
+import { HelpFromMenu, MenuEverywhere, MenuIcons, MenuOptIn } from './field-menu-cases.js';
 import { RestoreInFrameSection } from './field-restore-cases.js';
 import { fieldLayouts, type FieldStateName, fieldStates } from './field-states.js';
 import { TooltipMessagesSection } from './field-tooltip-cases.js';
@@ -443,14 +443,14 @@ function MenuField() {
   const [last, setLast] = useState('none');
   return (
     <>
-      <SampleField
-        label="Fruit"
-        options={{ defaultValue: 'Apple', committedValue: 'Pear', emptyValue: '' }}
-        menu={menu}
-        onMenuAction={(key: Key) => setLast(String(key))}
-        help="Right-click the field, or press Shift+F10 in it, for its menu."
-        data-lab-field="menu"
-      />
+      <FieldMenus menu={menu} onMenuAction={(key: Key) => setLast(String(key))}>
+        <SampleField
+          label="Fruit"
+          options={{ defaultValue: 'Apple', committedValue: 'Pear', emptyValue: '' }}
+          help="Right-click the field, or press Shift+F10 in it, for its menu."
+          data-lab-field="menu"
+        />
+      </FieldMenus>
       <LabOutput name="Menu">{last}</LabOutput>
     </>
   );
@@ -549,21 +549,22 @@ mountLab(
       title="Parts"
       description="Description, help, menu and a decoration slot holding a host badge."
     >
-      <SampleField
-        label="Variety"
-        options={{ committedValue: 'Gala', emptyValue: '' }}
-        start="Cox"
-        description="The apple variety grown in this orchard."
-        help="Varieties are listed in the orchard catalogue."
-        decoration={
-          <Badge tone="warning" variant="status" announce={false}>
-            Imported
-          </Badge>
-        }
-        menu={['clear', 'reset', 'help']}
-        showRestoreButton
-        data-lab-field="parts"
-      />
+      <FieldMenus menu={['clear', 'reset', 'help']}>
+        <SampleField
+          label="Variety"
+          options={{ committedValue: 'Gala', emptyValue: '' }}
+          start="Cox"
+          description="The apple variety grown in this orchard."
+          help="Varieties are listed in the orchard catalogue."
+          decoration={
+            <Badge tone="warning" variant="status" announce={false}>
+              Imported
+            </Badge>
+          }
+          showRestoreButton
+          data-lab-field="parts"
+        />
+      </FieldMenus>
     </LabSection>
     <LabSection
       title="Missing and unreadable measurements"
@@ -588,7 +589,9 @@ mountLab(
       title="A custom control"
       description="A reminder built with useFieldControl and toAriaControlProps: a library switch and a minutes input. The value contract makes an off reminder empty (so the required field asks for one) and treats two off reminders as the same, whatever minutes they kept. The field commits on blur only when focus leaves it: Tab from the switch to the minutes, to the field menu and into its popup commits nothing; leaving the field commits once."
     >
-      <CustomControl />
+      <FieldMenus>
+        <CustomControl />
+      </FieldMenus>
     </LabSection>
     <LabSection
       title="A control's own history"
@@ -633,6 +636,12 @@ mountLab(
       <UndoToolbar />
     </LabSection>
     <LabSection
+      title="Opting in to field menus"
+      description="Fields keep the browser’s editing commands by default. Only Search term uses FieldMenus here. Right-click it or press Shift+F10 and choose Clear recent searches to keep the current text. The built-in Clear empties the field."
+    >
+      <MenuOptIn />
+    </LabSection>
+    <LabSection
       title="Field menu"
       description="The field's context menu: right-click the field, long-press it, or press Shift+F10 in it. Clear empties it, Reset puts back the committed value (Pear), Set to default puts back the default (Apple); Help and a custom entry follow. Right-clicking the text inside the input opens it too."
     >
@@ -642,7 +651,9 @@ mountLab(
       title="Menu everywhere in the field"
       description="Right-click directly on the text inside each control (an input, a text area, a number and editable content), long-press it, or press Shift+F10 in it: the field menu opens, not the browser's. Edit a value first: opening the menu keeps the caret and the unsaved edit, and Reset puts back the value the field started with."
     >
-      <MenuEverywhere />
+      <FieldMenus>
+        <MenuEverywhere />
+      </FieldMenus>
     </LabSection>
     <LabSection
       title="Menu icons"
@@ -654,7 +665,9 @@ mountLab(
       title="Help from the menu"
       description="A field with help offers Help at the end of its menu. Right-click a field or press Shift+F10 in it and choose Help: the help shows in a tooltip, against the help button or, for the fields without one (Grower and Crates), against the control, which the help then describes. Escape, typing, a press elsewhere or leaving the field hides it. The button above changes the help or takes it away, and the menus follow."
     >
-      <HelpFromMenu />
+      <FieldMenus>
+        <HelpFromMenu />
+      </FieldMenus>
     </LabSection>
     <LabSection title="String rules" description="Length, format and trimming rules.">
       <NameField />
@@ -672,13 +685,14 @@ mountLab(
       title="Moving inside a field"
       description="A required field in blur mode: Tab to its help button, or open its menu with Shift+F10, and the message waits until focus leaves the field."
     >
-      <SampleField
-        label="Town"
-        options={{ defaultValue: '', isRequired: true, validationMode: 'blur' }}
-        help="The town the order ships to."
-        menu={['clear', 'reset', 'help']}
-        data-lab-field="blur-parts"
-      />
+      <FieldMenus menu={['clear', 'reset', 'help']}>
+        <SampleField
+          label="Town"
+          options={{ defaultValue: '', isRequired: true, validationMode: 'blur' }}
+          help="The town the order ships to."
+          data-lab-field="blur-parts"
+        />
+      </FieldMenus>
     </LabSection>
     <LabSection
       title="Several issues"
@@ -705,7 +719,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="Asynchronous check"
-      description="Checked 300 ms after typing stops and answered after 500 ms; ada and grace are taken. Returning to a value or switching validators checks again. A handle with a space makes the check throw before it starts: the field stops validating and shows no message."
+      description="The check starts 300 ms after typing stops and answers 500 ms later. Ada and Grace are taken. A space inside the handle simulates an unavailable check. Retry to check the same handle again or remove the space to let the check finish."
     >
       <AsyncHandle />
     </LabSection>

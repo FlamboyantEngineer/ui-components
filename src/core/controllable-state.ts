@@ -29,7 +29,7 @@ export function useControlledHandover<T>(
   if (wasControlled === isControlled) return;
   setWasControlled(isControlled);
   if (isControlled) return;
-  setOwn((own) => last.value ?? own);
+  setOwn((own) => (last.value === undefined ? own : last.value));
   warnInDevelopment(
     'A component went from controlled to uncontrolled: its value became undefined. It keeps the last controlled value; pass a default instead of undefined, or keep it controlled.',
   );

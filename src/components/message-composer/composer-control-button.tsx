@@ -4,12 +4,12 @@
 // composer is compact (specs/MESSAGE-COMPOSER.md, UIC-MESSAGE-COMPOSER-6.4).
 import type { ReactNode } from 'react';
 import { ChevronDownGlyph } from '../../core/glyphs.js';
-import { Button, type ButtonProps } from '../button/button.js';
+import { Button, type ButtonCommandProps } from '../button/button.js';
 import { hasIcon, type IconSource } from '../icon/icon.js';
 import { useMessageComposerControls } from './composer-controls.js';
 
 interface ComposerControlButtonProps extends Omit<
-  ButtonProps,
+  ButtonCommandProps,
   'variant' | 'size' | 'icon' | 'startIcon' | 'endIcon' | 'label' | 'tooltip' | 'children'
 > {
   /** Drawn before the label. */

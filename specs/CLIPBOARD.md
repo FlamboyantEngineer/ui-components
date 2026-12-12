@@ -27,10 +27,10 @@ Verification: `src/utils/clipboard.test.ts`
 
 ### UIC-CLIPBOARD-1.4 - Withdrawn copies
 
-With `signal`, `copyText` and `copyRichText` shall skip the selection fallback once the signal is aborted, resolving false or `failed` when the asynchronous write is missing or refused. A write the browser has already taken cannot be withdrawn: the library only prevents the fallback copy it would start itself.
+With `signal`, `copyText` and `copyRichText` shall start no new write after cancellation, including an initial write, the plain text fallback after a rich refusal and a selection fallback. A cancelled attempt resolves false or `failed` unless a write already submitted to the browser succeeds.
 
 Implementation: `src/utils/clipboard.ts`
-Verification: `src/utils/clipboard.test.ts`
+Verification: `src/utils/clipboard.test.ts`, `e2e/copy-button.spec.ts`
 
 ### UIC-CLIPBOARD-1.5 - The owner's window
 

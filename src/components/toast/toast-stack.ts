@@ -201,7 +201,7 @@ interface StackExpansion {
   isExpanded: boolean;
   /** Expanded, or the region's page is hidden: the toasts' timers hold. */
   isPaused: boolean;
-  regionProps: HTMLAttributes<HTMLElement> & { ref: RefObject<HTMLElement | null> };
+  regionProps: HTMLAttributes<HTMLDivElement> & { ref: RefObject<HTMLDivElement | null> };
 }
 
 /**
@@ -212,7 +212,7 @@ interface StackExpansion {
  * a region left without toasts has neither. `regionProps` go on the region element.
  */
 export function useStackExpanded(hasToasts: boolean): StackExpansion {
-  const ref = useRef<HTMLElement>(null);
+  const ref = useRef<HTMLDivElement>(null);
   const [isFocused, setFocused] = useState(false);
   const [isHovered, setHovered] = useState(false);
   const pointer = useStackPointer(ref, { hasToasts, isHovered: hasToasts && isHovered });

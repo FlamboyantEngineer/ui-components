@@ -1,5 +1,6 @@
-import { act, render, screen, within } from '@testing-library/react';
+import { act, render, renderHook, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import { Activity, type ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   push,
@@ -7,11 +8,13 @@ import {
   settle,
   textMessage,
 } from '../../../test/chat-controller-fixtures.js';
+import { deferred } from '../../../test/deferred.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { ChatMessage, ChatTranscript } from '../chat-transcript/chat-transcript.js';
 import {
   type ChatSendFunction,
   type ChatStreamEvent,
+  type ChatUploadFunction,
   useChatController,
 } from './chat-controller.js';
 import { ChatToolCall } from './chat-tool-call.js';
@@ -468,6 +471,57 @@ describe('useChatController runs', () => {
     ]);
   });
 
+  it('UIC-CHAT-14.1 interrupts uploads when hidden and retries the original file on request', async () => {
+    const first = deferred<{ url: string }>();
+    const retry = deferred<{ url: string }>();
+    const upload = vi
+      .fn<ChatUploadFunction>()
+      .mockReturnValueOnce(first.promise)
+      .mockResolvedValueOnce({ url: 'done' })
+      .mockReturnValueOnce(retry.promise)
+      .mockReturnValueOnce(new Promise(() => {}));
+    const calls = upload.mock.calls;
+    let mode: 'hidden' | 'visible' = 'visible';
+    const { result, rerender, unmount } = renderHook(
+      () =>
+        useChatController({ upload, currentUserId: 'ana', assistantId: 'helper', send: vi.fn() }),
+      {
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <Activity mode={mode}>{children}</Activity>
+        ),
+      },
+    );
+    const file = new File(['pixels'], 'soup.png');
+    const notes = new File(['text'], 'notes.txt');
+    act(() => result.current.props.onAttach?.([file, notes]));
+    await settle();
+    mode = 'hidden';
+    rerender();
+    expect(calls[0]?.[1].signal.aborted).toBe(true);
+    mode = 'visible';
+    rerender();
+    expect(result.current.props.attachments).toMatchObject([
+      { status: 'error' },
+      { status: 'complete' },
+    ]);
+    expect(calls).toHaveLength(2);
+    const id = result.current.props.attachments[0]?.id ?? '';
+    act(() => result.current.props.onRetryAttachment?.(id));
+    expect(calls[2]?.[0]).toBe(file);
+    first.resolve({ url: 'late' });
+    await settle();
+    expect(result.current.props.attachments[0]?.status).toBe('uploading');
+    retry.resolve({ url: 'retried' });
+    await settle();
+    expect(result.current.props.attachments[0]).toMatchObject({
+      url: 'retried',
+      status: 'complete',
+    });
+    act(() => result.current.props.onAttach?.([notes]));
+    unmount();
+    expect(calls[3]?.[1].signal.aborted).toBe(true);
+  });
+
   it('UIC-CHAT-12.3 stops the reply when its component unmounts', () => {
     const { result, at, unmount } = renderController();
     act(() => result.current.send({ text: 'Plan dinner' }));
@@ -500,7 +554,11 @@ function Conversation() {
           <ChatMessage key={message.id} id={message.id} status={message.status}>
             {message.parts.map((part, index) =>
               part.type === 'tool-call' ? (
-                <ChatToolCall key={part.id} {...part} onApprove={() => props.onApprove(part.id)} />
+                <ChatToolCall
+                  key={part.id}
+                  {...part}
+                  onApprove={() => props.onApprove({ messageId: message.id, partId: part.id })}
+                />
               ) : part.type === 'text' ? (
                 <p key={index}>{part.text}</p>
               ) : null,
@@ -630,9 +688,10 @@ describe('useChatController props', () => {
       { type: 'approval-request', id: 'call-1', await: true },
     );
     const waiting = at().context.waitFor('call-1');
+    const messageId = requireDefined(result.current.messages[1]).id;
     act(() => result.current.resetConversation([textMessage('b1', 'ana', 'Fresh start')]));
     await expect(waiting).rejects.toThrow();
-    act(() => result.current.props.onApprove('call-1'));
+    act(() => result.current.props.onApprove({ messageId, partId: 'call-1' }));
     await settle();
     expect(send).toHaveBeenCalledTimes(1);
     expect(result.current.messages).toEqual([textMessage('b1', 'ana', 'Fresh start')]);

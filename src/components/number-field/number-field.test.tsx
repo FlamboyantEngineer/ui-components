@@ -7,6 +7,7 @@ import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
 import { Button } from '../button/button.js';
+import { FieldMenus } from '../field/menus/index.js';
 import { type NumberEntryFieldProps, NumberField } from './number-field.js';
 
 function root(container: HTMLElement) {
@@ -396,7 +397,11 @@ describe('NumberField', () => {
 
   it('UIC-NUMBER-FIELD-2.3 clears and sets the default from the field menu', async () => {
     const user = userEvent.setup();
-    const { container } = render(<SavedField defaultValue={2} menu={['clear', 'set-default']} />);
+    const { container } = render(
+      <FieldMenus menu={['clear', 'set-default']}>
+        <SavedField defaultValue={2} />
+      </FieldMenus>,
+    );
     const input = screen.getByRole('textbox');
     await chooseFieldMenuItem(user, input, 'Clear');
     expect(input).toHaveValue('');

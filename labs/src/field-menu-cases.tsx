@@ -1,9 +1,37 @@
 import { useState } from 'react';
+import { FieldMenus } from '../../src/components/field/menus/index.js';
 import { NumberField } from '../../src/components/number-field/number-field.js';
 import { RichTextEditor } from '../../src/components/rich-text-editor/rich-text-editor.js';
 import { TextField } from '../../src/components/text-field/text-field.js';
 import { CopyGlyph, StarGlyph } from '../../src/core/glyphs.js';
 import { shortNote } from './rich-text-editor-cases.js';
+
+/** The same value with native editing and with a field menu scoped to one control. */
+export function MenuOptIn() {
+  const [recent, setRecent] = useState('Apple, Fig');
+  return (
+    <div style={{ display: 'grid', gap: 12, maxWidth: 420 }}>
+      <TextField
+        label="Native editing"
+        defaultValue="Pear"
+        showHelpButton={false}
+        help="Right-click for the browser’s editing commands."
+      />
+      <FieldMenus
+        menu={[
+          { id: 'clear', label: 'Clear recent searches', onAction: () => setRecent('None') },
+          'clear',
+          'reset',
+        ]}
+      >
+        <TextField label="Search term" defaultValue="Pear" />
+      </FieldMenus>
+      <p>
+        Recent searches: <output data-lab-output="recent-searches">{recent}</output>
+      </p>
+    </div>
+  );
+}
 
 /**
  * One field of each kind of control, whose menu opens from anywhere in the field: the label, the
@@ -55,15 +83,13 @@ export function MenuIcons() {
   const [last, setLast] = useState('none');
   return (
     <div data-lab-menu-icons style={{ display: 'grid', gap: 12, maxWidth: 420 }}>
-      <TextField
-        label="Default icons"
-        defaultValue="Pear"
+      <FieldMenus
         menu={['clear', 'reset', 'set-default', { id: 'copy', label: 'Copy value' }]}
         onMenuAction={(key) => setLast(String(key))}
-      />
-      <TextField
-        label="Host icons"
-        defaultValue="Pear"
+      >
+        <TextField label="Default icons" defaultValue="Pear" />
+      </FieldMenus>
+      <FieldMenus
         menu={[
           'clear',
           'reset',
@@ -72,13 +98,15 @@ export function MenuIcons() {
         ]}
         menuIcons={{ clear: StarGlyph, reset: null }}
         onMenuAction={(key) => setLast(String(key))}
-      />
-      <NumberField
-        label="Without icons"
-        defaultValue={12}
+      >
+        <TextField label="Host icons" defaultValue="Pear" />
+      </FieldMenus>
+      <FieldMenus
         menuIcons={{ clear: null, reset: null }}
         onMenuAction={(key) => setLast(String(key))}
-      />
+      >
+        <NumberField label="Without icons" defaultValue={12} />
+      </FieldMenus>
       <p>
         Last action: <output data-lab-output="field-menu-icons">{last}</output>
       </p>

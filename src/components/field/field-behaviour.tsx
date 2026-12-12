@@ -1,10 +1,10 @@
 'use client';
 
-// The field root's behaviour: focus, leaving, undo, form binding, autofocus, its context menu and
-// its message tooltip.
+// The field root manages focus, leaving, undo, form binding, autofocus and tooltips.
 
 import {
   type FocusEvent,
+  type KeyboardEvent,
   type Ref,
   useCallback,
   useContext,
@@ -12,7 +12,6 @@ import {
   useRef,
   useState,
 } from 'react';
-import type { Key } from '../../core/props.js';
 import { DialogEnteringContext } from '../../utils/dialog-entering.js';
 import { getComposedActiveElement, isFocusLost } from '../../utils/focus-target.js';
 import { findOwnerDocument } from '../../utils/owner-window.js';
@@ -28,10 +27,7 @@ import {
   useFieldFormBinding,
 } from './field-form.js';
 import { useFieldHelpTooltip } from './field-help.js';
-import { useFieldContextMenu, useFieldMenu } from './field-menu.js';
-import type { FieldMenuEntry, FieldMenuIcons } from './field-menu-entries.js';
 import { type FieldMessageDisplay, useFieldMessageTooltip } from './field-message-tooltip.js';
-import type { FieldRestoreEntry } from './field-restore-entries.js';
 import { useFieldRoot } from './field-root.js';
 import type { FieldState } from './field-state.js';
 import { useFieldUndo } from './field-undo.js';
@@ -94,9 +90,6 @@ function useAutoFocus(autoFocus: boolean | undefined, slots: FieldSlots) {
 
 interface FieldBehaviourOptions {
   label: string;
-  menu: readonly FieldMenuEntry[];
-  menuIcons?: FieldMenuIcons | undefined;
-  onMenuAction: ((key: Key) => void) | undefined;
   commitOnBlur: boolean;
   autoFocus: boolean | undefined;
   messageDisplay: FieldMessageDisplay;
@@ -110,13 +103,11 @@ interface FieldBehaviourOptions {
   onLeave: (() => void) | undefined;
   /** The id of the form the field's inputs name, when it names one. */
   form: string | undefined;
-  /** The values the field's markers can put back, which its menu offers after Reset. */
-  restoreEntries: readonly FieldRestoreEntry[];
 }
 
 /**
  * Everything the field root does besides drawing its parts: the props its element takes, whether
- * focus is in it, its context menu element and whether its message tooltip is open.
+ * focus is in it, its help and message tooltips.
  */
 export function useFieldBehaviour(
   state: FieldState<unknown>,
@@ -134,32 +125,25 @@ export function useFieldBehaviour(
     { hasHelp: options.hasHelp, isFocused: focus.isFocused, isDisabled: state.isDisabled },
     getRoot,
   );
-  const menuModel = useFieldMenu(state, options.label, {
-    ...options,
-    onHelp: options.hasHelp ? help.open : undefined,
-  });
   const tooltip = useFieldMessageTooltip(
     options.messageDisplay,
     state.validation.message ?? null,
     focus.isFocused,
   );
   const rootRef = useMergedRefs(slots.ref('root'), options.ref);
-  const contextMenu = useFieldContextMenu(menuModel, {
-    ref: rootRef,
-    onKeyDown: (event) => {
-      onKeyDown(event);
-      tooltip.onKeyDown(event);
-    },
-    focusControl: () => focusControl(slots.read('control')),
-  });
   return {
     isFocused: focus.isFocused,
     isTooltipOpen: tooltip.isOpen,
     help,
     getRoot,
-    menu: contextMenu.menu,
+    onHelp: options.hasHelp ? help.open : undefined,
+    focusControl: () => focusControl(slots.read('control')),
     rootProps: {
-      ...contextMenu.targetProps,
+      ref: rootRef,
+      onKeyDown: (event: KeyboardEvent<HTMLElement>) => {
+        onKeyDown(event);
+        tooltip.onKeyDown(event);
+      },
       ...tooltip.rootProps,
       onKeyDownCapture: help.onKeyDownCapture,
       onFocus: (event: FocusEvent) => {

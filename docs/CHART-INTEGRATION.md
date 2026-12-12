@@ -61,6 +61,8 @@ Dragging a cursor snaps its x coordinate to an acquired sample within 8 plot pix
 
 For host-controlled movable cursors, pass `cursors` and `onCursorsChange`. Each item has a unique stable `id` and a numeric `value` in source units; the cursors with ids `A` and `B` are the measuring pair. Supply an optional `label` for the displayed name. Operators can click a cursor name in the readout to rename it. Store the list from `onCursorsChange` to retain names between sessions. Insert a cursor from the plot menu, or delete it from its line or readout row.
 
+Use `getYAxisKey(channel, layout)` from the chart entry point to look up a channel's range in the map from `onYRangesChange` and to set `yRanges` or `defaultYRanges`. For example, `ranges.get(getYAxisKey(voltageChannel, 'overlay'))` reads the range shared by the probes on that voltage axis. A current channel can use the same axis name with a different unit and zoom separately.
+
 For frequency data, set `xScale="log"`, supply frequencies in Hz and format labels as desired. A channel can independently set `yScale="log"`. A logarithmic axis needs positive coordinates. Supply linear y values for a linear dB axis when the host already expresses amplitude in decibels.
 
 ## Add a calculated readout

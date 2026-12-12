@@ -8,6 +8,7 @@ import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { Fieldset } from '../field/field.js';
+import { FieldMenus } from '../field/menus/index.js';
 import { Form } from '../form/form.js';
 import { DateTimeField } from './date-time-field.js';
 
@@ -479,12 +480,14 @@ describe('DateTimeField field', () => {
     const user = userEvent.setup();
     const onCommit = vi.fn();
     renderInLocale(
-      <DateTimeField
-        showRestoreButton
-        label="Due"
-        committedValue="2026-04-13"
-        onCommit={onCommit}
-      />,
+      <FieldMenus>
+        <DateTimeField
+          showRestoreButton
+          label="Due"
+          committedValue="2026-04-13"
+          onCommit={onCommit}
+        />
+      </FieldMenus>,
     );
     act(() => segment(/^day/).focus());
     await user.keyboard('{ArrowUp}{Enter}');

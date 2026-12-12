@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { TextField } from '../../../test/field-fixtures.js';
 import { type FieldUndo, getFieldUndo, registerFieldUndo } from './field-undo.js';
+import { FieldMenus } from './menus/index.js';
 
 function TwoFields() {
   return (
@@ -121,7 +122,11 @@ describe('Field undo and redo', () => {
 
   it('UIC-FIELD-5.2 ignores chords pressed in the menu the field opened', async () => {
     const user = userEvent.setup();
-    render(<TwoFields />);
+    render(
+      <FieldMenus>
+        <TwoFields />
+      </FieldMenus>,
+    );
     const fruit = screen.getByRole('textbox', { name: 'Fruit' });
     await user.type(fruit, 's');
     await user.keyboard('{Shift>}{F10}{/Shift}');

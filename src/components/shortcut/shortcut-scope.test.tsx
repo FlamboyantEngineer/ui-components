@@ -92,6 +92,32 @@ describe('ShortcutScope and useShortcut', () => {
     expect(ran.mock.calls).toEqual([['Second'], ['First']]);
   });
 
+  it('UIC-SHORTCUT-4.1 lets an outer scope silence a global shortcut without blocking a fallback', async () => {
+    const user = userEvent.setup();
+    const ran = vi.fn();
+    const actions = (isDisabled: boolean) => (
+      <>
+        <Action name="Document" shortcut="X" onPress={ran} />
+        <ShortcutScope isDisabled={isDisabled}>
+          <ShortcutScope>
+            <Action name="Global" shortcut="X" onPress={ran} isGlobal />
+          </ShortcutScope>
+        </ShortcutScope>
+      </>
+    );
+    const { rerender } = render(actions(false));
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'Document' })).toHaveFocus();
+    await user.keyboard('x');
+    rerender(actions(true));
+    await user.keyboard('x');
+    await user.tab();
+    await user.keyboard('x');
+    rerender(actions(false));
+    await user.keyboard('x');
+    expect(ran.mock.calls).toEqual([['Global'], ['Document'], ['Document'], ['Global']]);
+  });
+
   it('UIC-SHORTCUT-4.2 leaves a press in a modal to the scopes within it, and a handled press alone', () => {
     const ran = vi.fn();
     render(

@@ -30,7 +30,7 @@ describe('JSON tree', () => {
             start: 25,
             end: 34,
             items: [
-              { kind: 'scalar', start: 26, end: 27, value: 1 },
+              { kind: 'scalar', start: 26, end: 27, value: { sign: 1, digits: '1', places: 1 } },
               { kind: 'scalar', start: 29, end: 33, value: null },
             ],
           },
@@ -51,7 +51,12 @@ describe('JSON tree', () => {
       if (array?.kind !== 'array') throw new Error('Expected an array');
       node = array.items[0] ?? null;
     }
-    expect(node).toEqual({ kind: 'scalar', value: 1, start: depth * 6, end: depth * 6 + 1 });
+    expect(node).toEqual({
+      kind: 'scalar',
+      value: { sign: 1, digits: '1', places: 1 },
+      start: depth * 6,
+      end: depth * 6 + 1,
+    });
   });
 
   it('UIC-CODE-EDITOR-13.2 finds the key or value at the caret in text that may not parse yet', () => {

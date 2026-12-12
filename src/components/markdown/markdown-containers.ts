@@ -27,7 +27,7 @@ interface CollectedItem {
   next: number;
 }
 
-const taskMarker = /^\[([ xX])\][ \t\0]+(?=[^\s\0])/;
+export const taskMarker = /^\[([ xX])\][ \t\0]+(?=[^\s\0])/;
 
 /**
  * A paragraph continuation line without the container's marker or indentation: the container's

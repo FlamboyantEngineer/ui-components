@@ -12,7 +12,26 @@ import { createJsonCodec, numberCodec } from '../../src/utils/index.js';
 
 function StoredCounter({ storageKey }: { storageKey: string }) {
   const [count, setCount] = usePersistentState(storageKey, 0, { codec: numberCodec });
-  return <Button onPress={() => setCount((value) => value + 1)}>Stored count {count}</Button>;
+  const [pending, setPending] = useState<(() => void) | null>(null);
+  return (
+    <>
+      <Button onPress={() => setCount((value) => value + 1)}>Stored count {count}</Button>
+      <Button onPress={() => setPending(() => () => setCount((value) => value + 1))}>
+        Queue increment
+      </Button>
+      <Button
+        isDisabled={!pending}
+        focusableWhenDisabled
+        onPress={() => {
+          pending?.();
+          setPending(null);
+        }}
+      >
+        Finish increment
+      </Button>
+      <p>Switch the key or storage before finishing to discard the queued increment.</p>
+    </>
+  );
 }
 
 /** Each adapter and key keeps its own counter, including after switching away and back. */

@@ -26,7 +26,7 @@ interface ReplyStreamProps {
   /** The reply's message id. */
   messageId: string;
   /** Decides a tool call that waits for approval; shows Approve and Deny. */
-  onDecide?: ((callId: string) => void) | undefined;
+  onDecide?: (() => void) | undefined;
 }
 
 /** One tick of Play, in milliseconds. */

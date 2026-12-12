@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useText } from '../../core/provider.js';
 import { chatWidgetStrings, commonStrings, contentStrings } from '../../core/strings/index.js';
 import { isThenable } from '../../utils/is-thenable.js';
@@ -29,59 +29,48 @@ interface ChatQueueProps {
   removals: ChatQueueRemovals;
 }
 
-/** The removals of queued messages the host has not answered yet. */
-interface ChatQueueRemovals {
-  /** The queue as the next change builds on it: without the messages being removed. */
-  without: (queue: readonly ChatQueuedMessage[]) => ChatQueuedMessage[];
-  /** Counts the message `id` as being removed until the host's answer `result` settles. */
-  hold: <T>(id: string, result: T) => T;
-}
-
-/**
- * Remembers which queued messages the host is still removing, so a change made meanwhile (another
- * removal, a saved edit) replaces the queue without them rather than bringing them back.
- */
-export function useChatQueueRemovals(): ChatQueueRemovals {
-  const removing = useRef(new Set<string>());
-  return useMemo(
-    () => ({
-      without: (queue) => queue.filter((entry) => !removing.current.has(entry.id)),
-      hold(id, result) {
-        if (!isThenable(result)) return result;
-        removing.current.add(id);
-        const release = () => removing.current.delete(id);
-        result.then(release, release);
-        return result;
-      },
-    }),
-    [],
-  );
-}
-
-/** A steer the host has not accepted yet, in the conversation it was started in. */
-interface PendingSteer {
+interface PendingQueueAction {
   id: string;
   conversationId: string | undefined;
 }
 
-/**
- * The queued message of the shown conversation whose steer the host has not accepted yet, while
- * its other Steer buttons wait for it, and the press that starts one: its button shows its own
- * wait. Each steer waits in its own conversation, so another conversation's buttons stay free.
- */
-function useSteering(options: ChatQueueProps['options'], track: ChatProgress['track']) {
-  const { conversationId } = options;
-  const [steers, setSteers] = useState<readonly PendingSteer[]>([]);
-  const latestConversation = useLatest(conversationId);
-  const steer = (id: string) => {
-    const result = track('steer', options.onSteer?.(id));
-    if (!isThenable(result)) return undefined;
-    const entry = { id, conversationId: latestConversation.current };
-    setSteers((list) => [...list, entry]);
-    const settle = () => setSteers((list) => list.filter((item) => item !== entry));
-    return Promise.resolve(result).finally(settle);
+/** The conversation may switch away and back while the host still owns an action. */
+function usePendingQueueActions(conversationId: string | undefined) {
+  const [pending, setPending] = useState<readonly PendingQueueAction[]>([]);
+  const hold = <T,>(id: string, result: T): T => {
+    if (!isThenable(result)) return result;
+    const entry = { conversationId, id };
+    setPending((list) => [...list, entry]);
+    const release = () => setPending((list) => list.filter((item) => item !== entry));
+    result.then(release, release);
+    return result;
   };
-  const steeringId = steers.find((entry) => entry.conversationId === conversationId)?.id;
+  const ids = new Set(
+    pending.filter((item) => item.conversationId === conversationId).map((item) => item.id),
+  );
+  return { ids, hold };
+}
+
+interface ChatQueueRemovals {
+  isRemoving: (id: string) => boolean;
+  /** A saved edit, reorder or removal must not bring back a message still being removed. */
+  without: (queue: readonly ChatQueuedMessage[]) => readonly ChatQueuedMessage[];
+  hold: <T>(id: string, result: T) => T;
+}
+
+export function useChatQueueRemovals(conversationId: string | undefined): ChatQueueRemovals {
+  const { ids, hold } = usePendingQueueActions(conversationId);
+  return {
+    isRemoving: (id) => ids.has(id),
+    without: (queue) => (ids.size === 0 ? queue : queue.filter((entry) => !ids.has(entry.id))),
+    hold,
+  };
+}
+
+function useSteering(options: ChatQueueProps['options'], track: ChatProgress['track']) {
+  const { ids, hold } = usePendingQueueActions(options.conversationId);
+  const steer = (id: string) => hold(id, track('steer', options.onSteer?.(id)));
+  const [steeringId] = ids;
   return { steeringId, steer };
 }
 
@@ -147,7 +136,8 @@ export function ChatQueue({ options, state, track, removals }: ChatQueueProps) {
       <ol {...hooks.slot('queue-list')} aria-labelledby={labelId}>
         {queue.map((entry, index) => (
           <ChatQueueItem
-            key={entry.id}
+            key={JSON.stringify([options.conversationId, entry.id])}
+            isRemoving={removals.isRemoving(entry.id)}
             entry={entry}
             position={index + 1}
             isEditing={entry.id === editingId}

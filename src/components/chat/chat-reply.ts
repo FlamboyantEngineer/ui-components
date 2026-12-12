@@ -1,7 +1,7 @@
 // Pure operations on the conversation for the reader's side: their messages, prompts and responses.
 
 import type { ChatQueuedMessage } from './chat-controller-state.js';
-import type { ChatMessageData, ChatPart } from './chat-parts.js';
+import type { ChatMessageData, ChatPart, ChatRequestTarget } from './chat-parts.js';
 import type { ChatQuestionAnswer } from './chat-question.js';
 import type { ChatToolCallApproval, ChatToolCallDecision } from './chat-tool-call.js';
 
@@ -49,18 +49,14 @@ function takesResponse(part: ChatPart, id: string, response: ChatReaderResponse)
   return part.id === id && isAwaitingReader(part) && fitsResponse(part, response);
 }
 
-/**
- * The index of the last message holding the part `id` that waits for the reader and that the
- * response fits, or -1.
- */
+/** Only the targeted message may accept a matching response. */
 export function findAwaitingMessage(
   messages: readonly ChatMessageData[],
-  id: string,
+  { messageId, partId }: ChatRequestTarget,
   response: ChatReaderResponse,
-): number {
-  return messages.findLastIndex((message) =>
-    message.parts.some((part) => takesResponse(part, id, response)),
-  );
+): ChatMessageData | undefined {
+  const message = messages.find((entry) => entry.id === messageId);
+  return message?.parts.some((part) => takesResponse(part, partId, response)) ? message : undefined;
 }
 
 /** The response that dismisses a part waiting for the reader: a denial, or a dismissed card. */

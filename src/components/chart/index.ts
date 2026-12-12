@@ -56,7 +56,12 @@ export type {
   LinkedChartMeasurementRow,
   LinkedChartMeasurements,
 } from './linked-measurements.js';
-export type { LinkedChartLayout, LinkedChartReading, LinkedChartReadout } from './linked-model.js';
+export {
+  getYAxisKey,
+  type LinkedChartLayout,
+  type LinkedChartReading,
+  type LinkedChartReadout,
+} from './linked-model.js';
 export type { LinkedChartMark } from './mark-selection.js';
 export type { ChartAxisScale, ChartViewportProps } from './numeric-axis.js';
 export type { ChartLegendPlacement } from './plot-with-legend.js';

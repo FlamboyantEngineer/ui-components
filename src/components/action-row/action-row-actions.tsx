@@ -12,7 +12,7 @@ import { toOverflowMenuEntry } from '../../utils/overflow-menu-entry.js';
 import { renderCaretKeyToolbar } from '../../utils/toolbar-caret-keys.js';
 import { useOverflowFocus } from '../../utils/use-overflow-focus.js';
 import { useOverflowItems } from '../../utils/use-overflow-items.js';
-import { Button, type ButtonProps } from '../button/button.js';
+import { Button, type ButtonCommandProps } from '../button/button.js';
 import { DropdownMenu } from '../dropdown-menu/dropdown-menu.js';
 import {
   Menu,
@@ -45,7 +45,7 @@ function toPressProps(
   action: ActionRowAction,
   press: ActionPress,
   hasMenu: boolean,
-): Partial<ButtonProps> {
+): Partial<ButtonCommandProps> {
   if (hasMenu) return {};
   return {
     'aria-expanded': action.isExpanded,
@@ -85,7 +85,7 @@ function ActionRowMenu({
 }
 
 /** An action's ref and toggle state, which report `aria-pressed` either way once set. */
-function toActionButtonProps(action: ActionRowAction): Partial<ButtonProps> {
+function toActionButtonProps(action: ActionRowAction): Partial<ButtonCommandProps> {
   if (action.isSelected === undefined) return { ref: action.ref };
   return { ref: action.ref, isSelected: action.isSelected, 'aria-pressed': action.isSelected };
 }

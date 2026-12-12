@@ -9,11 +9,12 @@ import type { CollectionDragAndDropOptions } from '../../utils/use-reorder-drag-
 import type { TableProps } from './table.js';
 import { createTableAriaKeys, createTableRowAction, useTableKeyIndex } from './table-aria-keys.js';
 import type { TableBodyProps, TableStatus } from './table-body.js';
-import { listVisibleRows, type TableBodyNode } from './table-groups.js';
+import { listVisibleRows } from './table-groups.js';
 import { pickAriaProps, type TableAriaProps } from './table-props.js';
 import { resolveGroupReorder } from './table-reorder-groups.js';
 import type { TableColumn, TableRow } from './table-rows.js';
 import type { TableStructure } from './table-structure.js';
+import { useClientVirtualized } from './table-virtualization.js';
 import { useCellEditing } from './use-cell-editing.js';
 import { type ColumnLayout, useColumnLayout } from './use-column-layout.js';
 import { type ColumnReorder, useColumnReorder } from './use-column-reorder.js';
@@ -29,7 +30,7 @@ import { useTableSelection } from './use-table-selection.js';
 /** The props that shape the grid; the root's presentation is the table's own. */
 export type TableGridOptions<T extends TableRow> = Omit<
   TableProps<T>,
-  'size' | 'rowHeight' | 'estimatedRowHeight' | 'filterLabel' | 'className' | 'id'
+  'size' | 'estimatedRowHeight' | 'filterLabel' | 'className' | 'id'
 >;
 
 /** What the table renders from. */
@@ -97,9 +98,9 @@ function resolveTreeColumn<T>(
 function useStructure<T extends TableRow>(
   options: TableGridOptions<T>,
   columns: readonly TableColumn<T>[],
-  isGrouped: boolean,
+  { isGrouped, isVirtualized }: { isGrouped: boolean; isVirtualized: boolean },
 ): TableStructure<T> {
-  const { selectionMode, renderRowActions, actionsColumnWidth = 44, virtualized = false } = options;
+  const { selectionMode, renderRowActions, actionsColumnWidth = 44 } = options;
   const { cellWrap = 'nowrap' } = options;
   const isExpandable =
     isGrouped || options.getChildRows !== undefined || options.renderRowDetail !== undefined;
@@ -115,9 +116,9 @@ function useStructure<T extends TableRow>(
       actionsColumnWidth,
       cellWrap,
       treeColumn,
-      isVirtualized: virtualized,
+      isVirtualized,
     }),
-    [columns, hasSelection, hasActions, actionsColumnWidth, cellWrap, treeColumn, virtualized],
+    [columns, hasSelection, hasActions, actionsColumnWidth, cellWrap, treeColumn, isVirtualized],
   );
 }
 
@@ -184,48 +185,6 @@ function mergeRootProps<T extends TableRow>(
   );
 }
 
-/**
- * The first `budget.left` nodes in reading order, nested ones counted, each kept whole where none of
- * its descendants is dropped.
- */
-function takeNodes<T, N extends TableBodyNode<T>>(
-  nodes: readonly N[],
-  budget: { left: number },
-): N[] {
-  const taken: N[] = [];
-  for (const node of nodes) {
-    if (budget.left <= 0) break;
-    budget.left -= 1;
-    // A group's children are rows or groups, a row's are rows: each keeps its own kind.
-    const children: readonly TableBodyNode<T>[] = takeNodes<T, TableBodyNode<T>>(
-      node.children,
-      budget,
-    );
-    taken.push(children.length === node.children.length ? node : { ...node, children });
-  }
-  return taken;
-}
-
-/**
- * The body nodes the grid hands React Aria's collection: every node, or only the first
- * `serverRowCount` while a table that virtualizes is drawn on the server and hydrated as a plain
- * table (UIC-TABLE-7.3). React Aria builds a table's server collection by committing it once per
- * row, each commit reading every row so far, so handing it every row would cost time growing with
- * the square of the rows.
- */
-function useDrawnNodes<T>(
-  nodes: readonly TableBodyNode<T>[],
-  serverRowCount: number | undefined,
-): readonly TableBodyNode<T>[] {
-  return useMemo(
-    () =>
-      serverRowCount === undefined
-        ? nodes
-        : takeNodes<T, TableBodyNode<T>>(nodes, { left: serverRowCount }),
-    [nodes, serverRowCount],
-  );
-}
-
 /** The current body and the caller's loading and retry controls. */
 function createBody<T extends TableRow>(
   options: TableGridOptions<T>,
@@ -286,16 +245,14 @@ export function useTableGrid<T extends TableRow>(options: TableGridOptions<T>): 
   const reorderView = useGroupReorder(options, view, grouped);
   const topLevelRows = view.pinned.rest;
   const reordering = useTableReorder({ ...reorderView, topLevelRows, isRowDisabled });
-  const structure = useStructure(options, layout.visibleColumns, grouped.isGrouped);
   const body = useBodyNodes(grouped, view);
+  const { isGrouped } = grouped;
+  const { isVirtualized, drawnNodes } = useClientVirtualized(options, view.nodes, body.nodes);
+  const structure = useStructure(options, layout.visibleColumns, { isGrouped, isVirtualized });
   const visibleRows = useVisibleRows<T>(body);
   const { editing, historyProps } = useEditingParts(
     { ...options, disabledKeys: selection.disabledKeys },
-    {
-      rows: visibleRows,
-      structure,
-      isRowDisabled,
-    },
+    { rows: visibleRows, structure, isRowDisabled },
   );
   const columnReorder = useColumnReorder({
     columns: layout.visibleColumns,
@@ -307,7 +264,6 @@ export function useTableGrid<T extends TableRow>(options: TableGridOptions<T>): 
     !structure.isVirtualized && view.pinned.top.length + view.pinned.bottom.length > 0;
   const rowPins = usePinnedOffsets(hasPinnedRows);
   const status = resolveStatus(options, body.nodes.length === 0);
-  const drawnNodes = useDrawnNodes(body.nodes, options.serverRowCount);
   const message = useStatusMessage(options, status);
   const activeReordering = reorderView.reorder ? reordering : null;
   const model = useRowModel(options, {

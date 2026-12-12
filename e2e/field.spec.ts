@@ -243,6 +243,28 @@ test.describe('Field lab', () => {
     await expect(dish).toHaveValue('Soups');
   });
 
+  test('UIC-FIELD-6.1 UIC-FIELD-6.4 keeps native editing by default and separates custom actions from Clear', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('field');
+    const native = page.getByRole('textbox', { name: 'Native editing' });
+    await expect(native).toHaveAccessibleDescription(
+      'Right-click for the browser’s editing commands.',
+    );
+    await expect(page.getByText('Right-click for the browser’s editing commands.')).toBeVisible();
+    await native.press('Shift+F10');
+    await expect(page.getByRole('menu')).toHaveCount(0);
+    const search = page.getByRole('textbox', { name: 'Search term' });
+    await search.press('Shift+F10');
+    await page.getByRole('menuitem', { name: 'Clear recent searches' }).click();
+    await expect(search).toHaveValue('Pear');
+    await expect(page.locator('[data-lab-output="recent-searches"]')).toHaveText('None');
+    await search.press('Shift+F10');
+    await page.getByRole('menuitem', { name: 'Clear', exact: true }).click();
+    await expect(search).toHaveValue('');
+  });
+
   test('UIC-FIELD-6.3 UIC-FIELD-6.4 opens the field menu from a right click and the keyboard and returns focus to the control', async ({
     page,
     lab,
@@ -297,7 +319,16 @@ test.describe('Field lab', () => {
     await input.fill('two words');
     await expect(handle).toHaveAttribute('data-validation', 'pending');
     await page.clock.runFor(300);
-    await expect(handle).toHaveAttribute('data-validation', 'valid');
+    await expect(handle).toHaveAttribute('data-validation', 'invalid');
+    await expect(handle.locator('.ui-field__message')).toHaveText(
+      'This value could not be checked.',
+    );
+    await handle.getByRole('button', { name: 'Retry validation for Handle' }).click();
+    await expect(input).toBeFocused();
+    await expect(input).toHaveValue('two words');
+    await expect(handle).toHaveAttribute('data-validation', 'pending');
+    await page.clock.runFor(300);
+    await expect(handle).toHaveAttribute('data-validation', 'invalid');
     await input.fill('ada');
     await page.clock.runFor(800);
     await expect(handle).toHaveAttribute('data-validation', 'invalid');

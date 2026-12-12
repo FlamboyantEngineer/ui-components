@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { Button, type ButtonVariant } from '../../src/components/button/button.js';
 import { CopyButton } from '../../src/components/copy-button/copy-button.js';
 import { SegmentedChoice } from '../../src/components/segmented-choice/segmented-choice.js';
-import { copyRichText, type RichCopyResult } from '../../src/utils/index.js';
+import { copyRichText, copyText, type RichCopyResult } from '../../src/utils/index.js';
 import { useClipboard } from '../../src/utils/use-clipboard.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
 import { LabOutput } from './lab-output.js';
@@ -75,6 +75,34 @@ function RichCopyDemo() {
       </Button>
       <LabOutput name="rich-copy">{result}</LabOutput>
     </div>
+  );
+}
+
+/** Refuse the rich write just after a new copy supersedes it, using a local writer. */
+function WithdrawnCopyDemo() {
+  const [written, setWritten] = useState('No writes');
+  const simulate = async () => {
+    const controller = new AbortController();
+    const clipboard = {
+      write: () => Promise.reject(new Error('Rich copy refused')),
+      writeText: (text: string) => {
+        setWritten(text);
+        return Promise.resolve();
+      },
+    };
+    const earlier = copyRichText(
+      { text: 'Earlier', html: '<b>Earlier</b>' },
+      { clipboard, signal: controller.signal, fallbackOnRichFailure: true },
+    );
+    controller.abort();
+    await copyText('Latest', { clipboard });
+    await earlier;
+  };
+  return (
+    <>
+      <Button onPress={simulate}>Simulate a cancelled rich copy</Button>
+      <LabOutput name="remaining-copy">{written}</LabOutput>
+    </>
   );
 }
 
@@ -182,6 +210,7 @@ mountLab(
       description="copyRichText writes HTML with a plain-text version, falling back to the text alone where the browser refuses rich writes."
     >
       <RichCopyDemo />
+      <WithdrawnCopyDemo />
     </LabSection>
   </>,
 );

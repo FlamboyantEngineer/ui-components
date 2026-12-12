@@ -59,7 +59,7 @@ Verification: `src/components/number-field/number-field.test.tsx`, `src/componen
 
 ### UIC-NUMBER-FIELD-2.3 - Field behaviour
 
-`NumberField` shall show each validation status (invalid, warning and pending), show dirty state, with a restore button given `showRestoreButton`, undo and redo with the field's chords, and offer the field menu, whose Clear empties the value and Set to default puts the default back.
+`NumberField` shall show each validation status (invalid, warning and pending), show dirty state, with a restore button given `showRestoreButton`, undo and redo with the field's chords, and, inside `FieldMenus`, offer the field menu, whose Clear empties the value and Set to default puts the default back.
 
 Implementation: `src/components/number-field/number-field.tsx`, `src/components/field/field.tsx`
 Verification: `src/components/number-field/number-field.test.tsx`, `e2e/number-field.spec.ts`
@@ -209,7 +209,7 @@ Verification: `src/components/number-field/number-slider.test.tsx`
 
 ### UIC-NUMBER-FIELD-7.1 - Validation, dirty state and undo
 
-The slider display shall show each validation status from `validate` (invalid, warning and pending), show dirty state, with a restore button given `showRestoreButton` that puts the committed value back and focuses the first thumb, undo and redo with the field's chords pressed on a thumb, and offer the field menu, whose Set to default puts the default back.
+The slider display shall show each validation status from `validate` (invalid, warning and pending), show dirty state, with a restore button given `showRestoreButton` that puts the committed value back and focuses the first thumb, undo and redo with the field's chords pressed on a thumb, and, inside `FieldMenus`, offer the field menu, whose Set to default puts the default back.
 
 Implementation: `src/components/number-field/number-slider.tsx`, `src/components/field/field.tsx`
 Verification: `src/components/number-field/number-slider.test.tsx`, `e2e/number-field-slider.spec.ts`
@@ -288,7 +288,7 @@ Verification: `src/components/number-field/decimal-locale.test.ts`, `src/compone
 
 ### UIC-NUMBER-FIELD-9.4 - Draft and commit
 
-Typing shall change the input's text only: the draft stays apart from the value, which changes when Enter, Tab or focus leaving the field reads the draft, and Enter and leaving the field commit (UIC-FIELD-1.11). A draft that spells a decimal becomes the value, rounded and snapped (UIC-NUMBER-FIELD-10); a draft that spells none stays in the input and reports `decimalUnreadable` (validity `badInput`) until the reader corrects it, and the value keeps its last decimal. Leaving a field the reader did not edit changes nothing. An Enter that belongs to an input method composition is the input method's. A new controlled value, a restore, undo or the field menu replaces the draft with the value's text.
+Typing shall change the input's text only: the draft stays apart from the value, which changes when Enter, Tab or focus leaving the field reads the draft, and Enter and leaving the field commit (UIC-FIELD-1.11). A draft that spells a decimal becomes the value, rounded and snapped (UIC-NUMBER-FIELD-10); a draft that spells none stays in the input and reports `decimalUnreadable` (validity `badInput`) until the reader corrects it, and the value keeps its last decimal. Leaving a field the reader did not edit changes nothing. An Enter that belongs to an input method composition is the input method's. A new controlled value, a restore, undo or the field menu replaces the draft with the value’s text. After a readable edit or step, the field shows the accepted value. When an owner declines or delays the change, the visible text, ARIA value and submitted value keep reflecting the current prop.
 
 Implementation: `src/components/number-field/decimal-value-field.tsx`
 Verification: `src/components/number-field/decimal-value-field.test.tsx`, `e2e/number-field-exact.spec.ts`
@@ -311,28 +311,28 @@ Verification: `src/components/number-field/decimal.test.ts`, `src/components/num
 
 ### UIC-NUMBER-FIELD-10.2 - Scale and rounding
 
-`scale` shall be the number of fraction digits the value keeps at most. A typed or stepped value with more is rounded to `scale` digits by `roundingMode`: `halfExpand` (the default) rounds half away from zero, `halfEven` rounds half to the even digit and `trunc` drops the extra digits. Without `scale` the field keeps every typed fraction digit.
+`scale` shall be the number of fraction digits the value keeps at most. A typed or stepped value with more is rounded to `scale` digits by `roundingMode`: `halfExpand` (the default) rounds half away from zero, `halfEven` rounds half to the even digit and `trunc` drops the extra digits. Without `scale` the field keeps every typed fraction digit. A finite scale counts whole digits, rounded down and bounded below by zero. A non-finite scale leaves precision unrestricted.
 
 Implementation: `src/components/number-field/decimal.ts`, `src/components/number-field/decimal-value-field.tsx`
 Verification: `src/components/number-field/decimal.test.ts`, `src/components/number-field/decimal-value-field.test.tsx`
 
 ### UIC-NUMBER-FIELD-10.3 - Commit behavior
 
-`commitBehavior` shall say what reading the draft does with a value outside the rules: `snap` (the default) clamps it into the range and, with a `step`, moves it to the nearest step (half a step away from the origin), so a range end off the grid stops at the last step inside it; `validate` keeps it, rounded to the scale, and the field reports it.
+`commitBehavior` shall say what reading the draft does with a value outside the rules: `snap` (the default) clamps it into the range and, with a `step`, moves it to the nearest step (half a step away from the origin), so a range end off the grid stops at the last step inside it; `validate` keeps it, rounded to the scale, and the field reports it. When a step and scale both apply, snapping and stepping use only grid points that fit the scale. With `step="0.05"` and `scale={1}` the reachable points from zero are 0, 0.1, 0.2 and so on. Without a step, clamping uses the closest boundaries inside the range that fit the scale.
 
 Implementation: `src/components/number-field/decimal-rules.ts`, `src/components/number-field/decimal.ts`
-Verification: `src/components/number-field/decimal-value-field.test.tsx`
+Verification: `src/components/number-field/decimal-value-field.test.tsx`, `src/components/number-field/decimal.test.ts`
 
 ### UIC-NUMBER-FIELD-10.4 - Validation
 
-A value below `minValue` shall report `rangeUnderflow` and one above `maxValue` `rangeOverflow`, with the provider's messages and the bound in the locale; a value off the step grid of a given `step`, or with more fraction digits than `scale`, reports `stepMismatch` with the step (or the scale's smallest step, `0.01` for 2). These checks run before the caller's `validate`, and an empty value passes them; requiring a value is the field's (`isRequired`).
+A value below `minValue` shall report `rangeUnderflow` and one above `maxValue` `rangeOverflow`, with the provider's messages and the bound in the locale; a value off the step grid of a given `step`, or with more fraction digits than `scale`, reports `stepMismatch` with the step (or the scale's smallest step, `0.01` for 2). An empty value passes these checks unless required. When the bounds, step and scale allow no value, the field reports `decimalNoValues` (`customError`), leaves typed values rounded as in `validate` mode and disables stepping. These checks precede the caller’s `validate`.
 
 Implementation: `src/components/number-field/decimal-value-field.tsx`
 Verification: `src/components/number-field/decimal-value-field.test.tsx`
 
 ### UIC-NUMBER-FIELD-10.5 - Stepping
 
-Arrow Up and Arrow Down, and the increment and decrement buttons, shall step the decimal the input shows (the draft's, or the value while the draft spells none) by one `step` on the grid (by `1` without a `step`), within the bounds, and commit: a value off the grid moves to the next grid value that way, a value at the last grid value inside an end stays, and an empty field starts at `minValue`, or `0` within the bounds. The buttons are named by the provider strings `numberIncrease` and `numberDecrease` followed by the field's label, stay out of the tab order, keep focus in the input and are disabled at the end they point to. The buttons are drawn only with `showStepper` (`data-show-stepper` on the root); without it, the default, the arrows still step.
+Arrow Up and Arrow Down, and the increment and decrement buttons, shall step the decimal the input shows (the draft's, or the value while the draft spells none) to the next reachable grid point in that direction (by `1` without a `step`) and commit. A value at the last reachable point stays there. An empty field starts at the first reachable point from `minValue`, or at the reachable point nearest zero when no minimum was given. The buttons are named by the provider strings `numberIncrease` and `numberDecrease` followed by the field's label, stay out of the tab order, keep focus in the input and are disabled when no reachable step lies in their direction from the shown draft or value. For example, with a step of 3 from 0 and a maximum of 10, Increase is disabled at 9. An arrow that cannot move sends no change or commit. The buttons are drawn only with `showStepper` (`data-show-stepper` on the root); without it, the default, the arrows still step.
 
 Implementation: `src/components/number-field/decimal-value-field.tsx`, `src/components/number-field/decimal-value-stepper.tsx`
 Verification: `src/components/number-field/decimal-value-field.test.tsx`, `e2e/number-field-exact.spec.ts`
@@ -348,7 +348,7 @@ Verification: `src/components/number-field/decimal-value-field.test.tsx`, `e2e/n
 
 ### UIC-NUMBER-FIELD-11.2 - Field behaviour
 
-`NumberField valueType="decimal"` shall show each validation status, show dirty state, with a restore button given `showRestoreButton`, undo and redo with the field's chords, and offer the field's menu, whose Clear empties the value, Reset puts the committed value back and Set to default puts the default back.
+`NumberField valueType="decimal"` shall show each validation status, show dirty state, with a restore button given `showRestoreButton`, undo and redo with the field's chords, and, inside `FieldMenus`, offer the field menu, whose Clear empties the value, Reset puts the committed value back and Set to default puts the default back.
 
 Implementation: `src/components/number-field/decimal-value-field.tsx`, `src/components/field/field.tsx`
 Verification: `src/components/number-field/decimal-value-field.test.tsx`

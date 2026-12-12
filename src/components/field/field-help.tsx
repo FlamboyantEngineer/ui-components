@@ -3,10 +3,18 @@
 // The field's help: the help button, the content describing it, and the tooltip the context
 // menu's Help opens.
 
-import { type KeyboardEvent, type ReactNode, type RefObject, useEffect, useState } from 'react';
+import {
+  type KeyboardEvent,
+  type ReactNode,
+  type RefObject,
+  use,
+  useEffect,
+  useState,
+} from 'react';
 import type { ControlSize } from '../../core/props.js';
 import { findOwnerDocument } from '../../utils/owner-window.js';
 import { AnchoredTooltip } from '../tooltip/tooltip.js';
+import { FieldMenuTargetContext } from './field-menu-context.js';
 import { FieldHelp, fieldHooks } from './field-parts.js';
 
 export interface FieldHelpTooltip {
@@ -62,6 +70,7 @@ export function FieldHelpParts({
   label,
   size,
   showButton,
+  isDisabled,
   tooltip,
   controlSlot,
   getRoot,
@@ -70,16 +79,25 @@ export function FieldHelpParts({
   label: string;
   size: ControlSize;
   showButton: boolean;
+  isDisabled: boolean;
   tooltip: FieldHelpTooltip;
   controlSlot: RefObject<Element | null>;
   getRoot: () => Element | null;
 }) {
+  const hasMenu = use(FieldMenuTargetContext) !== null;
   // The help button, found in the root when the tooltip opens: the button takes no ref.
   const [buttonRef] = useState(() => ({
     get current() {
       return getRoot()?.querySelector(`:scope > .${fieldHooks.slotClass('help')}`) ?? null;
     },
   }));
+  if ((!hasMenu || isDisabled) && !showButton) {
+    return (
+      <div {...fieldHooks.slot('description')} id={help.id}>
+        {help.content}
+      </div>
+    );
+  }
   return (
     <>
       {showButton ? (
@@ -91,15 +109,17 @@ export function FieldHelpParts({
           {help.content}
         </span>
       )}
-      <AnchoredTooltip
-        isOpen={tooltip.isOpen}
-        anchor={showButton ? buttonRef : controlSlot}
-        content={help.content}
-        variant="info"
-        placement={showButton ? 'top' : 'bottom'}
-        relationship="none"
-        className={fieldHooks.slotClass('help-tooltip')}
-      />
+      {hasMenu && (
+        <AnchoredTooltip
+          isOpen={tooltip.isOpen}
+          anchor={showButton ? buttonRef : controlSlot}
+          content={help.content}
+          variant="info"
+          placement={showButton ? 'top' : 'bottom'}
+          relationship="none"
+          className={fieldHooks.slotClass('help-tooltip')}
+        />
+      )}
     </>
   );
 }

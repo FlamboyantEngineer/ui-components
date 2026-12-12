@@ -40,9 +40,9 @@ function list({ onRename, isDisabled, disabledKeys, disabledTab, ids }: ListOpti
 
 const tab = (name: string) => screen.getByRole('tab', { name });
 
-async function startEditing(onRename: ListOptions['onRename']) {
+async function startEditing(onRename: ListOptions['onRename'], reactStrictMode = false) {
   const user = userEvent.setup();
-  const view = render(list({ onRename }));
+  const view = render(list({ onRename }), { reactStrictMode });
   await user.tab();
   await user.keyboard('{F2}');
   await user.keyboard('{Control>}a{/Control}Changed');
@@ -82,16 +82,19 @@ describe('Tab renaming as the tab changes', { timeout: 15_000 }, () => {
     expect(onRename).not.toHaveBeenCalled();
   });
 
-  it('UIC-TABS-3.8 does not reopen the edit when the removed tab comes back', async () => {
-    const onRename = vi.fn();
-    const { rerender } = await startEditing(onRename);
-    rerender({ onRename, ids: ['banana', 'cherry'] });
-    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
-    expect(tab('Banana')).toHaveFocus();
-    rerender({ onRename, ids: ['apple', 'banana', 'cherry'] });
-    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
-    expect(onRename).not.toHaveBeenCalled();
-  });
+  it.each([false, true])(
+    'UIC-TABS-3.8 ends the edit of a removed tab in Strict Mode %s',
+    async (strict) => {
+      const onRename = vi.fn();
+      const { rerender } = await startEditing(onRename, strict);
+      rerender({ onRename, ids: ['banana', 'cherry'] });
+      expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+      expect(tab('Banana')).toHaveFocus();
+      rerender({ onRename, ids: ['apple', 'banana', 'cherry'] });
+      expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+      expect(onRename).not.toHaveBeenCalled();
+    },
+  );
 
   it('UIC-TABS-3.8 renames with the current callback after it changes', async () => {
     const first = vi.fn();

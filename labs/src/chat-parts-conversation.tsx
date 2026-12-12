@@ -8,6 +8,7 @@ import {
   type ChatPart,
   type ChatParticipant,
   ChatParts,
+  type ChatRequestTarget,
   type ChatToolCallHandlers,
   type ChatToolCallPart,
   type ChatToolRenderer,
@@ -70,12 +71,20 @@ const conversation: ChatMessageData[] = [
 
 type PartUpdate = (part: ChatPart) => ChatPart;
 
-/** The messages with one part changed, found by its id. */
-function updatePart(messages: ChatMessageData[], id: string, update: PartUpdate) {
-  return messages.map((message) => ({
-    ...message,
-    parts: message.parts.map((part) => (part.id === id ? update(part) : part)),
-  }));
+/** The messages with one part changed, found within its message. */
+function updatePart(
+  messages: ChatMessageData[],
+  { messageId, partId }: ChatRequestTarget,
+  update: PartUpdate,
+) {
+  return messages.map((message) =>
+    message.id !== messageId
+      ? message
+      : {
+          ...message,
+          parts: message.parts.map((part) => (part.id === partId ? update(part) : part)),
+        },
+  );
 }
 
 function decide(decision: 'approved' | 'denied' | 'always', reason?: string): PartUpdate {
@@ -94,9 +103,9 @@ function decide(decision: 'approved' | 'denied' | 'always', reason?: string): Pa
 export function MixedConversation() {
   const [messages, setMessages] = useState(conversation);
   const [log, setLog] = useState<string[]>([]);
-  const record = (entry: string, id?: string, update?: PartUpdate) => {
+  const record = (entry: string, target?: ChatRequestTarget, update?: PartUpdate) => {
     setLog((entries) => [...entries, entry]);
-    if (id && update) setMessages((current) => updatePart(current, id, update));
+    if (target && update) setMessages((current) => updatePart(current, target, update));
   };
   return (
     <Stack space="md" data-lab-demo="conversation">
@@ -118,18 +127,29 @@ export function MixedConversation() {
               messageId={message.id}
               toolRenderers={{ get_weather: forecastRenderer }}
               renderPart={renderLabPart}
-              onApprove={(id) => record(`onApprove(${id})`, id, decide('approved'))}
-              onDeny={(id, reason) =>
-                record(`onDeny(${id}, ${reason ?? 'no reason'})`, id, decide('denied', reason))
+              onApprove={(target) =>
+                record(`onApprove(${JSON.stringify(target)})`, target, decide('approved'))
               }
-              onAlwaysAllow={(id) => record(`onAlwaysAllow(${id})`, id, decide('always'))}
-              onAnswerQuestion={(id, answers) =>
-                record(`onAnswerQuestion(${id}, ${JSON.stringify(answers)})`, id, (part) =>
-                  part.type === 'question' ? { ...part, status: 'answered', answers } : part,
+              onDeny={(target, reason) =>
+                record(
+                  `onDeny(${JSON.stringify(target)}, ${reason ?? 'no reason'})`,
+                  target,
+                  decide('denied', reason),
                 )
               }
-              onDismissQuestion={(id) =>
-                record(`onDismissQuestion(${id})`, id, (part) =>
+              onAlwaysAllow={(target) =>
+                record(`onAlwaysAllow(${JSON.stringify(target)})`, target, decide('always'))
+              }
+              onAnswerQuestion={(target, answers) =>
+                record(
+                  `onAnswerQuestion(${JSON.stringify(target)}, ${JSON.stringify(answers)})`,
+                  target,
+                  (part) =>
+                    part.type === 'question' ? { ...part, status: 'answered', answers } : part,
+                )
+              }
+              onDismissQuestion={(target) =>
+                record(`onDismissQuestion(${JSON.stringify(target)})`, target, (part) =>
                   part.type === 'question' ? { ...part, status: 'dismissed' } : part,
                 )
               }

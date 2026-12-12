@@ -9,7 +9,7 @@ export interface TableCsvSource<T> extends CsvOptions {
   columns: readonly TableColumn<T>[];
 }
 
-/** A cell's exported text: the column's `getExportText`, else its value as copied text. */
+/** A cell's exported text: the column's `getExportText`, else its value as plain text. */
 function readExportText<T extends TableRow>(row: T, column: TableColumn<T>): string {
   return column.getExportText
     ? column.getExportText(row)

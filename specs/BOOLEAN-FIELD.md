@@ -1,6 +1,6 @@
 # Boolean Field
 
-`BooleanField` is a [field](FIELD.md) for a true-or-false value that may also be unset (`null`). It draws the value as a [Checkbox](CHECKBOX.md), a React Aria `Switch`, a [Segmented Choice](SEGMENTED-CHOICE.md) of two named values, the [Select Field](SELECT-FIELD.md)'s control with the named values as options, or a React Aria `ToggleButton` that shows the current value's name, and takes the field's props (`FieldInputProps<boolean | null>`), so it has a label and layout, validation, dirty state and restore, undo and redo, and the field menu. A tick box that only reports whether it is ticked, with no field around it, is the [Checkbox](CHECKBOX.md) on its own.
+`BooleanField` is a [field](FIELD.md) for a true-or-false value that may also be unset (`null`). It draws the value as a [Checkbox](CHECKBOX.md), a React Aria `Switch`, a [Segmented Choice](SEGMENTED-CHOICE.md) of two named values, the [Select Field](SELECT-FIELD.md)'s control with the named values as options, or a React Aria `ToggleButton` that shows the current value's name, and takes the field's props (`FieldInputProps<boolean | null>`), so it has a label and layout, validation, dirty state and restore, undo and redo, and an optional field menu. A tick box that only reports whether it is ticked, with no field around it, is the [Checkbox](CHECKBOX.md) on its own.
 
 ## UIC-BOOLEAN-FIELD-1 - Contract
 
@@ -64,7 +64,7 @@ Verification: `src/components/boolean-field/boolean-field.test.tsx`, `e2e/boolea
 
 ### UIC-BOOLEAN-FIELD-2.3 - Field behaviour
 
-In every variant, `BooleanField` shall show each validation status, refuse presses and picks while read-only or disabled, show dirty state, with a restore button given `showRestoreButton`, undo and redo with the field's chords from its control, and offer the field menu. Every variant registers its control with the field, so `autoFocus`, a form's focus on its first invalid field and the restore button reach it; the segmented choice takes focus on its selected segment, else its first enabled one, and a change of variant registers the new control.
+In every variant, `BooleanField` shall show each validation status, refuse presses and picks while read-only or disabled, show dirty state, with a restore button given `showRestoreButton`, undo and redo with the field's chords from its control, and, inside `FieldMenus`, offer the field menu. Every variant registers its control with the field, so `autoFocus`, a form's focus on its first invalid field and the restore button reach it; the segmented choice takes focus on its selected segment, else its first enabled one, and a change of variant registers the new control.
 
 Implementation: `src/components/boolean-field/boolean-field.tsx`, `src/components/boolean-field/boolean-controls.tsx`, `src/components/field/field.tsx`
 Verification: `src/components/boolean-field/boolean-field.test.tsx`, `e2e/boolean-field.spec.ts`

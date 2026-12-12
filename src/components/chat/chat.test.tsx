@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { renderController } from '../../../test/chat-controller-fixtures.js';
 import {
   article,
   assistantPeople,
@@ -14,7 +15,12 @@ import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { readMenuIcons } from '../../../test/menu-fixtures.js';
 import { collectImports, collectPackages } from '../../../test/module-imports.js';
 import { installEditorDom } from '../../../test/rich-text-fixtures.js';
-import type { ChatMessageData, ChatPart } from './chat-parts.js';
+import type {
+  ChatMessageData,
+  ChatPart,
+  ChatRequestTarget,
+  ChatToolRenderer,
+} from './chat-parts.js';
 
 installEditorDom();
 
@@ -227,7 +233,7 @@ describe('Chat', () => {
   });
 
   it('UIC-CHAT-1.5 draws the parts with the chat callbacks, the DOM ids prefixed', async () => {
-    const approvals: string[] = [];
+    const approvals: ChatRequestTarget[] = [];
     const { user } = renderChat({
       ...assistantChat,
       messages: [awaiting],
@@ -235,14 +241,53 @@ describe('Chat', () => {
     });
     expect(document.querySelector('.ui-chat-tool-call')).toHaveClass('ui-chat-tool-call');
     await user.click(screen.getByRole('button', { name: 'Approve' }));
-    expect(approvals).toEqual(['book']);
+    expect(approvals).toEqual([{ messageId: 'r1', partId: 'book' }]);
+  });
+
+  it('UIC-CHAT-1.5 ignores a custom tool handler saved before a conversation switch', () => {
+    const onApprove = vi.fn();
+    const renderTool = vi.fn<ChatToolRenderer['render']>(() => null);
+    const props = {
+      ...assistantChat,
+      messages: [awaiting],
+      onApprove,
+      toolRenderers: { book_table: { render: renderTool, replaces: 'card' as const } },
+    };
+    const { rerenderWith } = renderChat({ ...props, conversationId: 'east' });
+    const previous = renderTool.mock.lastCall?.[1].onApprove;
+    expect(previous).toBeDefined();
+    rerenderWith({ ...props, conversationId: 'west' });
+    rerenderWith({ ...props, conversationId: 'east' });
+    previous?.();
+    expect(onApprove).not.toHaveBeenCalled();
+    renderTool.mock.lastCall?.[1].onApprove?.();
+    expect(onApprove).toHaveBeenCalledWith({ messageId: 'r1', partId: 'book' });
+  });
+
+  it('UIC-CHAT-1.5 ignores a saved tool handler across controller resets with the same messages', () => {
+    const { result, send } = renderController({ initialMessages: [awaiting] });
+    const renderTool = vi.fn<ChatToolRenderer['render']>(() => null);
+    const toolRenderers = { book_table: { render: renderTool, replaces: 'card' as const } };
+    const { rerenderWith } = renderChat({
+      ...assistantChat,
+      ...result.current.props,
+      toolRenderers,
+    });
+    const previous = renderTool.mock.lastCall?.[1].onApprove;
+    expect(previous).toBeDefined();
+    act(() => result.current.resetConversation(result.current.messages));
+    rerenderWith({ ...assistantChat, ...result.current.props, toolRenderers });
+    act(() => previous?.());
+    expect(send).not.toHaveBeenCalled();
+    act(() => renderTool.mock.lastCall?.[1].onApprove?.());
+    expect(send).toHaveBeenCalledTimes(1);
   });
 
   it('UIC-CHAT-1.5 awaits answers through onAnswerQuestion and keeps cards to their conversation', async () => {
     const accepted = new Promise<void>(() => {});
     const onAnswerQuestion = vi
       // oxlint-disable-next-line anti-slop/no-unknown-parameters -- the probe records whatever value the component hands it
-      .fn<(id: string, answers: unknown) => Promise<void>>()
+      .fn<(target: ChatRequestTarget, answers: unknown) => Promise<void>>()
       .mockRejectedValueOnce(new Error('The helper is offline.'))
       .mockReturnValueOnce(accepted)
       .mockResolvedValue(undefined);
@@ -256,7 +301,7 @@ describe('Chat', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('The helper is offline.');
     expect(screen.getByRole('radio', { name: 'Packed' })).toBeChecked();
     await user.click(screen.getByRole('button', { name: 'Submit' }));
-    expect(onAnswerQuestion).toHaveBeenLastCalledWith('ask', [
+    expect(onAnswerQuestion).toHaveBeenLastCalledWith({ messageId: trip.id, partId: 'ask' }, [
       { questionId: 'pace', optionIds: ['packed'] },
     ]);
     expect(document.querySelector('.ui-chat-question')).toHaveAttribute('data-submitting', 'true');
@@ -269,7 +314,7 @@ describe('Chat', () => {
     await user.click(screen.getByRole('radio', { name: 'Evening' }));
     await user.click(screen.getByRole('button', { name: 'Submit' }));
     expect(onAnswerQuestion).toHaveBeenCalledTimes(3);
-    expect(onAnswerQuestion).toHaveBeenLastCalledWith('ask', [
+    expect(onAnswerQuestion).toHaveBeenLastCalledWith({ messageId: trip.id, partId: 'ask' }, [
       { questionId: 'pace', optionIds: ['evening'] },
     ]);
   });

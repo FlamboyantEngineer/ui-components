@@ -26,7 +26,7 @@ export type TableCellWrap = 'nowrap' | 'wrap' | 'anywhere';
 /** The edge a column stays at while the table scrolls sideways. */
 export type TableColumnPin = 'start' | 'end';
 
-/** What a custom cell editor receives. */
+/** The callbacks belong to this opening only. Once closed, late calls are ignored. */
 export interface TableCellEditor {
   /** The cell's value when editing started. */
   value: TableCellValue;

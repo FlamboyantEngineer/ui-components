@@ -7,6 +7,7 @@ import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { ThumbsDownGlyph, ThumbsUpGlyph } from '../../core/glyphs.js';
 import { UiProvider } from '../../core/provider.js';
+import { FieldMenus } from '../field/menus/index.js';
 import { Form } from '../form/form.js';
 import { RatingField, type RatingFieldProps } from './rating-field.js';
 
@@ -284,7 +285,11 @@ describe('RatingField', () => {
 
   it('UIC-RATING-FIELD-3.1 validates a required rating, restores, undoes and clears from the menu', async () => {
     const user = userEvent.setup();
-    const { container } = render(<Saved />);
+    const { container } = render(
+      <FieldMenus>
+        <Saved />
+      </FieldMenus>,
+    );
     await user.click(radio('5 out of 5'));
     expect(root(container)).toHaveAttribute('data-dirty', 'true');
     await user.click(screen.getByRole('button', { name: 'Restore Quality' }));

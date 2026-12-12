@@ -1,6 +1,11 @@
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { createTestSend, settle, textMessage } from '../../../test/chat-controller-fixtures.js';
+import {
+  createTestSend,
+  renderController,
+  settle,
+  textMessage,
+} from '../../../test/chat-controller-fixtures.js';
 import { useChatController } from './chat-controller.js';
 
 /** Lets pushed events reach the controller, without waiting for the next frame. */
@@ -86,6 +91,48 @@ describe('useChatController stream coalescing', () => {
           status: 'cancelled',
           parts: [{ text: 'Good morning' }],
         });
+      } finally {
+        frame.mockRestore();
+        cancel.mockRestore();
+      }
+    },
+  );
+
+  it.each([
+    { type: 'tool-result', id: 'call', result: 'Done' },
+    { type: 'tool-call', id: 'call', name: 'archive_draft' },
+  ] as const)(
+    'UIC-CHAT-13.3 ignores Always allow after a buffered $type changes the call',
+    async (event) => {
+      const onAlwaysAllowedChange = vi.fn();
+      const { result, at, target } = renderController({ onAlwaysAllowedChange });
+      act(() => result.current.send({ text: 'Clean up' }));
+      at().push(
+        { type: 'tool-call', id: 'call', name: 'delete_draft' },
+        { type: 'approval-request', id: 'call' },
+      );
+      await deliver();
+      const frame = vi.spyOn(window, 'requestAnimationFrame').mockImplementation(() => 1);
+      const cancel = vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => {});
+      try {
+        at().push(event);
+        await deliver();
+        expect(result.current.messages[1]?.parts[0]).toMatchObject({
+          status: 'approval-requested',
+          name: 'delete_draft',
+        });
+        act(() => result.current.props.onAlwaysAllow(target('call')));
+        expect(onAlwaysAllowedChange).not.toHaveBeenCalled();
+        if (event.type === 'tool-result') {
+          expect(result.current.messages[1]?.parts[0]).toMatchObject({ status: 'succeeded' });
+        } else {
+          expect(result.current.messages[1]?.parts[0]).toMatchObject({
+            status: 'approval-requested',
+            name: event.name,
+          });
+          act(() => result.current.props.onAlwaysAllow(target('call')));
+          expect(onAlwaysAllowedChange).toHaveBeenCalledWith([event.name]);
+        }
       } finally {
         frame.mockRestore();
         cancel.mockRestore();

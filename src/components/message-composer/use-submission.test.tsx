@@ -35,13 +35,16 @@ describe('MessageComposer sending', () => {
     const onSubmit = vi.fn(() => accepted.promise);
     const { container } = render(<MessageComposer onSubmit={onSubmit} />);
     await user.type(input(), 'Hello');
+    const sendButton = send();
     await user.keyboard('{Enter}{Enter}');
-    await user.click(send());
+    await user.click(sendButton);
     expect(onSubmit).toHaveBeenCalledTimes(1);
     expect(onSubmit).toHaveBeenCalledWith('Hello');
     expect(input()).toHaveValue('Hello');
     expect(container.firstElementChild).toHaveAttribute('data-submitting', 'true');
-    expect(send()).toHaveAttribute('aria-disabled', 'true');
+    // The delayed spinner adds its accessible label while the host is still deciding.
+    expect(sendButton).toHaveAccessibleName(/^Send( Sending)?$/);
+    expect(sendButton).toHaveAttribute('aria-disabled', 'true');
     await act(async () => accepted.resolve());
     expect(input()).toHaveValue('');
     expect(container.firstElementChild).not.toHaveAttribute('data-submitting');

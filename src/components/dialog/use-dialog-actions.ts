@@ -1,19 +1,17 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { useText } from '../../core/provider.js';
 import { commonStrings } from '../../core/strings/index.js';
 import { toErrorMessage } from '../../utils/to-error-message.js';
+import { useLatest } from '../../utils/use-latest.js';
 import { runPendingAction } from '../button/button.js';
-import type { DialogAction } from './dialog.js';
+import type { DialogProps } from './dialog.js';
 
 /** Which built-in footer action runs. */
 export type DialogActionSlot = 'primary' | 'secondary';
 
-interface DialogActionsOptions {
-  primaryAction?: DialogAction | undefined;
-  secondaryAction?: DialogAction | undefined;
-}
+type DialogActionsOptions = Pick<DialogProps, 'primaryAction' | 'secondaryAction' | 'actions'>;
 
 /** The action lifecycle of one opening of a modal. */
 export interface DialogActions {
@@ -35,69 +33,69 @@ export interface DialogActions {
  */
 export function useDialogActions(
   state: { isOpen: boolean; close: () => void },
-  { primaryAction, secondaryAction }: DialogActionsOptions,
+  options: DialogActionsOptions,
 ): DialogActions {
   const strings = useText(commonStrings);
   const [running, setRunning] = useState<DialogActionSlot | null>(null);
   // Refuses a second request issued in the same turn, before the pending state renders.
   const runningRef = useRef<DialogActionSlot | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
-  const generation = useRef(0);
   const { isOpen } = state;
-
-  // Closing clears the pending and failed states in the same render; the effect ends the opening.
-  const [wasOpen, setWasOpen] = useState(isOpen);
-  if (isOpen !== wasOpen) {
-    setWasOpen(isOpen);
+  const latest = useLatest({ state, options });
+  // Callbacks handed to the caller belong to one opening, even across changes to the actions.
+  const [opening, setOpening] = useState(() => ({ isOpen }));
+  if (isOpen !== opening.isOpen) {
+    setOpening({ isOpen });
     if (!isOpen) {
       setRunning(null);
       setFailure(null);
     }
   }
-  useEffect(() => {
-    if (isOpen) return;
-    generation.current += 1;
-    runningRef.current = null;
-  }, [isOpen]);
-  // On unmount, or when a hidden `Activity` takes the effects down and keeps this state, the
-  // running action's answer is dropped, so its pending state goes with it.
-  useEffect(
-    () => () => {
-      generation.current += 1;
+
+  // An Activity may pause and resume the same opening. Drop any request started before the pause.
+  const active = useRef<{ opening: typeof opening } | null>(null);
+  useLayoutEffect(() => {
+    if (!opening.isOpen) return undefined;
+    active.current = { opening };
+    return () => {
+      active.current = null;
       runningRef.current = null;
       setRunning(null);
-    },
-    [],
-  );
+    };
+  }, [opening]);
 
-  const closeOpening = useCallback(
-    (opening: number) => {
-      if (generation.current === opening) state.close();
-    },
-    [state],
-  );
-  const close = useCallback(() => closeOpening(generation.current), [closeOpening]);
+  const close = useCallback(() => {
+    if (active.current?.opening === opening) latest.current.state.close();
+  }, [latest, opening]);
 
-  const actionIn = (slot: DialogActionSlot) =>
-    slot === 'primary' ? primaryAction : secondaryAction;
+  const actionIn = (slot: DialogActionSlot) => {
+    const current = latest.current.options;
+    if (active.current?.opening !== opening || current.actions !== undefined) return undefined;
+    return slot === 'primary' ? current.primaryAction : current.secondaryAction;
+  };
   const canRun = (slot: DialogActionSlot) => {
     const action = actionIn(slot);
     return Boolean(action && !action.isDisabled && !action.isPending && !runningRef.current);
   };
   const run = (slot: DialogActionSlot) => {
-    const opening = generation.current;
+    const request = active.current;
     const onPress = actionIn(slot)?.onPress;
     void runPendingAction({
       blocked: !canRun(slot),
       setPending: (pending) => {
-        if (generation.current !== opening) return;
+        if (active.current !== request) return;
         runningRef.current = pending ? slot : null;
         setRunning(pending ? slot : null);
         if (pending) setFailure(null);
       },
-      action: onPress ? () => onPress(() => closeOpening(opening)) : undefined,
+      action: onPress
+        ? () =>
+            onPress(() => {
+              if (active.current === request) close();
+            })
+        : undefined,
       onError: (error) => {
-        if (generation.current === opening) setFailure(toErrorMessage(error, strings.actionFailed));
+        if (active.current === request) setFailure(toErrorMessage(error, strings.actionFailed));
       },
     });
   };

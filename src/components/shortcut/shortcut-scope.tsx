@@ -37,7 +37,7 @@ export interface ShortcutScopeProps extends Omit<ContainerProps<'div'>, 'childre
 export interface ShortcutOptions {
   /** Registers the shortcut without answering it. */
   isDisabled?: boolean | undefined;
-  /** Answers anywhere in the document, even when registered inside a `ShortcutScope`. */
+  /** Answers across the document while every enclosing scope is enabled. */
   isGlobal?: boolean | undefined;
   /** Answers in fields and editable content too, which otherwise keep their keys. */
   allowsEditable?: boolean | undefined;
@@ -101,7 +101,7 @@ function toRegistration(input: {
     steps,
     onPress,
     scope: isScoped ? scope.ref : null,
-    isDisabled: (options.isDisabled ?? false) || (isScoped && scope.isDisabled),
+    isDisabled: (options.isDisabled ?? false) || (scope?.isDisabled ?? false),
     allowsEditable: options.allowsEditable ?? false,
     allowsRepeat: options.allowsRepeat ?? false,
     allowsReserved: options.allowsReserved ?? false,

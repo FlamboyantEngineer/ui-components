@@ -7,7 +7,7 @@ import {
 } from './table-rows.js';
 
 /** A text read as a cell's value, and the column's message when it refuses the value. */
-export interface CellReading {
+interface CellReading {
   value: TableCellValue;
   error: string | null;
 }

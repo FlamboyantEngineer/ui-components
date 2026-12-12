@@ -6,6 +6,7 @@ import {
   type ChoiceRenderState,
 } from '../../src/components/choice-group/choice-group.js';
 import { RadioGroup, RadioGroupItem } from '../../src/components/choice-group/index.js';
+import { FieldMenus } from '../../src/components/field/menus/index.js';
 import { Form } from '../../src/components/form/form.js';
 import type { ControlSize, Key } from '../../src/core/props.js';
 import { multipleChoices } from './choice-group-multiple.js';
@@ -223,7 +224,9 @@ mountLab(
         title="Dirty state and the field menu"
         description="Restore, undo with Ctrl+Z and Clear from the menu."
       >
-        <SavedGroup />
+        <FieldMenus>
+          <SavedGroup />
+        </FieldMenus>
       </LabSection>
       <LabSection
         title="Swapped elements"

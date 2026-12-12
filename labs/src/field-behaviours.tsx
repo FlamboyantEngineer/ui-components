@@ -5,7 +5,7 @@
 // context menu with its custom entries and icons, validation on leaving and the browser's own
 // validation. Each field lab renders it with its own sample values.
 
-import { type Key, type ReactNode, useCallback, useState } from 'react';
+import { type ReactNode, useCallback, useState } from 'react';
 import { Badge } from '../../src/components/badge/index.js';
 import type {
   FieldChangeLayout,
@@ -13,13 +13,12 @@ import type {
   FieldIssue,
   FieldIssues,
   FieldLabelLayout,
-  FieldMenuEntry,
-  FieldMenuIcons,
   FieldMessageDisplay,
   FieldValidation,
   FieldValidationBehavior,
   FieldValidationMode,
 } from '../../src/components/field/index.js';
+import { type FieldMenuEntry, FieldMenus } from '../../src/components/field/menus/index.js';
 import { PlusGlyph } from '../../src/core/glyphs.js';
 import { LabSection } from './chrome/index.js';
 import { LabOutput } from './lab-output.js';
@@ -51,9 +50,6 @@ export interface FieldBehaviourProps<T> {
   density?: FieldDensity | undefined;
   changeLayout?: FieldChangeLayout | undefined;
   messageDisplay?: FieldMessageDisplay | undefined;
-  menu?: readonly FieldMenuEntry[] | undefined;
-  menuIcons?: FieldMenuIcons | undefined;
-  onMenuAction?: ((key: Key) => void) | undefined;
   renderMessage?:
     ((validation: FieldValidation, issues: readonly FieldIssue[]) => ReactNode) | undefined;
   onLeave?: (() => void) | undefined;
@@ -197,22 +193,24 @@ export function FieldBehaviours<T>({
         title="Field behaviours: help and marks"
         description="Help in a tooltip from the help button, or in the menu only; a decoration the host draws; compact density; and each label layout."
       >
-        <Case name="help">
-          {render({
-            label: 'With help',
-            defaultValue: committed,
-            help: 'Help the field shows from its button and its menu.',
-            decoration: <Badge tone="info">New</Badge>,
-          })}
-        </Case>
-        <Case name="help-in-menu">
-          {render({
-            label: 'Help in the menu',
-            defaultValue: committed,
-            help: 'Only the context menu offers this help.',
-            showHelpButton: false,
-          })}
-        </Case>
+        <FieldMenus>
+          <Case name="help">
+            {render({
+              label: 'With help',
+              defaultValue: committed,
+              help: 'Help the field shows from its button and its menu.',
+              decoration: <Badge tone="info">New</Badge>,
+            })}
+          </Case>
+          <Case name="help-in-menu">
+            {render({
+              label: 'Help in the menu',
+              defaultValue: committed,
+              help: 'Only the context menu offers this help.',
+              showHelpButton: false,
+            })}
+          </Case>
+        </FieldMenus>
         <Case name="compact">
           {render({ label: 'Compact', defaultValue: committed, density: 'compact' })}
         </Case>
@@ -284,19 +282,22 @@ export function FieldBehaviours<T>({
         description="The context menu (right-click, Shift+F10): Clear, Reset, Set to default, Help and a host entry, with Reset's icon removed; the chosen entry is reported."
       >
         <Case name="menu">
-          <Edited
-            changed={changed}
-            render={render}
-            props={{
-              label: 'With a menu',
-              committedValue: committed,
-              emptyValue: empty,
-              help: 'Help from the menu.',
-              menu: MENU,
-              menuIcons: { reset: null },
-              onMenuAction: (key) => setMenuLast(String(key)),
-            }}
-          />
+          <FieldMenus
+            menu={MENU}
+            menuIcons={{ reset: null }}
+            onMenuAction={(key) => setMenuLast(String(key))}
+          >
+            <Edited
+              changed={changed}
+              render={render}
+              props={{
+                label: 'With a menu',
+                committedValue: committed,
+                emptyValue: empty,
+                help: 'Help from the menu.',
+              }}
+            />
+          </FieldMenus>
           <LabOutput name="menu">{menuLast}</LabOutput>
         </Case>
       </LabSection>

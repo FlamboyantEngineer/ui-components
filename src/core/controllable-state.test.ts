@@ -104,6 +104,20 @@ describe('useControllableState', () => {
     warn.mockRestore();
   });
 
+  it('UIC-COMPOSITION-5.1 keeps an empty controlled value on release', () => {
+    const onChange = vi.fn();
+    const { result, rerender } = renderHook(
+      ({ value }: { value: string | null | undefined }) =>
+        useControllableState(value, 'default', onChange),
+      { initialProps: { value: null as string | null | undefined } },
+    );
+    rerender({ value: undefined });
+    expect(result.current[0]).toBeNull();
+    expect(onChange).not.toHaveBeenCalled();
+    act(() => result.current[1]('new'));
+    expect(onChange).toHaveBeenCalledExactlyOnceWith('new');
+  });
+
   it('UIC-COMPOSITION-5.1 keeps the last controlled value when the caller stops controlling it', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const onChange = vi.fn();

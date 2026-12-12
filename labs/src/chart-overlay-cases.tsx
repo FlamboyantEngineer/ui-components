@@ -1,8 +1,11 @@
 import { useMemo, useState } from 'react';
 import { Button } from '../../src/components/button/button.js';
 import {
+  getYAxisKey,
   type LinkedChartAction,
+  type LinkedChartChannel,
   type LinkedChartCursor,
+  type LinkedChartLayout,
   type LinkedChartMark,
   type LinkedChartPlotTarget,
   LinkedLineChart,
@@ -159,9 +162,19 @@ const overlayStyles = `
 const markRow = (mark: LinkedChartMark) =>
   mark.type === 'cursor' ? 'cursor:' + String(mark.id) : undefined;
 
-function describeRanges(ranges: ReadonlyMap<Key, ScaleInterval>) {
+function describeRanges(
+  ranges: ReadonlyMap<string, ScaleInterval>,
+  channels: readonly LinkedChartChannel[],
+  layout: LinkedChartLayout,
+) {
+  const names = new Map(
+    channels.map((channel) => [
+      getYAxisKey(channel, layout),
+      layout === 'overlay' ? (channel.yAxis ?? channel.id) : channel.id,
+    ]),
+  );
   const zoomed = [...ranges].map(
-    ([axis, [low, high]]) => `${String(axis)} ${low.toFixed(2)} to ${high.toFixed(2)}`,
+    ([axis, [low, high]]) => `${String(names.get(axis))} ${low.toFixed(2)} to ${high.toFixed(2)}`,
   );
   return zoomed.length ? 'Y ranges: ' + zoomed.join(', ') : 'Y axes at full range';
 }
@@ -172,10 +185,11 @@ export function ChartOverlayCases() {
   const [withProbe, setProbe] = useState(false);
   const [allowsYZoom, setAllowsYZoom] = useState(true);
   const [allowsYPan, setAllowsYPan] = useState(true);
-  const [yRanges, setYRanges] = useState<ReadonlyMap<Key, ScaleInterval>>(new Map());
+  const [yRanges, setYRanges] = useState<ReadonlyMap<string, ScaleInterval>>(new Map());
   const [selected, setSelected] = useState<string>();
   const [entry, setEntry] = useState('No reading logged');
   const start = cursors.find((c) => c.id === 'start')?.value ?? 0;
+  const layout = isOverlay ? 'overlay' : 'stacked';
   const channels = useMemo(() => overlayChannels(start, withProbe), [start, withProbe]);
   const rows = useMemo(() => overlayRows(channels, cursors), [channels, cursors]);
   const getPlotActions = (target: LinkedChartPlotTarget): readonly LinkedChartAction[] => [
@@ -190,10 +204,22 @@ export function ChartOverlayCases() {
     <div className="overlay-capture">
       <style>{overlayStyles}</style>
       <div className="overlay-options">
-        <Switch isSelected={isOverlay} onChange={setOverlay}>
+        <Switch
+          isSelected={isOverlay}
+          onChange={(next) => {
+            setOverlay(next);
+            setYRanges(new Map());
+          }}
+        >
           Overlay channels
         </Switch>
-        <Switch isSelected={withProbe} onChange={setProbe}>
+        <Switch
+          isSelected={withProbe}
+          onChange={(next) => {
+            setProbe(next);
+            if (!isOverlay) setYRanges(new Map());
+          }}
+        >
           Second voltage probe (shares the V axis)
         </Switch>
         <Switch isSelected={allowsYZoom} onChange={setAllowsYZoom}>
@@ -205,14 +231,14 @@ export function ChartOverlayCases() {
         <output>
           Start at {microseconds(start)} · {entry}
         </output>
-        <output>{describeRanges(yRanges)}</output>
+        <output>{describeRanges(yRanges, channels, layout)}</output>
         <Button size="sm" isDisabled={!yRanges.size} onPress={() => setYRanges(new Map())}>
           Reset Y axes
         </Button>
       </div>
       <LinkedLineChart
         label="Pulse capture"
-        layout={isOverlay ? 'overlay' : 'stacked'}
+        layout={layout}
         readings="hidden"
         xLabel="Time (µs)"
         formatX={microseconds}

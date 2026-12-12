@@ -66,25 +66,26 @@ function toChanges<T extends TableRow>(
  * among the table's rows and enabled, its column allows editing and its cell still holds the value the change left there,
  * so an entry never overwrites a change made since. Returns the changes it applied.
  */
-function useHistoryApplier<T extends TableRow>(options: RecordedEditsOptions<T>): HistoryApplier {
+function useHistoryApplier<T extends TableRow>(
+  options: RecordedEditsOptions<T>,
+  isConnected: boolean,
+): HistoryApplier {
   const { rows, getChildRows } = options;
-  const rowsById = useMemo(
-    () =>
-      new Map<Key, T>(
-        Array.from(
-          walkTree(rows, (row) => getChildRows?.(row) ?? undefined),
-          (row) => [row.id, row],
-        ),
-      ),
-    [rows, getChildRows],
-  );
+  const rowsById = useMemo(() => {
+    if (!isConnected) return null;
+    const index = new Map<Key, T>();
+    for (const row of walkTree(rows, (item) => getChildRows?.(item) ?? undefined)) {
+      index.set(row.id, row);
+    }
+    return index;
+  }, [isConnected, rows, getChildRows]);
   const latest = useLatest({ ...options, rowsById });
   return (changes, direction) => {
     const { columns, isRowDisabled, onCellsChange } = latest.current;
     const isUndo = direction === 'undo';
     const applied: TableCellChange[] = [];
     const edits = changes.flatMap((change) => {
-      const row = latest.current.rowsById.get(change.rowId);
+      const row = latest.current.rowsById?.get(change.rowId);
       const column = columns.find((candidate) => candidate.id === change.columnId);
       if (!row || !column || !acceptsCellWrites(column) || isRowDisabled(row)) return [];
       const expected = isUndo ? change.after : change.before;
@@ -109,7 +110,7 @@ export function useRecordedEdits<T extends TableRow>(
 ): RecordedEdits<T> {
   const { editHistory, columns, onCellsChange } = options;
   const channel = editHistory ? readHistoryChannel(editHistory) : null;
-  const apply = useHistoryApplier(options);
+  const apply = useHistoryApplier(options, channel !== null);
   const applyRef = useLatest(apply);
   const connect = channel?.connect;
   useLayoutEffect(

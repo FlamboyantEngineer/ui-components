@@ -1,5 +1,6 @@
 import { type FormEvent, useState } from 'react';
 import { Button } from '../../src/components/button/button.js';
+import { type FieldMenuIcons, FieldMenus } from '../../src/components/field/menus/index.js';
 import { Form } from '../../src/components/form/form.js';
 import {
   formatSignatureDataUrl,
@@ -8,7 +9,6 @@ import {
 import {
   type DrawnSignature,
   SignaturePad,
-  type SignaturePadMenuIcons,
   type SignaturePadMode,
   type SignatureValue,
 } from '../../src/components/signature-pad/signature-pad.js';
@@ -79,7 +79,7 @@ const menuModes: Partial<Record<(typeof menuValues)[number], readonly SignatureP
 };
 
 /** A pad whose field menu offers its own actions, with what it last committed. */
-const padIcons: Record<'default' | 'host' | 'none', SignaturePadMenuIcons | undefined> = {
+const padIcons: Record<'default' | 'host' | 'none', FieldMenuIcons | undefined> = {
   default: undefined,
   host: { 'undo-stroke': StarGlyph, clear: null, reset: null },
   none: { 'undo-stroke': null, clear: null, reset: null },
@@ -276,7 +276,11 @@ mountLab(
     >
       <StateMatrix
         axes={{ value: menuValues, lock: menuLocks }}
-        render={({ value, lock }) => <MenuSample value={value} lock={lock} />}
+        render={({ value, lock }) => (
+          <FieldMenus>
+            <MenuSample value={value} lock={lock} />
+          </FieldMenus>
+        )}
       />
     </LabSection>
     <LabSection
@@ -286,13 +290,14 @@ mountLab(
       <StateMatrix
         axes={{ icons: ['default', 'host', 'none'] as const }}
         render={({ icons }) => (
-          <SignaturePad
-            label="Signature"
-            defaultValue={menuSamples.drawn}
-            modes={['draw']}
-            menuIcons={padIcons[icons]}
-            data-lab-field={`menu-icons-${icons}`}
-          />
+          <FieldMenus menuIcons={padIcons[icons]}>
+            <SignaturePad
+              label="Signature"
+              defaultValue={menuSamples.drawn}
+              modes={['draw']}
+              data-lab-field={`menu-icons-${icons}`}
+            />
+          </FieldMenus>
         )}
       />
     </LabSection>

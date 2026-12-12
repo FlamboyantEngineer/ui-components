@@ -140,6 +140,70 @@ export interface DecimalBounds {
   maxValue?: string | undefined;
 }
 
+/** Extended Euclid gives the coefficient of step in gcd = step × coefficient + unit × k. */
+function solveStep(step: bigint, unit: bigint) {
+  let coefficient = 1n;
+  let next = 0n;
+  while (unit !== 0n) {
+    const quotient = step / unit;
+    [step, unit] = [unit, step % unit];
+    [coefficient, next] = [next, coefficient - quotient * next];
+  }
+  return { gcd: step, coefficient };
+}
+
+/** The first grid point on the scale and the distance between successive such points. */
+function intersectGrid(grid: DecimalGrid, digits: number): DecimalGrid | null {
+  const [origin, step, scale] = align(
+    parseDecimal(grid.origin) ?? zero,
+    parseDecimal(grid.step) ?? zero,
+  );
+  if (scale <= digits || step <= 0n) return grid;
+  // In integer units we need origin + n × step divisible by unit. Solve directly, since
+  // iterating from the origin may take arbitrarily many steps for a fine grid.
+  const unit = 10n ** BigInt(scale - digits);
+  const { gcd, coefficient } = solveStep(step, unit);
+  if (origin % gcd !== 0n) return null;
+  const period = unit / gcd;
+  const first = ((((-origin / gcd) * coefficient) % period) + period) % period;
+  return {
+    origin: formatDecimal({ units: origin + first * step, scale }),
+    step: formatDecimal({ units: period * step, scale }),
+  };
+}
+
+/** The closest bound inside the range that fits the scale when the field has no step. */
+function roundBound(bound: string | undefined, digits: number, direction: 1 | -1) {
+  if (bound === undefined) return undefined;
+  const value = parseDecimal(bound) ?? zero;
+  if (value.scale <= digits) return bound;
+  const unit = 10n ** BigInt(value.scale - digits);
+  const extra = (value.units % unit) * BigInt(direction) > 0n ? BigInt(direction) : 0n;
+  return formatDecimal({ units: value.units / unit + extra, scale: digits });
+}
+
+/** The bounds and grid for snapping and stepping, or null if there is no possible value. */
+export function reachableDecimals(
+  bounds: DecimalBounds,
+  grid: DecimalGrid | null,
+  scale: number | undefined,
+) {
+  let { minValue, maxValue } = bounds;
+  if (scale !== undefined) {
+    if (grid) {
+      grid = intersectGrid(grid, scale);
+      if (!grid) return null;
+      if (minValue !== undefined) minValue = grid.origin;
+    } else {
+      minValue = roundBound(minValue, scale, 1);
+      maxValue = roundBound(maxValue, scale, -1);
+    }
+  }
+  if (minValue !== undefined && maxValue !== undefined && compareDecimals(minValue, maxValue) > 0)
+    return null;
+  return { minValue, maxValue, grid };
+}
+
 /** The value within the bounds. */
 export function clampDecimal(value: string, { minValue, maxValue }: DecimalBounds): string {
   if (minValue !== undefined && compareDecimals(value, minValue) < 0) return minValue;

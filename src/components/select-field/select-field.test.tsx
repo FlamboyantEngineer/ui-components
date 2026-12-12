@@ -9,6 +9,7 @@ import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { PlusGlyph } from '../../core/glyphs.js';
 import type { Key } from '../../core/props.js';
 import { requireDefined } from '../../utils/require-defined.js';
+import { FieldMenus } from '../field/menus/index.js';
 import { SelectField, type SelectFieldOption } from './select-field.js';
 
 const fruit: SelectFieldOption[] = [
@@ -247,12 +248,9 @@ describe('SelectField field', () => {
   it('UIC-SELECT-FIELD-1.4 clears and sets the default from the field menu', async () => {
     const user = userEvent.setup();
     render(
-      <SelectField
-        label="Fruit"
-        options={fruit}
-        defaultValue="pear"
-        menu={['clear', 'set-default']}
-      />,
+      <FieldMenus menu={['clear', 'set-default']}>
+        <SelectField label="Fruit" options={fruit} defaultValue="pear" />
+      </FieldMenus>,
     );
     await chooseFieldMenuItem(user, trigger('Pear Fruit'), 'Clear');
     expect(trigger('Select an option Fruit')).toBeInTheDocument();
@@ -264,14 +262,15 @@ describe('SelectField field', () => {
     const user = userEvent.setup();
     const onCommit = vi.fn();
     render(
-      <SelectField
-        label="Fruit"
-        selectionMode="multiple"
-        options={fruit}
-        defaultValue={['apple']}
-        menu={['clear']}
-        onCommit={onCommit}
-      />,
+      <FieldMenus menu={['clear']}>
+        <SelectField
+          label="Fruit"
+          selectionMode="multiple"
+          options={fruit}
+          defaultValue={['apple']}
+          onCommit={onCommit}
+        />
+      </FieldMenus>,
     );
     await chooseFieldMenuItem(user, trigger(), 'Clear');
     expect(onCommit).toHaveBeenCalledWith([]);
@@ -491,13 +490,9 @@ describe('SelectField trigger', () => {
   it('UIC-SELECT-FIELD-2.3 UIC-FIELD-1.13 takes the change layout and shows a replaced value before an empty one', async () => {
     const user = userEvent.setup();
     const { container } = render(
-      <SelectField
-        label="Fruit"
-        options={fruit}
-        committedValue="apple"
-        changeLayout="stacked"
-        menu={['clear', 'reset']}
-      />,
+      <FieldMenus menu={['clear', 'reset']}>
+        <SelectField label="Fruit" options={fruit} committedValue="apple" changeLayout="stacked" />
+      </FieldMenus>,
     );
     expect(container.querySelector('.ui-field')).toHaveAttribute('data-change-layout', 'stacked');
     await chooseFieldMenuItem(user, trigger('Apple Fruit'), 'Clear');
@@ -512,14 +507,16 @@ describe('SelectField trigger', () => {
   it('UIC-SELECT-FIELD-2.3 UIC-FIELD-1.13 hides the replaced and removed values with a hidden change layout', async () => {
     const user = userEvent.setup();
     const { container } = render(
-      <SelectField
-        showRestoreButton
-        label="Fruit"
-        selectionMode="multiple"
-        options={fruit}
-        committedValue={['apple', 'pear']}
-        changeLayout="hidden"
-      />,
+      <FieldMenus>
+        <SelectField
+          showRestoreButton
+          label="Fruit"
+          selectionMode="multiple"
+          options={fruit}
+          committedValue={['apple', 'pear']}
+          changeLayout="hidden"
+        />
+      </FieldMenus>,
     );
     const root = container.querySelector('.ui-field');
     expect(root).toHaveAttribute('data-change-layout', 'hidden');

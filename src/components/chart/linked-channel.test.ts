@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { requireDefined } from '../../utils/require-defined.js';
 import type { LinkedChartChannel } from './linked-channel.js';
-import { drawChannel, orderChannels, prepareChannels, readCursors } from './linked-model.js';
+import {
+  drawChannel,
+  getYAxisKey,
+  orderChannels,
+  prepareChannels,
+  readCursors,
+} from './linked-model.js';
 import { createNumericAxis } from './numeric-axis.js';
 
 function prepareChannel(channel: LinkedChartChannel, height: number) {
@@ -115,12 +121,13 @@ it('UIC-CHART-15.7 builds y axes for new ranges without reading the samples agai
     },
     y: x % 7,
   }));
-  const ordered = orderChannels([{ id: 'v', label: 'Voltage', samples: counted }]);
+  const voltage = { id: 'v', label: 'Voltage', samples: counted };
+  const ordered = orderChannels([voltage]);
   reads = 0;
   const zoomed = prepareChannels(ordered, {
     height: 180,
     layout: 'stacked',
-    ranges: new Map([['v', [1, 3]]]),
+    ranges: new Map([[getYAxisKey(voltage, 'stacked'), [1, 3]]]),
   });
   const home = prepareChannels(ordered, { height: 180, layout: 'stacked' });
   expect(reads).toBe(0);
@@ -137,11 +144,35 @@ it('UIC-CHART-15.5 spans every shared-axis member and keeps the first member’s
     { id: 'd', label: 'D', yAxis: 'volts', yRange: [-4, 8], samples: [] },
   ]);
   const { axes, channels } = prepareChannels(ordered, { height: 180, layout: 'overlay' });
-  expect(axes.map(({ id, home }) => ({ id, home }))).toEqual([
-    { id: 'volts', home: [-4, 12] },
-    { id: 'b', home: [0, 5] },
+  expect(axes.map(({ key, home }) => ({ key, home }))).toEqual([
+    { key: getYAxisKey(requireDefined(ordered[0]).channel, 'overlay'), home: [-4, 12] },
+    { key: getYAxisKey(requireDefined(ordered[1]).channel, 'overlay'), home: [0, 5] },
   ]);
   expect(axes[0]?.members.map(({ id }) => id)).toEqual(['a', 'c', 'd']);
   expect(axes[0]?.y.format(7)).toBe('7 V');
   expect(channels.map(({ channel }) => channel.id)).toEqual(['a', 'b', 'c', 'd']);
+});
+
+it('UIC-CHART-15.7 keeps incompatible axes independent even with the same name', () => {
+  const volts = { id: 'v', label: 'Voltage', yAxis: 'reading', unit: 'V', samples: [] };
+  const amps = { ...volts, id: 'a', label: 'Current', unit: 'A' };
+  const ordered = orderChannels([
+    { ...volts, yRange: [0, 5] },
+    { ...volts, id: 'p', yRange: [0, 8] },
+    { ...amps, yRange: [10, 15] },
+    { ...volts, id: 'log', yScale: 'log', yRange: [10, 100] },
+    { ...volts, id: 'reading', yAxis: undefined, yRange: [2, 6] },
+  ]);
+  const { channels } = prepareChannels(ordered, {
+    height: 180,
+    layout: 'overlay',
+    ranges: new Map([[getYAxisKey(volts, 'overlay'), [1, 4]]]),
+  });
+  expect(channels.map(({ y }) => y.domain)).toEqual([
+    [1, 4],
+    [1, 4],
+    [10, 15],
+    [10, 100],
+    [2, 6],
+  ]);
 });

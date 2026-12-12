@@ -31,7 +31,7 @@ export interface TableCellEdit<T> {
   value: TableCellValue;
 }
 
-/** The cell being edited, by its row's collection key and column id, with its initial typed character. */
+/** The cell being edited, by its row's collection key and column id. */
 export interface TableEditingCell {
   rowKey: string;
   columnId: string;

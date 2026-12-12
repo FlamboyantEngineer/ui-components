@@ -11,6 +11,7 @@ import {
   DashboardTile,
   type DashboardTileMenuIcons,
 } from '../../src/components/dashboard-grid/index.js';
+import { FieldMenus } from '../../src/components/field/menus/index.js';
 import { TextField } from '../../src/components/text-field/text-field.js';
 import { DeleteGlyph, MoveGlyph } from '../../src/core/glyphs.js';
 import type { Key } from '../../src/core/props.js';
@@ -109,7 +110,9 @@ const overviewSpaceMenu = [{ id: 'add-note', label: 'Add a note here' }];
 function NoteTile({ id }: { id: string }) {
   return (
     <Card title={`Note ${id.slice(5)}`}>
-      <TextField label="Note" defaultValue="Draft" />
+      <FieldMenus>
+        <TextField label="Note" defaultValue="Draft" />
+      </FieldMenus>
     </Card>
   );
 }
@@ -351,7 +354,7 @@ mountLab(
   <>
     <LabSection
       title="Edit mode"
-      description="Right-click a tile, or press Shift+F10 in it, for Move, Resize and Remove (in edit mode) and Full width: the host gives Move and Remove icons, which built-in actions lack by default, and Resize and Full width stay without, every label in line; right-click the empty space below the tiles to add a note there, whose field keeps its own menu. Each tile shows a move grip at the middle of its top edge and a diagonal resize arrow at its end corner, ghost buttons laid over the tile: toggle Done editing and Edit layout to see the content keep its place. Drag them, or focus one and press the arrow keys (plain arrows only: with Shift, Alt, Control or Meta they do nothing); tiles in the way move down, and a resize stops at the last column. Each tile also stops at its minimum: Crates by quarter and Run results keep at least 3 columns and the others 2, and Crates by quarter keeps at least 2 rows (`minRowSpan`), by pointer or keyboard; the line under the grid shows each tile's committed column, row, width and height. Leaving edit mode, reflowing to a narrow layout or a pointer the browser cancels (such as a touch it takes over for scrolling) discards an unfinished pointer move or resize."
+      description="Right-click a tile, or press Shift+F10 in it, for Move, Resize and Remove (in edit mode) and Full width: the host gives Move and Remove icons, which built-in actions lack by default, and Resize and Full width stay without, every label in line; right-click the empty space below the tiles to add a note there, whose text field uses FieldMenus for its own menu. Each tile shows a move grip at the middle of its top edge and a diagonal resize arrow at its end corner, ghost buttons laid over the tile: toggle Done editing and Edit layout to see the content keep its place. Drag them, or focus one and press the arrow keys (plain arrows only: with Shift, Alt, Control or Meta they do nothing); tiles in the way move down, and a resize stops at the last column. Each tile also stops at its minimum: Crates by quarter and Run results keep at least 3 columns and the others 2, and Crates by quarter keeps at least 2 rows (`minRowSpan`), by pointer or keyboard; the line under the grid shows each tile's committed column, row, width and height. Leaving edit mode, reflowing to a narrow layout or a pointer the browser cancels (such as a touch it takes over for scrolling) discards an unfinished pointer move or resize."
     >
       <EditableOverview />
     </LabSection>

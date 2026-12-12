@@ -22,7 +22,11 @@ import {
   taskNote,
 } from './rich-text-editor-cases.js';
 import { EngineHostEditor, HeadlessPluginChange } from './rich-text-editor-engine-cases.js';
-import { ExtensionEditor, ExtensionExport } from './rich-text-editor-extension-cases.js';
+import {
+  ExtensionEditor,
+  ExtensionExport,
+  FilteredEditor,
+} from './rich-text-editor-extension-cases.js';
 import { RichTextFieldSections } from './rich-text-editor-field-cases.js';
 
 const states = ['resting', 'empty', 'required', 'invalid', 'read-only', 'disabled'] as const;
@@ -126,6 +130,12 @@ mountLab(
       description="A tip block contributed by an extension, with its own view. Start a line with two exclamation marks and a space to wrap it in a tip."
     >
       <ExtensionEditor />
+    </LabSection>
+    <LabSection
+      title="Filtered edits"
+      description="Type X and then a. The plugin rejects uppercase X and adds an exclamation mark after lowercase a. The reported text follows the editor through undo and redo."
+    >
+      <FilteredEditor />
     </LabSection>
     <LabSection
       title="Custom HTML export"

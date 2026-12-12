@@ -38,7 +38,7 @@ See [Editor integration](docs/EDITOR-INTEGRATION.md) for a strict dependency set
 
 ## Use
 
-Import from the package root or from a component's own entry point, which keeps bundles small:
+Prefer a component's own entry point for unbundled server code. Native ESM loads the modules re-exported by the package root, even when you import a single component. The root also works, and our production webpack checks measure the same compressed size for a Button imported either way.
 
 ```tsx
 import { Button } from '@flamboyantengineer/ui-components/button';
@@ -77,7 +77,10 @@ Interactive modules start with `'use client'`, so a React Server Components fram
 
 ```tsx
 // app/page.tsx, a server component
-import { Badge, Button, UiProvider, formatMetaLine } from '@flamboyantengineer/ui-components';
+import { Badge } from '@flamboyantengineer/ui-components/badge';
+import { Button } from '@flamboyantengineer/ui-components/button';
+import { UiProvider } from '@flamboyantengineer/ui-components/core';
+import { formatMetaLine } from '@flamboyantengineer/ui-components/meta-line';
 
 export default function Page() {
   return (
@@ -107,30 +110,47 @@ The boundaries are specified in [specs/SERVER-COMPONENTS.md](specs/SERVER-COMPON
 Components work without any setup. `UiProvider` replaces the defaults when a host needs to ([specs/PROVIDER.md](specs/PROVIDER.md)):
 
 ```tsx
+'use client';
+import { useState, type ReactNode } from 'react';
 import {
   UiProvider,
   createSafeStorage,
   type UiLinkRenderer,
-} from '@flamboyantengineer/ui-components';
+} from '@flamboyantengineer/ui-components/core';
 import { fr } from '@flamboyantengineer/ui-components/locales';
-import { BoltIcon } from './icons'; // any SVG component
+import { BoltIcon } from './icons';
+import { router, RouterLink } from './router';
 
-// Services are compared by identity: define them once, outside the component that renders the provider.
 const renderLink: UiLinkRenderer = (props) => <RouterLink to={props.href} {...props} />;
-const storage = createSafeStorage(window.localStorage);
 
-<UiProvider
-  glyphs={{ close: BoltIcon }} // replace one built-in glyph
-  translation={fr} // a language file with its language, which picks plurals and list words
-  messages={{ close: 'Fermer la fenêtre' }} // any key replaced, in the translation's language
-  locale="fr-FR" // numbers in the text; React Aria formatting and direction
-  renderLink={renderLink} // library links
-  navigate={router.navigate} // React Aria links, menu items and tabs with href
-  storage={storage} // persisted layout state
->
-  <App />
-</UiProvider>;
+function getStorage() {
+  if (typeof window === 'undefined') return undefined;
+  try {
+    return createSafeStorage(window.localStorage);
+  } catch {
+    return undefined;
+  }
+}
+
+export function AppProvider({ children }: { children: ReactNode }) {
+  const [storage] = useState(getStorage);
+  return (
+    <UiProvider
+      glyphs={{ close: BoltIcon }}
+      translation={fr}
+      messages={{ close: 'Fermer la fenêtre' }}
+      locale="fr-FR"
+      renderLink={renderLink}
+      navigate={router.navigate}
+      storage={storage}
+    >
+      {children}
+    </UiProvider>
+  );
+}
 ```
+
+Keep services stable across renders. The lazy initializer guards the read of `window.localStorage` itself, which can throw in a restricted frame before `createSafeStorage` can wrap the adapter. With `storage` undefined, the provider inherits the outer adapter or uses in-memory storage.
 
 ### Languages
 
@@ -152,6 +172,32 @@ export default {
   plugins: [optimizeLocales.webpack({ locales: ['en', 'es', 'fr', 'ja'] })],
 };
 ```
+
+### Field menus
+
+Fields keep the browser's editing commands by default. Wrap a field or a group in `FieldMenus` to offer Clear and Reset on right-click, long press or Shift+F10. The nearest wrapper supplies `menu`, `menuIcons` and `onMenuAction` to the fields inside it. With `showHelpButton={false}`, help appears inline when a field menu is unavailable.
+
+```tsx
+'use client';
+
+import { FieldMenus } from '@flamboyantengineer/ui-components/field/menus';
+import { TextField } from '@flamboyantengineer/ui-components/text-field';
+
+export function Search({ showHistory }: { showHistory: () => void }) {
+  return (
+    <FieldMenus
+      menu={['clear', 'reset', { id: 'history', label: 'Recent searches' }]}
+      onMenuAction={(key) => {
+        if (key === 'history') showHistory();
+      }}
+    >
+      <TextField label="Search" />
+    </FieldMenus>
+  );
+}
+```
+
+Use built-in strings for actions that change a field's value. A custom item with `id: 'clear'` reports that key and leaves the value alone. The `help` id still opens the field's help. The [field menu spec](specs/FIELD.md#uic-field-6---field-menu) covers custom actions, icons and focus.
 
 ### External form controllers
 

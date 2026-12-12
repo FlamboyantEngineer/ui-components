@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { getDefaultText } from '../../core/strings.js';
-
-const defaultStrings = getDefaultText(commonStrings, contentStrings, fieldStrings);
 import { commonStrings, contentStrings, fieldStrings } from '../../core/strings/index.js';
 import { findSubschema, type JsonSchema, validateJsonSchema } from './json-schema.js';
 import { parseJsonTree } from './json-tree.js';
+
+const defaultStrings = getDefaultText(commonStrings, contentStrings, fieldStrings);
 
 const recipe: JsonSchema = {
   type: 'object',
@@ -61,6 +61,33 @@ describe('JSON Schema subset', () => {
     expect(problems('{"name": "Tea", "servings": 1, "note": 3}')).toEqual([
       ['Expected string or null.', '3'],
     ]);
+  });
+
+  it('UIC-CODE-EDITOR-13.1 checks the digits as written even when JavaScript rounds them', () => {
+    const fraction = '1.0000000000000001';
+    expect(problems(fraction, { type: 'integer', maximum: 1 })).toEqual([
+      ['Expected integer.', fraction],
+    ]);
+    expect(problems(fraction, { maximum: 1 })).toEqual([['Enter 1 or less.', fraction]]);
+    expect(problems('-' + fraction, { minimum: -1 })).toEqual([
+      ['Enter -1 or more.', '-' + fraction],
+    ]);
+    expect(problems('1e-400', { const: 0 })).toEqual([['Expected 0.', '1e-400']]);
+    const nested = '{"a":[9007199254740993]}';
+    expect(problems(nested, { enum: [{ a: [9_007_199_254_740_992] }] })).toEqual([
+      ['Expected {"a":[9007199254740992]}.', nested],
+    ]);
+    expect(problems('[0.0100E+2,-0,10.00e-2]', { const: [1, 0, 0.1] })).toEqual([]);
+    expect(problems('1.2300e2', { type: 'integer', minimum: 123, maximum: 123 })).toEqual([]);
+    expect(problems('-0.0000100', { const: -0.00001 })).toEqual([]);
+  });
+
+  it('UIC-CODE-EDITOR-13.1 handles huge exponents without expanding them', () => {
+    const exponent = '9'.repeat(500);
+    expect(problems('1e' + exponent, { type: 'integer', minimum: 1e308 })).toEqual([]);
+    expect(problems('0e-' + exponent, { type: 'integer', const: 0 })).toEqual([]);
+    const tiny = '-1e-' + exponent;
+    expect(problems(tiny, { minimum: 0 })).toEqual([['Enter 0 or more.', tiny]]);
   });
 
   it('UIC-CODE-EDITOR-13.1 checks number, string and array limits', () => {

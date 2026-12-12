@@ -66,6 +66,28 @@ function Exact() {
   );
 }
 
+function AcceptedAmount() {
+  const [value, setValue] = useState<string | null | undefined>('12');
+  const [request, setRequest] = useState<string | null>('none');
+  return (
+    <>
+      <NumberField
+        label="Accepted amount"
+        valueType="decimal"
+        defaultValue="42"
+        value={value}
+        onChange={setRequest}
+        showStepper
+        description="Until released, this field keeps the value chosen by the app. Clear it, then release control to keep it empty."
+      />
+      <Button label="Set to 12" onPress={() => setValue('12')} />
+      <Button label="Clear amount" onPress={() => setValue(null)} />
+      <Button label="Release control" onPress={() => setValue(undefined)} />
+      <LabOutput name="Last requested amount">{request ?? 'empty'}</LabOutput>
+    </>
+  );
+}
+
 /** Steps of 0.1 stay exact; the scale rounds typed digits and the bounds hold the value. */
 function Rules() {
   const [value, setValue] = useState<string | null>('0.2');
@@ -84,6 +106,27 @@ function Rules() {
         data-lab-field="ratio"
       />
       <LabOutput name="Ratio">{value ?? 'none'}</LabOutput>
+      <NumberField
+        valueType="decimal"
+        label="Reachable steps"
+        showStepper
+        scale={1}
+        step="0.05"
+        minValue="0"
+        maxValue="0.25"
+        defaultValue="0"
+        description="Only 0, 0.1 and 0.2 fit both the step and the single decimal place. Increase stops at 0.2."
+      />
+      <NumberField
+        valueType="decimal"
+        label="Impossible range"
+        showStepper
+        scale={1}
+        step="0.05"
+        minValue="0.01"
+        maxValue="0.09"
+        description="No tenth fits this interval. Both step buttons are disabled."
+      />
       <NumberField
         valueType="decimal"
         label="Price"
@@ -152,6 +195,7 @@ export function NumberFieldExactSections() {
         description="The value is a canonical decimal string; the input shows it in the locale and the form submits it exactly."
       >
         <Exact />
+        <AcceptedAmount />
       </LabSection>
       <LabSection
         title="Exact decimal steps, scale and rounding"
