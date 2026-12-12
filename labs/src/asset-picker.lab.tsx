@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { Activity, useState } from 'react';
 import { AssetPicker, type AssetPickerItem } from '../../src/components/asset-picker/index.js';
+import { Button } from '../../src/components/button/button.js';
 import { LabSection, mountLab } from './chrome/index.js';
 import { LabOutput } from './lab-output.js';
 
@@ -107,6 +108,38 @@ function AlignedDemo() {
   );
 }
 
+function FolderDemo() {
+  const [isOpen, setOpen] = useState(true);
+  const [folder, setFolder] = useState('Bakery');
+  const [inserted, setInserted] = useState('None');
+  const name = folder === 'Bakery' ? 'Blue box' : 'Green box';
+  const color = folder === 'Bakery' ? '#2671c7' : '#1e805a';
+  return (
+    <div data-lab-demo="folders" style={{ maxWidth: 520 }}>
+      <Button onPress={() => setOpen(!isOpen)}>{isOpen ? 'Hide picker' : 'Show picker'}</Button>{' '}
+      <Button onPress={() => setFolder(folder === 'Bakery' ? 'Market' : 'Bakery')}>
+        Switch folder
+      </Button>
+      <Activity mode={isOpen ? 'visible' : 'hidden'}>
+        <AssetPicker
+          aria-label={folder}
+          searchKey={folder}
+          loadItems={async (query) =>
+            [
+              { id: 1, name, thumbnailSrc: swatch(color, 120, 90) },
+              { id: 2, name: 'Paper bag', thumbnailSrc: swatch('#b58e64', 120, 90) },
+            ].filter((item) => item.name.toLowerCase().includes(query.toLowerCase()))
+          }
+          onSelect={(item) => setInserted(item.name)}
+        />
+      </Activity>
+      <LabOutput name="folder">
+        {folder} · Last inserted {inserted}
+      </LabOutput>
+    </div>
+  );
+}
+
 mountLab(
   <>
     <LabSection
@@ -132,6 +165,12 @@ mountLab(
       description="The search waits a full second after the last keystroke."
     >
       <AlignedDemo />
+    </LabSection>
+    <LabSection
+      title="Retained searches and folder changes"
+      description="Search for box, hide the picker and show it again. Choose the box and switch folders. The search stays in place and Insert waits for a fresh choice, even though both folders use ID 1."
+    >
+      <FolderDemo />
     </LabSection>
   </>,
 );

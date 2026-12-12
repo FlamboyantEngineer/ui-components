@@ -83,10 +83,16 @@ function snapPaneSize(bounds: PaneBounds, size: number): number {
   return isShut(bounds, snapped) ? snapped : clamp(snapped, bounds.min, bounds.max);
 }
 
-/** The percent pane beside `index` that gives or takes its share: the next one, else the previous. */
-function findPercentNeighbour(panes: readonly SplitPaneSize[], index: number): number {
-  const isPercent = (candidate: number) =>
-    candidate !== index && !resolvePaneBounds(panes[candidate]).pixel;
+/** The next open percent pane, else the previous. A closed neighbour keeps its own rail. */
+function findPercentNeighbour(
+  panes: readonly SplitPaneSize[],
+  sizes: readonly number[],
+  index: number,
+): number {
+  const isPercent = (candidate: number) => {
+    const pane = resolvePaneBounds(panes[candidate]);
+    return !pane.pixel && !isShut(pane, sizes[candidate] ?? 0);
+  };
   const after = panes.findIndex((_, candidate) => candidate > index && isPercent(candidate));
   return after !== -1
     ? after
@@ -318,7 +324,7 @@ export function collapseSplitPane(
   const next = [...sizes];
   next[index] = pane.collapsedSize;
   if (pane.pixel) return next;
-  const neighbour = findPercentNeighbour(panes, index);
+  const neighbour = findPercentNeighbour(panes, sizes, index);
   if (neighbour === -1) return sizes;
   next[neighbour] = (next[neighbour] ?? 0) + size - pane.collapsedSize;
   return next;
@@ -343,7 +349,7 @@ export function expandSplitPane(
     next[index] = target;
     return next;
   }
-  const neighbour = findPercentNeighbour(panes, index);
+  const neighbour = findPercentNeighbour(panes, sizes, index);
   if (neighbour === -1) return sizes;
   const giver = resolvePaneBounds(panes[neighbour]);
   const total = current + (sizes[neighbour] ?? 0);

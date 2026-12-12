@@ -168,6 +168,55 @@ function QueueSwitch() {
   );
 }
 
+const map = { id: 'map', name: 'Map.pdf', mediaType: 'application/pdf' };
+const tickets = { id: 'tickets', name: 'Tickets.pdf', mediaType: 'application/pdf' };
+
+/** A ready draft file and a simulated upload failure on entering the queued edit. */
+function QueueFiles() {
+  const [queue, setQueue] = useState<readonly ChatQueuedMessage[]>([
+    { id: 'trip', text: 'Check the return ferry' },
+  ]);
+  const [hasMap, setHasMap] = useState(true);
+  const [upload, setUpload] = useState<'failed' | 'ready' | 'removed'>('removed');
+  const [result, setResult] = useState('Ready to send');
+  const draft = hasMap ? [map] : [];
+  const hasTickets = queue.some((entry) =>
+    entry.attachments?.some((item) => item.id === tickets.id),
+  );
+  const file = upload === 'failed' ? { ...tickets, error: 'Connection lost' } : tickets;
+  return (
+    <Stack space="sm" data-lab-demo="queue-files">
+      <div style={{ height: 380, maxWidth: 560 }}>
+        <Chat
+          participants={assistantPeople}
+          currentUserId={readerId}
+          messages={[]}
+          title="Trip files"
+          queue={queue}
+          attachments={upload === 'removed' ? draft : [...draft, file]}
+          onRemoveAttachment={(id) => {
+            if (id === map.id) setHasMap(false);
+            else setUpload('removed');
+          }}
+          onRetryAttachment={() => setUpload('ready')}
+          onQueuedEditChange={(id) => setUpload(id && !hasTickets ? 'failed' : 'removed')}
+          onQueueChange={later(2000, (next: readonly ChatQueuedMessage[]) => {
+            if (upload === 'failed') throw new Error('Upload failed');
+            setQueue(next);
+            setResult('Queue updated');
+          })}
+          onSendError={() => setResult('Queue unchanged. Retry or remove Tickets.pdf.')}
+          onSend={({ text }) => {
+            setResult(`Sent ${[text, hasMap && map.name].filter(Boolean).join(' with ')}`);
+            setHasMap(false);
+          }}
+        />
+      </div>
+      <p role="status">{result}</p>
+    </Stack>
+  );
+}
+
 export function ChatProgressCases() {
   return (
     <>
@@ -176,6 +225,12 @@ export function ChatProgressCases() {
         description="Remove the first East message. While East takes six seconds to save, switch to West and remove its second message. Both queues reuse the same ids. West keeps Save notes, and East keeps Find seats."
       >
         <QueueSwitch />
+      </LabSection>
+      <LabSection
+        title="Files in queued edits"
+        description="Send Map.pdf without typing. Edit the queued message to simulate a failed upload. Change the text and save. Retry and Remove disappear until the host declines the edit after two seconds. Retry the file and save again."
+      >
+        <QueueFiles />
       </LabSection>
       <LabSection
         title="Slow host"

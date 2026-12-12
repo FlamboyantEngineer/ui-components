@@ -173,7 +173,7 @@ describe('UnsavedChangesGuard sources', () => {
     expect(calls).toEqual(['address', 'new notes', 'title']);
   });
 
-  it('UIC-UNSAVED-CHANGES-GUARD-2.7 discards with the current actions of the current sources', async () => {
+  it('UIC-UNSAVED-CHANGES-GUARD-2.7 only discards confirmed sources, using their latest actions', async () => {
     const user = userEvent.setup();
     const first = deferred();
     const calls: string[] = [];
@@ -193,8 +193,51 @@ describe('UnsavedChangesGuard sources', () => {
       Title: { isDirty: true, onDiscard: discard('title') },
     });
     await act(async () => first.resolve());
+    expect(await settled(result)).toBe('pending');
+    expect(calls).toEqual(['new notes']);
+    expect(listed()).toBe('Title');
+    await user.click(screen.getByRole('button', { name: 'Discard' }));
     await expect(result).resolves.toBe(true);
     expect(calls).toEqual(['new notes', 'title']);
+  });
+
+  it.each([false, true])(
+    'UIC-UNSAVED-CHANGES-GUARD-2.7 UIC-UNSAVED-CHANGES-GUARD-3.1 asks about newly dirty editors even without a discard callback (nested %s)',
+    async (isNested) => {
+      const user = userEvent.setup();
+      const first = deferred();
+      const profile = { isDirty: true, onDiscard: () => first.promise };
+      const { leave, update } = setup(
+        { Profile: profile, Notes: { isDirty: false } },
+        { isNested },
+      );
+      const result = leave();
+      await user.click(await screen.findByRole('button', { name: 'Discard' }));
+      update({ Profile: profile, Notes: { isDirty: true } });
+      await act(async () => first.resolve());
+      expect(await settled(result)).toBe('pending');
+      expect(listed()).toBe('Notes');
+      await user.click(screen.getByRole('button', { name: 'Discard' }));
+      await expect(result).resolves.toBe(true);
+    },
+  );
+
+  it('UIC-UNSAVED-CHANGES-GUARD-2.7 leaves a new edit of a cleaned registration alone', async () => {
+    const user = userEvent.setup();
+    const first = deferred();
+    const onDiscard = vi.fn();
+    const profile = { isDirty: true, onDiscard: () => first.promise };
+    const sources = { Profile: profile, Notes: { isDirty: true, onDiscard } };
+    const { leave, update } = setup(sources);
+    const result = leave();
+    await user.click(await screen.findByRole('button', { name: 'Discard' }));
+    update({ Profile: profile, Notes: { isDirty: false } });
+    update(sources);
+    await act(async () => first.resolve());
+    expect(await settled(result)).toBe('pending');
+    expect(onDiscard).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'Stay' }));
+    await expect(result).resolves.toBe(false);
   });
 
   it('UIC-UNSAVED-CHANGES-GUARD-2.7 follows the sources again after a failed save', async () => {

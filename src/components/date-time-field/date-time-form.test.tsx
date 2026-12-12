@@ -141,3 +141,113 @@ describe('DateTimeField native reset', () => {
     );
   });
 });
+
+describe('Canonical form values', () => {
+  it('UIC-DATE-TIME-FIELD-4.4 submits the same local minute before and after a round trip', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const validate = vi.fn(() => null);
+    const validateAsync = vi.fn(() => Promise.resolve(null));
+    render(
+      <form aria-label="Visit">
+        <DateTimeField
+          label="Call"
+          name="at"
+          mode="date-time"
+          timeZone="Asia/Tokyo"
+          defaultValue="2026-04-13T03:00:33Z"
+          onChange={onChange}
+          validate={validate}
+          validateAsync={validateAsync}
+        />
+      </form>,
+    );
+    const form = screen.getByRole<HTMLFormElement>('form', { name: 'Visit' });
+    const noon = '2026-04-13T12:00';
+    expect(entries(form)).toEqual(['at=' + noon]);
+    expect(validate).toHaveBeenLastCalledWith(noon);
+    await waitFor(() =>
+      expect(validateAsync).toHaveBeenLastCalledWith(noon, expect.any(AbortSignal)),
+    );
+    expect(onChange).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('spinbutton', { name: /^minute/i }));
+    await user.keyboard('{ArrowUp}{ArrowDown}');
+    expect(onChange).toHaveBeenLastCalledWith(noon);
+    expect(entries(form)).toEqual(['at=' + noon]);
+  });
+
+  it('UIC-DATE-TIME-FIELD-4.4 writes both ends in the chosen zone and precision without changing the supplied range', () => {
+    const value = Object.freeze({ start: '2026-04-13T03:15:20Z', end: '2026-04-13T04:30:50Z' });
+    const validate = vi.fn(() => null);
+    const onChange = vi.fn();
+    render(
+      <form aria-label="Trip">
+        <DateTimeField
+          label="Conference"
+          mode="date-time-range"
+          timeZone="Asia/Tokyo"
+          valueKind="zoned"
+          granularity="hour"
+          startName="from"
+          endName="to"
+          value={value}
+          validate={validate}
+          onChange={onChange}
+        />
+      </form>,
+    );
+    const start = '2026-04-13T12:00:00+09:00[Asia/Tokyo]';
+    const end = '2026-04-13T13:00:00+09:00[Asia/Tokyo]';
+    expect(entries(screen.getByRole<HTMLFormElement>('form'))).toEqual([
+      'from=' + start,
+      'to=' + end,
+    ]);
+    expect(validate).toHaveBeenLastCalledWith({ start, end });
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('UIC-DATE-TIME-FIELD-4.4 UIC-DATE-TIME-FIELD-1.4 refuses a submitted minute below a fractional minimum', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn((event: { preventDefault(): void }) => event.preventDefault());
+    render(
+      <Form aria-label="Times" onSubmit={onSubmit}>
+        <DateTimeField
+          label="Start"
+          name="start"
+          mode="time"
+          defaultValue="08:15:59"
+          minValue="08:15:00.500"
+          hourCycle={24}
+        />
+        <button type="submit">Save</button>
+      </Form>,
+    );
+    expect(entries(screen.getByRole<HTMLFormElement>('form'))).toEqual(['start=08:15']);
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.getByText(/on or after 08:16/)).toBeInTheDocument();
+  });
+});
+
+it('UIC-DATE-TIME-FIELD-4.4 re-reads the original value when precision or zone changes', () => {
+  const onChange = vi.fn();
+  const visit = (timeZone: string, granularity: 'second' | 'minute') => (
+    <form aria-label="Visit">
+      <DateTimeField
+        label="Call"
+        name="at"
+        mode="date-time"
+        defaultValue="2026-04-13T03:00:33Z"
+        timeZone={timeZone}
+        granularity={granularity}
+        onChange={onChange}
+      />
+    </form>
+  );
+  const { rerender } = render(visit('Asia/Tokyo', 'minute'));
+  const form = screen.getByRole<HTMLFormElement>('form', { name: 'Visit' });
+  expect(entries(form)).toEqual(['at=2026-04-13T12:00']);
+  rerender(visit('UTC', 'second'));
+  expect(entries(form)).toEqual(['at=2026-04-13T03:00:33']);
+  expect(onChange).not.toHaveBeenCalled();
+});

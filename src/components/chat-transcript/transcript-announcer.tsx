@@ -17,6 +17,8 @@ interface MessageAnnouncement {
 /** The transcript's announcer: what its live region reads, and how to queue more. */
 export interface TranscriptAnnouncer {
   text: string;
+  /** Discards everything belonging to the previous conversation. */
+  reset(): void;
   /** Queues a new message; several within a second are announced as a count. */
   message(announcement: MessageAnnouncement): void;
   /** Queues a status, such as older messages loading. */
@@ -83,16 +85,19 @@ export function useTranscriptAnnouncer(
 
   // The effects of a kept tree stop and start again when an `Activity` hides and shows it: a
   // stopped timer is forgotten too, or it would hold every later announcement back for good.
-  useEffect(
-    () => () => {
-      if (timer.current !== null) clearTimeout(timer.current);
-      timer.current = null;
-    },
-    [],
-  );
+  const stopTimer = useCallback(() => {
+    if (timer.current !== null) clearTimeout(timer.current);
+    timer.current = null;
+  }, []);
+  useEffect(() => stopTimer, [stopTimer]);
 
   return {
     text,
+    reset() {
+      stopTimer();
+      queue.current = { messages: [], notices: [] };
+      setText('');
+    },
     message(announcement) {
       queue.current.messages.push(announcement);
       pump();

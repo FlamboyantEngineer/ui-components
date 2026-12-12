@@ -409,3 +409,30 @@ describe('RelativeDateField', () => {
     });
   });
 });
+
+it('UIC-RELATIVE-DATE-FIELD-1.6 checks and submits a supplied instant as the local minute', async () => {
+  const validate = vi.fn(() => null);
+  const validateAsync = vi.fn(() => Promise.resolve(null));
+  const onChange = vi.fn();
+  renderInLocale(
+    <form aria-label="Plan">
+      <RelativeDateField
+        label="Call"
+        name="call"
+        mode="date-time"
+        timeZone="Asia/Tokyo"
+        value="2026-04-20T23:30:45Z"
+        onChange={onChange}
+        validate={validate}
+        validateAsync={validateAsync}
+      />
+    </form>,
+  );
+  const expected = '2026-04-21T08:30';
+  expect(new FormData(form()).get('call')).toBe(expected);
+  expect(validate).toHaveBeenLastCalledWith(expected);
+  await waitFor(() =>
+    expect(validateAsync).toHaveBeenLastCalledWith(expected, expect.any(AbortSignal)),
+  );
+  expect(onChange).not.toHaveBeenCalled();
+});

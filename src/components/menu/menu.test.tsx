@@ -693,3 +693,37 @@ describe('Menu', () => {
     });
   });
 });
+
+it('UIC-MENU-1.1 UIC-COMPOSITION-4.1 refreshes retained entries and keeps a valid focused action', async () => {
+  const user = userEvent.setup();
+  const onAction = vi.fn();
+  const items = [{ id: 'edit', label: 'Edit' }];
+  const { rerender } = render(<Menu aria-label="Actions" items={items} onAction={onAction} />);
+  await user.tab();
+  expect(screen.getByRole('menuitem', { name: 'Edit' })).toHaveFocus();
+  items.splice(0, 1, { id: 'view', label: 'View' });
+  rerender(<Menu aria-label="Actions" items={items} onAction={onAction} />);
+  expect(screen.queryByRole('menuitem', { name: 'Edit' })).not.toBeInTheDocument();
+  await waitFor(() => expect(screen.getByRole('menuitem', { name: 'View' })).toHaveFocus());
+  await user.keyboard('{Enter}');
+  expect(onAction).toHaveBeenCalledExactlyOnceWith('view');
+});
+
+it('UIC-MENU-1.1 keeps focus on another control when replacing entries', async () => {
+  const user = userEvent.setup();
+  const items = [{ id: 'edit', label: 'Edit' }];
+  const panel = () => (
+    <>
+      <Menu aria-label="Actions" items={items} />
+      <Button>Continue</Button>
+    </>
+  );
+  const { rerender } = render(panel());
+  await user.tab();
+  const button = screen.getByRole('button', { name: 'Continue' });
+  await user.click(button);
+  items.splice(0, 1, { id: 'view', label: 'View' });
+  rerender(panel());
+  expect(screen.getByRole('menuitem', { name: 'View' })).toBeInTheDocument();
+  expect(button).toHaveFocus();
+});

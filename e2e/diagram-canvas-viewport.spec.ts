@@ -63,3 +63,25 @@ test('UIC-DIAGRAM-CANVAS-3.6 zooms the controlled drawing about a pointer and re
   await demo.getByRole('button', { name: 'Restore view' }).click();
   await expect(view).toHaveText('40, 28, 100');
 });
+
+test('UIC-DIAGRAM-CANVAS-3.6 reveals the right circle at the requested zoom', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('diagram-canvas');
+  const demo = page.locator('[data-lab-demo="drawing"]');
+  await demo.getByRole('button', { name: 'Zoom to circle' }).click();
+  const frame = demo.getByRole('group', { name: 'Drawing viewport' });
+  await expect(async () => {
+    const { width, height } = await frame.evaluate((node) => ({
+      width: node.clientWidth,
+      height: node.clientHeight,
+    }));
+    // The right circle ends at (340,120). Keep its right and bottom edges 16px inside.
+    const x = Math.min(80, width - 16 - 680);
+    const y = height - 16 - 240;
+    expect(await demo.locator('[data-lab-output="drawing-view"]').innerText()).toBe(
+      `${x}, ${y}, 200`,
+    );
+  }).toPass();
+});

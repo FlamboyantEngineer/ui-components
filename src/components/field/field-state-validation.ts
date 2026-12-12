@@ -61,7 +61,9 @@ export function useFieldValidation<T>(
   const realtime = resolveFieldValidation([...own, ...check.issues], isPending, strings);
   const shown = selectShownValidation(
     realtime,
-    { external: reported, isRevealed: reveal.isRevealed },
+    // An unavailable check needs immediate recovery, even when a blocked form cannot submit.
+    // Ordinary issues (including synchronous warnings) still follow the reveal mode.
+    { external: check.retry ? check.issues : reported, isRevealed: reveal.isRevealed },
     strings,
   );
   return {

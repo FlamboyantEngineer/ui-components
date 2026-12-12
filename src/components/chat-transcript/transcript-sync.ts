@@ -6,6 +6,7 @@ import {
   readOffsetBox,
 } from './transcript-geometry.js';
 import {
+  cancelPendingReports,
   resolveMessageKey,
   type TranscriptRuntime,
   type TranscriptSettings,
@@ -109,7 +110,7 @@ export function noteSeen(runtime: TranscriptRuntime, settings: TranscriptSetting
 function noteNewestInView(runtime: TranscriptRuntime, settings: TranscriptSettings) {
   const viewport = runtime.viewport.current;
   const { keys, elements } = runtime.mounted;
-  if (!viewport || !settings.onRead) return;
+  if (!viewport) return;
   let index = findLastVisible(elements, viewport);
   const last = elements[index];
   if (last && !isMostlyVisible(last, viewport)) index -= 1;
@@ -124,11 +125,14 @@ export function syncWithScroll(runtime: TranscriptRuntime, settings: TranscriptS
   loadOlderNearTop(runtime, settings);
   if (settings.isInert) {
     // An obscured message cannot finish a read delay, nor can a page key take back focus.
-    for (const timer of runtime.timers.values()) clearTimeout(timer);
-    runtime.timers.clear();
+    cancelPendingReports(runtime);
+  } else if (settings.onRead) {
+    noteNewestInView(runtime, settings);
+  } else if (runtime.timers.has('read')) {
+    clearTimeout(runtime.timers.get('read'));
+    runtime.timers.delete('read');
     runtime.readKey = runtime.reportedKey;
-    runtime.isPaging = false;
-  } else noteNewestInView(runtime, settings);
+  }
 }
 
 /** After Page Up or Page Down scrolled the view natively, focuses the message now at the top. */

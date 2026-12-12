@@ -384,6 +384,31 @@ test.describe('Diagram Canvas lab', () => {
     await expect(output(page, 'selection')).toHaveText('none');
   });
 
+  test('UIC-DIAGRAM-CANVAS-4.2 starts a marquee at the pointer inside a wide border', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('diagram-canvas');
+    const viewport = plant(page).locator('.ui-diagram-canvas__viewport');
+    await viewport.evaluate((node) => {
+      node.style.borderWidth = '12px';
+    });
+    const box = await viewportBox(page);
+    const x = Math.round(box.x + 30);
+    const y = Math.round(box.y + 30);
+    await page.keyboard.down('Shift');
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 40, y + 40);
+    const marquee = requireDefined(
+      await viewport.locator('.ui-diagram-canvas__marquee').boundingBox(),
+    );
+    expect(Math.abs(marquee.x - x)).toBeLessThanOrEqual(1);
+    expect(Math.abs(marquee.y - y)).toBeLessThanOrEqual(1);
+    await page.mouse.up();
+    await page.keyboard.up('Shift');
+  });
+
   test('UIC-DIAGRAM-CANVAS-4.3 UIC-DIAGRAM-CANVAS-4.4 moves parts by pointer and keyboard on the grid', async ({
     page,
     lab,

@@ -24,13 +24,13 @@ const returnTargets = new Map<HTMLElement, HTMLElement>();
 /** The content of every region blocking now, by its root. */
 const blockedContents = new Map<HTMLElement, HTMLElement>();
 
-/** The innermost region still blocking `target`, whose root should hold focus for it. */
+/** Only the outermost remaining blocker has a root outside all other inert contents. */
 function findBlockingRoot(target: HTMLElement): HTMLElement | null {
   const holders = [...blockedContents].filter(([, content]) => containsComposed(content, target));
-  const innermost = holders.find(([, content]) =>
-    holders.every(([root]) => !containsComposed(content, root)),
+  const outermost = holders.find(([root]) =>
+    holders.every(([, content]) => !containsComposed(content, root)),
   );
-  return innermost?.[0] ?? null;
+  return outermost?.[0] ?? null;
 }
 
 /**

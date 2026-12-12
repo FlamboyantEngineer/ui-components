@@ -3,12 +3,13 @@
 import { type FocusEvent, type KeyboardEvent, useState } from 'react';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, CallbackResult, RefProps } from '../../core/props.js';
-import { usePersistentState, useText } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
 import { commonStrings, contentStrings, tableStrings } from '../../core/strings/index.js';
 import { containsFocus, getComposedActiveElement } from '../../utils/composed-focus.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { isHTMLElement } from '../../utils/is-element.js';
 import { createJsonCodec } from '../../utils/json-codec.js';
+import { useDraftStorage } from '../../utils/use-draft-storage.js';
 import { useDraftSubmission } from '../../utils/use-draft-submission.js';
 import { useFocusRequest } from '../../utils/use-focus-request.js';
 import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
@@ -78,9 +79,6 @@ const draftCodec = createJsonCodec((value) => {
   return value;
 });
 
-/** How long a stored draft waits for typing to pause before it is written. */
-const draftWriteDelay = 300;
-
 /** Whether a key press is the submit chord, Ctrl+Enter or Command+Enter. */
 function isSubmitChord(event: KeyboardEvent): boolean {
   return event.key === 'Enter' && (event.ctrlKey || event.metaKey);
@@ -96,9 +94,11 @@ function useDraft({
   onChange,
   persistKey,
 }: Pick<CommentComposerProps, 'value' | 'defaultValue' | 'onChange' | 'persistKey'>) {
-  const [own, setOwn, flush] = usePersistentState(persistKey, defaultValue, {
+  const [own, setOwn, flush] = useDraftStorage({
+    value,
+    persistKey,
+    initial: defaultValue,
     codec: draftCodec,
-    writeDelay: draftWriteDelay,
     isEmpty: (draft) => draft === '',
   });
   const setDraft = (next: string) => {

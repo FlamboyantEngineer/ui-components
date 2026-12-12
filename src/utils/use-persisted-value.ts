@@ -4,6 +4,7 @@
 // Tabs, Dock Panel and Split View.
 
 import { useCallback } from 'react';
+import { useControlledHandover } from '../core/controllable-state.js';
 import { type PersistentStateCodec, usePersistentState } from '../core/provider.js';
 
 interface PersistedValueOptions<T> {
@@ -31,17 +32,18 @@ export function usePersistedValue<T>({
   persistKey,
   codec,
 }: PersistedValueOptions<T>): [T, (next: T) => void] {
-  const [own, setOwn] = usePersistentState(
-    value === undefined ? persistKey : undefined,
-    defaultValue,
-    { codec },
-  );
+  const isControlled = value !== undefined;
+  const [own, setOwn] = usePersistentState(isControlled ? undefined : persistKey, defaultValue, {
+    codec,
+  });
+  // On release a storage key restores its own saved value. Plain state keeps the last prop.
+  useControlledHandover(value, persistKey === undefined ? setOwn : undefined);
   const setValue = useCallback(
     (next: T) => {
-      setOwn(next);
+      if (!isControlled) setOwn(next);
       onChange?.(next);
     },
-    [setOwn, onChange],
+    [isControlled, setOwn, onChange],
   );
-  return [value === undefined ? own : value, setValue];
+  return [isControlled ? value : own, setValue];
 }

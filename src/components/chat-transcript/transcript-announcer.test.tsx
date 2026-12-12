@@ -325,6 +325,39 @@ describe('ChatTranscript announcements', () => {
     });
   });
 
+  it('UIC-CHAT-TRANSCRIPT-3.6 UIC-CHAT-TRANSCRIPT-3.7 drops live text and delayed announcements when no message survives', () => {
+    const { rerender } = render(<Conversation lines={history} />);
+    rerender(<Conversation lines={[...history, arrival(1), arrival(2)]} />);
+    expect(announcer()).toHaveTextContent('Reply 1');
+    const next = [{ id: 'new', text: 'Another conversation' }];
+    rerender(<Conversation lines={next} />);
+    expect(announcer()).toBeEmptyDOMElement();
+    rerender(<Conversation lines={[...next, arrival(3)]} />);
+    expect(announcer()).toHaveTextContent(/^New message: Reply 3$/);
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(announcer()).toHaveTextContent(/^New message: Reply 3$/);
+  });
+
+  it('UIC-CHAT-TRANSCRIPT-1.8 UIC-CHAT-TRANSCRIPT-3.7 discards messages and notices held by a replaced conversation', () => {
+    const old = <ChatMessage id="old">First conversation</ChatMessage>;
+    const next = <ChatMessage id="new">Other conversation</ChatMessage>;
+    const { rerender } = render(<ChatTranscript>{old}</ChatTranscript>);
+    rerender(
+      <ChatTranscript isTranscriptInert isLoadingOlder>
+        {old}
+        <ChatMessage id="note">Private note</ChatMessage>
+      </ChatTranscript>,
+    );
+    rerender(<ChatTranscript isTranscriptInert>{next}</ChatTranscript>);
+    rerender(<ChatTranscript>{next}</ChatTranscript>);
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(announcer()).toBeEmptyDOMElement();
+  });
+
   it('UIC-CHAT-TRANSCRIPT-3.6 announces nothing when another conversation replaces the messages', () => {
     const { rerender } = render(<Conversation lines={history} />);
     rerender(<Conversation lines={[{ id: 'x1', text: 'Hello there.', author: 'Ben Okafor' }]} />);

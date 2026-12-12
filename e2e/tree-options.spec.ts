@@ -82,6 +82,8 @@ test.describe('Tree lab, options', () => {
     await expect(tree).toHaveAttribute('data-measured-rows', 'true');
     await tree.scrollIntoViewIfNeeded();
     expect(await tree.getByRole('row').count()).toBeLessThan(132);
+    // The virtualizer can briefly mount rows with zero height while positioning them.
+    await expect.poll(async () => (await heights()).filter((height) => height > 0)).toHaveLength(4);
     const measured = await heights();
     // Rows measured on the way shrink the tree from its estimate, so the end is found again.
     await expect(async () => {

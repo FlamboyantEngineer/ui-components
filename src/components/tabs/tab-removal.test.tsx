@@ -2,6 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import type { Key } from '../../core/props.js';
 import { UiProvider } from '../../core/provider.js';
@@ -33,17 +34,26 @@ function Documents({ pinned = true, ...list }: TabsListProps & { pinned?: boolea
   );
 }
 
-function Closing() {
+function Closing({ onAdd, confirmed = true }: { onAdd?: () => void; confirmed?: boolean }) {
   const [open, setOpen] = useState(true);
   return (
     <Tabs>
-      <TabsList aria-label="Pages" onRemoveTabs={() => setOpen(false)}>
-        {open && <TabsTrigger id="first">First</TabsTrigger>}
+      <TabsList aria-label="Pages" onAdd={onAdd} onRemoveTabs={() => setOpen(false)}>
+        {(open || !confirmed) && <TabsTrigger id="first">First</TabsTrigger>}
         <TabsTrigger id="locked" isDisabled>
           Locked
         </TabsTrigger>
       </TabsList>
     </Tabs>
+  );
+}
+
+function ConfirmationPage({ confirmed }: { confirmed: boolean }) {
+  return (
+    <>
+      <Closing confirmed={confirmed} />
+      <button type="button">Elsewhere</button>
+    </>
   );
 }
 
@@ -85,6 +95,62 @@ function Pages({
 }
 
 describe('Tab closing', () => {
+  it('UIC-TABS-2.8 cancels link navigation on the close mark', async () => {
+    const user = userEvent.setup();
+    const onRemoveTabs = vi.fn();
+    render(
+      <Tabs>
+        <TabsList aria-label="Documents" onRemoveTabs={onRemoveTabs}>
+          <TabsTrigger id="home">Home</TabsTrigger>
+          <TabsTrigger id="draft" href="#draft">
+            Draft
+          </TabsTrigger>
+        </TabsList>
+      </Tabs>,
+    );
+    const draft = tab('Draft');
+    expect(draft).toHaveAttribute('href', '#draft');
+    const clicks: MouseEvent[] = [];
+    draft.addEventListener('click', (event) => clicks.push(event), { capture: true, once: true });
+    await user.click(htmlElement(draft.querySelector('.ui-tabs__remove')));
+    expect(clicks[0]?.defaultPrevented).toBe(true);
+    expect(onRemoveTabs).toHaveBeenCalledExactlyOnceWith({
+      type: 'close',
+      key: 'draft',
+      keys: ['draft'],
+    });
+    expect(tab('Home')).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it.each(['Delete', 'click'])(
+    'UIC-TABS-2.8 moves to Add after %s leaves disabled tabs',
+    async (method) => {
+      const user = userEvent.setup();
+      render(<Closing onAdd={vi.fn()} />);
+      await user.tab();
+      if (method === 'Delete') await user.keyboard('{Delete}');
+      else await user.click(htmlElement(tab('First').querySelector('.ui-tabs__remove')));
+      expect(tab('Locked')).toHaveAttribute('aria-disabled', 'true');
+      expect(screen.getByRole('button', { name: 'Add tab' })).toHaveFocus();
+    },
+  );
+
+  it.each([true, false])(
+    'UIC-TABS-3.12 recovers only lost focus after confirmation (moved away: %s)',
+    async (moved) => {
+      const user = userEvent.setup();
+      const { rerender } = render(<ConfirmationPage confirmed={false} />);
+      await user.tab();
+      await user.keyboard('{Shift>}{F10}{/Shift}{End}{Enter}');
+      await waitFor(() => expect(tab('First')).toHaveFocus());
+      const elsewhere = screen.getByRole('button', { name: 'Elsewhere' });
+      if (moved) await user.click(elsewhere);
+      rerender(<ConfirmationPage confirmed />);
+      expect(screen.queryByRole('tab', { name: 'First' })).not.toBeInTheDocument();
+      expect(moved ? elsewhere : screen.getByRole('tablist')).toHaveFocus();
+    },
+  );
+
   it('UIC-TABS-1.8 UIC-TABS-3.12 publishes the layout and keeps protected tabs out of direct removal', async () => {
     const user = userEvent.setup();
     const onRemoveTabs = vi.fn();

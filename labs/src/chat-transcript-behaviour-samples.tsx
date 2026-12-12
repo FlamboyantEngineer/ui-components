@@ -135,7 +135,7 @@ export function AnnouncementEcho({ children, name }: { children: ReactNode; name
     if (!region) return undefined;
     const observer = new MutationObserver(() => {
       const text = region.textContent?.replace('​', '') ?? '';
-      if (text) setLast(text);
+      setLast(text);
     });
     observer.observe(region, { childList: true, characterData: true, subtree: true });
     return () => observer.disconnect();

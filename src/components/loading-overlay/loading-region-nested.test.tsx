@@ -76,6 +76,19 @@ describe('LoadingRegion nesting', () => {
     expect(editor).toHaveFocus();
   });
 
+  it('UIC-LOADING-OVERLAY-3.4 holds focus on the outermost remaining blocker through three levels', () => {
+    const { editor, step } = setup(3);
+    step(true, false, false);
+    step(true, true, true);
+    expect(level(0)).toHaveFocus();
+    step(false, true, true);
+    expect(level(1)).toHaveFocus();
+    step(false, false, true);
+    expect(level(2)).toHaveFocus();
+    step(false, false, false);
+    expect(editor).toHaveFocus();
+  });
+
   it('UIC-LOADING-OVERLAY-3.4 returns focus through three levels ending inside out', () => {
     const { editor, step } = setup(3);
     step(false, false, true);

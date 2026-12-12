@@ -1,7 +1,9 @@
 import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import { Activity } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { pressComposingKeys } from '../../../test/composition.js';
+import { deferred } from '../../../test/deferred.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { Tree } from './tree.js';
 import type { TreeProps } from './tree-props.js';
@@ -184,3 +186,36 @@ it('UIC-TREE-7.3 ignores a pending rename after its row was revoked and edited a
   });
   expect(screen.getByRole('textbox', { name: 'Rename Fruit' })).toHaveValue('Fresh fruit');
 });
+
+it.each(['while hidden', 'during the next edit'])(
+  'UIC-TREE-7.3 retires a pending rename that settles %s after Activity hides it',
+  async (when) => {
+    const user = userEvent.setup();
+    const pending = deferred();
+    const rename = vi.fn().mockReturnValueOnce(pending.promise);
+    const tree = (mode: 'hidden' | 'visible', name: string) => (
+      <Activity mode={mode}>
+        <FoodTree items={[{ id: 'fruit', name }]} onRename={rename} />
+      </Activity>
+    );
+    const { rerender } = render(tree('visible', 'Fruit'));
+    await user.tab();
+    await user.keyboard('{F2}Berries{Enter}');
+    expect(screen.getByRole('textbox')).toHaveAttribute('aria-busy', 'true');
+    rerender(tree('hidden', 'Fruit'));
+    if (when === 'while hidden') await act(async () => pending.resolve());
+    rerender(tree('visible', 'Fresh fruit'));
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+
+    await user.click(row('Fresh fruit'));
+    await user.keyboard('{F2}Grapes');
+    if (when === 'during the next edit') {
+      await act(async () => pending.reject(new Error('Obsolete')));
+    }
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByRole('textbox')).toHaveValue('Grapes');
+    await user.keyboard('{Enter}');
+    expect(rename).toHaveBeenCalledTimes(2);
+    expect(rename).toHaveBeenLastCalledWith({ id: 'fruit', name: 'Fresh fruit' }, 'Grapes');
+  },
+);

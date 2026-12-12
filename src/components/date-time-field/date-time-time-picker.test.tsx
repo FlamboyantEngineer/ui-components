@@ -176,3 +176,49 @@ describe('DateTimeField time columns', () => {
     });
   });
 });
+
+describe('DateTimeField precise time limits', () => {
+  it('UIC-DATE-TIME-FIELD-4.6 UIC-DATE-TIME-FIELD-1.4 skips the minute below a fractional minimum on a wheel step', async () => {
+    const user = userEvent.setup();
+    const onCommit = vi.fn();
+    renderInLocale(
+      <DateTimeField
+        label="Call"
+        mode="date-time"
+        hourCycle={24}
+        minValue="2026-06-05T08:15:00.500"
+        defaultValue="2026-06-05T08:16"
+        onCommit={onCommit}
+      />,
+    );
+    await user.click(screen.getByRole('button', { name: /Calendar/ }));
+    const minutes = column('Minutes');
+    expect(option(minutes, '15')).toHaveAttribute('aria-disabled', 'true');
+    expect(option(minutes, '16')).not.toHaveAttribute('aria-disabled');
+    roll(minutes, -100);
+    expect(onCommit).toHaveBeenLastCalledWith('2026-06-05T08:59');
+  });
+
+  it('UIC-DATE-TIME-FIELD-4.6 UIC-DATE-TIME-FIELD-4.2 keeps the second occurrence of an hour on a minute pick', async () => {
+    const user = userEvent.setup();
+    const onCommit = vi.fn();
+    renderInLocale(
+      <DateTimeField
+        label="Call"
+        mode="date-time"
+        hourCycle={24}
+        valueKind="zoned"
+        timeZone="America/New_York"
+        minValue="2026-11-01T01:50:00-04:00[America/New_York]"
+        defaultValue="2026-11-01T01:20:00-05:00[America/New_York]"
+        onCommit={onCommit}
+      />,
+    );
+    await user.click(screen.getByRole('button', { name: /Calendar/ }));
+    const fifteen = option(column('Minutes'), '15');
+    expect(fifteen).not.toHaveAttribute('aria-disabled');
+    expect(option(column('Hours'), '00')).toHaveAttribute('aria-disabled', 'true');
+    await user.click(fifteen);
+    expect(onCommit).toHaveBeenLastCalledWith('2026-11-01T01:15:00-05:00[America/New_York]');
+  });
+});

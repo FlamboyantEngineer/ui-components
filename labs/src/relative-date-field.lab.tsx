@@ -130,6 +130,14 @@ function Form() {
     >
       <RelativeDateField label="Follow-up" name="follow-up" defaultValue="2026-04-21" />
       <RelativeDateField
+        label="Tokyo appointment"
+        name="at"
+        mode="date-time"
+        timeZone="Asia/Tokyo"
+        defaultValue="2026-04-20T23:30:45Z"
+        description="The supplied instant is 23:30:45 UTC. The form sends the local minute, 08:30 on the following day."
+      />
+      <RelativeDateField
         label="Period"
         startName="period-start"
         endName="period-end"

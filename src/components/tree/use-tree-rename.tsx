@@ -8,6 +8,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
   type RefObject,
+  useCallback,
   useId,
   useLayoutEffect,
   useMemo,
@@ -86,13 +87,15 @@ function TreeRenameInput({
 }) {
   const strings = useText(commonStrings, contentStrings);
   const errorId = useId();
+  const [draft, setDraft] = useState<string | null>(null);
   return (
     <Stack space="xs">
       <Input
         ref={inputRef}
         className={hooks.slotClass('rename-input')}
         aria-label={strings.renameItem(name)}
-        defaultValue={name}
+        value={draft ?? name}
+        onChange={(event) => setDraft(event.target.value)}
         readOnly={pending}
         aria-busy={pending || undefined}
         aria-invalid={Boolean(error) || undefined}
@@ -130,14 +133,17 @@ function finishRename<T extends TreeItemData>(options: {
   const { key, input, scope, request, onRename, getTextValue, isCommit, restoreFocus } = options;
   if (key === null || request.pending) return;
   const item = findRenameable(key, scope);
-  const name = input?.value.trim() ?? '';
+  const text = input?.value ?? '';
+  const name = text.trim();
   // Leaving a rejected draft unchanged keeps it and its error; only Enter submits it again.
   if (!restoreFocus && request.error !== null && name === options.submitted.current) return;
   const close = () => {
     options.close();
     if (restoreFocus && input && isFocused(input)) focusNear(input);
   };
-  if (isCommit && item && name !== '' && name !== getTextValue(item)) {
+  // An untouched label can itself have surrounding spaces. Trim only an actual edit.
+  const current = item ? getTextValue(item) : '';
+  if (isCommit && item && name !== '' && text !== current && name !== current) {
     options.submitted.current = name;
     request.run(() => onRename?.(item, name), close);
   } else {
@@ -158,9 +164,13 @@ export function useTreeRename<T extends TreeItemData>(
   options: TreeRenameOptions<T>,
 ): TreeRename<T> | null {
   const { onRename, getTextValue, canRename, items, getChildren, disabledKeys } = options;
-  const request = useTreeRenameRequest();
   const [editingKey, setEditingKey] = useState<Key | null>(null);
   const editingRef = useRef<Key | null>(null);
+  const close = useCallback(() => {
+    editingRef.current = null;
+    setEditingKey(null);
+  }, []);
+  const request = useTreeRenameRequest(close);
   const inputRef = useRef<HTMLInputElement>(null);
   const submittedRef = useRef<string | null>(null);
   const scope = useMemo(
@@ -189,10 +199,7 @@ export function useTreeRename<T extends TreeItemData>(
         request,
         onRename,
         getTextValue,
-        close: () => {
-          editingRef.current = null;
-          setEditingKey(null);
-        },
+        close,
         isCommit,
         restoreFocus,
         submitted: submittedRef,
@@ -224,5 +231,5 @@ export function useTreeRename<T extends TreeItemData>(
         />
       ),
     };
-  }, [editingKey, scope, onRename, getTextValue, request]);
+  }, [editingKey, scope, onRename, getTextValue, request, close]);
 }

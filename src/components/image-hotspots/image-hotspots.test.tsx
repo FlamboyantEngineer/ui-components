@@ -116,6 +116,54 @@ describe('ImageHotspots', () => {
     expect(canvas?.style.height).toBe('250px');
   });
 
+  it('UIC-IMAGE-HOTSPOTS-1.2 preserves the centre even if the browser clamps a same-frame pan on zoom out', () => {
+    const panel = {
+      'aria-label': 'Panel',
+      src: '/panel.svg',
+      alt: '',
+      width: 240,
+      height: 100,
+      hotspots: [],
+    };
+    const { container, rerender } = render(<ImageHotspots {...panel} zoom={400} />);
+    const view = screen.getByRole('group', { name: 'Panel' });
+    const canvas = requireDefined(canvasOf(container));
+    let left = 0;
+    let top = 0;
+    const width = () => Number.parseFloat(canvas.style.width);
+    const height = () => Number.parseFloat(canvas.style.height);
+    Object.defineProperties(view, {
+      clientWidth: { value: 240 },
+      clientHeight: { value: 100 },
+      scrollLeft: {
+        get: () => Math.min(left, width() - 240),
+        set: (next: number) => {
+          left = next;
+        },
+      },
+      scrollTop: {
+        get: () => Math.min(top, height() - 100),
+        set: (next: number) => {
+          top = next;
+        },
+      },
+    });
+    vi.spyOn(canvas, 'getBoundingClientRect').mockImplementation(() =>
+      DOMRect.fromRect({
+        x: -view.scrollLeft,
+        y: -view.scrollTop,
+        width: width(),
+        height: height(),
+      }),
+    );
+    // Centre the point 80% across and down, then change the zoom before scroll fires.
+    view.scrollLeft = 648;
+    view.scrollTop = 270;
+    rerender(<ImageHotspots {...panel} zoom={300} />);
+    expect(view.scrollLeft).toBe(456);
+    expect(view.scrollTop).toBe(190);
+  });
+
   it('UIC-IMAGE-HOTSPOTS-1.2 steps the zoom with + and - inside the viewport', async () => {
     const user = userEvent.setup();
     const onZoomChange = vi.fn();

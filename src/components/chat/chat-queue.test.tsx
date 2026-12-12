@@ -137,6 +137,54 @@ describe('Chat queue operations', () => {
     });
   });
 
+  it.each(['save', 'remove'])(
+    'UIC-CHAT-3.5 keeps Retry and Remove unavailable during a queued %s',
+    async (action) => {
+      const waiting = deferred();
+      const onRetryAttachment = vi.fn();
+      const props = {
+        queue,
+        onQueueChange: () => waiting.promise,
+        onSendError: vi.fn(),
+        onRemoveAttachment: vi.fn(),
+        onRetryAttachment,
+      };
+      const { user, rerenderWith } = renderChat(props);
+      await startEdit(user);
+      rerenderWith({ ...props, attachments: [{ ...plan, error: 'Offline' }] });
+      expect(button('Retry')).toBeEnabled();
+      if (action === 'save') await user.keyboard('!{Enter}');
+      else await user.click(remove(1));
+      expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Remove Plan.txt' })).not.toBeInTheDocument();
+      await act(async () => waiting.reject(new Error('Offline')));
+      expect(button('Remove Plan.txt')).toBeEnabled();
+      await user.click(button('Retry'));
+      expect(onRetryAttachment).toHaveBeenCalledExactlyOnceWith(plan.id);
+    },
+  );
+
+  it('UIC-CHAT-3.5 requires text when all retained files failed or are still uploading', async () => {
+    const onQueueChange = vi.fn();
+    const { user } = renderChat({
+      queue: [
+        {
+          id: 'entry',
+          text: '',
+          attachments: [
+            { ...map, error: 'Offline' },
+            { ...plan, status: 'uploading' },
+          ],
+        },
+      ],
+      onQueueChange,
+    });
+    await startEdit(user);
+    await user.keyboard('{Enter}');
+    expect(onQueueChange).not.toHaveBeenCalled();
+    expect(box()).toHaveAccessibleDescription(/Editing a queued message/);
+  });
+
   it('UIC-CHAT-3.4 UIC-CHAT-3.5 saves a file-only change without taking draft files, including after rejection', async () => {
     const saving = deferred();
     const failure = new Error('Offline');
@@ -160,7 +208,8 @@ describe('Chat queue operations', () => {
       ...props,
       attachments: [
         ...(props.attachments ?? []),
-        { ...plan, status: 'complete' },
+        plan,
+        { ...plan, id: 'failed', error: 'Offline' },
         { ...plan, id: 'incomplete', status: 'uploading' },
       ],
     });

@@ -1,7 +1,7 @@
 import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { resizeEntry, ResizeObserverStub } from '../../test/observers.js';
+import { stubViewportSize } from '../../test/diagram-fixtures.js';
 import { boxRect } from '../../test/rects.js';
 import { type CanvasViewportOptions, useCanvasViewport } from './use-canvas-viewport.js';
 
@@ -27,16 +27,7 @@ afterEach(() => {
 
 describe('useCanvasViewport', () => {
   it('UIC-DIAGRAM-CANVAS-3.6 fits the initial bounds once and keeps the transform through a refresh', async () => {
-    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(400);
-    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(300);
-    vi.stubGlobal(
-      'ResizeObserver',
-      class extends ResizeObserverStub {
-        override observe(target: Element) {
-          this.callback([resizeEntry(target, { width: 400, height: 300 })], this);
-        }
-      },
-    );
+    stubViewportSize(400, 300);
     const user = userEvent.setup();
     const bounds = { x: 0, y: 0, width: 200, height: 100 };
     const { rerender } = render(<Drawing bounds={bounds} />);
@@ -54,6 +45,22 @@ describe('useCanvasViewport', () => {
     expect(view).toHaveTextContent('68,100,100');
     await user.keyboard('{Home}');
     expect(view).toHaveTextContent('90,100,100');
+  });
+
+  it('UIC-DIAGRAM-CANVAS-3.6 UIC-DIAGRAM-CANVAS-3.4 reveals a target after a zoom in the same event', () => {
+    stubViewportSize(240, 100);
+    const onViewportChange = vi.fn();
+    const { result } = renderHook(() => useCanvasViewport({ onViewportChange }));
+    render(<div {...result.current.viewportProps} aria-label="Drawing" />);
+    act(() => {
+      result.current.zoomTo(200, { x: 0, y: 0 });
+      result.current.reveal({ x: 170, y: 20, width: 20, height: 20 });
+    });
+    expect(result.current.viewport).toEqual({ x: -156, y: 0, zoom: 200 });
+    expect(onViewportChange.mock.calls).toEqual([
+      [{ x: 0, y: 0, zoom: 200 }],
+      [{ x: -156, y: 0, zoom: 200 }],
+    ]);
   });
 
   it('UIC-DIAGRAM-CANVAS-3.6 requests controlled zoom around the pointer and leaves child keys alone', async () => {

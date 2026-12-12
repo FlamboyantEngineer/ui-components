@@ -22,7 +22,7 @@ import {
   VerticalReorderTabs,
 } from './tabs-cases.js';
 import { TabsCompositionCases } from './tabs-composition-cases.js';
-import { FillTabs } from './tabs-fill.js';
+import { FillTabs, LinkedTabs } from './tabs-fill.js';
 import { InlineActionTabs } from './tabs-inline-actions.js';
 
 const sizes = ['sm', 'md', 'lg'] as const;
@@ -318,9 +318,15 @@ mountLab(
     </LabSection>
     <LabSection
       title="Fill and close tabs"
-      description="The panel scrolls under its fixed list. Right-click a tab or press Shift+F10 to close one, the others or all. Start is pinned, Guide always stays open and Archive is disabled."
+      description="Only the selected panel fills the space. Other panels keep their scroll positions while hidden. Right-click a tab or press Shift+F10 to close one, the others or all. Start is pinned, Guide always stays open and Archive is disabled."
     >
       <FillTabs />
+    </LabSection>
+    <LabSection
+      title="Close a linked tab"
+      description="Close Draft with its × or Delete. The link stays unopened and focus moves to Add tab because Locked is disabled. Use Add tab to bring Draft back."
+    >
+      <LinkedTabs />
     </LabSection>
     <LabSection
       title="Disabled close marks"

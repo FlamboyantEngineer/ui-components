@@ -269,6 +269,28 @@ function TimePickers() {
         data-lab-field="date-time-picker"
       />
       <DateTimeField
+        label="First available minute"
+        mode="date-time"
+        hourCycle={24}
+        minValue="2026-06-05T08:15:00.500"
+        defaultValue="2026-06-05T08:16"
+        description="The minimum is half a second past 08:15. The first available minute is 08:16."
+        onCommit={setCommitted}
+        data-lab-field="precise-minute"
+      />
+      <DateTimeField
+        label="New York clock change"
+        mode="date-time"
+        hourCycle={24}
+        valueKind="zoned"
+        timeZone="America/New_York"
+        minValue="2026-11-01T01:50:00-04:00[America/New_York]"
+        defaultValue="2026-11-01T01:20:00-05:00[America/New_York]"
+        description="The minimum is 01:50 EDT. Pick 15 in the minutes column to choose 01:15 EST, 25 minutes after that minimum."
+        onCommit={setCommitted}
+        data-lab-field="repeated-hour"
+      />
+      <DateTimeField
         label="Workshop"
         mode="date-time-range"
         hourCycle={24}
@@ -297,6 +319,16 @@ function Form() {
       }}
     >
       <DateTimeField label="Due date" name="due" defaultValue="2026-04-13" />
+      <DateTimeField
+        label="Tokyo appointment"
+        name="at"
+        mode="date-time"
+        hourCycle={24}
+        timeZone="Asia/Tokyo"
+        defaultValue="2026-04-13T03:00:33Z"
+        description="The supplied instant is 03:00:33 UTC. Submit before and after stepping the minute up and back down. Both entries show Tokyo noon."
+        data-lab-field="canonical-time"
+      />
       <DateTimeField
         label="Trip"
         mode="date-range"

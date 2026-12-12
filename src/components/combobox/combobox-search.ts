@@ -25,6 +25,7 @@ interface ComboboxSearchOptions {
   loadItems?: ComboboxLoader | undefined;
   /** Names what `loadItems` searches: a new key searches an open list's text again. */
   searchKey?: Key | undefined;
+  isSearchScoped?: boolean | undefined;
   minSearchLength?: number | undefined;
   searchDelay?: number | undefined;
   /** The list is open: only an open list searches. */
@@ -41,6 +42,7 @@ interface ComboboxSearchOptions {
 export function useComboboxSearch({
   loadItems,
   searchKey,
+  isSearchScoped,
   minSearchLength,
   searchDelay,
   isOpen,
@@ -53,6 +55,7 @@ export function useComboboxSearch({
     minSearchLength,
     searchDelay,
     searchOnMount: false,
+    isSearchScoped,
   });
   const query = loadItems && isOpen ? text : null;
   const last = useRef<{ query: string; source: RemoteSource | undefined } | null>(null);

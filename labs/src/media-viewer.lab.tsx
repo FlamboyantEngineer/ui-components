@@ -5,6 +5,7 @@ import {
   type MediaViewerItem,
 } from '../../src/components/media-viewer/media-viewer.js';
 import { PdfViewer } from '../../src/components/pdf-viewer/pdf-viewer.js';
+import { isChordPress } from '../../src/components/shortcut/shortcut.js';
 import type { Key } from '../../src/core/props.js';
 import { LabSection, mountLab, namesOf, StateMatrix } from './chrome/index.js';
 import { LabOutput } from './lab-output.js';
@@ -131,6 +132,7 @@ function ZoomedAtFirst() {
 function RefreshingImage() {
   const [isOpen, setOpen] = useState(false);
   const [src, setSource] = useState(meadow);
+  const loadSample = () => setSource('build/samples/landscape.svg?revision=1');
   const caption = (
     <>
       <Button
@@ -142,13 +144,22 @@ function RefreshingImage() {
       <Button size="sm" onPress={() => setSource(harbour)}>
         Reshape
       </Button>
-      <Button size="sm" onPress={() => setSource('build/samples/landscape.svg?revision=1')}>
+      <Button size="sm" shortcut="Shift+L" onPress={loadSample}>
         Load sample
       </Button>
     </>
   );
   return (
-    <>
+    <div
+      role="group"
+      aria-label="Changing image"
+      onKeyDownCapture={(event) => {
+        // Document shortcuts yield to a modal. Handle this one inside the viewer's React tree.
+        if (!isOpen || !isChordPress(event.nativeEvent, 'Shift+L')) return;
+        event.preventDefault();
+        loadSample();
+      }}
+    >
       <Button
         onPress={() => {
           setSource(meadow);
@@ -163,7 +174,7 @@ function RefreshingImage() {
         isOpen={isOpen}
         onOpenChange={setOpen}
       />
-    </>
+    </div>
   );
 }
 
@@ -246,7 +257,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="Refreshing an image"
-      description="Pan or turn the scene. Refresh changes the colours, Reshape changes the dimensions and Load sample requests a smaller image. The same region stays in view where space allows."
+      description="Pan or turn the scene. Refresh changes the colours, Reshape changes the dimensions and Load sample requests a smaller image. The same region stays in view where space allows, even when zooming out. Focus Rotate or the zoom slider and press Shift+L to load the sample. Focus moves to the image so the zoom keys still work once it loads."
     >
       <RefreshingImage />
     </LabSection>

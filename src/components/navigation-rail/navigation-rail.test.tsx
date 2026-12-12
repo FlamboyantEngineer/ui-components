@@ -359,6 +359,26 @@ describe('NavigationRail', () => {
     expect(screen.queryByRole('separator')).not.toBeInTheDocument();
   });
 
+  it('UIC-NAVIGATION-RAIL-1.4 discards declined collapse and resize requests on release', async () => {
+    const user = userEvent.setup();
+    const onWidthChange = vi.fn();
+    const onCollapsedChange = vi.fn();
+    const props = { isResizable: true, onWidthChange, onCollapsedChange };
+    const { rerender } = render(<Rail {...props} isCollapsed={false} width={286} />);
+    act(() => screen.getByRole('separator', { name: 'Resize navigation' }).focus());
+    await user.keyboard('{End}');
+    await user.click(toggle());
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    rerender(<Rail {...props} />);
+    warn.mockRestore();
+    expect(onWidthChange).toHaveBeenCalledExactlyOnceWith(400);
+    expect(onCollapsedChange).toHaveBeenCalledExactlyOnceWith(true);
+    expect(nav()).not.toHaveAttribute('data-collapsed');
+    expect(nav().style.getPropertyValue('--ui-navigation-rail-width')).toBe('286px');
+    await user.click(toggle());
+    expect(nav()).toHaveAttribute('data-collapsed', 'true');
+  });
+
   it('UIC-NAVIGATION-RAIL-1.4 restores and saves the collapsed state and width', async () => {
     const user = userEvent.setup();
     const storage = createMemoryStorage({ 'rail:collapsed': 'true', 'rail:width': '260' });

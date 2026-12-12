@@ -3,6 +3,7 @@ import { type UserEvent, userEvent } from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { EditableDiagram, pipeEdges, pipeNodes } from '../../../test/diagram-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { boxRect } from '../../../test/rects.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { DiagramCanvas } from './diagram-canvas.js';
 import type { DiagramNode } from './diagram-model.js';
@@ -183,6 +184,43 @@ describe('DiagramCanvas nodes', () => {
     await release(user, viewport, { clientX: 240, clientY: 110 });
     expect(onSelectionChange).toHaveBeenLastCalledWith(new Set(['valve', 'tank']));
     expect(container.querySelector('.ui-diagram-canvas__marquee')).toBeNull();
+  });
+
+  it('UIC-DIAGRAM-CANVAS-4.2 measures the marquee from inside a scaled border', async () => {
+    const user = userEvent.setup();
+    const { container } = render(
+      <DiagramCanvas
+        nodes={[{ id: 'a', label: 'Target', x: 100, y: 40, width: 20, height: 20 }]}
+        edges={[]}
+        defaultSelectedKeys={['a']}
+        defaultViewport={{ x: 0, y: 0, zoom: 100 }}
+      />,
+    );
+    const viewport = requireDefined(container.querySelector('.ui-diagram-canvas__viewport'));
+    // A 12px border scaled by two puts the drawing's origin at (100, 80).
+    Object.defineProperties(viewport, {
+      clientLeft: { value: 12 },
+      clientTop: { value: 12 },
+      offsetWidth: { value: 264 },
+      offsetHeight: { value: 124 },
+    });
+    vi.spyOn(viewport, 'getBoundingClientRect').mockReturnValue(
+      boxRect({ left: 76, top: 56, width: 528, height: 248 }),
+    );
+    const end = { clientX: 290, clientY: 180 };
+    await press(user, viewport, { clientX: 220, clientY: 120, shiftKey: true });
+    await user.pointer({ target: viewport, coords: end });
+    const marquee = requireDefined(
+      container.querySelector<HTMLElement>('.ui-diagram-canvas__marquee'),
+    );
+    expect(marquee.style).toMatchObject({
+      left: '60px',
+      top: '20px',
+      width: '35px',
+      height: '30px',
+    });
+    await release(user, viewport, end);
+    expect(node('Target')).not.toHaveAttribute('data-selected');
   });
 
   it('UIC-DIAGRAM-CANVAS-4.2 selects with the last pointer move even before it is drawn', () => {

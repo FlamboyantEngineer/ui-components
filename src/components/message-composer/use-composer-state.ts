@@ -1,7 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { type PersistentStateCodec, usePersistentState, useStorage } from '../../core/provider.js';
+import { type PersistentStateCodec, useStorage } from '../../core/provider.js';
+import { useDraftStorage } from '../../utils/use-draft-storage.js';
 import { type Submitter, useDraftSubmission } from '../../utils/use-draft-submission.js';
 import { useShallowStable } from '../../utils/use-shallow-stable.js';
 import { useStateFor } from '../../utils/use-state-for.js';
@@ -73,24 +74,19 @@ interface EditState<T> {
   value: T;
 }
 
-/** How long typing pauses before the persisted draft is written to storage. */
-const draftWriteDelay = 300;
-
 /**
  * The draft: controlled by `value`, or the composer's own, kept under `persistKey`. Typing updates
  * the draft at once; storage hears of it once typing pauses, or when `flush` is called.
  */
 function useDraft<T>(options: ComposerStateOptions<T>) {
   const { value, onChange, format } = options;
-  const [own, setOwn, flush] = usePersistentState(
-    options.persistKey,
-    () => options.defaultValue ?? format.empty,
-    {
-      codec: format.codec,
-      writeDelay: draftWriteDelay,
-      isEmpty: (draft) => format.toText(draft) === '',
-    },
-  );
+  const [own, setOwn, flush] = useDraftStorage({
+    value,
+    persistKey: options.persistKey,
+    initial: () => options.defaultValue ?? format.empty,
+    codec: format.codec,
+    isEmpty: (draft) => format.toText(draft) === '',
+  });
   const isControlled = value !== undefined;
   const draft = isControlled ? value : own;
   const setDraft = (next: T) => {

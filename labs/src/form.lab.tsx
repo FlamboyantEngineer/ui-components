@@ -19,7 +19,7 @@ import { TextField } from '../../src/components/text-field/text-field.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
 import { FormBlockerCases } from './form-blocker-cases.js';
 import { ShadowFormCase } from './form-shadow-cases.js';
-import { ExternalSave } from './form-validity-cases.js';
+import { ExternalSave, RetrySave } from './form-validity-cases.js';
 import { LabOutput } from './lab-output.js';
 
 const modes = [
@@ -434,6 +434,12 @@ mountLab(
       description="Save asks the form whether what its fields show can be saved, without showing their validation: a date typed in part, a range with one end empty or a color that does not read refuses it. Check shows every message and focuses the first."
     >
       <ExternalSave />
+    </LabSection>
+    <LabSection
+      title="Retry before saving"
+      description="The first check fails while Save is disabled. Retry the same handle to enable Save without editing the field."
+    >
+      <RetrySave />
     </LabSection>
     <LabSection
       title="Overlays in a form"

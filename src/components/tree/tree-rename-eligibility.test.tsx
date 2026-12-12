@@ -139,3 +139,37 @@ describe('Tree renaming as rows change', () => {
     expect(onRename.mock.calls[0]?.[0]).not.toBe(FOOD[0]);
   });
 });
+
+it.each(['{Enter}', '{Tab}'])(
+  'UIC-TREE-7.2 follows a changed name until typing, then preserves the draft on %s',
+  async (key) => {
+    const user = userEvent.setup();
+    const { onRename, update } = renderTree();
+    await user.click(row('Nuts'));
+    await user.keyboard('{F2}');
+    update({ items: [{ id: 'nuts', name: 'Walnuts' }, ...FOOD.slice(1)] });
+    expect(field()).toHaveFocus();
+    expect(field()).toHaveValue('Walnuts');
+    await user.keyboard(key);
+    expect(field()).not.toBeInTheDocument();
+    expect(onRename).not.toHaveBeenCalled();
+
+    await startRename(user, 'Walnuts', 'Seeds');
+    const current = { id: 'nuts', name: 'Hazelnuts' };
+    update({ items: [current, ...FOOD.slice(1)] });
+    expect(field()).toHaveValue('Seeds');
+    await user.keyboard(key);
+    expect(onRename).toHaveBeenCalledExactlyOnceWith(current, 'Seeds');
+  },
+);
+
+it('UIC-TREE-7.2 leaves surrounding spaces in an untouched refreshed name alone', async () => {
+  const user = userEvent.setup();
+  const { onRename, update } = renderTree();
+  await user.click(row('Nuts'));
+  await user.keyboard('{F2}');
+  update({ items: [{ id: 'nuts', name: ' Walnuts ' }] });
+  expect(field()).toHaveValue(' Walnuts ');
+  await user.keyboard('{Enter}');
+  expect(onRename).not.toHaveBeenCalled();
+});

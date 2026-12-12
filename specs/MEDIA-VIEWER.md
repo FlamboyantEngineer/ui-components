@@ -36,10 +36,10 @@ Verification: `src/components/media-viewer/media-layout.test.ts`, `src/component
 
 ### UIC-MEDIA-VIEWER-2.1 - Fit, zoom and pan
 
-An image item (type `image/*`, or no type) shall draw as an `<img>` (`ui-media-viewer__image`) inside a canvas (`ui-media-viewer__canvas`) inside the viewport (`ui-media-viewer__viewport`). Once the image has loaded, at 100% it fits inside the viewport's content box as it is with no scrollbar showing (`useElementSize` box `scrollbar-free`) and is never drawn larger than its own size, so the scrollbars of a zoomed image never resize the fit and the image keeps one size rather than flickering between two; the header's `ZoomControl` (`ui-media-viewer__zoom`) scales that fit. The zoom control has no reset button unless `showZoomReset` asks for one, which returns to `defaultZoom`. The canvas takes the turned image's size and the image is centred in it, both with functional inline sizes and positions (`layoutMedia`), so a zoomed image larger than the viewport scrolls to pan. A zoom from the zoom control or the keys keeps the point at the viewport's centre in place, through the same zoomable viewport [Image Hotspots](IMAGE-HOTSPOTS.md) uses (`useZoomViewport`).
+An image item (type `image/*`, or no type) shall draw as an `<img>` (`ui-media-viewer__image`) inside a canvas (`ui-media-viewer__canvas`) inside the viewport (`ui-media-viewer__viewport`). Once the image has loaded, at 100% it fits inside the viewport's content box as it is with no scrollbar showing (`useElementSize` box `scrollbar-free`) and is never drawn larger than its own size, so the scrollbars of a zoomed image never resize the fit and the image keeps one size rather than flickering between two; the header's `ZoomControl` (`ui-media-viewer__zoom`) scales that fit. The zoom control has no reset button unless `showZoomReset` asks for one, which returns to `defaultZoom`. The canvas takes the turned image's size and the image is centred in it, both with functional inline sizes and positions (`layoutMedia`), so a zoomed image larger than the viewport scrolls to pan. The zoom control, keyboard and controlled zoom preserve the point at the viewport's centre as far as the new scroll bounds allow. The zoomable viewport shared with [Image Hotspots](IMAGE-HOTSPOTS.md) (`useZoomViewport`) captures that point before resizing, even when a pan and a zoom out happen in one frame. Wheel zoom uses the pointer instead (UIC-MEDIA-VIEWER-2.5), and a pending refresh restores its saved centre first (UIC-MEDIA-VIEWER-2.7).
 
 Implementation: `src/components/media-viewer/media-stage.tsx`, `src/utils/layout-media.ts`, `src/utils/use-zoom-viewport.ts`, `src/components/media-viewer/media-viewer-parts.tsx`
-Verification: `src/utils/layout-media.test.ts`, `src/components/media-viewer/media-viewer.test.tsx`, `e2e/media-viewer.spec.ts`, `e2e/media-viewer-scrollbars.spec.ts`
+Verification: `src/utils/layout-media.test.ts`, `src/components/media-viewer/media-viewer.test.tsx`, `e2e/media-viewer.spec.ts`, `e2e/media-viewer-scrollbars.spec.ts`, `e2e/media-viewer-refresh.spec.ts`
 
 ### UIC-MEDIA-VIEWER-2.2 - Rotate
 
@@ -78,11 +78,11 @@ Verification: `src/components/media-viewer/media-viewer.test.tsx`
 
 ### UIC-MEDIA-VIEWER-2.7 - Refreshing the shown image
 
-Changing `src` for the same typed image `id` while the viewer is open shall retain the zoom, rotation and last decoded canvas dimensions during loading. The reference stylesheet keeps the loading status in view while panned. On success the point at the viewport's centre, measured as a fraction across and down the turned canvas, stays at its centre as far as the new scroll bounds allow. This preserves the pan exactly for unchanged dimensions. A failed refresh retains that point for Retry or a replacement URL. Only the latest request can apply new dimensions. Moving to a different item or closing discards the pending restoration.
+Changing `src` for the same typed image `id` while the viewer is open shall retain the zoom, rotation and last decoded canvas dimensions during loading. The reference stylesheet keeps the loading status in view while panned. On success the point at the viewport's centre, measured as a fraction across and down the turned canvas, stays at its centre as far as the new scroll bounds allow. This preserves the pan exactly for unchanged dimensions. A failed refresh retains that point for Retry or a replacement URL. Only the latest request can apply new dimensions. Moving to a different item or closing discards the pending restoration. If a same-item refresh disables the focused zoom or rotate control, focus moves to the named viewport without scrolling. Other controls retain focus. Zoom and rotation become available again after loading succeeds.
 
 For example, render `<MediaViewer items={[{ id, name, src: latestUrl }]} isOpen />` as the URL changes. Keep the same `id` for revisions and give a different image a new `id`. The caller can drop the separately staged URL, scroll snapshot and image-load observer. See [the integration example](../docs/COMPONENT-INTEGRATIONS.md#keep-the-same-image-in-view).
 
-Implementation: `src/components/media-viewer/media-stage.tsx`, `src/components/media-viewer/use-image-request.ts`, `src/utils/use-zoom-viewport.ts`, `labs/reference/media-viewer.css`
+Implementation: `src/components/media-viewer/media-stage.tsx`, `src/components/media-viewer/use-image-request.ts`, `src/utils/use-zoom-viewport.ts`, `src/components/media-viewer/media-viewer-parts.tsx`, `src/utils/use-focus-recovery.ts`, `labs/reference/media-viewer.css`
 Verification: `src/components/media-viewer/media-viewer.test.tsx`, `e2e/media-viewer-refresh.spec.ts`
 
 ## UIC-MEDIA-VIEWER-3 - Other files
@@ -105,10 +105,10 @@ Verification: `src/components/media-viewer/media-viewer.test.tsx`
 
 ### UIC-MEDIA-VIEWER-4.1 - Named stage and focus
 
-The viewport shall be a focusable group named by the provider string `mediaStage` with the item's name, which takes focus when the viewer opens, so the arrow keys work at once and a zoomed image scrolls from the keyboard. An image is named by its `alt`, else its `name`; the thumbnails' images and glyphs are decorative, since their buttons are named.
+The viewport shall be a focusable group named by the provider string `mediaStage` with the item's name, which takes focus when the viewer opens, so the arrow keys work at once and a zoomed image scrolls from the keyboard. The viewport also takes over for a focused control disabled by an image refresh (UIC-MEDIA-VIEWER-2.7). An image is named by its `alt`, else its `name`; the thumbnails' images and glyphs are decorative, since their buttons are named.
 
-Implementation: `src/components/media-viewer/media-stage.tsx`, `src/components/media-viewer/media-viewer.tsx`
-Verification: `src/components/media-viewer/media-viewer.test.tsx`, `e2e/media-viewer.spec.ts`
+Implementation: `src/components/media-viewer/media-stage.tsx`, `src/components/media-viewer/media-viewer.tsx`, `src/components/media-viewer/media-viewer-parts.tsx`, `src/utils/use-focus-recovery.ts`
+Verification: `src/components/media-viewer/media-viewer.test.tsx`, `e2e/media-viewer.spec.ts`, `e2e/media-viewer-refresh.spec.ts`
 
 ### UIC-MEDIA-VIEWER-4.2 - Download
 

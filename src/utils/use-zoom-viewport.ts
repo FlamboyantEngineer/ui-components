@@ -1,6 +1,6 @@
 'use client';
 
-import { type RefObject, useEffect, useLayoutEffect, useRef } from 'react';
+import { type RefObject, useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import { useLatest } from './use-latest.js';
 import { createWheelStepCounter, isZoomWheel } from './use-wheel-steps.js';
 import { toWheelPixels } from './wheel-scroll.js';
@@ -8,8 +8,6 @@ import { toWheelPixels } from './wheel-scroll.js';
 interface ZoomViewportOptions {
   /** The scrolling viewport, which takes the wheel. */
   viewportRef: RefObject<HTMLElement | null>;
-  /** The zoomed canvas, whose point under the pointer, or at the viewport's centre, stays put. */
-  canvasRef: RefObject<HTMLElement | null>;
   zoom: number;
   /**
    * Steps the zoom one level in (`1`) or out (`-1`) from the wheel and returns the zoom requested,
@@ -54,46 +52,11 @@ function restoreAnchor(viewport: HTMLElement, canvas: HTMLElement, anchor: Wheel
   viewport.scrollTop += box.top + anchor.y * box.height - anchor.clientY;
 }
 
-/** Where the canvas was last drawn, in the viewport's scrolled content, and at which zoom. */
-interface CanvasPlace {
-  canvas: HTMLElement;
-  zoom: number;
-  left: number;
-  top: number;
-  width: number;
-  height: number;
-}
-
-function placeOf(viewport: HTMLElement, canvas: HTMLElement, zoom: number): CanvasPlace {
-  const view = viewport.getBoundingClientRect();
-  const box = canvas.getBoundingClientRect();
-  return {
-    canvas,
-    zoom,
-    left: box.left - view.left + viewport.scrollLeft,
-    top: box.top - view.top + viewport.scrollTop,
-    width: box.width,
-    height: box.height,
-  };
-}
-
 function centreOf(viewport: HTMLElement) {
   const view = viewport.getBoundingClientRect();
   return {
     clientX: view.left + viewport.clientLeft + viewport.clientWidth / 2,
     clientY: view.top + viewport.clientTop + viewport.clientHeight / 2,
-  };
-}
-
-/** The point at the viewport's centre on the canvas as it was drawn at `place`, for `zoom`. */
-function centreAnchor(viewport: HTMLElement, place: CanvasPlace, zoom: number): WheelAnchor {
-  const centreX = viewport.scrollLeft + viewport.clientLeft + viewport.clientWidth / 2;
-  const centreY = viewport.scrollTop + viewport.clientTop + viewport.clientHeight / 2;
-  return {
-    zoom,
-    ...centreOf(viewport),
-    x: fractionAcross(centreX - place.left, place.width),
-    y: fractionAcross(centreY - place.top, place.height),
   };
 }
 
@@ -105,16 +68,26 @@ function centreAnchor(viewport: HTMLElement, place: CanvasPlace, zoom: number): 
  * touchpad deltas add up to one. Neither the viewport nor the page scrolls or zooms meanwhile; a
  * mostly sideways wheel without Ctrl still pans.
  */
-export function useZoomViewport({
-  viewportRef,
-  canvasRef,
-  zoom,
-  onStep,
-  isReady,
-}: ZoomViewportOptions) {
+export function useZoomViewport({ viewportRef, zoom, onStep, isReady }: ZoomViewportOptions) {
   const anchor = useRef<WheelAnchor | null>(null);
   const refresh = useRef<WheelAnchor | null>(null);
-  const measured = useRef<CanvasPlace | null>(null);
+  const canvasRef = useRef<HTMLElement | null>(null);
+  const previous = useRef<{ canvas: HTMLElement; centre: WheelAnchor } | null>(null);
+  // React detaches the old ref before changing this element's size. Read the centre then:
+  // shrinking can clamp scrolling, and the last pan may not have sent a scroll event yet.
+  const attachCanvas = useCallback(
+    (canvas: HTMLElement | null) => {
+      canvasRef.current = canvas;
+      if (!canvas) return undefined;
+      return () => {
+        const viewport = viewportRef.current;
+        if (viewport)
+          previous.current = { canvas, centre: anchorAt(canvas, centreOf(viewport), zoom) };
+        canvasRef.current = null;
+      };
+    },
+    [viewportRef, zoom],
+  );
   const latest = useLatest({ zoom, onStep, isReady });
   const isEnabled = onStep !== undefined;
   useEffect(() => {
@@ -141,32 +114,31 @@ export function useZoomViewport({
     };
     viewport.addEventListener('wheel', onWheel, { passive: false });
     return () => viewport.removeEventListener('wheel', onWheel);
-  }, [viewportRef, canvasRef, isEnabled, latest]);
-  // Runs after every render, so a zoom starts from where the canvas was last drawn.
+  }, [viewportRef, isEnabled, latest]);
   useLayoutEffect(() => {
     const viewport = viewportRef.current;
     const canvas = canvasRef.current;
+    const before = previous.current;
+    previous.current = null;
     if (!viewport || !canvas) return;
-    const previous = measured.current;
-    const isSameCanvas = previous?.canvas === canvas;
     if (isReady && refresh.current) {
       restoreAnchor(viewport, canvas, { ...refresh.current, ...centreOf(viewport) });
       refresh.current = null;
-    } else if (isSameCanvas && previous.zoom !== zoom) {
+    } else if (before?.canvas === canvas && before.centre.zoom !== zoom) {
       const pending = anchor.current;
-      if (pending?.zoom === zoom) restoreAnchor(viewport, canvas, pending);
-      else if (previous.width > 0) {
-        restoreAnchor(viewport, canvas, centreAnchor(viewport, previous, zoom));
-      }
+      restoreAnchor(
+        viewport,
+        canvas,
+        pending?.zoom === zoom ? pending : { ...before.centre, ...centreOf(viewport) },
+      );
     }
-    // A new canvas, such as another item's, starts where the viewport is.
-    if (!isSameCanvas || previous.zoom !== zoom) anchor.current = null;
-    measured.current = placeOf(viewport, canvas, zoom);
+    if (before) anchor.current = null;
   });
   // A failed refresh may remove the canvas. Keep the original centre through every retry.
-  return () => {
+  const saveCentre = () => {
     const viewport = viewportRef.current;
     const canvas = canvasRef.current;
     if (viewport && canvas) refresh.current ??= anchorAt(canvas, centreOf(viewport), zoom);
   };
+  return { canvasRef: attachCanvas, saveCentre };
 }

@@ -138,7 +138,6 @@ function useSurfaceZoom(
   },
 ) {
   const viewportRef = useRef<HTMLDivElement>(null);
-  const canvasRef = useRef<HTMLDivElement>(null);
   // Scrollbars from a zoomed canvas must leave its fit unchanged.
   const stage = useElementSize(viewportRef, { box: 'scrollbar-free' }) ?? { width: 0, height: 0 };
   const [zoom, setZoom] = useControllableState(
@@ -152,9 +151,8 @@ function useSurfaceZoom(
     if (next !== undefined) setZoom(next);
     return next;
   };
-  useZoomViewport({
+  const { canvasRef } = useZoomViewport({
     viewportRef,
-    canvasRef,
     zoom,
     onStep: options.zoomsOnWheel ? step : undefined,
     isReady: true,

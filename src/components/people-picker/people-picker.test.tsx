@@ -2,6 +2,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { type UserEvent, userEvent } from '@testing-library/user-event';
 import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { deferred } from '../../../test/deferred.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import {
@@ -345,6 +346,65 @@ describe('PeoplePicker', () => {
     const chips = screen.getByRole('grid', { name: 'Reviewers selected values' });
     const chip = within(chips).getByRole('row', { name: 'Ada Moreno' });
     expect(chip.querySelector('.ui-people-picker__avatar')).not.toBeNull();
+  });
+
+  it('UIC-PEOPLE-PICKER-3.6 drops learned people on a directory switch even for a reused id', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const person = { id: 'ada', name: 'Bea West', isDisabled: true, disabledReason: 'Inactive' };
+    const props = { label: 'Owner', onChange, value: null, searchDelay: 0 };
+    const { rerender } = render(
+      <PeoplePicker {...props} searchKey="A" loadItems={async () => findPeople('Ada')} />,
+    );
+    await user.click(input());
+    await setText(user, 'Ada');
+    await user.click(await screen.findByRole('option', { name: /Ada Moreno/ }));
+    rerender(
+      <PeoplePicker
+        {...props}
+        searchKey="B"
+        knownPeople={[person]}
+        loadItems={async () => [person]}
+      />,
+    );
+    await user.click(input());
+    await user.keyboard('{ArrowDown}');
+    expect(await screen.findByRole('option', { name: /Bea West/ })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+    expect(screen.queryByText('Ada Moreno')).not.toBeInTheDocument();
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
+  it('UIC-PEOPLE-PICKER-3.1 keeps selected ids without leaking chips or open results from another directory', async () => {
+    const user = userEvent.setup();
+    const pending = deferred<PeoplePickerPerson[]>();
+    const onChange = vi.fn();
+    const picker = (key: string) => (
+      <PeoplePicker
+        label="Owners"
+        selectionMode="multiple"
+        searchKey={key}
+        searchDelay={0}
+        loadItems={async () => (key === 'A' ? directory : pending.promise)}
+        onChange={onChange}
+      />
+    );
+    const { rerender } = render(picker('A'));
+    await user.click(input());
+    await setText(user, 'Ada');
+    await user.click(await screen.findByRole('option', { name: /Ada Moreno/ }));
+    await setText(user, 'Ben');
+    await screen.findByRole('option', { name: /Ben Okafor/ });
+    rerender(picker('B'));
+    expect(input()).toHaveValue('Ben');
+    expect(screen.queryByRole('option', { name: /Ben Okafor/ })).not.toBeInTheDocument();
+    await act(async () => pending.resolve([{ id: 'ben', name: 'Benny Davis' }]));
+    expect(await screen.findByRole('option', { name: 'Benny Davis' })).toBeVisible();
+    await user.keyboard('{Escape}');
+    expect(screen.getByRole('row', { name: 'ada' })).toBeVisible();
+    expect(onChange).toHaveBeenCalledTimes(1);
   });
 
   describe('one copy of each person', () => {

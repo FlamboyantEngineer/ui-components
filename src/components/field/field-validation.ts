@@ -107,7 +107,7 @@ export function resolveFieldValidation(
   return valid;
 }
 
-/** The result a field shows: the full result once revealed, else only external errors. */
+/** The result a field shows: the full result once revealed, else external errors and unavailable checks. */
 export function selectShownValidation(
   realtime: FieldValidationResult,
   shown: { external: readonly FieldIssue[]; isRevealed: boolean },

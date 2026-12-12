@@ -40,6 +40,7 @@ import { triggerWidthProperty, useLayerZIndex } from '../portal/portal.js';
 import { popoverHooks as hooks } from './popover-hooks.js';
 import { PopoverDescriptionContext, PopoverHeader, PopoverTitle } from './popover-parts.js';
 import { PopoverPresence } from './popover-presence.js';
+import { usePopoverAnchor } from './use-popover-anchor.js';
 import { usePopoverGutter } from './use-popover-gutter.js';
 
 /** A pressable trigger and the `Popover` it opens. */
@@ -60,6 +61,8 @@ interface PopoverPanelProps
   render?: ((props: JSX.IntrinsicElements['div']) => ReactElement) | undefined;
   /** The element it is placed against, outside a trigger or instead of the trigger. */
   triggerRef?: RefObject<Element | null> | undefined;
+  /** Rebinds positioning on anchor replacement while presence keeps the shared trigger ref. */
+  placementRef?: RefObject<Element | null> | undefined;
   /** Leaves the page outside reachable, visible to assistive technology and scrollable. */
   isNonModal?: boolean | undefined;
   /** The arrow's hook class; when given, an arrow pointing at the trigger leads the panel. */
@@ -189,6 +192,7 @@ function usePanelState({ isOpen, onOpenChange, triggerRef, isNonModal }: ScrollG
  */
 export function PopoverPanel({
   ref,
+  placementRef,
   arrowClassName,
   isHint = false,
   children,
@@ -221,6 +225,7 @@ export function PopoverPanel({
       <OverlayTriggerStateContext value={guarded}>
         <AriaPopover
           {...rest}
+          {...(placementRef ? { triggerRef: placementRef } : {})}
           isKeyboardDismissDisabled={isEscapeDismissDisabled}
           style={({ placement }) => ({
             ...style,
@@ -264,6 +269,10 @@ export function Popover({
   ...rest
 }: PopoverProps) {
   const trigger = useContext(OverlayTriggerStateContext);
+  const { placementRef, measurement } = usePopoverAnchor(
+    rest.triggerRef,
+    matchTriggerWidth && (rest.isOpen ?? trigger?.isOpen) === true,
+  );
   const [descriptionId, setDescriptionId] = useState<string>();
   const shouldCloseOnInteractOutside = useTriggerDismissal(
     rest.shouldCloseOnInteractOutside,
@@ -274,12 +283,13 @@ export function Popover({
   return (
     <PopoverPanel
       {...rest}
+      placementRef={placementRef}
       shouldCloseOnInteractOutside={shouldCloseOnInteractOutside}
       offset={offset ?? (showArrow ? POPOVER_ARROW_OFFSET : POPOVER_OFFSET)}
       {...hooks.root({ className, props: rest, data: { matchTriggerWidth } })}
       style={
         matchTriggerWidth
-          ? { ...triggerWidthProperty, width: 'var(--ui-trigger-width)' }
+          ? { ...triggerWidthProperty, ...measurement, width: 'var(--ui-trigger-width)' }
           : triggerWidthProperty
       }
       arrowClassName={showArrow ? hooks.slotClass('arrow') : undefined}

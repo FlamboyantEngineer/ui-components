@@ -262,3 +262,53 @@ describe('Tree selection', () => {
     expect(row('Fruit')).toHaveAttribute('data-indeterminate', 'true');
   });
 });
+
+it.each([true, false])(
+  'UIC-TREE-6.2 selects visible matches below a disabled parent (propagation %s)',
+  async (selectionPropagation) => {
+    const user = userEvent.setup();
+    const onSelectionChange = vi.fn();
+    render(
+      <FoodTree
+        selectionMode="multiple"
+        selectionPropagation={selectionPropagation}
+        items={[
+          {
+            id: 'root',
+            name: 'Produce',
+            children: [{ id: 'fruit', name: 'Fruit', children: [{ id: 'apple', name: 'Apple' }] }],
+          },
+          { id: 'nuts', name: 'Nuts' },
+        ]}
+        disabledKeys={['fruit']}
+        filterText="apple"
+        onSelectionChange={onSelectionChange}
+      />,
+    );
+    row('Produce').focus();
+    await user.keyboard('{Control>}a{/Control}');
+    expect(onSelectionChange).toHaveBeenCalledExactlyOnceWith(new Set(['root', 'apple']));
+    expect(row('Fruit')).toHaveAttribute('aria-disabled', 'true');
+    expect(selectedRows()).toEqual(['Produce', 'Apple']);
+  },
+);
+
+it('UIC-TREE-3.2 UIC-TREE-6.2 keeps an iterator’s hidden selection when selecting all filtered rows', async () => {
+  const user = userEvent.setup();
+  const onSelectionChange = vi.fn();
+  const selectedKeys = ['nuts'].values();
+  const tree = (filterText: string) => (
+    <FoodTree
+      selectionMode="multiple"
+      selectedKeys={selectedKeys}
+      filterText={filterText}
+      onSelectionChange={onSelectionChange}
+    />
+  );
+  const { rerender } = render(tree(''));
+  expect(row('Nuts')).toHaveAttribute('aria-selected', 'true');
+  rerender(tree('apple'));
+  row('Apple').focus();
+  await user.keyboard('{Control>}a{/Control}');
+  expect(onSelectionChange).toHaveBeenCalledExactlyOnceWith(new Set(['nuts', 'fruit', 'apple']));
+});

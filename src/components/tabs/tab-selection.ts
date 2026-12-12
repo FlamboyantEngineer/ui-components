@@ -138,8 +138,15 @@ function useTabMenuFocus(listRef: RefObject<HTMLElement | null>) {
   }, [controller, listRef, menuKey, stateRef]);
 }
 
+function hasEnabledTab(state: TabListModel): boolean {
+  for (const node of state.collection) {
+    if (!state.selectionManager.isDisabled(node.key)) return true;
+  }
+  return false;
+}
+
 /**
- * Keeps focus in the list's place when its last tab closes and focus went with it: on the list's
+ * Keeps focus in the list's place when its last enabled tab closes and focus went with it: on the list's
  * add button when it has one, else on the list itself. Focus went with it only when the list held
  * focus at its previous commit: a list that empties for one commit while hydrating (React Aria
  * swaps its server collection for an empty client one) never held it, so a loading page keeps
@@ -147,16 +154,16 @@ function useTabMenuFocus(listRef: RefObject<HTMLElement | null>) {
  */
 export function useLastTabFocus(state: TabListModel, listRef: RefObject<HTMLElement | null>) {
   useTabMenuFocus(listRef);
-  const hadTabs = useRef(false);
+  const hadEnabledTab = useRef(false);
   const heldFocus = useRef(false);
   useLayoutEffect(() => {
-    const hasTabs = !state.collection[Symbol.iterator]().next().done;
-    const emptied = hadTabs.current && !hasTabs;
+    const hasTarget = hasEnabledTab(state);
+    const lostLastTab = hadEnabledTab.current && !hasTarget;
     const list = listRef.current;
     const wasFocused = heldFocus.current;
-    hadTabs.current = hasTabs;
+    hadEnabledTab.current = hasTarget;
     heldFocus.current = containsFocus(list);
-    if (!emptied || !wasFocused || !list || !isFocusLost(list)) return;
+    if (!lostLastTab || !wasFocused || !list || !isFocusLost(list)) return;
     focusEmptyList(list);
   });
 }
