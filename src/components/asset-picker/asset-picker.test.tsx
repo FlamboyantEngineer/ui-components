@@ -1,7 +1,8 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { useState } from 'react';
+import { Activity, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { deferred } from '../../../test/deferred.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { AssetPicker, type AssetPickerItem } from './asset-picker.js';
@@ -124,6 +125,57 @@ describe('AssetPicker', () => {
     ).toBeVisible();
     await user.click(screen.getByRole('button', { name: 'Insert' }));
     expect(onSelect).toHaveBeenCalledExactlyOnceWith(updated);
+  });
+
+  it('UIC-ASSET-PICKER-1.2 UIC-ASSET-PICKER-1.4 forgets results and the choice on a source change even if the id is reused', async () => {
+    const user = userEvent.setup();
+    const page = deferred<AssetPickerItem[]>();
+    const { rerender, onSelect } = renderPicker({ searchKey: 'first' });
+    await user.click(await within(grid()).findByRole('row', { name: 'Loaf' }));
+    const insert = screen.getByRole('button', { name: 'Insert' });
+    expect(insert).toBeEnabled();
+    rerender(
+      <AssetPicker
+        aria-label="Insert an image"
+        searchKey="second"
+        loadItems={() => page.promise}
+        onSelect={onSelect}
+      />,
+    );
+    expect(screen.queryByRole('row', { name: 'Loaf' })).not.toBeInTheDocument();
+    expect(insert).toBeDisabled();
+    const other = { ...requireDefined(assets[0]), name: 'Apples' };
+    await act(async () => page.resolve([other]));
+    const row = await within(grid()).findByRole('row', { name: 'Apples', selected: false });
+    expect(insert).toBeDisabled();
+    await user.click(row);
+    await user.click(insert);
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith(other);
+  });
+
+  it('UIC-ASSET-PICKER-1.1 resumes a retained query on Activity reveal', async () => {
+    const user = userEvent.setup();
+    const load = vi.fn(searchAssets);
+    const picker = (mode: 'visible' | 'hidden') => (
+      <Activity mode={mode}>
+        <AssetPicker aria-label="Images" loadItems={load} searchDelay={0} onSelect={vi.fn()} />
+      </Activity>
+    );
+    const { rerender } = render(picker('visible'));
+    await screen.findByRole('row', { name: 'Loaf' });
+    await user.type(screen.getByRole('searchbox'), 'rol');
+    await waitFor(() =>
+      expect(screen.queryByRole('row', { name: 'Loaf' })).not.toBeInTheDocument(),
+    );
+    rerender(picker('hidden'));
+    load.mockClear();
+    rerender(picker('visible'));
+    await waitFor(() =>
+      expect(load).toHaveBeenCalledExactlyOnceWith('rol', expect.any(AbortSignal)),
+    );
+    expect(screen.getByRole('searchbox')).toHaveValue('rol');
+    expect(screen.getByRole('row', { name: 'Rolls' })).toBeVisible();
+    expect(screen.queryByRole('row', { name: 'Loaf' })).not.toBeInTheDocument();
   });
 
   it('UIC-ASSET-PICKER-1.4 searches again for a new search key', async () => {

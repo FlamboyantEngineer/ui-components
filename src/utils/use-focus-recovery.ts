@@ -32,7 +32,13 @@ export function closestHiddenSubtree(element: Element): Element | null {
 export function useFocusRecovery(
   rootRef: RefObject<Element | null>,
   recover: (lost: Element) => HTMLElement | null | undefined,
-  isUnavailable = isHiddenOrGone,
+  {
+    isUnavailable = isHiddenOrGone,
+    preventScroll = false,
+  }: {
+    isUnavailable?: (element: Element) => boolean;
+    preventScroll?: boolean;
+  } = {},
 ): void {
   const held = useRef<{ target: Element; opener: Element | null } | null>(null);
   const latestRecover = useLatest(recover);
@@ -89,6 +95,6 @@ export function useFocusRecovery(
     }
     const target = latestRecover.current(lost);
     held.current = null;
-    target?.focus();
+    target?.focus({ preventScroll });
   });
 }

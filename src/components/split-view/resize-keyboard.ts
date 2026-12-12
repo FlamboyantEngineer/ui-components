@@ -24,7 +24,7 @@ export function resolveResizeKeyboardValue(
   }: ResizeKeyboardInput,
 ): number | null {
   if (event.key === 'Home') return minValue;
-  if (event.key === 'End') return maxValue;
+  if (event.key === 'End') return Number.isFinite(maxValue) ? maxValue : null;
   const step = (extent * (event.shiftKey ? RESIZE_KEYBOARD_FINE_STEP : RESIZE_KEYBOARD_STEP)) / 100;
   const [backKey, forwardKey] =
     orientation === 'vertical' ? ['ArrowLeft', 'ArrowRight'] : ['ArrowUp', 'ArrowDown'];

@@ -54,6 +54,8 @@ Verification: `src/components/tree/tree.test.tsx`, `e2e/tree.spec.ts`
 
 With `onLoadChildren`, the loading row of an expanded row that has children but none loaded shall ask for them once it comes into view (React Aria's loading sentinel), calling `onLoadChildren(item, context)`. The owner adds the children to its items. While a returned promise is pending the loading row shows, as for `isItemPending`. A rejection shall show its message (or the provider's `actionFailed` string) in the row as an [InlineError](INLINE-ERROR.md) (`ui-tree__load-error`) whose retry button asks again. By default the row does not ask again on its own after a failure or a success. A branch that is no longer among the items is forgotten, along with any request still running for it: when a branch with its key is listed again, it asks again, and the forgotten request's success or failure changes nothing, neither marking the new branch loaded, showing its error nor ending the new branch's own request. Asking again while the current branch's request runs still asks once.
 
+The tree and loader shall use the same top-level items on every render. If a host removes a branch from a retained array and renders, its request is aborted. A replacement with the same ID in a later render starts with no loading state or error from that request. Hosts must check `signal.aborted` before publishing a response.
+
 While `onLoadChildren` is set, the loader shall index the hierarchy at most once per change of `items` or `getChildren`. Membership checks and requests use the shared index, including when several branches are already loaded and the owner refreshes the items.
 
 Implementation: `src/components/tree/use-tree-loads.ts`, `src/components/tree/tree-item.tsx`, `src/components/tree/tree-row.tsx`, `src/components/tree/tree.tsx`, `src/components/tree/use-tree-model.ts`
@@ -67,7 +69,7 @@ The second argument of `onLoadChildren` is a `TreeLoadContext`. Its `reason` is 
 
 The branch shall keep its children visible and show `aria-busy` while refreshing. Selection and expansion follow stable keys. A failure keeps the children and shows the row's error and Retry action. Retry requests the current item and returns focus to the row when the button disappears. See [the integration example](../docs/COMPONENT-INTEGRATIONS.md#revalidate-a-branch).
 
-Implementation: `src/components/tree/tree-props.ts`, `src/components/tree/use-tree-loads.ts`, `src/components/tree/use-tree-branches.ts`, `src/components/tree/use-tree-model.ts`, `src/components/tree/tree-item.tsx`, `src/components/tree/tree-reveal.ts`, `src/components/tree/tree-row.tsx`
+Implementation: `src/utils/memoize-collection.tsx`, `src/components/tree/tree-props.ts`, `src/components/tree/use-tree-loads.ts`, `src/components/tree/use-tree-branches.ts`, `src/components/tree/use-tree-model.ts`, `src/components/tree/tree-item.tsx`, `src/components/tree/tree-reveal.ts`, `src/components/tree/tree-row.tsx`
 Verification: `src/components/tree/use-tree-branches.test.tsx`, `e2e/tree-actions.spec.ts`
 
 ## UIC-TREE-3 - Interaction
@@ -138,9 +140,11 @@ Verification: `src/components/tree/tree-row-actions.test.tsx`, `e2e/tree-actions
 
 `itemMenu` shall supply [menu entries](MENU.md) for all rows or a function returning entries for the given item. A secondary click or long touch opens a [ContextMenu](CONTEXT-MENU.md) at the pointer. Shift+F10 or the Context Menu key opens it against the focused row. Focus enters the first available menu item and returns to the invoking row on Escape or a choice. Opening the menu preserves selection without activating the row. Disabled rows, nested controls and rows with no entries keep their own menus. Adding or removing a row's menu preserves row focus. Reusing a virtualized view for a different item discards the previous item's menu and pending touch.
 
+When the host replaces top-level commands in the same menu array and renders again, the open menu shall reflect the [current entries](MENU.md#uic-menu-11---entries-as-children-or-data). A missing command can no longer be activated. If no enabled replacement remains after the focused command leaves, the menu closes and returns focus to the row.
+
 Choosing an entry calls `onItemMenuAction(key, item, row)` with the entry key, the current item and the row element for an anchored action. See [the integration example](../docs/COMPONENT-INTEGRATIONS.md#act-on-the-right-row).
 
-Implementation: `src/components/tree/tree-props.ts`, `src/components/tree/tree-row-actions.tsx`, `src/components/tree/tree-item.tsx`
+Implementation: `src/components/tree/tree-props.ts`, `src/components/tree/tree-row-actions.tsx`, `src/components/tree/tree-item.tsx`, `src/components/menu/menu.tsx`
 Verification: `src/components/tree/tree-row-actions.test.tsx`, `e2e/tree-actions.spec.ts`
 
 ## UIC-TREE-4 - States and options
@@ -193,7 +197,7 @@ Verification: `src/components/tree/tree.test.tsx`, `src/components/tree/tree-vir
 
 ### UIC-TREE-4.7 - Unchanged props render nothing
 
-`Tree` shall be memoized: when its parent renders again with props that are each the same value as before (`items` and callbacks keep their identity), no row renders again. An array or Set prop changed in place since the last render, such as a selected key array, counts as changed ([UIC-COMPOSITION-4.1](COMPOSITION.md#uic-composition-41---library-owned-keyed-siblings)). Measured in a production labs build, 500 open rows: rendering the parent again went from 130 to 155 ms to 0.1 ms. A change that concerns some rows renders only those rows: moving `currentKey` renders the old and the new current row, a propagated selection the rows whose mixed state flips, renaming the row renamed, and a branch's load starting or failing that branch's row. React Aria's row state (selection, expansion, focus) renders the rows whose state changed. The rows read the current row, mixed states, renaming and loads from a store they subscribe to by key, so the rows' render function, which React Aria caches every row by, keeps its identity. The store starts with the first render's states and serves them to a server render too, so a tree with rows renders on the server and hydrates without a mismatch.
+`Tree` shall be memoized: when its parent renders again with props that are each the same value as before (`items` and callbacks keep their identity), no row renders again. An array or Set prop changed in place since the last render, such as a selected key array, counts as changed ([UIC-COMPOSITION-4.1](COMPOSITION.md#uic-composition-41---library-owned-keyed-siblings)). The tree takes a snapshot of its top-level item identities for rendering and indexing. Replace the changed item and its ancestors when editing nested data. Measured in a production labs build, 500 open rows: rendering the parent again went from 130 to 155 ms to 0.1 ms. A change that concerns some rows renders only those rows: moving `currentKey` renders the old and the new current row, a propagated selection the rows whose mixed state flips, renaming the row renamed, and a branch's load starting or failing that branch's row. React Aria's row state (selection, expansion, focus) renders the rows whose state changed. The rows read the current row, mixed states, renaming and loads from a store they subscribe to by key, so the rows' render function, which React Aria caches every row by, keeps its identity. The store starts with the first render's states and serves them to a server render too, so a tree with rows renders on the server and hydrates without a mismatch.
 
 Implementation: `src/components/tree/tree.tsx`, `src/components/tree/tree-item.tsx`, `src/components/tree/tree-row.tsx`, `src/components/tree/tree-row-states.ts`, `src/utils/memoize-collection.tsx`
 Verification: `src/components/tree/tree.test.tsx`, `src/components/tree/use-tree-loads.test.tsx`, `src/components/tree/tree-server.test.tsx`
@@ -231,7 +235,7 @@ Verification: `src/components/tree/use-tree-filter.test.tsx`, `e2e/tree.spec.ts`
 
 ### UIC-TREE-6.2 - Selecting all while filtered
 
-While a filter hides rows, selecting all (Ctrl+A or Cmd+A in multiple selection) shall select the rows the filter shows, at any depth and open or not, that are not disabled, beside the rows selected already, and report them to `onSelectionChange` as a set of keys, never `'all'`, so an action on the selection never reaches a row the reader did not see. With `selectionPropagation` the shown rows are selected without cascading down to the rows the filter hides, and each branch then follows its enabled children as in [UIC-TREE-5.2](#uic-tree-52---selection-propagation): a branch with hidden children that stay unselected shows mixed. Without a filter, selecting all is React Aria's.
+While a filter hides rows, selecting all (Ctrl+A or Cmd+A in multiple selection) shall select the rows the filter shows, at any depth and open or not, that are not disabled, beside the rows selected already, and report them to `onSelectionChange` as a set of keys, never `'all'`, so an action on the selection never reaches a row the reader did not see. With `selectionPropagation` the shown rows are selected without cascading down to the rows the filter hides, and each branch then follows its enabled children as in [UIC-TREE-5.2](#uic-tree-52---selection-propagation): a branch with hidden children that stay unselected shows mixed. Filtered select-all visits enabled descendants of a disabled parent and skips the parent itself. It preserves earlier selections even when the host supplied `selectedKeys` as a one-shot iterator. Direct selection of a branch keeps its existing propagation rules. Without a filter, selecting all is React Aria's.
 
 Implementation: `src/components/tree/use-tree-selection.ts`, `src/components/tree/use-tree-model.ts`
 Verification: `src/components/tree/use-tree-selection.test.tsx`
@@ -247,7 +251,7 @@ Verification: `src/components/tree/use-tree-rename.test.tsx`, `e2e/tree.spec.ts`
 
 ### UIC-TREE-7.2 - Renaming the row as it is now
 
-The rename shall act on the row the owner draws now, found by its key among the shown rows. F2 opens no field on a row in `disabledKeys`. Enter, and focus leaving the field, check the row again before renaming: it must still be shown, outside `disabledKeys` and accepted by `canRename`, and `onRename` receives the current item rather than the one F2 opened. When a render leaves the open field's row disabled, outside the shown rows or refused by `canRename`, or drops `onRename`, the field closes without renaming and stays closed when `onRename` comes back; when the field held focus, focus returns to the row, or to the tree when the row takes no focus.
+The rename shall act on the row the owner draws now, found by its key among the shown rows. An untouched field follows name changes from the owner. Enter or leaving that field closes it without submitting a rename. Once the reader types, a refresh preserves their draft. F2 opens no field on a row in `disabledKeys`. Enter, and focus leaving the field, check the row again before renaming: it must still be shown, outside `disabledKeys` and accepted by `canRename`, and `onRename` receives the current item rather than the one F2 opened. When a render leaves the open field's row disabled, outside the shown rows or refused by `canRename`, or drops `onRename`, the field closes without renaming and stays closed when `onRename` comes back; when the field held focus, focus returns to the row, or to the tree when the row takes no focus.
 
 Implementation: `src/components/tree/use-tree-rename.tsx`, `src/components/tree/tree.tsx`, `src/components/tree/use-tree-model.ts`
 Verification: `src/components/tree/tree-rename-eligibility.test.tsx`, `e2e/tree.spec.ts`
@@ -262,7 +266,7 @@ Focus leaving the field does not submit a rejected draft again while it is uncha
 keeps its draft and error, and focus stays where it went. Leaving it after the draft changed
 submits the new draft. A rename submitted by focus leaving the field that is rejected keeps the
 field open with its draft and error, and does not move focus back to it; the error is announced.
-A revoked edit or unmounted tree shall ignore an older request's completion. A virtualized tree uses the host's `rowHeight`; hosts reserve enough height for an inline draft and feedback.
+A revoked edit or unmounted tree shall ignore an older request's completion. If a React `Activity` hides the tree during a pending rename, the tree closes the interrupted edit and clears its busy state. Showing the tree again displays the owner's latest name and allows F2. The host's request may still finish, so the host publishes any successful change through its items. A virtualized tree uses the host's `rowHeight`; hosts reserve enough height for an inline draft and feedback.
 
 Implementation: `src/components/tree/use-tree-rename.tsx`, `src/components/tree/use-tree-rename-request.ts`
 Verification: `src/components/tree/use-tree-rename.test.tsx`, `e2e/tree-rename-async.spec.ts`

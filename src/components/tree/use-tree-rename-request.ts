@@ -14,16 +14,21 @@ interface TreeRenameRequest {
 }
 
 /** An inline rename's pending/error feedback, scoped to the editing session that submitted it. */
-export function useTreeRenameRequest(): TreeRenameRequest {
+export function useTreeRenameRequest(onInterrupt: () => void): TreeRenameRequest {
   const strings = useText(commonStrings, contentStrings);
   const token = useRef<symbol | null>(null);
   const [pending, setPending] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   useLayoutEffect(
     () => () => {
+      // Activity hides the tree without discarding its state. Retire a pending edit
+      // with its token so a late result cannot lock or close the next editor.
+      if (token.current === null) return;
       token.current = null;
+      setPending(false);
+      onInterrupt();
     },
-    [],
+    [onInterrupt],
   );
   return useMemo(
     () => ({

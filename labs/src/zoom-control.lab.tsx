@@ -66,17 +66,22 @@ function Requested() {
 /** The wheel over a control steps its zoom; the second control opts out and the page scrolls. */
 function WheelZoom({ name, zoomsOnWheel }: { name: string; zoomsOnWheel: boolean }) {
   const [zoom, setZoom] = useState(100);
+  const [requests, setRequests] = useState<number[]>([]);
   return (
     <div data-lab-case={name}>
       <ZoomControl
         aria-label={zoomsOnWheel ? 'Wheel zoom' : 'Zoom without the wheel'}
         levels={levels}
         value={zoom}
-        onChange={setZoom}
+        onChange={(next) => {
+          setZoom(next);
+          setRequests((previous) => [...previous.slice(-4), next]);
+        }}
         zoomsOnWheel={zoomsOnWheel}
       />
       <p>
-        Applied zoom: <output data-lab-output="zoom">{zoom}</output>
+        Applied zoom: <output data-lab-output="zoom">{zoom}</output>. Recent requests:{' '}
+        <output data-lab-output="requests">{requests.join(', ') || 'none'}</output>
       </p>
     </div>
   );
@@ -201,7 +206,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="Mouse wheel"
-      description="Hover a control and roll the wheel: up zooms in one level per notch, down zooms out, and the page stays still. The second control passes zoomsOnWheel={false}, so the wheel scrolls the page."
+      description="Hover a control and roll the wheel: up zooms in one level per notch, down zooms out, and the page stays still. Roll quickly to see each stop in the recent requests. The second control passes zoomsOnWheel={false}, so the wheel scrolls the page."
     >
       <WheelZoom name="wheel" zoomsOnWheel />
       <WheelZoom name="no-wheel" zoomsOnWheel={false} />

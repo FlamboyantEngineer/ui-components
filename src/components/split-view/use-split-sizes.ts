@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import type { Orientation } from '../../core/props.js';
 import { type PersistentStateCodec, useStorage } from '../../core/provider.js';
 import { createJsonCodec } from '../../utils/json-codec.js';
@@ -38,7 +38,7 @@ export interface SplitSizes {
   /** Every pane's size, fitted to the panes. */
   current: readonly number[];
   /**
-   * Changes when the storage, the key or the panes' units and bounds change. A drag or a preview
+   * Changes with the storage, key, axis, pane order, units and bounds. A drag or a preview
    * begun for an earlier owner is abandoned, so it never lands in the new one.
    */
   owner: WeakKey;
@@ -114,11 +114,12 @@ function useCommittedSizes(options: SplitSizesOptions, axis: Orientation | undef
     storage: persistedKey === undefined ? undefined : adapter,
   });
   const layout = useShallowStable({ ...persistence, shape: usePaneShape(panes) });
-  const owner = useShallowStable({ layout, axis });
+  // Moving panes cancels a positional drag but keeps the reopening history attached to each ID.
+  const ids = useStableArray(panes.map((pane) => pane.id));
+  const owner = useShallowStable({ layout, axis, ids });
   const primaryReopen = useReopenSizes(layout);
   const stackedReopen = useReopenSizes(layout);
   const initial = resolveInitialSplitSizes(panes, options.defaultSizes);
-  const ids = panes.map((pane) => pane.id);
   const defaults = { value: undefined, defaultValue: { ids, sizes: initial }, codec: sizesCodec };
   // Keep both sets mounted, including without a storage adapter. The children stay mounted too.
   const primary = usePersistedValue({
@@ -147,6 +148,24 @@ function useReopenSizes(owner: WeakKey): () => Map<string, number> {
   };
 }
 
+interface SplitDrag extends Owned<readonly number[]> {
+  /** Only panes whose collapse state this gesture reported can need a correction. */
+  reported: Map<string, boolean>;
+}
+
+function reconcileCollapse(
+  { panes, onCollapse, onExpand }: SplitSizesOptions,
+  reported: ReadonlyMap<string, boolean>,
+  restored: readonly number[],
+) {
+  panes.forEach((pane, index) => {
+    const previous = reported.get(pane.id);
+    if (previous === undefined) return;
+    const collapsed = isSplitPaneCollapsed(pane, restored[index] ?? 0);
+    if (previous !== collapsed) (collapsed ? onCollapse : onExpand)?.(pane.id);
+  });
+}
+
 /**
  * The panes' sizes: the controlled `sizes`, else the live sizes during a drag, else the committed
  * sizes, which persist. Collapsing and opening a pane are reported, and the size a pane had before
@@ -160,23 +179,26 @@ export function useSplitSizes(options: SplitSizesOptions, axis?: Orientation): S
   const current = normalizeSplitSizes(panes, controlled ?? preview ?? committed);
   const latestRef = useLatest(current);
   // The sizes a drag began from, under the owner it began in, to return to if it is abandoned.
-  const dragStart = useRef<Owned<readonly number[]> | null>(null);
+  const dragStart = useRef<SplitDrag | null>(null);
   const reportCollapse = (previous: readonly number[], next: readonly number[]) => {
     panes.forEach((pane, index) => {
       const size = next[index] ?? 0;
       const was = isSplitPaneCollapsed(pane, previous[index] ?? 0);
       const is = isSplitPaneCollapsed(pane, size);
-      if (!was && is) {
+      if (was === is) return;
+      dragStart.current?.reported.set(pane.id, is);
+      if (is) {
         reopen().set(pane.id, previous[index] ?? 0);
         options.onCollapse?.(pane.id);
-      } else if (was && !is) options.onExpand?.(pane.id);
+      } else options.onExpand?.(pane.id);
     });
   };
   const update = (sizes: readonly number[], phase: SplitSizesPhase) => {
     const next = normalizeSplitSizes(panes, sizes);
+    if (phase === 'set' && next.every((size, index) => size === latestRef.current[index])) return;
     const isEnd = phase !== 'change';
     if (isEnd) dragStart.current = null;
-    else dragStart.current ??= { owner, value: latestRef.current };
+    else dragStart.current ??= { owner, value: latestRef.current, reported: new Map() };
     reportCollapse(latestRef.current, next);
     latestRef.current = next;
     if (!controlled) {
@@ -188,17 +210,20 @@ export function useSplitSizes(options: SplitSizesOptions, axis?: Orientation): S
   };
   const cancel = () => {
     const start = dragStart.current;
+    if (!start) return;
     dragStart.current = null;
-    // A drag abandoned because its owner changed reports nothing: the new owner's sizes show.
-    if (start?.owner === owner) {
-      const restored = normalizeSplitSizes(panes, controlled ? start.value : committed);
-      reportCollapse(latestRef.current, restored);
-      latestRef.current = restored;
-    }
+    const sizes = controlled && start.owner === owner ? start.value : (controlled ?? committed);
+    const restored = normalizeSplitSizes(panes, sizes);
+    latestRef.current = restored;
     setPreview(null);
-    // Only a gesture that reported a change has something for the host to undo.
-    if (start) options.onSizesChangeCancel?.();
+    reconcileCollapse(options, start.reported, restored);
+    options.onSizesChangeCancel?.();
   };
+  // A separator removed with its pane only cleans up on unmount. Cancel here first, with the
+  // surviving panes and their new sizes, so its old callback cannot restore the previous layout.
+  useLayoutEffect(() => {
+    if (dragStart.current && dragStart.current.owner !== owner) cancel();
+  });
   const indexOf = (id: string) => panes.findIndex((pane) => pane.id === id);
   return {
     current,

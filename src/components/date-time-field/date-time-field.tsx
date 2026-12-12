@@ -15,7 +15,6 @@ import {
   type FieldIssue,
   type FieldState,
   isFieldValueEqual,
-  useFieldControl,
 } from '../field/field.js';
 import type {
   DateTimeFieldCalendarHeading,
@@ -25,7 +24,7 @@ import type {
 import { createDateUnavailableCheck, useUnavailableValueCheck } from './date-states.js';
 import type { DateTimeFieldPreset } from './date-time-calendar.js';
 import { dateTimeFieldHooks as hooks } from './date-time-field-hooks.js';
-import { DateFormInputs, toEndpointErrorSources } from './date-time-form.js';
+import { DateFormInputs, useDateFieldControl } from './date-time-form.js';
 import {
   DateControl,
   type DateControlSettings,
@@ -41,6 +40,7 @@ import {
   type DateTimeFieldRangeAvailability,
   type DateValueOptions,
   findBoundIssue,
+  formatDateBound,
   formatDateValue,
   isReadableValue,
   normalizeDateValue,
@@ -155,7 +155,8 @@ function useDateCheck(
     }
     const issue = findBoundIssue(value, mode, { ...props, ...options });
     if (issue) {
-      const limit = formatDateValue(issue.limit, mode, {
+      const limit = formatDateBound(issue, mode, {
+        hourCycle: props.hourCycle,
         ...options,
         locale,
         joinRange: strings.valueRange,
@@ -263,12 +264,9 @@ export function DateTimeField<M extends DateTimeFieldMode = 'date'>(props: DateT
   };
   const bounds = useBounds(all, mode);
   const check = useDateCheck({ ...all, ...bounds }, mode, options);
-  const empty = null as DateTimeFieldValue<M>;
-  const { state, field } = useFieldControl<DateTimeFieldValue<M>, DateTimeFieldProps<M>>(props, {
-    initialValue: empty,
-    emptyValue: empty,
+  const { state, field, formValue } = useDateFieldControl<DateTimeFieldValue<M>>(props, mode, {
+    ...options,
     check,
-    errorSources: toEndpointErrorSources(props),
   });
   const committed = state.committedValue;
   const previous =
@@ -282,12 +280,12 @@ export function DateTimeField<M extends DateTimeFieldMode = 'date'>(props: DateT
       : null;
   const Control = controls[mode];
   const normalize = (value: DateFieldValue) => normalizeDateValue(value, mode, options);
-  const entry = useTypedCommit(state, check);
+  const entry = useTypedCommit({ ...state, value: formValue }, check);
   const setNormalized = (next: DateFieldValue) => {
     const value = normalize(next);
     // A day the field holds, picked again, is no change.
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- normalizing for `mode` returns the value shape that mode M gives
-    if (!isFieldValueEqual(value, state.value)) state.setValue(value as DateTimeFieldValue<M>);
+    if (!isFieldValueEqual(value, formValue)) state.setValue(value as DateTimeFieldValue<M>);
     return value;
   };
   const type = (typed: DateFieldValue) => {
@@ -326,7 +324,7 @@ export function DateTimeField<M extends DateTimeFieldMode = 'date'>(props: DateT
             onType={type}
             onFinish={entry.finish}
           />
-          <DateFormInputs value={state.value} names={props} isDisabled={state.isDisabled} />
+          <DateFormInputs value={formValue} names={props} isDisabled={state.isDisabled} />
         </>
       )}
     </Field>
@@ -342,7 +340,7 @@ export type {
 export { CalendarBody, toCalendarProps } from './calendar-grid.js';
 export { createDateUnavailableCheck } from './date-states.js';
 export type { DateTimeFieldPreset } from './date-time-calendar.js';
-export { DateFormInputs, toEndpointErrorSources } from './date-time-form.js';
+export { DateFormInputs, useDateFieldControl } from './date-time-form.js';
 export type {
   DateRangeValue,
   DateTimeFieldGranularity,

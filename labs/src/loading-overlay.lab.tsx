@@ -203,7 +203,7 @@ function PinnedTableDemo() {
   );
 }
 
-/** Lab-only stand-in for two loads finishing after the given delays. */
+/** Lab-only stand-in for a load finishing after the given delay. */
 function useTimedLoad(): [boolean, (duration: number) => void] {
   const [duration, setDuration] = useState<number | null>(null);
   useEffect(() => {
@@ -217,16 +217,28 @@ function useTimedLoad(): [boolean, (duration: number) => void] {
 function NestedDemo() {
   const [isOuterLoading, startOuter] = useTimedLoad();
   const [isInnerLoading, startInner] = useTimedLoad();
+  const [isFileLoading, startFile] = useTimedLoad();
+  const [isPanelStarting, deferChildren] = useTimedLoad();
   const save = (outer: number, inner: number) => {
     startOuter(outer);
     startInner(inner);
+  };
+  const saveAll = () => {
+    save(800, 1600);
+    startFile(2400);
+    // Let the panel take focus before both nested regions start to load.
+    deferChildren(200);
   };
   return (
     <div data-lab-demo="nested-regions">
       <LoadingRegion isLoading={isOuterLoading} label="Loading panel" data-lab-region="outer">
         <div style={{ width: 360, minHeight: 240, padding: 12 }}>
           <p>Panel</p>
-          <LoadingRegion isLoading={isInnerLoading} label="Saving note" data-lab-region="inner">
+          <LoadingRegion
+            isLoading={isInnerLoading && !isPanelStarting}
+            label="Saving note"
+            data-lab-region="inner"
+          >
             <div style={{ minHeight: 140 }}>
               <p>
                 <label>
@@ -237,6 +249,13 @@ function NestedDemo() {
                 <Button onPress={() => save(1600, 800)}>Save, note first</Button>{' '}
                 <Button onPress={() => save(800, 1600)}>Save, panel first</Button>
               </p>
+              <LoadingRegion
+                isLoading={isFileLoading && !isPanelStarting}
+                label="Saving file"
+                data-lab-region="file"
+              >
+                <Button onPress={saveAll}>Save panel, note and file</Button>
+              </LoadingRegion>
             </div>
           </LoadingRegion>
         </div>
@@ -479,7 +498,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="Nested regions"
-      description="A note's region inside a panel's region. Each Save blocks both, then ends them in the named order: focus waits on whichever region still blocks and returns to the button once both end."
+      description="Save the panel and note in either order. Save panel, note and file starts a third load. Focus waits on the panel, then the note, then the file before returning to the button."
     >
       <NestedDemo />
     </LabSection>

@@ -89,6 +89,8 @@ Verification: `src/components/dock-panel/dock-panel.test.tsx`, `e2e/dock-panel.s
 
 `handleRef` shall receive a `DockPanelHandle` alongside the root element on `ref`. Its `openPane(key)` selects and reveals a pane. `selectPane(key)` changes only the selection. `open()`, `close()` and `toggle()` address the current selection. Reopening a visible pane leaves it open without reporting another change. Unknown or disabled keys, a panel without an enabled pane and a forced collapse accept no commands.
 
+Commands issued before the next render shall apply in order. Each uncontrolled selection, dock expansion or drawer command uses the previous request in that batch and skips a duplicate. For example, calling `openPane('notes')`, `selectPane('files')` and `close()` on a closed panel with Files selected leaves it closed on Files. Controlled commands continue to compare against the host's value.
+
 These requests use the same selection and expansion callbacks, controlled values and persistence as the panel controls. Docked commands leave an external opener focused. In a narrow frame the commands open or close the temporary drawer, which returns focus to the opener on dismissal. Only selection persists there. Docking or losing the last enabled pane closes the drawer.
 
 Implementation: `src/components/dock-panel/use-dock-panel-state.ts`, `src/components/dock-panel/dock-panel.tsx`
@@ -114,24 +116,26 @@ Verification: `src/components/dock-panel/dock-panel.test.tsx`, `e2e/dock-panel.s
 
 ### UIC-DOCK-PANEL-3.3 - Drag to expand
 
-Unless `resizableWhileCollapsed` is false (UIC-DOCK-PANEL-3.2), a primary drag on the collapsed separator shall expand the panel at its first move, reporting `onExpandedChange(true)` once, and keep resizing it in the same captured gesture, with no second press: the panel resumes its remembered size and the drag's travel moves it from there. A press released without moving leaves it collapsed and reports no size. A key step on a focused collapsed separator expands it the same way.
+Unless `resizableWhileCollapsed` is false (UIC-DOCK-PANEL-3.2), a primary drag on the collapsed separator shall expand the panel at its first move, reporting `onExpandedChange(true)` once, and keep resizing it in the same captured gesture, with no second press: the panel resumes its remembered size and the drag's travel moves it from there. A press released without moving leaves it collapsed and reports no size. A key step on a focused collapsed separator expands it the same way. A drag's opening is provisional until release. A controlled panel displays only the expansion the host accepts.
 
 Implementation: `src/components/dock-panel/use-dock-panel-size.ts`, `src/components/dock-panel/dock-panel-parts.tsx`
-Verification: `src/components/dock-panel/dock-panel.test.tsx`, `src/components/dock-panel/dock-panel-collapse.test.tsx`, `e2e/dock-panel.spec.ts`
+Verification: `src/components/dock-panel/dock-panel-size.test.tsx`, `src/components/dock-panel/dock-panel-collapse.test.tsx`, `e2e/dock-panel.spec.ts`
 
 ### UIC-DOCK-PANEL-3.4 - Preview, end and cancel
 
-A drag shall preview its size at most once per animation frame: `onSizeChange` receives the latest size of each frame, and an uncontrolled panel shows it. When the drag or a key step ends, the final size is flushed (previewed if it is not yet) and `onSizeChangeEnd` receives it once, the moment a host saves it; an uncontrolled panel commits it then. A drag abandoned without an end (lost capture, cancellation, the panel collapsing, the separator unmounting or becoming disabled, or a change of position, writing direction, persist key, storage adapter or size bounds) releases capture, drops the pending frame and the live size, clears `data-resizing`, collapses again a panel the drag expanded, and calls `onSizeChangeCancel` so a controlled host returns to its saved size; its release reports no end.
+A drag shall preview its size at most once per animation frame: `onSizeChange` receives the latest size of each frame, and an uncontrolled panel shows it. When the drag or a key step ends, the final size is flushed (previewed if it is not yet) and `onSizeChangeEnd` receives it once, the moment a host saves it; an uncontrolled panel commits it then. A drag abandoned without an end (lost capture, cancellation, the panel collapsing, the separator unmounting or becoming disabled, or a change of position, writing direction, persist key, storage adapter, expansion control or size bounds) releases capture, drops the pending frame and the live size, clears `data-resizing` and calls `onSizeChangeCancel` so a controlled host can restore its saved size. Release reports no end. If the drag requested an opening, cancellation requests a collapse with `onExpandedChange(false)` only while the key, storage adapter and expansion control remain the same. Changing any of them discards the opening and leaves both workspaces' saved values untouched.
 
 Implementation: `src/components/dock-panel/use-dock-panel-size.ts`, `src/components/dock-panel/dock-panel.tsx`, `src/components/split-view/resize-handle.tsx`
-Verification: `src/components/dock-panel/dock-panel.test.tsx`, `e2e/dock-panel.spec.ts`
+Verification: `src/components/dock-panel/dock-panel-size.test.tsx`, `e2e/dock-panel.spec.ts`
 
 ### UIC-DOCK-PANEL-3.5 - Persisted state
 
-With `persistKey`, the panel shall restore its uncontrolled selection, expanded state and size from the provider storage under `<persistKey>:selected`, `<persistKey>:expanded` and `<persistKey>:size` and save each as it changes, the size once when a drag or a key step ends, never during a drag. A stored value that cannot be read, or a stored pane that is no longer enabled, falls back to the defaults.
+With `persistKey`, the panel shall restore its uncontrolled selection, expanded state and size from the provider storage under `<persistKey>:selected`, `<persistKey>:expanded` and `<persistKey>:size` and save each as it changes. The panel saves a resize and any opening it caused only when the drag or key step ends. A stored value that cannot be read, or a stored pane that is no longer enabled, falls back to the defaults.
+
+The host may control each value independently. When control ends without a persistence key, the last value accepted by the host becomes local state (UIC-COMPOSITION-5.1). Declined requests have no effect on handover. With a key, releasing control restores the saved value or its default.
 
 Implementation: `src/components/dock-panel/use-dock-panel-state.ts`, `src/components/dock-panel/use-dock-panel-size.ts`
-Verification: `src/components/dock-panel/dock-panel.test.tsx`, `e2e/dock-panel.spec.ts`
+Verification: `src/components/dock-panel/dock-panel-size.test.tsx`, `e2e/dock-panel.spec.ts`
 
 ### UIC-DOCK-PANEL-3.6 - Collapsed by the layout
 

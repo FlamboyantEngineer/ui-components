@@ -200,3 +200,31 @@ it('UIC-TREE-2.5 refreshes a preloaded empty branch again after removal with the
   await act(async () => live.resolve());
   expect(row('Fruit')).not.toHaveAttribute('aria-busy');
 });
+
+it('UIC-TREE-2.5 UIC-TREE-4.7 aborts a removed branch before its id is reused in the same array', async () => {
+  const handleRef = createRef<TreeHandle>();
+  const load = request();
+  const stale = deferred();
+  const live = deferred();
+  load.mockReturnValueOnce(stale.promise).mockReturnValueOnce(live.promise);
+  const entries = [fruit];
+  const tree = () => <Tree {...base} items={entries} handleRef={handleRef} onLoadChildren={load} />;
+  const { rerender } = render(tree());
+  await act(async () => handleRef.current?.reloadChildren('fruit'));
+  expect(load).toHaveBeenCalledTimes(1);
+  entries.pop();
+  rerender(tree());
+  expect(screen.queryByRole('row', { name: 'Fruit' })).not.toBeInTheDocument();
+  expect(context(load, 0).signal.aborted).toBe(true);
+
+  const replacement = { ...fruit, name: 'Fresh fruit' };
+  entries.push(replacement);
+  rerender(tree());
+  await act(async () => handleRef.current?.reloadChildren('fruit'));
+  expect(load.mock.calls[1]?.[0]).toBe(replacement);
+  await act(async () => stale.reject(new Error('Old refresh failed')));
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  expect(row('Fresh fruit')).toHaveAttribute('aria-busy', 'true');
+  await act(async () => live.resolve());
+  expect(row('Fresh fruit')).not.toHaveAttribute('aria-busy');
+});

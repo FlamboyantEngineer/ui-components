@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Activity, useState } from 'react';
 import { Button } from '../../src/components/button/button.js';
 import { Tree } from '../../src/components/tree/tree.js';
 import { LabOutput } from './lab-output.js';
@@ -66,6 +66,53 @@ export function AsyncRenameTree() {
         }}
       />
       <LabOutput name="Rename attempts">{attempts}</LabOutput>
+    </div>
+  );
+}
+
+/** F8 changes a row's name without moving focus out of the editor. */
+export function LiveRenameTree() {
+  const [name, setName] = useState('Draft');
+  const [hidden, setHidden] = useState(false);
+  const [save, setSave] = useState<{ name: string; finish: () => void } | null>(null);
+  return (
+    <div
+      data-lab-demo="live-rename"
+      onKeyDownCapture={(event) => {
+        if (event.key !== 'F8') return;
+        event.preventDefault();
+        setName((current) => (current === 'Updated' ? 'Draft' : 'Updated'));
+      }}
+    >
+      <Button size="sm" onPress={() => setHidden(!hidden)}>
+        {hidden ? 'Show tree' : 'Hide tree'}
+      </Button>
+      <Button
+        size="sm"
+        isDisabled={!save}
+        onPress={() => {
+          if (!save) return;
+          setName(save.name);
+          save.finish();
+          setSave(null);
+        }}
+      >
+        Finish save
+      </Button>
+      <Activity mode={hidden ? 'hidden' : 'visible'}>
+        <Tree
+          aria-label="Document name"
+          items={[{ id: 'doc', name }]}
+          getTextValue={(item) => item.name}
+          onRename={(_, next) =>
+            new Promise<void>((finish) => {
+              setSave({ name: next, finish });
+            })
+          }
+        />
+      </Activity>
+      <LabOutput name="Saved name">{name}</LabOutput>
+      <LabOutput name="Saving">{save?.name ?? 'none'}</LabOutput>
     </div>
   );
 }

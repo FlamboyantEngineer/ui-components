@@ -84,6 +84,17 @@ describe('ChatTranscript history', () => {
     expect(container.querySelector('.ui-chat-transcript__history')).toBeNull();
   });
 
+  it('UIC-CHAT-TRANSCRIPT-4.1 loads once when the loader becomes available without a scroll', () => {
+    const load = vi.fn<() => void>();
+    const { rerender } = render(<History first={29} hasOlder />);
+    rerender(<History first={29} hasOlder onLoadOlder={() => load()} />);
+    expect(load).toHaveBeenCalledTimes(1);
+    rerender(<History first={29} hasOlder onLoadOlder={() => load()} />);
+    rerender(<History first={29} hasOlder />);
+    rerender(<History first={29} hasOlder onLoadOlder={() => load()} />);
+    expect(load).toHaveBeenCalledTimes(1);
+  });
+
   it('UIC-CHAT-TRANSCRIPT-4.1 loads from the start when the messages are short, and not without hasOlder', () => {
     const onLoadOlder = vi.fn();
     const { unmount } = render(<History first={29} hasOlder onLoadOlder={onLoadOlder} />);

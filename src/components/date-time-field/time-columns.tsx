@@ -11,7 +11,6 @@ import type { DateTimeFieldGranularity } from './date-values.js';
 import {
   buildTimeColumns,
   type DayBounds,
-  pickTimePart,
   stepTimeOption,
   type TimeColumn,
   type TimeColumnUnit,
@@ -30,7 +29,7 @@ interface TimeColumnsProps {
   /** The field's hour cycle, else the locale's. */
   hourCycle: 12 | 24 | undefined;
   /** The seconds of the day the time may take. */
-  bounds?: DayBounds | undefined;
+  bounds?: readonly DayBounds[] | undefined;
 }
 
 /** The field's hour cycle, else the one the locale writes. */
@@ -106,7 +105,7 @@ function TimeColumnList({ column, label, text, onPick }: TimeColumnListProps) {
       selectionMode="single"
       disallowEmptySelection
       selectedKeys={column.selected === null ? [] : [column.selected]}
-      disabledKeys={column.options.filter((entry) => entry.isDisabled).map((entry) => entry.id)}
+      disabledKeys={column.options.filter((entry) => !entry.time).map((entry) => entry.id)}
       onSelectionChange={(keys) => {
         const [key] = keys === 'all' ? [] : [...keys];
         if (typeof key === 'number') onPick(key);
@@ -161,7 +160,10 @@ export function TimeColumns({
           column={column}
           label={names[column.unit]}
           text={text}
-          onPick={(id) => onChange(pickTimePart(value, { unit: column.unit, id }, settings))}
+          onPick={(id) => {
+            const time = column.options[id]?.time;
+            if (time) onChange(time);
+          }}
         />
       ))}
     </div>

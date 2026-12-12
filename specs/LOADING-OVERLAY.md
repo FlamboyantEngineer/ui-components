@@ -96,10 +96,10 @@ Verification: `src/components/loading-overlay/loading-region-shadow.test.tsx`, `
 
 ### UIC-LOADING-OVERLAY-3.4 - Nested regions
 
-When `LoadingRegion`s nest, focus shall wait on the outermost region that blocks it and return to the element that had it once every region around that element has ended, whichever region starts or ends first: a region that ends while an outer one still blocks hands its return target to the outer region, and a region that ends while it holds focus inside a region still blocking moves focus to that region instead of into inert content. Focus the reader moved elsewhere meanwhile stays where it is.
+When `LoadingRegion`s nest, focus shall wait on the outermost region blocking the original target. Each time a layer opens, focus moves to the root of the outermost remaining blocker, even if several inner regions started loading while an enclosing region held focus. A region that finishes loading while an outer one still blocks it hands its return target to the outer region. This also applies to a [blocked transcript](CHAT-TRANSCRIPT.md#uic-chat-transcript-18---transcript-overlay). When all layers have opened, focus returns to the original element if it remains available. Focus the reader moved elsewhere meanwhile stays where it is.
 
 Implementation: `src/utils/use-blocked-focus.ts`
-Verification: `src/components/loading-overlay/loading-region-nested.test.tsx`, `e2e/loading-overlay.spec.ts`
+Verification: `src/components/loading-overlay/loading-region-nested.test.tsx`, `src/components/chat-transcript/transcript-overlay.test.tsx`, `e2e/loading-overlay.spec.ts`
 
 ### UIC-LOADING-OVERLAY-3.5 - Overlays opened from the content
 

@@ -17,7 +17,12 @@ import {
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
 import { LabHelperCalls } from './lab-helper-calls.js';
 import { RowMenu } from './row-menu.js';
-import { RefreshTree, RowActionsTree } from './tree-action-cases.js';
+import {
+  RefreshTree,
+  ReplacedBranchTree,
+  RowActionsTree,
+  SelectMatchesTree,
+} from './tree-action-cases.js';
 import {
   CheckboxTree,
   FilterTree,
@@ -34,7 +39,7 @@ import {
   RequiredSelectionTree,
   TallRowsTree,
 } from './tree-option-cases.js';
-import { AsyncRenameTree, LockedRenameTree } from './tree-rename-lock.js';
+import { AsyncRenameTree, LiveRenameTree, LockedRenameTree } from './tree-rename-lock.js';
 import { RevealTreeRows } from './tree-reveal-cases.js';
 import { SectionsTree, VirtualSectionsTree } from './tree-sections-cases.js';
 
@@ -629,6 +634,18 @@ mountLab(
       <RefreshTree />
     </LabSection>
     <LabSection
+      title="Replacing a branch during a reload"
+      description="Reload the old folder, then remove it to cancel the request. Add the new folder and reload it. It shares the old ID and loads independently."
+    >
+      <ReplacedBranchTree />
+    </LabSection>
+    <LabSection
+      title="Selecting matches under disabled folders"
+      description="The filter shows Budget and its ancestors. Notes was already selected through a one-shot iterator. Focus the tree and press Control+A or Command+A to include Files and Budget. Archive stays disabled and Plan stays unselected."
+    >
+      <SelectMatchesTree />
+    </LabSection>
+    <LabSection
       title="Nested filtering and selection"
       description="Twenty-four loaded levels: filter for Level 24 to reveal its ancestors, or select the root to select every descendant."
     >
@@ -646,6 +663,12 @@ mountLab(
     >
       <LockedRenameTree />
       <AsyncRenameTree />
+    </LabSection>
+    <LabSection
+      title="Refreshing and interrupting a rename"
+      description="Press F2 on Draft, then F8 to refresh the name. Enter leaves the new name in place. Edit it and press Enter to start a save. Hide the tree, finish the save and show the tree to try F2 again."
+    >
+      <LiveRenameTree />
     </LabSection>
     <LabSection
       title="Move rules for owners"

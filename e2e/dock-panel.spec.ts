@@ -526,3 +526,26 @@ test('UIC-DOCK-PANEL-1.6 UIC-DOCK-PANEL-2.6 reveals panes from the rail footer a
   await expect(reveal).toBeFocused();
   await expect(panel.getByRole('tabpanel', { name: /Links/ })).toBeVisible();
 });
+
+test('UIC-DOCK-PANEL-2.6 UIC-DOCK-PANEL-3.5 leaves each workspace intact when a drag changes keys', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('dock-panel');
+  const demo = page.locator('[data-lab-demo="switch-workspace"]');
+  const panel = demo.getByRole('region', { name: 'Workspace panel' });
+  await expect(panel).not.toHaveAttribute('data-expanded');
+  const { x, y } = await press(page, panel.getByRole('separator'));
+  await page.mouse.move(x - 32, y);
+  await expect(demo.getByRole('status')).toHaveText('Workspace B, cancelled drags 1');
+  await page.mouse.up();
+  await expect(panel).toHaveAttribute('data-expanded', 'true');
+  await demo.getByRole('button', { name: 'Switch workspace' }).click();
+  await expect(panel).not.toHaveAttribute('data-expanded');
+  await demo.getByRole('button', { name: 'Open Notes, select Files and close' }).click();
+  await expect(panel.getByRole('button', { name: 'Files' })).toHaveAttribute(
+    'data-selected',
+    'true',
+  );
+  await expect(panel).not.toHaveAttribute('data-expanded');
+});

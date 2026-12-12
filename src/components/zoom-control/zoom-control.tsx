@@ -1,6 +1,6 @@
 'use client';
 
-import { type ReactNode, useId, useMemo, useRef } from 'react';
+import { type ReactNode, useId, useLayoutEffect, useMemo, useReducer, useRef } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import { type GlyphComponent, MinusGlyph, PlusGlyph, RestoreGlyph } from '../../core/glyphs.js';
 import { createHooks } from '../../core/hooks.js';
@@ -169,25 +169,43 @@ function ZoomResetButton({
   );
 }
 
-/**
- * The root's ref, over which the wheel requests the level `targets` holds on each side per notch;
- * `null` leaves the wheel to the page.
- */
-function useZoomWheel(
+/** Each wheel step builds on the last request until the caller's next commit. */
+function useZoomState(
+  {
+    value,
+    defaultValue = 100,
+    onChange,
+  }: Pick<ZoomControlProps, 'value' | 'defaultValue' | 'onChange'>,
+  wheelLevels: readonly number[] | null,
   ref: ZoomControlProps['ref'],
-  targets: { previous: number | undefined; next: number | undefined } | null,
-  onRequest: (value: number) => void,
 ) {
+  const [current, request] = useControllableState(value, defaultValue, onChange);
   const rootRef = useRef<HTMLDivElement | null>(null);
+  const requested = useRef(current);
+  // A controlled caller can decline every request without re-rendering the control.
+  const [, reconcile] = useReducer((revision: number) => revision + 1, 0);
+  useLayoutEffect(() => {
+    requested.current = current;
+  });
   useWheelSteps(
     rootRef,
     (direction) => {
-      const target = direction === 1 ? targets?.next : targets?.previous;
-      if (target !== undefined) onRequest(target);
+      if (!wheelLevels) return;
+      const targets = resolveZoomLevels(wheelLevels, requested.current);
+      const target = direction === 1 ? targets.next : targets.previous;
+      if (target === undefined) return;
+      requested.current = target;
+      if (value === undefined) request(target);
+      else {
+        // Reversing direction can request the controlled value again before it renders.
+        reconcile();
+        onChange?.(target);
+      }
     },
-    targets === null,
+    wheelLevels === null,
   );
-  return useMergedRefs(rootRef, ref);
+  const mergedRef = useMergedRefs(rootRef, ref);
+  return { current, request, rootRef: mergedRef };
 }
 
 /**
@@ -197,7 +215,7 @@ function useZoomWheel(
 export function ZoomControl({
   levels = defaultZoomLevels,
   value,
-  defaultValue = 100,
+  defaultValue,
   onChange,
   resetValue,
   isDisabled = false,
@@ -215,20 +233,20 @@ export function ZoomControl({
 }: ZoomControlProps) {
   const strings = useText(commonStrings, contentStrings);
   const sliderId = useId();
-  const [current, request] = useControllableState(value, defaultValue, onChange);
   const sorted = useMemo(() => sortZoomLevels(levels), [levels]);
+  const wheel = isDisabled || !zoomsOnWheel ? null : sorted;
+  const { current, request, rootRef } = useZoomState({ value, defaultValue, onChange }, wheel, ref);
   const targets = resolveZoomLevels(sorted, current);
   const formatter = useZoomFormatter(formatOptions);
   const valueText = formatter.format(current);
   const buttonProps = { size, isDisabled, onRequest: request };
   const resetProps = { ...buttonProps, current, isExactLevel: sorted[targets.index] === current };
-  const setRootRef = useZoomWheel(ref, isDisabled || !zoomsOnWheel ? null : targets, request);
 
   return (
     <div
       {...rest}
       {...hooks.root({ className, props: rest, data: { size, disabled: isDisabled } })}
-      ref={setRootRef}
+      ref={rootRef}
       role="group"
       aria-label={ariaLabel ?? (rest['aria-labelledby'] ? undefined : strings.zoom)}
     >

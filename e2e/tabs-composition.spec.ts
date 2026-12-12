@@ -21,7 +21,8 @@ test.describe('Tabs composition', () => {
     await tab('Monday').focus();
     await page.keyboard.press('ArrowRight');
     await expect(tab('Tuesday')).toHaveAttribute('aria-selected', 'true');
-    await expect(demo.locator('.ui-tabs__panel[inert]')).toHaveCount(2);
+    await expect(demo.locator('.ui-tabs__panel[inert][hidden]')).toHaveCount(2);
+    await expect(demo.locator('.ui-tabs__panel:visible')).toHaveCount(1);
     await page.keyboard.press('ArrowLeft');
     await expect(demo.getByRole('textbox', { name: 'Monday note' })).toHaveValue(
       'Water the plants',

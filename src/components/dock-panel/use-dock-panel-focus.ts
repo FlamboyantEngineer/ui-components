@@ -99,7 +99,7 @@ export function useDockPanelFocus({ openKey, enabledKeys, rootRef }: FocusOption
       }
       return undefined;
     },
-    isDockFocusUnavailable,
+    { isUnavailable: isDockFocusUnavailable },
   );
 
   return {

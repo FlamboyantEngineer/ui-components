@@ -178,6 +178,8 @@ export type ComboboxProps<M extends ComboboxSelectionMode = 'single'> = {
  * this.
  */
 export type ComboboxControlProps = {
+  /** The owning picker supplies all known labels for the current search source. */
+  isSearchScoped?: boolean | undefined;
   selectionMode?: ComboboxSelectionMode | undefined;
 } & ComboboxOptions<ComboboxSelectionMode> &
   ComboboxPaging &
@@ -221,6 +223,7 @@ function omitModelProps<P extends ComboboxModelOptions & ComboboxListProps>(prop
     knownOptions,
     loadItems,
     searchKey,
+    isSearchScoped,
     minSearchLength,
     searchDelay,
     onLoadMore,
@@ -243,8 +246,9 @@ function omitModelProps<P extends ComboboxModelOptions & ComboboxListProps>(prop
 
 /** The props that shape the list of suggestions. */
 function pickListProps(props: ComboboxListProps) {
-  const { virtualized, onCreateOption, highlightMatches, autoHighlight, renderOption } = props;
-  return { virtualized, onCreateOption, highlightMatches, autoHighlight, renderOption };
+  const { virtualized, onCreateOption, highlightMatches, autoHighlight, renderOption, listHeader } =
+    props;
+  return { virtualized, onCreateOption, highlightMatches, autoHighlight, renderOption, listHeader };
 }
 
 /**
@@ -281,7 +285,7 @@ function useComboboxData({
     const isRepeat = !isMultiple && next !== null && next === lastPick.current;
     if (isRepeat && reasons.marksRef.current.isLeaving && !aria.allowsCustomValue) return;
     const value = decodeComboboxValue(next);
-    remember(value);
+    if (!modelOptions.isSearchScoped) remember(value);
     const reason = reasons.readChange(next, !isMultiple);
     lastPick.current = reason === 'select' ? next : null;
     onChange?.(value, { reason });
@@ -290,12 +294,12 @@ function useComboboxData({
   return { input, setInput, reasons, model, reset, values, ...collection };
 }
 
-/** A combobox of either selection mode; `Combobox` is its mode-checked face. */
 /** The list model's loading flags from the caller's `loadingState`. */
 function toLoadingFlags(loadingState: LoadingState | undefined) {
   return { isLoading: loadingState === 'loading', isLoadingMore: loadingState === 'loadingMore' };
 }
 
+/** A combobox of either selection mode; `Combobox` is its mode-checked face. */
 export function ComboboxControl({
   placeholder,
   loadingState,
@@ -330,7 +334,9 @@ export function ComboboxControl({
       placeholder,
       isLoading: model.isLoading,
       isEditable: !isDisabled && !isReadOnly,
-      chips: isMultiple ? { label: naming, options: model.flatOptions, known } : null,
+      chips: isMultiple
+        ? { label: naming, options: model.flatOptions, known, isSearchScoped: rest.isSearchScoped }
+        : null,
       completion: inline.field,
       input: { ref: input, setRef: setInput },
       onKeyDown: onInputKeyDown,
@@ -344,7 +350,6 @@ export function ComboboxControl({
       completion: inline.completion,
       createdRef,
       renderEmpty: model.renderEmpty,
-      listHeader: rest.listHeader,
       inputRef: input,
       isOpen: model.isOpen,
     },

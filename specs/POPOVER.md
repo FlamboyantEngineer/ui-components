@@ -41,10 +41,10 @@ Verification: `src/components/popover/popover.test.tsx`, `e2e/popover.spec.ts`, 
 
 ### UIC-POPOVER-1.6 - Match the trigger width
 
-The panel shall publish its placement anchor's measured width as `--ui-trigger-width`. With `matchTriggerWidth` it shall publish `data-match-trigger-width` and follow that width as the anchor resizes, including a custom `triggerRef`. The reference sheet keeps its viewport limit. Without this option the host stylesheet continues to size the panel.
+The panel shall publish its placement anchor's measured width as `--ui-trigger-width`. With `matchTriggerWidth` it shall publish `data-match-trigger-width` and follow the anchor’s border box, including changes to padding alone. When the element behind the same `triggerRef` changes, the open panel follows the replacement and its later resizes. It keeps its placement rules, focus and local content state. The reference sheet keeps its viewport limit. Without this option the host stylesheet continues to size the panel.
 
-Implementation: `src/components/popover/popover.tsx`, `src/components/portal/portal.tsx`, `labs/reference/popover.css`
-Verification: `src/components/popover/popover.test.tsx`, `e2e/popover.spec.ts`
+Implementation: `src/components/popover/popover.tsx`, `src/components/popover/use-popover-anchor.ts`, `src/components/portal/portal.tsx`, `labs/reference/popover.css`
+Verification: `src/components/popover/popover.test.tsx`, `src/components/popover/popover-width.test.tsx`, `e2e/popover.spec.ts`
 
 ## UIC-POPOVER-2 - Dismissal and focus
 

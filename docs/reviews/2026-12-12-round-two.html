@@ -1,0 +1,1655 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      const prefersDark = matchMedia('(prefers-color-scheme: dark)');
+      document.documentElement.dataset.theme = prefersDark.matches ? 'dark' : 'light';
+    </script>
+    <title>UI components · Round two · ef9e9fc17</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        color-scheme: light;
+        --panel: #ffffff;
+        --control-line: #8796a2;
+        --hover: #edf2f5;
+        --link: #285571;
+        --orange: #9d4919;
+        --focus: #1173ad;
+        --ink: #192c3a;
+        --soft: #536578;
+        --line: #d7dee3;
+        --paper: #f6f7f8;
+        --green: #006956;
+        --mint: #e2f4ec;
+        --mono: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+        font:
+          16px/1.5 system-ui,
+          sans-serif;
+        color: var(--ink);
+        background: var(--paper);
+      }
+      @media screen {
+        :root[data-theme='dark'] {
+          color-scheme: dark;
+          --ink: #e8eff6;
+          --soft: #b3c3d1;
+          --line: #394956;
+          --paper: #0e151d;
+          --panel: #17212c;
+          --control-line: #647889;
+          --hover: #243646;
+          --link: #9dd3ff;
+          --green: #74e3c6;
+          --mint: #164038;
+          --orange: #ffb389;
+          --focus: #83caff;
+        }
+      }
+      ::placeholder {
+        color: var(--soft);
+        opacity: 1;
+      }
+      body,
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      button,
+      textarea,
+      select,
+      input {
+        font: inherit;
+        color: inherit;
+        background: var(--panel);
+        border: 1px solid var(--control-line);
+        border-radius: 7px;
+        padding: 8px 12px;
+        min-width: 0;
+      }
+      button,
+      select {
+        font-size: 0.88rem;
+        cursor: pointer;
+        font-weight: 600;
+      }
+      button:hover,
+      select:hover {
+        background: var(--hover);
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+      :focus-visible {
+        outline: 3px solid var(--focus);
+        outline-offset: 3px;
+      }
+      header,
+      .row,
+      .tools,
+      .line {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+      }
+      header {
+        background: #162d39;
+        color: white;
+        padding: 16px clamp(16px, 3vw, 50px);
+        gap: 16px;
+      }
+      h1 {
+        font-size: 1.18rem;
+        letter-spacing: -0.02em;
+      }
+      header span {
+        font: 13px var(--mono);
+        color: #bccecf;
+      }
+      #count {
+        margin-left: auto;
+        color: #e3faf1;
+        font: 14px system-ui;
+      }
+      #theme,
+      header button {
+        background: #214854;
+        color: #fff;
+        border-color: #60838a;
+      }
+      #theme:hover,
+      header button:hover {
+        background: #325a65;
+      }
+      .shell {
+        display: grid;
+        grid-template-columns: 306px minmax(0, 1fr);
+        max-width: 1510px;
+        margin: auto;
+      }
+      aside {
+        height: calc(100dvh - 72px);
+        position: sticky;
+        top: 0;
+        display: flex;
+        flex-direction: column;
+        border-right: 1px solid var(--line);
+        background: var(--panel);
+      }
+      .tools {
+        padding: 20px 16px 15px;
+        gap: 8px;
+        border-bottom: 1px solid var(--line);
+      }
+      .tools input {
+        width: 100%;
+        font-size: 0.94rem;
+      }
+      .tools select {
+        flex: 1;
+        padding: 7px 4px;
+        font-size: 13px;
+      }
+      nav {
+        overflow: auto;
+        padding: 0 9px 30px;
+        scrollbar-width: thin;
+      }
+      nav a {
+        padding: 10px 9px;
+        display: grid;
+        align-items: baseline;
+        grid-template-columns: 32px auto 15px;
+        gap: 5px;
+        font-size: 14px;
+        text-decoration: none;
+        color: var(--ink);
+        border-radius: 6px;
+        line-height: 1.36;
+      }
+      nav a:hover {
+        background: var(--hover);
+      }
+      nav a[aria-current] {
+        background: var(--mint);
+        font-weight: 650;
+        color: var(--green);
+      }
+      nav b {
+        font: 12px var(--mono);
+        color: var(--soft);
+      }
+      nav strong {
+        color: var(--green);
+      }
+      nav h2,
+      .tag,
+      h3 {
+        font: bold 12px/1.4 var(--mono);
+        text-transform: uppercase;
+        letter-spacing: 0.07em;
+        color: var(--soft);
+      }
+      nav h2 {
+        margin: 20px 9px 7px;
+      }
+      main {
+        padding: clamp(20px, 3vw, 42px);
+        min-width: 0;
+      }
+      #guide {
+        color: var(--soft);
+        font-size: 14px;
+        margin-bottom: 20px;
+        max-width: 88ch;
+      }
+      .tag {
+        color: var(--green);
+      }
+      .tag i {
+        font-style: normal;
+        color: var(--orange);
+      }
+      h2 {
+        font-size: clamp(1.48rem, 2.4vw, 2rem);
+        letter-spacing: -0.035em;
+        line-height: 1.2;
+        margin: 0.48rem 0 1.28rem;
+        text-wrap: balance;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+      }
+      .side {
+        border: 1px solid var(--line);
+        border-top: 3px solid var(--orange);
+        background: var(--panel);
+        border-radius: 10px;
+        display: flex;
+        flex-direction: column;
+      }
+      .side + .side {
+        border-top-color: var(--green);
+      }
+      .side h3 {
+        color: var(--orange);
+        margin: 16px 18px 7px;
+      }
+      .side + .side h3 {
+        color: var(--green);
+      }
+      .side p {
+        padding: 0 18px 18px;
+        flex: 1;
+      }
+      article p {
+        font-size: 0.97rem;
+        overflow-wrap: anywhere;
+      }
+      iframe {
+        border: 0;
+        border-top: 1px dashed var(--line);
+        border-radius: 0 0 10px 10px;
+        width: 100%;
+        display: block;
+      }
+      code {
+        font: 0.9em var(--mono);
+        color: var(--link);
+        background: var(--hover);
+        border-radius: 4px;
+        padding: 1px 3px;
+        white-space: pre-wrap;
+      }
+      .line {
+        justify-content: space-between;
+        font-size: 0.91rem;
+        margin: 0 0 14px;
+        flex-wrap: nowrap;
+      }
+      .line span {
+        flex: 1;
+      }
+      .line button {
+        font-size: 13px;
+        white-space: nowrap;
+      }
+      .impact {
+        margin-top: 18px;
+      }
+      .impact h3 {
+        margin: 0 0 5px;
+      }
+      .source {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 12px;
+        margin: 14px 0 20px;
+        align-items: baseline;
+      }
+      .source a {
+        font: 12px/1.5 var(--mono);
+        color: var(--link);
+        text-underline-offset: 3px;
+        overflow-wrap: anywhere;
+      }
+      .source span {
+        font-size: 13px;
+        color: var(--soft);
+      }
+      footer {
+        padding-top: 18px;
+        border-top: 1px solid var(--line);
+      }
+      footer .row {
+        gap: 6px;
+      }
+      footer #decision {
+        font-size: 14px;
+        font-weight: 600;
+        margin-right: 4px;
+      }
+      button[aria-pressed='true'],
+      button.primary {
+        background: #006956;
+        border-color: var(--green);
+        color: white;
+      }
+      button.primary:hover {
+        background: #005243;
+      }
+      button[data-choice='Hold'][aria-pressed='true'] {
+        background: #874200;
+        border-color: var(--orange);
+      }
+      #back {
+        margin-left: auto;
+      }
+      textarea {
+        width: 100%;
+        margin: 12px 0 0;
+        display: block;
+        resize: vertical;
+        font-size: 0.92rem;
+      }
+      dialog {
+        background: var(--panel);
+        width: min(94vw, 620px);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 24px;
+        color: inherit;
+      }
+      dialog::backdrop {
+        background: #14263788;
+      }
+      dialog textarea {
+        font: 14px/1.6 var(--mono);
+        margin: 18px 0;
+      }
+      dialog p,
+      .muted {
+        font-size: 0.9rem;
+        color: var(--soft);
+      }
+      #compact {
+        display: none;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      @media (max-width: 1060px) {
+        .shell {
+          grid-template-columns: 250px minmax(0, 1fr);
+        }
+        main {
+          padding: 20px;
+        }
+        .side p {
+          padding: 0 12px 14px;
+        }
+      }
+      @media (max-width: 945px) {
+        .shell {
+          display: block;
+        }
+        aside {
+          position: static;
+          height: auto;
+          border: 0;
+          border-bottom: 1px solid var(--line);
+        }
+        nav {
+          max-height: 270px;
+        }
+        .tools {
+          padding: 10px 16px;
+          flex-wrap: nowrap;
+        }
+        .tools input {
+          width: 40%;
+        }
+        #compact {
+          display: block;
+          margin: 10px 16px;
+          text-align: left;
+        }
+        aside:not(.expanded) nav,
+        aside:not(.expanded) .tools {
+          display: none;
+        }
+        header {
+          padding: 13px 16px;
+          gap: 8px;
+        }
+        header span {
+          font-size: 12px;
+        }
+        #count {
+          font-size: 13px;
+        }
+        .row {
+          row-gap: 10px;
+        }
+      }
+      @media (max-width: 690px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+        header span {
+          display: none;
+        }
+        h1 {
+          font-size: 1rem;
+        }
+        #count {
+          width: auto;
+        }
+        main {
+          padding: 16px;
+        }
+        footer #decision {
+          width: 100%;
+        }
+        #back {
+          margin-left: 0;
+        }
+        .line {
+          align-items: flex-start;
+        }
+        .tools {
+          flex-wrap: wrap;
+        }
+        .tools input {
+          width: 100%;
+        }
+      }
+      @media print {
+        header,
+        aside,
+        footer,
+        .line button,
+        iframe {
+          display: none !important;
+        }
+        .shell {
+          display: block;
+        }
+        main {
+          padding: 0;
+        }
+        article {
+          break-inside: avoid;
+          margin-bottom: 30px;
+        }
+        .grid {
+          grid-template-columns: 1fr 1fr;
+        }
+        .line {
+          font-size: 0.82rem;
+        }
+        h2 {
+          font-size: 18px;
+        }
+        article p {
+          font-size: 12px;
+        }
+        .source a {
+          font-size: 10px;
+        }
+        body {
+          background: var(--panel);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>UI components · Round 2</h1>
+      <span>dev / ef9e9fc17</span>
+      <div id="count" aria-live="polite"></div>
+      <select id="theme" aria-label="Review theme">
+        <option value="system">System theme</option>
+        <option value="light">Light</option>
+        <option value="dark">Dark</option>
+      </select>
+      <button id="summary">Review decisions</button>
+    </header>
+    <div class="shell">
+      <aside>
+        <button id="compact" aria-expanded="false" aria-controls="list">Browse proposals</button>
+        <div class="tools">
+          <input
+            type="search"
+            id="query"
+            aria-label="Search proposals"
+            placeholder="Find a component or issue"
+          />
+          <select id="filter" aria-label="Proposal type">
+            <option value="">All types</option>
+            <option>Fix</option>
+            <option>Policy</option>
+            <option>Breaking</option>
+            <option>Performance</option>
+          </select>
+          <select id="status" aria-label="Decision">
+            <option value="">All decisions</option>
+            <option>Undecided</option>
+            <option>Approve</option>
+            <option>Hold</option>
+          </select>
+        </div>
+        <nav id="list" aria-label="Proposals"></nav>
+      </aside>
+      <main>
+        <p id="guide"></p>
+        <section id="content" aria-label="Proposal"></section>
+        <footer>
+          <div class="row">
+            <span id="decision">Decision</span>
+            <button data-choice="Approve">Approve</button><button data-choice="Hold">Hold</button
+            ><button data-choice="Undecided">Undecided</button> <button id="back">Previous</button
+            ><button class="primary" id="next">Next →</button>
+          </div>
+          <textarea
+            id="note"
+            rows="2"
+            aria-label="Optional note on this proposal"
+            placeholder="Optional note or alternative"
+          ></textarea>
+        </footer>
+      </main>
+    </div>
+    <dialog aria-labelledby="heading">
+      <h2 id="heading">Your decisions</h2>
+      <p>
+        Send this text back in chat to confirm. Your selections stay on this page until you close or
+        reload it. Nothing is sent or applied automatically.
+      </p>
+      <textarea rows="11" readonly aria-label="Decision summary"></textarea>
+      <div class="row">
+        <button class="primary" id="copy">Copy text</button><button id="save">Save text</button
+        ><button id="close">Close</button>
+      </div>
+    </dialog>
+    <noscript
+      >Open this local report in a browser with JavaScript enabled to read the
+      comparisons.</noscript
+    >
+    <!-- Examples -->
+    <script>
+      const revision = 'ef9e9fc17e60dd1a8402d883fb67adebcd626d91';
+      const proposals = [
+        {
+          id: 'R37',
+          type: 'Fix',
+          area: 'Tree',
+          title: 'Keep the server’s new name when the user hasn’t typed',
+          before:
+            'F2 opens “Old”. A server update replaces that name with “Remote” on the same row. The input still says “Old”. Enter calls |onRename| with the refreshed item and the old name, undoing the update.',
+          after:
+            'Keep an untouched input in sync with the current name. Enter or blur leaves “Remote” in place without writing. Once the user edits the input, preserve their draft through refreshes.',
+          impact:
+            'Apps see fewer rename requests. Deliberate edits still go through the current permission and eligibility checks.',
+          refs: [
+            'tree/use-tree-rename.tsx:84-108',
+            'tree/use-tree-rename.tsx:133-147',
+            'specs/TREE.md:241-250',
+          ],
+          proof: 'Chromium',
+          height: 214,
+          tryIt:
+            'Click Refresh during rename, then press Enter without typing. Compare the name and the write log.',
+        },
+        {
+          id: 'R38',
+          type: 'Policy',
+          area: 'PeoplePicker',
+          title: 'Stop old directory entries overriding disabled people',
+          before:
+            'Directory A returns active Ada as ID 7. Switch to B, clear the selection and reopen. The mounted picker still offers Ada, even though B supplies disabled Bea as ID 7. Choosing Ada sends 7 to B.',
+          after:
+            'Scope learned people to |searchKey|. On a source change, retire the old results immediately and use the new directory’s records and disabled reasons. Keep the cache within one source.',
+          impact:
+            'This narrows the documented lifetime of cached people. Apps that use different keys for filters in one directory can pass |knownPeople| for labels that should survive. The host still owns selected IDs.',
+          refs: [
+            'people-picker/people-picker.tsx:131-137',
+            'people-picker/people-picker.tsx:230-244',
+            'specs/PEOPLE-PICKER.md:74-83',
+            'specs/COMBOBOX.md:246-248',
+          ],
+          proof: 'Chromium',
+          height: 311,
+          tryIt:
+            'Type Ada and choose Ada King. Switch to B, then reopen with the chevron without typing. Compare the name and disabled state.',
+        },
+        {
+          id: 'R39',
+          type: 'Policy',
+          area: 'AssetPicker',
+          title: 'Require a fresh choice when the folder changes',
+          before:
+            'Choose Blue in folder A. Folder B reuses ID 1 for Green. After switching, Green is selected and Insert returns it even though the user never chose it. The previous rows also remain available while B loads.',
+          after:
+            'Clear the rows and choice when |searchKey| changes. Search the same query in B from page one. Keep a choice across a refresh or a new page within the same source when its key remains present.',
+          impact:
+            'Apps that rotate |searchKey| for refreshes will require a new selection. Use a stable key for one source. The |onSelect| payload stays the same.',
+          refs: [
+            'asset-picker/asset-picker.tsx:69-83',
+            'src/utils/use-remote-search.ts:223-231',
+            'src/utils/use-remote-search.ts:249-260',
+            'specs/ASSET-PICKER.md:14-29',
+          ],
+          proof: 'Chromium',
+          height: 339,
+          tryIt:
+            'Choose Blue, switch to folder B and try Insert. Check which asset was actually inserted.',
+        },
+        {
+          id: 'R40',
+          type: 'Fix',
+          area: 'DockPanel',
+          title: 'Keep a cancelled resize out of both workspaces',
+          before:
+            'A starts closed and B open. Dragging A open stores the provisional state. Switching |persistKey| to B before release then runs the rollback against B. The two saved settings end up reversed.',
+          after:
+            'Keep the opening provisional until the drag commits. Bind the gesture to the original key and storage adapter. Switching workspaces discards its preview and leaves both saved values untouched.',
+          impact:
+            'The panel can still open visually while dragging. Apps that use expansion callbacks as a save signal should save only committed changes. Controlled panels must continue to respect the host.',
+          refs: [
+            'dock-panel/use-dock-panel-size.ts:96-98',
+            'dock-panel/use-dock-panel-size.ts:123-128',
+            'dock-panel/use-dock-panel-state.ts:90-108',
+            'specs/DOCK-PANEL.md:124-131',
+          ],
+          proof: 'Chromium',
+          height: 315,
+          tryIt:
+            'Press Start resizing A and switch to B. The demo changes workspaces during a pointer drag. Compare the saved settings.',
+        },
+        {
+          id: 'R41',
+          type: 'Fix',
+          area: 'ChatTranscript',
+          title: 'Stop a read receipt after the app turns it off',
+          before:
+            'The 500 ms read timer captures the original |onRead|. Removing it after 150 ms still sends a receipt. Replacing it calls the old handler. Attaching a handler to a stationary message may do nothing.',
+          after:
+            'Cancel pending reports when the callback disappears. Send through the latest committed handler. On opt-in, check the visible messages and start a fresh wait for eligible unread content.',
+          impact:
+            'Apps can turn reporting off immediately. A newly enabled handler may receive a receipt without scrolling. Recreating the callback on every render must not restart the delay.',
+          refs: [
+            'chat-transcript/transcript-sync.ts:84-104',
+            'chat-transcript/use-transcript.ts:95-106',
+            'chat-transcript/use-transcript.ts:137-149',
+            'specs/CHAT-TRANSCRIPT.md:263-265',
+          ],
+          proof: 'Chromium',
+          height: 338,
+          tryIt:
+            'Open chat and turn off receipts. Wait one second and compare onRead. Turn receipts back on and wait again.',
+        },
+        {
+          id: 'R42',
+          type: 'Policy',
+          area: 'UnsavedChangesGuard',
+          title: 'Limit Discard to the editors the user confirmed',
+          before:
+            'The current contract rechecks all registrations after each awaited action. If only A was dirty when the user chose Discard and B becomes dirty while A runs, B’s discard callback also runs without a second question.',
+          after:
+            'Limit this Discard to the dirty registrations covered by the confirmation, including nested guards. Skip removed or cleaned entries, and ask again for newly dirty editors before leaving. Keep Save’s current behavior.',
+          impact:
+            'This changes the documented policy. Navigation may wait for another decision. The example exercises the real registration store and shows the remaining work. It does not simulate the dialog or nested guards.',
+          refs: [
+            'unsaved-changes-guard/unsaved-changes-store.ts:84-107',
+            'unsaved-changes-guard/unsaved-changes-store.ts:132-144',
+            'specs/UNSAVED-CHANGES-GUARD.md:53-74',
+          ],
+          proof: 'Chromium',
+          height: 218,
+          tryIt:
+            'Click Discard A. The first callback makes B dirty. Compare which callbacks run and what remains.',
+        },
+        {
+          id: 'R43',
+          type: 'Breaking',
+          area: 'DateTimeField',
+          title: 'Submit the same time before and after a round trip',
+          before:
+            'A floating Tokyo field shows noon. Untouched, |FormData| contains |2026-04-13T03:00:33Z|. Step a minute up and down, and the same noon submits |2026-04-13T12:00|. Time-only values can also lose hidden seconds on the first edit.',
+          after:
+            'Serialize readable form values using the same mode, zone and precision as edits. Validate the value the form will submit. Keep unreadable input invalid and leave the original prop untouched. The example covers serialization.',
+          impact:
+            'Breaking for backends that consume an untouched offset or hidden precision. Choose a zoned value and second granularity when required. Cover both range endpoints and shared relative-date inputs. No mount-time |onChange|.',
+          refs: [
+            'date-time-field/date-time-field.tsx:284-290',
+            'date-time-field/date-time-field.tsx:329',
+            'date-time-field/date-time-form.tsx:48-55',
+            'specs/DATE-TIME-FIELD.md:168-170',
+          ],
+          proof: 'Chromium',
+          height: 258,
+          tryIt:
+            'Read FormData, click the 00 minutes, press ↑ then ↓, and read FormData again. Compare both submitted values.',
+        },
+        {
+          id: 'R44',
+          type: 'Fix',
+          area: 'DateTimeField',
+          title: 'Check time choices against precise limits',
+          before:
+            'With a minimum of |08:15:00.500| at minute precision, the picker enables 15 then rejects |08:15|. On 1 Nov 2026 in New York, it also disables |01:15 EST| against |01:50 EDT| even though that instant is 25 minutes later.',
+          after:
+            'Check each representable choice against the full bounds at the active precision and selected offset. Use that same comparison for disabled choices, stepping and feedback.',
+          impact:
+            'Users can choose valid minutes in the repeated hour and cannot select a minute that immediately fails the same bound. This is independent of hidden input serialization.',
+          refs: [
+            'date-time-field/date-time-time-picker.tsx:32-66',
+            'specs/DATE-TIME-FIELD.md:39-41',
+            'specs/DATE-TIME-FIELD.md:154-156',
+            'specs/DATE-TIME-FIELD.md:182-184',
+          ],
+          proof: 'Chromium',
+        },
+        {
+          id: 'R45',
+          type: 'Policy',
+          area: 'Field · Form',
+          title: 'Offer Retry when a failed check blocks Save',
+          before:
+            'The first check of prefilled Ada rejects. A form that disables Save while |useFormBlockers()| has entries blocks submission. The default reveal policy hides the reason and Retry until submission, so a user cannot retry the unchanged value here.',
+          after:
+            'Show the unavailable-check message and Retry immediately for the current rejected attempt. Leave ordinary value errors on the configured reveal schedule. Dismiss the failure when a fresh check succeeds.',
+          impact:
+            'This changes when field feedback and the problem list can appear. Hosts that already call |validate()| or allow a submit attempt can keep doing so.',
+          refs: [
+            'field/field-state-validation.ts:59-69',
+            'field/field.tsx:120-130',
+            'form/form.tsx:207',
+            'specs/FIELD.md:195-204',
+          ],
+          proof: 'Chromium',
+          height: 260,
+          tryIt: 'The first check fails on purpose. Find Retry, then save the unchanged handle.',
+        },
+        {
+          id: 'R46',
+          type: 'Fix',
+          area: 'MessageComposer · CommentComposer',
+          title: 'Clear a sent draft when the composer reopens',
+          before:
+            'Send a draft, hide and show its React |Activity|, then accept the send. The message remains in the box and Send is enabled again. The previous effect’s aborted signal prevents clearing a draft the component retained.',
+          after:
+            'When the same composer returns, reconcile an accepted send with its original draft owner. Clear only an unchanged draft. Preserve intervening edits, including retyping identical text. Keep unmounted composers from calling a detached host.',
+          impact:
+            'The demo accepts after reopening. Also cover acceptance while hidden, rejection, changed storage and controlled drafts before shipping. Shared composer users can see a clear notification after resuming.',
+          refs: [
+            'src/utils/use-draft-submission.ts:90-107',
+            'src/utils/use-draft-submission.ts:124-141',
+            'src/utils/use-lifetime-signal.ts:7-15',
+            'specs/MESSAGE-COMPOSER.md:134',
+          ],
+          proof: 'Chromium',
+          height: 259,
+          tryIt:
+            'Press Send, Hide composer, Show composer, then Accept send. Check whether the accepted text can be sent again.',
+        },
+        {
+          id: 'R47',
+          type: 'Fix',
+          area: 'Chat · Attachment',
+          title: 'Allow a completed file to be sent without filler text',
+          before:
+            'Pass a blank draft and |Map.pdf| with an ID, name and media type. The attachment shows complete, but Send stays disabled and Enter does nothing. A queued edit accepts the same file. Three checks interpret a missing status differently.',
+          after:
+            'Use the existing |resolveAttachmentStatus| for both composer paths and the attachment display. A file with neither an explicit status nor an error counts as complete. Keep failed and pending files ineligible.',
+          impact:
+            'Hosts may receive |onSend| with empty text and a completed file. Files stay host-owned. Apps can stop supplying redundant complete statuses.',
+          refs: [
+            'chat/chat-composer-attachments.tsx:39-44',
+            'chat/chat-composer-attachments.tsx:56-62',
+            'attachment/attachment-model.ts:123-127',
+            'specs/CHAT.md:190-195',
+          ],
+          proof: 'Chromium',
+        },
+        {
+          id: 'R48',
+          type: 'Fix',
+          area: 'Chat · Queued attachments',
+          title: 'Pause Retry while a queued edit is saving',
+          before:
+            'Edit a queued message with a failed upload, submit and hold the |onQueueChange| promise. Attach and Remove stop. Retry still calls |onRetryAttachment| while the editor says “Saving…”.',
+          after:
+            'Apply the same pending check to all attachment controls during queued save and removal. Restore eligible actions when the operation settles.',
+          impact:
+            'Hosts should no longer receive a retry from the locked editor. Independent uploads that already started continue to belong to the host.',
+          refs: [
+            'chat/chat-composer-attachments.tsx:14-26',
+            'chat/chat-composer-attachments.tsx:64-70',
+            'chat/chat-composer.tsx:300-302',
+            'specs/CHAT.md:190-195',
+          ],
+          proof: 'Chromium',
+        },
+        {
+          id: 'R49',
+          type: 'Fix',
+          area: 'ChatTranscript',
+          title: 'Drop old announcements when a thread is replaced',
+          before:
+            'Omit |conversationId|. Block the transcript, append “Private note”, then replace every message with fresh IDs and unblock. The new conversation’s live region announces the old private note. Separate conversation IDs avoid this.',
+          after:
+            'When the transcript detects a conversation reset, clear queued announcements, notices, live text and the old timer with the rest of the conversation state. Preserve announcements across temporary blocks within one conversation.',
+          impact:
+            'Screen readers stop receiving messages from the previous thread. Apps with overlapping message IDs should still pass an explicit |conversationId|.',
+          refs: [
+            'chat-transcript/use-transcript.ts:151-153',
+            'chat-transcript/transcript-runtime.ts:196-211',
+            'chat-transcript/transcript-announcer.tsx:50-82',
+            'specs/CHAT-TRANSCRIPT.md:212-221',
+          ],
+          proof: 'Chromium',
+        },
+        {
+          id: 'R50',
+          type: 'Fix',
+          area: 'ChatTranscript',
+          title: 'Restart the read delay when a hidden chat returns',
+          before:
+            'Hide a transcript in React |Activity| after 190 ms and reveal it at 870 ms. Cleanup cancels the timer but keeps the candidate ID. The same visible row never fires |onRead|. Strict Mode effect replay can trigger this too.',
+          after:
+            'On cleanup, forget any unreported candidate. Keep the last reported ID. Measure again after reveal and give a visible, unread message a fresh uninterrupted 500 ms.',
+          impact:
+            'Apps can receive a previously missed receipt when returning to a retained page. Already reported messages stay deduplicated.',
+          refs: [
+            'chat-transcript/use-transcript.ts:208-214',
+            'chat-transcript/transcript-sync.ts:84-104',
+            'specs/CHAT-TRANSCRIPT.md:263-265',
+          ],
+          proof: 'Chromium',
+        },
+        {
+          id: 'R51',
+          type: 'Policy',
+          area: 'ChatTranscript · LoadingRegion',
+          title: 'Pause read receipts behind a blocking overlay',
+          before:
+            'An explicit |isTranscriptInert| pauses a pending read. A blocking |LoadingRegion| around the same chat lets the 500 ms timer report a message while the content is obscured. The probe blocked it from 190 to 870 ms.',
+          after:
+            'Also respect the nearest suspended loading boundary when counting read time. Resume measurement after it clears. Allow nonblocking indicators to keep their existing behavior.',
+          impact:
+            'Apps may receive receipts later or skip messages that leave the viewport while covered. This concerns library loading boundaries only.',
+          refs: [
+            'chat-transcript/chat-transcript.tsx:146-176',
+            'chat-transcript/transcript-sync.ts:121-131',
+            'src/core/loading-boundary.tsx:33-50',
+            'specs/CHAT-TRANSCRIPT.md:64-68',
+          ],
+          proof: 'Chromium',
+        },
+        {
+          id: 'R52',
+          type: 'Fix',
+          area: 'ChatTranscript',
+          title: 'Load older history when the loader becomes available',
+          before:
+            'Mount a short conversation with |hasOlder| enabled. Attach |onLoadOlder| later without changing the rows or scrolling. The callback never runs, and the list may be too short to scroll.',
+          after:
+            'Include the presence of the loader in the conditions that trigger a history check. When it becomes available, check the current position once and keep the existing loading and deduplication rules.',
+          impact:
+            'An initial request can start on the render that provides a loader. Recreating an inline function while a loader is already present must not issue duplicate requests.',
+          refs: [
+            'chat-transcript/use-transcript.ts:95-106',
+            'chat-transcript/transcript-sync.ts:69-81',
+            'specs/CHAT-TRANSCRIPT.md:228-230',
+          ],
+          proof: 'Chromium',
+        },
+        {
+          id: 'R53',
+          type: 'Fix',
+          area: 'LoadingRegion · ChatTranscript',
+          title: 'Return focus through nested loading regions',
+          before:
+            'A button starts a refresh. The transcript blocks, then two nested regions block. When they reopen from outside in, focus tries to enter a still-inert parent and stays on the chat root even after everything is available.',
+          after:
+            'Pass focus to the outermost region that is still blocking the original target. Repeat as each layer opens, ending at the original button if it remains available.',
+          impact:
+            'Keyboard users can resume the interrupted task. Components may receive additional focus events. Respect an intentional move to a different control during loading.',
+          refs: [
+            'src/utils/use-blocked-focus.ts:27-47',
+            'chat-transcript/chat-transcript.tsx:163-176',
+            'specs/LOADING-OVERLAY.md:97-99',
+          ],
+          proof: 'Chromium',
+          height: 239,
+          tryIt:
+            'Click Refresh all. Wait about 1.5 seconds without moving focus. Read the focus path.',
+        },
+        {
+          id: 'R54',
+          type: 'Fix',
+          area: 'AssetPicker',
+          title: 'Resume the search shown in the input',
+          before:
+            'Type “blu” and hide then show the picker in React |Activity|. The field still shows “blu”, but its mount effect runs an empty search. Both Blue and Pink appear.',
+          after:
+            'Use the retained query when restarting a search on reveal. The initial mount still browses with an empty query. Cancel obsolete requests and restart from the first page.',
+          impact:
+            'Loaders may receive the last search again when a kept view reopens. Pickers that manage their own initial request keep that behavior.',
+          refs: [
+            'src/utils/use-remote-search.ts:244-259',
+            'asset-picker/asset-picker.tsx:71-83',
+            'specs/ASSET-PICKER.md:24-29',
+          ],
+          proof: 'Chromium',
+          height: 346,
+          tryIt:
+            'Type blu, wait for just Blue, then hide and show the picker. Compare the field, results and last search.',
+        },
+        {
+          id: 'R55',
+          type: 'Fix',
+          area: 'Tree',
+          title: 'Unlock rename after an interrupted request',
+          before:
+            'Return a pending promise from |onRename|. Hide the tree in React |Activity|, resolve the promise and reveal the tree. The request token is gone, yet the field stays busy and read-only. Escape and new F2 edits are blocked.',
+          after:
+            'End the pending edit and clear the busy flag when its effects are torn down. Ignore the revoked completion. On return, display the latest item name supplied by the host and accept a new F2 edit.',
+          impact:
+            'The proposed policy closes that interrupted edit. An already issued host write can still complete. Apps must reflect successful writes in their items.',
+          refs: [
+            'tree/use-tree-rename-request.ts:19-27',
+            'tree/use-tree-rename-request.ts:44-60',
+            'tree/use-tree-rename.tsx:129-147',
+            'specs/TREE.md:255-263',
+          ],
+          proof: 'Chromium',
+        },
+        {
+          id: 'R56',
+          type: 'Fix',
+          area: 'Tree · Lazy loading',
+          title: 'Cancel a removed branch before its ID is reused',
+          before:
+            'During a refresh, remove Old from the same top-level array, render, and add New with the same ID. The view changes, but the loader index still owns Old. New cannot reload and inherits “Old refresh failed”.',
+          after:
+            'Use one stable snapshot of top-level item identities for rendering and branch ownership. Abort a removed branch’s request. A replacement can then load independently, even if it reuses the ID.',
+          impact:
+            'Loaders must respect |signal.aborted|. Hosts using retained arrays get a new request for New. Nested object mutations still require replacing the changed items.',
+          refs: [
+            'tree/use-tree-branches.ts:17-40',
+            'tree/use-tree-loads.ts:85-109',
+            'tree/use-tree-model.ts:235-248',
+            'specs/TREE.md:194-196',
+          ],
+          proof: 'Chromium',
+          height: 271,
+          tryIt:
+            'Click Replace during refresh. Compare which requests ran, the old abort signal and any error on New.',
+        },
+        {
+          id: 'R57',
+          type: 'Fix',
+          area: 'Tree · Selection',
+          title: 'Select visible matches below a disabled parent',
+          before:
+            'Filter to Budget in Files → Archive → Budget. Archive is disabled. Ctrl+A selects Files and skips its enabled, visible descendant Budget because the walk stops at Archive.',
+          after:
+            'Walk all filtered rows and exclude only the disabled rows themselves. Select Files and Budget, leave Archive disabled and leave hidden Notes out.',
+          impact:
+            'Filtered select-all can report additional eligible IDs. Direct branch selection and its propagation rules remain independent.',
+          refs: [
+            'tree/use-tree-selection.ts:46-53',
+            'tree/use-tree-selection.ts:64-77',
+            'specs/TREE.md:232-234',
+          ],
+          proof: 'Chromium',
+          height: 278,
+          tryIt:
+            'Press Select all filtered rows to send Ctrl+A. Compare the selected keys with the visible, enabled rows.',
+        },
+        {
+          id: 'R58',
+          type: 'Fix',
+          area: 'Tree · Selection',
+          title: 'Keep hidden selections supplied by an iterator',
+          before:
+            'Give |selectedKeys| a single-use iterator for an already selected row h. Filter h out and use Ctrl+A. The first render consumed the iterator. The callback now contains only the visible keys and silently drops h.',
+          after:
+            'Seed the selection union from the cached snapshot already used by the collection. Add eligible visible keys and retain h. Apply this to single-use iterators as well as ordinary sets and arrays.',
+          impact:
+            'Apps using generators or |values()| keep their hidden selection. This decision is independent of how the walk treats disabled parents.',
+          refs: [
+            'tree/use-tree-selection.ts:67-77',
+            'tree/use-tree-selection.ts:193-204',
+            'specs/TREE.md:232-234',
+          ],
+          proof: 'Chromium',
+        },
+        {
+          id: 'R59',
+          type: 'Fix',
+          area: 'Menu · Tree',
+          title: 'Prevent activation of a command the app removed',
+          before:
+            'Open a Tree row menu. Replace Edit with View in the existing menu array using |splice| and rerender with a new handler. The menu still shows Edit. Enter sends the deleted command ID to the latest handler.',
+          after:
+            'Observe changed top-level entry identities in the shared Menu. Refresh the entries when they change. If the focused action disappears, recover focus to a valid item or close the menu before activation.',
+          impact:
+            'Hosts can update a retained menu array safely. A command disappearing during keyboard navigation may move focus. Keep the unchanged-array rendering optimization and continue checking permissions in the app.',
+          refs: [
+            'menu/menu.tsx:247-255',
+            'tree/tree-row-actions.tsx:60-64',
+            'tree/tree-row-actions.tsx:113-123',
+            'specs/COMPOSITION.md:85-87',
+          ],
+          proof: 'Chromium',
+        },
+        {
+          id: 'R60',
+          type: 'Fix',
+          area: 'Tabs',
+          title: 'Close a linked tab without following its link',
+          before:
+            'Clicking × on a linked Draft tab calls |onRemoveTabs| and still follows the link to |#draft|. A real route change can take the user to the document just closed.',
+          after:
+            'Cancel the link’s default action on the dedicated close mark. Keep ordinary clicks, keyboard activation and modified link gestures on the tab itself.',
+          impact:
+            'Apps can remove navigation workarounds from their close handlers. Closing a background tab leaves the current destination alone.',
+          refs: ['tabs/tab-parts.tsx:52-68', 'specs/TABS.md:118-120'],
+          proof: 'Chromium',
+          height: 208,
+          tryIt: 'Click the × beside Draft. Compare the destination reported by each example.',
+        },
+        {
+          id: 'R61',
+          type: 'Fix',
+          area: 'Tabs',
+          title: 'Hide inactive panels while keeping their state',
+          before:
+            'With |layout="fill"| and |shouldForceMount|, three panels are painted at once. Each gets about 62 px in this example. The inactive panels are inert, yet their contents remain visible.',
+          after:
+            'Keep inactive panels mounted and hidden outside exit animations. Forward the hidden state to custom renderers too. Give the selected panel the available space and keep its local input state.',
+          impact:
+            'Inactive panels no longer take up layout space. Hosts that measure offscreen content should wait for activation. Custom renderers must forward the panel props and respect |hidden|.',
+          refs: [
+            'tabs/tabs.tsx:73-74',
+            'tabs/tabs.tsx:193-202',
+            'specs/TABS.md:11',
+            'specs/TABS.md:60',
+          ],
+          proof: 'Chromium',
+          height: 268,
+          tryIt:
+            'Edit Mon notes, switch to Tue and return to Mon. Check both the visible panels and your draft.',
+        },
+        {
+          id: 'R62',
+          type: 'Fix',
+          area: 'Tabs',
+          title: 'Keep focus when only disabled tabs remain',
+          before:
+            'Close the only enabled tab with Delete, × or a delayed menu confirmation. Disabled tabs still exist, so focus recovery treats the list as usable. Focus falls to the page even when Add tab is present.',
+          after:
+            'After removal commits, look for enabled successors. If none remain and focus was lost from this list, focus Add tab or the list itself. Preserve focus if the app already moved it.',
+          impact:
+            'Keyboard users keep a predictable place to continue. This proposal only changes focus. It leaves controlled selection and the requested set of tab IDs alone.',
+          refs: ['tabs/tab-selection.ts:112-161', 'specs/TABS.md:120', 'specs/TABS.md:217'],
+          proof: 'Chromium',
+        },
+        {
+          id: 'R63',
+          type: 'Fix',
+          area: 'DockPanel',
+          title: 'Apply consecutive panel commands in order',
+          before:
+            'Start closed on Files. In one event call |openPane("notes")|, |selectPane("files")| and |close()|. The panel ends open on Notes and persists that state. Calling open twice also repeats both requests.',
+          after:
+            'Base each uncontrolled command on the latest requested state in that event. Finish closed on Files. Skip a repeated request that would leave selection and expansion unchanged.',
+          impact:
+            'Apps can chain handle commands without a delay. Repeated equivalent commands may issue fewer callbacks. The host remains authoritative for controlled values.',
+          refs: [
+            'dock-panel/use-dock-panel-state.ts:111-116',
+            'dock-panel/use-dock-panel-state.ts:128-148',
+            'specs/DOCK-PANEL.md:90-92',
+          ],
+          proof: 'Chromium',
+        },
+        {
+          id: 'R64',
+          type: 'Fix',
+          area: 'SplitView',
+          title: 'Reopen a pane beside a collapsed neighbor',
+          before:
+            'Start at 30%, 30%, 40%. Close A and B. Reopening A tries to borrow from B, which has no space. The split stays at 0%, 0%, 100% and A remains inaccessible.',
+          after:
+            'Skip collapsed panes while finding a percentage pane that can exchange space. Restore A’s previous 30% from C and keep B closed. Respect all bounds and saved pane IDs.',
+          impact:
+            'The layout and size callbacks can now reflect a successful reopen. The separate decision on redundant callbacks is R65. Both behaviors are available in this example.',
+          refs: [
+            'split-view/split-layout.ts:86-94',
+            'split-view/split-layout.ts:321-353',
+            'split-view/use-split-sizes.ts:208-221',
+            'specs/SPLIT-VIEW.md:75-82',
+          ],
+          proof: 'Chromium',
+          height: 314,
+          tryIt:
+            'Press Close A and B, then Reopen A. Compare all three sizes. Use Apply same sizes to try R65 too.',
+        },
+        {
+          id: 'R65',
+          type: 'Fix',
+          area: 'SplitView',
+          title: 'Ignore resize requests that leave sizes unchanged',
+          before:
+            'Call |handle.resize(currentSizes)|. Even an equivalent normalized array triggers size callbacks and a storage commit. In R64, Apply same sizes raises the commit count from three to four.',
+          after:
+            'Compare normalized sizes with the latest values before processing an imperative request. Skip writes and callbacks when every size is unchanged. Keep a real drag’s final commit and cancellation semantics intact.',
+          impact:
+            'Hosts that use a no-op resize as a save signal should invoke their own save action. The revised count in R64 remains three.',
+          refs: ['split-view/use-split-sizes.ts:175-188', 'specs/SPLIT-VIEW.md:80-82'],
+          proof: 'Chromium',
+        },
+        {
+          id: 'R66',
+          type: 'Fix',
+          area: 'SplitView',
+          title: 'Cancel a drag when a different pane takes its place',
+          before:
+            'Start dragging A/B from 30%, 30%, 40%. Replace A with X under the same bounds before release. The separator survives, and the saved layout for X/B/C becomes about 35.78%, 24.22%, 40% from the old gesture.',
+          after:
+            'Include ordered pane IDs in the lifetime of the drag. Cancel the abandoned gesture once. Restore committed sizes by ID, initialize new panes from their defaults and skip the stale save.',
+          impact:
+            'Replacing or reordering panes during a drag can produce |onSizesChangeCancel| instead of an end callback. Unchanged pane IDs retain their individual reopening sizes.',
+          refs: [
+            'split-view/use-split-sizes.ts:86-97',
+            'split-view/use-split-sizes.ts:116-120',
+            'split-view/resizable-split-view.tsx:173-183',
+            'specs/SPLIT-VIEW.md:59-61',
+          ],
+          proof: 'Chromium',
+        },
+        {
+          id: 'R67',
+          type: 'Fix',
+          area: 'SplitView',
+          title: 'Correct collapse notifications after an axis change',
+          before:
+            'Drag A down to zero, then let |getOrientation| switch to a stacked layout before release. A reappears, but observers received collapse, preview and cancel. A sidebar listening to collapse changes still thinks A is closed.',
+          after:
+            'Reconcile the abandoned drag’s collapse notifications with the restored state of surviving panes. Report a compensating reopen for A when needed. Ordinary responsive switches remain silent.',
+          impact:
+            'Listeners may get one additional correction during cancellation. The restored axis keeps its own sizes. Do not persist the interrupted preview.',
+          refs: [
+            'split-view/use-split-sizes.ts:116-120',
+            'split-view/use-split-sizes.ts:189-201',
+            'specs/SPLIT-VIEW.md:75',
+            'specs/SPLIT-VIEW.md:89',
+          ],
+          proof: 'Chromium',
+        },
+        {
+          id: 'R68',
+          type: 'Fix',
+          area: 'SplitView',
+          title: 'Keep infinite sizes out of storage and ARIA',
+          before:
+            'Without |ResizeObserver|, start a 400 px split with a 140 px pane, no explicit maximum and two percentage panes. Press End. Both callbacks and ARIA report |Infinity|. JSON stores |[null,50,50]| and restoration fails.',
+          after:
+            'Use a finite container measurement for pixel bounds in this fallback. If it cannot be measured yet, defer an unbounded End request and omit any invalid ARIA maximum. Preserve explicit finite maxima.',
+          impact:
+            'Hosts in fallback environments receive finite sizes or no change. Existing invalid saved layouts still need the normal fallback to defaults.',
+          refs: [
+            'split-view/resizable-split-view.tsx:85-87',
+            'split-view/split-layout.ts:250-265',
+            'split-view/resize-keyboard.ts:26-27',
+            'specs/SPLIT-VIEW.md:25-29',
+          ],
+          proof: 'Chromium',
+        },
+        {
+          id: 'R69',
+          type: 'Fix',
+          area: 'NavigationRail · DockPanel',
+          title: 'Keep the last accepted value when control ends',
+          before:
+            'Hold |isCollapsed={false}| without a storage key. Click collapse and decline the request. The rail stays open, but the shared setter saves the rejected value privately. On release, the rail collapses without another user action.',
+          after:
+            'Reuse the library’s controlled handover for values without a storage key. Report requests while controlled, then start local state from the last value the host actually showed. Keep explicit storage restoration separate.',
+          impact:
+            'Apps switching between controlled and local layout settings stop seeing rejected requests reappear. Review DockPanel selection, expansion and size alongside the rail. Stored layouts still follow their own keys.',
+          refs: [
+            'src/utils/use-persisted-value.ts:27-43',
+            'src/core/controllable-state.ts:17-38',
+            'navigation-rail/navigation-rail.tsx:206-223',
+            'specs/COMPOSITION.md:103',
+          ],
+          proof: 'Chromium',
+          height: 268,
+          tryIt:
+            'Click the collapse chevron once. The host keeps the rail open. Release control and check whether the rail moves.',
+        },
+        {
+          id: 'R70',
+          type: 'Fix',
+          area: 'Popover',
+          title: 'Keep a matched panel as wide as its new anchor',
+          before:
+            'With |matchTriggerWidth|, replace a custom anchor under the same ref, then widen it. The anchor reaches 258 px while the panel stays at 176 px. Separately, padding-only changes on one node grew its border box from 145 to 249 px while the panel stayed at 145 px.',
+          after:
+            'Track the actual element behind the ref and observe its border box. Reconnect when the node changes without remounting the panel. The demo exercises node replacement. The padding case was tested separately.',
+          impact:
+            'Open panels can reflow as anchors change. Keep the panel’s focus, local state, placement and existing viewport constraints. No new prop is needed.',
+          refs: [
+            'popover/popover.tsx:206-225',
+            'popover/popover.tsx:275-284',
+            'src/utils/use-target-element.ts:13-29',
+            'specs/POPOVER.md:42-44',
+          ],
+          proof: 'Chromium',
+          height: 316,
+          tryIt:
+            'Choose Open panel, Replace anchor and Widen anchor without closing the panel. Compare the two widths.',
+        },
+        {
+          id: 'R71',
+          type: 'Fix',
+          area: 'useCanvasViewport · DiagramCanvas',
+          title: 'Reveal a target using the zoom just requested',
+          before:
+            'In one event, |zoomTo(200)| around the origin moves A to x = 340–380 in a 240 px view. |reveal(rect)| checks the old zoom, decides A is visible and leaves it outside the viewport.',
+          after:
+            'Compute reveal from the latest requested transform, as relative panning already does. Keep the 200% zoom and pan A to x = 184–224 with its visibility margin.',
+          impact:
+            'Batched commands can issue an additional |onViewportChange| for a needed pan. Hosts should apply the final transform. Single commands keep the same units and API.',
+          refs: [
+            'src/utils/use-canvas-view.ts:166-179',
+            'specs/DIAGRAM-CANVAS.md:85-87',
+            'specs/DIAGRAM-CANVAS.md:99-103',
+          ],
+          proof: 'Chromium',
+          height: 291,
+          tryIt:
+            'Press Zoom & reveal A once. Check the zoom and whether the blue target remains in view.',
+        },
+        {
+          id: 'R72',
+          type: 'Fix',
+          area: 'ImageHotspots · MediaViewer',
+          title: 'Keep the same image point centered when zooming out',
+          before:
+            'Pan to A at 400% zoom, centered 80% across the image. Shrinking to 300% lets the browser clamp scrolling before the center is measured. The center jumps to 62.5% and A leaves the view.',
+          after:
+            'Remember the last center as the user scrolls, before layout shrinks. Restore that image point at the new zoom. Give an explicit pointer anchor or a same-item refresh priority when present.',
+          impact:
+            'Buttons, keyboard and controlled zoom can land at different scroll offsets. Both image components share the logic. The prototype assumes the pan has delivered its scroll event. Also test same-frame changes before shipping.',
+          refs: [
+            'src/utils/use-zoom-viewport.ts:89-97',
+            'src/utils/use-zoom-viewport.ts:146-164',
+            'specs/IMAGE-HOTSPOTS.md:14-16',
+            'specs/MEDIA-VIEWER.md:37-39',
+          ],
+          proof: 'Chromium',
+          height: 330,
+          tryIt:
+            'Click Pan to A. When the center reads 80%, click Zoom to 300%. Compare the center and target.',
+        },
+        {
+          id: 'R73',
+          type: 'Fix',
+          area: 'DiagramCanvas',
+          title: 'Start marquee selection inside the viewport border',
+          before:
+            'With a 12 px viewport border, Shift-drag from (60, 20) to (95, 50) inside it. The marquee is measured from (72, 32) to (107, 62) and selects a node beginning at x = 100.',
+          after:
+            'Use the same inner origin as the canvas transform. Subtract the local left and top border widths after accounting for CSS scaling. Use that conversion for both ends of the marquee.',
+          impact:
+            'Selections close to an edge can change by the border width, including the 1 px reference border. Custom themes no longer need to compensate for that offset.',
+          refs: [
+            'diagram-canvas/use-background-pointer.ts:58-65',
+            'diagram-canvas/use-background-pointer.ts:88-92',
+            'src/utils/use-canvas-view.ts:77-79',
+            'specs/DIAGRAM-CANVAS.md:119-121',
+          ],
+          proof: 'Chromium',
+        },
+        {
+          id: 'R74',
+          type: 'Fix',
+          area: 'ZoomControl',
+          title: 'Count wheel steps that arrive before the next render',
+          before:
+            'Start at 100% with 25-point stops. Dispatch three wheel events with |deltaY = -100| before React paints. The uncontrolled control reports only 125 because every event reads the same target.',
+          after:
+            'Advance each step from the latest requested stop in that batch. Report 125, 150 and 175. Reconcile with the displayed value on commit and stop at the allowed limits.',
+          impact:
+            'Fast wheel input can produce more callbacks and reach the intended level sooner. Keep controlled values authoritative and preserve page scrolling where wheel zoom is disabled.',
+          refs: [
+            'zoom-control/zoom-control.tsx:176-188',
+            'zoom-control/zoom-control.tsx:218-225',
+            'specs/ZOOM-CONTROL.md:77-79',
+          ],
+          proof: 'Chromium',
+        },
+        {
+          id: 'R75',
+          type: 'Fix',
+          area: 'MediaViewer',
+          title: 'Keep keyboard focus inside a refreshing image',
+          before:
+            'Focus Rotate or the zoom slider. Replace the source URL for the same item ID and delay the image by 150 ms. Disabling the focused control leaves focus on the page during and after loading. Pressing the minus key no longer zooms out.',
+          after:
+            'When refresh disables the focused image control and focus is lost, move it to the named viewport without scrolling. Leave other focused controls alone and keep image actions disabled until ready.',
+          impact:
+            'The viewer can issue a focus transition during refresh. Keyboard shortcuts continue to work after the image loads. Navigation to a different item keeps its own focus rules.',
+          refs: [
+            'media-viewer/media-viewer-parts.tsx:94-106',
+            'media-viewer/media-viewer.tsx:116-135',
+            'specs/MEDIA-VIEWER.md:79-81',
+            'specs/MEDIA-VIEWER.md:106-108',
+          ],
+          proof: 'Chromium',
+        },
+        {
+          id: 'R76',
+          type: 'Performance',
+          area: 'UnsavedChangesGuard',
+          title: 'Skip full scans for clean editor updates',
+          before:
+            'Every registration scans all editors to rebuild a summary. Counting |isDirty| reads for 1,000 clean editors gave 500,500 on registration and 1,000,000 when those same editors registered again. No summary changed.',
+          after:
+            'Keep each replacement entry and its current callbacks. Skip recomputing the summary when both the old and new registrations are clean. The same probe then counted 1,000 reads on registration and 2,000 on update.',
+          impact:
+            'No intended behavior change. The probe counts property reads. Actual time savings depend on the app. Maintain dirty transitions, nested summaries, registration order and current actions. Reproduce with |measure.cjs| in the kit.',
+          refs: [
+            'unsaved-changes-guard/unsaved-changes-guard.tsx:92-100',
+            'unsaved-changes-guard/unsaved-changes-store.ts:112-135',
+          ],
+          proof: 'Measured in Node · 1,000 registrations',
+        },
+        {
+          id: 'R77',
+          type: 'Fix',
+          area: 'CommentComposer · MessageComposer',
+          title: 'Read the current saved draft when control ends',
+          before:
+            'The controlled composer reads storage twice at mount even though it shows “Host draft”. Change storage from “First copy” to “Latest copy” while the app controls the value, then release control. It displays the stale first copy.',
+          after:
+            'Connect to the storage key only while the draft is uncontrolled. Read the current saved value on release. Share that rule and the 300 ms write delay across both composer implementations, keeping their separate codecs.',
+          impact:
+            'Storage adapters see fewer reads during controlled use. Apps releasing a controlled draft with an explicit key get the latest stored draft. Keep delayed writes scoped to their original key and adapter. The demo uses CommentComposer.',
+          refs: [
+            'comment-composer/comment-composer.tsx:93-110',
+            'message-composer/use-composer-state.ts:76-102',
+            'src/core/provider.tsx:395-421',
+            'specs/COMMENT-COMPOSER.md:39',
+          ],
+          proof: 'Chromium',
+          height: 323,
+          tryIt:
+            'Compare initial storage reads. Update storage and release control, then compare the text in the comment box.',
+        },
+      ];
+      const $ = (s) => document.querySelector(s);
+      const node = (tag, text) => {
+        const el = document.createElement(tag);
+        if (text !== undefined) el.textContent = text;
+        return el;
+      };
+      function rich(tag, text) {
+        const el = node(tag);
+        text
+          .split('|')
+          .forEach((segment, index) => el.append(index % 2 ? node('code', segment) : segment));
+        return el;
+      }
+      function source(reference) {
+        const [file, lines] = reference.split(':');
+        const path =
+          /^(src|specs|docs|labs|scripts)\//.test(file) || file === 'README.md'
+            ? file
+            : 'src/components/' + file;
+        const a = node('a', file.split('/').at(-1) + ':' + lines);
+        a.href =
+          'https://github.com/FlamboyantEngineer/ui-components/blob/' +
+          revision +
+          '/' +
+          path +
+          '#L' +
+          lines.replace('-', '-L');
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.title = path;
+        return a;
+      }
+      function syncFrame(frame) {
+        const root = frame.contentDocument?.documentElement;
+        if (root) root.dataset.theme = document.documentElement.dataset.theme;
+      }
+      function applyTheme() {
+        const theme = $('#theme').value;
+        document.documentElement.dataset.theme =
+          theme === 'system' ? (prefersDark.matches ? 'dark' : 'light') : theme;
+        document.querySelectorAll('iframe').forEach(syncFrame);
+      }
+      $('#theme').onchange = applyTheme;
+      prefersDark.addEventListener('change', applyTheme);
+      applyTheme();
+
+      const live = !!$('#before');
+      const payload = live
+        ? {
+            css: JSON.parse($('#sheet').textContent),
+            before: JSON.parse($('#before').textContent),
+            after: JSON.parse($('#after').textContent),
+          }
+        : null;
+      if (live) $('#filter').add(new Option('Live demos', 'live'), 1);
+      const choices = [...document.querySelectorAll('[data-choice]')];
+      const decisions = new Map(),
+        notes = new Map();
+      const choice = (id) => decisions.get(id) || 'Undecided';
+      let selected;
+      function matches(item) {
+        const q = $('#query').value.trim().toLowerCase();
+        const type = $('#filter').value;
+        return (
+          (!type || item.type === type || (type === 'live' && item.tryIt)) &&
+          (!$('#status').value || choice(item.id) === $('#status').value) &&
+          (!q ||
+            [item.id, item.area, item.title, item.before, item.after, item.impact, ...item.refs]
+              .join(' ')
+              .toLowerCase()
+              .includes(q))
+        );
+      }
+      const groups = {
+        R37: 'Highest risk',
+        R43: 'Forms & submission',
+        R47: 'Chat & loading',
+        R54: 'Pickers, trees & menus',
+        R60: 'Tabs & layout',
+        R70: 'Position & zoom',
+        R76: 'Performance & cleanup',
+      };
+      function list() {
+        const nav = $('#list');
+        nav.replaceChildren();
+        let group;
+        for (const item of proposals) {
+          if (groups[item.id]) group = groups[item.id];
+          if (!matches(item)) continue;
+          if (group) {
+            nav.append(node('h2', group));
+            group = null;
+          }
+          const link = node('a');
+          link.title = item.area + ' · ' + item.type + (live && item.tryIt ? ' · Live demo' : '');
+          link.href = '#' + item.id;
+          link.append(
+            node('b', item.id),
+            node('span', item.title),
+            node(
+              'strong',
+              choice(item.id) === 'Approve' ? '✓' : choice(item.id) === 'Hold' ? 'Ⅱ' : '',
+            ),
+          );
+          link.setAttribute(
+            'aria-label',
+            [item.id, item.area, item.title, choice(item.id)].join(', '),
+          );
+          if (item === selected) link.setAttribute('aria-current', 'page');
+          link.onclick = () => {
+            $('aside').classList.remove('expanded');
+            $('#compact').setAttribute('aria-expanded', 'false');
+          };
+          nav.append(link);
+        }
+        if (!nav.children.length) nav.append(node('p', 'No matching proposals.'));
+        const available = proposals.filter(matches);
+        const pos = proposals.indexOf(selected);
+        $('#back').disabled = !available.some((p) => proposals.indexOf(p) < pos);
+        $('#next').disabled = !available.some((p) => proposals.indexOf(p) > pos);
+        $('#count').textContent = decisions.size + ' of ' + proposals.length + ' reviewed';
+        choices.forEach((b) =>
+          b.setAttribute('aria-pressed', String(choice(selected.id) === b.dataset.choice)),
+        );
+      }
+      function demo(item, key) {
+        const frame = node('iframe');
+        frame.title = item.area + ' ' + key;
+        frame.height = item.height;
+        frame.onload = () => syncFrame(frame);
+        const { css, [key]: js } = payload;
+        frame.srcdoc =
+          `<!doctype html><html lang="en" data-theme="${document.documentElement.dataset.theme}" data-reference-document><meta charset="utf-8"><style>` +
+          css +
+          '</style><body data-example="' +
+          item.id +
+          '"><div id="mount"></div><script>' +
+          js.replace(/<\/script/gi, '<\\/script') +
+          '<\/script></body></html>';
+        return frame;
+      }
+      function detail(item, print = false) {
+        const article = node('article');
+        const tag = node('div', item.id + '  /  ' + item.area + '  /  ');
+        tag.className = 'tag';
+        tag.append(node('i', item.type));
+        const heading = node('h2', item.title);
+        article.append(tag, heading);
+        if (item.tryIt && live && !print) {
+          const line = node('div');
+          line.className = 'line';
+          line.append(node('span', item.tryIt));
+
+          const reset = node('button', 'Reset both');
+          reset.onclick = () => {
+            article
+              .querySelectorAll('iframe')
+              .forEach((f, i) => f.replaceWith(demo(item, i ? 'after' : 'before')));
+          };
+          line.append(reset);
+          article.append(line);
+        }
+        const grid = node('div');
+        grid.className = 'grid';
+        for (const key of ['before', 'after']) {
+          const side = node('div');
+          side.className = 'side';
+          side.append(
+            node('h3', key === 'before' ? 'Before' : 'Proposed after'),
+            rich('p', item[key]),
+          );
+          if (live && item.tryIt && !print) side.append(demo(item, key));
+          grid.append(side);
+        }
+        const impact = node('div');
+        impact.className = 'impact';
+        impact.append(node('h3', 'App impact'), rich('p', item.impact));
+        const refs = node('div');
+        refs.className = 'source';
+        refs.append(node('span', item.proof), ...item.refs.map(source));
+        article.append(grid, impact, refs);
+        if (print)
+          article.append(
+            node('p', [choice(item.id), notes.get(item.id)].filter(Boolean).join(' · ')),
+          );
+        return article;
+      }
+      function show() {
+        selected = proposals.find((p) => p.id === location.hash.slice(1)) || proposals[0];
+        $('#content').replaceChildren(detail(selected));
+        $('#compact').textContent = 'Browse proposals  ·  ' + selected.id + '   ▾';
+        $('#decision').textContent = selected.id;
+        $('#note').value = notes.get(selected.id) || '';
+        list();
+        const current = $('nav [aria-current]');
+        if (current) current.scrollIntoView({ block: 'nearest' });
+        window.scrollTo(0, 0);
+      }
+      function move(direction) {
+        const pos = proposals.indexOf(selected);
+        const items = direction > 0 ? proposals.slice(pos + 1) : proposals.slice(0, pos).reverse();
+        const next = items.find(matches);
+        if (next) location.hash = next.id;
+      }
+      $('#guide').textContent =
+        '41 proposals for FlamboyantEngineer/ui-components · 12 Dec 2026. ' +
+        (live
+          ? '21 live comparisons run locally. Try each side separately. The proposed versions are prototypes.'
+          : 'This edition explains each change. Source links point to the reviewed commit.') +
+        ' Copy your choices from Review decisions before leaving.';
+      $('#compact').onclick = () =>
+        $('#compact').setAttribute(
+          'aria-expanded',
+          String($('aside').classList.toggle('expanded')),
+        );
+      for (const id of ['#query', '#filter', '#status']) $(id).oninput = list;
+      $('#back').onclick = () => move(-1);
+      $('#next').onclick = () => move(1);
+      for (const b of choices)
+        b.onclick = () => {
+          const v = b.dataset.choice;
+          if (v === 'Undecided') decisions.delete(selected.id);
+          else decisions.set(selected.id, v);
+          list();
+        };
+      $('#note').oninput = (e) => notes.set(selected.id, e.target.value.trim());
+      const dialog = $('dialog'),
+        summary = $('dialog textarea');
+      $('#summary').onclick = () => {
+        const ids = (v) =>
+          proposals
+            .filter((p) => choice(p.id) === v)
+            .map((p) => p.id)
+            .join(', ') || 'None';
+        summary.value = [
+          'UI components review · round 2 · ' + revision.slice(0, 9),
+          'Approve — ' + ids('Approve'),
+          'Hold — ' + ids('Hold'),
+          'Undecided — ' + ids('Undecided'),
+          ...proposals.filter((p) => notes.get(p.id)).map((p) => p.id + ' · ' + notes.get(p.id)),
+        ].join('\n\n');
+        $('#copy').textContent = 'Copy text';
+        dialog.showModal();
+      };
+      $('#copy').onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(summary.value);
+          $('#copy').textContent = 'Copied';
+        } catch {
+          summary.focus();
+          summary.select();
+          $('#copy').textContent = 'Press Ctrl/Cmd+C';
+        }
+      };
+      $('#save').onclick = () => {
+        const a = node('a');
+        a.href = URL.createObjectURL(new Blob([summary.value], { type: 'text/plain' }));
+        a.download = 'ui-review-round-two-decisions.txt';
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      };
+      $('#close').onclick = () => dialog.close();
+      window.onhashchange = show;
+      window.onbeforeprint = () =>
+        $('#content').replaceChildren(...proposals.map((p) => detail(p, true)));
+      window.onafterprint = show;
+      show();
+    </script>
+  </body>
+</html>

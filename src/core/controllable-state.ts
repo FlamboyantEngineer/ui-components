@@ -12,11 +12,12 @@ function remember<T>(holder: { value: T | undefined }, value: T): void {
  * Hands a controlled value over to the own copy when the caller stops controlling it: on the render
  * where `value` turns `undefined`, `setOwn` receives the last controlled value, so the shown value
  * stays where it was rather than going back to a default, and a development build warns, as React
- * does for an input.
+ * does for an input. An undefined setter skips the handover when another source, such as a
+ * storage key, owns the value on release.
  */
 export function useControlledHandover<T>(
   value: T | undefined,
-  setOwn: (update: (own: T) => T) => void,
+  setOwn: ((update: (own: T) => T) => void) | undefined,
 ): void {
   const isControlled = value !== undefined;
   // Flips only when control changes hands, so a value built anew on each render costs nothing.
@@ -28,7 +29,7 @@ export function useControlledHandover<T>(
   });
   if (wasControlled === isControlled) return;
   setWasControlled(isControlled);
-  if (isControlled) return;
+  if (isControlled || !setOwn) return;
   setOwn((own) => (last.value === undefined ? own : last.value));
   warnInDevelopment(
     'A component went from controlled to uncontrolled: its value became undefined. It keeps the last controlled value; pass a default instead of undefined, or keep it controlled.',

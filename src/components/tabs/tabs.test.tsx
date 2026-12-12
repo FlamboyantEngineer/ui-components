@@ -636,12 +636,46 @@ describe('Tabs', () => {
     }
   });
 
+  it('UIC-TABS-1.1 keeps a custom panel mounted but hidden outside the selected tab', async () => {
+    const user = userEvent.setup();
+    render(
+      <Tabs layout="fill">
+        <TabsList aria-label="Fruit">
+          <TabsTrigger id="apple">Apple</TabsTrigger>
+          <TabsTrigger id="banana">Banana</TabsTrigger>
+        </TabsList>
+        <TabsContent
+          id="apple"
+          shouldForceMount
+          render={(props, state) => <div {...props} data-inactive={state.isInert} />}
+        >
+          <input aria-label="Draft" />
+        </TabsContent>
+        <TabsContent id="banana" shouldForceMount>
+          Bananas
+        </TabsContent>
+      </Tabs>,
+    );
+    const panel = screen.getByRole('tabpanel');
+    const input = screen.getByRole('textbox', { name: 'Draft' });
+    await user.type(input, 'Gala');
+    await user.click(screen.getByRole('tab', { name: 'Banana' }));
+    expect(panel).toHaveAttribute('hidden');
+    expect(panel).toHaveAttribute('data-inactive', 'true');
+    expect(input).not.toBeVisible();
+    expect(screen.getByRole('tabpanel')).toHaveTextContent('Bananas');
+    await user.click(screen.getByRole('tab', { name: 'Apple' }));
+    expect(panel).not.toHaveAttribute('hidden');
+    expect(screen.getByRole('textbox')).toHaveValue('Gala');
+  });
+
   it('UIC-TABS-2.5 publishes hover, press and focus states on tabs, root and panels', async () => {
     const view = render(<Forced />);
     let container = view.container;
     const hidden = container.querySelector('.ui-tabs__panel[data-inert]');
     expect(hidden).toHaveTextContent('Bananas');
     expect(hidden).toHaveAttribute('inert');
+    expect(hidden).toHaveAttribute('hidden');
     const banana = screen.getByRole('tab', { name: 'Banana' });
     await userEvent.hover(banana);
     expect(banana).toHaveAttribute('data-hovered', 'true');

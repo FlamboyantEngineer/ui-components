@@ -3,13 +3,12 @@
 // Sending a composer's draft: at once, or once the host accepts it (specs/MESSAGE-COMPOSER.md,
 // UIC-MESSAGE-COMPOSER-3.9; specs/COMMENT-COMPOSER.md, UIC-COMMENT-COMPOSER-1.3).
 
-import { useRef, useState } from 'react';
+import { type RefObject, useLayoutEffect, useRef, useState } from 'react';
 import type { CallbackResult } from '../core/props.js';
 import { type PersistentStateCodec, useStorage } from '../core/provider.js';
 import { createSafeStorage, type UiStorage } from '../core/storage.js';
 import { isThenable } from './is-thenable.js';
 import { useLatest } from './use-latest.js';
-import { useLifetimeSignal } from './use-lifetime-signal.js';
 
 /** Hands a value to the host, which may accept it later through a promise. */
 export type Submitter<T> = (value: T) => CallbackResult;
@@ -59,6 +58,57 @@ interface PendingSubmission {
 
 const isSameOwner = (a: DraftOwner, b: DraftOwner) => a.key === b.key && a.storage === b.storage;
 
+interface AcceptedDraft {
+  owner: DraftOwner;
+  sent: string;
+}
+
+/**
+ * Activity disconnects effects while preserving the draft. A completion while disconnected can
+ * remove the matching stored text immediately, but must wait for a live composer to clear the
+ * field or notify its controller. A true unmount never reconnects.
+ */
+function useClearAccepted<T>(
+  options: RefObject<SubmissionOptions<T>>,
+  owner: RefObject<DraftOwner>,
+) {
+  const connected = useRef(false);
+  const retained = useRef<AcceptedDraft | null>(null);
+  useLayoutEffect(() => {
+    connected.current = true;
+    const accepted = retained.current;
+    retained.current = null;
+    if (accepted && isSameOwner(owner.current, accepted.owner)) {
+      const { storage, key } = accepted.owner;
+      // A different editor may have saved a new copy while this one was hidden.
+      const stored = key === undefined ? null : storage?.getItem(key);
+      if (stored === null || stored === undefined || stored === accepted.sent)
+        clearMatchingDraft(options.current, accepted.sent);
+    }
+    return () => {
+      connected.current = false;
+    };
+  }, [options, owner]);
+
+  return ({ owner: from, wasEdited }: PendingSubmission, sent: string) => {
+    if (wasEdited) return;
+    if (isSameOwner(owner.current, from)) {
+      if (connected.current) return clearMatchingDraft(options.current, sent);
+      retained.current = { owner: from, sent };
+    }
+    if (from.key !== undefined && from.storage?.getItem(from.key) === sent) {
+      from.storage.removeItem(from.key);
+    }
+  };
+}
+
+function clearMatchingDraft<T>(
+  { draft, empty, codec, setDraft }: SubmissionOptions<T>,
+  sent: string,
+) {
+  if (codec.stringify(draft) === sent) setDraft(empty);
+}
+
 /**
  * Sends through `onSubmit`, or the submitter a send names. A promise it returns holds sending from the same draft until it
  * settles: once it resolves the draft empties, unless the reader has changed it since through the
@@ -80,27 +130,13 @@ export function useDraftSubmission<T>(options: SubmissionOptions<T>): Submission
   const latestOwner = useLatest(owner);
   const [waiting, setWaiting] = useState<readonly DraftOwner[]>([]);
   const inFlight = useRef<PendingSubmission[]>([]);
-  const beginSubmission = useLifetimeSignal();
+  const clear = useClearAccepted(latest, latestOwner);
 
   const fail = (cause: unknown) => {
     // A later draft may belong to a different conversation with its own error handler.
     const { onSubmitError } = isSameOwner(latestOwner.current, owner) ? latest.current : options;
     if (!onSubmitError) throw cause;
     onSubmitError(cause);
-  };
-  const clear = (
-    { owner: from, wasEdited }: PendingSubmission,
-    sent: string,
-    signal: AbortSignal,
-  ) => {
-    if (wasEdited) return;
-    const { empty, codec, draft, setDraft } = latest.current;
-    if (!signal.aborted && isSameOwner(latestOwner.current, from)) {
-      if (codec.stringify(draft) === sent) setDraft(empty);
-    } else if (from.key !== undefined && from.storage?.getItem(from.key) === sent) {
-      // A sent draft is empty, so it leaves the store rather than staying there as an empty value.
-      from.storage.removeItem(from.key);
-    }
   };
   const track = (submission: PendingSubmission, isWaiting: boolean) => {
     inFlight.current = isWaiting
@@ -123,13 +159,12 @@ export function useDraftSubmission<T>(options: SubmissionOptions<T>): Submission
       return;
     }
     const sent = options.codec.stringify(value);
-    const signal = beginSubmission();
     const submission = { owner, wasEdited: false };
     track(submission, true);
     void Promise.resolve(result).then(
       () => {
         track(submission, false);
-        if (clearsDraft) clear(submission, sent, signal);
+        if (clearsDraft) clear(submission, sent);
       },
       // oxlint-disable-next-line anti-slop/no-unknown-parameters -- a promise's rejection reason can be any value; it is read into a message here.
       (error: unknown) => {

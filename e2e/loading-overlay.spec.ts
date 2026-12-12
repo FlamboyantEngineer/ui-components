@@ -206,22 +206,43 @@ test.describe('Loading Overlay lab', () => {
     });
   }
 
+  test('UIC-LOADING-OVERLAY-3.4 passes focus through three regions reopening from outside in', async ({
+    page,
+    lab,
+  }) => {
+    await page.clock.install();
+    await lab.open('loading-overlay');
+    await page.clock.pauseAt(Date.now() + 1000);
+    const demo = page.locator('[data-lab-demo="nested-regions"]');
+    const save = demo.getByRole('button', { name: 'Save panel, note and file' });
+    await save.press('Enter');
+    for (const level of ['outer', 'inner', 'file']) {
+      await expect(demo.locator(`[data-lab-region="${level}"]`)).toBeFocused();
+      await page.clock.runFor(800);
+    }
+    await expect(save).toBeFocused();
+  });
+
   test('UIC-LOADING-OVERLAY-3.5 closes a focused menu when its region starts loading', async ({
     page,
     lab,
   }) => {
+    await page.clock.install();
     await lab.open('loading-overlay');
+    await page.clock.pauseAt(Date.now() + 1000);
     const demo = page.locator('[data-lab-demo="menu-in-region"]');
     const region = demo.locator('.ui-loading-region');
     const trigger = demo.getByRole('button', { name: 'Actions' });
-    await demo.getByRole('button', { name: 'Refresh in a second' }).click();
-    await trigger.focus();
-    await page.keyboard.press('Enter');
+    await demo.getByRole('button', { name: 'Refresh in a second' }).press('Enter');
+    await trigger.press('Enter');
+    await page.clock.runFor(100);
     await expect(page.getByRole('menuitem', { name: 'Run action' })).toBeFocused();
+    await page.clock.runFor(1000);
     await expect(region).toHaveAttribute('data-loading');
     await expect(region).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(page.getByRole('menu')).toHaveCount(0);
+    await page.clock.runFor(1500);
     await expect(region).not.toHaveAttribute('data-loading');
     await expect(trigger).toBeFocused();
     await expect(demo.getByText('Last action: none')).toBeVisible();

@@ -194,7 +194,7 @@ Verification: `src/components/field/field.test.tsx`
 
 ### UIC-FIELD-3.7 - Validation mode
 
-`validationMode` shall choose when a field shows its validation: `immediate` from the start, `change` once its value changes through the field or focus leaves it, `blur` once focus leaves it, `submit` once its form shows it (`revealValidation()`, which a form calls on submit). Until then `validation` is `valid`, with no message, ARIA or issues; once shown it follows the value. `realtimeValidation` is always the current value's validation, shown or not. A field without a mode takes the mode of the nearest form and is otherwise `immediate`.
+`validationMode` shall choose when a field shows its validation: `immediate` from the start, `change` once its value changes through the field or focus leaves it, `blur` once focus leaves it, `submit` once its form shows it (`revealValidation()`, which a form calls on submit). Until then `validation` is `valid`, with no message, ARIA or issues except for external errors, owner errors and a check that could not run (UIC-FIELD-3.8, 3.9); once shown it follows the value. `realtimeValidation` is always the current value's validation, shown or not. A field without a mode takes the mode of the nearest form and is otherwise `immediate`.
 
 Implementation: `src/components/field/field-validation.ts`, `src/components/field/field-state.ts`, `src/components/field/field-scope.ts`
 Verification: `src/components/field/field-validation.test.tsx`, `src/components/field/field-form.test.tsx`
@@ -205,7 +205,7 @@ Verification: `src/components/field/field-validation.test.tsx`, `src/components/
 
 If the current check throws or rejects, the field reports the localized `validationUnavailable` error with validity `customError`. It blocks submission under the same rules as other errors. A host that can accept unchecked values may catch the failure and return a warning or `null`. The host must still validate submitted values on the server.
 
-After a failed check, `useFieldState` offers `retryValidation()`. When the field reveals the error and the control is editable, a button after the control offers the same action (`ui-field__retry`, named by `retryValidation` from the field label). Pressing it focuses the control and starts a new check of the unchanged value. The action disappears while the check is pending and returns only if the new check also fails.
+After a failed check, `useFieldState` offers `retryValidation()`. The field shows the unavailable-check error immediately, even when the validation mode would hide ordinary issues. This allows recovery when a form disables Save until checks pass. Other issues still follow their original reveal schedule. When the control is editable, a button after the control offers the same action (`ui-field__retry`, named by `retryValidation` from the field label). Pressing it focuses the control and starts a new check of the unchanged value. The action disappears while the check is pending and returns only if the new check also fails.
 
 Implementation: `src/components/field/field-async.ts`, `src/components/field/field-state.ts`, `src/components/field/field-state-validation.ts`, `src/components/field/field.tsx`, `src/components/field/field-parts.tsx`
 Verification: `src/components/field/field-async.test.tsx`, `src/components/field/field-state.test.tsx`, `src/components/form/form-validity.test.tsx`, `e2e/field.spec.ts`

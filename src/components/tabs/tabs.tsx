@@ -9,7 +9,7 @@ import {
 } from '../../primitives/index.js';
 import { fromCollectionKey } from '../../utils/from-collection-key.js';
 import { keyCodec } from '../../utils/json-codec.js';
-import type { ElementRender } from '../../utils/render-element.js';
+import { type ElementRender, renderElement } from '../../utils/render-element.js';
 import { toCollectionItemKey, toCollectionKey } from '../../utils/to-collection-key.js';
 import { useKeySet } from '../../utils/use-key-set.js';
 import { usePersistedValue } from '../../utils/use-persisted-value.js';
@@ -190,12 +190,17 @@ export function Tabs({
 }
 
 /** The content shown for the tab with the same `id`. */
-export function TabsContent({ className, id, ...rest }: TabsContentProps) {
+export function TabsContent({ className, id, render, ...rest }: TabsContentProps) {
   return (
     <AriaTabPanel
       {...rest}
       id={toCollectionItemKey(id)}
       {...hooks.slot('panel', undefined, className)}
+      render={(props, state) => {
+        // Inert keeps focus out but a mounted panel still occupies space until hidden.
+        const hidden = state.isInert && !state.isExiting;
+        return renderElement('div', { ...props, hidden }, { render, state });
+      }}
     />
   );
 }

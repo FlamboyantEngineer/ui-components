@@ -43,6 +43,7 @@ export interface ComboboxModelOptions extends InputTextOptions {
   knownOptions?: Iterable<ComboboxOption> | undefined;
   loadItems?: ComboboxLoader | undefined;
   searchKey?: Key | undefined;
+  isSearchScoped?: boolean | undefined;
   minSearchLength?: number | undefined;
   searchDelay?: number | undefined;
   isLoading?: boolean | undefined;

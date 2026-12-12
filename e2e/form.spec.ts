@@ -386,3 +386,20 @@ test('UIC-FORM-2.2 reports each validity change and focuses a chosen blocker', a
   await expect(demo.locator('[data-lab-blocker-buttons] button')).toHaveCount(0);
   await lab.expectAccessible('[data-lab-demo="blocker-log"]');
 });
+
+test('UIC-FORM-2.2 UIC-FIELD-3.8 retries the prefilled value before Save is available', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('form');
+  const form = page.getByRole('form', { name: 'Retry before saving' });
+  const save = form.getByRole('button', { name: 'Save' });
+  const retry = form.getByRole('button', { name: 'Retry validation for Handle' });
+  await expect(retry).toBeVisible();
+  await expect(save).toBeDisabled();
+  await retry.click();
+  await expect(form.getByRole('textbox', { name: 'Handle' })).toBeFocused();
+  await expect(save).toBeEnabled();
+  await save.click();
+  await expect(output(page, 'Saved handle')).toHaveText('Ada');
+});

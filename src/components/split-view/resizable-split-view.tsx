@@ -1,6 +1,13 @@
 'use client';
 
-import { Fragment, type KeyboardEvent, useImperativeHandle, useState } from 'react';
+import {
+  Fragment,
+  type KeyboardEvent,
+  type RefObject,
+  useImperativeHandle,
+  useLayoutEffect,
+  useState,
+} from 'react';
 import type { ControlSize, Orientation } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, contentStrings } from '../../core/strings/index.js';
@@ -30,7 +37,7 @@ interface SeparatorHandleProps {
   /** The direction of the bar. */
   orientation: Orientation;
   /** Full length of the split in pixels, once measured. */
-  length: number;
+  length: ReturnType<typeof useSplitLength>;
   /** The split's inner length along its axis, read when a drag starts. */
   getLength: () => number;
   label: string;
@@ -83,7 +90,8 @@ function SeparatorHandle({
   ...handle
 }: SeparatorHandleProps) {
   // Until the split is measured, pixel panes grow up to their largest size.
-  const available = length > 0 ? Math.max(0, length - fixed) : Number.POSITIVE_INFINITY;
+  const bound = length.measured || length.fallback;
+  const available = bound > 0 ? Math.max(0, bound - fixed) : Number.POSITIVE_INFINITY;
   const separator = resolveSplitSeparator(panes, split.current, { index, available });
   const toggled = [separator.sized, separator.partner].find((pane) => panes[pane]?.isCollapsible);
   const apply = (value: number) =>
@@ -102,7 +110,7 @@ function SeparatorHandle({
       value={separator.value}
       minValue={separator.min}
       maxValue={separator.max}
-      extent={separator.pixel && length > 0 ? length : 100}
+      extent={separator.pixel && length.measured > 0 ? length.measured : 100}
       sizedPane={separator.sizedPane}
       getUnitsPerPixel={() => {
         if (separator.pixel) return 1;
@@ -120,6 +128,33 @@ function SeparatorHandle({
       onKeyDown={onKeyDown}
     />
   );
+}
+
+/**
+ * Pixel bounds need the split's inner length. Without an observer, measure on mount, when a
+ * separator receives focus (the frame may have been hidden) and when the window resizes.
+ */
+function useSplitLength(
+  ref: RefObject<HTMLDivElement | null>,
+  horizontal: boolean,
+  enabled: boolean,
+) {
+  const measured = useElementSize(ref, { box: 'client', enabled });
+  const [fallback, setFallback] = useState(0);
+  useLayoutEffect(() => {
+    const root = ref.current;
+    const view = root?.ownerDocument.defaultView;
+    if (!enabled || !root || !view || typeof view.ResizeObserver === 'function') return undefined;
+    const read = () => setFallback(horizontal ? root.clientWidth : root.clientHeight);
+    read();
+    root.addEventListener('focusin', read);
+    view.addEventListener('resize', read);
+    return () => {
+      root.removeEventListener('focusin', read);
+      view.removeEventListener('resize', read);
+    };
+  }, [ref, horizontal, enabled]);
+  return { measured: (horizontal ? measured?.width : measured?.height) ?? 0, fallback };
 }
 
 /** A split of two or more panes with a window splitter between each pair. */
@@ -149,8 +184,7 @@ export function ResizableSplitView({
   const [isResizing, setResizing] = useState(false);
   const horizontal = orientation === 'horizontal';
   const enabled = panes.some((pane) => pane.unit === 'pixel');
-  const measured = useElementSize(rootRef, { box: 'client', enabled });
-  const length = (horizontal ? measured?.width : measured?.height) ?? 0;
+  const length = useSplitLength(rootRef, horizontal, enabled);
   const fixed = sumPixelSizes(panes, split.current);
   useImperativeHandle(handleRef, () => ({
     collapse: split.collapse,

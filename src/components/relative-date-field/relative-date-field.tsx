@@ -12,7 +12,7 @@ import { formatStableTime, untilMidnight } from '../../utils/relative-time.js';
 import {
   DateFormInputs,
   type DateRangeValue,
-  toEndpointErrorSources,
+  useDateFieldControl,
 } from '../date-time-field/date-time-field.js';
 import {
   Field,
@@ -21,7 +21,6 @@ import {
   type FieldState,
   type FieldTextInputProps,
   isFieldValueEqual,
-  useFieldControl,
 } from '../field/field.js';
 import {
   describeRelativeDate,
@@ -280,15 +279,10 @@ export function RelativeDateField<K extends RelativeDateFieldMode = 'date'>(
   const timeZone = useTimeZone(props.timeZone);
   const bounds = { ...readDateBounds(props, 'day', 'RelativeDateField'), timeZone };
   const check = useValueCheck(kind, bounds);
-  const { state, field } = useFieldControl<RelativeDateFieldValue<K>, RelativeDateFieldProps<K>>(
-    props,
-    {
-      initialValue: null,
-      emptyValue: null,
-      check,
-      errorSources: toEndpointErrorSources(props),
-    },
-  );
+  const { state, field, formValue } = useDateFieldControl<RelativeDateFieldValue<K>>(props, kind, {
+    localZone: timeZone,
+    check,
+  });
   const getNow = useGetNow();
   const now = useNow();
   const presets = readPresets(props.presets, kind);
@@ -346,7 +340,7 @@ export function RelativeDateField<K extends RelativeDateFieldMode = 'date'>(
             }
           />
           {text && readable ? <Preview value={readable} absolute={text.absolute} /> : null}
-          <DateFormInputs value={value} names={props} isDisabled={state.isDisabled} />
+          <DateFormInputs value={formValue} names={props} isDisabled={state.isDisabled} />
         </>
       )}
     </Field>

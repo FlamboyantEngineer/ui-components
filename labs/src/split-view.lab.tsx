@@ -73,6 +73,88 @@ function ResponsiveSplit() {
   );
 }
 
+const interruptedId = (name: string) => `interrupted-${name}`;
+
+function InterruptedSplit() {
+  const handle = useRef<SplitViewHandle>(null);
+  const [commits, setCommits] = useState(0);
+  const [cancels, setCancels] = useState(0);
+  const [first, setFirst] = useState('A');
+  const [stacked, setStacked] = useState(false);
+  const [last, setLast] = useState({ first, stacked, sizes: [30, 30, 40] });
+  const [interrupt, setInterrupt] = useState('none');
+  const [reported, setReported] = useState('All open');
+  const names = [first, 'B', 'C'];
+  return (
+    <div data-lab-demo="interrupted" style={{ display: 'grid', gap: 8 }}>
+      <div>
+        <button
+          type="button"
+          onClick={() => {
+            handle.current?.collapse(interruptedId(first));
+            handle.current?.collapse(interruptedId('B'));
+          }}
+        >
+          Close first two
+        </button>{' '}
+        <button type="button" onClick={() => handle.current?.expand(interruptedId(first))}>
+          Reopen first
+        </button>{' '}
+        <button
+          type="button"
+          disabled={last.first !== first || last.stacked !== stacked}
+          onClick={() => handle.current?.resize(last.sizes)}
+        >
+          Apply same sizes
+        </button>{' '}
+        <label>
+          Interrupt drag{' '}
+          <select value={interrupt} onChange={(event) => setInterrupt(event.target.value)}>
+            <option value="none">Keep layout</option>
+            <option value="replace">Replace first pane on move</option>
+            <option value="axis">Change axis on collapse</option>
+          </select>
+        </label>
+      </div>
+      <output>
+        {commits} commits, {cancels} cancels. {reported}
+      </output>
+      <div style={frame(500, 200)}>
+        <SplitView
+          handleRef={handle}
+          panes={names.map((name) => ({ id: interruptedId(name), isCollapsible: true }))}
+          defaultSizes={[30, 30, 40]}
+          separatorLabel={(index) => `Resize interrupted pane ${names[index]}`}
+          getOrientation={() => (stacked ? 'vertical' : 'horizontal')}
+          onSizesChange={() => {
+            if (interrupt === 'replace') {
+              setFirst(first === 'A' ? 'X' : 'A');
+              setInterrupt('none');
+            }
+          }}
+          onSizesChangeEnd={(next) => {
+            setCommits((n) => n + 1);
+            setLast({ first, stacked, sizes: next });
+          }}
+          onSizesChangeCancel={() => setCancels((n) => n + 1)}
+          onCollapse={(pane) => {
+            setReported(`Closed ${pane}`);
+            if (interrupt === 'axis') {
+              setStacked(!stacked);
+              setInterrupt('none');
+            }
+          }}
+          onExpand={(pane) => setReported(`Opened ${pane}`)}
+        >
+          {names.map((name) => (
+            <Pane key={name}>{name}</Pane>
+          ))}
+        </SplitView>
+      </div>
+    </div>
+  );
+}
+
 function ControlledSplit() {
   const [size, setSize] = useState(35);
   const [committed, setCommitted] = useState(35);
@@ -428,6 +510,34 @@ mountLab(
       description="Drag a pane below half its smallest size to collapse it, or press Enter on its separator; Enter again restores it. The navigation collapses to a 4% rail. The buttons use the imperative handle."
     >
       <CollapsibleSplit />
+    </LabSection>
+    <LabSection
+      title="Reopening and interrupted drags"
+      description="Close the first two panes, reopen the first and apply the same sizes. The count stays at three commits. Choose an interruption and drag the first separator to the start to test cancellation."
+    >
+      <InterruptedSplit />
+    </LabSection>
+    <LabSection
+      title="Pixel pane without an explicit maximum"
+      description="Press End on the first separator. Even without ResizeObserver, the pane can grow to the width of this frame."
+    >
+      <div style={frame(400, 140)}>
+        <SplitView
+          panes={[
+            { id: 'pixel-unbounded', unit: 'pixel' },
+            { id: 'pixel-message' },
+            { id: 'pixel-preview' },
+          ]}
+          defaultSizes={[140, 50, 50]}
+          separatorLabel={(i) => (i === 0 ? 'Resize unbounded pixel pane' : 'Resize message')}
+        >
+          {[
+            <Pane key="a">Folders</Pane>,
+            <Pane key="b">Message</Pane>,
+            <Pane key="c">Preview</Pane>,
+          ]}
+        </SplitView>
+      </div>
     </LabSection>
     <LabSection title="Controlled" description="The size lives in the lab's state.">
       <ControlledSplit />

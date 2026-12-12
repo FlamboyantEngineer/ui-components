@@ -71,7 +71,9 @@ export function toSingleMode(mode: DateTimeFieldMode): SingleDateMode {
 function toMoment(text: string, mode: SingleDateMode, options: DateValueOptions): number | null {
   if (mode === 'time') {
     const time = parseIsoTime(text);
-    return time ? ((time.hour * 60 + time.minute) * 60 + time.second) * 1000 : null;
+    return time
+      ? ((time.hour * 60 + time.minute) * 60 + time.second) * 1000 + time.millisecond
+      : null;
   }
   if (mode === 'date') return parseIsoDate(text)?.toDate('UTC').getTime() ?? null;
   const value = parseIsoDateTime(text, options.timeZone, options.localZone);
@@ -143,7 +145,7 @@ export function normalizeDateValue(
   mode: DateTimeFieldMode,
   options: DateValueOptions,
 ): DateFieldValue {
-  if (!value) return value;
+  if (!value || mode === 'date' || mode === 'date-range') return value;
   const single = toSingleMode(mode);
   if (typeof value === 'string') return normalizeText(value, single, options);
   return {
@@ -278,4 +280,27 @@ export function formatDateValue(
   }
   const date = toDate(value, single, options);
   return date ? formatter.format(date) : value;
+}
+
+/** Name the first or last whole step that passes the same bound used by validation. */
+export function formatDateBound(
+  { limit, bound }: BoundIssue,
+  mode: DateTimeFieldMode,
+  options: FormatDateOptions,
+): string {
+  const single = toSingleMode(mode);
+  if (single === 'date') return formatDateValue(limit, mode, options);
+  const value =
+    single === 'time'
+      ? parseIsoTime(limit)
+      : parseIsoDateTime(limit, options.timeZone, options.localZone);
+  if (!value) return limit;
+  const step = { hour: 3600, minute: 60, second: 1 }[options.granularity ?? 'minute'] * 1000;
+  const time = ((value.hour * 60 + value.minute) * 60 + value.second) * 1000 + value.millisecond;
+  const round = bound === 'min' ? Math.ceil : Math.floor;
+  const target = round(time / step) * step;
+  // A time-only minimum after the day's last step cannot wrap around to midnight.
+  if (single === 'time' && target >= 86_400_000) return limit;
+  const written = formatIsoDate(value.add({ milliseconds: target - time }), options.granularity);
+  return formatDateValue(written, mode, options);
 }

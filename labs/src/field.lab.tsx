@@ -719,7 +719,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="Asynchronous check"
-      description="The check starts 300 ms after typing stops and answers 500 ms later. Ada and Grace are taken. A space inside the handle simulates an unavailable check. Retry to check the same handle again or remove the space to let the check finish."
+      description="The check starts 300 ms after typing stops and answers 500 ms later. Ada and Grace are taken. A space inside the handle simulates an unavailable check. Retry is available even before a form submits. Remove the space to let the check finish."
     >
       <AsyncHandle />
     </LabSection>

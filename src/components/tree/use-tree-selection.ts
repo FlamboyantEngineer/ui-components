@@ -71,9 +71,10 @@ function selectShown<T extends TreeItemData>(
     disabled,
   }: { shown: NonNullable<TreeSelectionOptions<T>['shown']>; disabled: ReadonlySet<Key> },
 ): Set<Key> {
-  const result = new Set<Key>(previous === 'all' ? [] : previous);
-  for (const key of collectKeys(shown.items, { getChildren: shown.getChildren, disabled }))
-    result.add(key);
+  const result = new Set<Key>(previous === 'all' ? [] : materializeIterator(previous));
+  for (const item of walkTree(shown.items, shown.getChildren)) {
+    if (!disabled.has(item.id)) result.add(item.id);
+  }
   return result;
 }
 

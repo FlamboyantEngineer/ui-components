@@ -35,6 +35,7 @@ import {
 import type { TranscriptNavigation } from './transcript-keyboard.js';
 import { collectForced, countUnread, type TranscriptKeys } from './transcript-keys.js';
 import {
+  cancelPendingReports,
   createTranscriptRuntime,
   findLastMessageKey,
   isTranscriptMessage,
@@ -99,6 +100,8 @@ function readPassSettings(settings: TranscriptSettings) {
     scrollMode,
     highlightedMessageId,
     hasOlder,
+    hasLoader: settings.onLoadOlder !== undefined,
+    hasReadHandler: settings.onRead !== undefined,
     isLoadingOlder,
     firstUnreadId,
     virtualized,
@@ -134,6 +137,14 @@ function useCommit(
   commit: CommitInput,
 ) {
   const lastPass = useRef<{ mountedItems: string[]; settings: object } | null>(null);
+  // Activity can reinstall effects without changing the rows. Measure again on reveal.
+  useLayoutEffect(
+    () => () => {
+      lastPass.current = null;
+      cancelPendingReports(runtime);
+    },
+    [runtime],
+  );
   useLayoutEffect(() => {
     const settings = latest.current;
     const passSettings = readPassSettings(settings);
@@ -150,7 +161,10 @@ function useCommit(
     lastPass.current = { mountedItems: commit.mountedItems, settings: passSettings };
     const change = isNewKeys ? commit.change : noChange;
     recordCommit(runtime, commit);
-    if (change.isReset) resetConversation(runtime);
+    if (change.isReset) {
+      resetConversation(runtime);
+      settings.announcer.reset();
+    }
     if (settings.scrollMode !== 'anchor' && runtime.keeper.anchorKey() !== null) {
       runtime.keeper.anchor(null);
     }
@@ -204,13 +218,6 @@ function useObservers(
         if (latest.current.virtualized) latest.current.requestRender();
       }),
     [runtime, latest],
-  );
-  useEffect(
-    () => () => {
-      for (const timer of runtime.timers.values()) clearTimeout(timer);
-      runtime.timers.clear();
-    },
-    [runtime],
   );
 }
 

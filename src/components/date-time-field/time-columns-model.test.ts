@@ -1,16 +1,24 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildTimeColumns,
-  noTime,
-  pickTimePart,
   stepTimeOption,
   type TimeColumn,
+  type TimeParts,
   wholeDay,
 } from './time-columns-model.js';
 
 const at = (hour: number, minute = 0, second = 0) => ({ hour, minute, second });
 const enabledIds = (column: TimeColumn | undefined) =>
-  column?.options.filter((entry) => !entry.isDisabled).map((entry) => entry.id) ?? [];
+  column?.options.filter((entry) => entry.time).map((entry) => entry.id) ?? [];
+
+function pickTimePart(
+  value: TimeParts | null,
+  { unit, id }: { unit: TimeColumn['unit']; id: number },
+  settings: Parameters<typeof buildTimeColumns>[1],
+) {
+  return buildTimeColumns(value, settings).find((column) => column.unit === unit)?.options[id]
+    ?.time;
+}
 
 const units = (granularity: 'hour' | 'minute' | 'second', hourCycle: 12 | 24) =>
   buildTimeColumns(null, { granularity, hourCycle, bounds: wholeDay }).map((c) => c.unit);
@@ -35,7 +43,7 @@ describe('time columns model', () => {
   });
 
   it('UIC-DATE-TIME-FIELD-4.6 disables the options the bounds allow no time of', () => {
-    const bounds = { min: 9 * 3600 + 30 * 60, max: 17 * 3600 };
+    const bounds = [{ min: 9 * 3600 + 30 * 60, max: 17 * 3600 }];
     const settings = { granularity: 'minute', hourCycle: 24, bounds } as const;
     const [hours, minutes] = buildTimeColumns(at(9, 45), settings);
     expect(enabledIds(hours)).toEqual([9, 10, 11, 12, 13, 14, 15, 16, 17]);
@@ -43,11 +51,14 @@ describe('time columns model', () => {
     expect(enabledIds(buildTimeColumns(at(17), settings)[1])).toEqual([0]);
     const twelve = buildTimeColumns(at(10), { ...settings, hourCycle: 12 });
     expect(enabledIds(twelve[2])).toEqual([0, 1]);
-    expect(enabledIds(buildTimeColumns(at(10), { ...settings, bounds: noTime })[0])).toEqual([]);
+    expect(enabledIds(buildTimeColumns(at(10), { ...settings, bounds: [] })[0])).toEqual([]);
   });
 
   it('UIC-DATE-TIME-FIELD-4.6 enables only times expressible at the chosen precision', () => {
-    const settings = { hourCycle: 24, bounds: { min: 9 * 3600 + 15, max: 9 * 3600 + 75 } } as const;
+    const settings = {
+      hourCycle: 24,
+      bounds: [{ min: 9 * 3600 + 15, max: 9 * 3600 + 75 }],
+    } as const;
     expect(enabledIds(buildTimeColumns(at(9), { ...settings, granularity: 'minute' })[1])).toEqual([
       1,
     ]);
@@ -64,7 +75,7 @@ describe('time columns model', () => {
     expect(pickTimePart(at(13, 5), { unit: 'hour', id: 0 }, twelve)).toEqual(at(12, 5));
     expect(pickTimePart(at(1, 5), { unit: 'dayPeriod', id: 1 }, twelve)).toEqual(at(13, 5));
     expect(pickTimePart(at(13, 5), { unit: 'dayPeriod', id: 0 }, twelve)).toEqual(at(1, 5));
-    const bounded = { ...settings, bounds: { min: 9 * 3600 + 30 * 60 + 20, max: 17 * 3600 } };
+    const bounded = { ...settings, bounds: [{ min: 9 * 3600 + 30 * 60 + 20, max: 17 * 3600 }] };
     expect(pickTimePart(at(10, 10), { unit: 'hour', id: 9 }, bounded)).toEqual(at(9, 31));
     expect(pickTimePart(at(16, 45), { unit: 'hour', id: 17 }, bounded)).toEqual(at(17));
     expect(
@@ -75,7 +86,7 @@ describe('time columns model', () => {
   it('UIC-DATE-TIME-FIELD-4.6 steps to the next or previous enabled option, wrapping', () => {
     const column: TimeColumn = {
       unit: 'hour',
-      options: [0, 1, 2, 3].map((id) => ({ id, isDisabled: id === 2 })),
+      options: [0, 1, 2, 3].map((id) => ({ id, time: id === 2 ? null : at(id) })),
       selected: 1,
     };
     expect(stepTimeOption(column, 1)).toBe(3);
@@ -86,10 +97,7 @@ describe('time columns model', () => {
     expect(stepTimeOption({ ...column, selected: null }, -1)).toBe(3);
     expect(stepTimeOption({ ...column, selected: 2 }, 1)).toBe(3);
     expect(
-      stepTimeOption(
-        { ...column, options: column.options.map((o) => ({ ...o, isDisabled: true })) },
-        1,
-      ),
+      stepTimeOption({ ...column, options: column.options.map((o) => ({ ...o, time: null })) }, 1),
     ).toBeNull();
   });
 });

@@ -1,6 +1,6 @@
 'use client';
 
-import { type KeyboardEvent, type ReactNode, useRef } from 'react';
+import { type KeyboardEvent, type ReactNode, type RefObject, useRef } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { OpenStateProps } from '../../core/events.js';
 import { mergeClassNames } from '../../core/hooks.js';
@@ -8,6 +8,7 @@ import type { BaseProps, Key, RefProps } from '../../core/props.js';
 import { useLocale } from '../../primitives/index.js';
 import { containsFocus, isFocused } from '../../utils/focus-target.js';
 import { isElement, isNode } from '../../utils/is-element.js';
+import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { useRetainedKey } from '../../utils/use-retained-key.js';
 import { Dialog } from '../dialog/dialog.js';
 import { resolveMediaKey } from './media-layout.js';
@@ -87,6 +88,24 @@ function keepFocusInViewport(viewport: HTMLElement | null) {
   if (!isFocused(viewport) && containsFocus(viewport)) viewport.focus();
 }
 
+/** Navigation remains available while image controls are disabled. */
+function useMediaKeys(
+  viewportRef: RefObject<HTMLElement | null>,
+  move: (offset: 1 | -1) => void,
+  step: ((direction: 1 | -1) => void) | undefined,
+) {
+  const { direction } = useLocale();
+  return (event: KeyboardEvent) => {
+    if (isInPreviewDocument(viewportRef.current, event.target)) return;
+    const panning = isPanning(viewportRef.current, event.target);
+    const command = resolveMediaKey(event.nativeEvent, direction, panning);
+    if (!command) return;
+    event.preventDefault();
+    if (command === 'previous' || command === 'next') move(command === 'next' ? 1 : -1);
+    else step?.(command === 'zoom-in' ? 1 : -1);
+  };
+}
+
 interface MediaViewerDialogProps extends Omit<
   MediaViewerProps,
   'selectedKey' | 'defaultSelectedKey' | 'onSelectionChange'
@@ -111,7 +130,8 @@ function MediaViewerDialog({
   showZoomReset = false,
   ...modal
 }: MediaViewerDialogProps) {
-  const { direction } = useLocale();
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const setDialog = useMergedRefs(dialogRef, modal.ref);
   const viewportRef = useRef<HTMLDivElement>(null);
   const request = useImageRequest(item, Boolean(modal.isOpen), onImageError);
   const view = useMediaView({ itemKey: item.id, zoom, defaultZoom, onZoomChange });
@@ -125,19 +145,12 @@ function MediaViewerDialog({
     const target = items[index + offset];
     if (target) show(target.id);
   };
-  const onKeyDown = (event: KeyboardEvent) => {
-    if (isInPreviewDocument(viewportRef.current, event.target)) return;
-    const panning = isPanning(viewportRef.current, event.target);
-    const command = resolveMediaKey(event.nativeEvent, direction, panning);
-    if (!command) return;
-    event.preventDefault();
-    if (command === 'previous' || command === 'next') move(command === 'next' ? 1 : -1);
-    else if (isImageReady) view.step(command === 'zoom-in' ? 1 : -1);
-  };
+  const onKeyDown = useMediaKeys(viewportRef, move, isImageReady ? view.step : undefined);
   return (
     <Dialog
       isOutsideDismissDisabled
       {...modal}
+      ref={setDialog}
       className={mergeClassNames(hooks.className, modal.className)}
       title={item.name}
       description={item.caption}
@@ -149,6 +162,8 @@ function MediaViewerDialog({
       headerActions={
         <MediaHeaderActions
           item={item}
+          dialogRef={dialogRef}
+          refreshFocusRef={request.status === 'loading' && request.natural ? viewportRef : null}
           isImageReady={isImageReady}
           position={index + 1}
           count={items.length}

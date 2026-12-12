@@ -130,6 +130,38 @@ test.describe('Image Hotspots lab', () => {
     await expect(zoom).toHaveText('200');
   });
 
+  test('UIC-IMAGE-HOTSPOTS-1.2 keeps the centre when a pan and zoom out share a frame', async ({
+    page,
+    lab,
+  }) => {
+    await page.setViewportSize({ width: 720, height: 760 });
+    await lab.open('image-hotspots');
+    const demo = frontPanel(page);
+    const viewport = demo.getByRole('group', { name: 'Front panel controls' });
+    await demo.getByRole('slider').press('End');
+    await expect(demo.locator('[data-lab-output="zoom"]')).toHaveText('400');
+    await viewport.focus();
+    await viewport.evaluate((node) => {
+      node.scrollTo(
+        0.75 * node.scrollWidth - node.clientWidth / 2,
+        0.75 * node.scrollHeight - node.clientHeight / 2,
+      );
+      // Issue the key before the browser can send a scroll event.
+      node.dispatchEvent(
+        new KeyboardEvent('keydown', { key: '-', bubbles: true, cancelable: true }),
+      );
+    });
+    await expect(demo.locator('[data-lab-output="zoom"]')).toHaveText('300');
+    await expect(async () => {
+      const centre = await viewport.evaluate((node) => ({
+        x: (node.scrollLeft + node.clientWidth / 2) / node.scrollWidth,
+        y: (node.scrollTop + node.clientHeight / 2) / node.scrollHeight,
+      }));
+      expect(centre.x).toBeCloseTo(0.75, 2);
+      expect(centre.y).toBeCloseTo(0.75, 2);
+    }).toPass();
+  });
+
   test('UIC-IMAGE-HOTSPOTS-1.4 presses hotspots from the keyboard and shows a shared state on both', async ({
     page,
     lab,

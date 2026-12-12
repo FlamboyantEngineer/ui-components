@@ -162,3 +162,14 @@ describe('split layout', () => {
     expect(expandSplitPane(pixel, [0, 100], { index: 0, size: 240 })).toEqual([240, 100]);
   });
 });
+
+it('UIC-SPLIT-VIEW-2.6 skips closed rails in both directions without changing their size', () => {
+  const panes = [
+    { isCollapsible: true },
+    { isCollapsible: true, collapsedSize: 4 },
+    { isCollapsible: true },
+  ];
+  expect(collapseSplitPane(panes, [30, 4, 66], 0)).toEqual([0, 4, 96]);
+  expect(expandSplitPane(panes, [0, 4, 96], { index: 0, size: 30 })).toEqual([30, 4, 66]);
+  expect(expandSplitPane(panes, [96, 4, 0], { index: 2, size: 30 })).toEqual([66, 4, 30]);
+});

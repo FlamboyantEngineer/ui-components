@@ -22,6 +22,7 @@ import {
 } from '../../src/core/glyphs.js';
 import type { Key } from '../../src/core/props.js';
 import { UiProvider } from '../../src/core/provider.js';
+import { createMemoryStorage } from '../../src/core/storage.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
 import { FilterComposition } from './composition-workflows-filters.js';
 import { requireDefined } from './require-defined.js';
@@ -196,7 +197,79 @@ function Workspace() {
   );
 }
 
+function SwitchWorkspace() {
+  const handle = useRef<DockPanelHandle>(null);
+  const [storage] = useState(() =>
+    createMemoryStorage({ 'A:expanded': 'false', 'B:expanded': 'true' }),
+  );
+  const [workspace, setWorkspace] = useState('A');
+  const [interrupt, setInterrupt] = useState(true);
+  const [cancels, setCancels] = useState(0);
+  const swap = () => setWorkspace(workspace === 'A' ? 'B' : 'A');
+  return (
+    <div style={{ display: 'grid', gap: 8 }} data-lab-demo="switch-workspace">
+      <div>
+        <button type="button" onClick={swap}>
+          Switch workspace
+        </button>{' '}
+        <button
+          type="button"
+          onClick={() => {
+            handle.current?.openPane('notes');
+            handle.current?.selectPane('files');
+            handle.current?.close();
+          }}
+        >
+          Open Notes, select Files and close
+        </button>{' '}
+        <label>
+          <input
+            type="checkbox"
+            checked={interrupt}
+            onChange={(event) => setInterrupt(event.target.checked)}
+          />{' '}
+          Switch during next resize
+        </label>
+      </div>
+      <UiProvider storage={storage}>
+        <Frame
+          position="end"
+          width={640}
+          height={250}
+          panel={
+            <DockPanel
+              label="Workspace panel"
+              handleRef={handle}
+              persistKey={workspace}
+              minMainSize={220}
+              onSizeChange={() => {
+                if (interrupt) {
+                  setInterrupt(false);
+                  swap();
+                }
+              }}
+              onSizeChangeCancel={() => setCancels((n) => n + 1)}
+            >
+              <DockPanelPane id="files" label="Files" icon={FolderGlyph}>
+                Project files
+              </DockPanelPane>
+              <DockPanelPane id="notes" label="Notes" icon={InfoGlyph}>
+                Project notes
+              </DockPanelPane>
+            </DockPanel>
+          }
+        >
+          <output>
+            Workspace {workspace}, cancelled drags {cancels}
+          </output>
+        </Frame>
+      </UiProvider>
+    </div>
+  );
+}
+
 function Controlled() {
+  const [released, setReleased] = useState(false);
   const [selectedKey, setSelectedKey] = useState<Key>('outline');
   const [isExpanded, setExpanded] = useState(true);
   const [size, setSize] = useState(260);
@@ -206,20 +279,24 @@ function Controlled() {
   return (
     <div style={{ display: 'grid', gap: 8 }}>
       <p>
-        <button type="button" onClick={() => setSelectedKey('history')}>
+        <button type="button" disabled={released} onClick={() => setSelectedKey('history')}>
           Show history
         </button>{' '}
-        <button type="button" onClick={() => setExpanded(!isExpanded)}>
+        <button type="button" disabled={released} onClick={() => setExpanded(!isExpanded)}>
           {isExpanded ? 'Collapse' : 'Expand'} from outside
         </button>{' '}
         <button
           type="button"
+          disabled={released}
           onClick={() => {
             setSize(260);
             setSavedSize(260);
           }}
         >
           Reset size
+        </button>{' '}
+        <button type="button" disabled={released} onClick={() => setReleased(true)}>
+          Release control
         </button>{' '}
         <output data-lab-output="controlled">
           {String(selectedKey)}, {isExpanded ? 'expanded' : 'collapsed'}, {size}px
@@ -236,11 +313,11 @@ function Controlled() {
           <DockPanel
             label="Navigator"
             position="start"
-            selectedKey={selectedKey}
+            selectedKey={released ? undefined : selectedKey}
             onSelectionChange={setSelectedKey}
-            isExpanded={isExpanded}
+            isExpanded={released ? undefined : isExpanded}
             onExpandedChange={setExpanded}
-            size={size}
+            size={released ? undefined : size}
             onSizeChange={setSize}
             onSizeChangeEnd={(next) => {
               setSavedSize(next);
@@ -720,9 +797,16 @@ mountLab(
       <Workspace />
     </LabSection>
     <LabSection
+      title="Switch workspaces during a drag"
+      description="Drag A’s collapsed separator left and hold until B appears. Switch back to see A still closed. The combined command should finish closed on Files in either workspace."
+    >
+      <SwitchWorkspace />
+    </LabSection>
+    <LabSection
       title="Controlled"
       description="The host controls every value; the buttons change them from outside. It previews each size, keeps the size a drag ends at, and returns to it when a drag is cancelled."
     >
+      <p>Release control to keep the last accepted selection, size and expansion as local state.</p>
       <Controlled />
     </LabSection>
     <LabSection title="Bottom panel" description="A console docked against the bottom edge.">

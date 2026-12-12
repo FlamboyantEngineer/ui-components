@@ -1,6 +1,6 @@
 import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { Fragment } from 'react';
+import { Activity, Fragment, StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
@@ -52,6 +52,12 @@ function Thread({
 }
 
 const article = (id: string) => htmlElement(document.getElementById(id));
+
+function advance(milliseconds: number) {
+  act(() => {
+    vi.advanceTimersByTime(milliseconds);
+  });
+}
 
 function scaleThread(viewport: HTMLElement, factor: number) {
   Object.defineProperty(viewport, 'offsetHeight', { value: viewport.clientHeight });
@@ -113,6 +119,75 @@ describe('ChatTranscript unread', () => {
     expect(screen.queryByRole('button', { name: 'Jump' })).not.toBeInTheDocument();
   });
 
+  it('UIC-CHAT-TRANSCRIPT-4.6 cancels on opt-out and starts a full delay for stationary messages on opt-in', () => {
+    vi.useFakeTimers();
+    const before = vi.fn();
+    const after = vi.fn();
+    const { rerender } = render(<Thread count={10} onRead={before} />);
+    advance(150);
+    rerender(<Thread count={10} />);
+    advance(500);
+    expect(before).not.toHaveBeenCalled();
+
+    rerender(<Thread count={10} onRead={after} />);
+    advance(499);
+    expect(after).not.toHaveBeenCalled();
+    advance(1);
+    expect(after).toHaveBeenCalledExactlyOnceWith('m10');
+    rerender(<Thread count={10} />);
+    rerender(<Thread count={10} onRead={after} />);
+    advance(500);
+    expect(after).toHaveBeenCalledTimes(1);
+  });
+
+  it('UIC-CHAT-TRANSCRIPT-4.6 reports through the latest handler without restarting the delay', () => {
+    vi.useFakeTimers();
+    const first = vi.fn();
+    const latest = vi.fn();
+    const { rerender } = render(<Thread count={10} onRead={first} />);
+    advance(400);
+    rerender(<Thread count={10} onRead={latest} />);
+    advance(100);
+    expect(first).not.toHaveBeenCalled();
+    expect(latest).toHaveBeenCalledExactlyOnceWith('m10');
+  });
+
+  it('UIC-CHAT-TRANSCRIPT-4.6 resumes unreported reads after Activity but never repeats a receipt', () => {
+    vi.useFakeTimers();
+    const onRead = vi.fn();
+    const thread = (mode: 'visible' | 'hidden') => (
+      <Activity mode={mode}>
+        <Thread count={10} onRead={onRead} />
+      </Activity>
+    );
+    const { rerender } = render(thread('visible'));
+    advance(190);
+    rerender(thread('hidden'));
+    advance(680);
+    expect(onRead).not.toHaveBeenCalled();
+    rerender(thread('visible'));
+    advance(499);
+    expect(onRead).not.toHaveBeenCalled();
+    advance(1);
+    expect(onRead).toHaveBeenCalledExactlyOnceWith('m10');
+    rerender(thread('hidden'));
+    rerender(thread('visible'));
+    advance(500);
+    expect(onRead).toHaveBeenCalledTimes(1);
+  });
+
+  it('UIC-CHAT-TRANSCRIPT-4.6 reports the initial message once under Strict Mode', () => {
+    vi.useFakeTimers();
+    const onRead = vi.fn();
+    render(
+      <StrictMode>
+        <Thread count={10} onRead={onRead} />
+      </StrictMode>,
+    );
+    advance(500);
+    expect(onRead).toHaveBeenCalledExactlyOnceWith('m10');
+  });
+
   it('UIC-CHAT-TRANSCRIPT-4.6 reports the last message when half of it is visible at double scale', () => {
     vi.useFakeTimers();
     const onRead = vi.fn();
@@ -122,9 +197,7 @@ describe('ChatTranscript unread', () => {
     scrollViewport(viewport, 125);
     rerender(<Thread count={10} onRead={onRead} />);
     scrollViewport(viewport, 126);
-    act(() => {
-      vi.advanceTimersByTime(500);
-    });
+    advance(500);
     expect(onRead).toHaveBeenLastCalledWith('m7');
   });
 
@@ -133,29 +206,19 @@ describe('ChatTranscript unread', () => {
     const onRead = vi.fn();
     const { rerender } = render(<Thread count={10} onRead={onRead} />);
     const viewport = getViewport();
-    act(() => {
-      vi.advanceTimersByTime(499);
-    });
+    advance(499);
     expect(onRead).not.toHaveBeenCalled();
-    act(() => {
-      vi.advanceTimersByTime(1);
-    });
+    advance(1);
     expect(onRead).toHaveBeenLastCalledWith('m10');
     scrollViewport(viewport, 0);
     rerender(<Thread count={12} onRead={onRead} />);
-    act(() => {
-      vi.advanceTimersByTime(1000);
-    });
+    advance(1000);
     expect(onRead).toHaveBeenCalledTimes(1);
     act(() => article('m11').focus());
-    act(() => {
-      vi.advanceTimersByTime(500);
-    });
+    advance(500);
     expect(onRead).toHaveBeenLastCalledWith('m11');
     scrollViewport(viewport, viewport.scrollHeight);
-    act(() => {
-      vi.advanceTimersByTime(500);
-    });
+    advance(500);
     expect(onRead).toHaveBeenLastCalledWith('m12');
     expect(onRead).toHaveBeenCalledTimes(3);
   });

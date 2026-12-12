@@ -63,6 +63,20 @@ test.describe('Zoom Control lab', () => {
     await expect(control.locator('[data-lab-output="log"]')).toHaveText('150, 50, 75, 50, 100');
   });
 
+  test('UIC-ZOOM-CONTROL-1.11 reports every wheel notch in one frame', async ({ page, lab }) => {
+    await lab.open('zoom-control');
+    const demo = page.locator('[data-lab-case="wheel"]');
+    await demo.getByRole('slider').evaluate((slider) => {
+      for (let step = 0; step < 3; step++) {
+        slider.dispatchEvent(
+          new WheelEvent('wheel', { deltaY: -100, bubbles: true, cancelable: true }),
+        );
+      }
+    });
+    await expect(demo.locator('[data-lab-output="requests"]')).toHaveText('125, 150, 200');
+    await expect(demo.locator('[data-lab-output="zoom"]')).toHaveText('200');
+  });
+
   test('UIC-ZOOM-CONTROL-1.11 steps the zoom with the wheel over the control unless opted out', async ({
     page,
     lab,

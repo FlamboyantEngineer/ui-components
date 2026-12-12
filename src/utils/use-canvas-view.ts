@@ -165,18 +165,19 @@ export function useCanvasView(options: CanvasViewOptions): CanvasView {
   };
   const reveal = (rect: CanvasRect) => {
     if (!size) return;
-    const factor = viewport.zoom / 100;
+    const from = requested();
+    const factor = from.zoom / 100;
     const x = revealAxis(
-      viewport.x,
-      [viewport.x + rect.x * factor, viewport.x + (rect.x + rect.width) * factor],
+      from.x,
+      [from.x + rect.x * factor, from.x + (rect.x + rect.width) * factor],
       size.width,
     );
     const y = revealAxis(
-      viewport.y,
-      [viewport.y + rect.y * factor, viewport.y + (rect.y + rect.height) * factor],
+      from.y,
+      [from.y + rect.y * factor, from.y + (rect.y + rect.height) * factor],
       size.height,
     );
-    if (x !== viewport.x || y !== viewport.y) setViewport({ ...viewport, x, y });
+    if (x !== from.x || y !== from.y) setViewport({ ...from, x, y });
   };
   const stepZoom = (direction: 1 | -1) => {
     const level = findNextZoomLevel(defaultZoomLevels, requested().zoom, direction);

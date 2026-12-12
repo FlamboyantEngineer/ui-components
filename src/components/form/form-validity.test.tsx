@@ -204,24 +204,31 @@ describe('Form validity', () => {
       .mockImplementationOnce(() => {
         throw new Error('Invalid endpoint');
       });
+    const ref = createRef<{ problems: () => readonly string[] }>();
     const { verdict, onSave } = renderForm(
-      <TextField label="Code" defaultValue="A" validateAsync={checkCode} />,
+      <>
+        <TextField label="Code" defaultValue="A" validateAsync={checkCode} />
+        <ProblemReader ref={ref} />
+      </>,
     );
     await waitFor(() => expect(verdict()).toHaveTextContent('Code: invalid'));
     await user.click(screen.getByRole('button', { name: 'Save' }));
     expect(onSave).not.toHaveBeenCalled();
-    expect(
-      screen.queryByRole('button', { name: 'Retry validation for Code' }),
-    ).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Check' }));
+    expect(ref.current?.problems()).toEqual(['Code']);
     const input = screen.getByRole('textbox', { name: 'Code' });
     expect(input).toHaveAccessibleErrorMessage('This value could not be checked.');
+    await user.click(input);
     await user.tab();
     expect(screen.getByRole('button', { name: 'Retry validation for Code' })).toHaveFocus();
     await user.keyboard('{Enter}');
     expect(input).toHaveFocus();
     expect(input).toHaveValue('A');
     await waitFor(() => expect(verdict()).toHaveTextContent('ready'));
+    expect(ref.current?.problems()).toEqual([]);
+    expect(input).not.toHaveAccessibleErrorMessage();
+    expect(
+      screen.queryByRole('button', { name: 'Retry validation for Code' }),
+    ).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Save' }));
     expect(onSave).toHaveBeenCalledTimes(1);
   });

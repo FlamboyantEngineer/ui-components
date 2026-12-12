@@ -520,3 +520,37 @@ test.describe('Date Time Field lab, Buddhist calendar', () => {
     await expect(page.locator('[data-lab-output="Buddhist"]')).toHaveText('"2027-04-13"');
   });
 });
+
+test('UIC-DATE-TIME-FIELD-4.4 submits canonical wall time even before the first edit', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('date-time-field');
+  const appointment = field(page, 'canonical-time');
+  const form = page.locator('form').filter({ has: appointment });
+  const submit = form.getByRole('button', { name: 'Submit' });
+  const result = form.locator('[data-lab-output="Form"]');
+  await submit.click();
+  await expect(result).toContainText('at=2026-04-13T12:00 ');
+  const minute = appointment.locator('[data-type="minute"]');
+  await minute.press('ArrowUp');
+  await submit.click();
+  await expect(result).toContainText('at=2026-04-13T12:01 ');
+  await minute.press('ArrowDown');
+  await submit.click();
+  await expect(result).toContainText('at=2026-04-13T12:00 ');
+});
+
+test('UIC-DATE-TIME-FIELD-4.6 picks a minute in the second New York hour', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('date-time-field');
+  const clock = field(page, 'repeated-hour');
+  await clock.locator('.ui-date-time-field__button').click();
+  const minutes = page.getByRole('listbox', { name: 'Minutes' });
+  await minutes.getByRole('option', { name: '15', exact: true }).click();
+  await expect(page.locator('[data-lab-output="Time"]')).toHaveText(
+    '"2026-11-01T01:15:00-05:00[America/New_York]"',
+  );
+});

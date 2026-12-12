@@ -66,6 +66,61 @@ describe('DockPanel forced collapse', () => {
 });
 
 describe('DockPanel handle', () => {
+  it('UIC-DOCK-PANEL-2.6 applies consecutive commands once and in order', () => {
+    const handleRef = createRef<DockPanelHandle>();
+    const storage = createMemoryStorage();
+    const onSelectionChange = vi.fn();
+    const onExpandedChange = vi.fn();
+    render(
+      <UiProvider storage={storage}>
+        <Panel
+          handleRef={handleRef}
+          defaultExpanded={false}
+          persistKey="side"
+          {...{ onSelectionChange, onExpandedChange }}
+        />
+      </UiProvider>,
+    );
+    act(() => {
+      handleRef.current?.openPane('people');
+      handleRef.current?.openPane('people');
+      handleRef.current?.selectPane('files');
+      handleRef.current?.close();
+      handleRef.current?.close();
+    });
+    expect(screen.getByRole('button', { name: 'Files' })).toHaveAttribute('data-selected', 'true');
+    expect(onSelectionChange.mock.calls).toEqual([['people'], ['files']]);
+    expect(onExpandedChange.mock.calls).toEqual([[true], [false]]);
+    expect(storage.getItem('side:selected')).toBe('"files"');
+    expect(storage.getItem('side:expanded')).toBe('false');
+    act(() => {
+      handleRef.current?.toggle();
+      handleRef.current?.toggle();
+    });
+    expect(onExpandedChange.mock.calls).toEqual([[true], [false], [true], [false]]);
+    expect(screen.queryByRole('tabpanel')).not.toBeInTheDocument();
+  });
+
+  it('UIC-DOCK-PANEL-2.6 batches drawer commands without changing the dock preference', async () => {
+    stubSheet();
+    const handleRef = createRef<DockPanelHandle>();
+    const onExpandedChange = vi.fn();
+    render(
+      <Frame>
+        <Panel overlayBelow={600} handleRef={handleRef} onExpandedChange={onExpandedChange} />
+      </Frame>,
+    );
+    resizeFrame(500, 500);
+    act(() => {
+      handleRef.current?.openPane('people');
+      handleRef.current?.toggle();
+    });
+    await settleDrawer();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'People' })).toHaveAttribute('data-selected', 'true');
+    expect(onExpandedChange).not.toHaveBeenCalled();
+  });
+
   it('UIC-DOCK-PANEL-2.6 selects without opening, then reveals once and persists the requested state', () => {
     const handleRef = createRef<DockPanelHandle>();
     const storage = createMemoryStorage();

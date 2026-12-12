@@ -24,6 +24,8 @@ When `onSubmit` returns a promise, the composer shall be pending until it settle
 
 Edits to another draft leave acceptance of the submitted draft independent, even when the reader returns to it before acceptance. Retyping the same words in the submitted draft preserves them even if the reader switches away again before acceptance.
 
+An accepted submission under a hidden React `Activity` clears its matching stored text at once. The composer reconciles the retained draft on reveal, clearing only unchanged text under the original owner. Acceptance after reveal follows the same checks. An unmounted composer never asks a detached controller to clear its draft.
+
 Implementation: `src/components/comment-composer/comment-composer.tsx`, `src/utils/use-draft-submission.ts`
 Verification: `src/components/comment-composer/comment-composer.test.tsx`, `src/components/comment-composer/comment-composer-submit.test.tsx`, `e2e/comment-composer.spec.ts`
 
@@ -38,7 +40,9 @@ Verification: `src/components/comment-composer/comment-composer.test.tsx`, `e2e/
 
 The draft shall be controlled by `value` with `onChange`, which reports every edit; uncontrolled, it starts at `defaultValue` (empty by default). With `persistKey`, an uncontrolled draft is read from and written to the provider storage under that key ([UIC-PROVIDER-6.1](PROVIDER.md#uic-provider-61---storage-adapter)), so a composer mounted again resumes it. Storage hears of an edit once typing pauses for 300 ms, as a message composer's draft does, and at once when focus leaves the composer, so typing does not write storage on every key.
 
-Implementation: `src/components/comment-composer/comment-composer.tsx`
+A controlled draft skips storage reads and writes. When control ends with a `persistKey`, read the current saved draft for that key, falling back to the default if it is missing or unreadable.
+
+Implementation: `src/utils/use-draft-storage.ts`, `src/components/comment-composer/comment-composer.tsx`
 Verification: `src/components/comment-composer/comment-composer.test.tsx`, `e2e/comment-composer.spec.ts`
 
 ### UIC-COMMENT-COMPOSER-1.6 - Disabled

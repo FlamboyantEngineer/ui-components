@@ -4,6 +4,25 @@ const stateRail = (rail: string, width: string) =>
   `${cellSelector(`rail=${rail} width=${width}`)} .ui-navigation-rail`;
 
 test.describe('Navigation Rail lab', () => {
+  test('UIC-NAVIGATION-RAIL-1.4 keeps the last accepted width and collapse state on release', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('navigation-rail');
+    const demo = page.locator('[data-lab-demo="handover"]');
+    const rail = demo.getByRole('navigation', { name: 'Reading lists' });
+    await rail.getByRole('separator').press('End');
+    await expect(demo.locator('output')).toHaveText('Requested width of 400px');
+    const collapse = rail.getByRole('button', { name: 'Collapse navigation' });
+    await collapse.click();
+    await expect(demo.locator('output')).toHaveText('Requested collapse');
+    await demo.getByRole('switch', { name: 'Page controls the rail' }).press('Space');
+    await expect(rail).toHaveCSS('--ui-navigation-rail-width', '286px');
+    await expect(collapse).toBeVisible();
+    await collapse.click();
+    await expect(rail).toHaveAttribute('data-collapsed', 'true');
+  });
+
   test('UIC-NAVIGATION-RAIL-1.1 UIC-NAVIGATION-RAIL-2.1 UIC-NAVIGATION-RAIL-2.2 renders sections of links with the current page', async ({
     page,
     lab,
