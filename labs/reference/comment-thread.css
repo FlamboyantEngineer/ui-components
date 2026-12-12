@@ -38,6 +38,22 @@
   font-size: var(--ref-font-size-md);
 }
 
+/* A collapsible thread: its toggle leads the header, a click on the quote toggles too, and the
+   body lays its parts out with the thread's own gap. */
+.ui-comment-thread__expand {
+  flex: none;
+}
+.ui-comment-thread__quote[data-toggles] {
+  cursor: pointer;
+}
+.ui-comment-thread__body {
+  display: grid;
+  gap: 8px;
+}
+.ui-comment-thread__body[hidden] {
+  display: none;
+}
+
 .ui-comment-thread__status {
   flex: none;
 }

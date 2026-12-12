@@ -376,6 +376,32 @@ test.describe('Comment Thread reply time zones', () => {
     await lab.expectAccessible('[data-lab-thread="built-in-mentions"]');
   });
 
+  test('UIC-COMMENT-THREAD-1.19 collapses whole threads and expands the selected one', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('comment-thread');
+    const demo = page.locator('[data-lab-demo="collapsible"]');
+    const thread = demo.locator('[data-lab-thread="collapsible-samples"]');
+    const toggle = thread.getByRole('button', { name: 'Expand' });
+    await expect(thread).toHaveAttribute('data-collapsed', 'true');
+    await expect(thread.getByText('Monday works for the kitchen.')).toBeHidden();
+    await toggle.focus();
+    await page.keyboard.press('Enter');
+    await expect(thread.getByText('Monday works for the kitchen.')).toBeVisible();
+    await expect(thread.getByRole('textbox', { name: 'Reply' })).toBeHidden();
+    await thread.locator('.ui-comment-thread__quote strong').click();
+    await expect(thread).toHaveAttribute('data-collapsed', 'true');
+    await demo.getByRole('button', { name: 'Marker 1' }).click();
+    await expect(thread.getByRole('textbox', { name: 'Reply' })).toBeVisible();
+    await expect(demo).toContainText('Expanded: samples');
+    await thread.getByRole('textbox', { name: 'Reply' }).fill('Keep me');
+    await thread.getByRole('button', { name: 'Collapse' }).press('Space');
+    await thread.getByRole('button', { name: 'Expand' }).press('Space');
+    await expect(thread.getByRole('textbox', { name: 'Reply' })).toHaveValue('Keep me');
+    await lab.expectAccessible('[data-lab-demo="collapsible"]');
+  });
+
   test('UIC-COMMENT-THREAD-3.3 reads inline Markdown around mention chips', async ({
     page,
     lab,
