@@ -68,6 +68,14 @@ for (const stylesheet of ['reference', 'shadcn']) {
       return { width: style.width, background: style.backgroundColor };
     });
     expect(scrollbar).toEqual({ width: '5px', background: 'rgba(0, 0, 0, 0)' });
+    const log = page.locator('[data-lab-demo="preset-standard"] .ui-chat-transcript__log');
+    const [logBox, viewportBox, border] = await Promise.all([
+      log.boundingBox(),
+      viewport.boundingBox(),
+      log.evaluate((node) => Number.parseFloat(getComputedStyle(node).borderInlineEndWidth)),
+    ]);
+    if (!logBox || !viewportBox) throw new Error('The chat is hidden');
+    expect(logBox.x + logBox.width - border - viewportBox.x - viewportBox.width).toBeCloseTo(2);
   });
 
   test(`UIC-CHAT-TRANSCRIPT-1.3 keeps Jump to latest opaque over the docked messages in ${stylesheet}`, async ({

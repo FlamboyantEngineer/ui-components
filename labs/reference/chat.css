@@ -97,9 +97,11 @@
 
 /*
  * The transcript's native scrollbar is the thin one: a 5 pixel thumb on a transparent track where
- * the browser supports custom scrollbar dimensions, the native thin scrollbar elsewhere.
+ * the browser supports custom scrollbar dimensions, the native thin scrollbar elsewhere, with
+ * 2 pixels between it and the list's border.
  */
 :where(.ui-chat) > .ui-chat__transcript .ui-chat-transcript__log > .ui-scroll-region__viewport {
+  margin-inline-end: 2px;
   scrollbar-width: thin;
   scrollbar-color: var(--ref-border-strong) transparent;
 
