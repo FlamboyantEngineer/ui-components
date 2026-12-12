@@ -5,6 +5,7 @@ import { dataTransfer } from '../../../test/data-transfer.js';
 import { stubElementSize } from '../../../test/element-size.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { MessageComposerMenuButton } from './composer-menu.js';
 import { MessageComposerAttachButton, MessageComposerEmojiButton } from './composer-tools.js';
 import { MessageComposer } from './message-composer.js';
 
@@ -17,6 +18,72 @@ function file(name: string, type = 'text/plain'): File {
 }
 
 describe('MessageComposer frame', () => {
+  it.each(['button', 'menu'])(
+    'UIC-MESSAGE-COMPOSER-3.2 rejects stale %s file selections and keeps same-owner selections',
+    async (source) => {
+      const user = userEvent.setup();
+      const onAttach = vi.fn();
+      const latest = vi.fn();
+      const control =
+        source === 'button' ? (
+          <MessageComposerAttachButton />
+        ) : (
+          <MessageComposerMenuButton
+            sections={[
+              {
+                id: 'add',
+                title: 'Add',
+                items: [
+                  {
+                    id: 'attach',
+                    label: 'Attach a file',
+                    onAction: (composer) => composer.attachFiles(),
+                  },
+                ],
+              },
+            ]}
+          />
+        );
+      const compose = (
+        persistKey: string,
+        isDisabled = false,
+        editValue?: string,
+        attach = onAttach,
+      ) => (
+        <MessageComposer
+          onAttach={attach}
+          persistKey={persistKey}
+          isDisabled={isDisabled}
+          editValue={editValue}
+          startControls={control}
+        />
+      );
+      const { container, rerender } = render(compose('A'));
+      const chooser = () => {
+        const input = container.querySelector<HTMLInputElement>('input[type="file"]');
+        if (!input) throw new Error('Missing file chooser');
+        return input;
+      };
+      const notes = file('notes.txt');
+      const beforeSwitch = chooser();
+      rerender(compose('B'));
+      rerender(compose('A'));
+      await user.upload(beforeSwitch, notes);
+      const beforeDisable = chooser();
+      rerender(compose('A', true));
+      rerender(compose('A'));
+      await user.upload(beforeDisable, notes);
+      const beforeEdit = chooser();
+      rerender(compose('A', false, 'Earlier message'));
+      await user.upload(beforeEdit, notes);
+      expect(onAttach).not.toHaveBeenCalled();
+      const sameEdit = chooser();
+      rerender(compose('A', false, 'Earlier message', latest));
+      await user.upload(sameEdit, notes);
+      expect(latest).toHaveBeenCalledExactlyOnceWith([notes]);
+    },
+  );
+
   it('UIC-MESSAGE-COMPOSER-3.1 UIC-MESSAGE-COMPOSER-1.5 shows the banner above the attachments and the controls in order', () => {
     const { container } = render(
       <MessageComposer

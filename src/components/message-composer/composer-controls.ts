@@ -12,6 +12,7 @@ import {
   useMemo,
   useState,
 } from 'react';
+import { useGeneration } from '../../utils/use-generation.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { useResizeObserver } from '../../utils/use-resize-observer.js';
 import { useShallowStable } from '../../utils/use-shallow-stable.js';
@@ -46,6 +47,8 @@ type ComposerControlActions = Pick<
  * actions that keep their identity, so typing re-renders no control until one of them changes.
  */
 export interface ComposerControlsValue extends MessageComposerControls, ComposerControlActions {
+  /** Replace native file inputs when a selection can no longer reach its original draft. */
+  filePickerKey: number;
   isEditing: boolean;
   canSubmit: boolean;
   /** A sent message waits for the host to accept it. */
@@ -85,7 +88,12 @@ function useControlActions(
       insertPill: (pill: Parameters<ComposerFrameModel['insertPill']>[0]) =>
         latest.current.model.insertPill(pill),
       focusInput: () => latest.current.model.focusInput(),
-      onAttach: hasAttach ? (files: File[]) => latest.current.props.onAttach?.(files) : undefined,
+      onAttach: hasAttach
+        ? (files: File[]) => {
+            const { isDisabled, onAttach } = latest.current.props;
+            if (!isDisabled) onAttach?.(files);
+          }
+        : undefined,
       onCancel: hasCancel ? () => latest.current.props.onCancel?.() : undefined,
       onStop: hasStop ? () => latest.current.props.onStop?.() : undefined,
     }),
@@ -106,9 +114,11 @@ export function useComposerControls({
   model: ComposerFrameModel;
 }): ComposerControlsValue {
   const actions = useControlActions(props, model);
+  const filePickerKey = useGeneration(props.isDisabled || !props.onAttach ? null : model.owner);
   return useShallowStable({
     ...actions,
     ...rest,
+    filePickerKey,
     isEditing: model.isEditing,
     canSubmit: model.canSubmit,
     isSubmitting: model.isSubmitting,

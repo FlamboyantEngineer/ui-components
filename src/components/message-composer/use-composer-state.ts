@@ -3,7 +3,11 @@
 import { useState } from 'react';
 import { type PersistentStateCodec, useStorage } from '../../core/provider.js';
 import { useDraftStorage } from '../../utils/use-draft-storage.js';
-import { type Submitter, useDraftSubmission } from '../../utils/use-draft-submission.js';
+import {
+  type DraftSession,
+  type Submitter,
+  useDraftSubmission,
+} from '../../utils/use-draft-submission.js';
 import { useShallowStable } from '../../utils/use-shallow-stable.js';
 import { useStateFor } from '../../utils/use-state-for.js';
 
@@ -20,6 +24,7 @@ interface ComposerStateOptions<T> {
   defaultValue?: T | undefined;
   onChange?: ((value: T) => void) | undefined;
   onSubmit?: Submitter<T> | undefined;
+  draftSession?: DraftSession | undefined;
   /** Sends at once while a reply runs; set only while that is allowed. Without it, sending now sends. */
   onSubmitNow?: Submitter<T> | undefined;
   onSubmitError?: ((cause: unknown) => void) | undefined;
@@ -152,7 +157,8 @@ export function useComposerState<T>(options: ComposerStateOptions<T>): ComposerS
   const [recalled, setRecalled] = useStateFor<Recalled<T> | null>(owner, null);
   const text = format.toText(value);
   const hasContent = Boolean(options.allowsEmptySubmit) || text.trim() !== '';
-  const canSubmit = !options.isBlocked && !submission.isSubmitting && hasContent;
+  const canSubmit =
+    options.onSubmit !== undefined && !options.isBlocked && !submission.isSubmitting && hasContent;
   const canSubmitNow = !isEditing && !submission.isSubmitting && hasContent;
   const recall = (direction: RecallDirection): boolean => {
     const current = recalled && text === recalled.text ? recalled : null;

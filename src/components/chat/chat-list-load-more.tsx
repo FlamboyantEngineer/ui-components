@@ -4,6 +4,7 @@ import { type RefCallback, useMemo, useRef, useState } from 'react';
 import type { Key } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { chatListStrings, commonStrings, contentStrings } from '../../core/strings/index.js';
+import { isThenable } from '../../utils/is-thenable.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import { useFocusHandover } from '../../utils/use-focus-handover.js';
 import { useLatest } from '../../utils/use-latest.js';
@@ -26,9 +27,9 @@ function useLoadingMore(onLoadMore: LoadMoreProps['onLoadMore'], isLoadingMore: 
     if (!onLoadMore) return undefined;
     return () => {
       const result = onLoadMore();
-      if (!(result instanceof Promise)) return result;
+      if (!isThenable(result)) return result;
       setRequests((count) => count + 1);
-      return result.finally(() => setRequests((count) => count - 1));
+      return Promise.resolve(result).finally(() => setRequests((count) => count - 1));
     };
   }, [onLoadMore]);
   return { load, isLoadingMore: isLoadingMore || requests > 0 };

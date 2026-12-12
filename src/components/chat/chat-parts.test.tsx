@@ -5,7 +5,7 @@ import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import type { ChatPart, ChatReasoningPart, ChatToolCallPart } from './chat-part.js';
-import { ChatParts } from './chat-parts.js';
+import { ChatParts, type ChatPartsExpansion } from './chat-parts.js';
 
 const reasoning = (overrides: Partial<ChatReasoningPart> = {}): ChatReasoningPart => ({
   type: 'reasoning',
@@ -154,7 +154,7 @@ describe('ChatParts', () => {
       <ChatParts
         parts={[call({ status: 'succeeded' }), answer('Soup')]}
         isStreaming
-        expandedParts={{ 'steps:c1': true }}
+        expandedParts={{ parts: {}, groups: { c1: true } }}
       />,
     );
     expect(container.querySelector('.ui-chat-tool-call')).toBe(card);
@@ -183,7 +183,7 @@ describe('ChatParts', () => {
           done('Now the forecast.'),
           forecast('failed'),
         ]}
-        expandedParts={{ 'steps:c1': true, 'steps:c3': true }}
+        expandedParts={{ parts: {}, groups: { c1: true, c3: true } }}
       />,
     );
     const calls = [...container.querySelectorAll('.ui-chat-tool-call')];
@@ -241,11 +241,11 @@ describe('ChatParts', () => {
     );
     const { container, rerender } = render(view('running'));
     await user.click(stepsTrigger(container));
-    expect(onExpandedPartsChange).toHaveBeenLastCalledWith({ 'steps:r1': false });
+    expect(onExpandedPartsChange).toHaveBeenLastCalledWith({ parts: {}, groups: { r1: false } });
     expect(stepsTrigger(container)).toHaveAttribute('aria-expanded', 'false');
     rerender(view('approval-requested'));
     expect(stepsTrigger(container)).toHaveAttribute('aria-expanded', 'true');
-    expect(onExpandedPartsChange).toHaveBeenLastCalledWith({ 'steps:r1': true });
+    expect(onExpandedPartsChange).toHaveBeenLastCalledWith({ parts: {}, groups: { r1: true } });
     await user.click(stepsTrigger(container));
     rerender(view('approval-requested'));
     expect(stepsTrigger(container)).toHaveAttribute('aria-expanded', 'false');
@@ -269,11 +269,14 @@ describe('ChatParts', () => {
       <ChatParts
         parts={[reasoning(), call({ status: 'approval-requested' })]}
         onApprove={vi.fn()}
-        expandedParts={{ 'steps:r1': false }}
+        expandedParts={{ parts: {}, groups: { r1: false } }}
         onExpandedPartsChange={onExpandedPartsChange}
       />,
     );
-    expect(onExpandedPartsChange).toHaveBeenCalledExactlyOnceWith({ 'steps:r1': true });
+    expect(onExpandedPartsChange).toHaveBeenCalledExactlyOnceWith({
+      parts: {},
+      groups: { r1: true },
+    });
     expect(stepsTrigger(container)).toHaveAttribute('aria-expanded', 'false');
   });
 
@@ -292,7 +295,7 @@ describe('ChatParts', () => {
   it('UIC-CHAT-30.1 follows a controlled record, across remounts', async () => {
     const user = userEvent.setup();
     const onExpandedPartsChange = vi.fn();
-    const expandedParts = { 'steps:r1': true, r1: true, c1: true };
+    const expandedParts = { parts: { r1: true, c1: true }, groups: { r1: true } };
     const parts = [reasoning(), call({ status: 'succeeded' }), answer('Soup')];
     const view = (
       <ChatParts
@@ -309,7 +312,7 @@ describe('ChatParts', () => {
     );
     expect(screen.getByText('Arguments')).toBeVisible();
     await user.click(stepsTrigger(container));
-    expect(onExpandedPartsChange).toHaveBeenCalledWith({ ...expandedParts, 'steps:r1': false });
+    expect(onExpandedPartsChange).toHaveBeenCalledWith({ ...expandedParts, groups: { r1: false } });
     expect(stepsTrigger(container)).toHaveAttribute('aria-expanded', 'true');
     unmount();
     const { container: remounted } = render(view);
@@ -351,7 +354,10 @@ describe('ChatParts', () => {
         />,
       );
       await user.click(stepsTrigger(container));
-      expect(onExpandedPartsChange).toHaveBeenCalledExactlyOnceWith({ 'steps:r1': false });
+      expect(onExpandedPartsChange).toHaveBeenCalledExactlyOnceWith({
+        parts: {},
+        groups: { r1: false },
+      });
       rerender(
         <ChatParts
           parts={[reasoning(), trains, hotels('failed'), done('Pack a jacket.')]}
@@ -424,29 +430,124 @@ describe('ChatParts', () => {
       expect(first).toHaveAttribute('aria-expanded', 'true');
       expect(second).toHaveAttribute('aria-expanded', 'false');
       expect(onExpandedPartsChange).toHaveBeenLastCalledWith({
-        'steps:r1': true,
-        'steps:r2': false,
+        parts: {},
+        groups: { r1: true, r2: false },
       });
     });
 
     it('UIC-CHAT-29.4 UIC-CHAT-30.1 loads a failure in history collapsed, then follows the kept record', () => {
       const onExpandedPartsChange = vi.fn();
       const history = [reasoning(), trains, hotels('failed'), done('Pack a jacket.')];
-      const view = (expandedParts: Record<string, boolean>) => (
+      const view = (expandedParts: ChatPartsExpansion) => (
         <ChatParts
           parts={history}
           expandedParts={expandedParts}
           onExpandedPartsChange={onExpandedPartsChange}
         />
       );
-      const { container, unmount } = render(view({}));
+      const { container, unmount } = render(view({ parts: {}, groups: {} }));
       expect(stepsTrigger(container)).toHaveAttribute('aria-expanded', 'false');
       unmount();
-      const { container: remounted } = render(view({ 'steps:r1': true, c2: true }));
+      const { container: remounted } = render(view({ parts: { c2: true }, groups: { r1: true } }));
       expect(stepsTrigger(remounted)).toHaveAttribute('aria-expanded', 'true');
       expect(hotelsTrigger()).toHaveAttribute('aria-expanded', 'true');
       expect(hotelsError()).toBeVisible();
       expect(onExpandedPartsChange).not.toHaveBeenCalled();
     });
   });
+});
+
+it('UIC-CHAT-30.1 lets a host reject, accept and clear missing part and group choices', async () => {
+  const user = userEvent.setup();
+  const onExpandedPartsChange = vi.fn();
+  const parts: ChatPart[] = [
+    call({ id: 'x', status: 'succeeded' }),
+    { type: 'sources', id: 'steps:x', sources: [{ id: 'one', title: 'Weather' }] },
+    call({
+      id: 'standalone',
+      grouping: 'standalone',
+      status: 'succeeded',
+      label: 'Check availability',
+    }),
+    reasoning(),
+  ];
+  const empty = { parts: {}, groups: {} };
+  const view = (expandedParts: ChatPartsExpansion) => (
+    <ChatParts
+      parts={parts}
+      expandedParts={expandedParts}
+      onExpandedPartsChange={onExpandedPartsChange}
+    />
+  );
+  const { rerender, unmount } = render(view(empty));
+  const sources = screen.getByRole('button', { name: 'Sources (1)' });
+  const group = screen.getByRole('button', { name: 'Ran a search' });
+  const tool = screen.getByRole('button', { name: /Check availability/ });
+  const thought = screen.getByRole('button', { name: /Thought for/ });
+  for (const trigger of [sources, group, tool, thought]) {
+    await user.click(trigger);
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  }
+  await user.click(sources);
+  const onlySources = { parts: { 'steps:x': true }, groups: {} };
+  expect(onExpandedPartsChange).toHaveBeenLastCalledWith(onlySources);
+  rerender(view(onlySources));
+  expect(group).toHaveAttribute('aria-expanded', 'false');
+  expect(sources).toHaveAttribute('aria-expanded', 'true');
+  const open = { parts: { standalone: true, r1: true }, groups: { x: true } };
+  rerender(view(open));
+  expect(sources).toHaveAttribute('aria-expanded', 'false');
+  for (const trigger of [group, tool, thought])
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+  rerender(view(empty));
+  for (const trigger of [sources, group, tool, thought])
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  unmount();
+  render(view(onlySources));
+  expect(screen.getByRole('button', { name: 'Sources (1)' })).toHaveAttribute(
+    'aria-expanded',
+    'true',
+  );
+  expect(screen.getByRole('button', { name: 'Ran a search' })).toHaveAttribute(
+    'aria-expanded',
+    'false',
+  );
+});
+
+it('UIC-CHAT-29.3 distinguishes a single approval id from two ids containing the same punctuation', () => {
+  const onExpandedPartsChange = vi.fn();
+  const view = (...ids: string[]) => (
+    <ChatParts
+      parts={[reasoning(), ...ids.map((id) => call({ id, status: 'approval-requested' }))]}
+      expandedParts={{ parts: {}, groups: { r1: false } }}
+      onExpandedPartsChange={onExpandedPartsChange}
+    />
+  );
+  const { rerender } = render(view('a;approval:b'));
+  expect(onExpandedPartsChange).toHaveBeenCalledTimes(1);
+  rerender(view('a', 'b'));
+  expect(onExpandedPartsChange).toHaveBeenCalledTimes(2);
+  expect(onExpandedPartsChange).toHaveBeenLastCalledWith({ parts: {}, groups: { r1: true } });
+});
+
+it('UIC-CHAT-30.1 UIC-CHAT-8.4 preserves focus inside a group when its stream ends without a choice', async () => {
+  const user = userEvent.setup();
+  const expandedParts = { parts: {}, groups: {} };
+  const view = (isStreaming: boolean) => (
+    <ChatParts
+      parts={[call({ status: isStreaming ? 'running' : 'succeeded' })]}
+      expandedParts={expandedParts}
+      isStreaming={isStreaming}
+    />
+  );
+  const { rerender } = render(view(true));
+  const tool = screen.getByRole('button', { name: /^Search recipes/ });
+  await user.click(tool);
+  expect(tool).toHaveFocus();
+  rerender(view(false));
+  expect(tool).toHaveFocus();
+  const group = screen.getByRole('button', { name: 'Ran a search' });
+  expect(group).toHaveAttribute('aria-expanded', 'true');
+  await user.click(document.body);
+  expect(group).toHaveAttribute('aria-expanded', 'false');
 });

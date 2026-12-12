@@ -83,7 +83,6 @@ function EmptyDemo({ suggestions }: { suggestions: SuggestionCount }) {
           aria-label="New conversation with the trip planner"
           participants={assistantPeople}
           currentUserId={readerId}
-          placeholder="Ask the trip planner…"
           emptyState={
             <Welcome
               suggestions={suggestions === 'several' ? starters : []}
@@ -91,6 +90,7 @@ function EmptyDemo({ suggestions }: { suggestions: SuggestionCount }) {
             />
           }
           disclaimer={labDisclaimer}
+          composer={{ ...controller.props.composer, placeholder: 'Ask the trip planner…' }}
         />
       </div>
     </Stack>
@@ -127,12 +127,14 @@ function StateSample({ state }: { state: ChatState }) {
         currentUserId={readerId}
         getNow={getLabNow}
         textFormat={state === 'plain text' ? 'plain' : undefined}
-        isDisabled={state === 'disabled'}
-        placeholder="Ask the trip planner…"
-        composerEndControls={
-          <ChatModelPicker models={labModels} efforts={labEfforts} defaultModel="balanced" />
-        }
-        onSend={() => undefined}
+        composer={{
+          isDisabled: state === 'disabled',
+          placeholder: 'Ask the trip planner…',
+          composerEndControls: (
+            <ChatModelPicker models={labModels} efforts={labEfforts} defaultModel="balanced" />
+          ),
+          onSend: () => undefined,
+        }}
       />
     </div>
   );

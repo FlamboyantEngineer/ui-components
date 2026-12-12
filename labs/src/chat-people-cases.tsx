@@ -70,11 +70,11 @@ function PairDemo() {
         currentUserId={readerId}
         conversationId="lab-pair-ana"
         title="Ana Lopez"
-        placeholder="Message Ana"
         customEmoji={customEmoji}
         loadEmoji={loadEmojiData}
         onCopy={(id) => setCopied(id)}
         headerActions={<output data-lab-output="pair-copied">Copied: {copied}</output>}
+        composer={{ ...host.composer, placeholder: 'Message Ana' }}
       />
     </div>
   );

@@ -17,6 +17,7 @@ test.describe('Chat Transcript lab: transcript behaviour', () => {
   const behaviourSections = [
     'Keyboard model',
     'Follow and anchor',
+    'Interactive reply',
     'Empty conversation',
     'Older history',
     'Highlighted message',
@@ -92,6 +93,54 @@ test.describe('Chat Transcript lab: transcript behaviour', () => {
     expect(row.y + row.height).toBeLessThanOrEqual(view.y + view.height);
     await page.keyboard.press('Escape');
     await expect(composer).toBeFocused();
+  });
+
+  test('UIC-CHAT-TRANSCRIPT-3.2 UIC-CHAT-TRANSCRIPT-3.5 leaves the composer focused after paging at the end', async ({
+    page,
+    lab,
+  }) => {
+    await page.clock.install();
+    await lab.open('chat-transcript');
+    const feed = page.getByRole('feed', { name: 'Keyboard conversation' });
+    const composer = page.getByRole('textbox', { name: 'Message the planner' });
+    const viewport = viewportOf(page, 'keyboard');
+    await composer.focus();
+    await page.keyboard.press('Shift+Tab');
+    await expect(feed.locator('#k5')).toBeFocused();
+    await page.keyboard.press('Shift+ArrowUp');
+    await expect(feed.locator('#k5')).toBeFocused();
+    await page.keyboard.press('PageDown');
+    await page.keyboard.press('Escape');
+    await expect(composer).toBeFocused();
+    await page.clock.runFor(500);
+    await viewport.evaluate((node) => node.scrollBy({ top: -60 }));
+    await page.clock.runFor(500);
+    await expect.poll(() => distanceToBottom(viewport)).toBeGreaterThan(30);
+    await expect(composer).toBeFocused();
+  });
+
+  test('UIC-CHAT-TRANSCRIPT-1.5 UIC-CHAT-TRANSCRIPT-3.6 can withdraw a prompt or finish an interactive reply', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('chat-transcript');
+    const demo = page.locator('[data-lab-section="Interactive reply"]');
+    const send = demo.getByRole('button', { name: 'Send prompt' });
+    const log = demo.locator('.ui-scroll-region__viewport');
+    const extent = () => log.evaluate((node) => node.scrollHeight);
+    const original = await extent();
+    await send.press('Enter');
+    await expect.poll(extent).toBeGreaterThan(original);
+    await demo.getByRole('button', { name: 'Withdraw prompt' }).press('Enter');
+    await expect.poll(extent).toBe(original);
+    await send.press('Enter');
+    await demo.getByRole('button', { name: 'Request approval' }).press('Enter');
+    const status = demo.locator('.ui-chat-transcript__announcer');
+    await expect(status).toHaveText('Check ferry departures?');
+    await demo.getByRole('button', { name: 'Approve', exact: true }).press('Enter');
+    await expect(status).toHaveText(
+      'New message from Trip Planner: The next ferry leaves at noon.',
+    );
   });
 
   test('UIC-CHAT-TRANSCRIPT-1.2 UIC-CHAT-TRANSCRIPT-1.3 UIC-CHAT-TRANSCRIPT-3.6 follows a streaming reply and announces it once', async ({

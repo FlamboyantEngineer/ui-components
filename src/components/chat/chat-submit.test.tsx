@@ -7,13 +7,13 @@ import {
   message,
   renderChat,
   TestChat,
+  type TestChatProps,
 } from '../../../test/chat-fixtures.js';
 import { deferred } from '../../../test/deferred.js';
 import { htmlElement } from '../../../test/elements.js';
 import { installEditorDom } from '../../../test/rich-text-fixtures.js';
 import { UiProvider } from '../../core/provider.js';
 import { createMemoryStorage } from '../../core/storage.js';
-import type { ChatProps } from './chat.js';
 import { ChatModelPicker } from './chat-model-picker.js';
 
 installEditorDom();
@@ -21,7 +21,7 @@ installEditorDom();
 const box = () => screen.getByRole('textbox', { name: 'Message' });
 const banner = (container: HTMLElement) => container.querySelector('.ui-chat__banner');
 
-const assistantChat: ChatProps['messages'] = [
+const assistantChat: TestChatProps['messages'] = [
   message('q1', 'sam', { text: 'Which trains run on Sunday?' }),
   message('a1', 'helper', { text: 'The 9:15 and the 11:40.' }),
 ];
@@ -68,7 +68,7 @@ describe('Chat sending', () => {
     const failure = new Error('Service unavailable');
     const onSendError = vi.fn();
     const onSend = vi
-      .fn<NonNullable<ChatProps['onSend']>>()
+      .fn<NonNullable<TestChatProps['onSend']>>()
       .mockRejectedValueOnce(failure)
       .mockResolvedValueOnce(undefined);
     const { user, container } = renderChat({ onSend, onSendError });

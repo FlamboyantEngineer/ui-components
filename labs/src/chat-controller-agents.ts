@@ -22,6 +22,9 @@ export const scenarios = {
   'ag-ui': 'AG-UI-style stream',
   'ai-sdk': 'AI SDK-style stream',
   'slow-cleanup': 'Slow, failing cleanup',
+  'changed-target': 'Changed approval target',
+  'duplicate-request': 'Repeated request ID',
+  'early-result': 'Result before approval',
 } as const;
 
 export type LabScenario = keyof typeof scenarios;
@@ -234,6 +237,27 @@ const slowCleanup: ChatSendFunction = async function* (_messages, { signal }) {
   }
 };
 
+function invalidApproval(problem: 'target' | 'repeat' | 'result'): ChatSendFunction {
+  return async function* (_messages, { signal }) {
+    const id = nextId('call');
+    const call = { type: 'tool-call', id, name: 'read_recipe', target: 'Soup' } as const;
+    const request = { type: 'approval-request', id, await: true } as const;
+    try {
+      yield call;
+      yield request;
+      if (problem === 'target') yield { ...call, target: 'Chili' };
+      else if (problem === 'repeat') yield request;
+      else yield { type: 'tool-result', id, result: 'Done' };
+    } finally {
+      // Like a transport that cannot close its stream until the controller aborts the request.
+      if (!signal.aborted)
+        await new Promise((resolve) => {
+          signal.addEventListener('abort', resolve);
+        });
+    }
+  };
+}
+
 export const agents: Record<LabScenario, ChatSendFunction> = {
   answer,
   'approval-awaited': approvalAwaited,
@@ -244,4 +268,7 @@ export const agents: Record<LabScenario, ChatSendFunction> = {
   'ag-ui': agUiSend,
   'ai-sdk': aiSdkSend,
   'slow-cleanup': slowCleanup,
+  'changed-target': invalidApproval('target'),
+  'duplicate-request': invalidApproval('repeat'),
+  'early-result': invalidApproval('result'),
 };

@@ -137,9 +137,9 @@ function TypingWhileStreamingDemo({
         title="Trip planner"
         scrollMode={scrollMode}
         virtualized={history === 'virtualized'}
-        placeholder="Ask, then keep typing…"
         toolRenderers={{ get_weather: forecastRenderer }}
         renderPart={renderLabPart}
+        composer={{ ...controller.props.composer, placeholder: 'Ask, then keep typing…' }}
       />
     </div>
   );

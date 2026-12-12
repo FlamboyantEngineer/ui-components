@@ -60,16 +60,18 @@ export function useChatQueueActions(
     result.then(settle, settle);
     return result;
   };
-  const save = (operation: Extract<ChatQueueOperation, { type: 'edit' }>) => {
-    const { id, text, tokens, attachments } = operation;
-    const next = available.map((entry) => {
-      if (entry.id !== id) return entry;
-      const edited = { ...entry, text, tokens };
-      if (attachments.length || entry.attachments) edited.attachments = attachments;
-      return edited;
+  const save =
+    onQueueChange &&
+    ((operation: Extract<ChatQueueOperation, { type: 'edit' }>) => {
+      const { id, text, tokens, attachments } = operation;
+      const next = available.map((entry) => {
+        if (entry.id !== id) return entry;
+        const edited = { ...entry, text, tokens };
+        if (attachments.length || entry.attachments) edited.attachments = attachments;
+        return edited;
+      });
+      return hold(operation, onQueueChange(next, operation));
     });
-    return hold(operation, onQueueChange?.(next, operation));
-  };
   const remove = (id: string) => {
     const next = available.filter((item) => item.id !== id);
     const operation = { type: 'remove', id } as const;

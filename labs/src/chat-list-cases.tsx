@@ -91,6 +91,7 @@ function HistoryDemo() {
             shown < all.length ? () => setShown((count) => count + historyPage) : undefined
           }
           showEdgeFades={showEdgeFades || undefined}
+          hasContextMenu={(conversation) => !conversation.activity}
           renderContextMenu={(conversation) => (
             <HistoryMenu onDelete={() => remove(conversation.id)} />
           )}
@@ -256,7 +257,6 @@ function SlowHistory() {
   const [isLoading, setIsLoading] = useState(false);
   const reload = async () => {
     setIsLoading(true);
-    setShown(0);
     await wait();
     setShown(historyPage);
     setIsLoading(false);
@@ -315,7 +315,7 @@ export function ChatListCases() {
     <div data-lab-family="chat-list">
       <LabSection
         title="History"
-        description="An assistant's chat history: a New chat row, the Recents heading and titles only. The first conversation's assistant is working: its dots pulse and its name says Working. Every row but the second carries the history mark, read in its name as Earlier versions. A row's context menu (a secondary click, a long touch, the Context Menu key or Shift+F10) renames or deletes it. The Load more row adds ten conversations at a time. Turn on Fade the last rows to fade the two rows above Load more while more conversations can load."
+        description="The first conversation is still working and keeps the browser’s menu. On the other rows, open the context menu with a secondary click, long touch, the Context Menu key or Shift+F10 to rename or delete a conversation. Load more adds ten at a time. Turn on Fade the last rows to fade the last two rows while more conversations can load."
       >
         <HistoryDemo />
       </LabSection>
@@ -354,7 +354,7 @@ export function ChatListCases() {
       </LabSection>
       <LabSection
         title="A slow host"
-        description="Reload the history to see the first page load for a second and a half under isLoading. Each Load more returns a promise that settles as slowly; until it does, placeholder rows follow the rows and the Load more row is pending."
+        description="Reload the history to replace the rows with placeholders while the host retains the old data. Load more keeps the existing rows visible and adds placeholders until the promise settles."
       >
         <SlowHistory />
       </LabSection>

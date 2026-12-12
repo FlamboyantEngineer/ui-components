@@ -2,6 +2,7 @@
 
 import { type FocusEvent, type Ref, useCallback, useRef } from 'react';
 import type { CallbackResult } from '../../../core/props.js';
+import type { DraftSession } from '../../../utils/use-draft-submission.js';
 import type { AvatarIdentity } from '../../avatar/avatar.js';
 import { ComposerFrame } from '../composer-frame.js';
 import { composerHooks as hooks } from '../composer-hooks.js';
@@ -158,6 +159,13 @@ const richFormat: ComposerFormat<MessageComposerMessage> = {
  * token ranges.
  */
 export function RichMessageComposer(props: RichMessageComposerProps) {
+  return <RichComposer {...props} />;
+}
+
+/** Chat supplies a reply session so acceptance can clear its quote and text atomically. */
+export function RichComposer(
+  props: RichMessageComposerProps & { draftSession?: DraftSession | undefined },
+) {
   const { isPending = false, isDisabled = false } = props;
   const state = useComposerState({
     ...props,

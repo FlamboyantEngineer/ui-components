@@ -9,10 +9,8 @@ import type {
   ChatTextToken,
 } from './chat-parts.js';
 import type { ChatReaderResponse } from './chat-reply.js';
+import type { ChatRequests } from './chat-requests.js';
 import type { ChatStreamEvent } from './chat-stream.js';
-
-/** Carries the controller's reset boundary through callbacks passed to Chat. */
-export const responseConversation = Symbol();
 
 /** How the controller's `send` and `sendNow` take a message. */
 export interface ChatSendOptions {
@@ -67,16 +65,23 @@ export interface ChatUploadContext {
   onProgress: (progress: number) => void;
 }
 
-/** Uploads a file the reader attached and resolves with what the attachment gains, such as its `url`. */
+type UploadStateField = 'id' | 'status' | 'progress' | 'error';
+
+/** Metadata returned by the host, including an optional `remoteId` for the stored file. */
+export type ChatUploadResult = Partial<Omit<AttachmentData, UploadStateField>> & {
+  [field in UploadStateField]?: never;
+};
+
+/** Resolves with the uploaded file's metadata. Reject to report an upload failure. */
 export type ChatUploadFunction = (
   file: File,
   context: ChatUploadContext,
-) => Promise<Partial<AttachmentData>>;
+) => Promise<ChatUploadResult>;
 
 /** The controller's state, which the hook renders. */
 export interface ChatControllerState {
   /** Changes on reset even when the host reuses every message and request id. */
-  conversation: symbol;
+  conversation: string;
   messages: readonly ChatMessageData[];
   /** A reply is running. */
   isPending: boolean;
@@ -113,8 +118,6 @@ export interface ChatRun {
   readonly awaited: Map<string, ChatReaderResponse['type']>;
   /** When each reasoning part and tool call started. */
   readonly starts: Map<string, number>;
-  /** A response the stream did not await was given, so the reply continues once it ends. */
-  needsContinuation: boolean;
   /** The reply with the events streamed since the last write to the conversation, if any. */
   pending: ChatMessageData | undefined;
   /** Cancels the scheduled write of `pending`. */
@@ -126,8 +129,6 @@ export interface ChatSettled {
   replyId: string;
   /** It ended by itself rather than stopping or failing. */
   isComplete: boolean;
-  /** It holds responses it has not streamed on from yet. */
-  needsContinuation: boolean;
 }
 
 /** The state the controller's modules share. */
@@ -136,6 +137,12 @@ export interface ChatEngineContext {
   readonly getConfig: () => ChatEngineConfig;
   readonly createId: () => string;
   readonly uploads: Map<string, { file: File; controller: AbortController }>;
+  /** Responses to other replies wait here until the active stream succeeds. */
+  readonly continuations: Map<string, Set<string>>;
+  readonly requests: ChatRequests;
+  isResetting: boolean;
+  /** First events of unfinished calls, by reply and call ID. */
+  readonly callStarts: Map<string, Map<string, number>>;
   run: ChatRun | undefined;
   /** The queued message the reader edits, which neither goes out nor steers until the edit ends. */
   editingQueuedId: string | undefined;
@@ -196,17 +203,26 @@ export function patchState(engine: ChatEngineContext, patch: Partial<ChatControl
   engine.store.set({ ...engine.store.get(), ...patch });
 }
 
-/** Applies `update` to the message `id`, when the conversation still holds it. */
+export function replaceMessage(
+  messages: readonly ChatMessageData[],
+  id: string,
+  update: (message: ChatMessageData) => ChatMessageData,
+): readonly ChatMessageData[] {
+  const index = messages.findLastIndex((message) => message.id === id);
+  const message = messages[index];
+  if (!message) return messages;
+  const next = update(message);
+  return next === message ? messages : messages.with(index, next);
+}
+
 export function updateMessage(
   engine: ChatEngineContext,
   id: string,
   update: (message: ChatMessageData) => ChatMessageData,
 ) {
   const { messages } = engine.store.get();
-  if (!messages.some((message) => message.id === id)) return;
-  patchState(engine, {
-    messages: messages.map((message) => (message.id === id ? update(message) : message)),
-  });
+  const next = replaceMessage(messages, id, update);
+  if (next !== messages) patchState(engine, { messages: next });
 }
 
 /** The tools the reader always allows: the host's, else the controller's own. */

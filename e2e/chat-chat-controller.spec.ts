@@ -34,6 +34,23 @@ test.describe('Chat Controller lab', () => {
     ).toContainText('Black bean chili takes an hour.');
     await lab.expectAccessible();
   });
+  test('UIC-CHAT-15.1 expires a saved follow-up on reset and accepts a new one', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('chat-controller');
+    const save = demo(page).getByRole('button', { name: 'Save a follow-up' });
+    const run = demo(page).getByRole('button', { name: 'Run saved follow-up' });
+    await save.click();
+    await demo(page).getByRole('button', { name: 'Load the soup conversation' }).click();
+    await run.click();
+    await expect(save).toBeVisible();
+    await expect(transcript(page).getByRole('article')).toHaveCount(2);
+    await expect(transcript(page)).toContainText('Lentil soup');
+    await save.click();
+    await run.click();
+    await expect(transcript(page).getByText('Any other ideas?')).toBeVisible();
+  });
   test('UIC-CHAT-12.3 stops a streaming reply and keeps its text', async ({ page, lab }) => {
     await lab.open('chat-controller');
     await sendMessage(page, 'How do I cook black beans?');

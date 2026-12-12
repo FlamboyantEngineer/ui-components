@@ -19,6 +19,7 @@ import { StarGlyph } from '../../src/core/glyphs.js';
 import {
   assistantPeople,
   getLabNow,
+  pairPeople,
   plannerId,
   readerId,
   sentMessage,
@@ -112,11 +113,14 @@ function ComposerHooks() {
           participants={assistantPeople}
           currentUserId={readerId}
           getNow={getLabNow}
-          composerInputId={composerId}
-          onComposerPaste={paste.onPaste}
-          onComposerSelectionChange={setSelection}
-          triggers={triggers}
-          onSend={({ text, tokens }) => setMessages((list) => [...list, sentMessage(text, tokens)])}
+          composer={{
+            composerInputId: composerId,
+            onComposerPaste: paste.onPaste,
+            onComposerSelectionChange: setSelection,
+            triggers,
+            onSend: ({ text, tokens }) =>
+              setMessages((list) => [...list, sentMessage(text, tokens)]),
+          }}
         />
       </div>
       <LabOutput name="pasted">{paste.pasted}</LabOutput>
@@ -190,6 +194,63 @@ function questionMessages(mark: string): ChatMessageData[] {
   ];
 }
 
+function EditAndReply() {
+  const [enabled, setEnabled] = useState(true);
+  const [canSave, setCanSave] = useState(true);
+  const [removed, setRemoved] = useState(false);
+  const [text, setText] = useState('Shall we meet by the river?');
+  const [draft, setDraft] = useState('');
+  const [sent, setSent] = useState('');
+  const message = textMessage({
+    id: 'meeting',
+    authorId: readerId,
+    time: '2026-04-20T10:00:00',
+    text,
+    isDeleted: removed,
+  });
+  return (
+    <div data-lab-demo="edit-and-reply">
+      <Button size="sm" onPress={() => setEnabled(!enabled)}>
+        {enabled ? 'Hide composer' : 'Show composer'}
+      </Button>
+      <Button size="sm" onPress={() => setCanSave(!canSave)}>
+        {canSave ? 'Pause editing' : 'Resume editing'}
+      </Button>
+      <Button size="sm" onPress={() => setRemoved(!removed)}>
+        {removed ? 'Restore message' : 'Mark message deleted'}
+      </Button>
+      <div style={{ height: 340 }}>
+        <Chat
+          aria-label="Meeting point"
+          conversationId="meeting-point"
+          messages={[message]}
+          participants={pairPeople}
+          currentUserId={readerId}
+          getNow={getLabNow}
+          composer={
+            enabled
+              ? {
+                  allowsReply: true,
+                  attachments: [{ id: 'map', name: 'Map.pdf', mediaType: 'application/pdf' }],
+                  onDraftChange: (next) => setDraft(next.text),
+                  onEdit: canSave ? (_, next) => setText(next) : undefined,
+                  onSend: async (next) => {
+                    await new Promise((resolve) => {
+                      setTimeout(resolve, 2000);
+                    });
+                    setSent(next.replyTo ? `Quoted reply · ${next.text}` : next.text);
+                  },
+                }
+              : undefined
+          }
+        />
+      </div>
+      <LabOutput name="meeting-draft">{draft}</LabOutput>
+      <LabOutput name="meeting-sent">{sent}</LabOutput>
+    </div>
+  );
+}
+
 export function ChatComposerOptionsCases() {
   return (
     <>
@@ -198,6 +259,12 @@ export function ChatComposerOptionsCases() {
         description="composerInputId gives the composer's text box an id, which Write a message, outside the chat, focuses. onComposerPaste sees each paste first: it refuses a card number (1234 5678 9012 3456), turns a link such as https://example.test/trip/porto into a reference, and leaves other text alone. onComposerSelectionChange reports the selection, and triggers adds the host's % vocabulary of neighbourhoods."
       >
         <ComposerHooks />
+      </LabSection>
+      <LabSection
+        title="Editing and replying"
+        description="Start an edit, then pause saving or mark the message deleted. The PDF belongs to the draft and returns when editing ends. Reply and retype the same words during the two-second acceptance delay to keep the quote. Hiding the composer ends either session."
+      >
+        <EditAndReply />
       </LabSection>
       <LabSection
         title="Message menu icons"

@@ -4,6 +4,7 @@ import { render } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { vi } from 'vitest';
 import { Chat, type ChatProps } from '../src/components/chat/chat.js';
+import type { ChatComposerOptions } from '../src/components/chat/chat-composer.js';
 import type {
   ChatMessageData,
   ChatPart,
@@ -44,8 +45,11 @@ export const conversation: ChatMessageData[] = [
   message('m3', 'ben', { text: 'I will bring **snacks**.', createdAt: '2026-04-20T10:10:00' }),
 ];
 
+/** Test overrides apply to the selected chat and its composer independently. */
+export type TestChatProps = Partial<ChatProps> & ChatComposerOptions;
+
 /** A chat between the fixture's people about the fixture's conversation, unless props say. */
-export function TestChat(props: Partial<ChatProps>) {
+export function TestChat(props: TestChatProps) {
   return (
     <Chat
       messages={conversation}
@@ -53,6 +57,7 @@ export function TestChat(props: Partial<ChatProps>) {
       currentUserId="sam"
       getNow={getNow}
       {...props}
+      composer={props.composer ?? (props.onSend ? { ...props, onSend: props.onSend } : undefined)}
     />
   );
 }
@@ -61,7 +66,7 @@ export function TestChat(props: Partial<ChatProps>) {
  * Renders a chat (between people unless the props say), recording each callback; `rerenderWith`
  * renders it again with other props and the same callbacks.
  */
-export function renderChat(props: Partial<ChatProps> = {}) {
+export function renderChat(props: TestChatProps = {}) {
   const user = userEvent.setup();
   const callbacks = {
     onSend: vi.fn(),
@@ -72,7 +77,7 @@ export function renderChat(props: Partial<ChatProps> = {}) {
     onRetry: vi.fn(),
   };
   const view = render(<TestChat allowsReply {...callbacks} {...props} />);
-  const rerenderWith = (next: Partial<ChatProps>) =>
+  const rerenderWith = (next: TestChatProps) =>
     view.rerender(<TestChat allowsReply {...callbacks} {...next} />);
   return { ...view, user, rerenderWith, ...callbacks };
 }

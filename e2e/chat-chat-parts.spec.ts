@@ -312,14 +312,30 @@ test.describe('Chat Parts lab', () => {
     await expect(last.getByRole('group', { name: 'Result' })).toContainText('Built in 2.4 s');
     await lab.expectAccessible('[data-lab-section="Working session"]');
   });
-  test('UIC-CHAT-30.1 keeps the reader’s choices across a remount', async ({ page, lab }) => {
+  test('UIC-CHAT-28.2 UIC-CHAT-30.1 UIC-CHAT-38.1 keeps the reader’s choices across a remount', async ({
+    page,
+    lab,
+  }) => {
     await lab.open('chat-parts');
     const kept = demo(page, 'kept-expansion');
     const group = kept.getByRole('button', { name: 'Fetched a page' });
     await expect(group).toHaveAttribute('aria-expanded', 'true');
     await group.click();
-    await expect(kept.locator('[data-lab-expanded]')).toHaveText('{"steps:r1":false,"r1":true}');
+    await expect(kept.locator('[data-lab-expanded]')).toHaveText(
+      '{"parts":{"r1":true},"groups":{"r1":false}}',
+    );
+    const sources = kept.getByRole('button', { name: 'Sources (1)' });
+    await sources.first().click();
+    await sources.last().click();
+    const lists = kept.getByRole('list', { name: 'Sources (1)' });
+    await expect(lists.first()).toHaveAttribute('start', '1');
+    await expect(lists.last()).toHaveAttribute('start', '2');
+    await expect(kept.getByRole('link', { name: /^Source 1:/ })).toHaveCount(2);
     await kept.getByRole('button', { name: 'Remount' }).click();
+    await expect(lists).toHaveCount(2);
+    await expect(group).toHaveAttribute('aria-expanded', 'false');
+    await kept.getByRole('button', { name: 'Forget the choices' }).click();
+    await expect(lists).toHaveCount(0);
     await expect(kept.getByRole('button', { name: 'Fetched a page' })).toHaveAttribute(
       'aria-expanded',
       'false',

@@ -1,4 +1,5 @@
 export type {
+  ChatComposerConfig,
   ChatComposerContent,
   ChatComposerEditResult,
   ChatComposerHandle,
@@ -24,6 +25,7 @@ export type {
 export type {
   ChatApprovalResponse,
   ChatController,
+  ChatControllerComposer,
   ChatControllerOptions,
   ChatControllerProps,
   ChatControllerReaction,
@@ -40,6 +42,7 @@ export type {
   ChatStreamEventType,
   ChatUploadContext,
   ChatUploadFunction,
+  ChatUploadResult,
 } from './chat-controller.js';
 export { useChatController } from './chat-controller.js';
 export type {
@@ -77,6 +80,7 @@ export type {
   ChatPart,
   ChatParticipant,
   ChatParticipantKind,
+  ChatPartsExpansion,
   ChatPartsProps,
   ChatPartType,
   ChatPlanPart,

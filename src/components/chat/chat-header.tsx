@@ -2,8 +2,10 @@
 
 import type { ReactNode } from 'react';
 import type { BaseProps, RefProps } from '../../core/props.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings } from '../../core/strings/index.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
-import { Avatar, splitAvatarIdentity } from '../avatar/avatar.js';
+import { Avatar, resolveStatusLabel, splitAvatarIdentity } from '../avatar/avatar.js';
 import { AvatarGroup, type AvatarGroupPerson } from '../avatar-group/avatar-group.js';
 import { useHeadingLevel } from '../section-header/section-header.js';
 import { chatHeaderHooks as hooks } from './chat-hooks.js';
@@ -30,20 +32,24 @@ export interface ChatHeaderProps extends RefProps<HTMLDivElement>, BaseProps {
 }
 
 /** A participant as a person of an avatar group, their presence in words as the second line. */
-function toGroupPerson(participant: ChatParticipant): AvatarGroupPerson {
-  const [identity, { statusLabel }] = splitAvatarIdentity(toMessageAuthor(participant));
-  return { ...identity, id: participant.id, description: statusLabel };
+function toGroupPerson(
+  participant: ChatParticipant,
+  strings: Parameters<typeof resolveStatusLabel>[1],
+): AvatarGroupPerson {
+  const [identity, presence] = splitAvatarIdentity(toMessageAuthor(participant));
+  return { ...identity, id: participant.id, description: resolveStatusLabel(presence, strings) };
 }
 
 /** The other participants' avatars: one with their presence, or a stack that lists everyone. */
 function HeaderAvatar({ participants }: { participants: readonly ChatParticipant[] }) {
+  const strings = useText(commonStrings);
   const [only] = participants;
   const className = hooks.slotClass('avatar');
   if (!only) return null;
   if (participants.length > 1) {
     return (
       <AvatarGroup
-        people={participants.map(toGroupPerson)}
+        people={participants.map((participant) => toGroupPerson(participant, strings))}
         maxVisible={3}
         size="sm"
         showsList
@@ -85,7 +91,7 @@ export function ChatHeader({
     <div ref={ref} id={id} {...hooks.root({ className, props: rest })}>
       {showIdentity ? <HeaderAvatar participants={participants} /> : null}
       <div {...hooks.slot('text')}>
-        <Heading {...hooks.slot('title')}>{title}</Heading>
+        {title.trim() ? <Heading {...hooks.slot('title')}>{title}</Heading> : null}
         {status ? (
           <div {...hooks.slot('status')} aria-hidden="true">
             {status}

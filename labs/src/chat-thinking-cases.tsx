@@ -62,8 +62,7 @@ function ThinkingSample({ state }: { state: ThinkingState }) {
         scrollMode="follow"
         thinkingText={state === 'custom text' || state === 'custom icon' ? 'Pondering…' : undefined}
         thinkingIcon={state === 'custom icon' ? sparkle : undefined}
-        placeholder="Ask the trip planner…"
-        onSend={() => undefined}
+        composer={{ placeholder: 'Ask the trip planner…', onSend: () => undefined }}
       />
     </div>
   );

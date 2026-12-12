@@ -83,19 +83,22 @@ function EverythingDemo() {
       <div style={{ height: 680 }}>
         <Chat
           {...chatProps}
-          composerEndControls={<ChatModelPicker {...modelPicker} />}
           participants={everythingPeople}
           currentUserId={readerId}
           conversationId="lab-everything"
           title="Lisbon weekend"
           showSearch
-          placeholder="Message the team, or type / for the trip planner"
-          commands={plannerCommands}
           toolRenderers={{ get_weather: forecastRenderer }}
           renderPart={renderLabPart}
           readPositions={everythingReadPositions}
           firstUnreadId={everythingFirstUnread}
           onRead={setLastRead}
+          composer={{
+            ...chatProps.composer,
+            composerEndControls: <ChatModelPicker {...modelPicker} />,
+            placeholder: 'Message the team, or type / for the trip planner',
+            commands: plannerCommands,
+          }}
         />
       </div>
       <p>

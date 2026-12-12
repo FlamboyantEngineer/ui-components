@@ -5,6 +5,7 @@ import type { CodeBlockData } from '../code-block/code-block.js';
 import type { ChatPlanStep, ChatPlanStepStatus } from './chat-activity.js';
 import type { ChatMessageData, ChatPart } from './chat-parts.js';
 import type { ChatQuestionItem } from './chat-question.js';
+import { hasSameInputs } from './chat-requests.js';
 import type { ChatSource } from './chat-sources.js';
 import {
   addPart,
@@ -27,7 +28,7 @@ export type ChatStreamEvent =
   | { type: 'reasoning-delta'; id: string; text: string }
   /** Completes the reasoning part `id`, timed by the controller when `durationMs` is missing. */
   | { type: 'reasoning-end'; id: string; durationMs?: number | undefined }
-  /** Starts the tool call `id`, running, or updates its name, label, target, kind and arguments. */
+  /** Starts or updates a call. After an approval request only presentation can change. */
   | {
       type: 'tool-call';
       id: string;
@@ -147,19 +148,32 @@ function appendReasoning(
 /** Starts a tool call, running, or updates the name, label and arguments of the one with its id. */
 function upsertToolCall(
   message: ChatMessageData,
-  { type: _type, ...call }: EventOf<'tool-call'>,
+  event: EventOf<'tool-call'>,
   context: ChatStreamContext,
 ) {
-  if (!message.parts.some((part) => part.type === 'tool-call' && part.id === call.id)) {
+  // A host may yield an entire card. Its status, approval and result belong to the controller.
+  const call: Omit<EventOf<'tool-call'>, 'type'> = { id: event.id, name: event.name };
+  if ('target' in event) call.target = event.target;
+  if ('label' in event) call.label = event.label;
+  if ('args' in event) call.args = event.args;
+  if ('kind' in event) call.kind = event.kind;
+  const index = message.parts.findIndex((part) => part.type === 'tool-call' && part.id === call.id);
+  const original = message.parts[index];
+  if (original?.type !== 'tool-call') {
     return withParts(
       message,
       addPart(message.parts, { type: 'tool-call', status: 'running', ...call }, context),
     );
   }
-  return withParts(
-    message,
-    updatePart(message.parts, { type: 'tool-call', id: call.id }, (part) => ({ ...part, ...call })),
-  );
+  const next = { ...original, ...call };
+  // Arguments can be arbitrary host values. Reuse their immutable identity after requesting approval.
+  if (
+    (original.approval || original.status === 'approval-requested') &&
+    !hasSameInputs(original, next)
+  ) {
+    throw new Error('A changed tool call requires a new ID after an approval request.');
+  }
+  return withParts(message, message.parts.with(index, next));
 }
 
 const handlers = {

@@ -535,3 +535,15 @@ describe('RichMessageComposer', () => {
     expect(box().querySelector('.ui-message-composer__pill')).toHaveTextContent('@Maria Santos');
   });
 });
+
+it('UIC-MESSAGE-COMPOSER-1.2 UIC-MESSAGE-COMPOSER-4.8 preserves rich text without a submit handler', async () => {
+  const onChange = vi.fn();
+  const { user } = renderComposer({ onChange, onSubmit: undefined });
+  await user.click(box());
+  await user.keyboard('Draft{Enter}');
+  const send = screen.getByRole('button', { name: 'Send' });
+  expect(send).toHaveAttribute('aria-disabled', 'true');
+  await user.click(send);
+  expect(box()).toHaveTextContent('Draft');
+  expect(onChange).not.toHaveBeenCalledWith({ text: '', tokens: [] });
+});

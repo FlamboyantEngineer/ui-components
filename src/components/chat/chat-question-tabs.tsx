@@ -2,10 +2,10 @@
 
 import { type ReactNode, useId } from 'react';
 import { CheckGlyph } from '../../core/glyphs.js';
-import type { Key } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { chatQuestionStrings } from '../../core/strings/index.js';
 import { readOwn } from '../../utils/read-own.js';
+import { useFocusHandover } from '../../utils/use-focus-handover.js';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../tabs/tabs.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
 import {
@@ -22,8 +22,7 @@ interface QuestionTabsProps {
   /** The shown question's position from 0. */
   step: number;
   answeredMark: ChatQuestionAnsweredMark;
-  /** Shows the question at a position, chosen by its tab. */
-  onSelect: (step: number) => void;
+  onSelect: (id: string) => void;
   /** The shown question. */
   children: ReactNode;
 }
@@ -44,16 +43,20 @@ export function QuestionTabs({
   const strings = useText(chatQuestionStrings);
   const answeredId = useId();
   const current = questions[step];
-  const select = (key: Key) => {
-    const index = questions.findIndex((item) => item.id === key);
-    if (index !== -1) onSelect(index);
-  };
+  const handover = useFocusHandover<HTMLDivElement>((parent) =>
+    parent
+      ?.closest('form')
+      ?.querySelector<HTMLElement>(
+        `[role="tab"][aria-selected="true"], .${hooks.slotClass('dismiss')}`,
+      ),
+  );
+  if (!current) return null;
   return (
     <Tabs
       className={hooks.slotClass('tabs')}
       size="sm"
-      selectedKey={current?.id}
-      onSelectionChange={select}
+      selectedKey={current.id}
+      onSelectionChange={(key) => onSelect(String(key))}
     >
       <TabsList aria-label={strings.questionSteps} scrollButtons>
         {questions.map((item, index) => {
@@ -61,6 +64,7 @@ export function QuestionTabs({
           return (
             <TabsTrigger
               key={item.id}
+              ref={handover}
               id={item.id}
               {...hooks.slot('tab', { answered: isAnswered })}
               icon={isAnswered && answeredMark === 'icon' ? CheckGlyph : undefined}
@@ -82,8 +86,8 @@ export function QuestionTabs({
       </span>
       {/* One panel per tab, as the tabs register them by key; only the selected one renders. */}
       {questions.map((item) => (
-        <TabsContent key={item.id} id={item.id} className={hooks.slotClass('panel')}>
-          {item.id === current?.id ? children : null}
+        <TabsContent ref={handover} key={item.id} id={item.id} className={hooks.slotClass('panel')}>
+          {item.id === current.id ? children : null}
         </TabsContent>
       ))}
     </Tabs>

@@ -98,7 +98,7 @@ describe('useChatController runs', () => {
   it('UIC-CHAT-12.1 sends a blank message the composer lets through, and one sent with allowsEmpty', async () => {
     const { result, at, send } = renderController();
     // The chat's composer sends a blank message only with allowsEmptySubmit: the controller takes it.
-    act(() => result.current.props.onSend({ text: '' }));
+    act(() => result.current.props.composer.onSend({ text: '' }));
     expect(send).toHaveBeenCalledTimes(1);
     expect(result.current.messages[0]).toMatchObject({ authorId: 'ana', parts: [] });
     at().end();
@@ -249,7 +249,7 @@ describe('useChatController runs', () => {
     act(() => result.current.send({ text: 'Third' }));
     expect(send).toHaveBeenCalledTimes(1);
     expect(result.current.queue.map((entry) => entry.text)).toEqual(['Second', 'Third']);
-    expect(result.current.props.queue).toBe(result.current.queue);
+    expect(result.current.props.composer.queue).toBe(result.current.queue);
 
     await push(at(), { type: 'finish' });
     expect(send).toHaveBeenCalledTimes(2);
@@ -267,7 +267,7 @@ describe('useChatController runs', () => {
     act(() => result.current.send({ text: 'Third' }));
     const [second, third] = result.current.queue;
     act(() =>
-      result.current.props.onQueueChange([
+      result.current.props.composer.onQueueChange([
         { ...requireDefined(third), text: 'Third, edited' },
         requireDefined(second),
       ]),
@@ -310,7 +310,7 @@ describe('useChatController runs', () => {
     act(() => result.current.send({ text: 'Second' }));
     act(() => result.current.send({ text: '@Ana third', tokens: [ana] }));
     const third = requireDefined(result.current.queue[1]);
-    act(() => result.current.props.onSteer(third.id));
+    act(() => result.current.props.composer.onSteer(third.id));
     expect(send).toHaveBeenCalledTimes(2);
     expect(at().messages.at(-1)?.parts).toEqual([
       { type: 'text', text: '@Ana third', tokens: [ana] },
@@ -336,7 +336,7 @@ describe('useChatController runs', () => {
     act(() => result.current.send({ text: 'Third' }));
     const second = requireDefined(result.current.queue[0]);
     const third = requireDefined(result.current.queue[1]);
-    act(() => result.current.props.onQueuedEditChange(second.id));
+    act(() => result.current.props.composer.onQueuedEditChange(second.id));
     await push(at(), { type: 'finish' });
     expect(send).toHaveBeenCalledTimes(1);
     act(() => result.current.steer(second.id));
@@ -347,8 +347,8 @@ describe('useChatController runs', () => {
     expect(at().messages.at(-1)?.parts).toEqual([{ type: 'text', text: 'Third' }]);
     await push(at(), { type: 'finish' });
     expect(send).toHaveBeenCalledTimes(2);
-    act(() => result.current.props.onQueueChange([{ ...second, text: 'Second, edited' }]));
-    act(() => result.current.props.onQueuedEditChange(undefined));
+    act(() => result.current.props.composer.onQueueChange([{ ...second, text: 'Second, edited' }]));
+    act(() => result.current.props.composer.onQueuedEditChange(undefined));
     expect(send).toHaveBeenCalledTimes(3);
     expect(at().messages.at(-1)?.parts).toEqual([{ type: 'text', text: 'Second, edited' }]);
     expect(result.current.queue).toEqual([]);
@@ -365,11 +365,11 @@ describe('useChatController runs', () => {
       });
       const second = requireDefined(result.current.queue[0]);
       const third = requireDefined(result.current.queue[1]);
-      act(() => result.current.props.onQueuedEditChange(second.id));
+      act(() => result.current.props.composer.onQueuedEditChange(second.id));
       await push(at(), { type: 'finish' });
       expect(send).toHaveBeenCalledTimes(1);
       const held = change === 'reordering' ? [second] : [];
-      act(() => result.current.props.onQueueChange([third, ...held]));
+      act(() => result.current.props.composer.onQueueChange([third, ...held]));
       expect(send).toHaveBeenCalledTimes(2);
       expect(at().messages.at(-1)?.parts).toEqual([{ type: 'text', text: 'Third' }]);
       await push(at(), { type: 'finish' });
@@ -385,13 +385,13 @@ describe('useChatController runs', () => {
     act(() => result.current.send({ text: 'Third' }));
     const second = requireDefined(result.current.queue[0]);
     const third = requireDefined(result.current.queue[1]);
-    act(() => result.current.props.onQueuedEditChange(second.id));
+    act(() => result.current.props.composer.onQueuedEditChange(second.id));
     // The queue waits for the edit, then another reply starts and the reader stops it.
     await push(at(), { type: 'finish' });
     act(() => result.current.steer(third.id));
     act(() => result.current.stop());
     expect(send).toHaveBeenCalledTimes(2);
-    act(() => result.current.props.onQueuedEditChange(undefined));
+    act(() => result.current.props.composer.onQueuedEditChange(undefined));
     expect(send).toHaveBeenCalledTimes(2);
     expect(result.current.queue.map((entry) => entry.text)).toEqual(['Second']);
   });
@@ -401,11 +401,13 @@ describe('useChatController runs', () => {
     act(() => result.current.send({ text: 'First' }));
     act(() => result.current.send({ text: 'Second' }));
     act(() => result.current.send({ text: 'Third' }));
-    act(() => result.current.props.onQueuedEditChange(requireDefined(result.current.queue[1]).id));
+    act(() =>
+      result.current.props.composer.onQueuedEditChange(requireDefined(result.current.queue[1]).id),
+    );
     await push(at(), { type: 'finish' });
     expect(send).toHaveBeenCalledTimes(2);
     expect(at().messages.at(-1)?.parts).toEqual([{ type: 'text', text: 'Second' }]);
-    act(() => result.current.props.onQueuedEditChange(undefined));
+    act(() => result.current.props.composer.onQueuedEditChange(undefined));
     expect(send).toHaveBeenCalledTimes(2);
   });
 
@@ -417,12 +419,12 @@ describe('useChatController runs', () => {
         { ...textMessage('m3', 'ana', 'Gone'), isDeleted: true },
       ],
     });
-    expect(result.current.props.history).toEqual([{ text: 'Hello', tokens: [] }]);
+    expect(result.current.props.composer.history).toEqual([{ text: 'Hello', tokens: [] }]);
     const command = { start: 0, end: 4, kind: 'command', id: 'plan', label: '/plan' } as const;
     act(() => result.current.send({ text: '/plan dinner', tokens: [command] }));
     await push(at(), { type: 'finish' });
     // A sent command comes back as the composer's pill, by its bare label.
-    expect(result.current.props.history).toEqual([
+    expect(result.current.props.composer.history).toEqual([
       { text: 'Hello', tokens: [] },
       { text: '/plan dinner', tokens: [{ ...command, label: 'plan' }] },
     ]);
@@ -433,9 +435,9 @@ describe('useChatController runs', () => {
       initialMessages: [textMessage('first', 'ana', 'Earlier')],
     });
     act(() => result.current.send({ text: 'Next' }));
-    const history = result.current.props.history;
+    const history = result.current.props.composer.history;
     await push(at(), { type: 'text-delta', text: 'A reply' });
-    expect(result.current.props.history).toBe(history);
+    expect(result.current.props.composer.history).toBe(history);
 
     act(() => {
       result.current.updateMessages((messages) =>
@@ -444,11 +446,11 @@ describe('useChatController runs', () => {
         ),
       );
     });
-    expect(result.current.props.history).toEqual([
+    expect(result.current.props.composer.history).toEqual([
       { text: 'Earlier, edited', tokens: [] },
       { text: 'Next', tokens: [] },
     ]);
-    expect(result.current.props.history[1]).toBe(history[1]);
+    expect(result.current.props.composer.history[1]).toBe(history[1]);
   });
 
   it('UIC-CHAT-12.7 times reasoning and tool calls the stream leaves untimed, by the provider clock', async () => {
@@ -493,31 +495,31 @@ describe('useChatController runs', () => {
     );
     const file = new File(['pixels'], 'soup.png');
     const notes = new File(['text'], 'notes.txt');
-    act(() => result.current.props.onAttach?.([file, notes]));
+    act(() => result.current.props.composer.onAttach?.([file, notes]));
     await settle();
     mode = 'hidden';
     rerender();
     expect(calls[0]?.[1].signal.aborted).toBe(true);
     mode = 'visible';
     rerender();
-    expect(result.current.props.attachments).toMatchObject([
+    expect(result.current.props.composer.attachments).toMatchObject([
       { status: 'error' },
       { status: 'complete' },
     ]);
     expect(calls).toHaveLength(2);
-    const id = result.current.props.attachments[0]?.id ?? '';
-    act(() => result.current.props.onRetryAttachment?.(id));
+    const id = result.current.props.composer.attachments[0]?.id ?? '';
+    act(() => result.current.props.composer.onRetryAttachment?.(id));
     expect(calls[2]?.[0]).toBe(file);
     first.resolve({ url: 'late' });
     await settle();
-    expect(result.current.props.attachments[0]?.status).toBe('uploading');
+    expect(result.current.props.composer.attachments[0]?.status).toBe('uploading');
     retry.resolve({ url: 'retried' });
     await settle();
-    expect(result.current.props.attachments[0]).toMatchObject({
+    expect(result.current.props.composer.attachments[0]).toMatchObject({
       url: 'retried',
       status: 'complete',
     });
-    act(() => result.current.props.onAttach?.([notes]));
+    act(() => result.current.props.composer.onAttach?.([notes]));
     unmount();
     expect(calls[3]?.[1].signal.aborted).toBe(true);
   });
@@ -566,7 +568,7 @@ function Conversation() {
           </ChatMessage>
         ))}
       </ChatTranscript>
-      <button type="button" onClick={() => props.onSend({ text: 'Clean up my drafts' })}>
+      <button type="button" onClick={() => props.composer.onSend({ text: 'Clean up my drafts' })}>
         Send
       </button>
     </>
@@ -577,40 +579,43 @@ describe('useChatController props', () => {
   it('UIC-CHAT-15.1 hands a chat everything it needs, with stable callbacks', () => {
     const { result, rerender } = renderController({ upload: vi.fn() });
     const first = result.current.props;
-    expect(Object.keys(first).sort()).toEqual(
-      [
-        'attachments',
-        'history',
-        'isPending',
-        'messages',
-        'onAlwaysAllow',
-        'onAnswerQuestion',
-        'onApprove',
-        'onAttach',
-        'onDeny',
-        'onDismissQuestion',
-        'onQueueChange',
-        'onQueuedEditChange',
-        'onRemoveAttachment',
-        'onRetry',
-        'onRetryAttachment',
-        'onSend',
-        'onSendNow',
-        'onSteer',
-        'onStop',
-        'queue',
-      ].sort(),
-    );
+    expect(Object.keys(first).sort()).toEqual([
+      'canRetry',
+      'composer',
+      'messages',
+      'onAlwaysAllow',
+      'onAnswerQuestion',
+      'onApprove',
+      'onDeny',
+      'onDismissQuestion',
+      'onRetry',
+      'sessionKey',
+    ]);
+    expect(Object.keys(first.composer).sort()).toEqual([
+      'attachments',
+      'history',
+      'isPending',
+      'onAttach',
+      'onQueueChange',
+      'onQueuedEditChange',
+      'onRemoveAttachment',
+      'onRetryAttachment',
+      'onSend',
+      'onSendNow',
+      'onSteer',
+      'onStop',
+      'queue',
+    ]);
     rerender({ upload: vi.fn() });
     expect(result.current.props).toBe(first);
-    expect(result.current.props.onSteer).toBe(result.current.steer);
-    expect(result.current.props.onStop).toBe(result.current.stop);
-    // The composer's send callbacks keep their identity as the conversation changes.
-    const { onSend, onSendNow } = first;
+    expect(result.current.props.composer.onSteer).toBe(first.composer.onSteer);
+    expect(result.current.props.composer.onStop).toBe(first.composer.onStop);
+    // The composer's send callbacks keep their identity as the messages change within this conversation.
+    const { onSend, onSendNow } = first.composer;
     act(() => result.current.updateMessages(() => [textMessage('m1', 'ana', 'Hello')]));
     expect(result.current.props).not.toBe(first);
-    expect(result.current.props.onSend).toBe(onSend);
-    expect(result.current.props.onSendNow).toBe(onSendNow);
+    expect(result.current.props.composer.onSend).toBe(onSend);
+    expect(result.current.props.composer.onSendNow).toBe(onSendNow);
   });
 
   it('UIC-CHAT-15.3 edits the conversation while the reply and queue carry on', async () => {
@@ -668,10 +673,12 @@ describe('useChatController props', () => {
   it('UIC-CHAT-15.3 clears the edited queue id even when a new conversation reuses it', () => {
     const { result, send } = renderController();
     act(() => {
-      result.current.props.onQueueChange([{ id: 'draft', text: 'First question' }]);
-      result.current.props.onQueuedEditChange('draft');
+      result.current.props.composer.onQueueChange([{ id: 'draft', text: 'First question' }]);
+      result.current.props.composer.onQueuedEditChange('draft');
       result.current.resetConversation();
-      result.current.props.onQueueChange([{ id: 'draft', text: 'New question' }]);
+    });
+    act(() => {
+      result.current.props.composer.onQueueChange([{ id: 'draft', text: 'New question' }]);
       result.current.steer('draft');
     });
     expect(send).toHaveBeenCalledTimes(1);

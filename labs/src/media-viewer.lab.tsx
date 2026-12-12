@@ -190,6 +190,7 @@ const thumbnailButton: CSSProperties = {
 function Gallery() {
   const [selected, setSelected] = useState<Key | null>(null);
   const [shown, setShown] = useState<Key>('none');
+  const [downloaded, setDownloaded] = useState<Key>('none');
   return (
     <>
       <div style={{ display: 'flex', gap: 8 }} data-lab-gallery="photos">
@@ -218,6 +219,7 @@ function Gallery() {
       <MediaViewer
         items={photos}
         selectedKey={selected ?? undefined}
+        onDownload={setDownloaded}
         isOpen={selected !== null}
         onOpenChange={(isOpen) => {
           if (!isOpen) setSelected(null);
@@ -228,6 +230,7 @@ function Gallery() {
         }}
       />
       <LabOutput name="shown">{String(shown)}</LabOutput>
+      <LabOutput name="downloaded">{String(downloaded)}</LabOutput>
     </>
   );
 }
@@ -245,7 +248,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="Gallery"
-      description="Press a photo to open it. Arrow keys move through the set, + and - zoom, the header turns and downloads, and Escape closes."
+      description="Press a photo to open it. Arrow keys move through the set, + and - zoom and Escape closes. Download reports the current photo’s ID below the gallery."
     >
       <Gallery />
     </LabSection>

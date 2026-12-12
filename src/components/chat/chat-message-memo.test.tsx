@@ -72,7 +72,7 @@ function inlineOptions(drawn: string[], version: string, icon?: ReactNode): Part
 }
 
 describe('Chat message memoisation (UIC-CHAT-1.5)', () => {
-  it('keeps unchanged messages from rendering again when inline options are recreated', () => {
+  it('updates an unchanged message when a rendering function changes', () => {
     const drawn: string[] = [];
     const messages = [saved, streaming('Saturday')];
     const { rerenderWith } = renderChat({ ...inlineOptions(drawn, 'v1'), messages });
@@ -80,21 +80,59 @@ describe('Chat message memoisation (UIC-CHAT-1.5)', () => {
     drawn.length = 0;
 
     rerenderWith({ ...inlineOptions(drawn, 'v2'), messages });
-    expect(drawn).toEqual([]);
+    expect(drawn).toContain('saved-card');
+    expect(article('saved')).toHaveTextContent('saved-card v2');
+    expect(article('saved')).toHaveTextContent('Booking v2');
+  });
 
-    rerenderWith({ ...inlineOptions(drawn, 'v3'), messages: [saved, streaming('Saturday at')] });
+  it('keeps a stable renderer while the last reply streams and event callbacks change', () => {
+    const drawn: string[] = [];
+    const options = inlineOptions(drawn, 'stable');
+    const { rerenderWith } = renderChat({ ...options, messages: [saved, streaming('Saturday')] });
+    drawn.length = 0;
+    rerenderWith({
+      ...options,
+      onReact: () => undefined,
+      messages: [saved, streaming('Saturday at')],
+    });
     expect(drawn).toEqual(['live-card']);
-    expect(article('live')).toHaveTextContent('live-card v3');
-    expect(article('saved')).toHaveTextContent('saved-card v1');
-    expect(article('saved')).toHaveTextContent('Booking v1');
+    expect(article('live')).toHaveTextContent('Saturday at');
+  });
+
+  it('refreshes an existing tool when only its render function changes', () => {
+    const messages = [saved];
+    const options = { participants: assistantPeople, messages };
+    const { rerenderWith } = renderChat({
+      ...options,
+      toolRenderers: { book_table: { render: () => 'First booking' } },
+    });
+    expect(article('saved')).toHaveTextContent('First booking');
+    rerenderWith({
+      ...options,
+      toolRenderers: { book_table: { render: () => 'Updated booking' } },
+    });
+    expect(article('saved')).toHaveTextContent('Updated booking');
+    expect(article('saved')).not.toHaveTextContent('First booking');
+  });
+
+  it('drops a removed tool renderer when a different tool replaces it', () => {
+    const messages = [saved];
+    const options = { participants: assistantPeople, messages };
+    const renderer = { render: () => 'Booking details' };
+    const { rerenderWith } = renderChat({ ...options, toolRenderers: { book_table: renderer } });
+    expect(article('saved')).toHaveTextContent('Booking details');
+    rerenderWith({ ...options, toolRenderers: { search: renderer } });
+    expect(article('saved')).not.toHaveTextContent('Booking details');
   });
 
   it('calls the latest callback of a message that did not render again', async () => {
     const drawn: string[] = [];
     const messages = [saved];
-    const { rerenderWith, user } = renderChat({ ...inlineOptions(drawn, 'v1'), messages });
-    rerenderWith({ ...inlineOptions(drawn, 'v2'), messages });
+    const options = inlineOptions(drawn, 'v1');
+    const { rerenderWith, user } = renderChat({ ...options, messages });
     drawn.length = 0;
+    rerenderWith({ ...options, onApprove: inlineOptions(drawn, 'v2').onApprove, messages });
+    expect(drawn).toEqual([]);
     await user.click(screen.getByRole('button', { name: 'Approve' }));
     expect(drawn).toEqual(['approve book v2']);
   });
@@ -134,9 +172,10 @@ describe('Chat message memoisation (UIC-CHAT-1.5)', () => {
   it('draws a thinking icon that changes, and keeps one that draws the same', () => {
     const drawn: string[] = [];
     const messages = [saved, reply('wait', { status: 'streaming', parts: [] })];
-    const { container, rerenderWith } = renderChat({ ...inlineOptions(drawn, 'v1'), messages });
+    const options = inlineOptions(drawn, 'v1');
+    const { container, rerenderWith } = renderChat({ ...options, messages });
     drawn.length = 0;
-    rerenderWith({ ...inlineOptions(drawn, 'v2'), messages });
+    rerenderWith({ ...options, thinkingIcon: inlineOptions(drawn, 'v2').thinkingIcon, messages });
     expect(drawn).toEqual([]);
 
     const dot = (
@@ -144,7 +183,7 @@ describe('Chat message memoisation (UIC-CHAT-1.5)', () => {
         <circle r="4" />
       </svg>
     );
-    rerenderWith({ ...inlineOptions(drawn, 'v3', dot), messages });
+    rerenderWith({ ...options, thinkingIcon: dot, messages });
     expect(container.querySelector('circle')).toBeInTheDocument();
     expect(container.querySelector('path[d="M0 0h8"]')).not.toBeInTheDocument();
   });

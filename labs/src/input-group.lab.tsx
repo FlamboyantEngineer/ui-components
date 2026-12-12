@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Button } from '../../src/components/button/button.js';
 import {
   InputGroup,
   InputGroupAddon,
@@ -58,11 +59,21 @@ function Quantity() {
 }
 
 function Prompt() {
-  const [value, setValue] = useState('');
+  const [draftKey, setDraftKey] = useState<'first' | 'second'>('first');
+  const [drafts, setDrafts] = useState({ first: '', second: '' });
   const [sent, setSent] = useState('');
-  const prompt = usePromptSubmission({ value, onChange: setValue, onSubmit: setSent });
+  const value = drafts[draftKey];
+  const prompt = usePromptSubmission({
+    draftKey,
+    value,
+    onChange: (next) => setDrafts((current) => ({ ...current, [draftKey]: next })),
+    onSubmit: setSent,
+  });
   return (
     <form aria-label="Send a message" onSubmit={prompt.onSubmit}>
+      <Button size="sm" onPress={() => setDraftKey(draftKey === 'first' ? 'second' : 'first')}>
+        {draftKey === 'first' ? 'Open second draft' : 'Open first draft'}
+      </Button>
       <InputGroup>
         <InputGroupAddon align="block-start">
           <InputGroupText>At least three characters</InputGroupText>
@@ -97,7 +108,10 @@ mountLab(
     <LabSection title="Inline addons">
       <Address />
     </LabSection>
-    <LabSection title="Block addons">
+    <LabSection
+      title="Block addons"
+      description="Switch between two drafts without remounting the form. Each visit uses its own submission state through draftKey."
+    >
       <Prompt />
     </LabSection>
     <LabSection title="Button layouts">

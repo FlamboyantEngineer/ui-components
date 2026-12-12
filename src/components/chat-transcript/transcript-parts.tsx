@@ -9,10 +9,8 @@ import { requireDefined } from '../../utils/require-defined.js';
 import { Button } from '../button/button.js';
 import { Spinner } from '../progress-bar/progress-bar.js';
 import { TranscriptItemContext } from './transcript-context.js';
-import type { TranscriptOrder } from './transcript-heights.js';
 import { transcriptHooks as hooks } from './transcript-hooks.js';
-import type { TranscriptItem } from './transcript-items.js';
-import type { WindowModel } from './transcript-window.js';
+import type { TranscriptModel } from './use-transcript.js';
 
 interface TranscriptJumpProps extends RefProps<HTMLButtonElement> {
   count: number;
@@ -20,10 +18,11 @@ interface TranscriptJumpProps extends RefProps<HTMLButtonElement> {
 }
 
 /** One child, telling the message inside which child it is. */
-function renderItem(item: TranscriptItem) {
+function renderItem(model: TranscriptModel, index: number) {
+  const item = requireDefined(model.items[index]);
   return (
-    <TranscriptItemContext key={`item:${item.key}`} value={item.key}>
-      {item.node}
+    <TranscriptItemContext key={`${item.isPart ? 'part' : 'item'}:${item.key}`} value={item.key}>
+      {model.renderAt ? model.renderAt(index) : item.node}
     </TranscriptItemContext>
   );
 }
@@ -32,29 +31,20 @@ function renderItem(item: TranscriptItem) {
  * The children to draw: every one, or with virtualization the mounted ones, with a spacer as tall
  * as each run of unmounted children between them.
  */
-export function renderTranscriptItems(
-  {
-    items,
-    mounted,
-    order,
-  }: {
-    items: readonly TranscriptItem[];
-    mounted: readonly number[] | null;
-    order: TranscriptOrder;
-  },
-  model: WindowModel,
-): ReactNode[] {
-  if (!mounted) return items.map(renderItem);
+export function renderTranscriptItems(model: TranscriptModel): ReactNode[] {
+  const { items, mounted, order } = model;
+  const { windowModel } = model.runtime;
+  if (!mounted) return items.map((_, index) => renderItem(model, index));
   const nodes: ReactNode[] = [];
   const pushGap = (start: number, end: number) => {
     if (end <= start) return;
-    const height = model.gapHeight(order, start, end);
-    nodes.push(<div key={`gap:${start}`} ref={model.spacerRef} style={{ height }} />);
+    const height = windowModel.gapHeight(order, start, end);
+    nodes.push(<div key={`gap:${start}`} ref={windowModel.spacerRef} style={{ height }} />);
   };
   let next = 0;
   for (const index of mounted) {
     pushGap(next, index);
-    nodes.push(renderItem(requireDefined(items[index])));
+    nodes.push(renderItem(model, index));
     next = index + 1;
   }
   pushGap(next, items.length);

@@ -1,7 +1,6 @@
 import {
   findFirstVisible,
   isAtBottom,
-  readDistanceToBottom,
   readOffset,
   readViewportPadding,
   resolveReveal,
@@ -114,13 +113,14 @@ function fitSpacer(
 function resolveHold(
   sources: ScrollKeeperSources,
   viewport: HTMLElement,
-  { anchorKey, current }: { anchorKey: string | null; current: TranscriptHold },
+  { anchorKey, hold, known }: KeeperPosition,
 ): TranscriptHold {
   const element = anchorKey === null ? null : sources.element(anchorKey);
-  const isAtEnd = isAtBottom(viewport);
+  const isAtEnd = followsBottom(viewport, known);
   const isAtAnchor =
-    element !== null && Math.abs(resolveTopAlignment(element, viewport) - viewport.scrollTop) <= 1;
-  if (isAtAnchor && (current === 'anchor' || !isAtEnd)) return 'anchor';
+    element !== null &&
+    Math.abs(resolveTopAlignment(element, viewport) - viewport.scrollTop) < ownScrollTolerance;
+  if (isAtAnchor && (hold === 'anchor' || !isAtEnd)) return 'anchor';
   return isAtEnd ? 'bottom' : 'free';
 }
 
@@ -174,6 +174,14 @@ function remember(position: KeeperPosition, viewport: HTMLElement) {
   position.knownHeight = viewport.clientHeight;
 }
 
+/** A rounded endpoint can still be the bottom. Moving up from it deliberately releases the hold. */
+function followsBottom(viewport: HTMLElement, known: number | null) {
+  if (known !== null && known - viewport.scrollTop >= ownScrollTolerance) {
+    return isClamped(viewport, known);
+  }
+  return isAtBottom(viewport);
+}
+
 function classifyPosition(
   position: KeeperPosition,
   sources: ScrollKeeperSources,
@@ -182,10 +190,10 @@ function classifyPosition(
   const viewport = sources.viewport();
   if (!viewport) return;
   position.hold = canFollowLiveEnd
-    ? canFollowLiveEnd() && readDistanceToBottom(viewport) < ownScrollTolerance
+    ? canFollowLiveEnd() && followsBottom(viewport, position.known)
       ? 'bottom'
       : 'free'
-    : resolveHold(sources, viewport, { anchorKey: position.anchorKey, current: position.hold });
+    : resolveHold(sources, viewport, position);
   position.snapshot = readSnapshot(sources, viewport);
   remember(position, viewport);
 }

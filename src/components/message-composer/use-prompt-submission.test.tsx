@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { expect, it, vi } from 'vitest';
 import { pressComposingKeys } from '../../../test/composition.js';
+import { deferred } from '../../../test/deferred.js';
 import {
   InputGroup,
   InputGroupAddon,
@@ -131,3 +132,61 @@ it('UIC-INPUT-GROUP-2.2 blocks empty prompts and prompts while a reply is pendin
   expect(sendButton()).toBeDisabled();
   expect(onSubmit).not.toHaveBeenCalled();
 });
+
+function SharedPrompt(props: PromptSubmissionOptions) {
+  const prompt = usePromptSubmission(props);
+  return (
+    <form onSubmit={prompt.onSubmit}>
+      <textarea
+        aria-label="Message"
+        value={props.value}
+        onChange={prompt.onChange}
+        onKeyDown={prompt.onKeyDown}
+      />
+      <button type="submit" disabled={!prompt.canSubmit}>
+        Send
+      </button>
+    </form>
+  );
+}
+
+it.each(['resolve', 'reject'])(
+  'UIC-INPUT-GROUP-2.2 isolates equal drafts and their errors across visits on %s',
+  async (outcome) => {
+    const user = userEvent.setup();
+    const a = deferred();
+    const b = deferred();
+    const first = {
+      value: 'Hello',
+      draftKey: 'a',
+      onChange: vi.fn(),
+      onSubmit: () => a.promise,
+      onSubmitError: vi.fn(),
+    };
+    const second = {
+      value: 'Hello',
+      draftKey: 'b',
+      onChange: vi.fn(),
+      onSubmit: () => b.promise,
+      onSubmitError: vi.fn(),
+    };
+    const { rerender } = render(<SharedPrompt {...first} />);
+    await user.click(sendButton());
+    expect(sendButton()).toBeDisabled();
+    rerender(<SharedPrompt {...second} />);
+    expect(sendButton()).toBeEnabled();
+    await user.click(sendButton());
+    const failure = new Error('Offline');
+    await act(async () => (outcome === 'resolve' ? a.resolve() : a.reject(failure)));
+    if (outcome === 'reject') expect(first.onSubmitError).toHaveBeenCalledExactlyOnceWith(failure);
+    expect(second.onSubmitError).not.toHaveBeenCalled();
+    expect(second.onChange).not.toHaveBeenCalled();
+    expect(sendButton()).toBeDisabled();
+    rerender(<SharedPrompt {...first} />);
+    rerender(<SharedPrompt {...second} />);
+    expect(sendButton()).toBeEnabled();
+    await act(async () => b.resolve());
+    expect(second.onChange).not.toHaveBeenCalled();
+    expect(first.onChange).not.toHaveBeenCalled();
+  },
+);

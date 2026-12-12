@@ -33,8 +33,8 @@ function DrawerDemo() {
             aria-label="Conversation with the trip planner"
             participants={assistantPeople}
             currentUserId={readerId}
-            placeholder="Ask the trip planner…"
             emptyState={emptyHint}
+            composer={{ ...controller.props.composer, placeholder: 'Ask the trip planner…' }}
           />
         </div>
       </Drawer>
@@ -59,9 +59,9 @@ function LauncherDemo() {
                 aria-label="Conversation with the trip planner"
                 participants={assistantPeople}
                 currentUserId={readerId}
-                placeholder="Ask the trip planner…"
                 emptyState={emptyHint}
                 scrollMode="follow"
+                composer={{ ...controller.props.composer, placeholder: 'Ask the trip planner…' }}
               />
             </div>
           </Popover>
@@ -95,9 +95,9 @@ function TabDemo() {
               aria-label="Conversation with the trip planner in a tab"
               participants={assistantPeople}
               currentUserId={readerId}
-              placeholder="Ask the trip planner…"
               emptyState={emptyHint}
               presentation="embedded"
+              composer={{ ...controller.props.composer, placeholder: 'Ask the trip planner…' }}
             />
           </div>
         </TabsContent>
@@ -161,7 +161,7 @@ function DockPanelDemo() {
             participants={assistantPeople}
             currentUserId={readerId}
             getNow={getLabNow}
-            placeholder="Ask the trip planner…"
+            composer={{ ...controller.props.composer, placeholder: 'Ask the trip planner…' }}
           />
         </DockPanelPane>
       </DockPanel>

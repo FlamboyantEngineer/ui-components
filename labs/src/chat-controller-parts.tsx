@@ -15,7 +15,13 @@ import { readerId } from './chat-controller-agents.js';
 /** The answers a reply's cards take, when the reader may answer them. */
 type LabResponses = Pick<
   ChatControllerProps,
-  'onApprove' | 'onDeny' | 'onAlwaysAllow' | 'onAnswerQuestion' | 'onDismissQuestion' | 'onRetry'
+  | 'onApprove'
+  | 'onDeny'
+  | 'onAlwaysAllow'
+  | 'onAnswerQuestion'
+  | 'onDismissQuestion'
+  | 'onRetry'
+  | 'canRetry'
 >;
 
 const reader = { name: 'Ana Lopez', colorKey: 'ana' };
@@ -100,7 +106,7 @@ export function LabMessage({
       time={message.createdAt}
       status={isWaiting && message.status === 'streaming' ? 'complete' : message.status}
       error={message.error}
-      onRetry={responses && (() => responses.onRetry(message.id))}
+      onRetry={responses?.canRetry(message) ? () => responses.onRetry(message.id) : undefined}
     >
       {message.parts.map((part, index) => (
         <LabPart messageId={message.id} key={part.id ?? index} part={part} responses={responses} />

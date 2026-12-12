@@ -12,7 +12,7 @@ import { focusWithRetry } from '../../utils/use-focus-request.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { useRemovalFocus } from '../../utils/use-removal-focus.js';
 import { MediaViewer, type MediaViewerItem } from '../media-viewer/media-viewer.js';
-import { Attachment } from './attachment.js';
+import { AttachmentFile } from './attachment.js';
 import { AttachmentRemovalContext } from './attachment-context.js';
 import {
   type AttachmentData,
@@ -36,7 +36,7 @@ export interface AttachmentListProps
   /** Shows a Retry button on each failed upload, which calls this with the attachment's id. */
   onRetry?: ((id: string) => void) | undefined;
   /**
-   * Makes each complete attachment's Download a button that calls this with the attachment's id,
+   * Makes each complete attachment's Download in the list and viewer a button that calls this with the attachment's id,
    * for a host that fetches and saves the file itself; without it Download is a link.
    */
   onDownload?: ((id: string) => void) | undefined;
@@ -99,20 +99,39 @@ function useSessionEndFocus(
 
 const hooks = createHooks('attachment-list', ['item']);
 
-/** The gallery's media viewer item for an attachment that shows an image, else none. */
-function toGalleryItems(attachment: AttachmentData): MediaViewerItem[] {
-  const image = getAttachmentImage(attachment);
-  if (!image) return [];
-  const isComplete = resolveAttachmentStatus(attachment) === 'complete';
-  return [
-    {
-      id: attachment.id,
-      src: toAttachmentUrl(attachment.url) ?? image,
-      name: attachment.name,
+/** Forget a failed preview once the host removes the file or replaces its thumbnail. */
+function useGallery(attachments: readonly AttachmentData[]) {
+  const [failed, setFailed] = useState(() => new Map<string, string>());
+  const broken = new Map<string, string>();
+  const gallery: MediaViewerItem[] = [];
+  const indexOf = new Map<Key, number>();
+  for (const attachment of attachments) {
+    const image = getAttachmentImage(attachment);
+    if (!image) continue;
+    const { id, name } = attachment;
+    if (failed.get(id) === image) {
+      broken.set(id, image);
+      continue;
+    }
+    const url = toAttachmentUrl(attachment.url);
+    indexOf.set(id, gallery.length);
+    gallery.push({
+      id,
+      name,
+      src: url ?? image,
       thumbnailUrl: image,
-      downloadUrl: isComplete ? toAttachmentUrl(attachment.url) : undefined,
-    },
-  ];
+      downloadUrl: resolveAttachmentStatus(attachment) === 'complete' ? url : undefined,
+    });
+  }
+  if (broken.size !== failed.size) setFailed(broken);
+  const thumbnailFor = (id: string) => {
+    const index = indexOf.get(id);
+    return {
+      src: index === undefined ? undefined : gallery[index]?.thumbnailUrl,
+      onError: (src: string) => setFailed((current) => new Map(current).set(id, src)),
+    };
+  };
+  return { gallery, indexOf, thumbnailFor };
 }
 
 /**
@@ -137,11 +156,10 @@ export function AttachmentList({
   const [stored, setViewer] = useState<ViewerState | null>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const rootRefs = useMergedRefs(listRef, ref);
-  const gallery = attachments.flatMap(toGalleryItems);
+  const { gallery, indexOf, thumbnailFor } = useGallery(attachments);
   const viewer = followGallery(stored, gallery);
   if (viewer !== stored) setViewer(viewer);
   useSessionEndFocus(viewer?.isOpen ?? false, listRef, finalFocus);
-  const indexOf = new Map(gallery.map((item, index) => [item.id, index]));
   if (attachments.length === 0) return null;
   const labelledBy = rest['aria-labelledby'];
   return (
@@ -157,8 +175,9 @@ export function AttachmentList({
       >
         {attachments.map((attachment) => (
           <li key={attachment.id} {...hooks.slot('item')}>
-            <Attachment
+            <AttachmentFile
               {...attachment}
+              thumbnail={thumbnailFor(attachment.id)}
               onRemove={onRemove && (() => onRemove(attachment.id))}
               onRetry={onRetry && (() => onRetry(attachment.id))}
               onDownload={onDownload && (() => onDownload(attachment.id))}
@@ -179,6 +198,7 @@ export function AttachmentList({
       {viewer ? (
         <MediaViewer
           items={gallery}
+          onDownload={onDownload && ((key) => onDownload(String(key)))}
           selectedKey={viewer.key}
           isOpen={viewer.isOpen}
           onOpenChange={(isOpen) => setViewer({ ...viewer, isOpen })}

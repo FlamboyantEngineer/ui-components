@@ -19,6 +19,7 @@ import {
   SampleMessageView,
   useSimulatedChat,
 } from './chat-transcript-behaviour-samples.js';
+import { ChatTranscriptRequestCase } from './chat-transcript-request-case.js';
 import { ChatTranscriptVirtualizedCase } from './chat-transcript-virtualized-case.js';
 import { LabSection, StateMatrix } from './chrome/index.js';
 
@@ -26,8 +27,14 @@ const modes = ['follow', 'anchor'] as const satisfies readonly ChatTranscriptScr
 
 const keys: ReadonlyArray<[string, string]> = [
   ['Tab', 'enters the conversation at the newest message (one tab stop) and leaves it again.'],
-  ['Up, Down', 'move to the previous or next message; Home and End go to the first and last.'],
-  ['Page Up, Page Down', 'scroll natively; focus then moves to the message at the top.'],
+  [
+    'Up, Down',
+    'move between messages. Modified arrows stay with the browser. Home and End go to the first and last.',
+  ],
+  [
+    'Page Up, Page Down',
+    'move focus after scrolling stops. Leaving the message cancels the pending focus change.',
+  ],
   ['Enter', 'moves into the message’s controls; Tab and Shift+Tab cycle through them.'],
   ['Escape', 'returns to the message; a second Escape moves to the composer.'],
 ];
@@ -236,6 +243,14 @@ function UnreadCase() {
       <Button size="sm" onPress={() => chat.receive('Ferry tickets are cheaper online.')}>
         Receive a message
       </Button>
+      <Button
+        size="sm"
+        focusableWhenDisabled
+        isDisabled={chat.messages.length <= 40}
+        onPress={() => chat.setMessages((list) => list.slice(0, -1))}
+      >
+        Withdraw latest arrival
+      </Button>
       <p data-lab-read="unread">Read up to: {readUpTo || 'nothing yet'}</p>
     </AnnouncementEcho>
   );
@@ -253,12 +268,18 @@ export function ChatTranscriptBehaviourCases() {
       </LabSection>
       <LabSection
         title="Follow and anchor"
-        description="Send a question: in follow mode the view keeps the bottom as the reply streams in; in anchor mode your message moves to the top and the reply fills in below it. Scrolling away stops either; the jump button returns. Each shows its last announcement. A streamed token renders the reply alone: the transcript keeps its place when the reply grows, not on every render."
+        description="Send a question: in follow mode the view keeps the bottom as the reply streams in; in anchor mode your message moves to the top and the reply fills in below it. Scrolling away by even one pixel pauses either mode. The jump button returns. Each shows its last announcement. A streamed token renders the reply alone: the transcript keeps its place when the reply grows, not on every render."
       >
         <StateMatrix
           axes={{ scrollMode: modes }}
           render={({ scrollMode }) => <ModeCase mode={scrollMode} />}
         />
+      </LabSection>
+      <LabSection
+        title="Interactive reply"
+        description="Send a prompt, then withdraw it to release the empty space. Request approval and approve in the message to hear the answer, or simulate a failure to hear only the error."
+      >
+        <ChatTranscriptRequestCase />
       </LabSection>
       <LabSection
         title="Empty conversation"
@@ -280,7 +301,7 @@ export function ChatTranscriptBehaviourCases() {
       </LabSection>
       <LabSection
         title="Unread messages"
-        description="Twelve messages are unread: the bar above jumps to the first. Scroll up and receive messages to see them counted on the jump button. Choose Check departures to suspend the log, then receive a message and stop checking to see the updated count."
+        description="Twelve messages are unread: the bar above jumps to the first. Scroll up and receive messages to see them counted on the jump button. Withdraw a read arrival to verify that the read position stays put. Choose Check departures to suspend the log, then receive a message and stop checking to see the updated count."
       >
         <UnreadCase />
       </LabSection>
@@ -292,7 +313,7 @@ export function ChatTranscriptBehaviourCases() {
       </LabSection>
       <LabSection
         title="Virtualized history"
-        description="Five thousand messages, with only those near the view mounted. Prepend older messages to see the current message stay in place, or use half size to test scrolling inside a scaled panel. Scroll away before receiving a batch to count its messages on the jump button."
+        description="Five thousand messages, with only those near the view mounted. Reload the opening history, then finish loading to display it without announcing arrivals. Prepend older messages to see the current message stay in place, or use half size to test scrolling inside a scaled panel. Scroll away before receiving a batch to count its messages on the jump button."
       >
         <ChatTranscriptVirtualizedCase />
       </LabSection>

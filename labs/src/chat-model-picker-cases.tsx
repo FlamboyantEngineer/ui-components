@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ChatModelPicker, type ChatModelPickerProps } from '../../src/components/chat/index.js';
 import { Stack } from '../../src/components/layout/layout.js';
 import { MessageComposer } from '../../src/components/message-composer/index.js';
+import { Switch } from '../../src/components/switch/switch.js';
 import { labEfforts, labModels } from './chat-model-samples.js';
 import { LabSection, StateMatrix } from './chrome/index.js';
 
@@ -19,16 +20,20 @@ function ControlledDemo() {
   const [model, setModel] = useState('swift');
   const [effort, setEffort] = useState('low');
   const [reports, setReports] = useState<string[]>([]);
+  const [decline, setDecline] = useState(false);
   const report = (line: string) => setReports((lines) => [...lines.slice(-3), line]);
   return (
     <Stack space="sm" align="start" data-lab-demo="controlled">
+      <Switch isSelected={decline} onChange={setDecline}>
+        Decline model changes
+      </Switch>
       <ChatModelPicker
         models={labModels}
         efforts={labEfforts}
         model={model}
         effort={effort}
         onModelChange={(id) => {
-          setModel(id);
+          if (!decline) setModel(id);
           report(`model ${id}`);
         }}
         onEffortChange={(id) => {
@@ -137,7 +142,7 @@ export function ChatModelPickerCases() {
       </LabSection>
       <LabSection
         title="Controlled"
-        description="The host holds the model and effort and prints what the picker reports. Choosing a model that does not take the current effort also reports the effort it moves to: from Swift at low, Deep moves to high, its default."
+        description="Start with Swift at low effort. Turn on Decline model changes and choose Deep. The host receives the model request and keeps the current effort. Turn the switch off and choose Deep again. Once the host accepts, the picker reports high effort."
       >
         <ControlledDemo />
       </LabSection>

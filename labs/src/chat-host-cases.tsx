@@ -2,8 +2,9 @@
 // menu, an approval select and a Plan toggle at the start, a selection toggle and the model picker
 // at the end), Ctrl+Enter, blank messages carried by selected context or files, and sending the
 // host must accept.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { AttachmentData } from '../../src/components/attachment/index.js';
+import { Button } from '../../src/components/button/button.js';
 import {
   Chat,
   type ChatMessageData,
@@ -20,6 +21,7 @@ import {
 } from '../../src/components/message-composer/index.js';
 import { ListTaskGlyph, QuoteGlyph } from '../../src/core/glyphs.js';
 import { UiProvider } from '../../src/core/provider.js';
+import { tripAttachments } from './attachment-samples.js';
 import { useLabModelChoice } from './chat-assistant-host.js';
 import {
   assistantPeople,
@@ -99,8 +101,8 @@ function useAcceptingHost(isPlanning: boolean) {
 }
 
 /** The files the reader attached from the menu, which the next accepted message takes. */
-function useLabAttachments() {
-  const [files, setFiles] = useState<readonly AttachmentData[]>([]);
+function useLabAttachments(initial: readonly AttachmentData[] = []) {
+  const [files, setFiles] = useState(initial);
   return {
     attachments: files,
     onAttach: (added: File[]) =>
@@ -138,51 +140,53 @@ function HostDemo() {
             currentUserId={readerId}
             conversationId="lab-host"
             title="Trip planner"
-            placeholder="Ask about the trains… (Ctrl+Enter sends)"
-            shortcuts={{ send: 'Ctrl+Enter' }}
-            minRows={2}
-            maxRows={6}
-            allowsEmptySubmit={useSelection}
-            attachments={files.attachments}
-            onAttach={files.onAttach}
-            onRemoveAttachment={files.onRemoveAttachment}
-            composerStartControls={
-              <>
-                <MessageComposerMenuButton
-                  {...createLabComposerMenu({ isPlanning, onPlanningChange: setPlanning })}
-                />
-                <MessageComposerSelect
-                  label="Approval"
-                  options={labApprovalModes}
-                  value={approval}
-                  onChange={setApproval}
-                />
-                <MessageComposerToggle
-                  label="Plan"
-                  icon={ListTaskGlyph}
-                  isSelected={isPlanning}
-                  onChange={setPlanning}
-                />
-              </>
-            }
-            composerEndControls={
-              <>
-                <MessageComposerToggle
-                  label="Ask about the selection"
-                  icon={QuoteGlyph}
-                  isSelected={useSelection}
-                  onChange={setUseSelection}
-                />
-                <ChatModelPicker {...modelPicker} />
-              </>
-            }
-            onSend={async (message) => {
-              await host.onSend(message);
-              files.clear();
-            }}
-            allowsReply
-            onSendError={host.onSendError}
             allowsCopy
+            composer={{
+              placeholder: 'Ask about the trains… (Ctrl+Enter sends)',
+              shortcuts: { send: 'Ctrl+Enter' },
+              minRows: 2,
+              maxRows: 6,
+              allowsEmptySubmit: useSelection,
+              attachments: files.attachments,
+              onAttach: files.onAttach,
+              onRemoveAttachment: files.onRemoveAttachment,
+              composerStartControls: (
+                <>
+                  <MessageComposerMenuButton
+                    {...createLabComposerMenu({ isPlanning, onPlanningChange: setPlanning })}
+                  />
+                  <MessageComposerSelect
+                    label="Approval"
+                    options={labApprovalModes}
+                    value={approval}
+                    onChange={setApproval}
+                  />
+                  <MessageComposerToggle
+                    label="Plan"
+                    icon={ListTaskGlyph}
+                    isSelected={isPlanning}
+                    onChange={setPlanning}
+                  />
+                </>
+              ),
+              composerEndControls: (
+                <>
+                  <MessageComposerToggle
+                    label="Ask about the selection"
+                    icon={QuoteGlyph}
+                    isSelected={useSelection}
+                    onChange={setUseSelection}
+                  />
+                  <ChatModelPicker {...modelPicker} />
+                </>
+              ),
+              onSend: async (message) => {
+                await host.onSend(message);
+                files.clear();
+              },
+              allowsReply: true,
+              onSendError: host.onSendError,
+            }}
           />
         </UiProvider>
       </div>
@@ -193,13 +197,54 @@ function HostDemo() {
   );
 }
 
+function DraftFiles() {
+  const [showTower, setShowTower] = useState(false);
+  const [switching, setSwitching] = useState(false);
+  const harbour = useLabAttachments(tripAttachments.slice(0, 1));
+  const tower = useLabAttachments(tripAttachments.slice(1, 2));
+  const { clear, ...files } = showTower ? tower : harbour;
+  useEffect(() => {
+    if (!switching) return undefined;
+    const timer = window.setTimeout(() => {
+      setShowTower((shown) => !shown);
+      setSwitching(false);
+    }, 2000);
+    return () => window.clearTimeout(timer);
+  }, [switching]);
+  return (
+    <Stack space="sm" data-lab-demo="draft-files">
+      <Button size="sm" onPress={() => setSwitching(true)} isPending={switching}>
+        Switch in two seconds
+      </Button>
+      <div style={{ height: 360, maxWidth: 560 }}>
+        <Chat
+          title={showTower ? 'Tower' : 'Harbour'}
+          conversationId={showTower ? 'draft-tower' : 'draft-harbour'}
+          participants={assistantPeople}
+          currentUserId={readerId}
+          messages={[]}
+          composer={{ ...files, onSend: clear }}
+        />
+      </div>
+    </Stack>
+  );
+}
+
 export function ChatHostCases() {
   return (
-    <LabSection
-      title="Host controls"
-      description="A host's own controls around the full Chat. Copy and Quote any finished message (the provider strings name Reply Quote); Escape or Cancel quote drops it, and the quote jumps to its message. The composer's row starts with the + menu (attach files, insert a goal prompt, turn on Plan mode, after which the reply outlines the steps first, or insert an integration's command as a pill), an approval select and a Plan toggle that shares the menu's state; it ends with a toggle for the selection, the model picker and Send. In a narrow composer the controls show their icons alone. Enter breaks the line and Ctrl+Enter sends; with Ask about the selection, a blank message sends too. The host accepts each message after a moment: while it waits the composer holds the message and sends it only once, and when it refuses (the first message, or whenever Refuse the next message is on) the text, its pills and the quote stay, the host shows its error, and sending again works."
-    >
-      <HostDemo />
-    </LabSection>
+    <>
+      <LabSection
+        title="Host controls"
+        description="A host's own controls around the full Chat. Copy and Quote any finished message (the provider strings name Reply Quote); Escape or Cancel quote drops it, and the quote jumps to its message. The composer's row starts with the + menu (attach files, insert a goal prompt, turn on Plan mode, after which the reply outlines the steps first, or insert an integration's command as a pill), an approval select and a Plan toggle that shares the menu's state; it ends with a toggle for the selection, the model picker and Send. In a narrow composer the controls show their icons alone. Enter breaks the line and Ctrl+Enter sends; with Ask about the selection, a blank message sends too. The host accepts each message after a moment: while it waits the composer holds the message and sends it only once, and when it refuses (the first message, or whenever Refuse the next message is on) the text, its pills and the quote stay, the host shows its error, and sending again works."
+      >
+        <HostDemo />
+      </LabSection>
+      <LabSection
+        title="Draft files across conversations"
+        description="Schedule a switch, then open a photo or the file picker. The next conversation starts with its own files and a closed viewer. Choosing a file after the switch leaves both drafts unchanged."
+      >
+        <DraftFiles />
+      </LabSection>
+    </>
   );
 }

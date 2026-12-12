@@ -108,6 +108,29 @@ describe('ChatTranscript keyboard', () => {
     expect(message('Third')).toHaveFocus();
   });
 
+  it('UIC-CHAT-TRANSCRIPT-3.2 leaves Shift with either vertical arrow to the browser', async () => {
+    const user = userEvent.setup();
+    const arrow = vi.fn();
+    render(
+      <div
+        onKeyDown={(event) => {
+          if (event.key.startsWith('Arrow')) arrow(event.key, event.defaultPrevented);
+        }}
+      >
+        <KeyboardConversation />
+      </div>,
+    );
+    act(() => message('Second').focus());
+    await user.keyboard('{Shift>}{ArrowUp}{ArrowDown}{/Shift}');
+    expect(arrow.mock.calls).toEqual([
+      ['ArrowUp', false],
+      ['ArrowDown', false],
+    ]);
+    expect(message('Second')).toHaveFocus();
+    await user.keyboard('{ArrowUp}');
+    expect(message('First')).toHaveFocus();
+  });
+
   it('UIC-CHAT-TRANSCRIPT-3.2 brings a separator before the first message into view with Home', async () => {
     const user = userEvent.setup();
     render(
@@ -229,6 +252,38 @@ describe('ChatTranscript keyboard', () => {
     act(() => message('Third').focus());
     await user.keyboard('{Escape}');
     expect(onOuterKey).toHaveBeenCalledWith('Escape');
+  });
+
+  it('UIC-CHAT-TRANSCRIPT-3.5 expires a page request that did not scroll at the bottom', async () => {
+    vi.useFakeTimers();
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    render(<KeyboardConversation />);
+    const last = message('Third');
+    act(() => last.focus());
+    await user.keyboard('{PageDown}');
+    act(() => {
+      vi.advanceTimersByTime(500);
+    });
+    scrollViewport(getViewport(), 0);
+    act(() => {
+      vi.advanceTimersByTime(150);
+    });
+    expect(last).toHaveFocus();
+  });
+
+  it('UIC-CHAT-TRANSCRIPT-3.5 lets a later focus change supersede paging', async () => {
+    vi.useFakeTimers();
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    render(<KeyboardConversation />);
+    act(() => message('Third').focus());
+    await user.keyboard('{PageUp}');
+    scrollViewport(getViewport(), 0);
+    const composer = screen.getByRole('textbox', { name: 'Composer' });
+    act(() => composer.focus());
+    act(() => {
+      vi.advanceTimersByTime(150);
+    });
+    expect(composer).toHaveFocus();
   });
 
   it('UIC-CHAT-TRANSCRIPT-3.5 focuses the message at the top once native paging scrolled', async () => {

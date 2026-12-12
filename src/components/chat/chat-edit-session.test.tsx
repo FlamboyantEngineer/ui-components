@@ -136,3 +136,28 @@ describe('Chat edit and reply sessions', () => {
     expect(box()).toHaveTextContent('Sure thing');
   });
 });
+
+it.each(['{Enter}', '{Control>}{Enter}{/Control}'])(
+  'UIC-CHAT-3.7 keeps a quote with its retyped draft on %s',
+  async (chord) => {
+    const pending = deferred();
+    const submit = vi.fn().mockReturnValueOnce(pending.promise);
+    const { user } = renderChat({
+      messages,
+      onSend: submit,
+      onSendNow: submit,
+      isPending: true,
+      onQueueChange: vi.fn(),
+    });
+    await user.hover(article('m2'));
+    await user.click(within(article('m2')).getByRole('button', { name: 'Reply' }));
+    await waitFor(() => expect(box()).toHaveFocus());
+    await user.keyboard(`Sure${chord}{Control>}a{/Control}Sure`);
+    await act(async () => pending.resolve());
+    expect(banner()).toHaveTextContent('Replying to');
+    expect(box()).toHaveTextContent('Sure');
+    await user.keyboard(chord);
+    expect(submit).toHaveBeenNthCalledWith(2, { text: 'Sure', tokens: [], replyTo: 'm2' });
+    expect(banner()).toBeNull();
+  },
+);

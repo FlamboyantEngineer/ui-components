@@ -1,9 +1,9 @@
 import { act, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { renderChat } from '../../../test/chat-fixtures.js';
+import { renderChat, type TestChatProps } from '../../../test/chat-fixtures.js';
 import { deferred } from '../../../test/deferred.js';
 import { installEditorDom } from '../../../test/rich-text-fixtures.js';
-import type { ChatProps, ChatQueueOperation } from './index.js';
+import type { ChatQueueOperation } from './index.js';
 
 installEditorDom();
 
@@ -45,7 +45,7 @@ describe('Chat queue operations', () => {
   it('UIC-CHAT-3.4 scopes pending removals and their buttons to the conversation even with reused IDs', async () => {
     const removing = deferred();
     const onQueueChange = vi
-      .fn<NonNullable<ChatProps['onQueueChange']>>()
+      .fn<NonNullable<TestChatProps['onQueueChange']>>()
       .mockReturnValueOnce(removing.promise);
     const props = { queue, onQueueChange, onSteer: vi.fn() };
     const { user, rerenderWith } = renderChat({ ...props, conversationId: 'one' });
@@ -69,7 +69,7 @@ describe('Chat queue operations', () => {
     const failure = new Error('Not removed');
     const onSendError = vi.fn();
     const onQueueChange = vi
-      .fn<NonNullable<ChatProps['onQueueChange']>>()
+      .fn<NonNullable<TestChatProps['onQueueChange']>>()
       .mockImplementationOnce(() => {
         throw failure;
       })
@@ -192,7 +192,7 @@ describe('Chat queue operations', () => {
     const persist = vi
       .fn<(operation: ChatQueueOperation) => void | Promise<void>>()
       .mockReturnValueOnce(saving.promise);
-    const props: Partial<ChatProps> = {
+    const props: TestChatProps = {
       queue: [{ id: 'entry', text: '', attachments: [map] }],
       attachments: [{ ...map, id: 'draft', name: 'Draft.pdf' }],
       onQueueChange: (_next, operation) => persist(operation),
@@ -223,4 +223,23 @@ describe('Chat queue operations', () => {
     expect(persist).toHaveBeenNthCalledWith(2, operation);
     expect(box()).not.toHaveAccessibleDescription(/Editing a queued message/);
   });
+});
+
+it('UIC-CHAT-3.4 preserves queue edits while the handler is missing', async () => {
+  const onQueueChange = vi.fn();
+  const { user, rerenderWith } = renderChat({ queue, onQueueChange });
+  await startEdit(user);
+  await user.keyboard(' change');
+  rerenderWith({ queue });
+  expect(button('Save')).toHaveAttribute('aria-disabled', 'true');
+  expect(button('Cancel')).toBeEnabled();
+  await user.keyboard('{Enter}');
+  expect(box()).toHaveTextContent('First change');
+  expect(onQueueChange).not.toHaveBeenCalled();
+  rerenderWith({ queue, onQueueChange });
+  await user.keyboard('{Enter}');
+  expect(onQueueChange).toHaveBeenCalledExactlyOnceWith(
+    [{ id: 'a', text: 'First change', tokens: [] }, queue[1]],
+    { type: 'edit', id: 'a', text: 'First change', tokens: [], attachments: [] },
+  );
 });

@@ -14,7 +14,42 @@ const notes = [
 
 const findBox = () => screen.getByRole('searchbox', { name: 'Search this conversation' });
 
+const searchToggle = () => screen.getByRole('button', { name: 'Search this conversation' });
+
 describe('Chat search', () => {
+  it('UIC-CHAT-5.2 UIC-CHAT-5.3 shows search without an empty heading', () => {
+    const { rerenderWith } = renderChat({ showSearch: true });
+    expect(screen.queryByRole('heading')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Search this conversation' })).toBeVisible();
+    rerenderWith({ showSearch: true, title: 'Trip' });
+    expect(screen.getByRole('heading', { name: 'Trip', level: 3 })).toBeVisible();
+  });
+
+  it.each([
+    { conversationId: 'other', showSearch: true },
+    { conversationId: 'home', showSearch: false },
+    { conversationId: 'other', showSearch: false },
+  ])(
+    'UIC-CHAT-5.3 resets search on a conversation switch or disablement ($conversationId, $showSearch)',
+    async (next) => {
+      const props = { messages: notes, conversationId: 'home', showSearch: true };
+      const { user, rerenderWith, container } = renderChat(props);
+      await user.click(searchToggle());
+      await user.type(findBox(), 'cafe{Enter}');
+      rerenderWith({ ...props, messages: [...notes] });
+      expect(article('s1')).toHaveAttribute('data-highlighted', 'true');
+      rerenderWith({ ...props, ...next });
+      expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
+      expect(container.querySelector('mark')).toBeNull();
+      expect(container.querySelector('[data-highlighted]')).toBeNull();
+      rerenderWith(props);
+      await user.click(searchToggle());
+      expect(findBox()).toHaveValue('');
+      await user.type(findBox(), 'cafe');
+      expect(article('s4')).toHaveAttribute('data-highlighted', 'true');
+    },
+  );
+
   it('UIC-CHAT-5.3 opens a find bar, highlights the newest match and keeps focus in the box', async () => {
     const { user, container } = renderChat({ messages: notes, showSearch: true });
     const toggle = screen.getByRole('button', { name: 'Search this conversation' });

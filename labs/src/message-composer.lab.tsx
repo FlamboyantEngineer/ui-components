@@ -34,7 +34,15 @@ import { ComposerShortcutSection } from './message-composer-shortcut-cases.js';
 import { TeamChatSection } from './message-composer-team-cases.js';
 import { WorkspaceComposerSection } from './message-composer-workspace-cases.js';
 
-const states = ['empty', 'draft', 'pending', 'stoppable', 'disabled', 'editing'] as const;
+const states = [
+  'empty',
+  'draft',
+  'draft only',
+  'pending',
+  'stoppable',
+  'disabled',
+  'editing',
+] as const;
 const parts = ['text only', 'attachments and tools', 'menu and tools'] as const;
 
 const matrixMenu = createLabComposerMenu({ isPlanning: false, onPlanningChange: () => undefined });
@@ -106,7 +114,7 @@ function StateSample({
         ) : undefined
       }
       onCancel={() => undefined}
-      onSubmit={() => undefined}
+      onSubmit={state === 'draft only' ? undefined : () => undefined}
     />
   );
 }
@@ -258,7 +266,13 @@ function DisabledWhilePicking() {
         onAttach={(files) => setAttached(files.map((file) => file.name))}
         isDisabled={isDisabled}
         onSubmit={() => undefined}
-        startControls={<MessageComposerEmojiButton />}
+        startControls={
+          <>
+            <MessageComposerAttachButton />
+            <MessageComposerMenuButton {...matrixMenu} />
+            <MessageComposerEmojiButton />
+          </>
+        }
       />
     </div>
   );
@@ -343,7 +357,7 @@ mountLab(
   <>
     <LabSection
       title="States"
-      description="Empty and with a draft; pending (the spinner), pending with Stop, disabled, and editing a message (Save and Cancel); with a banner, attachments above, and the attach and emoji buttons at the start and a caller tool at the end; or with the + menu and emoji at the start and an approval select and a Plan toggle at the end."
+      description="Compare drafting, pending, disabled and editing states. In draft only mode the input stays editable and Send is unavailable until a submit handler is supplied."
     >
       <StateMatrix
         axes={{ state: states, part: parts }}
@@ -368,7 +382,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="Disabled while picking"
-      description="Press Disable in a second, then open the emoji picker: when the composer turns disabled the picker closes and inserts nothing, and enabling the composer again leaves it closed."
+      description="Press Disable in a second, then open the emoji picker or choose Attach files from the button or menu. Disabling closes the emoji picker and discards any pending file selection, even after you enable the composer again."
     >
       <DisabledWhilePicking />
     </LabSection>

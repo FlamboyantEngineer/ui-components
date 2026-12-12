@@ -52,7 +52,19 @@ function SourcesIndicator({ isExpanded }: { isExpanded: boolean }) {
  * it shows a numbered list of each one's title (linking to it when it has a URL), its site and a
  * snippet. Numbers match `ChatCitation` markers.
  */
-export function ChatSources({ ref, sources, className, id, ...rest }: ChatSourcesProps) {
+export function ChatSources(props: ChatSourcesProps) {
+  return <SourcesList {...props} />;
+}
+
+/** In a message, continue the numbering across separate disclosures. */
+export function SourcesList({
+  start,
+  ref,
+  sources,
+  className,
+  id,
+  ...rest
+}: ChatSourcesProps & { start?: number | undefined }) {
   const strings = useText(chatSourcesStrings);
   const labelId = useId();
   return (
@@ -71,7 +83,7 @@ export function ChatSources({ ref, sources, className, id, ...rest }: ChatSource
             <SourcesIndicator isExpanded={isExpanded} />
           </AriaButton>
           <DisclosurePanel className={hooks.slotClass('panel')}>
-            <ol {...hooks.slot('list')} aria-labelledby={labelId}>
+            <ol {...hooks.slot('list')} start={start} aria-labelledby={labelId}>
               {sources.map((source) => (
                 <li key={source.id} {...hooks.slot('item')}>
                   <ChatSourceSummary source={source} slotClass={slotClass} />

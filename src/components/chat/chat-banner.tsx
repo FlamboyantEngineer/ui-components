@@ -8,6 +8,7 @@ import { ChatQuote, type ChatQuoteData } from '../chat-transcript/chat-transcrip
 import type { ChatComposerProps } from './chat-composer.js';
 import { chatHooks as hooks } from './chat-hooks.js';
 import { readMessageText, toExcerpt } from './chat-model.js';
+import type { ChatMessageData } from './chat-parts.js';
 
 /** What the banner above the composer's input says, and how it ends. */
 interface BannerContent {
@@ -18,15 +19,15 @@ interface BannerContent {
 
 /** The banner above the input: the message being replied to, or what is being edited. */
 export function useBanner(
-  props: Pick<ChatComposerProps, 'state' | 'messages' | 'participants'>,
+  props: Pick<ChatComposerProps, 'state' | 'participants'>,
+  replied: ChatMessageData | undefined,
 ): BannerContent | undefined {
   const strings = useText(chatWidgetStrings, contentStrings, richTextStrings);
-  const { state, messages, participants } = props;
+  const { state, participants } = props;
   if (state.editing) {
     const isQueued = state.editing.kind === 'queued';
     return { label: isQueued ? strings.chatEditingQueued : strings.chatEditingMessage };
   }
-  const replied = messages.find((message) => message.id === state.replyingId);
   if (!replied) return undefined;
   const author = participants.get(replied.authorId ?? '');
   return {

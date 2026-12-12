@@ -80,7 +80,7 @@ const presets = {
   },
   modifier: {
     label: 'Always Ctrl+Enter',
-    shortcuts: { send: 'Ctrl+Enter', queue: 'Ctrl+Enter', sendNow: 'Ctrl+Shift+Enter' },
+    shortcuts: { sendNow: ['Ctrl+Enter', 'Ctrl+Shift+Enter'] },
     send: ['Ctrl+Enter'],
     queue: ['Ctrl+Enter'],
     sendNow: ['Ctrl+Shift+Enter'],
@@ -126,7 +126,7 @@ function QueueDemo() {
     assistantId: plannerId,
     upload: fakeUpload,
   });
-  const { isPending, queue } = controller.props;
+  const { isPending, queue } = controller;
   const preset: KeyPreset = presets[presetName];
   return (
     <Stack space="sm" data-lab-demo="queue">
@@ -163,13 +163,21 @@ function QueueDemo() {
       <div ref={chatRef} style={{ height: 520, maxWidth: 560 }}>
         <Chat
           {...controller.props}
-          onSendNow={canSendNow ? controller.props.onSendNow : undefined}
           participants={assistantPeople}
           currentUserId={readerId}
           conversationId="lab-queue"
           title="Slow assistant"
-          placeholder="Send a few messages in a row…"
-          shortcuts={preset.shortcuts}
+          composer={{
+            ...controller.props.composer,
+            onSendNow: canSendNow ? controller.props.composer.onSendNow : undefined,
+            sendsWithModifier: presetName === 'modifier',
+            steersWhilePending: false,
+            placeholder: ({ text, sendNowShortcut }) =>
+              isPending && sendNowShortcut
+                ? `${text} · ${sendNowShortcut} to send now`
+                : 'Send a few messages in a row…',
+            shortcuts: preset.shortcuts,
+          }}
         />
       </div>
       <p>
@@ -185,7 +193,7 @@ export function ChatQueueCases() {
   return (
     <LabSection
       title="Shortcuts and queue"
-      description="A slow assistant that echoes each message, to try the send keys and the queue. Paste an image into the composer (or press Paste a sample image, or attach or drop one): it uploads in a second and goes out with the next message, or waits with it in the queue, where it shows beside the text and opens in the media viewer. Pick the keys: by default Enter sends (Shift+Enter breaks the line) and, while a reply runs, Enter queues and Ctrl+Enter stops the reply and sends at once; or Enter sends while idle and Ctrl+Enter queues while a reply runs (Ctrl+Shift+Enter sends now); or Ctrl+Enter always. Without Send now stops the reply, the send-now chord queues too. Queued messages wait above the composer in order; Up in the empty composer edits the newest one (Escape cancels, Save keeps the change), Steer stops the reply and sends that message at once, ahead of the others, Edit and Remove act on any one (removing the message you edit ends the edit; while you edit it, it waits, and the queue goes on with your saved text), and once the reply ends the first goes out, then the next. Drag another queued message ahead of the one being edited to send it while the edit waits. A message sent now goes out at once and the queue follows it. The send button is Send while there is text and Stop while the composer is empty; Stop holds the queue: the next message you send joins its end, and the first queued message goes out. The legend shows the keys for the current state; on a touch screen Enter always breaks the line."
+      description="A slow assistant that echoes each message, to try the send keys and the queue. Paste an image into the composer (or press Paste a sample image, or attach or drop one): it uploads in a second and goes out with the next message, or waits with it in the queue, where it shows beside the text and opens in the media viewer. Pick the keys: by default Enter sends (Shift+Enter breaks the line) and, while a reply runs, Enter queues and Ctrl+Enter stops the reply and sends at once; or Enter sends while idle and Ctrl+Enter queues while a reply runs (Ctrl+Shift+Enter sends now); or Ctrl+Enter always. In that last preset, queueing takes Ctrl+Enter, so the placeholder shows the next available shortcut for sending now. Without Send now stops the reply, the send-now chord queues too. Queued messages wait above the composer in order; Up in the empty composer edits the newest one (Escape cancels, Save keeps the change), Steer stops the reply and sends that message at once, ahead of the others, Edit and Remove act on any one (removing the message you edit ends the edit; while you edit it, it waits, and the queue goes on with your saved text), and once the reply ends the first goes out, then the next. Drag another queued message ahead of the one being edited to send it while the edit waits. A message sent now goes out at once and the queue follows it. The send button is Send while there is text and Stop while the composer is empty; Stop holds the queue: the next message you send joins its end, and the first queued message goes out. The legend shows the keys for the current state; on a touch screen Enter always breaks the line."
     >
       <QueueDemo />
     </LabSection>

@@ -76,6 +76,10 @@ export interface ChatMessageProps
   time?: string | undefined;
   /** Defaults to `complete`. A streaming message is busy until it completes. */
   status?: ChatMessageStatus | undefined;
+  /** While waiting for a response, expose the controls without ending a streaming message. */
+  isAwaitingResponse?: boolean | undefined;
+  /** Plain text to announce for a completed message or a request awaiting a response. */
+  summary?: string | undefined;
   /** Its place in a run of messages by one author. Defaults to `single`. */
   groupPosition?: ChatMessageGroupPosition | undefined;
   /** Where a message the reader sent has got to. */
@@ -115,6 +119,8 @@ function splitBodyProps({
   actions,
   children,
   streamingCaret: _streamingCaret,
+  isAwaitingResponse: _isAwaitingResponse,
+  summary: _summary,
   ...own
 }: Omit<ChatMessageProps, 'className'>) {
   return [
@@ -307,6 +313,7 @@ export function ChatMessage({
   const { isHovered, isFocusWithin, interactionProps } = useMessageInteraction();
   const bodyRef = useRef<HTMLDivElement>(null);
   const identity = useMessageIdentity({ ...rest, author, time, origin, status, isDeleted });
+  const { displayStatus } = identity;
   const display = resolveDisplay({
     author,
     groupPosition,
@@ -320,7 +327,7 @@ export function ChatMessage({
   const data = {
     variant: display.variant,
     origin,
-    status,
+    status: displayStatus,
     groupPosition,
     delivery,
     deliveryPresentation,
@@ -329,7 +336,12 @@ export function ChatMessage({
     focusWithin: isFocusWithin,
     avatarHidden: display.avatarHidden,
     collapseFooterTime,
-    streamingCaret: showsCaret({ streamingCaret: rest.streamingCaret, status, origin, isDeleted }),
+    streamingCaret: showsCaret({
+      streamingCaret: rest.streamingCaret,
+      status: displayStatus,
+      origin,
+      isDeleted,
+    }),
   };
   return (
     <Message
@@ -337,7 +349,7 @@ export function ChatMessage({
       id={identity.domId}
       {...hooks.root({ className, data })}
       align={origin === 'sent' ? 'end' : 'start'}
-      isStreaming={status === 'streaming'}
+      isStreaming={displayStatus === 'streaming'}
       aria-labelledby={identity.label ? identity.labelId : undefined}
     >
       <MessageLabel id={identity.labelId} label={identity.label} />

@@ -46,18 +46,18 @@ function LookDemo({ name, messages, queue: initialQueue = [], isPending, width }
         timePlacement="tooltip"
         activityTimePlacement="none"
         thinkingUntil="content"
-        isPending={isPending}
-        queue={queue}
-        onQueueChange={setQueue}
-        onSend={({ text }) =>
-          setQueue((current) => [...current, { id: `${name}-${current.length}`, text }])
-        }
-        // The host never settles a steer here, so the row stays in its steering state.
-        onSteer={() => new Promise<void>(() => {})}
         onAnswerQuestion={() => undefined}
         presentation="embedded"
-        showSendOptions
-        placeholder="Ask a follow-up"
+        composer={{
+          isPending,
+          queue,
+          onQueueChange: setQueue,
+          onSend: ({ text }) =>
+            setQueue((current) => [...current, { id: `${name}-${current.length}`, text }]),
+          onSteer: () => new Promise<void>(() => {}),
+          showSendOptions: true,
+          placeholder: 'Ask a follow-up',
+        }}
       />
     </div>
   );

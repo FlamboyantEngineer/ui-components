@@ -7,11 +7,18 @@ import {
   createDeferred,
   patchState,
   readAlwaysAllowed,
+  replaceMessage,
   updateMessage,
 } from './chat-controller-state.js';
 import type { ChatMessageData, ChatRequestTarget } from './chat-parts.js';
 import { setChatReaction } from './chat-reactions.js';
-import { type ChatReaderResponse, findAwaitingMessage, recordResponse } from './chat-reply.js';
+import {
+  type ChatReaderResponse,
+  findAwaitingMessage,
+  isAwaitingReader,
+  recordResponse,
+} from './chat-reply.js';
+import { hasSameInputs, registerRequest, scheduleContinuation } from './chat-requests.js';
 import { type ChatStreamContext, type ChatStreamEvent, reduceChatStream } from './chat-stream.js';
 import { type ChatReplyOutcome, endChatReply } from './chat-stream-parts.js';
 
@@ -47,15 +54,37 @@ function noteRequest(
   run: ChatRun,
   event: Extract<ChatStreamEvent, { type: 'approval-request' | 'question' }>,
 ) {
-  const reply = engine.store.get().messages.find((message) => message.id === run.replyId);
-  const part = reply?.parts.find((entry) => entry.type === 'tool-call' && entry.id === event.id);
+  const part = run.pending?.parts.find(
+    (entry) => entry.type === 'tool-call' && entry.id === event.id,
+  );
   const isAutoApproved = part?.type === 'tool-call' && part.approval?.isAutoApproved === true;
   if (isAutoApproved && event.await) {
     waiterFor(run, event.id).resolve({ type: 'approval', decision: 'approved', isAutoApproved });
   } else if (isAutoApproved) {
-    run.needsContinuation = true;
+    scheduleContinuation(engine, run.replyId, event.id);
   } else if (event.await) {
     run.awaited.set(event.id, event.type === 'question' ? 'question' : 'approval');
+  }
+}
+
+/** Only requests the stream has actually emitted must exist. A host may register waiters earlier. */
+function hasAwaitedTargets(run: ChatRun, reply: ChatMessageData | undefined) {
+  if (!reply || reply.isDeleted) return false;
+  for (const [id, kind] of run.awaited) {
+    const type = kind === 'approval' ? 'tool-call' : 'question';
+    if (!reply.parts.some((part) => part.id === id && part.type === type && isAwaitingReader(part)))
+      return false;
+  }
+  return true;
+}
+
+/** A host update may remove or settle a card while the transport is awaiting the reader. */
+export function checkAwaitedTargets(engine: ChatEngineContext) {
+  const { run } = engine;
+  if (!run?.awaited.size) return;
+  const reply = engine.store.get().messages.findLast((message) => message.id === run.replyId);
+  if (!hasAwaitedTargets(run, reply)) {
+    endRun(engine, run, { status: 'error', error: engine.getConfig().failureText });
   }
 }
 
@@ -117,6 +146,14 @@ function applyReaction(
   if (next !== messages) patchState(engine, { messages: next });
 }
 
+function validateToolUpdate(engine: ChatEngineContext, reply: ChatMessageData, id: string) {
+  const original = engine.requests.get(reply.id)?.get(id);
+  if (!original) return;
+  const call = reply.parts.find((part) => part.type === 'tool-call' && part.id === id);
+  if (call?.type !== 'tool-call' || !hasSameInputs(original, call))
+    throw new Error(engine.getConfig().failureText);
+}
+
 /**
  * Reduces an event into the run's pending reply. Text, reasoning and tool events wait for the
  * next frame, so a burst of deltas notifies the conversation's readers once; an approval request
@@ -135,21 +172,19 @@ function applyEvent(engine: ChatEngineContext, run: ChatRun, event: ChatStreamEv
     run.starts.set(event.id, now);
   }
   const reply =
-    run.pending ?? engine.store.get().messages.find((message) => message.id === run.replyId);
+    run.pending ?? engine.store.get().messages.findLast((message) => message.id === run.replyId);
+  const isRequest = event.type === 'approval-request' || event.type === 'question';
+  if (isRequest && !registerRequest(engine.requests, reply, event))
+    throw new Error(engine.getConfig().failureText);
   if (!reply) return;
-  // The host awaits by part id alone. A second request with that id could reuse a settled answer.
-  if (event.type === 'approval-request' || event.type === 'question') {
-    const duplicate = reply.parts.some(
-      (part) =>
-        part.id === event.id &&
-        (part.type === 'question' || (part.type === 'tool-call' && part.approval !== undefined)),
-    );
-    if (duplicate) throw new Error(engine.getConfig().failureText);
-  }
-  run.pending = reduceChatStream(reply, event, readContext(engine, run, now));
-  if (event.type === 'approval-request' || event.type === 'question') {
-    flushRun(engine, run);
+  const next = reduceChatStream(reply, event, readContext(engine, run, now));
+  if (event.type === 'tool-call') validateToolUpdate(engine, next, event.id);
+  run.pending = next;
+  if (isRequest) {
     noteRequest(engine, run, event);
+    flushRun(engine, run);
+  } else if (event.type === 'tool-result' && run.awaited.get(event.id) === 'approval') {
+    throw new Error(engine.getConfig().failureText);
   } else {
     run.cancelFlush ??= scheduleFlush(() => {
       run.cancelFlush = undefined;
@@ -166,16 +201,39 @@ function applyEvent(engine: ChatEngineContext, run: ChatRun, event: ChatStreamEv
 export function endRun(engine: ChatEngineContext, run: ChatRun, outcome: ChatReplyOutcome) {
   if (engine.run !== run) return;
   flushRun(engine, run);
+  if (engine.run !== run) return;
   engine.run = undefined;
   const isComplete = outcome.status === 'complete';
-  if (!isComplete) run.controller.abort();
-  const reason: unknown =
-    run.controller.signal.reason ?? new DOMException('The reply ended.', 'AbortError');
+  const reason = new DOMException('The reply ended.', 'AbortError');
   for (const waiter of run.waiters.values()) waiter.reject(reason);
   const context = readContext(engine, run, engine.getConfig().getNow().getTime());
-  updateMessage(engine, run.replyId, (message) => endChatReply(message, outcome, context));
-  patchState(engine, { isPending: false });
-  engine.onSettle({ replyId: run.replyId, isComplete, needsContinuation: run.needsContinuation });
+  const messages = replaceMessage(engine.store.get().messages, run.replyId, (message) => {
+    const settled = endChatReply(message, outcome, context);
+    if (isComplete) retainCallStarts(engine, run, settled);
+    return settled;
+  });
+  const { conversation } = engine.store.get();
+  patchState(engine, { messages, isPending: false });
+  if (engine.store.get().conversation === conversation) {
+    engine.onSettle({ replyId: run.replyId, isComplete });
+  }
+  // Abort listeners run synchronously and may reset the conversation or start another reply.
+  if (!isComplete) run.controller.abort(reason);
+}
+
+/** Only unfinished calls can receive a result in a later run of this same reply. */
+function retainCallStarts(engine: ChatEngineContext, run: ChatRun, reply: ChatMessageData) {
+  const starts = new Map<string, number>();
+  for (const part of reply.parts) {
+    if (
+      part.type !== 'tool-call' ||
+      (part.status !== 'running' && part.status !== 'approval-requested')
+    )
+      continue;
+    const start = run.starts.get(part.id);
+    if (start !== undefined) starts.set(part.id, start);
+  }
+  if (starts.size) engine.callStarts.set(reply.id, starts);
 }
 
 /**
@@ -213,7 +271,13 @@ async function streamRun(
         endRun(engine, run, { status: 'complete' });
         break;
       }
-      applyEvent(engine, run, event);
+      // Iterator cleanup may itself wait for abort. Fail the run before leaving the loop.
+      try {
+        applyEvent(engine, run, event);
+      } catch {
+        endRun(engine, run, { status: 'error', error: failureText });
+        break;
+      }
     }
     endRun(engine, run, { status: 'complete' });
   } catch (error) {
@@ -224,24 +288,28 @@ async function streamRun(
 /** Streams `send`'s reply to `messages` into the conversation's reply `replyId`. */
 export function startRun(
   engine: ChatEngineContext,
-  plan: { replyId: string; messages: readonly ChatMessageData[] },
+  plan: {
+    replyId: string;
+    messages: readonly ChatMessageData[];
+    transcript: readonly ChatMessageData[];
+  },
 ) {
   const run: ChatRun = {
     replyId: plan.replyId,
     controller: new AbortController(),
     waiters: new Map(),
     awaited: new Map(),
-    starts: new Map(),
-    needsContinuation: false,
+    starts: engine.callStarts.get(plan.replyId) ?? new Map<string, number>(),
     pending: undefined,
     cancelFlush: undefined,
   };
+  engine.callStarts.delete(plan.replyId);
   engine.run = run;
   // The queue now waits on this reply: how it ends decides whether the queue goes on, so a wait
   // for an edit from before it no longer sends anything when that edit ends.
   engine.isHeldForEdit = false;
-  patchState(engine, { isPending: true });
-  void streamRun(engine, run, plan.messages);
+  patchState(engine, { isPending: true, messages: plan.transcript, replyId: plan.replyId });
+  if (engine.run === run) void streamRun(engine, run, plan.messages);
 }
 
 /**
@@ -263,10 +331,10 @@ export function respond(
   updateMessage(engine, message.id, (current) => recordResponse(current, id, response));
   const { run } = engine;
   if (run?.replyId === message.id && run.awaited.get(id) === response.type) {
+    run.awaited.delete(id);
     waiterFor(run, id).resolve(response);
-  } else if (run?.replyId === message.id) {
-    run.needsContinuation ||= continues;
-  } else if (!run && continues) {
-    engine.onSettle({ replyId: message.id, isComplete: true, needsContinuation: true });
+  } else if (continues) {
+    scheduleContinuation(engine, message.id, id);
+    if (!run) engine.onSettle({ replyId: message.id, isComplete: true });
   }
 }

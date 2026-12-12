@@ -541,3 +541,20 @@ describe('MessageComposer', () => {
     expect(ref.mock.calls).toEqual([[screen.getByRole('textbox', { name: 'Reply' })]]);
   });
 });
+
+it('UIC-MESSAGE-COMPOSER-1.2 preserves typed text without an ordinary submit handler and still sends now', async () => {
+  const user = userEvent.setup();
+  const onChange = vi.fn();
+  const onSubmitNow = vi.fn();
+  const { rerender } = render(<MessageComposer onChange={onChange} />);
+  await user.type(input(), 'Draft{Enter}');
+  expect(action()).toHaveAttribute('aria-disabled', 'true');
+  await user.click(action());
+  expect(input()).toHaveValue('Draft');
+  expect(onChange).not.toHaveBeenCalledWith('');
+  rerender(<MessageComposer onChange={onChange} isPending onSubmitNow={onSubmitNow} />);
+  await user.click(input());
+  await user.keyboard('{Control>}{Enter}{/Control}');
+  expect(onSubmitNow).toHaveBeenCalledExactlyOnceWith('Draft');
+  expect(input()).toHaveValue('');
+});

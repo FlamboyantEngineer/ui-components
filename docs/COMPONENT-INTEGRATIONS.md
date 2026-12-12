@@ -65,19 +65,22 @@ The overlay sits outside the inert log. The header and composer remain available
 
 ## Persist a queue action
 
-Replace `onQueueChange={next => persist(diff(queue, next))}` and any edit-ID bookkeeping with the operation passed to the callback.
+Read the operation passed to `composer.onQueueChange` to persist each change.
 
 ```tsx
 <Chat
   {...chatProps}
-  queue={queue}
-  onQueueChange={async (next, operation) => {
-    await persist(operation);
-    setQueue(next);
+  composer={{
+    onSend,
+    queue,
+    onQueueChange: async (next, operation) => {
+      await persist(operation);
+      setQueue(next);
+    },
+    onSendError: showError,
+    onSteer: steer,
+    onSendNow: sendNow,
   }}
-  onSendError={showError}
-  onSteer={steer}
-  onSendNow={sendNow}
 />
 ```
 

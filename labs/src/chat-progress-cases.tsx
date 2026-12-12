@@ -4,7 +4,6 @@
 import { type ReactNode, useState } from 'react';
 import {
   Chat,
-  type ChatProps,
   type ChatQueuedMessage,
   type ChatSendFunction,
   useChatController,
@@ -45,7 +44,7 @@ function later<T extends unknown[]>(delay: number, run: (...args: T) => void) {
 }
 
 /** The controller's callbacks, each accepted only after the chosen delay. */
-function useSlowHost(delay: number): ChatProps {
+function useSlowHost(delay: number) {
   const controller = useChatController({
     send: slowAnswer,
     currentUserId: readerId,
@@ -56,10 +55,13 @@ function useSlowHost(delay: number): ChatProps {
     ...props,
     participants: assistantPeople,
     currentUserId: readerId,
-    onSend: later(delay, props.onSend),
-    onSendNow: later(delay, props.onSendNow),
-    onSteer: later(delay, props.onSteer),
-    onQueueChange: later(delay, props.onQueueChange),
+    composer: {
+      ...props.composer,
+      onSend: later(delay, props.composer.onSend),
+      onSendNow: later(delay, props.composer.onSendNow),
+      onSteer: later(delay, props.composer.onSteer),
+      onQueueChange: later(delay, props.composer.onQueueChange),
+    },
   };
 }
 
@@ -116,9 +118,12 @@ function SlowHostDemo() {
           {...chat}
           conversationId="lab-slow-host"
           title="Slow host"
-          placeholder="Send, queue or steer…"
-          progressIcon={icons[iconName]}
-          showSendOptions
+          composer={{
+            ...chat.composer,
+            placeholder: 'Send, queue or steer…',
+            progressIcon: icons[iconName],
+            showSendOptions: true,
+          }}
         />
       </div>
     </Stack>
@@ -152,16 +157,17 @@ function QueueSwitch() {
           messages={[]}
           title={room === 'east' ? 'East' : 'West'}
           conversationId={room}
-          queue={queues[room]}
-          onQueueChange={later(room === 'east' ? 6000 : 0, (next: readonly ChatQueuedMessage[]) =>
-            setQueues((current) => ({ ...current, [room]: next })),
-          )}
-          onSend={({ text }) =>
-            setQueues((current) => ({
-              ...current,
-              [room]: [...current[room], { id: crypto.randomUUID(), text }],
-            }))
-          }
+          composer={{
+            queue: queues[room],
+            onQueueChange: later(room === 'east' ? 6000 : 0, (next: readonly ChatQueuedMessage[]) =>
+              setQueues((current) => ({ ...current, [room]: next })),
+            ),
+            onSend: ({ text }) =>
+              setQueues((current) => ({
+                ...current,
+                [room]: [...current[room], { id: crypto.randomUUID(), text }],
+              })),
+          }}
         />
       </div>
     </Stack>
@@ -192,23 +198,25 @@ function QueueFiles() {
           currentUserId={readerId}
           messages={[]}
           title="Trip files"
-          queue={queue}
-          attachments={upload === 'removed' ? draft : [...draft, file]}
-          onRemoveAttachment={(id) => {
-            if (id === map.id) setHasMap(false);
-            else setUpload('removed');
-          }}
-          onRetryAttachment={() => setUpload('ready')}
-          onQueuedEditChange={(id) => setUpload(id && !hasTickets ? 'failed' : 'removed')}
-          onQueueChange={later(2000, (next: readonly ChatQueuedMessage[]) => {
-            if (upload === 'failed') throw new Error('Upload failed');
-            setQueue(next);
-            setResult('Queue updated');
-          })}
-          onSendError={() => setResult('Queue unchanged. Retry or remove Tickets.pdf.')}
-          onSend={({ text }) => {
-            setResult(`Sent ${[text, hasMap && map.name].filter(Boolean).join(' with ')}`);
-            setHasMap(false);
+          composer={{
+            queue,
+            attachments: upload === 'removed' ? draft : [...draft, file],
+            onRemoveAttachment: (id) => {
+              if (id === map.id) setHasMap(false);
+              else setUpload('removed');
+            },
+            onRetryAttachment: () => setUpload('ready'),
+            onQueuedEditChange: (id) => setUpload(id && !hasTickets ? 'failed' : 'removed'),
+            onQueueChange: later(2000, (next: readonly ChatQueuedMessage[]) => {
+              if (upload === 'failed') throw new Error('Upload failed');
+              setQueue(next);
+              setResult('Queue updated');
+            }),
+            onSendError: () => setResult('Queue unchanged. Retry or remove Tickets.pdf.'),
+            onSend: ({ text }) => {
+              setResult(`Sent ${[text, hasMap && map.name].filter(Boolean).join(' with ')}`);
+              setHasMap(false);
+            },
           }}
         />
       </div>

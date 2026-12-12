@@ -390,4 +390,26 @@ test.describe('Chat Question lab', () => {
     await lab.expectAccessible('[data-lab-section="Answered marks"]');
     await lab.expectAccessible('[data-lab-section="Many questions"]');
   });
+  test('UIC-CHAT-33.1 UIC-CHAT-32.2 tracks active questions as the host changes them', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('chat-question');
+    const card = demo(page, 'changing');
+    await card.getByRole('tab', { name: 'Name' }).click();
+    const name = card.getByRole('textbox');
+    await name.fill('Journal');
+    await card.getByRole('button', { name: 'Reverse questions' }).click();
+    await expect(name).toHaveValue('Journal');
+    await expect(card.getByText('1/2')).toBeVisible();
+    await card.getByRole('button', { name: 'Keep Database only' }).click();
+    await expect(card.getByRole('tab', { name: 'Database' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await expect(card.getByText('1/1')).toBeVisible();
+    await card.getByRole('button', { name: 'Withdraw all questions' }).click();
+    await expect(card.getByRole('button', { name: 'Submit' })).toHaveCount(0);
+    await expect(card.getByRole('tablist')).toHaveCount(0);
+  });
 });

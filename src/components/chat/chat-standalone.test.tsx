@@ -68,12 +68,12 @@ describe('Standalone activity', () => {
     rerender(
       <ChatParts
         parts={parts}
-        expandedParts={{ one: false }}
+        expandedParts={{ parts: { one: false }, groups: {} }}
         onExpandedPartsChange={onExpandedPartsChange}
       />,
     );
     await user.click(screen.getByRole('button', { name: /1 new check error/ }));
-    expect(onExpandedPartsChange).toHaveBeenCalledWith({ one: true });
+    expect(onExpandedPartsChange).toHaveBeenCalledWith({ parts: { one: true }, groups: {} });
     expect(screen.getByRole('button', { name: /1 new check error/ })).toHaveAttribute(
       'aria-expanded',
       'false',

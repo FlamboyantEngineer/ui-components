@@ -25,17 +25,60 @@ describe('writeTokenSource while a text streams', () => {
     let text = '@Ana says\n\n';
     let written = writeTokenSource(text, [token]);
     const perChunk: number[] = [];
+    const markerWork: number[] = [];
+    const scans = vi.spyOn(String.prototype, 'matchAll');
     for (let chunk = 0; chunk < 200; chunk += 1) {
       text += paragraph;
       parsed.length = 0;
+      scans.mockClear();
       written = writeTokenSource(text, [token], written.parses);
       perChunk.push(parsed.length);
+      markerWork.push(
+        scans.mock.contexts.reduce<number>(
+          (sum, value) => sum + (typeof value === 'string' ? value.length : 0),
+          0,
+        ),
+      );
+      scans.mockClear();
       expect(written.source).toBe(writeTokenSource(text, [token]).source);
     }
+    scans.mockRestore();
+    expect(Math.max(...markerWork)).toBeGreaterThan(0);
+    expect(Math.max(...markerWork.slice(100))).toBeLessThanOrEqual(
+      Math.max(...markerWork.slice(0, 10)),
+    );
+    expect(Math.max(...markerWork)).toBeLessThan(paragraph.length * 12);
     // The work per chunk stays the same however long the text grows.
     expect(Math.max(...perChunk.slice(100))).toBeLessThanOrEqual(
       Math.max(...perChunk.slice(0, 10)),
     );
     expect(Math.max(...perChunk)).toBeLessThan(paragraph.length * 8);
   });
+});
+
+it('UIC-CHAT-26.4 keeps literal tokens and changes marker on split raw or decoded collisions', () => {
+  const token = { kind: 'mention', id: 'ana', label: 'Ana', start: 0, end: 4 } as const;
+  const inCode = { ...token, start: 7, end: 11 };
+  const tokens = [token, inCode];
+  let text = '@Ana ` @Ana`\n\nOther text\n\n';
+  let written = writeTokenSource(text, tokens);
+  const chunks = [
+    'More \uFFF9',
+    '0',
+    '\uFFFA0\uFFFB',
+    '\n\nNext &#xFFF9;',
+    '1&#xFF',
+    'FA;0&#xFFFB;',
+    '\n\nA final sentence.',
+  ];
+  for (const chunk of chunks) {
+    text += chunk;
+    written = writeTokenSource(text, tokens, written.parses);
+    const fresh = writeTokenSource(text, tokens);
+    expect(written.source).toBe(fresh.source);
+    expect(written.marker).toBe(fresh.marker);
+    expect(written.source).toContain('` @Ana`');
+  }
+  expect(written.marker).toBe('\uFFF92\uFFFA');
+  expect(writeTokenSource('@Ana', [token], written.parses).marker).toBe('\uFFF90\uFFFA');
 });

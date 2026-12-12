@@ -1,71 +1,64 @@
 'use client';
+
 import { useEffect, useRef } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import { readOwn } from '../../utils/read-own.js';
-import { useLatest } from '../../utils/use-latest.js';
+import type { ChatPartsExpansion, ChatPartsProps } from './chat-parts.js';
+import { type ChatPartsItem, isAwaitingApproval } from './chat-parts-grouping.js';
 
-/** The reader's open (`true`) and closed (`false`) choices, by part id or group key. */
-type ExpandedParts = Readonly<Record<string, boolean>>;
-
-const noParts: ExpandedParts = {};
-
-interface PartsExpansionOptions {
-  expandedParts: ExpandedParts | undefined;
-  onExpandedPartsChange: ((expandedParts: Record<string, boolean>) => void) | undefined;
-}
+const noChoices: ChatPartsExpansion = { parts: {}, groups: {} };
 
 export interface PartsExpansion {
-  expanded: ExpandedParts;
-  /** Records the reader's choice for one part or group. */
-  setExpanded: (key: string, isExpanded: boolean) => void;
-  /** Opens these parts or groups, as if the reader had opened each. */
-  expand: (keys: readonly string[]) => void;
-}
-
-/** Something in a message that calls for the reader, such as a tool call that waits for approval. */
-export interface PartsReveal {
-  /** Names it, so it reveals once, when it arrives, and not on every render. */
-  id: string;
-  /** The keys of the group and part that show it, opened where the reader closed them. */
-  keys: readonly string[];
-}
-
-/** The reader's choices: the caller's when `expandedParts` is given, else kept here. */
-export function usePartsExpansion({
-  expandedParts,
-  onExpandedPartsChange,
-}: PartsExpansionOptions): PartsExpansion {
-  const [expanded, update] = useControllableState<ExpandedParts>(
-    expandedParts,
-    noParts,
-    onExpandedPartsChange,
-  );
-  return {
-    expanded,
-    setExpanded: (key, isExpanded) => update({ ...expanded, [key]: isExpanded }),
-    expand: (keys) =>
-      update({ ...expanded, ...Object.fromEntries(keys.map((key) => [key, true])) }),
-  };
+  expanded: ChatPartsExpansion;
+  setExpanded: (kind: keyof ChatPartsExpansion, id: string, isExpanded: boolean) => void;
 }
 
 /**
- * Opens the groups and parts the reader closed when something in them newly calls for the reader,
- * so it never hides in a collapsed group. They then stay open, as if the reader had opened them, so
- * they do not collapse once the run moves on or under the reader's focus once they decide; closing
- * them again holds until something else arrives. The reveals of one render open in one update, so
- * none overwrites another, and through `expand`, so a controlled record receives them.
+ * An approval opens a closed group once, even when several arrive at the same time. Keep
+ * the call and group ids separate so punctuation in either can't mask a new request.
  */
-export function usePartsReveal(reveals: readonly PartsReveal[], expansion: PartsExpansion) {
-  const seen = useRef<ReadonlySet<string>>(new Set());
-  const latest = useLatest({ reveals, expansion });
-  const signature = reveals.map((reveal) => reveal.id).join(';');
+function useApprovalReveal(
+  items: readonly ChatPartsItem[],
+  expanded: ChatPartsExpansion,
+  update: (value: ChatPartsExpansion) => void,
+) {
+  const seen = useRef(new Map<string, string>());
   useEffect(() => {
-    const { reveals: current, expansion: state } = latest.current;
-    const previous = seen.current;
-    seen.current = new Set(current.map((reveal) => reveal.id));
-    const closed = current
-      .filter((reveal) => !previous.has(reveal.id))
-      .flatMap((reveal) => reveal.keys.filter((key) => readOwn(state.expanded, key) === false));
-    if (closed.length > 0) state.expand(closed);
-  }, [signature, latest]);
+    const current = new Map<string, string>();
+    const closed = new Set<string>();
+    for (const item of items) {
+      if (item.kind !== 'steps') continue;
+      for (const step of item.steps) {
+        if (!isAwaitingApproval(step)) continue;
+        current.set(step.id, item.id);
+        if (seen.current.get(step.id) !== item.id && readOwn(expanded.groups, item.id) === false) {
+          closed.add(item.id);
+        }
+      }
+    }
+    seen.current = current;
+    if (closed.size === 0) return;
+    const groups = {
+      ...expanded.groups,
+      ...Object.fromEntries([...closed].map((id) => [id, true])),
+    };
+    update({ ...expanded, groups });
+  }, [items, expanded, update]);
+}
+
+/** Keyed disclosures share one owner, even when a part moves into a group. */
+export function usePartsExpansion(
+  items: readonly ChatPartsItem[],
+  {
+    expandedParts,
+    onExpandedPartsChange,
+  }: Pick<ChatPartsProps, 'expandedParts' | 'onExpandedPartsChange'>,
+): PartsExpansion {
+  const [expanded, update] = useControllableState(expandedParts, noChoices, onExpandedPartsChange);
+  useApprovalReveal(items, expanded, update);
+  return {
+    expanded,
+    setExpanded: (kind, id, value) =>
+      update({ ...expanded, [kind]: { ...expanded[kind], [id]: value } }),
+  };
 }

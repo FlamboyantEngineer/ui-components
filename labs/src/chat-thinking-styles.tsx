@@ -104,8 +104,7 @@ function StyleChat({
         currentUserId={readerId}
         getNow={getLabNow}
         scrollMode="follow"
-        placeholder="Ask the trip planner…"
-        onSend={() => undefined}
+        composer={{ placeholder: 'Ask the trip planner…', onSend: () => undefined }}
       />
     </div>
   );

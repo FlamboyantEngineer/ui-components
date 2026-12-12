@@ -100,7 +100,7 @@ function StandardDemo() {
           currentUserId={readerId}
           conversationId="lab-preset-standard"
           title="Boat trip"
-          placeholder="Message the group"
+          composer={{ ...host.composer, placeholder: 'Message the group' }}
         />
       </div>
     </Stack>
@@ -121,13 +121,16 @@ function AssistantDemo() {
         <Chat
           {...host}
           preset="assistant"
-          modelPicker={modelPicker}
-          commands={plannerCommands}
           participants={assistantPeople}
           currentUserId={readerId}
           conversationId="lab-preset-assistant"
           title="Trip planner"
-          placeholder="Ask the planner, or type / for a command"
+          composer={{
+            ...host.composer,
+            modelPicker,
+            commands: plannerCommands,
+            placeholder: 'Ask the planner, or type / for a command',
+          }}
         />
       </div>
     </Stack>
@@ -160,13 +163,16 @@ function DockedAssistantDemo() {
             <Chat
               {...host}
               preset="assistant"
-              modelPicker={modelPicker}
-              commands={plannerCommands}
               aria-label="Conversation with the docked assistant"
               participants={assistantPeople}
               currentUserId={readerId}
               conversationId="lab-preset-assistant-docked"
-              placeholder="Ask the planner, or type / for a command"
+              composer={{
+                ...host.composer,
+                modelPicker,
+                commands: plannerCommands,
+                placeholder: 'Ask the planner, or type / for a command',
+              }}
             />
           </DockPanelPane>
         </DockPanel>

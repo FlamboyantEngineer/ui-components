@@ -18,6 +18,8 @@ import { useFileDrop } from './use-file-drop.js';
 
 /** What the frame needs from the composer's input, plain or rich. */
 export interface ComposerFrameModel {
+  /** The current draft or edit session. */
+  owner: object;
   isEditing: boolean;
   canSubmit: boolean;
   isSubmitting: boolean;

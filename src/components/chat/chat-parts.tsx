@@ -5,7 +5,7 @@ import type { GlyphComponent } from '../../core/glyphs.js';
 import type { BaseProps, CallbackResult, RefProps } from '../../core/props.js';
 import { readOwn } from '../../utils/read-own.js';
 import type { MessageReferenceResolver } from '../message-composer/message-composer.js';
-import { ChatSteps } from './chat-activity.js';
+import { StepsDisclosure } from './chat-activity.js';
 import type {
   ChatCodePart,
   ChatCustomPart,
@@ -15,7 +15,6 @@ import type {
 } from './chat-part.js';
 import { ChatPartView, type PartContext } from './chat-part-view.js';
 import {
-  type ChatPartsItem,
   type ChatStepPart,
   type ChatStepsItem,
   groupChatParts,
@@ -27,7 +26,7 @@ import {
 import { chatPartsHooks as hooks } from './chat-parts-hooks.js';
 import type { ChatQuestionAnswer, ChatQuestionAnsweredMark } from './chat-question.js';
 import { usePartsRenderNode } from './chat-text-part.js';
-import { type PartsReveal, usePartsExpansion, usePartsReveal } from './use-parts-expansion.js';
+import { usePartsExpansion } from './use-parts-expansion.js';
 
 export type {
   ChatMessageData,
@@ -73,6 +72,13 @@ export interface ChatToolRenderer {
   replaces?: 'body' | 'card' | undefined;
 }
 
+export interface ChatPartsExpansion {
+  /** Reader choices by literal part id. */
+  parts: Readonly<Record<string, boolean>>;
+  /** Reader choices by the id of each group's first step. */
+  groups: Readonly<Record<string, boolean>>;
+}
+
 export interface ChatPartsProps extends RefProps<HTMLDivElement>, BaseProps {
   /** The message's parts, in the order they were written. */
   parts: readonly ChatPart[];
@@ -114,26 +120,10 @@ export interface ChatPartsProps extends RefProps<HTMLDivElement>, BaseProps {
   renderPart?: ((part: ChatCustomPart) => ReactNode) | undefined;
   /** Looks up how a record reference token's chip shows its record: name, icon, link, preview or unavailability. */
   getReference?: MessageReferenceResolver | undefined;
-  /** The reader's open and closed choices by part id or group key (controlled). */
-  expandedParts?: Readonly<Record<string, boolean>> | undefined;
+  /** Controlled choices. Missing ids follow the defaults until their owner accepts a change. */
+  expandedParts?: ChatPartsExpansion | undefined;
   /** Receives the choices each time the reader opens or closes a part or group. */
-  onExpandedPartsChange?: ((expandedParts: Record<string, boolean>) => void) | undefined;
-}
-
-/**
- * What a tool call calls for the reader with, shown in its group (`groupKeys`): a wait for approval.
- * A failure does not: it shows as a quiet row whose error waits in its closed body.
- */
-function toReveals(part: ChatPart, groupKeys: readonly string[]): PartsReveal[] {
-  if (part.type !== 'tool-call' || !isAwaitingApproval(part)) return [];
-  return [{ id: `approval:${part.id}`, keys: groupKeys }];
-}
-
-/** What the message's tool calls, each in a group of steps, call for the reader with. */
-function listReveals(items: readonly ChatPartsItem[]): PartsReveal[] {
-  return items.flatMap((item) =>
-    item.kind === 'steps' ? item.steps.flatMap((step) => toReveals(step, [item.key])) : [],
-  );
+  onExpandedPartsChange?: ((expandedParts: ChatPartsExpansion) => void) | undefined;
 }
 
 /** The heading of the group's latest step when it is reasoning that streams. */
@@ -156,18 +146,19 @@ function StepsView({ item, isRunning, context }: StepsViewProps) {
   const { expansion } = context;
   const isCallingReader = item.steps.some(isAwaitingApproval);
   return (
-    <ChatSteps
+    <StepsDisclosure
+      isExpansionManaged
+      expandsAutomatically={context.expandsActivity}
       isRunning={isRunning}
       title={findStepsTitle(item.steps)}
       actions={summarizeSteps(item.steps)}
-      isExpanded={readOwn(expansion.expanded, item.key) ?? (isCallingReader || undefined)}
-      onExpandedChange={(isExpanded) => expansion.setExpanded(item.key, isExpanded)}
-      expandsAutomatically={context.expandsActivity}
+      isExpanded={readOwn(expansion.expanded.groups, item.id) ?? (isCallingReader || undefined)}
+      onExpandedChange={(isExpanded) => expansion.setExpanded('groups', item.id, isExpanded)}
     >
       {item.steps.map((step, index) => (
         <ChatPartView key={toPartKey(step, index)} part={step} context={context} />
       ))}
-    </ChatSteps>
+    </StepsDisclosure>
   );
 }
 
@@ -211,9 +202,8 @@ export function ChatParts({
 }: ChatPartsProps) {
   const scope = useId();
   const renderNode = usePartsRenderNode(parts, rest.onApplyCode);
-  const expansion = usePartsExpansion({ expandedParts, onExpandedPartsChange });
   const items = groupChatParts(parts);
-  usePartsReveal(listReveals(items), expansion);
+  const expansion = usePartsExpansion(items, { expandedParts, onExpandedPartsChange });
   const context: PartContext = {
     ...rest,
     messageId: messageId ?? scope,
@@ -228,13 +218,18 @@ export function ChatParts({
       {items.map((item, index) =>
         item.kind === 'steps' ? (
           <StepsView
-            key={item.key}
+            key={`steps:${item.id}`}
             item={item}
             isRunning={isStreaming && (index === items.length - 1 || item.steps.some(isStepActive))}
             context={context}
           />
         ) : (
-          <ChatPartView key={item.key} part={item.part} context={context} />
+          <ChatPartView
+            key={item.key}
+            part={item.part}
+            sourceStart={item.sourceStart}
+            context={context}
+          />
         ),
       )}
     </div>

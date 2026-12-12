@@ -92,9 +92,9 @@ function WideContentDemo() {
           aria-label="Conversation with wide content"
           participants={assistantPeople}
           currentUserId={readerId}
-          placeholder="Ask the trip planner…"
           receivedVariant={receivedBubble ? 'bubble' : 'plain'}
           scrollMode="follow"
+          composer={{ ...controller.props.composer, placeholder: 'Ask the trip planner…' }}
         />
       </div>
     </Stack>

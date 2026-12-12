@@ -1,14 +1,20 @@
 'use client';
 
-import { type RefObject, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { type RefObject, useEffect, useId, useMemo, useRef } from 'react';
 import { SearchGlyph } from '../../core/glyphs.js';
 import { useText } from '../../core/provider.js';
 import { chatWidgetStrings, commonStrings, contentStrings } from '../../core/strings/index.js';
+import { useStateFor } from '../../utils/use-state-for.js';
 import { Button } from '../button/button.js';
 import { FindBar, FindBarLandmarkContext } from '../find-bar/find-bar.js';
+import type { ChatProps } from './chat.js';
 import { chatHooks as hooks } from './chat-hooks.js';
 import { findMessageMatches } from './chat-model.js';
-import type { ChatMessageData } from './chat-parts.js';
+
+interface OpenSearch {
+  query: string;
+  chosenId?: string;
+}
 
 /** The search within a conversation: its query, the matching messages and the current one. */
 interface ChatSearchModel {
@@ -43,13 +49,22 @@ function focusAfterClose(highlightedId: string | undefined, toggle: HTMLButtonEl
  * Searches the conversation's data rather than its mounted messages, so a virtualized history is
  * searched whole; the newest match is current first, and the steps wrap around.
  */
-export function useChatSearch(
-  messages: readonly ChatMessageData[],
-  isTranscriptInert = false,
-): ChatSearchModel {
-  const [isOpen, setOpen] = useState(false);
-  const [query, setQueryState] = useState('');
-  const [chosenId, setChosenId] = useState<string | null>(null);
+export function useChatSearch({
+  messages,
+  conversationId,
+  showSearch,
+  isTranscriptInert,
+}: Pick<
+  ChatProps,
+  'messages' | 'conversationId' | 'showSearch' | 'isTranscriptInert'
+>): ChatSearchModel {
+  // The disabled owner is distinct even from an unnamed conversation.
+  const [search, setSearch] = useStateFor<OpenSearch | null>(
+    showSearch ? conversationId : false,
+    null,
+  );
+  const isOpen = search !== null;
+  const query = search?.query ?? '';
   const inputRef = useRef<HTMLInputElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
   const barId = useId();
@@ -57,16 +72,14 @@ export function useChatSearch(
     () => (isOpen ? findMessageMatches(messages, query) : []),
     [messages, query, isOpen],
   );
-  const chosen = chosenId === null ? -1 : matches.indexOf(chosenId);
+  const chosen = search?.chosenId === undefined ? -1 : matches.indexOf(search.chosenId);
   const currentIndex = chosen >= 0 ? chosen : matches.length - 1;
   const highlightedId = matches[currentIndex];
   useEffect(() => {
     if (isOpen) inputRef.current?.focus();
   }, [isOpen]);
   const close = () => {
-    setOpen(false);
-    setQueryState('');
-    setChosenId(null);
+    setSearch(null);
     focusAfterClose(isTranscriptInert ? undefined : highlightedId, toggleRef.current);
   };
   return {
@@ -78,16 +91,13 @@ export function useChatSearch(
     barId,
     inputRef,
     toggleRef,
-    toggle: () => (isOpen ? close() : setOpen(true)),
+    toggle: () => (isOpen ? close() : setSearch({ query: '' })),
     close,
-    setQuery: (next) => {
-      setQueryState(next);
-      setChosenId(null);
-    },
+    setQuery: (next) => setSearch({ query: next }),
     step: (by) => {
       if (matches.length === 0) return;
       const next = (currentIndex + by + matches.length) % matches.length;
-      setChosenId(matches[next] ?? null);
+      setSearch({ query, chosenId: matches[next] });
     },
   };
 }

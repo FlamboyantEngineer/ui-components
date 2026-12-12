@@ -117,6 +117,25 @@ describe('reduceChatStream', () => {
     ]);
   });
 
+  it('UIC-CHAT-11.3 keeps approval on label updates and rejects changed inputs', () => {
+    const args = { query: 'beans' };
+    const approved = fold(
+      [
+        { ...search, args },
+        { type: 'approval-request', id: search.id },
+      ],
+      { alwaysAllowed: [search.name] },
+    );
+    const renamed = reduceChatStream(approved, { ...search, label: 'New label' });
+    expect(renamed.parts[0]).toMatchObject({
+      label: 'New label',
+      args,
+      approval: { isAutoApproved: true },
+    });
+    expect(() => reduceChatStream(renamed, { ...search, name: 'edit_recipe' })).toThrow();
+    expect(() => reduceChatStream(renamed, { ...search, args: { query: 'soup' } })).toThrow();
+  });
+
   it('UIC-CHAT-11.3 ends a tool call with its result or error', () => {
     const succeeded = fold([
       search,

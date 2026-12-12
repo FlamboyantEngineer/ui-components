@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { type AttachmentData, AttachmentList } from '../attachment/attachment.js';
 import type { ChatComposerProps } from './chat-composer.js';
 import { isUploadedFile, toUploadedFile } from './chat-uploads.js';
@@ -39,8 +39,11 @@ export function useComposerAttachments(props: ChatComposerProps, isPending: bool
 
   if (editing?.kind !== 'queued') {
     if (held) setHeld(null);
+    if (editing) return { content: undefined, hasFile: false, queued: [] };
     return {
-      content: renderFiles(attachments, onRemoveAttachment),
+      content: attachments.length ? (
+        <Fragment key={session}>{renderFiles(attachments, onRemoveAttachment)}</Fragment>
+      ) : undefined,
       hasFile: attachments.some(isUploadedFile),
       queued: [],
     };
@@ -62,10 +65,10 @@ export function useComposerAttachments(props: ChatComposerProps, isPending: bool
   return {
     content:
       kept.length || uploads.length ? (
-        <>
+        <Fragment key={session}>
           {renderFiles(kept, remove)}
           {renderFiles(uploads, onRemoveAttachment)}
-        </>
+        </Fragment>
       ) : undefined,
     hasFile: queued.some(isUploadedFile),
     queued,

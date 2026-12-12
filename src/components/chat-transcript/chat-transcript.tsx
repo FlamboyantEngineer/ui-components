@@ -1,20 +1,23 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { type ReactNode, useMemo } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import { LoadingBoundaryProvider, useLoadingBoundary } from '../../core/loading-boundary.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { chatStrings, contentStrings } from '../../core/strings/index.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
+import { requireDefined } from '../../utils/require-defined.js';
 import { useBlockedFocus } from '../../utils/use-blocked-focus.js';
 import { useFocusHandover } from '../../utils/use-focus-handover.js';
 import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { ScrollRegion } from '../scroll-region/scroll-region.js';
+import type { ChatGroupableMessage, ChatSequenceItem } from './chat-grouping.js';
 import { TranscriptAnnouncerRegion } from './transcript-announcer.js';
 import { TranscriptContext } from './transcript-context.js';
 import { transcriptHooks as hooks } from './transcript-hooks.js';
+import { collectTranscriptItems } from './transcript-items.js';
 import {
   handleTranscriptBlur,
   handleTranscriptFocus,
@@ -28,7 +31,7 @@ import {
   TranscriptUnreadBar,
 } from './transcript-parts.js';
 import type { ChatTranscriptScrollMode } from './transcript-runtime.js';
-import { type TranscriptModel, useTranscript } from './use-transcript.js';
+import { type TranscriptModel, type TranscriptRows, useTranscript } from './use-transcript.js';
 
 export type { ChatTranscriptScrollMode } from './transcript-runtime.js';
 
@@ -55,6 +58,8 @@ export interface ChatTranscriptProps
   onLoadOlder?: (() => void) | undefined;
   /** Older messages remain to be loaded. */
   hasOlder?: boolean | undefined;
+  /** Loading the opening history. Clear with the initial rows to display them quietly. */
+  isLoadingInitial?: boolean | undefined;
   /** Older messages are loading. */
   isLoadingOlder?: boolean | undefined;
   /** The message to scroll to, mark and focus, such as a search result. */
@@ -83,7 +88,7 @@ function TranscriptFeed({
   labelling: AriaLabellingProps;
 }) {
   const { runtime, navigation } = model;
-  const { registry, feed, windowModel } = runtime;
+  const { registry, feed } = runtime;
   return (
     <TranscriptContext value={registry}>
       <div
@@ -92,12 +97,14 @@ function TranscriptFeed({
         ref={feed}
         role="feed"
         aria-busy={isLoadingOlder || undefined}
+        onPointerDownCapture={navigation.cancelPaging}
+        onWheelCapture={navigation.cancelPaging}
         onKeyDown={(event) => handleTranscriptKeyDown(event, navigation)}
         onKeyDownCapture={(event) => handleTranscriptTab(event, navigation)}
         onFocus={(event) => handleTranscriptFocus(event, navigation)}
         onBlur={(event) => handleTranscriptBlur(event, navigation)}
       >
-        {renderTranscriptItems(model, windowModel)}
+        {renderTranscriptItems(model)}
       </div>
     </TranscriptContext>
   );
@@ -148,15 +155,20 @@ function useReadHandler(onRead: ChatTranscriptProps['onRead']): ChatTranscriptPr
 }
 
 /** The transcript of one conversation; `ChatTranscript` starts it over for another. */
-function TranscriptView(props: Omit<ChatTranscriptProps, 'conversationId'>) {
-  const { ref, id, className, children, transcriptOverlay } = props;
+function TranscriptView({
+  items,
+  renderAt,
+  ...props
+}: Omit<ChatTranscriptProps, 'conversationId' | 'children'> & TranscriptRows) {
+  const { ref, id, className, transcriptOverlay, isLoadingInitial } = props;
   const { scrollMode = 'follow', presentation = 'framed', virtualized = false } = props;
   const { hasOlder = false, isLoadingOlder = false, isTranscriptInert: isInert = false } = props;
   const model = useTranscript({
-    children,
+    items: isLoadingInitial ? [] : items,
+    renderAt,
     scrollMode,
     onEscape: props.onEscape,
-    onLoadOlder: props.onLoadOlder,
+    onLoadOlder: isLoadingInitial ? undefined : props.onLoadOlder,
     hasOlder,
     isLoadingOlder,
     highlightedMessageId: props.highlightedMessageId,
@@ -201,14 +213,55 @@ function TranscriptView(props: Omit<ChatTranscriptProps, 'conversationId'>) {
   );
 }
 
+// A settled history starts with the same bounded window as an initially populated transcript.
+function viewKey(conversationId?: string, loading = false) {
+  return JSON.stringify([conversationId, loading]);
+}
+
+interface ChatSequenceTranscriptProps<M extends ChatGroupableMessage> extends Omit<
+  ChatTranscriptProps,
+  'children'
+> {
+  sequence: readonly ChatSequenceItem<M>[];
+  renderItem: (item: ChatSequenceItem<M>, index: number) => ReactNode;
+}
+
+/** Chat supplies an ordered sequence, so only the mounted rows need React elements. */
+export function ChatSequenceTranscript<M extends ChatGroupableMessage>({
+  conversationId,
+  sequence,
+  renderItem,
+  ...props
+}: ChatSequenceTranscriptProps<M>) {
+  const items = useMemo(
+    () => sequence.map(({ key, kind }) => ({ key, isPart: kind !== 'message' })),
+    [sequence],
+  );
+  return (
+    <TranscriptView
+      key={viewKey(conversationId, props.isLoadingInitial)}
+      items={items}
+      renderAt={(index) => renderItem(requireDefined(sequence[index]), index)}
+      {...props}
+    />
+  );
+}
+
 /**
  * A conversation: a `feed` of messages, one tab stop, that follows the latest message (or
  * anchors the reader's sent message at the top), keeps the reader's place as older history loads,
  * announces new messages through its own live region, marks the unread and can virtualize a very
  * long history. A new `conversationId` starts it over.
  */
-export function ChatTranscript({ conversationId, ...props }: ChatTranscriptProps) {
-  return <TranscriptView key={conversationId} {...props} />;
+export function ChatTranscript({ conversationId, children, ...props }: ChatTranscriptProps) {
+  const items = useMemo(() => collectTranscriptItems(children), [children]);
+  return (
+    <TranscriptView
+      key={viewKey(conversationId, props.isLoadingInitial)}
+      items={items}
+      {...props}
+    />
+  );
 }
 
 export { ChatDateSeparator } from './chat-date-separator.js';

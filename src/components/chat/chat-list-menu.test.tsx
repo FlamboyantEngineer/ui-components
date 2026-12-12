@@ -20,14 +20,13 @@ function List({
   return (
     <ChatList
       conversations={conversations}
-      renderContextMenu={(conversation) =>
-        conversation.id === 'notes' ? null : (
-          <Menu onAction={(key) => onMenuAction?.(`${String(key)}:${conversation.id}`)}>
-            <MenuItem id="rename">Rename {conversation.title}</MenuItem>
-            <MenuItem id="delete">Delete</MenuItem>
-          </Menu>
-        )
-      }
+      hasContextMenu={(conversation) => conversation.id !== 'notes'}
+      renderContextMenu={(conversation) => (
+        <Menu onAction={(key) => onMenuAction?.(`${String(key)}:${conversation.id}`)}>
+          <MenuItem id="rename">Rename {conversation.title}</MenuItem>
+          <MenuItem id="delete">Delete</MenuItem>
+        </Menu>
+      )}
       {...props}
     />
   );
@@ -36,6 +35,55 @@ function List({
 afterEach(() => vi.useRealTimers());
 
 describe('ChatList context menus', () => {
+  it('UIC-CHAT-17.1 renders only the open menu and defaults to all conversations', async () => {
+    const user = userEvent.setup();
+    const renderContextMenu = vi.fn((conversation: ChatConversation) => (
+      <Menu>
+        <MenuItem id="rename">Rename {conversation.title}</MenuItem>
+      </Menu>
+    ));
+    render(<ChatList conversations={conversations} renderContextMenu={renderContextMenu} />);
+    expect(renderContextMenu).not.toHaveBeenCalled();
+    await user.pointer({ keys: '[MouseRight]', target: row(/Notes to self/) });
+    expect(await screen.findByRole('menuitem', { name: 'Rename Notes to self' })).toBeVisible();
+    expect(renderContextMenu).toHaveBeenCalledExactlyOnceWith(conversations[2]);
+    renderContextMenu.mockClear();
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
+    expect(renderContextMenu).not.toHaveBeenCalled();
+  });
+
+  it('UIC-CHAT-17.2 drops stale commands when loading replaces the rows, but keeps them while loading more', async () => {
+    const user = userEvent.setup();
+    const onMenuAction = vi.fn();
+    const { rerender } = render(<List onMenuAction={onMenuAction} />);
+    await user.pointer({ keys: '[MouseRight]', target: row(/Ana Lima/) });
+    const menu = await screen.findByRole('menu');
+    await user.keyboard('{ArrowDown}');
+    expect(within(menu).getByRole('menuitem', { name: 'Delete' })).toHaveFocus();
+    rerender(<List onMenuAction={onMenuAction} loadingState="loading" />);
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    await user.keyboard('{Enter}');
+    expect(onMenuAction).not.toHaveBeenCalled();
+    rerender(<List onMenuAction={onMenuAction} />);
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    await user.pointer({ keys: '[MouseRight]', target: row(/Ana Lima/) });
+    await screen.findByRole('menu');
+    rerender(<List onMenuAction={onMenuAction} loadingState="loadingMore" />);
+    await user.click(screen.getByRole('menuitem', { name: 'Delete' }));
+    expect(onMenuAction).toHaveBeenCalledExactlyOnceWith('delete:ana');
+  });
+
+  it('UIC-CHAT-17.2 closes a menu when its conversation becomes ineligible', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<List />);
+    await user.pointer({ keys: '[MouseRight]', target: row(/Ana Lima/) });
+    await screen.findByRole('menu');
+    rerender(<List hasContextMenu={() => false} />);
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    expect(fireEvent.contextMenu(row(/Ana Lima/))).toBe(true);
+  });
+
   it('UIC-CHAT-17.1 opens a row menu on secondary click, named for the conversation, and returns focus to the row', async () => {
     const user = userEvent.setup();
     const onMenuAction = vi.fn();

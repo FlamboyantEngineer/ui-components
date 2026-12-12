@@ -177,11 +177,10 @@ describe('ChatParts part views', () => {
         parts={[{ ...approvalCall, status: 'succeeded', approval: undefined }]}
         toolRenderers={{ delete_draft: { render: render_ } }}
         onApprove={onApprove}
-        expandedParts={{ 'steps:call-1': true }}
+        expandedParts={{ parts: { 'call-1': true }, groups: { 'call-1': true } }}
       />,
     );
     const card = htmlElement(toolCard(container));
-    await user.click(within(card).getByRole('button', { name: /Delete the old draft/ }));
     await user.click(within(card).getByRole('button', { name: 'Keep menu-v1' }));
     expect(onApprove).toHaveBeenCalledWith({ messageId: 'm-1', partId: 'call-1' });
     expect(within(card).queryByText('Arguments')).not.toBeInTheDocument();
@@ -214,7 +213,7 @@ describe('ChatParts part views', () => {
           { ...done, id: 'call-3', name: 'toString' },
         ]}
         toolGlyphs={{ delete_draft: SparklesGlyph }}
-        expandedParts={{ 'steps:call-1': true }}
+        expandedParts={{ parts: {}, groups: { 'call-1': true } }}
       />,
     );
     const glyphs = Array.from(
@@ -297,11 +296,15 @@ describe('ChatParts part views', () => {
       { type: 'sources', id: 'cited', sources: [{ id: 's1', title: 'Seasonal produce' }] },
     ];
     const { rerender } = render(
-      <ChatParts parts={parts} expandedParts={{}} onExpandedPartsChange={onExpandedPartsChange} />,
+      <ChatParts
+        parts={parts}
+        expandedParts={{ parts: {}, groups: {} }}
+        onExpandedPartsChange={onExpandedPartsChange}
+      />,
     );
     await user.click(screen.getByRole('button', { name: 'Sources (1)' }));
-    expect(onExpandedPartsChange).toHaveBeenLastCalledWith({ cited: true });
-    rerender(<ChatParts parts={parts} expandedParts={{ cited: true }} />);
+    expect(onExpandedPartsChange).toHaveBeenLastCalledWith({ parts: { cited: true }, groups: {} });
+    rerender(<ChatParts parts={parts} expandedParts={{ parts: { cited: true }, groups: {} }} />);
     expect(screen.getByRole('list', { name: 'Sources (1)' })).toBeInTheDocument();
   });
 

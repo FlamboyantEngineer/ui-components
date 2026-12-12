@@ -51,6 +51,10 @@ export function countUnread(
   firstUnreadId?: string,
 ) {
   const key = resolveMessageKey(runtime, firstUnreadId);
+  if (key !== undefined && keys === runtime.keys && parts === runtime.parts) {
+    const position = runtime.positions.get(key);
+    return position === undefined ? 0 : runtime.positions.size - position + 1;
+  }
   const start = key === undefined ? undefined : indexOf.get(key);
   if (start === undefined) return 0;
   let count = 0;

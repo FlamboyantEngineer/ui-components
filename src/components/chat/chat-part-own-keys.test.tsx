@@ -49,7 +49,7 @@ describe('Caller keys that name Object members', () => {
         <ChatParts
           parts={[call(name)]}
           toolRenderers={{}}
-          expandedParts={{ [`steps:call-${name}`]: true }}
+          expandedParts={{ parts: {}, groups: { [`call-${name}`]: true } }}
         />,
       );
       expect(container.querySelector('.ui-chat-tool-call')?.id).toEqual(

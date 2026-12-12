@@ -34,7 +34,11 @@ const hooks = createHooks('chat-reasoning', ['trigger', 'label', 'spinner', 'pan
  * automatically), labelled by its `title` or "Thinking…" and busy, with the text coming in; once
  * complete it collapses, labelled with how long it took. The reader's own choice wins over both.
  */
-export function ChatReasoning({
+export function ChatReasoning(props: ChatReasoningProps) {
+  return <ReasoningDisclosure {...props} />;
+}
+
+export function ReasoningDisclosure({
   text,
   title,
   status,
@@ -43,7 +47,7 @@ export function ChatReasoning({
   showSpinner = false,
   className,
   ...rest
-}: ChatReasoningProps) {
+}: ChatReasoningProps & { isExpansionManaged?: boolean }) {
   const strings = useText(chatActivityStrings);
   const isStreaming = status === 'streaming';
   const label = isStreaming

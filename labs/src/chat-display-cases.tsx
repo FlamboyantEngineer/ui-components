@@ -180,7 +180,6 @@ function DisplayDemo() {
           aria-label="Conversation with the trip planner"
           participants={assistantPeople}
           currentUserId={readerId}
-          placeholder="Ask the trip planner…"
           showAvatars={showAvatars}
           showAuthorNames={showAuthorNames}
           timePlacement={timePlacement}
@@ -190,6 +189,7 @@ function DisplayDemo() {
           sentVariant={sentBubble ? 'bubble' : 'plain'}
           receivedVariant={receivedBubble ? 'bubble' : 'plain'}
           allowsCopy
+          composer={{ ...controller.props.composer, placeholder: 'Ask the trip planner…' }}
         />
       </div>
     </Stack>

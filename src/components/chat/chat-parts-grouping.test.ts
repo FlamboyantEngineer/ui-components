@@ -60,7 +60,7 @@ describe('groupChatParts', () => {
 
   it('UIC-CHAT-29.1 keys a group by its first step', () => {
     const [group] = groupChatParts([reasoning('r1'), call('c1')]);
-    expect(group?.key).toBe('steps:r1');
+    expect(group).toMatchObject({ kind: 'steps', id: 'r1' });
   });
 });
 

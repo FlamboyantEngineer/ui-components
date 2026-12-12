@@ -8,6 +8,7 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
+import { useStableArray } from './use-stable-array.js';
 import { createValueStore, type ValueStore } from './value-store.js';
 
 /** Ephemeral interactive state retained while a virtualized owner is alive. */
@@ -27,6 +28,8 @@ export function useRetainedStateScope(scope: string | undefined) {
   return next.store;
 }
 
+const skipSubscription = () => () => undefined;
+
 /** Behaves like local state, retaining a keyed value across virtual unmounts within its owner. */
 export function useRetainedState<T>(
   key: string | undefined,
@@ -37,31 +40,29 @@ export function useRetainedState<T>(
   const read = (): T =>
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the store holds under this key the value this hook wrote, a T
     key !== undefined && store?.get().has(key) ? (store.get().get(key) as T) : local;
-  const subscribe = (listener: () => void) => store?.subscribe(listener) ?? (() => undefined);
+  const subscribe = key === undefined || !store ? skipSubscription : store.subscribe;
   const value = useSyncExternalStore(subscribe, read, read);
   const setValue = (next: SetStateAction<T>) => {
     if (!store || key === undefined) return setLocal(next);
+    const previous = read();
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a function action is the updater for T
-    const updated = typeof next === 'function' ? (next as (value: T) => T)(read()) : next;
+    const updated = typeof next === 'function' ? (next as (value: T) => T)(previous) : next;
+    if (Object.is(previous, updated)) return;
     store.set(new Map(store.get()).set(key, updated));
   };
   return [value, setValue];
 }
 
 /** Discards settled interaction state without discarding state on a virtual unmount. */
-/** The keys a reset signature lists, read back from its JSON. */
-function keysOf(signature: string): string[] {
-  const parsed: unknown = JSON.parse(signature);
-  return Array.isArray(parsed) ? parsed.filter((key) => typeof key === 'string') : [];
-}
-
 export function useRetainedStateReset(keys: readonly string[], resets: boolean): void {
   const store = use(RetainedStateContext);
-  const signature = JSON.stringify(keys);
+  const stableKeys = useStableArray(keys);
   useEffect(() => {
     if (!resets || !store) return;
-    const next = new Map(store.get());
-    for (const key of keysOf(signature)) next.delete(key);
+    const previous = store.get();
+    if (!stableKeys.some((key) => previous.has(key))) return;
+    const next = new Map(previous);
+    for (const key of stableKeys) next.delete(key);
     store.set(next);
-  }, [store, signature, resets]);
+  }, [store, stableKeys, resets]);
 }

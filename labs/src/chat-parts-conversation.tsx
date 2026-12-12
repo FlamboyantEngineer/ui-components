@@ -8,6 +8,8 @@ import {
   type ChatPart,
   type ChatParticipant,
   ChatParts,
+  type ChatPartsExpansion,
+  type ChatPartsProps,
   type ChatRequestTarget,
   type ChatToolCallHandlers,
   type ChatToolCallPart,
@@ -205,6 +207,17 @@ const bookingRenderer: ChatToolRenderer = {
   render: (call, handlers) => <BookingCard call={call} handlers={handlers} />,
 };
 
+/** Starts a demo at the supplied choices and accepts subsequent toggles. */
+export function PartsExample({
+  initialExpansion,
+  ...props
+}: ChatPartsProps & { initialExpansion?: ChatPartsExpansion }) {
+  const [expanded, setExpanded] = useState<ChatPartsExpansion>(
+    initialExpansion ?? { parts: {}, groups: {} },
+  );
+  return <ChatParts {...props} expandedParts={expanded} onExpandedPartsChange={setExpanded} />;
+}
+
 /** A forecast drawn inside the default card, and a booking drawn in place of the whole card. */
 export function ToolRenderers() {
   const [booking, setBooking] = useState(bookingCall);
@@ -215,11 +228,11 @@ export function ToolRenderers() {
     });
   return (
     <Stack space="sm" data-lab-demo="tool-renderers">
-      <ChatParts
+      <PartsExample
         parts={[weatherCall]}
         messageId="renderer-body"
         toolRenderers={{ get_weather: forecastRenderer }}
-        expandedParts={{ [`steps:${weatherCall.id}`]: true, [weatherCall.id]: true }}
+        initialExpansion={{ parts: { [weatherCall.id]: true }, groups: { [weatherCall.id]: true } }}
       />
       <ChatParts
         parts={[booking]}
@@ -229,7 +242,7 @@ export function ToolRenderers() {
         onDeny={() => decideBooking('denied')}
       />
       <Button onPress={() => setBooking(bookingCall)}>Ask again</Button>
-      <ChatParts
+      <PartsExample
         parts={[
           {
             type: 'tool-call',
@@ -240,7 +253,7 @@ export function ToolRenderers() {
           },
         ]}
         messageId="renderer-own-key"
-        expandedParts={{ 'steps:call-to-string': true }}
+        initialExpansion={{ parts: {}, groups: { 'call-to-string': true } }}
         toolRenderers={{ get_weather: forecastRenderer }}
       />
     </Stack>
@@ -249,17 +262,26 @@ export function ToolRenderers() {
 
 /** Steps whose open and closed choices the host keeps, so they survive a remount. */
 export function KeptExpansion() {
-  const [expanded, setExpanded] = useState<Record<string, boolean>>({ 'steps:r1': true, r1: true });
+  const [expanded, setExpanded] = useState<ChatPartsExpansion>({
+    parts: { r1: true },
+    groups: { r1: true },
+  });
   const [mount, setMount] = useState(0);
   return (
     <Stack space="sm" data-lab-demo="kept-expansion">
       <Cluster space="sm">
         <Button onPress={() => setMount((value) => value + 1)}>Remount</Button>
-        <Button onPress={() => setExpanded({})}>Forget the choices</Button>
+        <Button onPress={() => setExpanded({ parts: {}, groups: {} })}>Forget the choices</Button>
       </Cluster>
       <ChatParts
         key={mount}
-        parts={[...partSamples.reasoning, weatherCall, { type: 'text', text: 'Pack a jacket.' }]}
+        parts={[
+          ...partSamples.reasoning,
+          weatherCall,
+          { type: 'text', text: 'Pack a jacket [1, 1]. Check the route [2].' },
+          { type: 'sources', id: 'steps:r1', sources: tripSources.slice(0, 1) },
+          { type: 'sources', id: 'route', sources: tripSources.slice(1) },
+        ]}
         messageId="kept"
         toolRenderers={{ get_weather: forecastRenderer }}
         expandedParts={expanded}
@@ -284,15 +306,15 @@ const hyphenCall = (id: string, label: string): ChatToolCallPart => ({
 export function HyphenatedIds() {
   return (
     <Stack space="sm" data-lab-demo="hyphenated-ids">
-      <ChatParts
+      <PartsExample
         parts={[hyphenCall('p', 'Searched the first list')]}
         messageId="m-1"
-        expandedParts={{ 'steps:p': true }}
+        initialExpansion={{ parts: {}, groups: { p: true } }}
       />
-      <ChatParts
+      <PartsExample
         parts={[hyphenCall('1-p', 'Searched the second list')]}
         messageId="m"
-        expandedParts={{ 'steps:1-p': true }}
+        initialExpansion={{ parts: {}, groups: { '1-p': true } }}
       />
     </Stack>
   );

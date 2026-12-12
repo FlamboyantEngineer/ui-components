@@ -4,7 +4,6 @@
 import { requireDefined } from '../../utils/require-defined.js';
 import { walkTree } from '../../utils/walk-tree.js';
 import type { MarkdownNode } from '../markdown/markdown.js';
-import type { MarkdownBlock } from '../markdown/markdown-nodes.js';
 import {
   parseStreamingMarkdown,
   type StreamingMarkdownParse,
@@ -123,78 +122,99 @@ function listNodeChildren(node: MarkdownNode): readonly MarkdownNode[] | undefin
     : undefined;
 }
 
-/** What a block of Markdown shows: its text, and what it shows as written. */
-interface ShownText {
-  text: readonly string[];
-  literal: readonly string[];
-}
-
-/** What each parsed block shows, kept while a streaming parse keeps the block itself. */
-const shownByBlock = new WeakMap<MarkdownBlock, ShownText>();
-
-function readBlockShownText(block: MarkdownBlock): ShownText {
-  const known = shownByBlock.get(block);
-  if (known) return known;
-  const nodes = [...walkTree<MarkdownNode>([block], listNodeChildren)];
-  const shown = {
-    text: nodes.flatMap((node) => (node.type === 'text' ? [node.text] : [])),
-    literal: nodes.flatMap(readLiteralText),
-  };
-  shownByBlock.set(block, shown);
-  return shown;
-}
-
-/** What Markdown shows of a parsed source, block by block. */
-function readShownText(parse: StreamingMarkdownParse): ShownText {
-  const blocks = parse.document.children.map(readBlockShownText);
-  return {
-    text: blocks.flatMap((block) => block.text),
-    literal: blocks.flatMap((block) => block.literal),
-  };
-}
-
-/** A marker opening that none of the strings holds: an anchor, the smallest free key, a separator. */
-function chooseMarker(values: readonly string[]): TokenMarker {
-  const taken = new Set<string>();
-  for (const value of values) {
-    for (const [, key] of value.matchAll(/\uFFF9(\d+)\uFFFA/g)) taken.add(requireDefined(key));
-  }
-  let key = 0;
-  while (taken.has(String(key))) key += 1;
-  return `${anchor}${key}${separator}`;
-}
-
-/** The parses a token source was read from, which the source of a longer text continues. */
-interface TokenSourceParses {
-  text: StreamingMarkdownParse;
-  marked: StreamingMarkdownParse;
+interface BlockScan<T> {
+  parse: StreamingMarkdownParse;
+  settled: ReadonlySet<T>;
 }
 
 /**
- * The Markdown source of a text with tokens: a marker in place of each token that Markdown reads as
- * text, and the token's own text where Markdown shows the source as written (in code, a link's
- * target or an image), since a pill cannot show there. Its markers open with a key no anchor in the
- * text is followed by, so literal text never reads as a token, and each marker stays a few
- * characters long, so the source grows linearly with the tokens. Given the `parses` of an earlier
- * source, a text that continues it parses only its unsettled end again (UIC-MARKDOWN-2.12), so a
- * streamed text with tokens does not parse its whole source for every chunk.
+ * A streaming parse reuses a prefix of complete blocks or starts over. Only the prefix's
+ * findings can be kept. An entity in the last paragraph may still change as more text arrives.
+ */
+function scanBlocks<T>(
+  source: string,
+  previous: BlockScan<T> | undefined,
+  inspect: (node: MarkdownNode, found: Set<T>) => void,
+) {
+  const parse = parseStreamingMarkdown(source, previous?.parse ?? null);
+  const count = previous?.parse.settledBlocks.length ?? 0;
+  const reused =
+    count > 0 && parse.settledBlocks[count - 1] === previous?.parse.settledBlocks.at(-1);
+  const settled = new Set<T>(reused ? previous?.settled : undefined);
+  const added = parse.settledBlocks.slice(reused ? count : 0);
+  for (const node of walkTree<MarkdownNode>(added, listNodeChildren)) inspect(node, settled);
+  const all = new Set(settled);
+  const tail = parse.document.children.slice(parse.settledBlocks.length);
+  for (const node of walkTree<MarkdownNode>(tail, listNodeChildren)) inspect(node, all);
+  return { prefix: { parse, settled }, all };
+}
+
+function collectMarkers(value: string, keys: Set<string>) {
+  for (const [, key] of value.matchAll(/\uFFF9(\d+)\uFFFA/g)) keys.add(requireDefined(key));
+}
+
+function collectDecodedMarkers(node: MarkdownNode, keys: Set<string>) {
+  if (node.type === 'text') collectMarkers(node.text, keys);
+  else for (const value of readLiteralText(node)) collectMarkers(value, keys);
+}
+
+/** Keep a possible unfinished marker in the next scan, even between two digits of its key. */
+function scanSource(source: string, previous: TokenSourceParses | undefined) {
+  const from = previous?.resume ?? 0;
+  const appended = source.slice(from);
+  const keys = new Set(previous?.keys);
+  collectMarkers(appended, keys);
+  const unfinished = /\uFFF9\d*$/.exec(appended);
+  const resume = unfinished ? from + unfinished.index : source.length;
+  return { source, keys, resume };
+}
+
+function chooseMarker(raw: ReadonlySet<string>, decoded: ReadonlySet<string>): TokenMarker {
+  let key = 0;
+  while (raw.has(String(key)) || decoded.has(String(key))) key += 1;
+  return `${anchor}${key}${separator}`;
+}
+
+interface TokenSourceParses {
+  source: string;
+  keys: ReadonlySet<string>;
+  resume: number;
+  marker: TokenMarker;
+  text: BlockScan<string>;
+  marked: BlockScan<number>;
+}
+
+/**
+ * Mark tokens only in prose. A change of marker invalidates every earlier literal position, so
+ * rebuild both scans in that case, just as for a replacement.
  */
 export function writeTokenSource(
   text: string,
   tokens: readonly ChatTextToken[],
   previous?: TokenSourceParses | null,
 ): TokenSource & { parses: TokenSourceParses | null } {
-  if (tokens.length === 0) return { source: text, marker: chooseMarker([]), parses: null };
-  const textParse = parseStreamingMarkdown(text, previous?.text ?? null);
-  const shown = readShownText(textParse);
-  const marker = chooseMarker([text, ...shown.text, ...shown.literal]);
+  if (tokens.length === 0) return { source: text, marker: `${anchor}0${separator}`, parses: null };
+  const base = previous && text.startsWith(previous.source) ? previous : undefined;
+  const raw = scanSource(text, base);
+  const decoded = scanBlocks(text, base?.text, collectDecodedMarkers);
+  const marker = chooseMarker(raw.keys, decoded.all);
+  if (base && marker !== base.marker) return writeTokenSource(text, tokens);
+
   const marked = writeTokenMarkers(text, tokens, { literal: noTokens, marker });
-  const markedParse = parseStreamingMarkdown(marked, previous?.marked ?? null);
-  const literal = new Set(
-    readShownText(markedParse)
-      .literal.flatMap((value) => splitTokenMarkers(value, tokens.length, marker))
-      .filter((piece) => typeof piece === 'number'),
-  );
-  const source = literal.size === 0 ? marked : writeTokenMarkers(text, tokens, { literal, marker });
-  return { source, marker, parses: { text: textParse, marked: markedParse } };
+  const literals = scanBlocks<number>(marked, base?.marked, (node, found) => {
+    for (const value of readLiteralText(node)) {
+      for (const piece of splitTokenMarkers(value, tokens.length, marker)) {
+        if (typeof piece === 'number') found.add(piece);
+      }
+    }
+  });
+  const source =
+    literals.all.size === 0
+      ? marked
+      : writeTokenMarkers(text, tokens, { literal: literals.all, marker });
+  return {
+    source,
+    marker,
+    parses: { ...raw, marker, text: decoded.prefix, marked: literals.prefix },
+  };
 }

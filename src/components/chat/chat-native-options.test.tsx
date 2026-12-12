@@ -1,8 +1,13 @@
 import { screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { article, assistantPeople, message, renderChat } from '../../../test/chat-fixtures.js';
+import {
+  article,
+  assistantPeople,
+  message,
+  renderChat,
+  type TestChatProps,
+} from '../../../test/chat-fixtures.js';
 import { installEditorDom } from '../../../test/rich-text-fixtures.js';
-import type { ChatProps } from './chat.js';
 
 installEditorDom();
 afterEach(() => vi.restoreAllMocks());
@@ -11,7 +16,7 @@ const box = () => screen.getByRole('textbox', { name: 'Message' });
 
 describe('Chat native presentation and hints', () => {
   it('UIC-CHAT-4.2 UIC-CHAT-5.2 hides decorative identity and spinner without losing text, busy state or search', () => {
-    const props: Partial<ChatProps> = {
+    const props: TestChatProps = {
       participants: assistantPeople,
       title: 'Notes',
       showSearch: true,
@@ -61,4 +66,26 @@ describe('Chat native presentation and hints', () => {
       );
     },
   );
+});
+
+it('UIC-CHAT-3.15 only reports immediate chords that the queue leaves available', async () => {
+  const onSendNow = vi.fn();
+  const props: TestChatProps = {
+    isPending: true,
+    onQueueChange: vi.fn(),
+    onSendNow,
+    sendsWithModifier: true,
+    steersWhilePending: false,
+    placeholder: ({ sendNowShortcut }) => sendNowShortcut ?? 'No immediate key',
+  };
+  const { user, onSend, rerenderWith } = renderChat(props);
+  expect(box()).toHaveAttribute('aria-placeholder', 'No immediate key');
+  await user.click(box());
+  await user.keyboard('First{Control>}{Enter}{/Control}');
+  expect(onSend).toHaveBeenCalledExactlyOnceWith({ text: 'First', tokens: [] });
+  expect(onSendNow).not.toHaveBeenCalled();
+  rerenderWith({ ...props, shortcuts: { sendNow: ['Mod+Return', 'Alt+Enter'] } });
+  expect(box()).toHaveAttribute('aria-placeholder', 'Alt Enter');
+  await user.keyboard('Second{Alt>}{Enter}{/Alt}');
+  expect(onSendNow).toHaveBeenCalledExactlyOnceWith({ text: 'Second', tokens: [] });
 });

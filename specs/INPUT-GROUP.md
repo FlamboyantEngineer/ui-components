@@ -29,7 +29,7 @@ Verification: `src/components/message-composer/use-prompt-submission.test.tsx`, 
 
 ### UIC-INPUT-GROUP-2.2 - Pending and rejected submission
 
-The prompt hook shall expose `canSubmit` and `isSubmitting`. The form stays on the page and sends one nonblank prompt at a time. It declines sending while disabled, pending a reply, or awaiting the submission callback's promise. Once accepted, the hook clears the prompt unless the reader has changed it since sending. If sending fails, the prompt stays and the error is reported to `onSubmitError`, or rethrown if none is provided.
+The prompt hook shall expose `canSubmit` and `isSubmitting`. When the form switches between drafts, pass the thread ID as `draftKey`. Each visit has its own pending work, including a return to a previous key. The next draft may submit immediately. An earlier acceptance cannot clear it, even if the text matches. An earlier refusal goes to the original error handler. Without a key, the mounted form shares one draft. The form stays on the page and sends one nonblank prompt at a time. It declines sending while disabled, pending a reply, or awaiting the submission callback's promise. Once accepted, the hook clears the prompt unless the reader has changed it since sending. If sending fails, the prompt stays and the error is reported to `onSubmitError`, or rethrown if none is provided.
 
 Implementation: `src/components/message-composer/use-prompt-submission.ts`, `src/utils/use-draft-submission.ts`
 Verification: `src/components/message-composer/use-prompt-submission.test.tsx`

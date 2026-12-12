@@ -81,7 +81,7 @@ describe('useChatController stream coalescing', () => {
           if (action === 'stop') result.current.stop();
           else if (action === 'sendNow') result.current.sendNow({ text: 'Next' });
           else {
-            result.current.props.onQueueChange([{ id: 'next', text: 'Next' }]);
+            result.current.props.composer.onQueueChange([{ id: 'next', text: 'Next' }]);
             result.current.steer('next');
           }
           original.push({ type: 'text-delta', text: ', and later' });
@@ -98,44 +98,62 @@ describe('useChatController stream coalescing', () => {
     },
   );
 
-  it.each([
-    { type: 'tool-result', id: 'call', result: 'Done' },
-    { type: 'tool-call', id: 'call', name: 'archive_draft' },
-  ] as const)(
-    'UIC-CHAT-13.3 ignores Always allow after a buffered $type changes the call',
-    async (event) => {
+  it('UIC-CHAT-13.3 ignores Always allow after a buffered result settles the call', async () => {
+    const event = { type: 'tool-result', id: 'call', result: 'Done' } as const;
+    const onAlwaysAllowedChange = vi.fn();
+    const { result, at, target } = renderController({ onAlwaysAllowedChange });
+    act(() => result.current.send({ text: 'Clean up' }));
+    at().push(
+      { type: 'tool-call', id: 'call', name: 'delete_draft' },
+      { type: 'approval-request', id: 'call' },
+    );
+    await deliver();
+    const frame = vi.spyOn(window, 'requestAnimationFrame').mockImplementation(() => 1);
+    const cancel = vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => {});
+    try {
+      at().push(event);
+      await deliver();
+      expect(result.current.messages[1]?.parts[0]).toMatchObject({
+        status: 'approval-requested',
+        name: 'delete_draft',
+      });
+      act(() => result.current.props.onAlwaysAllow(target('call')));
+      expect(onAlwaysAllowedChange).not.toHaveBeenCalled();
+      expect(result.current.messages[1]?.parts[0]).toMatchObject({ status: 'succeeded' });
+    } finally {
+      frame.mockRestore();
+      cancel.mockRestore();
+    }
+  });
+
+  it.each([{ name: 'archive_draft' }, { target: 'Second' }, { args: { file: 'Second' } }])(
+    'UIC-CHAT-13.3 rejects a changed call before the next frame (%j)',
+    async (change) => {
       const onAlwaysAllowedChange = vi.fn();
-      const { result, at, target } = renderController({ onAlwaysAllowedChange });
+      const { result, at, target, send } = renderController({ onAlwaysAllowedChange });
       act(() => result.current.send({ text: 'Clean up' }));
-      at().push(
-        { type: 'tool-call', id: 'call', name: 'delete_draft' },
-        { type: 'approval-request', id: 'call' },
-      );
+      const call = {
+        type: 'tool-call',
+        id: 'call',
+        name: 'delete_draft',
+        target: 'First',
+        args: { file: 'First' },
+      } as const;
+      at().push(call, { type: 'approval-request', id: 'call' });
       await deliver();
       const frame = vi.spyOn(window, 'requestAnimationFrame').mockImplementation(() => 1);
-      const cancel = vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => {});
       try {
-        at().push(event);
+        at().push({ ...call, ...change });
         await deliver();
-        expect(result.current.messages[1]?.parts[0]).toMatchObject({
-          status: 'approval-requested',
-          name: 'delete_draft',
-        });
         act(() => result.current.props.onAlwaysAllow(target('call')));
         expect(onAlwaysAllowedChange).not.toHaveBeenCalled();
-        if (event.type === 'tool-result') {
-          expect(result.current.messages[1]?.parts[0]).toMatchObject({ status: 'succeeded' });
-        } else {
-          expect(result.current.messages[1]?.parts[0]).toMatchObject({
-            status: 'approval-requested',
-            name: event.name,
-          });
-          act(() => result.current.props.onAlwaysAllow(target('call')));
-          expect(onAlwaysAllowedChange).toHaveBeenCalledWith([event.name]);
-        }
+        expect(result.current.messages[1]).toMatchObject({
+          status: 'error',
+          parts: [{ ...call, status: 'cancelled' }],
+        });
+        expect(send).toHaveBeenCalledTimes(1);
       } finally {
         frame.mockRestore();
-        cancel.mockRestore();
       }
     },
   );
