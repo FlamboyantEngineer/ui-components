@@ -399,6 +399,30 @@ test.describe('Comment Thread reply time zones', () => {
     await lab.expectAccessible('[data-lab-demo="markdown-comment"]');
   });
 
+  test('UIC-COMMENT-THREAD-3.4 reads block Markdown and draws a reply written in it', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('comment-thread');
+    const thread = page.locator('[data-lab-thread="block-markdown"]');
+    const first = thread.locator('.ui-comment-text[data-format="markdown"]').first();
+    await expect(first.locator('ol > li').first()).toContainText('Taste the pear sauce');
+    await expect(first.getByRole('checkbox', { name: 'Jars washed' })).toBeChecked();
+    await expect(thread.locator('.ui-comment-text blockquote')).toHaveText(
+      'The sauce is a little thin.',
+    );
+    await expect(thread.getByRole('cell', { name: '24' })).toBeVisible();
+    await expect(thread.locator('pre code')).toContainText('ask: @[Jon Berg](jon)');
+    await thread.getByRole('textbox', { name: 'Reply' }).click();
+    await page.keyboard.type('- one');
+    await page.keyboard.press('Shift+Enter');
+    await page.keyboard.type('- two');
+    await thread.getByRole('button', { name: 'Reply' }).click();
+    const posted = thread.locator('.ui-comment-text[data-format="markdown"]').last();
+    await expect(posted.locator('ul > li')).toHaveText(['one', 'two']);
+    await lab.expectAccessible('[data-lab-thread="block-markdown"]');
+  });
+
   test('UIC-COMMENT-THREAD-1.12 shows posting, typing and failed replies as activity rows', async ({
     page,
     lab,

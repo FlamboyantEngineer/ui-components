@@ -385,7 +385,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="Nested submenus at the edge"
-      description="The same menu against the end of the line, left to right and right to left: submenus that would leave the window open on the side with room instead. In right-to-left text Arrow Left opens a level and Arrow Right closes it."
+      description="The same menu against the end of the line, left to right and right to left: submenus that would leave the window open toward the start instead, every deeper level keeps going that way, and each chevron points to the side its submenu opens on. In right-to-left text Arrow Left opens a level and Arrow Right closes it."
     >
       <NestedAtEdges />
     </LabSection>

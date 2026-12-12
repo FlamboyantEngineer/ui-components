@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, type ReactNode, useMemo } from 'react';
+import { createElement, Fragment, type ReactNode, useMemo } from 'react';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
 import {
@@ -10,17 +10,23 @@ import {
   parseMentions,
 } from '../comment-composer/comment-mentions.js';
 import { PreviewTrigger } from '../hover-card/hover-card.js';
-import { renderMarkdownComment } from './comment-text-markdown.js';
+import { renderMarkdownBlocksComment } from './comment-text-blocks.js';
+import { type MentionSegment, renderMarkdownComment } from './comment-text-markdown.js';
 
-/** How a comment's text reads: as `plain` text, or as inline Markdown (`markdown-inline`). */
-export type CommentTextFormat = 'plain' | 'markdown-inline';
+/**
+ * How a comment's text reads: as `plain` text, as inline Markdown (`markdown-inline`), or as block
+ * Markdown (`markdown`), which adds lists, quotes, code blocks and tables to the inline syntax.
+ */
+export type CommentTextFormat = 'plain' | 'markdown-inline' | 'markdown';
 
-export interface CommentTextProps extends BaseProps, RefProps<HTMLSpanElement> {
+export interface CommentTextProps extends BaseProps, RefProps<HTMLElement> {
   /** The comment's stored text, with its mentions as tokens. */
   text: string;
   /**
    * `plain` (the default) shows the text as written; `markdown-inline` reads emphasis, strong,
-   * strikethrough, code spans, safe links and line breaks, keeps raw HTML as text and keeps chips.
+   * strikethrough, code spans, safe links and line breaks, keeps raw HTML as text and keeps chips;
+   * `markdown` reads those and lists, task lists, block quotes, code blocks and tables too, in a
+   * `<div>` in place of the `<span>`.
    */
   format?: CommentTextFormat | undefined;
   /** Splits the text into text and mentions. Defaults to `parseMentions`, for `@[Name](id)`. */
@@ -77,24 +83,27 @@ export function CommentText({
 }: CommentTextProps) {
   // A thread renders every comment again whenever it renders: parse and draw only on new text.
   const segments = useMemo(() => parse(text), [parse, text]);
-  const content = useMemo(
-    () =>
-      format === 'markdown-inline'
-        ? renderMarkdownComment(segments, (segment, isInLink) => (
-            <MentionChip segment={segment} renderCard={isInLink ? undefined : renderCard} />
-          ))
-        : toKeyedSegments(segments).map(({ key, segment }) =>
-            segment.kind === 'mention' ? (
-              <MentionChip key={key} segment={segment} renderCard={renderCard} />
-            ) : (
-              <Fragment key={key}>{segment.text}</Fragment>
-            ),
-          ),
-    [segments, format, renderCard],
-  );
-  return (
-    <span {...rest} {...hooks.root({ className, data: { format } })}>
-      {content}
-    </span>
+  const content = useMemo(() => {
+    if (format === 'plain') {
+      return toKeyedSegments(segments).map(({ key, segment }) =>
+        segment.kind === 'mention' ? (
+          <MentionChip key={key} segment={segment} renderCard={renderCard} />
+        ) : (
+          <Fragment key={key}>{segment.text}</Fragment>
+        ),
+      );
+    }
+    const renderMention = (segment: MentionSegment, isInLink: boolean) => (
+      <MentionChip segment={segment} renderCard={isInLink ? undefined : renderCard} />
+    );
+    return format === 'markdown'
+      ? renderMarkdownBlocksComment(segments, renderMention)
+      : renderMarkdownComment(segments, renderMention);
+  }, [segments, format, renderCard]);
+  // Blocks cannot sit in a span: block Markdown draws its root as a div.
+  return createElement(
+    format === 'markdown' ? 'div' : 'span',
+    { ...rest, ...hooks.root({ className, data: { format } }) },
+    content,
   );
 }

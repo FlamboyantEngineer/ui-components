@@ -303,6 +303,20 @@ test.describe('Dropdown Menu lab', () => {
         expect(box.left).toBeGreaterThanOrEqual(0);
         expect(box.right).toBeLessThanOrEqual(width);
       }
+      // Each level opens past the one before, toward the start, without folding back over it.
+      const towardStart = open === 'ArrowRight' ? -1 : 1;
+      for (const [index, box] of boxes.slice(1).entries()) {
+        const step = box.left - (boxes[index]?.left ?? box.left);
+        expect(Math.sign(step)).toBe(towardStart);
+        expect(Math.abs(step)).toBeGreaterThan(100);
+      }
+      // Their chevrons point to the side they open on.
+      const chevron = open === 'ArrowRight' ? 'chevron-left' : 'chevron-right';
+      for (const name of ['Shape', 'Arrow'])
+        await expect(item(name).locator('.ui-menu-item__submenu-indicator')).toHaveAttribute(
+          'data-glyph',
+          chevron,
+        );
       await page.keyboard.press(close);
       await expect(item('Arrow')).toBeFocused();
       await expect(popovers(page)).toHaveCount(2);
