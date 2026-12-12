@@ -2,7 +2,8 @@
 
 // A comment's text read as inline Markdown, with its mentions kept as chips: each mention becomes a
 // marker that Markdown reads as plain text, and text nodes turn markers back into chips
-// (specs/COMMENT-THREAD.md, UIC-COMMENT-THREAD-3.3).
+// (specs/COMMENT-THREAD.md, UIC-COMMENT-THREAD-3.3). Block Markdown reuses the markers
+// (comment-text-blocks.tsx, UIC-COMMENT-THREAD-3.4).
 
 import { Fragment, type ReactNode } from 'react';
 import { isSafeUrl } from '../../utils/safe-url.js';
@@ -11,20 +12,20 @@ import { Link } from '../link/link.js';
 import { parseMarkdownInlines } from '../markdown/markdown-inlines.js';
 import type { MarkdownInline } from '../markdown/markdown-nodes.js';
 
-type MentionSegment = Extract<CommentTextSegment, { kind: 'mention' }>;
+export type MentionSegment = Extract<CommentTextSegment, { kind: 'mention' }>;
 
 /** Draws one mention's chip; `isInLink` asks for a chip without a card, inside a link. */
-type RenderMention = (mention: MentionSegment, isInLink: boolean) => ReactNode;
+export type RenderMention = (mention: MentionSegment, isInLink: boolean) => ReactNode;
 
 // A marker is a private-use opening, the mention's position and a private-use closing. The text's
 // own private-use openings are replaced first, so text cannot spell a marker.
 const markerStart = '';
 const markerEnd = '';
 const markerPattern = /(\d+)/g;
-const externalUrl = /^https?:\/\//i;
+export const externalUrl = /^https?:\/\//i;
 
 /** The text with every mention replaced by its marker, and the mentions in marker order. */
-function writeMarkers(segments: readonly CommentTextSegment[]) {
+export function writeMarkers(segments: readonly CommentTextSegment[]) {
   const mentions: MentionSegment[] = [];
   const source = segments
     .map((segment) => {
@@ -43,7 +44,7 @@ interface InlineContext {
 }
 
 /** A text node, with its markers turned back into chips. */
-function renderText(text: string, context: InlineContext): ReactNode[] {
+export function renderText(text: string, context: InlineContext): ReactNode[] {
   const parts: ReactNode[] = [];
   let at = 0;
   for (const match of text.matchAll(markerPattern)) {
@@ -60,7 +61,7 @@ function renderText(text: string, context: InlineContext): ReactNode[] {
 }
 
 /** The marker-free text of an inline node, for the code spans and images that show text alone. */
-function restoreText(text: string, mentions: readonly MentionSegment[]): string {
+export function restoreText(text: string, mentions: readonly MentionSegment[]): string {
   return text.replaceAll(markerPattern, (marker, index: string) => {
     return mentions[Number(index)]?.text ?? marker;
   });
