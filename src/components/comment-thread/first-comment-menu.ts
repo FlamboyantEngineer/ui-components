@@ -6,6 +6,7 @@ import {
   useContext,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useSyncExternalStore,
 } from 'react';
@@ -81,7 +82,11 @@ export function createCommentMenu(
   };
 }
 
-export function createFirstCommentMenuStore(): FirstCommentMenuStore {
+export function useFirstCommentMenuStore(enabled = false) {
+  return useMemo(() => (enabled ? createFirstCommentMenuStore() : null), [enabled]);
+}
+
+function createFirstCommentMenuStore(): FirstCommentMenuStore {
   let menu: FirstCommentMenu | null = null;
   const listeners = new Set<() => void>();
   return {

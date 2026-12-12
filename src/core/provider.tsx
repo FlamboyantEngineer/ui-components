@@ -10,17 +10,11 @@ import {
   type SetStateAction,
   useCallback,
   useContext,
-  useInsertionEffect,
-  useLayoutEffect,
   useMemo,
-  useRef,
-  useState,
 } from 'react';
 import { I18nProvider, RouterProvider, useLocale as useAriaLocale } from '../primitives/index.js';
 import { omitUndefined } from '../utils/omit-undefined.js';
-import { useIsClient } from '../utils/use-is-client.js';
 import { useShallowStable } from '../utils/use-shallow-stable.js';
-import { useDelayedWrite } from './delayed-write.js';
 import type { GlyphComponent, GlyphMap, GlyphName } from './glyph-types.js';
 import { composedDataSlot, mergeClassNames } from './hooks.js';
 import {
@@ -31,12 +25,7 @@ import {
   type MessageValues,
 } from './message-format.js';
 import { OverlayPresenceScope } from './overlay-presence.js';
-import {
-  createMemoryStorage,
-  readPersistentValue,
-  readStoredItem,
-  type UiStorage,
-} from './storage.js';
+import { createMemoryStorage, type UiStorage } from './storage.js';
 import {
   type AnyStringModule,
   createTextSource,
@@ -50,6 +39,7 @@ import {
   type UiMessages,
   type UiTranslation,
 } from './strings.js';
+import { useStoredState } from './use-stored-state.js';
 
 /** Props a link renderer receives. It must render an element that navigates to `href`. */
 export interface UiLinkProps extends AnchorHTMLAttributes<HTMLAnchorElement> {
@@ -397,59 +387,9 @@ export function usePersistentState<T>(
   initialValue: T | (() => T),
   options: PersistentStateOptions<T>,
 ): PersistentState<T> {
-  const { codec, writeDelay = 0, isEmpty } = options;
-  const adapter = useStorage();
-  // Neither the server render nor hydration reads the store, so both show the fallback; the render
-  // after hydration reads it as an adapter change would.
-  const isClient = useIsClient();
-  const storage = key === undefined || !isClient ? undefined : adapter;
-  // Plain state does not belong to an adapter; persisted state belongs to both adapter and key. The
-  // stored text read comes along, so a later read can tell whether the store changed since.
-  const read = () => readPersistentValue({ storage, key }, initialValue, codec);
-  const [state, setState] = useState(() => ({ owner: { key, storage }, ...read() }));
-  let current = state;
-  if (state.owner.key !== key || state.owner.storage !== storage) {
-    current = { owner: { key, storage }, ...read() };
-    setState(current);
-  }
-
-  const { owner } = current;
-  const snapshot = { ...current, codec, writeDelay, isEmpty, read };
-  const latestRef = useRef<typeof snapshot | null>(null);
-  // Publish the committed owner before a child's layout effect can use its new setter.
-  // A suspended render leaves the previous owner active, even across a change of key.
-  useInsertionEffect(() => {
-    latestRef.current = snapshot;
-    return () => {
-      latestRef.current = null;
-    };
+  const [value, setValue, flush] = useStoredState(key, initialValue, {
+    ...options,
+    adapter: useStorage(),
   });
-  const delayed = useDelayedWrite(owner);
-  // The last owner's pending change lands in its layout cleanup, after the new owner was read in
-  // render. A new adapter over the same backing store then holds newer text than that read, so the
-  // new owner reads again before paint and keeps what was written.
-  useLayoutEffect(() => {
-    const latest = latestRef.current;
-    if (latest && readStoredItem(owner) !== latest.raw) setState({ owner, ...latest.read() });
-  }, [owner]);
-
-  const setValue = useCallback<Dispatch<SetStateAction<T>>>(
-    (action) => {
-      const latest = latestRef.current;
-      if (latest?.owner !== owner) return;
-      const { key, storage } = owner;
-      const { codec, value, writeDelay, isEmpty } = latest;
-      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a function action is the updater for T
-      const next = typeof action === 'function' ? (action as (previous: T) => T)(value) : action;
-      latest.value = next;
-      if (key !== undefined && storage !== undefined) {
-        const encode = () => (isEmpty?.(next) ? null : codec.stringify(next));
-        delayed.schedule({ storage, key, encode }, writeDelay);
-      }
-      setState({ owner, value: next, raw: latest.raw });
-    },
-    [delayed, owner],
-  );
-
-  return [current.value, setValue, delayed.flush];
+  return [value, setValue, flush];
 }

@@ -6,10 +6,12 @@ import type { Key } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, contentStrings } from '../../core/strings/index.js';
 import { Focusable } from '../../primitives/index.js';
+import { nodeOf } from '../../utils/is-element.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { isInteractiveTarget } from '../../utils/is-interactive-target.js';
 import { useFocusHandover } from '../../utils/use-focus-handover.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
+import { useStateFor } from '../../utils/use-state-for.js';
 import { Attribution } from '../attribution/attribution.js';
 import type { AvatarIdentity } from '../avatar/avatar.js';
 import { Badge } from '../badge/badge.js';
@@ -61,6 +63,8 @@ interface CommentThreadHeaderProps {
  */
 function toggleFromQuote(event: MouseEvent<HTMLElement>, toggle: () => void) {
   const { target, currentTarget } = event;
+  // React also bubbles clicks from a mention's preview portal back to the quote.
+  if (!currentTarget.contains(nodeOf(target))) return;
   if (event.defaultPrevented || isInteractiveTarget(target, currentTarget)) return;
   const selection = currentTarget.ownerDocument.getSelection();
   if (selection && !selection.isCollapsed && currentTarget.contains(selection.anchorNode)) return;
@@ -139,9 +143,13 @@ function HeaderMenu({
       : []),
     ...thread.entries,
   ];
+  // Neither a replaced opener nor a reappearing menu inherits a focused action.
+  const [isOpen, onOpenChange] = useStateFor(items.length === 0 ? null : opening?.menuRef, false);
   if (items.length === 0) return null;
   return (
     <DropdownMenu
+      isOpen={isOpen}
+      onOpenChange={onOpenChange}
       ref={menuRef}
       label={strings.moreActions}
       iconOnly

@@ -1,6 +1,7 @@
 'use client';
 
-import { type PersistentStateCodec, usePersistentState } from '../core/provider.js';
+import { type PersistentStateCodec, useStorage } from '../core/provider.js';
+import { useStoredState } from '../core/use-stored-state.js';
 
 /** Only an uncontrolled composer reads and writes its saved draft. */
 export function useDraftStorage<T>({
@@ -16,7 +17,8 @@ export function useDraftStorage<T>({
   codec: PersistentStateCodec<T>;
   isEmpty: (draft: T) => boolean;
 }) {
-  return usePersistentState(value === undefined ? persistKey : undefined, initial, {
+  return useStoredState(value === undefined ? persistKey : undefined, initial, {
+    adapter: useStorage(),
     codec,
     isEmpty,
     writeDelay: 300,

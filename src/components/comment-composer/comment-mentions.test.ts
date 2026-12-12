@@ -81,6 +81,48 @@ describe('comment mention tokens', () => {
     }
   });
 
+  it('UIC-COMMENT-COMPOSER-2.5 keeps blank names and ids literal and refuses to serialize them', () => {
+    for (const part of ['', ' ', '\t']) {
+      for (const candidate of [
+        { id: '7', name: part },
+        { id: part, name: 'Ana' },
+      ]) {
+        expect(() => serializeMention(candidate)).toThrow();
+        const text = `@[${candidate.name}](${candidate.id})`;
+        expect(parseMentions(text)).toEqual([{ kind: 'text', text }]);
+      }
+    }
+  });
+
+  it('UIC-COMMENT-COMPOSER-2.5 recovers a later mention after an unfinished name or id', () => {
+    for (const prefix of ['Type @[ then ', 'Ask @[First](oops and ']) {
+      const token = '@group[Team](a)';
+      expect(parseMentions(prefix + token)).toEqual([
+        { kind: 'text', text: prefix },
+        { kind: 'mention', text: token, name: 'Team', id: 'a', mentionKind: 'group' },
+      ]);
+    }
+  });
+
+  it('UIC-COMMENT-COMPOSER-2.5 quotes embedded openers and keeps unknown escapes intact', () => {
+    const person = { name: 'Alias @[A]', id: '@group[Team](a)' };
+    const token = serializeMention(person);
+    expect(token).toBe(String.raw`@[Alias \@[A\]](\@group[Team](a\))`);
+    expect(parseMentions(token)).toEqual([
+      { kind: 'mention', text: token, ...person, mentionKind: 'person' },
+    ]);
+    const text = String.raw`@[A\n](org\ana)`;
+    expect(parseMentions(text)).toEqual([
+      {
+        kind: 'mention',
+        text,
+        name: String.raw`A\n`,
+        id: String.raw`org\ana`,
+        mentionKind: 'person',
+      },
+    ]);
+  });
+
   it('UIC-COMMENT-COMPOSER-2.4 leaves multiline tokens as plain text and refuses to write one', () => {
     for (const candidate of [
       { name: 'A\nB', id: '7' },
@@ -104,6 +146,17 @@ describe('comment mention tokens', () => {
       { kind: 'text', text: '`' },
       { kind: 'mention', text: '@[Ana](ana)', id: 'ana', name: 'Ana', mentionKind: 'person' },
     ]);
+  });
+
+  it('UIC-COMMENT-COMPOSER-2.5 ends inline code at a blank line and preserves single line breaks', () => {
+    for (const line of ['\n', '\r\n', '\r']) {
+      const inside = ['`before', '@[Ana](a)`'].join(line);
+      expect(parseMentions(inside)).toEqual([{ kind: 'text', text: inside }]);
+      const example = ['`before', ' \t', '@[Ana](a) and `stock.csv`'].join(line);
+      expect(parseMentions(example).filter((segment) => segment.kind === 'mention')).toEqual([
+        { kind: 'mention', name: 'Ana', id: 'a', text: '@[Ana](a)', mentionKind: 'person' },
+      ]);
+    }
   });
 
   it('UIC-COMMENT-COMPOSER-2.4 skips an escaped opening backtick and closes on a whole matching run', () => {

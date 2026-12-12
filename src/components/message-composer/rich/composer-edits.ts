@@ -81,7 +81,7 @@ export function toFragment(content: string | MessageComposerMessage): MessageCom
  * Replaces the document's content with `doc`'s, changing only what differs, so positions outside
  * the change (the selection, a pending paste) map through it.
  */
-function replaceDocument(tr: Transaction, doc: Node): Transaction {
+export function replaceDocument(tr: Transaction, doc: Node): Transaction {
   const current = tr.doc;
   const start = current.content.findDiffStart(doc.content);
   if (start === null) return tr;
@@ -127,8 +127,9 @@ export function readTextSelection(state: EditorState): MessageComposerRange {
  * to the pill's start and the end to its end, and a caret to the nearer side.
  */
 export function createTextSelection(
-  state: EditorState,
+  state: Pick<EditorState, 'doc'>,
   range: MessageComposerRange,
+  backwards = false,
 ): TextSelection {
   const { doc } = state;
   if (range.start === range.end) {
@@ -138,11 +139,9 @@ export function createTextSelection(
       range.start - toTextOffset(doc, before) <= toTextOffset(doc, after) - range.start;
     return TextSelection.create(doc, isNearerStart ? before : after);
   }
-  return TextSelection.create(
-    doc,
-    toDocumentPosition(doc, range.start, -1),
-    toDocumentPosition(doc, range.end, 1),
-  );
+  const start = toDocumentPosition(doc, range.start, -1);
+  const end = toDocumentPosition(doc, range.end, 1);
+  return backwards ? TextSelection.create(doc, end, start) : TextSelection.create(doc, start, end);
 }
 
 /** The lengths of the text two strings share at their start and, apart from that, at their end. */

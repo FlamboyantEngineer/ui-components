@@ -3,32 +3,69 @@
 // The plain text area a comment composer draws in its mention field's place until the reader comes
 // to it (UIC-COMMENT-COMPOSER-2.6), and how it hands the field focus then.
 
-import { type RefObject, useLayoutEffect, useState } from 'react';
+import { createContext, type RefObject, useLayoutEffect, useRef, useState } from 'react';
 import { containsFocus, getComposedActiveElement } from '../../utils/composed-focus.js';
+import { TextField } from '../text-field/text-field.js';
 import type { CommentMentionFieldProps, CommentMentions } from './comment-mentions.js';
+
+/** The editor reads the stand-in's selection as it takes focus, after the last native edit. */
+export const StandInContext = createContext<RefObject<HTMLTextAreaElement | null> | undefined>(
+  undefined,
+);
 
 /** The composer's text box, whichever field draws it. */
 export function findTextBox(root: HTMLElement | null) {
   return root?.querySelector<HTMLElement>('textarea, [role="textbox"]');
 }
 
-/**
- * The plain text box standing in for the mention field (UIC-COMMENT-COMPOSER-2.6): a bare text
- * area rather than a `TextField`, as hundreds of them stand in a margin of comments, so none has a
- * field's parts or measures its rows. It lives until focus enters it, so it needs no more.
- */
-export function StandInField({ field }: { field: CommentMentionFieldProps }) {
+/** The two fields keep their places while focus moves so neither remounts during handoff. */
+export function ComposerField({
+  field,
+  draftKey,
+  mentions,
+  phase,
+}: {
+  field: CommentMentionFieldProps;
+  draftKey: string | undefined;
+  mentions: CommentMentions | undefined;
+  phase: DeferredPhase;
+}) {
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const [isSelecting, setSelecting] = useState(false);
+  if (!mentions)
+    return <TextField {...field} labelLayout="control-only" multiline tracksChanges={false} />;
+  const showField = phase === 'field' || (phase === 'handing' && !isSelecting);
   return (
-    <textarea
-      className={field.className}
-      aria-label={field.label}
-      placeholder={field.placeholder}
-      rows={field.minRows}
-      value={field.value}
-      disabled={field.isDisabled}
-      autoFocus={field.autoFocus}
-      onChange={(event) => field.onChange(event.target.value)}
-    />
+    <StandInContext value={inputRef}>
+      {phase === 'field' ? null : (
+        <textarea
+          ref={inputRef}
+          className={field.className}
+          aria-label={field.label}
+          placeholder={field.placeholder}
+          rows={field.minRows}
+          value={field.value}
+          disabled={field.isDisabled}
+          autoFocus={field.autoFocus}
+          // Focus fires before a pointer places the caret. Let native selection finish first.
+          onPointerDown={(event) => {
+            event.currentTarget.setPointerCapture?.(event.pointerId);
+            setSelecting(true);
+          }}
+          onPointerUp={() => setSelecting(false)}
+          onPointerCancel={() => setSelecting(false)}
+          onLostPointerCapture={() => setSelecting(false)}
+          onChange={(event) => field.onChange(event.target.value)}
+        />
+      )}
+      {showField
+        ? mentions.renderField({
+            ...field,
+            draftKey,
+            autoFocus: phase === 'handing' || field.autoFocus,
+          })
+        : null}
+    </StandInContext>
   );
 }
 

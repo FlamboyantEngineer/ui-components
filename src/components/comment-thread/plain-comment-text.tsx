@@ -1,7 +1,12 @@
 'use client';
 
 import { Fragment, useMemo } from 'react';
-import { type CommentTextSegment, parseMentions } from '../comment-composer/comment-mentions.js';
+import { isEmptyNode } from '../../utils/is-empty-node.js';
+import {
+  type CommentTextSegment,
+  parseMentions,
+  toMentionKey,
+} from '../comment-composer/comment-mentions.js';
 import { PreviewTrigger } from '../hover-card/hover-card.js';
 import type { CommentTextProps } from './comment-text.js';
 import { commentTextHooks as hooks } from './comment-text-hooks.js';
@@ -15,8 +20,12 @@ export function MentionChip({
   const kind = segment.mentionKind ?? 'person';
   const card = renderCard?.({ id: segment.id, name: segment.name, kind });
   const chip = <span {...hooks.slot('mention', { kind })}>{segment.name}</span>;
-  if (card === undefined || card === null) return chip;
-  return <PreviewTrigger preview={card}>{chip}</PreviewTrigger>;
+  if (isEmptyNode(card, { isBlankEmpty: true })) return chip;
+  return (
+    <PreviewTrigger key={toMentionKey(segment.id, kind)} preview={card}>
+      {chip}
+    </PreviewTrigger>
+  );
 }
 
 /** The thread's default mention body keeps the Markdown engine out of plain replies. */

@@ -20,11 +20,14 @@ interface PendingWrite {
 export function useDelayedWrite(owner: StorageOwner) {
   const pending = useRef<PendingWrite | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const flush = useCallback(() => {
+  const cancel = useCallback(() => {
     clearTimeout(timer.current);
     timer.current = undefined;
-    const write = pending.current;
     pending.current = null;
+  }, []);
+  const flush = useCallback(() => {
+    const write = pending.current;
+    cancel();
     // Persistence is best effort: a codec or an adapter that throws drops the write, not the tree.
     try {
       if (write) {
@@ -35,7 +38,7 @@ export function useDelayedWrite(owner: StorageOwner) {
     } catch {
       // Dropped.
     }
-  }, []);
+  }, [cancel]);
   const schedule = useCallback(
     (write: PendingWrite, delay: number) => {
       pending.current = write;
@@ -60,5 +63,5 @@ export function useDelayedWrite(owner: StorageOwner) {
       window.document.removeEventListener('visibilitychange', onVisibilityChange);
     };
   }, [flush, owner.storage]);
-  return useMemo(() => ({ schedule, flush }), [schedule, flush]);
+  return useMemo(() => ({ schedule, flush, cancel }), [schedule, flush, cancel]);
 }

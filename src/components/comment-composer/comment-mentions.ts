@@ -13,9 +13,9 @@ export type MentionKind = 'person' | 'group' | 'assistant' | (string & {});
 export interface MentionCandidate {
   /** What the mention names. Defaults to `person`. */
   kind?: MentionKind | undefined;
-  /** The stable id within its kind. The default format takes up to 256 UTF-16 units on one line. */
+  /** The stable id within its kind. The default format requires a nonblank line of up to 256 UTF-16 units. */
   id: string;
-  /** The displayed name. The default format takes up to 256 UTF-16 units on one line. */
+  /** The displayed name. The default format requires a nonblank line of up to 256 UTF-16 units. */
   name: string;
   /** The address of the person's picture, shown in the suggestion list. */
   avatar?: string | undefined;
@@ -81,20 +81,53 @@ export interface CommentMentions
   renderField: (field: CommentMentionFieldProps) => ReactNode;
 }
 
-// `@[Name](id)` or `@kind[Name](id)`, where a backslash escapes `\`, `]` in the name and `\`, `)` in
-// the id. The pattern is sticky: the scanner tries it where an `@` stands. The kind, name and id
-// are bounded, so a failed try reads a bounded stretch of text and scanning stays linear in it.
-const mentionPattern =
-  /@([a-z][a-z0-9-]{0,63})?\[((?:\\.|[^\\\]\r\n]){0,256})\]\(((?:\\.|[^\\)\r\n]){0,256})\)/y;
-const escapedPattern = /\\(.)/g;
+const maxPartLength = 256;
 const kindPattern = /^[a-z][a-z0-9-]{0,63}$/;
+const openerPattern = /@([a-zA-Z0-9_-]*)\[/y;
 
-function escapeMentionPart(text: string, closer: string): string {
-  return text.replaceAll('\\', String.raw`\\`).replaceAll(closer, `\\${closer}`);
+/** An id is unique within its kind, both in a list of suggestions and in a preview. */
+export function toMentionKey(id: string, kind = 'person') {
+  return JSON.stringify([kind, id]);
 }
 
-function unescapeMentionPart(text: string): string {
-  return text.replaceAll(escapedPattern, '$1');
+function isMentionPart(text: string): boolean {
+  return text.length <= maxPartLength && text.trim() !== '' && !/[\r\n]/.test(text);
+}
+
+function escapeMentionPart(text: string, closer: string): string {
+  return text
+    .replaceAll('\\', String.raw`\\`)
+    .replaceAll(closer, `\\${closer}`)
+    .replaceAll(/@(?=[a-zA-Z0-9_-]*\[)/g, String.raw`\@`);
+}
+
+/**
+ * A fresh opener belongs to a later mention. The writer quotes embedded openers so even
+ * an unfinished token before a valid one cannot swallow the second person's name or id.
+ * Allow room for a backslash before each code unit, then check the decoded length.
+ */
+function readMentionPart(text: string, start: number, closer: string) {
+  let value = '';
+  const limit = Math.min(text.length, start + 2 * maxPartLength + 1);
+  for (let at = start; at < limit; at += 1) {
+    const char = text[at];
+    if (char === closer) return { value, end: at + 1 };
+    if (char === '\n' || char === '\r') break;
+    if (char === '@') {
+      openerPattern.lastIndex = at;
+      if (openerPattern.test(text)) break;
+    }
+    if (char === '\\') {
+      const next = text[at + 1];
+      if (next === '\\' || next === closer || next === '@') {
+        value += next;
+        at += 1;
+        continue;
+      }
+    }
+    value += char;
+  }
+  return null;
 }
 
 /**
@@ -107,54 +140,56 @@ export function serializeMention(
   const kind = candidate.kind ?? 'person';
   if (!kindPattern.test(kind)) throw new Error(`Mention kind "${kind}" is not lower-case words.`);
   for (const part of [candidate.name, candidate.id]) {
-    if (part.length > 256 || /[\r\n]/.test(part))
-      throw new Error('Mention names and ids must each fit on one line of up to 256 UTF-16 units.');
+    if (!isMentionPart(part))
+      throw new Error(
+        'Mention names and ids must each be a nonblank line of up to 256 UTF-16 units.',
+      );
   }
   const prefix = kind === 'person' ? '' : kind;
   return `@${prefix}[${escapeMentionPart(candidate.name, ']')}](${escapeMentionPart(candidate.id, ')')})`;
 }
 
-/** The end offsets of whole backtick runs by length, nearest last for the forward scanner. */
-function indexCodeFences(text: string): Map<number, number[]> {
-  const fences = new Map<number, number[]>();
-  for (const { 0: run, index } of text.matchAll(/`+/g)) {
-    const ends = fences.get(run.length);
+/** Track the paragraph at each closing run so an unmatched backtick cannot span a blank line. */
+function indexCodeFences(text: string) {
+  const fences = new Map<number, { end: number; paragraph: number }[]>();
+  let paragraph = 0;
+  for (const { 0: run, index } of text.matchAll(/`+|(?:\r\n|\r(?!\n)|\n)[ \t]*[\r\n]/g)) {
     const end = index + run.length;
-    if (ends) ends.push(end);
-    else fences.set(run.length, [end]);
+    if (run[0] !== '`') {
+      paragraph = end;
+      continue;
+    }
+    const ends = fences.get(run.length);
+    if (ends) ends.push({ end, paragraph });
+    else fences.set(run.length, [{ end, paragraph }]);
   }
   for (const ends of fences.values()) ends.reverse();
   return fences;
 }
 
-/** The mention token that starts at `at`, or null. */
+/** Malformed tokens and unfinished openers stay literal even where Markdown would read links. */
 export function readMention(text: string, at: number): CommentTextSegment | null {
-  mentionPattern.lastIndex = at;
-  const match = mentionPattern.exec(text);
-  if (!match) return null;
-  const [raw, kind = 'person', name = '', id = ''] = match;
-  return {
-    kind: 'mention',
-    text: raw,
-    id: unescapeMentionPart(id),
-    name: unescapeMentionPart(name),
-    mentionKind: kind,
-  };
+  openerPattern.lastIndex = at;
+  const opener = openerPattern.exec(text);
+  if (!opener) return null;
+  const kind = opener[1] || 'person';
+  const name = readMentionPart(text, openerPattern.lastIndex, ']');
+  const id = name && text[name.end] === '(' ? readMentionPart(text, name.end + 1, ')') : null;
+  if (!name || !id) return { kind: 'text', text: opener[0] };
+  const raw = text.slice(at, id.end);
+  if (!kindPattern.test(kind) || !isMentionPart(name.value) || !isMentionPart(id.value))
+    return { kind: 'text', text: raw };
+  return { kind: 'mention', text: raw, id: id.value, name: name.value, mentionKind: kind };
 }
 
-/**
- * Splits text into plain runs and the mentions that `serializeMention` writes. Text inside a code
- * span (between equal runs of backticks) and an `@` after a backslash stay plain, so a token can be
- * quoted literally; the runs always join back into the text.
- */
-export function parseMentions(text: string): CommentTextSegment[] {
-  const segments: CommentTextSegment[] = [];
-  let fences: Map<number, number[]> | undefined;
-  let plain = 0;
+/** Walk quoted spans and complete tokens once. Only unquoted text can start a lookup. */
+function* scanMentions(text: string) {
+  let fences: ReturnType<typeof indexCodeFences> | undefined;
   let at = 0;
   while (at < text.length) {
     const char = text[at];
     if (char === '\\') {
+      yield { start: at, end: at + 2 };
       at += 2;
       continue;
     }
@@ -164,8 +199,10 @@ export function parseMentions(text: string): CommentTextSegment[] {
       fences ??= indexCodeFences(text);
       const ends = fences.get(runEnd - at);
       let close = ends?.pop();
-      while (close !== undefined && close <= runEnd) close = ends?.pop();
-      at = close ?? runEnd;
+      while (close && close.end <= runEnd) close = ends?.pop();
+      const end = close && close.paragraph <= at ? close.end : runEnd;
+      if (end !== runEnd) yield { start: at, end };
+      at = end;
       continue;
     }
     const mention = char === '@' ? readMention(text, at) : null;
@@ -173,10 +210,35 @@ export function parseMentions(text: string): CommentTextSegment[] {
       at += 1;
       continue;
     }
-    if (at > plain) segments.push({ kind: 'text', text: text.slice(plain, at) });
+    const end = at + mention.text.length;
+    yield { start: at, end, mention };
+    at = end;
+  }
+}
+
+/** Apply the default parser's quoting rules to a prospective mention before asking the source. */
+export function canMentionAt(text: string, offset: number): boolean {
+  if (!text.includes('`') && !text.includes('\\')) return true;
+  for (const span of scanMentions(text)) {
+    if (span.start > offset) break;
+    if (offset < span.end) return false;
+  }
+  return true;
+}
+
+/**
+ * Splits text into plain runs and the mentions that `serializeMention` writes. Text inside a code
+ * span (between equal runs of backticks in one paragraph) and an escaped `@` stay plain so a token can be
+ * quoted literally; the runs always join back into the text.
+ */
+export function parseMentions(text: string): CommentTextSegment[] {
+  const segments: CommentTextSegment[] = [];
+  let plain = 0;
+  for (const { start, end, mention } of scanMentions(text)) {
+    if (mention?.kind !== 'mention') continue;
+    if (start > plain) segments.push({ kind: 'text', text: text.slice(plain, start) });
     segments.push(mention);
-    at += mention.text.length;
-    plain = at;
+    plain = end;
   }
   if (plain < text.length) segments.push({ kind: 'text', text: text.slice(plain) });
   return segments;

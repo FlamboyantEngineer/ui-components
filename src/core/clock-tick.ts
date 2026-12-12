@@ -1,64 +1,56 @@
 'use client';
 
-// One timer for every relative time on the page: each subscriber asks to be woken at a moment, and
-// the clock keeps a single timeout for the earliest one.
+// One timer for all live timestamps. Cancelling a row just removes its subscription.
+// If it held the earliest deadline, the timer may check once before the next row is due.
 
 import { useEffect, useReducer, useRef } from 'react';
-import { requireDefined } from '../utils/require-defined.js';
 
-type Wake = () => void;
+interface Subscription {
+  at: number;
+  wake: () => void;
+}
 
-const wakeTimes = new Map<Wake, number>();
-const wakeCounts = new Map<number, number>();
+const subscriptions = new Map<() => void, Subscription>();
 let timer: ReturnType<typeof setTimeout> | undefined;
 let timerAt = Infinity;
 
-function findNextWake(): number {
-  let next = Infinity;
-  for (const at of wakeCounts.keys()) next = Math.min(next, at);
-  return next;
-}
-
-function schedule(next = findNextWake()): void {
+function schedule(next: number): void {
   if (next === timerAt) return;
   clearTimeout(timer);
-  timer = undefined;
   timerAt = next;
-  if (next !== Infinity) timer = setTimeout(fire, Math.max(next - Date.now(), 0));
-}
-
-function removeWake(wake: Wake): number | undefined {
-  const at = wakeTimes.get(wake);
-  if (at === undefined) return undefined;
-  wakeTimes.delete(wake);
-  const count = requireDefined(wakeCounts.get(at));
-  if (count === 1) wakeCounts.delete(at);
-  else wakeCounts.set(at, count - 1);
-  return at;
+  timer = next === Infinity ? undefined : setTimeout(fire, Math.max(next - Date.now(), 0));
 }
 
 function fire(): void {
   timer = undefined;
   timerAt = Infinity;
   const now = Date.now();
-  for (const [wake, at] of Array.from(wakeTimes)) {
-    if (at > now || wakeTimes.get(wake) !== at) continue;
-    removeWake(wake);
+  let next = Infinity;
+  const due: Subscription[] = [];
+  for (const subscription of subscriptions.values()) {
+    if (subscription.at <= now) due.push(subscription);
+    else next = Math.min(next, subscription.at);
+  }
+  for (const subscription of due) {
+    const { wake } = subscription;
+    // An earlier callback may have cancelled or replaced this subscription.
+    if (subscriptions.get(wake) !== subscription) continue;
+    subscriptions.delete(wake);
     wake();
   }
-  schedule();
+  if (subscriptions.size === 0) schedule(Infinity);
+  else if (next < timerAt) schedule(next);
 }
 
 /** Wakes `wake` once at `at` (epoch milliseconds); the returned function cancels it. */
-export function subscribeClock(at: number, wake: Wake): () => void {
-  const previous = removeWake(wake);
-  wakeTimes.set(wake, at);
-  wakeCounts.set(at, (wakeCounts.get(at) ?? 0) + 1);
+export function subscribeClock(at: number, wake: () => void): () => void {
+  const subscription = { at, wake };
+  subscriptions.set(wake, subscription);
   if (at < timerAt) schedule(at);
-  else if (previous === timerAt && !wakeCounts.has(timerAt)) schedule();
   return () => {
-    const cancelled = removeWake(wake);
-    if (cancelled === timerAt && !wakeCounts.has(timerAt)) schedule();
+    if (subscriptions.get(wake) !== subscription) return;
+    subscriptions.delete(wake);
+    if (subscriptions.size === 0) schedule(Infinity);
   };
 }
 

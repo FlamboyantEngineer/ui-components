@@ -41,6 +41,7 @@ import {
   syncSelectionFromDom,
 } from './composer-commands.js';
 import { type MessageComposerRange, readTextSelection } from './composer-edits.js';
+import { type PlainField, takeFieldSelection } from './composer-field.js';
 import type { PillAttributes } from './composer-schema.js';
 import type { RichComposerEditorProps, RichEditorHandle } from './rich-editor.js';
 import type { MessageComposerMention } from './rich-message-composer.js';
@@ -214,11 +215,13 @@ function RichCompletionList({
 }
 
 /** Focuses the view once, as soon as it exists, when `autoFocus` asks for it on mount. */
-function useAutoFocus(autoFocus: boolean) {
+function useAutoFocus(autoFocus: boolean, field?: PlainField) {
   const pendingRef = useRef(autoFocus);
   useEditorEffect((view) => {
     if (!pendingRef.current) return;
     pendingRef.current = false;
+    const input = field?.standInRef?.current;
+    if (input) takeFieldSelection(view, input);
     view.focus();
   });
 }
@@ -232,7 +235,7 @@ export function RichComposerContent(editor: RichComposerEditorProps) {
     props.mentions?.length || props.commands?.length || props.triggers?.length,
   );
   // Before the completions, which read on mount whether the view holds focus.
-  useAutoFocus(Boolean(editor.autoFocus));
+  useAutoFocus(Boolean(editor.autoFocus), editor.field);
   const completions = useRichCompletions({
     mentions: props.mentions,
     commands: props.commands,
@@ -240,6 +243,7 @@ export function RichComposerContent(editor: RichComposerEditorProps) {
     isEditable,
     owner: state.owner,
     fieldOwner: editor.fieldOwner,
+    canTrigger: editor.field?.canTrigger,
   });
   const [status, setStatus] = useState('');
   const [contentRef, docRef] = useForwardedRef(props.ref);

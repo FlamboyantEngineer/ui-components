@@ -63,7 +63,7 @@ export function findAdjacentPill(state: EditorState, side: -1 | 1) {
 /** Replaces `from`–`to` with a pill, followed by a space unless one follows already. */
 export function replaceWithPill(
   view: EditorView,
-  range: { from: number; to: number },
+  range: { from: number; to: number; advancesCaret?: boolean },
   pill: PillAttributes,
 ): void {
   const { state } = view;
@@ -72,7 +72,10 @@ export function replaceWithPill(
   const after = Math.min(range.to + 1, state.doc.content.size);
   const hasSpaceAfter = state.doc.textBetween(range.to, after, '\n', '\n') === ' ';
   const content = hasSpaceAfter ? [node] : [node, state.schema.text(' ')];
-  view.dispatch(state.tr.replaceWith(range.from, range.to, content).scrollIntoView());
+  const tr = state.tr.replaceWith(range.from, range.to, content);
+  if (hasSpaceAfter && range.advancesCaret)
+    tr.setSelection(TextSelection.create(tr.doc, tr.selection.to + 1));
+  view.dispatch(tr.scrollIntoView());
 }
 
 /** Puts a pill in place of the selection; in a code block, where pills do not occur, its text. */
@@ -167,7 +170,18 @@ const unwrapEmptyCodeBlock: Command = (state, dispatch) => {
 const breakLine = chainCommands(newlineInCode, splitBlock);
 
 /** The editing plugins: node identities, undo history, the code fence rule and the keys. */
-export function createComposerPlugins(schema: Schema): Plugin[] {
+export function createComposerPlugins(
+  schema: Schema,
+  format: 'markdown' | 'plain' = 'markdown',
+): Plugin[] {
+  if (format === 'plain') {
+    return [
+      reactKeys(),
+      history(),
+      keymap({ ...historyKeys, Enter: splitBlock, 'Shift-Enter': splitBlock }),
+      keymap(baseKeymap),
+    ];
+  }
   const { codeBlock } = schema.nodes;
   const rules = codeBlock ? [textblockTypeInputRule(/^```$/, codeBlock)] : [];
   return [

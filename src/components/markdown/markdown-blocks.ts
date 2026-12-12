@@ -3,6 +3,7 @@
 
 import { requireDefined } from '../../utils/require-defined.js';
 import { type LinkTarget, normalizeLabel, unescapeMarkdown } from './markdown-inline-syntax.js';
+import type { MarkdownTokens } from './markdown-inlines.js';
 import {
   decodeBlockText,
   indentOf,
@@ -24,6 +25,7 @@ import type { MarkdownBlock, MarkdownHeading, MarkdownInline } from './markdown-
 
 /** What block readers share while a document is parsed. */
 export interface BlockContext {
+  tokens: MarkdownTokens | undefined;
   /** Link reference definitions by normalized label; the first definition of a label wins. */
   definitions: Map<string, Omit<LinkTarget, 'end'>>;
   /** Inline content to parse once every definition is known, into its target array. */
@@ -148,7 +150,7 @@ function takeDefinitions(lines: string[], context: BlockContext): string[] {
     const match = definitionPattern.exec(line);
     const label = match?.[1];
     if (!match || !label?.trim()) break;
-    const key = normalizeLabel(label);
+    const key = normalizeLabel(context.tokens?.restore(label) ?? label);
     const destination = (match[2] ?? '').replace(/^<(.*)>$/, '$1');
     const title = match[3] ? unescapeMarkdown(match[3].slice(1, -1)) : null;
     if (!context.definitions.has(key)) {

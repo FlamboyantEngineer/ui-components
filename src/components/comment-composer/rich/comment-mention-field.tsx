@@ -3,7 +3,7 @@
 // The comment composer's text box with mentions, on the rich composer's editor and its trigger
 // completions (specs/COMMENT-COMPOSER.md, UIC-COMMENT-COMPOSER-2).
 
-import { useMemo } from 'react';
+import { useContext, useMemo } from 'react';
 import { useText } from '../../../core/provider.js';
 import type { TextOfModules } from '../../../core/strings.js';
 import { commonStrings, contentStrings } from '../../../core/strings/index.js';
@@ -13,20 +13,19 @@ import {
   type MessageComposerTrigger,
   RichMessageField,
 } from '../../message-composer/rich/rich-message-composer.js';
-import type {
-  CommentMentionFieldProps,
-  CommentMentions,
-  CommentTextSegment,
-  MentionCandidate,
+import {
+  canMentionAt,
+  type CommentMentionFieldProps,
+  type CommentMentions,
+  type CommentTextSegment,
+  type MentionCandidate,
+  parseMentions,
+  toMentionKey,
 } from '../comment-mentions.js';
+import { StandInContext } from '../deferred-mentions.js';
 
 /** The trigger id the mention tokens carry in the editor. */
 const mentionTrigger = 'mention';
-
-/** A person and a group may share an id. Only the editor needs the composite key. */
-function toMentionKey(id: string, kind = 'person') {
-  return JSON.stringify([kind, id]);
-}
 
 /**
  * A suggestion for a candidate: its name, picture and second line (with a group's member count),
@@ -96,11 +95,13 @@ function toMessage(text: string, segments: readonly CommentTextSegment[]): Messa
   return message;
 }
 
-/** Pasted text as the host resolves it into text and mentions, or nothing to paste it plainly. */
-function toPastedMessage(text: string, mentions: CommentMentions) {
-  const segments = mentions.resolvePaste?.(text);
-  if (!segments) return undefined;
-  return toMessage(segments.map((segment) => segment.text).join(''), segments);
+/** A local edit and the subsequent controlled render share one parse of the same draft. */
+function createReader(parse: CommentMentions['parse']) {
+  let last: MessageComposerMessage | undefined;
+  return (text: string) => {
+    if (last?.text !== text) last = toMessage(text, parse(text));
+    return last;
+  };
 }
 
 /** The text box with mentions, as `createCommentMentions` draws it. */
@@ -114,8 +115,9 @@ export function CommentMentionField({
   const strings = useText(commonStrings, contentStrings);
   const triggers = useMemo(() => [toMentionTrigger(mentions, strings)], [mentions, strings]);
   const { value } = field;
-  const { parse } = mentions;
-  const message = useMemo(() => toMessage(value, parse(value)), [value, parse]);
+  const { parse, resolvePaste } = mentions;
+  const readMessage = useMemo(() => createReader(parse), [parse]);
+  const standInRef = useContext(StandInContext);
   return (
     <RichMessageField
       className={field.className}
@@ -128,8 +130,21 @@ export function CommentMentionField({
       completionSource={mentions}
       triggers={triggers}
       completionBoundary={mentions.getListBoundary?.()}
-      onPaste={mentions.resolvePaste ? ({ text }) => toPastedMessage(text, mentions) : undefined}
-      value={message}
+      field={{
+        readMessage,
+        standInRef,
+        canTrigger:
+          parse === parseMentions && value.includes('`')
+            ? (at) => canMentionAt(value, at)
+            : undefined,
+        resolvePaste: resolvePaste
+          ? (text) =>
+              resolvePaste(text)
+                ?.map((segment) => segment.text)
+                .join('')
+          : undefined,
+      }}
+      value={readMessage(value)}
       onChange={(next) => field.onChange(next.text)}
     />
   );

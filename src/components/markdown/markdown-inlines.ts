@@ -31,12 +31,27 @@ import type { MarkdownInline } from './markdown-nodes.js';
 /** Link reference definitions by normalized label. */
 type MarkdownDefinitions = ReadonlyMap<string, Omit<LinkTarget, 'end'>>;
 
+/** A caller may protect inline tokens from Markdown syntax. References match their stored text,
+ * and image descriptions become literal text, even when their destination is rejected. */
+export interface MarkdownTokens {
+  restore: (value: string) => string;
+  literal: (value: string) => string;
+}
+
+interface OpenBracket {
+  bracket: Bracket;
+  at: number;
+  /** An image's contents become plain alt text, so links there don't close outer links. */
+  activeDepth: number;
+}
+
 interface InlineState {
+  tokens: MarkdownTokens | undefined;
   text: string;
   at: number;
   items: Item[];
   /** The open brackets, innermost last, with their item positions. */
-  brackets: { bracket: Bracket; at: number }[];
+  brackets: OpenBracket[];
   /** Brackets below this depth are inactive: a link closed above them. */
   activeDepth: number;
   buffer: string;
@@ -101,16 +116,22 @@ function readBracketTarget(state: InlineState, bracket: Bracket): LinkTarget | n
   const reference = text[after] === '[' ? readLinkLabel(text, after) : null;
   if (!reference?.label.trim() && at - bracket.start > maxLabelLength) return null;
   const label = reference?.label.trim() ? reference.label : text.slice(bracket.start, at);
-  const definition = state.definitions.get(normalizeLabel(label));
+  const definition = state.definitions.get(normalizeLabel(state.tokens?.restore(label) ?? label));
   return definition ? { ...definition, end: reference?.end ?? after } : null;
 }
 
 /** Link or image nodes for a closed bracket; an unsafe URL leaves its content as plain nodes. */
-function createLinkNodes(bracket: Bracket, target: LinkTarget, inner: Item[]): MarkdownInline[] {
+function createLinkNodes(
+  state: InlineState,
+  open: OpenBracket,
+  target: LinkTarget,
+): MarkdownInline[] {
+  const inner = state.items.splice(open.at + 1);
   const children = toNodes(resolveEmphasis(inner));
   const { href, title } = target;
-  if (bracket.isImage) {
+  if (open.bracket.isImage) {
     const alt = toPlainText(children);
+    if (state.tokens) return [{ type: 'text', text: state.tokens.literal(alt) }];
     return isSafeUrl(href, imageSchemes)
       ? [{ type: 'image', src: href, alt, title }]
       : [{ type: 'text', text: alt }];
@@ -122,19 +143,19 @@ function closeBracket(state: InlineState): boolean {
   flush(state);
   const { items, brackets } = state;
   const open = brackets.pop();
-  const isActive = brackets.length >= state.activeDepth;
-  state.activeDepth = Math.min(state.activeDepth, brackets.length);
   if (!open) return false;
   const { bracket, at } = open;
+  const isActive = bracket.isImage || brackets.length >= state.activeDepth;
+  state.activeDepth = Math.min(state.activeDepth, brackets.length);
   const target = isActive ? readBracketTarget(state, bracket) : null;
   if (!target) {
     items[at] = { kind: 'node', node: { type: 'text', text: itemText(bracket) } };
     return false;
   }
-  const nodes = createLinkNodes(bracket, target, items.splice(at + 1));
+  const nodes = createLinkNodes(state, open, target);
   items.pop();
   for (const node of nodes) items.push({ kind: 'node', node });
-  if (!bracket.isImage) state.activeDepth = brackets.length;
+  state.activeDepth = bracket.isImage ? open.activeDepth : brackets.length;
   state.at = target.end;
   return true;
 }
@@ -166,6 +187,7 @@ function readAngle(state: InlineState): boolean {
   const node = isSafeUrl(link.href)
     ? ({ type: 'link', href: link.href, title: null, children: [label] } as const)
     : label;
+  if (node.type === 'link') state.activeDepth = state.brackets.length;
   return push(state, node, link.end);
 }
 
@@ -194,7 +216,7 @@ function openBracket(state: InlineState, isImage: boolean): true {
   flush(state);
   const start = state.at + (isImage ? 2 : 1);
   const bracket: Bracket = { kind: 'bracket', isImage, start };
-  state.brackets.push({ bracket, at: state.items.length });
+  state.brackets.push({ bracket, at: state.items.length, activeDepth: state.activeDepth });
   state.items.push(bracket);
   state.at = start;
   return true;
@@ -218,8 +240,10 @@ const readers = new Map<string, (state: InlineState) => boolean>([
 export function parseMarkdownInlines(
   text: string,
   definitions: MarkdownDefinitions,
+  tokens?: MarkdownTokens,
 ): MarkdownInline[] {
   const state: InlineState = {
+    tokens,
     text,
     at: 0,
     items: [],
