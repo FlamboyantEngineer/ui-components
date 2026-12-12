@@ -515,11 +515,12 @@ test.describe('Chat Transcript lab: transcript behaviour', () => {
     ).toHaveText('Find a bakery near the harbour');
   });
 
-  test('UIC-CHAT-TRANSCRIPT-1.1 passes axe on every behaviour case in both themes', async ({
-    page,
-    lab,
-  }) => {
-    for (const theme of ['light', 'dark']) {
+  // One test per theme: nine section scans each stay well inside the test budget on a busy runner.
+  for (const theme of ['light', 'dark']) {
+    test(`UIC-CHAT-TRANSCRIPT-1.1 passes axe on every behaviour case in the ${theme} theme`, async ({
+      page,
+      lab,
+    }) => {
       await lab.open('chat-transcript', { theme });
       await viewportOf(page, 'follow').evaluate((node) => node.scrollTo({ top: 0 }));
       await expect(
@@ -528,8 +529,8 @@ test.describe('Chat Transcript lab: transcript behaviour', () => {
       for (const title of behaviourSections) {
         await lab.expectAccessible(`[data-lab-section="${title}"]`);
       }
-    }
-  });
+    });
+  }
 });
 
 const opacityOf = (locator: Locator) =>
