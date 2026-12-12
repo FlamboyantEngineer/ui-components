@@ -58,3 +58,37 @@ export function ExternalSave() {
     </div>
   );
 }
+
+function CheckedSubmit() {
+  const blockers = useFormBlockers();
+  return (
+    <Button type="submit" isDisabled={blockers.length > 0}>
+      Save
+    </Button>
+  );
+}
+
+export function RetrySave() {
+  const [saved, setSaved] = useState('nothing yet');
+  const [check] = useState(() => {
+    let offline = true;
+    return () => {
+      if (!offline) return Promise.resolve(null);
+      offline = false;
+      return Promise.reject(new Error('Offline'));
+    };
+  });
+  return (
+    <Form
+      aria-label="Retry before saving"
+      onSubmit={(event) => {
+        event.preventDefault();
+        setSaved(String(new FormData(event.currentTarget).get('handle')));
+      }}
+    >
+      <TextField name="handle" label="Handle" defaultValue="Ada" validateAsync={check} />
+      <CheckedSubmit />
+      <LabOutput name="Saved handle">{saved}</LabOutput>
+    </Form>
+  );
+}

@@ -8,6 +8,8 @@ test('UIC-TABS-1.8 keeps long panels inside the available space and leaves the s
   const demo = page.locator('[data-lab-demo="fill"]');
   const panel = demo.getByRole('tabpanel');
   const bar = demo.locator('.ui-tabs__bar');
+  await expect(demo.locator('.ui-tabs__panel')).toHaveCount(7);
+  await expect(demo.locator('.ui-tabs__panel:visible')).toHaveCount(1);
   await expect(panel).toHaveCSS('padding', '0px');
   await expect(panel).toHaveCSS('overflow', 'auto');
   await expect(async () => {
@@ -24,6 +26,26 @@ test('UIC-TABS-1.8 keeps long panels inside the available space and leaves the s
     expect(offset).toBe(100);
     expect(await bar.boundingBox()).toEqual(before);
   }).toPass();
+});
+
+test('UIC-TABS-2.8 closes a linked tab without navigating and focuses Add', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('tabs');
+  const demo = page.locator('[data-lab-demo="linked-tabs"]');
+  const draft = demo.getByRole('tab', { name: 'Draft' });
+  const add = demo.getByRole('button', { name: 'Add tab' });
+  const destination = page.url();
+  await draft.focus();
+  await draft.locator('.ui-tabs__remove').click();
+  await expect(draft).toHaveCount(0);
+  await expect(add).toBeFocused();
+  await expect(page).toHaveURL(destination);
+  await add.press('Enter');
+  await draft.press('Delete');
+  await expect(add).toBeFocused();
+  await expect(draft).toHaveCount(0);
 });
 
 test('UIC-TABS-3.12 closes overflow tabs and hands focus to the enabled successor', async ({

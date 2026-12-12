@@ -1,5 +1,6 @@
 import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import { Activity } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { deferred } from '../../../test/deferred.js';
 import { UiProvider } from '../../core/provider.js';
@@ -29,6 +30,80 @@ function renderInStorage(storage: UiStorage, props: MessageComposerProps) {
 }
 
 describe('MessageComposer sending', () => {
+  it.each([true, false])(
+    'UIC-MESSAGE-COMPOSER-3.9 clears an accepted send across Activity (settled while hidden %s)',
+    async (hidden) => {
+      const user = userEvent.setup();
+      const accepted = deferred();
+      const composer = (mode: 'hidden' | 'visible') => (
+        <Activity mode={mode}>
+          <MessageComposer defaultValue="Hello" onSubmit={() => accepted.promise} />
+        </Activity>
+      );
+      const { rerender } = render(composer('visible'));
+      await user.click(send());
+      rerender(composer('hidden'));
+      if (hidden) await act(async () => accepted.resolve());
+      rerender(composer('visible'));
+      if (!hidden) await act(async () => accepted.resolve());
+      expect(input()).toHaveValue('');
+      expect(send()).toHaveAttribute('aria-disabled', 'true');
+    },
+  );
+
+  it('UIC-MESSAGE-COMPOSER-3.9 preserves a retyped draft through hidden acceptance', async () => {
+    const user = userEvent.setup();
+    const accepted = deferred();
+    const composer = (mode: 'hidden' | 'visible') => (
+      <Activity mode={mode}>
+        <MessageComposer defaultValue="Hello" onSubmit={() => accepted.promise} />
+      </Activity>
+    );
+    const { rerender } = render(composer('visible'));
+    await user.click(send());
+    await user.clear(input());
+    await user.type(input(), 'Hello');
+    rerender(composer('hidden'));
+    await act(async () => accepted.resolve());
+    rerender(composer('visible'));
+    expect(input()).toHaveValue('Hello');
+  });
+
+  it('UIC-MESSAGE-COMPOSER-3.9 clears a controlled draft on reveal only under its original key', async () => {
+    const user = userEvent.setup();
+    const accepted = deferred();
+    const change = vi.fn();
+    const composer = (mode: 'hidden' | 'visible', key: string) => (
+      <Activity mode={mode}>
+        <MessageComposer
+          value="Hello"
+          persistKey={key}
+          onChange={change}
+          onSubmit={() => accepted.promise}
+        />
+      </Activity>
+    );
+    const { rerender } = render(composer('visible', 'A'));
+    await user.click(send());
+    rerender(composer('hidden', 'A'));
+    await act(async () => accepted.resolve());
+    expect(change).not.toHaveBeenCalled();
+    rerender(composer('visible', 'B'));
+    expect(change).not.toHaveBeenCalled();
+    expect(input()).toHaveValue('Hello');
+  });
+
+  it('UIC-MESSAGE-COMPOSER-3.6 reads storage when control ends', () => {
+    const storage = createMemoryStorage({ draft: stored('First') });
+    const read = vi.spyOn(storage, 'getItem');
+    const { rerenderWith } = renderInStorage(storage, { persistKey: 'draft', value: 'Host' });
+    expect(input()).toHaveValue('Host');
+    expect(read).not.toHaveBeenCalled();
+    storage.setItem('draft', stored('Latest'));
+    rerenderWith({ persistKey: 'draft' });
+    expect(input()).toHaveValue('Latest');
+  });
+
   it('UIC-MESSAGE-COMPOSER-3.9 holds the text while the host accepts it, sends once, then empties', async () => {
     const user = userEvent.setup();
     const accepted = deferred();

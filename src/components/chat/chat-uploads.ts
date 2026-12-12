@@ -1,6 +1,6 @@
 // The files the composer holds for the next message, uploaded through the host's `upload`.
 
-import type { AttachmentData } from '../attachment/attachment.js';
+import { type AttachmentData, resolveAttachmentStatus } from '../attachment/attachment-model.js';
 import { type ChatEngineContext, patchState } from './chat-controller-state.js';
 
 /** Merges `patch` into the composer's attachment `id`, when it still holds it. */
@@ -82,9 +82,14 @@ export function retryAttachment(engine: ChatEngineContext, id: string) {
   startUpload(engine, id, entry.file);
 }
 
+/** Match the status the attachment displays, including ready files with no explicit status. */
+export function isUploadedFile(file: AttachmentData) {
+  return resolveAttachmentStatus(file) === 'complete';
+}
+
 /** Whether the composer holds an uploaded file the next message can carry. */
 export function hasUploadedFiles(engine: ChatEngineContext): boolean {
-  return engine.store.get().attachments.some((entry) => entry.status === 'complete');
+  return engine.store.get().attachments.some(isUploadedFile);
 }
 
 /** Files on a queued or sent message no longer show upload feedback. */
@@ -103,8 +108,7 @@ export function takeUploadedFiles(
   ids?: ReadonlySet<string>,
 ): AttachmentData[] {
   const { attachments } = engine.store.get();
-  const takes = (entry: AttachmentData) =>
-    entry.status === 'complete' && (!ids || ids.has(entry.id));
+  const takes = (entry: AttachmentData) => isUploadedFile(entry) && (!ids || ids.has(entry.id));
   const taken = attachments.filter(takes);
   if (!taken.length) return [];
   patchState(engine, { attachments: attachments.filter((entry) => !takes(entry)) });

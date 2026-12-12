@@ -24,6 +24,8 @@ export interface ComboboxChipsProps {
   options: readonly ComboboxOption[];
   /** Options that name chosen ids the suggestions do not list now. */
   known: readonly ComboboxOption[];
+  /** A scoped picker owns label history, including when that history expires. */
+  isSearchScoped?: boolean | undefined;
   size: TagGroupSize;
   /** Chips offer a remove button and answer Delete and Backspace. */
   isEditable: boolean;
@@ -38,6 +40,7 @@ export interface ComboboxChipsProps {
 function useChosenOptions(
   options: readonly ComboboxOption[],
   known: readonly ComboboxOption[],
+  isSearchScoped: boolean,
 ): ComboboxOption[] {
   const state = useContext(ComboBoxStateContext);
   const [remembered, setRemembered] = useState<ReadonlyMap<Key, ComboboxOption>>(new Map());
@@ -47,7 +50,7 @@ function useChosenOptions(
   const listed = new Map([...known, ...options].map((option) => [option.id, option]));
   const next = new Map<Key, ComboboxOption>();
   for (const key of keys) {
-    const option = listed.get(key) ?? remembered.get(key);
+    const option = listed.get(key) ?? (isSearchScoped ? undefined : remembered.get(key));
     if (option) next.set(key, option);
   }
   // Remember committed choices during render, retaining their latest labels and icons.
@@ -106,13 +109,14 @@ export function ComboboxChips({
   label,
   options,
   known,
+  isSearchScoped = false,
   size,
   isEditable,
   inputRef,
 }: ComboboxChipsProps) {
   const state = useContext(ComboBoxStateContext);
   const strings = useText(commonStrings, fieldStrings);
-  const chosen = useChosenOptions(options, known);
+  const chosen = useChosenOptions(options, known, isSearchScoped);
   const runMarked = useMarkedAction();
   if (!state || chosen.length === 0) return null;
   const onRemove = (removed: Set<Key>) => {

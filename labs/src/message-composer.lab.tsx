@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Activity, useState } from 'react';
 import { Button } from '../../src/components/button/button.js';
 import {
   ChatMessage,
@@ -299,6 +299,46 @@ function OwnMenuAndFailedSend() {
   );
 }
 
+function RetainedComposer() {
+  const [isVisible, setVisible] = useState(true);
+  const [accept, setAccept] = useState<(() => void) | null>(null);
+  const [isControlled, setControlled] = useState(false);
+  const [text, setText] = useState('Host draft');
+  return (
+    <div data-lab-demo="retained-draft">
+      <Activity mode={isVisible ? 'visible' : 'hidden'}>
+        <MessageComposer
+          aria-label="Retained message"
+          persistKey="lab:message:retained"
+          defaultValue="Hello"
+          value={isControlled ? text : undefined}
+          onChange={isControlled ? setText : undefined}
+          onSubmit={() =>
+            new Promise<void>((resolve) => {
+              setAccept(() => resolve);
+            })
+          }
+        />
+      </Activity>
+      <Button onPress={() => setVisible(!isVisible)}>
+        {isVisible ? 'Hide message' : 'Show message'}
+      </Button>{' '}
+      <Button
+        isDisabled={!accept}
+        onPress={() => {
+          accept?.();
+          setAccept(null);
+        }}
+      >
+        Accept send
+      </Button>{' '}
+      <Button isDisabled={Boolean(accept)} onPress={() => setControlled(!isControlled)}>
+        {isControlled ? 'Resume stored draft' : 'Use host draft'}
+      </Button>
+    </div>
+  );
+}
+
 mountLab(
   <>
     <LabSection
@@ -360,6 +400,12 @@ mountLab(
       description="With menuSections and no menu button among the controls, the composer adds a + button at the row's start offering them; Add a signature writes into the draft. Sending fails at the host: onSubmitError hears it and the draft stays."
     >
       <OwnMenuAndFailedSend />
+    </LabSection>
+    <LabSection
+      title="Retained composer"
+      description="Send a message, hide it and accept the send before or after reopening. A later edit survives. Switch between a controlled draft and the stored draft to check that each keeps its own text."
+    >
+      <RetainedComposer />
     </LabSection>
   </>,
 );

@@ -196,6 +196,49 @@ function RepeatablePopover({ label }: { label: string }) {
   );
 }
 
+function MatchedAnchor() {
+  const anchor = useRef<HTMLDivElement>(null);
+  const [version, setVersion] = useState(1);
+  const [wide, setWide] = useState(false);
+  return (
+    <div data-lab-demo="matched-anchor">
+      <div
+        ref={anchor}
+        key={version}
+        data-lab-version={version}
+        style={{
+          boxSizing: 'content-box',
+          width: 152,
+          paddingInline: wide ? 46 : 12,
+          border: '1px dashed',
+        }}
+      >
+        Anchor {version}
+      </div>
+      <PopoverTrigger>
+        <Button>Open matched panel</Button>
+        <Popover
+          title="Notes"
+          triggerRef={anchor}
+          matchTriggerWidth
+          placement="bottom start"
+          data-lab-popover="matched"
+        >
+          <div style={{ display: 'grid', gap: 8 }}>
+            <input aria-label="Draft note" style={{ minWidth: 0 }} />
+            <Button size="sm" onPress={() => setVersion((n) => n + 1)}>
+              Replace anchor
+            </Button>
+            <Button size="sm" onPress={() => setWide(!wide)}>
+              {wide ? 'Narrow anchor' : 'Widen anchor'}
+            </Button>
+          </div>
+        </Popover>
+      </PopoverTrigger>
+    </div>
+  );
+}
+
 function TriggerPressDemo() {
   const [count, setCount] = useState(0);
   return (
@@ -475,6 +518,12 @@ mountLab(
       description="The picker follows the width of its button inside a local PortalHost. Press Escape to return focus to the button or choose the outside action."
     >
       <PanelPicker />
+    </LabSection>
+    <LabSection
+      title="Follow the anchor width"
+      description="Open the panel and type a note. Replace the anchor, then widen its padding. The panel follows the new width and keeps the draft."
+    >
+      <MatchedAnchor />
     </LabSection>
     <PopoverCoverageSections />
   </>,

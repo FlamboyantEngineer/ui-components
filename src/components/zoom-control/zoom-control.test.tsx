@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -428,7 +428,9 @@ describe('ZoomControl', () => {
     render(<ZoomControl levels={levels} value={100} onChange={onChange} />);
     const group = screen.getByRole('group', { name: 'Zoom' });
     const up = new WheelEvent('wheel', { deltaY: -100, bubbles: true, cancelable: true });
-    slider().dispatchEvent(up);
+    act(() => {
+      slider().dispatchEvent(up);
+    });
     expect(onChange).toHaveBeenLastCalledWith(125);
     expect(up.defaultPrevented).toBe(true);
     fireEvent.wheel(group, { deltaY: 100 });
@@ -441,6 +443,36 @@ describe('ZoomControl', () => {
     group.dispatchEvent(pinch);
     expect(pinch.defaultPrevented).toBe(false);
     expect(onChange).toHaveBeenCalledTimes(3);
+  });
+
+  it('UIC-ZOOM-CONTROL-1.11 applies every notch in a batch and stops at the last level', () => {
+    const onChange = vi.fn();
+    const { container } = render(<ZoomControl levels={[...levels, 175]} onChange={onChange} />);
+    act(() => {
+      notch();
+      notch();
+      notch();
+      notch();
+    });
+    expect(onChange.mock.calls).toEqual([[125], [150], [175]]);
+    expect(value(container)).toHaveTextContent('175%');
+  });
+
+  it('UIC-ZOOM-CONTROL-1.11 reverses a batch and starts the next from the controlled value', () => {
+    const onChange = vi.fn();
+    const { container } = render(<ZoomControl value={100} levels={levels} onChange={onChange} />);
+    const group = screen.getByRole('group', { name: 'Zoom' });
+    act(() => {
+      notch();
+      group.dispatchEvent(new WheelEvent('wheel', { deltaY: 100 }));
+      group.dispatchEvent(new WheelEvent('wheel', { deltaY: 100 }));
+    });
+    expect(onChange.mock.calls).toEqual([[125], [100], [75]]);
+    expect(value(container)).toHaveTextContent('100%');
+    act(() => {
+      notch();
+    });
+    expect(onChange).toHaveBeenLastCalledWith(125);
   });
 
   it('UIC-ZOOM-CONTROL-1.11 steps once per notch of a wheel that counts in lines or pages', () => {

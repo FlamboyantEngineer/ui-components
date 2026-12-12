@@ -5,6 +5,7 @@ import {
   createContext,
   type ReactElement,
   type ReactNode,
+  useCallback,
   useContext,
   useMemo,
   useState,
@@ -21,6 +22,7 @@ import {
   Menu as AriaMenu,
   MenuContext,
   MenuLoadMoreItem,
+  RootMenuTriggerStateContext,
   SearchField,
   SubmenuTrigger as AriaSubmenuTrigger,
   useFilter,
@@ -28,7 +30,12 @@ import {
   Virtualizer,
 } from '../../primitives/index.js';
 import { toCollectionSelectionProps } from '../../utils/collection-selection.js';
+import { isFocused } from '../../utils/composed-focus.js';
 import { fromCollectionKey } from '../../utils/from-collection-key.js';
+import { isElement } from '../../utils/is-element.js';
+import { useItemSnapshot } from '../../utils/memoize-collection.js';
+import { useLatest } from '../../utils/use-latest.js';
+import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { TextMatchProvider } from '../text-match/text-match.js';
 import { type MenuSize, MenuSizeContext } from './menu-context.js';
 import { renderMenuChildren } from './menu-entries.js';
@@ -107,6 +114,8 @@ export interface SubmenuTriggerProps {
 }
 
 const MenuActionContext = createContext<MenuProps['onAction']>(undefined);
+
+const noItems: readonly MenuEntry[] = [];
 
 const defaultRowHeights: Record<MenuSize, number> = { sm: 24, md: 28, lg: 32 };
 
@@ -215,6 +224,36 @@ function MenuVirtualizer({
 }
 
 /**
+ * React Aria follows the next or previous surviving entry when a focused item leaves. If none
+ * survived, focus falls back to the menu. Try the new entries once that move has settled.
+ */
+function useMenuEntryFocus() {
+  const close = useLatest(useContext(RootMenuTriggerStateContext)?.close);
+  return useCallback(
+    (menu: HTMLDivElement | null) => {
+      if (!menu) return undefined;
+      let previous: Element | null = null;
+      const onFocus = (event: FocusEvent) => {
+        const lost = previous;
+        previous = isElement(event.target) ? event.target : null;
+        if (previous !== menu || !lost || menu.contains(lost)) return;
+        queueMicrotask(() => {
+          if (!isFocused(menu)) return;
+          const first = menu.querySelector<HTMLElement>(
+            '[role^="menuitem"]:not([aria-disabled="true"])',
+          );
+          if (first) first.focus();
+          else close.current?.();
+        });
+      };
+      menu.addEventListener('focusin', onFocus);
+      return () => menu.removeEventListener('focusin', onFocus);
+    },
+    [close],
+  );
+}
+
+/**
  * A list of actions or options (React Aria `Menu`), standalone or in a `MenuPopover`. A submenu's
  * `Menu` without its own `onAction` reports to the menu that opens it. It can lead with a search
  * field that filters its items, mark the typed text in their labels, render only the rows in view,
@@ -223,7 +262,7 @@ function MenuVirtualizer({
 export function Menu(props: MenuProps) {
   const namedHooks = useDataSlotHooks(hooks);
   const {
-    items,
+    items: suppliedItems,
     children,
     size,
     className,
@@ -240,6 +279,7 @@ export function Menu(props: MenuProps) {
     loadingState,
     ...rest
   } = props;
+  const ref = useMergedRefs(rest.ref, useMenuEntryFocus());
   const inheritedSize = useContext(MenuSizeContext);
   const inheritedAction = useContext(MenuActionContext);
   const resolvedSize = size ?? inheritedSize;
@@ -248,6 +288,7 @@ export function Menu(props: MenuProps) {
   const renderEmptyState = useEmptyState(props);
   const selection = useMenuSelection({ selectedKeys, defaultSelectedKeys, onSelectionChange });
   const labelling = useContext(MenuContext);
+  const items = useItemSnapshot(suppliedItems ?? noItems);
   // Equal parts give React the same elements, so a render of the menu draws no item again.
   const entries = useMemo(
     () => renderMenuChildren({ children, items, highlightMatches }),
@@ -256,6 +297,7 @@ export function Menu(props: MenuProps) {
   let menu = (
     <AriaMenu
       {...rest}
+      ref={ref}
       {...namedHooks.root({ className, props: rest, data: { size: resolvedSize, virtualized } })}
       onAction={action && ((key) => action(fromCollectionKey(key)))}
       {...toCollectionSelectionProps({ ...selection, disabledKeys })}

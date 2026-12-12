@@ -27,7 +27,7 @@ import type { Key, Selection } from '../../src/core/props.js';
 import { LabSection, mountLab, namesOf, StateMatrix } from './chrome/index.js';
 import { LabOutput } from './lab-output.js';
 import { MenuCoverageSections } from './menu-coverage-cases.js';
-import { MenuKeyCase } from './menu-key-case.js';
+import { MenuKeyCase, UpdatedMenuCase } from './menu-key-case.js';
 import { MenuTrailingSection } from './menu-trailing-cases.js';
 
 const sizes = ['sm', 'md', 'lg'] as const;
@@ -630,6 +630,12 @@ mountLab(
       description="Numeric 1 and text '1' identify separate choices, as do text IDs with and without spaces. Spaced option is disabled; the action output retains its ID type."
     >
       <MenuKeyCase />
+    </LabSection>
+    <LabSection
+      title="Replacing a focused command"
+      description="Focus Edit and press F8. The same array now contains View. Press Enter to run the current command."
+    >
+      <UpdatedMenuCase />
     </LabSection>
     <MenuTrailingSection />
     <MenuCoverageSections />

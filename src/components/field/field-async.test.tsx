@@ -89,6 +89,29 @@ describe('asynchronous validation', () => {
     expect(result.current.validation.status).toBe('valid');
   });
 
+  it('UIC-FIELD-3.7 UIC-FIELD-3.8 reveals only an outage before a deliberate check', async () => {
+    const validateAsync = vi
+      .fn(() => Promise.resolve({ severity: 'error' as const, message: 'Taken.' }))
+      .mockRejectedValueOnce(new Error('offline'));
+    const { result } = renderField({
+      defaultValue: 'Ada',
+      validateAsync,
+      validationMode: 'submit',
+      validate: () => ({ severity: 'warning', message: 'Short handle.' }),
+    });
+    await act(() => vi.advanceTimersByTimeAsync(10));
+    expect(result.current.issues.map((issue) => issue.message)).toEqual([
+      'This value could not be checked.',
+    ]);
+    act(() => result.current.retryValidation?.());
+    await act(() => vi.advanceTimersByTimeAsync(10));
+    expect(result.current.issues).toEqual([]);
+    expect(result.current.retryValidation).toBeUndefined();
+    expect(result.current.realtimeValidation.message).toBe('Taken.');
+    act(() => result.current.revealValidation());
+    expect(result.current.validation.message).toBe('Taken.');
+  });
+
   it('UIC-FIELD-3.8 ignores a superseded rejection', async () => {
     const wait = deferred<null>();
     const validateAsync = vi.fn(() => Promise.resolve(null)).mockReturnValueOnce(wait.promise);

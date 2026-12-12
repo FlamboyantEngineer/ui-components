@@ -4,6 +4,32 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../src/components/t
 
 const sections = ['Start', 'North', 'South', 'Archive', 'Guide', 'East', 'West'];
 
+export function LinkedTabs() {
+  const [open, setOpen] = useState(true);
+  return (
+    <div data-lab-demo="linked-tabs">
+      <Tabs>
+        <TabsList
+          aria-label="Documents"
+          onAdd={() => setOpen(true)}
+          onRemoveTabs={() => setOpen(false)}
+        >
+          {open && (
+            <TabsTrigger id="draft" href="#draft">
+              Draft
+            </TabsTrigger>
+          )}
+          <TabsTrigger id="locked" isDisabled>
+            Locked
+          </TabsTrigger>
+        </TabsList>
+        {open && <TabsContent id="draft">A working draft.</TabsContent>}
+        <TabsContent id="locked">Waiting for review.</TabsContent>
+      </Tabs>
+    </div>
+  );
+}
+
 export function FillTabs() {
   const [pages, setPages] = useState(sections);
   const [last, setLast] = useState('All sections open');
@@ -32,7 +58,7 @@ export function FillTabs() {
             ))}
           </TabsList>
           {pages.map((page) => (
-            <TabsContent id={page} key={page}>
+            <TabsContent id={page} key={page} shouldForceMount>
               {Array.from({ length: 20 }, (_, index) => (
                 <div key={index}>
                   {page} · Reading note {index + 1}

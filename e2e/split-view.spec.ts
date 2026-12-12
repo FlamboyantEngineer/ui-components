@@ -666,3 +666,44 @@ test('UIC-SPLIT-VIEW-2.8 cancels a live drag without saving it to either orienta
   await narrow.uncheck();
   await expect(bar).toHaveAttribute('aria-valuenow', '30');
 });
+
+test('UIC-SPLIT-VIEW-2.6 UIC-SPLIT-VIEW-2.7 reopens across a closed pane and skips a redundant resize', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('split-view');
+  const demo = page.locator('[data-lab-demo="interrupted"]');
+  await demo.getByRole('button', { name: 'Close first two' }).click();
+  await demo.getByRole('button', { name: 'Reopen first' }).click();
+  await demo.getByRole('button', { name: 'Apply same sizes' }).click();
+  await expect(demo.getByRole('status')).toHaveText('3 commits, 0 cancels. Opened interrupted-A');
+  await expect(demo.getByRole('separator').first()).toHaveAttribute('aria-valuenow', '30');
+  await expect(demo.locator('#interrupted-B')).toHaveAttribute('inert', '');
+});
+
+test('UIC-SPLIT-VIEW-2.4 UIC-SPLIT-VIEW-2.8 cancels active drags against restored layouts', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('split-view');
+  const demo = page.locator('[data-lab-demo="interrupted"]');
+  const bar = demo.getByRole('separator').first();
+  for (const interruption of ['replace', 'axis']) {
+    await demo.getByRole('combobox').selectOption(interruption);
+    await bar.scrollIntoViewIfNeeded();
+    const rect = await box(bar);
+    const x = rect.x + rect.width / 2;
+    const y = rect.y + rect.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(interruption === 'replace' ? x + 35 : x - 160, y);
+    await expect(demo.getByRole('status')).toHaveText(
+      interruption === 'replace'
+        ? '0 commits, 1 cancels. All open'
+        : '0 commits, 2 cancels. Opened interrupted-X',
+    );
+    await page.mouse.up();
+    await expect(bar).toHaveAttribute('aria-valuenow', '30');
+  }
+  await expect(bar).toHaveAttribute('aria-orientation', 'horizontal');
+});

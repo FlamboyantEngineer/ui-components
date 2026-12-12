@@ -1,6 +1,6 @@
 import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { useState } from 'react';
+import { Activity, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { deferred } from '../../../test/deferred.js';
 import { UiProvider } from '../../core/provider.js';
@@ -28,6 +28,61 @@ function renderInStorage(storage: UiStorage, props: CommentComposerProps) {
 }
 
 describe('CommentComposer submission', () => {
+  it('UIC-COMMENT-COMPOSER-1.3 waits for reveal before notifying the controller of an accepted comment', async () => {
+    const user = userEvent.setup();
+    const accepted = deferred();
+    const onChange = vi.fn();
+    const editor = (mode: 'hidden' | 'visible') => (
+      <Activity mode={mode}>
+        <CommentComposer value="Hello" onChange={onChange} onSubmit={() => accepted.promise} />
+      </Activity>
+    );
+    const { rerender } = render(editor('visible'));
+    await user.click(submitButton());
+    rerender(editor('hidden'));
+    await act(async () => accepted.resolve());
+    expect(onChange).not.toHaveBeenCalled();
+    rerender(editor('visible'));
+    expect(onChange).toHaveBeenCalledExactlyOnceWith('');
+  });
+
+  it.each([true, false])(
+    'UIC-COMMENT-COMPOSER-1.3 preserves newer storage while hidden (new draft %s)',
+    async (replaced) => {
+      const user = userEvent.setup();
+      const accepted = deferred();
+      const storage = createMemoryStorage({ draft: '"Hello"' });
+      const editor = (mode: 'hidden' | 'visible') => (
+        <UiProvider storage={storage}>
+          <Activity mode={mode}>
+            <CommentComposer persistKey="draft" onSubmit={() => accepted.promise} />
+          </Activity>
+        </UiProvider>
+      );
+      const { rerender } = render(editor('visible'));
+      await user.click(submitButton());
+      rerender(editor('hidden'));
+      await act(async () => accepted.resolve());
+      expect(storage.getItem('draft')).toBeNull();
+      if (replaced) storage.setItem('draft', '"Latest"');
+      rerender(editor('visible'));
+      expect(box()).toHaveValue(replaced ? 'Latest' : '');
+      expect(storage.getItem('draft')).toBe(replaced ? '"Latest"' : null);
+    },
+  );
+
+  it('UIC-COMMENT-COMPOSER-1.5 reads the latest stored draft on release only', () => {
+    const storage = createMemoryStorage({ draft: '"First"' });
+    const read = vi.spyOn(storage, 'getItem');
+    const props = { onSubmit: vi.fn(), persistKey: 'draft' };
+    const { rerenderWith } = renderInStorage(storage, { ...props, value: 'Host' });
+    expect(box()).toHaveValue('Host');
+    expect(read).not.toHaveBeenCalled();
+    storage.setItem('draft', '"Latest"');
+    rerenderWith(storage, props);
+    expect(box()).toHaveValue('Latest');
+  });
+
   it('UIC-COMMENT-COMPOSER-1.3 keeps a draft typed while a submit settles', async () => {
     const user = userEvent.setup();
     const accepted = deferred();

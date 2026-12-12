@@ -8,10 +8,12 @@ The menu family lists actions or options a reader can choose: `Menu` (the list),
 
 `Menu` shall render a `role="menu"` list from `MenuItem`, `MenuSection`, `MenuSeparator` and `SubmenuTrigger` children or, without children, from its `items` entries: item entries (`id`, `label` and the item options), section entries (`type: 'section'` with `title` and `items`) and separator entries (`type: 'separator'`). An item entry with `items` opens a submenu of those entries. Entries take the props of the component they describe. Each entry object is drawn once: a render of the menu with the same entries, or a new list holding entry objects it drew before (a narrowed or re-ranked list), draws none of those items again.
 
+On each render, `Menu` shall detect replaced, inserted, removed or reordered top-level entries even if the owner reuses its array. Replace an entry object when its content or nested menu changes. If the focused command disappears, keyboard focus follows an enabled neighbour or the first enabled replacement. A popup with no enabled replacement closes. An update leaves focus outside the menu alone.
+
 Numeric and text IDs (`1` and `'1'`) and text IDs differing only by whitespace identify distinct items and retain separate accessibility references. Root and section selections, disabled keys and actions keep the caller's original ID types, including actions inherited by submenus. A `MenuItem` or `MenuSection` rendered through a host component that forwards its props keeps its `id` ([UIC-COMPOSITION-4.2](COMPOSITION.md#uic-composition-42---collection-items-behind-a-host-component)).
 
-Implementation: `src/components/menu/menu.tsx`, `src/components/menu/menu-item.tsx`
-Verification: `src/components/menu/menu.test.tsx`, `e2e/menu.spec.ts`
+Implementation: `src/components/menu/menu.tsx`, `src/components/menu/menu-item.tsx`, `src/utils/memoize-collection.tsx`
+Verification: `src/components/menu/menu.test.tsx`, `src/components/tree/tree-row-actions.test.tsx`, `e2e/menu.spec.ts`
 
 ### UIC-MENU-1.2 - Size
 

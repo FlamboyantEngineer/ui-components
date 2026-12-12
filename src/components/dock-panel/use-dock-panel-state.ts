@@ -2,10 +2,14 @@
 
 import { type Ref, type RefObject, useImperativeHandle, useState } from 'react';
 import type { Key } from '../../core/props.js';
+import { useStorage } from '../../core/provider.js';
 import { isKey } from '../../utils/is-key.js';
 import { booleanCodec, keyCodec } from '../../utils/json-codec.js';
+import { useLatest } from '../../utils/use-latest.js';
+import { useOwnedPreview } from '../../utils/use-owned-preview.js';
 import { usePersistedValue } from '../../utils/use-persisted-value.js';
 import { useRetainedKey } from '../../utils/use-retained-key.js';
+import { useShallowStable } from '../../utils/use-shallow-stable.js';
 import type { DockPanelOpenState } from './dock-panel-launchers.js';
 import { type DockPanelSize, useDockPanelSize } from './use-dock-panel-size.js';
 
@@ -55,6 +59,7 @@ export interface DockPanelState extends DockPanelSize {
   selectedKey: Key | null;
   setSelectedKey: (key: Key) => void;
   isExpanded: boolean;
+  isExpansionControlled: boolean;
   setExpanded: (isExpanded: boolean) => void;
 }
 
@@ -70,7 +75,46 @@ function toValueKey(persistKey: string | undefined, name: string) {
 }
 
 /**
- * The selected pane, the expanded state and the size of an dock panel, each controlled or held by
+ * Dragging a closed rail previews the opening immediately. Persist only on release. A change of
+ * workspace drops the preview without issuing a collapse request against the new workspace.
+ */
+function useDockExpansion({
+  isExpanded,
+  defaultExpanded,
+  persistKey,
+  onExpandedChange,
+}: DockPanelStateOptions) {
+  const controlled = isExpanded !== undefined;
+  const owner = useShallowStable({ persistKey, storage: useStorage(), controlled });
+  const [preview, setPreview] = useOwnedPreview<true>(owner);
+  const [saved, commit] = usePersistedValue({
+    value: isExpanded,
+    defaultValue: defaultExpanded,
+    persistKey: toValueKey(persistKey, 'expanded'),
+    codec: booleanCodec,
+  });
+  return {
+    owner,
+    isExpanded: isExpanded ?? preview ?? saved,
+    setExpanded: (next: boolean) => {
+      setPreview(null);
+      commit(next);
+      onExpandedChange?.(next);
+    },
+    beginOpening() {
+      setPreview(true);
+      onExpandedChange?.(true);
+    },
+    finishOpening(accepted: boolean) {
+      setPreview(null);
+      if (accepted) commit(true);
+      else if (preview) onExpandedChange?.(false);
+    },
+  };
+}
+
+/**
+ * The selected pane, the expanded state and the size of a dock panel, each controlled or held by
  * the panel, which restores and saves the values it holds under `persistKey`. Selecting the pane
  * that is already selected changes nothing.
  */
@@ -87,33 +131,30 @@ export function useDockPanelState(options: DockPanelStateOptions): DockPanelStat
     persistKey: toValueKey(persistKey, 'selected'),
     codec: keyCodec,
   });
-  const [isExpanded, setExpanded] = usePersistedValue({
-    value: options.isExpanded,
-    defaultValue: options.defaultExpanded,
-    onChange: options.onExpandedChange,
-    persistKey: toValueKey(persistKey, 'expanded'),
-    codec: booleanCodec,
-  });
+  const expansion = useDockExpansion(options);
   // With no chosen pane, the pane shown first stays shown while it is enabled.
   const shownKey = useRetainedKey(
     findEnabledKey([selectedKey, options.defaultSelectedKey], enabledKeys),
     (key) => enabledKeys.includes(key),
     enabledKeys[0],
   );
+  const requestedRef = useLatest(shownKey);
   const size = useDockPanelSize({
     ...options,
     persistKey: toValueKey(persistKey, 'size'),
-    isExpanded,
-    setExpanded,
+    expansion,
   });
   return {
     ...size,
     selectedKey: shownKey,
     setSelectedKey: (key) => {
-      if (key !== shownKey) setSelectedKey(key);
+      if (key === requestedRef.current) return;
+      if (options.selectedKey === undefined) requestedRef.current = key;
+      setSelectedKey(key);
     },
-    isExpanded,
-    setExpanded,
+    isExpanded: expansion.isExpanded,
+    isExpansionControlled: options.isExpanded !== undefined,
+    setExpanded: expansion.setExpanded,
   };
 }
 
@@ -126,8 +167,11 @@ export function useDockPanelOpenState(
   const selectedKey = isCollapseForced ? null : state.selectedKey;
   if (isDrawerOpen && (!isOverlay || selectedKey === null)) setDrawerOpen(false);
   const isOpen = selectedKey !== null && (isOverlay ? isDrawerOpen : state.isExpanded);
+  // A host can issue several commands before React renders the first one.
+  const requestedRef = useLatest(isOpen);
   const setOpen = (next: boolean) => {
-    if (selectedKey === null || next === isOpen) return;
+    if (selectedKey === null || next === requestedRef.current) return;
+    if (isOverlay || !state.isExpansionControlled) requestedRef.current = next;
     if (isOverlay) setDrawerOpen(next);
     else state.setExpanded(next);
   };
@@ -144,7 +188,7 @@ export function useDockPanelOpenState(
     selectPane,
     open: () => setOpen(true),
     close: () => setOpen(false),
-    toggle: () => setOpen(!isOpen),
+    toggle: () => setOpen(!requestedRef.current),
   }));
   return { selectedKey, isOpen, setOpen, openPane };
 }

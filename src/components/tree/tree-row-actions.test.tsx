@@ -252,3 +252,41 @@ it('UIC-TREE-3.9 discards a long touch when a virtualized row changes to another
   expect(screen.queryByRole('menu')).not.toBeInTheDocument();
   expect(row('Vegetables')).toBeInTheDocument();
 });
+
+it.each([false, true])(
+  'UIC-TREE-3.9 UIC-TREE-4.7 replaces an open menu command in the same array (new handler %s)',
+  async (changeHandler) => {
+    const user = userEvent.setup();
+    const before = vi.fn();
+    const after = changeHandler ? vi.fn() : before;
+    const itemMenu = [{ id: 'edit', label: 'Edit' }];
+    const { rerender } = render(<Tree {...base} itemMenu={itemMenu} onItemMenuAction={before} />);
+    const target = row('Fruit');
+    await user.pointer({ keys: '[MouseRight]', target });
+    expect(await screen.findByRole('menuitem', { name: 'Edit' })).toHaveFocus();
+
+    itemMenu.splice(0, 1, { id: 'view', label: 'View' });
+    rerender(<Tree {...base} itemMenu={itemMenu} onItemMenuAction={after} />);
+    expect(screen.queryByRole('menuitem', { name: 'Edit' })).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('menuitem', { name: 'View' })).toHaveFocus());
+    await user.keyboard('{Enter}');
+    expect(after).toHaveBeenCalledExactlyOnceWith('view', fruit, target);
+    await waitFor(() => expect(target).toHaveFocus());
+  },
+);
+
+it('UIC-TREE-3.9 closes a replaced menu with no enabled command', async () => {
+  const user = userEvent.setup();
+  const onItemMenuAction = vi.fn();
+  const itemMenu = [{ id: 'edit', label: 'Edit', isDisabled: false }];
+  const tree = () => <Tree {...base} itemMenu={itemMenu} onItemMenuAction={onItemMenuAction} />;
+  const { rerender } = render(tree());
+  const target = row('Fruit');
+  await user.pointer({ keys: '[MouseRight]', target });
+  expect(await screen.findByRole('menuitem', { name: 'Edit' })).toHaveFocus();
+  itemMenu.splice(0, 1, { id: 'view', label: 'View', isDisabled: true });
+  rerender(tree());
+  await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
+  expect(onItemMenuAction).not.toHaveBeenCalled();
+  await waitFor(() => expect(target).toHaveFocus());
+});

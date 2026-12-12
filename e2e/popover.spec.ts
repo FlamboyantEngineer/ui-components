@@ -391,6 +391,37 @@ test('UIC-POPOVER-2.2 restores focus in a panel portal on Escape only', async ({
   await expect(outside).toBeFocused();
 });
 
+test('UIC-POPOVER-1.6 follows a replacement anchor and changes to its padding without resetting the panel', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('popover');
+  const demo = page.locator('[data-lab-demo="matched-anchor"]');
+  const trigger = demo.getByRole('button', { name: 'Open matched panel' });
+  await trigger.scrollIntoViewIfNeeded();
+  await trigger.press('Enter');
+  const anchor = demo.locator('[data-lab-version]');
+  const panel = page.locator('[data-lab-popover="matched"]');
+  const draft = panel.getByRole('textbox', { name: 'Draft note' });
+  await draft.fill('A note');
+  const originalWidth = (await boxOf(anchor)).width;
+  await expect.poll(async () => (await boxOf(panel)).width).toBe(originalWidth);
+  const replace = panel.getByRole('button', { name: 'Replace anchor' });
+  await replace.press('Enter');
+  await expect(anchor).toHaveAttribute('data-lab-version', '2');
+  await expect(replace).toBeFocused();
+  await panel.getByRole('button', { name: 'Widen anchor' }).press('Enter');
+  await expect(async () => {
+    const box = await boxOf(anchor);
+    expect(box.width).toBeGreaterThan(originalWidth);
+    expect((await boxOf(panel)).width).toBe(box.width);
+  }).toPass();
+  await expect(panel.getByRole('button', { name: 'Narrow anchor' })).toBeFocused();
+  await expect(draft).toHaveValue('A note');
+  await page.keyboard.press('Escape');
+  await expect(trigger).toBeFocused();
+});
+
 test('UIC-POPOVER-1.6 follows changes to the trigger width including widths above the default cap', async ({
   page,
   lab,

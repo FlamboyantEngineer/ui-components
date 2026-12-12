@@ -192,6 +192,14 @@ export function readMessageText(runtime: TranscriptRuntime, key: string): string
   return (element?.textContent ?? '').replaceAll(/\s+/g, ' ').trim();
 }
 
+/** Stop pending work, keeping only receipts already reported to the app. */
+export function cancelPendingReports(runtime: TranscriptRuntime) {
+  for (const timer of runtime.timers.values()) clearTimeout(timer);
+  runtime.timers.clear();
+  runtime.readKey = runtime.reportedKey;
+  runtime.isPaging = false;
+}
+
 /** Starts over for another conversation. */
 export function resetConversation(runtime: TranscriptRuntime) {
   runtime.registry.forgetUnmounted();
@@ -201,11 +209,9 @@ export function resetConversation(runtime: TranscriptRuntime) {
   runtime.activeKey = null;
   runtime.unseen.clear();
   runtime.streaming.clear();
-  runtime.readKey = null;
   runtime.reportedKey = null;
   runtime.handledHighlight = null;
   runtime.olderRequested = false;
-  runtime.isPaging = false;
-  for (const timer of runtime.timers.values()) clearTimeout(timer);
-  runtime.timers.clear();
+  runtime.wasLoadingOlder = false;
+  cancelPendingReports(runtime);
 }

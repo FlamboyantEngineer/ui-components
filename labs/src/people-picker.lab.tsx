@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Button } from '../../src/components/button/button.js';
 import {
   PeoplePicker,
   type PeoplePickerLoader,
@@ -128,6 +129,35 @@ function Handover() {
   );
 }
 
+const otherDirectory = [
+  { id: 'ada', name: 'Bea West', isDisabled: true, disabledReason: 'Account inactive' },
+];
+
+function DirectorySwitch() {
+  const [isFirst, setFirst] = useState(true);
+  const [value, choose] = useState<Key | null>(null);
+  return (
+    <>
+      <PeoplePicker
+        label={isFirst ? 'Reviewer in A' : 'Reviewer in B'}
+        searchKey={isFirst ? 'A' : 'B'}
+        value={value}
+        onChange={choose}
+        knownPeople={isFirst ? [] : otherDirectory}
+        loadItems={isFirst ? searchDirectory : async () => otherDirectory}
+      />
+      <Button
+        onPress={() => {
+          choose(null);
+          setFirst(!isFirst);
+        }}
+      >
+        Switch directory and clear
+      </Button>
+    </>
+  );
+}
+
 mountLab(
   <>
     <LabSection title="Sizes and states" description="Each cell is a live people picker.">
@@ -190,6 +220,12 @@ mountLab(
         loadItems={searchDirectory}
         recent={recent}
       />
+    </LabSection>
+    <LabSection
+      title="Different directories"
+      description="Search for Ada, pick her and switch directories. Open the suggestions again. The new directory reuses Ada’s ID for Bea, whose account is disabled."
+    >
+      <DirectorySwitch />
     </LabSection>
     <PeoplePickerPagedCases />
   </>,

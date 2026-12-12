@@ -97,3 +97,95 @@ export function RefreshTree() {
     </div>
   );
 }
+
+/** An external data source that edits one top-level array and reuses a folder id. */
+function folderSource() {
+  const items = [branch('folder', 'Old folder', 1)];
+  return {
+    items,
+    remove() {
+      items.pop();
+    },
+    restore() {
+      items.push(branch('folder', 'New folder', 2));
+    },
+  };
+}
+
+export function ReplacedBranchTree() {
+  const handle = useRef<TreeHandle>(null);
+  const [source] = useState(folderSource);
+  const [removed, setRemoved] = useState(false);
+  const [status, setStatus] = useState('Idle');
+  return (
+    <div data-lab-demo="branch-replacement">
+      <Button isDisabled={removed} onPress={() => handle.current?.reloadChildren('folder')}>
+        Reload folder
+      </Button>
+      <Button
+        onPress={() => {
+          if (removed) source.restore();
+          else source.remove();
+          setRemoved(!removed);
+        }}
+      >
+        {removed ? 'Add new folder' : 'Remove folder'}
+      </Button>
+      <Tree
+        aria-label="Folder source"
+        handleRef={handle}
+        items={source.items}
+        getTextValue={name}
+        onLoadChildren={(item, { signal }) => {
+          if (item.revision === 2) {
+            setStatus('New folder loaded');
+            return;
+          }
+          setStatus('Old folder loading');
+          return new Promise<void>((finish) => {
+            signal.addEventListener(
+              'abort',
+              () => {
+                setStatus('Old request cancelled');
+                finish();
+              },
+              { once: true },
+            );
+          });
+        }}
+      />
+      <output>{status}</output>
+    </div>
+  );
+}
+
+const folders = [
+  {
+    id: 'files',
+    name: 'Files',
+    children: [{ id: 'archive', name: 'Archive', children: [{ id: 'budget', name: 'Budget' }] }],
+  },
+  { id: 'notes', name: 'Notes' },
+  { id: 'plan', name: 'Plan' },
+];
+
+export function SelectMatchesTree() {
+  const [initial] = useState(() => ['notes'].values());
+  const [selected, setSelected] = useState<string[]>();
+  return (
+    <div data-lab-demo="select-matches">
+      <Tree
+        aria-label="Budget matches"
+        items={folders}
+        getTextValue={name}
+        selectionMode="multiple"
+        checkboxSelection
+        selectedKeys={selected ?? initial}
+        disabledKeys={['archive']}
+        filterText="Budget"
+        onSelectionChange={(keys) => setSelected(Array.from(keys, String))}
+      />
+      <output>Selected · {selected?.join(', ') ?? 'notes'}</output>
+    </div>
+  );
+}

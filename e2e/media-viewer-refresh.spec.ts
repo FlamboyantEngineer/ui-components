@@ -40,6 +40,55 @@ test.beforeEach(async ({ page, lab }) => {
   await openScene(page);
 });
 
+test('UIC-MEDIA-VIEWER-2.1 keeps the panned centre when the zoom control shrinks the image', async ({
+  page,
+}) => {
+  await scene(page).evaluate((node) =>
+    node.scrollTo(
+      node.scrollWidth * 0.6 - node.clientWidth / 2,
+      node.scrollHeight * 0.8 - node.clientHeight / 2,
+    ),
+  );
+  const before = await view(page);
+  await page.getByRole('button', { name: 'Zoom out' }).click();
+  await expect(page.locator('.ui-zoom-control__value')).toHaveText('300%');
+  await expect(async () => {
+    const after = await view(page);
+    expect(after.x).toBeCloseTo(before.x, 3);
+    expect(after.y).toBeCloseTo(before.y, 3);
+  }).toPass();
+});
+
+for (const control of ['Rotate clockwise', 'Zoom level']) {
+  test(`UIC-MEDIA-VIEWER-2.7 UIC-MEDIA-VIEWER-4.1 keeps keyboard focus when refresh disables ${control}`, async ({
+    page,
+  }) => {
+    const request = deferred<Route>();
+    await page.route(sample, (route) => request.resolve(route));
+    const action = page.getByRole(control === 'Zoom level' ? 'slider' : 'button', {
+      name: control,
+    });
+    await action.focus();
+    await expect(action).toBeFocused();
+    const before = await pan(page);
+    await page.keyboard.press('Shift+L');
+    const stage = page.locator('.ui-media-viewer__stage');
+    await expect(stage).toHaveAttribute('data-status', 'loading');
+    await expect(action).toBeDisabled();
+    await expect(scene(page)).toBeFocused();
+    expect(await view(page)).toEqual(before);
+    const route = await request.promise;
+    await route.fulfill({
+      contentType: 'image/svg+xml',
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1200"/>',
+    });
+    await expect(stage).toHaveAttribute('data-status', 'loaded');
+    await expect(scene(page)).toBeFocused();
+    await page.keyboard.press('-');
+    await expect(page.locator('.ui-zoom-control__value')).toHaveText('300%');
+  });
+}
+
 test('UIC-MEDIA-VIEWER-2.7 keeps pan, zoom and turn across a same-size refresh', async ({
   page,
 }) => {

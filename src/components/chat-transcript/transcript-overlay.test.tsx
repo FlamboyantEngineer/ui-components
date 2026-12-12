@@ -8,6 +8,7 @@ import {
   scrollViewport,
   uninstallTranscriptLayout,
 } from '../../../test/transcript-layout-fixtures.js';
+import { LoadingRegion } from '../loading-overlay/loading-overlay.js';
 import { ChatMessage, ChatTranscript, type ChatTranscriptProps } from './chat-transcript.js';
 
 beforeEach(() => {
@@ -31,6 +32,19 @@ function Thread({ children, ...props }: ChatTranscriptProps) {
     </ChatTranscript>
   );
 }
+
+const nestedLog = (inert: boolean, panel: boolean, card: boolean) => (
+  <ChatTranscript
+    isTranscriptInert={inert}
+    emptyState={
+      <LoadingRegion id="panel" isLoading={panel}>
+        <LoadingRegion id="card" isLoading={card}>
+          <button type="button">Refresh</button>
+        </LoadingRegion>
+      </LoadingRegion>
+    }
+  />
+);
 
 describe('ChatTranscript overlay', () => {
   it('UIC-CHAT-TRANSCRIPT-1.8 keeps the virtualized log, place and arrivals while blocking interaction', async () => {
@@ -132,6 +146,60 @@ describe('ChatTranscript overlay', () => {
     expect(container.querySelector('.ui-chat-transcript')).toHaveFocus();
     await user.tab();
     expect(screen.getByRole('button', { name: 'Stop' })).toHaveFocus();
+  });
+
+  it('UIC-CHAT-TRANSCRIPT-1.8 UIC-CHAT-TRANSCRIPT-4.6 suspends reads under a loading region and measures again on return', () => {
+    vi.useFakeTimers();
+    const onRead = vi.fn();
+    const view = (isLoading: boolean) => (
+      <LoadingRegion isLoading={isLoading}>
+        <Thread onRead={onRead} />
+      </LoadingRegion>
+    );
+    const { rerender } = render(view(false));
+    act(() => {
+      vi.advanceTimersByTime(190);
+    });
+    rerender(view(true));
+    act(() => {
+      vi.advanceTimersByTime(680);
+    });
+    expect(onRead).not.toHaveBeenCalled();
+    scrollViewport(getViewport(), 0);
+    rerender(view(false));
+    act(() => {
+      vi.advanceTimersByTime(499);
+    });
+    expect(onRead).not.toHaveBeenCalled();
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+    expect(onRead).toHaveBeenCalledExactlyOnceWith('m4');
+  });
+
+  it('UIC-CHAT-TRANSCRIPT-1.8 UIC-CHAT-TRANSCRIPT-4.6 counts read time during a nonblocking overlay', () => {
+    vi.useFakeTimers();
+    const onRead = vi.fn();
+    render(<Thread transcriptOverlay={<p>Checking…</p>} onRead={onRead} />);
+    act(() => {
+      vi.advanceTimersByTime(500);
+    });
+    expect(onRead).toHaveBeenCalledExactlyOnceWith('m60');
+  });
+
+  it('UIC-CHAT-TRANSCRIPT-1.8 UIC-LOADING-OVERLAY-3.4 returns focus through the still-blocking regions in the log', () => {
+    const { rerender, container } = render(nestedLog(false, false, false));
+    const refresh = screen.getByRole('button', { name: 'Refresh' });
+    act(() => refresh.focus());
+    rerender(nestedLog(true, false, false));
+    rerender(nestedLog(true, true, true));
+    expect(container.querySelector('.ui-chat-transcript')).toHaveFocus();
+    rerender(nestedLog(false, true, true));
+    expect(document.getElementById('panel')).toHaveFocus();
+    rerender(nestedLog(false, false, true));
+    expect(document.getElementById('card')).toHaveFocus();
+    rerender(nestedLog(false, false, false));
+    expect(refresh).toHaveFocus();
   });
 
   it('UIC-CHAT-TRANSCRIPT-1.8 pauses pending read receipts and drops old announcements on a conversation change', () => {

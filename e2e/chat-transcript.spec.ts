@@ -21,6 +21,7 @@ test.describe('Chat Transcript lab: transcript behaviour', () => {
     'Older history',
     'Highlighted message',
     'Unread messages',
+    'Read receipts and conversation changes',
     'Virtualized history',
   ];
 
@@ -242,6 +243,28 @@ test.describe('Chat Transcript lab: transcript behaviour', () => {
     await expect(unread.getByRole('button', { name: '1 new message' })).toBeVisible();
     await expect(unread.locator('.ui-chat-transcript__announcer')).toContainText('Ferry tickets');
     await expect.poll(() => viewport.evaluate((node) => node.scrollTop)).toBe(top);
+  });
+
+  test('UIC-CHAT-TRANSCRIPT-4.1 UIC-CHAT-TRANSCRIPT-4.6 loads history and resumes reads without scrolling', async ({
+    page,
+    lab,
+  }) => {
+    await page.clock.install();
+    await lab.open('chat-transcript');
+    await page.clock.pauseAt(Date.now() + 1000);
+    const demo = page.locator('[data-lab-section="Read receipts and conversation changes"]');
+    const toggle = (name: string) => demo.getByRole('checkbox', { name }).press('Space');
+    const receipt = demo.locator('[data-lab-read="availability"]');
+    await toggle('Enable history');
+    await expect(demo.getByText('Earlier ferry times')).toBeVisible();
+    await toggle('Read receipts');
+    await page.clock.runFor(190);
+    await toggle('Cover chat');
+    await page.clock.runFor(680);
+    await expect(receipt).toHaveText('Latest receipt: none');
+    await toggle('Cover chat');
+    await page.clock.runFor(500);
+    await expect(receipt).toHaveText('Latest receipt: room-1-start');
   });
 
   test('UIC-CHAT-TRANSCRIPT-1.6 virtualizes five thousand messages and keeps the place on prepend', async ({

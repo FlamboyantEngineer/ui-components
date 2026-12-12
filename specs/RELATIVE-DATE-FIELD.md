@@ -41,7 +41,7 @@ Verification: `src/components/relative-date-field/relative-date-field.test.tsx`
 
 ### UIC-RELATIVE-DATE-FIELD-1.6 - Form value
 
-The field shall submit its value with its form exactly as a [Date Time Field](DATE-TIME-FIELD.md#uic-date-time-field-44---form-values) of the same mode does: a date or a date and time under `name`, a range's ends under `startName` and `endName`, and empty texts while there is no value, never a preset's position. The inputs follow every change of the value, from a pick, a controlled value, Clear, undo, restore or a native form reset (UIC-FIELD-2.6). A read-only field submits its value; a disabled field, or one inside a disabled `<fieldset>`, submits nothing, and a field without names adds no entry.
+The field shall submit its value with its form exactly as a [Date Time Field](DATE-TIME-FIELD.md#uic-date-time-field-44---form-values) of the same mode does: a date or a date and time under `name`, a range's ends under `startName` and `endName`, and empty texts while there is no value, never a preset's position. A supplied date and time is checked and submitted as the floating minute in the field’s zone. Rendering does not rewrite the supplied value or report a change. The inputs follow every change of the value, from a pick, a controlled value, Clear, undo, restore or a native form reset (UIC-FIELD-2.6). A read-only field submits its value; a disabled field, or one inside a disabled `<fieldset>`, submits nothing, and a field without names adds no entry.
 
 Implementation: `src/components/relative-date-field/relative-date-field.tsx`, `src/components/date-time-field/date-time-form.tsx`
 Verification: `src/components/relative-date-field/relative-date-field.test.tsx`, `e2e/relative-date-field.spec.ts`

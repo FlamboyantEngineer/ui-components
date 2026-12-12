@@ -10,6 +10,7 @@ import { CopyButton } from '../../src/components/copy-button/copy-button.js';
 import { Stack } from '../../src/components/layout/layout.js';
 import { LoadingCard } from '../../src/components/loading-overlay/loading-overlay.js';
 import { MessageComposer } from '../../src/components/message-composer/message-composer.js';
+import { ChatTranscriptAvailabilityCase } from './chat-transcript-availability-case.js';
 import {
   AnnouncementEcho,
   planner,
@@ -282,6 +283,12 @@ export function ChatTranscriptBehaviourCases() {
         description="Twelve messages are unread: the bar above jumps to the first. Scroll up and receive messages to see them counted on the jump button. Choose Check departures to suspend the log, then receive a message and stop checking to see the updated count."
       >
         <UnreadCase />
+      </LabSection>
+      <LabSection
+        title="Read receipts and conversation changes"
+        description="Enable history to load an older message without scrolling. Turn on receipts to report the newest visible message after half a second. Hide or cover the chat, receive a note and reveal it to restart the wait. To test announcements, block the log, receive a note and replace the conversation before unblocking."
+      >
+        <ChatTranscriptAvailabilityCase />
       </LabSection>
       <LabSection
         title="Virtualized history"

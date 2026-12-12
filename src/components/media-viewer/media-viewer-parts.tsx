@@ -1,6 +1,6 @@
 'use client';
 
-import { type ReactNode, useRef } from 'react';
+import { type ReactNode, type RefObject, useRef } from 'react';
 import { DownloadGlyph, RotateGlyph } from '../../core/glyphs.js';
 import { createHooks } from '../../core/hooks.js';
 import type { Key } from '../../core/props.js';
@@ -9,6 +9,7 @@ import { commonStrings, contentStrings, mediaStrings } from '../../core/strings/
 import { FallbackImage } from '../../utils/fallback-image.js';
 import { getFileGlyph } from '../../utils/file-glyph.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
+import { useFocusRecovery } from '../../utils/use-focus-recovery.js';
 import { useScrollStripOverflow } from '../../utils/use-scroll-strip-overflow.js';
 import { Button } from '../button/button.js';
 import { Icon } from '../icon/icon.js';
@@ -67,6 +68,9 @@ export function isImageItem(item: MediaViewerItem): boolean {
 
 interface MediaHeaderActionsProps {
   item: MediaViewerItem;
+  dialogRef: RefObject<HTMLDivElement | null>;
+  /** A same-item refresh can disable the very control holding keyboard focus. */
+  refreshFocusRef: RefObject<HTMLDivElement | null> | null;
   /** The image loaded, so zooming and turning it mean something. */
   isImageReady: boolean;
   position: number;
@@ -78,9 +82,20 @@ interface MediaHeaderActionsProps {
   onRotate: () => void;
 }
 
+function isDisabledImageControl(element: Element) {
+  return (
+    element.matches(':disabled') &&
+    element.closest(`.${hooks.slotClass('zoom')}, .${hooks.slotClass('rotate')}`) !== null
+  );
+}
+
 /** The header's position, zoom and rotate controls for an image, and the Download link. */
 export function MediaHeaderActions(props: MediaHeaderActionsProps) {
   const { item, position, count, zoom } = props;
+  useFocusRecovery(props.dialogRef, () => props.refreshFocusRef?.current, {
+    isUnavailable: isDisabledImageControl,
+    preventScroll: true,
+  });
   const strings = useText(commonStrings, contentStrings, mediaStrings);
   return (
     <>

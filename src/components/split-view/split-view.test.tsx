@@ -609,6 +609,79 @@ function reopenable(ids: string[], extra: Partial<Parameters<typeof SplitView>[0
 }
 
 describe('SplitView reopening', () => {
+  it('UIC-SPLIT-VIEW-2.6 UIC-SPLIT-VIEW-2.7 skips a collapsed neighbour and ignores equivalent resizes', () => {
+    const storage = createMemoryStorage();
+    const write = vi.spyOn(storage, 'setItem');
+    const handleRef = createRef<SplitViewHandle>();
+    const onSizesChange = vi.fn();
+    const onSizesChangeEnd = vi.fn();
+    const ids = ['a', 'b', 'c'];
+    render(
+      <UiProvider storage={storage}>
+        {reopenable(ids, {
+          defaultSizes: [30, 30, 40],
+          persistKey: 'split',
+          handleRef,
+          onSizesChange,
+          onSizesChangeEnd,
+        })}
+      </UiProvider>,
+    );
+    const handle = requireDefined(handleRef.current);
+    act(() => {
+      handle.resize([30, 30, 40]);
+      handle.collapse('a');
+      handle.collapse('b');
+      handle.expand('a');
+      handle.resize([30, 0, 70]);
+      handle.resize([30, 0, 75]);
+    });
+    expect(document.getElementById('a')).not.toHaveAttribute('inert');
+    expect(document.getElementById('b')).toHaveAttribute('inert');
+    expect(onSizesChange.mock.calls).toEqual([[[0, 60, 40]], [[0, 0, 100]], [[30, 0, 70]]]);
+    expect(onSizesChangeEnd.mock.calls).toEqual(onSizesChange.mock.calls);
+    expect(write).toHaveBeenCalledTimes(3);
+    expect(storage.getItem('split')).toBe(stored(ids, [30, 0, 70]));
+  });
+
+  it.each([
+    { ids: ['x', 'b'], first: '30' },
+    { ids: ['a', 'x'], first: '30' },
+    { ids: ['b', 'a'], first: '70' },
+  ])('UIC-SPLIT-VIEW-2.4 cancels the old drag when pane IDs become $ids', ({ ids, first }) => {
+    const storage = createMemoryStorage();
+    const onSizesChangeCancel = vi.fn();
+    const onSizesChangeEnd = vi.fn();
+    const onCollapse = vi.fn();
+    const onExpand = vi.fn();
+    const view = (keys: string[]) => (
+      <UiProvider storage={storage}>
+        {reopenable(keys, {
+          defaultSizes: [30, 70],
+          persistKey: 'split',
+          onSizesChangeCancel,
+          onSizesChangeEnd,
+          onCollapse,
+          onExpand,
+        })}
+      </UiProvider>
+    );
+    const { container, rerender } = render(view(['a', 'b']));
+    const { root, handle, capture } = prepareDrag(container);
+    pointer('pointerDown', handle, { clientX: 300 });
+    pointer('pointerMove', handle, { clientX: 0 });
+    expect(onCollapse).toHaveBeenCalledExactlyOnceWith('a');
+    rerender(view(ids));
+    expect(capture.id).toBeNull();
+    expect(root).not.toHaveAttribute('data-resizing');
+    expect(screen.getByRole('separator')).toHaveAttribute('aria-valuenow', first);
+    pointer('pointerUp', handle, { clientX: 0 });
+    expect(onExpand.mock.calls).toEqual(ids.includes('a') ? [['a']] : []);
+    expect(onSizesChangeCancel).toHaveBeenCalledTimes(1);
+    expect(onSizesChangeEnd).not.toHaveBeenCalled();
+    expect(storage.getItem('split')).toBeNull();
+  });
+
   for (const unit of ['pixel', 'percent'] as const) {
     it(`UIC-SPLIT-VIEW-2.1 UIC-SPLIT-VIEW-2.6 UIC-SPLIT-VIEW-2.7 restores a reordered ${unit} pane by ID`, async () => {
       const user = userEvent.setup();
@@ -1539,4 +1612,56 @@ describe('ResizeHandle', () => {
     expect(handleRef.current).toHaveAttribute('data-testid', 'handle');
     expectHooksMatchSpec(container, 'SPLIT-VIEW');
   });
+});
+
+it('UIC-SPLIT-VIEW-2.5 UIC-SPLIT-VIEW-3.1 UIC-SPLIT-VIEW-3.2 uses a finite pixel maximum without ResizeObserver', async () => {
+  const user = userEvent.setup();
+  vi.stubGlobal('ResizeObserver', undefined);
+  const storage = createMemoryStorage();
+  const onSizesChange = vi.fn();
+  const onSizesChangeEnd = vi.fn();
+  const { container } = render(
+    <UiProvider storage={storage}>
+      {resizable({
+        panes: [{ id: 'list', unit: 'pixel' }, { id: 'detail' }],
+        defaultSizes: [140, 100],
+        persistKey: 'pair',
+        onSizesChange,
+        onSizesChangeEnd,
+      })}
+    </UiProvider>,
+  );
+  const handle = screen.getByRole('separator');
+  handle.focus();
+  expect(handle).not.toHaveAttribute('aria-valuemax');
+  await user.keyboard('{End}');
+  expect(handle).toHaveAttribute('aria-valuenow', '140');
+  expect(onSizesChange).not.toHaveBeenCalled();
+  expect(onSizesChangeEnd).not.toHaveBeenCalled();
+  expect(storage.getItem('pair')).toBeNull();
+  handle.blur();
+  prepareDrag(container, { width: 400, height: 250 });
+  act(() => handle.focus());
+  expect(handle).toHaveAttribute('aria-valuemax', '400');
+  await user.keyboard('{End}');
+  expect(handle).toHaveAttribute('aria-valuenow', '400');
+  expect(onSizesChange).toHaveBeenCalledExactlyOnceWith([400, 100]);
+  expect(onSizesChangeEnd).toHaveBeenCalledExactlyOnceWith([400, 100]);
+  expect(storage.getItem('pair')).toBe(stored(['list', 'detail'], [400, 100]));
+});
+
+it('UIC-SPLIT-VIEW-2.5 keeps an explicit pixel maximum when the split cannot be measured', async () => {
+  const user = userEvent.setup();
+  vi.stubGlobal('ResizeObserver', undefined);
+  render(
+    resizable({
+      panes: [{ id: 'list', unit: 'pixel', maxSize: 240 }, { id: 'detail' }],
+      defaultSizes: [140, 100],
+    }),
+  );
+  const handle = screen.getByRole('separator');
+  handle.focus();
+  expect(handle).toHaveAttribute('aria-valuemax', '240');
+  await user.keyboard('{End}');
+  expect(handle).toHaveAttribute('aria-valuenow', '240');
 });

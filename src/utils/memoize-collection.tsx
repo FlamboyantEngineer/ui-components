@@ -1,6 +1,6 @@
 'use client';
 
-import { type ComponentType, memo, type ReactNode, useLayoutEffect } from 'react';
+import { type ComponentType, memo, type ReactNode, useLayoutEffect, useState } from 'react';
 
 /** What each array or Set prop held when a props object last rendered or was compared. */
 const contentsByProps = new WeakMap<object, ReadonlyMap<string, readonly unknown[]>>();
@@ -21,6 +21,18 @@ function isSameList(before: readonly unknown[] | undefined, now: readonly unknow
     before.length === now.length &&
     before.every((value, index) => Object.is(value, now[index]))
   );
+}
+
+/**
+ * Keeps the collection's top-level identities stable for rendering and indexing. A caller can
+ * reuse an array and replace its entries, so retain a copy to compare on the next render.
+ */
+export function useItemSnapshot<T>(items: readonly T[]): readonly T[] {
+  const [kept, setKept] = useState(() => ({ source: items, snapshot: items.slice() }));
+  if (kept.source === items && isSameList(kept.snapshot, items)) return kept.snapshot;
+  const snapshot = items.slice();
+  setKept({ source: items, snapshot });
+  return snapshot;
 }
 
 // oxlint-disable-next-line quality/no-object-parameters -- the props of any collection component; their entries are compared

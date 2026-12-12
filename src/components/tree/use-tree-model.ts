@@ -2,6 +2,7 @@
 
 import { useMemo } from 'react';
 import type { Key } from '../../core/props.js';
+import { useItemSnapshot } from '../../utils/memoize-collection.js';
 import { readSizeProp } from '../../utils/number-props.js';
 import { toCollectionKey } from '../../utils/to-collection-key.js';
 import { readTreeChildren } from '../../utils/tree-reorder.js';
@@ -187,7 +188,8 @@ function takeTreeRows<T extends TreeItemData>(
  * The props with `virtualized` resolved, and the owner's loads: both read one index of the items.
  * A tree that virtualizes by itself measures its rows, so they keep the heights the stylesheet gives.
  */
-function useResolvedProps<T extends TreeItemData>(props: TreeProps<T>) {
+function useResolvedProps<T extends TreeItemData>(options: TreeProps<T>) {
+  const props = { ...options, items: useItemSnapshot(options.items) };
   const { loads, itemCount, branchState } = useOwnerLoads(props);
   // The server knows no viewport, so a virtualizer would draw no row there: a tree that virtualizes
   // draws its first rows in flow on the server and while hydrating (UIC-TREE-4.5).

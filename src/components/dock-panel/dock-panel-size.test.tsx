@@ -251,6 +251,90 @@ function persisted(storage: UiStorage, props: Partial<DockPanelProps> = {}) {
 }
 
 describe('DockPanel persistence', () => {
+  it.each(['key', 'adapter'])(
+    'UIC-DOCK-PANEL-3.4 UIC-DOCK-PANEL-3.5 drops a provisional opening when the %s changes',
+    async (change) => {
+      const a = createMemoryStorage({ 'side:expanded': 'false', 'other:expanded': 'true' });
+      const b = change === 'adapter' ? createMemoryStorage({ 'side:expanded': 'true' }) : a;
+      const key = change === 'adapter' ? 'side' : 'other';
+      const onExpandedChange = vi.fn();
+      const onSizeChangeCancel = vi.fn();
+      const onSizeChangeEnd = vi.fn();
+      const props = { onExpandedChange, onSizeChangeCancel, onSizeChangeEnd };
+      const { container, rerender } = render(persisted(a, props));
+      const handle = screen.getByRole('separator');
+      const user = await drag(handle, 500, [460], false);
+      expect(root(container)).toHaveAttribute('data-expanded', 'true');
+      expect(a.getItem('side:expanded')).toBe('false');
+      rerender(persisted(b, { ...props, persistKey: key }));
+      await user.pointer({ keys: '[/MouseLeft]', target: handle, coords: { clientX: 460 } });
+      expect(root(container)).toHaveAttribute('data-expanded', 'true');
+      expect(root(container).style.width).toBe('320px');
+      expect(onExpandedChange.mock.calls).toEqual([[true]]);
+      expect(onSizeChangeCancel).toHaveBeenCalledOnce();
+      expect(onSizeChangeEnd).not.toHaveBeenCalled();
+      expect(a.getItem('side:expanded')).toBe('false');
+      expect(a.getItem('side:size')).toBeNull();
+      expect(b.getItem(`${key}:expanded`)).toBe('true');
+      expect(b.getItem(`${key}:size`)).toBeNull();
+    },
+  );
+
+  it('UIC-DOCK-PANEL-3.3 UIC-DOCK-PANEL-3.5 saves a drag opening only when it ends', async () => {
+    const storage = createMemoryStorage();
+    const onExpandedChange = vi.fn();
+    render(persisted(storage, { defaultExpanded: false, onExpandedChange }));
+    const handle = screen.getByRole('separator');
+    await drag(handle, 500, [470], false);
+    fireEvent.pointerCancel(handle, { pointerId: 1 });
+    expect(storage.getItem('side:expanded')).toBeNull();
+    const user = await drag(handle, 500, [480], false);
+    expect(storage.getItem('side:expanded')).toBeNull();
+    await user.pointer({ keys: '[/MouseLeft]', target: handle, coords: { clientX: 480 } });
+    expect(storage.getItem('side:expanded')).toBe('true');
+    expect(storage.getItem('side:size')).toBe('340');
+    expect(onExpandedChange.mock.calls).toEqual([[true], [false], [true]]);
+  });
+
+  it('UIC-DOCK-PANEL-3.5 leaves a controlled opening with its owner', async () => {
+    const storage = createMemoryStorage();
+    const onExpandedChange = vi.fn();
+    const { container } = render(persisted(storage, { isExpanded: false, onExpandedChange }));
+    await drag(screen.getByRole('separator'), 500, [470]);
+    expect(onExpandedChange).toHaveBeenCalledExactlyOnceWith(true);
+    expect(root(container)).not.toHaveAttribute('data-expanded');
+    expect(storage.getItem('side:expanded')).toBeNull();
+  });
+
+  it('UIC-DOCK-PANEL-3.5 UIC-COMPOSITION-5.1 keeps the accepted values on release without storage', async () => {
+    const user = userEvent.setup();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const { container, rerender } = render(<Panel isExpanded selectedKey="people" size={420} />);
+    await user.click(screen.getByRole('tab', { name: 'Files' }));
+    await user.click(screen.getByRole('button', { name: 'Collapse Details' }));
+    act(() => screen.getByRole('separator').focus());
+    await user.keyboard('{ArrowLeft}');
+    rerender(<Panel defaultExpanded={false} />);
+    expect(screen.getByRole('tabpanel', { name: /People/ })).toBeVisible();
+    expect(root(container).style.width).toBe('420px');
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('controlled to uncontrolled'));
+    warn.mockRestore();
+  });
+
+  it('UIC-DOCK-PANEL-3.5 restores stored values when control ends with a key', () => {
+    const storage = createMemoryStorage({
+      'side:expanded': 'true',
+      'side:selected': '"people"',
+      'side:size': '390',
+    });
+    const { container, rerender } = render(
+      persisted(storage, { isExpanded: false, selectedKey: 'files', size: 260 }),
+    );
+    rerender(persisted(storage));
+    expect(screen.getByRole('tabpanel', { name: /People/ })).toBeVisible();
+    expect(root(container).style.width).toBe('390px');
+  });
+
   it('UIC-DOCK-PANEL-3.5 saves and restores the selection, expanded state and size', async () => {
     const storage = createMemoryStorage();
     const { unmount } = render(persisted(storage));

@@ -1,7 +1,6 @@
 'use client';
 
 import { type RefObject, useEffect, useRef } from 'react';
-import { useStorage } from '../../core/provider.js';
 import { clamp } from '../../utils/clamp.js';
 import { numberCodec } from '../../utils/json-codec.js';
 import { getOwnerWindow } from '../../utils/owner-window.js';
@@ -21,9 +20,13 @@ interface DockPanelSizeOptions {
   maxSize: number;
   /** Storage key of the uncontrolled size, if it persists. */
   persistKey: string | undefined;
-  /** Whether the panel shows its pane; a size change while it does not expands it. */
-  isExpanded: boolean;
-  setExpanded: (isExpanded: boolean) => void;
+  /** A drag can preview opening its own workspace without committing the expansion. */
+  expansion: {
+    owner: WeakKey;
+    isExpanded: boolean;
+    beginOpening: () => void;
+    finishOpening: (accepted: boolean) => void;
+  };
 }
 
 export interface DockPanelSize {
@@ -60,7 +63,7 @@ const idle = (): Gesture => ({ pending: null, shown: null, expanded: false });
  * one gesture on the collapsed separator expands and resizes it.
  */
 export function useDockPanelSize(options: DockPanelSizeOptions): DockPanelSize {
-  const { rootRef, minSize, maxSize, isExpanded, setExpanded } = options;
+  const { rootRef, minSize, maxSize, expansion } = options;
   const [committed, commit] = usePersistedValue({
     value: options.size,
     defaultValue: options.defaultSize,
@@ -68,8 +71,7 @@ export function useDockPanelSize(options: DockPanelSizeOptions): DockPanelSize {
     codec: numberCodec,
   });
   const sizeOwner = useShallowStable({
-    persistKey: options.persistKey,
-    storage: useStorage(),
+    workspace: expansion.owner,
     minSize,
     maxSize,
   });
@@ -93,9 +95,9 @@ export function useDockPanelSize(options: DockPanelSizeOptions): DockPanelSize {
   return {
     size: clamp(options.size ?? live ?? committed, minSize, maxSize),
     changeSize(size) {
-      if (!isExpanded && !gesture.current.expanded) {
+      if (!expansion.isExpanded && !gesture.current.expanded) {
         gesture.current.expanded = true;
-        setExpanded(true);
+        expansion.beginOpening();
       }
       const current = gesture.current;
       if (current.pending) {
@@ -108,10 +110,11 @@ export function useDockPanelSize(options: DockPanelSizeOptions): DockPanelSize {
     },
     commitSize(size) {
       flush();
-      const { shown } = gesture.current;
+      const { shown, expanded } = gesture.current;
       gesture.current = idle();
+      if (expanded) expansion.finishOpening(true);
       // A press that never moved changes nothing, and leaves a collapsed panel collapsed.
-      if (shown === null && !isExpanded) return;
+      if (shown === null && !expansion.isExpanded) return;
       if (shown !== size) preview(size);
       if (!isControlled) {
         setLive(null);
@@ -124,7 +127,7 @@ export function useDockPanelSize(options: DockPanelSizeOptions): DockPanelSize {
       pending?.cancel();
       gesture.current = idle();
       setLive(null);
-      if (expanded) setExpanded(false);
+      if (expanded) expansion.finishOpening(false);
       options.onSizeChangeCancel?.();
     },
     sizeOwner,

@@ -20,6 +20,35 @@ import {
   NavigatingKitchenRail,
 } from './navigation-rail-cases.js';
 
+function HandoverRail() {
+  const [controlled, setControlled] = useState(true);
+  const [request, setRequest] = useState('No changes requested');
+  return (
+    <div data-lab-demo="handover">
+      <Switch isSelected={controlled} onChange={setControlled}>
+        Page controls the rail
+      </Switch>
+      <div style={{ display: 'flex', height: 156 }}>
+        <NavigationRail
+          aria-label="Reading lists"
+          isResizable
+          width={controlled ? 286 : undefined}
+          isCollapsed={controlled ? false : undefined}
+          onWidthChange={(value) => setRequest(`Requested width of ${value}px`)}
+          onCollapsedChange={(value) =>
+            setRequest(value ? 'Requested collapse' : 'Requested expansion')
+          }
+        >
+          <NavigationRailSection>
+            <NavigationRailItem label="Saved" href="#saved" icon={FolderGlyph} />
+          </NavigationRailSection>
+        </NavigationRail>
+      </div>
+      <output>{request}</output>
+    </div>
+  );
+}
+
 /** A group whose panel holds a toggle and a disclosure of its own, beside a nested group. */
 function GroupToggles() {
   return (
@@ -269,6 +298,12 @@ mountLab(
       description="The rail starts at defaultWidth 200px and resizes within the chosen minWidth and maxWidth, by dragging its edge or with the arrow keys, Home and End on the handle. The page owns the Lists group: the switch opens and closes it, and pressing the group reports onExpandedChange, which the page follows."
     >
       <BoundedRail />
+    </LabSection>
+    <LabSection
+      title="Release control of the rail"
+      description="While the page holds the rail open at 286px, try collapsing or resizing it. Turn off page control. The rail keeps the last width and stays open until you change it."
+    >
+      <HandoverRail />
     </LabSection>
     <LabSection
       title="Toggles in a group"

@@ -58,6 +58,8 @@ interface RemoteSearchOptions<T> {
   searchDelay?: number | undefined;
   /** Searches the empty query on mount unless the caller runs its own initial search. */
   searchOnMount?: boolean | undefined;
+  /** Results belong only to the current source, even while its first page is pending. */
+  isSearchScoped?: boolean | undefined;
 }
 
 export interface RemoteSearch<T> {
@@ -195,7 +197,7 @@ async function loadNextPage<T>(
  * next page of the results on request. Each search owns its pages: starting another aborts it, and
  * whatever it returns after that is dropped, so only the latest search's pages show and its cursor
  * is only ever passed back with its own query and source. A new source aborts the running search and
- * keeps the results shown without a next page until the caller searches again. While a search runs
+ * keeps results without a next page unless this picker scopes them to the source. While a search runs
  * the previous results stay in view without a next page; a failed search lists nothing and reports
  * the failure until the next search. A failed next page keeps the pages already shown and its cursor,
  * so `loadMore` asks for the same page again.
@@ -206,6 +208,7 @@ export function useRemoteSearch<T>({
   minSearchLength = 1,
   searchDelay = defaultSearchDelay,
   searchOnMount = true,
+  isSearchScoped = false,
 }: RemoteSearchOptions<T>): RemoteSearch<T> {
   const { state, current, commit } = useSearchState<T>(source);
   const loader = useLatest(load);
@@ -252,11 +255,11 @@ export function useRemoteSearch<T>({
     const from = current.current;
     if (from.source === source) return;
     from.scope.abort();
-    commit(createState(from.query, source, from.items));
-  }, [source, current, commit]);
+    commit(createState(from.query, source, isSearchScoped ? [] : from.items));
+  }, [source, current, commit, isSearchScoped]);
   const isTooShort = state.query.trim().length < minSearchLength;
   return {
-    results: state.items,
+    results: isSearchScoped && state.source !== source ? [] : state.items,
     isLoading: Boolean(load) && state.status === 'loading' && !isTooShort,
     isLoadingMore: state.status === 'loadingMore',
     hasMore:

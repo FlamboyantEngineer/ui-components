@@ -60,6 +60,8 @@ export function TabRemoveMark({ onRemove }: { onRemove: () => void }) {
         stopPropagation(event);
       }}
       onClick={(event) => {
+        // A linked tab is an anchor, whose click would still navigate after propagation stops.
+        event.preventDefault();
         stopPropagation(event);
         onRemove();
       }}

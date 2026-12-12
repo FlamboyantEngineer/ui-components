@@ -42,8 +42,13 @@ function Drawing({ controlled }: { controlled: boolean }) {
         />
         <Button onPress={fit}>Fit drawing</Button>
         <Button onPress={() => setViewport(origin)}>Restore view</Button>
-        <Button onPress={() => reveal({ x: 260, y: 40, width: 80, height: 80 })}>
-          Show circle
+        <Button
+          onPress={() => {
+            zoomTo(200, { x: 0, y: 0 });
+            reveal({ x: 260, y: 40, width: 80, height: 80 });
+          }}
+        >
+          Zoom to circle
         </Button>
         <Button onPress={() => setFilled(!filled)}>Refresh drawing</Button>
       </div>

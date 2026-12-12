@@ -253,34 +253,31 @@ describe('DateTimeField time settings, zones and ranges', () => {
     expect(onCommit).toHaveBeenLastCalledWith('2026-04-21T00:30');
   });
 
-  it('UIC-DATE-TIME-FIELD-2.2 reads Today and Now from the provider clock and zone', async () => {
-    const user = userEvent.setup();
-    const onCommit = vi.fn();
-    const { unmount } = render(
-      <UiProvider locale="en-US" getNow={getNow} timeZone="Pacific/Kiritimati">
-        <DateTimeField label="Due" onCommit={onCommit} />
-        <DateTimeField label="When" mode="date-time" onCommit={onCommit} />
-        <DateTimeField
-          label="Call"
-          mode="date-time"
-          timeZone="Asia/Tokyo"
-          valueKind="zoned"
-          onCommit={onCommit}
-        />
-      </UiProvider>,
-    );
-    const [due, when, call] = screen.getAllByRole('button', { name: /Calendar/ });
-    await user.click(requireDefined(due));
-    await user.click(await screen.findByRole('button', { name: 'Today' }));
-    expect(onCommit).toHaveBeenLastCalledWith('2026-04-21');
-    await user.click(requireDefined(when));
-    await user.click(await screen.findByRole('button', { name: 'Now' }));
-    expect(onCommit).toHaveBeenLastCalledWith('2026-04-21T05:30');
-    await user.click(requireDefined(call));
-    await user.click(await screen.findByRole('button', { name: 'Now' }));
-    expect(onCommit).toHaveBeenLastCalledWith('2026-04-21T00:30:00+09:00[Asia/Tokyo]');
-    unmount();
-  });
+  it.each([
+    { kind: 'date', action: 'Today', expected: '2026-04-21' },
+    { kind: 'floating', action: 'Now', expected: '2026-04-21T05:30' },
+    { kind: 'zoned', action: 'Now', expected: '2026-04-21T00:30:00+09:00[Asia/Tokyo]' },
+  ])(
+    'UIC-DATE-TIME-FIELD-2.2 reads $action for a $kind value from the provider clock and zone',
+    async ({ kind, action, expected }) => {
+      const user = userEvent.setup();
+      const onCommit = vi.fn();
+      render(
+        <UiProvider locale="en-US" getNow={getNow} timeZone="Pacific/Kiritimati">
+          <DateTimeField
+            label="Appointment"
+            mode={kind === 'date' ? 'date' : 'date-time'}
+            timeZone={kind === 'zoned' ? 'Asia/Tokyo' : undefined}
+            valueKind={kind === 'zoned' ? 'zoned' : undefined}
+            onCommit={onCommit}
+          />
+        </UiProvider>,
+      );
+      await user.click(screen.getByRole('button', { name: /Calendar/ }));
+      await user.click(await screen.findByRole('button', { name: action }));
+      expect(onCommit).toHaveBeenLastCalledWith(expected);
+    },
+  );
 
   it('UIC-DATE-TIME-FIELD-2.2 disables Today and Now outside the bounds and refuses a stale press', async () => {
     const user = userEvent.setup();

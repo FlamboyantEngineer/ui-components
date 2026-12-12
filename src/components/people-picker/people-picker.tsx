@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useId, useMemo, useState } from 'react';
+import { useCallback, useId, useMemo } from 'react';
 import { createHooks, mergeClassNames } from '../../core/hooks.js';
 import type { ControlSize, Key, ValueSelectionModeProps } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
@@ -16,6 +16,7 @@ import {
   type RemoteLoader,
   type RemotePage,
 } from '../../utils/use-remote-search.js';
+import { useStateFor } from '../../utils/use-state-for.js';
 import { Avatar, type AvatarIdentity, splitAvatarIdentity } from '../avatar/avatar.js';
 import {
   ComboboxFieldOfEitherMode,
@@ -70,7 +71,7 @@ interface PeoplePickerOptions extends PeoplePickerComboboxOptions {
    * latest one runs, and only `searchKey` starts a new search.
    */
   loadItems: PeoplePickerLoader;
-  /** Names what `loadItems` searches: a new value searches an open list's text again. */
+  /** Names what `loadItems` searches: a new value clears learned people and searches an open list again. */
   searchKey?: Key | undefined;
   /** The person using the app, listed first before a search and marked wherever listed. */
   currentUser?: PeoplePickerPerson | undefined;
@@ -109,6 +110,7 @@ function toOption(person: PeoplePickerPerson): ComboboxOption {
 
 type People = ReadonlyMap<Key, PeoplePickerPerson>;
 
+const emptyDirectory: People = new Map();
 const noPeople: readonly PeoplePickerPerson[] = [];
 
 /** The caller's people by id; the current user wins over a known person, who wins over a recent one. */
@@ -126,15 +128,18 @@ function toGivenPeople({
 
 /**
  * What the picker knows of each person: the copy the latest search returned, else the caller's.
- * A search's copy is the newest, so it stays while the picker is mounted. Every row, label, chip
+ * A search's copy is the newest, so it stays until the directory changes. Every row, label, chip
  * and disabled state reads this one copy.
  */
-function useKnownPeople(given: People) {
-  const [found, setFound] = useState<People>(() => new Map());
+function useKnownPeople(given: People, searchKey: Key | undefined) {
+  const [found, setFound] = useStateFor(searchKey, emptyDirectory);
   const people = useMemo(() => new Map([...given, ...found]), [given, found]);
-  const learn = useCallback((page: readonly PeoplePickerPerson[]) => {
-    setFound((known) => new Map([...known, ...page.map((person) => [person.id, person] as const)]));
-  }, []);
+  const learn = useCallback(
+    (page: readonly PeoplePickerPerson[]) => {
+      setFound(new Map([...found, ...page.map((person) => [person.id, person] as const)]));
+    },
+    [found, setFound],
+  );
   return { people, learn };
 }
 
@@ -230,7 +235,7 @@ export function PeoplePicker<M extends ComboboxSelectionMode = 'single'>({
     () => toGivenPeople({ currentUser, knownPeople, recent }),
     [currentUser, knownPeople, recent],
   );
-  const { people, learn } = useKnownPeople(given);
+  const { people, learn } = useKnownPeople(given, rest.searchKey);
   const load = usePeopleSearch(loadItems, learn);
   const knownOptions = useMemo(() => Array.from(people.values(), toOption), [people]);
   const current = currentUser ? people.get(currentUser.id) : undefined;
@@ -264,6 +269,7 @@ export function PeoplePicker<M extends ComboboxSelectionMode = 'single'>({
       size={size}
       loadItems={load}
       items={idleItems}
+      isSearchScoped
       knownOptions={knownOptions}
       renderOption={renderOption}
     />

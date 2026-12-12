@@ -247,6 +247,36 @@ function ChangingSource() {
   );
 }
 
+function DiscardScope() {
+  const { confirmLeave } = useUnsavedChangesGuard();
+  const [profile, setProfile] = useState(true);
+  const [notes, setNotes] = useState(false);
+  const [answer, setAnswer] = useState('Not asked');
+  useUnsavedChanges({
+    label: 'Profile',
+    isDirty: profile,
+    onDiscard: async () => {
+      setNotes(true);
+      await wait(400);
+      setProfile(false);
+    },
+  });
+  useUnsavedChanges({ label: 'Notes', isDirty: notes, onDiscard: () => setNotes(false) });
+  return (
+    <div>
+      <Button
+        size="sm"
+        onPress={() => {
+          void confirmLeave().then((ok) => setAnswer(ok ? 'Left' : 'Stayed'));
+        }}
+      >
+        Leave profile
+      </Button>{' '}
+      <output>{answer}</output>
+    </div>
+  );
+}
+
 /** A source saved elsewhere a second after Leave asks, followed by a second leave that finds it clean. */
 function SavedElsewhere() {
   const { confirmLeave } = useUnsavedChangesGuard();
@@ -377,6 +407,14 @@ mountLab(
     >
       <UnsavedChangesGuard shouldConfirmUnload={false}>
         <SavedElsewhere />
+      </UnsavedChangesGuard>
+    </LabSection>
+    <LabSection
+      title="New edits during Discard"
+      description="Leave and discard Profile. Notes becomes dirty while Profile is being discarded, so the guard asks again for Notes."
+    >
+      <UnsavedChangesGuard shouldConfirmUnload={false}>
+        <DiscardScope />
       </UnsavedChangesGuard>
     </LabSection>
     <LabSection

@@ -32,3 +32,42 @@ export function MenuKeyCase() {
     </div>
   );
 }
+
+/** An external source keeps its array and replaces the command the reader can use. */
+function commandSource() {
+  const edit = { id: 'edit', label: 'Edit' };
+  const view = { id: 'view', label: 'View' };
+  const items = [edit];
+  return {
+    items,
+    replace() {
+      items.splice(0, 1, items[0] === edit ? view : edit);
+    },
+  };
+}
+
+export function UpdatedMenuCase() {
+  const [source] = useState(commandSource);
+  const [action, setAction] = useState('None');
+  const [updates, setUpdates] = useState(0);
+  return (
+    <div
+      data-lab-demo="updated-menu"
+      onKeyDownCapture={(event) => {
+        if (event.key !== 'F8') return;
+        event.preventDefault();
+        source.replace();
+        setUpdates((count) => count + 1);
+      }}
+    >
+      <Menu
+        aria-label="Available command"
+        items={source.items}
+        onAction={(key) => setAction(String(key))}
+      />
+      <output>
+        Updates · {updates} / Last action · {action}
+      </output>
+    </div>
+  );
+}

@@ -84,10 +84,10 @@ Verification: `src/components/diagram-canvas/diagram-canvas.test.tsx`, `src/util
 
 ### UIC-DIAGRAM-CANVAS-3.4 - Focused nodes stay in view
 
-A node that receives focus, or moves while focused (focus read through open shadow roots, so a canvas inside one follows too), shall pan the view the least that brings it 16 pixels inside the viewport.
+A node that receives focus, or moves while focused (focus read through open shadow roots, so a canvas inside one follows too), shall pan the view the least that brings it 16 pixels inside the viewport. This uses the most recently requested pan and zoom, including requests still waiting to render.
 
 Implementation: `src/utils/use-canvas-view.ts`, `src/components/diagram-canvas/diagram-node.tsx`
-Verification: `src/components/diagram-canvas/diagram-canvas.test.tsx`
+Verification: `src/components/diagram-canvas/diagram-canvas.test.tsx`, `src/utils/use-canvas-viewport.test.tsx`
 
 ### UIC-DIAGRAM-CANVAS-3.5 - Minimap
 
@@ -100,7 +100,7 @@ Verification: `src/components/diagram-canvas/diagram-canvas.test.tsx`, `e2e/diag
 
 `useCanvasViewport(options)` from `/utils` shall expose the same transform engine as the diagram, independent of rendering and selection. Spread `viewportProps` on a named HTML container. It provides a ref, focusable group semantics, keyboard and pointer handlers and `style.touchAction` set to `none` for touch panning. The host sizes the container and clips overflow. Apply `viewport.x` and `viewport.y` in layout pixels and scale by `viewport.zoom / 100` from the drawing's top left. See [the integration example](../docs/COMPONENT-INTEGRATIONS.md#draw-with-the-shared-canvas-viewport).
 
-`viewport`, `defaultViewport` and `onViewportChange` follow UIC-DIAGRAM-CANVAS-3.1. Without an initial view the first measured `bounds` fit once. Replacing the drawing or changing its bounds retains the current view. `size` reports the container's client size on resize, initially null. `fit()` uses the latest bounds and size (UIC-DIAGRAM-CANVAS-3.3) and does nothing without them. `setViewport` restores a saved view, `panBy` translates in layout pixels, `zoomTo` takes a percent and optional local anchor, `zoomBy` takes a factor and local anchor, and `stepZoom(1 | -1)` steps through the control levels. `toContentPoint(clientX, clientY)` maps a browser point to canvas coordinates, including ancestor scaling. `reveal(rect)` brings a canvas box into view as in UIC-DIAGRAM-CANVAS-3.4.
+`viewport`, `defaultViewport` and `onViewportChange` follow UIC-DIAGRAM-CANVAS-3.1. Without an initial view the first measured `bounds` fit once. Replacing the drawing or changing its bounds retains the current view. `size` reports the container's client size on resize, initially null. `fit()` uses the latest bounds and size (UIC-DIAGRAM-CANVAS-3.3) and does nothing without them. `setViewport` restores a saved view, `panBy` translates in layout pixels, `zoomTo` takes a percent and optional local anchor, `zoomBy` takes a factor and local anchor, and `stepZoom(1 | -1)` steps through the control levels. `toContentPoint(clientX, clientY)` maps a browser point to canvas coordinates, including ancestor scaling. `reveal(rect)` brings a canvas box into view as in UIC-DIAGRAM-CANVAS-3.4. Calling `zoomTo` and then `reveal` in one event keeps the requested zoom. If the box needs a pan at that zoom, `onViewportChange` receives the combined transform in a second call.
 
 A drag pans using the primary mouse button (`panButton: 0`) or the middle button (`1`), or the primary touch or pen contact. Capture ends on release, cancellation, lost capture, button change or unmount. An interactive child or a prevented press owns its gesture. The wheel follows UIC-DIAGRAM-CANVAS-3.1 and UIC-DIAGRAM-CANVAS-3.2, with `zoomsOnWheel` also zooming on a predominantly vertical wheel. On the focused container, arrows pan the view by 32 pixels, `+`, `=` and `-` step zoom, `0` resets zoom to 100% and Home fits. Children and Control, Command or Alt shortcuts keep their keys.
 
@@ -118,7 +118,7 @@ Verification: `src/components/diagram-canvas/diagram-node.test.tsx`, `e2e/diagra
 
 ### UIC-DIAGRAM-CANVAS-4.2 - Marquee
 
-In multiple selection, a Shift drag on the background shall draw a marquee (`ui-diagram-canvas__marquee`) and select the nodes it touches when released, as the last pointer move drew it, even when the release arrives before that move has rendered. Cancellation or lost capture shall discard the marquee without changing the selection.
+In multiple selection, a Shift drag on the background shall draw a marquee (`ui-diagram-canvas__marquee`) and select the nodes it touches when released, as the last pointer move drew it, even when the release arrives before that move has rendered. Both ends of the marquee use the inside of the viewport border as their origin, including under ancestor scaling. Cancellation or lost capture shall discard the marquee without changing the selection.
 
 Implementation: `src/components/diagram-canvas/use-background-pointer.ts`
 Verification: `src/components/diagram-canvas/diagram-node.test.tsx`, `e2e/diagram-canvas.spec.ts`

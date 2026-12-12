@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Activity, useState } from 'react';
 import { Button } from '../../src/components/button/button.js';
 import { CommentComposer } from '../../src/components/comment-composer/comment-composer.js';
 import { Switch } from '../../src/components/switch/switch.js';
@@ -10,6 +10,7 @@ const drafts = { empty: '', draft: 'The pears arrive on Tuesday.\nCan we move th
 
 /** Submits after a delay, failing when asked, so the pending state and a kept draft show. */
 function PendingComposer() {
+  const [isVisible, setVisible] = useState(true);
   const [shouldFail, setShouldFail] = useState(false);
   const [posted, setPosted] = useState<string[]>([]);
   const [status, setStatus] = useState('idle');
@@ -31,13 +32,18 @@ function PendingComposer() {
       <Switch isSelected={shouldFail} onChange={setShouldFail}>
         Fail the next submit
       </Switch>
-      <CommentComposer
-        label="Reply"
-        submitLabel="Send"
-        onSubmit={submit}
-        onSubmitError={() => setStatus('failed')}
-        data-lab-composer="pending"
-      />
+      <Button size="sm" onPress={() => setVisible(!isVisible)}>
+        {isVisible ? 'Hide reply' : 'Show reply'}
+      </Button>
+      <Activity mode={isVisible ? 'visible' : 'hidden'}>
+        <CommentComposer
+          label="Reply"
+          submitLabel="Send"
+          onSubmit={submit}
+          onSubmitError={() => setStatus('failed')}
+          data-lab-composer="pending"
+        />
+      </Activity>
       <p>
         Status: <output data-lab-output="status">{status}</output>
       </p>
@@ -191,7 +197,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="Pending submits"
-      description="Ctrl+Enter or Command+Enter sends; the composer stays pending for 1.5 seconds and keeps the draft when the submit fails. Text typed while it sends stays once the submit succeeds. Keys that confirm or cancel an input method composition neither send nor cancel."
+      description="Hide and show a sending reply to check that an accepted draft clears. Ctrl+Enter or Command+Enter sends and the composer stays pending for 1.5 seconds and keeps the draft when the submit fails. Text typed while it sends stays once the submit succeeds. Keys that confirm or cancel an input method composition neither send nor cancel."
     >
       <PendingComposer />
     </LabSection>

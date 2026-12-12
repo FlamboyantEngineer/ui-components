@@ -142,7 +142,9 @@ describe('diffLines', () => {
     );
     const started = performance.now();
     const hunks = diffLines(before.join('\n'), after.join('\n'));
-    expect(performance.now() - started).toBeLessThan(3000);
+    // About 1 s on a workstation and 2.4 s on a loaded CI shard; an unbounded search takes many
+    // times longer, so the check allows slow runners without losing what it guards.
+    expect(performance.now() - started).toBeLessThan(5000);
     const rebuild = (kind: 'insert' | 'delete') =>
       hunks.filter((hunk) => hunk.kind !== kind).flatMap((hunk) => hunk.lines);
     expect(rebuild('insert')).toEqual(before);
@@ -155,7 +157,9 @@ describe('diffLines', () => {
     const after = mostlyDifferentLines('new');
     const started = performance.now();
     const hunks = diffLines(before.join('\n'), after.join('\n'));
-    expect(performance.now() - started).toBeLessThan(3000);
+    // About 1.2 s on a workstation and 3 s on a loaded CI shard, against about 7 s locally before
+    // the shared work limit; the check allows slow runners and still fails an unbounded search.
+    expect(performance.now() - started).toBeLessThan(5000);
     const rebuild = (kind: 'insert' | 'delete') =>
       hunks.filter((hunk) => hunk.kind !== kind).flatMap((hunk) => hunk.lines);
     expect(rebuild('insert')).toEqual(before);

@@ -1,16 +1,12 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import type { BaseProps, Key, RefProps } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, mediaStrings, richTextStrings } from '../../core/strings/index.js';
-import {
-  type RemoteSearch,
-  type RemoteSource,
-  useRemoteSearch,
-  useRemoteSource,
-} from '../../utils/use-remote-search.js';
+import { useLatest } from '../../utils/use-latest.js';
+import { useRemoteSearch, useRemoteSource } from '../../utils/use-remote-search.js';
 import { Button } from '../button/button.js';
 import { SearchField } from '../search-field/search-field.js';
 import { assetPickerHooks as hooks } from './asset-picker-hooks.js';
@@ -29,7 +25,7 @@ export interface AssetPickerProps extends RefProps<HTMLDivElement>, BaseProps, A
   loadItems: AssetPickerLoader;
   /**
    * Names what `loadItems` searches, such as a folder or a kind of asset: a new value searches the
-   * current query again from its first page.
+   * current query again from its first page and clears the choice.
    */
   searchKey?: Key | undefined;
   /** Called with the chosen asset when the reader confirms it. */
@@ -38,19 +34,6 @@ export interface AssetPickerProps extends RefProps<HTMLDivElement>, BaseProps, A
   onCancel?: (() => void) | undefined;
   /** Milliseconds to wait after the last keystroke before searching. Defaults to 240. */
   searchDelay?: number | undefined;
-}
-
-/**
- * A new source (a new `searchKey`) ends the running search, so the picker searches its current query
- * again from it rather than sitting idle with no results.
- */
-function useSearchAgainWith<T>(source: RemoteSource | undefined, search: RemoteSearch<T>) {
-  const previousRef = useRef(source);
-  useEffect(() => {
-    if (previousRef.current === source) return;
-    previousRef.current = source;
-    search.searchNow(search.query);
-  }, [source, search]);
 }
 
 /**
@@ -69,8 +52,19 @@ export function AssetPicker({
 }: AssetPickerProps) {
   const strings = useText(commonStrings, mediaStrings, richTextStrings);
   const source = useRemoteSource(true, searchKey);
-  const search = useRemoteSearch({ load, source, minSearchLength: 0, searchDelay });
-  useSearchAgainWith(source, search);
+  const search = useRemoteSearch({
+    load,
+    source,
+    minSearchLength: 0,
+    searchDelay,
+    searchOnMount: false,
+    isSearchScoped: true,
+  });
+  const latest = useLatest(search);
+  // Mount, reveal and folder changes all start at page one of the visible query.
+  useEffect(() => {
+    latest.current.searchNow(latest.current.query);
+  }, [latest, source]);
   const [chosenKey, choose] = useState<Key | null>(null);
   const choice =
     chosenKey === null ? undefined : search.results.findLast(({ id }) => id === chosenKey);

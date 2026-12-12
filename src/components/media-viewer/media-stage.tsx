@@ -1,6 +1,6 @@
 'use client';
 
-import { type ReactNode, type RefObject, useRef } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import { ChevronLeftGlyph, ChevronRightGlyph } from '../../core/glyphs.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, mediaStrings } from '../../core/strings/index.js';
@@ -54,10 +54,8 @@ function MediaImage({
 > & {
   stage: MediaSize | null;
 }) {
-  const canvasRef = useRef<HTMLDivElement>(null);
-  const saveCentre = useZoomViewport({
+  const { canvasRef, saveCentre } = useZoomViewport({
     viewportRef,
-    canvasRef,
     zoom,
     onStep: onWheelStep,
     isReady: request.status === 'loaded',

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -25,6 +25,10 @@ const items: MediaViewerItem[] = [
 
 function Viewer(props: Partial<MediaViewerProps>) {
   return <MediaViewer items={items} isOpen {...props} />;
+}
+
+function showLake(src: string) {
+  return <Viewer items={[{ id: 1, name: 'Lake', src }]} />;
 }
 
 function title() {
@@ -498,6 +502,28 @@ describe('MediaViewer', () => {
   });
 
   describe('image loading', () => {
+    it('UIC-MEDIA-VIEWER-2.7 UIC-MEDIA-VIEWER-4.1 gives the viewport focus when a refresh disables the active control', async () => {
+      const user = userEvent.setup();
+      const { rerender } = render(showLake('/first'));
+      loadImage(800, 600);
+      const view = screen.getByRole('group', { name: 'Lake, viewer' });
+      await waitFor(() => expect(view).toHaveFocus());
+      const rotate = screen.getByRole('button', { name: 'Rotate clockwise' });
+      await user.click(rotate);
+      expect(rotate).toHaveFocus();
+      rerender(showLake('/second'));
+      expect(rotate).toBeDisabled();
+      expect(view).toHaveFocus();
+      loadImage(800, 600);
+      await user.keyboard('-');
+      expect(zoomValue()).toBe('75%');
+
+      const close = screen.getByRole('button', { name: 'Close' });
+      close.focus();
+      rerender(showLake('/third'));
+      expect(close).toHaveFocus();
+    });
+
     it('UIC-MEDIA-VIEWER-2.7 keeps the canvas through overlapping refreshes and ignores old results', async () => {
       const user = userEvent.setup();
       stubViewportSize(800, 600);

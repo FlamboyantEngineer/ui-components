@@ -3,28 +3,12 @@
 import { useState } from 'react';
 import { type AttachmentData, AttachmentList } from '../attachment/attachment.js';
 import type { ChatComposerProps } from './chat-composer.js';
-import { toUploadedFile } from './chat-uploads.js';
+import { isUploadedFile, toUploadedFile } from './chat-uploads.js';
 
 interface FileEdit {
   session: number;
   draftIds: ReadonlySet<string>;
   removed: readonly string[];
-}
-
-function renderFiles(
-  { options, state }: ChatComposerProps,
-  files: readonly AttachmentData[],
-  onRemove: ChatComposerProps['options']['onRemoveAttachment'],
-) {
-  if (!files.length) return undefined;
-  return (
-    <AttachmentList
-      attachments={files}
-      onRemove={options.isDisabled ? undefined : onRemove}
-      onRetry={options.isDisabled ? undefined : options.onRetryAttachment}
-      finalFocus={state.composerRef}
-    />
-  );
 }
 
 /**
@@ -36,11 +20,28 @@ export function useComposerAttachments(props: ChatComposerProps, isPending: bool
   const { attachments = [], onRemoveAttachment } = options;
   const { editing, session } = state;
   const [held, setHeld] = useState<FileEdit | null>(null);
+  const locked = options.isDisabled || isPending;
+
+  function renderFiles(
+    files: readonly AttachmentData[],
+    onRemove: ChatComposerProps['options']['onRemoveAttachment'],
+  ) {
+    if (!files.length) return undefined;
+    return (
+      <AttachmentList
+        attachments={files}
+        onRemove={locked ? undefined : onRemove}
+        onRetry={locked ? undefined : options.onRetryAttachment}
+        finalFocus={state.composerRef}
+      />
+    );
+  }
+
   if (editing?.kind !== 'queued') {
     if (held) setHeld(null);
     return {
-      content: renderFiles(props, attachments, onRemoveAttachment),
-      hasFile: attachments.some((entry) => entry.status === 'complete'),
+      content: renderFiles(attachments, onRemoveAttachment),
+      hasFile: attachments.some(isUploadedFile),
       queued: [],
     };
   }
@@ -56,20 +57,17 @@ export function useComposerAttachments(props: ChatComposerProps, isPending: bool
   const uploads = attachments.filter(
     (file) => !draftIds.has(file.id) && !kept.some((item) => item.id === file.id),
   );
-  const complete = uploads.filter(
-    (file) => file.status === 'complete' || (!file.status && !file.error),
-  );
-  const queued = [...kept, ...complete.map(toUploadedFile)];
+  const queued = [...kept, ...uploads.filter(isUploadedFile).map(toUploadedFile)];
   const remove = (id: string) => setHeld({ session, draftIds, removed: [...removed, id] });
   return {
     content:
       kept.length || uploads.length ? (
         <>
-          {renderFiles(props, kept, isPending ? undefined : remove)}
-          {renderFiles(props, uploads, isPending ? undefined : onRemoveAttachment)}
+          {renderFiles(kept, remove)}
+          {renderFiles(uploads, onRemoveAttachment)}
         </>
       ) : undefined,
-    hasFile: queued.length > 0,
+    hasFile: queued.some(isUploadedFile),
     queued,
   };
 }

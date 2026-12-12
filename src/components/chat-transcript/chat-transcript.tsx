@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
-import { LoadingBoundaryProvider } from '../../core/loading-boundary.js';
+import { LoadingBoundaryProvider, useLoadingBoundary } from '../../core/loading-boundary.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { chatStrings, contentStrings } from '../../core/strings/index.js';
@@ -10,6 +10,7 @@ import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { useBlockedFocus } from '../../utils/use-blocked-focus.js';
 import { useFocusHandover } from '../../utils/use-focus-handover.js';
 import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
+import { useLatest } from '../../utils/use-latest.js';
 import { ScrollRegion } from '../scroll-region/scroll-region.js';
 import { TranscriptAnnouncerRegion } from './transcript-announcer.js';
 import { TranscriptContext } from './transcript-context.js';
@@ -139,6 +140,13 @@ function TranscriptLog({ model, props }: { model: TranscriptModel; props: ChatTr
   );
 }
 
+/** A pending delay follows handler replacements, but stops while reporting is unavailable. */
+function useReadHandler(onRead: ChatTranscriptProps['onRead']): ChatTranscriptProps['onRead'] {
+  const { isSuspended } = useLoadingBoundary();
+  const latest = useLatest(onRead);
+  return onRead && !isSuspended ? (id) => latest.current?.(id) : undefined;
+}
+
 /** The transcript of one conversation; `ChatTranscript` starts it over for another. */
 function TranscriptView(props: Omit<ChatTranscriptProps, 'conversationId'>) {
   const { ref, id, className, children, transcriptOverlay } = props;
@@ -153,7 +161,7 @@ function TranscriptView(props: Omit<ChatTranscriptProps, 'conversationId'>) {
     isLoadingOlder,
     highlightedMessageId: props.highlightedMessageId,
     firstUnreadId: props.firstUnreadId,
-    onRead: props.onRead,
+    onRead: useReadHandler(props.onRead),
     virtualized,
     isInert,
   });

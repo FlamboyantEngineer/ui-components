@@ -288,7 +288,7 @@ export function ResizeHandle({
         aria-orientation={orientation}
         aria-valuenow={Math.round(value)}
         aria-valuemin={Math.round(minValue)}
-        aria-valuemax={Math.round(maxValue)}
+        aria-valuemax={Number.isFinite(maxValue) ? Math.round(maxValue) : undefined}
         aria-disabled={isDisabled || undefined}
         {...hooks.root({
           className,

@@ -56,13 +56,16 @@ export function useBackgroundPointer(controller: DiagramController, selectionMod
   };
   const pointerProps = usePointerDrag<HTMLElement, BackgroundStart>({
     onStart: (event) => {
-      const box = event.currentTarget.getBoundingClientRect();
+      const viewport = event.currentTarget;
+      const box = viewport.getBoundingClientRect();
+      const scale = measureScale(viewport);
       return {
         x: event.clientX,
         y: event.clientY,
-        left: box.left,
-        top: box.top,
-        scale: measureScale(event.currentTarget),
+        // The absolute marquee and the drawing start just inside the scaled border.
+        left: box.left + viewport.clientLeft * scale.x,
+        top: box.top + viewport.clientTop * scale.y,
+        scale,
         origin: view.viewport,
         mode: event.shiftKey && selectionMode === 'multiple' ? 'marquee' : 'pan',
         isMoved: false,

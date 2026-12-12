@@ -564,6 +564,24 @@ describe('Chat composer', () => {
     expect(box()).toHaveTextContent('Plan a trip');
   });
 
+  it('UIC-CHAT-3.5 sends a file with the default complete status alone, but skips uploading and failed files', async () => {
+    const file = { id: 'map', name: 'Map.pdf', mediaType: 'application/pdf' };
+    const { user, onSend, rerenderWith } = renderChat({
+      attachments: [
+        { ...file, error: 'Offline' },
+        { ...file, id: 'new', status: 'uploading' },
+      ],
+    });
+    const send = screen.getByRole('button', { name: 'Send' });
+    await user.click(box());
+    await user.keyboard('{Enter}');
+    expect(onSend).not.toHaveBeenCalled();
+    rerenderWith({ attachments: [file] });
+    expect(send).toBeEnabled();
+    await user.keyboard('{Enter}');
+    expect(onSend).toHaveBeenCalledExactlyOnceWith({ text: '', tokens: [] });
+  });
+
   it('UIC-CHAT-3.5 attaches files and lists the next message’s files with Remove and Retry', async () => {
     const onAttach = vi.fn();
     const onRemoveAttachment = vi.fn();

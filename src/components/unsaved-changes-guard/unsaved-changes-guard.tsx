@@ -182,14 +182,6 @@ interface LeaveConfirmationProps extends Omit<
 type LeaveAction = 'save' | 'discard';
 
 /**
- * Whether a finished action covered the work there is now: after Save nothing is dirty, and after
- * Discard no dirty source has a discard of its own (one without it is left behind by leaving).
- */
-function isCovered(action: LeaveAction, summary: UnsavedChangesSummary): boolean {
-  return action === 'save' ? !summary.isDirty : !summary.canDiscard;
-}
-
-/**
  * Resolves once React has committed the updates already scheduled, and with them the registrations
  * those updates change: the passive effects of a commit run after all of its layout effects.
  */
@@ -261,8 +253,10 @@ function LeaveConfirmation({
   const leaveAfter = (action: LeaveAction) => async (close: () => void) => {
     if (request?.signal?.aborted) return;
     setHeld(summary);
+    const discard = action === 'discard' ? store.prepareDiscard() : undefined;
     try {
-      await store[action]();
+      if (discard) await discard.run();
+      else await store.save();
     } catch (error) {
       setHeld(null);
       // A source lost its save meanwhile: the question now offers Discard alone.
@@ -271,7 +265,7 @@ function LeaveConfirmation({
     }
     // The sources' own updates from their actions land first, so the check reads what they left.
     await afterCommit();
-    if (!isCovered(action, store.getSummary())) {
+    if (discard ? !discard.isCovered() : store.getSummary().isDirty) {
       // Work arrived that the action did not cover: the question asks again about what is there.
       setHeld(null);
       return;
@@ -332,7 +326,7 @@ export function UnsavedChangesGuard({
     isDirty: summary.isDirty,
     labels: summary.labels,
     onSave: summary.canSave ? store.save : undefined,
-    onDiscard: summary.canDiscard ? store.discard : undefined,
+    nested: store,
   });
   useUnloadConfirmation(shouldConfirmUnload && summary.isDirty);
   return (

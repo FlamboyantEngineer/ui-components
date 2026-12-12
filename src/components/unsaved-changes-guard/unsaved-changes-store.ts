@@ -11,6 +11,14 @@ export interface UnsavedChangesEntry {
   labels: readonly string[];
   onSave?: UnsavedChangesAction | undefined;
   onDiscard?: UnsavedChangesAction | undefined;
+  /** The child guard whose dirty editors this registration represents. */
+  nested?: UnsavedChangesStore;
+}
+
+interface DiscardPlan {
+  run: () => Promise<void>;
+  /** Every remaining dirty editor was confirmed and has no discard action left. */
+  isCovered: () => boolean;
 }
 
 /** Where a guard's registrations stand together. */
@@ -20,8 +28,6 @@ export interface UnsavedChangesSummary {
   labels: readonly string[];
   /** Every dirty source can save. */
   canSave: boolean;
-  /** Some dirty source has its own discard, so a Discard has work to do. */
-  canDiscard: boolean;
 }
 
 export interface UnsavedChangesStore {
@@ -37,12 +43,17 @@ export interface UnsavedChangesStore {
    * `isUnsavable` recognizes at a dirty source that cannot save.
    */
   save: () => Promise<void>;
-  /** Discards every dirty source, one after another. */
-  discard: () => Promise<void>;
+  /** Captures the dirty editors at confirmation, including those under nested guards. */
+  prepareDiscard: () => DiscardPlan;
+}
+
+/** Identity lasts until this editor becomes clean or leaves the guard. */
+interface Registration {
+  entry: UnsavedChangesEntry;
 }
 
 interface Registry {
-  entries: ReadonlyMap<string, UnsavedChangesEntry>;
+  entries: ReadonlyMap<string, Registration>;
   version: number;
 }
 
@@ -58,78 +69,104 @@ const cleanSummary: UnsavedChangesSummary = {
   isDirty: false,
   labels: [],
   canSave: false,
-  canDiscard: false,
 };
 
-function summarize(entries: readonly UnsavedChangesEntry[]): UnsavedChangesSummary {
-  if (entries.length === 0) return cleanSummary;
-  return {
-    isDirty: true,
-    labels: entries.flatMap((entry) => entry.labels),
-    canSave: entries.every((entry) => entry.onSave !== undefined),
-    canDiscard: entries.some((entry) => entry.onDiscard !== undefined),
-  };
+function summarize(entries: Iterable<Registration>): UnsavedChangesSummary {
+  const labels: string[] = [];
+  let isDirty = false;
+  let canSave = true;
+  for (const { entry } of entries) {
+    if (!entry.isDirty) continue;
+    isDirty = true;
+    labels.push(...entry.labels);
+    if (!entry.onSave) canSave = false;
+  }
+  return isDirty ? { isDirty, labels, canSave } : cleanSummary;
 }
 
 function isSameSummary(a: UnsavedChangesSummary, b: UnsavedChangesSummary): boolean {
   return (
     a.isDirty === b.isDirty &&
     a.canSave === b.canSave &&
-    a.canDiscard === b.canDiscard &&
     a.labels.length === b.labels.length &&
     a.labels.every((label, index) => label === b.labels[index])
   );
 }
 
-/**
- * Runs `run` on each dirty registration once, in registration order. The registrations are read
- * afresh before each one, so a removed source is skipped, a replaced one runs its current actions,
- * and one that became dirty meanwhile takes its turn.
- */
-async function runInTurn(registry: Registry, run: (entry: UnsavedChangesEntry) => CallbackResult) {
+/** Save includes editors that became dirty while an earlier save was running. */
+async function saveInTurn(registry: Registry) {
   const done = new Set<string>();
   let cursor = registry.entries.entries();
   let version = registry.version;
   for (;;) {
     const next = cursor.next();
     if (next.done) return;
-    const [key, entry] = next.value;
+    const [key, { entry }] = next.value;
     if (!entry.isDirty || done.has(key)) continue;
+    if (!entry.onSave) throw new Error('A dirty source cannot save.', { cause: unsavable });
     done.add(key);
-    await run(entry);
+    await entry.onSave();
     if (version === registry.version) continue;
-    // An earlier registration may have become dirty while the action was running.
     cursor = registry.entries.entries();
     version = registry.version;
   }
 }
 
-function saveEntry(entry: UnsavedChangesEntry) {
-  if (!entry.onSave) throw new Error('A dirty source cannot save.', { cause: unsavable });
-  return entry.onSave();
+/** Snapshot membership before any action can change it. Read each live callback at its turn. */
+function prepareDiscard(entries: Registry['entries']): DiscardPlan {
+  const confirmed = new Map<Registration, DiscardPlan | undefined>();
+  for (const source of entries.values()) {
+    if (source.entry.isDirty) confirmed.set(source, source.entry.nested?.prepareDiscard());
+  }
+  return {
+    async run() {
+      for (const source of entries.values()) {
+        if (!confirmed.has(source)) continue;
+        const nested = confirmed.get(source);
+        if (nested) await nested.run();
+        else await source.entry.onDiscard?.();
+      }
+    },
+    isCovered() {
+      for (const source of entries.values()) {
+        if (!source.entry.isDirty) continue;
+        if (!confirmed.has(source) || source.entry.onDiscard) return false;
+        if (confirmed.get(source)?.isCovered() === false) return false;
+      }
+      return true;
+    },
+  };
 }
 
 /** A store of dirty registrations whose summary a guard subscribes to. */
 export function createUnsavedChangesStore(): UnsavedChangesStore {
-  const entries = new Map<string, UnsavedChangesEntry>();
+  const entries = new Map<string, Registration>();
   const registry: Registry = { entries, version: 0 };
   const listeners = new Set<() => void>();
   let summary = cleanSummary;
-  const dirtyEntries = () => [...entries.values()].filter((entry) => entry.isDirty);
   const refresh = () => {
-    const next = summarize(dirtyEntries());
+    const next = summarize(entries.values());
     if (isSameSummary(next, summary)) return;
     summary = next;
     for (const listener of listeners) listener();
   };
   return {
     set(key, entry) {
-      entries.set(key, entry);
+      const previous = entries.get(key);
+      const wasDirty = previous?.entry.isDirty;
+      if (previous && wasDirty && entry.isDirty && previous.entry.nested === entry.nested) {
+        previous.entry = entry;
+      } else {
+        entries.set(key, { entry });
+        if (!wasDirty && !entry.isDirty) return;
+      }
       registry.version += 1;
       refresh();
     },
     delete(key) {
+      const previous = entries.get(key);
       entries.delete(key);
+      if (!previous?.entry.isDirty) return;
       registry.version += 1;
       refresh();
     },
@@ -138,7 +175,7 @@ export function createUnsavedChangesStore(): UnsavedChangesStore {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
-    save: () => runInTurn(registry, saveEntry),
-    discard: () => runInTurn(registry, (entry) => entry.onDiscard?.()),
+    save: () => saveInTurn(registry),
+    prepareDiscard: () => prepareDiscard(entries),
   };
 }
