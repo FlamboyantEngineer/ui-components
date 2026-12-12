@@ -200,6 +200,11 @@
   white-space: pre-wrap;
 }
 
+/* Block Markdown sits on the card's surface: its code takes the canvas so it stands apart. */
+.ui-comment-text :is(.ui-markdown__code, .ui-markdown__code-block) {
+  background: var(--ref-canvas);
+}
+
 .ui-comment-text__mention {
   padding: 0 4px;
   border-radius: var(--ref-radius-sm);

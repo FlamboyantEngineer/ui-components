@@ -8,6 +8,7 @@ import { LinkGlyph } from '../../src/core/glyphs.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
 import { ActivityThread, HighlightThread } from './comment-thread-activity-cases.js';
 import { CommentThreadHeaderCases } from './comment-thread-header-cases.js';
+import { BlockMarkdownThread } from './comment-thread-markdown.js';
 import {
   BuiltInMentionThread,
   MarkdownComments,
@@ -356,6 +357,12 @@ mountLab(
       description="CommentText with format markdown-inline reads emphasis, code spans and safe links around the mention chips, and keeps raw HTML as text; plain shows the same text as written. Below, parse reads the host's own mention format, <@id|Name>, into chips."
     >
       <MarkdownComments />
+    </LabSection>
+    <LabSection
+      title="Block Markdown"
+      description="CommentText with format markdown reads lists, task lists, quotes, code blocks and tables as well as the inline syntax, with mentions kept as chips; a token in a code block shows as written. Reply or edit your own comment in Markdown to see it drawn."
+    >
+      <BlockMarkdownThread />
     </LabSection>
     <LabSection
       title="Frozen clock"

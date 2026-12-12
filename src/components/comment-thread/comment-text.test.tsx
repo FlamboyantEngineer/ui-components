@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
@@ -146,5 +146,73 @@ describe('CommentText inline Markdown', () => {
     expect(container.querySelector('strong')).toBeNull();
     expect(container.querySelector('.ui-comment-text')).toHaveAttribute('data-format', 'plain');
     expect(container.querySelector('.ui-comment-text')).toHaveTextContent('**not bold** Ana');
+  });
+});
+
+describe('CommentText block Markdown', () => {
+  const blocks = [
+    '# Plan for @[Ana Lopez](ana)',
+    '',
+    '1. Taste the **sauce**',
+    '   - with @[Jon](jon)',
+    '- [x] Jars washed by @[Ana Lopez](ana)',
+    '',
+    '> Too thin',
+    '',
+    '| Item | Jars |',
+    '| --- | ---: |',
+    '| Pear | 24 |',
+    '',
+    '```',
+    'ask @[Jon](jon)',
+    '```',
+  ].join('\n');
+
+  it('UIC-COMMENT-THREAD-3.4 reads lists, quotes, tables and code blocks around chips', async () => {
+    const user = userEvent.setup();
+    const { container } = render(
+      <CommentText
+        format="markdown"
+        text={blocks}
+        renderCard={(person) => <p>{`${person.name}, pastry`}</p>}
+      />,
+    );
+    const root = container.querySelector('.ui-comment-text');
+    expect(root?.tagName).toBe('DIV');
+    expect(root).toHaveAttribute('data-format', 'markdown');
+    expect(screen.queryByRole('heading')).not.toBeInTheDocument();
+    expect(container.querySelector('p > strong')).toHaveTextContent('Plan for Ana Lopez');
+    const ordered = container.querySelector('ol');
+    expect(ordered?.querySelector(':scope > li > strong')).toHaveTextContent('sauce');
+    expect(ordered?.querySelector('ul .ui-comment-text__mention')).toHaveTextContent('Jon');
+    expect(screen.getByRole('checkbox', { name: 'Jars washed by Ana Lopez' })).toBeChecked();
+    expect(container.querySelector('blockquote')).toHaveTextContent('Too thin');
+    const table = screen.getByRole('table');
+    expect(within(table).getByRole('columnheader', { name: 'Jars' })).toBeInTheDocument();
+    expect(within(table).getByRole('cell', { name: '24' })).toBeInTheDocument();
+    expect(container.querySelector('pre code')).toHaveTextContent('ask @[Jon](jon)');
+    // The heading's and the list's chips open cards; the one in the task label does not.
+    expect(screen.getAllByRole('button', { name: 'Ana Lopez' })).toHaveLength(1);
+    await user.click(screen.getByRole('button', { name: 'Ana Lopez' }));
+    expect(await screen.findByText('Ana Lopez, pastry')).toBeInTheDocument();
+  });
+
+  it('UIC-COMMENT-THREAD-3.4 keeps raw HTML as text and links only safe addresses', () => {
+    const { container } = render(
+      <CommentText
+        format="markdown"
+        text={
+          '- <img src=x onerror=alert(1)>\n- [bad](javascript:alert(1)) ![pic](https://example.com/p.png)\n- [see @[Ana](ana)](https://example.com/@[Ana](ana))'
+        }
+        renderCard={(person) => <p>{person.name}</p>}
+      />,
+    );
+    expect(container.querySelector('img')).toBeNull();
+    expect(container.querySelector('ul')).toHaveTextContent('<img src=x onerror=alert(1)>');
+    expect(screen.queryByRole('link', { name: 'bad' })).not.toBeInTheDocument();
+    expect(container.querySelector('ul')).toHaveTextContent('bad pic');
+    const link = screen.getByRole('link', { name: /see Ana/ });
+    expect(link).toHaveAttribute('href', 'https://example.com/@[Ana](ana)');
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 });
