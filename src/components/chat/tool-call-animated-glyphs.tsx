@@ -1,130 +1,22 @@
 'use client';
 
-import { type ReactNode, useId } from 'react';
-import { globeAltPath, wrenchPath } from '../../core/glyph-paths.js';
+import type { ReactNode } from 'react';
+import { wrenchPath } from '../../core/glyph-paths.js';
 import type { GlyphName } from '../../core/glyph-types.js';
-import { mergeClassNames } from '../../core/hooks.js';
+import { AnimatedGlobeGlyph } from './tool-call-animated-globe.js';
+import {
+  AnimatedGlyph,
+  type AnimatedGlyphProps,
+  ease,
+  forever,
+  hold,
+  keyTimes,
+  useSvgId,
+} from './tool-call-animated-glyph.js';
+import { AnimatedTerminalGlyph } from './tool-call-animated-terminal.js';
 
 /** The kinds of call whose glyph moves while the call runs. */
 type AnimatedToolCallKind = 'read' | 'command' | 'search' | 'fetch' | 'other';
-
-interface AnimatedGlyphProps {
-  className?: string | undefined;
-}
-
-/**
- * An animated glyph: the drawn glyphs' 24 by 24 view box, 1.5 stroke and current color, moved by
- * SVG animation elements alone, so it needs no stylesheet or script.
- */
-function AnimatedGlyph({
-  name,
-  className,
-  children,
-}: AnimatedGlyphProps & { name: GlyphName; children: ReactNode }) {
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.5}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={mergeClassNames('ui-glyph', className)}
-      data-glyph={name}
-      data-animated="true"
-      aria-hidden="true"
-      focusable="false"
-    >
-      {children}
-    </svg>
-  );
-}
-
-/** Repeats an animation for as long as the glyph shows. */
-const forever = { repeatCount: 'indefinite' } as const;
-
-/** `useId` without the characters an SVG reference cannot hold. */
-function useSvgId(): string {
-  return `ui-glyph${useId().replaceAll(/[^\w-]/g, '')}`;
-}
-
-/** Times within a loop of `length` seconds, as SMIL `keyTimes` text. */
-function keyTimes(length: number, ...times: number[]): string {
-  return times.map((time) => String(time / length)).join(';');
-}
-
-/** An ease in and out, the spline of a move that starts and ends at rest. */
-const ease = '0.45 0 0.55 1';
-/** A constant pace, the spline of a hold. */
-const hold = '0 0 1 1';
-
-/** The terminal's 2 s loop: flicker, print, the prompt back from below, flicker. */
-const terminalLoop = { dur: '2s', ...forever } as const;
-
-/** How far below the first prompt its copy sits, the distance the printed lines scroll. */
-const terminalScroll = 33;
-
-/** The underscore's flicker before the terminal prints and after its prompt comes back. */
-const flicker = {
-  attributeName: 'opacity',
-  values: '1;0;1;0;1;1;0;1;0;1',
-  keyTimes: keyTimes(2, 0, 0.2, 0.4, 0.6, 0.8, 1.3, 1.45, 1.6, 1.75, 2),
-  calcMode: 'discrete',
-  ...terminalLoop,
-} as const;
-
-/** The caret and its underscore, `below` units under the top prompt. */
-function TerminalPrompt({ below }: { below: number }) {
-  return (
-    <>
-      <path d={`m5.25 ${7.5 + below} 3.75 3-3.75 3`} />
-      <path d={`M11.25 ${13.5 + below}h5.25`}>
-        <animate {...flicker} />
-      </path>
-    </>
-  );
-}
-
-/**
- * The terminal printing: the underscore flickers, lines of text race from the bottom to the top,
- * the caret and the underscore come back into view from below as the block's last line, and the
- * underscore flickers again. The frame fills the view box; the prompt that arrives is a copy
- * `terminalScroll` units below the first, so the loop starts over where it ends.
- */
-function AnimatedTerminalGlyph({ className }: AnimatedGlyphProps) {
-  const clipId = useSvgId();
-  return (
-    <AnimatedGlyph name="terminal" className={className}>
-      <path d="M4 21.75h16a2.5 2.5 0 0 0 2.5-2.5V4.75A2.5 2.5 0 0 0 20 2.25H4a2.5 2.5 0 0 0-2.5 2.5v14.5a2.5 2.5 0 0 0 2.5 2.5Z" />
-      <defs>
-        <clipPath id={clipId}>
-          <rect x="2.25" y="3" width="19.5" height="18" />
-        </clipPath>
-      </defs>
-      <g clipPath={`url(#${clipId})`}>
-        <g>
-          <animateTransform
-            attributeName="transform"
-            type="translate"
-            values={`0 0;0 0;0 -${terminalScroll};0 -${terminalScroll}`}
-            keyTimes={keyTimes(2, 0, 0.8, 1.3, 2)}
-            calcMode="spline"
-            keySplines={`${hold};0.4 0 0.2 1;${hold}`}
-            {...terminalLoop}
-          />
-          <TerminalPrompt below={0} />
-          <path
-            d="M5.25 18h9M5.25 21.5h13M5.25 25h7.5M5.25 28.5h11.5M5.25 32h6"
-            strokeWidth={1.25}
-            strokeOpacity={0.7}
-          />
-          <TerminalPrompt below={terminalScroll} />
-        </g>
-      </g>
-    </AnimatedGlyph>
-  );
-}
 
 /** The magnifier's 3 s loop. */
 const searchLoop = { dur: '3s', ...forever } as const;
@@ -224,68 +116,6 @@ function AnimatedSearchGlyph({ className }: AnimatedGlyphProps) {
   );
 }
 
-/** The globe's 2.7 s loop: three links, each in transit for 0.7 s, 0.9 s apart. */
-const globeLoop = { dur: '2.7s', ...forever } as const;
-
-/**
- * The arcs a link travels: each leaves a place on the globe's front face, leaps out past its rim
- * and lands on the face again.
- */
-const links = [
-  'M8 13C4.5 0.5 19.5 0.5 16 10',
-  'M16.5 12.5C25 17.5 17 26 11.5 16.5',
-  'M10 16.5C-1.5 21 -2 4.5 9.5 9',
-] as const;
-
-/**
- * One link: a short stroke that runs along its arc, shown only while in transit, and thickest
- * halfway, as if it came toward the viewer.
- */
-function Link({ arc, index }: { arc: string; index: number }) {
-  const start = index * 0.9;
-  const times = keyTimes(2.7, 0, start, start + 0.7, 2.7);
-  return (
-    <path d={arc} pathLength={1} strokeDasharray="0.35 2" opacity="0">
-      <animate
-        attributeName="stroke-dashoffset"
-        values="0.35;0.35;-1;-1"
-        keyTimes={times}
-        calcMode="spline"
-        keySplines={`${hold};0.35 0 0.65 1;${hold}`}
-        {...globeLoop}
-      />
-      <animate
-        attributeName="stroke-width"
-        values="1;1;2.25;1;1"
-        keyTimes={keyTimes(2.7, 0, start, start + 0.35, start + 0.7, 2.7)}
-        {...globeLoop}
-      />
-      <animate
-        attributeName="opacity"
-        values="0;1;0;0"
-        keyTimes={times}
-        calcMode="discrete"
-        {...globeLoop}
-      />
-    </path>
-  );
-}
-
-/**
- * The globe, kept in its angled view, with links that leap from its front face toward the viewer
- * and land on it again, like messages sent, each seen only while it travels.
- */
-function AnimatedGlobeGlyph({ className }: AnimatedGlyphProps) {
-  return (
-    <AnimatedGlyph name="globe" className={className}>
-      <path d={globeAltPath} />
-      {links.map((arc, index) => (
-        <Link key={arc} arc={arc} index={index} />
-      ))}
-    </AnimatedGlyph>
-  );
-}
-
 /** The document's 2.6 s loop: it breaks up, then assembles from the top down. */
 const documentLoop = { dur: '2.6s', ...forever } as const;
 
@@ -350,22 +180,45 @@ function AnimatedFileTextGlyph({ className }: AnimatedGlyphProps) {
   );
 }
 
-/** The wrench holding still while a small hex nut by its handle turns. */
+/** The wrench's 2.4 s loop: shrink, two swings about its jaw, grow back. */
+const wrenchLoop = { dur: '2.4s', ...forever } as const;
+
+/** The center of the wrench's jaw, the point it swings about as if turning a nut. */
+const jaw = '17.25 6.75';
+
+/**
+ * The wrench at work: it shrinks a little, swings twice about its jaw as if turning a nut,
+ * settles and grows back to its full size.
+ */
 function AnimatedWrenchGlyph({ className }: AnimatedGlyphProps) {
   return (
     <AnimatedGlyph name="wrench" className={className}>
-      <path d={wrenchPath} />
-      <g strokeWidth={1.25}>
-        <path d="M18 14.2l2.6 1.5v3l-2.6 1.5-2.6-1.5v-3Z">
+      <g transform="translate(12 12)">
+        <g>
           <animateTransform
             attributeName="transform"
-            type="rotate"
-            values="0 18 17.2;60 18 17.2"
-            dur="1.2s"
-            {...forever}
+            type="scale"
+            values="1;0.8;0.8;1;1"
+            keyTimes={keyTimes(2.4, 0, 0.35, 1.85, 2.2, 2.4)}
+            calcMode="spline"
+            keySplines={[ease, hold, ease, hold].join(';')}
+            {...wrenchLoop}
           />
-        </path>
-        <circle cx="18" cy="17.2" r="0.9" />
+          <g transform="translate(-12 -12)">
+            <g>
+              <animateTransform
+                attributeName="transform"
+                type="rotate"
+                values={[0, 0, -20, 6, -20, 6, 0, 0].map((angle) => `${angle} ${jaw}`).join(';')}
+                keyTimes={keyTimes(2.4, 0, 0.35, 0.6, 0.9, 1.15, 1.45, 1.75, 2.4)}
+                calcMode="spline"
+                keySplines={[hold, ease, ease, ease, ease, ease, hold].join(';')}
+                {...wrenchLoop}
+              />
+              <path d={wrenchPath} />
+            </g>
+          </g>
+        </g>
       </g>
     </AnimatedGlyph>
   );

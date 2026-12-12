@@ -677,6 +677,9 @@ test.describe('Chat lab', () => {
     await expect(composer(pair)).toBeFocused();
     await page.keyboard.type(' (first copy)');
     await expect(composer(pair)).toHaveText('Yes! 9 at the main gate? (first copy)');
+    // Centered, the message's Edit button sits clear of the sticky lab chrome and of the footer of
+    // the message above, either of which can otherwise take the click.
+    await message(pair, 'pair-2').evaluate((node) => node.scrollIntoView({ block: 'center' }));
     await message(pair, 'pair-2').hover();
     await message(pair, 'pair-2').getByRole('button', { name: 'Edit' }).click();
     await expect(composer(pair)).toHaveText('Yes! 9 at the main gate?');
