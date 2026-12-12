@@ -221,7 +221,7 @@ export function ChatToolCallCases() {
       </LabSection>
       <LabSection
         title="Animated glyphs"
-        description="While it runs, a call of kind read, command, search, fetch or other shows its kind's glyph animated in place of the spinner: the document assembles from pixels, the terminal prints and scrolls, the magnifier reads text that is sharp in its lens, links leap from the globe toward the viewer and a nut turns by the wrench. animatesGlyph (animatedToolGlyphs on Chat and ChatParts) turns them off, which brings the spinner back, as does a reader's request for reduced motion."
+        description="While it runs, a call of kind read, command, search, fetch or other shows its kind's glyph animated in place of the spinner: the document assembles from pixels, the terminal prints and scrolls, the magnifier reads text that is sharp in its lens, the globe turns while links leap from it toward the viewer and the wrench works a nut. animatesGlyph (animatedToolGlyphs on Chat and ChatParts) turns them off, which brings the spinner back, as does a reader's request for reduced motion."
       >
         <StateMatrix
           axes={{ kind: animatedKinds, animation: ['on', 'off'] }}
