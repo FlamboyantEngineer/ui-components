@@ -83,7 +83,8 @@ export function useDraftSubmission<T>(options: SubmissionOptions<T>): Submission
   const beginSubmission = useLifetimeSignal();
 
   const fail = (cause: unknown) => {
-    const onSubmitError = latest.current.onSubmitError;
+    // A later draft may belong to a different conversation with its own error handler.
+    const { onSubmitError } = isSameOwner(latestOwner.current, owner) ? latest.current : options;
     if (!onSubmitError) throw cause;
     onSubmitError(cause);
   };

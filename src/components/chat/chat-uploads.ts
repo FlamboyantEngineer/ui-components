@@ -86,13 +86,29 @@ export function hasUploadedFiles(engine: ChatEngineContext): boolean {
   return engine.store.get().attachments.some((entry) => entry.status === 'complete');
 }
 
-/** Takes the uploaded files out of the composer for the next message; the others stay. */
-export function takeUploadedFiles(engine: ChatEngineContext): AttachmentData[] {
+/** Files on a queued or sent message no longer show upload feedback. */
+export function toUploadedFile({
+  status: _status,
+  progress: _progress,
+  error: _error,
+  ...file
+}: AttachmentData): AttachmentData {
+  return file;
+}
+
+/** A queued edit takes only the uploads it saved. A new message takes every completed upload. */
+export function takeUploadedFiles(
+  engine: ChatEngineContext,
+  ids?: ReadonlySet<string>,
+): AttachmentData[] {
   const { attachments } = engine.store.get();
-  const taken = attachments.filter((entry) => entry.status === 'complete');
+  const takes = (entry: AttachmentData) =>
+    entry.status === 'complete' && (!ids || ids.has(entry.id));
+  const taken = attachments.filter(takes);
+  if (!taken.length) return [];
   for (const entry of taken) engine.uploads.delete(entry.id);
-  patchState(engine, { attachments: attachments.filter((entry) => entry.status !== 'complete') });
-  return taken.map(({ status: _status, progress: _progress, error: _error, ...rest }) => rest);
+  patchState(engine, { attachments: attachments.filter((entry) => !takes(entry)) });
+  return taken.map(toUploadedFile);
 }
 
 /** Aborts every upload still running and forgets them, so no late result reaches the composer. */

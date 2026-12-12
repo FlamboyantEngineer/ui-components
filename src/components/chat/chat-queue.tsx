@@ -1,88 +1,106 @@
 'use client';
 
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
+import type { CallbackResult } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { chatWidgetStrings, commonStrings, contentStrings } from '../../core/strings/index.js';
 import { isThenable } from '../../utils/is-thenable.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { useRemovalFocus } from '../../utils/use-removal-focus.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
-import type { ChatComposerOptions } from './chat-composer.js';
-import type { ChatQueuedMessage } from './chat-controller.js';
+import type { ChatComposerOptions, ChatComposerProps } from './chat-composer.js';
+import type { ChatQueuedMessage, ChatQueueOperation } from './chat-controller.js';
 import { chatHooks as hooks } from './chat-hooks.js';
 import type { ChatProgress } from './chat-progress.js';
 import { ChatQueueItem } from './chat-queue-item.js';
 import { useQueueReorder } from './chat-queue-reorder.js';
+import { whenAccepted } from './chat-submit.js';
 import type { ChatState } from './use-chat-state.js';
 
 const noQueue: readonly ChatQueuedMessage[] = [];
 
 interface ChatQueueProps {
-  options: Pick<
-    ChatComposerOptions,
-    'conversationId' | 'queue' | 'onQueueChange' | 'onSteer' | 'onQueuedEditChange' | 'onSendError'
-  >;
-  /** The chat's state: the edit, and the composer that focus goes to when the last message leaves. */
-  state: Pick<ChatState, 'editing' | 'startEdit' | 'cancelEdit' | 'composerRef'>;
-  /** Shows the host's answer under way above the composer while it takes time. */
-  track: ChatProgress['track'];
-  removals: ChatQueueRemovals;
+  options: ChatComposerOptions;
+  state: Pick<ChatState, 'startEdit' | 'composerRef'>;
+  actions: ReturnType<typeof useChatQueueActions>;
 }
 
-/** The removals of queued messages the host has not answered yet. */
-interface ChatQueueRemovals {
-  /** The queue as the next change builds on it: without the messages being removed. */
-  without: (queue: readonly ChatQueuedMessage[]) => ChatQueuedMessage[];
-  /** Counts the message `id` as being removed until the host's answer `result` settles. */
-  hold: <T>(id: string, result: T) => T;
-}
+export type QueueRowAction = Exclude<ChatQueueOperation['type'], 'reorder'> | 'steer';
 
-/**
- * Remembers which queued messages the host is still removing, so a change made meanwhile (another
- * removal, a saved edit) replaces the queue without them rather than bringing them back.
- */
-export function useChatQueueRemovals(): ChatQueueRemovals {
-  const removing = useRef(new Set<string>());
-  return useMemo(
-    () => ({
-      without: (queue) => queue.filter((entry) => !removing.current.has(entry.id)),
-      hold(id, result) {
-        if (!isThenable(result)) return result;
-        removing.current.add(id);
-        const release = () => removing.current.delete(id);
-        result.then(release, release);
-        return result;
-      },
-    }),
-    [],
-  );
-}
-
-/** A steer the host has not accepted yet, in the conversation it was started in. */
-interface PendingSteer {
-  id: string;
+interface Waiting {
   conversationId: string | undefined;
+  action: { type: QueueRowAction; id: string } | { type: 'reorder' };
 }
 
-/**
- * The queued message of the shown conversation whose steer the host has not accepted yet, while
- * its other Steer buttons wait for it, and the press that starts one: its button shows its own
- * wait. Each steer waits in its own conversation, so another conversation's buttons stay free.
- */
-function useSteering(options: ChatQueueProps['options'], track: ChatProgress['track']) {
-  const { conversationId } = options;
-  const [steers, setSteers] = useState<readonly PendingSteer[]>([]);
-  const latestConversation = useLatest(conversationId);
-  const steer = (id: string) => {
-    const result = track('steer', options.onSteer?.(id));
-    if (!isThenable(result)) return undefined;
-    const entry = { id, conversationId: latestConversation.current };
-    setSteers((list) => [...list, entry]);
-    const settle = () => setSteers((list) => list.filter((item) => item !== entry));
-    return Promise.resolve(result).finally(settle);
+/** A queue action only holds its own row, or the reorder handles, in the conversation where it started. */
+export function useChatQueueActions(
+  { options, state }: ChatComposerProps,
+  track: ChatProgress['track'],
+) {
+  const editingId = state.editing?.kind === 'queued' ? state.editing.id : undefined;
+  const { conversationId, queue = noQueue, onQueueChange, onSteer, onSendError } = options;
+  const [waiting, setWaiting] = useState<readonly Waiting[]>([]);
+  const busy = new Map<string, QueueRowAction>();
+  let isReordering = false;
+  let steeringId: string | undefined;
+  for (const entry of waiting) {
+    if (entry.conversationId !== conversationId) continue;
+    const { action } = entry;
+    if (action.type === 'reorder') isReordering = true;
+    else busy.set(action.id, action.type);
+    if (action.type === 'steer') steeringId = action.id;
+  }
+  // A change made while a removal waits must not put that message back in the queue.
+  const available = queue.filter((entry) => busy.get(entry.id) !== 'remove');
+  const hold = (action: Waiting['action'], result: CallbackResult) => {
+    if (!isThenable(result)) return result;
+    const request = { conversationId, action };
+    setWaiting((list) => [...list, request]);
+    const settle = () => setWaiting((list) => list.filter((item) => item !== request));
+    result.then(settle, settle);
+    return result;
   };
-  const steeringId = steers.find((entry) => entry.conversationId === conversationId)?.id;
-  return { steeringId, steer };
+  const save = (operation: Extract<ChatQueueOperation, { type: 'edit' }>) => {
+    const { id, text, tokens, attachments } = operation;
+    const next = available.map((entry) => {
+      if (entry.id !== id) return entry;
+      const edited = { ...entry, text, tokens };
+      if (attachments.length || entry.attachments) edited.attachments = attachments;
+      return edited;
+    });
+    return hold(operation, onQueueChange?.(next, operation));
+  };
+  const remove = (id: string) => {
+    const next = available.filter((item) => item.id !== id);
+    const operation = { type: 'remove', id } as const;
+    const result = hold(operation, track('remove', onQueueChange?.(next, operation)));
+    if (id !== editingId) return result;
+    return whenAccepted(result, () => state.endEdit(conversationId, state.session));
+  };
+  // The drag has no Button or composer to report the host's errors.
+  const reorder = async (next: readonly ChatQueuedMessage[]) => {
+    const operation = { type: 'reorder', ids: next.map((item) => item.id) } as const;
+    try {
+      await hold(operation, track('save', onQueueChange?.(next, operation)));
+    } catch (error) {
+      if (!onSendError) throw error;
+      onSendError(error);
+    }
+  };
+  const steer = (id: string) => hold({ type: 'steer', id }, track('steer', onSteer?.(id)));
+  const pendingEdit = editingId === undefined ? undefined : busy.get(editingId);
+  return {
+    available,
+    busy,
+    save,
+    remove,
+    steer,
+    reorder,
+    steeringId,
+    isReordering,
+    editingId,
+    pendingEdit,
+  };
 }
 
 /**
@@ -103,40 +121,23 @@ function useQueuedEditReport(
   }, [editingId, latestReport]);
 }
 
-/**
- * The messages waiting for the running reply to end, in the order they will go out, each with its
- * text and files, Steer (send it now), Edit (in the composer) and Remove. Focus stays in the list as
- * messages leave it. The message the composer edits has no Steer, and the host hears which one it
- * is, so an unsaved edit is never sent or lost; removing it ends the edit at once. A steer or a
- * removal the host takes time to accept shows its button busy, and a steer marks its message.
- */
-export function ChatQueue({ options, state, track, removals }: ChatQueueProps) {
+/** The queued messages above the composer. Focus stays in the list as messages leave it. */
+export function ChatQueue({ options, state, actions }: ChatQueueProps) {
   const { queue = noQueue, onQueueChange, onSteer, onQueuedEditChange } = options;
-  const editingId = state.editing?.kind === 'queued' ? state.editing.id : undefined;
-  const { cancelEdit, composerRef } = state;
+  const { editingId } = actions;
   const strings = useText(chatWidgetStrings, commonStrings, contentStrings);
   useQueuedEditReport(editingId, onQueuedEditChange);
   const labelId = useId();
-  const removal = useRemovalFocus(queue, composerRef);
-  const { steeringId, steer } = useSteering(options, track);
+  const removal = useRemovalFocus(queue, state.composerRef);
+  const { available, busy, steeringId } = actions;
   const reorder = useQueueReorder(
-    queue,
+    available,
     onQueueChange
       ? (next) => {
-          try {
-            const result = onQueueChange(removals.without(next));
-            if (isThenable(result))
-              // oxlint-disable-next-line anti-slop/no-unknown-parameters -- a promise's rejection reason can be any value; it is read into a message here.
-              void Promise.resolve(result).catch((error: unknown) => {
-                if (!options.onSendError) throw error;
-                options.onSendError(error);
-              });
-          } catch (error) {
-            if (!options.onSendError) throw error;
-            options.onSendError(error);
-          }
+          void actions.reorder(next);
         }
       : undefined,
+    actions.isReordering,
   );
   if (queue.length === 0) return null;
   return (
@@ -151,14 +152,15 @@ export function ChatQueue({ options, state, track, removals }: ChatQueueProps) {
             entry={entry}
             position={index + 1}
             isEditing={entry.id === editingId}
-            isSteering={entry.id === steeringId}
+            isDisabled={Boolean(options.isDisabled)}
+            pending={busy.get(entry.id)}
             isSteerDisabled={steeringId !== undefined && steeringId !== entry.id}
             reorder={reorder}
             onSteer={
               onSteer && entry.id !== editingId
                 ? () => {
                     removal.willRemove(entry.id);
-                    return steer(entry.id);
+                    return actions.steer(entry.id);
                   }
                 : undefined
             }
@@ -169,9 +171,7 @@ export function ChatQueue({ options, state, track, removals }: ChatQueueProps) {
               onQueueChange
                 ? () => {
                     removal.willRemove(entry.id);
-                    if (entry.id === editingId) cancelEdit();
-                    const rest = removals.without(queue).filter((item) => item.id !== entry.id);
-                    return removals.hold(entry.id, track('remove', onQueueChange(rest)));
+                    return actions.remove(entry.id);
                   }
                 : undefined
             }

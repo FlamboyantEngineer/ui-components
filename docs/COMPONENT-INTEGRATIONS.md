@@ -63,6 +63,26 @@ Previously the host mounted a portal in the log, changed `inert`, hid the jump b
 
 The overlay sits outside the inert log. The header and composer remain available. Supply an accessible name for interactive controls and localize the status. Omit `isTranscriptInert` when the log should remain interactive.
 
+## Persist a queue action
+
+Replace `onQueueChange={next => persist(diff(queue, next))}` and any edit-ID bookkeeping with the operation passed to the callback.
+
+```tsx
+<Chat
+  {...chatProps}
+  queue={queue}
+  onQueueChange={async (next, operation) => {
+    await persist(operation);
+    setQueue(next);
+  }}
+  onSendError={showError}
+  onSteer={steer}
+  onSendNow={sendNow}
+/>
+```
+
+The `ChatQueueOperation` union carries the final text, tokens and attachments for an `edit`, even when only the files changed. A `remove` carries the ID and a `reorder` carries the ordered IDs. The example assumes serialized saves for one conversation. For concurrent writes, reconcile the server's response by conversation and revision in the host. Return the promise so the UI observes acceptance and rejection. Existing one-argument handlers remain valid. Steer takes a queued ID and Send now takes the outgoing message. [See the queue lab](../labs/chat.html).
+
 ## Offer Copy without an observer
 
 Replace `onCopy={() => {}}` with `<Chat {...chatProps} allowsCopy />`. Supply `onCopy={recordCopy}` only when the host needs notification. Existing callbacks still enable Copy by default. [See message actions](../labs/chat.html).

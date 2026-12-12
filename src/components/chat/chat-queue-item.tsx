@@ -17,13 +17,15 @@ import { Menu, MenuItem, MenuPopover, MenuTrigger } from '../menu/menu.js';
 import type { ChatQueuedMessage } from './chat-controller.js';
 import { chatHooks as hooks } from './chat-hooks.js';
 import { chatProgressDelay } from './chat-progress.js';
+import type { QueueRowAction } from './chat-queue.js';
 import { type ChatQueueReorder, useQueueRowDrag } from './chat-queue-reorder.js';
 
 interface ChatQueueItemProps {
   entry: ChatQueuedMessage;
   position: number;
   isEditing: boolean;
-  isSteering: boolean;
+  pending: QueueRowAction | undefined;
+  isDisabled: boolean;
   isSteerDisabled: boolean;
   reorder: ChatQueueReorder;
   onSteer: (() => CallbackResult) | undefined;
@@ -36,6 +38,8 @@ interface ChatQueueItemProps {
 function QueueActions(props: ChatQueueItemProps) {
   const strings = useText(chatWidgetStrings);
   const { position, onSteer, onEdit, onRemove, onError, isSteerDisabled, registerRemove } = props;
+  const { isDisabled, pending } = props;
+  const locked = isDisabled || pending !== undefined;
   return (
     <>
       {onSteer ? (
@@ -44,7 +48,8 @@ function QueueActions(props: ChatQueueItemProps) {
           aria-label={strings.chatSteerQueued(position)}
           size="sm"
           className={hooks.slotClass('queue-steer')}
-          isDisabled={isSteerDisabled}
+          isPending={pending === 'steer'}
+          isDisabled={isSteerDisabled || isDisabled || pending === 'remove' || pending === 'edit'}
           pendingDelay={chatProgressDelay}
           onError={onError}
           onPress={onSteer}
@@ -56,6 +61,8 @@ function QueueActions(props: ChatQueueItemProps) {
       {onRemove ? (
         <Button
           ref={registerRemove}
+          isPending={pending === 'remove'}
+          isDisabled={isDisabled || pending === 'steer' || pending === 'edit'}
           icon={DeleteGlyph}
           variant="ghost"
           label={strings.chatRemoveQueued(position)}
@@ -67,8 +74,9 @@ function QueueActions(props: ChatQueueItemProps) {
         />
       ) : null}
       {onEdit ? (
-        <MenuTrigger>
+        <MenuTrigger isDisabled={locked}>
           <Button
+            isDisabled={locked}
             icon={MoreGlyph}
             variant="ghost"
             label={strings.chatQueueActions(position)}
@@ -97,9 +105,11 @@ function QueueActions(props: ChatQueueItemProps) {
 export function ChatQueueItem(props: ChatQueueItemProps) {
   const { entry, position, reorder } = props;
   const strings = useText(chatWidgetStrings);
+  const dragDisabled = props.isDisabled || Boolean(props.pending) || reorder.isPending;
   const { ref, dragProps, startDrag, describedBy, isDragging, dropPosition } = useQueueRowDrag(
     entry,
     reorder,
+    dragDisabled,
   );
   return (
     <li
@@ -108,7 +118,7 @@ export function ChatQueueItem(props: ChatQueueItemProps) {
       draggable={false}
       {...hooks.slot('queue-item', {
         editing: props.isEditing,
-        steering: props.isSteering,
+        steering: props.pending === 'steer',
         dragging: isDragging,
         dropPosition,
       })}
@@ -116,6 +126,8 @@ export function ChatQueueItem(props: ChatQueueItemProps) {
       {reorder.onMove ? (
         <Button
           icon={DragHandleGlyph}
+          isDisabled={dragDisabled}
+          focusableWhenDisabled={reorder.isPending && !props.isDisabled}
           variant="ghost"
           label={strings.chatReorderQueued(position)}
           size="sm"

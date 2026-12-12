@@ -149,18 +149,19 @@ describe('Chat progress', () => {
     const { user } = setup({ queue, onQueueChange });
     await user.click(screen.getByRole('button', { name: 'Remove queued message 1' }));
     await user.click(screen.getByRole('button', { name: 'Remove queued message 2' }));
-    expect(onQueueChange).toHaveBeenLastCalledWith([queue[2]]);
+    expect(onQueueChange).toHaveBeenLastCalledWith([queue[2]], { type: 'remove', id: 'q2' });
     // A saved edit builds on the same queue.
     await user.click(screen.getByRole('button', { name: 'Actions for queued message 3' }));
     await user.click(screen.getByRole('menuitem', { name: 'Edit queued message 3' }));
     await user.keyboard(' draft{Enter}');
-    expect(onQueueChange).toHaveBeenLastCalledWith([
-      expect.objectContaining({ id: 'q3', text: 'Third draft' }),
-    ]);
+    expect(onQueueChange).toHaveBeenLastCalledWith(
+      [expect.objectContaining({ id: 'q3', text: 'Third draft' })],
+      { type: 'edit', id: 'q3', text: 'Third draft', tokens: [], attachments: [] },
+    );
     // A removal the host answered no longer counts: the host's queue says what is left.
     await settle(() => removals[0]?.resolve());
     await user.click(screen.getByRole('button', { name: 'Remove queued message 3' }));
-    expect(onQueueChange).toHaveBeenLastCalledWith([queue[0]]);
+    expect(onQueueChange).toHaveBeenLastCalledWith([queue[0]], { type: 'remove', id: 'q3' });
     await settle(() => removals[1]?.resolve());
   });
 
@@ -302,9 +303,10 @@ describe('Chat progress', () => {
     await user.click(screen.getByRole('menuitem', { name: 'Edit queued message 1' }));
     await user.keyboard(' draft');
     await user.keyboard('{Enter}');
-    expect(onQueueChange).toHaveBeenCalledWith([
-      expect.objectContaining({ id: 'q1', text: 'First draft' }),
-    ]);
+    expect(onQueueChange).toHaveBeenCalledWith(
+      [expect.objectContaining({ id: 'q1', text: 'First draft' })],
+      { type: 'edit', id: 'q1', text: 'First draft', tokens: [], attachments: [] },
+    );
     wait(400);
     expect(line()).toHaveTextContent('Saving…');
     expect(document.querySelector('.ui-chat__banner')).toHaveTextContent(

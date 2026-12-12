@@ -3,7 +3,7 @@ import { isThenable } from '../../utils/is-thenable.js';
 import { isSameMessage } from '../message-composer/composer-message.js';
 import type { RichMessageComposerProps } from '../message-composer/rich/rich-message-composer.js';
 import type { ChatComposerProps } from './chat-composer.js';
-import type { ChatQueuedMessage } from './chat-controller.js';
+import type { ChatQueueOperation } from './chat-controller.js';
 import type { ChatOutgoingMessage } from './chat-conversation.js';
 import { toDisplayTokens } from './chat-model.js';
 import type { ChatProgress } from './chat-progress.js';
@@ -18,12 +18,14 @@ type RegularSubmission =
 
 type ChatSubmission = RegularSubmission | { action: 'steer' };
 
+type QueueEdit = Extract<ChatQueueOperation, { type: 'edit' }>;
+
 /** What a submission reads when it is sent and when the host accepts it. */
 interface SubmitReaders {
   /** What the composer shows now. */
   readShown: () => ComposerMessage | undefined;
-  /** The queue a saved edit replaces: without the messages the host is still removing. */
-  readQueue: () => readonly ChatQueuedMessage[];
+  saveQueued: (operation: QueueEdit) => CallbackResult;
+  attachments: QueueEdit['attachments'];
 }
 
 /** The composer's message as the host receives it, quoting the message the reader replies to. */
@@ -37,7 +39,7 @@ function toOutgoing(
 }
 
 /** Runs `onAccepted` once the host accepts: at once, or when its promise resolves. */
-function whenAccepted(result: CallbackResult, onAccepted: () => void) {
+export function whenAccepted(result: CallbackResult, onAccepted: () => void) {
   if (isThenable(result)) return Promise.resolve(result).then(onAccepted);
   onAccepted();
   return undefined;
@@ -54,7 +56,12 @@ function whenAccepted(result: CallbackResult, onAccepted: () => void) {
 function submitMessage(
   { options, state }: ChatComposerProps,
   message: ComposerMessage,
-  { submission, readShown, readQueue }: SubmitReaders & { submission: RegularSubmission },
+  {
+    submission,
+    readShown,
+    saveQueued,
+    attachments,
+  }: SubmitReaders & { submission: RegularSubmission },
 ): CallbackResult {
   const { session } = state;
   const { text, tokens: composerTokens } = message;
@@ -69,11 +76,7 @@ function submitMessage(
     const result =
       editing.kind === 'message'
         ? options.onEdit?.(editing.id, text, tokens)
-        : options.onQueueChange?.(
-            readQueue().map((entry) =>
-              entry.id === editing.id ? { ...entry, text, tokens } : entry,
-            ),
-          );
+        : saveQueued({ type: 'edit', id: editing.id, text, tokens, attachments });
     return whenAccepted(result, () => {
       if (isShown()) state.endEdit(scope, session);
     });

@@ -79,11 +79,7 @@ Full Chat renders the row directly and retains the reader's expansion by convers
 ## Immediate replies and hints
 
 ```ts
-onSendNow?: (
-  text: string,
-  tokens?: readonly ChatTextToken[],
-  replyTo?: string,
-) => void | Promise<unknown>;
+onSendNow?: (message: ChatOutgoingMessage) => void | Promise<unknown>;
 
 interface ChatComposerHint {
   action: 'send' | 'queue' | 'steer' | 'save';
@@ -100,7 +96,7 @@ An active quote reaches `onSendNow` through both the immediate chord and automat
 ```tsx
 <Chat
   {...conversation}
-  onSendNow={(text, tokens, replyTo) => transport.acceptImmediate({ text, tokens, replyTo })}
+  onSendNow={(message) => transport.acceptImmediate(message)}
   placeholder={(hint) => `${emptyDraftLabel} · ${hint.text}`}
 />
 ```
@@ -109,7 +105,38 @@ The hint uses the resolved send options, pending/automatic steering and edit mod
 
 ## Queue ownership
 
-`queue` is separate from `messages`. While pending, admit ordinary submissions directly to the host queue; append them to the transcript only when they are dispatched. `useChatController` already does this without a transient transcript insert. `onQueueChange` receives the full list when it is reordered, edited or a row is deleted. Preserve IDs, tokens, quotes and files when applying it. The handle supports native pointer and keyboard drag/drop. The three-dot menu holds Edit, and Steer sends a queued instruction now. The reference queue adjoins the composer without unrelated page controls. Backend ordering, retries and leases remain transport responsibilities.
+`queue` holds messages waiting for dispatch. Keep these separate from `messages` until they go out. `useChatController` already does this. The reorder handle supports pointer and keyboard dragging. The menu offers Edit and Steer sends a queued message immediately.
+
+For local state, keep using `onQueueChange={setQueue}`. A server-backed queue can replace `onQueueChange={(next) => save(diff(queue, next))}` with a handler that reads the second argument, a `ChatQueueOperation`.
+
+```tsx
+<Chat
+  {...conversation}
+  queue={queue}
+  onQueueChange={(_next, operation) => {
+    switch (operation.type) {
+      case 'edit':
+        return transport.edit(
+          operation.id,
+          operation.text,
+          operation.tokens,
+          operation.attachments,
+        );
+      case 'remove':
+        return transport.remove(operation.id);
+      case 'reorder':
+        return transport.reorder(operation.ids);
+    }
+  }}
+  onSteer={(id) => transport.steer(id)}
+  onSendNow={(message) => transport.acceptImmediate(message)}
+  onSendError={showError}
+/>
+```
+
+Return a promise to hold the action until acceptance. A throw or rejection goes to `onSendError` and keeps a failed edit available. Update the controlled queue from the accepted response. The host decides how to order concurrent writes and handle retries. The first argument always gives the proposed list, excluding rows still being removed from this conversation. Reorder IDs follow the same order. Steer and Send now each call only their own handler.
+
+An edit includes the complete token and file lists, even when only the files changed. Existing draft files stay separate. Removing a queued file is local until Save. Files added to `attachments` during an edit join it once complete. Use unique IDs and clear saved uploads in the host when applying the operation. A host using `useChatController` can forward both arguments to `controller.props.onQueueChange(next, operation)` to do this automatically. Incomplete uploads and files added before cancel remain in the host's draft.
 
 ## Polling identities
 
