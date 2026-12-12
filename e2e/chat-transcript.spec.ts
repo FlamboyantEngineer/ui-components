@@ -128,6 +128,37 @@ test.describe('Chat Transcript lab: transcript behaviour', () => {
     );
   });
 
+  test('UIC-CHAT-TRANSCRIPT-1.3 hides Jump to latest where scrolling stops short of the rounded range', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('chat-transcript');
+    const viewport = viewportOf(page, 'follow');
+    const jump = transcript(page, 'follow').getByRole('button', { name: 'Jump to latest' });
+    await expect.poll(() => distanceToBottom(viewport)).toBeLessThanOrEqual(1);
+    // A browser that rounds fractional heights can report a scroll range 1.5px longer than the
+    // furthest the viewport scrolls; reading `scrollHeight` 1.5px high reproduces that here.
+    await viewport.evaluate((node) => {
+      const read = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollHeight')?.get;
+      if (!read) throw new Error('No scrollHeight getter.');
+      Object.defineProperty(node, 'scrollHeight', {
+        configurable: true,
+        get: () => Number(read.call(node)) + 1.5,
+      });
+    });
+    await viewport.evaluate((node) => node.scrollTo({ top: 0 }));
+    await expect(jump).toBeVisible();
+    await viewport.scrollIntoViewIfNeeded();
+    const box = await viewport.boundingBox();
+    if (!box) throw new Error('The follow transcript is not laid out.');
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await expect(async () => {
+      await page.mouse.wheel(0, 2000);
+      expect(await distanceToBottom(viewport)).toBe(1.5);
+    }).toPass();
+    await expect(jump).toBeHidden();
+  });
+
   test('UIC-CHAT-TRANSCRIPT-1.5 anchors the sent message at the top while the reply fills in', async ({
     page,
     lab,
