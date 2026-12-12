@@ -14,6 +14,9 @@ const card = (page: Page, cell: string) =>
 const demo = (page: Page) => matrix(page, 'chat-tool-call').locator('[data-lab-demo="approval"]');
 const triggerOf = (scope: ReturnType<Page['locator']>) =>
   scope.locator('.ui-chat-tool-call__heading').getByRole('button');
+/** The selector of a running call's animated glyph. */
+const animated = (name: string) => `[data-glyph="${name}"][data-animated="true"]`;
+
 test.describe('Chat Tool Call lab', () => {
   test('UIC-CHAT-39.8 draws a call as a card or a quiet row', async ({ page, lab }) => {
     await lab.open('chat-tool-call');
@@ -81,29 +84,20 @@ test.describe('Chat Tool Call lab', () => {
     lab,
   }) => {
     await lab.open('chat-tool-call');
-    const glyphs = {
-      read: 'file-text',
-      edit: 'edit',
-      command: 'terminal',
-      search: 'search',
-      fetch: 'globe',
-      other: 'letter',
-    } as const;
-    const runningGlyphs: Record<string, string> = {
-      read: '[data-glyph="file-text"][data-animated="true"]',
-      edit: '.ui-spinner',
-      command: '[data-glyph="terminal"][data-animated="true"]',
-      search: '[data-glyph="search"][data-animated="true"]',
-      fetch: '[data-glyph="globe"][data-animated="true"]',
-      other: '[data-glyph="wrench"][data-animated="true"]',
-    };
-    for (const [kind, glyph] of Object.entries(glyphs)) {
+    const kinds = [
+      { kind: 'read', glyph: 'file-text', running: animated('file-text') },
+      { kind: 'edit', glyph: 'edit', running: '.ui-spinner' },
+      { kind: 'command', glyph: 'terminal', running: animated('terminal') },
+      { kind: 'search', glyph: 'search', running: animated('search') },
+      { kind: 'fetch', glyph: 'globe', running: animated('globe') },
+      { kind: 'other', glyph: 'letter', running: animated('wrench') },
+    ] as const;
+    for (const { kind, glyph, running } of kinds) {
       const done = card(page, `kind=${kind} status=succeeded`);
       await expect(done).toHaveAttribute('data-kind', kind);
       await expect(done.locator(`[data-glyph="${glyph}"]`)).toHaveCount(1);
       await expect(done.locator('[data-animated]')).toHaveCount(0);
-      const running = card(page, `kind=${kind} status=running`);
-      await expect(running.locator(runningGlyphs[kind] ?? '')).toHaveCount(1);
+      await expect(card(page, `kind=${kind} status=running`).locator(running)).toHaveCount(1);
     }
     await expect(card(page, 'kind=command status=succeeded')).toContainText('npm test');
     await lab.expectAccessible('[data-lab-section="Kinds"]');
