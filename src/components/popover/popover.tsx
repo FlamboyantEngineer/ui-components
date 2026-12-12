@@ -36,7 +36,7 @@ import { POPOVER_ARROW_OFFSET, POPOVER_OFFSET } from '../../utils/overlay-defaul
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { useScrollGuardedState } from '../../utils/use-scroll-guarded-state.js';
 import { Button } from '../button/button.js';
-import { useLayerZIndex } from '../portal/portal.js';
+import { triggerWidthProperty, useLayerZIndex } from '../portal/portal.js';
 import { popoverHooks as hooks } from './popover-hooks.js';
 import { PopoverDescriptionContext, PopoverHeader, PopoverTitle } from './popover-parts.js';
 import { PopoverPresence } from './popover-presence.js';
@@ -91,6 +91,8 @@ export interface PopoverProps
   triggerRef?: RefObject<Element | null> | undefined;
   /** Leaves the page outside reachable, visible to assistive technology and scrollable. */
   isNonModal?: boolean | undefined;
+  /** Sizes the panel to its placement anchor, following changes to the anchor's width. */
+  matchTriggerWidth?: boolean | undefined;
   /** The heading, which also names the dialog unless `aria-label` or `aria-labelledby` is given. */
   title?: ReactNode;
   /** Names the dialog. */
@@ -251,6 +253,7 @@ export function Popover({
   title,
   showCloseButton = false,
   showArrow = false,
+  matchTriggerWidth = false,
   offset,
   children,
   id,
@@ -273,7 +276,12 @@ export function Popover({
       {...rest}
       shouldCloseOnInteractOutside={shouldCloseOnInteractOutside}
       offset={offset ?? (showArrow ? POPOVER_ARROW_OFFSET : POPOVER_OFFSET)}
-      {...hooks.root({ className, props: rest })}
+      {...hooks.root({ className, props: rest, data: { matchTriggerWidth } })}
+      style={
+        matchTriggerWidth
+          ? { ...triggerWidthProperty, width: 'var(--ui-trigger-width)' }
+          : triggerWidthProperty
+      }
       arrowClassName={showArrow ? hooks.slotClass('arrow') : undefined}
     >
       <PopoverTriggerContext value={false}>

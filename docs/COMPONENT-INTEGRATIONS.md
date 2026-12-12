@@ -130,6 +130,21 @@ return (
 
 Keep `hasChildItems` true for refreshable empty branches. Use `tree.current?.reloadChildren(id)` for one branch. The load context's `reason` distinguishes `initial`, `expand`, `reload` and `retry`. Return the request promise for retry feedback and check the signal before publishing controlled data. [See the Tree lab](../labs/tree.html).
 
+## Return focus from a popover
+
+Drop the Escape listener, unmount ref, deferred focus call and trigger measurement. A controlled non-modal popover inside a panel's local portal can use the regular trigger.
+
+```tsx
+<PopoverTrigger isOpen={open} onOpenChange={setOpen}>
+  <Button>Options</Button>
+  <Popover isNonModal matchTriggerWidth title="Options">
+    {options}
+  </Popover>
+</PopoverTrigger>
+```
+
+Escape returns to the available trigger. An outside press can move focus elsewhere. A separate opener can also supply `triggerRef` directly on the popover. [Try the controlled picker](../labs/popover.html).
+
 ## Offer Copy without an observer
 
 Replace `onCopy={() => {}}` with `<Chat {...chatProps} allowsCopy />`. Supply `onCopy={recordCopy}` only when the host needs notification. Existing callbacks still enable Copy by default. [See message actions](../labs/chat.html).

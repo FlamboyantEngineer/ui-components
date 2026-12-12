@@ -34,13 +34,21 @@ export function useFocusRecovery(
   recover: (lost: Element) => HTMLElement | null | undefined,
   isUnavailable = isHiddenOrGone,
 ): void {
-  const held = useRef<Element | null>(null);
+  const held = useRef<{ target: Element; opener: Element | null } | null>(null);
   const latestRecover = useLatest(recover);
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return undefined;
     const onFocusIn = (event: Event) => {
-      held.current = isElement(event.target) ? event.target : null;
+      const target = isElement(event.target) ? event.target : null;
+      // A local portal puts the popover inside this root, but its focus scope owns the return.
+      // Check on entry, while the focused element still has its ancestors.
+      const popover = target?.closest('.ui-popover');
+      const opener =
+        popover && popover !== root && root.contains(popover)
+          ? (held.current?.opener ?? held.current?.target ?? null)
+          : null;
+      held.current = target ? { target, opener } : null;
     };
     const onFocusOut = (event: Event) => {
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- this listener is added for focusout, which browsers send as a FocusEvent
@@ -54,7 +62,7 @@ export function useFocusRecovery(
       // Focus with no new target can mean a press on nothing focusable or a commit made the
       // element unavailable. Wait for that commit to check before forgetting it.
       queueMicrotask(() => {
-        if (held.current === target && !isUnavailable(target)) held.current = null;
+        if (held.current?.target === target && !isUnavailable(target)) held.current = null;
       });
     };
     root.addEventListener('focusin', onFocusIn);
@@ -66,11 +74,16 @@ export function useFocusRecovery(
   }, [rootRef, isUnavailable]);
   // An update anywhere in the component can make the focused element unavailable.
   useLayoutEffect(() => {
-    const lost = held.current;
+    const lost = held.current?.target;
     const root = rootRef.current;
     if (!lost || !root || !isUnavailable(lost)) return;
     const active = getComposedActiveElement(root);
     if (!isFocusLost(root) && !(active && containsComposed(lost, active))) {
+      held.current = null;
+      return;
+    }
+    // If the opener disappeared with the popover, normal recovery still applies.
+    if (held.current?.opener && !isUnavailable(held.current.opener)) {
       held.current = null;
       return;
     }

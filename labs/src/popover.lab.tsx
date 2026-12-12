@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { Button } from '../../src/components/button/button.js';
+import { DockPanel, DockPanelPane } from '../../src/components/dock-panel/dock-panel.js';
 import {
   Popover,
   PopoverDescription,
@@ -8,6 +9,8 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from '../../src/components/popover/popover.js';
+import { PortalHost } from '../../src/components/portal/portal.js';
+import { FolderGlyph } from '../../src/core/glyphs.js';
 import {
   getOverlayBoundary,
   type OverlayGeometry,
@@ -299,6 +302,40 @@ function Controlled() {
   );
 }
 
+function PanelPicker() {
+  const [isOpen, setOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  return (
+    <div
+      data-lab-demo="panel-picker"
+      style={{ display: 'flex', alignItems: 'start', gap: 24, minHeight: 220 }}
+    >
+      <DockPanel label="Library">
+        <DockPanelPane id="files" label="Files" icon={FolderGlyph}>
+          <PortalHost>
+            <Button ref={triggerRef} onPress={() => setOpen(true)}>
+              Choose a folder
+            </Button>
+            <Popover
+              isOpen={isOpen}
+              onOpenChange={setOpen}
+              triggerRef={triggerRef}
+              title="Folder"
+              isNonModal
+              matchTriggerWidth
+            >
+              <label>
+                Filter <input size={6} />
+              </label>
+            </Popover>
+          </PortalHost>
+        </DockPanelPane>
+      </DockPanel>
+      <Button>Outside the panel</Button>
+    </div>
+  );
+}
+
 mountLab(
   <>
     <LabSection title="Composed header">
@@ -432,6 +469,12 @@ mountLab(
       description="resolveOverlayGeometry measures a host's own panel and solves where it goes against an anchor in a frame. Asked for the top with no room there, it flips below."
     >
       <GeometryDemo />
+    </LabSection>
+    <LabSection
+      title="Controlled picker in a panel"
+      description="The picker follows the width of its button inside a local PortalHost. Press Escape to return focus to the button or choose the outside action."
+    >
+      <PanelPicker />
     </LabSection>
     <PopoverCoverageSections />
   </>,

@@ -371,3 +371,44 @@ test('UIC-OVERLAY-POSITION-3.3 places a host panel with resolveOverlayGeometry',
   const panel = await page.locator('[data-lab-geometry-panel]').boundingBox();
   expect(panel?.y).toBeGreaterThanOrEqual((anchor?.y ?? 0) + (anchor?.height ?? 0));
 });
+
+test('UIC-POPOVER-2.2 restores focus in a panel portal on Escape only', async ({ page, lab }) => {
+  await lab.open('popover');
+  const demo = page.locator('[data-lab-demo="panel-picker"]');
+  const trigger = demo.getByRole('button', { name: 'Choose a folder' });
+  const outside = demo.getByRole('button', { name: 'Outside the panel' });
+  const picker = demo.getByRole('dialog', { name: 'Folder' });
+  await trigger.scrollIntoViewIfNeeded();
+  await trigger.press('Enter');
+  await expect(picker).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(picker).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+  await trigger.click();
+  await expect(picker).toBeFocused();
+  await outside.click();
+  await expect(picker).toHaveCount(0);
+  await expect(outside).toBeFocused();
+});
+
+test('UIC-POPOVER-1.6 follows changes to the trigger width including widths above the default cap', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('popover');
+  const demo = page.locator('[data-lab-demo="panel-picker"]');
+  const trigger = demo.getByRole('button', { name: 'Choose a folder' });
+  await trigger.scrollIntoViewIfNeeded();
+  await trigger.press('Enter');
+  const panel = demo.locator('.ui-popover');
+  await expect(panel).toHaveAttribute('data-match-trigger-width', 'true');
+  for (const width of [190, 364]) {
+    await trigger.evaluate((button, next) => {
+      button.style.width = `${next}px`;
+    }, width);
+    await expect(async () => {
+      expect((await boxOf(trigger)).width).toBe(width);
+      expect((await boxOf(panel)).width).toBe(width);
+    }).toPass();
+  }
+});
