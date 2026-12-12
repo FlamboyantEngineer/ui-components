@@ -40,7 +40,6 @@ import type { TableCellWrap, TableColumn, TableRow } from './table-rows.js';
 import { TableScroll } from './table-scroll.js';
 import { TableControls } from './table-toolbar.js';
 import type { TableChildRows } from './table-tree.js';
-import { useClientVirtualized } from './table-virtualization.js';
 import type { TableCellEdit } from './use-cell-editing.js';
 import { useContentWidths } from './use-content-widths.js';
 import { useOrderedDropKeys } from './use-ordered-drop-keys.js';
@@ -147,7 +146,8 @@ export interface TableProps<T extends TableRow>
   /** Keeps the header in view while the table scrolls. */
   stickyHeader?: boolean | undefined;
   /**
-   * Renders only the rows in view. Unset, a table with more than 100 rows at once does so unless it
+   * Renders only the rows in view. Unset, a table with more than 100 rows
+   * on its current page, counting nested rows, does so unless it
    * pins a column or rows or wraps cells in fixed-height rows; `false` always draws every row.
    */
   virtualized?: boolean | undefined;
@@ -305,10 +305,9 @@ function TableElement<T extends TableRow>({
   ...rest
 }: TableProps<T>) {
   const strings = useText(commonStrings, contentStrings);
-  const virtualization = useClientVirtualized({ ...rest, rowHeight });
-  const isVirtualized = virtualization.virtualized;
   const [dataAttributes, gridProps] = splitDataAttributes(rest);
-  const grid = useTableGrid({ ...gridProps, ...virtualization, stickyHeader });
+  const grid = useTableGrid({ ...gridProps, rowHeight, stickyHeader });
+  const { isVirtualized } = grid.structure;
   const { view } = grid;
   const { height, measuresRows } = readRowHeight({ rowHeight, estimatedRowHeight, size });
   const reveal = useTableHandle(handleRef, { ...rest, virtualized: isVirtualized, grid, ref });
@@ -372,8 +371,8 @@ function TableElement<T extends TableRow>({
 
 /**
  * A data table on React Aria's Table: columns and rows as plain data with render callbacks;
- * sorting by one or several columns; a search box and column filters; selection with a selection
- * bar and bulk edit; resizable, reorderable, hideable, pinned and grouped columns; row groups with
+ * sorting by one or several columns; a search box and column filters; row selection;
+ * resizable, reorderable, hideable, pinned and grouped columns; row groups with
  * aggregates; nested and detail rows; cell editing; a summary row; row
  * reordering; pagination, loading more and virtualization; and loading, empty and error notices.
  *

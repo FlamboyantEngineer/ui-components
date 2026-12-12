@@ -17,7 +17,7 @@ import {
   toAriaControlProps,
   useFieldControl,
 } from '../field/field.js';
-import { compareDecimals, type DecimalRoundingMode, toCanonicalDecimal } from './decimal.js';
+import { type DecimalRoundingMode, toCanonicalDecimal } from './decimal.js';
 import {
   type DecimalFormatOptions,
   formatLocaleDecimal,
@@ -81,21 +81,11 @@ export interface NumberDecimalFieldProps
 
 const hooks = numberFieldHooks;
 
-/** The input's text and whether the reader edited it since it last showed the value. */
+/** Only an unfinished edit has text of its own. A changed value or format replaces it. */
 interface DecimalDraft {
   text: string;
-  isEdited: boolean;
-}
-
-/** The input's text, replaced by the value's whenever the value or its formatting changes. */
-function useDraft(value: string | null, formatted: string) {
-  const [draft, setDraft] = useState<DecimalDraft>({ text: formatted, isEdited: false });
-  const [shown, setShown] = useState({ value, formatted });
-  if (shown.value !== value || shown.formatted !== formatted) {
-    setShown({ value, formatted });
-    setDraft({ text: formatted, isEdited: false });
-  }
-  return [draft, setDraft] as const;
+  value: string | null;
+  formatted: string;
 }
 
 interface DecimalEntryOptions {
@@ -113,35 +103,39 @@ interface DecimalEntryOptions {
  */
 function useDecimalEntry({ state, rules, behavior, format, locale }: DecimalEntryOptions) {
   const strings = useText(commonStrings, fieldStrings, tableStrings);
-  const [draft, setDraft] = useDraft(state.value, format(state.value));
-  const parsed = draft.isEdited ? parseLocaleDecimal(draft.text, locale) : { value: state.value };
+  const [draft, setDraft] = useState<DecimalDraft | null>(null);
+  const { value } = state;
+  const formatted = format(value);
+  if (draft && (draft.value !== value || draft.formatted !== formatted)) setDraft(null);
+  const parsed = draft ? parseLocaleDecimal(draft.text, locale) : { value };
   const issue: FieldIssue | null =
     parsed === null
       ? { severity: 'error', message: strings.decimalUnreadable, validity: 'badInput' }
       : null;
   const { setDraftIssue } = state;
   useLayoutEffect(() => setDraftIssue(issue));
-  const show = (value: string | null) => setDraft({ text: format(value), isEdited: false });
   const finish = (commit: boolean) => {
     if (parsed === null) return;
-    if (draft.isEdited) {
+    if (draft) {
       const next = parsed.value === null ? null : settleDecimal(parsed.value, rules, behavior);
       state.setValue(next);
-      show(next);
+      setDraft(null);
     }
     if (commit) state.commit();
   };
-  const move = (next: string) => {
-    if (state.isDisabled || state.isReadOnly) return;
-    state.setValue(next);
-    show(next);
-    state.commit();
-  };
   // Steps the decimal the input shows, or the value while its text spells none.
-  const step = (direction: 1 | -1) => {
-    const shown = parsed === null ? state.value : parsed.value;
+  const nextStep = (direction: 1 | -1) => {
+    if (state.isDisabled || state.isReadOnly) return null;
+    const shown = parsed === null ? value : parsed.value;
     const from = shown === null ? null : toCanonicalDecimal(shown);
-    move(stepFrom(from, direction, rules));
+    return stepFrom(from, direction, rules);
+  };
+  const step = (direction: 1 | -1) => {
+    const next = nextStep(direction);
+    if (next === null) return;
+    setDraft(null);
+    if (next !== value) state.setValue(next);
+    state.commit();
   };
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (isComposingKey(event.nativeEvent) || state.isReadOnly) return;
@@ -154,15 +148,8 @@ function useDecimalEntry({ state, rules, behavior, format, locale }: DecimalEntr
       step(event.key === 'ArrowUp' ? 1 : -1);
     }
   };
-  const edit = (text: string) => setDraft({ text, isEdited: true });
-  return { draft: draft.text, edit, finish, step, onKeyDown };
-}
-
-/** Whether the value sits at an end, so a step toward it cannot move. */
-function isAtBound(value: string | null, bound: string | undefined, direction: 1 | -1) {
-  const decimal = value === null ? null : toCanonicalDecimal(value);
-  if (decimal === null || bound === undefined) return false;
-  return compareDecimals(decimal, bound) * direction >= 0;
+  const edit = (text: string) => setDraft({ text, value, formatted });
+  return { draft: draft?.text ?? formatted, edit, finish, nextStep, step, onKeyDown };
 }
 
 /**
@@ -221,8 +208,6 @@ export function DecimalValueField({
             'aria-valuemin': rules.minValue === undefined ? undefined : Number(rules.minValue),
             'aria-valuemax': rules.maxValue === undefined ? undefined : Number(rules.maxValue),
           }}
-          isAtMinimum={isAtBound(state.value, rules.minValue, -1)}
-          isAtMaximum={isAtBound(state.value, rules.maxValue, 1)}
         />
       )}
     </Field>
@@ -244,8 +229,6 @@ interface DecimalValueControlProps extends Pick<
     'aria-valuemin': number | undefined;
     'aria-valuemax': number | undefined;
   };
-  isAtMinimum: boolean;
-  isAtMaximum: boolean;
 }
 
 /** The spinbutton on React Aria's text field, between its step buttons, and the form value. */
@@ -256,8 +239,6 @@ function DecimalValueControl({
   showStepper,
   aria,
   name,
-  isAtMinimum,
-  isAtMaximum,
   ...text
 }: DecimalValueControlProps) {
   const [input, inputRef] = useForwardedRef<HTMLInputElement>(control.ref);
@@ -267,9 +248,7 @@ function DecimalValueControl({
       slot={hooks.slot(direction === 1 ? 'increment' : 'decrement')}
       controlId={control.id}
       labelledBy={control['aria-labelledby']}
-      isDisabled={
-        state.isDisabled || state.isReadOnly || (direction === 1 ? isAtMaximum : isAtMinimum)
-      }
+      isDisabled={entry.nextStep(direction) === null}
       onStep={() => {
         entry.step(direction);
         input.current?.focus();

@@ -5,7 +5,7 @@ import { ExternalLinkGlyph } from '../../core/glyphs.js';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, ControlSize } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
-import { commonStrings, richTextStrings } from '../../core/strings/index.js';
+import { commonStrings } from '../../core/strings/index.js';
 import {
   Button as AriaButton,
   FocusableContext,
@@ -23,6 +23,7 @@ import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
 import { type ButtonActionProps, useButtonAction } from './button-action.js';
 import { usePrimaryActionKeys } from './button-primary-keys.js';
 import {
+  type ButtonCommandOptions,
   type ButtonStateProps,
   toAriaButtonProps,
   toAriaLinkProps,
@@ -48,7 +49,7 @@ export type ButtonContent = 'label' | 'parts' | 'sentence' | 'icon';
 
 export type ButtonAlign = 'center' | 'start';
 
-export interface ButtonProps extends ButtonStateProps, ButtonActionProps, BaseProps {
+interface ButtonBaseProps extends ButtonStateProps, ButtonActionProps, BaseProps {
   /** Emphasis and chrome. Defaults to `secondary`. */
   variant?: ButtonVariant | undefined;
   /** Block size. Defaults to `md`. */
@@ -89,6 +90,18 @@ export interface ButtonProps extends ButtonStateProps, ButtonActionProps, BasePr
   tooltip?: ReactNode;
 }
 
+/** A native button can submit a form, toggle a choice or run an asynchronous command. */
+export interface ButtonCommandProps extends ButtonBaseProps {
+  href?: undefined;
+}
+
+/** Navigation has no command lifecycle, even when a link reports a press. */
+type ButtonLinkProps = ButtonBaseProps & { href: string } & {
+  [Key in keyof ButtonCommandOptions | keyof ButtonActionProps]?: never;
+};
+
+export type ButtonProps = ButtonCommandProps | ButtonLinkProps;
+
 interface ButtonSpinnerProps extends Pick<BaseProps, 'className'> {
   /** Names the busy indicator. Defaults to the provider's `loading` string. */
   label?: string | undefined;
@@ -115,7 +128,7 @@ const hooks = createHooks(
 
 /** The busy indicator of a pending button: the library spinner, named so it is announced. */
 export function ButtonSpinner({ className, label }: ButtonSpinnerProps) {
-  const strings = useText(commonStrings, richTextStrings);
+  const strings = useText(commonStrings);
   return <Spinner label={label ?? strings.loading} className={className} />;
 }
 
@@ -134,7 +147,7 @@ function ButtonParts({
   pendingLabel,
   opensNewTab = false,
 }: ButtonPartsProps) {
-  const strings = useText(commonStrings, richTextStrings);
+  const strings = useText(commonStrings);
   const children = isEmptyNode(given) ? fallbackLabel : given;
   return (
     <>
@@ -229,7 +242,7 @@ function useNewTab(
   props: Pick<ButtonProps, 'href' | 'target' | 'isExternal' | 'endIcon' | 'aria-label'>,
   { isDisabled, isIcon, name }: { isDisabled: boolean; isIcon: boolean; name?: string | undefined },
 ) {
-  const strings = useText(commonStrings, richTextStrings);
+  const strings = useText(commonStrings);
   const target = props.target ?? (props.isExternal ? '_blank' : undefined);
   const opensNewTab = props.href !== undefined && isNewContextTarget(target) && !isDisabled;
   const iconName = opensNewTab ? `${name} ${strings.opensInNewTab}` : name;

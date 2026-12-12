@@ -215,8 +215,8 @@ A component whose menu offers built-in actions shall take their icons as a `Menu
 
 | Component                                                  | Prop             | Actions                                                                                                                       | Default icons |
 | ---------------------------------------------------------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------- | ------------- |
-| `Field` and every field built on it                        | `menuIcons`      | `clear`, `reset`, `set-default`, `help`                                                                                       | yes           |
-| `SignaturePad`                                             | `menuIcons`      | its own `upload-image`, `paste-image`, `delete-image`, `undo-stroke`, and the field's                                         | yes           |
+| `FieldMenus` around any field                              | `menuIcons`      | `clear`, `reset`, `set-default`, `help`                                                                                       | yes           |
+| `FieldMenus` around `SignaturePad`                         | `menuIcons`      | its own `upload-image`, `paste-image`, `delete-image`, `undo-stroke`, and the field's                                         | yes           |
 | `TabsList`                                                 | `menuIcons`      | `rename`, `duplicate`, `move-backward`, `move-forward`, `delete`                                                              | yes           |
 | `ConditionBuilder`                                         | `menuIcons`      | `move-up`, `move-down`, `duplicate`, `delete`                                                                                 | none          |
 | `RelationMatrix`                                           | `menuIcons`      | `move-before`, `move-after`, `insert-before`, `insert-after`, `remove`, `remove-relation` (a cell's kinds take their `glyph`) | none          |

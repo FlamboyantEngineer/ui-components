@@ -74,6 +74,7 @@ function DelayedPending() {
 
 function SubmitForm() {
   const [submits, setSubmits] = useState(0);
+  const sender = useRef<HTMLButtonElement>(null);
   const release = useRef<(() => void) | null>(null);
   return (
     <form
@@ -84,6 +85,7 @@ function SubmitForm() {
       }}
     >
       <Button
+        ref={sender}
         type="submit"
         data-lab-action="submit"
         onPress={() =>
@@ -93,6 +95,14 @@ function SubmitForm() {
         }
       >
         Send
+      </Button>{' '}
+      <Button
+        onPress={() => {
+          sender.current?.click();
+          sender.current?.click();
+        }}
+      >
+        Send twice
       </Button>{' '}
       <Button data-lab-action="finish-send" onPress={() => release.current?.()}>
         Finish sending
@@ -122,7 +132,7 @@ export function ButtonActionCases() {
         </LabSection>
         <LabSection
           title="Asynchronous: Form submission"
-          description="A submit action button submits its form with the press that starts the action, by pointer, Enter or Space, and refuses repeat submissions until you finish it."
+          description="Activate Send by pointer, Enter or Space. Send twice clicks the same button twice in one task. The counter advances once until you finish sending."
         >
           <SubmitForm />
         </LabSection>

@@ -15,6 +15,25 @@ describe('prepareStreamingMarkdown', () => {
     expect(block).toEqual({ type: 'codeBlock', language: 'py', text: 'print(1)' });
   });
 
+  it('UIC-MARKDOWN-2.11 keeps literal markers inside fenced code', () => {
+    for (const marker of ['> ~~~', '- ~~~', '    ~~~', '\t~~~']) {
+      for (const tail of ['123', '**bold', '> ~~', '    ~~']) {
+        const source = `~~~md\n${marker}\n${tail}`;
+        expect(prepare(source)).toBe(source);
+      }
+    }
+  });
+
+  it('UIC-MARKDOWN-2.11 closes a fence only within the quote or list that opened it', () => {
+    expect(prepare('> ~~~md\n> > ~~~\n> 123')).toBe('> ~~~md\n> > ~~~\n> 123');
+    expect(prepare('> ~~~md\n> code\n> ~~')).toBe('> ~~~md\n> code');
+    expect(prepare('- ~~~md\n  code\n  ~~')).toBe('- ~~~md\n  code');
+    expect(prepare('- note\n\n  > ~~~md\n  > code\n  > ~~')).toBe('- note\n\n  > ~~~md\n  > code');
+    expect(prepare('- ~~~md\n  code\n  ~~~\n  **text')).toBe('- ~~~md\n  code\n  ~~~\n  **text**');
+    expect(prepare('> ~~~md\n> code\n**text')).toBe('> ~~~md\n> code\n**text**');
+    expect(prepare('- ~~~md\n  code\n\n**text')).toBe('- ~~~md\n  code\n\n**text**');
+  });
+
   it('UIC-MARKDOWN-2.11 holds back a last line that cannot be read yet', () => {
     expect(prepare('Intro\n```py')).toBe('Intro');
     expect(prepare('Intro\n``')).toBe('Intro');

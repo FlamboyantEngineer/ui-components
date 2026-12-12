@@ -63,10 +63,6 @@ function ProblemReader({ ref }: { ref: Ref<{ problems: () => readonly string[] }
   return null;
 }
 
-const checkCode = (): Promise<null> => {
-  throw new Error('Invalid endpoint');
-};
-
 function BlockerCount() {
   return <output aria-label="Blockers">{useFormBlockers().length}</output>;
 }
@@ -201,11 +197,30 @@ describe('Form validity', () => {
     expect(onSave).toHaveBeenCalledTimes(1);
   });
 
-  it('UIC-FORM-2.2 UIC-FIELD-3.8 stops blocking once a check throws before returning its promise', async () => {
+  it('UIC-FORM-2.2 UIC-FIELD-3.8 blocks Save until a failed check succeeds on retry', async () => {
     const user = userEvent.setup();
+    const checkCode = vi
+      .fn(() => Promise.resolve(null))
+      .mockImplementationOnce(() => {
+        throw new Error('Invalid endpoint');
+      });
     const { verdict, onSave } = renderForm(
       <TextField label="Code" defaultValue="A" validateAsync={checkCode} />,
     );
+    await waitFor(() => expect(verdict()).toHaveTextContent('Code: invalid'));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(onSave).not.toHaveBeenCalled();
+    expect(
+      screen.queryByRole('button', { name: 'Retry validation for Code' }),
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Check' }));
+    const input = screen.getByRole('textbox', { name: 'Code' });
+    expect(input).toHaveAccessibleErrorMessage('This value could not be checked.');
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'Retry validation for Code' })).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(input).toHaveFocus();
+    expect(input).toHaveValue('A');
     await waitFor(() => expect(verdict()).toHaveTextContent('ready'));
     await user.click(screen.getByRole('button', { name: 'Save' }));
     expect(onSave).toHaveBeenCalledTimes(1);

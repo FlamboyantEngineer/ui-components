@@ -2,7 +2,6 @@ export type {
   DrawnSignature,
   ImageSignature,
   SignaturePadAction,
-  SignaturePadMenuIcons,
   SignaturePadMode,
   SignaturePadProps,
   SignatureValue,

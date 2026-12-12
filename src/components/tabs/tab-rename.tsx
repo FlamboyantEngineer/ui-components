@@ -131,26 +131,29 @@ function useTabBox(
  */
 function useFocusReleaseOnClose({
   inputRef,
-  isDone,
+  isDoneRef,
   listRef,
   tabKey,
 }: {
   inputRef: RefObject<HTMLInputElement | null>;
-  isDone: RefObject<boolean>;
+  isDoneRef: RefObject<boolean>;
   listRef: RefObject<HTMLElement | null>;
   tabKey: Key;
 }) {
   useLayoutEffect(() => {
     const input = inputRef.current;
+    // Strict Mode replays setup after cleanup has marked the edit done and returned focus.
+    isDoneRef.current = false;
+    input?.focus();
     const list = listRef.current;
     // The tree the field lives in, read before the field leaves it.
     const root = input?.getRootNode();
     return () => {
-      if (isDone.current) return;
-      isDone.current = true;
+      if (isDoneRef.current) return;
+      isDoneRef.current = true;
       if (isFocused(input, root)) focusListTab(list, tabKey);
     };
-  }, [inputRef, isDone, listRef, tabKey]);
+  }, [inputRef, isDoneRef, listRef, tabKey]);
 }
 
 /**
@@ -165,7 +168,7 @@ function TabRenameField({ tabKey, name, rename, listRef }: TabRenameFieldProps) 
   const errorId = useId();
   const ref = useRef<HTMLSpanElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const isDone = useRef(false);
+  const isDoneRef = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const box = useTabBox(listRef, { tabKey, ref });
   // Focus returning to the renamed tab, as a closing menu returns it, goes on to the field once
@@ -177,7 +180,7 @@ function TabRenameField({ tabKey, name, rename, listRef }: TabRenameFieldProps) 
     const refocus = () => {
       view.cancelAnimationFrame(frame);
       frame = view.requestAnimationFrame(() => {
-        if (!isDone.current && isFocused(tab)) {
+        if (!isDoneRef.current && isFocused(tab)) {
           inputRef.current?.focus();
         }
       });
@@ -193,10 +196,10 @@ function TabRenameField({ tabKey, name, rename, listRef }: TabRenameFieldProps) 
     if (trimmed === '' || trimmed === name) return null;
     return rename.validate?.(tabKey, trimmed) || null;
   };
-  useFocusReleaseOnClose({ inputRef, isDone, listRef, tabKey });
+  useFocusReleaseOnClose({ inputRef, isDoneRef, listRef, tabKey });
   const finish = (isCommit: boolean, returnFocus: boolean) => {
     const value = inputRef.current?.value.trim() ?? '';
-    isDone.current = true;
+    isDoneRef.current = true;
     rename.end(tabKey);
     // The tab may have left or turned disabled since the edit started.
     const isRenamed = isCommit && rename.canRename(tabKey) && value !== '' && value !== name;
@@ -215,7 +218,7 @@ function TabRenameField({ tabKey, name, rename, listRef }: TabRenameFieldProps) 
   };
   const onBlur = (event: FocusEvent<HTMLInputElement>) => {
     const tab = findTabElement(listRef.current, tabKey);
-    if (!isDone.current && (!tab || event.relatedTarget !== tab)) finish(true, false);
+    if (!isDoneRef.current && (!tab || event.relatedTarget !== tab)) finish(true, false);
   };
   return (
     <span ref={ref} {...hooks.slot('rename')} style={{ position: 'absolute', ...box }}>
@@ -226,7 +229,6 @@ function TabRenameField({ tabKey, name, rename, listRef }: TabRenameFieldProps) 
         aria-invalid={error === null ? undefined : true}
         aria-describedby={error === null ? undefined : errorId}
         defaultValue={name}
-        autoFocus
         onFocus={(event) => event.currentTarget.select()}
         onChange={(event) => setError(check(event.currentTarget.value))}
         onKeyDown={onKeyDown}

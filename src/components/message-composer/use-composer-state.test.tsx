@@ -101,6 +101,28 @@ describe('MessageComposer conversations', () => {
     expect(input()).toHaveValue('First!');
   });
 
+  it('UIC-MESSAGE-COMPOSER-3.5 ends recall on the first edit even when the words match again', async () => {
+    const user = userEvent.setup();
+    render(<MessageComposer history={['One', 'Two']} />);
+    await user.click(input());
+    await user.keyboard('{ArrowUp}x{Backspace}{ArrowDown}');
+    expect(input()).toHaveValue('Two');
+    await user.clear(input());
+    await user.keyboard('{ArrowUp}{ArrowUp}');
+    expect(input()).toHaveValue('One');
+  });
+
+  it('UIC-MESSAGE-COMPOSER-3.5 leaves an identical draft alone after a change of owner', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<MessageComposer persistKey="first" history={['Two']} />);
+    await user.click(input());
+    await user.keyboard('{ArrowUp}');
+    expect(input()).toHaveValue('Two');
+    rerender(<MessageComposer persistKey="second" defaultValue="Two" history={['Two']} />);
+    await user.keyboard('{ArrowDown}');
+    expect(input()).toHaveValue('Two');
+  });
+
   it('UIC-MESSAGE-COMPOSER-3.6 writes the stored draft once typing pauses, or when focus leaves', async () => {
     const user = userEvent.setup();
     const storage = createMemoryStorage();

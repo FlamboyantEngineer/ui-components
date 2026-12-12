@@ -1,6 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { describe, expect, it } from 'vitest';
+import { renderToString } from 'react-dom/server';
+import { describe, expect, it, vi } from 'vitest';
 import { type FieldScope, FieldScopeContext } from './field-scope.js';
 import { type FieldIssue, type FieldStateOptions, useFieldState } from './field-state.js';
 
@@ -97,6 +98,58 @@ describe('field validation', () => {
       { validationMode: 'submit' },
     );
     expect(result.current.validation.status).toBe('invalid');
+  });
+
+  const unmatched: FieldScope['validationErrors'][] = [undefined, {}, { other: 'Already taken.' }];
+  it.each(unmatched)(
+    'UIC-FIELD-3.9 mounts a named field once without matching server errors (%o)',
+    (validationErrors) => {
+      const rendered = vi.fn();
+      function NamedField() {
+        const { value } = useFieldState({ name: 'city', defaultValue: 'Oslo' });
+        rendered();
+        return <span>{value}</span>;
+      }
+      expect(
+        renderToString(
+          <FieldScopeContext value={{ validationErrors }}>
+            <NamedField />
+          </FieldScopeContext>,
+        ),
+      ).toBe('<span>Oslo</span>');
+      expect(rendered).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it('UIC-FIELD-3.9 forgets cleared endpoint errors when the map is removed and reattached', () => {
+    const errors = { start: 'Too early.', end: 'Too late.' };
+    let scope: FieldScope = { validationErrors: errors };
+    const { result, rerender } = renderHook(
+      () =>
+        useFieldState({
+          defaultValue: { start: 1, end: 3 },
+          errorSources: [
+            { name: 'start', select: (range) => range.start },
+            { name: 'end', select: (range) => range.end },
+          ],
+        }),
+      {
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <FieldScopeContext value={scope}>{children}</FieldScopeContext>
+        ),
+      },
+    );
+    act(() => result.current.setValue({ start: 2, end: 3 }));
+    expect(result.current.validation.message).toBe('Too late.');
+    scope = {};
+    rerender();
+    expect(result.current.issues).toEqual([]);
+    scope = { validationErrors: errors };
+    rerender();
+    expect(result.current.issues.map((issue) => issue.message)).toEqual([
+      'Too early.',
+      'Too late.',
+    ]);
   });
 
   it('UIC-FIELD-3.9 shows external errors for its name until the value changes', () => {

@@ -10,6 +10,7 @@ import type { TableColumn } from './table-rows.js';
 interface Item {
   id: string;
   name: string;
+  children?: Item[];
 }
 
 const items = (count: number): Item[] =>
@@ -74,4 +75,32 @@ describe('Table crossing the automatic virtualization threshold (UIC-TABLE-7.3)'
       screen.getByRole('rowheader', { name: 'Item 2' }).closest('[role="row"]'),
     ).not.toHaveFocus();
   });
+});
+
+it('UIC-TABLE-7.3 keeps selection when changing pages crosses the virtualization threshold', async () => {
+  stubElementSize(600, 400);
+  const rows = [
+    { id: 'draft', name: 'Draft' },
+    { id: 'archive', name: 'Archive', children: items(120) },
+  ];
+  const user = userEvent.setup();
+  const { container } = render(
+    <Table
+      aria-label="Items"
+      rows={rows}
+      columns={columns}
+      getChildRows={(row: Item) => row.children}
+      selectionMode="multiple"
+      defaultSelectedKeys={['draft']}
+      pagination={{ pageSize: 1 }}
+    />,
+  );
+  expect(container.firstElementChild).not.toHaveAttribute('data-virtualized');
+  const next = screen.getByRole('button', { name: 'Next page' });
+  await user.click(next);
+  expect(next).toHaveFocus();
+  expect(container.firstElementChild).toHaveAttribute('data-virtualized', 'true');
+  await user.click(screen.getByRole('button', { name: 'Previous page' }));
+  expect(container.firstElementChild).not.toHaveAttribute('data-virtualized');
+  expect(screen.getByRole('row', { name: 'Draft' })).toHaveAttribute('aria-selected', 'true');
 });

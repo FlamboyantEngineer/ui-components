@@ -5,6 +5,7 @@ import {
   type ConditionRule,
   createConditionMatcher,
 } from '../../src/components/condition-builder/condition-builder.js';
+import { FieldMenus } from '../../src/components/field/menus/index.js';
 import type { FilterField } from '../../src/components/filter-bar/filter-bar.js';
 import { ArrowDownGlyph, ArrowUpGlyph, DeleteGlyph } from '../../src/core/glyphs.js';
 import { LabSection, mountLab, namesOf, StateMatrix } from './chrome/index.js';
@@ -193,18 +194,20 @@ mountLab(
     </LabSection>
     <LabSection
       title="Menu buttons and context menus"
-      description="Every rule and nested group also opens its actions as a context menu: right-click it, touch and hold it, or press Shift+F10 or the Context Menu key on it. Fields keep their own menus. Without menu buttons, Tab stops on each rule and group instead, where Alt+Arrow keys move it."
+      description="Every rule and nested group also opens its actions as a context menu: right-click it, touch and hold it, or press Shift+F10 or the Context Menu key on it. FieldMenus enables separate menus on the fields in these examples. Without menu buttons, Tab stops on each rule and group instead, where Alt+Arrow keys move it."
     >
       <StateMatrix
         axes={{ buttons: ['shown', 'hidden'] }}
         render={({ buttons }) => (
           <div style={column}>
-            <ConditionBuilder
-              aria-label={`Conditions, buttons ${buttons}`}
-              fields={bookFields}
-              defaultValue={nested}
-              showActionButtons={buttons === 'shown'}
-            />
+            <FieldMenus>
+              <ConditionBuilder
+                aria-label={`Conditions, buttons ${buttons}`}
+                fields={bookFields}
+                defaultValue={nested}
+                showActionButtons={buttons === 'shown'}
+              />
+            </FieldMenus>
           </div>
         )}
       />

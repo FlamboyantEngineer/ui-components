@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readMenuIcons } from '../../../test/menu-fixtures.js';
 import { StarGlyph } from '../../core/glyphs.js';
 import { requireDefined } from '../../utils/require-defined.js';
+import { FieldMenus } from '../field/menus/index.js';
 import {
   type DrawnSignature,
   type ImageSignature,
@@ -68,10 +69,29 @@ function choose(menu: HTMLElement, name: string, user = userEvent.setup()) {
 }
 
 describe('SignaturePad field menu', () => {
+  it('UIC-SIGNATURE-PAD-5.1 keeps a custom action separate from the pad action with the same id', async () => {
+    const onCommit = vi.fn();
+    const onMenuAction = vi.fn();
+    const { container } = render(
+      <FieldMenus menu={[{ id: 'undo-stroke', label: 'Undo comment' }]} onMenuAction={onMenuAction}>
+        <SignaturePad label="Signature" defaultValue={drawing} onCommit={onCommit} />
+      </FieldMenus>,
+    );
+    const canvas = requireDefined(container.querySelector('.ui-signature-pad__canvas'));
+    await choose(await openMenu(canvas), 'Undo comment');
+    expect(onMenuAction).toHaveBeenCalledWith('undo-stroke');
+    expect(onCommit).not.toHaveBeenCalled();
+    await choose(await openMenu(canvas), 'Undo stroke');
+    expect(onMenuAction).toHaveBeenCalledTimes(1);
+    expect(onCommit).toHaveBeenCalledWith({ ...drawing, paths: ['M10 10 L50 40'] });
+  });
+
   it('UIC-SIGNATURE-PAD-5.1 UIC-SIGNATURE-PAD-5.2 offers Undo stroke on a drawing, from the canvas, and undoes through the commit path', async () => {
     const onCommit = vi.fn<(value: SignatureValue | null) => void>();
     const { container } = render(
-      <SignaturePad label="Signature" defaultValue={drawing} onCommit={onCommit} />,
+      <FieldMenus>
+        <SignaturePad label="Signature" defaultValue={drawing} onCommit={onCommit} />
+      </FieldMenus>,
     );
     const canvas = requireDefined(container.querySelector('.ui-signature-pad__canvas'));
     let menu = await openMenu(canvas);
@@ -89,12 +109,9 @@ describe('SignaturePad field menu', () => {
   it("UIC-SIGNATURE-PAD-5.1 takes icons for its own actions and the field's, keeping Undo stroke", async () => {
     const onCommit = vi.fn<(value: SignatureValue | null) => void>();
     const { container } = render(
-      <SignaturePad
-        label="Signature"
-        defaultValue={drawing}
-        onCommit={onCommit}
-        menuIcons={{ 'undo-stroke': StarGlyph, clear: null }}
-      />,
+      <FieldMenus menuIcons={{ 'undo-stroke': StarGlyph, clear: null }}>
+        <SignaturePad label="Signature" defaultValue={drawing} onCommit={onCommit} />
+      </FieldMenus>,
     );
     const canvas = requireDefined(container.querySelector('.ui-signature-pad__canvas'));
     const menu = await openMenu(canvas);
@@ -107,12 +124,9 @@ describe('SignaturePad field menu', () => {
     const onCommit = vi.fn<(value: SignatureValue | null) => void>();
     const onMenuAction = vi.fn();
     render(
-      <SignaturePad
-        label="Signature"
-        defaultValue={image}
-        onCommit={onCommit}
-        onMenuAction={onMenuAction}
-      />,
+      <FieldMenus onMenuAction={onMenuAction}>
+        <SignaturePad label="Signature" defaultValue={image} onCommit={onCommit} />
+      </FieldMenus>,
     );
     const menu = await openMenu(screen.getByRole('img', { name: 'Signature' }));
     expect(names(menu)).toEqual(['Upload image', 'Paste image', 'Delete image', 'Reset']);
@@ -133,7 +147,11 @@ describe('SignaturePad field menu', () => {
       },
     ]);
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { read } });
-    render(<SignaturePad label="Signature" onCommit={onCommit} />);
+    render(
+      <FieldMenus>
+        <SignaturePad label="Signature" onCommit={onCommit} />
+      </FieldMenus>,
+    );
     let menu = await openMenu(screen.getByRole('img', { name: 'Signature' }));
     expect(names(menu)).toEqual(['Clear', 'Reset']);
     await user.keyboard('{Escape}');
@@ -155,7 +173,11 @@ describe('SignaturePad field menu', () => {
 
   it('UIC-SIGNATURE-PAD-5.1 offers no image intake over a signature of another mode', async () => {
     const user = userEvent.setup();
-    render(<SignaturePad label="Signature" defaultValue={{ kind: 'typed', text: 'Ada' }} />);
+    render(
+      <FieldMenus>
+        <SignaturePad label="Signature" defaultValue={{ kind: 'typed', text: 'Ada' }} />
+      </FieldMenus>,
+    );
     await user.click(screen.getByRole('textbox'));
     await user.keyboard('{Shift>}{F10}{/Shift}');
     const menu = await screen.findByRole('menu', { name: 'Signature actions' });
@@ -163,18 +185,30 @@ describe('SignaturePad field menu', () => {
   });
 
   it('UIC-SIGNATURE-PAD-5.3 shows the pad actions disabled while read-only and no menu while disabled', async () => {
-    const { rerender } = render(<SignaturePad label="Signature" value={image} isReadOnly />);
+    const { rerender } = render(
+      <FieldMenus>
+        <SignaturePad label="Signature" value={image} isReadOnly />
+      </FieldMenus>,
+    );
     const menu = await openMenu(screen.getByRole('img', { name: 'Signature' }));
     for (const name of ['Upload image', 'Paste image', 'Delete image']) {
       expect(within(menu).getByRole('menuitem', { name })).toHaveAttribute('aria-disabled', 'true');
     }
-    rerender(<SignaturePad label="Signature" value={image} isDisabled />);
+    rerender(
+      <FieldMenus>
+        <SignaturePad label="Signature" value={image} isDisabled />
+      </FieldMenus>,
+    );
     await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
     expect(fireEvent.contextMenu(screen.getByRole('img', { name: 'Signature' }))).toBe(true);
   });
 
   it('UIC-SIGNATURE-PAD-5.1 leaves the browser menu alone for an empty caller menu', () => {
-    render(<SignaturePad label="Signature" defaultValue={drawing} menu={[]} />);
+    render(
+      <FieldMenus menu={[]}>
+        <SignaturePad label="Signature" defaultValue={drawing} />
+      </FieldMenus>,
+    );
     expect(fireEvent.contextMenu(screen.getByRole('img', { name: 'Signature' }))).toBe(true);
   });
 });

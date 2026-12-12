@@ -1,0 +1,1468 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      const prefersDark = matchMedia('(prefers-color-scheme: dark)');
+      document.documentElement.dataset.theme = prefersDark.matches ? 'dark' : 'light';
+    </script>
+    <title>Component review · 12 December 2026</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        color-scheme: light;
+        --panel: #ffffff;
+        --control-line: #8796a2;
+        --hover: #edf2f5;
+        --link: #285571;
+        --orange: #9d4919;
+        --focus: #1173ad;
+        --ink: #192c3a;
+        --soft: #536578;
+        --line: #d7dee3;
+        --paper: #f6f7f8;
+        --green: #006956;
+        --mint: #e2f4ec;
+        --mono: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+        font:
+          16px/1.5 system-ui,
+          sans-serif;
+        color: var(--ink);
+        background: var(--paper);
+      }
+      @media screen {
+        :root[data-theme='dark'] {
+          color-scheme: dark;
+          --ink: #e8eff6;
+          --soft: #b3c3d1;
+          --line: #394956;
+          --paper: #0e151d;
+          --panel: #17212c;
+          --control-line: #647889;
+          --hover: #243646;
+          --link: #9dd3ff;
+          --green: #74e3c6;
+          --mint: #164038;
+          --orange: #ffb389;
+          --focus: #83caff;
+        }
+      }
+      ::placeholder {
+        color: var(--soft);
+        opacity: 1;
+      }
+      body,
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      button,
+      textarea,
+      select,
+      input {
+        font: inherit;
+        color: inherit;
+        background: var(--panel);
+        border: 1px solid var(--control-line);
+        border-radius: 7px;
+        padding: 8px 12px;
+        min-width: 0;
+      }
+      button,
+      select {
+        font-size: 0.88rem;
+        cursor: pointer;
+        font-weight: 600;
+      }
+      button:hover,
+      select:hover {
+        background: var(--hover);
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+      :focus-visible {
+        outline: 3px solid var(--focus);
+        outline-offset: 3px;
+      }
+      header,
+      .row,
+      .tools,
+      .line {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+      }
+      header {
+        background: #162d39;
+        color: white;
+        padding: 16px clamp(16px, 3vw, 50px);
+        gap: 16px;
+      }
+      h1 {
+        font-size: 1.18rem;
+        letter-spacing: -0.02em;
+      }
+      header span {
+        font: 13px var(--mono);
+        color: #bccecf;
+      }
+      #count {
+        margin-left: auto;
+        color: #e3faf1;
+        font: 14px system-ui;
+      }
+      #theme,
+      header button {
+        background: #214854;
+        color: #fff;
+        border-color: #60838a;
+      }
+      #theme:hover,
+      header button:hover {
+        background: #325a65;
+      }
+      .shell {
+        display: grid;
+        grid-template-columns: 306px minmax(0, 1fr);
+        max-width: 1510px;
+        margin: auto;
+      }
+      aside {
+        height: calc(100dvh - 72px);
+        position: sticky;
+        top: 0;
+        display: flex;
+        flex-direction: column;
+        border-right: 1px solid var(--line);
+        background: var(--panel);
+      }
+      .tools {
+        padding: 20px 16px 15px;
+        gap: 8px;
+        border-bottom: 1px solid var(--line);
+      }
+      .tools input {
+        width: 100%;
+        font-size: 0.94rem;
+      }
+      .tools select {
+        flex: 1;
+        padding: 7px 4px;
+        font-size: 13px;
+      }
+      nav {
+        overflow: auto;
+        padding: 0 9px 30px;
+        scrollbar-width: thin;
+      }
+      nav a {
+        padding: 10px 9px;
+        display: grid;
+        align-items: baseline;
+        grid-template-columns: 32px auto 15px;
+        gap: 5px;
+        font-size: 14px;
+        text-decoration: none;
+        color: var(--ink);
+        border-radius: 6px;
+        line-height: 1.36;
+      }
+      nav a:hover {
+        background: var(--hover);
+      }
+      nav a[aria-current] {
+        background: var(--mint);
+        font-weight: 650;
+        color: var(--green);
+      }
+      nav b {
+        font: 12px var(--mono);
+        color: var(--soft);
+      }
+      nav strong {
+        color: var(--green);
+      }
+      nav h2,
+      .tag,
+      h3 {
+        font: bold 12px/1.4 var(--mono);
+        text-transform: uppercase;
+        letter-spacing: 0.07em;
+        color: var(--soft);
+      }
+      nav h2 {
+        margin: 20px 9px 7px;
+      }
+      main {
+        padding: clamp(20px, 3vw, 42px);
+        min-width: 0;
+      }
+      #guide {
+        color: var(--soft);
+        font-size: 14px;
+        margin-bottom: 20px;
+        max-width: 88ch;
+      }
+      .tag {
+        color: var(--green);
+      }
+      .tag i {
+        font-style: normal;
+        color: var(--orange);
+      }
+      h2 {
+        font-size: clamp(1.48rem, 2.4vw, 2rem);
+        letter-spacing: -0.035em;
+        line-height: 1.2;
+        margin: 0.48rem 0 1.28rem;
+        text-wrap: balance;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+      }
+      .side {
+        border: 1px solid var(--line);
+        border-top: 3px solid var(--orange);
+        background: var(--panel);
+        border-radius: 10px;
+        display: flex;
+        flex-direction: column;
+      }
+      .side + .side {
+        border-top-color: var(--green);
+      }
+      .side h3 {
+        color: var(--orange);
+        margin: 16px 18px 7px;
+      }
+      .side + .side h3 {
+        color: var(--green);
+      }
+      .side p {
+        padding: 0 18px 18px;
+        flex: 1;
+      }
+      article p {
+        font-size: 0.97rem;
+        overflow-wrap: anywhere;
+      }
+      iframe {
+        border: 0;
+        border-top: 1px dashed var(--line);
+        border-radius: 0 0 10px 10px;
+        width: 100%;
+        display: block;
+      }
+      code {
+        font: 0.9em var(--mono);
+        color: var(--link);
+        background: var(--hover);
+        border-radius: 4px;
+        padding: 1px 3px;
+        white-space: pre-wrap;
+      }
+      .line {
+        justify-content: space-between;
+        font-size: 0.91rem;
+        margin: 0 0 14px;
+        flex-wrap: nowrap;
+      }
+      .line span {
+        flex: 1;
+      }
+      .line button {
+        font-size: 13px;
+        white-space: nowrap;
+      }
+      .impact {
+        margin-top: 18px;
+      }
+      .impact h3 {
+        margin: 0 0 5px;
+      }
+      .source {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 12px;
+        margin: 14px 0 20px;
+        align-items: baseline;
+      }
+      .source a {
+        font: 12px/1.5 var(--mono);
+        color: var(--link);
+        text-underline-offset: 3px;
+        overflow-wrap: anywhere;
+      }
+      .source span {
+        font-size: 13px;
+        color: var(--soft);
+      }
+      footer {
+        padding-top: 18px;
+        border-top: 1px solid var(--line);
+      }
+      footer .row {
+        gap: 6px;
+      }
+      footer #decision {
+        font-size: 14px;
+        font-weight: 600;
+        margin-right: 4px;
+      }
+      button[aria-pressed='true'],
+      button.primary {
+        background: #006956;
+        border-color: var(--green);
+        color: white;
+      }
+      button.primary:hover {
+        background: #005243;
+      }
+      button[data-choice='Hold'][aria-pressed='true'] {
+        background: #874200;
+        border-color: var(--orange);
+      }
+      #back {
+        margin-left: auto;
+      }
+      textarea {
+        width: 100%;
+        margin: 12px 0 0;
+        display: block;
+        resize: vertical;
+        font-size: 0.92rem;
+      }
+      dialog {
+        background: var(--panel);
+        width: min(94vw, 620px);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 24px;
+        color: inherit;
+      }
+      dialog::backdrop {
+        background: #14263788;
+      }
+      dialog textarea {
+        font: 14px/1.6 var(--mono);
+        margin: 18px 0;
+      }
+      dialog p,
+      .muted {
+        font-size: 0.9rem;
+        color: var(--soft);
+      }
+      #compact {
+        display: none;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      @media (max-width: 1060px) {
+        .shell {
+          grid-template-columns: 250px minmax(0, 1fr);
+        }
+        main {
+          padding: 20px;
+        }
+        .side p {
+          padding: 0 12px 14px;
+        }
+      }
+      @media (max-width: 945px) {
+        .shell {
+          display: block;
+        }
+        aside {
+          position: static;
+          height: auto;
+          border: 0;
+          border-bottom: 1px solid var(--line);
+        }
+        nav {
+          max-height: 270px;
+        }
+        .tools {
+          padding: 10px 16px;
+          flex-wrap: nowrap;
+        }
+        .tools input {
+          width: 40%;
+        }
+        #compact {
+          display: block;
+          margin: 10px 16px;
+          text-align: left;
+        }
+        aside:not(.expanded) nav,
+        aside:not(.expanded) .tools {
+          display: none;
+        }
+        header {
+          padding: 13px 16px;
+          gap: 8px;
+        }
+        header span {
+          font-size: 12px;
+        }
+        #count {
+          font-size: 13px;
+        }
+        .row {
+          row-gap: 10px;
+        }
+      }
+      @media (max-width: 690px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+        header span {
+          display: none;
+        }
+        h1 {
+          font-size: 1rem;
+        }
+        #count {
+          width: auto;
+        }
+        main {
+          padding: 16px;
+        }
+        footer #decision {
+          width: 100%;
+        }
+        #back {
+          margin-left: 0;
+        }
+        .line {
+          align-items: flex-start;
+        }
+        .tools {
+          flex-wrap: wrap;
+        }
+        .tools input {
+          width: 100%;
+        }
+      }
+      @media print {
+        header,
+        aside,
+        footer,
+        .line button,
+        iframe {
+          display: none !important;
+        }
+        .shell {
+          display: block;
+        }
+        main {
+          padding: 0;
+        }
+        article {
+          break-inside: avoid;
+          margin-bottom: 30px;
+        }
+        .grid {
+          grid-template-columns: 1fr 1fr;
+        }
+        .line {
+          font-size: 0.82rem;
+        }
+        h2 {
+          font-size: 18px;
+        }
+        article p {
+          font-size: 12px;
+        }
+        .source a {
+          font-size: 10px;
+        }
+        body {
+          background: var(--panel);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>UI components</h1>
+      <span>dev / 6e2015130</span>
+      <div id="count" aria-live="polite"></div>
+      <select id="theme" aria-label="Review theme">
+        <option value="system">System theme</option>
+        <option value="light">Light</option>
+        <option value="dark">Dark</option>
+      </select>
+      <button id="summary">Review decisions</button>
+    </header>
+    <div class="shell">
+      <aside>
+        <button id="compact" aria-expanded="false" aria-controls="list">Browse proposals</button>
+        <div class="tools">
+          <input
+            type="search"
+            id="query"
+            aria-label="Search proposals"
+            placeholder="Find a component or issue"
+          />
+          <select id="filter" aria-label="Proposal type">
+            <option value="">All types</option>
+            <option>Fix</option>
+            <option>Policy</option>
+            <option>Breaking</option>
+            <option>Performance</option>
+            <option>Docs</option>
+          </select>
+          <select id="status" aria-label="Decision">
+            <option value="">All decisions</option>
+            <option>Undecided</option>
+            <option>Approve</option>
+            <option>Hold</option>
+          </select>
+        </div>
+        <nav id="list" aria-label="Proposals"></nav>
+      </aside>
+      <main>
+        <p id="guide"></p>
+        <section id="content" aria-label="Proposal"></section>
+        <footer>
+          <div class="row">
+            <span id="decision">Decision</span>
+            <button data-choice="Approve">Approve</button><button data-choice="Hold">Hold</button
+            ><button data-choice="Undecided">Undecided</button> <button id="back">Previous</button
+            ><button class="primary" id="next">Next →</button>
+          </div>
+          <textarea
+            id="note"
+            rows="2"
+            aria-label="Optional note on this proposal"
+            placeholder="Optional note or alternative"
+          ></textarea>
+        </footer>
+      </main>
+    </div>
+    <dialog aria-labelledby="heading">
+      <h2 id="heading">Your decisions</h2>
+      <p>
+        Send this text back in chat to confirm. Your selections stay on this page until you close or
+        reload it. Nothing is sent or applied automatically.
+      </p>
+      <textarea rows="11" readonly aria-label="Decision summary"></textarea>
+      <div class="row">
+        <button class="primary" id="copy">Copy text</button><button id="save">Save text</button
+        ><button id="close">Close</button>
+      </div>
+    </dialog>
+    <noscript
+      >Open this local report in a browser with JavaScript enabled to read the
+      comparisons.</noscript
+    >
+    <!-- Examples -->
+    <script>
+      const revision = '6e20151300c63e470dcbe8db2770b47fa44a1615';
+      const proposals = [
+        {
+          id: 'R01',
+          type: 'Fix',
+          area: 'RichTextEditor',
+          title: 'Save the document the editor actually shows',
+          before:
+            'The editor reports |tr.doc| before accounting for plugins. A plugin rejects |X|, yet |onChange| and the form contain |X|. A plugin changes |a| to |a!|, yet the form contains only |a|.',
+          after:
+            'Apply each transaction through the plugin pipeline once. Report the resulting document only if it changed. Reject |X| silently and submit |a!| for |a|.',
+          impact:
+            'This also affects the shared rich composer. Remove duplicate normalization from save handlers. Test controlled edits, batched changes and undo before merging.',
+          refs: [
+            'rich-text-editor/editor-surface.tsx:133-152',
+            'rich-text-editor/rich-text-engine-view.tsx:127-138',
+          ],
+          proof: 'Chromium',
+          tryIt:
+            'Choose Insert X and then Insert a on each side. Compare the editor, submitted text and change count.',
+          height: 280,
+        },
+        {
+          id: 'R02',
+          type: 'Fix',
+          area: 'Table',
+          title: 'Keep a refresh from being overwritten by an untouched cell',
+          before:
+            'Open Old for editing. The app replaces it with Remote. The input still holds Old, so leaving it sends Old back through |onCellsChange| and can overwrite the refresh.',
+          after:
+            'Follow the latest cell value until the user edits. Enter or Tab without edits leaves Remote in place and emits no write.',
+          impact:
+            'No prop changes. Only untouched cells change here. A local edit still follows the existing commit rules.',
+          refs: ['table/table-cell-editor.tsx:104-128', 'table/table-cell-editor.tsx:190-199'],
+          proof: 'Chromium',
+          tryIt:
+            'Run refresh opens the cell and changes the row while it has focus. Press Tab or Enter without typing.',
+          height: 245,
+        },
+        {
+          id: 'R03',
+          type: 'Fix',
+          area: 'Chat',
+          title: 'Prevent a pending removal from emptying another queue',
+          before:
+            'A and B each have queued messages 1 and 2. Removing A1 is still pending when the user removes B2. The shared set of IDs filters out B1 too, so the app receives an empty queue.',
+          after:
+            'Track removals and row identity by conversation and item. Keep B1 and retain A’s pending removal when switching back.',
+          impact:
+            'Keep passing a stable |conversationId| to distinguish queues. The shape of |onQueueChange| stays the same. Check rejection, reorder and edit while a removal is pending.',
+          refs: [
+            'chat/chat-queue.tsx:44-55',
+            'chat/chat-queue.tsx:147-174',
+            'chat/chat-composer.tsx:304-310',
+          ],
+          proof: 'Chromium',
+          tryIt:
+            'Use the trash icon on A1. The demo switches to B while A waits. Remove B2 and check what the app keeps.',
+          height: 265,
+        },
+        {
+          id: 'R04',
+          type: 'Fix',
+          area: 'NumberField',
+          title: 'Match visible decimals to the accepted form value',
+          before:
+            'A controlled decimal field has |value="12"|. The app declines a change to 23. After Enter the field shows 23 while its accessible value and form submission still say 12.',
+          after:
+            'Keep a separate draft only while editing or correcting invalid input. After a valid commit or step, format the accepted prop. The visible value returns to 12.',
+          impact:
+            'Apps that accept asynchronously will see 12 until they supply 23. To show optimistic updates, the app must update its controlled value immediately.',
+          refs: [
+            'number-field/decimal-value-field.tsx:88-96',
+            'number-field/decimal-value-field.tsx:124-160',
+            'number-field/decimal-value-field.tsx:276-301',
+          ],
+          proof: 'Chromium',
+          tryIt:
+            'Replace 12 with 23 and press Enter. The example records requests but deliberately leaves the prop at 12.',
+          height: 196,
+        },
+        {
+          id: 'R05',
+          type: 'Fix',
+          area: 'Button',
+          title: 'Submit a pending action only once',
+          before:
+            'Two consecutive |button.click()| calls in the same task start one pending action but trigger two native submissions. Reset has the same problem. The first click leaves permission open until a timer runs.',
+          after:
+            'Consume permission on the initiating click. A second activation while pending cannot submit or reset. Preserve the first activation for Space, Enter, pointer and touch.',
+          impact:
+            'Form handlers lose duplicate events. Keep server-side safeguards for repeated submissions. Check implicit submission and pending delays as well as explicit clicks.',
+          refs: [
+            'button/button-action.tsx:80-105',
+            'button/button-action.tsx:125-136',
+            'specs/BUTTON.md:203',
+          ],
+          proof: 'Chromium',
+          tryIt:
+            'Choose Activate twice once. It calls Save twice synchronously and counts native submissions while the promise waits.',
+          height: 170,
+        },
+        {
+          id: 'R06',
+          type: 'Fix',
+          area: 'Field',
+          title: 'Keep custom menu IDs from clearing the field',
+          before:
+            'A custom item |{id: "clear", label: "Clear recent searches"}| clears Apple before calling |onMenuAction("clear")|. The dispatcher treats the ID as a built-in action.',
+          after:
+            'Distinguish custom items from built-in strings and generated restore actions internally. Only the explicit built-in |"clear"| changes the value. Preserve the original callback ID.',
+          impact:
+            'Use built-in strings for Clear, Reset and Set to default when those actions are intended. Preserve the documented custom Help alias. Test collisions with generated restore IDs and nested items.',
+          refs: ['field/field-menu.tsx:100-149', 'specs/FIELD.md:294-322'],
+          proof: 'Chromium',
+          tryIt:
+            'Right-click the input or press Shift+F10 in it. Choose Clear recent searches. The host callback only records its ID.',
+          height: 240,
+        },
+        {
+          id: 'R07',
+          type: 'Breaking',
+          area: 'Chat controller',
+          title: 'Route answers to the correct request',
+          before:
+            'An older question and the active approval both use ID |same|. Dismissing the question resolves the approval’s |waitFor("same")| with a question dismissal. The approval card still waits.',
+          after:
+            'Pass |{messageId, partId}| to response callbacks. Match the reply, part and response kind before resolving a waiter. Ignore callbacks from a previous conversation. Require unique request IDs within a reply.',
+          impact:
+            'Change |onApprove(id)| to |onApprove({messageId, partId})| and migrate denial, always-allow, answer and dismissal handlers likewise. A stream’s |waitFor(partId)| can stay local to its reply. Test reused IDs across resets.',
+          refs: [
+            'chat/chat-part-view.tsx:60-65',
+            'chat/chat-reply.ts:56-64',
+            'chat/chat-run.ts:241-262',
+            'specs/CHAT.md:620-627',
+          ],
+          proof: 'Node controller probe',
+        },
+        {
+          id: 'R08',
+          type: 'Fix',
+          area: 'Table',
+          title: 'Discard late callbacks from a closed cell editor',
+          before:
+            'Open custom editor A, cancel it, open B, then let A call |editor.commit("obsolete")|. The table closes B and reports the stale write for A.',
+          after:
+            'Bind commit, cancel, dismiss and release to one edit session. Ignore obsolete calls before validation or focus changes, even after reopening the same cell.',
+          impact:
+            'Custom editors must use the current editor object. Keep delayed work that should survive a closed editor in app state. Check that obsolete validation and callbacks never reach the app.',
+          refs: ['table/use-cell-editing.ts:243-274', 'table/table-cell-editor.tsx:169-189'],
+          proof: 'Chromium',
+        },
+        {
+          id: 'R09',
+          type: 'Fix',
+          area: 'Dialog',
+          title: 'Stop an earlier save from closing a new dialog',
+          before:
+            'A host saves a draft using the render callback’s |close|. The dialog closes and reopens for B. When A finishes, its callback closes B. An old |runPrimaryAction| can also invoke the previous action.',
+          after:
+            'Bind the callbacks to one opening. Ignore them after close or unmount. Within that opening, use the latest enabled action.',
+          impact:
+            'Use controlled open state to intentionally close a different opening. Preserve the existing protection for a promise already started by the footer action.',
+          refs: ['dialog/use-dialog-actions.ts:73-102', 'dialog/dialog-surface.tsx:104-109'],
+          proof: 'Chromium',
+          tryIt:
+            'Edit draft A, start saving and open B, then finish saving A. The last button simulates the delayed response.',
+          height: 245,
+        },
+        {
+          id: 'R10',
+          type: 'Fix',
+          area: 'Controlled state',
+          title: 'Keep an intentional empty value when control ends',
+          before:
+            'A decimal field starts with |defaultValue="42"| and controlled |value={null}|. On release it silently submits 42 because |last.value ?? own| treats null as absent.',
+          after:
+            'Use the prior value whenever it is defined, including null. The field stays empty until the user edits it. Keep the development warning about mode changes.',
+          impact:
+            'Affects nullable controls using the shared hook. Apps that want the default must reset explicitly. Verify no synthetic change callback fires during handover.',
+          refs: ['src/core/controllable-state.ts:24-34', 'field/field-own-values.ts:16-22'],
+          proof: 'Chromium',
+          tryIt:
+            'Choose Release control to change null to undefined. Check the submitted amount, then type a new value.',
+          height: 235,
+        },
+        {
+          id: 'R11',
+          type: 'Policy',
+          area: 'Chat controller',
+          title: 'Limit “Always allow” to one conversation by default',
+          before:
+            'The example labels a tool grant “this conversation”. After |resetConversation()| the controller remembers the tool and approves it in B without asking. The label is just text.',
+          after:
+            'Clear the controller’s internal grants on reset. Leave host-controlled grants under the app’s control. B asks again for the same tool.',
+          impact:
+            'This narrows the current default. Apps that want grants shared across conversations must supply |alwaysAllowed| and |onAlwaysAllowedChange| and describe that scope accurately.',
+          refs: [
+            'chat/chat-engine.ts:260-286',
+            'labs/src/chat-controller-agents.ts:72',
+            'specs/CHAT.md:634',
+          ],
+          proof: 'Node controller probe',
+          tryIt:
+            'Allow the example lookup in A, then start B. The local stream requests the same tool again. No external service runs.',
+          height: 211,
+        },
+        {
+          id: 'R12',
+          type: 'Fix',
+          area: 'Chat uploads',
+          title: 'Let users retry an interrupted attachment',
+          before:
+            'Hide the controller inside React Activity during upload. Cleanup aborts and forgets the file. Showing it again leaves the attachment uploading and a retry request starts no transfer.',
+          after:
+            'Mark interrupted jobs as failed when the controller is hidden and retain their files for explicit retry. Remove and reset still discard files and ignore late completions.',
+          impact:
+            'Hosts can see an error after a hide and a fresh upload on retry. Keep files only while the conversation needs them. Check hide, reveal, retry, removal and real unmount separately.',
+          refs: [
+            'chat/chat-controller.ts:217-222',
+            'chat/chat-engine.ts:360-363',
+            'chat/chat-uploads.ts:79-101',
+          ],
+          proof: 'Chromium',
+        },
+        {
+          id: 'R13',
+          type: 'Fix',
+          area: 'Clipboard',
+          title: 'Prevent cancelled copies from overwriting newer text',
+          before:
+            'A rich copy is cancelled. A newer copy succeeds, then the older rich write rejects. With |fallbackOnRichFailure| enabled, a plain write still overwrites the newer text.',
+          after:
+            'Check cancellation before each new write, including fallback. A pre-cancelled call starts nothing. An already accepted browser write cannot be undone.',
+          impact:
+            'Cancelled attempts can return |false| or |"failed"| where a late fallback previously succeeded. Treat cancellation separately from user-visible errors.',
+          refs: ['src/utils/clipboard.ts:142-178'],
+          proof: 'Node writer probe',
+          tryIt:
+            'Run the sequence. Both sides call the copy helpers with an in-memory writer. Your clipboard stays untouched.',
+          height: 165,
+        },
+        {
+          id: 'R14',
+          type: 'Fix',
+          area: 'Dialog',
+          title: 'Leave candidate confirmation to the input method',
+          before:
+            'A Ctrl+Enter event with |keyCode=229| and |isComposing=false| starts the primary action in an ordinary input. Some input methods send that combination while confirming text.',
+          after:
+            'Use the shared |isComposingKey| guard for the primary shortcut, as the dialog already does for Escape. Leave ordinary Ctrl+Enter and Cmd+Enter unchanged.',
+          impact:
+            'No prop changes. A candidate confirmation stops triggering a save or submit. Check actual input methods on target devices in addition to synthetic keyboard events.',
+          refs: ['dialog/dialog-shortcut.ts:35-56', 'src/utils/is-composing-key.ts:7-13'],
+          proof: 'Chromium · synthetic event',
+        },
+        {
+          id: 'R15',
+          type: 'Fix',
+          area: 'ShortcutScope',
+          title: 'Respect disabled scopes for global shortcuts',
+          before:
+            'A global X binding inside a disabled scope still fires because global registration drops the scope’s disabled flag along with its focus restriction.',
+          after:
+            'Let |isGlobal| extend where the shortcut works. Always inherit |isDisabled|, including from an outer scope.',
+          impact:
+            'Move commands that should always work above the disabled subtree. Check that another eligible binding still gets the key.',
+          refs: ['shortcut/shortcut-scope.tsx:98-105', 'specs/SHORTCUT.md:127'],
+          proof: 'Chromium',
+          tryIt:
+            'Focus the button and press X. Then uncheck Disable scope and try again. Each side has its own document.',
+          height: 172,
+        },
+        {
+          id: 'R16',
+          type: 'Fix',
+          area: 'MessageComposer',
+          title: 'Keep arrow keys in an edited draft',
+          before:
+            'Recall “two”, type x, erase x, then press Down. Text equality makes the draft appear untouched again. Down clears it.',
+          after:
+            'End history navigation on the first manual change. Clear the recall position when the draft owner changes. Ordinary editing keeps its caret keys, even if the text matches history again.',
+          impact:
+            'After editing, clear the draft to start navigating history again. Verify the rich composer also preserves token edits.',
+          refs: ['message-composer/use-composer-state.ts:140-181', 'specs/MESSAGE-COMPOSER.md:106'],
+          proof: 'Chromium',
+          tryIt:
+            'In the empty composer press Up, type x, press Backspace, then Down. Compare the remaining text.',
+          height: 164,
+        },
+        {
+          id: 'R17',
+          type: 'Policy',
+          area: 'NumberField',
+          title: 'Make scale and step agree',
+          before:
+            'With |scale={1}|, |step="0.05"| and a starting value of 0, two Up presses produce 0.05 and 0.15. The field flags its own results as step mismatches.',
+          after:
+            'For stepping and snapping, use the intersection of the decimal grid and the allowed precision. Here the reachable values are 0, 0.1 and 0.2. If the range has no such value, stop stepping and report a configuration error.',
+          impact:
+            'Values and callbacks can change. Keep the scale at 2 if 0.05 increments are required. Include negative origins, bounds and an empty intersection in tests. Preserve validate-only feedback for typed input.',
+          refs: [
+            'number-field/decimal-rules.ts:91-107',
+            'number-field/decimal-rules.ts:121-145',
+            'number-field/decimal.ts:150-185',
+          ],
+          proof: 'Chromium',
+        },
+        {
+          id: 'R18',
+          type: 'Fix',
+          area: 'NumberField',
+          title: 'Disable stepping at the last reachable value',
+          before:
+            'At 9 with |maxValue="10"| and |step="3"|, Increase stays enabled. Every Up press reports 9 again, even though 12 is outside the range.',
+          after:
+            'Use the same step calculation for button availability and keyboard activation. Disable Increase at 9 and suppress no-op changes while keeping valid steps available.',
+          impact:
+            'Listeners lose redundant changes. Test both bounds, the empty case and a draft that differs from the committed value.',
+          refs: [
+            'number-field/decimal-value-field.tsx:135-166',
+            'number-field/decimal-value-field.tsx:223-226',
+            'specs/NUMBER-FIELD.md:335',
+          ],
+          proof: 'Chromium',
+          tryIt:
+            'Focus the input and press Up twice. Check the event count. Press Down to verify that real steps still work.',
+          height: 212,
+        },
+        {
+          id: 'R19',
+          type: 'Fix',
+          area: 'CodeEditor',
+          title: 'Validate the numeric token before rounding',
+          before:
+            '|1.0000000000000001| passes an integer schema with maximum 1. |1e-400| passes |const: 0|. Converting the token to a JavaScript number loses the distinction.',
+          after:
+            'Compare normalized decimal digits and exponents for integer, bounds, enum and const checks. Compare numeric schema values using their decimal string representation, without expanding large exponents.',
+          impact:
+            'Previously accepted JSON can now show an error. The schema’s own JavaScript numbers retain their existing precision limits. Keep numeric spellings intact when formatting.',
+          refs: [
+            'code-editor/json-tree.ts:99',
+            'code-editor/json-schema.ts:64-65',
+            'code-editor/json-schema.ts:108-112',
+            'code-editor/json-value.ts:34-35',
+          ],
+          proof: 'Node schema probe',
+        },
+        {
+          id: 'R20',
+          type: 'Fix',
+          area: 'Markdown',
+          title: 'Keep partial code blocks literal while streaming',
+          before:
+            'Inside a fenced block opened with |~~~md|, a literal |> ~~~| line is mistaken for a closing fence. A final 123 vanishes, and **bold gains two extra stars.',
+          after:
+            'Reuse the parser’s rules for indentation and the surrounding quote or list. A quoted marker cannot close a top-level code fence. Show the unfinished code exactly as received.',
+          impact:
+            'Only streaming text and copied previews change. Finished Markdown stays the same. Test fences inside real quotes and lists as well as these top-level examples.',
+          refs: ['markdown/markdown-streaming.ts:22-45', 'markdown/markdown-lines.ts:29-30'],
+          proof: 'Parser probe',
+          tryIt:
+            'Switch between the two last lines. Turn off Streaming to compare each preview with the settled result.',
+          height: 225,
+        },
+        {
+          id: 'R21',
+          type: 'Fix',
+          area: 'Tabs',
+          title: 'Keep rename active through Strict Mode setup',
+          before:
+            'With root Strict Mode, pressing F2 opens a rename input but focus leaves it. Edit the text and click elsewhere. The field stays open and |onRename| never runs. Effect cleanup marked the edit complete during the development replay.',
+          after:
+            'Rearm the completion flag and restore input focus on each setup. Keep actual removal and cancellation from submitting.',
+          impact:
+            'The observed failure is development-specific. No API change. Verify F2, blur, Enter and removal under Strict Mode and a normal root.',
+          refs: ['tabs/tab-rename.tsx:143-153', 'tabs/tab-rename.tsx:214-221'],
+          proof: 'Development React · Chromium',
+        },
+        {
+          id: 'R22',
+          type: 'Fix',
+          area: 'Table',
+          title: 'Enforce the server row limit at every depth',
+          before:
+            'With |serverRowCount={3}| and an expanded root, one branch and 120 leaves, React emits 122 rows and 108,725 bytes. The parent discards the trimmed subtree because its direct child count stayed the same.',
+          after:
+            'Reuse a node only if the children themselves are unchanged. The same fixture emits the root, branch and first leaf in 5,294 bytes with the prototype.',
+          impact:
+            'Server snapshots and the first paint shrink. Keep hydration identical to the server output before switching to the full virtualized list. Check grouped rows too.',
+          refs: ['table/use-table-grid.ts:191-219'],
+          proof: 'Production React SSR',
+        },
+        {
+          id: 'R23',
+          type: 'Fix',
+          area: 'Table',
+          title: 'Choose virtualization from the displayed page',
+          before:
+            'With one root per page, page one is a leaf and page two has 120 expanded descendants. The decision always samples the first root, so page two emits 121 rows despite a server limit of three.',
+          after:
+            'Count the presented page’s tree after filtering, sorting and paging. Stop counting once the threshold is exceeded. On the same second page, forcing virtualization already produces three rows.',
+          impact:
+            'The automatic mode and |data-virtualized| can change during navigation. Keep explicit overrides and pinning or wrapping restrictions. Verify selection, scroll and focus across a threshold change.',
+          refs: ['table/table-virtualization.ts:26-49', 'table/table-virtualization.ts:81-97'],
+          proof: 'Production React SSR',
+        },
+        {
+          id: 'R24',
+          type: 'Breaking',
+          area: 'LinkedLineChart',
+          title: 'Let independent axes zoom independently',
+          before:
+            'Overlay channels in volts and amps share |yAxis="reading"|. The plot separates the units, but range state uses the name alone. Zooming volts to 1–4 also sets amps to 1–4 and hides a 10–15 trace.',
+          after:
+            'Export |getYAxisKey(channel, layout)| using the existing grouping identity. Use it for range lookup, changes and resets. Compatible overlay channels continue to share an axis.',
+          impact:
+            'Replace bare IDs in |yRanges|, |defaultYRanges| and |onYRangesChange| maps with helper keys. Re-key persisted zoom data or clear it when the original axis cannot be identified.',
+          refs: [
+            'chart/linked-model.ts:38-51',
+            'chart/linked-model.ts:114-125',
+            'chart/y-zoom.ts:110-119',
+          ],
+          proof: 'Chart model probe',
+        },
+        {
+          id: 'R25',
+          type: 'Policy',
+          area: 'usePersistentState',
+          title: 'Bind delayed callbacks to their original storage key',
+          before:
+            'Start an operation for key A and save its setter. Switch to B, then finish A with 99. The stable setter reads the latest key, overwriting B’s stored value of 2.',
+          after:
+            'Give each committed key and adapter pair its own setter lifetime. Drop calls from an expired lifetime, even after switching back. Still flush writes scheduled before leaving A.',
+          impact:
+            'This changes setter identity and intentionally discards late results. Include the setter in dependencies. If a result must persist for a background record, save it through an explicitly keyed app operation.',
+          refs: ['src/core/provider.tsx:415-449', 'specs/PROVIDER.md:117-131'],
+          proof: 'Chromium',
+          tryIt:
+            'Start A, switch to B, then finish A. This uses the public hook and an in-memory adapter.',
+          height: 212,
+        },
+        {
+          id: 'R26',
+          type: 'Policy',
+          area: 'Field validation',
+          title: 'Distinguish unavailable validation from success',
+          before:
+            'A rejected or synchronously throwing |validateAsync| settles with no issue by design. If no other checks fail, a validator outage can let a form submit.',
+          after:
+            'For a current non-aborted attempt, return a localized blocking issue and offer a retry of the same value. Continue ignoring aborted or superseded attempts.',
+          impact:
+            'This changes the documented default and may block submissions during outages. A best-effort validator can catch failures and return a warning or null. Always validate submitted data on the server.',
+          refs: ['field/field-async.ts:69-91', 'specs/FIELD.md:204'],
+          proof: 'Source and specification',
+        },
+        {
+          id: 'R27',
+          type: 'Breaking',
+          area: 'Button',
+          title: 'Make command-only props invalid on links',
+          before:
+            '|<Button href="/next" onPress={save} onError={report}>| type-checks. When the promise rejects the link bypasses |onError|. The browser reports an unhandled rejection. Other command options are silently ignored.',
+          after:
+            'Use a discriminated props union. With |href|, accept link options and shared interaction props. Exclude command-only form, render, toggle, pending, focus and error options. Keep navigation behavior unchanged.',
+          impact:
+            'Narrow wrappers with an optional href. Handle link side-effect errors inside the callback. For a save that must succeed before navigation, use a command Button and navigate after success.',
+          refs: [
+            'button/button.tsx:291-340',
+            'button/button-state.tsx:370-391',
+            'specs/BUTTON.md:67',
+          ],
+          proof: 'Chromium and type review',
+        },
+        {
+          id: 'R28',
+          type: 'Breaking',
+          area: 'mergeProps',
+          title: 'Describe the actual merged object in TypeScript',
+          before:
+            'Merging |{type: "button" as const, id: "x"}| with |{type: "submit" as const}| infers |never|. Runtime returns |{type: "submit", id: "x"}|. Two object refs also infer an object even though the result is callable.',
+          after:
+            'Replace the intersection of all inputs with an ordered type merge. Model defined overrides, possible undefined, chained handlers, combined refs, styles and joined classes. Keep runtime behavior.',
+          impact:
+            'Consumers using |MergedProps| or assuming a merged ref has |.current| may need to change. Pass the merged callback directly to React and keep the original ref to read the element. Add compile-time fixtures for optional overrides.',
+          refs: ['src/utils/merge-props.ts:6-14', 'src/utils/merge-props.ts:49-99'],
+          proof: 'TypeScript declaration emit and Node',
+        },
+        {
+          id: 'R29',
+          type: 'Breaking',
+          area: 'Field menus',
+          title: 'Make field actions an explicit opt-in',
+          before:
+            'Even a simple text input replaces native right-click editing with Clear and Reset. Deferred mounting avoids rendering menu content initially, but the default imports still include context menu code.',
+          after:
+            'Offer a separate |/field/menus| entry exposing |<FieldMenus>|. Without it, fields keep the native context menu. Wrap a subtree to enable current actions. Move custom menu configuration to the opt-in layer.',
+          impact:
+            'Replace field-level menu configuration with |<FieldMenus menu={items} onMenuAction={handle}>| around a field or group. Update keyboard tests. Preserve access to Help when its button is hidden. Removing the menu dependency in isolation reduced a minified TextField probe from 125,886 to 84,364 gzipped bytes. Treat that as an upper bound and measure a complete implementation before shipping.',
+          refs: [
+            'field/field-menu-entries.ts:13',
+            'field/field-menu.tsx:157-194',
+            'field/field-behaviour.tsx:137-163',
+            'specs/FIELD.md:308',
+          ],
+          proof: 'Exploratory bundle experiment',
+        },
+        {
+          id: 'R30',
+          type: 'Performance',
+          area: 'Table',
+          title: 'Skip the undo index without edit history',
+          before:
+            'A read-only virtualized table with 120 flat rows and |getChildRows| makes 240 calls. The history hook walks every row and builds an ID map even when |editHistory| is absent.',
+          after:
+            'Gate the memoized history index on an active history connection. In the probe, calls drop to 120 and the same three server rows occupy 3,726 bytes in both runs.',
+          impact:
+            'No intended output change. Keep row accessors pure. Verify connecting and disconnecting history and undo after a remote update.',
+          refs: ['table/use-recorded-edits.ts:69-81', 'table/use-recorded-edits.ts:110-120'],
+          proof: 'Production React SSR',
+        },
+        {
+          id: 'R31',
+          type: 'Performance',
+          area: 'Field',
+          title: 'Skip error tracking when no server errors exist',
+          before:
+            'A named |useFieldState| with no external errors allocates a map, records a value and schedules another render before it checks whether an error map exists. A minimal named field runs twice on mount.',
+          after:
+            'Skip name tracking without errors and clear prior tracking once when errors disappear. The isolated mount takes one invocation and returns the same text.',
+          impact:
+            'Preserve per-name error clearing. Test renames, range endpoints and removing then reattaching the same error object. The invocation count measures the probe, not total form speed.',
+          refs: [
+            'field/field-validation.ts:183-204',
+            'field/field-validation.ts:227-241',
+            'specs/FIELD.md:210',
+          ],
+          proof: 'Production React SSR',
+        },
+        {
+          id: 'R32',
+          type: 'Performance',
+          area: 'CodeEditor',
+          title: 'Avoid formatting a document to decide if Format is available',
+          before:
+            'The field builds a deferred formatted string even in read-only mode, then formats again on press. At indent 2, 1,600 nested arrays around 1 expand from 3,201 to 5,126,401 characters.',
+          after:
+            'Skip the check entirely when the button is hidden. For editable JSON, compare token spacing with the expected indentation and stop at the first difference after confirming validity. Build the full result only on press.',
+          impact:
+            'Keep button availability, invalid JSON handling, whitespace and commits identical. The example measures generated characters. Explicit formatting can still produce large output.',
+          refs: [
+            'code-editor/code-field.tsx:83-91',
+            'code-editor/code-field.tsx:118-148',
+            'code-editor/json-text.ts:188-207',
+          ],
+          proof: 'Node formatter probe',
+        },
+        {
+          id: 'R33',
+          type: 'Performance',
+          area: 'Button',
+          title: 'Drop unused editor translations',
+          before:
+            'Three Button paths request |richTextStrings| alongside |commonStrings|. They only use loading and new-tab text. An isolated Button entry with React external weighs 45,325 bytes gzipped.',
+          after:
+            'Read only |commonStrings| in those paths. The same minified entry measures 44,988 bytes gzipped, a saving of 337 bytes, and avoids preparing editor labels.',
+          impact:
+            'No API, DOM or translation changes intended. Check custom provider overrides. This esbuild experiment uses a different bundler from the repository’s webpack budgets.',
+          refs: [
+            'button/button.tsx:118-119',
+            'button/button.tsx:137-161',
+            'button/button.tsx:232-235',
+            'src/core/strings/common.ts:34-92',
+          ],
+          proof: 'Production esbuild probe',
+        },
+        {
+          id: 'R34',
+          type: 'Docs',
+          area: 'Imports',
+          title: 'Use focused imports in unbundled server examples',
+          before:
+            'A fresh native ESM import of Button from the root evaluates 1,622 library modules. The server example imports several values from that root.',
+          after:
+            'Use |@flamboyantengineer/ui-components/button| for Button and the corresponding focused entries for other values in unbundled code. The Button-only probe loads 183 library modules.',
+          impact:
+            'Keep the root export. No required migration. Counts are specific to native Node imports. Existing production webpack budgets show identical compressed Button sizes for both paths.',
+          refs: [
+            'README.md:41',
+            'README.md:80',
+            'src/index.ts:6',
+            'scripts/bundle-budgets.json:7-15',
+          ],
+          proof: 'Node 24 · module load probe',
+        },
+        {
+          id: 'R35',
+          type: 'Docs',
+          area: 'UiProvider',
+          title: 'Avoid reading storage before the safe wrapper runs',
+          before:
+            'The README evaluates |createSafeStorage(window.localStorage)| at module scope. Server imports lack window. A blocked origin can throw while accessing the property itself, before the wrapper runs.',
+          after:
+            'Resolve the browser adapter once in a client provider. Guard access to window and catch property access errors. Leave storage undefined on failure to inherit the provider’s in-memory fallback when there is no outer adapter.',
+          impact:
+            'Documentation only. Keep adapter identity stable across renders and verify imports during server rendering and in a restricted frame.',
+          refs: ['README.md:120', 'src/core/storage.ts:21-54'],
+          proof: 'Chromium · restricted origin',
+        },
+        {
+          id: 'R36',
+          type: 'Docs',
+          area: 'Table',
+          title: 'Remove promises of withdrawn spreadsheet features',
+          before:
+            'Table comments still promise a selection bar and bulk edit. The spec mentions paste and fill even though the related requirements were withdrawn.',
+          after:
+            'Keep withdrawn IDs for traceability. Describe the selection and editing Table owns and link to |TableWorkflowComposition| for the host’s bulk actions.',
+          impact:
+            'Documentation only. No controls or props are removed. Check the examples and the existing workflow boundary test when editing these sections.',
+          refs: [
+            'table/table.tsx:375-378',
+            'table/table-toolbar.tsx:40',
+            'specs/TABLE.md:507',
+            'specs/TABLE.md:580-647',
+            'specs/TABLE.md:863',
+          ],
+          proof: 'Specification review',
+        },
+      ];
+      const $ = (s) => document.querySelector(s);
+      const node = (tag, text) => {
+        const el = document.createElement(tag);
+        if (text !== undefined) el.textContent = text;
+        return el;
+      };
+      function rich(tag, text) {
+        const el = node(tag);
+        text
+          .split('|')
+          .forEach((segment, index) => el.append(index % 2 ? node('code', segment) : segment));
+        return el;
+      }
+      function source(reference) {
+        const [file, lines] = reference.split(':');
+        const path =
+          /^(src|specs|labs|scripts)\//.test(file) || file === 'README.md'
+            ? file
+            : 'src/components/' + file;
+        const a = node('a', file.split('/').at(-1) + ':' + lines);
+        a.href =
+          'https://github.com/FlamboyantEngineer/ui-components/blob/' +
+          revision +
+          '/' +
+          path +
+          '#L' +
+          lines.replace('-', '-L');
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.title = path;
+        return a;
+      }
+      function syncFrame(frame) {
+        const root = frame.contentDocument?.documentElement;
+        if (root) root.dataset.theme = document.documentElement.dataset.theme;
+      }
+      function applyTheme() {
+        const theme = $('#theme').value;
+        document.documentElement.dataset.theme =
+          theme === 'system' ? (prefersDark.matches ? 'dark' : 'light') : theme;
+        document.querySelectorAll('iframe').forEach(syncFrame);
+      }
+      $('#theme').onchange = applyTheme;
+      prefersDark.addEventListener('change', applyTheme);
+      applyTheme();
+
+      const live = !!$('#before');
+      const payload = live
+        ? {
+            css: JSON.parse($('#sheet').textContent),
+            before: JSON.parse($('#before').textContent),
+            after: JSON.parse($('#after').textContent),
+          }
+        : null;
+      if (live) $('#filter').add(new Option('Live demos', 'live'), 1);
+      const choices = [...document.querySelectorAll('[data-choice]')];
+      const decisions = new Map(),
+        notes = new Map();
+      const choice = (id) => decisions.get(id) || 'Undecided';
+      let selected;
+      function matches(item) {
+        const q = $('#query').value.trim().toLowerCase();
+        const type = $('#filter').value;
+        return (
+          (!type || item.type === type || (type === 'live' && item.tryIt)) &&
+          (!$('#status').value || choice(item.id) === $('#status').value) &&
+          (!q ||
+            [item.id, item.area, item.title, item.before, item.after, ...item.refs]
+              .join(' ')
+              .toLowerCase()
+              .includes(q))
+        );
+      }
+      const groups = {
+        R01: 'High priority',
+        R11: 'State & interaction',
+        R22: 'Rendering & integration',
+        R30: 'Performance & docs',
+      };
+      function list() {
+        const nav = $('#list');
+        nav.replaceChildren();
+        let group;
+        for (const item of proposals) {
+          if (groups[item.id]) group = groups[item.id];
+          if (!matches(item)) continue;
+          if (group) {
+            nav.append(node('h2', group));
+            group = null;
+          }
+          const link = node('a');
+          link.href = '#' + item.id;
+          link.append(
+            node('b', item.id),
+            node('span', item.title),
+            node(
+              'strong',
+              choice(item.id) === 'Approve' ? '✓' : choice(item.id) === 'Hold' ? 'Ⅱ' : '',
+            ),
+          );
+          link.setAttribute(
+            'aria-label',
+            [item.id, item.area, item.title, choice(item.id)].join(', '),
+          );
+          if (item === selected) link.setAttribute('aria-current', 'page');
+          link.onclick = () => {
+            $('aside').classList.remove('expanded');
+            $('#compact').setAttribute('aria-expanded', 'false');
+          };
+          nav.append(link);
+        }
+        if (!nav.children.length) nav.append(node('p', 'No matching proposals.'));
+        const available = proposals.filter(matches);
+        const pos = proposals.indexOf(selected);
+        $('#back').disabled = !available.some((p) => proposals.indexOf(p) < pos);
+        $('#next').disabled = !available.some((p) => proposals.indexOf(p) > pos);
+        $('#count').textContent = decisions.size + ' of ' + proposals.length + ' reviewed';
+        choices.forEach((b) =>
+          b.setAttribute('aria-pressed', String(choice(selected.id) === b.dataset.choice)),
+        );
+      }
+      function demo(item, key) {
+        const frame = node('iframe');
+        frame.title = item.area + ' ' + key;
+        frame.height = item.height;
+        frame.onload = () => syncFrame(frame);
+        const { css, [key]: js } = payload;
+        frame.srcdoc =
+          `<!doctype html><html lang="en" data-theme="${document.documentElement.dataset.theme}" data-reference-document><meta charset="utf-8"><style>` +
+          css +
+          '</style><body data-example="' +
+          item.id +
+          '"><div id="mount"></div><script>' +
+          js.replace(/<\/script/gi, '<\\/script') +
+          '<\/script></body></html>';
+        return frame;
+      }
+      function detail(item, print = false) {
+        const article = node('article');
+        const tag = node('div', item.id + '  /  ' + item.area + '  /  ');
+        tag.className = 'tag';
+        tag.append(node('i', item.type));
+        const heading = node('h2', item.title);
+        article.append(tag, heading);
+        if (item.tryIt && live && !print) {
+          const line = node('div');
+          line.className = 'line';
+          line.append(node('span', item.tryIt));
+
+          const reset = node('button', 'Reset both');
+          reset.onclick = () => {
+            article
+              .querySelectorAll('iframe')
+              .forEach((f, i) => f.replaceWith(demo(item, i ? 'after' : 'before')));
+          };
+          line.append(reset);
+          article.append(line);
+        }
+        const grid = node('div');
+        grid.className = 'grid';
+        for (const key of ['before', 'after']) {
+          const side = node('div');
+          side.className = 'side';
+          side.append(
+            node('h3', key === 'before' ? 'Before' : 'Proposed after'),
+            rich('p', item[key]),
+          );
+          if (live && item.tryIt && !print) side.append(demo(item, key));
+          grid.append(side);
+        }
+        const impact = node('div');
+        impact.className = 'impact';
+        impact.append(node('h3', 'App impact'), rich('p', item.impact));
+        const refs = node('div');
+        refs.className = 'source';
+        refs.append(node('span', item.proof), ...item.refs.map(source));
+        article.append(grid, impact, refs);
+        if (print)
+          article.append(
+            node('p', [choice(item.id), notes.get(item.id)].filter(Boolean).join(' · ')),
+          );
+        return article;
+      }
+      function show() {
+        selected = proposals.find((p) => p.id === location.hash.slice(1)) || proposals[0];
+        $('#content').replaceChildren(detail(selected));
+        $('#compact').textContent =
+          'Browse proposals  ·  ' + selected.id + ' / ' + proposals.length + '   ▾';
+        $('#decision').textContent = selected.id;
+        $('#note').value = notes.get(selected.id) || '';
+        list();
+        const current = $('nav [aria-current]');
+        if (current) current.scrollIntoView({ block: 'nearest' });
+        window.scrollTo(0, 0);
+      }
+      function move(direction) {
+        const pos = proposals.indexOf(selected);
+        const items = direction > 0 ? proposals.slice(pos + 1) : proposals.slice(0, pos).reverse();
+        const next = items.find(matches);
+        if (next) location.hash = next.id;
+      }
+      $('#guide').textContent =
+        '12 Dec 2026 · Targeted review of FlamboyantEngineer/ui-components. ' +
+        (live
+          ? '15 live comparisons run locally. Try each side separately. Proposed changes are prototypes.'
+          : 'This edition explains each change. Source links point to the reviewed commit.') +
+        ' Use Review decisions to copy your choices before leaving.';
+      $('#compact').onclick = () =>
+        $('#compact').setAttribute(
+          'aria-expanded',
+          String($('aside').classList.toggle('expanded')),
+        );
+      for (const id of ['#query', '#filter', '#status']) $(id).oninput = list;
+      $('#back').onclick = () => move(-1);
+      $('#next').onclick = () => move(1);
+      for (const b of choices)
+        b.onclick = () => {
+          const v = b.dataset.choice;
+          if (v === 'Undecided') decisions.delete(selected.id);
+          else decisions.set(selected.id, v);
+          list();
+        };
+      $('#note').oninput = (e) => notes.set(selected.id, e.target.value.trim());
+      const dialog = $('dialog'),
+        summary = $('dialog textarea');
+      $('#summary').onclick = () => {
+        const ids = (v) =>
+          proposals
+            .filter((p) => choice(p.id) === v)
+            .map((p) => p.id)
+            .join(', ') || 'None';
+        summary.value = [
+          'UI components review · ' + revision.slice(0, 9),
+          'Approve — ' + ids('Approve'),
+          'Hold — ' + ids('Hold'),
+          'Undecided — ' + ids('Undecided'),
+          ...proposals.filter((p) => notes.get(p.id)).map((p) => p.id + ' · ' + notes.get(p.id)),
+        ].join('\n\n');
+        $('#copy').textContent = 'Copy text';
+        dialog.showModal();
+      };
+      $('#copy').onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(summary.value);
+          $('#copy').textContent = 'Copied';
+        } catch {
+          summary.focus();
+          summary.select();
+          $('#copy').textContent = 'Press Ctrl/Cmd+C';
+        }
+      };
+      $('#save').onclick = () => {
+        const a = node('a');
+        a.href = URL.createObjectURL(new Blob([summary.value], { type: 'text/plain' }));
+        a.download = 'ui-review-decisions.txt';
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      };
+      $('#close').onclick = () => dialog.close();
+      window.onhashchange = show;
+      window.onbeforeprint = () =>
+        $('#content').replaceChildren(...proposals.map((p) => detail(p, true)));
+      window.onafterprint = show;
+      show();
+    </script>
+  </body>
+</html>

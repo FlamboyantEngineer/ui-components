@@ -38,6 +38,7 @@ export function DecimalValueStepper({
       aria-label={direction === 1 ? strings.numberIncrease : strings.numberDecrease}
       aria-labelledby={`${id} ${labelledBy ?? controlId}`}
       isDisabled={isDisabled}
+      preventFocusOnPress
       excludeFromTabOrder
       onPress={onStep}
     >

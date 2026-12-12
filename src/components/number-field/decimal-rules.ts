@@ -3,6 +3,7 @@
 
 import type { TextOfModules } from '../../core/strings.js';
 import type { fieldStrings } from '../../core/strings/index.js';
+import { normalizeCount } from '../../utils/count.js';
 import { warnInDevelopment } from '../../utils/warn-in-development.js';
 import type { FieldIssue } from '../field/field.js';
 import {
@@ -14,6 +15,7 @@ import {
   type DecimalGrid,
   type DecimalRoundingMode,
   isOnDecimalStep,
+  reachableDecimals,
   roundDecimal,
   snapDecimal,
   stepDecimal,
@@ -25,8 +27,7 @@ import type { NumberFieldCommitBehavior } from './number-field.js';
 export interface DecimalRules extends DecimalBounds {
   /** The step grid when `step` is given; without one, values only clamp and arrows add 1. */
   grid: DecimalGrid | null;
-  /** Where an empty field starts stepping: `minValue`, or 0. */
-  origin: string;
+  reachable: ReturnType<typeof reachableDecimals>;
   scale: number | undefined;
   roundingMode: DecimalRoundingMode;
 }
@@ -59,13 +60,16 @@ function readRule(
 
 export function toDecimalRules(props: DecimalRuleProps): DecimalRules {
   const minValue = readRule('minValue', props.minValue);
+  const maxValue = readRule('maxValue', props.maxValue);
   const step = readRule('step', props.step);
+  const scale = normalizeCount(props.scale);
+  const grid = step === undefined ? null : { step, origin: minValue ?? '0' };
   return {
     minValue,
-    maxValue: readRule('maxValue', props.maxValue),
-    grid: step === undefined ? null : { step, origin: minValue ?? '0' },
-    origin: minValue ?? '0',
-    scale: props.scale,
+    maxValue,
+    grid,
+    reachable: reachableDecimals({ minValue, maxValue }, grid, scale),
+    scale,
     roundingMode: props.roundingMode ?? 'halfExpand',
   };
 }
@@ -111,6 +115,9 @@ export function checkDecimal(
   rules: DecimalRules,
   context: CheckContext,
 ): FieldIssue | null {
+  if (!rules.reachable) {
+    return { severity: 'error', message: context.strings.decimalNoValues, validity: 'customError' };
+  }
   if (value === null || value === '') return null;
   const decimal = toCanonicalDecimal(value);
   if (decimal === null) {
@@ -127,19 +134,30 @@ export function settleDecimal(
 ): string {
   const rounded =
     rules.scale === undefined ? value : roundDecimal(value, rules.scale, rules.roundingMode);
-  if (behavior === 'validate') return rounded;
-  return rules.grid
-    ? snapDecimal(rounded, { ...rules.grid, ...rules })
-    : clampDecimal(rounded, rules);
+  const range = rules.reachable;
+  if (behavior === 'validate' || !range) return rounded;
+  return range.grid
+    ? snapDecimal(rounded, { ...range.grid, ...range })
+    : clampDecimal(rounded, range);
 }
 
 /**
  * One step up or down from the decimal the input shows, within the bounds: on the grid, or by 1
  * without a step. An empty field starts at the origin.
  */
-export function stepFrom(value: string | null, direction: 1 | -1, rules: DecimalRules): string {
-  if (value === null) return settleDecimal(clampDecimal(rules.origin, rules), rules, 'snap');
-  const rounded = settleDecimal(value, rules, 'validate');
-  if (rules.grid) return stepDecimal(rounded, direction, { ...rules.grid, ...rules });
-  return clampDecimal(addDecimals(rounded, direction === 1 ? '1' : '-1'), rules);
+export function stepFrom(
+  value: string | null,
+  direction: 1 | -1,
+  rules: DecimalRules,
+): string | null {
+  const range = rules.reachable;
+  if (!range) return null;
+  if (value === null) return settleDecimal(range.minValue ?? '0', rules, 'snap');
+  const next = range.grid
+    ? stepDecimal(value, direction, { ...range.grid, ...range })
+    : clampDecimal(
+        addDecimals(settleDecimal(value, rules, 'validate'), direction === 1 ? '1' : '-1'),
+        range,
+      );
+  return compareDecimals(next, value) === direction ? next : null;
 }

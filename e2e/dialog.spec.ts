@@ -104,6 +104,8 @@ test.describe('Dialog lab', () => {
     await expect(page.getByRole('dialog')).toBeVisible();
     await city.fill('Lisbon');
     const save = page.getByRole('button', { name: 'Save' });
+    await city.dispatchEvent('keydown', { key: 'Enter', ctrlKey: true, keyCode: 229 });
+    await expect(save).not.toHaveAttribute('data-pending');
     await page.keyboard.press('Tab');
     await expect(page.getByRole('button', { name: 'Cancel' })).toBeFocused();
     await page.keyboard.press('Tab');
@@ -523,6 +525,12 @@ test('UIC-DIALOG-9.1 UIC-DIALOG-9.2 UIC-DIALOG-9.3 keeps a draft across closing 
   await expect(letter).toBeFocused();
   await expect(demo.locator('[data-lab-output="Body mounts"]')).toHaveText('1');
   await lab.expectAccessible('.ui-dialog[data-lab-modal="retained"]');
+  await dialog.getByRole('button', { name: 'Save for later' }).click();
+  await expect(opener).toBeFocused();
+  await opener.click();
+  await dialog.getByRole('button', { name: 'Finish earlier save' }).click();
+  await expect(dialog.getByRole('button', { name: 'Save for later' })).toBeVisible();
+  await expect(letter).toHaveValue('Dear Ana,');
   await dialog.getByRole('button', { name: 'Done' }).click();
   await expect(opener).toBeFocused();
   await page.mouse.click(5, 5);

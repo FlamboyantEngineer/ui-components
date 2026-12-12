@@ -42,6 +42,7 @@ export interface PartContext extends Pick<
   | 'getReference'
   | 'expandsActivity'
 > {
+  messageId: string;
   textFormat: ChatTextFormat;
   renderNode: MarkdownRenderNode;
   /** The DOM id of a part: its id, prefixed by the message's. */
@@ -58,10 +59,11 @@ interface PartViewProps<P extends ChatPart> {
 /** A tool call's approval callbacks bound to its id, passing on only what each one takes. */
 function bindToolCallHandlers(context: PartContext, callId: string): ChatToolCallHandlers {
   const { onApprove, onDeny, onAlwaysAllow } = context;
+  const target = { messageId: context.messageId, partId: callId };
   return {
-    onApprove: onApprove && (() => onApprove(callId)),
-    onDeny: onDeny && ((reason?: string) => onDeny(callId, reason)),
-    onAlwaysAllow: onAlwaysAllow && (() => onAlwaysAllow(callId)),
+    onApprove: onApprove && (() => onApprove(target)),
+    onDeny: onDeny && ((reason?: string) => onDeny(target, reason)),
+    onAlwaysAllow: onAlwaysAllow && (() => onAlwaysAllow(target)),
   };
 }
 
@@ -128,14 +130,15 @@ function ToolCallView({ part, context }: PartViewProps<ChatToolCallPart>) {
 
 function QuestionView({ part, context }: PartViewProps<ChatQuestionPart>) {
   const { onAnswerQuestion, onDismissQuestion, questionAnsweredMark } = context;
+  const target = { messageId: context.messageId, partId: part.id };
   return (
     <ChatQuestion
       id={context.toDomId(part.id)}
       questions={part.questions}
       status={part.status}
       answers={part.answers}
-      onSubmit={onAnswerQuestion && ((answers) => onAnswerQuestion(part.id, answers))}
-      onDismiss={onDismissQuestion && (() => onDismissQuestion(part.id))}
+      onSubmit={onAnswerQuestion && ((answers) => onAnswerQuestion(target, answers))}
+      onDismiss={onDismissQuestion && (() => onDismissQuestion(target))}
       answeredMark={questionAnsweredMark}
     />
   );

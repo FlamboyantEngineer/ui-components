@@ -1,6 +1,14 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import {
+  cloneElement,
+  createContext,
+  type ReactNode,
+  use,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import { CloseGlyph, HelpGlyph, RefreshGlyph, RestoreGlyph } from '../../core/glyphs.js';
 import type { Key } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
@@ -16,12 +24,38 @@ import {
 } from '../context-menu/context-menu.js';
 import { Menu, type MenuEntry } from '../menu/menu.js';
 import { resolveActionIcon } from '../menu/menu-action-icons.js';
-import type { FieldMenuEntry, FieldMenuIcons } from './field-menu-entries.js';
-import type { FieldRestoreEntry } from './field-restore-entries.js';
+import {
+  FieldMenuCommandsContext,
+  FieldMenuTargetContext,
+  type FieldMenuTargetProps,
+} from './field-menu-context.js';
+import {
+  createMenuCommands,
+  defaultFieldMenu,
+  type FieldMenuEntry,
+  type FieldMenuIcons,
+} from './field-menu-entries.js';
+import {
+  FieldRestoreEntriesContext,
+  type FieldRestoreEntry,
+  useFieldRestoreEntries,
+} from './field-restore-entries.js';
 import type { FieldState } from './field-state.js';
 
+export interface FieldMenusProps {
+  /** The fields that share these menu settings. */
+  children: ReactNode;
+  /** Built-in actions by name and custom entries in display order. Defaults to Clear and Reset. */
+  menu?: readonly FieldMenuEntry[] | undefined;
+  /** Overrides built-in icons by action, including signature actions. A null icon hides it. */
+  menuIcons?: FieldMenuIcons | undefined;
+  /** Reports the caller's original key after an action runs. */
+  onMenuAction?: ((key: Key) => void) | undefined;
+}
+
+const FieldMenuOptionsContext = createContext<Omit<FieldMenusProps, 'children'>>({});
+
 interface FieldMenuModel {
-  /** The accessible name of both menus. */
   label: string;
   entries: MenuEntry[];
   onAction: (key: Key) => void;
@@ -67,11 +101,15 @@ function toMenuEntry(
   return entry;
 }
 
-/** Whether `menu` lists Help, as the built-in action or an entry of its own with the id `help`. */
+/** Only reachable actions can stand in for Help, including actions in sections or submenus. */
 function hasHelpEntry(menu: readonly FieldMenuEntry[]): boolean {
-  return menu.some(
-    (entry) => entry === 'help' || (typeof entry === 'object' && entry.id === 'help'),
-  );
+  return menu.some((entry) => {
+    if (typeof entry === 'string') return entry === 'help';
+    if (entry.type === 'separator') return false;
+    if (entry.type === 'section') return hasHelpEntry(entry.items);
+    if (entry.isDisabled || entry.isPending) return false;
+    return entry.items?.length ? hasHelpEntry(entry.items) : entry.id === 'help';
+  });
 }
 
 /**
@@ -82,70 +120,77 @@ function withHelp(menu: readonly FieldMenuEntry[], hasHelp: boolean): readonly F
   return hasHelp && !hasHelpEntry(menu) ? [...menu, 'help'] : menu;
 }
 
-/** The prefix of the menu ids of the values the field's markers can put back. */
-const restoreEntryPrefix = 'restore-value:';
-
-/**
- * The menu with one `Restore <label>` entry after Reset for each value the field's markers can put
- * back (UIC-FIELD-6.7). A menu without Reset offers none.
- */
-function withRestoreEntries(
-  entries: MenuEntry[],
-  restorable: readonly FieldRestoreEntry[],
-  {
-    strings,
-    isLocked,
-  }: {
-    strings: TextOfModules<[typeof commonStrings, typeof contentStrings, typeof fieldStrings]>;
-    isLocked: boolean;
-  },
+function toRestoreEntries(
+  markers: readonly FieldRestoreEntry[],
+  add: ReturnType<typeof createMenuCommands>['add'],
+  { isLocked, restoreValue }: { isLocked: boolean; restoreValue: (label: string) => string },
 ): MenuEntry[] {
-  const reset = entries.findIndex((entry) => entry.id === 'reset');
-  if (reset === -1 || restorable.length === 0) return entries;
-  const own = restorable.map((entry): MenuEntry => ({
-    id: `${restoreEntryPrefix}${entry.key}`,
-    label: strings.restoreValue(entry.label),
-    isDisabled: isLocked || entry.isDisabled,
+  return markers.map((marker) => ({
+    id: add(`restore-value:${marker.key}`, marker.onRestore),
+    label: restoreValue(marker.label),
+    isDisabled: isLocked || marker.isDisabled,
   }));
-  return [...entries.slice(0, reset + 1), ...own, ...entries.slice(reset + 1)];
 }
 
-/**
- * The field menu's entries in the caller's order, with built-in actions applied to the field state
- * before `onMenuAction` hears of any chosen entry. Help, offered whenever the field has help, shows
- * it through `onHelp`; each value the field's markers can put back follows Reset.
- */
-export function useFieldMenu(
-  state: FieldState<unknown>,
-  label: string,
-  options: {
-    menu: readonly FieldMenuEntry[];
-    menuIcons?: FieldMenuIcons | undefined;
-    onMenuAction?: ((key: Key) => void) | undefined;
-    onHelp?: (() => void) | undefined;
-    restoreEntries?: readonly FieldRestoreEntry[] | undefined;
-  },
+function useFieldMenu(
+  { state, label, onHelp }: FieldMenuTargetProps,
+  restorable: readonly FieldRestoreEntry[],
 ): FieldMenuModel {
+  const { menu = defaultFieldMenu, menuIcons, onMenuAction } = use(FieldMenuOptionsContext);
+  const controlCommands = use(FieldMenuCommandsContext);
   const strings = useText(commonStrings, contentStrings, fieldStrings);
-  const restorable = options.restoreEntries ?? [];
-  const entries = withRestoreEntries(
-    withHelp(options.menu, options.onHelp !== undefined)
-      .map((entry) => toMenuEntry(entry, state, { strings, icons: options.menuIcons }))
-      .filter((entry) => entry !== null),
-    restorable,
-    { strings, isLocked: state.isReadOnly || state.isDisabled },
-  );
+  const { add, commands: actions } = createMenuCommands(menu);
+  const entries: MenuEntry[] = [];
+  const isLocked = state.isReadOnly || state.isDisabled;
+  const own = menu.length ? controlCommands : [];
+  for (const command of own) {
+    entries.push({
+      id: add(command.id, command.run),
+      label: command.label,
+      icon: resolveActionIcon(menuIcons, command.id, command.icon),
+      isDisabled: isLocked,
+    });
+  }
+  const builtins = {
+    clear: () => state.clear(),
+    reset: () => state.restore(),
+    'set-default': () => state.setToDefault(),
+    help: () => onHelp?.(),
+  };
+  const replacesClear = own.some((command) => command.replacesClear);
+  for (const entry of withHelp(menu, onHelp !== undefined)) {
+    if (entry === 'clear' && replacesClear) continue;
+    const item = toMenuEntry(entry, state, { strings, icons: menuIcons });
+    if (!item) continue;
+    if (own.length && entries.length === own.length) {
+      entries.push({ type: 'separator', id: add('pad-actions') });
+    }
+    if (typeof entry !== 'string') {
+      entries.push(entry);
+      continue;
+    }
+    const id = add(entry, () => {
+      builtins[entry]();
+      onMenuAction?.(entry);
+    });
+    entries.push({ ...item, id });
+    if (entry === 'reset') {
+      entries.push(
+        ...toRestoreEntries(restorable, add, { isLocked, restoreValue: strings.restoreValue }),
+      );
+    }
+  }
   return {
     label: strings.fieldActions(label),
     entries,
     isDisabled: state.isDisabled || entries.length === 0,
     onAction(key) {
-      const apply = { clear: state.clear, reset: state.restore, 'set-default': state.setToDefault };
-      if (key === 'clear' || key === 'reset' || key === 'set-default') apply[key]();
-      if (key === 'help') options.onHelp?.();
-      const restoring = restorable.find((entry) => `${restoreEntryPrefix}${entry.key}` === key);
-      if (restoring) restoring.onRestore();
-      else options.onMenuAction?.(key);
+      const run = actions.get(key);
+      if (run) run();
+      else {
+        if (key === 'help') onHelp?.();
+        onMenuAction?.(key);
+      }
     },
   };
 }
@@ -156,7 +201,7 @@ export function useFieldMenu(
  * it, so focus in the open menu stays in the field and does not commit its draft. A secondary click
  * from outside the field focuses the control first, so the menu returns focus there on close.
  */
-export function useFieldContextMenu(
+function useFieldContextMenu(
   model: FieldMenuModel,
   own: ContextMenuTargetProps & { focusControl: () => void },
 ) {
@@ -170,6 +215,7 @@ export function useFieldContextMenu(
     own: {
       ...ownProps,
       onContextMenu(event) {
+        ownProps.onContextMenu?.(event);
         const root = event.currentTarget;
         const isOpening = !model.isDisabled && !event.defaultPrevented;
         if (isOpening && !root.contains(getComposedActiveElement(root))) focusControl();
@@ -192,4 +238,31 @@ export function useFieldContextMenu(
       </ContextMenu>
     );
   return { targetProps, menu };
+}
+
+function FieldMenuTarget(props: FieldMenuTargetProps) {
+  const { children, focusControl } = props;
+  const { entries, register } = useFieldRestoreEntries();
+  const model = useFieldMenu(props, entries);
+  const { targetProps, menu } = useFieldContextMenu(model, { ...children.props, focusControl });
+  return (
+    <FieldMenuCommandsContext value={[]}>
+      <FieldRestoreEntriesContext value={register}>
+        {cloneElement(children, targetProps, children.props.children, menu)}
+      </FieldRestoreEntriesContext>
+    </FieldMenuCommandsContext>
+  );
+}
+
+function renderTarget(props: FieldMenuTargetProps) {
+  return <FieldMenuTarget {...props} />;
+}
+
+/** Enables context menus for fields in this subtree. Each field owns its menu and actions. */
+export function FieldMenus({ children, ...options }: FieldMenusProps) {
+  return (
+    <FieldMenuOptionsContext value={options}>
+      <FieldMenuTargetContext value={renderTarget}>{children}</FieldMenuTargetContext>
+    </FieldMenuOptionsContext>
+  );
 }

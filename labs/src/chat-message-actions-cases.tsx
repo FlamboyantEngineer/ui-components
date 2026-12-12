@@ -5,6 +5,7 @@ import {
   ChatMessageActions,
   type ChatMessageCommandProps,
 } from '../../src/components/chat/index.js';
+import { FieldMenus } from '../../src/components/field/menus/index.js';
 import { QuoteGlyph } from '../../src/core/glyphs.js';
 import {
   ConversationDemo,
@@ -45,7 +46,9 @@ function CommandCell({ set }: { set: CommandSet }) {
   const [entry, setEntry] = useState('');
   return (
     <div>
-      <ChatMessageActions {...commandsOf(set, setEntry)} data-lab-bar={set} />
+      <FieldMenus>
+        <ChatMessageActions {...commandsOf(set, setEntry)} data-lab-bar={set} />
+      </FieldMenus>
       <output data-lab-log={set}>{entry}</output>
     </div>
   );
@@ -77,7 +80,7 @@ export function ChatMessageActionsCases() {
     <div data-lab-family="chat-message-actions">
       <LabSection
         title="Commands"
-        description="Each command shows only when its callback is given: copy alone, ratings, ratings that ask for reasons, a received message's reply and react, the reader's own message, and every command. Arrow keys move between the commands; the line below each bar shows what it last reported. Press Copy to see the copied state, a rating with reasons to open the feedback details, React for the emoji picker and Delete for the confirmation."
+        description="Each command shows only when its callback is given: copy alone, ratings, ratings that ask for reasons, a received message's reply and react, the reader's own message, and every command. Arrow keys move between the commands; the line below each bar shows what it last reported. Press Copy to see the copied state, a rating with reasons to open the feedback details, React for the emoji picker and Delete for the confirmation. FieldMenus enables a separate menu on the feedback comment."
       >
         <StateMatrix
           axes={{ commands: commandSets }}

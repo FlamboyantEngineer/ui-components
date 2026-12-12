@@ -6,6 +6,7 @@ import {
   type JsonSchema,
 } from '../../src/components/code-editor/code-editor.js';
 import type { FieldIssue } from '../../src/components/field/field.js';
+import { FieldMenus } from '../../src/components/field/menus/index.js';
 import type { Key } from '../../src/core/props.js';
 import { LabSection, StateMatrix } from './chrome/index.js';
 import { fieldLayouts, type FieldStateName, fieldStates } from './field-states.js';
@@ -65,21 +66,24 @@ function SavedEditor() {
   const [last, setLast] = useState('none');
   return (
     <>
-      <CodeEditor
-        language="json"
-        label="Order"
-        description="Edit, format, restore, or undo with Ctrl+Z."
-        showRestoreButton
-        committedValue={committed}
-        onCommit={setCommitted}
-        defaultValue='{"fruit":"Apple"}'
-        emptyValue="{}"
-        indent={4}
+      <FieldMenus
         menu={['clear', 'reset', 'set-default', 'help']}
-        help="Orders are JSON objects."
         onMenuAction={(key: Key) => setLast(String(key))}
-        data-lab-editor="saved"
-      />
+      >
+        <CodeEditor
+          language="json"
+          label="Order"
+          description="Edit, format, restore, or undo with Ctrl+Z."
+          showRestoreButton
+          committedValue={committed}
+          onCommit={setCommitted}
+          defaultValue='{"fruit":"Apple"}'
+          emptyValue="{}"
+          indent={4}
+          help="Orders are JSON objects."
+          data-lab-editor="saved"
+        />
+      </FieldMenus>
       <LabOutput name="Committed">{committed}</LabOutput>
       <LabOutput name="Menu">{last}</LabOutput>
     </>
@@ -238,7 +242,7 @@ export const jsonExamples = (
     </LabSection>
     <LabSection
       title="JSON: Locking and switching language"
-      description="Lock makes the editor read-only and JSON switches its language; Format comes and goes while the host's Count button keeps its element and focus."
+      description="Lock makes the editor read-only and JSON switches its language. Only editable JSON checks whether Format would change the spacing. Count keeps its element and focus."
     >
       <LockableEditor />
     </LabSection>
@@ -247,6 +251,17 @@ export const jsonExamples = (
       description="Problems are underlined where they are and the first one is the field's message; rest the pointer on a key for its description, or press F8. Brackets and quotes pair up; typing a quote offers the keys at the caret between its paired quotes."
     >
       <RecipeEditor />
+    </LabSection>
+    <LabSection
+      title="JSON numeric precision"
+      description="Count must be an integer and offset must be zero. Format preserves both values. Try replacing them with 1.00 and 0e-400."
+    >
+      <CodeEditor
+        language="json"
+        label="Measurements"
+        defaultValue='{"count":1.0000000000000001,"offset":1e-400}'
+        schema={{ properties: { count: { type: 'integer', maximum: 1 }, offset: { const: 0 } } }}
+      />
     </LabSection>
     <LabSection title="JSON: Schema values and literal strings">
       <LiteralSchemaEditor />

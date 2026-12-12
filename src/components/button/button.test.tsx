@@ -528,6 +528,31 @@ describe('Button', () => {
     expectHooksMatchSpec(document.body, 'BUTTON', { callerAttributes: ['data-caller'] });
   });
 
+  it('UIC-BUTTON-1.9 rejects command options on links', () => {
+    expectTypeOf<{ href: string; onError: () => void }>().not.toExtend<ButtonProps>();
+    expectTypeOf<{ href: string; type: 'submit' }>().not.toExtend<ButtonProps>();
+    expectTypeOf<{ href: string; isPending: true }>().not.toExtend<ButtonProps>();
+    expectTypeOf<{ href: string; pendingDelay: number }>().not.toExtend<ButtonProps>();
+    expectTypeOf<{ href: string; isSelected: true }>().not.toExtend<ButtonProps>();
+    expectTypeOf<{ href: string; focusableWhenDisabled: true }>().not.toExtend<ButtonProps>();
+    expectTypeOf<{ href: string; render: () => React.JSX.Element }>().not.toExtend<ButtonProps>();
+    expectTypeOf<{ href: string; target: '_blank'; onPress: () => void }>().toExtend<ButtonProps>();
+    expectTypeOf<{ type: 'submit'; onError: () => void }>().toExtend<ButtonProps>();
+  });
+
+  it('UIC-BUTTON-1.9 uses the provider’s new-tab text for text and icon links', () => {
+    render(
+      <UiProvider messages={{ opensInNewTab: '(new window)' }}>
+        <Button href="/reports" isExternal>
+          Reports
+        </Button>
+        <Button href="/files" isExternal icon={PlusGlyph} label="Files" />
+      </UiProvider>,
+    );
+    expect(screen.getByRole('link', { name: 'Reports (new window)' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Files (new window)' })).toBeInTheDocument();
+  });
+
   it('UIC-BUTTON-1.9 renders a link through the provider link renderer with its hooks', async () => {
     const user = userEvent.setup();
 

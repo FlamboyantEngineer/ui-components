@@ -1,6 +1,6 @@
 # Color Field
 
-`ColorField` is a [field](FIELD.md) for a color value, stored as lowercase `#rrggbb` text (`#rrggbbaa` with alpha, or text in a chosen `valueFormat`) or `null`. It takes the field's props (`FieldInputProps<string | null>`), so it has a label and layout, validation, dirty state and restore, undo and redo, and the field menu. Its control is a trigger showing a [Color Swatch](COLOR-SWATCH.md) and the color text (or a swatch button and a text input to type a color into), which opens a picker built on React Aria's `ColorPicker`: a format choice, a saturation and brightness `ColorArea`, a hue `ColorSlider` (and, with `allowsTransparency`, an alpha one), a hex `ColorField` or one per color channel, an eye dropper, preset swatches (a `ColorSwatchPicker`) and a Clear button.
+`ColorField` is a [field](FIELD.md) for a color value, stored as lowercase `#rrggbb` text (`#rrggbbaa` with alpha, or text in a chosen `valueFormat`) or `null`. It takes the field's props (`FieldInputProps<string | null>`), so it has a label and layout, validation, dirty state and restore, undo and redo, and an optional field menu. Its control is a trigger showing a [Color Swatch](COLOR-SWATCH.md) and the color text (or a swatch button and a text input to type a color into), which opens a picker built on React Aria's `ColorPicker`: a format choice, a saturation and brightness `ColorArea`, a hue `ColorSlider` (and, with `allowsTransparency`, an alpha one), a hex `ColorField` or one per color channel, an eye dropper, preset swatches (a `ColorSwatchPicker`) and a Clear button.
 
 ## UIC-COLOR-FIELD-1 - Contract
 
@@ -64,7 +64,7 @@ Verification: `src/components/color-field/color-field.test.tsx`, `e2e/color-fiel
 
 ### UIC-COLOR-FIELD-2.3 - Field behaviour
 
-`ColorField` shall show each validation status, show dirty state, with a restore button given `showRestoreButton`, undo and redo with the field's chords from its trigger, and offer the field menu, whose Clear removes the color and Set to default puts the default back.
+`ColorField` shall show each validation status, show dirty state, with a restore button given `showRestoreButton`, undo and redo with the field's chords from its trigger, and, inside `FieldMenus`, offer the field menu, whose Clear removes the color and Set to default puts the default back.
 
 Implementation: `src/components/color-field/color-field.tsx`, `src/components/field/field.tsx`
 Verification: `src/components/color-field/color-field.test.tsx`, `e2e/color-field.spec.ts`

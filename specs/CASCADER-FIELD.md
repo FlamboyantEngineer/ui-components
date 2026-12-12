@@ -1,6 +1,6 @@
 # Cascader Field
 
-`CascaderField` is a [field](FIELD.md) for choosing one leaf of a hierarchy through adjacent panels. Its value is the path of option ids from the top level down to the chosen leaf (`CascaderValue`, `readonly Key[] | null`). It takes the field's props (`FieldInputProps<CascaderValue>`), so it has a label and layout, validation, dirty state and restore, undo and redo, and the field menu. Its control is a trigger showing the chosen path, which opens a popover of panels built on React Aria's `ListBox`: the top-level options, then the children of each option on the active path, each level in its own listbox beside the last.
+`CascaderField` is a [field](FIELD.md) for choosing one leaf of a hierarchy through adjacent panels. Its value is the path of option ids from the top level down to the chosen leaf (`CascaderValue`, `readonly Key[] | null`). It takes the field's props (`FieldInputProps<CascaderValue>`), so it has a label and layout, validation, dirty state and restore, undo and redo, and an optional field menu. Its control is a trigger showing the chosen path, which opens a popover of panels built on React Aria's `ListBox`: the top-level options, then the children of each option on the active path, each level in its own listbox beside the last.
 
 Options are plain data (`CascaderOption`: `id`, `label`, optional `description`, `icon`, `shortcut`, `isDisabled`, `children` and `hasChildren`). An option with `children`, or with `hasChildren` and none given, is a branch; every other option is a leaf. Only a leaf is chosen: pressing a branch opens its level, and the value always ends at a leaf.
 
@@ -31,7 +31,7 @@ Verification: `src/components/cascader-field/cascader-field.test.tsx`
 
 ### UIC-CASCADER-FIELD-1.3 - Clearing, resetting and forms
 
-Backspace or Delete on the focused trigger shall clear an optional value to `null` and commit it. A required field ignores those keys, and every other key on the trigger goes on to the field, for its undo and redo chords. The field menu's Clear and Set to default work as for any field, and a form reset restores the default path. With `name`, a hidden input of that name submits the chosen leaf's id as text, empty while no leaf is chosen, and nothing while the field is disabled.
+Backspace or Delete on the focused trigger shall clear an optional value to `null` and commit it. A required field ignores those keys, and every other key on the trigger goes on to the field, for its undo and redo chords. Inside `FieldMenus`, the field menu's Clear and Set to default work as for any field, and a form reset restores the default path. With `name`, a hidden input of that name submits the chosen leaf's id as text, empty while no leaf is chosen, and nothing while the field is disabled.
 
 Implementation: `src/components/cascader-field/cascader-field.tsx`, `src/components/field/field.tsx`
 Verification: `src/components/cascader-field/cascader-field.test.tsx`, `e2e/cascader-field.spec.ts`

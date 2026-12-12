@@ -1,4 +1,5 @@
 import { requireDefined } from '../../utils/require-defined.js';
+import { compareDecimal } from './json-decimal.js';
 import type { JsonNode } from './json-tree.js';
 
 interface ValuePair {
@@ -32,7 +33,11 @@ export function isJsonValueEqual(node: JsonNode, value: unknown): boolean {
     const pair = requireDefined(pending.pop());
     const { node: current, value: expected } = pair;
     if (current.kind === 'scalar') {
-      if (current.value !== expected) return false;
+      const isEqual =
+        current.value !== null && typeof current.value === 'object'
+          ? typeof expected === 'number' && compareDecimal(current.value, expected) === 0
+          : current.value === expected;
+      if (!isEqual) return false;
     } else if (current.kind === 'array') {
       if (!Array.isArray(expected) || current.items.length !== expected.length) return false;
       current.items.forEach((item, index) => pending.push({ node: item, value: expected[index] }));

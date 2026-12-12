@@ -29,8 +29,8 @@ export interface CopyOptions {
    */
   fallback?: boolean | undefined;
   /**
-   * Withdraws the copy: once aborted, a copy whose asynchronous write was missing or refused skips
-   * the selection fallback and resolves false. A write the browser already took is not undone.
+   * Prevents new writes, including plain text and selection fallbacks. A write the browser
+   * already took cannot be undone.
    */
   signal?: AbortSignal | undefined;
 }
@@ -140,7 +140,7 @@ function mayFallBack(options: CopyOptions): boolean {
  * there is nothing to copy or every way was refused.
  */
 export async function copyText(text: string, options: CopyOptions = {}): Promise<boolean> {
-  if (!text) return false;
+  if (!text || options.signal?.aborted) return false;
   if (await writeText(getDefaultClipboard(options), text)) return true;
   return mayFallBack(options) && copyWithSelection({ 'text/plain': text }, options.owner);
 }
@@ -155,7 +155,7 @@ export async function copyRichText(
   options: RichCopyOptions = {},
 ): Promise<RichCopyResult> {
   const { text, html } = content;
-  if (!text && !html) return 'failed';
+  if ((!text && !html) || options.signal?.aborted) return 'failed';
   const clipboard = getDefaultClipboard(options);
   const Item = options.ClipboardItem ?? getCopyWindow(options.owner)?.ClipboardItem;
 
@@ -172,6 +172,15 @@ export async function copyRichText(
       if (!options.fallbackOnRichFailure) return 'failed';
     }
   }
+  return copyRichFallback(content, clipboard, options);
+}
+
+async function copyRichFallback(
+  { text, html }: { text: string; html: string },
+  clipboard: ClipboardWriter | null,
+  options: CopyOptions,
+): Promise<RichCopyResult> {
+  if (options.signal?.aborted) return 'failed';
   if (text && (await writeText(clipboard, text))) return 'text';
   if (!mayFallBack(options)) return 'failed';
   const formats = { 'text/plain': text, 'text/html': html };

@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { elementOf, htmlElement } from '../../../test/elements.js';
 import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { FieldMenus } from '../field/menus/index.js';
 import { ColorField } from './color-field.js';
 
 function root(container: HTMLElement) {
@@ -220,13 +221,14 @@ describe('ColorField', () => {
   it('UIC-COLOR-FIELD-2.3 shows dirty state, restores and sets the default from the menu', async () => {
     const user = userEvent.setup();
     const { container } = render(
-      <ColorField
-        showRestoreButton
-        label="Accent"
-        committedValue="#336699"
-        defaultValue="#000000"
-        menu={['clear', 'set-default']}
-      />,
+      <FieldMenus menu={['clear', 'set-default']}>
+        <ColorField
+          showRestoreButton
+          label="Accent"
+          committedValue="#336699"
+          defaultValue="#000000"
+        />
+      </FieldMenus>,
     );
     await chooseFieldMenuItem(user, trigger(), 'Set to default');
     expect(trigger()).toHaveAccessibleName('Accent #000000');

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Button } from '../../src/components/button/button.js';
+import { Checkbox } from '../../src/components/checkbox/checkbox.js';
 import { DropdownMenu } from '../../src/components/dropdown-menu/dropdown-menu.js';
 import {
   type TableCellEdit,
@@ -56,6 +57,7 @@ export function EditHistory() {
   const [rows, setRows] = useState(plants.slice(0, 4));
   // The initial data has no numeric revision until its first reload.
   const [generation, setGeneration] = useState(Number.NaN);
+  const [isRecording, setRecording] = useState(true);
   const history = useTableEditHistory({ limit: 20, resetKey: generation });
   const [last, setLast] = useState('none');
   const apply = (edits: readonly TableCellEdit<Plant>[]) => {
@@ -64,10 +66,13 @@ export function EditHistory() {
   };
   return (
     <div data-lab="edit-history">
-      <Button isDisabled={!history.canUndo} onPress={history.undo}>
+      <Checkbox isSelected={isRecording} onChange={setRecording}>
+        Record edits
+      </Checkbox>
+      <Button isDisabled={!isRecording || !history.canUndo} onPress={history.undo}>
         Undo
       </Button>
-      <Button isDisabled={!history.canRedo} onPress={history.redo}>
+      <Button isDisabled={!isRecording || !history.canRedo} onPress={history.redo}>
         Redo
       </Button>
       <Button
@@ -92,7 +97,7 @@ export function EditHistory() {
         rows={rows}
         columns={editableColumns}
         selectionMode="multiple"
-        editHistory={history}
+        editHistory={isRecording ? history : undefined}
         onCellsChange={apply}
       />
       <LabOutput name="history-last">{last}</LabOutput>
@@ -183,6 +188,62 @@ export function PinnedRows() {
       <LabOutput name="pinned-rows">
         {`top ${(pinned.top ?? []).join(', ') || 'none'}; bottom ${(pinned.bottom ?? []).join(', ') || 'none'}`}
       </LabOutput>
+    </div>
+  );
+}
+
+// F8 lets the host refresh a value or deliver a saved callback without moving focus.
+export function RefreshEditing() {
+  const [rows, setRows] = useState(plants.slice(0, 1));
+  const [last, setLast] = useState('No writes');
+  const [pending, setPending] = useState<() => void>();
+  const columns: TableColumn<Plant>[] = [
+    { id: 'name', header: 'Name' },
+    { id: 'height', header: 'Height (cm)', allowsEditing: true },
+    {
+      id: 'family',
+      header: 'Family',
+      allowsEditing: true,
+      renderEditor: (_row, editor) => (
+        <Button
+          autoFocus
+          onPress={() => {
+            setPending(() => () => editor.commit('Other'));
+            editor.cancel();
+          }}
+        >
+          Queue edit and close
+        </Button>
+      ),
+    },
+  ];
+  return (
+    <div
+      data-lab="refresh-editing"
+      onKeyDownCapture={(event) => {
+        if (event.key !== 'F8') return;
+        event.preventDefault();
+        if (pending) {
+          pending();
+          setPending(undefined);
+        } else {
+          setRows((current) => current.map((row) => ({ ...row, height: row.height + 1 })));
+        }
+      }}
+    >
+      <Table
+        aria-label="Plant updates"
+        rows={rows}
+        columns={columns}
+        onCellsChange={(edits) => {
+          setRows((current) => applyEdits(current, edits));
+          setLast('Wrote ' + edits.map((edit) => String(edit.value)).join(', '));
+        }}
+      />
+      <output>
+        {last} ·{' '}
+        {pending ? 'F8 delivers the closed editor’s callback' : 'F8 increases the host height'}
+      </output>
     </div>
   );
 }

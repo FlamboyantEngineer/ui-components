@@ -27,8 +27,7 @@ function toSelection(keys: Iterable<Key> | 'all' | undefined): Selection | undef
 }
 
 /**
- * The row selection, held by the table unless the caller controls it, so its selection bar knows
- * the selected rows: every enabled presented row for `all`, else those whose keys are selected.
+ * Unticking one row of an `all` selection keeps the other enabled rows across every page.
  */
 export function useTableSelection<T extends TableRow>(
   options: Pick<

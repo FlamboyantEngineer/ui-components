@@ -19,7 +19,7 @@ import { resolveCodeTokenizer } from './code-languages.js';
 import { CodeSurface, type CodeSurfaceProps } from './code-surface.js';
 import { createJsonChecker } from './json-check.js';
 import { createJsonCompletion, describeJsonAt } from './json-complete.js';
-import { formatJson } from './json-text.js';
+import { canFormatJson, formatJson } from './json-text.js';
 
 /** The field's control props the surface takes: all of them but the validation behaviour. */
 function toSurfaceControlProps(control: FieldControlProps) {
@@ -115,13 +115,13 @@ function useCodeField({ size = 'md', variant: _variant, ...props }: CodeEditorFi
     toolbar: suppliedToolbar,
     ...options
   } = rest;
-  // Formatting a large text is slow and only enables the button, so typing never waits for it.
+  // A disabled editor keeps the button, disabled, so disabling never changes the editor's size.
+  const hasFormat = isJson && !state.isReadOnly;
   const shownValue = useDeferredValue(state.value);
-  const formatted = useMemo(
-    () => (isJson ? formatJson(shownValue, indent) : null),
-    [isJson, shownValue, indent],
+  const isFormattable = useMemo(
+    () => hasFormat && canFormatJson(shownValue, indent),
+    [hasFormat, shownValue, indent],
   );
-  const isFormattable = formatted !== null && formatted !== shownValue;
   // The checker keeps its last result, so the list changes only when the value's problems or the
   // supplied ones do, and the surface keeps its marks.
   const ownDiagnostics = isJson ? check(value).diagnostics : undefined;
@@ -134,8 +134,6 @@ function useCodeField({ size = 'md', variant: _variant, ...props }: CodeEditorFi
     [tokenize, language, syntax],
   );
   const completions = useMemo(() => (schema ? createJsonCompletion(schema) : undefined), [schema]);
-  // A disabled editor keeps the button, disabled, so disabling never changes the editor's size.
-  const hasFormat = isJson && !state.isReadOnly;
   // One shape whatever the language and read-only state, so the host's toolbar keeps its elements.
   const toolbar =
     isEmptyNode(suppliedToolbar) && !hasFormat ? null : (

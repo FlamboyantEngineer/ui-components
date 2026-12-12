@@ -7,6 +7,7 @@ import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { deepActive, inShadow, ShadowHost } from '../../../test/shadow-fixtures.js';
 import { UiProvider } from '../../core/provider.js';
+import { FieldMenus } from '../field/menus/index.js';
 import { Form } from '../form/form.js';
 import { PinInput, type PinInputProps } from './pin-input.js';
 
@@ -884,7 +885,11 @@ describe('PinInput', () => {
 
   it('UIC-PIN-INPUT-2.7 shows dirty state, restores, undoes and clears from the menu', async () => {
     const user = userEvent.setup();
-    const { container } = render(<SavedCode showRestoreButton />);
+    const { container } = render(
+      <FieldMenus>
+        <SavedCode showRestoreButton />
+      </FieldMenus>,
+    );
     await user.click(htmlElement(cells()[3]));
     await user.keyboard('9');
     expect(screen.getByRole('status', { hidden: true })).toHaveTextContent('1239');

@@ -7,6 +7,7 @@ import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
 import { DateTimeField } from '../date-time-field/date-time-field.js';
+import { FieldMenus } from '../field/menus/index.js';
 import { Form } from '../form/form.js';
 import { RelativeDateField } from './relative-date-field.js';
 
@@ -260,12 +261,14 @@ describe('RelativeDateField', () => {
     const user = userEvent.setup();
     const onCommit = vi.fn();
     const { container } = renderInLocale(
-      <RelativeDateField
-        showRestoreButton
-        label="Due"
-        committedValue="2026-05-23"
-        onCommit={onCommit}
-      />,
+      <FieldMenus>
+        <RelativeDateField
+          showRestoreButton
+          label="Due"
+          committedValue="2026-05-23"
+          onCommit={onCommit}
+        />
+      </FieldMenus>,
     );
     await user.click(screen.getByRole('button', { name: 'Today Due' }));
     await user.click(screen.getByRole('option', { name: 'Yesterday' }));
@@ -323,11 +326,13 @@ describe('RelativeDateField', () => {
     it('submits the date under its name, following picks, clear, undo and reset', async () => {
       const user = userEvent.setup();
       renderInLocale(
-        <form aria-label="Plan">
-          <RelativeDateField label="Due" name="due" defaultValue="2026-05-24" />
-          <RelativeDateField label="Start" defaultValue="2026-05-20" />
-          <button type="reset">Reset</button>
-        </form>,
+        <FieldMenus>
+          <form aria-label="Plan">
+            <RelativeDateField label="Due" name="due" defaultValue="2026-05-24" />
+            <RelativeDateField label="Start" defaultValue="2026-05-20" />
+            <button type="reset">Reset</button>
+          </form>
+        </FieldMenus>,
       );
       expect([...new FormData(form())]).toEqual([['due', '2026-05-24']]);
       await user.click(screen.getByRole('button', { name: 'Tomorrow Due' }));

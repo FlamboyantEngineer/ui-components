@@ -1,5 +1,6 @@
 import { type FormEvent, useState } from 'react';
 import { Button } from '../../src/components/button/button.js';
+import { FieldMenus } from '../../src/components/field/menus/index.js';
 import { Form } from '../../src/components/form/form.js';
 import { PinInput, type PinInputType } from '../../src/components/pin-input/pin-input.js';
 import { UiProvider } from '../../src/core/provider.js';
@@ -99,17 +100,18 @@ function DirtyAndRestore() {
   const [value, setValue] = useState('1357');
   return (
     <>
-      <PinInput
-        label="Door code"
-        length={4}
-        value={value}
-        onChange={setValue}
-        committedValue={saved}
-        defaultValue="0000"
-        menu={['clear', 'reset', 'set-default']}
-        showRestoreButton
-        data-lab-field="dirty"
-      />
+      <FieldMenus menu={['clear', 'reset', 'set-default']}>
+        <PinInput
+          label="Door code"
+          length={4}
+          value={value}
+          onChange={setValue}
+          committedValue={saved}
+          defaultValue="0000"
+          showRestoreButton
+          data-lab-field="dirty"
+        />
+      </FieldMenus>
       <Button onPress={() => setSaved(value)}>Save</Button>
       <LabOutput name="Saved">{saved}</LabOutput>
     </>

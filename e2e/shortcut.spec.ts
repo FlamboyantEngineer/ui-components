@@ -214,6 +214,8 @@ test('UIC-SHORTCUT-4.1 UIC-SHORTCUT-4.3 UIC-SHORTCUT-4.4 answers in the focused 
   const notes = demo.locator('[data-lab-scope="notes"]');
   const tasks = demo.locator('[data-lab-scope="tasks"]');
   await notes.getByRole('button', { name: 'Archive note' }).focus();
+  await page.keyboard.press('t');
+  await expect(ran).toHaveText('Show tasks');
   await page.keyboard.press('n');
   await expect(ran).toHaveText('New note');
   await tasks.getByRole('button', { name: 'New task' }).focus();
@@ -237,5 +239,8 @@ test('UIC-SHORTCUT-4.1 UIC-SHORTCUT-4.3 UIC-SHORTCUT-4.4 answers in the focused 
   await expect(tasks).toHaveAttribute('data-disabled', 'true');
   await tasks.getByRole('button', { name: 'New task' }).focus();
   await page.keyboard.press('n');
+  await expect(ran).toHaveText('Show help');
+  await notes.getByRole('button', { name: 'Archive note' }).focus();
+  await page.keyboard.press('t');
   await expect(ran).toHaveText('Show help');
 });

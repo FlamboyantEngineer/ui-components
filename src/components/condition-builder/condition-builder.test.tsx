@@ -6,6 +6,7 @@ import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { readMenuIcons } from '../../../test/menu-fixtures.js';
 import { ArrowDownGlyph, DeleteGlyph } from '../../core/glyphs.js';
 import { requireDefined } from '../../utils/require-defined.js';
+import { FieldMenus } from '../field/menus/index.js';
 import type { FilterField } from '../filter-bar/filter-bar.js';
 import {
   ConditionBuilder,
@@ -495,10 +496,24 @@ describe('ConditionBuilder', () => {
     expect(within(nested).getByRole('group', { name: 'Rule 2' })).toHaveFocus();
   });
 
+  it('UIC-CONDITION-BUILDER-1.8 leaves text editing to the browser outside FieldMenus', async () => {
+    const user = userEvent.setup();
+    render(<Controlled onValue={vi.fn()} showActionButtons={false} />);
+    await user.pointer({
+      keys: '[MouseRight]',
+      target: within(rule('Rule 1')).getByRole('textbox'),
+    });
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+  });
+
   it('UIC-CONDITION-BUILDER-1.8 moves and opens a node from the keyboard, leaving fields their own menus', async () => {
     const user = userEvent.setup();
     const onValue = vi.fn<(value: ConditionGroup) => void>();
-    render(<Controlled onValue={onValue} showActionButtons={false} />);
+    render(
+      <FieldMenus>
+        <Controlled onValue={onValue} showActionButtons={false} />
+      </FieldMenus>,
+    );
     const first = rule('Rule 1');
     // A secondary click in a text control opens that field's own menu, not the rule's.
     await user.pointer({ keys: '[MouseRight]', target: within(first).getByRole('textbox') });

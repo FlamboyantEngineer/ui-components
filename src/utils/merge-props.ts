@@ -1,19 +1,86 @@
 // Merging props for an element several parties configure: a component's own props, hook props and
 // the props a caller adds to a part it renders itself (specs/COMPOSITION.md).
 
-import type { Ref, RefCallback } from 'react';
-
-type UnionToIntersection<U> = (U extends unknown ? (value: U) => void : never) extends (
-  value: infer I,
-) => void
-  ? I
-  : never;
-
-/** The props `mergeProps` returns: every key of every argument. */
-export type MergedProps<T extends readonly object[]> = UnionToIntersection<T[number]>;
+import type { Ref, RefCallback, RefObject } from 'react';
 
 // oxlint-disable-next-line quality/no-unknown-returns -- a handler of any signature; chained handlers return the last one's result unread
 type AnyHandler = (...args: never[]) => unknown;
+
+type RefTarget<R> =
+  R extends RefObject<infer T>
+    ? NonNullable<T>
+    : R extends (node: infer T) => void
+      ? NonNullable<T>
+      : unknown;
+
+type Chained<A extends AnyHandler, B extends AnyHandler> = (
+  ...args: A extends (...args: Parameters<B>) => void
+    ? Parameters<B>
+    : B extends (...args: Parameters<A>) => void
+      ? Parameters<A>
+      : Parameters<A> & Parameters<B>
+) => ReturnType<B>;
+
+type HandlerKey<K> = K extends `on${infer Initial}${string}`
+  ? Initial extends Lowercase<Initial>
+    ? never
+    : K
+  : never;
+
+type StyleObject<T> = T extends null ? Record<never, never> : T;
+
+type MergedValue<K, A, B> = B extends undefined
+  ? A
+  : A extends undefined
+    ? B
+    : [K, A, B] extends ['className', string, string]
+      ? string
+      : [K, A, B] extends ['style', object | null, object | null]
+        ? MergePair<StyleObject<A>, StyleObject<B>, 'style'>
+        : K extends 'ref'
+          ? RefCallback<RefTarget<A> & RefTarget<B>>
+          : [K, A, B] extends [
+                HandlerKey<K>,
+                infer First extends AnyHandler,
+                infer Last extends AnyHandler,
+              ]
+            ? Chained<First, Last>
+            : B;
+
+// Intersect only the key shapes. A required key stays required even when the other source
+// makes it optional, and conflicting literal values cannot collapse the object to never.
+type Shape<T> = { [K in keyof T]: true };
+type MergedKeys<A, B, Mode, Keys = Shape<A> & Shape<B>> = {
+  [K in keyof Keys]: K extends keyof B
+    ? K extends keyof A
+      ? Mode extends 'style'
+        ? B[K] | (undefined extends Shape<B>[K] ? A[K] : never)
+        : MergedValue<K, A[K], B[K]>
+      : B[K]
+    : K extends keyof A
+      ? A[K]
+      : never;
+};
+
+// A union can omit a key in just one branch. Merge each branch before taking its keys.
+type MergePair<A, B, Mode = 'props'> = A extends object
+  ? B extends object
+    ? MergedKeys<A, B, Mode>
+    : never
+  : never;
+
+/** The props from a left-to-right merge, with the last defined value of each ordinary prop. */
+export type MergedProps<T extends readonly object[]> = T extends readonly [
+  infer A extends object,
+  infer B extends object,
+  ...infer Rest extends object[],
+]
+  ? MergedProps<[MergePair<A, B>, ...Rest]>
+  : T extends readonly [infer Only]
+    ? Only
+    : T extends readonly []
+      ? Record<never, never>
+      : Partial<T[number]>;
 
 const handlerName = /^on[A-Z]/;
 

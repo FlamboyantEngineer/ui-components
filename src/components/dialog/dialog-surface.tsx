@@ -90,23 +90,18 @@ function handleEscape(event: KeyboardEvent<HTMLElement>, options: EscapeOptions)
 }
 
 /** Runs the primary action on Control+Enter when it can run. */
-function handlePrimaryShortcut(
-  event: KeyboardEvent<HTMLElement>,
-  { actionState, hasCustomActions }: { actionState: DialogActions; hasCustomActions: boolean },
-) {
-  if (!claimPrimaryShortcut(event) || hasCustomActions) return;
+function handlePrimaryShortcut(event: KeyboardEvent<HTMLElement>, actionState: DialogActions) {
+  if (!claimPrimaryShortcut(event)) return;
   if (!actionState.canRun('primary')) return;
   event.preventDefault();
   actionState.run('primary');
 }
 
 /** What function children receive: `close`, and the primary action unless `actions` replace it. */
-function toRenderProps(actionState: DialogActions, hasCustomActions: boolean): DialogRenderProps {
+function toRenderProps(actionState: DialogActions): DialogRenderProps {
   return {
     close: actionState.close,
-    runPrimaryAction: () => {
-      if (!hasCustomActions) actionState.run('primary');
-    },
+    runPrimaryAction: () => actionState.run('primary'),
   };
 }
 
@@ -163,11 +158,9 @@ function toDialogKeyDown({
   isFloating,
   shouldCloseOnEscape,
   actionState,
-  hasCustomActions,
   onCallerKeyDown,
 }: Pick<DialogSurfaceProps, 'canEscape' | 'isFloating' | 'shouldCloseOnEscape'> & {
   actionState: DialogActions;
-  hasCustomActions: boolean;
   onCallerKeyDown: DialogSurfaceProps['onKeyDown'];
 }) {
   return (event: KeyboardEvent<HTMLElement>) => {
@@ -175,7 +168,7 @@ function toDialogKeyDown({
       handleEscape(event, { canEscape, isFloating, shouldCloseOnEscape, close: actionState.close });
       return;
     }
-    handlePrimaryShortcut(event, { actionState, hasCustomActions });
+    handlePrimaryShortcut(event, actionState);
     if (!event.defaultPrevented) onCallerKeyDown?.(event);
     preventPrimaryActionButtonDefault(event);
   };
@@ -232,13 +225,11 @@ export function DialogSurface({
   const [descriptionId, setDescriptionId] = useState<string>();
   const dialogRef = useRef<HTMLElement>(null);
   const isShown = useContext(DialogShownContext);
-  const hasCustomActions = footer.actions !== undefined;
   const onKeyDown = toDialogKeyDown({
     canEscape,
     isFloating,
     shouldCloseOnEscape,
     actionState,
-    hasCustomActions,
     onCallerKeyDown,
   });
   return (
@@ -261,7 +252,7 @@ export function DialogSurface({
             >
               <DialogContents
                 {...{ title, description, headerActions, showCloseButton, children }}
-                renderProps={toRenderProps(actionState, hasCustomActions)}
+                renderProps={toRenderProps(actionState)}
               />
               <BuiltInFooter {...footer} {...{ actionState, isDismissDisabled }} />
               {initialFocus === 'dialog' || !isShown ? null : (

@@ -34,6 +34,7 @@ function startUpload(engine: ChatEngineContext, id: string, file: File) {
     (data) => {
       if (!isCurrent()) return;
       isSettled = true;
+      engine.uploads.delete(id);
       patchAttachment(engine, id, { ...data, id, status: 'complete', progress: undefined });
     },
     // oxlint-disable-next-line anti-slop/no-unknown-parameters -- a promise's rejection reason can be any value; it is read into a message here.
@@ -90,9 +91,21 @@ export function hasUploadedFiles(engine: ChatEngineContext): boolean {
 export function takeUploadedFiles(engine: ChatEngineContext): AttachmentData[] {
   const { attachments } = engine.store.get();
   const taken = attachments.filter((entry) => entry.status === 'complete');
-  for (const entry of taken) engine.uploads.delete(entry.id);
   patchState(engine, { attachments: attachments.filter((entry) => entry.status !== 'complete') });
   return taken.map(({ status: _status, progress: _progress, error: _error, ...rest }) => rest);
+}
+
+/** A hidden Activity retains the composer, so the files must remain available to Retry. */
+export function interruptUploads(engine: ChatEngineContext) {
+  const { attachments } = engine.store.get();
+  if (!attachments.some((entry) => entry.status === 'uploading')) return;
+  patchState(engine, {
+    attachments: attachments.map((entry) => {
+      if (entry.status !== 'uploading') return entry;
+      engine.uploads.get(entry.id)?.controller.abort();
+      return { ...entry, status: 'error', progress: undefined };
+    }),
+  });
 }
 
 /** Aborts every upload still running and forgets them, so no late result reaches the composer. */

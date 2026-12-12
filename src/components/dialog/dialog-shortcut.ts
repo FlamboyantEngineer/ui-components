@@ -1,4 +1,5 @@
 import type { KeyboardEvent } from 'react';
+import { isComposingKey } from '../../utils/is-composing-key.js';
 import { isHTMLElement } from '../../utils/is-element.js';
 
 interface ShortcutEvent {
@@ -9,6 +10,7 @@ interface ShortcutEvent {
   shiftKey: boolean;
   repeat?: boolean | undefined;
   isComposing?: boolean | undefined;
+  keyCode?: number | undefined;
   defaultPrevented?: boolean | undefined;
 }
 
@@ -39,7 +41,7 @@ export function isDialogPrimaryShortcut(event: ShortcutEvent): boolean {
     !event.altKey &&
     !event.shiftKey &&
     !event.repeat &&
-    !event.isComposing &&
+    !isComposingKey({ isComposing: event.isComposing ?? false, keyCode: event.keyCode ?? 0 }) &&
     !event.defaultPrevented
   );
 }

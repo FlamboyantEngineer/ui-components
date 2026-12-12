@@ -9,7 +9,7 @@ import {
   readAlwaysAllowed,
   updateMessage,
 } from './chat-controller-state.js';
-import type { ChatMessageData } from './chat-parts.js';
+import type { ChatMessageData, ChatRequestTarget } from './chat-parts.js';
 import { setChatReaction } from './chat-reactions.js';
 import { type ChatReaderResponse, findAwaitingMessage, recordResponse } from './chat-reply.js';
 import { type ChatStreamContext, type ChatStreamEvent, reduceChatStream } from './chat-stream.js';
@@ -55,7 +55,7 @@ function noteRequest(
   } else if (isAutoApproved) {
     run.needsContinuation = true;
   } else if (event.await) {
-    run.awaited.add(event.id);
+    run.awaited.set(event.id, event.type === 'question' ? 'question' : 'approval');
   }
 }
 
@@ -137,6 +137,15 @@ function applyEvent(engine: ChatEngineContext, run: ChatRun, event: ChatStreamEv
   const reply =
     run.pending ?? engine.store.get().messages.find((message) => message.id === run.replyId);
   if (!reply) return;
+  // The host awaits by part id alone. A second request with that id could reuse a settled answer.
+  if (event.type === 'approval-request' || event.type === 'question') {
+    const duplicate = reply.parts.some(
+      (part) =>
+        part.id === event.id &&
+        (part.type === 'question' || (part.type === 'tool-call' && part.approval !== undefined)),
+    );
+    if (duplicate) throw new Error(engine.getConfig().failureText);
+  }
   run.pending = reduceChatStream(reply, event, readContext(engine, run, now));
   if (event.type === 'approval-request' || event.type === 'question') {
     flushRun(engine, run);
@@ -221,7 +230,7 @@ export function startRun(
     replyId: plan.replyId,
     controller: new AbortController(),
     waiters: new Map(),
-    awaited: new Set(),
+    awaited: new Map(),
     starts: new Map(),
     needsContinuation: false,
     pending: undefined,
@@ -243,17 +252,17 @@ export function startRun(
  */
 export function respond(
   engine: ChatEngineContext,
-  answer: { id: string; response: ChatReaderResponse; continues: boolean },
+  answer: { target: ChatRequestTarget; response: ChatReaderResponse; continues: boolean },
 ) {
-  const { id, response, continues } = answer;
+  const { target, response, continues } = answer;
+  const { partId: id } = target;
   if (engine.run) flushRun(engine, engine.run);
   const { messages } = engine.store.get();
-  const index = findAwaitingMessage(messages, id, response);
-  const message = messages[index];
+  const message = findAwaitingMessage(messages, target, response);
   if (!message) return;
   updateMessage(engine, message.id, (current) => recordResponse(current, id, response));
   const { run } = engine;
-  if (run && (run.awaited.has(id) || run.waiters.has(id))) {
+  if (run?.replyId === message.id && run.awaited.get(id) === response.type) {
     waiterFor(run, id).resolve(response);
   } else if (run?.replyId === message.id) {
     run.needsContinuation ||= continues;

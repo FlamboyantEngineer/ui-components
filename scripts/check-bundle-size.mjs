@@ -56,7 +56,14 @@ const CONSUMERS = [
     excludes: HEAVY,
     contains: ['.ui-button', '@layer ui-reference'],
   },
-  { name: 'text-field', entry: use(['TextField'], `${PACKAGE}/text-field`), excludes: HEAVY },
+  {
+    name: 'text-field',
+    entry: use(['TextField'], `${PACKAGE}/text-field`),
+    excludes: [
+      ...HEAVY,
+      `${PACKAGE}/dist/components/(?:field/field-menu[.]js|context-menu/|menu/)`,
+    ],
+  },
   { name: 'table', entry: use(['Table'], `${PACKAGE}/table`), excludes: HEAVY },
   { name: 'markdown', entry: use(['Markdown'], `${PACKAGE}/markdown`), excludes: HEAVY },
   {

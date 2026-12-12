@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
+import { FieldMenus } from '../field/menus/index.js';
 import { type NumberDecimalFieldProps, NumberField } from './index.js';
 
 function spinbutton(name = 'Amount') {
@@ -139,6 +140,43 @@ describe('NumberField exact decimals', () => {
     expect(spinbutton()).toHaveValue('1234.50');
   });
 
+  it('UIC-NUMBER-FIELD-9.4 UIC-NUMBER-FIELD-9.5 displays and submits the value the owner accepted', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const onCommit = vi.fn();
+    const { rerender } = render(<InForm value="12" onChange={onChange} onCommit={onCommit} />);
+    const input = spinbutton();
+    await user.clear(input);
+    await user.type(input, '23{Enter}');
+    expect(onChange).toHaveBeenLastCalledWith('23');
+    expect(input).toHaveValue('12');
+    await user.keyboard('{ArrowUp}');
+    expect(onChange).toHaveBeenLastCalledWith('13');
+    expect(input).toHaveValue('12');
+    await user.clear(input);
+    await user.type(input, '45');
+    await user.tab();
+    expect(input).toHaveValue('12');
+    expect(input).toHaveAttribute('aria-valuetext', '12');
+    expect(formValue('amount')).toBe('12');
+    expect(onCommit).not.toHaveBeenCalled();
+    rerender(<InForm value="45" onChange={onChange} onCommit={onCommit} />);
+    expect(input).toHaveValue('45');
+    expect(formValue('amount')).toBe('45');
+  });
+
+  it('UIC-FIELD-2.1 UIC-NUMBER-FIELD-9.5 stays empty when a controlled null is released', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const { rerender } = render(<InForm defaultValue="42" value={null} onChange={onChange} />);
+    rerender(<InForm defaultValue="42" onChange={onChange} />);
+    expect(spinbutton()).toHaveValue('');
+    expect(formValue('amount')).toBe('');
+    expect(onChange).not.toHaveBeenCalled();
+    await user.type(spinbutton(), '23{Enter}');
+    expect(formValue('amount')).toBe('23');
+  });
+
   it('UIC-NUMBER-FIELD-9.4 keeps an unreadable draft apart and reports it', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
@@ -183,6 +221,91 @@ describe('NumberField exact decimals', () => {
     await user.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}');
     expect(spinbutton()).toHaveValue('0');
     expect(screen.getByRole('button', { name: 'Decrease Amount' })).toBeDisabled();
+  });
+
+  it('UIC-NUMBER-FIELD-10.5 steps the draft and stops at the last reachable value without reporting a change', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const onCommit = vi.fn();
+    render(
+      <InForm
+        minValue="0"
+        maxValue="10"
+        step="3"
+        showStepper
+        onChange={onChange}
+        onCommit={onCommit}
+      />,
+    );
+    const up = screen.getByRole('button', { name: 'Increase Amount' });
+    const down = screen.getByRole('button', { name: 'Decrease Amount' });
+    expect(up).toBeEnabled();
+    expect(down).toBeEnabled();
+    await user.click(down);
+    expect(down).toBeDisabled();
+    await user.keyboard('{ArrowDown}');
+    expect(onChange).toHaveBeenCalledExactlyOnceWith('0');
+    await user.clear(spinbutton());
+    await user.type(spinbutton(), '7');
+    expect(down).toBeEnabled();
+    await user.click(up);
+    expect(spinbutton()).toHaveValue('9');
+    expect(up).toBeDisabled();
+    await user.keyboard('{ArrowUp}{ArrowUp}');
+    expect(onChange.mock.calls).toEqual([['0'], ['9']]);
+    expect(onCommit.mock.calls).toEqual([['0'], ['9']]);
+    await user.keyboard('{ArrowDown}');
+    expect(onChange).toHaveBeenLastCalledWith('6');
+    expect(up).toBeEnabled();
+  });
+
+  it('UIC-NUMBER-FIELD-10.2 UIC-NUMBER-FIELD-10.5 steps only to points representable at the scale', async () => {
+    const user = userEvent.setup();
+    const onCommit = vi.fn();
+    render(<InForm step="0.05" scale={1} defaultValue="0" onCommit={onCommit} />);
+    await user.click(spinbutton());
+    await user.keyboard('{ArrowUp}{ArrowUp}');
+    expect(onCommit.mock.calls).toEqual([['0.1'], ['0.2']]);
+    expect(spinbutton()).not.toHaveAttribute('aria-invalid');
+  });
+
+  it('UIC-NUMBER-FIELD-10.3 snaps to a shifted grid and preserves validate-only feedback', async () => {
+    const user = userEvent.setup();
+    const rules = { minValue: '-0.35', maxValue: '0.42', scale: 1, step: '0.15' };
+    const { rerender } = render(<InForm {...rules} />);
+    const input = spinbutton();
+    await user.click(input);
+    await user.keyboard('{ArrowUp}');
+    expect(input).toHaveValue('-0.2');
+    await user.keyboard('{ArrowUp}');
+    expect(input).toHaveValue('0.1');
+    await user.clear(input);
+    await user.type(input, '3{Enter}');
+    expect(input).toHaveValue('0.4');
+    expect(input).not.toHaveAttribute('aria-invalid');
+    rerender(<InForm {...rules} commitBehavior="validate" />);
+    await user.clear(input);
+    await user.type(input, '0.2{Enter}');
+    expect(input).toHaveValue('0.2');
+    expect(input).toHaveAccessibleErrorMessage('Enter a value in steps of 0.15.');
+  });
+
+  it.each([
+    { minValue: '0.01', step: '0.05' },
+    { minValue: '0.05', maxValue: '0.09', step: '0.05' },
+    { minValue: '-0.04', maxValue: '-0.01' },
+  ])('UIC-NUMBER-FIELD-10.4 reports an empty set of reachable values for %o', async (bounds) => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<InForm {...bounds} scale={1} showStepper onChange={onChange} />);
+    expect(spinbutton()).toHaveAccessibleErrorMessage(
+      'No value fits the configured range, step and precision.',
+    );
+    expect(screen.getByRole('button', { name: 'Increase Amount' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Decrease Amount' })).toBeDisabled();
+    await user.click(spinbutton());
+    await user.keyboard('{ArrowDown}{ArrowUp}');
+    expect(onChange).not.toHaveBeenCalled();
   });
 
   it('UIC-NUMBER-FIELD-10.2 UIC-NUMBER-FIELD-10.3 rounds to the scale and snaps or validates', async () => {
@@ -290,7 +413,11 @@ describe('NumberField exact decimals', () => {
 
   it('UIC-NUMBER-FIELD-11.2 restores, undoes and clears from the menu', async () => {
     const user = userEvent.setup();
-    render(<NumberField valueType="decimal" label="Amount" defaultValue="1.25" />);
+    render(
+      <FieldMenus>
+        <NumberField valueType="decimal" label="Amount" defaultValue="1.25" />
+      </FieldMenus>,
+    );
     await user.click(spinbutton());
     await user.keyboard('{ArrowUp}');
     expect(spinbutton()).toHaveValue('2.25');

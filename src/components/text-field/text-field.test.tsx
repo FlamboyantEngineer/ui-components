@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { elementOf } from '../../../test/elements.js';
 import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { FieldMenus } from '../field/menus/index.js';
 import { TextField, type TextFieldProps } from './text-field.js';
 
 function root(container: HTMLElement) {
@@ -249,13 +250,9 @@ describe('TextField', () => {
     const user = userEvent.setup();
     const onCommit = vi.fn();
     render(
-      <TextField
-        label="Fruit"
-        defaultValue="Apple"
-        committedValue="Pear"
-        menu={['clear', 'set-default']}
-        onCommit={onCommit}
-      />,
+      <FieldMenus menu={['clear', 'set-default']}>
+        <TextField label="Fruit" defaultValue="Apple" committedValue="Pear" onCommit={onCommit} />
+      </FieldMenus>,
     );
     const input = screen.getByRole('textbox', { name: 'Fruit' });
     await chooseFieldMenuItem(user, input, 'Clear');
@@ -269,7 +266,11 @@ describe('TextField', () => {
   it('UIC-TEXT-FIELD-2.4 keeps the draft while its menu is open, so Reset puts the committed value back', async () => {
     const user = userEvent.setup();
     const onCommit = vi.fn();
-    render(<TextField label="Fruit" defaultValue="Fig" onCommit={onCommit} />);
+    render(
+      <FieldMenus>
+        <TextField label="Fruit" defaultValue="Fig" onCommit={onCommit} />
+      </FieldMenus>,
+    );
     const input = screen.getByRole('textbox', { name: 'Fruit' });
     await user.type(input, 's');
     await chooseFieldMenuItem(user, input, 'Reset');

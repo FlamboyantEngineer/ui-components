@@ -136,7 +136,7 @@ it('UIC-CHAT-25.2 gives equal part identities independent DOM namespaces and raw
     expect.stringMatching(/-same%2Dmessage-same-call$/),
   ]);
   await user.click(within(htmlElement(cards[1])).getByRole('button', { name: 'Approve' }));
-  expect(second).toHaveBeenCalledWith('same-call');
+  expect(second).toHaveBeenCalledWith({ messageId: 'same-message', partId: 'same-call' });
   expect(first).not.toHaveBeenCalled();
   rerender(
     <>

@@ -471,7 +471,7 @@ describe('RichMessageComposer', () => {
     const pills = [...box().querySelectorAll('.ui-message-composer__pill')];
     expect(pills.map((pill) => pill.getAttribute('data-kind'))).toEqual(['command', 'mention']);
     expect(pills.map((pill) => pill.textContent)).toEqual(['/summarize', '@Maria Santos']);
-    await user.keyboard('{Enter}');
+    await user.keyboard('x{Control>}z{/Control}{ArrowDown}{Enter}');
     expect(onSubmit).toHaveBeenCalledWith(sent);
   });
 

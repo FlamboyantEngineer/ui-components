@@ -6,6 +6,7 @@ import {
   type CascaderOption,
   type CascaderValue,
 } from '../../src/components/cascader-field/cascader-field.js';
+import { FieldMenus } from '../../src/components/field/menus/index.js';
 import { UiProvider } from '../../src/core/provider.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
 import {
@@ -154,16 +155,17 @@ function Saved() {
   const [value, setValue] = useState<CascaderValue>(chosen);
   return (
     <>
-      <CascaderField
-        label="Home base"
-        options={places}
-        value={value}
-        onChange={setValue}
-        committedValue={saved}
-        defaultValue={flagged}
-        menu={['clear', 'reset', 'set-default']}
-        data-lab-field="dirty"
-      />
+      <FieldMenus menu={['clear', 'reset', 'set-default']}>
+        <CascaderField
+          label="Home base"
+          options={places}
+          value={value}
+          onChange={setValue}
+          committedValue={saved}
+          defaultValue={flagged}
+          data-lab-field="dirty"
+        />
+      </FieldMenus>
       <Button onPress={() => setSaved(value)}>Save</Button>
       <LabOutput name="Saved">{describe(saved)}</LabOutput>
     </>

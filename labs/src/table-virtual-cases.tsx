@@ -151,3 +151,36 @@ export function AutomaticVirtualizing() {
     </div>
   );
 }
+
+interface Folder {
+  id: string;
+  name: string;
+  children?: Folder[];
+}
+
+const folders: Folder[] = [
+  { id: 'draft', name: 'Draft' },
+  {
+    id: 'archive',
+    name: 'Archive',
+    children: [{ id: 'samples', name: 'Samples', children: readings.slice(0, 120) }],
+  },
+];
+
+export function VirtualPages() {
+  return (
+    <div data-lab="virtual-pages" style={{ height: 320 }}>
+      <Table
+        aria-label="Folders by page"
+        rows={folders}
+        columns={[{ id: 'name', header: 'Folder or reading', allowsSorting: true }]}
+        getChildRows={(row) => row.children}
+        defaultExpandedKeys={['archive', 'samples']}
+        pagination={{ pageSize: 1 }}
+        serverRowCount={3}
+        isFilterable
+        selectionMode="multiple"
+      />
+    </div>
+  );
+}

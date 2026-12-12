@@ -35,6 +35,17 @@ test.describe('Button asynchronous actions', () => {
     await expect(submits).toHaveText('2');
   });
 
+  test('UIC-BUTTON-21.2 submits once for two clicks in the same task', async ({ page, lab }) => {
+    await lab.open('button');
+    const cases = matrix(page, 'button-action-cases');
+    await cases.getByRole('button', { name: 'Send twice' }).click();
+    await expect(cases.locator('[data-lab-output="submits"]')).toHaveText('1');
+    await expect(cases.locator('[data-lab-action="submit"]')).toHaveAttribute(
+      'data-pending',
+      'true',
+    );
+  });
+
   for (const key of ['Space', 'Enter']) {
     test(`UIC-BUTTON-21.2 submits its form with the ${key} press that starts the action`, async ({
       page,

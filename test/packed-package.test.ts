@@ -30,6 +30,7 @@ function writePackage(directory: string) {
         '.': { types: './dist/index.d.ts', import: './dist/index.js' },
         './button': { import: './dist/components/button/index.js' },
         './button/group': { import: './dist/components/button/group.js' },
+        './field/menus': { import: './dist/components/field/menus/index.js' },
         './tool': './bin/tool.mjs',
         './skin': { import: './labs/build/reference.css', default: './bin/tool.mjs' },
       },
@@ -45,6 +46,8 @@ function writePackage(directory: string) {
     'dist/components/button/index.js':
       'export const ButtonGroup = 1, ButtonGroupSeparator = 2, ButtonGroupText = 3;',
     'dist/components/button/group.js': 'export * from "./index.js";',
+    'dist/components/field/menus/index.js':
+      'export function FieldMenus() {} export const defaultFieldMenu = ["clear", "reset"];',
   };
   for (const [file, content] of Object.entries(outputs)) {
     write(file, `${content}\n//# sourceMappingURL=${basename(file)}.map\n`);

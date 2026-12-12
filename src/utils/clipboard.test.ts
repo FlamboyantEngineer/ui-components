@@ -142,6 +142,44 @@ describe('copyRichText', () => {
     constructor(readonly values: Record<string, Blob>) {}
   }
 
+  it('UIC-CLIPBOARD-1.4 starts no write after cancellation, including a late plain fallback', async () => {
+    const controller = new AbortController();
+    const log: string[] = [];
+    const write = vi.fn(async () => {
+      throw new Error('Refused');
+    });
+    const clipboard = { ...writer(log), write };
+    const options = {
+      clipboard,
+      ClipboardItem: Item,
+      signal: controller.signal,
+      fallbackOnRichFailure: true,
+    };
+    const content = { text: 'Earlier', html: '<b>Earlier</b>' };
+    const earlier = copyRichText(content, options);
+    controller.abort();
+    await expect(copyText('Latest', { clipboard })).resolves.toBe(true);
+    await expect(earlier).resolves.toBe('failed');
+    await expect(copyText('Cancelled', options)).resolves.toBe(false);
+    await expect(copyRichText(content, options)).resolves.toBe('failed');
+    expect(log).toEqual(['Latest']);
+    expect(write).toHaveBeenCalledTimes(1);
+  });
+
+  it('UIC-CLIPBOARD-1.4 reports a write already accepted by the browser', async () => {
+    const controller = new AbortController();
+    const written = copyRichText(
+      { text: 'Note', html: '<b>Note</b>' },
+      {
+        clipboard: { write: () => Promise.resolve() },
+        ClipboardItem: Item,
+        signal: controller.signal,
+      },
+    );
+    controller.abort();
+    await expect(written).resolves.toBe('rich');
+  });
+
   it('UIC-CLIPBOARD-1.3 writes both formats, plain text without ClipboardItem, and reports refusal', async () => {
     const writes: Array<Record<string, Blob> | string> = [];
     const clipboard = {

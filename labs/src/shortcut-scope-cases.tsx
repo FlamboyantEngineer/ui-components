@@ -14,12 +14,13 @@ interface ScopedActionProps {
   label: string;
   shortcut: ShortcutChord | ShortcutSequence;
   sequenceTimeout?: number | undefined;
+  isGlobal?: boolean | undefined;
   onRun: (label: string) => void;
 }
 
 /** A button that runs on its shortcut too, from the one declaration its hints are drawn from. */
-function ScopedAction({ label, shortcut, sequenceTimeout, onRun }: ScopedActionProps) {
-  useShortcut(shortcut, () => onRun(label), { sequenceTimeout });
+function ScopedAction({ label, shortcut, sequenceTimeout, isGlobal, onRun }: ScopedActionProps) {
+  useShortcut(shortcut, () => onRun(label), { sequenceTimeout, isGlobal });
   return (
     <span>
       <Button
@@ -58,6 +59,7 @@ function ScopedShortcuts() {
       <ShortcutScope data-lab-scope="tasks" isDisabled={isPaused}>
         <h3>Tasks</h3>
         <ScopedAction label="New task" shortcut="N" onRun={setRan} />
+        <ScopedAction label="Show tasks" shortcut="T" isGlobal onRun={setRan} />
         <label>
           <input type="checkbox" checked={isPaused} onChange={() => setPaused(!isPaused)} /> Pause
           task shortcuts
@@ -72,7 +74,7 @@ export function ShortcutScopeCases() {
   return (
     <LabSection
       title="Scoped shortcuts"
-      description="Focus a button in Notes or Tasks and press N: the scope holding focus answers. Shift+? and the sequence G then I answer anywhere outside a field; G then D gives you three seconds to reach drafts. Pausing the task shortcuts silences N there."
+      description="Focus a button in Notes or Tasks and press N. The focused scope answers. T shows tasks from either scope. Pausing task shortcuts silences both task bindings. Shift+? and G then I work anywhere outside a field. G then D gives you three seconds to reach drafts."
     >
       <ScopedShortcuts />
     </LabSection>

@@ -77,7 +77,7 @@ describe('replaceAxisRange', () => {
       ['volts', [1, 2]],
       ['i', [0, 1]],
     ]);
-    const axis = { id: 'volts', home: [0, 5] as const };
+    const axis = { key: 'volts', home: [0, 5] as const };
     expect([...replaceAxisRange(ranges, axis, [2, 3])]).toEqual([
       ['volts', [2, 3]],
       ['i', [0, 1]],

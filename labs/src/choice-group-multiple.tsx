@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Button } from '../../src/components/button/button.js';
 import { Choice, ChoiceGroup } from '../../src/components/choice-group/choice-group.js';
+import { FieldMenus } from '../../src/components/field/menus/index.js';
 import type { Key } from '../../src/core/props.js';
 import { LabSection, StateMatrix } from './chrome/index.js';
 import {
@@ -199,7 +200,9 @@ export const multipleChoices = (
       title="Multiple choices: Form value, dirty state and the field menu"
       description="Each ticked value submits under the group's name."
     >
-      <SavedGroup />
+      <FieldMenus>
+        <SavedGroup />
+      </FieldMenus>
     </LabSection>
     <LabSection
       title="Multiple choices: Changing choices"

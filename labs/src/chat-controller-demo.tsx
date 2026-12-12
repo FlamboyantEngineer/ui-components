@@ -1,6 +1,6 @@
 // The controller driving a fake streaming agent, with its event log beside the conversation.
 
-import { useState } from 'react';
+import { Activity, useState } from 'react';
 import { AttachmentList } from '../../src/components/attachment/attachment.js';
 import { Button } from '../../src/components/button/button.js';
 import {
@@ -153,6 +153,20 @@ function QueueList({
 }
 
 export function ChatControllerDemo() {
+  const [hidden, setHidden] = useState(false);
+  return (
+    <Stack space="sm">
+      <Button onPress={() => setHidden(!hidden)}>
+        {hidden ? 'Show controller' : 'Hide controller'}
+      </Button>
+      <Activity mode={hidden ? 'hidden' : 'visible'}>
+        <Controller />
+      </Activity>
+    </Stack>
+  );
+}
+
+function Controller() {
   const [scenario, setScenario] = useState<LabScenario>('answer');
   const [log, setLog] = useState<string[]>([]);
   const [allowed, setAllowed] = useState<readonly string[]>([]);
@@ -166,6 +180,10 @@ export function ChatControllerDemo() {
     alwaysAllowed: allowed,
     onAlwaysAllowedChange: setAllowed,
   });
+  const reset = (messages?: readonly ChatMessageData[]) => {
+    setAllowed([]);
+    chat.resetConversation(messages);
+  };
   const { props } = chat;
   const reply = props.messages.at(-1);
   // The part that waits for the reader, which a wiring mistake could answer with the other kind.
@@ -237,7 +255,7 @@ export function ChatControllerDemo() {
               <Button size="sm" isDisabled={allowed.length === 0} onPress={() => setAllowed([])}>
                 Forget always allowed tools
               </Button>
-              <Button size="sm" onPress={() => chat.resetConversation()}>
+              <Button size="sm" onPress={() => reset()}>
                 Clear the conversation
               </Button>
               <Button
@@ -259,7 +277,7 @@ export function ChatControllerDemo() {
               >
                 Add an older message
               </Button>
-              <Button size="sm" onPress={() => chat.resetConversation(soupConversation)}>
+              <Button size="sm" onPress={() => reset(soupConversation)}>
                 Load the soup conversation
               </Button>
               <Button
@@ -273,10 +291,11 @@ export function ChatControllerDemo() {
                 size="sm"
                 isDisabled={waiting === undefined}
                 onPress={() => {
-                  if (!waiting?.id) return;
+                  if (!reply || waiting?.id === undefined) return;
+                  const target = { messageId: reply.id, partId: waiting.id };
                   append(`Sent the wrong kind of response to ${waiting.id}`);
-                  if (waiting.type === 'question') props.onApprove(waiting.id);
-                  else props.onAnswerQuestion(waiting.id, []);
+                  if (waiting.type === 'question') props.onApprove(target);
+                  else props.onAnswerQuestion(target, []);
                 }}
               >
                 Send the wrong kind of response

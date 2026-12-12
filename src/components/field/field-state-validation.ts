@@ -52,6 +52,7 @@ export function useFieldValidation<T>(
   const own = [...draft, ...reported, ...checkFieldValue(value, { ...options, isEmpty }, strings)];
   const check = useAsyncCheck(value, {
     validateAsync: options.validateAsync,
+    unavailableMessage: strings.validationUnavailable,
     debounce: options.validationDebounce ?? 0,
     isSkipped: own.some((issue) => issue.severity === 'error'),
     isEqual,
@@ -63,7 +64,14 @@ export function useFieldValidation<T>(
     { external: reported, isRevealed: reveal.isRevealed },
     strings,
   );
-  return { reveal, realtime, shown, isEmpty: isEmpty(value), setDraftIssue };
+  return {
+    reveal,
+    realtime,
+    shown,
+    isEmpty: isEmpty(value),
+    setDraftIssue,
+    retryValidation: check.retry,
+  };
 }
 
 /** The owner's error as the field's first issue, or none while it gives none. */

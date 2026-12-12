@@ -318,7 +318,7 @@ export function ChatComposer(given: ChatComposerProps) {
   const mentions = useMentions(props);
   const composerRef = useRef<MessageComposerHandle>(null);
   const progress = useChatProgress(options.conversationId);
-  const removals = useChatQueueRemovals();
+  const removals = useChatQueueRemovals(options.conversationId);
   const sendOptions = useChatSendOptions(options);
   const submission = resolveChatSubmission(props, sendOptions.steers);
   const hint = useChatComposerHint(options, sendOptions.shortcuts, submission.action);

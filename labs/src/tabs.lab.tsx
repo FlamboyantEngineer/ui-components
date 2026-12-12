@@ -352,7 +352,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="Rename, reorder and tab menu"
-      description="Double-click a tab or press F2 to rename it (names must be unique); drag a tab or press Alt+Arrow to move it; right-click or press Shift+F10 for its menu."
+      description="Press F2 or double-click to rename a tab. Enter or a click outside saves a unique name. Escape cancels. Drag or press Alt+Arrow to move it. Right-click or press Shift+F10 for its menu."
     >
       <MealTabs />
     </LabSection>

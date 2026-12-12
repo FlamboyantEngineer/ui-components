@@ -17,6 +17,7 @@ export const ROOTLESS = new Map([
   ['DropdownMenuRoot', 'pairs its trigger child with the dropdown menu'],
   ['DropdownMenuSub', 'pairs a dropdown menu item with its submenu'],
   ['DrawerTrigger', 'pairs its trigger child with a drawer'],
+  ['FieldMenus', 'provides menu settings to fields without rendering a DOM element'],
   ['FieldRestorePlace', "renders the field's restore button, whose element is the button's own"],
   ['Glyph', "draws an icon component, whose element is that component's own"],
   ['HeadingLevelContext', 'a context provider'],

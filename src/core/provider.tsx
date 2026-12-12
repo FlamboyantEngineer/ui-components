@@ -10,16 +10,17 @@ import {
   type SetStateAction,
   useCallback,
   useContext,
+  useInsertionEffect,
   useLayoutEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import { I18nProvider, RouterProvider, useLocale as useAriaLocale } from '../primitives/index.js';
 import { omitUndefined } from '../utils/omit-undefined.js';
 import { useIsClient } from '../utils/use-is-client.js';
-import { useLatest } from '../utils/use-latest.js';
 import { useShallowStable } from '../utils/use-shallow-stable.js';
-import { readStoredItem, useDelayedWrite } from './delayed-write.js';
+import { useDelayedWrite } from './delayed-write.js';
 import type { GlyphComponent, GlyphMap, GlyphName } from './glyph-types.js';
 import { composedDataSlot, mergeClassNames } from './hooks.js';
 import {
@@ -30,7 +31,12 @@ import {
   type MessageValues,
 } from './message-format.js';
 import { OverlayPresenceScope } from './overlay-presence.js';
-import { createMemoryStorage, type StoredRead, type UiStorage } from './storage.js';
+import {
+  createMemoryStorage,
+  readPersistentValue,
+  readStoredItem,
+  type UiStorage,
+} from './storage.js';
 import {
   type AnyStringModule,
   createTextSource,
@@ -381,7 +387,8 @@ export function Glyph({ icon: Component, className }: GlyphProps) {
 
 /**
  * State persisted through the provider storage adapter under `key`. Without a key it is plain state.
- * Changing the key or adapter reads the new store. Unreadable values fall back to `initialValue`.
+ * Changing the key or adapter expires the old setter and reads the new store. An unreadable
+ * value falls back to `initialValue`.
  * The server render and hydration show `initialValue`, then the stored value is read, so both agree.
  * With `writeDelay`, the adapter write follows the last change of a burst; `flush` writes it now.
  */
@@ -398,52 +405,50 @@ export function usePersistentState<T>(
   const storage = key === undefined || !isClient ? undefined : adapter;
   // Plain state does not belong to an adapter; persisted state belongs to both adapter and key. The
   // stored text read comes along, so a later read can tell whether the store changed since.
-  const read = (): StoredRead<T> => {
-    const fallback = () =>
-      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a function initial value is the lazy initializer for T
-      typeof initialValue === 'function' ? (initialValue as () => T)() : initialValue;
-    if (key === undefined || storage === undefined) return { value: fallback(), raw: null };
-    const raw = readStoredItem(storage, key);
-    if (raw === null) return { value: fallback(), raw };
-    try {
-      return { value: codec.parse(raw), raw };
-    } catch {
-      return { value: fallback(), raw };
-    }
-  };
-
-  const [state, setState] = useState(() => ({ key, storage, ...read() }));
+  const read = () => readPersistentValue({ storage, key }, initialValue, codec);
+  const [state, setState] = useState(() => ({ owner: { key, storage }, ...read() }));
   let current = state;
-  if (state.key !== key || state.storage !== storage) {
-    current = { key, storage, ...read() };
+  if (state.owner.key !== key || state.owner.storage !== storage) {
+    current = { owner: { key, storage }, ...read() };
     setState(current);
   }
 
-  const latestRef = useLatest({ ...current, codec, writeDelay, isEmpty, read });
-  const delayed = useDelayedWrite(current);
+  const { owner } = current;
+  const snapshot = { ...current, codec, writeDelay, isEmpty, read };
+  const latestRef = useRef<typeof snapshot | null>(null);
+  // Publish the committed owner before a child's layout effect can use its new setter.
+  // A suspended render leaves the previous owner active, even across a change of key.
+  useInsertionEffect(() => {
+    latestRef.current = snapshot;
+    return () => {
+      latestRef.current = null;
+    };
+  });
+  const delayed = useDelayedWrite(owner);
   // The last owner's pending change lands in its layout cleanup, after the new owner was read in
   // render. A new adapter over the same backing store then holds newer text than that read, so the
   // new owner reads again before paint and keeps what was written.
   useLayoutEffect(() => {
-    const { key, storage, raw, read } = latestRef.current;
-    if (key === undefined || storage === undefined || readStoredItem(storage, key) === raw) return;
-    setState({ key, storage, ...read() });
-  }, [key, storage, latestRef]);
+    const latest = latestRef.current;
+    if (latest && readStoredItem(owner) !== latest.raw) setState({ owner, ...latest.read() });
+  }, [owner]);
 
   const setValue = useCallback<Dispatch<SetStateAction<T>>>(
     (action) => {
-      const { key, storage, codec, value, writeDelay, isEmpty } = latestRef.current;
+      const latest = latestRef.current;
+      if (latest?.owner !== owner) return;
+      const { key, storage } = owner;
+      const { codec, value, writeDelay, isEmpty } = latest;
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a function action is the updater for T
       const next = typeof action === 'function' ? (action as (previous: T) => T)(value) : action;
-      latestRef.current.value = next;
+      latest.value = next;
       if (key !== undefined && storage !== undefined) {
         const encode = () => (isEmpty?.(next) ? null : codec.stringify(next));
-        const write = { storage, key, encode };
-        delayed.schedule(write, writeDelay);
+        delayed.schedule({ storage, key, encode }, writeDelay);
       }
-      setState({ key, storage, value: next, raw: latestRef.current.raw });
+      setState({ owner, value: next, raw: latest.raw });
     },
-    [latestRef, delayed],
+    [delayed, owner],
   );
 
   return [current.value, setValue, delayed.flush];

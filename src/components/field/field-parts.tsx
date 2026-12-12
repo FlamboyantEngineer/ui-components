@@ -1,7 +1,7 @@
 'use client';
 
 import { type ReactNode, useId } from 'react';
-import { HelpGlyph } from '../../core/glyphs.js';
+import { HelpGlyph, RefreshGlyph } from '../../core/glyphs.js';
 import { type ComponentHooks, createHooks } from '../../core/hooks.js';
 import type { ControlSize, Density } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
@@ -56,6 +56,7 @@ export const fieldHooks = createHooks(
     'control',
     'help',
     'help-tooltip',
+    'retry',
     'decoration',
     'description',
     'message',
@@ -189,6 +190,29 @@ export function FieldMessage({
     >
       {validation.message ? children : null}
     </div>
+  );
+}
+
+/** Offers the failed check again without editing the value. */
+export function FieldRetry({
+  label,
+  size,
+  onRetry,
+}: {
+  label: string;
+  size: ControlSize;
+  onRetry: () => void;
+}) {
+  const strings = useText(fieldStrings);
+  return (
+    <Button
+      icon={RefreshGlyph}
+      size={size}
+      label={strings.retryValidation(label)}
+      className={fieldHooks.slotClass('retry')}
+      preventFocusOnPress
+      onPress={onRetry}
+    />
   );
 }
 

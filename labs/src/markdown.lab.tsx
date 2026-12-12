@@ -294,6 +294,13 @@ mountLab(
       <StreamingDemo />
     </LabSection>
     <LabSection
+      title="Streaming fenced code"
+      description="These unfinished code samples contain a quoted fence. Both final lines stay literal."
+    >
+      <Markdown isStreaming source={'~~~md\n> ~~~\n123'} />
+      <Markdown isStreaming source={'~~~md\n> ~~~\n**bold'} />
+    </LabSection>
+    <LabSection
       title="Revised stream"
       description="Replace a paragraph with the next item in the preceding list."
     >

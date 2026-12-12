@@ -1,11 +1,11 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
-import type { Key } from '../../core/props.js';
 import type { ScaleInterval } from '../../utils/linear-scale.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import type { LinkedChartChannel } from './linked-channel.js';
 import { LinkedLineChart, type LinkedLineChartProps } from './linked-line-chart.js';
+import { getYAxisKey } from './linked-model.js';
 
 const grid = [0, 1, 2, 3, 4];
 const voltage: LinkedChartChannel = {
@@ -23,7 +23,10 @@ const current: LinkedChartChannel = {
   samples: grid.map((x) => ({ x, y: x / 4 - 0.5 })),
 };
 
-type Ranges = ReadonlyMap<Key, ScaleInterval>;
+type Ranges = ReadonlyMap<string, ScaleInterval>;
+
+const voltsKey = getYAxisKey(voltage, 'overlay');
+const ampsKey = getYAxisKey(current, 'overlay');
 
 function renderChart(props: Partial<LinkedLineChartProps> = {}) {
   const onYRangesChange = vi.fn<(ranges: Ranges) => void>();
@@ -94,11 +97,11 @@ it('UIC-CHART-15.8 slides only the axis under a Ctrl+drag, keeping its span', as
   // Down by a fifth of the plot: the values climb by a fifth of the span, 2 V.
   await dragTo(user, viewport, { x: start.x, y: start.y + (bottom - top) / 5 });
   await release(user, viewport);
-  const [low, high] = requireDefined(onYRangesChange.mock.lastCall)[0].get('v') ?? [0, 0];
+  const [low, high] = requireDefined(onYRangesChange.mock.lastCall)[0].get(voltsKey) ?? [0, 0];
   expect(low).toBeCloseTo(2);
   expect(high).toBeCloseTo(12);
   expect(axisLines()[1]?.textContent).toBe(amps);
-  expect(requireDefined(onYRangesChange.mock.lastCall)[0].has('i')).toBe(false);
+  expect(requireDefined(onYRangesChange.mock.lastCall)[0].has(ampsKey)).toBe(false);
 });
 
 it('UIC-CHART-15.8 snaps zero to the middle with a guide, and Alt drags freely', async () => {
@@ -109,7 +112,7 @@ it('UIC-CHART-15.8 snaps zero to the middle with a guide, and Alt drags freely',
   await press(user, viewport, start, '{Meta>}');
   // Zero starts at the bottom: moving it to 5 pixels below the middle reaches the snap.
   await dragTo(user, viewport, { x: start.x, y: start.y - (bottom - middle) + 5 });
-  const [low, high] = requireDefined(onYRangesChange.mock.lastCall)[0].get('v') ?? [0, 0];
+  const [low, high] = requireDefined(onYRangesChange.mock.lastCall)[0].get(voltsKey) ?? [0, 0];
   expect(low).toBeCloseTo(-5);
   expect(high).toBeCloseTo(5);
   const guide = requireDefined(document.querySelector('.ui-linked-line-chart__zero-guide'));
@@ -118,7 +121,7 @@ it('UIC-CHART-15.8 snaps zero to the middle with a guide, and Alt drags freely',
   await user.keyboard('{Alt>}');
   await dragTo(user, viewport, { x: start.x, y: start.y - (bottom - middle) + 4 });
   await dragTo(user, viewport, { x: start.x, y: start.y - (bottom - middle) + 5 });
-  const [free] = requireDefined(onYRangesChange.mock.lastCall)[0].get('v') ?? [0];
+  const [free] = requireDefined(onYRangesChange.mock.lastCall)[0].get(voltsKey) ?? [0];
   // Unsnapped, zero stays 5 pixels below the middle.
   expect(free).toBeCloseTo((-(bottom - (middle + 5)) / (bottom - top)) * 10);
   expect(document.querySelector('.ui-linked-line-chart__zero-guide')).not.toBeInTheDocument();
@@ -129,7 +132,7 @@ it('UIC-CHART-15.8 snaps zero to the middle with a guide, and Alt drags freely',
 it('UIC-CHART-15.8 snaps zero level with another axis’s zero', async () => {
   const user = userEvent.setup();
   // The current axis spans -1 to 3, so its zero sits a quarter of the way up.
-  const { onYRangesChange, viewport } = renderChart({ yRanges: new Map([['i', [-1, 3]]]) });
+  const { onYRangesChange, viewport } = renderChart({ yRanges: new Map([[ampsKey, [-1, 3]]]) });
   const { top, bottom } = plotBox();
   const level = bottom - (bottom - top) / 4;
   const start = gutterOf(0, bottom);
@@ -139,7 +142,7 @@ it('UIC-CHART-15.8 snaps zero level with another axis’s zero', async () => {
     Number(document.querySelector('.ui-linked-line-chart__zero-guide')?.getAttribute('y1')),
   ).toBeCloseTo(level);
   await release(user, viewport);
-  const [low, high] = requireDefined(onYRangesChange.mock.lastCall)[0].get('v') ?? [0, 0];
+  const [low, high] = requireDefined(onYRangesChange.mock.lastCall)[0].get(voltsKey) ?? [0, 0];
   expect(low).toBeCloseTo(-2.5);
   expect(high).toBeCloseTo(7.5);
 });
@@ -157,7 +160,7 @@ it('UIC-CHART-15.8 leaves a Ctrl+drag on a gutter to the plot unless the host al
 
 it('UIC-CHART-15.9 opens an axis’s own menu on its gutter', async () => {
   const user = userEvent.setup();
-  const { onYRangesChange, viewport } = renderChart({ yRanges: new Map([['v', [2, 12]]]) });
+  const { onYRangesChange, viewport } = renderChart({ yRanges: new Map([[voltsKey, [2, 12]]]) });
   const at = gutterOf(0, 60);
   fireEvent.contextMenu(viewport, { clientX: at.x, clientY: at.y });
   const menu = await screen.findByRole('menu');
@@ -166,7 +169,7 @@ it('UIC-CHART-15.9 opens an axis’s own menu on its gutter', async () => {
     .map((item) => item.textContent);
   expect(names).toEqual(['Center zero', 'Align zero with Current (A)', 'Reset axis']);
   await user.click(within(menu).getByRole('menuitem', { name: 'Center zero' }));
-  expect(requireDefined(onYRangesChange.mock.lastCall)[0].get('v')).toEqual([-5, 5]);
+  expect(requireDefined(onYRangesChange.mock.lastCall)[0].get(voltsKey)).toEqual([-5, 5]);
 });
 
 it('UIC-CHART-15.9 resets one axis from its menu and offers no zero action on a zoom-only chart', async () => {
@@ -174,9 +177,9 @@ it('UIC-CHART-15.9 resets one axis from its menu and offers no zero action on a 
   const { onYRangesChange, viewport } = renderChart({
     allowsYPan: false,
     allowsYZoom: true,
-    yRanges: new Map<Key, ScaleInterval>([
-      ['v', [2, 4]],
-      ['i', [0, 1]],
+    yRanges: new Map<string, ScaleInterval>([
+      [voltsKey, [2, 4]],
+      [ampsKey, [0, 1]],
     ]),
   });
   const at = gutterOf(1, 60);
@@ -188,7 +191,7 @@ it('UIC-CHART-15.9 resets one axis from its menu and offers no zero action on a 
       .map((item) => item.textContent),
   ).toEqual(['Reset axis']);
   await user.click(within(menu).getByRole('menuitem', { name: 'Reset axis' }));
-  expect([...requireDefined(onYRangesChange.mock.lastCall)[0].keys()]).toEqual(['v']);
+  expect([...requireDefined(onYRangesChange.mock.lastCall)[0].keys()]).toEqual([voltsKey]);
 });
 
 it('UIC-CHART-15.9 opens the x axis menu below the plot and the data menu inside it', async () => {
@@ -226,7 +229,7 @@ it('UIC-CHART-15.9 keeps every axis action in the keyboard’s plot menu', async
   await user.click(await screen.findByRole('menuitem', { name: 'Current (A)' }));
   await user.click(await screen.findByRole('menuitem', { name: 'Align zero with Voltage (V)' }));
   // The voltage zero sits at the bottom, so the current axis's zero moves there: -0 to 2.
-  const [low, high] = requireDefined(onYRangesChange.mock.lastCall)[0].get('i') ?? [1, 1];
+  const [low, high] = requireDefined(onYRangesChange.mock.lastCall)[0].get(ampsKey) ?? [1, 1];
   expect(low).toBeCloseTo(0);
   expect(high).toBeCloseTo(2);
 });

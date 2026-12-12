@@ -56,6 +56,10 @@ export interface FieldStrings {
   valueRequired: string;
   /** The message of a field whose value is being checked. */
   validating: string;
+  /** A check failed before it could decide whether the value is valid. */
+  validationUnavailable: string;
+  /** Names the retry button for a failed check. */
+  retryValidation: (label: string) => string;
   /** The message of a text shorter than its minimum length. */
   tooShort: (minLength: number) => string;
   /** The message of a text longer than its maximum length. */
@@ -78,6 +82,8 @@ export interface FieldStrings {
   quantityUnreadable: (units: string) => string;
   /** The message of typed text that is no decimal number. */
   decimalUnreadable: string;
+  /** No decimal satisfies the field's bounds, step and scale together. */
+  decimalNoValues: string;
   /** The message of typed text that is no number, such as digits grouped as no locale groups them. */
   numberUnreadable: string;
   /** The message of a masked value that leaves slots of its mask empty. */
@@ -258,6 +264,7 @@ export const fieldStrings = defineStrings<FieldStrings>(english, {
   tooLong: (maxLength) => ({ maxLength }),
   restoreValue: (label) => ({ label }),
   fieldHelp: (label) => ({ label }),
+  retryValidation: (label) => ({ label }),
   fieldActions: (label) => ({ label }),
   rangeUnderflow: (minimum) => ({ minimum }),
   quantityUnreadable: (units) => ({ units }),

@@ -43,29 +43,39 @@ function summarize(part: ChatPart): string {
   }
 }
 
-function LabPart({ part, responses }: { part: ChatPart; responses?: LabResponses | undefined }) {
+function LabPart({
+  messageId,
+  part,
+  responses,
+}: {
+  messageId: string;
+  part: ChatPart;
+  responses?: LabResponses | undefined;
+}) {
   const scope = useId();
   if (part.type === 'text') return <p data-lab-part="text">{part.text}</p>;
   if (part.type === 'tool-call') {
     const { type: _type, ...call } = part;
+    const target = { messageId, partId: part.id };
     return (
       <ChatToolCall
         {...call}
         id={`${scope}-${call.id}`}
-        onApprove={responses && (() => responses.onApprove(part.id))}
-        onDeny={responses && ((reason) => responses.onDeny(part.id, reason))}
-        onAlwaysAllow={responses && (() => responses.onAlwaysAllow(part.id))}
+        onApprove={responses && (() => responses.onApprove(target))}
+        onDeny={responses && ((reason) => responses.onDeny(target, reason))}
+        onAlwaysAllow={responses && (() => responses.onAlwaysAllow(target))}
       />
     );
   }
   if (part.type === 'question') {
     const { type: _type, ...card } = part;
+    const target = { messageId, partId: part.id };
     return (
       <ChatQuestion
         {...card}
         id={`${scope}-${card.id}`}
-        onSubmit={responses && ((answers) => responses.onAnswerQuestion(part.id, answers))}
-        onDismiss={responses && (() => responses.onDismissQuestion(part.id))}
+        onSubmit={responses && ((answers) => responses.onAnswerQuestion(target, answers))}
+        onDismiss={responses && (() => responses.onDismissQuestion(target))}
       />
     );
   }
@@ -93,7 +103,7 @@ export function LabMessage({
       onRetry={responses && (() => responses.onRetry(message.id))}
     >
       {message.parts.map((part, index) => (
-        <LabPart key={part.id ?? index} part={part} responses={responses} />
+        <LabPart messageId={message.id} key={part.id ?? index} part={part} responses={responses} />
       ))}
     </ChatMessage>
   );

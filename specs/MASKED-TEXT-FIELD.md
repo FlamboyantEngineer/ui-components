@@ -1,6 +1,6 @@
 # Masked Text Field
 
-`MaskedTextField` is a [Text Field](TEXT-FIELD.md) with a fixed token mask, such as `(999) 999-9999` or `AAA-9999`, for text whose shape is known: its value is the raw characters the mask's slots hold, and the input shows them formatted with the mask's literal separators. It takes the text field's props but those of a multiline, completing, counted or revealed field, so it has a label and layout, validation, dirty state and restore, undo and redo, and the field menu. The mask only shapes the text: what the characters mean (a country's phone numbers, a checksum) is the host's to validate. The mask code lives in its own module, so a plain `TextField` does not carry it.
+`MaskedTextField` is a [Text Field](TEXT-FIELD.md) with a fixed token mask, such as `(999) 999-9999` or `AAA-9999`, for text whose shape is known: its value is the raw characters the mask's slots hold, and the input shows them formatted with the mask's literal separators. It takes the text field's props but those of a multiline, completing, counted or revealed field, so it has a label and layout, validation, dirty state and restore, undo and redo, and an optional field menu. The mask only shapes the text: what the characters mean (a country's phone numbers, a checksum) is the host's to validate. The mask code lives in its own module, so a plain `TextField` does not carry it.
 
 ## UIC-MASKED-TEXT-FIELD-1 - Mask and values
 

@@ -6,6 +6,7 @@ import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { PlusGlyph } from '../../core/glyphs.js';
 import type { Key } from '../../core/props.js';
+import { FieldMenus } from '../field/menus/index.js';
 import { SelectField, type SelectFieldOption } from './select-field.js';
 
 const fruit: SelectFieldOption[] = [
@@ -166,7 +167,11 @@ describe('SelectField chips', () => {
         />
       );
     }
-    const { unmount } = render(<Picked />);
+    const { unmount } = render(
+      <FieldMenus>
+        <Picked />
+      </FieldMenus>,
+    );
     // Without showRestoreButton the markers draw no buttons; the menu still puts each value back.
     expect(screen.queryByRole('button', { name: 'Restore Apple' })).not.toBeInTheDocument();
     const select = screen.getByRole('button', { name: /Fruit/ });
@@ -182,7 +187,11 @@ describe('SelectField chips', () => {
     ).toEqual(['Clear', 'Reset', 'Restore Apple']);
     await user.keyboard('{Escape}');
     unmount();
-    render(<Picked changeLayout="hidden" />);
+    render(
+      <FieldMenus>
+        <Picked changeLayout="hidden" />
+      </FieldMenus>,
+    );
     await chooseFieldMenuItem(user, screen.getByRole('button', { name: /Fruit/ }), 'Restore Apple');
     expect(onCommit).toHaveBeenLastCalledWith(['apple', 'plum']);
   });

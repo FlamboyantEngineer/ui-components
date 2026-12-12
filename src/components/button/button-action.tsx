@@ -14,6 +14,7 @@ import { isThenable } from '../../utils/is-thenable.js';
 import type { ElementRender } from '../../utils/render-element.js';
 import { useActiveAfter } from '../../utils/use-delayed-flag.js';
 import type { ButtonProps, ButtonRenderState } from './button.js';
+import type { ButtonStateProps } from './button-state.js';
 import { type PendingAction, runPendingAction } from './pending-action.js';
 
 /** The pending lifecycle shared by buttons and controls that run work. */
@@ -65,39 +66,41 @@ export function usePendingAction({
   return { pending, run, isBusy: () => running.current || pending };
 }
 
+type ClickAdmission = 'pressed' | 'admitted' | null;
+
 /**
  * Draws a submit or reset button that keeps its type while pending and cancels the native
  * activation of a click that arrives while `isBusy`, unless it is the click of the press that
- * started the action (`isAdmitted`). React Aria turns a pending submit button into a plain one,
+ * started the action (`admitted`). React Aria turns a pending submit button into a plain one,
  * which in a browser lands before the click that started the action submits; a click guard instead
  * lets that click submit and refuses the repeats, also during `pendingDelay`. Space presses before
  * its click, so the action is already running when that click arrives.
  */
 function useActivationGuard(
   type: 'submit' | 'reset',
-  guard: { isBusy: () => boolean; admitted: RefObject<boolean> },
+  guard: { isBusy: () => boolean; admission: RefObject<ClickAdmission> },
   render: ButtonProps['render'],
 ): ElementRender<'button', ButtonRenderState> {
-  // The admission is for the click of the press that started the action. Enter clicks before it
-  // presses, so its admission finds no click to admit: a new key or pointer press ends it, since
-  // the timer that would can run after input a busy browser has already queued.
-  const endAdmission = () => {
-    guard.admitted.current = false;
+  // Enter clicks before the press ends, Space afterwards. Only a press still waiting for
+  // its click can admit one once the action starts.
+  const beginPress = () => {
+    guard.admission.current = guard.isBusy() ? null : 'pressed';
   };
   return (props, state) => {
     const guarded = {
       ...props,
       type,
       onKeyDownCapture: (event: KeyboardEvent<HTMLButtonElement>) => {
-        endAdmission();
+        beginPress();
         props.onKeyDownCapture?.(event);
       },
       onPointerDownCapture: (event: PointerEvent<HTMLButtonElement>) => {
-        endAdmission();
+        beginPress();
         props.onPointerDownCapture?.(event);
       },
       onClick: (event: MouseEvent<HTMLButtonElement>) => {
-        if (guard.isBusy() && !guard.admitted.current) event.preventDefault();
+        if (guard.isBusy() && guard.admission.current !== 'admitted') event.preventDefault();
+        guard.admission.current = null;
         props.onClick?.(event);
       },
     };
@@ -119,19 +122,19 @@ export function useButtonAction({
   type,
   render,
   href,
-}: ButtonProps) {
+}: ButtonStateProps & ButtonActionProps) {
   const { pending, run, isBusy } = usePendingAction({ isPending, isDisabled, onError });
   const showsPending = useActiveAfter(pending, pendingDelay);
   // The press that starts an action admits the click it dispatches in the same task, and no other.
-  const admitted = useRef(false);
+  const admission = useRef<ClickAdmission>(null);
   const handlePress = useCallback(
     (event: PressEvent) => {
       const wasBusy = isBusy();
       run(onPress ? () => onPress(event) : undefined);
-      if (wasBusy || !isBusy()) return;
-      admitted.current = true;
+      if (wasBusy || !isBusy() || admission.current !== 'pressed') return;
+      admission.current = 'admitted';
       setTimeout(() => {
-        admitted.current = false;
+        admission.current = null;
       });
     },
     [run, isBusy, onPress],
@@ -139,7 +142,7 @@ export function useButtonAction({
   const submits = !isDisabled && (type === 'submit' || type === 'reset');
   const guarded = useActivationGuard(
     type === 'reset' ? 'reset' : 'submit',
-    { isBusy, admitted },
+    { isBusy, admission },
     render,
   );
   return {

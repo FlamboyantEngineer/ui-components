@@ -210,3 +210,17 @@ describe('Table edit history', { timeout: 15_000 }, () => {
     ]);
   });
 });
+
+it('UIC-TABLE-17.1 UIC-TABLE-17.3 reconnects undo to current rows after a disconnected edit', async () => {
+  const user = userEvent.setup();
+  const { rerender } = render(<Sheet />);
+  await editCell(user, cell('Apple', 'count'), '5');
+  rerender(<Sheet editHistory={undefined} />);
+  await user.click(button('Undo'));
+  expect(cell('Apple', 'count')).toHaveTextContent('5');
+  await editCell(user, cell('Pear', 'count'), '7');
+  rerender(<Sheet />);
+  await user.click(button('Undo'));
+  expect(cell('Apple', 'count')).toHaveTextContent('1');
+  expect(cell('Pear', 'count')).toHaveTextContent('7');
+});

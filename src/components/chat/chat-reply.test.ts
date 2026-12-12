@@ -65,8 +65,12 @@ describe('Reader responses', () => {
       { type: 'question', status: 'dismissed', answers: [] },
     ]);
     const dismissal: ChatReaderResponse = { type: 'question', status: 'dismissed', answers: [] };
-    expect(findAwaitingMessage([reply], 'card', dismissal)).toBe(0);
-    expect(findAwaitingMessage([reply], 'done', dismissal)).toBe(-1);
+    expect(findAwaitingMessage([reply], { messageId: reply.id, partId: 'card' }, dismissal)).toBe(
+      reply,
+    );
+    expect(
+      findAwaitingMessage([reply], { messageId: reply.id, partId: 'done' }, dismissal),
+    ).toBeUndefined();
   });
 
   it('UIC-CHAT-12.6 builds the reader message and lists their prompts', () => {

@@ -1,3 +1,5 @@
+import type { PersistentStateCodec } from './provider.js';
+
 /**
  * Where components persist layout state (panel sizes, column widths, collapsed sections).
  * The library never touches browser storage itself; a host passes an adapter to `UiProvider`.
@@ -60,8 +62,42 @@ export function createSafeStorage(storage: UiStorage): UiStorage {
   return safe;
 }
 
+/** One lifetime of a state value, plain or persisted under a storage key. */
+export interface StorageOwner {
+  storage: UiStorage | undefined;
+  key: string | undefined;
+}
+
 /** A persisted value as read, with the stored text it came from (`null` when nothing was stored). */
-export interface StoredRead<T> {
+interface StoredRead<T> {
   value: T;
   raw: string | null;
+}
+
+/** The stored text under `key`, or `null` when there is none or the adapter throws (blocked storage). */
+export function readStoredItem({ storage, key }: StorageOwner): string | null {
+  if (key === undefined || storage === undefined) return null;
+  try {
+    return storage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+// Preserve the stored text so a delayed write during an adapter change can be detected.
+export function readPersistentValue<T>(
+  owner: StorageOwner,
+  initialValue: T | (() => T),
+  codec: PersistentStateCodec<T>,
+): StoredRead<T> {
+  const fallback = () =>
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a function initial value is the lazy initializer for T
+    typeof initialValue === 'function' ? (initialValue as () => T)() : initialValue;
+  const raw = readStoredItem(owner);
+  if (raw === null) return { value: fallback(), raw };
+  try {
+    return { value: codec.parse(raw), raw };
+  } catch {
+    return { value: fallback(), raw };
+  }
 }

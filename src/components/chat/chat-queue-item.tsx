@@ -24,6 +24,7 @@ interface ChatQueueItemProps {
   position: number;
   isEditing: boolean;
   isSteering: boolean;
+  isRemoving: boolean;
   isSteerDisabled: boolean;
   reorder: ChatQueueReorder;
   onSteer: (() => CallbackResult) | undefined;
@@ -45,6 +46,7 @@ function QueueActions(props: ChatQueueItemProps) {
           size="sm"
           className={hooks.slotClass('queue-steer')}
           isDisabled={isSteerDisabled}
+          isPending={props.isSteering}
           pendingDelay={chatProgressDelay}
           onError={onError}
           onPress={onSteer}
@@ -56,6 +58,7 @@ function QueueActions(props: ChatQueueItemProps) {
       {onRemove ? (
         <Button
           ref={registerRemove}
+          isPending={props.isRemoving}
           icon={DeleteGlyph}
           variant="ghost"
           label={strings.chatRemoveQueued(position)}

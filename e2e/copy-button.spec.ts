@@ -139,3 +139,9 @@ test('UIC-CLIPBOARD-1.3 copies a note as rich text from the host', async ({
   await page.getByRole('button', { name: 'Copy the note as rich text' }).click();
   await expect(page.locator('[data-lab-output="rich-copy"]')).toHaveText(/^(rich|text)$/);
 });
+
+test('UIC-CLIPBOARD-1.4 drops a cancelled fallback after a newer copy', async ({ page, lab }) => {
+  await lab.open('copy-button');
+  await page.getByRole('button', { name: 'Simulate a cancelled rich copy' }).click();
+  await expect(page.locator('[data-lab-output="remaining-copy"]')).toHaveText('Latest');
+});
