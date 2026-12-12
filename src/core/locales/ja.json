@@ -178,6 +178,8 @@
   "scrollForward": "次へスクロール",
   "moreItems": "ほか {count} 件",
   "addTab": "タブを追加",
+  "closeOtherTabs": "他のタブを閉じる",
+  "closeAllTabs": "すべてのタブを閉じる",
   "panelPanes": "{panel}のペイン",
   "collapsePanel": "{panel}を折りたたむ",
   "expandPanel": "{panel}を展開",

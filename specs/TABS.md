@@ -55,6 +55,13 @@ Verification: `src/components/tabs/tab-list.test.tsx`, `e2e/tabs-composition.spe
 Implementation: `src/components/tabs/tab-list.tsx`
 Verification: `src/components/tabs/tabs.test.tsx`
 
+### UIC-TABS-1.8 - Filling a sized container
+
+`Tabs` shall publish `data-layout` on the root. The default `content` leaves panels sized by their contents. With `layout="fill"` the reference stylesheet fills a sized container, lets a flex child shrink in both dimensions and gives the unpadded panel the remaining space. Overflow scrolls inside that panel while the tab strip stays in place. A child that manages its own scrolling can occupy the panel's full height. See the [integration example](../docs/HOST-COMPOSITIONS.md#tabs-in-a-sized-pane).
+
+Implementation: `src/components/tabs/tabs.tsx`, `labs/reference/tabs.css`
+Verification: `src/components/tabs/tab-removal.test.tsx`, `e2e/tabs-fill.spec.ts`
+
 ## UIC-TABS-2 - Behaviour
 
 ### UIC-TABS-2.1 - Pointer and keyboard selection
@@ -110,7 +117,7 @@ Verification: `src/components/tabs/tab-list.test.tsx`, `e2e/tabs.spec.ts`
 
 ### UIC-TABS-2.8 - Removable and added tabs
 
-With `onRemove` every tab with an `id` shall draw a close mark in a `ui-tabs__remove` slot and announce `Delete` in `aria-keyshortcuts` (UIC-TABS-3.6). Pressing the mark with a pointer calls `onRemove` with the tab's `id`, without selecting or focusing the tab; the mark is hidden from assistive technology because Delete or Backspace on the focused tab does the same from the keyboard. Delete or Backspace with Alt, Control, Meta or Shift, or during a text composition, is left to the browser and the system and removes nothing. The caller removes the tab, and focus moves to a neighbouring tab. When the selected tab leaves the list, by these actions or otherwise, the list selects the tab that followed it, else the one before it (enabled tabs only), through the selection, so `onSelectionChange` reports it once whether the selection is controlled or not and its panel shows; a selected key the list never held selects the first enabled tab without reporting it (a controlled one stays, UIC-TABS-2.1). It asks once for each change of the tabs. When the last tab closes while focus was in the list, focus moves to the add button, else to the list, without scrolling the page. A list that was not holding focus takes none: hydrating a server-rendered list, whose tabs React Aria rebuilds for one commit, leaves focus where it was. With `onAdd` the list draws a `ui-tabs__add` [Icon Button](BUTTON.md) (`plus`, named by the provider's `addTab` string) after the tabs, in a `ui-tabs__bar` element, that calls it.
+With `onRemove` or `onRemoveTabs` every removable tab with an `id` (UIC-TABS-3.12) shall draw a close mark in a `ui-tabs__remove` slot and announce `Delete` in `aria-keyshortcuts` (UIC-TABS-3.6). Pressing the mark with a pointer requests removal through `onRemoveTabs` or calls `onRemove` with the tab's `id`, without selecting or focusing the tab; the mark is hidden from assistive technology because Delete or Backspace on the focused tab does the same from the keyboard. Delete or Backspace with Alt, Control, Meta or Shift, or during a text composition, is left to the browser and the system and removes nothing. The caller removes the tab, and focus moves to a neighbouring tab. When the selected tab leaves the list, by these actions or otherwise, the list selects the tab that followed it, else the one before it (enabled tabs only), through the selection, so `onSelectionChange` reports it once whether the selection is controlled or not and its panel shows; a selected key the list never held selects the first enabled tab without reporting it (a controlled one stays, UIC-TABS-2.1). It asks once for each change of the tabs. When the last tab closes while focus was in the list, focus moves to the add button, else to the list, without scrolling the page. A list that was not holding focus takes none: hydrating a server-rendered list, whose tabs React Aria rebuilds for one commit, leaves focus where it was. With `onAdd` the list draws a `ui-tabs__add` [Icon Button](BUTTON.md) (`plus`, named by the provider's `addTab` string) after the tabs, in a `ui-tabs__bar` element, that calls it.
 
 Implementation: `src/components/tabs/tabs.tsx`, `src/components/tabs/tab-list.tsx`, `src/components/tabs/tab-selection.ts`, `labs/reference/tabs.css`
 Verification: `src/components/tabs/tab-list.test.tsx`, `e2e/tabs.spec.ts`
@@ -154,14 +161,14 @@ Verification: `src/components/tabs/tab-reorder.test.tsx`, `e2e/tabs.spec.ts`
 
 ### UIC-TABS-3.5 - Tab menu
 
-With `getMenuItems`, every enabled tab that has an `id` shall open a [Context Menu](CONTEXT-MENU.md) of the entries `getMenuItems(key, standard)` returns: a secondary click focuses the tab and opens it at the pointer, a long touch opens it at the touch point, and the Context Menu key or Shift+F10 below the tab; closing it returns focus to where it was. `standard` holds an entry for each action the list takes, in groups separated by rules: `rename` (the provider's `rename` string, opening the name field), `duplicate` (`duplicate`, calling `onDuplicate` with the tab's `id`), `move-backward` and `move-forward` (`moveItem` with `left` and `right`, mirrored right to left, or `up` and `down` in a vertical list; disabled at either end; calling `reorder.onMove`) and `delete` (`delete`, in the danger tone, calling `onRemove`). The owner returns them as they are, changed (for example disabled), reordered or with its own entries. The standard entries have the `edit`, `copy`, arrow and `delete` glyphs; `menuIcons` sets them by action name ([UIC-MENU-6.1](MENU.md#uic-menu-61---action-icon-maps)), `null` leaving an action without one, and they still act as described.
+With `getMenuItems` or `onRemoveTabs` (UIC-TABS-3.12), every enabled tab that has an `id` shall open a [Context Menu](CONTEXT-MENU.md) of the standard entries or the entries `getMenuItems(key, standard)` returns: a secondary click focuses the tab and opens it at the pointer, a long touch opens it at the touch point, and the Context Menu key or Shift+F10 below the tab; closing it returns focus to where it was. `standard` holds an entry for each action the list takes, in groups separated by rules: `rename` (the provider's `rename` string, opening the name field), `duplicate` (`duplicate`, calling `onDuplicate` with the tab's `id`), `move-backward` and `move-forward` (`moveItem` with `left` and `right`, mirrored right to left, or `up` and `down` in a vertical list; disabled at either end; calling `reorder.onMove`) and `delete` (`delete`, in the danger tone, calling `onRemove`) or the close actions of UIC-TABS-3.12. The owner returns them as they are, changed (for example disabled), reordered or with its own entries. The standard entries have the `edit`, `copy`, arrow and `delete` glyphs; `menuIcons` sets them by action name ([UIC-MENU-6.1](MENU.md#uic-menu-61---action-icon-maps)), `null` leaving an action without one, and they still act as described.
 
 Implementation: `src/components/tabs/tab-menu.tsx`, `src/components/tabs/tab.tsx`, `src/components/context-menu/context-menu.tsx`
 Verification: `src/components/tabs/tab-menu.test.tsx`, `e2e/tabs.spec.ts`
 
 ### UIC-TABS-3.6 - Announced keys
 
-Every tab that has an `id` shall announce in `aria-keyshortcuts` the keys its list takes, in this order: `Delete` with `onRemove`, `F2` with `onRename`, `Alt+ArrowLeft Alt+ArrowRight` (or `Alt+ArrowUp Alt+ArrowDown` in a vertical list) with `reorder`, and `Shift+F10` with `getMenuItems`.
+Every tab that has an `id` shall announce in `aria-keyshortcuts` the keys its list takes, in this order: `Delete` for removable tabs with `onRemove` or `onRemoveTabs`, `F2` with `onRename`, `Alt+ArrowLeft Alt+ArrowRight` (or `Alt+ArrowUp Alt+ArrowDown` in a vertical list) with `reorder`, and `Shift+F10` with `getMenuItems` or `onRemoveTabs`.
 
 Implementation: `src/components/tabs/tab-list.tsx`, `src/components/tabs/tab.tsx`
 Verification: `src/components/tabs/tab-menu.test.tsx`, `e2e/tabs.spec.ts`
@@ -182,7 +189,7 @@ Verification: `src/components/tabs/tab-rename-eligibility.test.tsx`, `e2e/tabs.s
 
 ### UIC-TABS-3.9 - A tab menu that stays current
 
-An open tab menu shall follow the list as it changes: it lists the entries `getMenuItems` returns for the tab now, so an action the list stops taking leaves the menu and a move's disabled state follows the current order, and it closes once its tab leaves the list, turns disabled (through `Tabs` `isDisabled`, `disabledKeys` or the tab's own `isDisabled`) or the list drops `getMenuItems`. A standard entry runs only while its tab is in the list and enabled, with the list's current callback, and a move is worked out from the order when it runs. An update that changes nothing the menu shows keeps it open with its focus.
+An open tab menu shall follow the list as it changes: it lists the entries `getMenuItems` returns for the tab now, so an action the list stops taking leaves the menu and a move's disabled state follows the current order, and it closes once its tab leaves the list, turns disabled (through `Tabs` `isDisabled`, `disabledKeys` or the tab's own `isDisabled`) or the list no longer has a menu. A standard entry runs only while its tab is in the list and enabled, with the list's current callback, and a move is worked out from the order when it runs. An update that changes nothing the menu shows keeps it open with its focus.
 
 Implementation: `src/components/tabs/tab-menu.tsx`, `src/components/tabs/tab-actions.ts`, `src/components/tabs/tab-list.tsx`
 Verification: `src/components/tabs/tab-menu-changes.test.tsx`, `e2e/tabs.spec.ts`
@@ -200,6 +207,17 @@ Verification: `src/components/tabs/tab-rename-presentation.test.tsx`, `e2e/tabs.
 
 Implementation: `src/components/tabs/tab-list.tsx`, `src/components/tabs/tab-list-parts.tsx`, `src/components/tabs/tab-action-room.ts`, `src/components/tabs/tab-list-layout.ts`, `src/components/tabs/tab-bar.tsx`
 Verification: `src/components/tabs/tab-list-parts.test.tsx`, `e2e/tabs-inline-actions.spec.ts`
+
+### UIC-TABS-3.12 - Closing tabs together
+
+`TabsList.onRemoveTabs` shall enable a tab menu with three standard actions in place of Delete. Their IDs are `close`, `close-others` and `close-all`, named by the provider's `close`, `closeOtherTabs` and `closeAllTabs` strings. Close has the close glyph. The other two have no default icon. The host can change the entries through `getMenuItems` and `menuIcons` as in UIC-TABS-3.5.
+
+Each request shall call `onRemoveTabs` once with a `TabRemoval` of `{ type, key, keys }`. The action ID is `type`, the tab that opened the menu is `key`, and `keys` lists the affected original IDs in the current list order, including tabs in overflow. A direct close mark, Delete or Backspace on a tab requests `close` with that tab as `key`. If both handlers are supplied, only `onRemoveTabs` runs. The host owns the collection and applies the removal.
+
+Only enabled tabs with an explicit `id` can be closed. A `TabsTrigger` with `isPinned` or `isRemovable={false}` keeps its selection and menu capabilities but omits its close mark and Delete shortcut and rejects all removal, including through `onRemove`. Close affects the target, Close others excludes the target and Close all includes every eligible tab. Entries with no eligible tabs are disabled. Open menus and actions use current eligibility (UIC-TABS-3.9). Selection follows UIC-TABS-2.8. If the menu's tab leaves, lost focus returns to the selected tab, then the add button or list when no enabled tab remains. Focus moved elsewhere stays there.
+
+Implementation: `src/components/tabs/tab-removal.ts`, `src/components/tabs/use-tab-actions.ts`, `src/components/tabs/tab-menu.tsx`, `src/components/tabs/tab-list.tsx`, `src/components/tabs/tab.tsx`, `src/components/tabs/tab-selection.ts`
+Verification: `src/components/tabs/tab-removal.test.tsx`, `e2e/tabs-fill.spec.ts`
 
 ## Hooks
 
@@ -224,6 +242,9 @@ Verification: `src/components/tabs/tab-list-parts.test.tsx`, `e2e/tabs-inline-ac
 | `ui-tabs__rename-input`  | slot      |                          | The name field of a tab being renamed.                                                   |
 | `ui-tabs__rename-error`  | slot      |                          | The message of a refused name.                                                           |
 | `ui-tabs__panel`         | slot      | `tabs-content`           | One `TabsContent` (`role="tabpanel"`).                                                   |
+| `data-layout`            | attribute | `content`, `fill`        | The space allocated to the list and panel on the root.                                   |
+| `data-pinned`            | state     | `true`                   | A pinned tab.                                                                            |
+| `data-removable`         | state     | `true`                   | A tab with a close mark.                                                                 |
 | `data-size`              | attribute | `sm`, `md`, `lg`         | Tab block size, on the root.                                                             |
 | `data-orientation`       | attribute | `horizontal`, `vertical` | Layout and arrow-key axis, on the root, the bar and the list (React Aria).               |
 | `data-inline-actions`    | state     | `true`                   | The bar contains independent action parts; its reference layout fills the available row. |

@@ -22,6 +22,7 @@ import {
   VerticalReorderTabs,
 } from './tabs-cases.js';
 import { TabsCompositionCases } from './tabs-composition-cases.js';
+import { FillTabs } from './tabs-fill.js';
 import { InlineActionTabs } from './tabs-inline-actions.js';
 
 const sizes = ['sm', 'md', 'lg'] as const;
@@ -314,6 +315,12 @@ mountLab(
       description="Press a tab's close mark, or Delete on a focused tab, to remove it; the add button appends one. The host only removes the tab: removing the selected one selects the tab after it, else the one before. Alt, Control, Meta or Shift with Delete or Backspace removes nothing."
     >
       <EditableTabs />
+    </LabSection>
+    <LabSection
+      title="Fill and close tabs"
+      description="The panel scrolls under its fixed list. Right-click a tab or press Shift+F10 to close one, the others or all. Start is pinned, Guide always stays open and Archive is disabled."
+    >
+      <FillTabs />
     </LabSection>
     <LabSection
       title="Disabled close marks"

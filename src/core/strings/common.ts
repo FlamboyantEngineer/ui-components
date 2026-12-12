@@ -76,6 +76,10 @@ export interface CommonStrings {
   moreItems: (count: number) => string;
   /** Names the button that adds a tab. */
   addTab: string;
+  /** Closes the other removable tabs in a list. */
+  closeOtherTabs: string;
+  /** Closes all removable tabs in a list. */
+  closeAllTabs: string;
   /** Names the toolbar of a docked panel's pane launchers, from the panel's label. */
   panelPanes: (panel: string) => string;
   /** Names the button that collapses a docked panel to its launchers, from the panel's label. */

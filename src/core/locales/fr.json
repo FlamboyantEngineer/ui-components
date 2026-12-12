@@ -178,6 +178,8 @@
   "scrollForward": "Défiler vers l’avant",
   "moreItems": "{count, plural, one {# élément de plus} other {# éléments de plus}}",
   "addTab": "Ajouter un onglet",
+  "closeOtherTabs": "Fermer les autres",
+  "closeAllTabs": "Tout fermer",
   "panelPanes": "Volets de {panel}",
   "collapsePanel": "Réduire {panel}",
   "expandPanel": "Développer {panel}",

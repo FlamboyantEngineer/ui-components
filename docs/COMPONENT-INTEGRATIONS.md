@@ -148,3 +148,29 @@ Escape returns to the available trigger. An outside press can move focus elsewhe
 ## Offer Copy without an observer
 
 Replace `onCopy={() => {}}` with `<Chat {...chatProps} allowsCopy />`. Supply `onCopy={recordCopy}` only when the host needs notification. Existing callbacks still enable Copy by default. [See message actions](../labs/chat.html).
+
+## Fill a bounded tab area and close tabs together
+
+Replace the panel sizing and padding overrides with `layout="fill"`. Instead of reconstructing the list of removable tabs in a custom menu, apply the keys from a single request.
+
+```tsx
+<Tabs layout="fill">
+  <TabsList
+    aria-label="Pages"
+    onRemoveTabs={({ keys }) => setPages((open) => open.filter((p) => !keys.includes(p.id)))}
+  >
+    {pages.map((p) => (
+      <TabsTrigger key={p.id} id={p.id} isPinned={p.pinned} isRemovable={p.canClose}>
+        {p.title}
+      </TabsTrigger>
+    ))}
+  </TabsList>
+  {pages.map((p) => (
+    <TabsContent key={p.id} id={p.id}>
+      {p.view}
+    </TabsContent>
+  ))}
+</Tabs>
+```
+
+The parent supplies a bounded size. The callback receives `type` (`close`, `close-others` or `close-all`), the source `key` and eligible `keys` in order. Disabled, pinned and protected tabs survive. For controlled selection, apply the selection change as well. [Try the tab menu](../labs/tabs.html).

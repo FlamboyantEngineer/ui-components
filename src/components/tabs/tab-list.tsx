@@ -1,13 +1,6 @@
 'use client';
 
-import {
-  type JSX,
-  type KeyboardEvent,
-  type ReactNode,
-  type RefObject,
-  useContext,
-  useMemo,
-} from 'react';
+import { type JSX, type KeyboardEvent, type ReactNode, type RefObject, useContext } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import type { BaseProps, Key, Orientation, RefProps, ReorderOptions } from '../../core/props.js';
 import {
@@ -15,18 +8,15 @@ import {
   type TabListState,
   TabListStateContext,
   TabsContext,
-  useLocale,
   useSlottedContext,
 } from '../../primitives/index.js';
-import { fromCollectionKey } from '../../utils/from-collection-key.js';
 import { isElement } from '../../utils/is-element.js';
 import { isFreeEditKey } from '../../utils/is-free-edit-key.js';
 import { mergeProps } from '../../utils/merge-props.js';
 import type { ElementRender } from '../../utils/render-element.js';
 import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import { useIndicatorRelease } from '../../utils/use-indicator-release.js';
-import { useLatest } from '../../utils/use-latest.js';
-import { type TabActions, TabActionsContext, TabsSharedContext } from './tab-actions.js';
+import { TabActionsContext, TabsSharedContext } from './tab-actions.js';
 import { TabBar } from './tab-bar.js';
 import { tabsHooks as hooks } from './tab-hooks.js';
 import { resolveTabListParts, useTabListLayout } from './tab-list-layout.js';
@@ -37,11 +27,14 @@ import {
   useTabListParts,
   withTabActionEvents,
 } from './tab-list-parts.js';
-import { type TabMenuIcons, type TabMenuItems, TabMenuOverlay, useTabMenu } from './tab-menu.js';
-import { createTabRename, type TabNameValidate, TabRenameOverlay } from './tab-rename.js';
-import { createTabReorder, type TabMove, useTabReorderKeys } from './tab-reorder.js';
+import { type TabMenuIcons, type TabMenuItems, TabMenuOverlay } from './tab-menu.js';
+import type { TabRemoval } from './tab-removal.js';
+import { type TabNameValidate, TabRenameOverlay } from './tab-rename.js';
+import { type TabMove, useTabReorderKeys } from './tab-reorder.js';
+import { useTabActions } from './use-tab-actions.js';
 
 export type { TabMenuAction, TabMenuIcons, TabMenuItems } from './tab-menu.js';
+export type { TabRemoval } from './tab-removal.js';
 export type { TabNameValidate } from './tab-rename.js';
 export type { TabMove } from './tab-reorder.js';
 
@@ -83,6 +76,8 @@ export interface TabsListProps extends BaseProps, AriaLabellingProps, RefProps<H
    * with the key of the tab to remove.
    */
   onRemove?: ((key: Key) => void) | undefined;
+  /** Enables close, close others and close all. Receives every removal request in place of `onRemove`. */
+  onRemoveTabs?: ((request: TabRemoval) => void) | undefined;
   /** Ordinary content after a tab, outside selection and panel keys. Null adds nothing. */
   renderAfterTab?: ((key: Key) => ReactNode) | undefined;
   /** Draws an add button after the tabs. */
@@ -97,12 +92,11 @@ export interface TabsListProps extends BaseProps, AriaLabellingProps, RefProps<H
   onDuplicate?: ((key: Key) => void) | undefined;
   /**
    * Gives each tab a menu of its actions, opened like a context menu: the entries of the tab `key`,
-   * given the standard entries for the actions the list takes (rename, duplicate, moves, delete).
+   * given the standard entries for the actions the list takes (rename, duplicate, moves, removal).
    */
   getMenuItems?: TabMenuItems | undefined;
   /**
-   * Icons for the standard menu actions, by action (`rename`, `duplicate`, `move-backward`,
-   * `move-forward`, `delete`): an icon replaces the action's own, `null` removes it. Entries the
+   * Icons for standard menu actions. An icon replaces the action's own, `null` removes it. Entries the
    * caller adds take theirs from the entry.
    */
   menuIcons?: TabMenuIcons | undefined;
@@ -111,7 +105,7 @@ export interface TabsListProps extends BaseProps, AriaLabellingProps, RefProps<H
 interface ListKeyOptions {
   state: TabListState<object> | null;
   listRef: RefObject<HTMLElement | null>;
-  actions: Pick<ReturnType<typeof useTabActions>, 'onRemove' | 'rename' | 'reorder'>;
+  actions: Pick<ReturnType<typeof useTabActions>, 'removal' | 'rename' | 'reorder'>;
 }
 
 type ListKeyHandlers = Pick<JSX.IntrinsicElements['div'], 'onKeyDown' | 'onKeyDownCapture'>;
@@ -149,7 +143,7 @@ function isTabKey(event: KeyboardEvent<HTMLElement>) {
  * The list's keys on its focused tab: Delete and Backspace remove it, F2 renames it and Alt+Arrow
  * moves it, each while the owner takes that action.
  */
-function useListKeys({ state, listRef, actions: { onRemove, rename, reorder } }: ListKeyOptions) {
+function useListKeys({ state, listRef, actions: { removal, rename, reorder } }: ListKeyOptions) {
   const { isDisabled } = useContext(TabsSharedContext);
   const onReorderKey = useTabReorderKeys({ state, listRef, reorder });
   const focusedKey = () => {
@@ -157,14 +151,15 @@ function useListKeys({ state, listRef, actions: { onRemove, rename, reorder } }:
     return key === null || isDisabled || state?.selectionManager.isDisabled(key) ? null : key;
   };
   const handlers: ListKeyHandlers = {};
-  if (onRemove) {
+  if (removal) {
     handlers.onKeyDown = (event) => {
       const key = focusedKey();
       if ((event.key !== 'Delete' && event.key !== 'Backspace') || key === null) return;
       // A chord, such as Alt+Backspace or Shift+Delete, is the browser's or the system's.
       if (!isFreeEditKey(event.nativeEvent) || event.shiftKey) return;
+      if (!removal.canRemove(key)) return;
       event.preventDefault();
-      onRemove(key);
+      removal.remove(key);
     };
   }
   if (rename || onReorderKey) {
@@ -179,100 +174,6 @@ function useListKeys({ state, listRef, actions: { onRemove, rename, reorder } }:
   return Object.keys(handlers).length > 0 ? handlers : null;
 }
 
-/** The chords every tab of the list announces, for the actions the owner takes. */
-function listKeyShortcuts(options: {
-  orientation: Orientation;
-  actions: Omit<TabActions, 'keyShortcuts'>;
-}): string | undefined {
-  const { orientation, actions } = options;
-  const moves = orientation === 'horizontal' ? 'ArrowLeft Alt+ArrowRight' : 'ArrowUp Alt+ArrowDown';
-  const chords = [
-    actions.onRemove ? 'Delete' : null,
-    actions.rename ? 'F2' : null,
-    actions.reorder ? `Alt+${moves}` : null,
-    actions.menu.isEnabled ? 'Shift+F10' : null,
-  ].filter(Boolean);
-  return chords.length > 0 ? chords.join(' ') : undefined;
-}
-
-/**
- * What the list lets its tabs do: remove, rename, reorder and open a menu. The actions call the
- * owner's latest callbacks and stay the same object while the list's abilities do, so the tabs that
- * read them do not render again each time the list does, such as on every scroll frame.
- */
-function useTabActions(
-  props: Pick<
-    TabsListProps,
-    'onRemove' | 'onRename' | 'validateName' | 'onDuplicate' | 'getMenuItems' | 'menuIcons'
-  > & { onReorder: ((move: TabMove) => void) | undefined },
-): TabActions {
-  const shared = useContext(TabsSharedContext);
-  const isRtl = useLocale().direction === 'rtl';
-  const latest = useLatest(props);
-  const canRemove = props.onRemove !== undefined;
-  const canRename = props.onRename !== undefined;
-  const canValidate = props.validateName !== undefined;
-  const canReorder = props.onReorder !== undefined;
-  const canDuplicate = props.onDuplicate !== undefined;
-  const hasMenu = props.getMenuItems !== undefined;
-  const { remove, rename, reorder } = useMemo(() => {
-    return {
-      remove: canRemove
-        ? (key: Key) => latest.current.onRemove?.(fromCollectionKey(key))
-        : undefined,
-      rename: createTabRename({
-        shared,
-        onRename: canRename
-          ? (key, name) => latest.current.onRename?.(fromCollectionKey(key), name)
-          : undefined,
-        validateName: canValidate
-          ? (key, name) => latest.current.validateName?.(fromCollectionKey(key), name)
-          : undefined,
-      }),
-      reorder: createTabReorder({
-        shared,
-        isRtl,
-        onReorder: canReorder
-          ? (move) =>
-              latest.current.onReorder?.({
-                ...move,
-                key: fromCollectionKey(move.key),
-                targetKey: fromCollectionKey(move.targetKey),
-              })
-          : undefined,
-      }),
-    };
-  }, [latest, shared, isRtl, canRemove, canRename, canValidate, canReorder]);
-  const onDuplicate = useMemo(
-    () =>
-      canDuplicate ? (key: Key) => latest.current.onDuplicate?.(fromCollectionKey(key)) : undefined,
-    [latest, canDuplicate],
-  );
-  const getMenuItems = useMemo<TabMenuItems | undefined>(
-    () =>
-      hasMenu
-        ? (key, standard) => latest.current.getMenuItems?.(fromCollectionKey(key), standard) ?? []
-        : undefined,
-    [latest, hasMenu],
-  );
-  const menu = useTabMenu({
-    shared,
-    rename,
-    reorder,
-    onRemove: remove,
-    onDuplicate,
-    getMenuItems,
-    menuIcons: props.menuIcons,
-  });
-  return useMemo(() => {
-    const actions = { onRemove: remove, rename, reorder, menu };
-    return {
-      ...actions,
-      keyShortcuts: listKeyShortcuts({ orientation: shared.orientation, actions }),
-    };
-  }, [remove, rename, reorder, menu, shared.orientation]);
-}
-
 /**
  * The row (or column) of tabs. An overflowing list scrolls the selected tab toward its middle, or
  * collapses the tabs that do not fit into a "more" menu; it can draw scroll buttons, removable tabs
@@ -284,6 +185,7 @@ export function TabsList({
   scrollButtons = false,
   showEdgeFades = false,
   onRemove,
+  onRemoveTabs,
   onAdd,
   renderAfterTab,
   onRename,
@@ -313,6 +215,7 @@ export function TabsList({
   });
   const actions = useTabActions({
     onRemove,
+    onRemoveTabs,
     onRename,
     validateName,
     onReorder: reorder?.onMove,
@@ -326,12 +229,9 @@ export function TabsList({
 
   const list = (
     <TabListParts
-      model={parts}
-      contents={contents}
+      {...{ model: parts, contents, listRef, label: rest }}
       visible={menu.visibleParts}
       tabKeys={menu.visibleKeys}
-      listRef={listRef}
-      label={rest}
     >
       <AriaTabList
         {...mergeProps(rest, { onScroll: hasEdges ? scroll.syncOverflow : undefined })}

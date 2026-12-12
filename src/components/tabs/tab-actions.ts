@@ -12,6 +12,7 @@ import {
   useMenuController,
 } from '../context-menu/context-menu.js';
 import type { TabMenu } from './tab-menu.js';
+import type { TabRemovalActions } from './tab-removal.js';
 import type { TabRename } from './tab-rename.js';
 import type { TabReorder } from './tab-reorder.js';
 
@@ -63,7 +64,7 @@ export interface TabsShared {
 
 /** What a list lets its tabs do, for the tabs inside it. */
 export interface TabActions {
-  onRemove: ((key: Key) => void) | undefined;
+  removal: TabRemovalActions | null;
   /** The keyboard chords every tab of the list announces in `aria-keyshortcuts`. */
   keyShortcuts: string | undefined;
   rename: TabRename | null;
@@ -98,7 +99,7 @@ export const TabsSharedContext = createContext<TabsShared>({
 
 /** The actions of the enclosing `TabsList`. */
 export const TabActionsContext = createContext<TabActions>({
-  onRemove: undefined,
+  removal: null,
   keyShortcuts: undefined,
   rename: null,
   reorder: null,
