@@ -147,6 +147,44 @@ describe('Markdown', () => {
     expectHooksMatchSpec(container, 'MARKDOWN', { slots: ['task'] });
   });
 
+  it('UIC-MARKDOWN-2.3 UIC-MARKDOWN-2.6 keeps task labels free of links and later paragraphs interactive', () => {
+    render(
+      <Markdown source={'- [x] [Read **this**](/guide) or <ask@example.com>\n\n  [More](/more)'} />,
+    );
+    expect(screen.getByRole('checkbox', { name: 'Read this or ask@example.com' })).toBeChecked();
+    expect(screen.getByText('this').tagName).toBe('STRONG');
+    expect(screen.getByRole('link')).toHaveAttribute('href', '/more');
+  });
+
+  it('UIC-MARKDOWN-2.3 renders nested links in a supplied document as one anchor', () => {
+    const source: MarkdownDocument = {
+      type: 'document',
+      children: [
+        {
+          type: 'paragraph',
+          children: [
+            {
+              type: 'link',
+              href: '/outer',
+              title: null,
+              children: [
+                {
+                  type: 'link',
+                  href: '/inner',
+                  title: null,
+                  children: [{ type: 'text', text: 'Guide' }],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    };
+    render(<Markdown source={source} />);
+    expect(screen.getByRole('link')).toHaveAttribute('href', '/outer');
+    expect(screen.getByRole('link')).toHaveAccessibleName('Guide');
+  });
+
   it('UIC-MARKDOWN-2.1 builds deeply nested block quotes without recursive calls', () => {
     // The parser opens 32 containers at most (UIC-MARKDOWN-1.5), so the deep tree is built here.
     let deepest: MarkdownBlock = {

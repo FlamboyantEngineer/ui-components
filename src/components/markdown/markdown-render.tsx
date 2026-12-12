@@ -216,6 +216,7 @@ function renderInline(
     case 'strikethrough':
       return <del>{children}</del>;
     case 'link':
+      if (isInteractive) return children;
       return (
         <Link
           href={resolveHref(node.href, context)}

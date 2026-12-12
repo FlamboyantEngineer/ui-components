@@ -67,6 +67,7 @@ const samples = {
   links: [
     'Read the [planting guide](/guides/planting "Planting by season"), the [seed catalogue][seeds] or',
     'the <https://example.com/orchards> page. Write to <orchard@example.com>.',
+    'Only the email address in [<contact@example.com>](/contact) is clickable.',
     '',
     "[seeds]: https://example.com/seeds 'Seeds for every orchard'",
   ].join('\n'),
@@ -101,10 +102,10 @@ const tabbedCode = [
 
 const taskList = [
   '- [x] Prune the apple trees',
-  '- [ ] Order **crates**',
+  '- [ ] Order [**crates**](/supplies)',
   '- [ ] Press cider',
   '',
-  '  Use the small press first.',
+  '  Use the [small press](/guide) first.',
   '- Plain item',
 ].join('\n');
 
@@ -236,7 +237,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="Task lists"
-      description="Task items as read-only checkboxes named by their text; a loose item keeps its later paragraph."
+      description="The crates link is plain label text in a read-only checkbox. The link in the later paragraph remains available."
     >
       <Markdown source={taskList} data-lab-tasks />
     </LabSection>
