@@ -11,6 +11,7 @@ import type { EditorView } from 'prosemirror-view';
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { isThenable } from '../../../utils/is-thenable.js';
 import { useLatest } from '../../../utils/use-latest.js';
+import { useStateFor } from '../../../utils/use-state-for.js';
 import { getCompletionOptionId } from '../../completion-list/completion-list.js';
 import { replaceWithPill } from './composer-commands.js';
 import {
@@ -32,6 +33,8 @@ interface RichCompletionsOptions {
   isEditable: boolean;
   /** Whose draft the editor shows: an answer for another owner's query is dropped. */
   owner: object;
+  /** A standalone field resets even a completed search when its source or draft changes. */
+  fieldOwner?: object | undefined;
 }
 
 /** A vocabulary's answer to one query: its options, or that it is on its way or failed. */
@@ -75,10 +78,14 @@ function isExhausted(answer: Answer | null, range: TriggerRange | null): boolean
  * answer is dropped. A synchronous answer shows at once; a later one shows only while its request is
  * still the current one, and a rejection or a throw shows as a failure, never as an unhandled error.
  */
-function useAnswer(range: TriggerRange | null, owner: WeakKey, isWanted: boolean): Answer | null {
+function useAnswer(
+  range: TriggerRange | null,
+  { owner, fieldOwner }: RichCompletionsOptions,
+  isWanted: boolean,
+): Answer | null {
   const key = toQueryKey(range);
   const vocabulary = range?.vocabulary;
-  const [answer, setAnswer] = useState<Answer | null>(null);
+  const [answer, setAnswer] = useStateFor<Answer | null>(fieldOwner, null);
   // Declared before the effect, so the effect reads this render's range.
   const latestRange = useLatest(range);
   const exhausted = isExhausted(answer, range);
@@ -110,7 +117,7 @@ function useAnswer(range: TriggerRange | null, owner: WeakKey, isWanted: boolean
       );
     } else settle({ status: 'ready', items: result });
     return () => controller.abort();
-  }, [key, vocabulary, owner, isWanted, exhausted, latestRange]);
+  }, [key, vocabulary, owner, isWanted, exhausted, latestRange, setAnswer]);
   if (!answer || !vocabulary || answer.query === key) return answer?.query === key ? answer : null;
   // Until this commit's effect asks again, before anything paints, the vocabulary's last answer
   // holds the list open, so it does not close and reopen on every key typed.
@@ -119,6 +126,11 @@ function useAnswer(range: TriggerRange | null, owner: WeakKey, isWanted: boolean
 
 function isForwardTab(event: KeyboardEvent): boolean {
   return event.key === 'Tab' && !event.shiftKey;
+}
+
+function isAcceptKey(event: KeyboardEvent, isField: boolean): boolean {
+  if (event.shiftKey || (isField && (event.ctrlKey || event.metaKey || event.altKey))) return false;
+  return event.key === 'Enter' || event.key === 'Tab';
 }
 
 /** Replaces the trigger and query with the chosen option's pill and a space after it. */
@@ -152,9 +164,12 @@ export function useRichCompletions(options: RichCompletionsOptions) {
   const range = options.isEditable ? findTrigger(state, vocabularies) : null;
   const [hasFocus, setFocus] = useState(false);
   const [dismissedIn, setDismissedIn] = useState<EditorState | null>(null);
-  const answer = useAnswer(range, options.owner, hasFocus && dismissedIn !== state);
+  const answer = useAnswer(range, options, hasFocus && dismissedIn !== state);
   const matches = answer?.items ?? [];
-  const [active, setActive] = useState({ query: '', index: 0 });
+  const [active, setActive] = useStateFor(options.fieldOwner, {
+    query: '',
+    index: 0,
+  });
   const shownRef = useRef(false);
   const listId = `${useId()}-completions`;
   const isOpen = hasFocus && hasContent(answer, range) && dismissedIn !== state;
@@ -185,16 +200,16 @@ export function useRichCompletions(options: RichCompletionsOptions) {
   };
 
   /**
-   * The list's keys while it is open; returns whether the key was used. Until the list is on screen,
-   * or while it has no option to insert, Enter and Tab wait; Tab after Escape shows the list again
-   * without inserting.
+   * A standalone field takes only plain Enter and Tab on a visible option. Its host handles
+   * submit shortcuts. In the message composer Enter and Tab wait, and Tab reopens a dismissed list.
    */
   const handleKeyDown = (event: KeyboardEvent): boolean => {
     if (event.isComposing) return false;
-    if (!isOpen) return isForwardTab(event) && reveal();
+    const isField = options.fieldOwner !== undefined;
+    if (!isOpen) return !isField && isForwardTab(event) && reveal();
     if (event.key === 'Escape') return dismiss();
-    const isAccept = !event.shiftKey && (event.key === 'Enter' || event.key === 'Tab');
-    if (!shownRef.current || !activeItem) return isAccept;
+    const isAccept = isAcceptKey(event, isField);
+    if (!shownRef.current || !activeItem) return !isField && isAccept;
     const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
     const count = matches.length;
     if (step !== undefined) setActive({ query, index: (activeIndex + step + count) % count });

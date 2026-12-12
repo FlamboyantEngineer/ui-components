@@ -43,7 +43,7 @@ describe('CommentThread', () => {
 
   it('UIC-COMMENT-THREAD-1.1 lists the comments under the quoted anchor', () => {
     const { container } = render(
-      <CommentThread quote="the ripest fruit" onReply={() => {}}>
+      <CommentThread quote="the ripest fruit" reply={{ onSubmit: () => {} }}>
         {replies(3)}
       </CommentThread>,
     );
@@ -65,7 +65,7 @@ describe('CommentThread', () => {
   it('UIC-COMMENT-THREAD-1.2 replies through the default composer', async () => {
     const onReply = vi.fn();
     const { container, rerender } = render(
-      <CommentThread onReply={onReply}>{replies(1)}</CommentThread>,
+      <CommentThread reply={{ onSubmit: onReply }}>{replies(1)}</CommentThread>,
     );
     const composer = container.querySelector('.ui-comment-thread__composer');
     expect(composer?.firstElementChild).toHaveClass('ui-comment-composer');
@@ -73,7 +73,7 @@ describe('CommentThread', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Reply' }));
     expect(onReply).toHaveBeenCalledWith('Agreed');
     // An empty thread is a new one: its composer starts the discussion.
-    rerender(<CommentThread quote="Bananas" onReply={onReply} />);
+    rerender(<CommentThread quote="Bananas" reply={{ onSubmit: onReply }} />);
     expect(screen.queryByRole('list')).not.toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'Add a comment' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Comment' })).toBeInTheDocument();
@@ -82,11 +82,13 @@ describe('CommentThread', () => {
     expect(container.querySelector('.ui-comment-thread__header')).toBeNull();
   });
 
-  it('UIC-COMMENT-THREAD-1.2 reports a refused reply through onReplyError and keeps it', async () => {
+  it('UIC-COMMENT-THREAD-1.2 reports a refused reply through onSubmitError and keeps it', async () => {
     const failure = new Error('Offline');
     const onReplyError = vi.fn();
     render(
-      <CommentThread onReply={() => Promise.reject(failure)} onReplyError={onReplyError}>
+      <CommentThread
+        reply={{ onSubmit: () => Promise.reject(failure), onSubmitError: onReplyError }}
+      >
         {replies(1)}
       </CommentThread>,
     );
@@ -98,9 +100,7 @@ describe('CommentThread', () => {
 
   it('UIC-COMMENT-THREAD-1.3 draws the caller composer in place of the default', () => {
     render(
-      <CommentThread onReply={() => {}} composer={<textarea aria-label="Rich reply" />}>
-        {replies(1)}
-      </CommentThread>,
+      <CommentThread composer={<textarea aria-label="Rich reply" />}>{replies(1)}</CommentThread>,
     );
     expect(screen.getByRole('textbox', { name: 'Rich reply' }).parentElement).toHaveClass(
       'ui-comment-thread__composer',
@@ -111,7 +111,7 @@ describe('CommentThread', () => {
   it('UIC-COMMENT-THREAD-1.4 resolves and reopens the thread', async () => {
     const onResolvedChange = vi.fn();
     const { container } = render(
-      <CommentThread onResolvedChange={onResolvedChange} onReply={() => {}}>
+      <CommentThread onResolvedChange={onResolvedChange} reply={{ onSubmit: () => {} }}>
         {replies(2)}
       </CommentThread>,
     );
@@ -260,7 +260,12 @@ describe('CommentThread', () => {
 
   it('UIC-COMMENT-THREAD-1.6 is read-only without composer and resolve', () => {
     const { container } = render(
-      <CommentThread isReadOnly onReply={() => {}} onResolvedChange={() => {}} isSelected>
+      <CommentThread
+        isReadOnly
+        reply={{ onSubmit: () => {} }}
+        onResolvedChange={() => {}}
+        isSelected
+      >
         {replies(1)}
       </CommentThread>,
     );
@@ -273,7 +278,7 @@ describe('CommentThread', () => {
 
   it('UIC-COMMENT-THREAD-1.7 reports an error under the comments', () => {
     const { container } = render(
-      <CommentThread error="The reply could not be posted." onReply={() => {}}>
+      <CommentThread error="The reply could not be posted." reply={{ onSubmit: () => {} }}>
         {replies(1)}
       </CommentThread>,
     );

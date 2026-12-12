@@ -2,10 +2,9 @@
 
 // Whether a collapsible thread shows its body (specs/COMMENT-THREAD.md, UIC-COMMENT-THREAD-1.19).
 
-import { type ReactNode, useEffect, useId, useRef } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { CommentThreadProps } from './comment-thread.js';
-import { commentThreadHooks as hooks } from './comment-thread-hooks.js';
 
 /** The expansion of a collapsible thread, or `null` for a thread that cannot collapse. */
 export interface ThreadExpansion {
@@ -47,23 +46,4 @@ export function useThreadExpansion(
   }, [isSelected, isCollapsible, setExpanded]);
   if (isCollapsible !== true) return null;
   return { isExpanded: expanded, toggle: () => setExpanded(!expanded), bodyId };
-}
-
-/**
- * The body of a collapsible thread: one element the toggle controls, hidden while collapsed but kept
- * mounted, so drafts and pending replies outlast a collapse. Other threads draw the body unwrapped.
- */
-export function CollapsibleBody({
-  expansion,
-  children,
-}: {
-  expansion: ThreadExpansion | null;
-  children: ReactNode;
-}) {
-  if (!expansion) return children;
-  return (
-    <div {...hooks.slot('body')} id={expansion.bodyId} hidden={!expansion.isExpanded || undefined}>
-      {children}
-    </div>
-  );
 }

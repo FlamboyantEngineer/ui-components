@@ -40,6 +40,8 @@ export interface RichComposerEditorProps {
   props: RichMessageComposerProps;
   state: ComposerState<MessageComposerMessage>;
   keys: ComposerKeys;
+  /** The standalone field's draft and source together identify its current suggestions. */
+  fieldOwner?: object | undefined;
   rootRef: RefObject<HTMLDivElement | null>;
   handleRef: RefObject<RichEditorHandle | null>;
   /** Focuses the editable once its view exists, which can be after the host's mount effects. */

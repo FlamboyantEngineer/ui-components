@@ -38,18 +38,19 @@ test.describe('Comment Composer lab', () => {
     await lab.open('comment-composer');
     const composer = page.locator('[data-lab-composer="pending"]');
     const box = composer.getByRole('textbox', { name: 'Reply' });
-    await box.fill('Pears on Monday');
+    await box.fill('    Pears on Monday');
     await box.press('Enter');
-    await box.pressSequentially('please');
+    await box.pressSequentially('please  ');
     await box.press('ControlOrMeta+Enter');
     await expect(composer).toHaveAttribute('data-pending', 'true');
     await expect(page.locator('[data-lab-output="status"]')).toHaveText('sending');
     await page.clock.runFor(1600);
     await expect(composer).not.toHaveAttribute('data-pending');
     await expect(box).toHaveValue('');
-    await expect(page.locator('[data-lab-output="posted"] li')).toHaveText([
-      'Pears on Monday\nplease',
-    ]);
+    await expect(page.locator('[data-lab-output="posted"] li')).toHaveJSProperty(
+      'textContent',
+      '    Pears on Monday\nplease  ',
+    );
 
     await page.getByRole('switch', { name: 'Fail the next submit' }).focus();
     await page.keyboard.press('Space');
@@ -58,6 +59,24 @@ test.describe('Comment Composer lab', () => {
     await page.clock.runFor(1600);
     await expect(page.locator('[data-lab-output="status"]')).toHaveText('failed');
     await expect(box).toHaveValue('Figs too');
+    await expect(composer.getByRole('alert')).toHaveText('The action could not be completed.');
+    await box.fill('Figs and dates');
+    await expect(composer.getByRole('alert')).toHaveCount(0);
+  });
+
+  test('UIC-COMMENT-COMPOSER-1.5 keeps the latest draft when the page releases control', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('comment-composer');
+    const box = page.getByRole('textbox', { name: 'Local reply' });
+    await box.fill('Keep this thought');
+    const control = page.getByRole('switch', { name: 'Page controls the draft' });
+    await control.press('Space');
+    await expect(control).not.toBeChecked();
+    await expect(box).toHaveValue('Keep this thought');
+    await box.fill('Edited locally');
+    await expect(box).toHaveValue('Edited locally');
   });
 
   test('UIC-COMMENT-COMPOSER-1.5 UIC-COMMENT-COMPOSER-1.4 resumes a stored draft and cancels it', async ({
@@ -165,6 +184,7 @@ test.describe('Comment Composer host cases', () => {
       .click();
     await box.press('ControlOrMeta+Enter');
     await expect(submits.last()).toHaveText('failed: A newer thought');
+    await expect(demo.getByRole('alert')).toHaveCount(0);
     await expect(box).toHaveValue('A newer thought');
     await expect(draft).toHaveText('"A newer thought"');
 
@@ -234,9 +254,10 @@ test.describe('Comment Composer host cases', () => {
     await expect(page.getByRole('option', { name: /Jon Berg/ })).toBeVisible();
     await page.keyboard.press('Enter');
     await page.keyboard.press('ControlOrMeta+Enter');
-    await expect(page.locator('[data-lab-output="mentions"] li')).toHaveText([
-      '@[Lena Ortiz](lena) can you taste the pear sauce? Ask @[Jon Berg](jon)',
-    ]);
+    await expect(page.locator('[data-lab-output="mentions"] li')).toHaveJSProperty(
+      'textContent',
+      '@[Lena Ortiz](lena) can you taste the pear sauce? Ask @[Jon Berg](jon) ',
+    );
   });
 
   test('UIC-COMMENT-COMPOSER-2.4 mentions a group with its size', async ({ page, lab }) => {

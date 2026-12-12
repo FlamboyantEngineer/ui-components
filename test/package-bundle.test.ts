@@ -93,3 +93,24 @@ it('UIC-LABS-1.9 emits self-hosted fonts only when fonts.css is explicitly impor
     rmSync(consumer, { recursive: true, force: true });
   }
 }, 120_000);
+
+it('UIC-COMMENT-THREAD-3.5 leaves Markdown out of ordinary threads and loads it for formatted replies', async () => {
+  const consumer = mkdtempSync(join(tmpdir(), 'ui-thread-consumer-'));
+  try {
+    installPackedConsumer(consumer);
+    const entry = '@flamboyantengineer/ui-components/comment-thread';
+    for (const formatted of [false, true]) {
+      const { chunks } = await bundle(
+        consumer,
+        `import { CommentThread } from '${entry}';
+         import { CommentThreadReply } from '${formatted ? `${entry}/formatted` : entry}';
+         globalThis.components = [CommentThread, CommentThreadReply];`,
+        { name: formatted ? 'formatted' : 'plain' },
+      );
+      const modules = chunks.flatMap((chunk) => chunk.modules);
+      expect(modules.some(({ name }) => name.includes('/components/markdown/'))).toBe(formatted);
+    }
+  } finally {
+    rmSync(consumer, { recursive: true, force: true });
+  }
+}, 120_000);

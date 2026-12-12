@@ -1,6 +1,7 @@
 'use client';
 
 import { type FocusEvent, type KeyboardEvent, useState } from 'react';
+import { useControlledHandover } from '../../core/controllable-state.js';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, CallbackResult, RefProps } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
@@ -13,7 +14,9 @@ import { useDraftStorage } from '../../utils/use-draft-storage.js';
 import { useDraftSubmission } from '../../utils/use-draft-submission.js';
 import { useFocusRequest } from '../../utils/use-focus-request.js';
 import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
+import { useStateFor } from '../../utils/use-state-for.js';
 import { Button } from '../button/button.js';
+import { InlineError } from '../inline-error/inline-error.js';
 import { TextField } from '../text-field/text-field.js';
 import type { CommentMentionFieldProps, CommentMentions } from './comment-mentions.js';
 import { findTextBox, StandInField, useMentionsDeferred } from './deferred-mentions.js';
@@ -26,14 +29,14 @@ export interface CommentComposerProps extends BaseProps, RefProps<HTMLDivElement
   /** Called with the draft as it changes. */
   onChange?: ((value: string) => void) | undefined;
   /**
-   * Called with the trimmed text when the reader submits, then the draft clears. A returned promise
-   * keeps the composer pending until it settles; once it resolves, the draft clears only if it is
-   * still the one submitted, and a rejection keeps it.
+   * Called with the full draft, including whitespace. A blank draft cannot be submitted. A returned
+   * promise keeps the composer pending until it settles. Acceptance clears only the unchanged
+   * draft and a rejection keeps it.
    */
   onSubmit: (text: string) => CallbackResult;
   /**
-   * Called when `onSubmit` throws or its promise rejects; the draft stays for another try. Without
-   * it the error is rethrown.
+   * Handles a throw or rejection from `onSubmit`. Omit to show the localized `actionFailed` alert
+   * beside the draft. Either way, the draft stays for another try.
    */
   onSubmitError?: ((cause: unknown) => void) | undefined;
   /** Called when the reader cancels, after the draft clears. Shows Cancel even while the draft is empty. */
@@ -71,7 +74,7 @@ export interface CommentComposerProps extends BaseProps, RefProps<HTMLDivElement
   deferMentions?: boolean | undefined;
 }
 
-const hooks = createHooks('comment-composer', ['field', 'actions', 'cancel', 'submit']);
+const hooks = createHooks('comment-composer', ['field', 'actions', 'cancel', 'submit', 'error']);
 
 /** A stored draft, which is a string or falls back to the default. */
 const draftCodec = createJsonCodec((value) => {
@@ -84,16 +87,27 @@ function isSubmitChord(event: KeyboardEvent): boolean {
   return event.key === 'Enter' && (event.ctrlKey || event.metaKey);
 }
 
-/**
- * The draft, controlled, kept in storage, or held here, and `flush`: storage hears of a change once
- * typing pauses, or when `flush` writes it at once.
- */
-function useDraft({
-  value,
-  defaultValue = '',
-  onChange,
-  persistKey,
-}: Pick<CommentComposerProps, 'value' | 'defaultValue' | 'onChange' | 'persistKey'>) {
+type ComposerActions = ReturnType<typeof useComposerActions>;
+
+/** Keeps the draft and its submit feedback together when switching threads or storage adapters. */
+function useComposerActions(
+  {
+    value,
+    defaultValue = '',
+    onChange,
+    persistKey,
+  }: Pick<CommentComposerProps, 'value' | 'defaultValue' | 'onChange' | 'persistKey'>,
+  {
+    onSubmit,
+    onSubmitError,
+    onCancel,
+    isDisabled,
+    actionsOnFocus,
+  }: Pick<
+    CommentComposerProps,
+    'onSubmit' | 'onSubmitError' | 'onCancel' | 'isDisabled' | 'actionsOnFocus'
+  >,
+) {
   const [own, setOwn, flush] = useDraftStorage({
     value,
     persistKey,
@@ -101,56 +115,33 @@ function useDraft({
     codec: draftCodec,
     isEmpty: (draft) => draft === '',
   });
-  const setDraft = (next: string) => {
-    if (value === undefined) setOwn(next);
-    onChange?.(next);
-  };
-  return [value ?? own, setDraft, flush] as const;
-}
-
-type ComposerActions = ReturnType<typeof useComposerActions>;
-
-/** Submitting, pending while a returned promise settles, and cancelling. */
-function useComposerActions({
-  value,
-  persistKey,
-  draft,
-  setDraft,
-  onSubmit,
-  onSubmitError,
-  onCancel,
-  isDisabled,
-  isFocusCancel,
-}: Pick<
-  CommentComposerProps,
-  'value' | 'persistKey' | 'onSubmit' | 'onSubmitError' | 'onCancel'
-> & {
-  draft: string;
-  setDraft: (next: string) => void;
-  isDisabled: boolean;
-  /** Cancel is offered because focus is in a composer with `actionsOnFocus`. */
-  isFocusCancel: boolean;
-}) {
+  useControlledHandover(value, persistKey === undefined ? setOwn : undefined);
+  const draft = value ?? own;
+  const { isFocused, focusHandlers } = useFocusWithin(flush);
+  // The storage setter belongs to one key and adapter. A controlled draft bypasses storage.
+  const [hasFailed, setFailed] = useStateFor(value === undefined ? setOwn : persistKey, false);
   const submission = useDraftSubmission({
-    onSubmitError,
+    onSubmit,
+    onSubmitError: onSubmitError ?? (() => setFailed(true)),
     persistKey,
     empty: '',
     codec: draftCodec,
     isControlled: value !== undefined,
     draft,
-    setDraft,
+    setDraft: (next) => {
+      if (hasFailed) setFailed(false);
+      if (value === undefined) setOwn(next);
+      onChange?.(next);
+    },
   });
   const isPending = submission.isSubmitting;
-  const text = draft.trim();
-  const canSubmit = text !== '' && !isDisabled && !isPending;
-  /**
-   * Sends the draft when it can, then calls `onSent`: the submit button, disabled once the draft
-   * clears, moves focus on to the text box.
-   */
+  const hasText = draft.trim() !== '';
+  const canAct = !isDisabled && !isPending;
+  const canSubmit = hasText && canAct;
   const submit = (onSent?: () => void) => {
     if (!canSubmit) return;
-    // The draft is sent as it stands, so a resolved submit clears it only while it is unchanged.
-    submission.send(draft, true, (sent) => onSubmit(sent.trim()));
+    if (hasFailed) setFailed(false);
+    submission.send(draft, true);
     onSent?.();
   };
   const cancel = () => {
@@ -158,11 +149,16 @@ function useComposerActions({
     onCancel?.();
   };
   return {
+    draft,
+    isFocused,
+    focusHandlers,
+    showsActions: !actionsOnFocus || isFocused || hasText || isPending,
     isPending,
+    hasFailed,
     setDraft: submission.setDraft,
     canSubmit,
     canCancel:
-      (text !== '' || onCancel !== undefined || isFocusCancel) && !isPending && !isDisabled,
+      canAct && (hasText || onCancel !== undefined || (actionsOnFocus === true && isFocused)),
     submit,
     cancel,
   };
@@ -191,10 +187,12 @@ function handleComposerKey(event: KeyboardEvent, actions: ComposerActions, cance
  */
 function ComposerField({
   field,
+  draftKey,
   mentions,
   phase,
 }: {
   field: CommentMentionFieldProps;
+  draftKey: string | undefined;
   mentions: CommentMentions | undefined;
   phase: ReturnType<typeof useMentionsDeferred>;
 }) {
@@ -204,7 +202,11 @@ function ComposerField({
         {phase === 'field' ? null : <StandInField field={field} />}
         {phase === 'deferred'
           ? null
-          : mentions.renderField(phase === 'handing' ? { ...field, autoFocus: true } : field)}
+          : mentions.renderField({
+              ...field,
+              draftKey,
+              autoFocus: phase === 'handing' || field.autoFocus,
+            })}
       </>
     );
   }
@@ -292,7 +294,7 @@ export function CommentComposer({
   isDisabled = false,
   autoFocus,
   minRows = 2,
-  actionsOnFocus = false,
+  actionsOnFocus,
   mentions,
   deferMentions,
   className,
@@ -303,19 +305,11 @@ export function CommentComposer({
   const [rootRef, setRootRef] = useForwardedRef(ref);
   const requestFocus = useFocusRequest();
   const focusTextBox = () => requestFocus(() => findTextBox(rootRef.current));
-  const [draft, setDraft, flushDraft] = useDraft({ value, defaultValue, onChange, persistKey });
-  const { isFocused, focusHandlers } = useFocusWithin(flushDraft);
-  const actions = useComposerActions({
-    value,
-    persistKey,
-    draft,
-    setDraft,
-    onSubmit,
-    onSubmitError,
-    onCancel,
-    isDisabled,
-    isFocusCancel: actionsOnFocus && isFocused,
-  });
+  const actions = useComposerActions(
+    { value, defaultValue, onChange, persistKey },
+    { onSubmit, onSubmitError, onCancel, isDisabled, actionsOnFocus },
+  );
+  const { draft, isFocused, focusHandlers } = actions;
   // Cancel clears the draft; the focus then moves on to the text box, as the button goes, or out of
   // a composer whose actions show on focus, so they fold away.
   const cancel = () => {
@@ -326,7 +320,6 @@ export function CommentComposer({
   const phase = useMentionsDeferred({ mentions, deferMentions, draft, isFocused, rootRef });
   const data = { disabled: isDisabled, pending: actions.isPending, deferred: phase === 'deferred' };
   const fieldLabel = label ?? strings.addComment;
-  const showsActions = !actionsOnFocus || isFocused || draft.trim() !== '' || actions.isPending;
   return (
     <div
       {...rest}
@@ -338,6 +331,11 @@ export function CommentComposer({
       <ComposerField
         mentions={mentions}
         phase={phase}
+        draftKey={
+          persistKey === undefined
+            ? undefined
+            : `${value === undefined ? 'stored' : 'controlled'}:${persistKey}`
+        }
         field={{
           className: hooks.slotClass('field'),
           label: fieldLabel,
@@ -349,13 +347,16 @@ export function CommentComposer({
           minRows,
         }}
       />
-      {showsActions ? (
+      {actions.showsActions ? (
         <ComposerButtons
           actions={actions}
           submitLabel={submitLabel ?? strings.comment}
           cancel={cancel}
           onSubmitted={focusTextBox}
         />
+      ) : null}
+      {actions.hasFailed ? (
+        <InlineError className={hooks.slotClass('error')}>{strings.actionFailed}</InlineError>
       ) : null}
     </div>
   );

@@ -50,6 +50,7 @@
   display: grid;
   gap: 8px;
 }
+.ui-comment-thread__body:empty,
 .ui-comment-thread__body[hidden] {
   display: none;
 }

@@ -1,6 +1,7 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { deferred } from '../../../test/deferred.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { LinkGlyph } from '../../core/glyphs.js';
@@ -10,12 +11,41 @@ import { CommentThreadReply } from './comment-thread-reply.js';
 const ana = { name: 'Ana Lima', colorKey: 'ana' };
 const copyLink = [{ id: 'copy-link', label: 'Copy link', icon: LinkGlyph }];
 
-beforeAll(() => {
-  // jsdom has no Web Animations; React Aria reads running animations when overlays change.
-  if (typeof Element.prototype.getAnimations !== 'function') {
-    Element.prototype.getAnimations = () => [];
-  }
-});
+const moreActions = () => screen.getByRole('button', { name: 'More actions' });
+
+function threadWithPin(isDisabled: boolean, onAction: () => void) {
+  return (
+    <CommentThread firstInMenu>
+      <CommentThreadReply
+        author={ana}
+        time={null}
+        text="Opening"
+        menuItems={[{ id: 'pin', label: 'Pin', isDisabled, onAction }]}
+      />
+    </CommentThread>
+  );
+}
+
+function controlledThread(isExpanded: boolean, onExpandedChange?: (expanded: boolean) => void) {
+  return (
+    <>
+      <CommentThread
+        firstInMenu
+        isCollapsible
+        isExpanded={isExpanded}
+        onExpandedChange={onExpandedChange}
+      >
+        <CommentThreadReply author={ana} time={null} text="Opening" onEdit={() => {}} />
+      </CommentThread>
+      <button type="button">Elsewhere</button>
+    </>
+  );
+}
+
+async function chooseAction(user: ReturnType<typeof userEvent.setup>, name: string) {
+  await user.click(moreActions());
+  await user.click(await screen.findByRole('menuitem', { name }));
+}
 
 async function menuLabels(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole('button', { name: 'More actions' }));
@@ -86,11 +116,204 @@ describe('CommentThread header', () => {
     await user.click(await screen.findByRole('menuitem', { name: 'Edit' }));
     expect(await screen.findByRole('textbox', { name: 'Edit comment' })).toHaveValue('Opening');
     await user.keyboard('{Escape}');
-    await user.click(screen.getByRole('button', { name: 'More actions' }));
+    await waitFor(() => expect(moreActions()).toHaveFocus());
+    await user.click(moreActions());
     await user.click(await screen.findByRole('menuitem', { name: 'Delete' }));
     const dialog = await screen.findByRole('alertdialog');
     await user.click(within(dialog).getByRole('button', { name: 'Delete' }));
     expect(onDelete).toHaveBeenCalledTimes(1);
+  });
+
+  it('UIC-COMMENT-THREAD-1.15 refreshes a moved item even when its id and label stay the same', async () => {
+    const user = userEvent.setup();
+    const earlier = vi.fn();
+    const latest = vi.fn();
+    const { rerender } = render(threadWithPin(false, earlier));
+    rerender(threadWithPin(true, earlier));
+    await user.click(moreActions());
+    expect(await screen.findByRole('menuitem', { name: 'Pin' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+    rerender(threadWithPin(false, latest));
+    await user.click(screen.getByRole('menuitem', { name: 'Pin' }));
+    expect(latest).toHaveBeenCalledOnce();
+    expect(earlier).not.toHaveBeenCalled();
+  });
+
+  it('UIC-COMMENT-THREAD-1.15 routes shared keys and nested actions to their own menu', async () => {
+    const user = userEvent.setup();
+    const onThread = vi.fn();
+    const onReplyAction = vi.fn();
+    const onEdit = vi.fn();
+    render(
+      <CommentThread
+        firstInMenu
+        menuItems={[
+          { id: 1, label: 'Pin thread' },
+          { id: 'ui-comment-thread-reopen', label: 'Open link' },
+        ]}
+        onAction={onThread}
+      >
+        <CommentThreadReply
+          author={ana}
+          time={null}
+          text="Opening"
+          onEdit={onEdit}
+          onAction={onReplyAction}
+          menuItems={[
+            { type: 'section', id: 'local', items: [{ id: 1, label: 'Pin comment' }] },
+            { id: 'edit', label: 'Edit tag' },
+            { id: 'sub', label: 'Tools', items: [{ id: 'delete', label: 'Remove tag' }] },
+          ]}
+        />
+      </CommentThread>,
+    );
+    await chooseAction(user, 'Pin thread');
+    await chooseAction(user, 'Open link');
+    await chooseAction(user, 'Pin comment');
+    await chooseAction(user, 'Edit tag');
+    await chooseAction(user, 'Tools');
+    await user.click(await screen.findByRole('menuitem', { name: 'Remove tag' }));
+    expect(onThread.mock.calls).toEqual([[1], ['ui-comment-thread-reopen']]);
+    expect(onReplyAction.mock.calls).toEqual([[1], ['edit'], ['delete']]);
+    expect(onEdit).not.toHaveBeenCalled();
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+  });
+
+  it('UIC-COMMENT-THREAD-1.15 preserves key types in a moved section’s selection', async () => {
+    const user = userEvent.setup();
+    const onSelectionChange = vi.fn();
+    render(
+      <CommentThread firstInMenu>
+        <CommentThreadReply
+          author={ana}
+          time={null}
+          text="Opening"
+          menuItems={[
+            {
+              type: 'section',
+              id: 'choices',
+              selectionMode: 'multiple',
+              selectedKeys: ['1'],
+              onSelectionChange,
+              items: [
+                { id: 1, label: 'Number' },
+                { id: '1', label: 'Text' },
+              ],
+            },
+          ]}
+        />
+      </CommentThread>,
+    );
+    await user.click(moreActions());
+    expect(await screen.findByRole('menuitemcheckbox', { name: 'Text' })).toBeChecked();
+    await user.click(screen.getByRole('menuitemcheckbox', { name: 'Number' }));
+    expect(onSelectionChange).toHaveBeenLastCalledWith(new Set(['1', 1]));
+  });
+
+  it('UIC-COMMENT-THREAD-1.15 UIC-COMMENT-THREAD-1.19 waits for controlled expansion before editing', async () => {
+    const user = userEvent.setup();
+    const onExpandedChange = vi.fn();
+    const { rerender } = render(controlledThread(false, onExpandedChange));
+    await chooseAction(user, 'Edit');
+    expect(onExpandedChange).toHaveBeenCalledExactlyOnceWith(true);
+    expect(screen.queryByRole('textbox', { hidden: true })).not.toBeInTheDocument();
+    rerender(controlledThread(true, onExpandedChange));
+    const editor = await screen.findByRole('textbox', { name: 'Edit comment' });
+    await waitFor(() => expect(editor).toHaveFocus());
+    await user.keyboard('{Control>}{Enter}{/Control}');
+    await waitFor(() => expect(moreActions()).toHaveFocus());
+  });
+
+  it('UIC-COMMENT-THREAD-1.19 cancels delayed Edit when focus moved away before expansion', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(controlledThread(false));
+    await chooseAction(user, 'Edit');
+    await user.click(screen.getByRole('button', { name: 'Elsewhere' }));
+    rerender(controlledThread(true));
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Elsewhere' })).toHaveFocus();
+  });
+
+  it('UIC-COMMENT-THREAD-1.15 UIC-COMMENT-THREAD-1.19 expands for Edit, leaving other actions collapsed', async () => {
+    const user = userEvent.setup();
+    render(
+      <CommentThread firstInMenu isCollapsible defaultExpanded={false} menuItems={copyLink}>
+        <CommentThreadReply author={ana} time={null} text="Opening" onEdit={() => {}} />
+      </CommentThread>,
+    );
+    await chooseAction(user, 'Copy link');
+    expect(screen.getByRole('button', { name: 'Expand' })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
+    await chooseAction(user, 'Edit');
+    const editor = await screen.findByRole('textbox', { name: 'Edit comment' });
+    await waitFor(() => expect(editor).toHaveFocus());
+    expect(screen.getByRole('button', { name: 'Collapse' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
+  });
+
+  it('UIC-COMMENT-THREAD-1.16 returns focus to Resolve when Reopen was the only menu item', async () => {
+    const user = userEvent.setup();
+    render(<CommentThread defaultResolved resolveInMenu onResolvedChange={() => {}} />);
+    await chooseAction(user, 'Reopen');
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Resolve' })).toHaveFocus());
+  });
+
+  it('UIC-COMMENT-THREAD-1.16 marks Reopen pending and respects focus moved elsewhere', async () => {
+    const user = userEvent.setup();
+    const task = deferred();
+    const onResolvedChange = vi.fn(() => task.promise);
+    render(
+      <>
+        <CommentThread defaultResolved resolveInMenu onResolvedChange={onResolvedChange} />
+        <button type="button">Elsewhere</button>
+      </>,
+    );
+    await chooseAction(user, 'Reopen');
+    await user.click(moreActions());
+    expect(await screen.findByRole('menuitem', { name: 'Reopen' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+    await user.keyboard('{Escape}');
+    const elsewhere = screen.getByRole('button', { name: 'Elsewhere' });
+    await user.click(elsewhere);
+    await act(async () => task.resolve());
+    expect(onResolvedChange).toHaveBeenCalledExactlyOnceWith(false);
+    expect(elsewhere).toHaveFocus();
+  });
+
+  it('UIC-COMMENT-THREAD-1.19 leaves interactive content in the quote in control of its clicks', async () => {
+    const user = userEvent.setup();
+    const onExpandedChange = vi.fn();
+    render(
+      <CommentThread
+        isCollapsible
+        onExpandedChange={onExpandedChange}
+        quote={
+          <>
+            <label>
+              <input type="checkbox" />
+              Important
+            </label>
+            <details>
+              <summary>Details</summary>More
+            </details>
+            <span contentEditable aria-label="Notes" role="textbox" />
+          </>
+        }
+      />,
+    );
+    await user.click(screen.getByText('Important'));
+    expect(screen.getByRole('checkbox')).toBeChecked();
+    await user.click(screen.getByText('Details'));
+    await user.click(screen.getByRole('textbox', { name: 'Notes' }));
+    expect(onExpandedChange).not.toHaveBeenCalled();
   });
 
   it('UIC-COMMENT-THREAD-1.16 shows Reopen in the menu while resolved, with resolveInMenu', async () => {
@@ -149,13 +372,15 @@ describe('CommentThread header', () => {
   it('UIC-COMMENT-THREAD-1.18 hides the composer, kept mounted, until the thread is selected', async () => {
     const user = userEvent.setup();
     const { container, rerender } = render(
-      <CommentThread composerOnSelect isSelected onReply={() => {}} />,
+      <CommentThread isSelected reply={{ onSubmit: () => {}, visibility: 'selected' }} />,
     );
     await user.type(screen.getByRole('textbox', { name: 'Add a comment' }), 'Kept');
-    rerender(<CommentThread composerOnSelect isSelected={false} onReply={() => {}} />);
+    rerender(
+      <CommentThread isSelected={false} reply={{ onSubmit: () => {}, visibility: 'selected' }} />,
+    );
     const slot = container.querySelector('.ui-comment-thread__composer');
     expect(slot).toHaveAttribute('hidden');
-    rerender(<CommentThread composerOnSelect isSelected onReply={() => {}} />);
+    rerender(<CommentThread isSelected reply={{ onSubmit: () => {}, visibility: 'selected' }} />);
     expect(screen.getByRole('textbox', { name: 'Add a comment' })).toHaveValue('Kept');
   });
 });

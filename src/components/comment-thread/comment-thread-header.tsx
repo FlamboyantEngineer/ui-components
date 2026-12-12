@@ -1,14 +1,15 @@
 'use client';
 
-import type { MouseEvent, ReactNode, RefCallback } from 'react';
+import { type MouseEvent, type ReactNode, type RefCallback, useRef } from 'react';
 import { CheckGlyph, CloseGlyph, UndoGlyph } from '../../core/glyphs.js';
 import type { Key } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, contentStrings } from '../../core/strings/index.js';
 import { Focusable } from '../../primitives/index.js';
-import { isElement } from '../../utils/is-element.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
+import { isInteractiveTarget } from '../../utils/is-interactive-target.js';
 import { useFocusHandover } from '../../utils/use-focus-handover.js';
+import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { Attribution } from '../attribution/attribution.js';
 import type { AvatarIdentity } from '../avatar/avatar.js';
 import { Badge } from '../badge/badge.js';
@@ -20,7 +21,12 @@ import { Tooltip } from '../tooltip/tooltip.js';
 import { UserIdentity } from '../user-identity/user-identity.js';
 import type { ThreadExpansion } from './comment-thread-expansion.js';
 import { commentThreadHooks as hooks } from './comment-thread-hooks.js';
-import type { FirstCommentMenu } from './first-comment-menu.js';
+import {
+  createCommentMenu,
+  type FirstCommentMenu,
+  type FirstCommentMenuStore,
+  useFirstCommentMenu,
+} from './first-comment-menu.js';
 
 /** What the header shows and does. */
 interface CommentThreadHeaderProps {
@@ -39,7 +45,7 @@ interface CommentThreadHeaderProps {
   menuItems: readonly MenuEntry[] | undefined;
   onAction: ((key: Key) => void) | undefined;
   /** The opening comment's menu, moved here. */
-  firstMenu: FirstCommentMenu | null;
+  firstMenu: FirstCommentMenuStore | null;
   onClose: (() => void) | undefined;
   /** Who starts the thread, and when: shown while it has no comments. */
   author: AvatarIdentity | undefined;
@@ -49,17 +55,13 @@ interface CommentThreadHeaderProps {
   expansion: ThreadExpansion | null;
 }
 
-/** What a click on the quote leaves to the element it landed on, such as a link in the quote. */
-const interactiveTarget = 'a[href], button, input, select, textarea, [role="button"], [tabindex]';
-
 /**
  * A click on a collapsible thread's quote toggles it, unless it lands on a link or another control
  * in the quote, or ends a text selection.
  */
 function toggleFromQuote(event: MouseEvent<HTMLElement>, toggle: () => void) {
   const { target, currentTarget } = event;
-  const control = isElement(target) ? target.closest(interactiveTarget) : null;
-  if (control && currentTarget.contains(control)) return;
+  if (event.defaultPrevented || isInteractiveTarget(target, currentTarget)) return;
   const selection = currentTarget.ownerDocument.getSelection();
   if (selection && !selection.isCollapsed && currentTarget.contains(selection.anchorNode)) return;
   toggle();
@@ -80,7 +82,7 @@ function Quote({ quote, expansion }: Pick<CommentThreadHeaderProps, 'quote' | 'e
   );
 }
 
-const reopenKey = 'ui-comment-thread-reopen';
+const reopenKey = 'reopen';
 
 /**
  * The Resolved state chip: a text badge, or an icon-only one named by its label, focusable so the
@@ -114,40 +116,43 @@ function ResolvedStatus({ iconOnly }: { iconOnly: boolean | undefined }) {
   );
 }
 
-/**
- * The header menu: the opening comment's entries (its Edit and Delete, then its own actions), Reopen
- * when it moved here, then the caller's entries. A key the opening comment offers goes to it.
- */
+/** The header menu combines the opening comment's entries, Reopen and the thread's own entries. */
 function HeaderMenu({
-  menuItems = [],
+  menuItems,
   onAction,
-  firstMenu,
+  opening,
   reopen,
-}: Pick<CommentThreadHeaderProps, 'menuItems' | 'onAction' | 'firstMenu'> & {
+  isPending,
+  handoverRef,
+}: Pick<CommentThreadHeaderProps, 'menuItems' | 'onAction' | 'isPending'> & {
+  opening: FirstCommentMenu | null;
   reopen: (() => void) | null;
+  handoverRef: RefCallback<HTMLElement>;
 }) {
   const strings = useText(commonStrings, contentStrings);
-  const first = firstMenu?.entries ?? [];
+  const menuRef = useMergedRefs(opening?.menuRef, handoverRef);
+  const thread = createCommentMenu(menuItems, onAction, 'thread');
   const items = [
-    ...first,
-    ...(reopen ? [{ id: reopenKey, label: strings.reopen, icon: UndoGlyph }] : []),
-    ...menuItems,
+    ...(opening?.entries ?? []),
+    ...(reopen
+      ? [{ id: reopenKey, label: strings.reopen, icon: UndoGlyph, isPending, ref: handoverRef }]
+      : []),
+    ...thread.entries,
   ];
   if (items.length === 0) return null;
-  const run = (key: Key) => {
-    if (key === reopenKey) reopen?.();
-    else if (first.some((entry) => entry.id === key)) firstMenu?.run(key);
-    else onAction?.(key);
-  };
   return (
     <DropdownMenu
+      ref={menuRef}
       label={strings.moreActions}
       iconOnly
       size="sm"
       placement="bottom end"
       className={hooks.slotClass('menu')}
       items={items}
-      onAction={run}
+      onAction={(key) => {
+        if (key === reopenKey) reopen?.();
+        else if (!thread.run(key)) opening?.run(key);
+      }}
     />
   );
 }
@@ -180,8 +185,12 @@ function ResolveButton({
 }
 
 /** Whether the header has anything to show. */
-function hasContent(props: CommentThreadHeaderProps, showsAuthor: boolean): boolean {
-  const { quote, isResolved, onToggle, headerActions, menuItems = [], firstMenu, onClose } = props;
+function hasContent(
+  props: CommentThreadHeaderProps,
+  showsAuthor: boolean,
+  opening: FirstCommentMenu | null,
+): boolean {
+  const { quote, isResolved, onToggle, headerActions, menuItems = [], onClose } = props;
   return (
     props.expansion !== null ||
     !isEmptyNode(quote) ||
@@ -189,7 +198,7 @@ function hasContent(props: CommentThreadHeaderProps, showsAuthor: boolean): bool
     onToggle !== null ||
     !isEmptyNode(headerActions) ||
     menuItems.length > 0 ||
-    (firstMenu?.entries.length ?? 0) > 0 ||
+    opening !== null ||
     onClose !== undefined ||
     showsAuthor
   );
@@ -202,15 +211,23 @@ function hasContent(props: CommentThreadHeaderProps, showsAuthor: boolean): bool
 export function CommentThreadHeader(props: CommentThreadHeaderProps) {
   const { quote, isResolved, onToggle, headerActions, author, onClose } = props;
   const strings = useText(commonStrings, contentStrings);
+  const opening = useFirstCommentMenu(props.firstMenu, props.expansion);
+  const headerRef = useRef<HTMLDivElement>(null);
+  // Reopening may remove both the focused menu item and its trigger.
+  const handoverRef = useFocusHandover<HTMLElement>(
+    () =>
+      headerRef.current?.querySelector<HTMLElement>(`.${hooks.slotClass('menu')}`) ??
+      headerRef.current?.querySelector<HTMLElement>(`.${hooks.slotClass('resolve')}`),
+  );
   // Resolve moving into the header menu takes focus to the menu's button.
   const resolveRef = useFocusHandover<HTMLButtonElement>((header) =>
     header?.querySelector<HTMLElement>(`.${hooks.slotClass('menu')}`),
   );
   const showsAuthor = author !== undefined && !props.hasComments;
-  if (!hasContent(props, showsAuthor)) return null;
+  if (!hasContent(props, showsAuthor, opening)) return null;
   const isReopenInMenu = props.resolveInMenu === true && isResolved && onToggle !== null;
   return (
-    <div {...hooks.slot('header')}>
+    <div ref={headerRef} {...hooks.slot('header')}>
       {author && showsAuthor ? (
         <UserIdentity
           {...author}
@@ -235,7 +252,12 @@ export function CommentThreadHeader(props: CommentThreadHeaderProps) {
       {isEmptyNode(headerActions) ? null : (
         <div {...hooks.slot('header-actions')}>{headerActions}</div>
       )}
-      <HeaderMenu {...props} reopen={isReopenInMenu ? onToggle : null} />
+      <HeaderMenu
+        {...props}
+        opening={opening}
+        handoverRef={handoverRef}
+        reopen={isReopenInMenu ? onToggle : null}
+      />
       {onClose ? (
         <Button
           variant="ghost"

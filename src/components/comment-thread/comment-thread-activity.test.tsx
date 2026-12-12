@@ -68,6 +68,79 @@ describe('CommentThread activity', () => {
     expect(screen.getByRole('status')).toBeEmptyDOMElement();
   });
 
+  it('UIC-COMMENT-THREAD-1.12 moves focus from Retry to its replacement, then to the composer', async () => {
+    const user = userEvent.setup();
+    const reply = { onSubmit: vi.fn() };
+    const { rerender } = render(
+      <CommentThread
+        reply={reply}
+        activity={[{ key: 'failed', kind: 'error', label: 'Failed', onRetry: vi.fn() }]}
+      />,
+    );
+    await user.click(screen.getByRole('button', { name: 'Retry' }));
+    rerender(
+      <CommentThread
+        reply={reply}
+        activity={[{ key: 'sending', kind: 'pending', label: 'Sending', onCancel: vi.fn() }]}
+      />,
+    );
+    expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus();
+    rerender(<CommentThread reply={reply} activity={[]} />);
+    expect(screen.getByRole('textbox', { name: 'Add a comment' })).toHaveFocus();
+  });
+
+  it('UIC-COMMENT-THREAD-1.12 skips a hidden composer and respects focus moved elsewhere', async () => {
+    const user = userEvent.setup();
+    const onRetry = vi.fn();
+    const onSubmit = vi.fn();
+    const example = (hasRetry: boolean) => (
+      <>
+        <CommentThread
+          aria-label="Samples"
+          reply={{ onSubmit, visibility: 'selected' }}
+          activity={hasRetry ? [{ key: 'failed', kind: 'error', label: 'Failed', onRetry }] : []}
+        />
+        <button type="button">Elsewhere</button>
+      </>
+    );
+    const { rerender } = render(example(true));
+    await user.click(screen.getByRole('button', { name: 'Retry' }));
+    rerender(example(false));
+    expect(screen.getByRole('group', { name: 'Samples' })).toHaveFocus();
+    rerender(example(true));
+    await user.click(screen.getByRole('button', { name: 'Elsewhere' }));
+    rerender(example(false));
+    expect(screen.getByRole('button', { name: 'Elsewhere' })).toHaveFocus();
+  });
+
+  it('UIC-COMMENT-THREAD-1.13 UIC-COMMENT-THREAD-1.19 waits to scroll until the highlighted reply is visible', async () => {
+    const user = userEvent.setup();
+    const scrolled: Element[] = [];
+    const original = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function scrollIntoView() {
+      scrolled.push(this);
+    };
+    try {
+      const { container } = render(
+        <CommentThread
+          isCollapsible
+          defaultExpanded={false}
+          visibleReplies={1}
+          highlightedId="comment-2"
+        >
+          {thread(4)}
+        </CommentThread>,
+      );
+      expect(scrolled).toHaveLength(0);
+      const toggle = screen.getByRole('button', { name: 'Expand' });
+      await user.click(toggle);
+      expect(scrolled).toEqual([container.querySelector('[data-highlighted]')]);
+      expect(toggle).toHaveFocus();
+    } finally {
+      Element.prototype.scrollIntoView = original;
+    }
+  });
+
   it('UIC-COMMENT-THREAD-1.13 leaves focus where it is when it reveals a highlighted reply', async () => {
     const user = userEvent.setup();
     const { rerender } = render(
