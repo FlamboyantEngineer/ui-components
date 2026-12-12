@@ -2,6 +2,7 @@
 
 import type { ReactNode, Ref } from 'react';
 import type { BaseProps, ContainerProps, ControlSize, Orientation } from '../../core/props.js';
+import type { ElementSize } from '../../utils/use-element-size.js';
 import {
   type LayoutContainmentProps,
   type LayoutSpace,
@@ -10,6 +11,7 @@ import {
 import { ResizableSplitView } from './resizable-split-view.js';
 import type { SplitViewPane } from './split-layout.js';
 import { splitViewHooks as hooks } from './styling-hooks.js';
+import { useSplitOrientation } from './use-split-orientation.js';
 
 // Other components reach the standalone handle through this main module.
 
@@ -37,11 +39,15 @@ interface SplitViewBaseProps
   extends Omit<ContainerProps<'div'>, 'children'>, BaseProps, LayoutContainmentProps {
   /** `horizontal` (the default) puts the panes side by side; `vertical` stacks them. */
   orientation?: Orientation | undefined;
+  /** Choose the axis from the parent's content box. Until measured, use `orientation`. */
+  getOrientation?: ((size: ElementSize) => Orientation) | undefined;
 }
 
 export interface FixedSplitViewProps extends SplitViewBaseProps {
   /** Track sizes. Defaults to `equal`. */
   ratio?: SplitViewRatio | undefined;
+  /** Give one track a size in pixels and the other the remaining space, overriding `ratio`. */
+  fixedPane?: { pane: 'first' | 'second'; size: number } | undefined;
   /** Gap between the panes. Defaults to `none`. */
   space?: LayoutSpace | undefined;
   /** A fixed split takes no panes. */
@@ -66,7 +72,7 @@ export interface ResizableSplitViewProps extends SplitViewBaseProps {
    * An uncontrolled split returns to its sizes before the drag; a controlled one restores its own.
    */
   onSizesChangeCancel?: (() => void) | undefined;
-  /** Restores and saves the uncontrolled sizes through the provider storage under this key. */
+  /** Saves sizes under this key. With `getOrientation`, appends :horizontal or :vertical. */
   persistKey?: string | undefined;
   /** How thick the separators are drawn (`xs` to `lg`). Defaults to `md`. */
   size?: ControlSize | undefined;
@@ -88,34 +94,65 @@ function isResizable(props: SplitViewProps): props is ResizableSplitViewProps {
   return props.panes !== undefined;
 }
 
+function resolveFixedTracks(
+  { pane, size }: NonNullable<FixedSplitViewProps['fixedPane']>,
+  orientation: Orientation,
+) {
+  // A fixed track can shrink below its requested size when the split itself is smaller.
+  const fixed = `minmax(0, ${Number.isFinite(size) ? Math.max(size, 0) : 0}px)`;
+  const flexible = 'minmax(0, 1fr)';
+  const tracks = pane === 'first' ? `${fixed} ${flexible}` : `${flexible} ${fixed}`;
+  return orientation === 'horizontal'
+    ? { gridTemplateColumns: tracks }
+    : { gridTemplateRows: tracks };
+}
+
+function FixedSplitView({
+  children,
+  className,
+  ref,
+  orientation: fallback,
+  getOrientation,
+  fixedPane,
+  ratio = 'equal',
+  space = 'none',
+  grow,
+  fill,
+  clip,
+  panes: _panes,
+  ...rest
+}: FixedSplitViewProps) {
+  const { setRoot, orientation } = useSplitOrientation({
+    ref,
+    orientation: fallback,
+    getOrientation,
+  });
+  const containment = resolveContainment({ grow, fill, clip }, { fill: true, clip: true });
+  const data = {
+    orientation,
+    ratio: fixedPane ? `fixed-${fixedPane.pane}` : ratio,
+    space,
+    ...containment,
+  };
+  return (
+    <div
+      {...rest}
+      ref={setRoot}
+      {...hooks.root({ className, data })}
+      style={fixedPane ? resolveFixedTracks(fixedPane, orientation) : undefined}
+    >
+      {children}
+    </div>
+  );
+}
+
 /**
  * Panes side by side or stacked. With `ratio` the stylesheet sizes two fixed tracks; with `panes`
  * a window splitter between each pair resizes them by pointer and keyboard, and collapsible panes
  * collapse and open again.
  */
 export function SplitView(props: SplitViewProps) {
-  if (isResizable(props)) return <ResizableSplitView {...props} />;
-  const {
-    children,
-    className,
-    orientation = 'horizontal',
-    ratio = 'equal',
-    space = 'none',
-    grow,
-    fill,
-    clip,
-    panes: _panes,
-    ...rest
-  } = props;
-  const containment = resolveContainment({ grow, fill, clip }, { fill: true, clip: true });
-  return (
-    <div
-      {...rest}
-      {...hooks.root({ className, data: { orientation, ratio, space, ...containment } })}
-    >
-      {children}
-    </div>
-  );
+  return isResizable(props) ? <ResizableSplitView {...props} /> : <FixedSplitView {...props} />;
 }
 
 export { ResizeHandle } from './resize-handle.js';

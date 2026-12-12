@@ -174,3 +174,20 @@ Replace the panel sizing and padding overrides with `layout="fill"`. Instead of 
 ```
 
 The parent supplies a bounded size. The callback receives `type` (`close`, `close-others` or `close-all`), the source `key` and eligible `keys` in order. Disabled, pinned and protected tabs survive. For controlled selection, apply the selection change as well. [Try the tab menu](../labs/tabs.html).
+
+## Size a split against its container
+
+Replace `window.matchMedia` and per-axis storage code with a function of the parent's content box.
+
+```tsx
+<SplitView
+  getOrientation={({ width }) => (width < 560 ? 'vertical' : 'horizontal')}
+  panes={[{ id: 'list', minSize: 20, maxSize: 60 }, { id: 'details' }]}
+  defaultSizes={[35, 65]}
+  persistKey="reading"
+>
+  {[list, details]}
+</SplitView>
+```
+
+Size the parent independently of its children. The resizable split uses `reading:horizontal` and `reading:vertical` through provider storage. Controlled `sizes` take precedence. For a track without a resize handle, replace hand-written grid columns with `<SplitView fixedPane={{ pane: 'second', size: 120 }}>{list}{details}</SplitView>`. Existing `ratio` layouts work unchanged. [Try changing the container width](../labs/split-view.html).

@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef } from 'react';
+import type { Orientation } from '../../core/props.js';
 import { type PersistentStateCodec, useStorage } from '../../core/provider.js';
 import { createJsonCodec } from '../../utils/json-codec.js';
 import { useLatest } from '../../utils/use-latest.js';
@@ -104,7 +105,7 @@ interface Owned<T> {
  * The sizes committed outside a drag, which persist under `persistKey` unless the split is
  * controlled, and the owner (storage, key and pane shape) they belong to.
  */
-function useCommittedSizes(options: SplitSizesOptions) {
+function useCommittedSizes(options: SplitSizesOptions, axis: Orientation | undefined) {
   const { panes } = options;
   const persistedKey = options.sizes ? undefined : options.persistKey;
   const adapter = useStorage();
@@ -112,18 +113,27 @@ function useCommittedSizes(options: SplitSizesOptions) {
     key: persistedKey,
     storage: persistedKey === undefined ? undefined : adapter,
   });
-  const owner = useShallowStable({ ...persistence, shape: usePaneShape(panes) });
-  const getInitial = () => resolveInitialSplitSizes(panes, options.defaultSizes);
+  const layout = useShallowStable({ ...persistence, shape: usePaneShape(panes) });
+  const owner = useShallowStable({ layout, axis });
+  const primaryReopen = useReopenSizes(layout);
+  const stackedReopen = useReopenSizes(layout);
+  const initial = resolveInitialSplitSizes(panes, options.defaultSizes);
   const ids = panes.map((pane) => pane.id);
-  const [stored, setStored] = usePersistedValue<StoredSplitSizes>({
-    value: undefined,
-    defaultValue: () => ({ ids, sizes: getInitial() }),
-    persistKey: persistedKey,
-    codec: sizesCodec,
+  const defaults = { value: undefined, defaultValue: { ids, sizes: initial }, codec: sizesCodec };
+  // Keep both sets mounted, including without a storage adapter. The children stay mounted too.
+  const primary = usePersistedValue({
+    ...defaults,
+    persistKey: axis && persistedKey !== undefined ? `${persistedKey}:horizontal` : persistedKey,
   });
+  const stacked = usePersistedValue({
+    ...defaults,
+    persistKey: axis && persistedKey !== undefined ? `${persistedKey}:vertical` : undefined,
+  });
+  const [stored, setStored] = axis === 'vertical' ? stacked : primary;
   return {
     owner,
-    committed: alignSplitSizes(stored.sizes, { from: stored.ids, to: ids, initial: getInitial() }),
+    reopen: axis === 'vertical' ? stackedReopen : primaryReopen,
+    committed: alignSplitSizes(stored.sizes, { from: stored.ids, to: ids, initial }),
     setCommitted: (next: number[]) => setStored({ ids, sizes: next }),
   };
 }
@@ -142,16 +152,15 @@ function useReopenSizes(owner: WeakKey): () => Map<string, number> {
  * sizes, which persist. Collapsing and opening a pane are reported, and the size a pane had before
  * collapsing is kept to open it again.
  */
-export function useSplitSizes(options: SplitSizesOptions): SplitSizes {
+export function useSplitSizes(options: SplitSizesOptions, axis?: Orientation): SplitSizes {
   const { panes } = options;
   const controlled = options.sizes;
-  const { owner, committed, setCommitted } = useCommittedSizes(options);
+  const { owner, reopen, committed, setCommitted } = useCommittedSizes(options, axis);
   const [preview, setPreview] = useOwnedPreview<readonly number[]>(owner);
   const current = normalizeSplitSizes(panes, controlled ?? preview ?? committed);
   const latestRef = useLatest(current);
   // The sizes a drag began from, under the owner it began in, to return to if it is abandoned.
   const dragStart = useRef<Owned<readonly number[]> | null>(null);
-  const reopen = useReopenSizes(owner);
   const reportCollapse = (previous: readonly number[], next: readonly number[]) => {
     panes.forEach((pane, index) => {
       const size = next[index] ?? 0;

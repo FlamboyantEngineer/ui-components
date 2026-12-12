@@ -20,6 +20,59 @@ function Pane({ children }: { children: ReactNode }) {
   return <p style={{ margin: 0, padding: 8 }}>{children}</p>;
 }
 
+const getOrientation = ({ width }: { width: number }) =>
+  width < 480 ? ('vertical' as const) : ('horizontal' as const);
+
+function ResponsiveSplit() {
+  const [narrow, setNarrow] = useState(false);
+  const [first, setFirst] = useState(true);
+  return (
+    <div data-lab-demo="responsive" style={{ display: 'grid', gap: 12 }}>
+      <label>
+        <input
+          type="checkbox"
+          checked={narrow}
+          onChange={(event) => setNarrow(event.target.checked)}
+        />
+        Narrow container
+      </label>
+      <div style={frame(narrow ? 320 : 600, 220)}>
+        <SplitView
+          getOrientation={getOrientation}
+          panes={[{ id: 'responsive-list', minSize: 20, maxSize: 60 }, { id: 'responsive-detail' }]}
+          defaultSizes={[35, 65]}
+          persistKey="split-view-lab.responsive"
+          separatorLabel="Resize responsive panes"
+        >
+          {[
+            <Pane key="a">List</Pane>,
+            <Pane key="b">
+              <input aria-label="Draft" placeholder="Type a note" />
+            </Pane>,
+          ]}
+        </SplitView>
+      </div>
+      <label>
+        <input
+          type="checkbox"
+          checked={first}
+          onChange={(event) => setFirst(event.target.checked)}
+        />
+        Fix the first pane
+      </label>
+      <div style={frame(narrow ? 320 : 600, 160)}>
+        <SplitView
+          getOrientation={getOrientation}
+          fixedPane={{ pane: first ? 'first' : 'second', size: 96 }}
+        >
+          <Pane>First</Pane>
+          <Pane>Second</Pane>
+        </SplitView>
+      </div>
+    </div>
+  );
+}
+
 function ControlledSplit() {
   const [size, setSize] = useState(35);
   const [committed, setCommitted] = useState(35);
@@ -389,6 +442,12 @@ mountLab(
           <PixelHandle isDisabled={state === 'disabled'} label={`Resize details, ${state}`} />
         )}
       />
+    </LabSection>
+    <LabSection
+      title="Container size"
+      description="The panes stack below 480 pixels. Drag the separator in each direction, then change the container width to restore its saved sizes. The other split keeps one track at 96 pixels."
+    >
+      <ResponsiveSplit />
     </LabSection>
     <SplitViewControlCases />
     <LabSection

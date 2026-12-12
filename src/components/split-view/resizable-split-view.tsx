@@ -5,7 +5,6 @@ import type { ControlSize, Orientation } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, contentStrings } from '../../core/strings/index.js';
 import { useElementSize } from '../../utils/use-element-size.js';
-import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import { resolveContainment } from '../layout/layout.js';
 import { ResizeHandle } from './resize-handle.js';
 import {
@@ -18,6 +17,7 @@ import {
 } from './split-layout.js';
 import type { ResizableSplitViewProps } from './split-view.js';
 import { splitViewHooks as hooks } from './styling-hooks.js';
+import { useSplitOrientation } from './use-split-orientation.js';
 import { type SplitSizes, type SplitSizesOptions, useSplitSizes } from './use-split-sizes.js';
 
 interface SeparatorHandleProps {
@@ -25,8 +25,8 @@ interface SeparatorHandleProps {
   index: number;
   panes: readonly SplitViewPane[];
   split: SplitSizes;
-  /** Pixels the percent panes hold, which a pixel pane may grow into. */
-  available: number;
+  /** Total width or height of the pixel panes. */
+  fixed: number;
   /** The direction of the bar. */
   orientation: Orientation;
   /** Full length of the split in pixels, once measured. */
@@ -77,13 +77,14 @@ function SeparatorHandle({
   index,
   panes,
   split,
-  available,
+  fixed,
   length,
   getLength,
   ...handle
 }: SeparatorHandleProps) {
+  // Until the split is measured, pixel panes grow up to their largest size.
+  const available = length > 0 ? Math.max(0, length - fixed) : Number.POSITIVE_INFINITY;
   const separator = resolveSplitSeparator(panes, split.current, { index, available });
-  const fixed = sumPixelSizes(panes, split.current);
   const toggled = [separator.sized, separator.partner].find((pane) => panes[pane]?.isCollapsible);
   const apply = (value: number) =>
     applySplitSeparatorValue(panes, split.current, { index, available, value });
@@ -125,7 +126,8 @@ function SeparatorHandle({
 export function ResizableSplitView({
   children,
   className,
-  orientation = 'horizontal',
+  orientation: fallback,
+  getOrientation,
   panes,
   separatorLabel,
   size,
@@ -138,18 +140,18 @@ export function ResizableSplitView({
 }: ResizableSplitViewProps) {
   const strings = useText(commonStrings, contentStrings);
   const [sizeOptions, rest] = splitSizeProps(props);
-  const split = useSplitSizes({ panes, ...sizeOptions });
+  const { rootRef, setRoot, orientation } = useSplitOrientation({
+    ref,
+    orientation: fallback,
+    getOrientation,
+  });
+  const split = useSplitSizes({ panes, ...sizeOptions }, getOrientation ? orientation : undefined);
   const [isResizing, setResizing] = useState(false);
-  const [root, setRoot] = useForwardedRef(ref);
   const horizontal = orientation === 'horizontal';
   const enabled = panes.some((pane) => pane.unit === 'pixel');
-  const measured = useElementSize(root, { box: 'client', enabled });
+  const measured = useElementSize(rootRef, { box: 'client', enabled });
   const length = (horizontal ? measured?.width : measured?.height) ?? 0;
-  // Until the split is measured, pixel panes grow up to their largest size.
-  const available =
-    length > 0
-      ? Math.max(0, length - sumPixelSizes(panes, split.current))
-      : Number.POSITIVE_INFINITY;
+  const fixed = sumPixelSizes(panes, split.current);
   useImperativeHandle(handleRef, () => ({
     collapse: split.collapse,
     expand: split.expand,
@@ -160,7 +162,7 @@ export function ResizableSplitView({
   const containment = resolveContainment({ grow, fill, clip }, { fill: true, clip: true });
   const data = { orientation, resizable: true, resizing: isResizing, ...containment };
   const getLength = () =>
-    (horizontal ? root.current?.clientWidth : root.current?.clientHeight) ?? 0;
+    (horizontal ? rootRef.current?.clientWidth : rootRef.current?.clientHeight) ?? 0;
   const labelOf = (index: number) =>
     typeof separatorLabel === 'function'
       ? separatorLabel(index)
@@ -175,7 +177,7 @@ export function ResizableSplitView({
               index={index - 1}
               panes={panes}
               split={split}
-              available={available}
+              fixed={fixed}
               orientation={horizontal ? 'vertical' : 'horizontal'}
               length={length}
               getLength={getLength}
