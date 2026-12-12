@@ -130,6 +130,13 @@ With `composerOnSelect`, the composer slot shall carry `hidden` while `isSelecte
 Implementation: `src/components/comment-thread/comment-thread.tsx`
 Verification: `src/components/comment-thread/comment-thread-header.test.tsx`
 
+### UIC-COMMENT-THREAD-1.19 - Collapsible thread
+
+With `isCollapsible`, the thread shall be collapsible as a whole; without it the thread draws as before, with no toggle and no body element. Whether it is expanded is controlled by `isExpanded`, or held from `defaultExpanded` (`true` by default), and each request to change it calls `onExpandedChange` with the requested state. The header shall start with an [Expand Toggle](EXPAND-TOGGLE.md) (`ui-comment-thread__expand`) beside the quote, carrying `aria-expanded` and an `aria-controls` that names the body; Enter or Space on it, or a press, expands or collapses the thread. A click on the quote (which then publishes `data-toggles`) does the same, except a click on a link or another control inside it, which does what that control does, or a click that ends a text selection in it. The opening comment, the replies, the activity, the error and the composer render inside a `ui-comment-thread__body` element with that `id`, which carries `hidden` while the thread is collapsed and stays mounted, so an unsent draft and a pending reply outlast a collapse ([UIC-COMMENT-THREAD-1.9](#uic-comment-thread-19---replies-outlast-a-closed-thread)). The root publishes `data-collapsed` while collapsed. The header stays visible, and its resolve, reopen, caller controls, menu and close keep working and change nothing about the expansion. When `isSelected` turns true on a collapsed thread, such as when the host selects its marker, the thread shall ask to expand: an uncontrolled thread expands, and a controlled one calls `onExpandedChange(true)`; the reader can collapse a selected thread again.
+
+Implementation: `src/components/comment-thread/comment-thread.tsx`, `src/components/comment-thread/comment-thread-expansion.tsx`, `src/components/comment-thread/comment-thread-header.tsx`
+Verification: `src/components/comment-thread/comment-thread-collapse.test.tsx`, `e2e/comment-thread.spec.ts`
+
 ## UIC-COMMENT-THREAD-2 - Comments
 
 ### UIC-COMMENT-THREAD-2.1 - Author, time and body
@@ -222,6 +229,7 @@ Verification: `src/components/comment-thread/comment-text.test.tsx`, `e2e/commen
 | `ui-comment-thread`                  | root      |                                        | The `role="group"` thread.                                                                                                            |
 | `ui-comment-thread__header`          | slot      |                                        | The author, the quote, the resolved badge, the resolve button, the caller's controls, the menu and the close button.                  |
 | `ui-comment-thread__author`          | slot      |                                        | The author of a thread with no comments yet (also `ui-user-identity`).                                                                |
+| `ui-comment-thread__expand`          | slot      |                                        | A collapsible thread's toggle (also `ui-expand-toggle`).                                                                              |
 | `ui-comment-thread__quote`           | slot      |                                        | The quoted anchor (`<blockquote>`).                                                                                                   |
 | `ui-comment-thread__status`          | slot      |                                        | The resolved badge (also `ui-badge`), or the icon-only chip's image that holds it.                                                    |
 | `ui-comment-thread__resolve`         | slot      |                                        | The resolve or reopen button (also `ui-button`).                                                                                      |
@@ -240,10 +248,13 @@ Verification: `src/components/comment-thread/comment-text.test.tsx`, `e2e/commen
 | `ui-comment-thread__activity-status` | slot      |                                        | The polite live region reading the rows' labels (also `ui-visually-hidden`).                                                          |
 | `ui-comment-thread__error`           | slot      |                                        | The error (also `ui-inline-error`).                                                                                                   |
 | `ui-comment-thread__composer`        | slot      |                                        | The composer: the default `CommentComposer` or the caller's.                                                                          |
+| `ui-comment-thread__body`            | slot      |                                        | A collapsible thread's comments, activity, error and composer.                                                                        |
 | `data-resolved`                      | state     | `true`                                 | The discussion is closed.                                                                                                             |
 | `data-readonly`                      | state     | `true`                                 | The thread refuses changes.                                                                                                           |
 | `data-selected`                      | state     | `true`                                 | The thread is the current one.                                                                                                        |
 | `data-reply`                         | state     | `true`                                 | On a reply's list item and the hidden replies' item.                                                                                  |
+| `data-collapsed`                     | state     | `true`                                 | A collapsible thread shows only its header.                                                                                           |
+| `data-toggles`                       | state     | `true`                                 | On a collapsible thread's quote: a click toggles the thread.                                                                          |
 | `data-indent-replies`                | attribute | `true`                                 | `indentReplies`: every reply is indented.                                                                                             |
 | `data-icon-only`                     | attribute | `true`                                 | On `ui-comment-thread__status`: `statusIconOnly`.                                                                                     |
 | `data-highlighted`                   | state     | `true`                                 | On `ui-comment-thread__item`: the comment `highlightedId` names.                                                                      |
