@@ -102,7 +102,7 @@ test.describe('Chat Model Picker lab', () => {
     await expect(menu.getByRole('menuitemradio', { name: /^Deep New/ })).toBeVisible();
     const max = menu.getByRole('menuitemradio', { name: /^Max/ });
     await expect(max).toHaveAttribute('aria-disabled', 'true');
-    await expect(max).toContainText('Not available in this workspace');
+    await expect(max).not.toContainText('Not available in this workspace');
     await expect(
       menu.getByRole('group', { name: 'Effort' }).locator('.ui-menu-item__label'),
     ).toHaveText(['Low', 'Medium', 'High']);
@@ -117,6 +117,20 @@ test.describe('Chat Model Picker lab', () => {
     await expect(page.getByRole('menu').getByRole('group')).toHaveText([/^Model/]);
     await page.keyboard.press('Escape');
     await expect(picker(cell(page, 'disabled'))).toBeDisabled();
+  });
+  test('UIC-CHAT-23.2 UIC-CHAT-23.3 shows descriptions and reasons with showDescriptions', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('chat-model-picker');
+    await picker(demo(page, 'descriptions')).click();
+    const menu = page.getByRole('menu');
+    await expect(menu.getByRole('menuitemradio', { name: /^Max/ })).toContainText(
+      'Not available in this workspace',
+    );
+    await expect(menu.getByRole('menuitemradio', { name: /^High/ })).toContainText(
+      'Takes longer, thinks harder',
+    );
   });
   test('UIC-CHAT-24.3 keeps the chosen model and effort across a reload', async ({ page, lab }) => {
     await lab.open('chat-model-picker');

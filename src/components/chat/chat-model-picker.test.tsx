@@ -217,11 +217,11 @@ describe('ChatModelPicker', () => {
     expect(effortGroup).toHaveAccessibleName('Effort');
     const modelItems = within(htmlElement(modelGroup)).getAllByRole('menuitemradio');
     expect(modelItems.map((item) => item.textContent)).toEqual([
-      'Swift Quick answers',
-      'Balanced Most work',
+      'Swift',
+      'Balanced',
       'Deep New',
       'Classic',
-      'Max Not here',
+      'Max',
     ]);
     expect(modelItems[0]).toBeChecked();
     for (const item of modelItems.slice(1)) expect(item).not.toBeChecked();
@@ -230,7 +230,7 @@ describe('ChatModelPicker', () => {
     expect(badge).toHaveAttribute('data-tone', 'info');
     expect(badge).toHaveAttribute('data-size', 'sm');
     const effortItems = within(htmlElement(effortGroup)).getAllByRole('menuitemradio');
-    expect(effortItems.map((item) => item.textContent)).toEqual(['Low Fastest replies', 'Medium']);
+    expect(effortItems.map((item) => item.textContent)).toEqual(['Low', 'Medium']);
     expect(effortItems[0]).toBeChecked();
     expectHooksMatchSpec(document.body, 'CHAT', {
       slots: [
@@ -310,8 +310,28 @@ describe('ChatModelPicker', () => {
     expect(trigger()).toHaveAccessibleName('Model: Deep, High effort');
   });
 
+  it('UIC-CHAT-23.2 UIC-CHAT-23.3 shows the descriptions and reasons with showDescriptions', async () => {
+    const { user } = renderPicker({
+      defaultModel: 'swift',
+      defaultEffort: 'low',
+      showDescriptions: true,
+    });
+    const menu = await openMenu(user);
+    const [modelGroup, effortGroup] = within(menu).getAllByRole('group');
+    const modelItems = within(htmlElement(modelGroup)).getAllByRole('menuitemradio');
+    expect(modelItems.map((item) => item.textContent)).toEqual([
+      'Swift Quick answers',
+      'Balanced Most work',
+      'Deep New',
+      'Classic',
+      'Max Not here',
+    ]);
+    const effortItems = within(htmlElement(effortGroup)).getAllByRole('menuitemradio');
+    expect(effortItems.map((item) => item.textContent)).toEqual(['Low Fastest replies', 'Medium']);
+  });
+
   it('UIC-CHAT-23.2 UIC-CHAT-24.1 keeps an unavailable model listed with its reason, out of reach', async () => {
-    const { user, onModelChange } = renderPicker({ defaultModel: 'max' });
+    const { user, onModelChange } = renderPicker({ defaultModel: 'max', showDescriptions: true });
     expect(trigger()).toHaveAccessibleName('Model: Swift, Low effort');
     trigger().focus();
     await user.keyboard('{ArrowDown}');

@@ -21,7 +21,7 @@ export interface ChatModelOption {
   id: string;
   /** The model's name, on the trigger and in the menu. */
   label: string;
-  /** What the model is good at, after its name in the menu. */
+  /** What the model is good at, after its name in the menu with `showDescriptions`. */
   description?: string | undefined;
   /** Drawn before the name on the trigger and in the menu; alone on the trigger while the composer is compact. */
   icon?: IconSource;
@@ -29,7 +29,7 @@ export interface ChatModelOption {
   badge?: string | undefined;
   /** Keeps the model listed but out of reach. */
   isDisabled?: boolean | undefined;
-  /** Why a disabled model is unavailable, shown in place of its description. */
+  /** Why a disabled model is unavailable, shown in place of its description with `showDescriptions`. */
   disabledReason?: string | undefined;
   /** The ids of the efforts the model takes. Undefined takes every listed effort; empty takes none. */
   efforts?: readonly string[] | undefined;
@@ -43,7 +43,7 @@ export interface ChatEffortOption {
   id: string;
   /** The effort's name, on the trigger and in the menu. */
   label: string;
-  /** What the effort trades, after its name in the menu. */
+  /** What the effort trades, after its name in the menu with `showDescriptions`. */
   description?: string | undefined;
 }
 
@@ -64,6 +64,11 @@ export interface ChatModelPickerProps extends RefProps<HTMLButtonElement>, BaseP
   defaultEffort?: string | undefined;
   /** Called with the id of the effort the reader chooses, or a model switch moves to. */
   onEffortChange?: ((effort: string) => void) | undefined;
+  /**
+   * Shows each item's `description`, or an unavailable model's `disabledReason`, under its name in
+   * the menu. Off by default: the menu lists the names alone.
+   */
+  showDescriptions?: boolean | undefined;
   /** Keeps the uncontrolled model and effort in the provider's storage under this key. */
   persistKey?: string | undefined;
   /**
@@ -79,17 +84,20 @@ const hooks = createHooks('chat-model-picker', ['model', 'effort', 'menu']);
 const modelPrefix = 'model:';
 const effortPrefix = 'effort:';
 
-/** A model's menu item: its name with its badge, then its description or why it is unavailable. */
-function renderModelItem(model: ChatModelOption) {
+/** The secondary line of a model's item: its description, or why it is unavailable. */
+function modelDescription(model: ChatModelOption) {
+  return model.isDisabled ? (model.disabledReason ?? model.description) : model.description;
+}
+
+/** A model's menu item: its name with its badge, then, when shown, its description or reason. */
+function renderModelItem(model: ChatModelOption, showDescriptions: boolean) {
   return (
     <MenuItem
       key={model.id}
       id={modelPrefix + model.id}
       textValue={model.label}
       icon={model.icon}
-      description={
-        model.isDisabled ? (model.disabledReason ?? model.description) : model.description
-      }
+      description={showDescriptions ? modelDescription(model) : undefined}
       isDisabled={model.isDisabled}
       // An unavailable model stays reachable by arrow keys, so its reason can be read.
       focusableWhenDisabled
@@ -107,13 +115,13 @@ function renderModelItem(model: ChatModelOption) {
   );
 }
 
-function renderEffortItem(effort: ChatEffortOption) {
+function renderEffortItem(effort: ChatEffortOption, showDescriptions: boolean) {
   return (
     <MenuItem
       key={effort.id}
       id={effortPrefix + effort.id}
       textValue={effort.label}
-      description={effort.description}
+      description={showDescriptions ? effort.description : undefined}
     >
       {effort.label}
     </MenuItem>
@@ -125,10 +133,12 @@ function ChatModelMenu({
   models,
   choice,
   isDisabled,
+  showDescriptions,
 }: {
   models: readonly ChatModelOption[];
   choice: ChatModelChoice;
   isDisabled: boolean;
+  showDescriptions: boolean;
 }) {
   const strings = useText(chatModelPickerStrings);
   const { model, effort } = choice;
@@ -147,7 +157,7 @@ function ChatModelMenu({
         selectionMode="single"
         selectedKeys={model ? [modelPrefix + model.id] : []}
       >
-        {models.map(renderModelItem)}
+        {models.map((item) => renderModelItem(item, showDescriptions))}
       </MenuSection>
       {effort ? (
         <MenuSection
@@ -156,7 +166,7 @@ function ChatModelMenu({
           selectionMode="single"
           selectedKeys={[effortPrefix + effort.id]}
         >
-          {choice.efforts.map(renderEffortItem)}
+          {choice.efforts.map((item) => renderEffortItem(item, showDescriptions))}
         </MenuSection>
       ) : null}
     </Menu>
@@ -166,8 +176,8 @@ function ChatModelMenu({
 /**
  * A compact composer control that shows the current model, and its effort when the model takes one,
  * or the model's icon alone while the composer is compact, and opens a menu to choose them: the
- * models with their descriptions, badges and unavailable reasons, then the efforts the chosen model
- * takes. Each choice is controlled or held, optionally in the provider's storage.
+ * models by name with their badges (their descriptions and unavailable reasons opt in with
+ * `showDescriptions`), then the efforts the chosen model takes. Each choice is controlled or held, optionally in the provider's storage.
  */
 export function ChatModelPicker(props: ChatModelPickerProps) {
   const { models, className, id, ref } = props;
@@ -211,7 +221,12 @@ export function ChatModelPicker(props: ChatModelPickerProps) {
         />
       </ComposerControlButton>
       <MenuPopover placement="top start">
-        <ChatModelMenu models={models} choice={choice} isDisabled={isDisabled} />
+        <ChatModelMenu
+          models={models}
+          choice={choice}
+          isDisabled={isDisabled}
+          showDescriptions={Boolean(props.showDescriptions)}
+        />
       </MenuPopover>
     </MenuTrigger>
   );

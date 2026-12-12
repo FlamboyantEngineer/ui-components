@@ -114,7 +114,7 @@ export function ChatModelPickerCases() {
     <div data-lab-family="chat-model-picker">
       <LabSection
         title="States"
-        description="The trigger shows the model, and its effort while the model takes one; the first picker starts at Balanced with the high effort (defaultModel, defaultEffort). Open a picker: the models come first, each with a description, Deep with a New badge and Max, in preview, unavailable with its reason (the arrow keys reach it, but it cannot be chosen); the efforts the chosen model takes follow. Swift takes low and medium, Deep medium and high, Balanced every effort and Classic none, so its menu has no efforts. Without efforts no model takes one. A disabled picker does not open."
+        description="The trigger shows the model, and its effort while the model takes one; the first picker starts at Balanced with the high effort (defaultModel, defaultEffort). Open a picker: the models come first, by name alone, Deep with a New badge and Max, in preview, unavailable (the arrow keys reach it, but it cannot be chosen); the efforts the chosen model takes follow. Swift takes low and medium, Deep medium and high, Balanced every effort and Classic none, so its menu has no efforts. Without efforts no model takes one. A disabled picker does not open."
       >
         <StateMatrix
           axes={{ state: states }}
@@ -122,6 +122,20 @@ export function ChatModelPickerCases() {
             <ChatModelPicker models={labModels} efforts={labEfforts} {...stateProps[state]} />
           )}
         />
+      </LabSection>
+      <LabSection
+        title="With descriptions"
+        description="With showDescriptions, each model and effort shows its description under its name, and Max shows why it is unavailable in place of its own."
+      >
+        <div data-lab-demo="descriptions">
+          <ChatModelPicker
+            models={labModels}
+            efforts={labEfforts}
+            defaultModel="balanced"
+            defaultEffort="high"
+            showDescriptions
+          />
+        </div>
       </LabSection>
       <LabSection
         title="Remembered choice"

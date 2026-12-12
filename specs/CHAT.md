@@ -963,14 +963,14 @@ Verification: `src/components/chat/chat-model-picker.test.tsx`, `e2e/chat-chat-m
 
 ### UIC-CHAT-23.2 - Models
 
-Each model's item shall show its `icon` when it has one, its `label` followed, with a `badge`, by a small `info` [Badge](BADGE.md) holding it, and its `description` after them; the label is its type-to-select text. A model with `isDisabled` is unavailable: its item shows its `disabledReason` in place of its description (its description without a reason), stays reachable by keyboard with `aria-disabled="true"` and `data-disabled` so the reason can be read ([UIC-MENU-2.6](MENU.md#uic-menu-26---focusable-disabled-items)), and cannot be chosen: a press, Enter or Space changes nothing, reports nothing and leaves the menu open.
+Each model's item shall show its `icon` when it has one and its `label` followed, with a `badge`, by a small `info` [Badge](BADGE.md) holding it; the label is its type-to-select text. By default the item shows nothing more. With `showDescriptions`, its `description` follows them. A model with `isDisabled` is unavailable: with `showDescriptions` its item shows its `disabledReason` in place of its description (its description without a reason); either way it stays reachable by keyboard with `aria-disabled="true"` and `data-disabled` ([UIC-MENU-2.6](MENU.md#uic-menu-26---focusable-disabled-items)), and cannot be chosen: a press, Enter or Space changes nothing, reports nothing and leaves the menu open.
 
 Implementation: `src/components/chat/chat-model-picker.tsx`
 Verification: `src/components/chat/chat-model-picker.test.tsx`, `e2e/chat-chat-model-picker.spec.ts`
 
 ### UIC-CHAT-23.3 - Efforts
 
-The efforts a model takes shall be those of `efforts` its own `efforts` ids name, in the order of `efforts`: every one when the model leaves `efforts` undefined, none when its list is empty, and none for any model when the picker has no `efforts`. Each effort's item shows its `label` and its `description`; the label is its type-to-select text.
+The efforts a model takes shall be those of `efforts` its own `efforts` ids name, in the order of `efforts`: every one when the model leaves `efforts` undefined, none when its list is empty, and none for any model when the picker has no `efforts`. Each effort's item shows its `label`, followed with `showDescriptions` by its `description`; the label is its type-to-select text.
 
 Implementation: `src/components/chat/chat-model-picker.tsx`, `src/components/chat/use-chat-model-choice.ts`
 Verification: `src/components/chat/chat-model-picker.test.tsx`, `e2e/chat-chat-model-picker.spec.ts`
