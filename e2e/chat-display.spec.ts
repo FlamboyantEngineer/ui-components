@@ -25,6 +25,14 @@ test.describe('Chat message display', () => {
     await expect(replyTime).toHaveCSS('opacity', '0');
     await expect(replyFooter).toHaveAttribute('data-time-only', 'true');
     expect((await replyFooter.boundingBox())?.height).toBe(0);
+    // The planner's entries from display-4 on form one burst: only its last message has a time.
+    await expect(
+      demo.locator('article[data-message-id="display-5"] .ui-chat-message__time'),
+    ).toHaveCount(0);
+    const everyTime = demo.getByRole('checkbox', { name: 'Time on every message' });
+    await everyTime.focus();
+    await page.keyboard.press('Space');
+    await expect(everyTime).toBeChecked();
     const toolCalls = demo.locator('article[data-message-id="display-4"]');
     await expect(toolCalls.locator('.ui-chat-message__content')).toBeVisible();
     await expect(toolCalls.locator('.ui-chat-message__time')).toHaveCount(0);
@@ -75,6 +83,8 @@ test.describe('Chat message display', () => {
     const demo = display(page);
     const reply = demo.locator('article[data-message-id="display-2"]');
     const toolCalls = demo.locator('article[data-message-id="display-4"]');
+    await demo.getByRole('checkbox', { name: 'Time on every message' }).focus();
+    await page.keyboard.press('Space');
     await demo
       .getByRole('radiogroup', { name: 'Times without written text' })
       .getByText('Beside the name')

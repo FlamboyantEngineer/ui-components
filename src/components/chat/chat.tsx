@@ -27,12 +27,12 @@ import { type ChatMessageContext, ChatMessageView } from './chat-message-view.js
 import {
   type ChatParticipantIndex,
   findStatusText,
-  hasAssistant,
   indexParticipants,
   listReaders,
   listTypingNames,
 } from './chat-model.js';
 import type { ChatMessageData, ChatParticipant } from './chat-parts.js';
+import { type ChatPreset, useChatPreset } from './chat-preset.js';
 import { ChatSearchBar, ChatSearchToggle, useChatSearch } from './chat-search.js';
 import { type ChatState, useChatState } from './use-chat-state.js';
 import { type ChatMessageOptions, useMessageContext } from './use-message-context.js';
@@ -50,6 +50,7 @@ export type { ChatComposerHint } from './chat-composer-hint.js';
 export type { ChatHeaderProps } from './chat-header.js';
 export { ChatHeader } from './chat-header.js';
 export type { ChatThinkingUntil } from './chat-model.js';
+export type { ChatPreset } from './chat-preset.js';
 
 export interface ChatProps
   extends
@@ -69,8 +70,20 @@ export interface ChatProps
       | 'firstUnreadId'
       | 'onRead'
     > {
+  /**
+   * A ready-made kind of chat: `standard` for people talking, with or without assistants, without
+   * the controls and parts that drive an assistant; `assistant` for a reader and an assistant,
+   * without avatars. Options the host sets still win over the preset's defaults. Without it every
+   * option is the host's.
+   */
+  preset?: ChatPreset | undefined;
   /** The conversation, oldest first. */
   messages: readonly ChatMessageData[];
+  /**
+   * How far apart, in milliseconds, one author's messages may be to group, so only the last shows
+   * its time. Defaults to five minutes; another author's message always ends a group.
+   */
+  groupGap?: number | undefined;
   /**
    * Mount only the messages near the view, so a long conversation stays as quick as a short one.
    * Defaults to `true`; `false` keeps every message in the page, where the browser's own find
@@ -115,14 +128,14 @@ function useSequence(
   }: Omit<ChatModel, 'participants'> & { display: ChatMessageDisplayOptions },
   expanded: ChatState['expanded'],
 ) {
-  const { messages, firstUnreadId, readPositions, currentUserId } = props;
+  const { messages, firstUnreadId, readPositions, currentUserId, groupGap } = props;
   const { participants } = context;
   const timeZone = useTimeZone();
   const { renderPart, getReference, toolRenderers, getNow } = props;
   const rendering = { renderPart, getReference, toolRenderers, getNow };
   const items = useMemo(
-    () => groupChatMessages(messages, { firstUnreadId, timeZone }),
-    [messages, firstUnreadId, timeZone],
+    () => groupChatMessages(messages, { firstUnreadId, timeZone, maxGap: groupGap }),
+    [messages, firstUnreadId, timeZone, groupGap],
   );
   const byId = useMemo(() => new Map(messages.map((message) => [message.id, message])), [messages]);
   const readers = useMemo(
@@ -177,11 +190,11 @@ function useHeaderStatus({ props, participants }: Omit<ChatModel, 'context'>) {
  * and chats between people alike, and holds no conversation state of its own: spread a
  * `useChatController`'s `props` into it, or pass your own.
  */
-export function Chat(props: ChatProps) {
+export function Chat(input: ChatProps) {
+  const { props, isAssistantChat } = useChatPreset(input);
   const { ref } = props;
   const { messages, participants: list, currentUserId, className, id } = props;
   const participants = useMemo(() => indexParticipants(list), [list]);
-  const isAssistantChat = useMemo(() => hasAssistant(list), [list]);
   const state = useChatState(props.conversationId);
   const retained = useRetainedStateScope(props.conversationId);
   const search = useChatSearch(messages);

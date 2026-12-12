@@ -7,9 +7,29 @@ import { ChatStatusLine } from './chat-status-line.js';
 afterEach(() => vi.useRealTimers());
 
 describe('ChatStatusLine', () => {
+  it('UIC-CHAT-10.1 shows the thinking text alone by default, and the busy indicator on request', () => {
+    const { container, rerender } = render(<ChatStatusLine text="Searching trains…" />);
+    expect(container.querySelector('.ui-chat-status-line__spinner')).toBeNull();
+    expect(container.querySelector('.ui-chat-status-line__icon')).toBeNull();
+    expect(container.querySelector('.ui-chat-status-line__text')).toHaveTextContent(
+      'Searching trains…',
+    );
+    rerender(<ChatStatusLine activity="writing" />);
+    expect(container.querySelector('.ui-chat-status-line__spinner')).not.toBeNull();
+    rerender(<ChatStatusLine icon />);
+    expect(container.querySelector('.ui-chat-status-line__spinner')).not.toBeNull();
+    expect(container.querySelector('.ui-chat-status-line__text')).toHaveTextContent('Thinking…');
+  });
+
   it('UIC-CHAT-10.1 UIC-CHAT-10.3 shows the text with a busy indicator while running', () => {
     const { container, rerender } = render(
-      <ChatStatusLine text="Searching trains…" className="extra" id="status" data-part="status" />,
+      <ChatStatusLine
+        text="Searching trains…"
+        icon
+        className="extra"
+        id="status"
+        data-part="status"
+      />,
     );
     const root = htmlElement(container.firstElementChild);
     expect(root).toHaveClass('ui-chat-status-line', 'extra');

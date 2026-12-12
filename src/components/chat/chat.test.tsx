@@ -426,6 +426,8 @@ describe('Chat', () => {
     const { rerenderWith } = renderChat({ ...assistantChat, messages: [thinking] });
     expect(line()).toHaveClass('ui-chat-status-line');
     expect(line()).toHaveTextContent('Thinking…');
+    expect(line()?.querySelector('.ui-chat-status-line__spinner')).toBeNull();
+    rerenderWith({ ...assistantChat, messages: [thinking], thinkingIcon: true });
     expect(line()?.querySelector('.ui-chat-status-line__spinner')).not.toBeNull();
     const icon = <svg />;
     rerenderWith({

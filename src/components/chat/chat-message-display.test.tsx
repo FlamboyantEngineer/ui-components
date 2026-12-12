@@ -1,6 +1,12 @@
 import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { article, assistantPeople, message, renderChat } from '../../../test/chat-fixtures.js';
+import {
+  article,
+  assistantPeople,
+  message,
+  people,
+  renderChat,
+} from '../../../test/chat-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { installEditorDom } from '../../../test/rich-text-fixtures.js';
 import type { ChatMessageData, ChatPart } from './chat-parts.js';
@@ -18,6 +24,9 @@ const assistantChat = {
   participants: assistantPeople,
   currentUserId: 'sam',
 };
+
+/** A time on the sample day. */
+const at = (time: string) => `2026-04-20T${time}`;
 
 describe('Chat message display', () => {
   it('UIC-CHAT-1.8 shows avatars, names and bubbles by default', () => {
@@ -91,6 +100,7 @@ describe('Chat message display', () => {
       messages,
       timePlacement: 'footer',
       activityTimePlacement: 'none',
+      showsEveryTime: true,
     });
     for (const id of ['a1', 'q1', 'w1']) {
       expect(
@@ -103,7 +113,13 @@ describe('Chat message display', () => {
       expect(article(id)).toHaveAccessibleName(/^Trip helper, .*\d/);
     }
     expect(article('a1')).not.toHaveAttribute('data-collapse-footer-time');
-    rerenderWith({ ...assistantChat, messages, timePlacement: 'footer', collapseFooterTime: true });
+    rerenderWith({
+      ...assistantChat,
+      messages,
+      timePlacement: 'footer',
+      showsEveryTime: true,
+      collapseFooterTime: true,
+    });
     expect(
       article('t1').querySelector('.ui-chat-message__footer .ui-chat-message__time'),
     ).not.toBeNull();
@@ -184,5 +200,32 @@ describe('Chat streaming caret', () => {
       messages: [...assistantConversation, reply([text], streaming)],
     });
     expect(caret()).toBe(false);
+  });
+
+  it('UIC-CHAT-1.8 shows the time in the footer, only on the last message of each burst', () => {
+    const burst = [
+      message('b1', 'ana', { createdAt: at('10:00:00') }),
+      message('b2', 'ana', { createdAt: at('10:03:00') }),
+      message('b3', 'ana', { createdAt: at('10:06:00') }),
+      message('b4', 'ben', { createdAt: at('10:07:00') }),
+      message('b5', 'ana', { createdAt: at('10:08:00') }),
+      message('b6', 'ana', { createdAt: at('10:20:00') }),
+    ];
+    const chat = { messages: burst, participants: people, currentUserId: 'sam' };
+    const { rerenderWith } = renderChat(chat);
+    const timed = () =>
+      burst.flatMap(({ id }) =>
+        article(id).querySelector('.ui-chat-message__footer .ui-chat-message__time') ? [id] : [],
+      );
+    // b1 to b3 each within five minutes of the last; Ben's message ends Ana's burst; b6 starts anew.
+    expect(timed()).toEqual(['b3', 'b4', 'b5', 'b6']);
+    expect(
+      article('b1').querySelector('.ui-chat-message__header .ui-chat-message__time'),
+    ).toBeNull();
+    expect(article('b1')).toHaveAccessibleName(/^Ana Lopez, .*10:00/);
+    rerenderWith({ ...chat, groupGap: 60_000 });
+    expect(timed()).toEqual(['b1', 'b2', 'b3', 'b4', 'b5', 'b6']);
+    rerenderWith({ ...chat, showsEveryTime: true });
+    expect(timed()).toEqual(['b1', 'b2', 'b3', 'b4', 'b5', 'b6']);
   });
 });

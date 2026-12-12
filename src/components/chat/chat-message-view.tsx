@@ -190,7 +190,7 @@ export const ChatMessageView = memo(function ChatMessageView({
           author={participant ? toMessageAuthor(participant) : undefined}
           showAvatar={display.showAvatars}
           showAuthorName={display.showAuthorNames}
-          timePlacement={toTimePlacement(message, display)}
+          timePlacement={toTimePlacement(message, display, groupPosition)}
           collapseFooterTime={display.collapseFooterTime}
           streamingCaret={showsStreamingCaret(
             message,

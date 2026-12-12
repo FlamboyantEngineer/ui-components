@@ -12,7 +12,13 @@ const rootOf = (container: HTMLElement) => container.querySelector('.ui-chat-rea
 describe('ChatReasoning', () => {
   it('UIC-CHAT-7.1 UIC-CHAT-7.2 UIC-CHAT-7.6 streams open and busy, labelled Thinking', () => {
     const { container } = render(
-      <ChatReasoning text={thinking} status="streaming" className="extra" data-part="reasoning" />,
+      <ChatReasoning
+        text={thinking}
+        status="streaming"
+        showSpinner
+        className="extra"
+        data-part="reasoning"
+      />,
     );
     const root = rootOf(container);
     expect(root).toHaveClass('ui-chat-reasoning', 'extra');
@@ -60,7 +66,10 @@ describe('ChatReasoning', () => {
     );
     const trigger = screen.getByRole('button', { name: 'Comparing fares' });
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
-    expect(trigger.querySelector('.ui-chat-reasoning__spinner')).not.toBeNull();
+    expect(trigger.querySelector('.ui-chat-reasoning__spinner')).toBeNull();
+    expect(container.querySelector('.ui-chat-reasoning__label')).toHaveTextContent(
+      'Comparing fares',
+    );
     await user.click(trigger);
     expect(trigger).toHaveAttribute('aria-expanded', 'true');
     rerender(<ChatReasoning text={thinking} title="Comparing fares" status="complete" />);
