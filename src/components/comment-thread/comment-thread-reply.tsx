@@ -1,24 +1,14 @@
 'use client';
 
-import {
-  type ReactNode,
-  type RefObject,
-  useContext,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from 'react';
+import { memo, type ReactNode, useContext } from 'react';
 import { DeleteGlyph, EditGlyph } from '../../core/glyphs.js';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, CallbackResult, Key, RefProps } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, contentStrings } from '../../core/strings/index.js';
-import { isFocusLost } from '../../utils/focus-target.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
-import { isThenable } from '../../utils/is-thenable.js';
 import { Attribution, type AttributionProps } from '../attribution/attribution.js';
 import { type AvatarIdentity, getDisplayName } from '../avatar/avatar.js';
-import { usePendingAction } from '../button/button.js';
 import type { CommentMentions } from '../comment-composer/comment-mentions.js';
 import { AlertDialog } from '../dialog/dialog.js';
 import { DropdownMenu } from '../dropdown-menu/dropdown-menu.js';
@@ -28,6 +18,7 @@ import { UserIdentity } from '../user-identity/user-identity.js';
 import { ReplyEditor, ReplyText } from './comment-reply-body.js';
 import { CommentThreadContext } from './comment-thread-context.js';
 import { createCommentMenu, editKey, usePublishedMenu } from './first-comment-menu.js';
+import { useReplyActions } from './use-reply-actions.js';
 
 /** What a comment hands the editor that replaces its body while the reader edits it. */
 export interface CommentEditorOptions {
@@ -76,8 +67,8 @@ interface ReplyProps
    */
   onDelete?: (() => CallbackResult) | undefined;
   /**
-   * Receives a failed `onDelete` called without a confirmation (a throw or a rejected promise);
-   * without it the reply shows a localized error. The confirmation shows its own failure.
+   * Handles a failed deletion when no confirmation remains open. Without this handler the reply
+   * shows a localized error. An open confirmation shows its own failure.
    */
   onDeleteError?: ((cause: unknown) => void) | undefined;
   /**
@@ -117,37 +108,36 @@ const hooks = createHooks('comment-thread-reply', [
 const deleteKey = 'delete';
 
 type MenuProps = Pick<ReplyProps, 'menuItems' | 'onAction' | 'onEdit' | 'onDelete'> & {
-  confirmsDelete: boolean;
-  isEditing: boolean;
-  isDeleting: boolean;
-  onEditStart: () => void;
-  menuRef: RefObject<HTMLButtonElement | HTMLAnchorElement | null>;
+  actions: ReturnType<typeof useReplyActions>;
 };
 
-function useReplyMenu(props: MenuProps, confirm: () => void) {
+function useReplyMenu({ menuItems, onAction, onEdit, onDelete, actions }: MenuProps) {
   const strings = useText(commonStrings, contentStrings);
-  const { menuItems, onAction, onEdit, onDelete, isEditing, isDeleting } = props;
   const caller = createCommentMenu(menuItems, onAction, 'reply');
   const entries: MenuEntry[] = [];
   if (onEdit)
-    entries.push({ id: editKey, label: strings.edit, icon: EditGlyph, isDisabled: isEditing });
+    entries.push({
+      id: editKey,
+      label: strings.edit,
+      icon: EditGlyph,
+      isDisabled: actions.editing || actions.isSaving || actions.isDeleting,
+    });
   if (onDelete)
     entries.push({
       id: deleteKey,
       label: strings.delete,
       icon: DeleteGlyph,
       tone: 'danger',
-      isPending: isDeleting,
+      isPending: actions.isDeleting,
+      isDisabled: actions.isSaving,
     });
   entries.push(...caller.entries);
   const runAction = (key: Key) => {
-    if (key === editKey && onEdit && !isEditing) props.onEditStart();
-    else if (key === deleteKey && onDelete && !isDeleting) {
-      if (props.confirmsDelete) confirm();
-      else void onDelete();
-    } else caller.run(key);
+    if (key === editKey && onEdit) actions.startEdit();
+    else if (key === deleteKey && onDelete) actions.deletion.request();
+    else caller.run(key);
   };
-  const isInHeader = usePublishedMenu(entries, runAction, props.menuRef);
+  const isInHeader = usePublishedMenu(entries, runAction, actions.menuRef);
   return { entries, runAction, isInHeader };
 }
 
@@ -190,10 +180,8 @@ function CommentAuthor({
 /** The comment's menu, and the confirmation its Delete opens. */
 function CommentMenu(props: MenuProps) {
   const strings = useText(commonStrings, contentStrings);
-  const { onDelete, menuRef, confirmsDelete } = props;
-  const [isConfirming, setIsConfirming] = useState(false);
-  if (isConfirming && (!onDelete || !confirmsDelete)) setIsConfirming(false);
-  const { entries, runAction, isInHeader } = useReplyMenu(props, () => setIsConfirming(true));
+  const { menuRef, deletion, isDeleting } = props.actions;
+  const { entries, runAction, isInHeader } = useReplyMenu(props);
   return (
     <>
       {isInHeader ? null : (
@@ -208,46 +196,20 @@ function CommentMenu(props: MenuProps) {
           onAction={runAction}
         />
       )}
-      {onDelete && confirmsDelete ? (
+      {props.onDelete ? (
         <AlertDialog
-          isOpen={isConfirming}
-          onOpenChange={setIsConfirming}
+          isOpen={deletion.confirming}
+          onOpenChange={deletion.close}
           tone="danger"
           title={strings.deleteComment}
           description={strings.deleteCommentMessage}
           cancelAction={{ autoFocus: true }}
-          primaryAction={{
-            label: strings.delete,
-            onPress: (close) => {
-              const result = onDelete();
-              if (!isThenable(result)) return close();
-              return Promise.resolve(result).then(close);
-            },
-          }}
+          primaryAction={{ label: strings.delete, isPending: isDeleting, onPress: deletion.remove }}
+          error={deletion.dialogError}
         />
       ) : null}
     </>
   );
-}
-
-/** Keep an immediate deletion locked even if the menu moves or the thread goes read-only. */
-function useReplyDeletion({
-  onDelete,
-  onDeleteError,
-  confirmsDelete,
-}: Pick<ReplyProps, 'onDelete' | 'onDeleteError' | 'confirmsDelete'>) {
-  const [failed, setFailed] = useState(false);
-  const { pending, run } = usePendingAction({
-    isDisabled: !onDelete,
-    onError: onDeleteError ?? (() => setFailed(true)),
-  });
-  const remove = () => {
-    if (!onDelete || pending) return;
-    setFailed(false);
-    if (confirmsDelete) return onDelete();
-    run(onDelete);
-  };
-  return { remove: onDelete && remove, pending, failed };
 }
 
 function hasMenu({
@@ -258,29 +220,7 @@ function hasMenu({
   return Boolean(onEdit || onDelete || menuItems?.length);
 }
 
-function useReplyEditing(onEdit: ReplyProps['onEdit'], isReadOnly: boolean) {
-  const [editing, setEditing] = useState(false);
-  if (editing && (isReadOnly || !onEdit)) setEditing(false);
-  const menuRef = useRef<HTMLButtonElement | HTMLAnchorElement>(null);
-  const wasEditing = useRef(false);
-  useLayoutEffect(() => {
-    const menu = menuRef.current;
-    if (wasEditing.current && !editing && menu && isFocusLost(menu)) menu.focus();
-    wasEditing.current = editing;
-  }, [editing]);
-  return {
-    editing,
-    menuRef,
-    openEditor: () => setEditing(true),
-    closeEditor: () => setEditing(false),
-  };
-}
-
-/**
- * One comment: its author, a live time, an edited marker, the body as caller content, reactions
- * and a menu of actions with Edit (in place) and Delete (after confirmation).
- */
-export function CommentThreadReply({
+const Reply = memo(function Reply({
   author,
   time,
   isEdited = false,
@@ -306,9 +246,15 @@ export function CommentThreadReply({
   const mentions = ownMentions ?? thread.mentions;
   const edit = text !== undefined || renderEditor ? onEdit : undefined;
   const source = text ?? '';
-  const { editing, openEditor, closeEditor, menuRef } = useReplyEditing(edit, isReadOnly);
   const confirmsDelete = ownConfirmsDelete ?? thread.confirmsDelete;
-  const { remove, pending, failed } = useReplyDeletion({ onDelete, onDeleteError, confirmsDelete });
+  const actions = useReplyActions({
+    onEdit: edit,
+    onDelete,
+    onDeleteError,
+    confirmsDelete,
+    isReadOnly,
+  });
+  const { editing, deletion } = actions;
   const strings = useText(commonStrings, contentStrings);
   return (
     <article
@@ -323,15 +269,8 @@ export function CommentThreadReply({
           isEdited={isEdited}
           timeOptions={{ fallbackAfterDays, getNow, timeZone }}
         />
-        {isReadOnly || !hasMenu({ menuItems, onEdit: edit, onDelete }) ? null : (
-          <CommentMenu
-            {...{ menuItems, onAction, menuRef, confirmsDelete }}
-            onEdit={edit}
-            onDelete={remove}
-            isEditing={editing}
-            isDeleting={pending}
-            onEditStart={openEditor}
-          />
+        {!actions.canShowMenu || !hasMenu({ menuItems, onEdit: edit, onDelete }) ? null : (
+          <CommentMenu {...{ menuItems, onAction, onDelete, actions }} onEdit={edit} />
         )}
       </div>
       {editing && edit ? (
@@ -339,8 +278,10 @@ export function CommentThreadReply({
           <ReplyEditor
             {...{ renderEditor, mentions }}
             text={source}
-            onEdit={edit}
-            onClose={closeEditor}
+            onEdit={actions.save}
+            isBusy={actions.isBusy}
+            isDeleting={actions.isDeleting}
+            onClose={actions.closeEditor}
             errorClassName={hooks.slotClass('error')}
           />
         </div>
@@ -349,7 +290,7 @@ export function CommentThreadReply({
           {children ?? <ReplyText text={source} mentions={mentions} />}
         </div>
       )}
-      {failed ? (
+      {deletion.failed ? (
         <InlineError className={hooks.slotClass('error')}>{strings.actionFailed}</InlineError>
       ) : null}
       {!isEmptyNode(reactions) && !editing ? (
@@ -357,4 +298,9 @@ export function CommentThreadReply({
       ) : null}
     </article>
   );
+});
+
+/** One comment with its author, body, reactions and actions. */
+export function CommentThreadReply(props: CommentThreadReplyProps) {
+  return <Reply key={props.id} {...props} />;
 }

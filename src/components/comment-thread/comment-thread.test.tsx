@@ -102,9 +102,9 @@ describe('CommentThread', () => {
     render(
       <CommentThread composer={<textarea aria-label="Rich reply" />}>{replies(1)}</CommentThread>,
     );
-    expect(screen.getByRole('textbox', { name: 'Rich reply' }).parentElement).toHaveClass(
-      'ui-comment-thread__composer',
-    );
+    const slot = screen.getByRole('textbox', { name: 'Rich reply' }).closest('fieldset');
+    expect(slot).toHaveClass('ui-comment-thread__composer');
+    expect(slot).toBeEnabled();
     expect(screen.queryByRole('textbox', { name: 'Reply' })).not.toBeInTheDocument();
   });
 

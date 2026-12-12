@@ -28,6 +28,8 @@ const seeded: MarkdownComment[] = [
       '',
       '- [x] Jars washed',
       '- [ ] Lids ordered',
+      '',
+      'Ask @group[Bakers](bakers) to review. Leave @[](reviewer) until someone signs up.',
     ].join('\n'),
   },
   {
@@ -83,7 +85,7 @@ export function BlockMarkdownThread() {
           isEdited={comment.isEdited}
           onEdit={comment.author === maria ? (text) => update(comment.id, text) : undefined}
           format="markdown"
-          renderMentionCard={renderSampleCard}
+          renderMentionCard={(person) => person.kind === 'person' && renderSampleCard(person)}
         />
       ))}
     </CommentThread>

@@ -6,8 +6,8 @@ import { pickDataAttributes } from '../../core/hooks.js';
 import type { BaseProps, CallbackResult, Key, RefProps } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, contentStrings } from '../../core/strings/index.js';
-import { flattenChildren } from '../../utils/flatten-children.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
+import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import type { AvatarIdentity } from '../avatar/avatar.js';
 import type { CommentComposerProps } from '../comment-composer/comment-composer.js';
 import type { CommentMentions } from '../comment-composer/comment-mentions.js';
@@ -22,9 +22,10 @@ import { CommentThreadContext, useThreadContext } from './comment-thread-context
 import { useThreadExpansion } from './comment-thread-expansion.js';
 import { CommentThreadHeader } from './comment-thread-header.js';
 import { commentThreadHooks as hooks } from './comment-thread-hooks.js';
-import { CommentList } from './comment-thread-list.js';
-import { createFirstCommentMenuStore } from './first-comment-menu.js';
+import { collectComments, CommentList } from './comment-thread-list.js';
+import { useFirstCommentMenuStore } from './first-comment-menu.js';
 import { useResolvedState } from './use-resolved-state.js';
+import { useThreadFocus } from './use-thread-focus.js';
 
 /** Settings for a thread's built-in reply box. */
 export interface CommentThreadReplyOptions extends Pick<
@@ -58,6 +59,8 @@ type ReplySlot =
 export type CommentThreadProps = CommentThreadBaseProps & ReplySlot;
 
 interface CommentThreadBaseProps extends BaseProps, AriaLabellingProps, RefProps<HTMLDivElement> {
+  /** Identity of the discussion. Changing it resets local state. Defaults to the thread's DOM id. */
+  threadKey?: Key | undefined;
   /** The comments, usually `CommentThreadReply` elements: the opening comment, then the replies. */
   children?: ReactNode;
   /** The commented text or other anchor the thread is about, quoted above the comments. */
@@ -147,17 +150,20 @@ interface CommentThreadBaseProps extends BaseProps, AriaLabellingProps, RefProps
 
 /** A discussion whose host supplies the comments in display order and persists changes. */
 export function CommentThread(props: CommentThreadProps) {
+  const identity = props.threadKey ?? props.id;
+  return <Thread key={identity === undefined ? undefined : toKeyIdentity(identity)} {...props} />;
+}
+
+function Thread(props: CommentThreadProps) {
   const { ref, children, mentions, isReadOnly = false, isSelected = false, firstInMenu } = props;
   const strings = useText(commonStrings, contentStrings);
   const threadContext = useThreadContext(isReadOnly, mentions, props.confirmsDelete);
   const { resolved, isPending, failed, toggle } = useResolvedState(props);
-  const firstMenu = useMemo(
-    () => (firstInMenu ? createFirstCommentMenuStore() : null),
-    [firstInMenu],
-  );
-  const comments = useMemo(() => flattenChildren(children), [children]);
+  const firstMenu = useFirstCommentMenuStore(firstInMenu);
+  const comments = useMemo(() => collectComments(children), [children]);
   const expansion = useThreadExpansion(props, isSelected);
   const collapsed = expansion?.isExpanded === false;
+  const focus = useThreadFocus();
   const data = {
     resolved,
     readonly: isReadOnly,
@@ -173,7 +179,7 @@ export function CommentThread(props: CommentThreadProps) {
       ref={ref}
       id={props.id}
       role="group"
-      tabIndex={-1}
+      onFocusCapture={focus}
       aria-label={
         props['aria-label'] ?? (props['aria-labelledby'] ? undefined : strings.commentThread)
       }
@@ -219,6 +225,7 @@ export function CommentThread(props: CommentThreadProps) {
             isSelected={isSelected}
             mentions={mentions}
             isFirst={comments.length === 0}
+            isCollapsed={collapsed}
             canReply={!isReadOnly && !resolved}
           />
         </div>

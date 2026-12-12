@@ -1,5 +1,14 @@
 /* Comment Thread */
 
+/* Let names truncate and wide Markdown scroll in its own frame at every nesting level. */
+.ui-comment-thread,
+.ui-comment-thread__body,
+.ui-comment-thread__comments,
+.ui-comment-thread-reply,
+.ui-comment-thread__activity {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .ui-comment-thread {
   display: grid;
   gap: 8px;
@@ -32,6 +41,7 @@
    reads as the thread's title, in the card's own text color on the card's background. */
 .ui-comment-thread__quote {
   flex: 1 1 12rem;
+  overflow-wrap: anywhere;
   margin: 0;
   padding: 2px 0;
   color: var(--ref-text);
@@ -130,8 +140,12 @@
   font-size: var(--ref-font-size-md);
 }
 
+/* A custom composer uses a fieldset to exclude its hidden controls from the host form. */
 .ui-comment-thread__composer {
-  padding-top: 8px;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 8px 0 0;
+  border: 0;
   border-top: 1px solid var(--ref-border);
 }
 
@@ -222,6 +236,11 @@
   background: var(--ref-canvas);
 }
 
+.ui-comment-text .ui-markdown__code-block:focus-visible {
+  outline: var(--ref-focus-ring);
+  outline-offset: calc(-1 * var(--ref-focus-inset));
+}
+
 .ui-comment-text__mention {
   padding: 0 4px;
   border-radius: var(--ref-radius-sm);
@@ -253,6 +272,7 @@
 
 .ui-comment-thread__activity-label {
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .ui-comment-thread__activity-cancel,

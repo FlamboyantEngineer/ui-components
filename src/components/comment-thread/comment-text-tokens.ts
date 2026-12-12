@@ -26,13 +26,17 @@ function writeText(text: string, write: (atom: Atom) => string, readsMentions: b
     } else {
       // An even number of backslashes are pairs left for Markdown to unescape.
       const quoted = run !== '@';
-      if (quoted ? run.length % 2 === 0 : !readsMentions) continue;
+      if (quoted && run.length % 2 === 0) continue;
       const at = quoted ? tokens.lastIndex : match.index;
       const mention = readMention(text, at);
-      if (mention?.kind !== 'mention') continue;
-      const literal = { kind: 'literal', text: mention.text, raw: '\\' + mention.text } as const;
-      parts.push(text.slice(start, quoted ? at - 1 : at), write(quoted ? literal : mention));
+      if (!mention) continue;
+      const begin = quoted ? at - 1 : at;
       tokens.lastIndex = at + mention.text.length;
+      const atom: Atom =
+        readsMentions && !quoted && mention.kind === 'mention'
+          ? mention
+          : { kind: 'literal', text: mention.text, raw: text.slice(begin, tokens.lastIndex) };
+      parts.push(text.slice(start, begin), write(atom));
     }
     start = tokens.lastIndex;
   }
@@ -70,5 +74,11 @@ export function tokenizeComment(text: string, parse: CommentTextProps['parse'] =
     if (start < value.length) yield value.slice(start);
   }
 
-  return { source, restore, read };
+  /** Preserve the alt text's literal tokens when an image loses its destination. */
+  function literal(value: string) {
+    const raw = restore(value);
+    return write({ kind: 'literal', text: raw, raw });
+  }
+
+  return { source, restore, read, literal };
 }

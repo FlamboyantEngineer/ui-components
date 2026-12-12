@@ -2,7 +2,8 @@
 
 import { createContext } from 'react';
 
-/** A keyed comment tells its list when an open editor must stay visible. */
-export const CommentItemContext = createContext<{ setEditing: (editing: boolean) => void } | null>(
-  null,
-);
+/** A row stays in the visible window while an editor, confirmation or mutation needs it. */
+export const CommentItemContext = createContext<{
+  setBusy: (active: boolean) => void;
+  isCollapsed: boolean;
+} | null>(null);

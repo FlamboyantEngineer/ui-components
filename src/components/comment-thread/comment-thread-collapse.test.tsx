@@ -112,6 +112,32 @@ describe('CommentThread collapse', () => {
     expect(toggle()).toHaveAttribute('aria-expanded', 'false');
   });
 
+  it('UIC-COMMENT-THREAD-1.19 leaves the thread open when a mention preview handles a click', async () => {
+    const user = userEvent.setup();
+    const assign = vi.fn();
+    render(
+      <Thread
+        isCollapsible
+        quote={
+          <CommentText
+            text="Deliver to @[Jon Berg](jon)"
+            renderCard={() => (
+              <button type="button" onClick={assign}>
+                Assign delivery
+              </button>
+            )}
+          />
+        }
+      />,
+    );
+    await user.click(screen.getByRole('button', { name: 'Jon Berg' }));
+    await user.click(await screen.findByRole('button', { name: 'Assign delivery' }));
+    expect(assign).toHaveBeenCalledTimes(1);
+    await user.keyboard('{Escape}');
+    expect(toggle()).toHaveAttribute('aria-expanded', 'true');
+    expect(comment()).toBeVisible();
+  });
+
   it('UIC-COMMENT-THREAD-1.19 follows a controlled isExpanded', async () => {
     const user = userEvent.setup();
     const onExpandedChange = vi.fn();
