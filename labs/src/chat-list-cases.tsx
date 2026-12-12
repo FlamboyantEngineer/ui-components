@@ -3,6 +3,7 @@ import { Button } from '../../src/components/button/button.js';
 import {
   type ChatConversation,
   ChatList,
+  ChatListButton,
   type ChatListLoadingRows,
 } from '../../src/components/chat/index.js';
 import { Menu, MenuItem } from '../../src/components/menu/menu.js';
@@ -95,6 +96,46 @@ function HistoryDemo() {
             <HistoryMenu onDelete={() => remove(conversation.id)} />
           )}
         />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The history in a dropdown: a header names the open conversation, and a button beside it (or an
+ * icon-only one) opens the list to switch, search, start one, delete one or load more.
+ */
+function DropdownDemo() {
+  const [shown, setShown] = useState(historyPage);
+  const [removed, setRemoved] = useState<readonly string[]>([]);
+  const [added, setAdded] = useState<readonly ChatConversation[]>([]);
+  const [selectedKey, setSelectedKey] = useState<string | null>('history-1');
+  const all = [...added, ...historyConversations].filter((item) => !removed.includes(item.id));
+  const open = all.find((item) => item.id === selectedKey);
+  const start = () => {
+    const id = `dropdown-started-${added.length + 1}`;
+    setAdded((list) => [{ id, title: 'New chat' }, ...list]);
+    setSelectedKey(id);
+  };
+  const list = {
+    heading: 'Recents',
+    conversations: all.slice(0, shown),
+    selectedKey,
+    onSelectionChange: setSelectedKey,
+    onNew: start,
+    onLoadMore: shown < all.length ? () => setShown((count) => count + historyPage) : undefined,
+    renderContextMenu: (conversation: ChatConversation) => (
+      <HistoryMenu onDelete={() => setRemoved((ids) => [...ids, conversation.id])} />
+    ),
+  };
+  return (
+    <div data-lab-demo="dropdown" style={{ display: 'grid', gap: 16, width: 360 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <ChatListButton {...list} label={open?.title ?? 'New chat'} variant="ghost" showSearch />
+      </div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <ChatListButton {...list} label="Chat history" iconOnly placement="bottom start" />
+        <span>{open?.title ?? 'New chat'}</span>
       </div>
     </div>
   );
@@ -318,6 +359,12 @@ export function ChatListCases() {
         description="An assistant's chat history: a New chat row, the Recents heading and titles only. The first conversation's assistant is working: its dots pulse and its name says Working. Every row but the second carries the history mark, read in its name as Earlier versions. A row's context menu (a secondary click, a long touch, the Context Menu key or Shift+F10) renames or deletes it. The Load more row adds ten conversations at a time. Turn on Fade the last rows to fade the two rows above Load more while more conversations can load."
       >
         <HistoryDemo />
+      </LabSection>
+      <LabSection
+        title="From a button"
+        description="The same history as a dropdown (ChatListButton). The first button reads the open conversation's title and shows the search field; the icon-only one below shows the history glyph. Pressing either opens the list in a popover with focus on the search field or the open conversation. Opening a conversation, pressing the open one again or starting a new chat closes it; Escape or a press outside closes it too and focus returns to the button. Row menus and Load more work as in the list."
+      >
+        <DropdownDemo />
       </LabSection>
       <LabSection
         title="Conversations"

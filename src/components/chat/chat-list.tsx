@@ -77,6 +77,8 @@ export interface ChatListProps
    * Menu key or Shift+F10. A conversation it returns nothing for keeps the browser's own menu.
    */
   renderContextMenu?: ((conversation: ChatConversation) => ReactNode) | undefined;
+  /** Moves focus into the list when it mounts: to the search field when shown, else the selected row, else the first. */
+  autoFocus?: boolean | undefined;
 }
 
 /** The search text and its setter. The text searches only while its field shows: a hidden field could not clear it. */
@@ -174,6 +176,7 @@ interface ConversationGridProps extends AriaLabellingProps {
   timeOptions: Pick<ChatListProps, 'fallbackAfterDays' | 'getNow' | 'timeZone'>;
   /** The host's menu, on which whether each row has a menu depends. */
   renderContextMenu: ChatListProps['renderContextMenu'];
+  autoFocus: boolean;
 }
 
 /** The grid list of rows, marking the search text, or what stands in for them. */
@@ -187,6 +190,7 @@ function ConversationGrid({
   emptyState,
   timeOptions,
   renderContextMenu,
+  autoFocus,
   ...labelling
 }: ConversationGridProps) {
   const { fallbackAfterDays, getNow, timeZone } = timeOptions;
@@ -198,6 +202,9 @@ function ConversationGrid({
         items={items}
         selectionMode="single"
         disallowEmptySelection
+        // The one open conversation is never cleared, so Escape goes on to what holds the list.
+        escapeKeyBehavior="none"
+        autoFocus={autoFocus ? 'first' : undefined}
         selectedKeys={selection.selectedKeys}
         onSelectionChange={selection.select}
         dependencies={[renderContextMenu, menu.openKey, fallbackAfterDays, getNow, timeZone]}
@@ -270,6 +277,7 @@ export const ChatList = memoizeCollection(function ChatList({
   loadingRows = 'titles',
   emptyState,
   renderContextMenu,
+  autoFocus = false,
   fallbackAfterDays,
   getNow,
   timeZone,
@@ -308,8 +316,7 @@ export const ChatList = memoizeCollection(function ChatList({
           setQuery(value);
           onSearchChange?.(value);
         }}
-        onNew={onNew}
-        showSearch={showSearch}
+        {...{ onNew, showSearch, autoFocus }}
       />
       <div {...listHooks.slot('body')}>
         <ListHeading id={headingId} heading={heading} />
@@ -320,6 +327,7 @@ export const ChatList = memoizeCollection(function ChatList({
           aria-labelledby={labelledBy}
           timeOptions={{ fallbackAfterDays, getNow, timeZone }}
           {...{ renderContextMenu }}
+          autoFocus={autoFocus && !showSearch}
         />
         {isLoading ? null : (
           <ListFooter

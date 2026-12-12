@@ -773,6 +773,44 @@
   justify-self: end;
 }
 
+/* Chat List Button: the list in a popover against its button, as tall as its rows up to a limit. */
+
+.ui-chat-list-button__caret {
+  transition: transform var(--ref-duration-fast);
+}
+
+.ui-chat-list-button[data-open] .ui-chat-list-button__caret {
+  transform: rotate(180deg);
+}
+
+.ui-chat-list-button__popover {
+  width: min(300px, calc(100vw - 24px));
+}
+
+.ui-chat-list-button__popover .ui-popover__body {
+  padding: 0;
+}
+
+.ui-chat-list-button__panel {
+  display: flex;
+  flex-direction: column;
+  max-height: min(480px, 70vh);
+}
+
+/* Shrinks to the panel, so its body scrolls the rows under the header. */
+.ui-chat-list-button__panel > .ui-chat-list {
+  flex: 0 1 auto;
+  height: auto;
+  min-height: 0;
+  padding: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-chat-list-button__caret {
+    transition: none;
+  }
+}
+
 .ui-chat-list__conversation[data-muted] .ui-chat-list__unread {
   background: var(--ref-surface);
   color: var(--ref-muted);

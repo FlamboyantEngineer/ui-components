@@ -731,7 +731,7 @@ Verification: `src/components/chat/chat-list.test.tsx`, `e2e/chat-chat-list.spec
 
 ### UIC-CHAT-16.5 - Keyboard
 
-The grid list shall be one stop in the Tab sequence, entering on the selected or last focused row. Up and Down move focus between rows without selecting, Home and End move to the first and last row, and Page Up and Page Down move by a page.
+The grid list shall be one stop in the Tab sequence, entering on the selected or last focused row. Up and Down move focus between rows without selecting, Home and End move to the first and last row, and Page Up and Page Down move by a page. Escape clears nothing and is left to what holds the list, so it closes an enclosing popover or drawer.
 
 Implementation: `src/components/chat/chat-list.tsx`
 Verification: `src/components/chat/chat-list.test.tsx`, `e2e/chat-chat-list.spec.ts`
@@ -784,6 +784,20 @@ Given a `heading`, the list shall show it above the rows (`ui-chat-list__heading
 
 Implementation: `src/components/chat/chat-list.tsx`, `src/components/chat/chat-list-parts.tsx`
 Verification: `src/components/chat/chat-list.test.tsx`, `e2e/chat-chat-list.spec.ts`
+
+### UIC-CHAT-16.13 - Focus on open
+
+With `autoFocus`, the list shall move focus into itself when it mounts: to the search field given `showSearch`, otherwise to the selected row, else the first row.
+
+Implementation: `src/components/chat/chat-list.tsx`, `src/components/chat/chat-list-parts.tsx`
+Verification: `src/components/chat/chat-list-button.test.tsx`
+
+### UIC-CHAT-16.14 - List button
+
+`ChatListButton` shall render a [Button](BUTTON.md) carrying the `ui-chat-list-button` root (`secondary` by default, `ghost` when `iconOnly`) showing `label` after the optional `icon` and, unless `showCaret` is false, a `chevron-down` caret (`ui-chat-list-button__caret`); with `iconOnly` it shows only `icon` (the `history` glyph by default), named by `label`. The root publishes `data-open` while the list is open and reports it in `aria-expanded`. Pressing it opens a [Popover](POPOVER.md) (`ui-chat-list-button__popover`) placed at `placement` (`bottom start` by default), named by `aria-label`, else the provider string `conversations`, or by `aria-labelledby`, and holding a `ChatList` (inside `ui-chat-list-button__panel`) with the other props and `autoFocus` ([UIC-CHAT-16.13](#uic-chat-1613---focus-on-open)). Opening a conversation, pressing the one already open (a click, Enter or Space on the selected row) or pressing New chat closes the popover before calling `onSelectionChange` or `onNew`; Escape and a press outside close it too, and focus returns to the button. `isOpen`, `defaultOpen` and `onOpenChange` control the open state. `ChatListButton` and `ChatListButtonProps` are exported beside `ChatList`.
+
+Implementation: `src/components/chat/chat-list-button.tsx`, `src/components/chat/list.ts`
+Verification: `src/components/chat/chat-list-button.test.tsx`, `e2e/chat-chat-list.spec.ts`
 
 ## UIC-CHAT-17 - Row menus
 
@@ -1745,6 +1759,10 @@ Verification: `e2e/assistant-chat.spec.ts`
 | `data-pressed`                              | state     | `true`                                                                                   | On a trigger, while pressed (React Aria).                                          |
 | `data-focused`                              | state     | `true`                                                                                   | On a trigger, while focused (React Aria).                                          |
 | `data-focus-visible`                        | state     | `true`                                                                                   | On a trigger, while focused by keyboard (React Aria).                              |
+| `ui-chat-list-button`                       | root      |                                                                                          | The button that opens the list (also `ui-button`).                                 |
+| `ui-chat-list-button__caret`                | slot      |                                                                                          | The button's caret (also `ui-icon`).                                               |
+| `ui-chat-list-button__popover`              | slot      |                                                                                          | The popover holding the list (also `ui-popover`).                                  |
+| `ui-chat-list-button__panel`                | slot      |                                                                                          | The popover's list, which closes it when a conversation opens.                     |
 | `ui-chat-list`                              | root      |                                                                                          | The list's frame.                                                                  |
 | `ui-chat-list__header`                      | slot      |                                                                                          | The New chat button and the search field.                                          |
 | `ui-chat-list__search`                      | slot      |                                                                                          | The search field (also `ui-search-field`).                                         |
@@ -1801,7 +1819,7 @@ Verification: `e2e/assistant-chat.spec.ts`
 | `ui-chat-message-actions__comment`          | slot      |                                                                                          | The comment field (also `ui-text-field`).                                          |
 | `ui-chat-message-actions__feedback-actions` | slot      |                                                                                          | Skip and Submit.                                                                   |
 | `ui-chat-message-actions__emoji-popover`    | slot      |                                                                                          | The popover holding the emoji picker.                                              |
-| `data-open`                                 | state     | `true`                                                                                   | On the toolbar: an overlay of its commands is open.                                |
+| `data-open`                                 | state     | `true`                                                                                   | On the toolbar: an overlay of its commands is open; on a list button: it is open.  |
 | `data-copied`                               | state     | `true`                                                                                   | On the toolbar: the last copy reached the clipboard, for two seconds.              |
 | `data-orientation`                          | state     | `horizontal`                                                                             | On the toolbar: its axis (React Aria).                                             |
 | `data-rating`                               | attribute | `up`, `down`                                                                             | On a rating toggle: which rating it chooses.                                       |

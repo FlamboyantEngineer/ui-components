@@ -78,11 +78,13 @@ export function ListHeader({
   onSearch,
   onNew,
   showSearch,
+  autoFocus,
 }: {
   query: string;
   onSearch: (query: string) => void;
   onNew: (() => void) | undefined;
   showSearch: boolean;
+  autoFocus: boolean;
 }) {
   const strings = useText(chatListStrings);
   if (!onNew && !showSearch) return null;
@@ -105,6 +107,7 @@ export function ListHeader({
           size="sm"
           value={query}
           onChange={onSearch}
+          autoFocus={autoFocus}
           className={listHooks.slotClass('search')}
         />
       ) : null}
