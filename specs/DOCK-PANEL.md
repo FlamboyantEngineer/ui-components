@@ -41,11 +41,18 @@ Verification: `src/components/dock-panel/dock-panel.test.tsx`, `e2e/dock-panel.s
 Implementation: `src/components/dock-panel/dock-panel.tsx`, `src/components/dock-panel/dock-panel-pane.tsx`
 Verification: `src/components/dock-panel/dock-panel.test.tsx`
 
+### UIC-DOCK-PANEL-1.6 - Rail footer
+
+While the launchers show, `railFooter` shall render after their scrolling strip in a `ui-dock-panel__rail-footer` slot. It sits at the bottom of a side rail and at the inline end of a bottom rail. Its controls keep their own keyboard behaviour outside the launcher toolbar. If an action expands the dock and removes the focused footer, focus continues on the selected tab. Without content or while expanded and docked the slot is absent.
+
+Implementation: `src/components/dock-panel/dock-panel.tsx`, `labs/reference/dock-panel.css`
+Verification: `src/components/dock-panel/dock-panel-collapse.test.tsx`, `e2e/dock-panel.spec.ts`
+
 ## UIC-DOCK-PANEL-2 - Panes
 
 ### UIC-DOCK-PANEL-2.1 - Selection
 
-One pane shall be selected at a time and stay selected while the panel is collapsed. `selectedKey` controls it, `defaultSelectedKey` sets it at first, and `onSelectionChange` receives the `id` of each other pane a tab or a launcher selects; selecting the selected pane again reports nothing. Without them, or when the key names no enabled pane, the first enabled pane is selected, and that pane, kept by its `id`, stays selected while it is enabled: panes added, reordered or disabled around it change nothing, and a panel that had no enabled pane selects the first one that comes. Only when it goes or is disabled does the first enabled pane take its place. This keeping is not a selection: `onSelectionChange` receives nothing.
+One pane shall be selected at a time and stay selected while the panel is collapsed. `selectedKey` controls it, `defaultSelectedKey` sets it at first, and `onSelectionChange` receives the `id` of each other pane a tab, launcher or handle selects; selecting the selected pane again reports nothing. Without them, or when the key names no enabled pane, the first enabled pane is selected, and that pane, kept by its `id`, stays selected while it is enabled: panes added, reordered or disabled around it change nothing, and a panel that had no enabled pane selects the first one that comes. Only when it goes or is disabled does the first enabled pane take its place. This keeping is not a selection: `onSelectionChange` receives nothing.
 
 Implementation: `src/components/dock-panel/use-dock-panel-state.ts`, `src/components/dock-panel/dock-panel.tsx`
 Verification: `src/components/dock-panel/dock-panel.test.tsx`, `e2e/dock-panel.spec.ts`
@@ -66,7 +73,7 @@ Verification: `src/components/dock-panel/dock-panel.test.tsx`, `e2e/dock-panel.s
 
 ### UIC-DOCK-PANEL-2.4 - Keyboard and focus
 
-In the expanded strip, the arrow keys, Home and End shall move focus between the enabled tabs and select the tab they reach (roving focus, automatic activation), and Tab leaves the strip for the toggle. Along the collapsed toolbar (Up and Down beside a side edge, Left and Right at the bottom), the arrow keys, Home and End move focus between the enabled launchers without activating them, and stop at the first and the last (the arrow toward the start never focuses the toolbar itself). When a launcher expands the panel, focus moves to its pane's tab. When the panel collapses while focus is in its tabs or its pane (from outside, since the toggle keeps its own focus), focus moves to the selected pane's launcher. When the element holding focus is removed or becomes natively disabled, or when a focused tab or launcher becomes disabled, focus moves to the shown pane's tab, else to the first enabled launcher in the current pane order. Registrations for focus follow mounted tabs and launchers, so a removed pane can return and take focus as usual. Focus is read through open shadow roots, so this holds for a panel inside one.
+In the expanded strip, the arrow keys, Home and End shall move focus between the enabled tabs and select the tab they reach (roving focus, automatic activation), and Tab leaves the strip for the toggle. Along the collapsed toolbar (Up and Down beside a side edge, Left and Right at the bottom), the arrow keys, Home and End move focus between the enabled launchers without activating them, and stop at the first and the last (the arrow toward the start never focuses the toolbar itself). When a launcher expands the panel, focus moves to its pane's tab. When the panel collapses while focus is in its tabs or its pane (from outside, since the toggle keeps its own focus), focus moves to the selected pane's launcher. A popover in a local portal keeps its own focus return (UIC-POPOVER-2.2). When the element holding focus is removed or becomes natively disabled, or when a focused tab or launcher becomes disabled, focus moves to the shown pane's tab, else to the first enabled launcher in the current pane order. Registrations for focus follow mounted tabs and launchers, so a removed pane can return and take focus as usual. Focus is read through open shadow roots, so this holds for a panel inside one.
 
 Implementation: `src/components/dock-panel/dock-panel-launchers.tsx`, `src/components/dock-panel/use-dock-panel-focus.ts`, `src/utils/use-focus-recovery.ts`, `src/utils/focus-target.ts`
 Verification: `src/components/dock-panel/dock-panel.test.tsx`, `e2e/dock-panel.spec.ts`
@@ -77,6 +84,15 @@ The tab strip shall scroll freely, without snapping, paging or stepper buttons: 
 
 Implementation: `src/components/dock-panel/dock-panel-tabs.tsx`, `src/components/dock-panel/dock-panel-fades.tsx`, `src/utils/use-scroll-strip-overflow.ts`, `labs/reference/dock-panel.css`
 Verification: `src/components/dock-panel/dock-panel.test.tsx`, `e2e/dock-panel.spec.ts`
+
+### UIC-DOCK-PANEL-2.6 - External controls
+
+`handleRef` shall receive a `DockPanelHandle` alongside the root element on `ref`. Its `openPane(key)` selects and reveals a pane. `selectPane(key)` changes only the selection. `open()`, `close()` and `toggle()` address the current selection. Reopening a visible pane leaves it open without reporting another change. Unknown or disabled keys, a panel without an enabled pane and a forced collapse accept no commands.
+
+These requests use the same selection and expansion callbacks, controlled values and persistence as the panel controls. Docked commands leave an external opener focused. In a narrow frame the commands open or close the temporary drawer, which returns focus to the opener on dismissal. Only selection persists there. Docking or losing the last enabled pane closes the drawer.
+
+Implementation: `src/components/dock-panel/use-dock-panel-state.ts`, `src/components/dock-panel/dock-panel.tsx`
+Verification: `src/components/dock-panel/dock-panel-collapse.test.tsx`, `e2e/dock-panel.spec.ts`
 
 ## UIC-DOCK-PANEL-3 - Size
 
@@ -144,6 +160,7 @@ Verification: `src/components/dock-panel/dock-panel.test.tsx`, `e2e/dock-panel.s
 | `ui-dock-panel__tab-list`       | slot      |                          | The expanded tab list (also `ui-tabs__list`).                                    |
 | `ui-dock-panel__tab`            | slot      |                          | A pane's tab (also `ui-tabs__tab`).                                              |
 | `ui-dock-panel__launchers`      | slot      |                          | The collapsed launcher toolbar.                                                  |
+| `ui-dock-panel__rail-footer`    | slot      |                          | Content pinned after the scrolling launcher strip.                               |
 | `ui-dock-panel__launcher`       | slot      |                          | A launcher button.                                                               |
 | `ui-dock-panel__launcher-icon`  | slot      |                          | A launcher's icon (also `ui-icon`).                                              |
 | `ui-dock-panel__launcher-label` | slot      |                          | A launcher's label.                                                              |

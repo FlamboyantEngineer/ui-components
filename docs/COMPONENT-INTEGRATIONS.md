@@ -15,3 +15,29 @@ Previously a host held a second URL, recorded scroll offsets and watched the sta
 ```
 
 A new URL or data URL keeps the existing zoom, rotation and pan. If dimensions change, the viewer keeps the same fractional point at the centre where the new image permits. A failure exposes Retry. The same rule applies if `onImageError` supplies another URL. A different image gets a different ID and starts a fresh view. Try [Refreshing an image](../labs/media-viewer.html).
+
+## Open a pane and add rail actions
+
+A synthetic click on the panel toggle could close the very pane the caller meant to show. The footer also needed a sibling grid row. Use the panel's handle and footer slot together.
+
+```tsx
+const panel = useRef<DockPanelHandle>(null);
+
+return (
+  <>
+    <Button onPress={() => panel.current?.openPane('details')}>Show details</Button>
+    <DockPanel
+      label="Tools"
+      handleRef={panel}
+      overlayBelow={600}
+      railFooter={<Button onPress={showSettings}>Settings</Button>}
+    >
+      <DockPanelPane id="details" label="Details" icon={FolderGlyph}>
+        {details}
+      </DockPanelPane>
+    </DockPanel>
+  </>
+);
+```
+
+Use `selectPane(key)` to change the selected pane without opening a closed panel. Use `open()`, `close()` or `toggle()` to act on the current selection. The handle honors forced collapse and disabled panes. In drawer mode the saved expansion preference stays intact. For controlled props, apply the requested selection and expansion in their change callbacks. [Try both modes](../labs/dock-panel.html).

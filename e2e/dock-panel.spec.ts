@@ -486,3 +486,43 @@ test.describe('Dock Panel lab', () => {
     expect(Math.round((await box(inspector(page))).height)).toBe(Math.round(workspace.height));
   });
 });
+
+test('UIC-DOCK-PANEL-1.6 UIC-DOCK-PANEL-2.6 reveals panes from the rail footer and external controls in both layouts', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('dock-panel');
+  const demo = frame(page, 'narrow');
+  const panel = demo.getByRole('region', { name: 'Helper', exact: true });
+  const footer = panel.getByRole('button', { name: 'Show tips' });
+  const reveal = demo.getByRole('button', { name: 'Reveal links' });
+  await expect(panel).toHaveAttribute('data-overlay', 'true');
+  await footer.scrollIntoViewIfNeeded();
+  const railBox = await box(panel);
+  const footerBox = await box(footer);
+  expect(railBox.y + railBox.height - footerBox.y - footerBox.height).toBeLessThan(8);
+  await footer.press('Enter');
+  await expect(page.getByRole('dialog', { name: 'Tips' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(footer).toBeFocused();
+  await reveal.press('Enter');
+  const drawer = page.getByRole('dialog', { name: 'Links' });
+  await drawer.getByRole('button', { name: 'Reveal again' }).press('Enter');
+  await expect(drawer).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(reveal).toBeFocused();
+  await page.getByRole('button', { name: 'Widen the frame' }).press('Enter');
+  await expect(panel).toHaveAttribute('data-expanded', 'true');
+  await expect(footer).toHaveCount(0);
+  await demo.getByRole('button', { name: 'Close', exact: true }).press('Enter');
+  await expect(footer).toBeVisible();
+  await demo.getByRole('button', { name: 'Select tips' }).press('Enter');
+  await expect(panel.getByRole('button', { name: 'Tips', exact: true })).toHaveAttribute(
+    'data-selected',
+    'true',
+  );
+  await reveal.press('Enter');
+  await reveal.press('Enter');
+  await expect(reveal).toBeFocused();
+  await expect(panel.getByRole('tabpanel', { name: /Links/ })).toBeVisible();
+});

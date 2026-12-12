@@ -36,6 +36,7 @@ export interface DockPanelOpenState {
   selectedKey: Key | null;
   isOpen: boolean;
   setOpen: (isOpen: boolean) => void;
+  openPane: (key: Key) => void;
 }
 
 interface DockPanelLaunchersProps {
