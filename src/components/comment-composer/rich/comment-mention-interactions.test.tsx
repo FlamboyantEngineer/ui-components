@@ -72,6 +72,8 @@ describe('Comment mention suggestions', () => {
       search: () =>
         Promise.resolve([
           { id: '1', kind: 'Bad Kind', name: 'One' },
+          { id: 'blank-name', name: '   ' },
+          { id: '', name: 'No id' },
           { id: '2', name: 'x'.repeat(257) },
           person,
           { id: '3'.repeat(257), name: 'Three' },

@@ -17,9 +17,8 @@ import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import { useStateFor } from '../../utils/use-state-for.js';
 import { Button } from '../button/button.js';
 import { InlineError } from '../inline-error/inline-error.js';
-import { TextField } from '../text-field/text-field.js';
-import type { CommentMentionFieldProps, CommentMentions } from './comment-mentions.js';
-import { findTextBox, StandInField, useMentionsDeferred } from './deferred-mentions.js';
+import type { CommentMentions } from './comment-mentions.js';
+import { ComposerField, findTextBox, useMentionsDeferred } from './deferred-mentions.js';
 
 export interface CommentComposerProps extends BaseProps, RefProps<HTMLDivElement> {
   /** The draft, controlled. */
@@ -108,7 +107,7 @@ function useComposerActions(
     'onSubmit' | 'onSubmitError' | 'onCancel' | 'isDisabled' | 'actionsOnFocus'
   >,
 ) {
-  const [own, setOwn, flush] = useDraftStorage({
+  const [own, setOwn, flush, replaceOwn] = useDraftStorage({
     value,
     persistKey,
     initial: defaultValue,
@@ -127,6 +126,13 @@ function useComposerActions(
     empty: '',
     codec: draftCodec,
     isControlled: value !== undefined,
+    storedDraft: {
+      flush,
+      clear: () => {
+        replaceOwn('');
+        onChange?.('');
+      },
+    },
     draft,
     setDraft: (next) => {
       if (hasFailed) setFailed(false);
@@ -178,39 +184,6 @@ function handleComposerKey(event: KeyboardEvent, actions: ComposerActions, cance
     event.stopPropagation();
     cancel();
   }
-}
-
-/**
- * The text box: a multi-line `TextField`, the one `mentions` draws, or its stand-in, which stays
- * while the field it hands over to focuses itself. Each keeps its place, so neither is drawn anew
- * and loses focus as the other comes or goes.
- */
-function ComposerField({
-  field,
-  draftKey,
-  mentions,
-  phase,
-}: {
-  field: CommentMentionFieldProps;
-  draftKey: string | undefined;
-  mentions: CommentMentions | undefined;
-  phase: ReturnType<typeof useMentionsDeferred>;
-}) {
-  if (mentions) {
-    return (
-      <>
-        {phase === 'field' ? null : <StandInField field={field} />}
-        {phase === 'deferred'
-          ? null
-          : mentions.renderField({
-              ...field,
-              draftKey,
-              autoFocus: phase === 'handing' || field.autoFocus,
-            })}
-      </>
-    );
-  }
-  return <TextField {...field} labelLayout="control-only" multiline tracksChanges={false} />;
 }
 
 /**

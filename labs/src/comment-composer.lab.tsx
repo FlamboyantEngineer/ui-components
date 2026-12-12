@@ -143,6 +143,14 @@ function DeferredComposers() {
           data-lab-composer={deferred ? 'deferred' : 'not-deferred'}
         />
       ))}
+      <CommentComposer
+        label="Resume draft"
+        mentions={sampleMentions}
+        defaultValue="Taste the pear sauce before serving."
+        deferMentions
+        onSubmit={() => undefined}
+        data-lab-composer="deferred-draft"
+      />
       <Button size="sm" onPress={() => setShowsAutofocus((shown) => !shown)}>
         {showsAutofocus ? 'Remove autofocus reply' : 'Add autofocus reply'}
       </Button>
@@ -242,13 +250,13 @@ mountLab(
     </LabSection>
     <LabSection
       title="Mentions"
-      description="With mentions, type @ and a few letters: the list shows the people the host's search finds after a short delay. Arrows and Enter insert a person as a chip that Backspace removes whole. Ctrl+Enter sends the text with each mention as its @[Name](id) token, listed below."
+      description="With mentions, type @ and a few letters: the list shows the people the host's search finds after a short delay. Arrows and Enter insert a person as a chip that Backspace removes whole. Ctrl+Enter sends the text with each mention as its @[Name](id) token, listed below. Try pasting a token and using undo and redo. Copying keeps each line and code fence. Type inside paired backticks to keep @ literal."
     >
       <MentionComposer />
     </LabSection>
     <LabSection
       title="Deferred mentions"
-      description="The first reply box starts out plain and hands focus to the mention field when you enter it. The second shows the mention field from the start. Add autofocus reply to mount a deferred composer that focuses its mention field immediately."
+      description="The first reply box starts out plain and hands focus to the mention field when you enter it. The second shows the mention field from the start. Click inside Resume draft to continue editing at the selected position. Add autofocus reply to mount a composer that focuses its mention field immediately."
     >
       <DeferredComposers />
     </LabSection>

@@ -18,6 +18,7 @@ import type { ComposerState } from '../use-composer-state.js';
 import { attachPastedFiles } from '../use-file-drop.js';
 import { createComposerPlugins, createComposerState, pastePlainText } from './composer-commands.js';
 import { replaceShownMessage } from './composer-edits.js';
+import { createFieldPlugin, type PlainField } from './composer-field.js';
 import { parseComposerMessage, serializeComposerDocument } from './composer-markdown.js';
 import { createPendingPastePlugin, pasteThroughHost } from './composer-paste.js';
 import { composerNodeViews, ComposerPillContext } from './composer-pill.js';
@@ -42,6 +43,7 @@ export interface RichComposerEditorProps {
   keys: ComposerKeys;
   /** The standalone field's draft and source together identify its current suggestions. */
   fieldOwner?: object | undefined;
+  field?: PlainField | undefined;
   rootRef: RefObject<HTMLDivElement | null>;
   handleRef: RefObject<RichEditorHandle | null>;
   /** Focuses the editable once its view exists, which can be after the host's mount effects. */
@@ -50,23 +52,37 @@ export interface RichComposerEditorProps {
 
 const placeholderClass = hooks.slotClass('placeholder');
 
+/** One plugin lives for the draft's history, even when its source changes. */
+function useFieldSource(field: PlainField | undefined) {
+  const fieldRef = useLatest(field);
+  return useCallback(() => fieldRef.current, [fieldRef]);
+}
+
 /**
  * The engine state, kept in step with the composer's message: an edit reports the new message, and
  * a message that differs from the shown document (sent, recalled, edited, restored) replaces it
  * with a fresh history and the caret at the end. Another owner of the message (draft key, storage
  * or edit) starts a fresh history too, even when its text is the same.
  */
-function useComposerEditorState({
-  value,
-  setValue: onChange,
-  owner,
-}: Pick<ComposerState<MessageComposerMessage>, 'value' | 'setValue' | 'owner'>) {
+function useComposerEditorState(
+  {
+    value,
+    setValue: onChange,
+    owner,
+  }: Pick<ComposerState<MessageComposerMessage>, 'value' | 'setValue' | 'owner'>,
+  field?: PlainField,
+) {
+  const getField = useFieldSource(field);
+  const format = field ? 'plain' : 'markdown';
   const plugins = useMemo(
-    () => [...createComposerPlugins(composerSchema), createPendingPastePlugin()],
-    [],
+    () => [
+      ...createComposerPlugins(composerSchema, format),
+      format === 'plain' ? createFieldPlugin(getField) : createPendingPastePlugin(),
+    ],
+    [format, getField],
   );
   const parse = (message: MessageComposerMessage) =>
-    createComposerState(parseComposerMessage(message), plugins);
+    createComposerState(parseComposerMessage(message, format), plugins);
   return useSyncedEditorState({
     schema: composerSchema,
     value,
@@ -120,7 +136,7 @@ function usePasteHandlers(
 export function RichComposerEditor(editor: RichComposerEditorProps) {
   const { props, state } = editor;
   const isEditable = !props.isDisabled;
-  const synced = useComposerEditorState(state);
+  const synced = useComposerEditorState(state, editor.field);
   const paste = usePasteHandlers(props, state);
   const editable = useEditable(isEditable);
   const { placeholder } = props;
@@ -140,7 +156,7 @@ export function RichComposerEditor(editor: RichComposerEditorProps) {
         dispatchTransaction={synced.dispatchTransaction}
         editable={editable}
         decorations={decorations}
-        handlePaste={paste.handlePaste}
+        handlePaste={editor.field ? undefined : paste.handlePaste}
         handleDrop={paste.handleDrop}
         handleDOMEvents={domSelectionEvents}
       >
