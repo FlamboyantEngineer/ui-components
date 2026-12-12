@@ -143,6 +143,7 @@ describe('ChatToolCall', () => {
         target="notes.txt"
         kind="read"
         status="running"
+        animatesGlyph={false}
       />,
     );
     const root = htmlElement(container.firstElementChild);
@@ -185,7 +186,8 @@ describe('ChatToolCall', () => {
       <ChatToolCall id="call" name="read_files" source="OneDrive" status="running" />,
     );
     const glyph = () => container.querySelector('.ui-chat-tool-call__status-glyph');
-    expect(glyph()).toHaveClass('ui-spinner');
+    expect(glyph()).toHaveAttribute('data-glyph', 'wrench');
+    expect(glyph()).not.toHaveAttribute('data-letter');
     rerender(<ChatToolCall id="call" name="read_files" source="OneDrive" status="succeeded" />);
     expect(glyph()).toHaveClass('ui-glyph');
     expect(glyph()).toHaveAttribute('data-glyph', 'letter');
@@ -236,7 +238,7 @@ describe('ChatToolCall', () => {
   it('UIC-CHAT-39.3 publishes each status with its text and glyph, busy while running', () => {
     for (const [status, [text, glyph]] of entriesOf(statusTexts)) {
       const { container, unmount } = render(
-        <ChatToolCall id="call" name="run_tests" status={status} />,
+        <ChatToolCall id="call" name="run_tests" status={status} animatesGlyph={false} />,
       );
       const root = htmlElement(container.firstElementChild);
       expect(root).toHaveAttribute('data-status', status);

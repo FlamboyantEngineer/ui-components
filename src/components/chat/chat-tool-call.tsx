@@ -60,6 +60,11 @@ export interface ChatToolCallProps
   variant?: ChatToolCallVariant | undefined;
   /** The tool's own glyph, shown once the call succeeded in place of its kind's glyph or letter. */
   glyph?: GlyphComponent | undefined;
+  /**
+   * While the call runs, a call of kind `command`, `search`, `fetch` or `other` shows its kind's
+   * animated glyph in place of the spinner. Defaults to `true`.
+   */
+  animatesGlyph?: boolean | undefined;
   /** Lets the call run once. Shows Approve while the approval is pending. */
   onApprove?: (() => void) | undefined;
   /** Refuses the call, with the reader's reason when they gave one. Shows Deny while pending. */
@@ -122,6 +127,7 @@ export function ChatToolCall({
   source,
   kind = 'other',
   glyph,
+  animatesGlyph,
   status,
   args,
   result,
@@ -150,7 +156,6 @@ export function ChatToolCall({
   });
   const isPending = status === 'approval-requested' && approval?.decision === undefined;
   const approvalState = useToolCallApproval({ callId: stateKey, isPending, onApprove, onDeny });
-  const title = label ?? formatToolName(name);
   const data = { variant, status, kind, autoApproved: approval?.isAutoApproved };
   return (
     <div
@@ -166,9 +171,9 @@ export function ChatToolCall({
         onExpandedChange={setExpanded}
       >
         <ToolCallTitle
-          label={title}
+          label={label ?? formatToolName(name)}
           target={target}
-          identity={{ name, source, kind, glyph }}
+          identity={{ name, source, kind, glyph, animatesGlyph }}
           status={status}
           durationMs={durationMs}
           isAutoApproved={approval?.isAutoApproved ?? false}
@@ -180,7 +185,7 @@ export function ChatToolCall({
       </Disclosure>
       {isPending || approval?.decision !== undefined ? (
         <ToolCallApproval
-          label={title}
+          label={label ?? formatToolName(name)}
           approval={approval}
           isPending={isPending}
           state={approvalState}

@@ -26,7 +26,10 @@ test('UIC-TREE-3.8 UIC-TREE-3.9 activates and opens menus on a virtualized row',
   await page.keyboard.press('Escape');
   await expect(last).toBeFocused();
   await last.press('Shift+F10');
-  await details.click();
+  // The menu can still be settling into place when it opens, so a pointer click may land on the
+  // item beside Details; activate the focused item from the keyboard instead.
+  await expect(details).toBeFocused();
+  await details.press('Enter');
   await expect(action).toHaveText('details for Volume 120');
   await expect(last).toBeFocused();
   await lab.expectAccessible('[data-lab-demo="item-actions"]');

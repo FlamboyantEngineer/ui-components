@@ -16,10 +16,11 @@ import {
   WrenchGlyph,
   XCircleGlyph,
 } from '../../core/glyphs.js';
-import { Glyph, useText } from '../../core/provider.js';
+import { Glyph, useGlyph, useText } from '../../core/provider.js';
 import { chatToolStrings } from '../../core/strings/index.js';
 import { getLeadingLetter } from '../../utils/initials.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
+import { usePrefersReducedMotion } from '../../utils/prefers-reduced-motion.js';
 import { Badge } from '../badge/badge.js';
 import { CopyButton } from '../copy-button/copy-button.js';
 import { DisclosurePanel, DisclosureTitle } from '../disclosure/disclosure.js';
@@ -34,6 +35,7 @@ import {
 } from '../trace/trace.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
 import { formatToolValue } from './format-tool-call.js';
+import { animatedKindGlyphs } from './tool-call-animated-glyphs.js';
 import { toolCallHooks as hooks } from './tool-call-hooks.js';
 import { ToolCallLetterGlyph } from './tool-call-letter-glyph.js';
 
@@ -53,6 +55,8 @@ interface ToolCallIdentity {
   source: string | undefined;
   kind: ChatToolCallKind;
   glyph: GlyphComponent | undefined;
+  /** Unless false, a running call of kind `command`, `search`, `fetch` or `other` shows its kind's animated glyph. */
+  animatesGlyph: boolean | undefined;
 }
 
 interface ToolCallTitleProps {
@@ -104,14 +108,38 @@ const traceStatuses: Readonly<Record<ChatToolCallStatus, TraceLineStatus | undef
   cancelled: undefined,
 };
 
-/** The status glyph: the tool's once the call succeeded, a spinner while it runs. */
+/** The status glyph: the tool's once the call succeeded, a spinner or animated glyph while it runs. */
 function ToolCallStatusGlyph({
   identity,
   status,
 }: Pick<ToolCallTitleProps, 'identity' | 'status'>) {
   if (status === 'succeeded') return <ToolCallIdentityGlyph identity={identity} />;
-  if (status === 'running') return <Spinner className={hooks.slotClass('status-glyph')} />;
+  if (status === 'running') return <ToolCallRunningGlyph identity={identity} />;
   return <Glyph icon={statusGlyphs[status]} className={hooks.slotClass('status-glyph')} />;
+}
+
+/**
+ * A running call's glyph: its kind's animated glyph, for a kind that has one, unless the host gave
+ * the tool its own glyph, replaced the kind's glyph through the provider, turned the animation
+ * off or the reader asks for reduced motion; else the library spinner.
+ */
+function ToolCallRunningGlyph({ identity }: Pick<ToolCallTitleProps, 'identity'>) {
+  const className = hooks.slotClass('status-glyph');
+  const prefersReducedMotion = usePrefersReducedMotion();
+  const { kind, animatesGlyph } = identity;
+  const animated = kind === 'edit' ? undefined : animatedKindGlyphs[kind];
+  const kindGlyph = toolCallKindGlyphs[kind];
+  const isReplaced = useGlyph(animated?.name ?? 'wrench', kindGlyph) !== kindGlyph;
+  if (
+    !animated ||
+    animatesGlyph === false ||
+    prefersReducedMotion ||
+    identity.glyph ||
+    isReplaced
+  ) {
+    return <Spinner className={className} />;
+  }
+  return <animated.Glyph className={className} />;
 }
 
 /**
