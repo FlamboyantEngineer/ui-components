@@ -74,12 +74,12 @@ const flicker = {
   ...terminalLoop,
 } as const;
 
-/** The caret and its underscore, `offset` units below the top prompt. */
-function TerminalPrompt({ offset }: { offset: number }) {
+/** The caret and its underscore, `below` units under the top prompt. */
+function TerminalPrompt({ below }: { below: number }) {
   return (
     <>
-      <path d={`m5.25 ${7.5 + offset} 3.75 3-3.75 3`} />
-      <path d={`M11.25 ${13.5 + offset}h5.25`}>
+      <path d={`m5.25 ${7.5 + below} 3.75 3-3.75 3`} />
+      <path d={`M11.25 ${13.5 + below}h5.25`}>
         <animate {...flicker} />
       </path>
     </>
@@ -113,13 +113,13 @@ function AnimatedTerminalGlyph({ className }: AnimatedGlyphProps) {
             keySplines={`${hold};0.4 0 0.2 1;${hold}`}
             {...terminalLoop}
           />
-          <TerminalPrompt offset={0} />
+          <TerminalPrompt below={0} />
           <path
             d="M5.25 18h9M5.25 21.5h13M5.25 25h7.5M5.25 28.5h11.5M5.25 32h6"
             strokeWidth={1.25}
             strokeOpacity={0.7}
           />
-          <TerminalPrompt offset={terminalScroll} />
+          <TerminalPrompt below={terminalScroll} />
         </g>
       </g>
     </AnimatedGlyph>
