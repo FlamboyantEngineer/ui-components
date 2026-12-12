@@ -83,6 +83,19 @@ test.describe('lab harness', () => {
     await expect(chrome).toHaveCSS('color-scheme', 'dark');
   });
 
+  test('UIC-LABS-2.2 gives the page the theme color scheme over one an embedding page wrote', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('provider', { theme: 'light' });
+    await page.evaluate(() => {
+      document.documentElement.style.colorScheme = 'dark';
+    });
+    await expect(page.locator('html')).toHaveCSS('color-scheme', 'light');
+    await themeSegment(page, 'dark').click();
+    await expect(page.locator('html')).toHaveCSS('color-scheme', 'dark');
+  });
+
   test('UIC-LABS-2.5 applies the stylesheet and theme from the head, before the lab script runs', async ({
     page,
   }) => {
@@ -218,7 +231,11 @@ test.describe('lab harness', () => {
       scheme: 'light',
       padding: '16px',
     });
-    await page.evaluate(() => document.documentElement.removeAttribute('data-reference-document'));
+    // The lab's own scheme rule follows data-lab-scheme (UIC-LABS-2.2); clear it to see the sheet's.
+    await page.evaluate(() => {
+      document.documentElement.removeAttribute('data-lab-scheme');
+      document.documentElement.removeAttribute('data-reference-document');
+    });
     expect(await rootStyle()).toEqual({
       background: 'rgba(0, 0, 0, 0)',
       scheme: 'normal',

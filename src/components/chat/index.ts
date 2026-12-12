@@ -8,6 +8,7 @@ export type {
   ChatDraft,
   ChatHeaderProps,
   ChatMessageTextHandler,
+  ChatPreset,
   ChatProps,
   ChatThinkingUntil,
 } from './chat.js';

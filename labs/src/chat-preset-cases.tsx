@@ -1,0 +1,142 @@
+// The Chat lab's presets: a standard chat between people and an assistant chat, side by side.
+
+import { Chat, type ChatMessageData } from '../../src/components/chat/index.js';
+import { Grid, Stack } from '../../src/components/layout/layout.js';
+import { lookReply } from './chat-look-samples.js';
+import { usePeopleHost } from './chat-people-host.js';
+import {
+  ana,
+  assistantPeople,
+  planner,
+  plannerId,
+  readerId,
+  teamPeople,
+  textMessage,
+} from './chat-samples.js';
+import { LabSection } from './chrome/index.js';
+
+const standardPeople = [...teamPeople, planner];
+
+/** A team conversation: bursts from Ana and Ben, and a planner reply with its work trace. */
+const standardMessages: ChatMessageData[] = [
+  textMessage({
+    id: 'std-1',
+    authorId: 'ana',
+    time: '2026-04-20T09:02:00',
+    text: 'Morning! Who is in for the boat trip?',
+  }),
+  textMessage({
+    id: 'std-2',
+    authorId: 'ana',
+    time: '2026-04-20T09:03:00',
+    text: 'It leaves at 11 from the pier.',
+  }),
+  textMessage({
+    id: 'std-3',
+    authorId: 'ana',
+    time: '2026-04-20T09:06:00',
+    text: 'Tickets are 18 each.',
+  }),
+  textMessage({ id: 'std-4', authorId: 'ben', time: '2026-04-20T09:20:00', text: 'Count me in.' }),
+  textMessage({
+    id: 'std-5',
+    authorId: 'ben',
+    time: '2026-04-20T09:31:00',
+    text: 'Actually, can we take the later one at 2?',
+  }),
+  {
+    id: 'std-6',
+    authorId: plannerId,
+    createdAt: '2026-04-20T09:32:00',
+    parts: [
+      {
+        type: 'reasoning',
+        id: 'std-thought',
+        status: 'complete',
+        durationMs: 3000,
+        text: 'Check the afternoon sailings.',
+      },
+      {
+        type: 'tool-call',
+        id: 'std-search',
+        name: 'search_sailings',
+        label: 'Searched',
+        target: 'boat trips at 14:00',
+        status: 'succeeded',
+      },
+      { type: 'text', text: 'The 2 pm boat has seats for four, and it is back by 5.' },
+    ],
+  },
+  textMessage({
+    id: 'std-7',
+    authorId: readerId,
+    time: '2026-04-20T09:40:00',
+    text: 'The 2 pm one works for me.',
+    delivery: 'read',
+  }),
+];
+
+const anaReplies = ['Great, 2 pm it is.', 'I will book the tickets.', 'See you at the pier!'];
+const plannerReplies = ['Here is what I found.', 'Done. Anything else?', 'Sure, one moment.'];
+
+/** The standard chat: people, with an agent among them, and none of the agent controls. */
+function StandardDemo() {
+  const host = usePeopleHost({
+    initialMessages: standardMessages,
+    replier: { id: ana.id, replies: anaReplies },
+  });
+  return (
+    <Stack space="sm" data-lab-demo="preset-standard">
+      <h3>Standard chat</h3>
+      <div style={{ height: 560 }}>
+        <Chat
+          {...host}
+          preset="standard"
+          participants={standardPeople}
+          currentUserId={readerId}
+          conversationId="lab-preset-standard"
+          title="Boat trip"
+          placeholder="Message the group"
+        />
+      </div>
+    </Stack>
+  );
+}
+
+/** The assistant chat: one person and an agent, without avatars. */
+function AssistantDemo() {
+  const host = usePeopleHost({
+    initialMessages: lookReply,
+    replier: { id: plannerId, replies: plannerReplies },
+  });
+  return (
+    <Stack space="sm" data-lab-demo="preset-assistant">
+      <h3>Assistant chat</h3>
+      <div style={{ height: 560 }}>
+        <Chat
+          {...host}
+          preset="assistant"
+          participants={assistantPeople}
+          currentUserId={readerId}
+          conversationId="lab-preset-assistant"
+          title="Trip planner"
+          placeholder="Ask the planner"
+        />
+      </div>
+    </Stack>
+  );
+}
+
+export function ChatPresetCases() {
+  return (
+    <LabSection
+      title="Presets"
+      description="Two ready styles a host picks with preset. standard is a chat between people, with or without agents: the default look without agent controls (no reasoning, tool calls, Stop, queue, feedback or approvals). assistant is a person talking to an agent: the default look without avatars. In both, a message’s time keeps its line below the bubble and shows on hover, only on the last message of a burst (one author’s messages within 5 minutes; groupGap changes it)."
+    >
+      <Grid columns={2} minColumnWidth="md">
+        <StandardDemo />
+        <AssistantDemo />
+      </Grid>
+    </LabSection>
+  );
+}

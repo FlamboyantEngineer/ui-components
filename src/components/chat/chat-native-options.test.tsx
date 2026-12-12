@@ -35,7 +35,7 @@ describe('Chat native presentation and hints', () => {
     );
     expect(container.querySelector('.ui-chat-status-line__spinner')).toBeNull();
     expect(container.querySelector('.ui-chat-header__avatar')).toBeNull();
-    rerenderWith({ ...props, thinkingIcon: undefined, showHeaderIdentity: undefined });
+    rerenderWith({ ...props, thinkingIcon: true, showHeaderIdentity: undefined });
     expect(container.querySelector('.ui-chat-status-line__spinner')).not.toBeNull();
     expect(container.querySelector('.ui-chat-header__avatar')).not.toBeNull();
   });

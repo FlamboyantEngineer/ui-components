@@ -16,6 +16,7 @@ import { ChatLongCases } from './chat-long-cases.js';
 import { ChatLookCases } from './chat-look-cases.js';
 import { ChatNativeCases } from './chat-native-cases.js';
 import { ChatPeopleCases } from './chat-people-cases.js';
+import { ChatPresetCases } from './chat-preset-cases.js';
 import { ChatProgressCases } from './chat-progress-cases.js';
 import { ChatQueueCases } from './chat-queue-cases.js';
 import { ChatReferenceCases } from './chat-reference-cases.js';
@@ -59,6 +60,7 @@ function HeaderMatrix() {
 
 mountLab(
   <>
+    <ChatPresetCases />
     <LabSection
       title="Chat family examples"
       description="Focused examples share the Chat family API, contract and reference styling."
