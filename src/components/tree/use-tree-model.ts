@@ -1,13 +1,12 @@
 'use client';
 
-import { useCallback, useMemo } from 'react';
+import { useMemo } from 'react';
 import type { Key } from '../../core/props.js';
 import { readSizeProp } from '../../utils/number-props.js';
 import { toCollectionKey } from '../../utils/to-collection-key.js';
 import { readTreeChildren } from '../../utils/tree-reorder.js';
 import { useIsClient } from '../../utils/use-is-client.js';
 import { useKeySet } from '../../utils/use-key-set.js';
-import { walkTree } from '../../utils/walk-tree.js';
 import { useTreeItemRenderer } from './tree-item.js';
 import type {
   TreeItemData,
@@ -18,10 +17,10 @@ import type {
 } from './tree-props.js';
 import { useTreeHandle } from './tree-reveal.js';
 import { resolveTreeVirtualized } from './tree-virtualization.js';
+import { useOwnerLoads, useRefreshOnExpand } from './use-tree-branches.js';
 import { useTreeExpansion } from './use-tree-expansion.js';
 import { useTreeFilter } from './use-tree-filter.js';
 import { useTreeKeyDown } from './use-tree-key-down.js';
-import { useTreeLoads } from './use-tree-loads.js';
 import { useTreeRename } from './use-tree-rename.js';
 import { useTreeReorder } from './use-tree-reorder.js';
 import { useTreeSelection } from './use-tree-selection.js';
@@ -47,51 +46,23 @@ function toRowHeight(virtualized: boolean, rowHeight: number | undefined, size: 
   return virtualized ? readSizeProp(rowHeight, virtualRowHeights[size], 'Tree rowHeight') : null;
 }
 
-/** Separates the props that draw rows, the expansion, the root's own and React Aria's. */
-function splitTreeProps<T extends TreeItemData>({
-  items,
+/** These accessors and callbacks travel together to each rendered row. */
+function splitTreeRows<T extends TreeItemData>({
   getTextValue,
   getChildren = readTreeChildren,
-  getSection,
   hasChildItems,
   isItemPending,
   getHref,
   currentKey,
   isItemNew,
-  marks,
   getIcon,
   renderLabel,
   renderMeta,
   renderActions,
-  expandGlyph = 'chevron',
-  expandedKeys,
-  defaultExpandedKeys,
-  onExpandedChange,
-  persistKey,
-  loadingState,
-  emptyState,
-  size = 'sm',
-  variant = 'default',
-  wrap = false,
-  reorder,
-  onItemKeyDown,
-  virtualized = false,
-  rowHeight,
-  className,
-  ref,
-  handleRef,
-  disabledKeys,
-  checkboxSelection,
-  selectionPropagation,
-  selectedKeys,
-  defaultSelectedKeys,
-  onSelectionChange,
-  filterText,
-  filter,
-  onLoadChildren,
-  onRename,
-  canRename,
-  ...aria
+  onItemDoubleClick,
+  itemMenu,
+  onItemMenuAction,
+  ...rest
 }: TreeProps<T>) {
   const row = {
     getTextValue,
@@ -101,18 +72,70 @@ function splitTreeProps<T extends TreeItemData>({
     getHref,
     currentKey,
     isItemNew,
-    hasStateMark: hasStateGlyph(marks),
     getIcon,
     renderLabel,
     renderMeta,
     renderActions,
-    expandGlyph,
+    onItemDoubleClick,
+    itemMenu,
+    onItemMenuAction,
   };
+  return { row, rest };
+}
+
+/** Separates the props that draw rows, the expansion, the root's own and React Aria's. */
+function splitTreeProps<T extends TreeItemData>(props: TreeProps<T>) {
+  const { row: accessors, rest } = splitTreeRows(props);
+  const {
+    items,
+    getSection,
+    marks,
+    expandGlyph = 'chevron',
+    expandedKeys,
+    defaultExpandedKeys,
+    onExpandedChange,
+    persistKey,
+    loadingState,
+    emptyState,
+    size = 'sm',
+    variant = 'default',
+    wrap = false,
+    reorder,
+    onItemKeyDown,
+    onItemActivate,
+    virtualized = false,
+    rowHeight,
+    className,
+    ref,
+    handleRef,
+    disabledKeys,
+    checkboxSelection,
+    selectionPropagation,
+    selectedKeys,
+    defaultSelectedKeys,
+    onSelectionChange,
+    filterText,
+    filter,
+    onLoadChildren: _loader,
+    refreshOnExpand: _refresh,
+    onRename,
+    canRename,
+    ...aria
+  } = rest;
+  const row = { ...accessors, hasStateMark: hasStateGlyph(marks), expandGlyph };
   const expansion = { expandedKeys, defaultExpandedKeys, onExpandedChange, persistKey };
   const isLoading = loadingState !== undefined;
-  const state = { items, isLoading, emptyState, reorder, onItemKeyDown, disabledKeys };
+  const state = {
+    items,
+    isLoading,
+    emptyState,
+    reorder,
+    onItemKeyDown,
+    onItemActivate,
+    disabledKeys,
+  };
   const selection = { selectionPropagation, selectedKeys, defaultSelectedKeys, onSelectionChange };
-  const features = { checkboxSelection, selection, filterText, filter, onLoadChildren, getSection };
+  const features = { checkboxSelection, selection, filterText, filter, getSection };
   const data = {
     size,
     variant,
@@ -127,43 +150,6 @@ function splitTreeProps<T extends TreeItemData>({
   const height = toRowHeight(virtualized, rowHeight, size);
   const root = { className, ref, handleRef, data, rowHeight: height };
   return { row, expansion, state, features, rename: { onRename, canRename }, root, aria };
-}
-
-/** Loading children through `onLoadChildren`, while the owner sets it. */
-function useOwnerLoads<T extends TreeItemData>(
-  items: readonly T[],
-  {
-    getChildren,
-    onLoadChildren,
-  }: Pick<TreeProps<T>, 'onLoadChildren'> & {
-    getChildren: (item: T) => readonly T[] | undefined;
-  },
-) {
-  const hasLoader = onLoadChildren !== undefined;
-  const itemsByKey = useMemo(() => {
-    if (!hasLoader) return null;
-    const index = new Map<Key, T>();
-    for (const item of walkTree(items, getChildren)) index.set(item.id, item);
-    return index;
-  }, [items, getChildren, hasLoader]);
-  const isListed = useCallback(
-    (key: Key) => {
-      if (itemsByKey) return itemsByKey.has(key);
-      // The owner may turn loading off while the tree still holds branch requests.
-      for (const item of walkTree(items, getChildren)) if (item.id === key) return true;
-      return false;
-    },
-    [items, getChildren, itemsByKey],
-  );
-  const loads = useTreeLoads(
-    onLoadChildren &&
-      ((key) => {
-        const item = itemsByKey?.get(key);
-        return item ? onLoadChildren(item) : undefined;
-      }),
-    isListed,
-  );
-  return { loads: onLoadChildren ? loads : null, itemCount: itemsByKey?.size };
 }
 
 /** The rows a tree that virtualizes draws on the server by default. */
@@ -202,10 +188,7 @@ function takeTreeRows<T extends TreeItemData>(
  * A tree that virtualizes by itself measures its rows, so they keep the heights the stylesheet gives.
  */
 function useResolvedProps<T extends TreeItemData>(props: TreeProps<T>) {
-  const { loads, itemCount } = useOwnerLoads(props.items, {
-    getChildren: props.getChildren ?? readTreeChildren,
-    onLoadChildren: props.onLoadChildren,
-  });
+  const { loads, itemCount, branchState } = useOwnerLoads(props);
   // The server knows no viewport, so a virtualizer would draw no row there: a tree that virtualizes
   // draws its first rows in flow on the server and while hydrating (UIC-TREE-4.5).
   const isClient = useIsClient();
@@ -215,7 +198,7 @@ function useResolvedProps<T extends TreeItemData>(props: TreeProps<T>) {
     virtualizes && !isClient ? (props.serverRowCount ?? SERVER_ROW_COUNT) : undefined;
   const measuredRows = virtualized && props.virtualized === undefined && !props.rowHeight;
   const { serverRowCount: _given, ...rest } = props;
-  return { resolved: { ...rest, virtualized }, loads, measuredRows, serverRowCount };
+  return { resolved: { ...rest, virtualized }, loads, branchState, measuredRows, serverRowCount };
 }
 
 /** A section of the tree as it draws it: its heading and its top-level items, in order. */
@@ -250,7 +233,7 @@ function groupSections<T extends TreeItemData>(
 
 /** Everything the tree draws from its props: the rows shown, their selection and their keys. */
 export function useTreeModel<T extends TreeItemData>(props: TreeProps<T>) {
-  const { resolved, loads, measuredRows, serverRowCount } = useResolvedProps(props);
+  const { resolved, loads, branchState, measuredRows, serverRowCount } = useResolvedProps(props);
   const { row, expansion: expansionOptions, state, features, ...parts } = splitTreeProps(resolved);
   const { getTextValue, getChildren: getAllChildren } = row;
   const filtered = useTreeFilter({
@@ -262,6 +245,7 @@ export function useTreeModel<T extends TreeItemData>(props: TreeProps<T>) {
     expansion: useTreeExpansion(expansionOptions),
   });
   const { expansion } = filtered;
+  useRefreshOnExpand(expansion.expandedKeys, props.refreshOnExpand ? loads : null, branchState);
   const { items, getChildren } = useMemo(
     () =>
       serverRowCount === undefined
@@ -290,7 +274,7 @@ export function useTreeModel<T extends TreeItemData>(props: TreeProps<T>) {
     getChildren,
     getTextValue,
   });
-  const keys = useTreeKeyDown({ onItemKeyDown: state.onItemKeyDown, reordering, rename });
+  const keys = useTreeKeyDown({ ...state, onAction: parts.aria.onAction, reordering, rename });
   const renderItem = useTreeItemRenderer({
     ...row,
     getChildren,
@@ -313,6 +297,7 @@ export function useTreeModel<T extends TreeItemData>(props: TreeProps<T>) {
     expandedKeys: expansion.expandedKeys,
     isVirtualized: parts.root.rowHeight !== null,
     ref: parts.root.ref,
+    loads,
   });
   return {
     ...parts,

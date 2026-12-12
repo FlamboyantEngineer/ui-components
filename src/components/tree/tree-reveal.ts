@@ -1,13 +1,15 @@
 'use client';
 
-import { type Ref, useRef } from 'react';
-import type { CollectionRevealMiss } from '../../core/events.js';
+import { type Ref, useImperativeHandle, useRef } from 'react';
+import type { CollectionHandle, CollectionRevealMiss } from '../../core/events.js';
 import type { Key } from '../../core/props.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { type RevealLayout, useCollectionHandle } from '../../utils/use-collection-handle.js';
+import { useLatest } from '../../utils/use-latest.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { walkTree } from '../../utils/walk-tree.js';
 import type { TreeHandle, TreeItemData } from './tree-props.js';
+import type { TreeLoads } from './use-tree-loads.js';
 
 type ReadChildren<T> = (item: T) => readonly T[] | undefined;
 
@@ -19,6 +21,7 @@ interface TreeHandleOptions<T extends TreeItemData> {
   /** The rows whose children show, ancestors revealed by a filter included. */
   expandedKeys: ReadonlySet<Key>;
   isVirtualized: boolean;
+  loads?: TreeLoads | null | undefined;
   /** The caller's ref to the tree's root. */
   ref?: Ref<HTMLDivElement> | undefined;
 }
@@ -67,12 +70,28 @@ export function useTreeHandle<T extends TreeItemData>(
 ) {
   const rootRef = useRef<HTMLDivElement>(null);
   const layoutRef = useRef<RevealLayout>(null);
-  useCollectionHandle(handleRef, {
+  const revealRef = useRef<CollectionHandle>(null);
+  useCollectionHandle(revealRef, {
     locate: (key) => locateTreeItem(key, parts),
     getRoot: () => rootRef.current,
     virtual: isVirtualized
       ? { getLayout: () => layoutRef.current, getScroller: () => rootRef.current }
       : null,
   });
+  const latest = useLatest(parts);
+  useImperativeHandle(
+    handleRef,
+    () => ({
+      ...requireDefined(revealRef.current),
+      reloadChildren(key) {
+        latest.current.loads?.load(key, 'reload');
+      },
+      reloadExpanded() {
+        const { loads, expandedKeys } = latest.current;
+        if (loads) for (const key of expandedKeys) loads.load(key, 'reload');
+      },
+    }),
+    [latest],
+  );
   return { ref: useMergedRefs(ref, rootRef), layoutRef };
 }

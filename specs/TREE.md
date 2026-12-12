@@ -31,7 +31,7 @@ Verification: `src/components/tree/tree.test.tsx`
 
 ### UIC-TREE-2.1 - Expand and collapse
 
-A row with children shall expand and collapse from its expand button, named by the provider's `expand` or `collapse` string together with the row's label, and from ArrowRight and ArrowLeft (React Aria). Pressing a branch row also toggles it when the tree has no selection, no `onAction` and the row no link. Expansion is controlled with `expandedKeys` and `onExpandedChange`, or uncontrolled from `defaultExpandedKeys`.
+A row with children shall expand and collapse from its expand button, named by the provider's `expand` or `collapse` string together with the row's label, and from ArrowRight and ArrowLeft (React Aria). Pressing a branch row also toggles it when the tree has no selection, no `onAction` or `onItemActivate` and the row no link. Expansion is controlled with `expandedKeys` and `onExpandedChange`, or uncontrolled from `defaultExpandedKeys`.
 
 Implementation: `src/components/tree/tree.tsx`, `src/components/tree/use-tree-model.ts`, `src/components/tree/tree-item.tsx`, `src/components/tree/use-tree-expansion.ts`, `src/components/tree/tree-row.tsx`
 Verification: `src/components/tree/tree.test.tsx`, `e2e/tree.spec.ts`
@@ -52,12 +52,23 @@ Verification: `src/components/tree/tree.test.tsx`, `e2e/tree.spec.ts`
 
 ### UIC-TREE-2.4 - Loading children on demand
 
-With `onLoadChildren`, the loading row of an expanded row that has children but none loaded shall ask for them once it comes into view (React Aria's loading sentinel), calling `onLoadChildren` with the item; the owner adds the children to its items. While a returned promise is pending the loading row shows, as for `isItemPending`. A rejection shall show its message (or the provider's `actionFailed` string) in the row as an [InlineError](INLINE-ERROR.md) (`ui-tree__load-error`) whose retry button asks again; the row does not ask again on its own after a failure or a success. A branch that is no longer among the items is forgotten, along with any request still running for it: when a branch with its key is listed again, it asks again, and the forgotten request's success or failure changes nothing, neither marking the new branch loaded, showing its error nor ending the new branch's own request. Asking again while the current branch's request runs still asks once.
+With `onLoadChildren`, the loading row of an expanded row that has children but none loaded shall ask for them once it comes into view (React Aria's loading sentinel), calling `onLoadChildren(item, context)`. The owner adds the children to its items. While a returned promise is pending the loading row shows, as for `isItemPending`. A rejection shall show its message (or the provider's `actionFailed` string) in the row as an [InlineError](INLINE-ERROR.md) (`ui-tree__load-error`) whose retry button asks again. By default the row does not ask again on its own after a failure or a success. A branch that is no longer among the items is forgotten, along with any request still running for it: when a branch with its key is listed again, it asks again, and the forgotten request's success or failure changes nothing, neither marking the new branch loaded, showing its error nor ending the new branch's own request. Asking again while the current branch's request runs still asks once.
 
 While `onLoadChildren` is set, the loader shall index the hierarchy at most once per change of `items` or `getChildren`. Membership checks and requests use the shared index, including when several branches are already loaded and the owner refreshes the items.
 
 Implementation: `src/components/tree/use-tree-loads.ts`, `src/components/tree/tree-item.tsx`, `src/components/tree/tree-row.tsx`, `src/components/tree/tree.tsx`, `src/components/tree/use-tree-model.ts`
 Verification: `src/components/tree/use-tree-loads.test.tsx`, `e2e/tree.spec.ts`
+
+### UIC-TREE-2.5 - Refreshing branches
+
+`refreshOnExpand` shall request fresh children for a loaded branch each time it becomes expanded, including initial and controlled expansion. A successfully loaded empty branch can expand again when `hasChildItems` stays true. Without the option, expansion keeps the existing load-once policy. The tree's `handleRef` accepts `reloadChildren(key)` for one branch, even a collapsed one, and `reloadExpanded()` for all expanded branches. These commands never change expansion. Missing items, leaves and trees without a loader have no work to do.
+
+The second argument of `onLoadChildren` is a `TreeLoadContext`. Its `reason` is `initial` for a visible loading sentinel, `expand` for an expansion refresh, `reload` for either handle command and `retry` for the row's Retry button. The tree joins requests for a key while a request for that branch runs. It aborts the context's `signal` when the branch disappears, the loader is removed, the tree unmounts or a branch collapses with `refreshOnExpand`. A stale completion cannot change the row's state. The owner checks the signal before publishing the result through `items`.
+
+The branch shall keep its children visible and show `aria-busy` while refreshing. Selection and expansion follow stable keys. A failure keeps the children and shows the row's error and Retry action. Retry requests the current item and returns focus to the row when the button disappears. See [the integration example](../docs/COMPONENT-INTEGRATIONS.md#revalidate-a-branch).
+
+Implementation: `src/components/tree/tree-props.ts`, `src/components/tree/use-tree-loads.ts`, `src/components/tree/use-tree-branches.ts`, `src/components/tree/use-tree-model.ts`, `src/components/tree/tree-item.tsx`, `src/components/tree/tree-reveal.ts`, `src/components/tree/tree-row.tsx`
+Verification: `src/components/tree/use-tree-branches.test.tsx`, `e2e/tree-actions.spec.ts`
 
 ## UIC-TREE-3 - Interaction
 
@@ -113,6 +124,24 @@ Verification: `src/components/tree/tree.test.tsx`, `src/components/tree/tree-mod
 
 Implementation: `src/components/tree/tree-item.tsx`, `src/components/tree/tree-row.tsx`, `src/components/tree/use-tree-model.ts`, `labs/reference/tree.css`
 Verification: `src/components/tree/tree.test.tsx`, `e2e/tree.spec.ts`
+
+### UIC-TREE-3.8 - Item activation and double-clicks
+
+`onItemActivate(item, row)` shall follow the same activation as `onAction(key)`, passing the current item and its mounted row element before the key callback. With selection enabled and `selectionBehavior="replace"`, a mouse click selects a row and a double-click or Enter activates it. React Aria retains its touch and keyboard behavior. `onItemDoubleClick(item, event)` receives a double-click before the row's own double-click handler. Calling `event.preventDefault()` here claims that double-click. In modes that activate on a single press, the preceding clicks have already happened.
+
+Disabled rows receive neither callback. Presses and double-clicks inside buttons, links, checkboxes, expand controls and rename fields belong to those controls. The row passed as an anchor is valid while mounted, including in a virtualized tree.
+
+Implementation: `src/components/tree/tree-props.ts`, `src/components/tree/tree.tsx`, `src/components/tree/use-tree-model.ts`, `src/components/tree/use-tree-key-down.ts`, `src/components/tree/tree-item.tsx`, `src/components/tree/tree-row-actions.tsx`
+Verification: `src/components/tree/tree-row-actions.test.tsx`, `e2e/tree-actions.spec.ts`
+
+### UIC-TREE-3.9 - Item context menus
+
+`itemMenu` shall supply [menu entries](MENU.md) for all rows or a function returning entries for the given item. A secondary click or long touch opens a [ContextMenu](CONTEXT-MENU.md) at the pointer. Shift+F10 or the Context Menu key opens it against the focused row. Focus enters the first available menu item and returns to the invoking row on Escape or a choice. Opening the menu preserves selection without activating the row. Disabled rows, nested controls and rows with no entries keep their own menus. Adding or removing a row's menu preserves row focus. Reusing a virtualized view for a different item discards the previous item's menu and pending touch.
+
+Choosing an entry calls `onItemMenuAction(key, item, row)` with the entry key, the current item and the row element for an anchored action. See [the integration example](../docs/COMPONENT-INTEGRATIONS.md#act-on-the-right-row).
+
+Implementation: `src/components/tree/tree-props.ts`, `src/components/tree/tree-row-actions.tsx`, `src/components/tree/tree-item.tsx`
+Verification: `src/components/tree/tree-row-actions.test.tsx`, `e2e/tree-actions.spec.ts`
 
 ## UIC-TREE-4 - States and options
 
@@ -260,7 +289,7 @@ Verification: `src/components/tree/tree-reveal.test.tsx`, `e2e/tree-reveal.spec.
 
 ### UIC-TREE-9.2 - Rows the tree does not show
 
-A row the tree does not show shall resolve `{ found: false, reason }`: `missing` when no loaded item has the id (children not loaded yet included), `filtered` when the filter hides it, and `collapsed` when a collapsed ancestor holds it; the ancestors a filter reveals count as expanded. The handle never expands rows or loads children; the caller does that and reveals again. Lookup walks loaded descendants iteratively and stops when it finds the requested row, including under a collapsed ancestor.
+A row the tree does not show shall resolve `{ found: false, reason }`: `missing` when no loaded item has the id (children not loaded yet included), `filtered` when the filter hides it, and `collapsed` when a collapsed ancestor holds it; the ancestors a filter reveals count as expanded. Revealing and focusing never expand rows or load children. The caller can request children separately ([UIC-TREE-2.5](#uic-tree-25---refreshing-branches)) and reveal again. Lookup walks loaded descendants iteratively and stops when it finds the requested row, including under a collapsed ancestor.
 
 Implementation: `src/components/tree/tree-reveal.ts`
 Verification: `src/components/tree/tree-reveal.test.tsx`

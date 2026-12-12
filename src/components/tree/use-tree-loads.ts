@@ -6,18 +6,25 @@ import { useText } from '../../core/provider.js';
 import { commonStrings, contentStrings } from '../../core/strings/index.js';
 import { toErrorMessage } from '../../utils/to-error-message.js';
 import { useLatest } from '../../utils/use-latest.js';
+import type { TreeLoadContext } from './tree-props.js';
 
 /**
  * Where loading a branch's children stands: loading by one request, loaded, or failed with a
  * message. A request is identified by a token of its own, so a request whose branch left the items
  * cannot settle the branch that comes back under the same key.
  */
-type BranchLoad = { request: symbol } | 'loaded' | { error: string };
+type SettledLoad = 'loaded' | { error: string };
+interface PendingLoad {
+  request: AbortController;
+  previous?: SettledLoad | undefined;
+}
+type BranchLoad = PendingLoad | SettledLoad;
 
 /** Loading the children of tree branches on demand, branch by branch. */
 export interface TreeLoads {
   /** Asks the owner for a branch's children, unless they are loading already. */
-  load: (key: Key) => void;
+  load: (key: Key, reason?: TreeLoadContext['reason']) => void;
+  cancel: (key: Key) => void;
   isLoading: (key: Key) => boolean;
   /** Whether a load of the branch's children succeeded. */
   hasLoaded: (key: Key) => boolean;
@@ -25,7 +32,7 @@ export interface TreeLoads {
   errorOf: (key: Key) => string | null;
 }
 
-function isRequest(load: BranchLoad | undefined): load is { request: symbol } {
+function isRequest(load: BranchLoad | undefined): load is PendingLoad {
   return typeof load === 'object' && 'request' in load;
 }
 
@@ -41,15 +48,54 @@ function pruneLoads(
   return kept;
 }
 
-/**
- * Loading children on demand, branch by branch: `onLoad` may return a promise; while it is pending
- * the branch is loading, and a rejection keeps its message until the next attempt. A branch that
- * `isListed` no longer finds is forgotten with any request still running for it, so it asks again
- * if it comes back, and the old request's result is ignored.
- */
+/** An interrupted refresh leaves a previous load or error in place. */
+function finishLoad(
+  loads: ReadonlyMap<Key, BranchLoad>,
+  key: Key,
+  request: { controller: AbortController; result?: SettledLoad },
+) {
+  const load = loads.get(key);
+  if (!isRequest(load) || load.request !== request.controller) return loads;
+  const kept = new Map(loads);
+  const result = request.result ?? load.previous;
+  if (result) kept.set(key, result);
+  else kept.delete(key);
+  return kept;
+}
+
+/** Requests can repeat before loading state renders. Only the current request may settle a key. */
+function useBranchRequests(
+  isListed: (key: Key) => boolean,
+  setLoads: React.Dispatch<React.SetStateAction<ReadonlyMap<Key, BranchLoad>>>,
+) {
+  const running = useRef(new Map<Key, AbortController>());
+  const mounted = useRef(true);
+  useLayoutEffect(() => {
+    mounted.current = true;
+    const requests = running.current;
+    return () => {
+      mounted.current = false;
+      for (const [key, controller] of requests) {
+        controller.abort();
+        setLoads((current) => finishLoad(current, key, { controller }));
+      }
+      requests.clear();
+    };
+  }, [setLoads]);
+  useLayoutEffect(() => {
+    for (const [key, controller] of running.current) {
+      if (isListed(key)) continue;
+      running.current.delete(key);
+      controller.abort();
+    }
+  }, [isListed]);
+  return { runningRef: running, mountedRef: mounted };
+}
+
+/** Loading and refreshing children with per-branch cancellation and retry feedback. */
 export function useTreeLoads(
   // oxlint-disable-next-line quality/no-unknown-returns -- the tree awaits a returned promise for its loading state and reads nothing from it
-  onLoad: ((key: Key) => unknown) | undefined,
+  onLoad: ((key: Key, context: TreeLoadContext) => unknown) | undefined,
   isListed: (key: Key) => boolean,
 ): TreeLoads {
   const strings = useText(commonStrings, contentStrings);
@@ -59,41 +105,40 @@ export function useTreeLoads(
     setPrunedFor(() => isListed);
     setLoads((current) => pruneLoads(current, isListed));
   }
-  // Requests can repeat before the loading state renders: the running ones are tracked here too,
-  // and forgotten with their branch, so a branch that comes back may ask again.
-  const running = useRef(new Map<Key, symbol>());
-  useLayoutEffect(() => {
-    for (const key of Array.from(running.current.keys())) {
-      if (!isListed(key)) running.current.delete(key);
-    }
-  }, [isListed]);
-  const latest = useLatest(onLoad);
+  const { runningRef, mountedRef } = useBranchRequests(isListed, setLoads);
+  const latest = useLatest({ onLoad, isListed });
   return useMemo(() => {
-    // Only the request a branch is still loading by settles it; an obsolete one changes nothing.
-    const settle = (key: Key, request: symbol, next: BranchLoad) => {
-      if (running.current.get(key) === request) running.current.delete(key);
-      setLoads((current) => {
-        const load = current.get(key);
-        return isRequest(load) && load.request === request
-          ? new Map(current).set(key, next)
-          : current;
-      });
+    const finish = (key: Key, controller: AbortController, result?: SettledLoad) => {
+      if (runningRef.current.get(key) !== controller) return;
+      runningRef.current.delete(key);
+      setLoads((current) => finishLoad(current, key, { controller, result }));
     };
     return {
-      load(key) {
-        const run = latest.current;
-        if (!run || running.current.has(key)) return;
-        const request = Symbol(String(key));
-        running.current.set(key, request);
-        setLoads((current) => new Map(current).set(key, { request }));
+      load(key, reason = 'initial') {
+        const { onLoad: run, isListed: listed } = latest.current;
+        if (!mountedRef.current || !run || runningRef.current.has(key) || !listed(key)) return;
+        const request = new AbortController();
+        const { signal } = request;
+        runningRef.current.set(key, request);
+        setLoads((current) => {
+          const old = current.get(key);
+          const previous = isRequest(old) ? old.previous : old;
+          return new Map(current).set(key, { request, previous });
+        });
         Promise.resolve()
-          .then(() => run(key))
+          .then(() => (signal.aborted ? undefined : run(key, { signal, reason })))
           .then(
-            () => settle(key, request, 'loaded'),
+            () => finish(key, request, 'loaded'),
             // oxlint-disable-next-line anti-slop/no-unknown-parameters -- a promise's rejection reason can be any value; it is read into a message here.
             (error: unknown) =>
-              settle(key, request, { error: toErrorMessage(error, strings.actionFailed) }),
+              finish(key, request, { error: toErrorMessage(error, strings.actionFailed) }),
           );
+      },
+      cancel(key) {
+        const request = runningRef.current.get(key);
+        if (!request) return;
+        finish(key, request);
+        request.abort();
       },
       isLoading: (key) => isRequest(loads.get(key)),
       hasLoaded: (key) => loads.get(key) === 'loaded',
@@ -102,5 +147,5 @@ export function useTreeLoads(
         return typeof entry === 'object' && 'error' in entry ? entry.error : null;
       },
     };
-  }, [loads, strings.actionFailed, latest]);
+  }, [loads, strings.actionFailed, latest, runningRef, mountedRef]);
 }

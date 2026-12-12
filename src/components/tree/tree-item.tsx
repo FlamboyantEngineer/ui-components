@@ -19,9 +19,9 @@ import { toCollectionKey } from '../../utils/to-collection-key.js';
 import { useShallowStable } from '../../utils/use-shallow-stable.js';
 import { EmptyState } from '../empty-state/empty-state.js';
 import { treeHooks as hooks } from './tree-hooks.js';
-import { renderTreePrimaryKeyRow } from './tree-primary-keys.js';
 import type { TreeExpandGlyph, TreeItemData, TreeProps } from './tree-props.js';
 import { type RowContentOptions, TreeRowContent, type TreeRowValues } from './tree-row.js';
+import { renderTreeRowActions, type TreeRowActions } from './tree-row-actions.js';
 import {
   isCurrentRow,
   isRowMovable,
@@ -47,6 +47,9 @@ export interface TreeRowOptions<T extends TreeItemData> extends Pick<
   | 'renderLabel'
   | 'renderMeta'
   | 'renderActions'
+  | 'itemMenu'
+  | 'onItemDoubleClick'
+  | 'onItemMenuAction'
 > {
   /** Children of an item. */
   getChildren: (item: T) => readonly T[] | undefined;
@@ -69,8 +72,7 @@ export interface TreeRowOptions<T extends TreeItemData> extends Pick<
 }
 
 /** What a row element marks on top of React Aria's props. */
-interface RowElementOptions<T> {
-  itemKey: Key;
+interface RowElementOptions<T extends TreeItemData> extends TreeRowActions<T> {
   store: TreeRowStore<T>;
   /** Only the drag handle starts a pointer drag: the row element is not `draggable` itself. */
   isHandleDrag: boolean;
@@ -93,32 +95,41 @@ function toItemState(values: TreeItemContentRenderProps, isNew: boolean): TreeRo
  * the current, mixed and new row marks and the keyboard moves a movable row announces. It reads
  * its own row states, so a change to another row's leaves it alone.
  */
-function TreeRowElement<T>(props: {
+function TreeRowElement<T extends TreeItemData>(props: {
   domProps: JSX.IntrinsicElements['div'];
   options: RowElementOptions<T>;
 }) {
-  const { itemKey, store, isHandleDrag, href, keyShortcuts, newDescription } = props.options;
+  const {
+    item: { id: itemKey },
+    store,
+    isHandleDrag,
+    href,
+    keyShortcuts,
+    newDescription,
+  } = props.options;
   const isCurrent = useTreeRowState(store, (states) => isCurrentRow(states.currentKey, itemKey));
   const isIndeterminate = useTreeRowState(store, (states) => states.isIndeterminate(itemKey));
   const isMovable = useTreeRowState(store, (states) => isRowMovable(states, itemKey));
+  const busy = useTreeRowState(store, (states) => states.loads?.isLoading(itemKey));
   const { draggable, onDragStart, onDrag, onDragEnd, ...others } = props.domProps;
   // With handle drags the row is draggable only while its handle is pressed (armHandleDrag).
   const drag = isHandleDrag
     ? { onDragStart, onDrag, onDragEnd }
     : { draggable, onDragStart, onDrag, onDragEnd };
   const kept = keepTextControlKeys(others);
-  return renderTreePrimaryKeyRow({
+  return renderTreeRowActions(props.options, {
     ...(isMovable ? { ...kept, ...drag } : kept),
     'data-current': isCurrent || undefined,
     'data-indeterminate': isIndeterminate || undefined,
     'data-new': newDescription === undefined ? undefined : true,
     'aria-description': newDescription,
+    'aria-busy': busy || undefined,
     'aria-current': isCurrent ? (href ? 'page' : true) : undefined,
     'aria-keyshortcuts': isMovable ? keyShortcuts : undefined,
   });
 }
 
-function createRowElement<T>(options: RowElementOptions<T>) {
+function createRowElement<T extends TreeItemData>(options: RowElementOptions<T>) {
   return (domProps: JSX.IntrinsicElements['div']) => (
     <TreeRowElement domProps={domProps} options={options} />
   );
@@ -183,6 +194,22 @@ function useRowContentOptions<T extends TreeItemData>(
   });
 }
 
+/** Actions shared by mounted rows, including keyboard shortcuts for moving one. */
+function useRowActions<T extends TreeItemData>({
+  itemMenu,
+  onItemMenuAction,
+  onItemDoubleClick,
+  reordering,
+}: TreeRowOptions<T>) {
+  return useShallowStable({
+    itemMenu,
+    onItemMenuAction,
+    onItemDoubleClick,
+    keyShortcuts: reordering?.keyShortcuts,
+    isHandleDrag: reordering?.isHandleDrag ?? false,
+  });
+}
+
 /**
  * Draws an item as a row with its loaded children nested below it, or with a loading row when it
  * has children that are not loaded yet.
@@ -192,13 +219,12 @@ export function useTreeItemRenderer<T extends TreeItemData>(
 ): (item: T) => ReactElement {
   const { getTextValue, getChildren, hasChildItems, isItemPending, getHref } = options;
   const { reordering, registerRow, isItemNew } = options;
+  const actions = useRowActions(options);
   const newDescription = useText(commonStrings).treeItemNew;
   const { currentKey, isIndeterminate, rename, loads } = options;
   const canMove = reordering?.isMovable;
   const store = useTreeRowStore<T>({ currentKey, isIndeterminate, rename, loads, canMove });
   const content = useRowContentOptions(options, store);
-  const keyShortcuts = reordering?.keyShortcuts;
-  const isHandleDrag = reordering?.isHandleDrag ?? false;
   return useCallback(
     function renderItem(item: T): ReactElement {
       const children = getChildren(item) ?? [];
@@ -206,12 +232,11 @@ export function useTreeItemRenderer<T extends TreeItemData>(
       const href = getHref?.(item);
       const isNew = isItemNew?.(item) ?? false;
       const rowElement = {
-        itemKey: item.id,
+        item,
+        ...actions,
         store,
-        isHandleDrag,
         newDescription: isNew ? newDescription : undefined,
         href,
-        keyShortcuts,
       };
       return (
         <TreeItem
@@ -252,6 +277,7 @@ export function useTreeItemRenderer<T extends TreeItemData>(
     },
     [
       getChildren,
+      actions,
       hasChildItems,
       isItemPending,
       getHref,
@@ -259,8 +285,6 @@ export function useTreeItemRenderer<T extends TreeItemData>(
       newDescription,
       getTextValue,
       content,
-      keyShortcuts,
-      isHandleDrag,
       registerRow,
       store,
     ],

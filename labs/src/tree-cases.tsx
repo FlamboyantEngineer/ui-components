@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Button } from '../../src/components/button/button.js';
-import { Tree, type TreeHandle } from '../../src/components/tree/tree.js';
+import { Tree, type TreeHandle, type TreeLoadContext } from '../../src/components/tree/tree.js';
 import type { Key, Selection } from '../../src/core/props.js';
 import { applyTreeMove, type TreeMove } from '../../src/utils/tree-reorder.js';
 
@@ -206,7 +206,7 @@ export function LoadingTree() {
   const [failures, setFailures] = useState(0);
   const [eastRequests, setEastRequests] = useState(0);
   const waiting = useRef<Array<() => void>>([]);
-  const load = async (region: Place) => {
+  const load = async (region: Place, { signal }: TreeLoadContext) => {
     if (region.id === 'south' && failures === 0) {
       setFailures(1);
       throw new Error('South is unreachable right now.');
@@ -217,6 +217,7 @@ export function LoadingTree() {
         waiting.current.push(resolve);
       });
     }
+    if (signal.aborted) return;
     const children = towns(region);
     setRegions((current) =>
       current.map((entry) => (entry.id === region.id ? { ...entry, children } : entry)),

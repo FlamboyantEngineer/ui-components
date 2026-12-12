@@ -5,6 +5,7 @@ export type {
   TreeHandle,
   TreeItemData,
   TreeItemState,
+  TreeLoadContext,
   TreeMarks,
   TreeNewMark,
   TreeProps,

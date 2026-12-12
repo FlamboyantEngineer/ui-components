@@ -83,6 +83,53 @@ Replace `onQueueChange={next => persist(diff(queue, next))}` and any edit-ID boo
 
 The `ChatQueueOperation` union carries the final text, tokens and attachments for an `edit`, even when only the files changed. A `remove` carries the ID and a `reorder` carries the ordered IDs. The example assumes serialized saves for one conversation. For concurrent writes, reconcile the server's response by conversation and revision in the host. Return the promise so the UI observes acceptance and rejection. Existing one-argument handlers remain valid. Steer takes a queued ID and Send now takes the outgoing message. [See the queue lab](../labs/chat.html).
 
+## Act on the right row
+
+Replace a wrapper's `event.target.closest('[role="row"]')`, label markers and keyboard menu listeners with row callbacks. In replace-selection mode one click selects, and Enter or a double-click activates.
+
+```tsx
+<Tree
+  aria-label="Shelves"
+  items={shelves}
+  getTextValue={(shelf) => shelf.name}
+  selectionMode="single"
+  selectionBehavior="replace"
+  onItemActivate={(item, row) => showDetails(item, row)}
+  itemMenu={(item) => [{ id: 'info', label: `About ${item.name}` }]}
+  onItemMenuAction={(key, item, row) => runAction(key, item, row)}
+/>
+```
+
+Use `onItemDoubleClick={inspectClick}` for a distinct pointer action. The handler receives the item and the event. Call `event.preventDefault()` there to suppress activation for that double-click. The row is a live anchor while mounted. Use the stable item ID for longer-lived state in a virtualized tree. [Try the Tree](../labs/tree.html).
+
+## Revalidate a branch
+
+Instead of tracking expanded IDs and a map of pending requests, let the Tree schedule requests. Keep the data and the decision to request an explicit refresh in the host.
+
+```tsx
+const tree = useRef<TreeHandle>(null);
+
+return (
+  <>
+    <Button onPress={() => tree.current?.reloadExpanded()}>Refresh open shelves</Button>
+    <Tree
+      aria-label="Shelves"
+      handleRef={tree}
+      items={shelves}
+      getTextValue={(item) => item.name}
+      hasChildItems={(item) => item.isShelf}
+      refreshOnExpand
+      onLoadChildren={async (item, { signal }) => {
+        const children = await readChildren(item.id, signal);
+        if (!signal.aborted) replaceChildren(item.id, children);
+      }}
+    />
+  </>
+);
+```
+
+Keep `hasChildItems` true for refreshable empty branches. Use `tree.current?.reloadChildren(id)` for one branch. The load context's `reason` distinguishes `initial`, `expand`, `reload` and `retry`. Return the request promise for retry feedback and check the signal before publishing controlled data. [See the Tree lab](../labs/tree.html).
+
 ## Offer Copy without an observer
 
 Replace `onCopy={() => {}}` with `<Chat {...chatProps} allowsCopy />`. Supply `onCopy={recordCopy}` only when the host needs notification. Existing callbacks still enable Copy by default. [See message actions](../labs/chat.html).
