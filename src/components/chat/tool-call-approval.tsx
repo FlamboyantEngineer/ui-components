@@ -163,6 +163,7 @@ function DenyForm({ state }: { state: ToolCallApprovalState }) {
     >
       <TextField
         className={hooks.slotClass('reason')}
+        size="sm"
         label={strings.toolCallDenyReason}
         value={state.reason}
         onChange={state.setReason}

@@ -1803,8 +1803,10 @@
   flex: none;
 }
 
-.ui-chat-tool-call__deny-form {
-  display: flex;
+/* The reason and its buttons share one row, the buttons on the box's line, and wrap when narrow. */
+/* Compound so it wins over the Form column of form.css whatever the sheet order. */
+.ui-form.ui-chat-tool-call__deny-form {
+  flex-direction: row;
   flex-wrap: wrap;
   align-items: flex-end;
   gap: 8px;
@@ -1813,6 +1815,16 @@
 .ui-chat-tool-call__reason {
   flex: 1 1 200px;
   min-width: 0;
+}
+
+/* The reason reserves no message line or restore place, so it stays as tall as its box. */
+.ui-chat-tool-call__reason:not([data-dirty])::after {
+  content: none;
+}
+
+.ui-chat-tool-call__reason .ui-field__message:empty {
+  min-height: 0;
+  margin-top: 0;
 }
 
 .ui-chat-tool-call__decision {

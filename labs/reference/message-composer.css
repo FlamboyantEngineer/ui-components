@@ -301,6 +301,11 @@
 .ui-message-reference__content {
   min-inline-size: 0;
 }
+/* An icon label takes its baseline from the icon's edge, which lifts the
+   link text above the description; align its box to the line instead. */
+.ui-message-reference__content .ui-label {
+  vertical-align: top;
+}
 .ui-message-reference__description {
   color: var(--ref-muted);
 }
