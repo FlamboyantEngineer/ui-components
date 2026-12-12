@@ -23,6 +23,11 @@ import type {
 /** The trigger id the mention tokens carry in the editor. */
 const mentionTrigger = 'mention';
 
+/** A person and a group may share an id. Only the editor needs the composite key. */
+function toMentionKey(id: string, kind = 'person') {
+  return JSON.stringify([kind, id]);
+}
+
 /**
  * A suggestion for a candidate: its name, picture and second line (with a group's member count),
  * and the token it inserts.
@@ -32,12 +37,19 @@ function toSuggestion(
   mentions: CommentMentions,
   strings: TextOfModules<[typeof commonStrings, typeof contentStrings]>,
 ) {
+  let text: string;
+  try {
+    text = mentions.serialize(candidate);
+  } catch {
+    // One unsupported entry must not hide the other matches.
+    return [];
+  }
   const count = candidate.count === undefined ? null : strings.mentionGroupCount(candidate.count);
   const description = [candidate.description, count].filter(Boolean).join(' · ');
   return {
-    id: candidate.id,
+    id: toMentionKey(candidate.id, candidate.kind),
     label: candidate.name,
-    text: mentions.serialize(candidate),
+    text,
     description: description || undefined,
     icon: <Avatar name={candidate.name} src={candidate.avatar} size="xs" decorative />,
   };
@@ -57,7 +69,7 @@ function toMentionTrigger(
       mentions
         .search(query, signal)
         .then((candidates) =>
-          candidates.map((candidate) => toSuggestion(candidate, mentions, strings)),
+          candidates.flatMap((candidate) => toSuggestion(candidate, mentions, strings)),
         ),
   };
 }
@@ -75,7 +87,7 @@ function toMessage(text: string, segments: readonly CommentTextSegment[]): Messa
         start,
         end: at,
         kind: 'trigger',
-        id: segment.id,
+        id: toMentionKey(segment.id, segment.mentionKind),
         label: segment.name,
         trigger: mentionTrigger,
       });
@@ -112,6 +124,8 @@ export function CommentMentionField({
       isDisabled={field.isDisabled}
       autoFocus={field.autoFocus}
       minRows={field.minRows}
+      persistKey={field.draftKey}
+      completionSource={mentions}
       triggers={triggers}
       completionBoundary={mentions.getListBoundary?.()}
       onPaste={mentions.resolvePaste ? ({ text }) => toPastedMessage(text, mentions) : undefined}

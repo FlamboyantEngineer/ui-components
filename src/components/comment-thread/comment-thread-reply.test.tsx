@@ -1,22 +1,15 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef } from 'react';
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { LinkGlyph } from '../../core/glyphs.js';
 import { ReactionBar } from '../reaction-bar/reaction-bar.js';
 import { CommentThread } from './comment-thread.js';
-import { CommentThreadReply } from './comment-thread-reply.js';
+import { CommentThreadReply, type CommentThreadReplyProps } from './comment-thread-reply.js';
 
 const ana = { name: 'Ana Lima', colorKey: 'ana' };
 const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
-
-beforeAll(() => {
-  // jsdom has no Web Animations; React Aria reads running animations when overlays change.
-  if (typeof Element.prototype.getAnimations !== 'function') {
-    Element.prototype.getAnimations = () => [];
-  }
-});
 
 const actionsOf = (name: string) =>
   within(screen.getByRole('article', { name })).getByRole('button', {
@@ -24,6 +17,19 @@ const actionsOf = (name: string) =>
   });
 
 describe('CommentThreadReply', () => {
+  it('UIC-COMMENT-THREAD-2.3 requires source text only for the built-in editor', () => {
+    type Editable = { author: typeof ana; children: string; onEdit: (text: string) => void };
+    expectTypeOf<Editable>().not.toExtend<CommentThreadReplyProps>();
+    expectTypeOf<Editable & { text: string }>().toExtend<CommentThreadReplyProps>();
+    expectTypeOf<Editable & { renderEditor: () => null }>().toExtend<CommentThreadReplyProps>();
+    render(
+      <CommentThreadReply author={ana} onEdit={vi.fn()} renderEditor={() => null}>
+        Body
+      </CommentThreadReply>,
+    );
+    expect(screen.getByRole('button', { name: 'Comment actions' })).toBeVisible();
+  });
+
   it('UIC-COMMENT-THREAD-2.3 reopens the default editor without changing hook order', async () => {
     const user = userEvent.setup();
     const errors = vi.spyOn(console, 'error');
@@ -111,7 +117,7 @@ describe('CommentThreadReply', () => {
   });
 
   it('UIC-COMMENT-THREAD-2.1 shows the text without children, and no time when it has none', () => {
-    render(<CommentThreadReply author={ana} time={null} text="Pears are ripe" />);
+    render(<CommentThreadReply author={ana} text="Pears are ripe" />);
     const article = screen.getByRole('article', { name: 'Ana Lima' });
     expect(article).not.toHaveAttribute('data-edited');
     expect(article.querySelector('.ui-comment-thread-reply__body')).toHaveTextContent(
@@ -260,6 +266,7 @@ describe('CommentThreadReply', () => {
     expect(onDelete).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     await waitFor(() => expect(onDeleteError).toHaveBeenCalledWith(offline));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     await user.click(actionsOf('Bo Chen'));
     await user.click(await screen.findByRole('menuitem', { name: 'Delete' }));
     expect(await screen.findByRole('alertdialog')).toBeInTheDocument();

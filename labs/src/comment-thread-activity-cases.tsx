@@ -66,7 +66,7 @@ export function ActivityThread() {
       <Switch isSelected={isTyping} onChange={setTyping}>
         Jon is typing
       </Switch>
-      <CommentThread aria-label="Tart thread" activity={activity} onReply={post}>
+      <CommentThread aria-label="Tart thread" activity={activity} reply={{ onSubmit: post }}>
         {comments.map((comment, index) => (
           <CommentThreadReply
             key={comment.id}
@@ -96,7 +96,12 @@ export function HighlightThread() {
         ))}
       </div>
       <div data-lab-panel="highlight" style={{ height: 220, overflow: 'auto' }}>
-        <CommentThread aria-label="Fruit thread" visibleReplies={2} highlightedId={highlightedId}>
+        <CommentThread
+          aria-label="Fruit thread"
+          isCollapsible
+          visibleReplies={2}
+          highlightedId={highlightedId}
+        >
           {fruit.map((name, index) => (
             <CommentThreadReply
               key={name}

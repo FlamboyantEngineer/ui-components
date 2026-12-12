@@ -64,6 +64,34 @@ describe('comment mention tokens', () => {
     );
   });
 
+  it('UIC-COMMENT-COMPOSER-2.4 counts the unescaped name and id when checking token bounds', () => {
+    const candidate = { name: ']'.repeat(256), id: ')'.repeat(256), kind: 'a'.repeat(64) };
+    const token = serializeMention(candidate);
+    expect(parseMentions(token)).toEqual([
+      {
+        kind: 'mention',
+        name: candidate.name,
+        id: candidate.id,
+        mentionKind: candidate.kind,
+        text: token,
+      },
+    ]);
+    for (const field of ['name', 'id', 'kind'] as const) {
+      expect(() => serializeMention({ ...candidate, [field]: candidate[field] + 'x' })).toThrow();
+    }
+  });
+
+  it('UIC-COMMENT-COMPOSER-2.4 leaves multiline tokens as plain text and refuses to write one', () => {
+    for (const candidate of [
+      { name: 'A\nB', id: '7' },
+      { name: 'A', id: 'a\rb' },
+    ]) {
+      expect(() => serializeMention(candidate)).toThrow();
+      const text = `@[${candidate.name}](${candidate.id})`;
+      expect(parseMentions(text)).toEqual([{ kind: 'text', text }]);
+    }
+  });
+
   it('UIC-COMMENT-COMPOSER-2.4 keeps tokens in code spans and after a backslash as text', () => {
     const text =
       'Use `@[Ana](ana)` or ``a ` @[Jon](jon)`` or \\@[Kim](kim), then @[Lee](lee) `open';

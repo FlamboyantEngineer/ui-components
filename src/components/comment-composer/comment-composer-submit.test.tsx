@@ -71,6 +71,25 @@ describe('CommentComposer submission', () => {
     },
   );
 
+  it('UIC-COMMENT-COMPOSER-1.5 UIC-COMPOSITION-5.1 keeps the last controlled draft on release without storage', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const props = { onChange, onSubmit: vi.fn(), defaultValue: 'Default' };
+    const { rerender } = render(<CommentComposer {...props} value="Earlier" />);
+    rerender(<CommentComposer {...props} value="Latest" />);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    rerender(<CommentComposer {...props} />);
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining('controlled to uncontrolled'),
+    );
+    warn.mockRestore();
+    expect(box()).toHaveValue('Latest');
+    expect(onChange).not.toHaveBeenCalled();
+    await user.type(box(), '!');
+    expect(box()).toHaveValue('Latest!');
+    expect(onChange).toHaveBeenCalledExactlyOnceWith('Latest!');
+  });
+
   it('UIC-COMMENT-COMPOSER-1.5 reads the latest stored draft on release only', () => {
     const storage = createMemoryStorage({ draft: '"First"' });
     const read = vi.spyOn(storage, 'getItem');
@@ -89,7 +108,7 @@ describe('CommentComposer submission', () => {
     const onSubmit = vi.fn(() => accepted.promise);
     render(<CommentComposer defaultValue="Submitted " onSubmit={onSubmit} />);
     await user.click(submitButton());
-    expect(onSubmit).toHaveBeenCalledWith('Submitted');
+    expect(onSubmit).toHaveBeenCalledWith('Submitted ');
     await user.clear(box());
     await user.type(box(), 'Next draft');
     await act(async () => accepted.resolve());
@@ -194,6 +213,24 @@ describe('CommentComposer submission', () => {
     expect(storage.getItem('A')).toBe('"Comment A"');
   });
 
+  it.each(['key', 'adapter'])(
+    'UIC-COMMENT-COMPOSER-1.3 keeps a late error out of another draft after a change of %s',
+    async (changed) => {
+      const user = userEvent.setup();
+      const storage = createMemoryStorage({ A: '"Comment A"', B: '"Draft B"' });
+      const refused = deferred();
+      const onSubmit = () => refused.promise;
+      const { rerenderWith } = renderInStorage(storage, { persistKey: 'A', onSubmit });
+      await user.click(submitButton());
+      if (changed === 'key') rerenderWith(storage, { persistKey: 'B', onSubmit });
+      else rerenderWith(createMemoryStorage({ A: '"Draft B"' }), { persistKey: 'A', onSubmit });
+      await act(async () => refused.reject(new Error('offline')));
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      expect(box()).toHaveValue('Draft B');
+      expect(storage.getItem('A')).toBe('"Comment A"');
+    },
+  );
+
   it('UIC-COMMENT-COMPOSER-1.3 clears a controlled draft only while it is the one submitted', async () => {
     const user = userEvent.setup();
     const accepted = deferred();
@@ -225,6 +262,7 @@ describe('CommentComposer submission', () => {
     await user.type(box(), 'Bring figs');
     await user.click(submitButton());
     expect(onSubmitError).toHaveBeenCalledExactlyOnceWith(failure);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(box()).toHaveValue('Bring figs');
   });
 

@@ -22,12 +22,7 @@ function reply(index: number) {
   );
 }
 
-type ThreadProps = Pick<
-  CommentThreadProps,
-  'isResolved' | 'isReadOnly' | 'onReply' | 'composer' | 'aria-label'
->;
-
-const Thread = (props: ThreadProps) => <CommentThread {...props}>{reply(0)}</CommentThread>;
+const Thread = (props: CommentThreadProps) => <CommentThread {...props}>{reply(0)}</CommentThread>;
 const replyBox = () => screen.queryByRole('textbox', { name: 'Reply' });
 
 describe('CommentThread reply drafts', () => {
@@ -37,11 +32,11 @@ describe('CommentThread reply drafts', () => {
   ])('UIC-COMMENT-THREAD-1.9 keeps an unsent reply while the thread is %s', async (_, closed) => {
     const user = userEvent.setup();
     const onReply = vi.fn();
-    const { rerender } = render(<Thread onReply={onReply} />);
+    const { rerender } = render(<Thread isResolved={false} reply={{ onSubmit: onReply }} />);
     await user.type(requireDefined(replyBox()), 'Unsent reply');
-    rerender(<Thread onReply={onReply} {...closed} />);
+    rerender(<Thread isResolved={false} reply={{ onSubmit: onReply }} {...closed} />);
     expect(replyBox()).not.toBeInTheDocument();
-    rerender(<Thread onReply={onReply} />);
+    rerender(<Thread isResolved={false} reply={{ onSubmit: onReply }} />);
     expect(replyBox()).toHaveValue('Unsent reply');
     expect(onReply).not.toHaveBeenCalled();
   });
@@ -50,11 +45,11 @@ describe('CommentThread reply drafts', () => {
     const user = userEvent.setup();
     const task = deferred();
     const onReply = vi.fn(() => task.promise);
-    const { rerender } = render(<Thread onReply={onReply} />);
+    const { rerender } = render(<Thread isResolved={false} reply={{ onSubmit: onReply }} />);
     await user.type(requireDefined(replyBox()), 'First{Control>}{Enter}{/Control}');
     expect(onReply).toHaveBeenCalledWith('First');
-    rerender(<Thread onReply={onReply} isResolved />);
-    rerender(<Thread onReply={onReply} />);
+    rerender(<Thread reply={{ onSubmit: onReply }} isResolved />);
+    rerender(<Thread isResolved={false} reply={{ onSubmit: onReply }} />);
     await act(async () => task.resolve());
     expect(replyBox()).toHaveValue('');
 
@@ -62,10 +57,22 @@ describe('CommentThread reply drafts', () => {
     onReply.mockImplementation(() => second.promise);
     await user.type(requireDefined(replyBox()), 'Second{Control>}{Enter}{/Control}');
     await user.type(requireDefined(replyBox()), ' and more');
-    rerender(<Thread onReply={onReply} isReadOnly />);
-    rerender(<Thread onReply={onReply} />);
+    rerender(<Thread isResolved={false} reply={{ onSubmit: onReply }} isReadOnly />);
+    rerender(<Thread isResolved={false} reply={{ onSubmit: onReply }} />);
     await act(async () => second.resolve());
     expect(replyBox()).toHaveValue('Second and more');
+  });
+
+  it('UIC-COMMENT-THREAD-1.9 waits to mount a newly supplied editor until replying is allowed', () => {
+    const { rerender } = render(<Thread />);
+    const composer = <input aria-label="Rich reply" />;
+    rerender(<Thread composer={composer} isReadOnly />);
+    expect(screen.queryByRole('textbox', { hidden: true })).not.toBeInTheDocument();
+    rerender(<Thread composer={composer} />);
+    expect(screen.getByRole('textbox')).toBeVisible();
+    rerender(<Thread isReadOnly />);
+    rerender(<Thread isReadOnly composer={composer} />);
+    expect(screen.queryByRole('textbox', { hidden: true })).not.toBeInTheDocument();
   });
 
   it('UIC-COMMENT-THREAD-1.9 keeps each thread its own draft, and a caller composer its state', async () => {
@@ -73,22 +80,22 @@ describe('CommentThread reply drafts', () => {
     const composer = <input aria-label="Rich reply" />;
     const { rerender } = render(
       <>
-        <Thread aria-label="First thread" onReply={vi.fn()} />
-        <Thread aria-label="Second thread" composer={composer} />
+        <Thread aria-label="First thread" reply={{ onSubmit: vi.fn() }} isResolved={false} />
+        <Thread aria-label="Second thread" composer={composer} isResolved={false} />
       </>,
     );
     await user.type(requireDefined(replyBox()), 'Only here');
     await user.type(screen.getByRole('textbox', { name: 'Rich reply' }), 'Rich draft');
     rerender(
       <>
-        <Thread aria-label="First thread" onReply={vi.fn()} isResolved />
+        <Thread aria-label="First thread" reply={{ onSubmit: vi.fn() }} isResolved />
         <Thread aria-label="Second thread" composer={composer} isResolved />
       </>,
     );
     rerender(
       <>
-        <Thread aria-label="First thread" onReply={vi.fn()} />
-        <Thread aria-label="Second thread" composer={composer} />
+        <Thread aria-label="First thread" reply={{ onSubmit: vi.fn() }} isResolved={false} />
+        <Thread aria-label="Second thread" composer={composer} isResolved={false} />
       </>,
     );
     expect(replyBox()).toHaveValue('Only here');
@@ -119,7 +126,7 @@ describe('CommentThread comments in fragments', () => {
 
   it('UIC-COMMENT-THREAD-1.2 treats an empty fragment as no comments', () => {
     render(
-      <CommentThread onReply={vi.fn()}>
+      <CommentThread reply={{ onSubmit: vi.fn() }}>
         <></>
       </CommentThread>,
     );

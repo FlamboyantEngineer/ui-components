@@ -155,9 +155,8 @@ const spacePattern = /\s/;
 /** Stands for a pill in the text before the caret, which ends any query. */
 const pillMark = '￼';
 
-function isQuery(query: string, vocabulary: Vocabulary): boolean {
-  if (query.includes(pillMark) || query.startsWith(' ')) return false;
-  return vocabulary.allowsSpaces || !spacePattern.test(query);
+function isTriggerStart(text: string, at: number): boolean {
+  return text[at + 1] !== ' ' && (at === 0 || spacePattern.test(text.charAt(at - 1)));
 }
 
 /**
@@ -172,16 +171,21 @@ export function findTrigger(
   const { $from } = selection;
   if (!selection.empty || $from.parent.type.spec.code || vocabularies.length === 0) return null;
   const before = $from.parent.textBetween(0, $from.parentOffset, undefined, pillMark);
-  const spaces = vocabularies.some((vocabulary) => vocabulary.allowsSpaces);
+  const allowsSpaces = vocabularies.some((vocabulary) => vocabulary.allowsSpaces);
+  // Each candidate shares the suffix we just scanned. Rescanning it for every trigger is quadratic.
+  let hasSpace = false;
   for (let at = before.length - 1; at >= 0; at -= 1) {
-    const character = before[at] ?? '';
+    const character = before.charAt(at);
     const vocabulary = vocabularies.find((candidate) => candidate.character === character);
-    const query = before.slice(at + 1);
-    const isStart = at === 0 || spacePattern.test(before[at - 1] ?? '');
-    if (vocabulary && isStart && isQuery(query, vocabulary)) {
+    if (vocabulary && isTriggerStart(before, at) && (vocabulary.allowsSpaces || !hasSpace)) {
+      const query = before.slice(at + 1);
       return { vocabulary, from: $from.pos - query.length - 1, to: $from.pos, query };
     }
-    if (character === pillMark || (spacePattern.test(character) && !spaces)) return null;
+    if (character === pillMark) return null;
+    if (spacePattern.test(character)) {
+      if (!allowsSpaces) return null;
+      hasSpace = true;
+    }
   }
   return null;
 }

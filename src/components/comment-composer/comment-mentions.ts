@@ -13,9 +13,9 @@ export type MentionKind = 'person' | 'group' | 'assistant' | (string & {});
 export interface MentionCandidate {
   /** What the mention names. Defaults to `person`. */
   kind?: MentionKind | undefined;
-  /** The stable id, kept in the comment's text. */
+  /** The stable id within its kind. The default format takes up to 256 UTF-16 units on one line. */
   id: string;
-  /** The name shown in the suggestion list and on the mention's chip. */
+  /** The displayed name. The default format takes up to 256 UTF-16 units on one line. */
   name: string;
   /** The address of the person's picture, shown in the suggestion list. */
   avatar?: string | undefined;
@@ -46,7 +46,8 @@ export interface CommentMentionOptions {
   parse?: ((text: string) => readonly CommentTextSegment[]) | undefined;
   /**
    * Turns pasted plain text into text and mentions, such as a reserved name into its mention
-   * token; nothing pastes it as plain text. Typed text is never turned into mentions.
+   * token. An empty answer inserts the original text. The parser recognizes complete tokens
+   * however they enter the draft, including by typing or ordinary paste.
    */
   resolvePaste?: ((text: string) => readonly CommentTextSegment[] | null | undefined) | undefined;
   /** The element the suggestion list stays inside, such as an editor's stage. Defaults to the body. */
@@ -62,6 +63,8 @@ export interface CommentMentionFieldProps {
   placeholder: string;
   /** The draft, with each mention written as `serialize` writes it. */
   value: string;
+  /** Opaque identity of the draft for editor history and pending searches. */
+  draftKey?: string | undefined;
   onChange: (value: string) => void;
   isDisabled: boolean;
   autoFocus: boolean | undefined;
@@ -82,7 +85,7 @@ export interface CommentMentions
 // the id. The pattern is sticky: the scanner tries it where an `@` stands. The kind, name and id
 // are bounded, so a failed try reads a bounded stretch of text and scanning stays linear in it.
 const mentionPattern =
-  /@([a-z][a-z0-9-]{0,63})?\[((?:\\.|[^\\\]]){0,256})\]\(((?:\\.|[^\\)]){0,256})\)/y;
+  /@([a-z][a-z0-9-]{0,63})?\[((?:\\.|[^\\\]\r\n]){0,256})\]\(((?:\\.|[^\\)\r\n]){0,256})\)/y;
 const escapedPattern = /\\(.)/g;
 const kindPattern = /^[a-z][a-z0-9-]{0,63}$/;
 
@@ -96,14 +99,17 @@ function unescapeMentionPart(text: string): string {
 
 /**
  * Writes a candidate as the default mention token: `@[Name](id)` for a person, `@kind[Name](id)`
- * for another kind, escaping what would end it early. A kind outside lower-case letters, digits and
- * hyphens is an error, since it could not be read back.
+ * for another kind. Rejects values the parser or the single-line editor token cannot preserve.
  */
 export function serializeMention(
   candidate: Pick<MentionCandidate, 'id' | 'name' | 'kind'>,
 ): string {
   const kind = candidate.kind ?? 'person';
   if (!kindPattern.test(kind)) throw new Error(`Mention kind "${kind}" is not lower-case words.`);
+  for (const part of [candidate.name, candidate.id]) {
+    if (part.length > 256 || /[\r\n]/.test(part))
+      throw new Error('Mention names and ids must each fit on one line of up to 256 UTF-16 units.');
+  }
   const prefix = kind === 'person' ? '' : kind;
   return `@${prefix}[${escapeMentionPart(candidate.name, ']')}](${escapeMentionPart(candidate.id, ')')})`;
 }
@@ -122,7 +128,7 @@ function indexCodeFences(text: string): Map<number, number[]> {
 }
 
 /** The mention token that starts at `at`, or null. */
-function readMention(text: string, at: number): CommentTextSegment | null {
+export function readMention(text: string, at: number): CommentTextSegment | null {
   mentionPattern.lastIndex = at;
   const match = mentionPattern.exec(text);
   if (!match) return null;

@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { ChatParts } from '../../src/components/chat/index.js';
 import type { CommentTextSegment } from '../../src/components/comment-composer/index.js';
+import { CommentThreadReply as FormattedReply } from '../../src/components/comment-thread/formatted/index.js';
 import {
   CommentText,
   CommentThread,
@@ -170,16 +171,18 @@ export function BuiltInMentionThread() {
     <CommentThread
       data-lab-thread="built-in-mentions"
       mentions={sampleMentions}
-      onReply={(text) =>
-        setComments((list) => [...list, { id: list.length + 1, author: maria, text }])
-      }
+      reply={{
+        onSubmit: (text) =>
+          setComments((list) => [...list, { id: list.length + 1, author: maria, text }]),
+      }}
     >
       {comments.map((comment) => (
-        <CommentThreadReply
+        <FormattedReply
           key={comment.id}
           author={comment.author}
           time="2026-04-20T09:40:00"
           text={comment.text}
+          renderMentionCard={renderSampleCard}
           isEdited={comment.isEdited}
           onEdit={
             comment.author === maria
@@ -191,9 +194,7 @@ export function BuiltInMentionThread() {
                   )
               : undefined
           }
-        >
-          <CommentText text={comment.text} renderCard={renderSampleCard} />
-        </CommentThreadReply>
+        />
       ))}
     </CommentThread>
   );
@@ -216,7 +217,7 @@ function parseAngleMentions(text: string): CommentTextSegment[] {
 /** Stored comments read as inline Markdown, beside the same text read plainly. */
 export function MarkdownComments() {
   const text =
-    '**Ask @[Jon Berg](jon)** about the _pear sauce_: see [the recipe](https://example.com/recipe) or `@[Lena Ortiz](lena)` for the token. <b>raw</b> stays text.';
+    '**Ask @[Jon Berg](jon)** about the _pear sauce_: see [the recipe](https://example.com/recipe) or `@[Lena Ortiz](lena)` for the token. <b>raw</b> stays text. Keep \\@[Maria](maria) literal.';
   return (
     <>
       <dl data-lab-demo="markdown-comment">

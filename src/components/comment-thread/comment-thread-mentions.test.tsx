@@ -24,7 +24,7 @@ describe('CommentThread mentions', () => {
     const user = userEvent.setup();
     const onReply = vi.fn();
     render(
-      <CommentThread mentions={mentions} onReply={onReply}>
+      <CommentThread mentions={mentions} reply={{ onSubmit: onReply }}>
         <CommentThreadReply author={author} time={null} text="Ready @[Jon Berg](jon)?" />
       </CommentThread>,
     );
@@ -35,7 +35,7 @@ describe('CommentThread mentions', () => {
     await user.keyboard('Yes @an');
     await screen.findByRole('option', { name: 'Ana Lopez' });
     await user.keyboard('{Enter}{Control>}{Enter}{/Control}');
-    expect(onReply).toHaveBeenCalledWith('Yes @[Ana Lopez](ana)');
+    expect(onReply).toHaveBeenCalledWith('Yes @[Ana Lopez](ana) ');
   });
 
   it('UIC-COMMENT-THREAD-3.1 edits a comment with its mentions kept as chips', async () => {
@@ -76,4 +76,21 @@ describe('CommentThread mentions', () => {
     expect(plain).toHaveTextContent('Hi @[Ana Lopez](ana)');
     expect(mentioned?.querySelector('.ui-comment-text__mention')).toHaveTextContent('Jon Berg');
   });
+});
+
+it('UIC-COMMENT-THREAD-1.2 defers a rich draft by default and allows eager setup', async () => {
+  const user = userEvent.setup();
+  const reply = { onSubmit: vi.fn(), visibility: 'selected' as const };
+  const { container, rerender } = render(<CommentThread mentions={mentions} reply={reply} />);
+  const field = () => container.querySelector('.ui-comment-composer');
+  expect(field()).toHaveAttribute('data-deferred');
+  rerender(<CommentThread isSelected mentions={mentions} reply={reply} />);
+  await user.click(screen.getByRole('textbox'));
+  await waitFor(() => expect(field()).not.toHaveAttribute('data-deferred'));
+  rerender(<CommentThread mentions={mentions} reply={reply} />);
+  expect(field()).not.toHaveAttribute('data-deferred');
+  rerender(
+    <CommentThread key="another" mentions={mentions} reply={{ ...reply, deferMentions: false }} />,
+  );
+  expect(field()).not.toHaveAttribute('data-deferred');
 });

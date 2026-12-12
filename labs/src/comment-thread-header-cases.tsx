@@ -59,11 +59,21 @@ function MenuThread({
   onAction: (action: string) => void;
 }) {
   const [opening, setOpening] = useState('Ship the samples by Friday?');
+  const [expanded, setExpanded] = useState(false);
   return (
     <CommentThread
       firstInMenu
       resolveInMenu
-      composerOnSelect
+      isCollapsible
+      isExpanded={expanded}
+      onExpandedChange={setExpanded}
+      quote={
+        <details>
+          <summary>Delivery details</summary>
+          <span>Refrigerate on arrival.</span>
+        </details>
+      }
+      composerVisibility="selected"
       isSelected={isSelected}
       defaultResolved={false}
       onResolvedChange={(isResolved) => onAction(isResolved ? 'resolved' : 'reopened')}
@@ -75,8 +85,16 @@ function MenuThread({
     >
       <CommentThreadReply
         author={maria}
-        time={time}
         text={opening}
+        menuItems={[
+          {
+            type: 'section',
+            id: 'opening',
+            title: 'Opening comment',
+            items: [{ id: 'copy-link', label: 'Copy comment link', isDisabled: !isSelected }],
+          },
+        ]}
+        onAction={(key) => onAction(`${String(key)} on opening comment`)}
         onEdit={setOpening}
         onDelete={() => onAction('deleted the opening comment')}
       />
@@ -103,7 +121,7 @@ export function CommentThreadHeaderCases() {
   return (
     <LabSection
       title="Header controls and menu"
-      description="A proposed change's discussion shows its author, Accept and Reject, and a More actions menu. The second thread moves its opening comment's Edit and Delete (no confirmation) into the More actions menu, shows Reopen there once resolved, and shows its composer only while selected. The third, being started, closes from its header. Each composer starts one row high and shows its buttons while focused or holding a draft."
+      description="The first discussion offers Accept and Reject. In the second thread, choose Edit from More actions to expand the thread and edit the opening comment. Select the thread to enable Copy comment link and reveal its reply box. Resolve the thread to find Reopen in the same menu. The third thread has a close button."
     >
       <ChangeDiscussion onAction={setLastAction} />
       <Button size="sm" variant="secondary" onPress={() => setIsSelected((value) => !value)}>

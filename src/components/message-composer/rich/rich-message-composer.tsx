@@ -1,6 +1,6 @@
 'use client';
 
-import { type FocusEvent, type Ref, useCallback, useRef } from 'react';
+import { type FocusEvent, type Ref, useCallback, useMemo, useRef } from 'react';
 import type { CallbackResult } from '../../../core/props.js';
 import type { AvatarIdentity } from '../../avatar/avatar.js';
 import { ComposerFrame } from '../composer-frame.js';
@@ -127,6 +127,7 @@ interface RichMessageFieldProps extends Pick<
   | 'placeholder'
   | 'isDisabled'
   | 'triggers'
+  | 'persistKey'
   | 'minRows'
   | 'maxRows'
   | 'onPaste'
@@ -134,6 +135,8 @@ interface RichMessageFieldProps extends Pick<
 > {
   value: MessageComposerMessage;
   onChange: (value: MessageComposerMessage) => void;
+  /** Replacing the source restarts an open lookup without resetting the editor's history. */
+  completionSource?: object | undefined;
   /** Focuses the text box when it mounts, once its editable exists. */
   autoFocus?: boolean | undefined;
 }
@@ -205,9 +208,18 @@ export function RichMessageComposer(props: RichMessageComposerProps) {
  * completion list, inside a `ui-message-composer` root that anchors the list. It sends nothing:
  * Enter breaks the line and the other keys reach the component around it.
  */
-export function RichMessageField({ className, autoFocus, ...props }: RichMessageFieldProps) {
+export function RichMessageField({
+  className,
+  autoFocus,
+  completionSource,
+  ...props
+}: RichMessageFieldProps) {
   const { isDisabled = false } = props;
   const state = useComposerState({ ...props, isBlocked: true, format: richFormat });
+  const fieldOwner = useMemo(
+    () => ({ draft: state.owner, source: completionSource }),
+    [state.owner, completionSource],
+  );
   const rootRef = useRef<HTMLDivElement>(null);
   const handleRef = useRef<RichEditorHandle | null>(null);
   return (
@@ -216,6 +228,7 @@ export function RichMessageField({ className, autoFocus, ...props }: RichMessage
         props={props}
         state={state}
         keys={fieldKeys}
+        fieldOwner={fieldOwner}
         rootRef={rootRef}
         handleRef={handleRef}
         autoFocus={autoFocus}

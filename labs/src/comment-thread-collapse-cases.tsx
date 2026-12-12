@@ -5,6 +5,8 @@ import {
   CommentThread,
   CommentThreadReply,
 } from '../../src/components/comment-thread/index.js';
+import { Switch } from '../../src/components/switch/switch.js';
+import { sampleMentions } from './comment-mention-samples.js';
 import { samplePicture } from './people-samples.js';
 
 const maria = { name: 'Maria Santos', colorKey: 'maria' };
@@ -37,12 +39,10 @@ const threads: readonly SampleThread[] = [
   },
 ];
 
-/**
- * Collapsible threads with Markdown titles. Each starts collapsed; its toggle, or a click on its
- * title away from the link, opens it. Selecting a marker selects its thread, which expands it and,
- * with composerOnSelect, shows its reply box. Expanded state is controlled and reported below.
- */
+/** The host owns expansion. Selecting a marker reveals that thread's reply box. */
 export function CollapsibleThreads() {
+  const [isCollapsible, setCollapsible] = useState(true);
+  const [posted, setPosted] = useState('');
   const [selected, setSelected] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
   const setOne = (id: string, isExpanded: boolean) =>
@@ -54,6 +54,9 @@ export function CollapsibleThreads() {
     });
   return (
     <div data-lab-demo="collapsible" style={{ display: 'grid', gap: 8, maxWidth: 440 }}>
+      <Switch isSelected={isCollapsible} onChange={setCollapsible}>
+        Allow collapsing threads
+      </Switch>
       <div role="group" aria-label="Markers" style={{ display: 'flex', gap: 4 }}>
         {threads.map((thread) => (
           <Button
@@ -72,15 +75,22 @@ export function CollapsibleThreads() {
           key={thread.id}
           data-lab-thread={`collapsible-${thread.id}`}
           aria-label={thread.marker}
-          isCollapsible
+          isCollapsible={isCollapsible}
           isExpanded={expanded.has(thread.id)}
           onExpandedChange={(isExpanded) => setOne(thread.id, isExpanded)}
           isSelected={selected === thread.id}
-          composerOnSelect
           quote={<CommentText format="markdown-inline" text={thread.title} />}
           onResolvedChange={() => undefined}
           menuItems={[{ id: 'copy-link', label: 'Copy link' }]}
-          onReply={() => undefined}
+          mentions={thread.id === 'labels' ? sampleMentions : undefined}
+          reply={{
+            visibility: 'selected',
+            onSubmit: setPosted,
+            minRows: 1,
+            actionsOnFocus: true,
+            persistKey: thread.id === 'labels' ? 'lab-reply-labels' : undefined,
+            deferMentions: true,
+          }}
         >
           {thread.comments.map((entry) => (
             <CommentThreadReply
@@ -92,6 +102,9 @@ export function CollapsibleThreads() {
           ))}
         </CommentThread>
       ))}
+      <p>
+        Last reply: <output>{posted}</output>
+      </p>
       <p>Expanded: {[...expanded].join(', ') || 'none'}</p>
     </div>
   );

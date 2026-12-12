@@ -1,5 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { parseMentions } from '../comment-composer/comment-mentions.js';
@@ -197,6 +198,23 @@ describe('CommentText block Markdown', () => {
     expect(await screen.findByText('Ana Lopez, pastry')).toBeInTheDocument();
   });
 
+  it('UIC-COMMENT-THREAD-3.4 keeps code fences and table delimiters local to their blocks', () => {
+    const text = [
+      '~~~',
+      '`',
+      '~~~',
+      '',
+      'Ask @[Ana](ana) for `stock.csv`',
+      '',
+      '| Group |',
+      '| --- |',
+      '| @group[Salt | Pepper](g) |',
+    ].join('\n');
+    render(<CommentText text={text} format="markdown" />);
+    expect(screen.getByText('Ana')).toHaveClass('ui-comment-text__mention');
+    expect(screen.getByRole('cell', { name: 'Salt | Pepper' })).toBeVisible();
+  });
+
   it('UIC-COMMENT-THREAD-3.4 keeps raw HTML as text and links only safe addresses', () => {
     const { container } = render(
       <CommentText
@@ -214,5 +232,52 @@ describe('CommentText block Markdown', () => {
     const link = screen.getByRole('link', { name: /see Ana/ });
     expect(link).toHaveAttribute('href', 'https://example.com/@[Ana](ana)');
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+});
+
+describe.each(['markdown-inline', 'markdown'] as const)('CommentText %s', (format) => {
+  it('UIC-COMMENT-THREAD-3.3 UIC-COMMENT-THREAD-3.4 keeps Unicode and decoded entities separate from mentions', () => {
+    const text = '𐀀 \ue0000\ue001 &#xE000;0&#xE001; &#xD800;0z @[Ana](ana) @[Jon](jon) \ud8000z';
+    const { container } = render(<CommentText format={format} text={text} />);
+    expect(container).toHaveTextContent('𐀀 \ue0000\ue001 \ue0000\ue001 �0z Ana Jon \ud8000z');
+    expect(container.querySelectorAll('.ui-comment-text__mention')).toHaveLength(2);
+  });
+
+  it('UIC-COMMENT-THREAD-3.3 UIC-COMMENT-THREAD-3.4 preserves quoted tokens without creating links', () => {
+    const text = String.raw`\@[**Ana**](ana) \\@group[Team](t) \\\@[Jon](jon)` + ' `\\@[Lee](lee)`';
+    const { container } = render(<CommentText format={format} text={text} />);
+    expect(container).toHaveTextContent(
+      String.raw`@[**Ana**](ana) \Team \@[Jon](jon) \@[Lee](lee)`,
+    );
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    expect(screen.getByText('Team')).toHaveClass('ui-comment-text__mention');
+    expect(container.querySelectorAll('.ui-comment-text__mention')).toHaveLength(1);
+  });
+
+  it('UIC-COMMENT-THREAD-3.3 UIC-COMMENT-THREAD-3.4 rechecks restored link destinations after custom parsing', () => {
+    render(
+      <CommentText
+        format={format}
+        text="[profile](javascript:example)"
+        parse={() => [
+          { kind: 'text', text: '[profile](' },
+          { kind: 'mention', id: 'a', name: 'Ana', text: 'javascript:example' },
+          { kind: 'text', text: ')' },
+        ]}
+      />,
+    );
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    expect(screen.getByText('profile')).toBeVisible();
+  });
+
+  it('UIC-COMMENT-THREAD-3.3 UIC-COMMENT-THREAD-3.4 UIC-MARKUP-1.6 keeps deep emphasis content on the server and client', () => {
+    const text = '*a '.repeat(2000) + '@[Ana](ana) ' + 'b*'.repeat(2000);
+    const element = <CommentText format={format} text={text} />;
+    expect(renderToString(element)).toContain('Ana');
+    const { container } = render(element);
+    expect(container.textContent?.replaceAll(/\s+/g, '')).toBe(
+      'a'.repeat(2000) + 'Ana' + 'b'.repeat(2000),
+    );
+    expect(screen.getByText('Ana')).toHaveClass('ui-comment-text__mention');
   });
 });

@@ -239,6 +239,7 @@ export function RichComposerContent(editor: RichComposerEditorProps) {
     triggers: props.triggers,
     isEditable,
     owner: state.owner,
+    fieldOwner: editor.fieldOwner,
   });
   const [status, setStatus] = useState('');
   const [contentRef, docRef] = useForwardedRef(props.ref);
