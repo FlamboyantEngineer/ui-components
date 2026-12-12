@@ -50,7 +50,7 @@ for (const stylesheet of ['reference', 'shadcn']) {
     }
   });
 
-  test(`UIC-CHAT-1.10 draws the thin scrollbar on an undocked chat too in ${stylesheet}`, async ({
+  test(`UIC-CHAT-1.10 draws the thin scrollbar on an undocked chat and its code blocks in ${stylesheet}`, async ({
     page,
     lab,
     browserName,
@@ -76,6 +76,22 @@ for (const stylesheet of ['reference', 'shadcn']) {
     ]);
     if (!logBox || !viewportBox) throw new Error('The chat is hidden');
     expect(logBox.x + logBox.width - border - viewportBox.x - viewportBox.width).toBeCloseTo(2);
+    // A code block that scrolls inside the chat draws the same thin scrollbar.
+    const code = page
+      .locator('[data-lab-demo="preset-assistant-docked"] .ui-code-block__code')
+      .first();
+    await expect
+      .poll(() => code.evaluate((node) => node.scrollWidth - node.clientWidth))
+      .toBeGreaterThan(0);
+    const codeScrollbar = await code.evaluate((node) => {
+      const style = getComputedStyle(node, '::-webkit-scrollbar');
+      return {
+        height: style.height,
+        gutter: Math.round(node.getBoundingClientRect().height) - node.clientHeight,
+      };
+    });
+    expect(codeScrollbar.height).toBe('5px');
+    expect(codeScrollbar.gutter).toBeLessThanOrEqual(7);
   });
 
   test(`UIC-CHAT-TRANSCRIPT-1.3 keeps Jump to latest opaque over the docked messages in ${stylesheet}`, async ({

@@ -1,7 +1,9 @@
 // The Chat lab's presets: a standard chat between people and an assistant chat, side by side.
 
 import { Chat, type ChatMessageData } from '../../src/components/chat/index.js';
+import { DockPanel, DockPanelPane } from '../../src/components/dock-panel/dock-panel.js';
 import { Grid, Stack } from '../../src/components/layout/layout.js';
+import { HelpGlyph } from '../../src/core/glyphs.js';
 import { lookReply } from './chat-look-samples.js';
 import { usePeopleHost } from './chat-people-host.js';
 import {
@@ -127,16 +129,55 @@ function AssistantDemo() {
   );
 }
 
+/** The assistant chat in a dock panel beside the host's page, as a side assistant. */
+function DockedAssistantDemo() {
+  const host = usePeopleHost({
+    initialMessages: lookReply,
+    replier: { id: plannerId, replies: plannerReplies },
+  });
+  return (
+    <Stack space="sm" data-lab-demo="preset-assistant-docked">
+      <h3>Assistant chat, docked</h3>
+      <div style={{ display: 'flex', height: 480, border: '1px solid var(--ref-border)' }}>
+        <div style={{ flex: '1 1 0', minWidth: 0, padding: 16, overflow: 'auto' }}>
+          <h4 style={{ marginTop: 0 }}>Settings page</h4>
+          <p>The host&apos;s page. The assistant sits in the dock beside it.</p>
+        </div>
+        <DockPanel
+          label="Assistant"
+          defaultSize={380}
+          minSize={260}
+          minMainSize={200}
+          overlayBelow={480}
+        >
+          <DockPanelPane id="assistant" label="Assistant" icon={HelpGlyph}>
+            <Chat
+              {...host}
+              preset="assistant"
+              aria-label="Conversation with the docked assistant"
+              participants={assistantPeople}
+              currentUserId={readerId}
+              conversationId="lab-preset-assistant-docked"
+              placeholder="Ask the planner"
+            />
+          </DockPanelPane>
+        </DockPanel>
+      </div>
+    </Stack>
+  );
+}
+
 export function ChatPresetCases() {
   return (
     <LabSection
       title="Presets"
-      description="Two ready styles a host picks with preset. standard is a chat between people, with or without agents: the default look without agent controls (no reasoning, tool calls, Stop, queue, feedback or approvals). assistant is a person talking to an agent: the default look without avatars or names. In both, a message’s time keeps its line below the bubble and shows on hover, only on the last message of a burst (one author’s messages within 5 minutes; groupGap changes it)."
+      description="Two ready styles a host picks with preset. standard is a chat between people, with or without agents: the default look without agent controls (no reasoning, tool calls, Stop, queue, feedback or approvals). assistant is a person talking to an agent: the default look without avatars or names. In both, a message’s time keeps its line below the bubble and shows on hover, only on the last message of a burst (one author’s messages within 5 minutes; groupGap changes it). Below them, the assistant chat docked beside a page."
     >
       <Grid columns={2} minColumnWidth="md">
         <StandardDemo />
         <AssistantDemo />
       </Grid>
+      <DockedAssistantDemo />
     </LabSection>
   );
 }

@@ -967,6 +967,12 @@ test.describe('Chat lab: presets', () => {
     await expect(standard.locator('.ui-chat-message__avatar').first()).toBeVisible();
     await expect(assistant.locator('.ui-chat-message__avatar')).toHaveCount(0);
     await expect(assistant.locator('.ui-chat-message__author')).toHaveCount(0);
+    const docked = page.locator('[data-lab-demo="preset-assistant-docked"]');
+    await expect(docked.getByRole('region', { name: 'Assistant' })).toBeVisible();
+    await expect(docked.locator('.ui-chat-message__content').first()).toBeVisible();
+    await expect(docked.locator('.ui-chat-message__avatar, .ui-chat-message__author')).toHaveCount(
+      0,
+    );
     await expect(assistant.locator('.ui-chat-tool-call').first()).toBeVisible();
 
     // Ana's burst of three shows one time, on its last message; Ben's gap of 11 minutes starts a new burst.

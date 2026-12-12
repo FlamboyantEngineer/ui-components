@@ -22,7 +22,8 @@
 }
 
 @supports selector(::-webkit-scrollbar) {
-  :where(.ui-chat) > .ui-chat__transcript .ui-chat-transcript__log > .ui-scroll-region__viewport {
+  /* The thin native scrollbar of the stylesheet's scroll regions gives way to the chat's own. */
+  .ui-chat .ui-scroll-region__viewport {
     scrollbar-width: auto;
     scrollbar-color: auto;
   }
