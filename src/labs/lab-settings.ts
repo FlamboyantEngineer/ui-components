@@ -197,7 +197,8 @@ export function watchColorScheme(onChange: () => void, view: Window = window): (
  * applies the settings before the body is parsed and the lab bar applies them again, so the
  * attribute last written is remembered on the root (`data-lab-theme-attribute`), not in memory.
  * `data-lab-stylesheet-state` on the root reports none, loading, loaded or error, and
- * `data-lab-scheme` the color scheme a light or dark theme sets, which the chrome follows.
+ * `data-lab-scheme` the color scheme a light or dark theme sets, which the chrome follows and
+ * which is written to the root's own `color-scheme`, over any scheme an embedding page set.
  */
 export function applySettings(
   settings: LabSettings,
@@ -223,6 +224,23 @@ export function applySettings(
   }
   if (value === 'light' || value === 'dark') root.dataset.labScheme = value;
   else delete root.dataset.labScheme;
+  applySchemeRule(doc);
+}
+
+const schemeStyleId = 'ui-lab-scheme';
+
+/**
+ * The page's own color scheme follows a light or dark theme, so native scrollbars and form controls
+ * match it, even where an embedding page wrote its own scheme on the root's style.
+ */
+function applySchemeRule(doc: Document): void {
+  if (doc.getElementById(schemeStyleId)) return;
+  const style = doc.createElement('style');
+  style.id = schemeStyleId;
+  style.textContent = ['light', 'dark']
+    .map((scheme) => `:root[data-lab-scheme='${scheme}'] { color-scheme: ${scheme} !important; }`)
+    .join('\n');
+  doc.head.append(style);
 }
 
 export interface LabSettingsOptions {

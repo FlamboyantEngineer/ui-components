@@ -741,12 +741,13 @@ test.describe('Chat lab', () => {
     await openChat(page);
     const team = section(page, 'Group conversation');
     await expect(team.getByRole('heading', { name: 'Hiking group' })).toBeVisible();
-    await expect(team.locator('.ui-chat-unread-divider')).toHaveText('New messages');
     await expect(team.locator('.ui-chat-transcript__unread')).toContainText('6 unread');
     await expect(team.getByRole('group', { name: 'Seen by Ana Lopez and Mia Chen' })).toBeVisible();
     await expect(page.locator('[data-lab-output="team-read"]')).toHaveText('Read up to team-14');
     await team.getByRole('button', { name: 'Jump' }).click();
     await expect(message(team, 'team-9')).toBeFocused();
+    // The divider sits above the first unread message, which Jump brings into view.
+    await expect(team.locator('.ui-chat-unread-divider')).toHaveText('New messages');
     await message(team, 'team-10')
       .getByRole('button', { name: /^Quote from Mia Chen/ })
       .click();
@@ -868,6 +869,11 @@ test.describe('Chat lab, everything in one chat', () => {
       await expect(message(chat, 'all-7').locator('.ui-chat-message__edited')).toHaveText('Edited');
       await expect(message(chat, 'all-8')).toHaveAttribute('data-deleted', 'true');
       await expect(message(chat, 'all-10')).toHaveAttribute('data-delivery', 'failed');
+      // The photos sit above the messages the chat opens on: scroll up to mount them.
+      await chat
+        .locator('.ui-chat-transcript .ui-scroll-region__viewport')
+        .first()
+        .evaluate((viewport) => viewport.scrollBy(0, -400));
       await expect(message(chat, 'all-3').locator('.ui-attachment__preview')).toHaveCount(2);
       await lab.expectAccessible('[data-lab-section="Everything in one chat"]');
     }
@@ -923,7 +929,7 @@ test.describe('Chat lab, everything in one chat', () => {
   });
 });
 
-test('UIC-CHAT-1.11 UIC-CHAT-2.2 keeps the header and composer available and copies without a listener', async ({
+test('UIC-CHAT-1.12 UIC-CHAT-2.2 keeps the header and composer available and copies without a listener', async ({
   page,
   lab,
 }) => {
@@ -975,3 +981,53 @@ async function rateAndCopy(page: Page, reply: Locator) {
   await copy.click();
   await expect(page.locator('[data-lab-output="assistant-log"]')).toContainText('copied');
 }
+
+test.describe('Chat lab: presets', () => {
+  test('UIC-CHAT-1.11 UIC-CHAT-1.8 shows a standard chat without agent controls and an assistant chat without avatars or names, with its picker and + menu', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('chat');
+    const standard = page.locator('[data-lab-demo="preset-standard"]');
+    const assistant = page.locator('[data-lab-demo="preset-assistant"]');
+    const plannerReply = message(standard, 'std-6');
+    await expect(plannerReply).toContainText('The 2 pm boat has seats for four');
+    await expect(standard.locator('.ui-chat-reasoning, .ui-chat-tool-call')).toHaveCount(0);
+    await expect(standard.locator('.ui-chat-message__avatar').first()).toBeVisible();
+    await expect(assistant.locator('.ui-chat-message__avatar')).toHaveCount(0);
+    await expect(assistant.locator('.ui-chat-message__author')).toHaveCount(0);
+    await expect(assistant.getByRole('button', { name: /^Model: / })).toBeVisible();
+    await assistant.getByRole('button', { name: 'Add and more' }).click();
+    const menu = page.getByRole('menu', { name: 'Add and more' });
+    await expect(menu.getByRole('group', { name: 'Commands' })).toBeVisible();
+    await expect(menu.getByRole('group', { name: 'Sending' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(standard.getByRole('button', { name: 'Add and more' })).toHaveCount(0);
+    await expect(standard.getByRole('button', { name: /^Model: / })).toHaveCount(0);
+    const docked = page.locator('[data-lab-demo="preset-assistant-docked"]');
+    await expect(docked.getByRole('region', { name: 'Assistant' })).toBeVisible();
+    await expect(docked.locator('.ui-chat-message__content').first()).toBeVisible();
+    await expect(docked.locator('.ui-chat-message__avatar, .ui-chat-message__author')).toHaveCount(
+      0,
+    );
+    await expect(assistant.locator('.ui-chat-tool-call').first()).toBeVisible();
+
+    // Ana's burst of three shows one time, on its last message; Ben's gap of 11 minutes starts a new burst.
+    const timed = standard.locator('article:has(.ui-chat-message__time)');
+    await expect(timed).toHaveCount(5);
+    for (const id of ['std-1', 'std-2']) {
+      await expect(message(standard, id).locator('.ui-chat-message__time')).toHaveCount(0);
+    }
+    const lastOfBurst = message(standard, 'std-3');
+    const time = lastOfBurst.locator('.ui-chat-message__footer .ui-chat-message__time');
+    const footer = lastOfBurst.locator('.ui-chat-message__footer');
+    await page.mouse.move(0, 0);
+    await expect(time).toHaveCSS('opacity', '0');
+    const before = await footer.boundingBox();
+    expect(before?.height).toBeGreaterThan(4);
+    await lastOfBurst.locator('.ui-chat-message__content').hover();
+    await expect(time).toHaveCSS('opacity', '1');
+    expect((await footer.boundingBox())?.height).toBe(before?.height);
+    await lab.expectAccessible('[data-lab-section="Presets"]');
+  });
+});

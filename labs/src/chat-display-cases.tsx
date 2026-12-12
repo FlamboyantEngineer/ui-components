@@ -141,6 +141,7 @@ function DisplayDemo() {
   const [collapseFooterTime, setCollapseFooterTime] = useState(true);
   const [sentBubble, setSentBubble] = useState(true);
   const [receivedBubble, setReceivedBubble] = useState(false);
+  const [showsEveryTime, setShowsEveryTime] = useState(false);
   return (
     <Stack space="sm" data-lab-demo="display">
       <Cluster space="md">
@@ -158,6 +159,9 @@ function DisplayDemo() {
         </Checkbox>
         <Checkbox isSelected={receivedBubble} onChange={setReceivedBubble}>
           Background on replies
+        </Checkbox>
+        <Checkbox isSelected={showsEveryTime} onChange={setShowsEveryTime}>
+          Time on every message
         </Checkbox>
       </Cluster>
       <TimePlacementChoice
@@ -182,6 +186,7 @@ function DisplayDemo() {
           timePlacement={timePlacement}
           activityTimePlacement={activityTimePlacement}
           collapseFooterTime={collapseFooterTime}
+          showsEveryTime={showsEveryTime}
           sentVariant={sentBubble ? 'bubble' : 'plain'}
           receivedVariant={receivedBubble ? 'bubble' : 'plain'}
           allowsCopy
@@ -195,7 +200,7 @@ export function ChatDisplayCases() {
   return (
     <LabSection
       title="Message display"
-      description="Avatars, author names, times and message backgrounds are each optional. The demo starts minimal: no avatars or names, each time under its message only while the message is hovered or holds focus, with its actions, its line taking no room until it opens after a short pause (the day separators stay), and no time on the planner's entries without written text, such as its reasoning, tool calls and sources, your messages in bubbles and the planner's replies as plain text across the width. Each message keeps its author and time in its accessible name. Messages without written text take their own time placement; a written reply with sources keeps its one time. Without room for the time only on hover, each message keeps the time's line. A tooltip shows the time over a message after the tooltip delay. Toggle the options to compare with the default look."
+      description="Avatars, author names, times and message backgrounds are each optional. The demo starts minimal: no avatars or names, each time under its message only while the message is hovered or holds focus, with its actions, its line taking no room until it opens after a short pause (the day separators stay), and no time on the planner's entries without written text, such as its reasoning, tool calls and sources, your messages in bubbles and the planner's replies as plain text across the width. Each message keeps its author and time in its accessible name. Messages without written text take their own time placement; a written reply with sources keeps its one time. Without room for the time only on hover, each message keeps the time's line. A tooltip shows the time over a message after the tooltip delay. Only the last message of a burst (one author's messages within five minutes of each other) shows a time; Time on every message shows each one. Toggle the options to compare with the default look."
     >
       <DisplayDemo />
     </LabSection>

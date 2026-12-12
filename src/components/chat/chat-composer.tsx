@@ -40,6 +40,7 @@ import {
   toComposerTokens,
   toMessageText,
 } from './chat-model.js';
+import { ChatModelPicker, type ChatModelPickerProps } from './chat-model-picker.js';
 import type { ChatMessageData } from './chat-parts.js';
 import { ChatProgressLine, useChatProgress } from './chat-progress.js';
 import { ChatQueue, useChatQueueActions } from './chat-queue.js';
@@ -92,8 +93,13 @@ export interface ChatComposerOptions
    * Defaults to the attach button (with `onAttach`) and, between people, the emoji button.
    */
   composerStartControls?: ReactNode;
-  /** Controls at the end of the row below the composer's input, such as a model picker, before Send unless they hold it. */
+  /** Controls at the end of the row below the composer's input, before Send unless they hold it. */
   composerEndControls?: ReactNode;
+  /**
+   * Draws a model and effort picker at the end of the composer's row, before the end controls,
+   * with these props: the models, efforts and the choice.
+   */
+  modelPicker?: ChatModelPickerProps | undefined;
   /** Names the conversation, so the composer keeps its draft in the provider's storage. */
   conversationId?: string | undefined;
   /** Messages waiting for the running reply to end, shown above the composer. */
@@ -244,6 +250,17 @@ function toEditLast(
   return last ? () => state.startEdit({ kind: 'message', id: last.id }) : undefined;
 }
 
+/** The end controls: the model picker, when given, then the host's own. */
+function renderEndControls(options: ChatComposerOptions): ReactNode {
+  if (!options.modelPicker) return options.composerEndControls;
+  return (
+    <>
+      <ChatModelPicker {...options.modelPicker} />
+      {options.composerEndControls}
+    </>
+  );
+}
+
 /** The host's start controls, else the attach button and, between people, the emoji button. */
 function renderStartControls({ options, isAssistantChat }: ChatComposerProps) {
   if (options.composerStartControls !== undefined) return options.composerStartControls;
@@ -337,7 +354,7 @@ export function ChatComposer(given: ChatComposerProps) {
         minRows={options.minRows}
         maxRows={options.maxRows}
         startControls={renderStartControls(props)}
-        endControls={options.composerEndControls}
+        endControls={renderEndControls(options)}
         onKeyDown={(event) => cancelReplyOnEscape(event, state)}
         onSubmit={(message) => sendFromComposer(props, message, { ...sendContext, submission })}
         onSubmitNow={

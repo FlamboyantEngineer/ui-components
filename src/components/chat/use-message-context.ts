@@ -37,7 +37,10 @@ export interface ChatMessageOptions
   onDelete?: ((messageId: string) => void) | undefined;
   /** What a reply that streams says while the assistant thinks, unless it says what it is doing. Defaults to "Thinking…". */
   thinkingText?: string | undefined;
-  /** Omitted uses the busy indicator; `null` gives text only; a supplied node replaces it. */
+  /**
+   * Omitted gives text only while thinking and the busy indicator while writing; `true` shows the
+   * busy indicator; `null` gives text only; a supplied node replaces it.
+   */
   thinkingIcon?: ReactNode;
   /** Until what a reply's thinking line shows: its first `content`, its `text` or its `end`. Defaults to `text`. */
   thinkingUntil?: ChatThinkingUntil | undefined;

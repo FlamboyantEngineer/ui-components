@@ -198,6 +198,17 @@ describe('applySettings', () => {
     expect(document.documentElement.dataset.labScheme).toBeUndefined();
   });
 
+  it('UIC-LABS-2.2 adds one rule that gives the page the color scheme of a light or dark theme', () => {
+    applySettings({ ...defaultSettings, theme: 'light' });
+    applySettings({ ...defaultSettings, theme: 'dark' });
+    const rules = document.querySelectorAll('#ui-lab-scheme');
+    expect(rules).toHaveLength(1);
+    expect(rules[0]?.textContent).toContain(
+      ":root[data-lab-scheme='dark'] { color-scheme: dark !important; }",
+    );
+    expect(document.documentElement.dataset.labScheme).toBe('dark');
+  });
+
   it('UIC-LABS-2.5 makes the stylesheet hold the first paint', () => {
     applySettings(defaultSettings);
     expect(document.getElementById('ui-lab-stylesheet')).toHaveAttribute('blocking', 'render');

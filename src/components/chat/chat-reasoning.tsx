@@ -20,6 +20,11 @@ export interface ChatReasoningProps
     ActivityExpansionProps {
   /** How the text renders. Defaults to `markdown`. */
   format?: ChatReasoningFormat | undefined;
+  /**
+   * Shows a decorative busy indicator after the label while it streams. Off by default: the
+   * label alone says it is busy, for a stylesheet to animate.
+   */
+  showSpinner?: boolean | undefined;
 }
 
 const hooks = createHooks('chat-reasoning', ['trigger', 'label', 'spinner', 'panel', 'text']);
@@ -35,6 +40,7 @@ export function ChatReasoning({
   status,
   durationMs,
   format = 'markdown',
+  showSpinner = false,
   className,
   ...rest
 }: ChatReasoningProps) {
@@ -49,6 +55,7 @@ export function ChatReasoning({
       className={className}
       hooks={hooks}
       isActive={isStreaming}
+      showSpinner={showSpinner}
       isPanelBusy={isStreaming}
       label={label}
       data={{ status, format }}

@@ -260,17 +260,17 @@
   position: relative;
 }
 
-/* A grouped message keeps its body in line with the first message's, past the avatar. */
+/* A grouped message keeps its body in line with the first message's, past the avatar slot. */
 .ui-chat-message:is([data-group-position='middle'], [data-group-position='last']) {
   margin-block-start: -8px;
-  padding-inline-start: 32px;
+  padding-inline-start: 36px;
 }
 
 .ui-chat-message[data-origin='sent']:is(
     [data-group-position='middle'],
     [data-group-position='last']
   ) {
-  padding-inline: 0 32px;
+  padding-inline: 0 36px;
 }
 
 /* A grouped message's header holds only its time, shown beside the bubble on hover and focus. */

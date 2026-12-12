@@ -38,6 +38,8 @@ interface ActivityDisclosureProps extends Omit<BaseProps, 'id'>, ActivityExpansi
   hooks: ComponentHooks<ActivityDisclosureSlot>;
   /** The work goes on: the panel opens on its own and a busy indicator shows. */
   isActive: boolean;
+  /** Shows the decorative busy indicator after the label while the work goes on. Defaults to `true`. */
+  showSpinner?: boolean | undefined;
   /** Publishes `aria-busy` on the panel while its content is still coming in. */
   isPanelBusy?: boolean | undefined;
   /** The trigger's label, which also names the panel. */
@@ -76,12 +78,13 @@ function useActivityExpansion({
 
 /**
  * A trace step whose details show and hide: a `TraceCollapsible` whose trigger holds one
- * `TraceLine` (the glyph, the label and, while the work goes on, a decorative spinner) and whose
+ * `TraceLine` (the glyph, the label and, while the work goes on and unless turned off, a decorative spinner) and whose
  * content holds the panel, a group named by the trigger.
  */
 export function ActivityDisclosure({
   hooks,
   isActive,
+  showSpinner = true,
   isPanelBusy = false,
   label,
   glyph,
@@ -112,7 +115,9 @@ export function ActivityDisclosure({
         <TraceLine status={isActive ? 'running' : undefined}>
           {glyph ? <TraceIcon>{glyph}</TraceIcon> : null}
           <TraceTitle className={hooks.slotClass('label')}>{label}</TraceTitle>
-          {isActive ? <Spinner size="sm" className={hooks.slotClass('spinner')} /> : null}
+          {isActive && showSpinner ? (
+            <Spinner size="sm" className={hooks.slotClass('spinner')} />
+          ) : null}
         </TraceLine>
       </TraceCollapsibleTrigger>
       <TraceCollapsibleContent

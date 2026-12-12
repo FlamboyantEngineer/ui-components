@@ -73,7 +73,7 @@ export function ChatThinkingCases() {
   return (
     <LabSection
       title="Thinking"
-      description="While a reply streams and the assistant thinks or acts, the reply ends with a shimmering line: Thinking… by default, the chat's thinkingText, or the reply's statusText when it says what it does; thinkingIcon replaces the busy indicator. The line stays through reasoning and tool calls and goes once the text streams in. Who is typing still shows below the transcript."
+      description="While a reply streams and the assistant thinks or acts, the reply ends with a shimmering line: Thinking… by default, the chat's thinkingText, or the reply's statusText when it says what it does; no busy indicator shows unless thinkingIcon gives one (true for the spinner, or an icon). The line stays through reasoning and tool calls and goes once the text streams in. Who is typing still shows below the transcript."
     >
       <StateMatrix
         axes={{ state: states }}

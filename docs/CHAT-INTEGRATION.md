@@ -28,7 +28,7 @@ The reference stylesheet supports a bounded flex-column panel containing `Loadin
 </LoadingRegion>
 ```
 
-Omitting `thinkingIcon` uses the default spinner, `null` makes the thinking line text only, and a supplied nonempty node replaces the spinner. Status text, announcements and busy state are independent of that decoration. `ChatHeader.showIdentity` controls the same identity when composing a header separately. Message avatars remain governed by `showAvatars`.
+Omitting `thinkingIcon` shows text alone while thinking and adds a spinner while writing. Pass `true` to show the spinner in both states, `null` to hide it or a custom node to replace it. Status text, announcements and busy state are independent of that decoration. `ChatHeader.showIdentity` controls the same identity when composing a header separately. Message avatars remain governed by `showAvatars`.
 
 `deliveryPresentation: 'label' | 'fade'` defaults to label. Fade dims the content of a sent message with `delivery: 'sending'` and keeps its Sending label visually hidden for assistive technology. The host owns delivery state; update it to sent, delivered, read or failed when the transport settles. The normal appearance and error/retry controls return on settlement. Composer acceptance progress and message delivery are distinct states.
 

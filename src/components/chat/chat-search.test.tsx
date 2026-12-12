@@ -49,7 +49,7 @@ describe('Chat search', () => {
     expect(article('s3')).toHaveAttribute('data-highlighted', 'true');
   });
 
-  it('UIC-CHAT-1.11 closes onto the search button when the match is in an inert transcript', async () => {
+  it('UIC-CHAT-1.12 closes onto the search button when the match is in an inert transcript', async () => {
     const { user } = renderChat({ messages: notes, showSearch: true, isTranscriptInert: true });
     const toggle = screen.getByRole('button', { name: 'Search this conversation' });
     await user.click(toggle);

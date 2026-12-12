@@ -2,6 +2,7 @@
 
 import { useShallowStable } from '../../utils/use-shallow-stable.js';
 import type {
+  ChatMessageGroupPosition,
   ChatMessageOrigin,
   ChatMessageTimePlacement,
   ChatMessageVariant,
@@ -15,11 +16,16 @@ export interface ChatMessageDisplayOptions {
   /** Shows each author's name at the start of their messages. Defaults to `true`. */
   showAuthorNames?: boolean | undefined;
   /**
-   * Where each message shows its time: in the `header` (the default), in the `footer` under the
-   * message, which the reference stylesheet shows with the actions on hover and focus, in a
-   * `tooltip` while the message is hovered or holds focus, or `none`.
+   * Where each message shows its time: in the `footer` under the message (the default), whose line
+   * the reference stylesheet keeps and fills on hover and focus, so showing it moves nothing; in the
+   * `header`; in a `tooltip` while the message is hovered or holds focus; or `none`.
    */
   timePlacement?: ChatMessageTimePlacement | undefined;
+  /**
+   * Shows the time on every message. Defaults to `false`: only the last message of a group (one
+   * author's messages, each within `groupGap` of the one before) shows it.
+   */
+  showsEveryTime?: boolean | undefined;
   /**
    * Where a message without written text shows its time, with the same choices: tool calls,
    * reasoning, plans, sources, files, custom parts or a reply that has written nothing yet.
@@ -49,6 +55,7 @@ export function useMessageDisplay({
   showAvatars,
   showAuthorNames,
   timePlacement,
+  showsEveryTime,
   activityTimePlacement,
   collapseFooterTime,
   streamingCaret,
@@ -60,6 +67,7 @@ export function useMessageDisplay({
     showAvatars,
     showAuthorNames,
     timePlacement,
+    showsEveryTime,
     activityTimePlacement,
     collapseFooterTime,
     streamingCaret,
@@ -77,14 +85,21 @@ function isWritten(message: ChatMessageData): boolean {
   );
 }
 
-/** Where `message` shows its time: a message without written text follows its own setting. */
+/**
+ * Where `message` shows its time: nowhere before the end of its group unless every time shows, a
+ * message without written text by its own setting, and otherwise in the footer by default.
+ */
 export function toTimePlacement(
   message: ChatMessageData,
   display: ChatMessageDisplayOptions,
-): ChatMessageTimePlacement | undefined {
-  return isWritten(message)
+  groupPosition: ChatMessageGroupPosition = 'single',
+): ChatMessageTimePlacement {
+  const endsGroup = groupPosition === 'single' || groupPosition === 'last';
+  if (!endsGroup && !display.showsEveryTime) return 'none';
+  const placement = isWritten(message)
     ? display.timePlacement
     : (display.activityTimePlacement ?? display.timePlacement);
+  return placement ?? 'footer';
 }
 
 /**

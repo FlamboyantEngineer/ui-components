@@ -381,6 +381,8 @@ describe('Chat', () => {
     const { rerenderWith } = renderChat({ ...assistantChat, messages: [thinking] });
     expect(line()).toHaveClass('ui-chat-status-line');
     expect(line()).toHaveTextContent('Thinking…');
+    expect(line()?.querySelector('.ui-chat-status-line__spinner')).toBeNull();
+    rerenderWith({ ...assistantChat, messages: [thinking], thinkingIcon: true });
     expect(line()?.querySelector('.ui-chat-status-line__spinner')).not.toBeNull();
     const icon = <svg />;
     rerenderWith({
@@ -494,7 +496,7 @@ describe('Chat', () => {
     expect(screen.queryByRole('button', { name: 'Copy' })).not.toBeInTheDocument();
   });
 
-  it('UIC-CHAT-1.11 suspends only the transcript and leaves focus in the composer when it resumes', async () => {
+  it('UIC-CHAT-1.12 suspends only the transcript and leaves focus in the composer when it resumes', async () => {
     const stop = vi.fn();
     const { user, rerenderWith } = renderChat({
       isTranscriptInert: true,

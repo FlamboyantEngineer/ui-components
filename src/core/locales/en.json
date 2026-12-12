@@ -120,6 +120,7 @@
   "chatRemoveQueued": "Remove queued message {position}",
   "chatProgress": "{action, select, queue {Queuing…} steer {Steering…} save {Saving…} remove {Removing…} other {Sending…}}",
   "chatSendOptions": "Sending",
+  "chatCommands": "Commands",
   "chatSteerWhilePending": "Steer automatically",
   "chatSteerWhilePendingNote": "Send during a reply instead of queuing",
   "chatSendWith": "Send with",
