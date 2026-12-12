@@ -32,6 +32,7 @@ export type {
   TreeHandle,
   TreeItemData,
   TreeItemState,
+  TreeLoadContext,
   TreeMarks,
   TreeNewMark,
   TreeProps,
@@ -102,7 +103,7 @@ function TreeElement<T extends TreeItemData>(props: TreeProps<T>) {
     selection: selection.props,
     expansion,
     disabledKeys,
-    onAction: aria.onAction,
+    onAction: keys.onAction,
   });
   const hasEmptyState = isLoading || !isEmptyNode(emptyState);
   const drag = useCollectionDragAndDrop(dragAndDrop, reordering !== null);

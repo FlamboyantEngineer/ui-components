@@ -179,6 +179,8 @@
   "scrollForward": "Desplazar hacia delante",
   "moreItems": "{count, plural, one {# elemento más} other {# elementos más}}",
   "addTab": "Añadir pestaña",
+  "closeOtherTabs": "Cerrar las demás",
+  "closeAllTabs": "Cerrar todas",
   "panelPanes": "Paneles de {panel}",
   "collapsePanel": "Contraer {panel}",
   "expandPanel": "Expandir {panel}",

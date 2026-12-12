@@ -2,9 +2,14 @@
 
 import type { ReactNode } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
+import { LoadingBoundaryProvider } from '../../core/loading-boundary.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { chatStrings, contentStrings } from '../../core/strings/index.js';
+import { isEmptyNode } from '../../utils/is-empty-node.js';
+import { useBlockedFocus } from '../../utils/use-blocked-focus.js';
+import { useFocusHandover } from '../../utils/use-focus-handover.js';
+import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import { ScrollRegion } from '../scroll-region/scroll-region.js';
 import { TranscriptAnnouncerRegion } from './transcript-announcer.js';
 import { TranscriptContext } from './transcript-context.js';
@@ -35,6 +40,10 @@ export interface ChatTranscriptProps
   children?: ReactNode;
   /** Shown while there are no messages, such as suggested first questions. */
   emptyState?: ReactNode;
+  /** Content over the log, outside its scrolling and keyboard navigation. */
+  transcriptOverlay?: ReactNode;
+  /** Suspend the log, jump controls and read receipts while keeping the overlay available. */
+  isTranscriptInert?: boolean | undefined;
   /** `follow` (default) keeps the latest message in view; `anchor` keeps the reader's sent message at the top while the reply fills in below. */
   scrollMode?: ChatTranscriptScrollMode | undefined;
   /** `framed` (default) gives the transcript its own frame; `embedded` drops it, for a transcript that fills a panel or tab. */
@@ -98,83 +107,88 @@ function useFeedLabelling(labelling: AriaLabellingProps): AriaLabellingProps {
   const strings = useText(chatStrings, contentStrings);
   const { 'aria-label': ariaLabel, 'aria-labelledby': labelledBy } = labelling;
   return {
-    ...labelling,
+    'aria-labelledby': labelledBy,
+    'aria-describedby': labelling['aria-describedby'],
+    'aria-details': labelling['aria-details'],
     'aria-label': labelledBy ? ariaLabel : (ariaLabel ?? strings.conversation),
   };
 }
 
+/** Only the viewport is inert. Its siblings, including the host's overlay, stay reachable. */
+function TranscriptLog({ model, props }: { model: TranscriptModel; props: ChatTranscriptProps }) {
+  const { hasOlder, isLoadingOlder = false, scrollMode, emptyState } = props;
+  const { viewport, spacer } = model.runtime;
+  const labelling = useFeedLabelling(props);
+  return (
+    <ScrollRegion
+      ref={viewport}
+      className={hooks.slotClass('log')}
+      inert={props.isTranscriptInert}
+      onScroll={model.onScroll}
+    >
+      {hasOlder || isLoadingOlder ? <TranscriptHistory isLoading={isLoadingOlder} /> : null}
+      {model.items.length === 0 ? (
+        emptyState ? (
+          <div {...hooks.slot('empty')}>{emptyState}</div>
+        ) : null
+      ) : (
+        <TranscriptFeed model={model} isLoadingOlder={isLoadingOlder} labelling={labelling} />
+      )}
+      {scrollMode === 'anchor' ? <div {...hooks.slot('spacer')} ref={spacer} /> : null}
+    </ScrollRegion>
+  );
+}
+
 /** The transcript of one conversation; `ChatTranscript` starts it over for another. */
-function TranscriptView({
-  ref,
-  children,
-  emptyState,
-  scrollMode = 'follow',
-  presentation = 'framed',
-  onEscape,
-  onLoadOlder,
-  hasOlder = false,
-  isLoadingOlder = false,
-  highlightedMessageId,
-  firstUnreadId,
-  onRead,
-  virtualized = false,
-  className,
-  id,
-  'aria-label': ariaLabel,
-  'aria-labelledby': labelledBy,
-  'aria-describedby': describedBy,
-  'aria-details': details,
-  ...rest
-}: Omit<ChatTranscriptProps, 'conversationId'>) {
+function TranscriptView(props: Omit<ChatTranscriptProps, 'conversationId'>) {
+  const { ref, id, className, children, transcriptOverlay } = props;
+  const { scrollMode = 'follow', presentation = 'framed', virtualized = false } = props;
+  const { hasOlder = false, isLoadingOlder = false, isTranscriptInert: isInert = false } = props;
   const model = useTranscript({
     children,
     scrollMode,
-    onEscape,
-    onLoadOlder,
+    onEscape: props.onEscape,
+    onLoadOlder: props.onLoadOlder,
     hasOlder,
     isLoadingOlder,
-    highlightedMessageId,
-    firstUnreadId,
-    onRead,
+    highlightedMessageId: props.highlightedMessageId,
+    firstUnreadId: props.firstUnreadId,
+    onRead: props.onRead,
     virtualized,
+    isInert,
   });
   const isEmpty = model.items.length === 0;
   const { ui, runtime } = model;
-  const { viewport, spacer } = runtime;
-  const labelling = useFeedLabelling({
-    'aria-label': ariaLabel,
-    'aria-labelledby': labelledBy,
-    'aria-describedby': describedBy,
-    'aria-details': details,
-  });
+  const { viewport } = runtime;
+  const [rootRef, setRoot] = useForwardedRef(ref);
+  const holdFocus = useBlockedFocus({ rootRef, contentRef: viewport, isBlocked: isInert });
+  const handoverRef = useFocusHandover<HTMLElement>(() => rootRef.current);
+  const data = { presentation, empty: isEmpty, virtualized, inert: isInert };
   return (
-    <div
-      ref={ref}
-      {...hooks.root({
-        className,
-        props: rest,
-        data: { presentation, empty: isEmpty, virtualized },
-      })}
-      id={id}
-    >
-      {ui.isUnreadAbove && model.unreadCount > 0 ? (
-        <TranscriptUnreadBar count={model.unreadCount} onJump={model.jumpToUnread} />
+    <div ref={setRoot} {...hooks.root({ className, props, data })} id={id} tabIndex={-1}>
+      {!isInert && ui.isUnreadAbove && model.unreadCount > 0 ? (
+        <TranscriptUnreadBar
+          ref={handoverRef}
+          count={model.unreadCount}
+          onJump={model.jumpToUnread}
+        />
       ) : null}
-      <ScrollRegion ref={viewport} className={hooks.slotClass('log')} onScroll={model.onScroll}>
-        {hasOlder || isLoadingOlder ? <TranscriptHistory isLoading={isLoadingOlder} /> : null}
-        {isEmpty ? (
-          emptyState ? (
-            <div {...hooks.slot('empty')}>{emptyState}</div>
-          ) : null
-        ) : (
-          <TranscriptFeed model={model} isLoadingOlder={isLoadingOlder} labelling={labelling} />
-        )}
-        {scrollMode === 'anchor' ? <div {...hooks.slot('spacer')} ref={spacer} /> : null}
-      </ScrollRegion>
-      {ui.isAway ? (
-        <TranscriptJumpButton unseenCount={ui.unseenCount} onJump={model.jumpToLatest} />
+      <LoadingBoundaryProvider isSuspended={isInert} holdFocus={holdFocus}>
+        <TranscriptLog model={model} props={props} />
+      </LoadingBoundaryProvider>
+      {!isInert && ui.isAway ? (
+        <TranscriptJumpButton
+          ref={handoverRef}
+          count={ui.unseenCount}
+          onJump={model.jumpToLatest}
+        />
       ) : null}
       <TranscriptAnnouncerRegion text={model.announcement} />
+      {isEmptyNode(transcriptOverlay) ? null : (
+        <div {...hooks.slot('overlay')} ref={handoverRef}>
+          {transcriptOverlay}
+        </div>
+      )}
     </div>
   );
 }

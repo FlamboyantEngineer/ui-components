@@ -127,6 +127,46 @@ function ZoomedAtFirst() {
   );
 }
 
+/** One image, refreshed from data or a request while the viewer stays open. */
+function RefreshingImage() {
+  const [isOpen, setOpen] = useState(false);
+  const [src, setSource] = useState(meadow);
+  const caption = (
+    <>
+      <Button
+        size="sm"
+        onPress={() => setSource(src === meadow ? scene(1200, 1200, '#93c5fd', '#1e3a8a') : meadow)}
+      >
+        Refresh
+      </Button>
+      <Button size="sm" onPress={() => setSource(harbour)}>
+        Reshape
+      </Button>
+      <Button size="sm" onPress={() => setSource('build/samples/landscape.svg?revision=1')}>
+        Load sample
+      </Button>
+    </>
+  );
+  return (
+    <>
+      <Button
+        onPress={() => {
+          setSource(meadow);
+          setOpen(true);
+        }}
+      >
+        Open changing image
+      </Button>
+      <MediaViewer
+        items={[{ id: 'scene', name: 'Scene.svg', src, caption }]}
+        defaultZoom={300}
+        isOpen={isOpen}
+        onOpenChange={setOpen}
+      />
+    </>
+  );
+}
+
 /** A gallery of thumbnails, each opening the viewer at its photo. */
 const thumbnailButton: CSSProperties = {
   padding: 3,
@@ -203,6 +243,12 @@ mountLab(
       description="The page holds the zoom and opens the viewer at 100% or 200%. The wheel or a touchpad pinch over the image steps the zoom and keeps the point under the pointer in place once the image overflows; the zoom control has a reset button. Moving to the next photo asks for 100% again."
     >
       <WheelZoom items={photos} />
+    </LabSection>
+    <LabSection
+      title="Refreshing an image"
+      description="Pan or turn the scene. Refresh changes the colours, Reshape changes the dimensions and Load sample requests a smaller image. The same region stays in view where space allows."
+    >
+      <RefreshingImage />
     </LabSection>
     <LabSection
       title="Large set"

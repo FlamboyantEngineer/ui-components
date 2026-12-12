@@ -43,7 +43,10 @@ function focusAfterClose(highlightedId: string | undefined, toggle: HTMLButtonEl
  * Searches the conversation's data rather than its mounted messages, so a virtualized history is
  * searched whole; the newest match is current first, and the steps wrap around.
  */
-export function useChatSearch(messages: readonly ChatMessageData[]): ChatSearchModel {
+export function useChatSearch(
+  messages: readonly ChatMessageData[],
+  isTranscriptInert = false,
+): ChatSearchModel {
   const [isOpen, setOpen] = useState(false);
   const [query, setQueryState] = useState('');
   const [chosenId, setChosenId] = useState<string | null>(null);
@@ -64,7 +67,7 @@ export function useChatSearch(messages: readonly ChatMessageData[]): ChatSearchM
     setOpen(false);
     setQueryState('');
     setChosenId(null);
-    focusAfterClose(highlightedId, toggleRef.current);
+    focusAfterClose(isTranscriptInert ? undefined : highlightedId, toggleRef.current);
   };
   return {
     isOpen,

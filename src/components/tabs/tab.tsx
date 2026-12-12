@@ -40,6 +40,10 @@ export interface TabsTriggerProps
   id?: Key | undefined;
   /** Refuses selection and focus. */
   isDisabled?: boolean | undefined;
+  /** Protects a pinned tab from all close actions. */
+  isPinned?: boolean | undefined;
+  /** Set to false to keep this tab open in a removable list. */
+  isRemovable?: boolean | undefined;
   /** Makes the tab a link that navigates when selected. */
   href?: string | undefined;
   /** Called when the tab is right-clicked or the context menu key is pressed on it. */
@@ -118,25 +122,32 @@ function useTabActionProps(
   {
     key,
     isDisabled,
+    isPinned,
+    isRemovable,
     drag,
     onContextMenu,
   }: {
     key: Key | undefined;
     isDisabled: boolean;
+    isPinned: boolean | undefined;
+    isRemovable: boolean | undefined;
     drag: TabDrag | undefined;
     onContextMenu: TabsTriggerProps['onContextMenu'];
   },
 ) {
   const menuTarget = useTabMenuTarget(actions.menu, { tabKey: key, isDisabled, onContextMenu });
-  const { rename, keyShortcuts } = actions;
-  if (key === undefined) return { menuTarget, extra: null };
+  const { rename, removal } = actions;
+  if (key === undefined) return { menuTarget, extra: null, onRemove: undefined };
+  const onRemove =
+    removal && !isPinned && isRemovable !== false ? () => removal.remove(key) : undefined;
+  const keyShortcuts = joinIds(onRemove && 'Delete', actions.keyShortcuts);
   const extra = mergeProps(
     drag ? { ...drag.dragProps, ref: drag.ref } : {},
     menuTarget ?? {},
     rename && !isDisabled ? { onDoubleClick: () => rename.start(key) } : {},
     keyShortcuts ? { 'aria-keyshortcuts': keyShortcuts } : {},
   );
-  return { menuTarget, extra: Object.keys(extra).length > 0 ? extra : null };
+  return { menuTarget, onRemove, extra: Object.keys(extra).length > 0 ? extra : null };
 }
 
 function TabItem({
@@ -146,6 +157,8 @@ function TabItem({
   textValue,
   icon,
   count,
+  isPinned,
+  isRemovable,
   countMax = 99,
   countLabel,
   countVariant,
@@ -157,13 +170,15 @@ function TabItem({
   const countId = useId();
   const key = rest.id;
   const isDisabled = useIsTabDisabled(key, rest.isDisabled);
-  const { menuTarget, extra } = useTabActionProps(actions, {
+  const { rename } = actions;
+  const { menuTarget, extra, onRemove } = useTabActionProps(actions, {
     key,
     isDisabled,
+    isPinned,
+    isRemovable,
     drag,
     onContextMenu,
   });
-  const { rename, onRemove } = actions;
   const shown = normalizeCount(count) || null;
   const describedBy =
     shown === null ? rest['aria-describedby'] : joinIds(rest['aria-describedby'], countId);
@@ -181,7 +196,7 @@ function TabItem({
         renaming: rename !== null && key !== undefined && rename.editingKey === key,
       })}
       onContextMenu={menuTarget ? undefined : onContextMenu}
-      {...hooks.slot('tab', undefined, className)}
+      {...hooks.slot('tab', { pinned: isPinned, removable: Boolean(onRemove) }, className)}
       aria-describedby={describedBy}
       render={toTabRender(extra ? renderWithProps(render, extra) : render)}
     >
@@ -201,13 +216,7 @@ function TabItem({
           countVariant={countVariant}
         />
       )}
-      {onRemove && key !== undefined ? (
-        <TabRemoveMark
-          onRemove={() => {
-            if (!isDisabled) onRemove(key);
-          }}
-        />
-      ) : null}
+      {onRemove ? <TabRemoveMark onRemove={onRemove} /> : null}
     </AriaTab>
   );
 }

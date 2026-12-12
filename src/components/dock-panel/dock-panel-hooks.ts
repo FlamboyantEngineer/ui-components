@@ -8,6 +8,7 @@ export const dockPanelHooks = createHooks('dock-panel', [
   'tab-list',
   'tab',
   'launchers',
+  'rail-footer',
   'launcher',
   'launcher-icon',
   'launcher-label',

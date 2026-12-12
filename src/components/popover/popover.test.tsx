@@ -3,8 +3,11 @@ import { userEvent } from '@testing-library/user-event';
 import { useRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { FolderGlyph } from '../../core/glyphs.js';
 import { Button } from '../button/button.js';
-import { PortalContainerProvider } from '../portal/portal.js';
+import { Dialog } from '../dialog/dialog.js';
+import { DockPanel, DockPanelPane } from '../dock-panel/dock-panel.js';
+import { PortalContainerProvider, PortalHost } from '../portal/portal.js';
 import { Section, SectionHeader } from '../section-header/section-header.js';
 import {
   Popover,
@@ -74,7 +77,102 @@ function Anchored() {
   );
 }
 
+function PanelPicker({ onExit }: { onExit?: 'remove' | 'disable' | 'dialog' }) {
+  const [state, setState] = useState<'ready' | 'open' | 'closed'>('ready');
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const closed = state === 'closed';
+  return (
+    <>
+      <DockPanel label="Library">
+        <DockPanelPane id="files" label="Files" icon={FolderGlyph}>
+          <PortalHost>
+            {closed && onExit === 'remove' ? null : (
+              <Button
+                ref={triggerRef}
+                isDisabled={closed && onExit === 'disable'}
+                onPress={() => setState('open')}
+              >
+                Folders
+              </Button>
+            )}
+            <Popover
+              isOpen={state === 'open'}
+              onOpenChange={(next) => setState(next ? 'open' : 'closed')}
+              triggerRef={triggerRef}
+              title="Folder"
+              isNonModal
+            >
+              <PopoverTrigger>
+                <Button>Options</Button>
+                <Popover title="Options">Details</Popover>
+              </PopoverTrigger>
+            </Popover>
+          </PortalHost>
+        </DockPanelPane>
+      </DockPanel>
+      <Dialog title="Confirmation" initialFocus="dialog" isOpen={closed && onExit === 'dialog'}>
+        Done
+      </Dialog>
+    </>
+  );
+}
+
 describe('Popover', () => {
+  it('UIC-POPOVER-1.6 publishes its placement width and optionally sizes to it', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<Page />);
+    await user.click(screen.getByRole('button', { name: 'Filters' }));
+    await screen.findByRole('dialog');
+    expect(panel()?.style.getPropertyValue('--ui-trigger-width')).toBe('var(--trigger-width)');
+    expect(panel()).not.toHaveAttribute('data-match-trigger-width');
+    expect(panel()?.style.width).toBe('');
+    rerender(<Page matchTriggerWidth />);
+    expect(panel()).toHaveAttribute('data-match-trigger-width', 'true');
+    expect(panel()?.style.width).toBe('var(--ui-trigger-width)');
+    expectHooksMatchSpec(document.body, 'POPOVER');
+  });
+
+  it('UIC-POPOVER-2.2 returns from each nested popover to its own opener inside a docked portal', async () => {
+    const user = userEvent.setup();
+    render(<PanelPicker />);
+    const trigger = screen.getByRole('button', { name: 'Folders' });
+    await user.click(trigger);
+    const options = await screen.findByRole('button', { name: 'Options' });
+    await user.click(options);
+    const nested = await screen.findByRole('dialog', { name: 'Options' });
+    await waitFor(() => expect(nested).toHaveFocus());
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(options).toHaveFocus());
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(trigger).toHaveFocus());
+  });
+
+  it('UIC-POPOVER-2.2 leaves focus in the dialog shown when a controlled picker closes', async () => {
+    const user = userEvent.setup();
+    render(<PanelPicker onExit="dialog" />);
+    await user.click(screen.getByRole('button', { name: 'Folders' }));
+    const picker = await screen.findByRole('dialog', { name: 'Folder' });
+    await waitFor(() => expect(picker).toHaveFocus());
+    await user.keyboard('{Escape}');
+    const dialog = await screen.findByRole('dialog', { name: 'Confirmation' });
+    await waitFor(() => expect(dialog).toHaveFocus());
+  });
+
+  it.each(['disable', 'remove'] as const)(
+    'UIC-POPOVER-2.2 safely returns to the pane when closing also makes the opener unavailable (%s)',
+    async (onExit) => {
+      const user = userEvent.setup();
+      render(<PanelPicker onExit={onExit} />);
+      const trigger = screen.getByRole('button', { name: 'Folders' });
+      await user.click(trigger);
+      const picker = await screen.findByRole('dialog', { name: 'Folder' });
+      await waitFor(() => expect(picker).toHaveFocus());
+      await user.keyboard('{Escape}');
+      await waitFor(() => expect(screen.getByRole('tab', { name: 'Files' })).toHaveFocus());
+      expect(trigger).not.toHaveFocus();
+    },
+  );
+
   it('UIC-POPOVER-1.1 UIC-POPOVER-3.1 UIC-POPOVER-3.4 opens a titled dialog from its trigger', async () => {
     const { container } = render(
       <Page

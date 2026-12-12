@@ -17,6 +17,7 @@ import {
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
 import { LabHelperCalls } from './lab-helper-calls.js';
 import { RowMenu } from './row-menu.js';
+import { RefreshTree, RowActionsTree } from './tree-action-cases.js';
 import {
   CheckboxTree,
   FilterTree,
@@ -547,6 +548,12 @@ mountLab(
       <RevealTreeRows />
     </LabSection>
     <LabSection
+      title="Item actions and context menus on virtualized rows"
+      description="Select a row, then press Enter or double-click to open it. Right-click, hold a touch, or use Shift+F10 or the Context Menu key for that row’s menu. Volume 2 is disabled."
+    >
+      <RowActionsTree />
+    </LabSection>
+    <LabSection
       title="Virtualized with taller rows"
       description="rowHeight sets a virtualized tree's row height, 44 pixels here, past the 40 of the lg size; arrows and Page Down move focus through rows mounted as they scroll into view."
     >
@@ -614,6 +621,12 @@ mountLab(
       description="Opening a region loads its towns in their given order. South fails the first time: its row shows why, with a retry. East waits until Finish East's loads: open it, remove it and restore it while it waits, and opening it again asks again (the count goes up) instead of waiting on the forgotten load."
     >
       <LoadingTree />
+    </LabSection>
+    <LabSection
+      title="Refreshing branches"
+      description="Expand a branch to refresh its list. Select a list and refresh again to keep the selection as its number changes. Closing the branch cancels a pending refresh."
+    >
+      <RefreshTree />
     </LabSection>
     <LabSection
       title="Nested filtering and selection"

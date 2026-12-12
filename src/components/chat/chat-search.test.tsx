@@ -49,6 +49,15 @@ describe('Chat search', () => {
     expect(article('s3')).toHaveAttribute('data-highlighted', 'true');
   });
 
+  it('UIC-CHAT-1.12 closes onto the search button when the match is in an inert transcript', async () => {
+    const { user } = renderChat({ messages: notes, showSearch: true, isTranscriptInert: true });
+    const toggle = screen.getByRole('button', { name: 'Search this conversation' });
+    await user.click(toggle);
+    await waitFor(() => expect(findBox()).toHaveFocus());
+    await user.keyboard('which{Escape}');
+    expect(toggle).toHaveFocus();
+  });
+
   it('UIC-CHAT-5.3 closes onto the current match, or the search button without one', async () => {
     const { user, container } = renderChat({ messages: notes, showSearch: true });
     const toggle = screen.getByRole('button', { name: 'Search this conversation' });

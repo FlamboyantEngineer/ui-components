@@ -159,7 +159,8 @@ describe('Tree primitive keys', () => {
     await user.click(
       within(row('Text branch')).getByRole('button', { name: 'Expand Text branch' }),
     );
-    expect(onLoadChildren).toHaveBeenNthCalledWith(1, items[0]);
-    expect(onLoadChildren).toHaveBeenNthCalledWith(2, items[1]);
+    const request = { reason: 'initial', signal: expect.any(AbortSignal) };
+    expect(onLoadChildren).toHaveBeenNthCalledWith(1, items[0], request);
+    expect(onLoadChildren).toHaveBeenNthCalledWith(2, items[1], request);
   });
 });

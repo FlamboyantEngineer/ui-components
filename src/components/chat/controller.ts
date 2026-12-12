@@ -6,6 +6,7 @@ export type {
   ChatMessagesUpdate,
   ChatQuestionResponse,
   ChatQueuedMessage,
+  ChatQueueOperation,
   ChatReaderResponse,
   ChatRequestTarget,
   ChatSendContext,

@@ -84,7 +84,13 @@ function loadOlderNearTop(runtime: TranscriptRuntime, settings: TranscriptSettin
 export function noteSeen(runtime: TranscriptRuntime, settings: TranscriptSettings, key: string) {
   const index = runtime.indexOf.get(key);
   const newest = runtime.readKey === null ? undefined : runtime.indexOf.get(runtime.readKey);
-  if (!settings.onRead || index === undefined || (newest !== undefined && index <= newest)) return;
+  if (
+    settings.isInert ||
+    !settings.onRead ||
+    index === undefined ||
+    (newest !== undefined && index <= newest)
+  )
+    return;
   runtime.readKey = key;
   const onRead = settings.onRead;
   clearTimeout(runtime.timers.get('read'));
@@ -116,7 +122,13 @@ export function syncWithScroll(runtime: TranscriptRuntime, settings: TranscriptS
   updateWindow(runtime, settings);
   updateUi(runtime, settings);
   loadOlderNearTop(runtime, settings);
-  noteNewestInView(runtime, settings);
+  if (settings.isInert) {
+    // An obscured message cannot finish a read delay, nor can a page key take back focus.
+    for (const timer of runtime.timers.values()) clearTimeout(timer);
+    runtime.timers.clear();
+    runtime.readKey = runtime.reportedKey;
+    runtime.isPaging = false;
+  } else noteNewestInView(runtime, settings);
 }
 
 /** After Page Up or Page Down scrolled the view natively, focuses the message now at the top. */

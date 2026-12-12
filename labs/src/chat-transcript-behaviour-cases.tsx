@@ -7,6 +7,8 @@ import {
   ChatUnreadDivider,
 } from '../../src/components/chat-transcript/index.js';
 import { CopyButton } from '../../src/components/copy-button/copy-button.js';
+import { Stack } from '../../src/components/layout/layout.js';
+import { LoadingCard } from '../../src/components/loading-overlay/loading-overlay.js';
 import { MessageComposer } from '../../src/components/message-composer/message-composer.js';
 import {
   AnnouncementEcho,
@@ -31,7 +33,7 @@ const keys: ReadonlyArray<[string, string]> = [
 
 /** The keyboard model on a conversation whose messages hold links and buttons. */
 function KeyboardCase() {
-  const composer = useRef<HTMLDivElement>(null);
+  const composer = useRef<HTMLTextAreaElement>(null);
   return (
     <>
       <dl>
@@ -46,7 +48,7 @@ function KeyboardCase() {
         <ChatTranscript
           aria-label="Keyboard conversation"
           data-lab-transcript="keyboard"
-          onEscape={() => composer.current?.querySelector('textarea')?.focus()}
+          onEscape={() => composer.current?.focus()}
         >
           <ChatMessage id="k1" origin="sent" author={reader}>
             Can you plan a day on the island?
@@ -73,9 +75,7 @@ function KeyboardCase() {
           </ChatMessage>
         </ChatTranscript>
       </div>
-      <div ref={composer}>
-        <MessageComposer aria-label="Message the planner" />
-      </div>
+      <MessageComposer ref={composer} aria-label="Message the planner" />
     </>
   );
 }
@@ -202,14 +202,27 @@ function HighlightCase() {
 function UnreadCase() {
   const chat = useSimulatedChat('unread', () => sampleMessages('unread', 0, 40));
   const [readUpTo, setReadUpTo] = useState('');
+  const [waiting, setWaiting] = useState(false);
   return (
     <AnnouncementEcho name="unread">
+      <Button size="sm" onPress={() => setWaiting(true)}>
+        Check departures
+      </Button>
       <div style={{ height: 260 }}>
         <ChatTranscript
           aria-label="Unread conversation"
           data-lab-transcript="unread"
           firstUnreadId="unread-m29"
           onRead={setReadUpTo}
+          isTranscriptInert={waiting}
+          transcriptOverlay={
+            waiting && (
+              <Stack space="sm">
+                <LoadingCard label="Checking departures…" />
+                <Button onPress={() => setWaiting(false)}>Stop checking</Button>
+              </Stack>
+            )
+          }
         >
           {chat.messages.map((message) => (
             <Fragment key={message.id}>
@@ -266,7 +279,7 @@ export function ChatTranscriptBehaviourCases() {
       </LabSection>
       <LabSection
         title="Unread messages"
-        description="Twelve messages are unread: the bar above jumps to the first. Scroll up and receive messages to see them counted on the jump button. The transcript reports the newest message read."
+        description="Twelve messages are unread: the bar above jumps to the first. Scroll up and receive messages to see them counted on the jump button. Choose Check departures to suspend the log, then receive a message and stop checking to see the updated count."
       >
         <UnreadCase />
       </LabSection>

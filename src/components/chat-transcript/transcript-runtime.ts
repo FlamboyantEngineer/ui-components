@@ -25,6 +25,7 @@ export interface TranscriptUi {
 export interface TranscriptSettings {
   scrollMode: ChatTranscriptScrollMode;
   virtualized: boolean;
+  isInert: boolean;
   hasOlder: boolean;
   isLoadingOlder: boolean;
   onLoadOlder?: (() => void) | undefined;
@@ -172,8 +173,10 @@ export function publishView(runtime: TranscriptRuntime, settings: TranscriptSett
   const active = runtime.activeKey;
   const positions = new Map(keys.map((key, index) => [key, index + 1]));
   const highlighted = resolveMessageKey(runtime, settings.highlightedMessageId) ?? null;
+  const tabStopKey =
+    active !== null && positions.has(active) ? active : findLastMessageKey(runtime);
   runtime.registry.view.set({
-    tabStopKey: active !== null && positions.has(active) ? active : findLastMessageKey(runtime),
+    tabStopKey: settings.isInert ? null : tabStopKey,
     highlightedKey: highlighted !== null && positions.has(highlighted) ? highlighted : null,
     positions,
     setSize: settings.hasOlder ? -1 : keys.length,

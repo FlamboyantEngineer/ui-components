@@ -33,3 +33,37 @@ A source editor keeps the active address, raw draft and committed value together
 [Additional editor guidance](WIDGET-COMPOSITIONS.md) covers time representation, source insertion and CSV destination decisions. [Workflow compositions](../labs/composition-workflows.html) show identity, page regions, counted filters and actions using the same controls and reference stylesheet.
 
 For an application skip link, wrap a `Link` to the focusable main region in `VisuallyHidden isFocusable revealPlacement="overlay"`. The shared reference stylesheet reveals its chip at the viewport's logical start without shifting the header or main content. The default `revealPlacement="flow"` remains useful when revealed content should occupy space. `FrameComposition` in [workflow recipes](../labs/src/composition-workflows-display.tsx) shows the complete page regions and skip target.
+
+## Tabs in a sized pane
+
+A tab strip above a long panel used to need a wrapper and custom rules for flex sizing, padding and overflow. Give a parent a definite height and use `<Tabs layout="fill">` with the reference stylesheet. The panel can scroll or hold a full-height viewer with its own scroll surface. Custom stylesheets can select `[data-layout="fill"]` on the root.
+
+The host previously had to build bulk actions in `getMenuItems` and calculate which tabs could close. Now one handler receives the gesture and every affected key, including tabs in overflow.
+
+```tsx
+<Tabs layout="fill">
+  <TabsList
+    aria-label="Open sections"
+    onRemoveTabs={({ keys }) => setPages((open) => open.filter((page) => !keys.includes(page.id)))}
+  >
+    {pages.map((page) => (
+      <TabsTrigger
+        key={page.id}
+        id={page.id}
+        isPinned={page.pinned}
+        isRemovable={page.canClose}
+        isDisabled={page.disabled}
+      >
+        {page.title}
+      </TabsTrigger>
+    ))}
+  </TabsList>
+  {pages.map((page) => (
+    <TabsContent key={page.id} id={page.id}>
+      {page.content}
+    </TabsContent>
+  ))}
+</Tabs>
+```
+
+Each request also gives the initiating tab's `key` and the operation `type` (`close`, `close-others` or `close-all`). Use `onRemove` alone for single-key removal. Passing `onRemoveTabs` routes all closing gestures to that handler, including the close mark and Delete. The host can decline a request by leaving the collection unchanged. Try the [interactive example](../labs/src/tabs-fill.tsx) in the [Tabs lab](../labs/tabs.html).

@@ -182,7 +182,7 @@ function HostDemo() {
             }}
             allowsReply
             onSendError={host.onSendError}
-            onCopy={() => undefined}
+            allowsCopy
           />
         </UiProvider>
       </div>

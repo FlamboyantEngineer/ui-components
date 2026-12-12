@@ -155,7 +155,7 @@ function LongDemo() {
           showSearch
           title="Trip planner"
           virtualized={isWhole ? false : undefined}
-          onCopy={() => undefined}
+          allowsCopy
         />
       </div>
       <p data-lab-mounted="working-session">

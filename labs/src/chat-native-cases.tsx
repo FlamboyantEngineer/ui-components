@@ -6,6 +6,7 @@ import {
   ChatModelPicker,
   type ChatOutgoingMessage,
   type ChatQueuedMessage,
+  type ChatQueueOperation,
 } from '../../src/components/chat/index.js';
 import { Checkbox } from '../../src/components/checkbox/checkbox.js';
 import { LoadingRegion } from '../../src/components/loading-overlay/loading-overlay.js';
@@ -13,7 +14,19 @@ import { nativeMessages, retainChatSnapshot } from './chat-native-samples.js';
 import { assistantPeople, readerId } from './chat-samples.js';
 import { LabSection } from './chrome/index.js';
 
+function describeQueueOperation(operation: ChatQueueOperation) {
+  switch (operation.type) {
+    case 'edit':
+      return `Saved ${operation.id} with ${operation.tokens.length} tokens and ${operation.attachments.length} files`;
+    case 'remove':
+      return `Removed ${operation.id}`;
+    case 'reorder':
+      return `New order · ${operation.ids.join(' → ')}`;
+  }
+}
+
 function NativeDemo() {
+  const [lastChange, setLastChange] = useState('Edit, remove or reorder a queued message');
   const [messages, setMessages] = useState(nativeMessages);
   const [queue, setQueue] = useState<readonly ChatQueuedMessage[]>([
     {
@@ -101,7 +114,10 @@ function NativeDemo() {
             deliveryPresentation="fade"
             isPending
             queue={queue}
-            onQueueChange={setQueue}
+            onQueueChange={(next, operation) => {
+              setLastChange(describeQueueOperation(operation));
+              setQueue(next);
+            }}
             onSend={(message) =>
               setQueue((current) => [
                 ...current,
@@ -126,6 +142,7 @@ function NativeDemo() {
           />
         </LoadingRegion>
       </div>
+      <output data-lab-output="queue-operation">{lastChange}</output>
     </div>
   );
 }

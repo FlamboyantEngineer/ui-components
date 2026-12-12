@@ -1,6 +1,6 @@
 'use client';
 
-import { type ReactNode, type RefObject, useRef, useState } from 'react';
+import { type ReactNode, type RefObject, useRef } from 'react';
 import { ChevronLeftGlyph, ChevronRightGlyph } from '../../core/glyphs.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, mediaStrings } from '../../core/strings/index.js';
@@ -47,12 +47,27 @@ function MediaImage({
   stage,
   request,
   viewportRef,
-  canvasRef,
-}: Pick<MediaStageProps, 'item' | 'zoom' | 'rotation' | 'request' | 'viewportRef'> & {
+  onWheelStep,
+}: Pick<
+  MediaStageProps,
+  'item' | 'zoom' | 'rotation' | 'request' | 'viewportRef' | 'onWheelStep'
+> & {
   stage: MediaSize | null;
-  canvasRef: RefObject<HTMLDivElement | null>;
 }) {
-  const [natural, setNatural] = useState<MediaSize | null>(null);
+  const canvasRef = useRef<HTMLDivElement>(null);
+  const saveCentre = useZoomViewport({
+    viewportRef,
+    canvasRef,
+    zoom,
+    onStep: onWheelStep,
+    isReady: request.status === 'loaded',
+  });
+  const { natural } = request;
+  const settle = (size: MediaSize | null) => {
+    // Capture the old geometry before a smaller canvas or a failure can clamp the scroll.
+    if (natural && request.status === 'loading') saveCentre();
+    request.settle(request.id, size);
+  };
   const layout = natural && stage ? layoutMedia({ natural, stage, zoom, rotation }) : null;
   if (request.status === 'failed') {
     return (
@@ -67,20 +82,16 @@ function MediaImage({
   }
   const image = (
     <img
+      key={request.id}
       {...hooks.slot('image')}
       src={item.src}
       alt={item.alt ?? item.name}
       onLoad={(event) => {
         const { naturalWidth: width, naturalHeight: height } = event.currentTarget;
         // A response that decodes to nothing is no image.
-        if (width === 0 && height === 0) {
-          request.settle(request.id, 'failed');
-          return;
-        }
-        setNatural({ width, height });
-        request.settle(request.id, 'loaded');
+        settle(width > 0 && height > 0 ? { width, height } : null);
       }}
-      onError={() => request.settle(request.id, 'failed')}
+      onError={() => settle(null)}
       style={
         layout
           ? {
@@ -157,15 +168,6 @@ export function MediaStage(props: MediaStageProps) {
   // smaller image drops them, regrows and brings them back, frame after frame.
   const stage = useElementSize(viewportRef, { box: 'scrollbar-free' });
   const isImage = isImageItem(item);
-  const canvasRef = useRef<HTMLDivElement>(null);
-  useZoomViewport({
-    viewportRef,
-    canvasRef,
-    zoom: props.zoom,
-    // The caller's rendering of another file keeps the wheel for itself.
-    onStep: isImage ? props.onWheelStep : undefined,
-    isReady: request.status === 'loaded',
-  });
   const custom = isImage ? null : props.renderItem?.(item);
   return (
     <div {...hooks.slot('stage', { kind: isImage ? 'image' : 'file', status: request.status })}>
@@ -187,16 +189,16 @@ export function MediaStage(props: MediaStageProps) {
         tabIndex={0}
       >
         {isImage ? (
-          // One image per request, so a retry or a new URL starts from nothing.
+          // Keep the canvas per item. Only the image itself belongs to one request.
           <MediaImage
-            key={request.id}
+            key={toKeyIdentity(item.id)}
             item={item}
             zoom={props.zoom}
             rotation={props.rotation}
             stage={stage}
             request={request}
             viewportRef={viewportRef}
-            canvasRef={canvasRef}
+            onWheelStep={props.onWheelStep}
           />
         ) : isEmptyNode(custom) ? (
           <MediaFallback item={item} />

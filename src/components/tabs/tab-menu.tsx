@@ -15,6 +15,7 @@ import {
   ArrowLeftGlyph,
   ArrowRightGlyph,
   ArrowUpGlyph,
+  CloseGlyph,
   CopyGlyph,
   DeleteGlyph,
   EditGlyph,
@@ -33,6 +34,7 @@ import type { IconSource } from '../icon/icon.js';
 import { joinMenuGroups, type MenuEntry, type MenuItemEntry } from '../menu/menu.js';
 import { type MenuActionIcons, resolveActionIcon } from '../menu/menu-action-icons.js';
 import { isTabAvailable, type TabListModel, type TabsShared } from './tab-actions.js';
+import type { TabRemoval, TabRemovalActions } from './tab-removal.js';
 import type { TabRename } from './tab-rename.js';
 import { stepTabMove, type TabReorder } from './tab-reorder.js';
 
@@ -40,7 +42,8 @@ import { stepTabMove, type TabReorder } from './tab-reorder.js';
 export type TabMenuItems = (key: Key, standard: readonly MenuEntry[]) => readonly MenuEntry[];
 
 /** The standard actions of a tab's menu. */
-export type TabMenuAction = 'rename' | 'duplicate' | 'move-backward' | 'move-forward' | 'delete';
+export type TabMenuAction =
+  'rename' | 'duplicate' | 'move-backward' | 'move-forward' | 'delete' | TabRemoval['type'];
 
 /** Icons for a tab menu's standard actions, by action; `null` removes an action's own icon. */
 export type TabMenuIcons = MenuActionIcons<TabMenuAction>;
@@ -48,7 +51,7 @@ export type TabMenuIcons = MenuActionIcons<TabMenuAction>;
 /** A list's tab menu, shared with its tabs. */
 export interface TabMenu {
   controller: MenuController;
-  /** Whether a tab has a menu: the owner lists its entries. */
+  /** Whether the list offers standard close actions or the owner lists entries. */
   isEnabled: boolean;
   /** The entries of the tab `key`'s menu. */
   getEntries: (key: Key) => readonly MenuEntry[];
@@ -65,7 +68,7 @@ interface TabMenuOptions {
   rename: TabRename | null;
   reorder: TabReorder | null;
   onDuplicate: ((key: Key) => void) | undefined;
-  onRemove: ((key: Key) => void) | undefined;
+  removal: TabRemovalActions | null;
   getMenuItems: TabMenuItems | undefined;
   menuIcons: TabMenuIcons | undefined;
 }
@@ -93,21 +96,21 @@ function findMoveDirections(reorder: TabReorder): [MoveDirection, MoveDirection]
 }
 
 /**
- * The menu entries of the actions a list takes: rename and duplicate, moves, then delete. Each
+ * The menu entries of the actions a list takes: rename and duplicate, moves, then removal. Each
  * action runs with the list's current callbacks and order, and only while its tab is still in the
  * list and enabled.
  */
 function useStandardEntries(options: TabMenuOptions) {
   const strings = useText(commonStrings, contentStrings);
   const latestRef = useLatest(options);
-  const { rename, reorder, onDuplicate, onRemove } = options;
+  const { rename, reorder, onDuplicate, removal } = options;
   return useCallback(
     (key: Key): MenuEntry[] => {
       const act = (run: (current: TabMenuOptions) => void) => () => {
         if (isTabAvailable(latestRef.current.shared, key)) run(latestRef.current);
       };
       // The icons are read when the menu opens, so a caller's inline map keeps the menu stable.
-      const icon = (action: TabMenuAction, glyph: IconSource) =>
+      const icon = (action: TabMenuAction, glyph?: IconSource) =>
         resolveActionIcon(latestRef.current.menuIcons, action, glyph);
       const edits: MenuItemEntry[] = [];
       if (rename) {
@@ -144,36 +147,52 @@ function useStandardEntries(options: TabMenuOptions) {
           });
         });
       }
-      const removal: MenuItemEntry[] = onRemove
-        ? [
-            {
-              id: 'delete',
-              label: strings.delete,
-              icon: icon('delete', DeleteGlyph),
-              tone: 'danger',
-              onAction: act((current) => current.onRemove?.(key)),
-            },
-          ]
-        : [];
-      return joinMenuGroups([edits, moves, removal]);
+      const closing: MenuItemEntry[] = [];
+      if (removal?.bulk) {
+        const labels = {
+          close: strings.close,
+          'close-others': strings.closeOtherTabs,
+          'close-all': strings.closeAllTabs,
+        };
+        for (const id of ['close', 'close-others', 'close-all'] as const) {
+          closing.push({
+            id,
+            label: labels[id],
+            icon: icon(id, id === 'close' ? CloseGlyph : undefined),
+            isDisabled: !removal.canRemove(key, id),
+            onAction: act((current) => current.removal?.remove(key, id)),
+          });
+        }
+      } else if (removal) {
+        closing.push({
+          id: 'delete',
+          label: strings.delete,
+          icon: icon('delete', DeleteGlyph),
+          isDisabled: !removal.canRemove(key),
+          tone: 'danger',
+          onAction: act((current) => current.removal?.remove(key)),
+        });
+      }
+      return joinMenuGroups([edits, moves, closing]);
     },
-    [latestRef, strings, rename, reorder, onDuplicate, onRemove],
+    [latestRef, strings, rename, reorder, onDuplicate, removal],
   );
 }
 
-/**
- * A list's tab menu while the owner lists its entries (`getMenuItems`), the same object while its
- * options are.
- */
+/** The list shares one menu across its tabs while its actions stay the same. */
 export function useTabMenu(options: TabMenuOptions): TabMenu {
   const listStandard = useStandardEntries(options);
   const { getMenuItems, shared } = options;
+  const isEnabled = getMenuItems !== undefined || options.removal?.bulk === true;
   const { menuKey: menuKeyRef } = shared;
   return useMemo<TabMenu>(() => {
-    const getEntries = (key: Key) => getMenuItems?.(key, listStandard(key)) ?? [];
+    const getEntries = (key: Key) => {
+      const standard = listStandard(key);
+      return getMenuItems ? getMenuItems(key, standard) : standard;
+    };
     return {
       controller: shared.controller,
-      isEnabled: getMenuItems !== undefined,
+      isEnabled,
       getEntries,
       showFor: (key) => {
         menuKeyRef.current = key;
@@ -182,7 +201,7 @@ export function useTabMenu(options: TabMenuOptions): TabMenu {
       openKey: () => (shared.controller.isOpen() ? menuKeyRef.current : null),
       isAvailable: (key, state) => isTabAvailable(shared, key, state),
     };
-  }, [getMenuItems, listStandard, shared, menuKeyRef]);
+  }, [getMenuItems, listStandard, shared, menuKeyRef, isEnabled]);
 }
 
 /**

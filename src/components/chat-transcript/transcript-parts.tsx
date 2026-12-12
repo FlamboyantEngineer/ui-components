@@ -2,6 +2,7 @@
 
 import { type ReactNode, useId } from 'react';
 import { ArrowDownGlyph, ArrowUpGlyph } from '../../core/glyphs.js';
+import type { RefProps } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { chatStrings, contentStrings } from '../../core/strings/index.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -12,6 +13,11 @@ import type { TranscriptOrder } from './transcript-heights.js';
 import { transcriptHooks as hooks } from './transcript-hooks.js';
 import type { TranscriptItem } from './transcript-items.js';
 import type { WindowModel } from './transcript-window.js';
+
+interface TranscriptJumpProps extends RefProps<HTMLButtonElement> {
+  count: number;
+  onJump: () => void;
+}
 
 /** One child, telling the message inside which child it is. */
 function renderItem(item: TranscriptItem) {
@@ -56,17 +62,12 @@ export function renderTranscriptItems(
 }
 
 /** The control shown while the reader is away from the bottom, counting what arrived meanwhile. */
-export function TranscriptJumpButton({
-  unseenCount,
-  onJump,
-}: {
-  unseenCount: number;
-  onJump: () => void;
-}) {
+export function TranscriptJumpButton({ ref, count, onJump }: TranscriptJumpProps) {
   const strings = useText(chatStrings, contentStrings);
-  if (unseenCount === 0) {
+  if (count === 0) {
     return (
       <Button
+        ref={ref}
         className={hooks.slotClass('jump')}
         size="sm"
         icon={ArrowDownGlyph}
@@ -77,24 +78,31 @@ export function TranscriptJumpButton({
   }
   return (
     <Button
+      ref={ref}
       className={hooks.slotClass('jump')}
       size="sm"
       startIcon={ArrowDownGlyph}
       onPress={onJump}
     >
-      {strings.newMessageCount(unseenCount)}
+      {strings.newMessageCount(count)}
     </Button>
   );
 }
 
 /** The bar shown while the first unread message is above the view, with a control to jump to it. */
-export function TranscriptUnreadBar({ count, onJump }: { count: number; onJump: () => void }) {
+export function TranscriptUnreadBar({ ref, count, onJump }: TranscriptJumpProps) {
   const strings = useText(chatStrings, contentStrings);
   const countId = useId();
   return (
     <div {...hooks.slot('unread')}>
       <span id={countId}>{strings.unreadMessageCount(count)}</span>
-      <Button size="sm" startIcon={ArrowUpGlyph} aria-describedby={countId} onPress={onJump}>
+      <Button
+        ref={ref}
+        size="sm"
+        startIcon={ArrowUpGlyph}
+        aria-describedby={countId}
+        onPress={onJump}
+      >
         {strings.jumpToUnread}
       </Button>
     </div>

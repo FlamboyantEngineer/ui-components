@@ -609,3 +609,60 @@ for (const unit of ['pixel', 'percent'] as const) {
     await lab.expectAccessible(`[data-lab-demo="${prefix}"]`);
   });
 }
+
+test('UIC-SPLIT-VIEW-1.3 UIC-SPLIT-VIEW-2.8 reflows the mounted panes and fixed tracks with their container', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('split-view');
+  const demo = page.locator('[data-lab-demo="responsive"]');
+  const change = demo.getByRole('checkbox', { name: 'Narrow container' });
+  const bar = demo.getByRole('separator');
+  const note = demo.getByRole('textbox');
+  await note.fill('Pear');
+  const first = demo.getByText('First', { exact: true });
+  const second = demo.getByText('Second', { exact: true });
+  expect((await box(first)).width).toBe(96);
+  await bar.press('ArrowLeft');
+  await expect(bar).toHaveAttribute('aria-valuenow', '30');
+  await change.check();
+  await expect(bar).toHaveAttribute('aria-orientation', 'horizontal');
+  await expect(bar).toHaveAttribute('aria-valuenow', '35');
+  expect((await box(first)).height).toBe(96);
+  await demo.getByRole('checkbox', { name: 'Fix the first pane' }).uncheck();
+  expect((await box(second)).height).toBe(96);
+  await bar.press('ArrowDown');
+  await expect(bar).toHaveAttribute('aria-valuenow', '40');
+  await change.uncheck();
+  await expect(bar).toHaveAttribute('aria-valuenow', '30');
+  expect((await box(second)).width).toBe(96);
+  await expect(note).toHaveValue('Pear');
+  await lab.expectAccessible('[data-lab-demo="responsive"]');
+});
+
+test('UIC-SPLIT-VIEW-2.8 cancels a live drag without saving it to either orientation', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('split-view');
+  const demo = page.locator('[data-lab-demo="responsive"]');
+  const bar = demo.getByRole('separator');
+  await bar.scrollIntoViewIfNeeded();
+  await bar.press('ArrowLeft');
+  const { x, y, width, height } = await box(bar);
+  await page.mouse.move(x + width / 2, y + height / 2);
+  await page.mouse.down();
+  await page.mouse.move(x + 90, y + height / 2, { steps: 3 });
+  await expect(bar).toHaveAttribute('data-resizing', 'true');
+  await expect(bar).not.toHaveAttribute('aria-valuenow', '30');
+  const narrow = demo.getByRole('checkbox', { name: 'Narrow container' });
+  // Change the parent without releasing the pointer captured by the separator.
+  await narrow.focus();
+  await page.keyboard.press('Space');
+  await expect(bar).toHaveAttribute('aria-orientation', 'horizontal');
+  await expect(bar).not.toHaveAttribute('data-resizing');
+  await expect(bar).toHaveAttribute('aria-valuenow', '35');
+  await page.mouse.up();
+  await narrow.uncheck();
+  await expect(bar).toHaveAttribute('aria-valuenow', '30');
+});

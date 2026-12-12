@@ -134,15 +134,24 @@ test.describe('People Picker lab', () => {
     page,
     lab,
   }) => {
+    await page.clock.install();
     await lab.open('people-picker');
     const demo = page.locator('[data-lab-demo="paged-directory"]');
     const log = demo.locator('[data-lab-output="directory-log"] li');
     const input = demo.getByRole('combobox', { name: 'Watchers' });
     await input.scrollIntoViewIfNeeded();
+    // The directory answers after 300 ms. Hold the clock so the first search is still running
+    // when the longer query replaces it, however slowly the runner types.
+    await page.clock.pauseAt(Date.now() + 1000);
     await input.fill('nor');
+    await expect(log.filter({ hasText: 'search "nor"' })).toHaveText(['search "nor" from 0']);
     await input.pressSequentially('th');
+    await expect(input).toHaveValue('north');
+    // Past the 240 ms search delay, before the first search's answer.
+    await page.clock.runFor(250);
+    await expect(log.filter({ hasText: 'aborted' })).toHaveText(['aborted "nor" from 0']);
+    await page.clock.resume();
     await expect(page.getByRole('option', { name: /^Alex North/ })).toBeVisible();
-    await expect(log.filter({ hasText: 'aborted' }).first()).toHaveText('aborted "nor" from 0');
     // The end of the list is in view, so the next page loads.
     await page.locator('.ui-combobox__listbox').evaluate((listbox) => {
       listbox.scrollTop = listbox.scrollHeight;

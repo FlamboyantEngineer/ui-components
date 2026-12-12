@@ -158,10 +158,16 @@ test.describe('Chat native embedded controls', () => {
     await page.keyboard.press('Enter');
     await expect(demo.locator('.ui-chat__queue-item[data-dragging]')).toHaveCount(0);
     await expect(demo.locator('.ui-chat__queue-text').nth(1)).toHaveText('Only in the queue');
+    const operation = demo.locator('[data-lab-output="queue-operation"]');
+    await expect(operation).toHaveText(/^New order · queued-a → queued-\d+-2 → queued-b$/);
     await demo.getByRole('button', { name: 'Actions for queued message 2' }).click();
     await page.getByRole('menuitem', { name: 'Edit queued message 2' }).click();
     await expect(composer).toHaveText('Only in the queue');
-    await page.keyboard.press('Escape');
+    await page.keyboard.press('Enter');
+    await expect(operation).toHaveText(/^Saved queued-\d+-2 with 0 tokens and 0 files$/);
+    await demo.getByRole('button', { name: 'Remove queued message 3' }).click();
+    await expect(operation).toHaveText('Removed queued-b');
+    await expect(demo.getByRole('button', { name: 'Remove queued message 2' })).toBeFocused();
     await expect(async () => {
       const queue = await demo.locator('.ui-chat__queue').boundingBox();
       const input = await demo.locator('.ui-chat__composer').boundingBox();

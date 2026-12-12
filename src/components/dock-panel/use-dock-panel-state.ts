@@ -1,12 +1,33 @@
 'use client';
 
-import type { RefObject } from 'react';
+import { type Ref, type RefObject, useImperativeHandle, useState } from 'react';
 import type { Key } from '../../core/props.js';
 import { isKey } from '../../utils/is-key.js';
 import { booleanCodec, keyCodec } from '../../utils/json-codec.js';
 import { usePersistedValue } from '../../utils/use-persisted-value.js';
 import { useRetainedKey } from '../../utils/use-retained-key.js';
+import type { DockPanelOpenState } from './dock-panel-launchers.js';
 import { type DockPanelSize, useDockPanelSize } from './use-dock-panel-size.js';
+
+export interface DockPanelHandle {
+  /** Selects an enabled pane and reveals it, leaving an already visible pane open. */
+  openPane: (key: Key) => void;
+  /** Selects an enabled pane without changing visibility. */
+  selectPane: (key: Key) => void;
+  /** Reveals the selected pane in the dock or its drawer. */
+  open: () => void;
+  /** Collapses the dock or closes its drawer. */
+  close: () => void;
+  /** Switches the selected pane between open and closed. */
+  toggle: () => void;
+}
+
+interface DockPanelOpenOptions {
+  isOverlay: boolean;
+  isCollapseForced: boolean;
+  enabledKeys: readonly Key[];
+  handleRef?: Ref<DockPanelHandle> | undefined;
+}
 
 interface DockPanelStateOptions {
   rootRef: RefObject<HTMLElement | null>;
@@ -94,4 +115,36 @@ export function useDockPanelState(options: DockPanelStateOptions): DockPanelStat
     isExpanded,
     setExpanded,
   };
+}
+
+/** Launchers, the toggle and external controls share one choice of dock or temporary drawer. */
+export function useDockPanelOpenState(
+  state: DockPanelState,
+  { isOverlay, isCollapseForced, enabledKeys, handleRef }: DockPanelOpenOptions,
+): DockPanelOpenState {
+  const [isDrawerOpen, setDrawerOpen] = useState(false);
+  const selectedKey = isCollapseForced ? null : state.selectedKey;
+  if (isDrawerOpen && (!isOverlay || selectedKey === null)) setDrawerOpen(false);
+  const isOpen = selectedKey !== null && (isOverlay ? isDrawerOpen : state.isExpanded);
+  const setOpen = (next: boolean) => {
+    if (selectedKey === null || next === isOpen) return;
+    if (isOverlay) setDrawerOpen(next);
+    else state.setExpanded(next);
+  };
+  const selectPane = (key: Key) => {
+    if (selectedKey === null || !enabledKeys.includes(key)) return false;
+    state.setSelectedKey(key);
+    return true;
+  };
+  const openPane = (key: Key) => {
+    if (selectPane(key)) setOpen(true);
+  };
+  useImperativeHandle(handleRef, () => ({
+    openPane,
+    selectPane,
+    open: () => setOpen(true),
+    close: () => setOpen(false),
+    toggle: () => setOpen(!isOpen),
+  }));
+  return { selectedKey, isOpen, setOpen, openPane };
 }

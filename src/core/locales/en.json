@@ -179,6 +179,8 @@
   "scrollForward": "Scroll forward",
   "moreItems": "{count, plural, one {# more item} other {# more items}}",
   "addTab": "Add tab",
+  "closeOtherTabs": "Close others",
+  "closeAllTabs": "Close all",
   "panelPanes": "{panel} panes",
   "collapsePanel": "Collapse {panel}",
   "expandPanel": "Expand {panel}",

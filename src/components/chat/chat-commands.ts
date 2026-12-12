@@ -26,6 +26,7 @@ export type ChatEmojiOptions = Pick<
 /** What the commands of a message depend on besides the message. */
 export interface ChatCommandContext {
   handlers: ChatCommandHandlers;
+  allowsCopy?: boolean | undefined;
   currentUserId: string;
   isAssistantChat: boolean;
   participants: ChatParticipantIndex;
@@ -54,9 +55,9 @@ function toReplyCommands(
   const text = readMessageText(message);
   const isAssistant = context.participants.get(message.authorId ?? '')?.kind === 'assistant';
   const commands: ChatMessageCommandProps = {};
-  if (copy && text) {
+  if ((context.allowsCopy ?? copy !== undefined) && text) {
     commands.copyText = text;
-    commands.onCopy = () => copy(id);
+    if (copy) commands.onCopy = () => copy(id);
   }
   if (feedback !== undefined && isAssistant) {
     commands.feedback = message.feedback;

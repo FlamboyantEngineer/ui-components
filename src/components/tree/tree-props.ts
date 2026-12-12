@@ -1,4 +1,4 @@
-import type { KeyboardEvent, ReactNode, Ref } from 'react';
+import type { KeyboardEvent, MouseEvent, ReactNode, Ref } from 'react';
 import type {
   AriaLabellingProps,
   CollectionHandle,
@@ -8,10 +8,24 @@ import type {
 import type { BaseProps, Key, LoadingState, RefProps, Size } from '../../core/props.js';
 import type { TreeMoveItem } from '../../utils/tree-reorder.js';
 import type { IconSource } from '../icon/icon.js';
+import type { MenuEntry } from '../menu/menu.js';
 import type { TreeReorderOptions } from './use-tree-reorder.js';
 
-/** Reveals and focuses a tree's rows by item id (UIC-TREE-9.1). */
-export type TreeHandle = CollectionHandle;
+/** Reveals rows and refreshes branches by the owner's item ids. */
+export interface TreeHandle extends CollectionHandle {
+  /** Requests fresh children without expanding the branch. */
+  reloadChildren: (key: Key) => void;
+  /** Requests fresh children for every expanded branch. */
+  reloadExpanded: () => void;
+}
+
+/** One request to the owner of a tree's children. */
+export interface TreeLoadContext {
+  /** Aborted when the request is no longer current. Check before publishing children. */
+  signal: AbortSignal;
+  /** First visible load, re-expansion, handle request, or a press on Retry. */
+  reason: 'initial' | 'expand' | 'reload' | 'retry';
+}
 
 /** The minimal shape of a tree item: a key unique in the tree, and optional children. */
 export type TreeItemData = TreeMoveItem<unknown>;
@@ -79,6 +93,14 @@ export interface TreeProps<T extends TreeItemData>
   items: readonly T[];
   /** Called with the key of the row the reader activates. */
   onAction?: ((key: Key) => void) | undefined;
+  /** The activated item and row. Use replace selection for click to select and double-click to activate. */
+  onItemActivate?: ((item: T, row: HTMLDivElement) => void) | undefined;
+  /** Sees a row's double-click before activation. Prevent its default to claim it. */
+  onItemDoubleClick?: ((item: T, event: MouseEvent<HTMLDivElement>) => void) | undefined;
+  /** Context menu entries for every row or per item. An empty list leaves the browser's menu. */
+  itemMenu?: readonly MenuEntry[] | ((item: T) => readonly MenuEntry[]) | undefined;
+  /** The chosen entry, its item and the row to anchor a further action to. */
+  onItemMenuAction?: ((key: Key, item: T, row: HTMLDivElement) => void) | undefined;
   /** Plain text for an item: its accessible name and the text typeahead matches. */
   getTextValue: (item: T) => string;
   /**
@@ -93,13 +115,11 @@ export interface TreeProps<T extends TreeItemData>
   hasChildItems?: ((item: T) => boolean) | undefined;
   /** Whether an expanded item's children are loading: a loading row shows below it. */
   isItemPending?: ((item: T) => boolean) | undefined;
-  /**
-   * Loads the children of an expanded item that has some but none loaded, once its loading row is
-   * in view. While a returned promise is pending the row shows as loading; a rejection shows its
-   * message with a retry in the row.
-   */
+  /** Also refresh loaded branches when they expand. Keep hasChildItems true for empty branches. */
+  refreshOnExpand?: boolean | undefined;
+  /** Loads or refreshes a branch. Publish the children through items unless the signal aborted. */
   // oxlint-disable-next-line quality/no-unknown-returns -- the tree awaits a returned promise for its loading state and reads nothing from it; any function the host has fits
-  onLoadChildren?: ((item: T) => unknown) | undefined;
+  onLoadChildren?: ((item: T, context: TreeLoadContext) => unknown) | undefined;
   /** Makes the row itself a link. Navigation goes through the provider's `navigate` when set. */
   getHref?: ((item: T) => string | undefined) | undefined;
   /** The row that is the current page or item: `aria-current` and `data-current`. */
@@ -146,7 +166,7 @@ export interface TreeProps<T extends TreeItemData>
   serverRowCount?: number | undefined;
   /** Row height in pixels for a virtualized tree. Defaults to 28, 32 or 40 by size. */
   rowHeight?: number | undefined;
-  /** Receives the handle that reveals and focuses rows by item id, drawn or not. */
+  /** Receives the handle that reveals and focuses rows and refreshes branches by id. */
   handleRef?: Ref<TreeHandle> | undefined;
   /** Draws a selection checkbox in each row while the tree selects. */
   checkboxSelection?: boolean | undefined;

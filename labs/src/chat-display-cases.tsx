@@ -189,7 +189,7 @@ function DisplayDemo() {
           showsEveryTime={showsEveryTime}
           sentVariant={sentBubble ? 'bubble' : 'plain'}
           receivedVariant={receivedBubble ? 'bubble' : 'plain'}
-          onCopy={() => undefined}
+          allowsCopy
         />
       </div>
     </Stack>

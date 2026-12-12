@@ -10,6 +10,7 @@ import { Button as AriaButton } from '../../primitives/index.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { isShallowEqual } from '../../utils/is-shallow-equal.js';
 import { keepControlFocusReturn } from '../../utils/keep-control-focus-return.js';
+import { useFocusHandover } from '../../utils/use-focus-handover.js';
 import { Checkbox } from '../checkbox/checkbox.js';
 import { DragHandle } from '../drag-handle/drag-handle.js';
 import { useExpandGlyph } from '../expand-toggle/expand-toggle.js';
@@ -87,11 +88,15 @@ function TreeRowLabel<T extends TreeItemData>(props: {
 /** Why loading a branch's children failed, with a retry, in the row. */
 function TreeLoadError<T>({ store, itemKey }: { store: TreeRowStore<T>; itemKey: Key }) {
   const error = useTreeRowState(store, (states) => states.loads?.errorOf(itemKey) ?? null);
+  const ref = useFocusHandover<HTMLDivElement>((parent) =>
+    parent?.closest<HTMLElement>('[role="row"]'),
+  );
   if (!error) return null;
   return (
     <InlineError
+      ref={ref}
       className={hooks.slotClass('load-error')}
-      onRetry={() => store.read().loads?.load(itemKey)}
+      onRetry={() => store.read().loads?.load(itemKey, 'retry')}
     >
       {error}
     </InlineError>

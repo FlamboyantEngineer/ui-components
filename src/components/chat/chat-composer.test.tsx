@@ -304,12 +304,12 @@ describe('Chat composer', () => {
     );
     await waitFor(() => expect(box()).toHaveFocus());
     await user.keyboard(' Soup{Enter}');
-    expect(onQueueChange).toHaveBeenLastCalledWith([
-      { ...queue[0], text: 'And lunch? Soup', tokens: [] },
-      queue[1],
-    ]);
+    expect(onQueueChange).toHaveBeenLastCalledWith(
+      [{ ...queue[0], text: 'And lunch? Soup', tokens: [] }, queue[1]],
+      { type: 'edit', id: 'q1', text: 'And lunch? Soup', tokens: [], attachments: [] },
+    );
     await user.click(screen.getByRole('button', { name: 'Remove queued message 2' }));
-    expect(onQueueChange).toHaveBeenLastCalledWith([queue[0]]);
+    expect(onQueueChange).toHaveBeenLastCalledWith([queue[0]], { type: 'remove', id: 'q2' });
   });
 
   it('UIC-CHAT-3.4 ends the edit of a queued message that leaves the queue and sends as usual', async () => {
@@ -351,7 +351,7 @@ describe('Chat composer', () => {
       'Editing a queued message',
     );
     await user.click(screen.getByRole('button', { name: 'Remove queued message 1' }));
-    expect(onQueueChange).toHaveBeenLastCalledWith([]);
+    expect(onQueueChange).toHaveBeenLastCalledWith([], { type: 'remove', id: 'q1' });
     expect(container.querySelector('.ui-chat__banner')).toBeNull();
     expect(container.querySelector('.ui-chat__queue-item')).not.toHaveAttribute('data-editing');
     await user.click(box());
@@ -494,10 +494,10 @@ describe('Chat composer', () => {
     await user.click(screen.getByRole('menuitem', { name: 'Edit queued message 1' }));
     await waitFor(() => expect(box()).toHaveFocus());
     await user.keyboard(' Left?{Enter}');
-    expect(onQueueChange).toHaveBeenLastCalledWith([
-      { ...queue[0], text: 'Which way? Left?', tokens: [] },
-      queue[1],
-    ]);
+    expect(onQueueChange).toHaveBeenLastCalledWith(
+      [{ ...queue[0], text: 'Which way? Left?', tokens: [] }, queue[1]],
+      { type: 'edit', id: 'q1', text: 'Which way? Left?', tokens: [], attachments: [photo] },
+    );
   });
 
   it('UIC-CHAT-3.4 keeps focus in the queue as messages are removed, then moves it to the composer', async () => {

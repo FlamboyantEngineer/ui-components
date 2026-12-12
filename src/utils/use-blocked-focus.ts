@@ -1,14 +1,10 @@
 'use client';
 
-// Keyboard focus around content that turns inert while its region loads.
+// Keyboard focus around content that turns inert.
 
 import { type RefObject, useCallback, useLayoutEffect } from 'react';
-import {
-  containsComposed,
-  getComposedActiveElement,
-  isFocusLost,
-} from '../../utils/focus-target.js';
-import { isHTMLElement } from '../../utils/is-element.js';
+import { containsComposed, getComposedActiveElement, isFocusLost } from './focus-target.js';
+import { isHTMLElement } from './is-element.js';
 
 interface BlockedFocusOptions {
   /** The region's root, which holds focus while the content is blocked. */
@@ -68,7 +64,7 @@ function handOver(root: HTMLElement, target: HTMLElement) {
  * Nested regions keep that chain whatever order their loads end in. Focus is read in the region's
  * own tree and followed into shadow roots, so a region in a shadow root, or an element inside a
  * shadow host in the content, is found and returned to. Returns the region's `holdFocus`
- * ([`LoadingBoundary`](../../core/loading-boundary.tsx)): focus outside the content, such as in a
+ * ([`LoadingBoundary`](../core/loading-boundary.tsx)): focus outside the content, such as in a
  * menu the content opened, moves to the root and returns to `target` once blocking ends.
  */
 export function useBlockedFocus({

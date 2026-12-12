@@ -94,15 +94,24 @@ const noChange: TranscriptChange = { isReset: false, arrivals: [], older: [] };
 /** What a commit's pass reads besides the keys and window. */
 function readPassSettings(settings: TranscriptSettings) {
   const { scrollMode, highlightedMessageId, hasOlder, isLoadingOlder, firstUnreadId } = settings;
-  const { virtualized } = settings;
-  return { scrollMode, highlightedMessageId, hasOlder, isLoadingOlder, firstUnreadId, virtualized };
+  const { virtualized, isInert } = settings;
+  return {
+    scrollMode,
+    highlightedMessageId,
+    hasOlder,
+    isLoadingOlder,
+    firstUnreadId,
+    virtualized,
+    isInert,
+  };
 }
 
 /** Focuses the message a focus request waited on, once a commit mounted it. */
 function flushPendingFocus(runtime: TranscriptRuntime, settings: TranscriptSettings) {
   const pending = runtime.pendingFocus;
   runtime.pendingFocus = null;
-  if (pending && runtime.registry.element(pending.key)) focusMessage(runtime, settings, pending);
+  if (pending && !settings.isInert && runtime.registry.element(pending.key))
+    focusMessage(runtime, settings, pending);
 }
 
 /** Records what a commit rendered, for the next commit to compare with. */
@@ -154,7 +163,7 @@ function useCommit(
     if (!applyArrivals(runtime, settings, change.arrivals)) runtime.keeper.settle();
     countUnseen(runtime, change.arrivals);
     noteOlder(runtime, settings, change.older);
-    applyHighlight(runtime, settings);
+    if (!settings.isInert) applyHighlight(runtime, settings);
     flushPendingFocus(runtime, settings);
     syncWithScroll(runtime, settings);
     // Arrivals must register and be measured in the DOM before their temporary mounts release.
@@ -252,7 +261,7 @@ export function useTranscript({ children, ...options }: TranscriptOptions): Tran
       ),
     [runtime, keys, parts],
   );
-  const announcer = useTranscriptAnnouncer(strings);
+  const announcer = useTranscriptAnnouncer(strings, options.isInert);
   const [ui, setUi] = useState(initialUi);
   const [range, setRange] = useState<WindowRange | null>(null);
   // A transcript that turns virtualized keeps every child through one commit, which measures them:

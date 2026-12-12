@@ -19,6 +19,9 @@ import { reportsSelection, useSteadyTabListState } from './tab-selection.js';
 
 export type TabsSize = Extract<Size, 'sm' | 'md' | 'lg'>;
 
+/** `fill` gives the unpadded panel the remaining space in a sized container. */
+export type TabsLayout = 'content' | 'fill';
+
 /** `automatic` selects a tab when focus reaches it; `manual` waits for Space or Enter. */
 export type TabsKeyboardActivation = 'automatic' | 'manual';
 
@@ -54,6 +57,8 @@ export interface TabsProps extends BaseProps, RefProps<HTMLDivElement> {
   orientation?: Orientation | undefined;
   /** Whether focus alone selects a tab. Defaults to `automatic`. */
   keyboardActivation?: TabsKeyboardActivation | undefined;
+  /** Sizes panels by their content (default) or fills the available space with a scrolling panel. */
+  layout?: TabsLayout | undefined;
   /** Tab block size. Defaults to `md`. */
   size?: TabsSize | undefined;
   /** The `TabsList` and the `TabsContent`s. */
@@ -139,6 +144,7 @@ function SteadyTabListState({ children }: { children: ReactNode }) {
  */
 export function Tabs({
   size = 'md',
+  layout = 'content',
   className,
   persistKey,
   selectedKey,
@@ -175,7 +181,7 @@ export function Tabs({
         defaultSelectedKey={toCollectionItemKey(selection.defaultSelectedKey)}
         onSelectionChange={(key) => selection.onSelectionChange?.(fromCollectionKey(key))}
         disabledKeys={disabledKeys}
-        {...hooks.root({ className, props: rest, data: { size } })}
+        {...hooks.root({ className, props: rest, data: { size, layout } })}
       >
         <SteadyTabListState>{rest.children}</SteadyTabListState>
       </AriaTabs>
@@ -202,6 +208,7 @@ export type {
   TabMenuItems,
   TabMove,
   TabNameValidate,
+  TabRemoval,
   TabsListOverflow,
   TabsListProps,
   TabsListRenderState,

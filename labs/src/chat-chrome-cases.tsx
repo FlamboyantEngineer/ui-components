@@ -10,6 +10,8 @@ import {
   type ChatMessageData,
   type ChatParticipant,
 } from '../../src/components/chat/index.js';
+import { Stack } from '../../src/components/layout/layout.js';
+import { LoadingCard } from '../../src/components/loading-overlay/loading-overlay.js';
 import { usePeopleHost } from './chat-people-host.js';
 import { ana, ben, getLabNow, mia, reader, readerId, textMessage } from './chat-samples.js';
 import { LabSection } from './chrome/index.js';
@@ -107,6 +109,7 @@ function toListRow(conversation: LabConversation): ChatConversation {
 function ConversationChat({ conversation }: { conversation: LabConversation }) {
   const host = usePeopleHost({ initialMessages: conversation.messages });
   const [isMuted, setMuted] = useState(false);
+  const [checking, setChecking] = useState(false);
   return (
     <Chat
       {...host}
@@ -116,10 +119,25 @@ function ConversationChat({ conversation }: { conversation: LabConversation }) {
       title={conversation.title}
       getNow={getLabNow}
       showSearch
+      allowsCopy
       headerActions={
-        <Button size="sm" variant="ghost" isSelected={isMuted} onChange={setMuted}>
-          {isMuted ? 'Muted' : 'Mute'}
-        </Button>
+        <>
+          <Button size="sm" variant="ghost" isSelected={isMuted} onChange={setMuted}>
+            {isMuted ? 'Muted' : 'Mute'}
+          </Button>
+          <Button size="sm" onPress={() => setChecking(true)}>
+            Check route
+          </Button>
+        </>
+      }
+      isTranscriptInert={checking}
+      transcriptOverlay={
+        checking && (
+          <Stack space="sm">
+            <LoadingCard label="Checking the route…" />
+            <Button onPress={() => setChecking(false)}>Stop checking</Button>
+          </Stack>
+        )
       }
     />
   );
@@ -153,7 +171,7 @@ export function ChatChromeCases() {
   return (
     <LabSection
       title="Header, search and conversation list"
-      description="The header shows the other participants with their presence (one avatar, or a stack that lists everyone), the title, who is typing, the search button and the host's controls (Mute). The search marks the matches in the messages and steps through them. The ChatList beside the chat switches conversations; each keeps its own draft in the composer."
+      description="Copy a message with the built-in action. Check route suspends the transcript while you can still mute the conversation, type or stop the check. The search marks the matches in the messages and steps through them. The ChatList beside the chat switches conversations; each keeps its own draft in the composer."
     >
       <ChromeDemo />
     </LabSection>

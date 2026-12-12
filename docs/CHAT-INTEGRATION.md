@@ -28,9 +28,33 @@ The reference stylesheet supports a bounded flex-column panel containing `Loadin
 </LoadingRegion>
 ```
 
-Omitting `thinkingIcon` uses the default spinner, `null` makes the thinking line text only, and a supplied nonempty node replaces the spinner. Status text, announcements and busy state are independent of that decoration. `ChatHeader.showIdentity` controls the same identity when composing a header separately. Message avatars remain governed by `showAvatars`.
+Omitting `thinkingIcon` shows text alone while thinking and adds a spinner while writing. Pass `true` to show the spinner in both states, `null` to hide it or a custom node to replace it. Status text, announcements and busy state are independent of that decoration. `ChatHeader.showIdentity` controls the same identity when composing a header separately. Message avatars remain governed by `showAvatars`.
 
 `deliveryPresentation: 'label' | 'fade'` defaults to label. Fade dims the content of a sent message with `delivery: 'sending'` and keeps its Sending label visually hidden for assistive technology. The host owns delivery state; update it to sent, delivered, read or failed when the transport settles. The normal appearance and error/retry controls return on settlement. Composer acceptance progress and message delivery are distinct states.
+
+## Transcript overlay and Copy
+
+`Chat` and `ChatTranscript` accept the same overlay props. A waiting card can sit above the messages without a portal or manual updates to `inert`. Give the status its own accessible text, separate from the controls. Use `LoadingCard` for a progress indicator or `LoadingOverlay` for a cover with no custom controls.
+
+```tsx
+<Chat
+  {...conversation}
+  isTranscriptInert={waiting}
+  transcriptOverlay={
+    waiting && (
+      <section aria-label="Availability check">
+        <p role="status">Checking departures…</p>
+        <Button onPress={stop}>Stop</Button>
+      </section>
+    )
+  }
+  allowsCopy
+/>
+```
+
+The composer and header remain usable. An inert transcript hides its jump buttons, pauses read receipts and groups new message announcements until the reader can interact again. Leave `isTranscriptInert` off for a nonblocking overlay. The reference sheet positions `.ui-chat-transcript__overlay` over the transcript. A custom stylesheet can use a relatively positioned transcript root and an absolutely positioned overlay with `inset: 0`.
+
+Use `<Chat {...conversation} allowsCopy />` for the built-in clipboard action without an empty `onCopy` handler. A supplied `onCopy` still enables Copy and receives the message ID after success. Set `allowsCopy={false}` to hide it even when a listener is supplied.
 
 ## Standalone results
 
@@ -55,11 +79,7 @@ Full Chat renders the row directly and retains the reader's expansion by convers
 ## Immediate replies and hints
 
 ```ts
-onSendNow?: (
-  text: string,
-  tokens?: readonly ChatTextToken[],
-  replyTo?: string,
-) => void | Promise<unknown>;
+onSendNow?: (message: ChatOutgoingMessage) => void | Promise<unknown>;
 
 interface ChatComposerHint {
   action: 'send' | 'queue' | 'steer' | 'save';
@@ -76,7 +96,7 @@ An active quote reaches `onSendNow` through both the immediate chord and automat
 ```tsx
 <Chat
   {...conversation}
-  onSendNow={(text, tokens, replyTo) => transport.acceptImmediate({ text, tokens, replyTo })}
+  onSendNow={(message) => transport.acceptImmediate(message)}
   placeholder={(hint) => `${emptyDraftLabel} · ${hint.text}`}
 />
 ```
@@ -85,7 +105,38 @@ The hint uses the resolved send options, pending/automatic steering and edit mod
 
 ## Queue ownership
 
-`queue` is separate from `messages`. While pending, admit ordinary submissions directly to the host queue; append them to the transcript only when they are dispatched. `useChatController` already does this without a transient transcript insert. `onQueueChange` receives the full list when it is reordered, edited or a row is deleted. Preserve IDs, tokens, quotes and files when applying it. The handle supports native pointer and keyboard drag/drop. The three-dot menu holds Edit, and Steer sends a queued instruction now. The reference queue adjoins the composer without unrelated page controls. Backend ordering, retries and leases remain transport responsibilities.
+`queue` holds messages waiting for dispatch. Keep these separate from `messages` until they go out. `useChatController` already does this. The reorder handle supports pointer and keyboard dragging. The menu offers Edit and Steer sends a queued message immediately.
+
+For local state, keep using `onQueueChange={setQueue}`. A server-backed queue can replace `onQueueChange={(next) => save(diff(queue, next))}` with a handler that reads the second argument, a `ChatQueueOperation`.
+
+```tsx
+<Chat
+  {...conversation}
+  queue={queue}
+  onQueueChange={(_next, operation) => {
+    switch (operation.type) {
+      case 'edit':
+        return transport.edit(
+          operation.id,
+          operation.text,
+          operation.tokens,
+          operation.attachments,
+        );
+      case 'remove':
+        return transport.remove(operation.id);
+      case 'reorder':
+        return transport.reorder(operation.ids);
+    }
+  }}
+  onSteer={(id) => transport.steer(id)}
+  onSendNow={(message) => transport.acceptImmediate(message)}
+  onSendError={showError}
+/>
+```
+
+Return a promise to hold the action until acceptance. A throw or rejection goes to `onSendError` and keeps a failed edit available. Update the controlled queue from the accepted response. The host decides how to order concurrent writes and handle retries. The first argument always gives the proposed list, excluding rows still being removed from this conversation. Reorder IDs follow the same order. Steer and Send now each call only their own handler.
+
+An edit includes the complete token and file lists, even when only the files changed. Existing draft files stay separate. Removing a queued file is local until Save. Files added to `attachments` during an edit join it once complete. Use unique IDs and clear saved uploads in the host when applying the operation. A host using `useChatController` can forward both arguments to `controller.props.onQueueChange(next, operation)` to do this automatically. Incomplete uploads and files added before cancel remain in the host's draft.
 
 ## Polling identities
 

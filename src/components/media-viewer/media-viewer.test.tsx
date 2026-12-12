@@ -498,6 +498,49 @@ describe('MediaViewer', () => {
   });
 
   describe('image loading', () => {
+    it('UIC-MEDIA-VIEWER-2.7 keeps the canvas through overlapping refreshes and ignores old results', async () => {
+      const user = userEvent.setup();
+      stubViewportSize(800, 600);
+      const onImageError = vi.fn();
+      const show = (src: string, isOpen = true) => (
+        <Viewer
+          items={[{ id: 1, name: 'Lake', src }]}
+          isOpen={isOpen}
+          onImageError={onImageError}
+        />
+      );
+      const { rerender } = render(show('/first'));
+      loadImage(800, 600);
+      await user.keyboard('+');
+      await user.click(screen.getByRole('button', { name: 'Rotate clockwise' }));
+      const canvas = requireDefined(
+        document.querySelector<HTMLElement>('.ui-media-viewer__canvas'),
+      );
+      expect(canvas.style.height).toBe('750px');
+      rerender(show('/second'));
+      const second = screen.getByRole('img', { name: 'Lake' });
+      rerender(show('/third'));
+      expect(canvas).toBeInTheDocument();
+      expect(canvas.style.height).toBe('750px');
+      fireEvent.error(second);
+      fireEvent.load(second);
+      expect(stage()).toHaveAttribute('data-status', 'loading');
+      const third = loadImage(400, 200);
+      expect(third.style.transform).toContain('rotate(90deg)');
+      expect(canvas.style.height).toBe('500px');
+      expect(zoomValue()).toBe('125%');
+
+      rerender(show('/fourth'));
+      const fourth = screen.getByRole('img', { name: 'Lake' });
+      rerender(show('/fourth', false));
+      fireEvent.error(fourth);
+      rerender(show('/fourth'));
+      fireEvent.load(fourth);
+      expect(stage()).toHaveAttribute('data-status', 'loading');
+      expect(onImageError).not.toHaveBeenCalled();
+      expect(loadImage(200, 200)).toHaveAttribute('src', '/fourth');
+    });
+
     it('UIC-MEDIA-VIEWER-2.4 shows loading, disables image controls and enables them once loaded', async () => {
       const user = userEvent.setup();
       render(<Viewer />);

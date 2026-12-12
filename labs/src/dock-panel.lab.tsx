@@ -1,5 +1,10 @@
-import { type CSSProperties, type ReactNode, useState } from 'react';
-import { DockPanel, DockPanelPane } from '../../src/components/dock-panel/dock-panel.js';
+import { type CSSProperties, type ReactNode, useRef, useState } from 'react';
+import { Button } from '../../src/components/button/button.js';
+import {
+  DockPanel,
+  type DockPanelHandle,
+  DockPanelPane,
+} from '../../src/components/dock-panel/dock-panel.js';
 import {
   CalendarGlyph,
   EditGlyph as ActionEditGlyph,
@@ -328,6 +333,7 @@ function CollapsedByLayout() {
 }
 
 function Narrow() {
+  const handleRef = useRef<DockPanelHandle>(null);
   const [isWide, setWide] = useState(false);
   return (
     <>
@@ -342,7 +348,19 @@ function Narrow() {
         height={260}
         data-lab-frame="narrow"
         panel={
-          <DockPanel label="Helper" overlayBelow={600}>
+          <DockPanel
+            label="Helper"
+            overlayBelow={600}
+            handleRef={handleRef}
+            railFooter={
+              <Button
+                size="sm"
+                icon={InfoGlyph}
+                label="Show tips"
+                onPress={() => handleRef.current?.openPane('tips')}
+              />
+            }
+          >
             <DockPanelPane id="tips" label="Tips" icon={HelpGlyph}>
               <p>Press a launcher to open its pane in a drawer.</p>
               <label>
@@ -351,6 +369,9 @@ function Narrow() {
             </DockPanelPane>
             <DockPanelPane id="links" label="Links" icon={LinkGlyph} count={2}>
               <p>Two linked records.</p>
+              <Button size="sm" onPress={() => handleRef.current?.openPane('links')}>
+                Reveal again
+              </Button>
               <label>
                 Link draft <input />
               </label>
@@ -362,6 +383,23 @@ function Narrow() {
           Below 600 pixels the panel keeps only its launchers. The drafts survive opening and
           closing the drawer and widening the frame.
         </p>
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+          <Button size="sm" onPress={() => handleRef.current?.openPane('links')}>
+            Reveal links
+          </Button>
+          <Button size="sm" onPress={() => handleRef.current?.selectPane('tips')}>
+            Select tips
+          </Button>
+          <Button size="sm" onPress={() => handleRef.current?.open()}>
+            Open
+          </Button>
+          <Button size="sm" onPress={() => handleRef.current?.close()}>
+            Close
+          </Button>
+          <Button size="sm" onPress={() => handleRef.current?.toggle()}>
+            Toggle
+          </Button>
+        </div>
       </Frame>
     </>
   );
@@ -691,8 +729,8 @@ mountLab(
       <Console />
     </LabSection>
     <LabSection
-      title="Narrow frame"
-      description="Below overlayBelow the panel keeps its launcher rail and a launcher opens its pane in a drawer; Escape closes it and focus returns to the launcher. The panes move between the drawer and the docked panel without mounting again, so a draft typed in either survives the frame changing width."
+      title="Narrow frame and external controls"
+      description="Reveal links opens the same pane in either layout. The rail footer opens Tips. Escape closes the drawer and returns focus to the opener. Widen the frame to try the same controls with a docked panel."
     >
       <Narrow />
     </LabSection>

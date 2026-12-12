@@ -14,6 +14,7 @@ import { PlusGlyph } from '../../src/core/glyphs.js';
 import type { Key, Selection } from '../../src/core/props.js';
 import { LabSection, mountLab, readChoice, StateMatrix } from './chrome/index.js';
 import { ControlledSelection, GridAndViewport, RouteHelper } from './diagram-canvas-cases.js';
+import { DrawingDemo } from './diagram-canvas-viewport.js';
 
 interface Part {
   kind: string;
@@ -637,6 +638,12 @@ mountLab(
           showMinimap={false}
         />
       </div>
+    </LabSection>
+    <LabSection
+      title="Drawing with useCanvasViewport"
+      description="A host-rendered SVG. Drag to pan, use the wheel or pinch to zoom, then refresh the drawing. With the frame focused, arrows pan, + and - zoom, 0 restores 100% and Home fits. Switching control mode opens a fresh view."
+    >
+      <DrawingDemo />
     </LabSection>
   </>,
 );

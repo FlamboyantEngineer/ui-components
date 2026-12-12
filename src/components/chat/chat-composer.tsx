@@ -11,7 +11,7 @@ import {
 } from 'react';
 import type { CallbackResult } from '../../core/props.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
-import { type AttachmentData, AttachmentList } from '../attachment/attachment.js';
+import type { AttachmentData } from '../attachment/attachment.js';
 import {
   MessageComposerAttachButton,
   MessageComposerEmojiButton,
@@ -22,6 +22,7 @@ import {
   type RichMessageComposerProps,
 } from '../message-composer/rich/rich-message-composer.js';
 import { ComposerBanner, useBanner } from './chat-banner.js';
+import { useComposerAttachments } from './chat-composer-attachments.js';
 import {
   type ChatDraftOptions,
   type ChatMessageTextHandler,
@@ -29,7 +30,7 @@ import {
   useChatComposerHandle,
 } from './chat-composer-handle.js';
 import { type ChatComposerHint, useChatComposerHint } from './chat-composer-hint.js';
-import type { ChatQueuedMessage } from './chat-controller.js';
+import type { ChatQueuedMessage, ChatQueueOperation } from './chat-controller.js';
 import type { ChatOutgoingMessage } from './chat-conversation.js';
 import { chatHooks as hooks } from './chat-hooks.js';
 import {
@@ -42,7 +43,7 @@ import {
 import { ChatModelPicker, type ChatModelPickerProps } from './chat-model-picker.js';
 import type { ChatMessageData } from './chat-parts.js';
 import { ChatProgressLine, useChatProgress } from './chat-progress.js';
-import { ChatQueue, useChatQueueRemovals } from './chat-queue.js';
+import { ChatQueue, useChatQueueActions } from './chat-queue.js';
 import { type ChatSendOptionsProps, useChatSendOptions } from './chat-send-options.js';
 import { resolveChatSubmission, sendFromComposer } from './chat-submit.js';
 import type { ChatState } from './use-chat-state.js';
@@ -104,10 +105,12 @@ export interface ChatComposerOptions
   /** Messages waiting for the running reply to end, shown above the composer. */
   queue?: readonly ChatQueuedMessage[] | undefined;
   /**
-   * Replaces the queue when the reader edits or removes a queued message; lets them send while a
-   * reply runs. A returned promise holds the edit, or shows the removal under way, until it settles.
+   * Receives the complete queue and the reader's edit, removal or reorder. A returned promise
+   * holds that action until it settles. Also lets the reader send while a reply runs.
    */
-  onQueueChange?: ((queue: readonly ChatQueuedMessage[]) => CallbackResult) | undefined;
+  onQueueChange?:
+    | ((queue: readonly ChatQueuedMessage[], operation: ChatQueueOperation) => CallbackResult)
+    | undefined;
   /**
    * Sends the queued message `id` into the conversation now, for a host that stops the running
    * reply and sends it ahead of the rest of the queue; offers Steer on each queued message. A
@@ -234,35 +237,17 @@ function useMentions({ participants, currentUserId }: ChatComposerProps) {
  * Up in an empty composer edits the newest queued message while there is one, else the reader's
  * last message, between people with `onEdit`.
  */
-function toEditLast({
-  options,
-  state,
-  messages,
-  currentUserId,
-  isAssistantChat,
-}: ChatComposerProps) {
-  const queued = options.onQueueChange ? options.queue?.at(-1) : undefined;
+function toEditLast(
+  { options, state, messages, currentUserId, isAssistantChat }: ChatComposerProps,
+  actions: ReturnType<typeof useChatQueueActions>,
+) {
+  const queued = options.onQueueChange
+    ? actions.available.findLast((entry) => !actions.busy.has(entry.id))
+    : undefined;
   if (queued) return () => state.startEdit({ kind: 'queued', id: queued.id });
   if (isAssistantChat || !options.onEdit) return undefined;
   const last = findLastOwnText(messages, currentUserId);
   return last ? () => state.startEdit({ kind: 'message', id: last.id }) : undefined;
-}
-
-/**
- * The files of the next message, removable, with Retry for failed uploads; a disabled composer
- * shows them without Remove and Retry.
- */
-function renderAttachments({ options, state }: ChatComposerProps) {
-  if (!options.attachments?.length) return undefined;
-  const isEditable = !options.isDisabled;
-  return (
-    <AttachmentList
-      attachments={options.attachments}
-      onRemove={isEditable ? options.onRemoveAttachment : undefined}
-      onRetry={isEditable ? options.onRetryAttachment : undefined}
-      finalFocus={state.composerRef}
-    />
-  );
 }
 
 /** The end controls: the model picker, when given, then the host's own. */
@@ -285,12 +270,6 @@ function renderStartControls({ options, isAssistantChat }: ChatComposerProps) {
       {isAssistantChat ? null : <MessageComposerEmojiButton />}
     </>
   );
-}
-
-/** Blank messages send when the host allows them or a complete attachment carries the message. */
-function allowsEmptySubmit({ options }: ChatComposerProps) {
-  const hasFile = options.attachments?.some((entry) => entry.status === 'complete');
-  return Boolean(options.allowsEmptySubmit || hasFile);
 }
 
 function cancelReplyOnEscape(event: KeyboardEvent, state: ChatState) {
@@ -318,13 +297,15 @@ export function ChatComposer(given: ChatComposerProps) {
   const mentions = useMentions(props);
   const composerRef = useRef<MessageComposerHandle>(null);
   const progress = useChatProgress(options.conversationId);
-  const removals = useChatQueueRemovals(options.conversationId);
+  const actions = useChatQueueActions(props, progress.track);
+  const files = useComposerAttachments(props, Boolean(actions.pendingEdit));
   const sendOptions = useChatSendOptions(options);
   const submission = resolveChatSubmission(props, sendOptions.steers);
   const hint = useChatComposerHint(options, sendOptions.shortcuts, submission.action);
   const sendContext = {
     track: progress.track,
-    readQueue: () => removals.without(options.queue ?? []),
+    saveQueued: actions.save,
+    attachments: files.queued,
     readShown: () => composerRef.current?.getValue(),
   };
   const reportDraft = useChatComposerHandle({
@@ -339,7 +320,7 @@ export function ChatComposer(given: ChatComposerProps) {
   return (
     <div {...hooks.slot('compose')}>
       <ChatProgressLine action={progress.action} icon={options.progressIcon} />
-      <ChatQueue options={options} state={state} track={progress.track} removals={removals} />
+      <ChatQueue key={options.conversationId} options={options} state={state} actions={actions} />
       <RichMessageComposer
         ref={setComposer}
         handleRef={composerRef}
@@ -350,7 +331,7 @@ export function ChatComposer(given: ChatComposerProps) {
             ? options.placeholder(hint)
             : options.placeholder
         }
-        isDisabled={options.isDisabled}
+        isDisabled={options.isDisabled || actions.pendingEdit === 'remove'}
         isPending={options.isPending}
         onStop={options.onStop}
         allowsPendingSubmit={options.onQueueChange !== undefined}
@@ -359,15 +340,15 @@ export function ChatComposer(given: ChatComposerProps) {
         getReference={options.getReference}
         {...toComposerDraftProps(options)}
         history={isAssistantChat ? options.history : undefined}
-        onEditLast={toEditLast(props)}
+        onEditLast={toEditLast(props, actions)}
         persistKey={options.conversationId ? `chat-draft:${options.conversationId}` : undefined}
         editValue={editValue}
         onCancel={cancelEdit}
         banner={banner ? <ComposerBanner id={bannerId} banner={banner} /> : undefined}
         aria-describedby={banner ? bannerId : undefined}
-        onAttach={options.onAttach}
-        attachments={renderAttachments(props)}
-        allowsEmptySubmit={allowsEmptySubmit(props)}
+        onAttach={actions.pendingEdit ? undefined : options.onAttach}
+        attachments={files.content}
+        allowsEmptySubmit={options.allowsEmptySubmit || files.hasFile}
         shortcuts={sendOptions.shortcuts}
         menuSections={sendOptions.menuSections}
         minRows={options.minRows}

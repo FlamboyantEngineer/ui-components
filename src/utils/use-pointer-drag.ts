@@ -5,6 +5,8 @@ import { capturePointer, releasePointer } from './pointer-drag.js';
 import { useLatest } from './use-latest.js';
 
 interface PointerDragOptions<E extends Element, T> {
+  /** Mouse button that starts a drag. Touch and pen keep the primary button. */
+  mouseButton?: 0 | 1 | undefined;
   /** Refuse new gestures and release an active gesture without reporting a drop. */
   isDisabled?: boolean | undefined;
   /** A mode change abandons the current gesture without disabling future presses. */
@@ -108,7 +110,8 @@ export function usePointerDrag<E extends Element, T>(options: PointerDragOptions
   };
   return {
     onPointerDown: (event: PointerEvent<E>) => {
-      if (isDisabled || event.button !== 0 || event.isPrimary === false) return;
+      const button = event.pointerType === 'mouse' ? (options.mouseButton ?? 0) : 0;
+      if (isDisabled || event.button !== button || event.isPrimary === false) return;
       // A primary press while a gesture is active means its release went unseen: it is stale.
       const stale = cancel();
       if (stale) options.onEnd?.(event, stale.state, true);
@@ -130,20 +133,13 @@ export function usePointerDrag<E extends Element, T>(options: PointerDragOptions
     },
     onPointerMove: (event: PointerEvent<E>) => {
       const drag = active.current;
+      if (drag?.pointerId !== event.pointerId) return;
       // A mouse keeps its pointer id: a move with no button pressed follows a release unseen.
-      if (
-        drag?.pointerId === event.pointerId &&
-        event.pointerType === 'mouse' &&
-        event.buttons === 0
-      ) {
+      if (event.pointerType === 'mouse' && event.buttons === 0) {
         finish(event, true);
         return;
       }
-      if (
-        !isDisabled &&
-        drag?.pointerId === event.pointerId &&
-        Object.is(drag.resetKey, options.resetKey)
-      )
+      if (!isDisabled && Object.is(drag.resetKey, options.resetKey))
         options.onMove(event, drag.state);
     },
     onPointerUp: (event: PointerEvent<E>) => finish(event, false),

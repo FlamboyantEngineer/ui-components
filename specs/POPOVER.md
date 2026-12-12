@@ -39,6 +39,13 @@ The panel shall carry the z-index of the `dropdown` overlay layer ([UIC-PORTAL-2
 Implementation: `src/components/popover/popover.tsx`, `labs/reference/popover.css`
 Verification: `src/components/popover/popover.test.tsx`, `e2e/popover.spec.ts`, `e2e/lab-layout-regressions.spec.ts`
 
+### UIC-POPOVER-1.6 - Match the trigger width
+
+The panel shall publish its placement anchor's measured width as `--ui-trigger-width`. With `matchTriggerWidth` it shall publish `data-match-trigger-width` and follow that width as the anchor resizes, including a custom `triggerRef`. The reference sheet keeps its viewport limit. Without this option the host stylesheet continues to size the panel.
+
+Implementation: `src/components/popover/popover.tsx`, `src/components/portal/portal.tsx`, `labs/reference/popover.css`
+Verification: `src/components/popover/popover.test.tsx`, `e2e/popover.spec.ts`
+
 ## UIC-POPOVER-2 - Dismissal and focus
 
 ### UIC-POPOVER-2.1 - Escape and outside presses
@@ -52,7 +59,9 @@ Verification: `src/components/popover/popover.test.tsx`, `e2e/popover.spec.ts`
 
 When the popover opens, focus shall move to the element inside it that has `autoFocus`, otherwise to the dialog element; Tab and Shift+Tab then stay inside the popover, and when it closes focus returns to the element focused when it opened, usually the trigger.
 
-Implementation: `src/components/popover/popover.tsx`
+For a controlled non-modal popover inside a `PortalHost` in a `DockPanelPane`, Escape shall return focus to the opener. A nested overlay returns to its own opener first. An outside press or another dialog that took focus keeps it, and the selected tab takes focus when the opener is disabled or removed as the popover closes.
+
+Implementation: `src/components/popover/popover.tsx`, `src/utils/use-focus-recovery.ts`
 Verification: `src/components/popover/popover.test.tsx`, `e2e/popover.spec.ts`
 
 ### UIC-POPOVER-2.3 - Blocking the page
@@ -110,17 +119,19 @@ Verification: `src/components/popover/use-popover-gutter.test.tsx`, `e2e/popover
 
 ## Hooks
 
-| Hook                      | Kind  | Values                           | Description                                                 |
-| ------------------------- | ----- | -------------------------------- | ----------------------------------------------------------- |
-| `ui-popover`              | root  | `popover-content`                | The floating panel (React Aria `Popover`).                  |
-| `ui-popover__arrow`       | slot  |                                  | The arrow pointing at the trigger.                          |
-| `ui-popover__dialog`      | slot  |                                  | The `role="dialog"` element.                                |
-| `ui-popover__header`      | slot  | `popover-header`                 | The title and close button row.                             |
-| `ui-popover__title`       | slot  | `popover-title`                  | The `<h2>` title.                                           |
-| `ui-popover__description` | slot  | `popover-description`            | The paragraph describing the dialog.                        |
-| `ui-popover__close`       | slot  |                                  | The header close button (also `ui-button`).                 |
-| `ui-popover__body`        | slot  |                                  | The body.                                                   |
-| `data-placement`          | state | `top`, `bottom`, `left`, `right` | The resolved side, on the panel and the arrow (React Aria). |
-| `data-trigger`            | state | `DialogTrigger`                  | On the panel inside a `PopoverTrigger`, what opened it.     |
-| `data-entering`           | state | `true`                           | On the panel while its entry animation runs (React Aria).   |
-| `data-exiting`            | state | `true`                           | On the panel while its exit animation runs (React Aria).    |
+| Hook                       | Kind     | Values                           | Description                                                 |
+| -------------------------- | -------- | -------------------------------- | ----------------------------------------------------------- |
+| `ui-popover`               | root     | `popover-content`                | The floating panel (React Aria `Popover`).                  |
+| `ui-popover__arrow`        | slot     |                                  | The arrow pointing at the trigger.                          |
+| `ui-popover__dialog`       | slot     |                                  | The `role="dialog"` element.                                |
+| `ui-popover__header`       | slot     | `popover-header`                 | The title and close button row.                             |
+| `ui-popover__title`        | slot     | `popover-title`                  | The `<h2>` title.                                           |
+| `ui-popover__description`  | slot     | `popover-description`            | The paragraph describing the dialog.                        |
+| `ui-popover__close`        | slot     |                                  | The header close button (also `ui-button`).                 |
+| `ui-popover__body`         | slot     |                                  | The body.                                                   |
+| `--ui-trigger-width`       | property |                                  | Width of the placement anchor, in pixels.                   |
+| `data-match-trigger-width` | state    | `true`                           | The panel follows the anchor width.                         |
+| `data-placement`           | state    | `top`, `bottom`, `left`, `right` | The resolved side, on the panel and the arrow (React Aria). |
+| `data-trigger`             | state    | `DialogTrigger`                  | On the panel inside a `PopoverTrigger`, what opened it.     |
+| `data-entering`            | state    | `true`                           | On the panel while its entry animation runs (React Aria).   |
+| `data-exiting`             | state    | `true`                           | On the panel while its exit animation runs (React Aria).    |

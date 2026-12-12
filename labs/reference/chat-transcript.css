@@ -21,7 +21,27 @@
   background: transparent;
 }
 
+.ui-chat-transcript__overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-items: safe center;
+  pointer-events: none;
+}
+
+.ui-chat-transcript__overlay > * {
+  pointer-events: auto;
+}
+
+.ui-chat-transcript[data-inert] > .ui-chat-transcript__overlay {
+  overflow: auto;
+  pointer-events: auto;
+  background: color-mix(in srgb, var(--ref-canvas) var(--ref-tint-solid), transparent);
+}
+
 .ui-chat-transcript__log {
+  z-index: 0;
   min-height: 0;
 }
 

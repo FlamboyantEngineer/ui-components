@@ -11,6 +11,10 @@
   font: var(--ref-font-size)/1.5 var(--ref-font);
 }
 
+.ui-popover[data-match-trigger-width] {
+  max-width: calc(100vw - 24px);
+}
+
 .ui-popover[data-entering] {
   animation: ref-fade var(--ref-duration-fast) ease-out;
 }

@@ -8,6 +8,7 @@ import type { ChatQueuedMessage } from './chat-controller.js';
 export interface ChatQueueReorder {
   draggingRef: RefObject<string | null>;
   dragType: string;
+  isPending: boolean;
   queue: readonly ChatQueuedMessage[];
   onMove: ((queue: readonly ChatQueuedMessage[]) => void) | undefined;
 }
@@ -16,9 +17,10 @@ export interface ChatQueueReorder {
 export function useQueueReorder(
   queue: ChatQueueReorder['queue'],
   onMove: ChatQueueReorder['onMove'],
+  isPending: boolean,
 ): ChatQueueReorder {
   const draggingRef = useRef<string | null>(null);
-  return { draggingRef, dragType: useDragType('chat-queue'), queue, onMove };
+  return { draggingRef, isPending, dragType: useDragType('chat-queue'), queue, onMove };
 }
 
 /** Moves a queued message to another's place, keeping the rest in their relative order. */
@@ -33,7 +35,11 @@ function moveQueuedMessage(reorder: ChatQueueReorder, id: string, targetId: stri
 }
 
 /** React Aria pointer and keyboard dragging, armed only by this row's handle. */
-export function useQueueRowDrag(entry: ChatQueuedMessage, reorder: ChatQueueReorder) {
+export function useQueueRowDrag(
+  entry: ChatQueuedMessage,
+  reorder: ChatQueueReorder,
+  isDisabled: boolean,
+) {
   const ref = useRef<HTMLLIElement>(null);
   const resolveMove = () => {
     const from = reorder.queue.findIndex((item) => item.id === reorder.draggingRef.current);
@@ -48,7 +54,7 @@ export function useQueueRowDrag(entry: ChatQueuedMessage, reorder: ChatQueueReor
     textValue: entry.text,
     dragType: reorder.dragType,
     dragging: reorder.draggingRef,
-    isDisabled: !reorder.onMove,
+    isDisabled: isDisabled || !reorder.onMove,
     resolveMove,
     onMove: () => {
       const id = reorder.draggingRef.current;

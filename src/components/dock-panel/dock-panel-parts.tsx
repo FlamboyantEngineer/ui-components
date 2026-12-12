@@ -38,9 +38,9 @@ interface BoundsOptions {
   position: DockPanelPosition;
   minSize: number;
   maxSize: number;
-  minMainSize: number | undefined;
-  overlayBelow: number | undefined;
-  collapseBelow: number | undefined;
+  minMainSize?: number | undefined;
+  overlayBelow?: number | undefined;
+  collapseBelow?: number | undefined;
 }
 
 interface DockPanelSeparatorProps {
@@ -287,25 +287,4 @@ function DockPanelDrawer({ position, entry, state, holderRef }: DockPanelDrawerP
       <div {...hooks.slot('drawer-body')} ref={holderRef} />
     </Drawer>
   );
-}
-
-/**
- * Whether the selected pane shows: the expanded state while docked; while an overlay, whether the
- * drawer is open, which only a launcher or the toggle opens and which closes when the panel docks.
- */
-export function useDockPanelOpenState(
-  state: DockPanelState,
-  { isOverlay, isCollapseForced }: { isOverlay: boolean; isCollapseForced: boolean },
-): DockPanelOpenState {
-  const [isDrawerOpen, setDrawerOpen] = useState(false);
-  if (!isOverlay && isDrawerOpen) setDrawerOpen(false);
-  // Collapsed by the layout: nothing opens it, and the expanded state it keeps is left as it is.
-  if (isCollapseForced) return { selectedKey: null, isOpen: false, setOpen: () => undefined };
-  return isOverlay
-    ? { selectedKey: state.selectedKey, isOpen: isDrawerOpen, setOpen: setDrawerOpen }
-    : {
-        selectedKey: state.selectedKey,
-        isOpen: state.isExpanded && state.selectedKey !== null,
-        setOpen: state.setExpanded,
-      };
 }

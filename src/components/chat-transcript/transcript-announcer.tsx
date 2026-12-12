@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useInsertionEffect, useRef, useState } from 'react';
 import type { TextOfModules } from '../../core/strings.js';
 import type { chatStrings } from '../../core/strings/index.js';
 import { REANNOUNCE_MARK } from '../../utils/reannounce.js';
@@ -45,15 +45,23 @@ function composeAnnouncement(
  */
 export function useTranscriptAnnouncer(
   strings: TextOfModules<[typeof chatStrings]>,
+  isInert: boolean,
 ): TranscriptAnnouncer {
   const [text, setText] = useState('');
   const queue = useRef({ messages: [] as MessageAnnouncement[], notices: [] as string[] });
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const stringsRef = useLatest(strings);
+  const paused = useRef(isInert);
+
+  // A child can register a finished stream in its layout effect, before the transcript's
+  // layout effects run. Pause announcements before any child can drain the queue.
+  useInsertionEffect(() => {
+    paused.current = isInert;
+  }, [isInert]);
 
   const pump = useCallback(() => {
     const announce = () => {
-      if (timer.current !== null) return;
+      if (timer.current !== null || paused.current) return;
       const { messages, notices } = queue.current;
       if (messages.length === 0 && notices.length === 0) return;
       const next = composeAnnouncement(messages, notices, stringsRef.current);
@@ -67,6 +75,11 @@ export function useTranscriptAnnouncer(
     };
     announce();
   }, [stringsRef]);
+
+  // Group anything received behind a blocking status into one announcement on return.
+  useEffect(() => {
+    if (!isInert) pump();
+  }, [isInert, pump]);
 
   // The effects of a kept tree stop and start again when an `Activity` hides and shows it: a
   // stopped timer is forgotten too, or it would hold every later announcement back for good.

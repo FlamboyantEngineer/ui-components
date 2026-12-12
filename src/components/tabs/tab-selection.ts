@@ -3,7 +3,13 @@
 import { type RefObject, useContext, useLayoutEffect, useMemo, useRef } from 'react';
 import type { Key } from '../../core/props.js';
 import { containsFocus, isFocusLost } from '../../utils/composed-focus.js';
-import { type TabListModel, type TabsShared, TabsSharedContext } from './tab-actions.js';
+import { getOwnerWindow } from '../../utils/owner-window.js';
+import {
+  findTabElement,
+  type TabListModel,
+  type TabsShared,
+  TabsSharedContext,
+} from './tab-actions.js';
 import { tabsHooks as hooks } from './tab-hooks.js';
 
 /**
@@ -83,6 +89,55 @@ export function reportsSelection(shared: TabsShared, key: Key): boolean {
   return shared.isControlled || (current !== null && state.collection.getItem(current) !== null);
 }
 
+function focusEmptyList(list: HTMLElement) {
+  const add = list
+    .closest(`.${hooks.slotClass('bar')}`)
+    ?.querySelector<HTMLElement>(`.${hooks.slotClass('add')}`);
+  if (add) {
+    add.focus({ preventScroll: true });
+    return;
+  }
+  // An empty list takes focus for as long as it holds it, then leaves the tab order as it was.
+  if (!list.hasAttribute('tabindex')) {
+    list.tabIndex = -1;
+    list.addEventListener('blur', () => list.removeAttribute('tabindex'), { once: true });
+  }
+  list.focus({ preventScroll: true });
+}
+
+/**
+ * When a menu closes its own tab, the menu's focus scope cannot return to the trigger. Let
+ * collection changes and successor selection commit first, then recover only lost focus.
+ */
+function useTabMenuFocus(listRef: RefObject<HTMLElement | null>) {
+  const { controller, menuKey, stateRef } = useContext(TabsSharedContext);
+  useLayoutEffect(() => {
+    let open = controller.isOpen();
+    const view = getOwnerWindow(listRef.current);
+    let frame = 0;
+    const unsubscribe = controller.subscribe(() => {
+      const wasOpen = open;
+      open = controller.isOpen();
+      if (!wasOpen || open) return;
+      const key = menuKey.current;
+      view.cancelAnimationFrame(frame);
+      frame = view.requestAnimationFrame(() => {
+        const list = listRef.current;
+        const state = stateRef.current;
+        if (!list || !state || key === null || !isFocusLost(list) || controller.isOpen()) return;
+        if (state.collection.getItem(key)) return;
+        const target = state.selectedKey === null ? null : findTabElement(list, state.selectedKey);
+        if (!target || target.getAttribute('aria-disabled') === 'true') focusEmptyList(list);
+        else target.focus({ preventScroll: true });
+      });
+    });
+    return () => {
+      unsubscribe();
+      view.cancelAnimationFrame(frame);
+    };
+  }, [controller, listRef, menuKey, stateRef]);
+}
+
 /**
  * Keeps focus in the list's place when its last tab closes and focus went with it: on the list's
  * add button when it has one, else on the list itself. Focus went with it only when the list held
@@ -91,6 +146,7 @@ export function reportsSelection(shared: TabsShared, key: Key): boolean {
  * focus where it was.
  */
 export function useLastTabFocus(state: TabListModel, listRef: RefObject<HTMLElement | null>) {
+  useTabMenuFocus(listRef);
   const hadTabs = useRef(false);
   const heldFocus = useRef(false);
   useLayoutEffect(() => {
@@ -101,19 +157,7 @@ export function useLastTabFocus(state: TabListModel, listRef: RefObject<HTMLElem
     hadTabs.current = hasTabs;
     heldFocus.current = containsFocus(list);
     if (!emptied || !wasFocused || !list || !isFocusLost(list)) return;
-    const add = list
-      .closest(`.${hooks.slotClass('bar')}`)
-      ?.querySelector<HTMLElement>(`.${hooks.slotClass('add')}`);
-    if (add) {
-      add.focus({ preventScroll: true });
-      return;
-    }
-    // An empty list takes focus for as long as it holds it, then leaves the tab order as it was.
-    if (!list.hasAttribute('tabindex')) {
-      list.tabIndex = -1;
-      list.addEventListener('blur', () => list.removeAttribute('tabindex'), { once: true });
-    }
-    list.focus({ preventScroll: true });
+    focusEmptyList(list);
   });
 }
 

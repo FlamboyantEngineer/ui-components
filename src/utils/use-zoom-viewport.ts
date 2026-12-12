@@ -32,7 +32,11 @@ interface WheelAnchor {
 
 const fractionAcross = (offset: number, size: number) => (size > 0 ? offset / size : 0.5);
 
-function anchorAt(canvas: HTMLElement, event: WheelEvent, zoom: number): WheelAnchor {
+function anchorAt(
+  canvas: HTMLElement,
+  event: Pick<WheelEvent, 'clientX' | 'clientY'>,
+  zoom: number,
+): WheelAnchor {
   const box = canvas.getBoundingClientRect();
   return {
     zoom,
@@ -73,15 +77,21 @@ function placeOf(viewport: HTMLElement, canvas: HTMLElement, zoom: number): Canv
   };
 }
 
+function centreOf(viewport: HTMLElement) {
+  const view = viewport.getBoundingClientRect();
+  return {
+    clientX: view.left + viewport.clientLeft + viewport.clientWidth / 2,
+    clientY: view.top + viewport.clientTop + viewport.clientHeight / 2,
+  };
+}
+
 /** The point at the viewport's centre on the canvas as it was drawn at `place`, for `zoom`. */
 function centreAnchor(viewport: HTMLElement, place: CanvasPlace, zoom: number): WheelAnchor {
-  const view = viewport.getBoundingClientRect();
-  const centreX = viewport.scrollLeft + viewport.clientWidth / 2;
-  const centreY = viewport.scrollTop + viewport.clientHeight / 2;
+  const centreX = viewport.scrollLeft + viewport.clientLeft + viewport.clientWidth / 2;
+  const centreY = viewport.scrollTop + viewport.clientTop + viewport.clientHeight / 2;
   return {
     zoom,
-    clientX: view.left + viewport.clientWidth / 2,
-    clientY: view.top + viewport.clientHeight / 2,
+    ...centreOf(viewport),
     x: fractionAcross(centreX - place.left, place.width),
     y: fractionAcross(centreY - place.top, place.height),
   };
@@ -103,6 +113,7 @@ export function useZoomViewport({
   isReady,
 }: ZoomViewportOptions) {
   const anchor = useRef<WheelAnchor | null>(null);
+  const refresh = useRef<WheelAnchor | null>(null);
   const measured = useRef<CanvasPlace | null>(null);
   const latest = useLatest({ zoom, onStep, isReady });
   const isEnabled = onStep !== undefined;
@@ -138,7 +149,10 @@ export function useZoomViewport({
     if (!viewport || !canvas) return;
     const previous = measured.current;
     const isSameCanvas = previous?.canvas === canvas;
-    if (isSameCanvas && previous.zoom !== zoom) {
+    if (isReady && refresh.current) {
+      restoreAnchor(viewport, canvas, { ...refresh.current, ...centreOf(viewport) });
+      refresh.current = null;
+    } else if (isSameCanvas && previous.zoom !== zoom) {
       const pending = anchor.current;
       if (pending?.zoom === zoom) restoreAnchor(viewport, canvas, pending);
       else if (previous.width > 0) {
@@ -149,4 +163,10 @@ export function useZoomViewport({
     if (!isSameCanvas || previous.zoom !== zoom) anchor.current = null;
     measured.current = placeOf(viewport, canvas, zoom);
   });
+  // A failed refresh may remove the canvas. Keep the original centre through every retry.
+  return () => {
+    const viewport = viewportRef.current;
+    const canvas = canvasRef.current;
+    if (viewport && canvas) refresh.current ??= anchorAt(canvas, centreOf(viewport), zoom);
+  };
 }

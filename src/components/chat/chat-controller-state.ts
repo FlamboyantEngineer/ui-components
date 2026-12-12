@@ -2,7 +2,12 @@
 
 import type { ValueStore } from '../../utils/value-store.js';
 import type { AttachmentData } from '../attachment/attachment.js';
-import type { ChatMessageData, ChatOutgoingMessage, ChatPart } from './chat-parts.js';
+import type {
+  ChatMessageData,
+  ChatOutgoingMessage,
+  ChatPart,
+  ChatTextToken,
+} from './chat-parts.js';
 import type { ChatReaderResponse } from './chat-reply.js';
 import type { ChatStreamEvent } from './chat-stream.js';
 
@@ -17,6 +22,18 @@ export interface ChatSendOptions {
    */
   allowsEmpty?: boolean | undefined;
 }
+
+/** The reader's change to a queue. Edits carry the complete saved content and reorders the final order. */
+export type ChatQueueOperation =
+  | {
+      type: 'edit';
+      id: string;
+      text: string;
+      tokens: readonly ChatTextToken[];
+      attachments: readonly AttachmentData[];
+    }
+  | { type: 'remove'; id: string }
+  | { type: 'reorder'; ids: readonly string[] };
 
 /** A message the reader sent while a reply was running, waiting to go out. */
 export interface ChatQueuedMessage extends ChatOutgoingMessage {

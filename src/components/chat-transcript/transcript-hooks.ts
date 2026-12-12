@@ -3,6 +3,7 @@ import { createHooks } from '../../core/hooks.js';
 /** The transcript's hooks, shared by the modules that draw its parts. */
 export const transcriptHooks = createHooks('chat-transcript', [
   'log',
+  'overlay',
   'feed',
   'empty',
   'history',

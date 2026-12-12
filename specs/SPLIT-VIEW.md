@@ -22,6 +22,15 @@ A split shall fill and clip by default (`data-fill`, `data-clip`), and take `gro
 Implementation: `src/components/split-view/split-view.tsx`
 Verification: `src/components/split-view/split-view.test.tsx`
 
+### UIC-SPLIT-VIEW-1.3 - Parent dimensions and fixed tracks
+
+On either kind of split, `getOrientation({ width, height })` shall choose the orientation from the parent’s content box in CSS pixels. Until measured, or without a resize observer, `orientation` applies. The parent should constrain the dimensions used by the callback independently of its children. Changing orientation keeps the children mounted, including their focus and drafts.
+
+On a split without separators, `fixedPane={{ pane: 'first', size: 144 }}` or `pane: 'second'` shall override `ratio`, assigning the specified track that many pixels and the other the remaining space. The track shrinks to fit if necessary. Negative or non-finite sizes count as zero. The grid template follows the resolved axis.
+
+Implementation: `src/components/split-view/use-split-orientation.ts`, `src/components/split-view/split-view.tsx`
+Verification: `src/components/split-view/split-view-responsive.test.tsx`, `e2e/split-view.spec.ts`
+
 ## UIC-SPLIT-VIEW-2 - Resizable split
 
 ### UIC-SPLIT-VIEW-2.1 - Structure
@@ -75,6 +84,13 @@ Verification: `src/components/split-view/split-layout.test.ts`, `src/components/
 Implementation: `src/components/split-view/use-split-sizes.ts`, `src/components/split-view/resizable-split-view.tsx`
 Verification: `src/components/split-view/split-view.test.tsx`, `e2e/split-view.spec.ts`
 
+### UIC-SPLIT-VIEW-2.8 - Independent sizes by orientation
+
+With `getOrientation`, a resizable split shall keep separate committed and reopening sizes for each orientation, initially from the same defaults. When `persistKey` is set, the committed sizes use its `:horizontal` and `:vertical` subkeys. Switching orientation abandons an active drag (2.3), moves the keyboard controls to the new axis, and restores its bounded sizes without committing a change. Controlled `sizes` continue to apply to both axes and bypass storage. Without `getOrientation`, the original single key and sizes continue to apply when the caller changes `orientation`.
+
+Implementation: `src/components/split-view/use-split-orientation.ts`, `src/components/split-view/resizable-split-view.tsx`, `src/components/split-view/use-split-sizes.ts`
+Verification: `src/components/split-view/split-view-responsive.test.tsx`, `e2e/split-view.spec.ts`
+
 ## UIC-SPLIT-VIEW-3 - Resize handle
 
 ### UIC-SPLIT-VIEW-3.1 - Separator semantics
@@ -114,23 +130,23 @@ Verification: `src/components/split-view/split-view.test.tsx`
 
 ## Hooks
 
-| Hook                       | Kind      | Values                                                               | Description                                                |
-| -------------------------- | --------- | -------------------------------------------------------------------- | ---------------------------------------------------------- |
-| `ui-split-view`            | root      | `resizable-panel-group`                                              | The split's `<div>`.                                       |
-| `ui-split-view__pane`      | slot      | `resizable-panel`                                                    | A pane of a resizable split.                               |
-| `ui-resize-handle`         | root      | `resizable-handle`                                                   | The separator.                                             |
-| `ui-resize-handle__grip`   | slot      |                                                                      | Decorative grip inside the separator.                      |
-| `ui-resize-handle__shield` | slot      |                                                                      | Viewport cover while dragging, portaled on the top layer.  |
-| `data-orientation`         | attribute | `horizontal`, `vertical`                                             | Split direction on the split; bar direction on the handle. |
-| `data-ratio`               | attribute | `equal`, `main-sidebar`, `main-rail`, `content-main`, `main-content` | Fixed track sizes.                                         |
-| `data-space`               | attribute | `none`, `3xs`, `2xs`, `xs`, `sm`, `md`, `lg`, `xl`, `2xl`, `3xl`     | Gap between fixed tracks.                                  |
-| `data-pane`                | attribute | `first`, `second`                                                    | The first and second pane.                                 |
-| `data-grow`                | state     | `true`, `auto`, `none`                                               | Growth inside a flex parent.                               |
-| `data-fill`                | state     | `true`                                                               | Takes the containing block's full block size.              |
-| `data-clip`                | state     | `true`                                                               | Clips overflowing content.                                 |
-| `data-resizable`           | state     | `true`                                                               | The split has a separator.                                 |
-| `data-resizing`            | state     | `true`                                                               | A pointer drag is in progress.                             |
-| `data-flexible`            | state     | `true`                                                               | The pane that takes the space the others leave.            |
-| `data-collapsed`           | state     | `true`                                                               | A collapsible pane is collapsed.                           |
-| `data-disabled`            | state     | `true`                                                               | The handle ignores input.                                  |
-| `data-size`                | attribute | `xs`, `sm`, `md`, `lg`                                               | The handle's drawn thickness.                              |
+| Hook                       | Kind      | Values                                                                                              | Description                                                |
+| -------------------------- | --------- | --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| `ui-split-view`            | root      | `resizable-panel-group`                                                                             | The split's `<div>`.                                       |
+| `ui-split-view__pane`      | slot      | `resizable-panel`                                                                                   | A pane of a resizable split.                               |
+| `ui-resize-handle`         | root      | `resizable-handle`                                                                                  | The separator.                                             |
+| `ui-resize-handle__grip`   | slot      |                                                                                                     | Decorative grip inside the separator.                      |
+| `ui-resize-handle__shield` | slot      |                                                                                                     | Viewport cover while dragging, portaled on the top layer.  |
+| `data-orientation`         | attribute | `horizontal`, `vertical`                                                                            | Split direction on the split; bar direction on the handle. |
+| `data-ratio`               | attribute | `equal`, `main-sidebar`, `main-rail`, `content-main`, `main-content`, `fixed-first`, `fixed-second` | Fixed track sizes.                                         |
+| `data-space`               | attribute | `none`, `3xs`, `2xs`, `xs`, `sm`, `md`, `lg`, `xl`, `2xl`, `3xl`                                    | Gap between fixed tracks.                                  |
+| `data-pane`                | attribute | `first`, `second`                                                                                   | The first and second pane.                                 |
+| `data-grow`                | state     | `true`, `auto`, `none`                                                                              | Growth inside a flex parent.                               |
+| `data-fill`                | state     | `true`                                                                                              | Takes the containing block's full block size.              |
+| `data-clip`                | state     | `true`                                                                                              | Clips overflowing content.                                 |
+| `data-resizable`           | state     | `true`                                                                                              | The split has a separator.                                 |
+| `data-resizing`            | state     | `true`                                                                                              | A pointer drag is in progress.                             |
+| `data-flexible`            | state     | `true`                                                                                              | The pane that takes the space the others leave.            |
+| `data-collapsed`           | state     | `true`                                                                                              | A collapsible pane is collapsed.                           |
+| `data-disabled`            | state     | `true`                                                                                              | The handle ignores input.                                  |
+| `data-size`                | attribute | `xs`, `sm`, `md`, `lg`                                                                              | The handle's drawn thickness.                              |

@@ -6,6 +6,7 @@ import {
   type ChatEngineConfig,
   type ChatEngineContext,
   type ChatQueuedMessage,
+  type ChatQueueOperation,
   type ChatSendOptions,
   type ChatSettled,
   createIdFactory,
@@ -234,7 +235,14 @@ function setEditingQueued(engine: ChatEngineContext, id: string | undefined) {
 }
 
 /** A reorder or removal can uncover a new head while a previous head was being edited. */
-function setQueue(engine: ChatEngineContext, queue: readonly ChatQueuedMessage[]) {
+function setQueue(
+  engine: ChatEngineContext,
+  queue: readonly ChatQueuedMessage[],
+  operation?: ChatQueueOperation,
+) {
+  if (operation?.type === 'edit') {
+    takeUploadedFiles(engine, new Set(operation.attachments.map((file) => file.id)));
+  }
   patchState(engine, { queue });
   if (engine.isHeldForEdit && !engine.run) sendNextQueued(engine);
 }
@@ -323,7 +331,8 @@ export function createChatEngine(
     },
     resetConversation: (messages: readonly ChatMessageData[] = []) =>
       resetConversation(engine, messages),
-    setQueue: (queue: readonly ChatQueuedMessage[]) => setQueue(engine, queue),
+    setQueue: (queue: readonly ChatQueuedMessage[], operation?: ChatQueueOperation) =>
+      setQueue(engine, queue, operation),
     setEditingQueued: (id: string | undefined) => setEditingQueued(engine, id),
     responses: (conversation: symbol) => createResponses(engine, conversation),
     attach: (files: File[]) => attachFiles(engine, files),

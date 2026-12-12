@@ -15,6 +15,7 @@ import type { AttachmentData } from '../attachment/attachment.js';
 import type {
   ChatEngineConfig,
   ChatQueuedMessage,
+  ChatQueueOperation,
   ChatSendFunction,
   ChatSendOptions,
   ChatUploadFunction,
@@ -31,6 +32,7 @@ import type { ChatQuestionAnswer } from './chat-question.js';
 
 export type {
   ChatQueuedMessage,
+  ChatQueueOperation,
   ChatSendContext,
   ChatSendFunction,
   ChatSendOptions,
@@ -93,8 +95,8 @@ export interface ChatControllerProps {
   onDismissQuestion: (target: ChatRequestTarget) => void;
   /** The messages waiting for the running reply to end. */
   queue: readonly ChatQueuedMessage[];
-  /** Replaces the queue, as when the reader edits or removes a queued message. */
-  onQueueChange: (queue: readonly ChatQueuedMessage[]) => void;
+  /** Replaces the queue. Pass the chat's operation too so a save consumes its completed uploads. */
+  onQueueChange: (queue: readonly ChatQueuedMessage[], operation?: ChatQueueOperation) => void;
   /** Records the queued message the reader edits, or `undefined` when the edit ends; it waits meanwhile. */
   onQueuedEditChange: (id: string | undefined) => void;
   /** The messages the reader sent, oldest first, with their pills, for the composer's recall. */

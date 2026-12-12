@@ -77,7 +77,7 @@ The reference region and content wrapper shall form shrinking flex columns, so b
 
 While `isLoading` is true, `LoadingRegion` shall set `data-loading` on its root, mark its `ui-loading-region__content` busy (`aria-busy="true"`) and inert (no pointer, focus or assistive-technology access) and render a `LoadingOverlay` with the given label, description, hint, progress, step and presentation beside the content. The overlay's status card is never inside a busy element, so its label is announced during the wait rather than held back until the region is ready. When loading ends, busy and inert are removed and the content is usable again; the overlay leaves once its exit ends ([UIC-LOADING-OVERLAY-2.4](#uic-loading-overlay-24---entering-and-exiting)). Keyboard focus inside the content when blocking starts moves to the region's root, which is focusable (`tabindex="-1"`) only while blocking, so focus is not lost to the document; when blocking ends, focus returns to the element that had it, unless the reader has moved focus elsewhere meanwhile.
 
-Implementation: `src/components/loading-overlay/loading-overlay.tsx`, `src/components/loading-overlay/use-blocked-focus.ts`, `labs/reference/loading-overlay.css`
+Implementation: `src/components/loading-overlay/loading-overlay.tsx`, `src/utils/use-blocked-focus.ts`, `labs/reference/loading-overlay.css`
 Verification: `src/components/loading-overlay/loading-overlay.test.tsx`, `e2e/loading-overlay.spec.ts`, `e2e/chat-native.spec.ts`
 
 ### UIC-LOADING-OVERLAY-3.2 - Show delay
@@ -91,21 +91,21 @@ Verification: `src/components/loading-overlay/loading-overlay.test.tsx`, `src/ut
 
 `LoadingRegion` shall read focus in its own tree and follow it into open shadow roots, so the blocking and return of [UIC-LOADING-OVERLAY-3.1](#uic-loading-overlay-31---blocking-while-loading) hold for a region inside a shadow root, inside nested shadow roots, and for an element inside a shadow host within ordinary content: that element, not its host, gets focus back. Focus counts as moved elsewhere unless it sits on the region or nowhere in the page.
 
-Implementation: `src/components/loading-overlay/use-blocked-focus.ts`, `src/utils/focus-target.ts`
+Implementation: `src/utils/use-blocked-focus.ts`, `src/utils/focus-target.ts`
 Verification: `src/components/loading-overlay/loading-region-shadow.test.tsx`, `e2e/loading-overlay.spec.ts`
 
 ### UIC-LOADING-OVERLAY-3.4 - Nested regions
 
 When `LoadingRegion`s nest, focus shall wait on the outermost region that blocks it and return to the element that had it once every region around that element has ended, whichever region starts or ends first: a region that ends while an outer one still blocks hands its return target to the outer region, and a region that ends while it holds focus inside a region still blocking moves focus to that region instead of into inert content. Focus the reader moved elsewhere meanwhile stays where it is.
 
-Implementation: `src/components/loading-overlay/use-blocked-focus.ts`
+Implementation: `src/utils/use-blocked-focus.ts`
 Verification: `src/components/loading-overlay/loading-region-nested.test.tsx`, `e2e/loading-overlay.spec.ts`
 
 ### UIC-LOADING-OVERLAY-3.5 - Overlays opened from the content
 
 `LoadingRegion` shall publish its blocking to the library's interactive overlays opened from its content (menus and submenus, field popups such as select, combobox, completion and calendar lists, and popovers: every overlay that renders `PopoverPresence`), which render outside the content in a portal. When the region starts blocking, after its `delay`, each such overlay that is open closes before the reader can act in it again, so neither a key nor a pointer can activate it; focus inside the overlay moves to the region's root and returns to the overlay's trigger once blocking ends, as in [UIC-LOADING-OVERLAY-3.1](#uic-loading-overlay-31---blocking-while-loading). Overlays opened elsewhere, such as from a sibling of the region, stay open. A modal dialog opened from the content (`Dialog` in every presentation, `Drawer`, `CommandPalette`) stays open and is its own place to work: it publishes an available boundary to its content, so the menus and popups inside it open and stay open while the content beneath loads; when such a dialog closes while the content is blocked and focus was inside it, focus waits on the region's root and returns to the dialog's `finalFocus` or opener once blocking ends. Inside a blocking region, an inner region's or skeleton's overlays follow the outer region. `Skeleton` applies the same policy ([UIC-SKELETON-2.3](SKELETON.md#uic-skeleton-23---overlays-opened-from-the-content)).
 
-Implementation: `src/core/loading-boundary.tsx`, `src/components/loading-overlay/loading-overlay.tsx`, `src/components/loading-overlay/use-blocked-focus.ts`, `src/components/popover/popover-presence.tsx`, `src/components/dialog/dialog-surface.tsx`, `src/components/drawer/drawer.tsx`, `src/components/command-palette/command-palette.tsx`
+Implementation: `src/core/loading-boundary.tsx`, `src/components/loading-overlay/loading-overlay.tsx`, `src/utils/use-blocked-focus.ts`, `src/components/popover/popover-presence.tsx`, `src/components/dialog/dialog-surface.tsx`, `src/components/drawer/drawer.tsx`, `src/components/command-palette/command-palette.tsx`
 Verification: `src/components/loading-overlay/loading-region-overlays.test.tsx`, `e2e/loading-overlay.spec.ts`
 
 ## UIC-LOADING-OVERLAY-4 - Hooks

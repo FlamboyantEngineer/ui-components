@@ -1,8 +1,9 @@
 'use client';
 
-import { type ReactNode, useId, useMemo, useRef, useState } from 'react';
+import { type ReactNode, type Ref, useId, useMemo, useRef, useState } from 'react';
 import type { BaseProps, Key, RefProps } from '../../core/props.js';
 import { useIsHidden } from '../../primitives/index.js';
+import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { Tabs } from '../tabs/tabs.js';
 import { dockPanelHooks as hooks } from './dock-panel-hooks.js';
@@ -19,13 +20,18 @@ import {
   readEnabledKeys,
   readPanes,
   useDockPanelBounds,
-  useDockPanelOpenState,
 } from './dock-panel-parts.js';
 import { DockPanelTabList, DockPanelTabs } from './dock-panel-tabs.js';
 import { type DockPanelFocus, useDockPanelFocus } from './use-dock-panel-focus.js';
-import { type DockPanelState, useDockPanelState } from './use-dock-panel-state.js';
+import {
+  type DockPanelHandle,
+  type DockPanelState,
+  useDockPanelOpenState,
+  useDockPanelState,
+} from './use-dock-panel-state.js';
 
 export type { DockPanelPosition } from './dock-panel-launchers.js';
+export type { DockPanelHandle } from './use-dock-panel-state.js';
 
 export interface DockPanelProps extends RefProps<HTMLElement>, BaseProps {
   /** Names the panel region, its tabs, its launchers, its toggle and its separator. */
@@ -34,17 +40,21 @@ export interface DockPanelProps extends RefProps<HTMLElement>, BaseProps {
   position?: DockPanelPosition | undefined;
   /** The panes, as `DockPanelPane` elements. */
   children?: ReactNode;
+  /** Opens, closes and selects panes in either layout. The root element stays on `ref`. */
+  handleRef?: Ref<DockPanelHandle> | undefined;
+  /** Content pinned after the scrolling launchers while the rail shows. */
+  railFooter?: ReactNode;
   /** The selected pane's `id` (controlled). It stays selected while the panel is collapsed. */
   selectedKey?: Key | undefined;
   /** The pane selected at first when uncontrolled. Defaults to the first enabled pane. */
   defaultSelectedKey?: Key | undefined;
-  /** Receives the `id` of each pane a tab or a launcher selects. */
+  /** Receives the `id` of each newly selected pane. */
   onSelectionChange?: ((key: Key) => void) | undefined;
   /** Whether the selected pane shows (controlled); collapsed, only the launcher rail shows. */
   isExpanded?: boolean | undefined;
   /** Whether the panel starts expanded when uncontrolled. Defaults to `true`. */
   defaultExpanded?: boolean | undefined;
-  /** Receives each expanded state the toggle, a launcher or the separator asks for. */
+  /** Receives each expanded state requested while docked. */
   onExpandedChange?: ((isExpanded: boolean) => void) | undefined;
   /** The expanded panel's size along its axis, in pixels (controlled). */
   size?: number | undefined;
@@ -82,12 +92,11 @@ export interface DockPanelProps extends RefProps<HTMLElement>, BaseProps {
  * A launcher activation shows its pane: collapsed, it selects the pane, expands the panel and
  * hands focus to the pane's tab; as an overlay, it opens the drawer, or closes it on the open pane.
  */
-function createLaunch(state: DockPanelState, open: DockPanelOpenState, focus: DockPanelFocus) {
+function createLaunch(open: DockPanelOpenState, focus: DockPanelFocus) {
   return (key: Key) => {
     if (key === open.selectedKey && open.isOpen) return open.setOpen(false);
     focus.requestFocus(key);
-    state.setSelectedKey(key);
-    if (!open.isOpen) open.setOpen(true);
+    open.openPane(key);
   };
 }
 
@@ -110,6 +119,7 @@ interface DockPanelLayoutProps {
   isShown: boolean;
   isOverlay: boolean;
   isCollapseForced: boolean;
+  railFooter?: ReactNode;
   resizableWhileCollapsed: boolean;
   bodyId: string;
   resetKey: object;
@@ -155,8 +165,11 @@ function DockPanelLayout(props: DockPanelLayoutProps) {
             {...{ label, position, isOverlay, bodyId, focus, showEdgeFades }}
             panes={launchers}
             state={open}
-            onLaunch={createLaunch(state, open, focus)}
+            onLaunch={createLaunch(open, focus)}
           />
+        )}
+        {isShown || isEmptyNode(props.railFooter) ? null : (
+          <div {...hooks.slot('rail-footer')}>{props.railFooter}</div>
         )}
       </div>
       <DockPanelPanes {...{ bodyId, position, panes, isShown, isOverlay, open }} />
@@ -178,13 +191,12 @@ export function DockPanel({
   label,
   position = 'end',
   children,
+  railFooter,
+  handleRef,
   defaultExpanded = true,
   defaultSize = 320,
   minSize = 200,
   maxSize = 640,
-  minMainSize,
-  overlayBelow,
-  collapseBelow,
   resizableWhileCollapsed = true,
   showEdgeFades = false,
   className,
@@ -196,12 +208,10 @@ export function DockPanel({
   const rootRefs = useMergedRefs(rootRef, ref);
   const [isResizing, setResizing] = useState(false);
   const { isOverlay, isCollapseForced, largest } = useDockPanelBounds(rootRef, {
+    ...rest,
     position,
     minSize,
     maxSize,
-    minMainSize,
-    overlayBelow,
-    collapseBelow,
   });
   const panes = readPanes(children);
   const enabledKeys = readEnabledKeys(panes);
@@ -214,13 +224,15 @@ export function DockPanel({
     enabledKeys,
     maxSize: largest,
   });
-  const isShown = state.isExpanded && !isOverlay && !isCollapseForced && state.selectedKey !== null;
-  const focus = useDockPanelFocus({
-    openKey: isShown ? state.selectedKey : null,
+  const open = useDockPanelOpenState(state, {
+    isOverlay,
+    isCollapseForced,
     enabledKeys,
-    rootRef,
+    handleRef,
   });
-  const open = useDockPanelOpenState(state, { isOverlay, isCollapseForced });
+  const isShown = open.isOpen && !isOverlay;
+  const openKey = isShown ? state.selectedKey : null;
+  const focus = useDockPanelFocus({ openKey, enabledKeys, rootRef });
   const resetKey = useCollapseKey(isShown, state.sizeOwner);
   const data = {
     position,
@@ -247,7 +259,7 @@ export function DockPanel({
         <DockPanelLayout
           {...{ label, position, panes, state, focus, open, isShown, isOverlay, bodyId, resetKey }}
           {...{ minSize, maxSize: largest, showEdgeFades, onResizingChange: setResizing }}
-          {...{ isCollapseForced, resizableWhileCollapsed }}
+          {...{ isCollapseForced, resizableWhileCollapsed, railFooter }}
         />
       </Tabs>
     </section>

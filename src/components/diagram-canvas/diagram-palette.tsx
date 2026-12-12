@@ -11,11 +11,12 @@ import {
 } from 'react';
 import type { BaseProps, RefProps } from '../../core/props.js';
 import { useDrag, useDrop } from '../../primitives/index.js';
+import { toCanvasPoint } from '../../utils/canvas-viewport.js';
 import { mergeProps } from '../../utils/merge-props.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { Icon, type IconSource, toIconProps } from '../icon/icon.js';
 import { diagramHooks as hooks } from './diagram-hooks.js';
-import { snapToGrid, toDiagramPoint } from './diagram-model.js';
+import { snapToGrid } from './diagram-model.js';
 import type { DiagramPoint } from './edge-route.js';
 import type { DiagramController } from './use-diagram-controller.js';
 
@@ -60,7 +61,7 @@ export function useCanvasPalette({
   return useMemo(() => {
     const isEnabled = isEditing && onNodeAdd !== undefined;
     const place = (at: DiagramPoint) => {
-      const point = toDiagramPoint(latestView.current.viewport, at);
+      const point = toCanvasPoint(latestView.current.viewport, at);
       return { x: snapToGrid(point.x, gridSize), y: snapToGrid(point.y, gridSize) };
     };
     const request = (type: string, { x, y }: DiagramPoint) => {

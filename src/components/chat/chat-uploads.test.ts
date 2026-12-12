@@ -50,6 +50,32 @@ describe('useChatController attachments', () => {
     });
   });
 
+  it('UIC-CHAT-12.5 UIC-CHAT-14.2 consumes only files included in the saved queue edit', async () => {
+    const { upload, calls } = createTestUpload();
+    const { result } = renderController({ upload });
+    const original = { id: 'queued', text: 'Original' };
+    act(() => result.current.props.onQueueChange([original]));
+    act(() => result.current.props.onAttach?.([photo(), notes()]));
+    calls[0]?.resolve({});
+    calls[1]?.resolve({});
+    await settle();
+    const [first, second] = result.current.props.attachments;
+    if (!second) throw new Error('Expected the second upload');
+    const edit = {
+      ...original,
+      tokens: [],
+      attachments: [{ id: second.id, name: second.name, mediaType: second.mediaType }],
+    };
+    act(() => result.current.props.onQueueChange([edit], { type: 'edit', ...edit }));
+    expect(result.current.queue).toEqual([edit]);
+    expect(result.current.props.attachments).toEqual([first]);
+    act(() => result.current.steer(original.id));
+    expect(result.current.messages[0]?.parts[0]).toEqual({
+      type: 'files',
+      attachments: edit.attachments,
+    });
+  });
+
   it('UIC-CHAT-14.1 ignores progress delivered after an upload settles', async () => {
     const { upload, calls } = createTestUpload();
     const { result } = renderController({ upload });

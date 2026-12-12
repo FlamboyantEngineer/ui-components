@@ -30,6 +30,7 @@ export type {
   ChatMessagesUpdate,
   ChatQuestionResponse,
   ChatQueuedMessage,
+  ChatQueueOperation,
   ChatReaderResponse,
   ChatSendContext,
   ChatSendFunction,

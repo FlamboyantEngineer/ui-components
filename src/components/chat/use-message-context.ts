@@ -23,6 +23,9 @@ export interface ChatMessageOptions
   currentUserId: string;
   getNow?: (() => Date) | undefined;
   onRetry?: ((messageId: string) => void) | undefined;
+  /** Offer Copy for completed messages with text. Defaults to whether `onCopy` is supplied. */
+  allowsCopy?: boolean | undefined;
+  /** Called with the message ID after its text reaches the clipboard. */
   onCopy?: ((messageId: string) => void) | undefined;
   onFeedback?: ((messageId: string, feedback: ChatFeedback) => void) | undefined;
   feedbackReasons?: readonly string[] | undefined;
@@ -217,6 +220,7 @@ export function useMessageContext(
   const { thinkingText, thinkingUntil = 'text' } = options;
   return useShallowStable({
     handlers,
+    allowsCopy: options.allowsCopy,
     currentUserId,
     isAssistantChat,
     participants,
