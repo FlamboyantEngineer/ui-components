@@ -39,12 +39,12 @@ function track(stream: TestStream, id: string) {
 
 describe('useChatController responses', () => {
   it('UIC-CHAT-13.1 hands an awaited approval to waitFor and keeps streaming', async () => {
-    const { result, at, send } = renderController();
+    const { target, result, at, send } = renderController();
     act(() => result.current.send({ text: 'Clean up' }));
     await push(at(), draftCall, { type: 'approval-request', id: 'call-1', await: true });
     const outcome = track(at(), 'call-1');
     expect(result.current.isPending).toBe(true);
-    act(() => result.current.props.onApprove('call-1'));
+    act(() => result.current.props.onApprove(target('call-1')));
     await settle();
     expect(outcome.value).toEqual({ type: 'approval', decision: 'approved' });
     expect(result.current.messages[1]?.parts[0]).toMatchObject({
@@ -57,7 +57,7 @@ describe('useChatController responses', () => {
   });
 
   it('UIC-CHAT-13.1 hands a denial with its reason and answers to waitFor', async () => {
-    const { result, at } = renderController();
+    const { target, result, at } = renderController();
     act(() => result.current.send({ text: 'Clean up' }));
     await push(
       at(),
@@ -67,8 +67,8 @@ describe('useChatController responses', () => {
     );
     const denial = track(at(), 'call-1');
     const reply = track(at(), 'card');
-    act(() => result.current.props.onDeny('call-1', 'Keep it'));
-    act(() => result.current.props.onAnswerQuestion('card', answers));
+    act(() => result.current.props.onDeny(target('call-1'), 'Keep it'));
+    act(() => result.current.props.onAnswerQuestion(target('card'), answers));
     await settle();
     expect(denial.value).toEqual({ type: 'approval', decision: 'denied', reason: 'Keep it' });
     expect(reply.value).toEqual({ type: 'question', status: 'answered', answers });
@@ -93,7 +93,7 @@ describe('useChatController responses', () => {
   });
 
   it('UIC-CHAT-13.2 sends again with the decision once the turn has ended', async () => {
-    const { result, at, send } = renderController();
+    const { target, result, at, send } = renderController();
     act(() => result.current.send({ text: 'Clean up' }));
     await push(
       at(),
@@ -105,9 +105,9 @@ describe('useChatController responses', () => {
     );
     expect(result.current.isPending).toBe(false);
     const replyId = result.current.messages[1]?.id;
-    act(() => result.current.props.onApprove('call-1'));
+    act(() => result.current.props.onApprove(target('call-1')));
     expect(send).toHaveBeenCalledTimes(1);
-    act(() => result.current.props.onDeny('call-2'));
+    act(() => result.current.props.onDeny(target('call-2')));
     expect(send).toHaveBeenCalledTimes(2);
     expect(result.current.isPending).toBe(true);
     expect(at().messages.at(-1)).toMatchObject({
@@ -128,23 +128,23 @@ describe('useChatController responses', () => {
   });
 
   it('UIC-CHAT-13.2 sends again once the reader answers or dismisses a question', async () => {
-    const { result, at, send } = renderController();
+    const { target, result, at, send } = renderController();
     act(() => result.current.send({ text: 'Plan dinner' }));
     await push(at(), { type: 'question', id: 'card', questions }, { type: 'finish' });
-    act(() => result.current.props.onAnswerQuestion('card', answers));
+    act(() => result.current.props.onAnswerQuestion(target('card'), answers));
     expect(send).toHaveBeenCalledTimes(2);
     expect(at().messages.at(-1)?.parts[0]).toMatchObject({ status: 'answered', answers });
     await push(at(), { type: 'question', id: 'card-2', questions }, { type: 'finish' });
-    act(() => result.current.props.onDismissQuestion('card-2'));
+    act(() => result.current.props.onDismissQuestion(target('card-2')));
     expect(send).toHaveBeenCalledTimes(3);
     expect(at().messages.at(-1)?.parts[1]).toMatchObject({ status: 'dismissed' });
   });
 
   it('UIC-CHAT-13.2 continues after the reply when the reader answers while it runs', async () => {
-    const { result, at, send } = renderController();
+    const { target, result, at, send } = renderController();
     act(() => result.current.send({ text: 'Plan dinner' }));
     await push(at(), { type: 'question', id: 'card', questions });
-    act(() => result.current.props.onAnswerQuestion('card', answers));
+    act(() => result.current.props.onAnswerQuestion(target('card'), answers));
     expect(send).toHaveBeenCalledTimes(1);
     await push(at(), { type: 'finish' });
     expect(send).toHaveBeenCalledTimes(2);
@@ -152,7 +152,7 @@ describe('useChatController responses', () => {
 
   it('UIC-CHAT-13.3 records Always allow and approves the tool later without asking', async () => {
     const onAlwaysAllowedChange = vi.fn();
-    const { result, at, send } = renderController({ onAlwaysAllowedChange });
+    const { target, result, at, send } = renderController({ onAlwaysAllowedChange });
     act(() => result.current.send({ text: 'Clean up' }));
     await push(at(), draftCall, {
       type: 'approval-request',
@@ -161,7 +161,7 @@ describe('useChatController responses', () => {
       await: true,
     });
     const first = track(at(), 'call-1');
-    act(() => result.current.props.onAlwaysAllow('call-1'));
+    act(() => result.current.props.onAlwaysAllow(target('call-1')));
     await settle();
     expect(onAlwaysAllowedChange).toHaveBeenCalledWith(['delete_draft']);
     expect(first.value).toEqual({ type: 'approval', decision: 'always' });
@@ -191,12 +191,60 @@ describe('useChatController responses', () => {
     expect(onAlwaysAllowedChange).toHaveBeenCalledTimes(1);
   });
 
-  it('UIC-CHAT-13.3 reads the tools always allowed from the host when controlled', async () => {
+  it('UIC-CHAT-15.3 UIC-CHAT-13.3 expires callbacks on reset even if both ids are reused', async () => {
     const onAlwaysAllowedChange = vi.fn();
-    const { result, at, rerender } = renderController({ alwaysAllowed: [], onAlwaysAllowedChange });
+    const { result, at, target, send } = renderController({ onAlwaysAllowedChange });
     act(() => result.current.send({ text: 'Clean up' }));
     await push(at(), draftCall, { type: 'approval-request', id: 'call-1' }, { type: 'finish' });
-    act(() => result.current.props.onAlwaysAllow('call-1'));
+    const old = result.current.props;
+    const request = target('call-1');
+    act(() => result.current.resetConversation(old.messages));
+    act(() => {
+      old.onAlwaysAllow(request);
+      old.onDeny(request);
+      old.onApprove(request);
+    });
+    expect(onAlwaysAllowedChange).not.toHaveBeenCalled();
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(result.current.messages).toBe(old.messages);
+    act(() => result.current.props.onApprove(request));
+    expect(send).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([false, true])(
+    'UIC-CHAT-13.3 UIC-CHAT-15.3 keeps only host-controlled grants on reset (controlled %s)',
+    async (controlled) => {
+      const { result, at, target, rerender } = renderController({
+        alwaysAllowed: controlled ? [] : undefined,
+      });
+      const request = { type: 'approval-request', id: 'call-1', await: true } as const;
+      act(() => result.current.send({ text: 'Clean up' }));
+      await push(at(), draftCall, request);
+      act(() => result.current.props.onAlwaysAllow(target('call-1')));
+      if (controlled) rerender({ alwaysAllowed: ['delete_draft'] });
+      act(() => result.current.resetConversation());
+      act(() => result.current.send({ text: 'Another chat' }));
+      await push(at(), draftCall, request);
+      const approval = track(at(), 'call-1');
+      await settle();
+      expect(approval.value).toEqual(
+        controlled ? { type: 'approval', decision: 'approved', isAutoApproved: true } : undefined,
+      );
+      expect(result.current.messages[1]?.parts[0]).toMatchObject({
+        status: controlled ? 'running' : 'approval-requested',
+      });
+    },
+  );
+
+  it('UIC-CHAT-13.3 reads the tools always allowed from the host when controlled', async () => {
+    const onAlwaysAllowedChange = vi.fn();
+    const { target, result, at, rerender } = renderController({
+      alwaysAllowed: [],
+      onAlwaysAllowedChange,
+    });
+    act(() => result.current.send({ text: 'Clean up' }));
+    await push(at(), draftCall, { type: 'approval-request', id: 'call-1' }, { type: 'finish' });
+    act(() => result.current.props.onAlwaysAllow(target('call-1')));
     expect(onAlwaysAllowedChange).toHaveBeenCalledWith(['delete_draft']);
     await push(
       at(),
@@ -247,10 +295,10 @@ describe('useChatController responses', () => {
   });
 
   it('UIC-CHAT-12.4 retries a failed continuation from the reply as it stood', async () => {
-    const { result, at, send } = renderController();
+    const { target, result, at, send } = renderController();
     act(() => result.current.send({ text: 'Clean up' }));
     await push(at(), draftCall, { type: 'approval-request', id: 'call-1' }, { type: 'finish' });
-    act(() => result.current.props.onApprove('call-1'));
+    act(() => result.current.props.onApprove(target('call-1')));
     await push(at(), { type: 'text-delta', text: 'Deleting' }, { type: 'error', message: 'Busy.' });
     expect(result.current.messages[1]).toMatchObject({ status: 'error', error: 'Busy.' });
     act(() => result.current.retry());

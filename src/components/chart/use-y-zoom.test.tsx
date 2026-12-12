@@ -1,11 +1,11 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
-import type { Key } from '../../core/props.js';
 import type { ScaleInterval } from '../../utils/linear-scale.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import type { LinkedChartChannel } from './linked-channel.js';
 import { LinkedLineChart, type LinkedLineChartProps } from './linked-line-chart.js';
+import { getYAxisKey } from './linked-model.js';
 
 const grid = [0, 1, 2, 3, 4];
 const voltage: LinkedChartChannel = {
@@ -24,6 +24,9 @@ const current: LinkedChartChannel = {
   yRange: [0, 1],
   samples: grid.map((x) => ({ x, y: x / 4 })),
 };
+
+const voltsKey = getYAxisKey(voltage, 'overlay');
+const ampsKey = getYAxisKey(current, 'overlay');
 
 function renderChart(props: Partial<LinkedLineChartProps> = {}) {
   render(
@@ -66,7 +69,7 @@ function gutterOf(index: number, y: number) {
 }
 
 it('UIC-CHART-15.7 zooms only the shared axis under the pointer around its value', () => {
-  const ranges = vi.fn<(value: ReadonlyMap<Key, ScaleInterval>) => void>();
+  const ranges = vi.fn<(value: ReadonlyMap<string, ScaleInterval>) => void>();
   const visible = vi.fn();
   const [plot] = renderChart({ onYRangesChange: ranges, onVisibleRangeChange: visible });
   if (!plot) throw new Error('no plot');
@@ -75,8 +78,8 @@ it('UIC-CHART-15.7 zooms only the shared axis under the pointer around its value
   expect(visible).not.toHaveBeenCalled();
   expect(ranges).toHaveBeenCalledTimes(1);
   const next = requireDefined(ranges.mock.lastCall)[0];
-  expect([...next.keys()]).toEqual(['volts']);
-  const [low, high] = next.get('volts') ?? [0, 0];
+  expect([...next.keys()]).toEqual([voltsKey]);
+  const [low, high] = next.get(voltsKey) ?? [0, 0];
   expect(high).toBe(10);
   expect(high - low).toBeCloseTo(8);
   expect(axisTicks(1)).toBe(before[1]);
@@ -84,17 +87,17 @@ it('UIC-CHART-15.7 zooms only the shared axis under the pointer around its value
 });
 
 it('UIC-CHART-15.7 gives each overlay axis its own gutter and keeps the others', () => {
-  const ranges = vi.fn<(value: ReadonlyMap<Key, ScaleInterval>) => void>();
+  const ranges = vi.fn<(value: ReadonlyMap<string, ScaleInterval>) => void>();
   const [plot] = renderChart({
-    defaultYRanges: new Map([['volts', [2, 4]]]),
+    defaultYRanges: new Map([[voltsKey, [2, 4]]]),
     onYRangesChange: ranges,
   });
   if (!plot) throw new Error('no plot');
   wheel(plot, gutterOf(1, 180));
   const next = requireDefined(ranges.mock.lastCall)[0];
-  expect(next.get('volts')).toEqual([2, 4]);
-  expect(next.get('i')?.[1]).toBeLessThan(1);
-  expect(next.get('i')?.[0]).toBeGreaterThan(0);
+  expect(next.get(voltsKey)).toEqual([2, 4]);
+  expect(next.get(ampsKey)?.[1]).toBeLessThan(1);
+  expect(next.get(ampsKey)?.[0]).toBeGreaterThan(0);
 });
 
 it('UIC-CHART-15.7 leaves plain scrolling, the plot and a chart without y zoom to x zoom', () => {
@@ -123,13 +126,13 @@ it('UIC-CHART-15.7 zooms x over the gutters unless the host allows y zoom', () =
   expect(screen.queryByRole('menuitem', { name: 'Reset vertical axes' })).not.toBeInTheDocument();
 });
 
-it('UIC-CHART-15.7 zooms each stacked channel from its own gutter by channel id', () => {
-  const ranges = vi.fn<(value: ReadonlyMap<Key, ScaleInterval>) => void>();
+it('UIC-CHART-15.7 zooms each stacked channel from its own gutter by channel key', () => {
+  const ranges = vi.fn<(value: ReadonlyMap<string, ScaleInterval>) => void>();
   const [, second] = renderChart({ layout: 'stacked', onYRangesChange: ranges });
   if (!second) throw new Error('no plot');
   wheel(second, { x: 4, y: 60 });
   const next = requireDefined(ranges.mock.lastCall)[0];
-  expect([...next.keys()]).toEqual(['p']);
+  expect([...next.keys()]).toEqual([getYAxisKey(probe, 'stacked')]);
 });
 
 it('UIC-CHART-15.7 draws controlled ranges and resets them from the plot menu', async () => {
@@ -159,7 +162,7 @@ it('UIC-CHART-15.7 draws controlled ranges and resets them from the plot menu', 
       layout="overlay"
       allowsYZoom
       channels={[voltage, current]}
-      yRanges={new Map([['volts', [4, 6]]])}
+      yRanges={new Map([[voltsKey, [4, 6]]])}
       onYRangesChange={ranges}
     />,
   );
@@ -187,17 +190,17 @@ const plotLeft = () =>
 it('UIC-CHART-15.7 holds the widest gutter while zoomed and narrows it after a reset', () => {
   const { rerender } = render(chart(new Map()));
   const home = plotLeft();
-  rerender(chart(new Map([['i', [0.1234, 0.1236]]])));
+  rerender(chart(new Map([[ampsKey, [0.1234, 0.1236]]])));
   const widest = plotLeft();
   expect(widest).toBeGreaterThan(home);
-  rerender(chart(new Map([['volts', [2, 4]]])));
+  rerender(chart(new Map([[voltsKey, [2, 4]]])));
   expect(plotLeft()).toBe(widest);
   rerender(chart(new Map()));
   expect(plotLeft()).toBe(home);
 });
 
 it('UIC-CHART-14.1 UIC-CHART-15.7 adds a pinch’s small deltas up to steps and zooms with Meta too', () => {
-  const ranges = vi.fn<(value: ReadonlyMap<Key, ScaleInterval>) => void>();
+  const ranges = vi.fn<(value: ReadonlyMap<string, ScaleInterval>) => void>();
   const [plot] = renderChart({ onYRangesChange: ranges });
   if (!plot) throw new Error('no plot');
   for (let index = 0; index < 9; index += 1) {
@@ -206,9 +209,9 @@ it('UIC-CHART-14.1 UIC-CHART-15.7 adds a pinch’s small deltas up to steps and 
   expect(ranges).not.toHaveBeenCalled();
   wheel(plot, gutterOf(0, 24), { deltaY: -5 });
   expect(ranges).toHaveBeenCalledTimes(1);
-  const [low, high] = requireDefined(ranges.mock.lastCall)[0].get('volts') ?? [0, 0];
+  const [low, high] = requireDefined(ranges.mock.lastCall)[0].get(voltsKey) ?? [0, 0];
   expect(high - low).toBeCloseTo(8);
   expect(wheel(plot, gutterOf(0, 24), { ctrlKey: false, metaKey: true, deltaY: 100 })).toBe(false);
   expect(ranges).toHaveBeenCalledTimes(2);
-  expect(requireDefined(ranges.mock.lastCall)[0].has('volts')).toBe(false);
+  expect(requireDefined(ranges.mock.lastCall)[0].has(voltsKey)).toBe(false);
 });

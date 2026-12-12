@@ -4,6 +4,7 @@
 import type { TextOfModules } from '../../core/strings.js';
 import type { contentStrings, fieldStrings } from '../../core/strings/index.js';
 import { requireDefined } from '../../utils/require-defined.js';
+import { compareDecimal } from './json-decimal.js';
 import type { JsonNode, JsonPathStep } from './json-tree.js';
 import { isJsonValueEqual, stringifyJsonValue } from './json-value.js';
 
@@ -56,13 +57,18 @@ function typeOf(node: JsonNode): JsonSchemaType {
   if (node.kind !== 'scalar') return node.kind;
   if (node.value === null) return 'null';
   if (typeof node.value === 'string') return 'string';
-  return typeof node.value === 'number' ? 'number' : 'boolean';
+  return typeof node.value === 'object' ? 'number' : 'boolean';
 }
 
 function hasType(node: JsonNode, type: JsonSchemaType): boolean {
   const actual = typeOf(node);
   if (type === 'integer')
-    return node.kind === 'scalar' && typeof node.value === 'number' && Number.isInteger(node.value);
+    return (
+      node.kind === 'scalar' &&
+      node.value !== null &&
+      typeof node.value === 'object' &&
+      node.value.places >= node.value.digits.length
+    );
   return actual === type;
 }
 
@@ -102,13 +108,12 @@ function matchesPattern(pattern: string, value: string): boolean {
   }
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- this is the boundary reader: it checks an unchecked value and returns a typed one.
-function checkScalar(check: Check, value: unknown) {
+function checkScalar(check: Check, value: Extract<JsonNode, { kind: 'scalar' }>['value']) {
   const { schema, strings } = check;
-  if (typeof value === 'number') {
-    if (schema.minimum !== undefined && value < schema.minimum)
+  if (value !== null && typeof value === 'object') {
+    if (schema.minimum !== undefined && compareDecimal(value, schema.minimum) < 0)
       report(check, strings.rangeUnderflow(String(schema.minimum)));
-    if (schema.maximum !== undefined && value > schema.maximum)
+    if (schema.maximum !== undefined && compareDecimal(value, schema.maximum) > 0)
       report(check, strings.rangeOverflow(String(schema.maximum)));
   }
   if (typeof value !== 'string') return;

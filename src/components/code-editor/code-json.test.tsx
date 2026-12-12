@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { FieldMenus } from '../field/menus/index.js';
 import { CodeEditor } from './code-editor.js';
 
 function field(container: HTMLElement) {
@@ -213,12 +214,9 @@ describe('CodeEditor', () => {
   it('UIC-CODE-EDITOR-11.2 undoes and redoes with the field chords and runs menu actions', async () => {
     const user = userEvent.setup();
     const { container } = render(
-      <CodeEditor
-        language="json"
-        label="Settings"
-        defaultValue="[]"
-        menu={['clear', 'set-default']}
-      />,
+      <FieldMenus menu={['clear', 'set-default']}>
+        <CodeEditor language="json" label="Settings" defaultValue="[]" />
+      </FieldMenus>,
     );
     await user.click(editor());
     await user.keyboard('{End}{ArrowLeft}1');

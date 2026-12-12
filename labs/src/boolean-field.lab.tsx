@@ -3,6 +3,7 @@ import {
   BooleanField,
   type BooleanFieldVariant,
 } from '../../src/components/boolean-field/boolean-field.js';
+import { FieldMenus } from '../../src/components/field/menus/index.js';
 import type { ControlSize } from '../../src/core/props.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
 import {
@@ -173,17 +174,18 @@ function Saved() {
         description="Toggle, then undo with Ctrl+Z, restore, or save."
         data-lab-field="dirty"
       />
-      <BooleanField
-        label="Fresh"
-        name="fresh"
-        variant="toggle-button"
-        committedValue={saved.fresh}
-        defaultValue={false}
-        trueLabel="Fresh"
-        falseLabel="Stale"
-        menu={['reset', 'set-default']}
-        data-lab-field="dirty-toggle"
-      />
+      <FieldMenus menu={['reset', 'set-default']}>
+        <BooleanField
+          label="Fresh"
+          name="fresh"
+          variant="toggle-button"
+          committedValue={saved.fresh}
+          defaultValue={false}
+          trueLabel="Fresh"
+          falseLabel="Stale"
+          data-lab-field="dirty-toggle"
+        />
+      </FieldMenus>
       <button type="submit">Save</button>
       <LabOutput name="Saved">{String(saved.ripe)}</LabOutput>
       <LabOutput name="Saved fresh">{String(saved.fresh)}</LabOutput>

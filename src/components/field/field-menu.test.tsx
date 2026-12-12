@@ -4,8 +4,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { TextField } from '../../../test/field-fixtures.js';
 import { readMenuIcons } from '../../../test/menu-fixtures.js';
 import { PlusGlyph, StarGlyph } from '../../core/glyphs.js';
-import type { FieldMenuEntry } from './field.js';
+import { useOfferRestoreEntry } from './field-restore-entries.js';
 import type { FieldState } from './field-state.js';
+import { type FieldMenuEntry, FieldMenus } from './menus/index.js';
 
 const menu: FieldMenuEntry[] = [
   { id: 'copy', label: 'Copy name', icon: PlusGlyph },
@@ -36,14 +37,48 @@ const findHelpTooltip = () =>
     return tooltip;
   });
 
+function RestorePear({ onRestore }: { onRestore: () => void }) {
+  useOfferRestoreEntry('pear', { label: 'Pear', isDisabled: false, onRestore });
+  return null;
+}
+
 describe('Field menu', () => {
+  it('UIC-FIELD-6.1 UIC-FIELD-1.4 keeps browser editing and shows buttonless help without FieldMenus', async () => {
+    const user = userEvent.setup();
+    render(<TextField help="Pick a fruit" showHelpButton={false} />);
+    const input = screen.getByRole('textbox');
+    expect(screen.getByText('Pick a fruit')).toBeVisible();
+    expect(input).toHaveAccessibleDescription('Pick a fruit');
+    expect(fireEvent.contextMenu(input)).toBe(true);
+    await user.click(input);
+    await user.keyboard('{Shift>}{F10}{/Shift}');
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    expect(input).toHaveFocus();
+  });
+
+  it('UIC-FIELD-6.1 scopes menu settings to the nearest provider', async () => {
+    const user = userEvent.setup();
+    render(
+      <FieldMenus menu={['reset']}>
+        <TextField options={{ emptyValue: '' }} />
+        <FieldMenus menu={['clear']}>
+          <TextField label="Variety" options={{ defaultValue: 'Fuji', emptyValue: '' }} />
+        </FieldMenus>
+      </FieldMenus>,
+    );
+    fireEvent.contextMenu(screen.getByRole('textbox', { name: 'Variety' }));
+    expect(names(await screen.findByRole('menu', { name: 'Variety actions' }))).toEqual(['Clear']);
+    await user.keyboard('{Escape}');
+    fireEvent.contextMenu(screen.getByRole('textbox', { name: 'Fruit' }));
+    expect(names(await screen.findByRole('menu', { name: 'Fruit actions' }))).toEqual(['Reset']);
+  });
+
   it('UIC-FIELD-6.1 lists built-in and custom entries in the caller order', async () => {
     const user = userEvent.setup();
     render(
-      <TextField
-        options={{ committedValue: 'Fig', defaultValue: 'Apple', emptyValue: '' }}
-        menu={menu}
-      />,
+      <FieldMenus menu={menu}>
+        <TextField options={{ committedValue: 'Fig', defaultValue: 'Apple', emptyValue: '' }} />
+      </FieldMenus>,
     );
     const opened = await openMenu(user);
     expect(names(opened)).toEqual(['Copy name', 'Clear', 'Reset', 'Set to default', 'Help']);
@@ -55,26 +90,37 @@ describe('Field menu', () => {
 
   it('UIC-FIELD-6.1 offers Clear and Reset by default, and no menu button', async () => {
     const user = userEvent.setup();
-    const { container, rerender } = render(<TextField options={{ emptyValue: '' }} />);
+    const { container, rerender } = render(
+      <FieldMenus>
+        <TextField options={{ emptyValue: '' }} />
+      </FieldMenus>,
+    );
     expect(screen.queryByRole('button', { name: 'Fruit actions' })).not.toBeInTheDocument();
     expect(container.querySelector('.ui-dropdown-menu')).toBeNull();
     expect(names(await openMenu(user))).toEqual(['Clear', 'Reset']);
     await user.keyboard('{Escape}');
     // A field that can never be cleared leaves Clear out.
-    rerender(<TextField options={{ emptyValue: '', isRequired: true }} />);
+    rerender(
+      <FieldMenus>
+        <TextField options={{ emptyValue: '', isRequired: true }} />
+      </FieldMenus>,
+    );
     expect(names(await openMenu(user))).toEqual(['Reset']);
     await user.keyboard('{Escape}');
-    rerender(<TextField />);
+    rerender(
+      <FieldMenus>
+        <TextField />
+      </FieldMenus>,
+    );
     expect(names(await openMenu(user))).toEqual(['Reset']);
   });
 
   it('UIC-FIELD-6.2 disables Clear, Reset and Set to default when they have nothing to do', async () => {
     const user = userEvent.setup();
     render(
-      <TextField
-        options={{ committedValue: 'Apple', defaultValue: 'Apple', emptyValue: '' }}
-        menu={['clear', 'reset', 'set-default', 'help']}
-      />,
+      <FieldMenus menu={['clear', 'reset', 'set-default', 'help']}>
+        <TextField options={{ committedValue: 'Apple', defaultValue: 'Apple', emptyValue: '' }} />
+      </FieldMenus>,
     );
     let opened = await openMenu(user);
     const disabled = (name: string) =>
@@ -91,7 +137,11 @@ describe('Field menu', () => {
   });
 
   it('UIC-FIELD-6.2 draws no menu for an empty list and keeps the browser menu', () => {
-    const { container } = render(<TextField description="Seasonal" menu={[]} />);
+    const { container } = render(
+      <FieldMenus menu={[]}>
+        <TextField description="Seasonal" />
+      </FieldMenus>,
+    );
     expect(fireEvent.contextMenu(screen.getByRole('textbox'))).toBe(true);
     expect(fireEvent.contextMenu(screen.getByText('Seasonal'))).toBe(true);
     // The field renders its root alone: no menu machinery beside it.
@@ -102,7 +152,9 @@ describe('Field menu', () => {
     const user = userEvent.setup();
     const options = { value: 'Fig', committedValue: 'Pear', defaultValue: 'Apple', emptyValue: '' };
     const { rerender } = render(
-      <TextField options={{ ...options, isReadOnly: true }} menu={menu} />,
+      <FieldMenus menu={menu}>
+        <TextField options={{ ...options, isReadOnly: true }} />
+      </FieldMenus>,
     );
     const opened = await openMenu(user);
     for (const name of ['Clear', 'Reset', 'Set to default']) {
@@ -115,14 +167,47 @@ describe('Field menu', () => {
       'aria-disabled',
     );
     await user.keyboard('{Escape}');
-    rerender(<TextField options={{ ...options, isDisabled: true }} menu={menu} />);
+    rerender(
+      <FieldMenus menu={menu}>
+        <TextField options={{ ...options, isDisabled: true }} />
+      </FieldMenus>,
+    );
     expect(fireEvent.contextMenu(screen.getByText('Fruit'))).toBe(true);
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
   });
 
+  it('UIC-FIELD-6.3 respects a part that handles its own context menu', () => {
+    const onContextMenu = vi.fn();
+    render(
+      <FieldMenus>
+        <TextField
+          description={
+            <button
+              type="button"
+              onContextMenu={(event) => {
+                event.preventDefault();
+                onContextMenu();
+              }}
+            >
+              Show history
+            </button>
+          }
+        />
+      </FieldMenus>,
+    );
+    fireEvent.contextMenu(screen.getByRole('button', { name: 'Show history' }));
+    expect(onContextMenu).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    expect(screen.getByRole('textbox')).not.toHaveFocus();
+  });
+
   it('UIC-FIELD-6.3 opens as the context menu of the whole field and from the keyboard', async () => {
     const user = userEvent.setup();
-    render(<TextField options={{ defaultValue: 'Fig' }} menu={menu} description="Seasonal" />);
+    render(
+      <FieldMenus menu={menu}>
+        <TextField options={{ defaultValue: 'Fig' }} description="Seasonal" />
+      </FieldMenus>,
+    );
     expect(fireEvent.contextMenu(screen.getByText('Seasonal'), { clientX: 20, clientY: 30 })).toBe(
       false,
     );
@@ -137,11 +222,12 @@ describe('Field menu', () => {
     const user = userEvent.setup();
     const onState = vi.fn<(state: FieldState<string>) => void>();
     render(
-      <TextField
-        options={{ committedValue: 'Fig', defaultValue: 'Fig', emptyValue: '' }}
-        menu={menu}
-        onState={onState}
-      />,
+      <FieldMenus menu={menu}>
+        <TextField
+          options={{ committedValue: 'Fig', defaultValue: 'Fig', emptyValue: '' }}
+          onState={onState}
+        />
+      </FieldMenus>,
     );
     const input = screen.getByRole<HTMLInputElement>('textbox');
     await user.click(input);
@@ -162,15 +248,105 @@ describe('Field menu', () => {
     expect(input).toHaveValue('Fig');
   });
 
+  it('UIC-FIELD-6.4 runs value commands only for built-ins, even with matching custom keys', async () => {
+    const user = userEvent.setup();
+    const onMenuAction = vi.fn();
+    render(
+      <FieldMenus
+        menu={[
+          { id: 'clear', label: 'Clear recent searches' },
+          {
+            id: 'more',
+            type: 'section',
+            title: 'More',
+            items: [
+              { id: 'reset', label: 'Reset filters' },
+              { id: 'set-default', label: 'Save preset' },
+            ],
+          },
+          'clear',
+          'reset',
+          'set-default',
+        ]}
+        onMenuAction={onMenuAction}
+      >
+        <TextField options={{ committedValue: 'Fig', defaultValue: 'Apple', emptyValue: '' }} />
+      </FieldMenus>,
+    );
+    const input = screen.getByRole('textbox');
+    await user.type(input, 's');
+    const choose = async (name: string) =>
+      user.click(within(await openMenu(user)).getByRole('menuitem', { name }));
+    for (const action of ['Clear recent searches', 'Reset filters', 'Save preset']) {
+      await choose(action);
+      expect(input).toHaveValue('Figs');
+    }
+    await choose('Clear');
+    expect(input).toHaveValue('');
+    await choose('Reset');
+    expect(input).toHaveValue('Fig');
+    await choose('Set to default');
+    expect(input).toHaveValue('Apple');
+    expect(onMenuAction.mock.calls.flat()).toEqual([
+      'clear',
+      'reset',
+      'set-default',
+      'clear',
+      'reset',
+      'set-default',
+    ]);
+  });
+
+  it('UIC-FIELD-6.4 keeps a nested Clear key from running the top-level action', async () => {
+    const user = userEvent.setup();
+    const onMenuAction = vi.fn();
+    render(
+      <FieldMenus
+        menu={[
+          { id: 'more', label: 'More', items: [{ id: 'clear', label: 'Clear history' }] },
+          'clear',
+        ]}
+        onMenuAction={onMenuAction}
+      >
+        <TextField options={{ defaultValue: 'Apple', emptyValue: '' }} />
+      </FieldMenus>,
+    );
+    await openMenu(user);
+    await user.keyboard('{ArrowRight}');
+    await user.click(await screen.findByRole('menuitem', { name: 'Clear history' }));
+    expect(screen.getByRole('textbox')).toHaveValue('Apple');
+    expect(onMenuAction).toHaveBeenCalledWith('clear');
+  });
+
+  it('UIC-FIELD-6.4 UIC-FIELD-6.7 keeps generated restore ids apart from custom actions', async () => {
+    const user = userEvent.setup();
+    const onMenuAction = vi.fn();
+    const onRestore = vi.fn();
+    render(
+      <FieldMenus
+        menu={['reset', { id: 'restore-value:pear', label: 'Restore search' }]}
+        onMenuAction={onMenuAction}
+      >
+        <TextField decoration={<RestorePear onRestore={onRestore} />} />
+      </FieldMenus>,
+    );
+    await user.click(
+      within(await openMenu(user)).getByRole('menuitem', { name: 'Restore search' }),
+    );
+    expect(onMenuAction).toHaveBeenCalledWith('restore-value:pear');
+    expect(onRestore).not.toHaveBeenCalled();
+    await user.click(within(await openMenu(user)).getByRole('menuitem', { name: 'Restore Pear' }));
+    expect(onMenuAction).toHaveBeenCalledTimes(1);
+    expect(onRestore).toHaveBeenCalledTimes(1);
+  });
+
   it('UIC-FIELD-6.4 applies Clear, Reset and Set to default, keeps focus on the control and reports every entry', async () => {
     const user = userEvent.setup();
     const onMenuAction = vi.fn();
     render(
-      <TextField
-        options={{ committedValue: 'Fig', defaultValue: 'Apple', emptyValue: '' }}
-        menu={menu}
-        onMenuAction={onMenuAction}
-      />,
+      <FieldMenus menu={menu} onMenuAction={onMenuAction}>
+        <TextField options={{ committedValue: 'Fig', defaultValue: 'Apple', emptyValue: '' }} />
+      </FieldMenus>,
     );
     const input = screen.getByRole('textbox');
     const choose = async (name: string) =>
@@ -198,10 +374,18 @@ describe('Field menu', () => {
 
   it('UIC-FIELD-6.5 offers Help once whenever the field has help, in default and custom menus', async () => {
     const user = userEvent.setup();
-    const { rerender } = render(<TextField options={{ emptyValue: '' }} help="Pick a fruit" />);
+    const { rerender } = render(
+      <FieldMenus>
+        <TextField options={{ emptyValue: '' }} help="Pick a fruit" />
+      </FieldMenus>,
+    );
     expect(names(await openMenu(user))).toEqual(['Clear', 'Reset', 'Help']);
     await user.keyboard('{Escape}');
-    rerender(<TextField options={{ emptyValue: '' }} help="Pick a fruit" menu={menu} />);
+    rerender(
+      <FieldMenus menu={menu}>
+        <TextField options={{ emptyValue: '' }} help="Pick a fruit" />
+      </FieldMenus>,
+    );
     expect(names(await openMenu(user))).toEqual([
       'Copy name',
       'Clear',
@@ -212,22 +396,70 @@ describe('Field menu', () => {
     await user.keyboard('{Escape}');
     // A caller's own entry with the id `help` is Help: it is not added again.
     const ownHelp: FieldMenuEntry[] = [{ id: 'help', label: 'About this field' }];
-    rerender(<TextField help="Pick a fruit" menu={ownHelp} />);
+    rerender(
+      <FieldMenus menu={ownHelp}>
+        <TextField help="Pick a fruit" />
+      </FieldMenus>,
+    );
     expect(names(await openMenu(user))).toEqual(['About this field']);
     await user.keyboard('{Escape}');
     // An empty menu still offers the help.
-    rerender(<TextField help="Pick a fruit" menu={[]} />);
+    rerender(
+      <FieldMenus menu={[]}>
+        <TextField help="Pick a fruit" />
+      </FieldMenus>,
+    );
     expect(names(await openMenu(user))).toEqual(['Help']);
     await user.keyboard('{Escape}');
-    rerender(<TextField help="" menu={[]} />);
+    rerender(
+      <FieldMenus menu={[]}>
+        <TextField help="" />
+      </FieldMenus>,
+    );
     await user.keyboard('{Shift>}{F10}{/Shift}');
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+  });
+
+  it('UIC-FIELD-6.5 accepts a nested Help alias and supplies Help when the alias is unavailable', async () => {
+    const user = userEvent.setup();
+    const about = { id: 'help', label: 'About this field' };
+    const field = <TextField help="Pick a fruit" showHelpButton={false} />;
+    const { rerender } = render(
+      <FieldMenus menu={[{ id: 'more', label: 'More', items: [about] }]}>{field}</FieldMenus>,
+    );
+    expect(names(await openMenu(user))).toEqual(['More']);
+    await user.keyboard('{ArrowRight}');
+    await user.click(await screen.findByRole('menuitem', { name: 'About this field' }));
+    expect(await findHelpTooltip()).toHaveTextContent('Pick a fruit');
+    await user.keyboard('{Escape}');
+    rerender(<FieldMenus menu={[{ ...about, isDisabled: true }]}>{field}</FieldMenus>);
+    expect(names(await openMenu(user))).toEqual(['About this field', 'Help']);
+    await user.keyboard('{Escape}');
+    rerender(
+      <FieldMenus
+        menu={[
+          {
+            id: 'help',
+            type: 'section',
+            title: 'Suggestions',
+            items: [{ id: 'recent', label: 'Recent' }],
+          },
+        ]}
+      >
+        {field}
+      </FieldMenus>,
+    );
+    expect(names(await openMenu(user))).toEqual(['Recent', 'Help']);
   });
 
   it('UIC-FIELD-6.5 shows the help in a tooltip from Help by keyboard, until Escape', async () => {
     const user = userEvent.setup();
     const onMenuAction = vi.fn();
-    render(<TextField help="Pick a fruit" onMenuAction={onMenuAction} />);
+    render(
+      <FieldMenus onMenuAction={onMenuAction}>
+        <TextField help="Pick a fruit" />
+      </FieldMenus>,
+    );
     const input = screen.getByRole('textbox');
     await openMenu(user);
     await user.keyboard('{ArrowUp}');
@@ -253,10 +485,10 @@ describe('Field menu', () => {
   it('UIC-FIELD-6.5 shows the help from a pointer, against the control without a help button', async () => {
     const user = userEvent.setup();
     const { container, rerender } = render(
-      <>
+      <FieldMenus>
         <TextField help="Pick a fruit" showHelpButton={false} />
         <button type="button">Elsewhere</button>
-      </>,
+      </FieldMenus>,
     );
     const input = screen.getByRole('textbox');
     expect(screen.queryByRole('button', { name: /help/i })).not.toBeInTheDocument();
@@ -268,26 +500,26 @@ describe('Field menu', () => {
     expect(tooltip).toHaveTextContent('Pick a fruit');
     // New help shows in the open tooltip; help going away closes it and leaves the menu.
     rerender(
-      <>
+      <FieldMenus>
         <TextField help="Pick a ripe fruit" showHelpButton={false} />
         <button type="button">Elsewhere</button>
-      </>,
+      </FieldMenus>,
     );
     expect(helpTooltip()).toHaveTextContent('Pick a ripe fruit');
     rerender(
-      <>
+      <FieldMenus>
         <TextField showHelpButton={false} />
         <button type="button">Elsewhere</button>
-      </>,
+      </FieldMenus>,
     );
     expect(helpTooltip()).not.toBeInTheDocument();
     expect(input).not.toHaveAccessibleDescription();
     // A press anywhere hides it.
     rerender(
-      <>
+      <FieldMenus>
         <TextField help="Pick a fruit" />
         <button type="button">Elsewhere</button>
-      </>,
+      </FieldMenus>,
     );
     expect(screen.getByRole('button', { name: 'Help for Fruit' })).toBeInTheDocument();
     fireEvent.contextMenu(input);
@@ -300,12 +532,21 @@ describe('Field menu', () => {
 
   it('UIC-FIELD-6.5 offers Help in a read-only field and nothing in a disabled one', async () => {
     const user = userEvent.setup();
-    const { rerender } = render(<TextField help="Pick a fruit" options={{ isReadOnly: true }} />);
+    const { rerender } = render(
+      <FieldMenus>
+        <TextField help="Pick a fruit" options={{ isReadOnly: true }} />
+      </FieldMenus>,
+    );
     await openMenu(user);
     await user.click(screen.getByRole('menuitem', { name: 'Help' }));
     expect(await findHelpTooltip()).toHaveTextContent('Pick a fruit');
-    rerender(<TextField help="Pick a fruit" options={{ isDisabled: true }} />);
+    rerender(
+      <FieldMenus>
+        <TextField help="Pick a fruit" showHelpButton={false} options={{ isDisabled: true }} />
+      </FieldMenus>,
+    );
     expect(helpTooltip()).not.toBeInTheDocument();
+    expect(screen.getByText('Pick a fruit')).toBeVisible();
     fireEvent.contextMenu(screen.getByRole('textbox'));
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
   });
@@ -316,12 +557,13 @@ describe('Field menu icons', () => {
     const user = userEvent.setup();
     const onMenuAction = vi.fn();
     render(
-      <TextField
-        options={{ committedValue: 'Fig', defaultValue: 'Apple', emptyValue: '' }}
+      <FieldMenus
         menu={[{ id: 'copy', label: 'Copy name' }, 'clear', 'reset', 'set-default']}
         menuIcons={{ clear: StarGlyph, reset: null }}
         onMenuAction={onMenuAction}
-      />,
+      >
+        <TextField options={{ committedValue: 'Fig', defaultValue: 'Apple', emptyValue: '' }} />
+      </FieldMenus>,
     );
     const opened = await openMenu(user);
     expect(readMenuIcons(opened)).toEqual({

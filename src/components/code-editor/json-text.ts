@@ -2,6 +2,7 @@
 
 import { requireDefined } from '../../utils/require-defined.js';
 import type { CodeToken } from './code-editor.js';
+import { type JsonDecimal, readDecimal } from './json-decimal.js';
 
 /** Where a JSON text stops parsing, counted from 1. */
 interface JsonErrorLocation {
@@ -181,30 +182,44 @@ const openers = new Set(['{', '[']);
 const closers = new Set(['}', ']']);
 
 /**
- * The text rewritten with `indent` spaces per level (0 to 10, none on one line), or `null` when it is blank
- * or not JSON. It lays out the source's own tokens, so every number, string and repeated key keeps
- * its text: formatting never changes a value, as reading it into JavaScript values would.
+ * Share the spacing rules between the button and the formatter. Looking at two consecutive
+ * tokens distinguishes an empty container (no line break inside it) from a nested one.
  */
+function* layoutJson(source: string, indent: number) {
+  const width = Math.min(10, Math.max(0, Math.trunc(indent) || 0));
+  let depth = 0;
+  let previous = '';
+  for (const { text, offset } of readPlacedJsonTokens(source)) {
+    const opens = openers.has(previous);
+    const closes = closers.has(text);
+    if (opens && !closes) depth += 1;
+    if (closes && !opens) depth -= 1;
+    const lineBreak = opens !== closes || previous === ',';
+    let gap = '';
+    if (width && lineBreak) gap = '\n' + ' '.repeat(width * depth);
+    else if (width && previous === ':') gap = ' ';
+    yield { text, offset, gap };
+    previous = text;
+  }
+}
+
+/** Whether formatting would change a valid source. Stop at the first gap that differs. */
+export function canFormatJson(source: string, indent: number): boolean {
+  if (source.trim() === '' || findJsonError(source)) return false;
+  let end = 0;
+  for (const { text, offset, gap } of layoutJson(source, indent)) {
+    if (source.slice(end, offset) !== gap) return true;
+    end = offset + text.length;
+  }
+  return end !== source.length;
+}
+
+/** Rewrites only whitespace, preserving every number, string and repeated key as written. */
 export function formatJson(source: string, indent: number): string | null {
   if (source.trim() === '' || findJsonError(source)) return null;
-  // Strings keep their quotes, so only punctuation reads as a bare bracket, colon or comma.
-  const tokens = placeJsonTokens(source).map(({ text }) => text);
-  const width = Math.min(10, Math.max(0, Math.trunc(indent) || 0));
-  const breakAt = (depth: number) => (width > 0 ? `\n${' '.repeat(width * depth)}` : '');
-  let depth = 0;
-  let text = '';
-  tokens.forEach((token, index) => {
-    if (closers.has(token) && !openers.has(tokens[index - 1] ?? '')) {
-      depth -= 1;
-      text += breakAt(depth);
-    }
-    text += token === ':' && width > 0 ? ': ' : token;
-    if (openers.has(token) && !closers.has(tokens[index + 1] ?? '')) {
-      depth += 1;
-      text += breakAt(depth);
-    } else if (token === ',') text += breakAt(depth);
-  });
-  return text;
+  let result = '';
+  for (const { text, gap } of layoutJson(source, indent)) result += gap + text;
+  return result;
 }
 
 /** A JSON string literal's value; throws a `SyntaxError` for any other text. */
@@ -214,15 +229,11 @@ export function parseJsonString(text: string): string {
   return value;
 }
 
-/** A JSON scalar literal's value: a string, number, boolean or `null`. */
-export function parseJsonScalar(text: string): string | number | boolean | null {
+/** The value of an already validated scalar token, keeping numeric precision. */
+export function parseJsonScalar(text: string): string | JsonDecimal | boolean | null {
+  if (/^[-0-9]/.test(text)) return readDecimal(text);
   const value: unknown = JSON.parse(text);
-  if (
-    value === null ||
-    typeof value === 'string' ||
-    typeof value === 'number' ||
-    typeof value === 'boolean'
-  ) {
+  if (value === null || typeof value === 'string' || typeof value === 'boolean') {
     return value;
   }
   throw new SyntaxError('Expected a JSON scalar');

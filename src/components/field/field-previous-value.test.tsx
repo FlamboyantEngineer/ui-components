@@ -6,6 +6,7 @@ import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { TextField } from '../text-field/text-field.js';
 import { FieldPreviousValue } from './field.js';
+import { FieldMenus } from './menus/index.js';
 
 describe('FieldPreviousValue', () => {
   it('UIC-FIELD-9.1 keeps the previous value readable in a del element', () => {
@@ -93,7 +94,11 @@ function Renamed() {
 describe('FieldPreviousValue in a field that hides its markers', () => {
   it("UIC-FIELD-6.7 offers Restore named by the marker's own text", async () => {
     const user = userEvent.setup();
-    render(<Renamed />);
+    render(
+      <FieldMenus>
+        <Renamed />
+      </FieldMenus>,
+    );
     const input = screen.getByRole('textbox', { name: 'Name' });
     await chooseFieldMenuItem(user, input, 'Restore Old name');
     expect(input).toHaveValue('Old name');

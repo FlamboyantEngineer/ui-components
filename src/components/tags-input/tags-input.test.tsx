@@ -6,6 +6,7 @@ import { htmlElement } from '../../../test/elements.js';
 import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { I18nProvider } from '../../primitives/index.js';
+import { FieldMenus } from '../field/menus/index.js';
 import { Form } from '../form/form.js';
 import { TextField } from '../text-field/text-field.js';
 import { TagsInput, type TagsInputProps } from './tags-input.js';
@@ -584,7 +585,11 @@ describe('TagsInput', () => {
 
   it('UIC-TAGS-INPUT-4.4 shows dirty state, restores, undoes and clears from the menu', async () => {
     const user = userEvent.setup();
-    const { container } = render(<SavedField />);
+    const { container } = render(
+      <FieldMenus>
+        <SavedField />
+      </FieldMenus>,
+    );
     const input = screen.getByRole('textbox', { name: 'Fruit' });
     await user.type(input, 'Fig{Enter}');
     expect(screen.getByRole('status', { hidden: true })).toHaveTextContent('Apple, Fig');

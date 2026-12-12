@@ -79,7 +79,7 @@ describe('ChatParts part views', () => {
     );
   });
 
-  it('UIC-CHAT-27.2 calls the approval callbacks with the call id', async () => {
+  it('UIC-CHAT-27.2 calls the approval callbacks with both raw ids', async () => {
     const user = userEvent.setup();
     const onApprove = vi.fn();
     const onDeny = vi.fn();
@@ -87,18 +87,19 @@ describe('ChatParts part views', () => {
     render(
       <ChatParts
         parts={[approvalCall]}
+        messageId="m-1"
         onApprove={onApprove}
         onDeny={onDeny}
         onAlwaysAllow={onAlwaysAllow}
       />,
     );
     await user.click(screen.getByRole('button', { name: /^Approve/ }));
-    expect(onApprove).toHaveBeenCalledWith('call-1');
+    expect(onApprove).toHaveBeenCalledWith({ messageId: 'm-1', partId: 'call-1' });
     await user.click(screen.getByRole('button', { name: 'Always allow in this chat' }));
-    expect(onAlwaysAllow).toHaveBeenCalledWith('call-1');
+    expect(onAlwaysAllow).toHaveBeenCalledWith({ messageId: 'm-1', partId: 'call-1' });
     await user.click(screen.getByRole('button', { name: /^Deny/ }));
     await user.keyboard('Not yet{Enter}');
-    expect(onDeny).toHaveBeenCalledWith('call-1', 'Not yet');
+    expect(onDeny).toHaveBeenCalledWith({ messageId: 'm-1', partId: 'call-1' }, 'Not yet');
   });
 
   it('UIC-CHAT-27.2 shows no approval buttons without their callbacks', () => {
@@ -172,6 +173,7 @@ describe('ChatParts part views', () => {
     ));
     const { container } = render(
       <ChatParts
+        messageId="m-1"
         parts={[{ ...approvalCall, status: 'succeeded', approval: undefined }]}
         toolRenderers={{ delete_draft: { render: render_ } }}
         onApprove={onApprove}
@@ -181,7 +183,7 @@ describe('ChatParts part views', () => {
     const card = htmlElement(toolCard(container));
     await user.click(within(card).getByRole('button', { name: /Delete the old draft/ }));
     await user.click(within(card).getByRole('button', { name: 'Keep menu-v1' }));
-    expect(onApprove).toHaveBeenCalledWith('call-1');
+    expect(onApprove).toHaveBeenCalledWith({ messageId: 'm-1', partId: 'call-1' });
     expect(within(card).queryByText('Arguments')).not.toBeInTheDocument();
     const [, handlers] = requireDefined(render_.mock.lastCall);
     expect(handlers.onDeny).toBeUndefined();
@@ -239,11 +241,15 @@ describe('ChatParts part views', () => {
     );
     await user.click(screen.getByRole('radio', { name: 'Fish' }));
     await user.click(screen.getByRole('button', { name: 'Submit' }));
-    expect(onAnswerQuestion).toHaveBeenCalledWith('ask-1', [
-      { questionId: 'diet', optionIds: ['fish'] },
-    ]);
+    expect(onAnswerQuestion).toHaveBeenCalledWith(
+      { messageId: expect.any(String), partId: 'ask-1' },
+      [{ questionId: 'diet', optionIds: ['fish'] }],
+    );
     await user.click(screen.getByRole('button', { name: 'Dismiss' }));
-    expect(onDismissQuestion).toHaveBeenCalledWith('ask-1');
+    expect(onDismissQuestion).toHaveBeenCalledWith({
+      messageId: expect.any(String),
+      partId: 'ask-1',
+    });
   });
 
   it('UIC-CHAT-27.4 lets the card await the answers the host accepts asynchronously', async () => {

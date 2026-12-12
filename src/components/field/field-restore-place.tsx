@@ -7,7 +7,6 @@ import type { FieldSlots } from './field-behaviour.js';
 import { focusControl } from './field-form.js';
 import { toInnerControlSize } from './field-parts.js';
 import { FieldRestoreButton } from './field-restore-button.js';
-import { useFieldRestoreEntries } from './field-restore-entries.js';
 import type { FieldState } from './field-state.js';
 
 /** The field's restore button and the way a control takes it into its own frame. */
@@ -36,8 +35,7 @@ export function FieldRestorePlace() {
 /**
  * The field's restore button, one size below the field, drawn while the field is dirty if asked
  * (UIC-FIELD-4.1), and where it goes: inside the frame of a control that claims it, else after the
- * control in its slot, where the stylesheet draws it over the end of the control's frame. Also the
- * values the field's markers offer its menu (UIC-FIELD-6.7).
+ * control in its slot, where the stylesheet draws it over the end of the control's frame.
  */
 export function useFieldRestore({
   label,
@@ -70,5 +68,5 @@ export function useFieldRestore({
       />
     ) : null;
   const place: FieldRestorePlaceState = { button, claim };
-  return { place, isClaimed: claims > 0, ...useFieldRestoreEntries() };
+  return { place, isClaimed: claims > 0 };
 }

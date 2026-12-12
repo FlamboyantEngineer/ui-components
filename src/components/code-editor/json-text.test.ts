@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { findJsonError, formatJson, locateJsonError, tokenizeJson } from './json-text.js';
+import {
+  canFormatJson,
+  findJsonError,
+  formatJson,
+  locateJsonError,
+  tokenizeJson,
+} from './json-text.js';
 
 describe('tokenizeJson', () => {
   it('UIC-CODE-EDITOR-8.2 types keys, strings, numbers, literals, punctuation and invalid characters', () => {
@@ -102,6 +108,23 @@ describe('JSON parse checks', () => {
 });
 
 describe('formatJson', () => {
+  it('UIC-CODE-EDITOR-10.1 offers formatting exactly where token spacing would change', () => {
+    const samples = ['', ' ', ' 1', '1 ', '1', '[ ]', '[1,]', '[1,2]', '{"a":[],"a": [{},1e400]}'];
+    for (const source of samples) {
+      for (const indent of [0, 2, 4, 11]) {
+        const formatted = formatJson(source, indent);
+        expect(canFormatJson(source, indent)).toBe(formatted !== null && formatted !== source);
+        if (formatted !== null) expect(canFormatJson(formatted, indent)).toBe(false);
+      }
+    }
+  });
+
+  it('UIC-CODE-EDITOR-10.1 checks a deep value without building its indented result', () => {
+    const source = '['.repeat(20_000) + '1' + ']'.repeat(20_000);
+    expect(canFormatJson(source, 2)).toBe(true);
+    expect(canFormatJson(source, 0)).toBe(false);
+  });
+
   it('UIC-CODE-EDITOR-10.1 rewrites valid text with the indentation asked for', () => {
     expect(formatJson('{"a":[1,2]}', 2)).toBe('{\n  "a": [\n    1,\n    2\n  ]\n}');
     expect(formatJson('{"a":1}', 4)).toBe('{\n    "a": 1\n}');

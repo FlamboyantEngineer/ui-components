@@ -1,6 +1,6 @@
 # Table
 
-`Table` shows records a reader scans, sorts, filters, selects, edits and acts on. It is built on React Aria's `Table`: columns and rows are plain data with render callbacks, and the table adds sorting by one or several columns, a search box and typed column filters, selection with a selection bar and host edit, resizable, reorderable, hideable, pinned and grouped columns with a persisted layout, row groups with aggregates, nested rows and detail rows, cell editing and a spreadsheet mode with cell ranges, the clipboard and filling, a summary row, rows pinned at the top or bottom, CSV export, an edit history with undo and redo, row reordering by drag and drop or keyboard, pagination through [Pagination](PAGINATION.md), loading more rows, full-width loading, empty and error notices, and virtualization for long lists. `sortTableRows`, `filterTableRows` and `applyTableMove` are exported for callers that keep the order, the filtering or the pages of their rows themselves, and `formatCsv` and `formatTableCsv` for CSV export.
+`Table` shows records a reader scans, sorts, filters, selects, edits and acts on. It is built on React Aria's `Table`: columns and rows are plain data with render callbacks, and the table adds sorting by one or several columns, a search box and typed column filters, row selection, resizable, reorderable, hideable, pinned and grouped columns with a persisted layout, row groups with aggregates, nested rows and detail rows, cell editing, a summary row, rows pinned at the top or bottom, an edit history with undo and redo, row reordering by drag and drop or keyboard, pagination through [Pagination](PAGINATION.md), loading more rows, full-width loading, empty and error notices, and virtualization for long lists. `sortTableRows`, `filterTableRows` and `applyTableMove` are exported for callers that keep the order, the filtering or the pages of their rows themselves, and `formatCsv` and `formatTableCsv` for CSV export.
 
 Pointer ownership and drag lifecycle cleanup follow the shared [drag interaction contract](DRAG-INTERACTIONS.md).
 
@@ -148,7 +148,7 @@ Verification: `src/components/table/table-derivations.test.tsx`, `src/components
 
 ### UIC-TABLE-3.1 - Selection
 
-The table shall select rows through the selection props (`selectionMode` `none`, `single` or `multiple`, `selectionBehavior` `toggle` or `replace`, `selectedKeys`, `defaultSelectedKeys`, `disabledKeys`, `disallowEmptySelection`, and `onSelectionChange` with the new `Selection`), controlled or not; without `selectedKeys` the table holds the selection itself and hands it to React Aria's grid. Multiple selection adds a leading checkbox column whose header checkbox selects every enabled row (`all`, on every page); unticking a row of that selection leaves every other enabled row the table presents selected, on other pages and in closed groups too; each checkbox draws the `check` glyph when selected, the `minus` glyph when indeterminate and nothing otherwise, and takes React Aria's localized names. Disabled rows are never selected. Selection, disabled rows and expansion follow the shared iterable key contract (UIC-COMPOSITION-4.1) on rerender, including the rows available for editing and bulk actions.
+The table shall select rows through the selection props (`selectionMode` `none`, `single` or `multiple`, `selectionBehavior` `toggle` or `replace`, `selectedKeys`, `defaultSelectedKeys`, `disabledKeys`, `disallowEmptySelection`, and `onSelectionChange` with the new `Selection`), controlled or not; without `selectedKeys` the table holds the selection itself and hands it to React Aria's grid. Multiple selection adds a leading checkbox column whose header checkbox selects every enabled row (`all`, on every page); unticking a row of that selection leaves every other enabled row the table presents selected, on other pages and in closed groups too; each checkbox draws the `check` glyph when selected, the `minus` glyph when indeterminate and nothing otherwise, and takes React Aria's localized names. Disabled rows are never selected. Selection, disabled rows and expansion follow the shared iterable key contract (UIC-COMPOSITION-4.1) on rerender, including the rows available for editing.
 
 Implementation: `src/components/table/table-header.tsx`, `src/components/table/table-row.tsx`, `src/components/table/table-data-cell.tsx`
 Verification: `src/components/table/table.test.tsx`, `e2e/table.spec.ts`, `src/components/table/table-aria-keys.test.ts`, `src/components/table/use-table-selection.test.tsx`
@@ -336,9 +336,9 @@ Verification: `src/components/table/table.test.tsx`, `src/components/scroll-regi
 
 `virtualized` shall render the grid through React Aria's `Virtualizer` with its table layout and publish `data-virtualized` on the root: only the rows in view of the scroll area, plus a small buffer and the summary row ([UIC-TABLE-12.1](#uic-table-121---summary-row)), are in the document, at `rowHeight` pixels each (40 by default, 32 at size `sm`) or at their measured heights ([UIC-TABLE-7.5](#uic-table-75---measured-rows)), and scrolling reaches the last row. The stylesheet bounds the scroll area's height. Its cells are not table cells, so the reference stylesheet centres their content in the row and places it by the column's `align`, controls included.
 
-Without `virtualized`, a table shall virtualize by itself when it holds more than 100 rows, counting the nested rows `getChildRows` returns at any depth, open or not (the rows of one page and their nested rows under [pagination](#uic-table-101---pages)), and virtualizing changes nothing a reader sees: no column has a `pin`, `pinnedRows` pins no row, and no cell wraps (`cellWrap` and every column's `cellWrap` are unset or `nowrap`) unless `rowHeight` is `"auto"`. A table that pins or wraps keeps drawing every row, since a virtualized table pins nothing and clips wrapped text at a fixed row height. `virtualized={false}` keeps every row drawn and `virtualized` forces virtualizing. A virtualized table in a container without a bounded height grows to its rows and follows the page's scroll, drawing the rows as they come into view. Crossing the threshold, or turning `virtualized` on or off, mounts React Aria's table and the scroll area afresh and keeps focus on the row or cell that held it, the selection and the scroll area's offset, so a page of rows arriving under `onLoadMore` leaves the reader where they were. Focus returns to that row only if it left with the old grid: a reader who pressed on blank content or moved focus elsewhere keeps focus where they put it, the row takes focus without scrolling the page, and a row not drawn within a few frames is not waited for. The offset is restored as the new content grows, for a few frames at most; an offset the content can no longer reach stays where the browser clamps it, and any scroll by the reader or by code, such as revealing a row, ends the restore. Counting stops past 100 rows. A 1,000-row table of six columns mounts in about a sixteenth of the time it takes to draw every row.
+Without `virtualized`, a table shall virtualize by itself when its current [page](#uic-table-101---pages) holds more than 100 data rows after filtering and sorting, counting all retained descendants even under closed branches, and virtualizing changes nothing a reader sees: no column has a `pin`, `pinnedRows` pins no row, and no cell wraps (`cellWrap` and every column's `cellWrap` are unset or `nowrap`) unless `rowHeight` is `"auto"`. A table that pins or wraps keeps drawing every row, since a virtualized table pins nothing and clips wrapped text at a fixed row height. `virtualized={false}` keeps every row drawn and `virtualized` forces virtualizing. A virtualized table in a container without a bounded height grows to its rows and follows the page's scroll, drawing the rows as they come into view. Crossing the threshold, or turning `virtualized` on or off, mounts React Aria's table and the scroll area afresh and keeps focus on the row or cell that held it, the selection and the scroll area's offset, so a page of rows arriving under `onLoadMore` leaves the reader where they were. Focus returns to that row only if it left with the old grid: a reader who pressed on blank content or moved focus elsewhere keeps focus where they put it, the row takes focus without scrolling the page, and a row not drawn within a few frames is not waited for. The offset is restored as the new content grows, for a few frames at most; an offset the content can no longer reach stays where the browser clamps it, and any scroll by the reader or by code, such as revealing a row, ends the restore. Counting stops past 100 rows. A 1,000-row table of six columns mounts in about a sixteenth of the time it takes to draw every row.
 
-On the server and while hydrating, a table that virtualizes knows no viewport, so a virtualizer would draw no row: it draws instead its first `serverRowCount` rows (20 by default, nested rows and group rows counted in reading order) as a plain table without `data-virtualized`, so the first paint shows data, and virtualizes from the first client render after hydration, mounting the grid afresh as crossing the threshold does. React Aria's collection is handed only those rows: it builds a table's server collection by committing it once per row, each commit reading every row so far, so every row would cost time growing with the square of the rows (seconds for a few thousand). A table that does not virtualize draws every row on the server.
+On the server and while hydrating, a table that virtualizes knows no viewport, so a virtualizer would draw no row: it draws instead its first `serverRowCount` rows (20 by default, nested rows and group rows counted in reading order) as a plain table without `data-virtualized`, so the first paint shows data, and virtualizes from the first client render after hydration, mounting the grid afresh as crossing the threshold does. The limit applies at every depth, including within the last branch of a group. React Aria's collection is handed only those rows: it builds a table's server collection by committing it once per row, each commit reading every row so far, so every row would cost time growing with the square of the rows (seconds for a few thousand). A table that does not virtualize draws every row on the server.
 
 Implementation: `src/components/table/table.tsx`, `src/components/table/table-scroll.tsx`, `src/components/table/table-virtualization.ts`, `src/components/table/table-virtualizer.tsx`, `src/components/table/use-table-grid.ts`, `src/utils/use-carried-scroll.ts`, `src/utils/use-carried-focus.ts`, `src/utils/walk-tree.ts`
 Verification: `src/components/table/table.test.tsx`, `src/components/table/table-scroll.test.tsx`, `src/components/table/table-virtualization.test.ts`, `e2e/table.spec.ts`, `e2e/table-virtualized.spec.ts`, `src/components/table/table-server.test.tsx`, `src/components/table/table-hydration.test.tsx`
@@ -490,21 +490,21 @@ Verification: `src/components/table/use-cell-editing.test.tsx`, `src/components/
 
 ### UIC-TABLE-11.2 - Default editor
 
-Without `renderEditor` the editor shall be a text input (`ui-table__editor`) named by the column's name, holding the cell's text and focused. Enter commits; focus leaving it commits; Escape cancels. A commit calls `onCellsChange([{ row, columnId, value }])`, the one callback for every change of cell values (UIC-TABLE-14), with the text, or a number when the cell held a number and the text is plain decimal text (a sign, digits and a fraction) no larger than `Number.MAX_SAFE_INTEGER`; hexadecimal, binary, octal and exponent forms, and larger integers, stay text so no digit is lost. The input starts with `true` or `false` for a boolean, the ISO string for a date, and nothing for an empty cell; a commit whose text is still that starting text reads as the cell's own value, with its type. A commit or a focus loss whose value is the one the cell already holds (the same value, or a date of the same instant) closes the editor as a cancel does and reports nothing, so opening an editor and leaving it writes nothing. After Enter or Escape focus returns to the cell. An Enter or Escape that an input method composition owns (pressed while it composes, or the Enter reported with key code 229 as it ends) is left to the input method and neither commits nor cancels, in the default editor and in a custom one. The table never changes its rows itself.
+Without `renderEditor` the editor shall be a text input (`ui-table__editor`) named by the column's name, holding the cell's text and focused. Enter commits; focus leaving it commits; Escape cancels. A commit calls `onCellsChange([{ row, columnId, value }])`, the one callback for every change of cell values (UIC-TABLE-14), with the text, or a number when the cell held a number and the text is plain decimal text (a sign, digits and a fraction) no larger than `Number.MAX_SAFE_INTEGER`; hexadecimal, binary, octal and exponent forms, and larger integers, stay text so no digit is lost. The input starts with `true` or `false` for a boolean, the ISO string for a date, and nothing for an empty cell; a commit whose text is still that starting text reads as the cell's own value, with its type. Until the reader edits the text, the input follows the latest value of the cell, including a host update with focus still in the input. An edited draft keeps its local text across updates. A commit or a focus loss whose value is the one the cell already holds (the same value, or a date of the same instant) closes the editor as a cancel does and reports nothing, so opening an editor and leaving it writes nothing. After Enter or Escape focus returns to the cell. An Enter or Escape that an input method composition owns (pressed while it composes, or the Enter reported with key code 229 as it ends) is left to the input method and neither commits nor cancels, in the default editor and in a custom one. The table never changes its rows itself.
 
 Implementation: `src/components/table/table-cell-editor.tsx`, `src/components/table/use-cell-editing.ts`, `src/utils/is-composing-key.ts`
 Verification: `src/components/table/use-cell-editing.test.tsx`, `src/utils/is-composing-key.test.ts`, `e2e/table.spec.ts`
 
 ### UIC-TABLE-11.3 - Custom editors
 
-`renderEditor(row, editor)` shall draw the cell's editor instead, given the cell's `value`, the column's `label`, `commit(value)` and `cancel()`. `commit` checks the value with the column's `validateValue`, as the default editor does: a message refuses it, editing stays open and `commit` returns the message for the editor to show; otherwise it ends editing like the default editor's commit and returns `null`; Escape inside it cancels, unless the editor's own control handled that Escape (`preventDefault`, such as closing its own popover): then the edit stays open. Focus returns to the cell when the edit ends, unless it has moved elsewhere; focus in an element the editor drew outside the cell, such as its popup in a portal, counts as still in the editor, so a commit made there returns focus to the cell once the editor has left.
+`renderEditor(row, editor)` shall draw the cell's editor instead, given the cell's `value`, the column's `label`, `commit(value)` and `cancel()`. `commit` checks the value with the column's `validateValue`, as the default editor does: a message refuses it, editing stays open and `commit` returns the message for the editor to show; otherwise it ends editing like the default editor's commit and returns `null`; Escape inside it cancels, unless the editor's own control handled that Escape (`preventDefault`, such as closing its own popover): then the edit stays open. The callbacks belong to one opening. After it closes, late commits and cancellations skip validation and leave focus, edits and subsequent openings alone, even on the same cell. Focus returns to the cell when the edit ends, unless it has moved elsewhere; focus in an element the editor drew outside the cell, such as its popup in a portal, counts as still in the editor, so a commit made there returns focus to the cell once the editor has left.
 
 Implementation: `src/components/table/table-cell-editor.tsx`, `src/components/table/use-cell-editing.ts`
 Verification: `src/components/table/use-cell-editing.test.tsx`
 
 ### UIC-TABLE-11.4 - Disabled rows
 
-A row in `disabledKeys` shall never be edited: F2, Enter, a double click and spreadsheet type-to-edit open no editor on its cells, whatever their column's `allowsEditing`, and no commit, focus loss or custom editor reports an edit for it. A row that becomes disabled while one of its cells is being edited closes the editor, discarding its draft without an edit, and focus returns to the cell. Pasting, filling and clearing cells skip disabled rows the same way (UIC-TABLE-14.3).
+A row in `disabledKeys` shall never be edited: F2, Enter and a double click open no editor on its cells, whatever their column's `allowsEditing`, and no commit, focus loss or custom editor reports an edit for it. A row that becomes disabled while one of its cells is being edited closes the editor, discarding its draft without an edit, and focus returns to the cell.
 
 Implementation: `src/components/table/use-cell-editing.ts`
 Verification: `src/components/table/use-cell-editing.test.tsx`, `e2e/table.spec.ts`
@@ -579,42 +579,42 @@ Verification: `src/components/table/table-groups.test.ts`
 
 ### UIC-TABLE-14.1 - Cell selection
 
-Withdrawn. Hosts compose data workflows with library controls; Table retains ordinary grid editing and selection. See `TableWorkflowComposition` and `FormulaBarComposition` in `labs/src/composition-editors-grid.tsx`.
+Withdrawn. See [host-owned workflows](#host-owned-workflows).
 
 Implementation: `src/components/table/table.tsx`
 Verification: `src/components/table/table-workflow-boundary.test.tsx`
 
 ### UIC-TABLE-14.2 - Copying
 
-Withdrawn. Hosts compose data workflows with library controls; Table retains ordinary grid editing and selection. See `TableWorkflowComposition` and `FormulaBarComposition` in `labs/src/composition-editors-grid.tsx`.
+Withdrawn. See [host-owned workflows](#host-owned-workflows).
 
 Implementation: `src/components/table/table.tsx`
 Verification: `src/components/table/table-workflow-boundary.test.tsx`
 
 ### UIC-TABLE-14.3 - Pasting
 
-Withdrawn. Hosts compose data workflows with library controls; Table retains ordinary grid editing and selection. See `TableWorkflowComposition` and `FormulaBarComposition` in `labs/src/composition-editors-grid.tsx`.
+Withdrawn. See [host-owned workflows](#host-owned-workflows).
 
 Implementation: `src/components/table/table.tsx`
 Verification: `src/components/table/table-workflow-boundary.test.tsx`
 
 ### UIC-TABLE-14.4 - Clearing
 
-Withdrawn. Hosts compose data workflows with library controls; Table retains ordinary grid editing and selection. See `TableWorkflowComposition` and `FormulaBarComposition` in `labs/src/composition-editors-grid.tsx`.
+Withdrawn. See [host-owned workflows](#host-owned-workflows).
 
 Implementation: `src/components/table/table.tsx`
 Verification: `src/components/table/table-workflow-boundary.test.tsx`
 
 ### UIC-TABLE-14.5 - Filling
 
-Withdrawn. Hosts compose data workflows with library controls; Table retains ordinary grid editing and selection. See `TableWorkflowComposition` and `FormulaBarComposition` in `labs/src/composition-editors-grid.tsx`.
+Withdrawn. See [host-owned workflows](#host-owned-workflows).
 
 Implementation: `src/components/table/table.tsx`
 Verification: `src/components/table/table-workflow-boundary.test.tsx`
 
 ### UIC-TABLE-14.6 - Typing and moving
 
-Withdrawn. Hosts compose data workflows with library controls; Table retains ordinary grid editing and selection. See `TableWorkflowComposition` and `FormulaBarComposition` in `labs/src/composition-editors-grid.tsx`.
+Withdrawn. See [host-owned workflows](#host-owned-workflows).
 
 Implementation: `src/components/table/table.tsx`
 Verification: `src/components/table/table-workflow-boundary.test.tsx`
@@ -628,7 +628,7 @@ Verification: `src/components/table/table-cell-writes.test.ts`, `e2e/table.spec.
 
 ### UIC-TABLE-14.8 - Cell helpers
 
-Withdrawn. Hosts compose data workflows with library controls; Table retains ordinary grid editing and selection. See `TableWorkflowComposition` and `FormulaBarComposition` in `labs/src/composition-editors-grid.tsx`.
+Withdrawn. See [host-owned workflows](#host-owned-workflows).
 
 Implementation: `src/components/table/table.tsx`
 Verification: `src/components/table/table-workflow-boundary.test.tsx`
@@ -637,14 +637,14 @@ Verification: `src/components/table/table-workflow-boundary.test.tsx`
 
 ### UIC-TABLE-15.1 - Selection bar
 
-Withdrawn. Hosts compose data workflows with library controls; Table retains ordinary grid editing and selection. See `TableWorkflowComposition` and `FormulaBarComposition` in `labs/src/composition-editors-grid.tsx`.
+Withdrawn. See [host-owned workflows](#host-owned-workflows).
 
 Implementation: `src/components/table/table.tsx`
 Verification: `src/components/table/table-workflow-boundary.test.tsx`
 
 ### UIC-TABLE-15.2 - Bulk edit
 
-Withdrawn. Hosts compose data workflows with library controls; Table retains ordinary grid editing and selection. See `TableWorkflowComposition` and `FormulaBarComposition` in `labs/src/composition-editors-grid.tsx`.
+Withdrawn. See [host-owned workflows](#host-owned-workflows).
 
 Implementation: `src/components/table/table.tsx`
 Verification: `src/components/table/table-workflow-boundary.test.tsx`
@@ -667,14 +667,14 @@ Verification: `src/components/table/table-export.test.ts`
 
 ### UIC-TABLE-16.3 - Export menu
 
-Withdrawn. Hosts compose data workflows with library controls; Table retains ordinary grid editing and selection. See `TableWorkflowComposition` and `FormulaBarComposition` in `labs/src/composition-editors-grid.tsx`.
+Withdrawn. See [host-owned workflows](#host-owned-workflows).
 
 Implementation: `src/components/table/table.tsx`
 Verification: `src/components/table/table-workflow-boundary.test.tsx`
 
 ### UIC-TABLE-16.4 - Partial rows and the file
 
-Withdrawn. Hosts compose data workflows with library controls; Table retains ordinary grid editing and selection. See `TableWorkflowComposition` and `FormulaBarComposition` in `labs/src/composition-editors-grid.tsx`.
+Withdrawn. See [host-owned workflows](#host-owned-workflows).
 
 Implementation: `src/components/table/table.tsx`
 Verification: `src/components/table/table-workflow-boundary.test.tsx`
@@ -683,10 +683,10 @@ Verification: `src/components/table/table-workflow-boundary.test.tsx`
 
 ### UIC-TABLE-17.1 - Entries
 
-`useTableEditHistory({ limit, resetKey })` shall return a bounded edit history (`TableEditHistory`) for a table's `editHistory`. Each report the table makes of changed cells becomes one entry of `TableCellChange`s (`rowId`, `columnId`, `before`, `after`): a committed edit. Edits the column refuses never reach a report, and a cell whose value stays the same is left out, so they record nothing. `undo` reports the latest entry's `before` values through `onCellsChange` in one batch and moves it to the redo entries; `redo` reports its `after` values the same way and moves it back. The table never changes its rows itself. `canUndo` and `canRedo` say whether an entry waits, for the host's toolbar buttons. Recording an entry forgets the undone ones.
+`useTableEditHistory({ limit, resetKey })` shall return a bounded edit history (`TableEditHistory`) for a table's `editHistory`. Each report the table makes of changed cells becomes one entry of `TableCellChange`s (`rowId`, `columnId`, `before`, `after`): a committed edit. Edits the column refuses never reach a report, and a cell whose value stays the same is left out, so they record nothing. `undo` reports the latest entry's `before` values through `onCellsChange` in one batch and moves it to the redo entries; `redo` reports its `after` values the same way and moves it back. The table never changes its rows itself. `canUndo` and `canRedo` say whether an entry waits, for the host's toolbar buttons. Recording an entry forgets the undone ones. The table builds the index of rows for undo and redo only while it has an attached history. A table with no history performs no extra walk of the rows for that index.
 
 Implementation: `src/components/table/table-edit-history.ts`, `src/components/table/use-recorded-edits.ts`, `src/components/table/use-table-grid.ts`
-Verification: `src/components/table/table-edit-history.test.tsx`, `e2e/table-data.spec.ts`
+Verification: `src/components/table/table-edit-history.test.tsx`, `src/components/table/table-server.test.tsx`, `e2e/table-data.spec.ts`
 
 ### UIC-TABLE-17.2 - Keys
 
@@ -713,14 +713,14 @@ Verification: `src/components/table/table-pinned-rows.test.tsx`, `e2e/table-data
 
 ### UIC-TABLE-18.2 - Outside the presented rows
 
-Pinned rows shall stand outside filtering, sorting, paging and grouping: the search box and column filters never hide them, the sort never moves them, they show on every page without counting towards `pageSize` or the page count, and they sit outside every group. A caller that filters or pages `rows` itself keeps the pinned rows in `rows` to show them. A pinned row draws without its child rows and its detail row. The table is empty, and shows its empty notice, only when no row is pinned or presented. Pinned rows count among the presented rows that select all, the summary and the `rows` export read, the `page` export writes them around the page's rows, and an edit history finds them by id.
+Pinned rows shall stand outside filtering, sorting, paging and grouping: the search box and column filters never hide them, the sort never moves them, they show on every page without counting towards `pageSize` or the page count, and they sit outside every group. A caller that filters or pages `rows` itself keeps the pinned rows in `rows` to show them. A pinned row draws without its child rows and its detail row. The table is empty, and shows its empty notice, only when no row is pinned or presented. Select all and the summary include pinned rows. Edit history finds them by id.
 
 Implementation: `src/components/table/use-table-rows.ts`, `src/components/table/use-table-grid.ts`, `src/components/table/table-row.tsx`
 Verification: `src/components/table/table-pinned-rows.test.tsx`
 
 ### UIC-TABLE-18.3 - Interaction
 
-A pinned row shall select, edit, copy, paste and report its row action like any row, and its pinned columns stay at their edges. Row reordering never moves a pinned row: its drag handle is disabled, Alt+Arrow keys leave it in place, and a drop beside it is refused, since the moves the table reports are among the page's other rows.
+A pinned row shall select, edit and report its row action like any row, and its pinned columns stay at their edges. Row reordering never moves a pinned row: its drag handle is disabled, Alt+Arrow keys leave it in place, and a drop beside it is refused, since the moves the table reports are among the page's other rows.
 
 Implementation: `src/components/table/use-table-rows.ts`, `src/components/table/use-table-reorder.tsx`
 Verification: `src/components/table/table-pinned-rows.test.tsx`, `e2e/table-data.spec.ts`
@@ -762,7 +762,7 @@ Verification: `src/components/table/table-reveal.test.tsx`, `e2e/table-reveal.sp
 | Hook                             | Kind      | Values                          | Description                                                                                               |
 | -------------------------------- | --------- | ------------------------------- | --------------------------------------------------------------------------------------------------------- |
 | `ui-table`                       | root      | `table-container`               | The element holding the toolbar, the scroll area and the page navigation.                                 |
-| `ui-table__toolbar`              | slot      |                                 | The controls above the grid: the search field, columns and export menus.                                  |
+| `ui-table__toolbar`              | slot      |                                 | The optional search field and columns menu above the grid.                                                |
 | `ui-table__filter`               | slot      |                                 | The search field of a filterable table.                                                                   |
 | `ui-table__filter-icon`          | slot      |                                 | The search field's leading glyph (also `ui-icon`).                                                        |
 | `ui-table__filter-input`         | slot      |                                 | The search field's input.                                                                                 |
@@ -860,4 +860,6 @@ Verification: `src/components/table/table-reveal.test.tsx`, `e2e/table-reveal.sp
 | `--ui-table-span`                | property  |                                 | A group header cell's number of columns.                                                                  |
 | `--ui-table-level`               | property  |                                 | A tree column or group header cell's nesting level, from 1.                                               |
 
-Host-owned bulk editing and CSV export use Table selection plus TextField, Button, Stack and Cluster; see `TableWorkflowComposition` in `labs/src/composition-editors-grid.tsx`. Spreadsheet cell engines, A1 references and tab-separated text belong to the host, such as the spreadsheet editor; `formatCsv` and `formatTableCsv` remain pure reusable utilities.
+## Host-owned workflows
+
+Table provides row selection and single-cell editing. [`TableWorkflowComposition` and `FormulaBarComposition`](../labs/src/composition-editors-grid.tsx) show how a host builds bulk actions, chooses which rows to export and edits a value outside the grid. The host owns spreadsheet ranges, formulas and clipboard operations. `formatCsv` and `formatTableCsv` format the rows a caller supplies.

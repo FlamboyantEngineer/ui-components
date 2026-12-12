@@ -5,6 +5,7 @@ import { stubElementSize } from '../../../test/element-size.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
 import { Dialog } from '../dialog/dialog.js';
+import { FieldMenus } from '../field/menus/index.js';
 import {
   type ChatFeedback,
   ChatMessageActions,
@@ -398,7 +399,9 @@ describe('ChatMessageActions', () => {
     const onContextMenu = vi.fn();
     render(
       <article onKeyDown={onKeyDown} onContextMenu={onContextMenu}>
-        <ChatMessageActions onFeedback={() => {}} feedbackReasons={['Accurate']} />
+        <FieldMenus>
+          <ChatMessageActions onFeedback={() => {}} feedbackReasons={['Accurate']} />
+        </FieldMenus>
       </article>,
     );
     await user.click(screen.getByRole('button', { name: 'Good response' }));

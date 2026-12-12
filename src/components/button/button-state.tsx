@@ -42,23 +42,10 @@ type ButtonAriaAttributes = Pick<
   | 'aria-current'
 >;
 
-/** The states, handlers and link mode of a Button. */
-export interface ButtonStateProps
-  extends
-    Omit<PressEventProps, 'onPress'>,
-    HoverEventProps,
-    FocusEventProps,
-    KeyboardEventProps,
-    AriaLabellingProps,
-    ButtonAriaAttributes,
-    RefProps<HTMLButtonElement | HTMLAnchorElement | HTMLSpanElement> {
-  /** Runs the command; a returned promise keeps the button pending until it settles. */
-  // oxlint-disable-next-line quality/no-unknown-returns -- a press handler may return anything; a returned promise is awaited for the pending state and its value unread
-  onPress?: ((event: PressEvent) => unknown) | undefined;
+/** Options that only a command can honour. */
+export interface ButtonCommandOptions extends Omit<ButtonAriaAttributes, 'aria-current'> {
   /** The native button type. Defaults to `button`. */
   type?: 'button' | 'submit' | 'reset' | undefined;
-  /** Refuses interaction: the native `disabled` attribute, or `aria-disabled` with `focusableWhenDisabled`. */
-  isDisabled?: boolean | undefined;
   /** Keep a disabled button focusable, with `aria-disabled="true"`, refusing activation. */
   focusableWhenDisabled?: boolean | undefined;
   /**
@@ -74,12 +61,8 @@ export interface ButtonStateProps
   defaultSelected?: boolean | undefined;
   /** Receives a toggle button's new state on every press. Makes the button a toggle. */
   onChange?: ((isSelected: boolean) => void) | undefined;
-  /** Focuses the button when it mounts. */
-  autoFocus?: boolean | undefined;
   /** Keeps focus where it is when the button is pressed, for buttons inside a field. */
   preventFocusOnPress?: boolean | undefined;
-  /** Hides the button with the native `hidden` attribute, as a scroll button at an edge is. */
-  hidden?: boolean | undefined;
   /** Leaves the button out of the Tab order while keeping it pressable. */
   excludeFromTabOrder?: boolean | undefined;
   /**
@@ -87,6 +70,30 @@ export interface ButtonStateProps
    * `null` keeps the button out of any part.
    */
   slot?: string | null | undefined;
+  /** Replaces the `<button>` with the caller's own, given its props and the button's state. */
+  render?: ElementRender<'button', ButtonRenderState> | undefined;
+}
+
+/** The states, handlers and link mode of a Button. */
+export interface ButtonStateProps
+  extends
+    Omit<PressEventProps, 'onPress'>,
+    HoverEventProps,
+    FocusEventProps,
+    KeyboardEventProps,
+    AriaLabellingProps,
+    ButtonCommandOptions,
+    Pick<ButtonAriaAttributes, 'aria-current'>,
+    RefProps<HTMLButtonElement | HTMLAnchorElement | HTMLSpanElement> {
+  /** Reports a press. A command waits for a returned promise. A link navigates immediately. */
+  // oxlint-disable-next-line quality/no-unknown-returns -- a press handler may return anything; a returned promise is awaited for the pending state and its value unread
+  onPress?: ((event: PressEvent) => unknown) | undefined;
+  /** Refuses interaction: the native `disabled` attribute, or `aria-disabled` with `focusableWhenDisabled`. */
+  isDisabled?: boolean | undefined;
+  /** Focuses the button when it mounts. */
+  autoFocus?: boolean | undefined;
+  /** Hides the button with the native `hidden` attribute, as a scroll button at an edge is. */
+  hidden?: boolean | undefined;
   /**
    * A keyboard chord that runs the same command, such as `Ctrl+S`: drawn after the hint in the
    * tooltip and published as `aria-keyshortcuts`. The button never listens for it.
@@ -101,8 +108,6 @@ export interface ButtonStateProps
   target?: NativeProps<'a'>['target'];
   /** A link button's relationship to its destination. */
   rel?: string | undefined;
-  /** Replaces the `<button>` with the caller's own, given its props and the button's state. */
-  render?: ElementRender<'button', ButtonRenderState> | undefined;
 }
 
 interface ButtonStateOptions {
@@ -185,11 +190,6 @@ export function toKeyShortcuts(
   return shortcut ? formatAriaKeyShortcuts(shortcut, platform) || undefined : undefined;
 }
 
-// oxlint-disable-next-line quality/no-object-parameters -- counts the entries of any object
-function hasEntries(value: object): boolean {
-  return Object.keys(value).length > 0;
-}
-
 /** Handlers a refusing button keeps, so focus, hover and their tooltips still work. */
 const keptHandler =
   /Focus|Blur|Hover|Pointer(Enter|Leave|Over|Out|Move)|Mouse(Enter|Leave|Over|Out)/;
@@ -224,7 +224,7 @@ function renderPassThrough({
   } = omitUndefined(attributes);
   if (focusableDisabled) extra['data-disabled'] = 'true';
   if (describedBy) extra['aria-describedby'] = describedBy.value;
-  if (!hasEntries(extra) && !isBlocked) return render ? { render } : {};
+  if (!isBlocked && Object.keys(extra).length === 0) return render ? { render } : {};
   return {
     render: (props, state) => {
       const allowed = isBlocked ? withoutActivation(props) : props;

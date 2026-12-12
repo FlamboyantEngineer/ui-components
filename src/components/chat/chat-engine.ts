@@ -11,24 +11,19 @@ import {
   type ChatSettled,
   createIdFactory,
   patchState,
-  readAlwaysAllowed,
   updateMessage,
 } from './chat-controller-state.js';
 import type { ChatMessageData, ChatOutgoingMessage } from './chat-parts.js';
-import type { ChatQuestionAnswer } from './chat-question.js';
 import { type ChatReactionChange, setChatReaction } from './chat-reactions.js';
-import {
-  type ChatReaderResponse,
-  createOutgoingMessage,
-  isAwaitingReader,
-  toDismissal,
-} from './chat-reply.js';
+import { createOutgoingMessage, isAwaitingReader, toDismissal } from './chat-reply.js';
+import { createResponses } from './chat-responses.js';
 import { abandonRun, endRun, flushRun, respond, startRun } from './chat-run.js';
 import { cancelUnfinishedCalls } from './chat-stream-parts.js';
 import {
   abortUploads,
   attachFiles,
   hasUploadedFiles,
+  interruptUploads,
   removeAttachment,
   retryAttachment,
   takeUploadedFiles,
@@ -68,7 +63,12 @@ function dismissWaiting(engine: ChatEngineContext) {
   const reply = currentReply(engine);
   if (!reply) return;
   for (const part of reply.parts.filter(isAwaitingReader)) {
-    if (part.id) respond(engine, { id: part.id, response: toDismissal(part), continues: false });
+    if (part.id !== undefined)
+      respond(engine, {
+        target: { messageId: reply.id, partId: part.id },
+        response: toDismissal(part),
+        continues: false,
+      });
   }
   if (!engine.run) updateMessage(engine, reply.id, cancelUnfinishedCalls);
 }
@@ -273,30 +273,12 @@ function resetConversation(engine: ChatEngineContext, messages: readonly ChatMes
   engine.isHeldForEdit = false;
   patchState(engine, {
     messages,
+    conversation: Symbol(),
+    alwaysAllowed: [],
     isPending: false,
     replyId: undefined,
     queue: [],
     attachments: [],
-  });
-}
-
-/** Records Always allow for the call's tool and lets the call run. */
-function alwaysAllow(engine: ChatEngineContext, callId: string) {
-  const call = engine.store
-    .get()
-    .messages.flatMap((message) => message.parts)
-    .findLast((part) => part.type === 'tool-call' && part.id === callId && isAwaitingReader(part));
-  if (call?.type !== 'tool-call') return;
-  const allowed = readAlwaysAllowed(engine);
-  if (!allowed.includes(call.name)) {
-    const next = [...allowed, call.name];
-    if (engine.getConfig().alwaysAllowed === undefined) patchState(engine, { alwaysAllowed: next });
-    engine.getConfig().onAlwaysAllowedChange?.(next);
-  }
-  respond(engine, {
-    id: callId,
-    response: { type: 'approval', decision: 'always' },
-    continues: true,
   });
 }
 
@@ -308,6 +290,7 @@ export function createChatEngine(
   const engine: ChatEngineContext = {
     store: createValueStore<ChatControllerState>({
       messages: initialMessages,
+      conversation: Symbol(),
       isPending: false,
       replyId: undefined,
       queue: [],
@@ -322,9 +305,6 @@ export function createChatEngine(
     isHeldForEdit: false,
     lastRun: undefined,
     onSettle: (settled) => settle(engine, settled),
-  };
-  const answer = (id: string, response: ChatReaderResponse) => {
-    respond(engine, { id, response, continues: true });
   };
   return {
     store: engine.store,
@@ -354,21 +334,14 @@ export function createChatEngine(
     setQueue: (queue: readonly ChatQueuedMessage[], operation?: ChatQueueOperation) =>
       setQueue(engine, queue, operation),
     setEditingQueued: (id: string | undefined) => setEditingQueued(engine, id),
-    approve: (id: string) => answer(id, { type: 'approval', decision: 'approved' }),
-    deny: (id: string, reason?: string) =>
-      answer(id, { type: 'approval', decision: 'denied', reason }),
-    alwaysAllow: (id: string) => alwaysAllow(engine, id),
-    answerQuestion: (id: string, answers: ChatQuestionAnswer[]) =>
-      answer(id, { type: 'question', status: 'answered', answers }),
-    dismissQuestion: (id: string) =>
-      answer(id, { type: 'question', status: 'dismissed', answers: [] }),
+    responses: (conversation: symbol) => createResponses(engine, conversation),
     attach: (files: File[]) => attachFiles(engine, files),
     removeAttachment: (id: string) => removeAttachment(engine, id),
     retryAttachment: (id: string) => retryAttachment(engine, id),
     /** Stops the running reply and the uploads, as when the hook's component unmounts. */
     dispose: () => {
       if (engine.run) endRun(engine, engine.run, { status: 'cancelled' });
-      abortUploads(engine);
+      interruptUploads(engine);
     },
   };
 }

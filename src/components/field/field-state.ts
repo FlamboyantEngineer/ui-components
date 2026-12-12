@@ -64,7 +64,8 @@ export interface FieldStateOptions<T> {
   validate?: ((value: T) => FieldIssues) | undefined;
   /**
    * A check that may wait (for a server). It runs once the value settles; the field is pending
-   * meanwhile. Keep it stable: a new function is a new validator, which checks the value again.
+   * meanwhile. A thrown or rejected check blocks submission and can be retried. Keep the function
+   * stable because a new validator checks the value again.
    */
   validateAsync?: FieldAsyncValidate<T> | undefined;
   /** How long the value must stay unchanged before `validateAsync` runs, in milliseconds. Defaults to 0. */
@@ -159,6 +160,8 @@ export interface FieldState<T> {
   touch(): void;
   /** Shows the validation now, whatever the validation mode. */
   revealValidation(): void;
+  /** Checks the same value again after a validator threw or rejected. */
+  retryValidation?: (() => void) | undefined;
   /**
    * Reports what the control shows that has not become a value, such as an incomplete date or
    * unreadable text, while the value stays the last one accepted; `null` once the shown text is the
@@ -396,6 +399,7 @@ export function useFieldState<T>(
     validation: shown.validation,
     realtimeValidation: realtime.validation,
     issues: shown.issues,
+    retryValidation: checked.retryValidation,
     isEmpty,
     isDirty: canApply(value, committedValue, lock),
     isTouched: reveal.isTouched,

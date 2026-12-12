@@ -18,7 +18,7 @@ interface TableToolbarProps<T> {
 }
 
 /**
- * The controls above the grid: the search box, the columns menu when a column allows hiding, Without any it draws nothing.
+ * The toolbar appears only when there is a search box or a column that allows hiding.
  */
 function TableToolbar<T>({ filter, columns, layout }: TableToolbarProps<T>) {
   const hasMenu = columns.some((column) => column.allowsHiding);
@@ -37,7 +37,7 @@ function TableToolbar<T>({ filter, columns, layout }: TableToolbarProps<T>) {
   );
 }
 
-/** The toolbar above the grid, with the search field when `search` labels one, and the selection bar. */
+/** The search field and columns menu above the grid. */
 export function TableControls<T extends TableRow>({
   grid,
   columns,

@@ -7,6 +7,7 @@ import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
 import { Button } from '../button/button.js';
 import { Fieldset } from '../field/field.js';
+import { FieldMenus } from '../field/menus/index.js';
 import { Form } from '../form/form.js';
 import { MultiDateField, type MultiDateFieldProps } from './multi-date-field.js';
 
@@ -221,16 +222,18 @@ describe('MultiDateField', () => {
     const user = userEvent.setup();
     const onCommit = vi.fn();
     const { container } = render(
-      <UiProvider locale="en-US" getNow={getNow}>
-        <form>
-          <MultiDateField
-            label="Days off"
-            name="day"
-            defaultValue={['2026-04-20', '2026-04-14']}
-            onCommit={onCommit}
-          />
-        </form>
-      </UiProvider>,
+      <FieldMenus>
+        <UiProvider locale="en-US" getNow={getNow}>
+          <form>
+            <MultiDateField
+              label="Days off"
+              name="day"
+              defaultValue={['2026-04-20', '2026-04-14']}
+              onCommit={onCommit}
+            />
+          </form>
+        </UiProvider>
+      </FieldMenus>,
     );
     const form = container.querySelector('form');
     if (!form) throw new Error('no form');

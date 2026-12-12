@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -7,7 +7,7 @@ import { pressComposingKeys } from '../../../test/composition.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { Table, type TableProps } from './table.js';
-import type { TableCellValue, TableColumn } from './table-rows.js';
+import type { TableCellEditor, TableCellValue, TableColumn } from './table-rows.js';
 import type { TableCellEdit } from './use-cell-editing.js';
 
 interface Fruit {
@@ -458,3 +458,86 @@ describe('Table cell editing', { timeout: 15_000 }, () => {
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
   });
 });
+
+it.each(['{Enter}', '{Tab}'])(
+  'UIC-TABLE-11.2 follows a refreshed value until typing and leaves it untouched on %s',
+  async (key) => {
+    const user = userEvent.setup();
+    const onCellsChange = vi.fn();
+    const show = (weight: number) => (
+      <Table
+        aria-label="Fruit"
+        rows={fruit.map((row) => ({ ...row, weight: row.id === 'apple' ? weight : row.weight }))}
+        columns={columns}
+        onCellsChange={onCellsChange}
+      />
+    );
+    const { rerender } = render(show(30));
+    await user.dblClick(cell('30'));
+    rerender(show(42));
+    const input = screen.getByRole('textbox', { name: 'Weight' });
+    expect(input).toHaveFocus();
+    expect(input).toHaveValue('42');
+    await user.keyboard(key);
+    expect(cell('42')).toBeInTheDocument();
+    expect(onCellsChange).not.toHaveBeenCalled();
+    await user.dblClick(cell('42'));
+    await user.keyboard('{Control>}a{/Control}55');
+    rerender(show(45));
+    expect(screen.getByRole('textbox', { name: 'Weight' })).toHaveValue('55');
+    await user.keyboard(key);
+    expect(onCellsChange).toHaveBeenCalledWith([
+      { row: expect.objectContaining({ id: 'apple', weight: 45 }), columnId: 'weight', value: 55 },
+    ]);
+  },
+);
+
+it.each(['Red', 'Green'])(
+  'UIC-TABLE-11.3 ignores late callbacks after reopening an editor for %s',
+  async (target) => {
+    const user = userEvent.setup();
+    const validateValue = vi.fn(() => null);
+    const onCellsChange = vi.fn();
+    const renderEditor = vi.fn((_row: Fruit, editor: TableCellEditor) => (
+      <button type="button" autoFocus onClick={() => editor.commit('Gold')}>
+        Gold
+      </button>
+    ));
+    const { unmount } = render(
+      <Table
+        aria-label="Fruit"
+        rows={fruit}
+        onCellsChange={onCellsChange}
+        columns={[
+          { id: 'name', header: 'Name' },
+          { id: 'color', header: 'Color', allowsEditing: true, validateValue, renderEditor },
+        ]}
+      />,
+    );
+    await user.dblClick(cell('Red'));
+    const first = requireDefined(renderEditor.mock.lastCall)[1];
+    await user.keyboard('{Escape}');
+    await user.dblClick(cell(target));
+    const second = requireDefined(renderEditor.mock.lastCall)[1];
+    const gold = screen.getByRole('button', { name: 'Gold' });
+    act(() => {
+      first.commit('Obsolete');
+      first.cancel();
+    });
+    expect(validateValue).not.toHaveBeenCalled();
+    expect(onCellsChange).not.toHaveBeenCalled();
+    expect(gold).toHaveFocus();
+    await user.click(gold);
+    expect(onCellsChange).toHaveBeenCalledWith([
+      { row: expect.objectContaining({ color: target }), columnId: 'color', value: 'Gold' },
+    ]);
+    await user.dblClick(cell(target));
+    const third = requireDefined(renderEditor.mock.lastCall)[1];
+    second.commit('Too late');
+    expect(screen.getByRole('button', { name: 'Gold' })).toHaveFocus();
+    unmount();
+    third.commit('After unmount');
+    expect(validateValue).toHaveBeenCalledTimes(1);
+    expect(onCellsChange).toHaveBeenCalledTimes(1);
+  },
+);

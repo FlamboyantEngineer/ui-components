@@ -109,6 +109,53 @@ describe('Button', () => {
     },
   );
 
+  it.each([
+    ['submit', 0],
+    ['reset', 0],
+    ['submit', 500],
+    ['reset', 500],
+  ] as const)(
+    'UIC-BUTTON-21.2 lets only the first synchronous click %s with a %i ms delay',
+    (type, pendingDelay) => {
+      const onFormEvent = vi.fn((event: React.FormEvent) => event.preventDefault());
+      const onPress = vi.fn(() => deferred().promise);
+      render(
+        <form onSubmit={onFormEvent} onReset={onFormEvent}>
+          <Button type={type} onPress={onPress} pendingDelay={pendingDelay}>
+            Save
+          </Button>
+        </form>,
+      );
+      const save = screen.getByRole('button', { name: 'Save' });
+      // Two programmatic activations in one task, without a render or timer in between.
+      act(() => {
+        save.click();
+        save.click();
+      });
+      expect(onPress).toHaveBeenCalledOnce();
+      expect(onFormEvent).toHaveBeenCalledOnce();
+      expect(onFormEvent.mock.calls[0]?.[0].type).toBe(type);
+    },
+  );
+
+  it('UIC-BUTTON-21.2 guards implicit submission while a submit action is pending', async () => {
+    const user = userEvent.setup({ delay: null });
+    const onSubmit = vi.fn((event: React.FormEvent) => event.preventDefault());
+    const onPress = vi.fn(() => deferred().promise);
+    render(
+      <form onSubmit={onSubmit}>
+        <input aria-label="Message" />
+        <Button type="submit" onPress={onPress} pendingDelay={500}>
+          Send
+        </Button>
+      </form>,
+    );
+    await user.click(screen.getByRole('textbox', { name: 'Message' }));
+    await user.keyboard('{Enter}{Enter}');
+    expect(onPress).toHaveBeenCalledOnce();
+    expect(onSubmit).toHaveBeenCalledOnce();
+  });
+
   it('UIC-BUTTON-21.2 refuses a key press that follows the Enter press at once', async () => {
     const user = userEvent.setup({ delay: null });
     const onSubmit = vi.fn((event: React.FormEvent) => event.preventDefault());

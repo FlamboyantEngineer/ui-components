@@ -339,7 +339,7 @@ Verification: `src/components/rich-text-editor/rich-text-extension.test.tsx`
 
 ### UIC-RICH-TEXT-EDITOR-13.5 - Extensions in the editor
 
-`RichTextEditor` given a schema with extensions shall run the kit's plugins in their order and render the extensions' node views and mark views, built once per schema, beside the default task item and link views. A node view is a React component that takes the engine's node view props; it renders the node's content inside the element it gives `nodeProps.contentDOMRef`, which stays editable.
+`RichTextEditor` given a schema with extensions shall run the kit's plugins in their order and render the extensions' node views and mark views, built once per schema, beside the default task item and link views. Each dispatched transaction runs through the plugin pipeline once. The field, form entry and `onChange` use the resulting document, including appended transactions. Rejected edits and transactions that leave the document unchanged emit no change. Batched edits keep the previous edit’s plugin state and history. A node view is a React component that takes the engine's node view props; it renders the node's content inside the element it gives `nodeProps.contentDOMRef`, which stays editable.
 
 Implementation: `src/components/rich-text-editor/rich-text-editor.tsx`, `src/components/rich-text-editor/editor-state.ts`, `src/components/rich-text-editor/editor-surface.tsx`
 Verification: `src/components/rich-text-editor/rich-text-extension.test.tsx`

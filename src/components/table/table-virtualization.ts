@@ -7,70 +7,62 @@ import { AUTOMATIC_VIRTUALIZATION_COUNT } from '../../utils/automatic-virtualiza
 import { useIsClient } from '../../utils/use-is-client.js';
 import { hasMoreItems } from '../../utils/walk-tree.js';
 import type { TableProps } from './table.js';
+import type { TableBodyNode } from './table-groups.js';
 import type { TableRow } from './table-rows.js';
+import type { TableNode } from './table-tree.js';
 
 type VirtualizationProps<T extends TableRow> = Pick<
   TableProps<T>,
-  | 'virtualized'
-  | 'rows'
-  | 'getChildRows'
-  | 'columns'
-  | 'pagination'
-  | 'pinnedRows'
-  | 'cellWrap'
-  | 'rowHeight'
-  | 'serverRowCount'
+  'virtualized' | 'columns' | 'pinnedRows' | 'cellWrap' | 'rowHeight' | 'serverRowCount'
 >;
-
-/** Whether the table draws more than 100 rows at once, nested rows included, open or not. */
-function hasMoreRows<T extends TableRow>(
-  { rows, getChildRows }: Pick<VirtualizationProps<T>, 'rows' | 'getChildRows'>,
-  pageSize: number | undefined,
-): boolean {
-  const page = pageSize === undefined ? rows : rows.slice(0, pageSize);
-  return hasMoreItems(
-    page,
-    (row) => getChildRows?.(row) ?? undefined,
-    AUTOMATIC_VIRTUALIZATION_COUNT,
-  );
-}
-
-/**
- * `resolveVirtualized` for a rendering table: the rows are counted again only when they, their
- * nested rows or the page size change, so sorting or filtering reads no row again.
- */
-function useVirtualized<T extends TableRow>(props: VirtualizationProps<T>): boolean {
-  const { virtualized, rows, getChildRows, pagination } = props;
-  const pageSize = pagination?.pageSize;
-  const hasManyRows = useMemo(
-    () => virtualized === undefined && hasMoreRows({ rows, getChildRows }, pageSize),
-    [virtualized, rows, getChildRows, pageSize],
-  );
-  return resolveVirtualized(props, hasManyRows);
-}
 
 /** The rows a table that virtualizes draws on the server by default. */
 const SERVER_ROW_COUNT = 20;
 
-/** Whether a table virtualizes now, and the rows it draws on the server while it does not yet. */
-interface ClientVirtualization {
-  virtualized: boolean;
-  serverRowCount: number | undefined;
+/**
+ * The first `budget.left` nodes in reading order, nested ones counted, each kept whole where none of
+ * its descendants is dropped.
+ */
+function takeNodes<T, N extends TableBodyNode<T>>(
+  nodes: readonly N[],
+  budget: { left: number },
+): N[] {
+  const taken: N[] = [];
+  for (const node of nodes) {
+    if (budget.left <= 0) break;
+    budget.left -= 1;
+    // A group's children are rows or groups, a row's are rows: each keeps its own kind.
+    const children: readonly TableBodyNode<T>[] = takeNodes<T, TableBodyNode<T>>(
+      node.children,
+      budget,
+    );
+    // Trimming a grandchild can leave every direct child in place.
+    const kept =
+      children.length === node.children.length &&
+      children.every((child, i) => child === node.children[i]);
+    taken.push(kept ? node : { ...node, children });
+  }
+  return taken;
 }
 
 /**
- * Whether the table virtualizes now, and how many rows it draws while it does not yet. The server
- * knows no viewport, so a virtualizer would draw no row there: a table that virtualizes draws its
- * first `serverRowCount` rows as a plain table on the server and while hydrating, so the first
- * paint shows data, and virtualizes from the first client render after hydration (UIC-TABLE-7.3).
+ * Count only the current page's data rows for automatic virtualization. During SSR and hydration,
+ * draw a bounded prefix of the actual body (including group headers) as a plain table. React Aria
+ * commits its server collection once per row, reading every row so far at each commit.
  */
 export function useClientVirtualized<T extends TableRow>(
   props: VirtualizationProps<T>,
-): ClientVirtualization {
-  const virtualizes = useVirtualized(props);
+  page: readonly TableNode<T>[],
+  body: readonly TableBodyNode<T>[],
+) {
+  const virtualizes = resolveVirtualized(props, page);
   const isClient = useIsClient();
-  if (!virtualizes || isClient) return { virtualized: virtualizes, serverRowCount: undefined };
-  return { virtualized: false, serverRowCount: props.serverRowCount ?? SERVER_ROW_COUNT };
+  const limit = virtualizes && !isClient ? (props.serverRowCount ?? SERVER_ROW_COUNT) : undefined;
+  const drawnNodes = useMemo(
+    () => (limit === undefined ? body : takeNodes<T, TableBodyNode<T>>(body, { left: limit })),
+    [body, limit],
+  );
+  return { isVirtualized: virtualizes && isClient, drawnNodes };
 }
 
 /**
@@ -81,10 +73,9 @@ export function useClientVirtualized<T extends TableRow>(
  */
 export function resolveVirtualized<T extends TableRow>(
   props: VirtualizationProps<T>,
-  hasManyRows = hasMoreRows(props, props.pagination?.pageSize),
+  page: readonly TableNode<T>[],
 ): boolean {
   if (props.virtualized !== undefined) return props.virtualized;
-  if (!hasManyRows) return false;
   const pinsRows =
     (props.pinnedRows?.top?.length ?? 0) + (props.pinnedRows?.bottom?.length ?? 0) > 0;
   const pinsColumns = props.columns.some((column) => column.pin !== undefined);
@@ -93,5 +84,6 @@ export function resolveVirtualized<T extends TableRow>(
     [props.cellWrap, ...props.columns.map((column) => column.cellWrap)].some(
       (wrap) => wrap !== undefined && wrap !== 'nowrap',
     );
-  return !pinsRows && !pinsColumns && !wraps;
+  if (pinsRows || pinsColumns || wraps) return false;
+  return hasMoreItems(page, (node) => node.children, AUTOMATIC_VIRTUALIZATION_COUNT);
 }

@@ -54,7 +54,7 @@ function inlineOptions(drawn: string[], version: string, icon?: ReactNode): Part
       return `${part.id ?? ''} ${version}`;
     },
     toolRenderers: { book_table: { render: () => `Booking ${version}`, replaces: 'body' } },
-    onApprove: (id: string) => drawn.push(`approve ${id} ${version}`),
+    onApprove: ({ partId: id }) => drawn.push(`approve ${id} ${version}`),
     onDeny: () => undefined,
     onAnswerQuestion: () => undefined,
     getReference: () => undefined,

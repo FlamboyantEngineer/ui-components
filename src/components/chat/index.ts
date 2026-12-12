@@ -82,6 +82,7 @@ export type {
   ChatPlanPart,
   ChatQuestionPart,
   ChatReasoningPart,
+  ChatRequestTarget,
   ChatSourcesPart,
   ChatTextFormat,
   ChatTextPart,

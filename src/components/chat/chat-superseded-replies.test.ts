@@ -23,11 +23,11 @@ function statuses(messages: readonly { id: string; parts: readonly object[] }[],
 
 describe('useChatController superseded replies', () => {
   it('UIC-CHAT-13.4 cancels an approved call when a sent message supersedes its reply', async () => {
-    const { result, at, send } = renderController();
+    const { target, result, at, send } = renderController();
     act(() => result.current.send({ text: 'Tidy the recipes' }));
     const replyId = result.current.messages[1]?.id;
     await push(at(), callA, requestA, callB, requestB, finish);
-    act(() => result.current.props.onApprove('a'));
+    act(() => result.current.props.onApprove(target('a')));
     expect(statuses(result.current.messages, replyId)).toEqual([
       ['a', 'running'],
       ['b', 'approval-requested'],
@@ -43,11 +43,11 @@ describe('useChatController superseded replies', () => {
   });
 
   it('UIC-CHAT-13.4 cancels a call approved during the reply once a queued message supersedes it', async () => {
-    const { result, at, send } = renderController();
+    const { target, result, at, send } = renderController();
     act(() => result.current.send({ text: 'Tidy the recipes' }));
     const replyId = result.current.messages[1]?.id;
     await push(at(), callA, requestA);
-    act(() => result.current.props.onApprove('a'));
+    act(() => result.current.props.onApprove(target('a')));
     act(() => result.current.send({ text: 'Also sort them' }));
     await push(at(), finish);
     expect(send).toHaveBeenCalledTimes(2);
@@ -55,7 +55,7 @@ describe('useChatController superseded replies', () => {
   });
 
   it('UIC-CHAT-12.5 holds the queue while the finished reply waits for an approval', async () => {
-    const { result, at, send } = renderController();
+    const { target, result, at, send } = renderController();
     act(() => result.current.send({ text: 'Tidy the recipes' }));
     const replyId = result.current.messages[1]?.id;
     act(() => result.current.send({ text: 'Also sort them' }));
@@ -63,7 +63,7 @@ describe('useChatController superseded replies', () => {
     expect(send).toHaveBeenCalledTimes(1);
     expect(result.current.queue).toMatchObject([{ text: 'Also sort them' }]);
     expect(statuses(result.current.messages, replyId)).toEqual([['a', 'approval-requested']]);
-    act(() => result.current.props.onApprove('a'));
+    act(() => result.current.props.onApprove(target('a')));
     expect(send).toHaveBeenCalledTimes(2);
     expect(at().messages.at(-1)?.id).toBe(replyId);
     await push(at(), { type: 'tool-result', id: 'a', result: 'Renamed' }, finish);
@@ -73,7 +73,7 @@ describe('useChatController superseded replies', () => {
   });
 
   it('UIC-CHAT-12.5 holds the queue while the finished reply waits for a question', async () => {
-    const { result, at, send } = renderController();
+    const { target, result, at, send } = renderController();
     act(() => result.current.send({ text: 'Plan dinner' }));
     act(() => result.current.send({ text: 'And dessert' }));
     const question = {
@@ -90,7 +90,7 @@ describe('useChatController superseded replies', () => {
     } as const;
     await push(at(), question, finish);
     expect(send).toHaveBeenCalledTimes(1);
-    act(() => result.current.props.onDismissQuestion('q'));
+    act(() => result.current.props.onDismissQuestion(target('q')));
     expect(send).toHaveBeenCalledTimes(2);
     await push(at(), finish);
     expect(send).toHaveBeenCalledTimes(3);
@@ -149,12 +149,12 @@ describe('useChatController reply found by id', () => {
   });
 
   it('UIC-CHAT-13.2 continues the reply in place when the host added a message after it', async () => {
-    const { result, at, send } = renderController();
+    const { target, result, at, send } = renderController();
     act(() => result.current.send({ text: 'Tidy the recipes' }));
     const replyId = result.current.messages[1]?.id;
     await push(at(), callA, requestA, finish);
     act(() => result.current.updateMessages((messages) => [...messages, notice]));
-    act(() => result.current.props.onApprove('a'));
+    act(() => result.current.props.onApprove(target('a')));
     expect(send).toHaveBeenCalledTimes(2);
     expect(at().messages.map((message) => message.id)).toEqual([
       result.current.messages[0]?.id,

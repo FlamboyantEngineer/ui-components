@@ -418,7 +418,7 @@ describe('optional rich-text peers', () => {
   const componentsDir = join(process.cwd(), 'src/components');
   /** Every component entry point the `./*` export serves, as its subpath. */
   const entries = readdirSync(componentsDir).flatMap((name) =>
-    [name, `${name}/rich`, `${name}/kit`].filter((entry) =>
+    [name, `${name}/rich`, `${name}/kit`, `${name}/menus`].filter((entry) =>
       existsSync(join(componentsDir, entry, 'index.ts')),
     ),
   );

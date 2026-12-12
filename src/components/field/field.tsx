@@ -1,18 +1,14 @@
 'use client';
 
-import { type ReactNode, type Ref, type RefObject, useRef, useState } from 'react';
-import type { BaseProps, ControlSize, Key, RefProps } from '../../core/props.js';
+import { type ReactNode, type Ref, type RefObject, use, useRef, useState } from 'react';
+import type { BaseProps, ControlSize, RefProps } from '../../core/props.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { createSlotRegistry } from '../../utils/slot-registry.js';
 import { type FieldSlots, useFieldBehaviour } from './field-behaviour.js';
 import { FieldControlSlot } from './field-control-slot.js';
 import type { FieldControlHandle } from './field-form.js';
 import { FieldHelpParts } from './field-help.js';
-import {
-  defaultFieldMenu,
-  type FieldMenuEntry,
-  type FieldMenuIcons,
-} from './field-menu-entries.js';
+import { FieldMenuTargetContext } from './field-menu-context.js';
 import { type FieldMessageDisplay, FieldMessageTooltip } from './field-message-tooltip.js';
 import {
   type FieldChangeLayout,
@@ -22,6 +18,7 @@ import {
   FieldLabel,
   type FieldLabelLayout,
   FieldMessage,
+  FieldRetry,
   toFieldControlProps,
   toFieldData,
   toInnerControlSize,
@@ -62,35 +59,20 @@ export interface FieldProps<T> extends BaseProps, RefProps<HTMLDivElement> {
   /** Help text below the control, which describes it. */
   description?: ReactNode;
   /**
-   * Help shown in a tooltip from a help button after the control, and from Help, which the
-   * context menu then offers.
+   * Help shown in a tooltip from a help button after the control, and from Help in FieldMenus.
    */
   help?: ReactNode;
   /**
-   * Draws the help button. Defaults to true; false leaves the help to the context menu's Help, and
-   * the help then describes the control.
+   * Defaults to true. When false, help describes the control and appears inline or in FieldMenus.
    */
   showHelpButton?: boolean | undefined;
   /**
    * Draws a restore button after the control while the field is dirty, which puts the committed
-   * value back. Defaults to false; the dirty state and the context menu's Reset stay either way.
+   * value back. Defaults to false. Dirty state and Reset in FieldMenus stay available.
    */
   showRestoreButton?: boolean | undefined;
   /** Badges and other marks the host renders for the field; they describe the control. */
   decoration?: ReactNode;
-  /**
-   * The field's context menu, opened by a secondary click or long touch on the field or Shift+F10
-   * or the Context Menu key in it. Defaults to Clear (when the field may be cleared) and Reset; an
-   * empty list leaves the browser's context menu alone.
-   */
-  menu?: readonly FieldMenuEntry[] | undefined;
-  /**
-   * Icons for the menu's built-in actions, by action (`clear`, `reset`, `set-default`, `help`):
-   * an icon replaces the action's own, `null` removes it. Custom entries take theirs from the entry.
-   */
-  menuIcons?: FieldMenuIcons | undefined;
-  /** Called with the id of the chosen menu entry, after a built-in action has run. */
-  onMenuAction?: ((key: Key) => void) | undefined;
   /**
    * Renders the message the field shows, from its validation and every issue behind it (each with
    * its `validity`), to word a message per validity state or list every issue. Defaults to the
@@ -118,7 +100,7 @@ export interface FieldProps<T> extends BaseProps, RefProps<HTMLDivElement> {
   children: (control: FieldControlProps) => ReactNode;
 }
 
-/** The parts after the control, one size below the field: the help. */
+/** Actions after the control, one size below the field. */
 function FieldButtons({
   label,
   size = 'md',
@@ -127,19 +109,32 @@ function FieldButtons({
   ids,
   behaviour,
   controlSlot,
+  state,
 }: Pick<FieldProps<unknown>, 'label' | 'size' | 'help' | 'showHelpButton'> & {
   ids: ReturnType<typeof useFieldIds>;
   behaviour: ReturnType<typeof useFieldBehaviour>;
   controlSlot: RefObject<Element | null>;
+  state: FieldState<unknown>;
 }) {
   const button = { label, size: toInnerControlSize(size) };
+  const retry = state.retryValidation;
   return (
     <>
+      {retry && state.validation.status === 'invalid' && !state.isDisabled && !state.isReadOnly ? (
+        <FieldRetry
+          {...button}
+          onRetry={() => {
+            behaviour.focusControl();
+            retry();
+          }}
+        />
+      ) : null}
       {isEmptyNode(help) ? null : (
         <FieldHelpParts
           {...button}
           help={{ id: ids.help, content: help }}
           showButton={showHelpButton}
+          isDisabled={state.isDisabled}
           tooltip={behaviour.help}
           controlSlot={controlSlot}
           getRoot={behaviour.getRoot}
@@ -215,9 +210,6 @@ export function Field<T>({
   showHelpButton,
   showRestoreButton,
   decoration,
-  menu = defaultFieldMenu,
-  menuIcons,
-  onMenuAction,
   renderMessage,
   autoFocus,
   controlRef,
@@ -230,14 +222,12 @@ export function Field<T>({
   ref,
   ...rest
 }: FieldProps<T>) {
+  const renderTarget = use(FieldMenuTargetContext);
   const ids = useFieldIds(id);
   const [slots] = useState<FieldSlots>(() => createSlotRegistry());
   const restore = useFieldRestore({ label, size, showRestoreButton, state, slots });
   const behaviour = useFieldBehaviour(state, slots, {
     label,
-    menu,
-    menuIcons,
-    onMenuAction,
     commitOnBlur,
     autoFocus,
     messageDisplay,
@@ -246,7 +236,6 @@ export function Field<T>({
     onLeave,
     form,
     hasHelp: !isEmptyNode(help),
-    restoreEntries: restore.entries,
   });
   const controlSlot = useRef<HTMLDivElement>(null);
   const hasLabel = labelLayout !== 'control-only';
@@ -264,7 +253,7 @@ export function Field<T>({
   const data = toFieldData({ ...layout, showRestoreButton }, state, behaviour.isFocused);
   const tooltip =
     messageDisplay === 'tooltip' ? { isOpen: behaviour.isTooltipOpen, anchor: controlSlot } : null;
-  return (
+  const root = (
     <div {...hooks.root({ className, props: rest, data })} {...behaviour.rootProps} id={id}>
       {labelLayout === 'control-label' ? null : labelElement}
       <FieldControlSlot
@@ -274,11 +263,15 @@ export function Field<T>({
         {children(control)}
       </FieldControlSlot>
       {labelLayout === 'control-label' ? labelElement : null}
-      <FieldButtons {...{ label, size, help, showHelpButton, ids, behaviour, controlSlot }} />
+      <FieldButtons
+        {...{ label, size, help, showHelpButton, ids, behaviour, controlSlot, state }}
+      />
       <FieldNotes {...{ ids, state, decoration, description, renderMessage, tooltip }} />
-      {behaviour.menu}
     </div>
   );
+  if (!renderTarget) return root;
+  const { onHelp, focusControl } = behaviour;
+  return renderTarget({ state, label, onHelp, focusControl, children: root });
 }
 
 export { toAriaControlProps } from './aria-control-props.js';
@@ -294,7 +287,7 @@ export type {
 export { toSpellCheckAttribute, useFieldControl } from './field-control.js';
 export { findFormById, useFieldFormOwner } from './field-form-owner.js';
 export { FieldFormValue } from './field-form-value.js';
-export type { FieldMenuAction, FieldMenuEntry, FieldMenuIcons } from './field-menu-entries.js';
+export { type FieldMenuCommand, FieldMenuCommandsContext } from './field-menu-context.js';
 export type { FieldMessageDisplay } from './field-message-tooltip.js';
 export type {
   FieldChangeLayout,

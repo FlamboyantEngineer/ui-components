@@ -25,6 +25,14 @@ describe('FieldRestoreButton', () => {
     expect(screen.getByRole('button')).toHaveAttribute('data-size', 'sm');
   });
 
+  it('UIC-FIELD-4.2 keeps link navigation when given a destination', () => {
+    render(<FieldRestoreButton label="Apple" href="#original" />);
+    expect(screen.getByRole('link', { name: 'Restore Apple' })).toHaveAttribute(
+      'href',
+      '#original',
+    );
+  });
+
   it('UIC-FIELD-4.2 leaves focus on the control when pressed and works from the keyboard', async () => {
     const user = userEvent.setup();
     const onPress = vi.fn();

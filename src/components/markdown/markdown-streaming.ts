@@ -2,14 +2,24 @@
 // read yet and closes the inline syntax the last paragraph leaves open (specs/MARKDOWN.md,
 // UIC-MARKDOWN-2.11). Pure text in, text out: the parser stays as it is.
 
-import { isBlank, lineContentEnd } from './markdown-lines.js';
+import { taskMarker } from './markdown-containers.js';
+import {
+  type Fence,
+  indentOf,
+  isBlank,
+  isFenceClose,
+  lineContentEnd,
+  readFence,
+  readListMarker,
+  stripBlockquoteMarker,
+  stripColumns,
+  toBlockLine,
+} from './markdown-lines.js';
+import { maxContainerDepth } from './markdown-paragraph-state.js';
 import { closeStreamingInlines } from './markdown-streaming-inlines.js';
 
 /** Indentation, block quote markers and list markers before a line's content. */
 const containerPrefix = /^(?:[ \t]*(?:>|[-+*](?=[ \t])|\d{1,9}[.)](?=[ \t])))*[ \t]*/;
-
-// `[^\n]` rather than `.`, so a line separator after a long fence run never backtracks over it.
-const fenceLine = /^(`{3,}|~{3,})([^\n]*)$/;
 
 /** A line that starts a block of its own: a list item, a heading or a table row. */
 const blockStart = /^[ \t]*(?:(?:[-+*]|\d{1,9}[.)])(?:[ \t]|$)|#{1,6}(?:[ \t]|$)|\|)/;
@@ -18,30 +28,75 @@ function contentOf(line: string): string {
   return line.replace(containerPrefix, '');
 }
 
-/** The fence still open after the lines, and where the last run of lines after a blank line starts. */
-function scanLines(lines: readonly string[]) {
-  let fence: string | null = null;
-  let lastBlock = 0;
-  lines.forEach((line, index) => {
-    const content = contentOf(line);
-    const match = fenceLine.exec(content);
-    const marker = match?.[1] ?? '';
-    if (fence !== null) {
-      const closes = marker.startsWith(fence.charAt(0)) && marker.length >= fence.length;
-      if (closes && isBlank(match?.[2] ?? '')) [fence, lastBlock] = [null, index + 1];
-    } else if (match && !(marker.startsWith('`') && match[2]?.includes('`'))) {
-      fence = marker;
-    } else if (isBlank(content)) {
-      lastBlock = index + 1;
+/** A block quote or the number of columns that continue a list item. */
+type Container = 'quote' | number;
+
+/** Strip only the containers still open. A new marker inside a fence is literal code. */
+function continueContainers(line: string, containers: Container[]) {
+  let content = toBlockLine(line);
+  let depth = 0;
+  for (const container of containers) {
+    if (container === 'quote') {
+      const inner = stripBlockquoteMarker(content);
+      if (inner === null) break;
+      content = inner;
+    } else {
+      if (indentOf(content) < container && !isBlank(content)) break;
+      content = stripColumns(content, container);
     }
-  });
-  return { fence, lastBlock };
+    depth += 1;
+  }
+  containers.length = depth;
+  return content;
+}
+
+function openContainers(line: string, containers: Container[]) {
+  let content = line;
+  while (containers.length < maxContainerDepth) {
+    const quote = stripBlockquoteMarker(content);
+    if (quote !== null) {
+      containers.push('quote');
+      content = quote;
+    } else {
+      const marker = readListMarker(content);
+      if (!marker) break;
+      containers.push(marker.contentIndent);
+      content = marker.content.replace(taskMarker, '');
+    }
+  }
+  return content;
+}
+
+/** Whether the last line belongs to a fence, and where its last paragraph can start. */
+function scanLines(lines: readonly string[], last: string) {
+  let fence: Fence | null = null;
+  let lastBlock = 0;
+  const containers: Container[] = [];
+  for (let index = 0; ; index++) {
+    const depth = containers.length;
+    const line = continueContainers(lines[index] ?? last, containers);
+    if (fence && depth !== containers.length) {
+      fence = null;
+      lastBlock = index;
+    }
+    if (index === lines.length) return { fence, lastBlock, line };
+    if (fence) {
+      if (isFenceClose(line, fence)) {
+        fence = null;
+        lastBlock = index + 1;
+      }
+    } else {
+      const content = openContainers(line, containers);
+      fence = readFence(content);
+      if (isBlank(content)) lastBlock = index + 1;
+    }
+  }
 }
 
 /** Inside an open fence, a last line that may yet close it. */
-function isPartialFenceClose(line: string, fence: string): boolean {
-  const marker = /^(`+|~+)[ \t]*$/.exec(contentOf(line))?.[1] ?? '';
-  return marker.startsWith(fence.charAt(0)) && marker.length < fence.length;
+function isPartialFenceClose(line: string, fence: Fence): boolean {
+  const marker = /^[ \t\0]{0,3}(`+|~+)[ \t\0]*$/.exec(line)?.[1] ?? '';
+  return marker.startsWith(fence.marker.charAt(0)) && marker.length < fence.marker.length;
 }
 
 /**
@@ -86,9 +141,9 @@ function closeLastParagraph(lines: string[], lastBlock: number): string[] {
 export function prepareStreamingMarkdown(source: string): string {
   const lines = source.split(/\r\n?|\n/);
   const last = lines.pop() ?? '';
-  const { fence, lastBlock } = scanLines(lines);
+  const { fence, lastBlock, line } = scanLines(lines, last);
   if (fence !== null) {
-    return isPartialFenceClose(last, fence) ? lines.join('\n') : source;
+    return isPartialFenceClose(line, fence) ? lines.join('\n') : source;
   }
   const kept = holdBackTableHeader(isPendingLine(last) ? lines : [...lines, last]);
   return closeLastParagraph(kept, lastBlock).join('\n');

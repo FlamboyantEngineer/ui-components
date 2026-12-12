@@ -111,7 +111,12 @@ export function renderController(
       }),
     },
   );
-  return { ...view, ...testSend };
+  const target = (partId: string) => {
+    const reply = view.result.current.messages.findLast((message) => message.authorId === 'helper');
+    if (!reply) throw new Error('Missing assistant reply');
+    return { messageId: reply.id, partId };
+  };
+  return { ...view, ...testSend, target };
 }
 
 /** A message by `authorId` holding one complete text part. */

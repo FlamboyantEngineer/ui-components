@@ -27,7 +27,7 @@ import {
   createChatEngine,
 } from './chat-engine.js';
 import { type ChatMessageText, listPrompts } from './chat-model.js';
-import type { ChatMessageData, ChatOutgoingMessage } from './chat-parts.js';
+import type { ChatMessageData, ChatOutgoingMessage, ChatRequestTarget } from './chat-parts.js';
 import type { ChatQuestionAnswer } from './chat-question.js';
 
 export type {
@@ -40,6 +40,7 @@ export type {
   ChatUploadFunction,
 } from './chat-controller-state.js';
 export type { ChatControllerReaction, ChatMessagesUpdate } from './chat-engine.js';
+export type { ChatRequestTarget } from './chat-parts.js';
 export type {
   ChatApprovalResponse,
   ChatQuestionResponse,
@@ -58,7 +59,7 @@ export interface ChatControllerOptions {
   initialMessages?: readonly ChatMessageData[] | undefined;
   /** Uploads a file the reader attaches; without it, the reader cannot attach files. */
   upload?: ChatUploadFunction | undefined;
-  /** The tools the reader always allows (controlled). Uncontrolled, the controller keeps them. */
+  /** The tools the reader always allows (controlled). Uncontrolled grants last until resetConversation. */
   alwaysAllowed?: readonly string[] | undefined;
   /** Receives the tools the reader always allows when Always allow adds one. */
   onAlwaysAllowedChange?: ((tools: readonly string[]) => void) | undefined;
@@ -82,16 +83,16 @@ export interface ChatControllerProps {
   onStop: () => void;
   /** Runs the controller's reply again when `messageId` is that reply and it failed. */
   onRetry: (messageId: string) => void;
-  /** Lets the tool call `callId` run once. */
-  onApprove: (callId: string) => void;
-  /** Refuses the tool call `callId`, with the reader's reason. */
-  onDeny: (callId: string, reason?: string) => void;
-  /** Lets the tool call `callId` run, and its tool run from then on without asking. */
-  onAlwaysAllow: (callId: string) => void;
-  /** Records the reader's answers to the question card `questionId`. */
-  onAnswerQuestion: (questionId: string, answers: ChatQuestionAnswer[]) => void;
-  /** Dismisses the question card `questionId`. */
-  onDismissQuestion: (questionId: string) => void;
+  /** Lets the tool call in the given message run once. */
+  onApprove: (target: ChatRequestTarget) => void;
+  /** Refuses the tool call in the given message, with the reader's reason. */
+  onDeny: (target: ChatRequestTarget, reason?: string) => void;
+  /** Lets the tool call in the given message run, and its tool run from then on without asking. */
+  onAlwaysAllow: (target: ChatRequestTarget) => void;
+  /** Records the reader's answers to the question card in the given message. */
+  onAnswerQuestion: (target: ChatRequestTarget, answers: ChatQuestionAnswer[]) => void;
+  /** Dismisses the question card in the given message. */
+  onDismissQuestion: (target: ChatRequestTarget) => void;
   /** The messages waiting for the running reply to end. */
   queue: readonly ChatQueuedMessage[];
   /** Replaces the queue. Pass the chat's operation too so a save consumes its completed uploads. */
@@ -161,7 +162,8 @@ function useChatProps(
   state: ReturnType<ChatEngine['store']['get']>,
   options: Pick<ChatControllerOptions, 'currentUserId' | 'upload'>,
 ): ChatControllerProps {
-  const { messages, isPending, queue, attachments } = state;
+  const { messages, isPending, queue, attachments, conversation } = state;
+  const responses = useMemo(() => engine.responses(conversation), [engine, conversation]);
   const { currentUserId, upload } = options;
   const canUpload = upload !== undefined;
   const prompts = useMemo(() => listPrompts(messages, currentUserId), [messages, currentUserId]);
@@ -182,11 +184,7 @@ function useChatProps(
       onSteer: engine.steer,
       onStop: engine.stop,
       onRetry: engine.retry,
-      onApprove: engine.approve,
-      onDeny: engine.deny,
-      onAlwaysAllow: engine.alwaysAllow,
-      onAnswerQuestion: engine.answerQuestion,
-      onDismissQuestion: engine.dismissQuestion,
+      ...responses,
       queue,
       onQueueChange: engine.setQueue,
       onQueuedEditChange: engine.setEditingQueued,
@@ -196,7 +194,18 @@ function useChatProps(
       onRemoveAttachment: canUpload ? engine.removeAttachment : undefined,
       onRetryAttachment: canUpload ? engine.retryAttachment : undefined,
     }),
-    [engine, messages, isPending, queue, history, attachments, canUpload, onSend, onSendNow],
+    [
+      engine,
+      messages,
+      isPending,
+      queue,
+      history,
+      attachments,
+      canUpload,
+      onSend,
+      onSendNow,
+      responses,
+    ],
   );
 }
 

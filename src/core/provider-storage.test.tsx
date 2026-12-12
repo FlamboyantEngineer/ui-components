@@ -1,12 +1,26 @@
 import { act, render, renderHook, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { type ReactNode, startTransition, Suspense, use, useState } from 'react';
+import { type ReactNode, startTransition, Suspense, use, useLayoutEffect, useState } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { numberCodec } from '../utils/json-codec.js';
 import { UiProvider, usePersistentState } from './provider.js';
 import { createMemoryStorage, createSafeStorage, type UiStorage } from './storage.js';
+
+function IncrementOnChange({ update }: { update: (action: (value: number) => number) => void }) {
+  useLayoutEffect(() => update((value) => value + 1), [update]);
+  return null;
+}
+function StorageCounter({ name }: { name: string }) {
+  const [count, setCount] = usePersistentState(name, 0, { codec: numberCodec });
+  return (
+    <output>
+      {count}
+      <IncrementOnChange update={setCount} />
+    </output>
+  );
+}
 
 function useUncheckedCount() {
   // @ts-expect-error A persisted value is read back only through a codec that checks it.
@@ -25,8 +39,10 @@ describe('persistent state ownership', () => {
       { wrapper },
     );
     expect(result.current[0]).toBe(2);
+    const setFirst = result.current[1];
     storage = second;
     rerender();
+    act(() => setFirst(99));
     expect(result.current[0]).toBe(10);
     act(() => result.current[1]((value) => value + 1));
     expect(first.getItem('count')).toBe('2');
@@ -54,6 +70,52 @@ describe('persistent state ownership', () => {
     expect(storage.getItem('second')).toBe('12');
     rerender({ key: 'first' });
     expect(result.current[0]).toBe(2);
+  });
+
+  it('UIC-PROVIDER-6.1 expires late writes even after returning to a key or unmounting', () => {
+    const storage = createMemoryStorage({ first: '2', second: '10' });
+    const { result, rerender, unmount } = renderHook(
+      (key: string) => usePersistentState(key, 0, { codec: numberCodec }),
+      {
+        initialProps: 'first',
+        wrapper: ({ children }) => <UiProvider storage={storage}>{children}</UiProvider>,
+      },
+    );
+    const setFirst = result.current[1];
+    rerender('first');
+    expect(result.current[1]).toBe(setFirst);
+    rerender('second');
+    act(() => setFirst(99));
+    expect(storage.getItem('second')).toBe('10');
+    rerender('first');
+    act(() =>
+      setFirst(() => {
+        throw new Error('Expired updater ran');
+      }),
+    );
+    expect(result.current[0]).toBe(2);
+    const setAgain = result.current[1];
+    act(() => setAgain(3));
+    unmount();
+    act(() => setAgain(99));
+    expect(storage.getItem('first')).toBe('3');
+  });
+
+  it('UIC-PROVIDER-6.1 accepts the new setter from a child layout effect', () => {
+    const storage = createMemoryStorage({ first: '1', second: '2' });
+    const counter = (name: string) => (
+      <UiProvider storage={storage}>
+        <StorageCounter name={name} />
+      </UiProvider>
+    );
+    const { rerender } = render(counter('first'));
+    expect(screen.getByRole('status')).toHaveTextContent('2');
+    rerender(counter('second'));
+    expect(screen.getByRole('status')).toHaveTextContent('3');
+    expect(storage.getItem('second')).toBe('3');
+    rerender(counter('first'));
+    expect(screen.getByRole('status')).toHaveTextContent('3');
+    expect(storage.getItem('first')).toBe('3');
   });
 
   it('UIC-PROVIDER-6.1 keeps unpersisted state when only the adapter changes', () => {

@@ -8,6 +8,7 @@ import {
   RichTextEditor,
   type RichTextExtension,
   serializeRichTextHtml,
+  serializeRichTextText,
 } from '../../src/components/rich-text-editor/index.js';
 
 /** Renders a tip as a labelled aside around its editable content. */
@@ -124,5 +125,53 @@ export function ExtensionExport() {
     <pre data-lab-output="extension-export">
       {serializeRichTextHtml(exportDocument, { schema: exportSchema })}
     </pre>
+  );
+}
+
+const punctuationSchema = createRichTextSchema({
+  extensions: [
+    {
+      name: 'punctuation',
+      plugins: [
+        {
+          name: 'punctuation',
+          priority: 900,
+          build: () => [
+            new Plugin({
+              filterTransaction: (tr) => !tr.doc.textContent.includes('X'),
+              appendTransaction: (transactions, _before, state) => {
+                const { $from } = state.selection;
+                if (
+                  !transactions.some((tr) => tr.docChanged) ||
+                  !$from.parent.textBetween(0, $from.parentOffset).endsWith('a')
+                )
+                  return null;
+                return state.tr.insertText('!');
+              },
+            }),
+          ],
+        },
+      ],
+    },
+  ],
+});
+
+export function FilteredEditor() {
+  const [value, setValue] = useState<RichTextDocument>({
+    type: 'doc',
+    content: [{ type: 'paragraph' }],
+  });
+  return (
+    <>
+      <RichTextEditor
+        label="Filtered text"
+        schema={punctuationSchema}
+        value={value}
+        onChange={setValue}
+      />
+      <p>
+        Last reported text <output>{serializeRichTextText(value) || '(empty)'}</output>
+      </p>
+    </>
   );
 }

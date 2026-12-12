@@ -13,7 +13,7 @@ import { isFocused } from '../../utils/composed-focus.js';
 import { stopConsumedEscape } from '../../utils/consumed-escape.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { isDate } from '../../utils/is-date.js';
-import { type CellReading, formatCellText, readCellText } from './table-cell-writes.js';
+import { formatCellText, readCellText } from './table-cell-writes.js';
 import { getColumnText } from './table-columns.js';
 import { tableHooks as hooks } from './table-hooks.js';
 import {
@@ -28,7 +28,7 @@ import type { CellEditing } from './use-cell-editing.js';
 
 /**
  * The text a cell's editor starts with: the cell's text or number, `true` or `false`, or a date's
- * ISO form. Left untouched, the editor reports the cell's own value, so no type is lost.
+ * ISO form. An untouched editor closes without parsing the text or reporting a change.
  */
 function formatEditorText(value: TableCellValue): string {
   if (isTextValue(value) || typeof value === 'boolean') return String(value);
@@ -44,15 +44,9 @@ interface TableCellEditorViewProps<T> {
 
 interface DefaultEditorProps {
   initialText: string;
-  /** The cell's value, reported as it is while the text is the untouched `initialText`. */
-  original: { value: TableCellValue } | null;
   label: string;
-  /** Reads the text as the cell's value, with the column's message when it refuses it. */
-  read: (text: string) => CellReading;
-  onCommit: (value: TableCellValue) => void;
-  onRelease: (value: TableCellValue) => void;
+  onSubmit: (text: string, restoreFocus: boolean) => string | null;
   onCancel: () => void;
-  onDismiss: () => void;
 }
 
 /** Hands the arrow keys, Home, End and type-ahead to the editor while it is open. */
@@ -69,10 +63,25 @@ function useKeyboardNavigationLock() {
  * React's focus events reach the editor's wrapper from a popup it drew outside the cell too, so
  * the table can return focus to the cell from there when the editor leaves (UIC-TABLE-11.3).
  */
-function useEditorFocus(attach: (ownsFocus: () => boolean) => () => void) {
+function useEditorSession(attach: (ownsFocus: () => boolean) => () => void) {
   const focused = useRef<Element | null>(null);
-  useLayoutEffect(() => attach(() => isFocused(focused.current)), [attach]);
-  return {
+  // A callback held by a custom editor belongs to this opening only. Invalidate it
+  // synchronously on commit or cancel, and when an edit is revoked by unmounting.
+  const open = useRef(true);
+  useLayoutEffect(() => {
+    open.current = true;
+    const detach = attach(() => isFocused(focused.current));
+    return () => {
+      open.current = false;
+      detach();
+    };
+  }, [attach]);
+  const close = (action: () => void) => {
+    if (!open.current) return;
+    open.current = false;
+    action();
+  };
+  const focusProps = {
     onFocus: (event: FocusEvent<HTMLElement>) => {
       focused.current = event.target;
     },
@@ -80,6 +89,7 @@ function useEditorFocus(attach: (ownsFocus: () => boolean) => () => void) {
       if (focused.current === event.target) focused.current = null;
     },
   };
+  return { focusProps, close, isOpen: () => open.current };
 }
 
 /** Ends the edit of an Escape key, keeping the key from the grid. */
@@ -102,31 +112,11 @@ function handleEscape(event: KeyboardEvent, cancel: () => void): void {
  * column refuses keeps the editor open with its message; leaving then drops the text.
  */
 function DefaultCellEditor(props: DefaultEditorProps) {
-  const { label, read } = props;
-  const [text, setText] = useState(props.initialText);
+  const { label, initialText, onSubmit, onCancel } = props;
+  // A pristine editor follows incoming row updates. Only the reader's draft is local.
+  const [draft, setDraft] = useState<string | null>(null);
+  const text = draft ?? initialText;
   const [error, setError] = useState<string | null>(null);
-  // Leaving the document fires blur too: only the first way out counts.
-  const isDone = useRef(false);
-  // Untouched text reports the cell's own value rather than a reading of its text.
-  const readText = (): CellReading =>
-    props.original && text === props.initialText
-      ? { value: props.original.value, error: null }
-      : read(text);
-  const commit = (event: KeyboardEvent) => {
-    event.preventDefault();
-    const reading = readText();
-    setError(reading.error);
-    if (reading.error !== null || isDone.current) return;
-    isDone.current = true;
-    props.onCommit(reading.value);
-  };
-  const release = () => {
-    if (isDone.current) return;
-    isDone.current = true;
-    const reading = readText();
-    if (reading.error === null) props.onRelease(reading.value);
-    else props.onDismiss();
-  };
   return (
     <>
       <Input
@@ -135,17 +125,18 @@ function DefaultCellEditor(props: DefaultEditorProps) {
         aria-invalid={error !== null || undefined}
         value={text}
         autoFocus
-        onChange={(event) => setText(event.target.value)}
+        onChange={(event) =>
+          setDraft(event.target.value === initialText ? null : event.target.value)
+        }
         onKeyDown={(event) => {
           // Enter confirms an input method's candidate, not the edit.
-          const isCommitKey = event.key === 'Enter';
-          if (isCommitKey && !isComposingKey(event.nativeEvent)) commit(event);
-          handleEscape(event, () => {
-            isDone.current = true;
-            props.onCancel();
-          });
+          if (event.key === 'Enter' && !isComposingKey(event.nativeEvent)) {
+            event.preventDefault();
+            setError(onSubmit(text, true));
+          }
+          handleEscape(event, onCancel);
         }}
-        onBlur={release}
+        onBlur={() => onSubmit(text, false)}
       />
       {error === null ? null : (
         <span {...hooks.slot('editor-message')} role="alert">
@@ -166,38 +157,50 @@ export function TableCellEditorView<T extends TableRow>({
   editing,
 }: TableCellEditorViewProps<T>) {
   useKeyboardNavigationLock();
-  const focusProps = useEditorFocus(editing.attach);
+  const { focusProps, close, isOpen } = useEditorSession(editing.attach);
   const value = getCellValue(row, column);
   const label = getColumnText(column);
-  const toEdit = (next: TableCellValue) => ({ row, columnId: column.id, value: next });
-  const editor: TableCellEditor = {
-    value,
-    label,
-    commit: (next) => {
-      const message = column.validateValue?.(next, row) ?? null;
-      if (message === null) editing.commit(toEdit(next));
-      return message;
-    },
-    cancel: editing.cancel,
+  const cancel = () => close(editing.cancel);
+  const finish = (next: TableCellValue, restoreFocus: boolean) => {
+    const apply = restoreFocus ? editing.commit : editing.release;
+    close(() => apply({ row, columnId: column.id, value: next }));
   };
   if (column.renderEditor) {
+    const editor: TableCellEditor = {
+      value,
+      label,
+      commit: (next) => {
+        if (!isOpen()) return null;
+        const message = column.validateValue?.(next, row) ?? null;
+        if (message === null) finish(next, true);
+        return message;
+      },
+      cancel,
+    };
     return (
-      // The wrapper only hears Escape bubbling from the caller's editor inside it.
-      <span {...focusProps} onKeyDown={(event) => handleEscape(event, editing.cancel)}>
+      <span {...focusProps} onKeyDown={(event) => handleEscape(event, cancel)}>
         {column.renderEditor(row, editor)}
       </span>
     );
   }
+  const initialText = formatEditorText(value);
+  const submit = (text: string, restoreFocus: boolean) => {
+    if (!isOpen()) return null;
+    if (text === initialText) {
+      close(restoreFocus ? editing.cancel : editing.dismiss);
+      return null;
+    }
+    const reading = readCellText(row, column, text);
+    if (reading.error === null) finish(reading.value, restoreFocus);
+    else if (!restoreFocus) close(editing.dismiss);
+    return reading.error;
+  };
   return (
     <DefaultCellEditor
-      initialText={formatEditorText(value)}
-      original={{ value }}
+      initialText={initialText}
       label={label}
-      read={(text) => readCellText(row, column, text)}
-      onCommit={(next) => editing.commit(toEdit(next))}
-      onRelease={(next) => editing.release(toEdit(next))}
-      onCancel={editing.cancel}
-      onDismiss={editing.dismiss}
+      onSubmit={submit}
+      onCancel={cancel}
     />
   );
 }

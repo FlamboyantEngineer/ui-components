@@ -24,10 +24,10 @@ export interface InputGroupAddonProps extends InputGroupProps {
 
 export type InputGroupButtonSize = Extract<ControlSize, 'xs' | 'sm'>;
 
-export interface InputGroupButtonProps extends Omit<ButtonProps, 'size'> {
+export type InputGroupButtonProps = ButtonProps & {
   /** Compact button size. Defaults to xs. */
   size?: InputGroupButtonSize | undefined;
-}
+};
 
 export interface InputGroupTextProps
   extends BaseProps, RefProps<HTMLSpanElement>, Omit<ContainerProps<'span'>, 'ref'> {}
@@ -84,7 +84,6 @@ export function InputGroupAddon({
 /** A compact button with the library's normal Button behavior. */
 export function InputGroupButton({
   className,
-  type = 'button',
   variant = 'ghost',
   size = 'xs',
   ...props
@@ -93,7 +92,6 @@ export function InputGroupButton({
     <Button
       {...props}
       {...hooks.slot('button', undefined, className)}
-      type={type}
       variant={variant}
       size={size}
     />

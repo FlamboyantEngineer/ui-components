@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Button } from '../../src/components/button/button.js';
+import { FieldMenus } from '../../src/components/field/menus/index.js';
 import { Form } from '../../src/components/form/form.js';
 import {
   keepThumbsApart,
@@ -410,18 +411,19 @@ function SavedForm() {
         );
       }}
     >
-      <NumberField
-        display="slider"
-        label="Volume"
-        name="volume"
-        value={value}
-        onChange={setValue}
-        committedValue={saved}
-        defaultValue={50}
-        menu={['reset', 'set-default']}
-        showRestoreButton
-        data-lab-field="saved"
-      />
+      <FieldMenus menu={['reset', 'set-default']}>
+        <NumberField
+          display="slider"
+          label="Volume"
+          name="volume"
+          value={value}
+          onChange={setValue}
+          committedValue={saved}
+          defaultValue={50}
+          showRestoreButton
+          data-lab-field="saved"
+        />
+      </FieldMenus>
       <NumberField
         range
         display="slider"

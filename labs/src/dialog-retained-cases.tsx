@@ -18,6 +18,7 @@ function LetterBody({ onMount }: { onMount: () => void }) {
 export function RetainedLetter() {
   const [open, setOpen] = useState(false);
   const [mounts, setMounts] = useState(0);
+  const [previousClose, setPreviousClose] = useState<(() => void) | null>(null);
   const countMount = useCallback(() => setMounts((count) => count + 1), []);
   return (
     <div data-lab-demo="retained">
@@ -30,13 +31,36 @@ export function RetainedLetter() {
         isOpen={open}
         onOpenChange={setOpen}
         title="Letter"
-        description="Close and reopen: the draft is still here."
+        description="Save for later and reopen the letter. Finishing the earlier save leaves this draft open."
         showCloseButton
         isOutsideDismissDisabled={false}
         data-lab-modal="retained"
         primaryAction={{ label: 'Done', onPress: (close) => close() }}
       >
-        <LetterBody onMount={countMount} />
+        {({ close }) => (
+          <>
+            <LetterBody onMount={countMount} />
+            {previousClose ? (
+              <Button
+                onPress={() => {
+                  previousClose();
+                  setPreviousClose(null);
+                }}
+              >
+                Finish earlier save
+              </Button>
+            ) : (
+              <Button
+                onPress={() => {
+                  setPreviousClose(() => close);
+                  close();
+                }}
+              >
+                Save for later
+              </Button>
+            )}
+          </>
+        )}
       </Dialog>
     </div>
   );

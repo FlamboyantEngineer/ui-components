@@ -1,6 +1,6 @@
 # Tags Input
 
-`TagsInput` is a [field](FIELD.md) for a list of free-text values. The reader types a value and presses Enter or a delimiter, or pastes a list, and each value becomes a tag in the library's [Tag Group](TAG-GROUP.md), before the text input in one frame. It takes the field's props (`FieldInputProps<string[]>`), so it has a label and layout, a description, validation, dirty state and restore, undo and redo, and the field menu. It caps the number of tags, refuses duplicates and checks each tag before adding it, showing why it refused one as the field's error. Values picked from suggestions are a multiple [Combobox](COMBOBOX.md) (with `onCreateOption` for new ones); values picked from a fixed list are a multiple [Select Field](SELECT-FIELD.md).
+`TagsInput` is a [field](FIELD.md) for a list of free-text values. The reader types a value and presses Enter or a delimiter, or pastes a list, and each value becomes a tag in the library's [Tag Group](TAG-GROUP.md), before the text input in one frame. It takes the field's props (`FieldInputProps<string[]>`), so it has a label and layout, a description, validation, dirty state and restore, undo and redo, and an optional field menu. It caps the number of tags, refuses duplicates and checks each tag before adding it, showing why it refused one as the field's error. Values picked from suggestions are a multiple [Combobox](COMBOBOX.md) (with `onCreateOption` for new ones); values picked from a fixed list are a multiple [Select Field](SELECT-FIELD.md).
 
 ## UIC-TAGS-INPUT-1 - Contract
 
@@ -117,7 +117,7 @@ Verification: `src/components/tags-input/tags-input.test.tsx`, `e2e/tags-input.s
 
 ### UIC-TAGS-INPUT-4.4 - Field behaviour
 
-`TagsInput` shall show each validation status of its list (a required field with no tag is invalid, UIC-FIELD-3.1), refuse every change while read-only or disabled, show dirty state, with a restore button given `showRestoreButton`, undo and redo with the field's chords from the input, and offer the field menu, whose Clear empties the list.
+`TagsInput` shall show each validation status of its list (a required field with no tag is invalid, UIC-FIELD-3.1), refuse every change while read-only or disabled, show dirty state, with a restore button given `showRestoreButton`, undo and redo with the field's chords from the input, and, inside `FieldMenus`, offer the field menu, whose Clear empties the list.
 
 Implementation: `src/components/tags-input/tags-input.tsx`, `src/components/field/field.tsx`
 Verification: `src/components/tags-input/tags-input.test.tsx`, `e2e/tags-input.spec.ts`

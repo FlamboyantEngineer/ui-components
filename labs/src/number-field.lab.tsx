@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Button } from '../../src/components/button/button.js';
+import { FieldMenus } from '../../src/components/field/menus/index.js';
 import { NumberField } from '../../src/components/number-field/number-field.js';
 import { UiProvider } from '../../src/core/provider.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
@@ -164,17 +165,18 @@ function SavedField() {
   const [value, setValue] = useState<number | null>(4);
   return (
     <>
-      <NumberField
-        label="Servings"
-        showStepper
-        value={value}
-        onChange={setValue}
-        committedValue={saved}
-        defaultValue={2}
-        menu={['clear', 'reset', 'set-default']}
-        showRestoreButton
-        data-lab-field="dirty"
-      />
+      <FieldMenus menu={['clear', 'reset', 'set-default']}>
+        <NumberField
+          label="Servings"
+          showStepper
+          value={value}
+          onChange={setValue}
+          committedValue={saved}
+          defaultValue={2}
+          showRestoreButton
+          data-lab-field="dirty"
+        />
+      </FieldMenus>
       <Button onPress={() => setSaved(value)}>Save</Button>
       <LabOutput name="Saved">{saved === null ? 'empty' : saved}</LabOutput>
     </>

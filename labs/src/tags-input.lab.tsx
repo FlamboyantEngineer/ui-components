@@ -1,5 +1,6 @@
 import { type FormEvent, useState } from 'react';
 import { Button } from '../../src/components/button/button.js';
+import { FieldMenus } from '../../src/components/field/menus/index.js';
 import { Form } from '../../src/components/form/form.js';
 import { TagsInput } from '../../src/components/tags-input/tags-input.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
@@ -130,16 +131,17 @@ function DirtyAndRestore() {
   const [value, setValue] = useState(['Apple', 'Pear']);
   return (
     <>
-      <TagsInput
-        label="Basket"
-        value={value}
-        onChange={setValue}
-        committedValue={saved}
-        defaultValue={['Plum']}
-        menu={['clear', 'reset', 'set-default']}
-        showRestoreButton
-        data-lab-field="dirty"
-      />
+      <FieldMenus menu={['clear', 'reset', 'set-default']}>
+        <TagsInput
+          label="Basket"
+          value={value}
+          onChange={setValue}
+          committedValue={saved}
+          defaultValue={['Plum']}
+          showRestoreButton
+          data-lab-field="dirty"
+        />
+      </FieldMenus>
       <Button onPress={() => setSaved(value)}>Save</Button>
       <LabOutput name="Saved">{formatTags(saved)}</LabOutput>
     </>

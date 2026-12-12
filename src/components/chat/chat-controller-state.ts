@@ -11,6 +11,9 @@ import type {
 import type { ChatReaderResponse } from './chat-reply.js';
 import type { ChatStreamEvent } from './chat-stream.js';
 
+/** Carries the controller's reset boundary through callbacks passed to Chat. */
+export const responseConversation = Symbol();
+
 /** How the controller's `send` and `sendNow` take a message. */
 export interface ChatSendOptions {
   /**
@@ -72,6 +75,8 @@ export type ChatUploadFunction = (
 
 /** The controller's state, which the hook renders. */
 export interface ChatControllerState {
+  /** Changes on reset even when the host reuses every message and request id. */
+  conversation: symbol;
   messages: readonly ChatMessageData[];
   /** A reply is running. */
   isPending: boolean;
@@ -105,7 +110,7 @@ export interface ChatRun {
   /** The responses `waitFor` hands over, by part id. */
   readonly waiters: Map<string, Deferred<ChatReaderResponse>>;
   /** The parts the stream asked with `await: true`. */
-  readonly awaited: Set<string>;
+  readonly awaited: Map<string, ChatReaderResponse['type']>;
   /** When each reasoning part and tool call started. */
   readonly starts: Map<string, number>;
   /** A response the stream did not await was given, so the reply continues once it ends. */

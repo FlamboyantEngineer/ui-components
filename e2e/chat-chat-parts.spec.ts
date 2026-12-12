@@ -273,14 +273,16 @@ test.describe('Chat Parts lab', () => {
     await expect(group).toHaveAttribute('data-expanded', 'true');
     await lab.expectAccessible('[data-lab-section="Mixed message"]');
     await booking.getByRole('button', { name: /^Approve/ }).click();
-    await expect(log).toContainText('onApprove(call-booking)');
+    await expect(log).toContainText('onApprove({"messageId":"m2","partId":"call-booking"})');
     await expect(booking).toHaveAttribute('data-status', 'succeeded');
     await expect(booking.locator('.ui-chat-tool-call__decision')).toHaveText('Approved');
     const question = page.locator('[id$="-m2-ask-1"]');
     await question.getByRole('radio', { name: /^Packed/ }).focus();
     await page.keyboard.press('Space');
     await question.getByRole('button', { name: 'Submit' }).click();
-    await expect(log).toContainText('onAnswerQuestion(ask-1, [{"questionId":"pace"');
+    await expect(log).toContainText(
+      'onAnswerQuestion({"messageId":"m2","partId":"ask-1"}, [{"questionId":"pace"',
+    );
     await expect(question).toHaveAttribute('data-status', 'answered');
     await conversation.getByRole('button', { name: 'Retry' }).click();
     await expect(log).toContainText('onRetryAttachment(text)');

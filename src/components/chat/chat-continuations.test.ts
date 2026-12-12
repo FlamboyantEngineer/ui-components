@@ -14,12 +14,12 @@ describe.each(approvals)('useChatController $action continuation', ({ action, ap
   it.each(['finish', 'exhaustion'] as const)(
     'UIC-CHAT-13.2 UIC-CHAT-13.3 keeps the approved call running across %s until its result',
     async (ending) => {
-      const { result, at, send } = renderController({
+      const { target, result, at, send } = renderController({
         alwaysAllowed: action === 'automatic' ? ['rename_recipe'] : undefined,
       });
       act(() => result.current.send({ text: 'Rename the recipe' }));
       await push(at(), call, request);
-      if (action !== 'automatic') act(() => result.current.props[action]('call'));
+      if (action !== 'automatic') act(() => result.current.props[action](target('call')));
       const replyId = result.current.messages[1]?.id;
       const expected = {
         id: replyId,
@@ -56,12 +56,12 @@ describe.each(approvals)('useChatController $action continuation', ({ action, ap
   it.each(['stop', 'error'] as const)(
     'UIC-CHAT-11.7 UIC-CHAT-13.2 cancels approved unfinished work on %s before finish',
     async (ending) => {
-      const { result, at, send } = renderController({
+      const { target, result, at, send } = renderController({
         alwaysAllowed: action === 'automatic' ? ['rename_recipe'] : undefined,
       });
       act(() => result.current.send({ text: 'Rename the recipe' }));
       await push(at(), call, request);
-      if (action !== 'automatic') act(() => result.current.props[action]('call'));
+      if (action !== 'automatic') act(() => result.current.props[action](target('call')));
       if (ending === 'stop') act(() => result.current.stop());
       else await push(at(), { type: 'error', message: 'Unavailable' });
       await settle();
@@ -77,7 +77,7 @@ describe.each(approvals)('useChatController $action continuation', ({ action, ap
 
 describe('useChatController continuation settlement', () => {
   it('UIC-CHAT-13.2 preserves approval while another request delays continuation and reports a failed result', async () => {
-    const { result, at, send } = renderController();
+    const { target, result, at, send } = renderController();
     act(() => result.current.send({ text: 'Rename the recipe' }));
     await push(
       at(),
@@ -86,7 +86,7 @@ describe('useChatController continuation settlement', () => {
       { type: 'tool-call', id: 'other', name: 'delete_draft' },
       { type: 'approval-request', id: 'other' },
     );
-    act(() => result.current.props.onApprove('call'));
+    act(() => result.current.props.onApprove(target('call')));
     await push(at(), { type: 'finish' });
     expect(send).toHaveBeenCalledTimes(1);
     expect(result.current.messages[1]).toMatchObject({
@@ -96,7 +96,7 @@ describe('useChatController continuation settlement', () => {
         { id: 'other', status: 'approval-requested' },
       ],
     });
-    act(() => result.current.props.onDeny('other'));
+    act(() => result.current.props.onDeny(target('other')));
     expect(send).toHaveBeenCalledTimes(2);
     expect(at().messages.at(-1)?.parts[0]).toMatchObject({ id: 'call', status: 'running' });
     await push(
@@ -114,10 +114,10 @@ describe('useChatController continuation settlement', () => {
   });
 
   it('UIC-CHAT-11.7 UIC-CHAT-13.2 keeps a result received before settlement', async () => {
-    const { result, at } = renderController();
+    const { target, result, at } = renderController();
     act(() => result.current.send({ text: 'Rename the recipe' }));
     await push(at(), call, request);
-    act(() => result.current.props.onApprove('call'));
+    act(() => result.current.props.onApprove(target('call')));
     await push(at(), { type: 'tool-result', id: 'call', result: 'Renamed' }, { type: 'finish' });
     expect(at().messages.at(-1)?.parts[0]).toMatchObject({
       status: 'succeeded',

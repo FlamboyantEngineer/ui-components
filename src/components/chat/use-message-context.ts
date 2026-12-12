@@ -6,6 +6,7 @@ import { useLatest } from '../../utils/use-latest.js';
 import { useShallowStable } from '../../utils/use-shallow-stable.js';
 import type { ChatCommandHandlers, ChatEmojiOptions } from './chat-commands.js';
 import type { ChatComposerOptions } from './chat-composer.js';
+import { responseConversation } from './chat-controller-state.js';
 import type { ChatFeedback, ChatMessageMenuIcons } from './chat-message-actions.js';
 import type { ChatMessageContext, ChatPartOptions } from './chat-message-view.js';
 import type { ChatParticipantIndex, ChatThinkingUntil } from './chat-model.js';
@@ -141,31 +142,40 @@ function useSameNode(node: ReactNode): ReactNode {
  * render, so callbacks written inline keep every message that did not change from rendering again.
  */
 function usePartOptions(options: ChatMessageOptions): ChatPartOptions {
-  const current = useLatest(options);
-  const has = [
+  const handlers = [
     options.onApprove,
     options.onDeny,
     options.onAlwaysAllow,
     options.onAnswerQuestion,
     options.onDismissQuestion,
     options.onApplyCode,
-  ].map((callback) => callback !== undefined);
-  const [approve, deny, alwaysAllow, answer, dismiss, applyCode] = has;
-  const callbacks = useMemo(
-    (): ChatPartOptions => ({
-      onApprove: approve ? (id) => current.current.onApprove?.(id) : undefined,
-      onDeny: deny ? (id, reason) => current.current.onDeny?.(id, reason) : undefined,
-      onAlwaysAllow: alwaysAllow ? (id) => current.current.onAlwaysAllow?.(id) : undefined,
-      onAnswerQuestion: answer
-        ? (id, answers) => current.current.onAnswerQuestion?.(id, answers)
-        : undefined,
-      onDismissQuestion: dismiss ? (id) => current.current.onDismissQuestion?.(id) : undefined,
-      onApplyCode: applyCode
-        ? (code, part) => current.current.onApplyCode?.(code, part)
-        : undefined,
-    }),
-    [approve, deny, alwaysAllow, answer, dismiss, applyCode, current],
+  ];
+  // The controller can reset even when the host keeps the same conversationId and messages.
+  const scopes = handlers.map((handler) =>
+    handler && responseConversation in handler ? handler[responseConversation] : undefined,
   );
+  const conversation = useShallowStable([options.conversationId, ...scopes]);
+  const current = useLatest({ options, conversation });
+  const [approve, deny, alwaysAllow, answer, dismiss, applyCode] = handlers.map(
+    (handler) => handler !== undefined,
+  );
+  const callbacks = useMemo((): ChatPartOptions => {
+    // A custom renderer may keep a bound handler from an earlier conversation.
+    const read = () =>
+      current.current.conversation === conversation ? current.current.options : undefined;
+    return {
+      onApprove: approve ? (target) => read()?.onApprove?.(target) : undefined,
+      onDeny: deny ? (target, reason) => read()?.onDeny?.(target, reason) : undefined,
+      onAlwaysAllow: alwaysAllow ? (target) => read()?.onAlwaysAllow?.(target) : undefined,
+      onAnswerQuestion: answer
+        ? (target, answers) => read()?.onAnswerQuestion?.(target, answers)
+        : undefined,
+      onDismissQuestion: dismiss ? (target) => read()?.onDismissQuestion?.(target) : undefined,
+      onApplyCode: applyCode
+        ? (code, part) => current.current.options.onApplyCode?.(code, part)
+        : undefined,
+    };
+  }, [approve, deny, alwaysAllow, answer, dismiss, applyCode, current, conversation]);
   const { textFormat, expandsActivity, questionAnsweredMark } = options;
   // Compared by what it holds, so a map written inline keeps the messages.
   const glyphs = useShallowStable(options.toolGlyphs ?? noGlyphs);

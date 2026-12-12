@@ -42,6 +42,9 @@ async function settle(run: () => void) {
   });
 }
 
+const removeButton = (position: number) =>
+  screen.getByRole('button', { name: `Remove queued message ${position}` });
+
 const steers = () => screen.getAllByRole('button', { name: /^Steer with queued message/ });
 
 const marked = () =>
@@ -182,6 +185,35 @@ describe('Chat progress', () => {
     // The composer's second focus, two frames after Edit, is for a menu that hands focus back.
     wait(100);
     expect(remove).toHaveFocus();
+  });
+
+  it('UIC-CHAT-3.4 keeps a pending removal in its own conversation through switches and rejection', async () => {
+    const removal = deferred();
+    const onSendError = vi.fn();
+    const onQueueChange = vi
+      .fn<NonNullable<ChatProps['onQueueChange']>>()
+      .mockReturnValueOnce(removal.promise);
+    const queue = [
+      { id: 'a', text: 'First' },
+      { id: 'b', text: 'Second' },
+    ];
+    const host = { onQueueChange, onSendError, queue };
+    const { user, rerenderWith } = setup({ ...host, conversationId: 'east' });
+    await user.click(removeButton(1));
+    rerenderWith({ ...host, conversationId: 'west' });
+    expect(removeButton(1)).toBeEnabled();
+    await user.click(removeButton(2));
+    expect(onQueueChange).toHaveBeenLastCalledWith([queue[0]], { type: 'remove', id: 'b' });
+    rerenderWith({ ...host, conversationId: 'east' });
+    await user.click(removeButton(1));
+    expect(onQueueChange).toHaveBeenCalledTimes(2);
+    await user.click(removeButton(2));
+    expect(onQueueChange).toHaveBeenLastCalledWith([], { type: 'remove', id: 'b' });
+    const refusal = new Error('Offline');
+    await settle(() => removal.reject(refusal));
+    expect(onSendError).toHaveBeenCalledWith(refusal);
+    await user.click(removeButton(2));
+    expect(onQueueChange).toHaveBeenLastCalledWith([queue[0]], { type: 'remove', id: 'b' });
   });
 
   it('UIC-CHAT-3.4 keeps a steer that waits to its conversation', async () => {

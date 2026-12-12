@@ -7,6 +7,7 @@ import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import type { Key } from '../../core/props.js';
 import { Fieldset } from '../field/field.js';
+import { FieldMenus } from '../field/menus/index.js';
 import { Form } from '../form/form.js';
 import {
   Choice,
@@ -292,7 +293,11 @@ describe('ChoiceGroup', () => {
 
   it('UIC-CHOICE-GROUP-3.1 shows dirty state, restores, undoes and clears from the menu', async () => {
     const user = userEvent.setup();
-    const { container } = render(<Saved />);
+    const { container } = render(
+      <FieldMenus>
+        <Saved />
+      </FieldMenus>,
+    );
     await user.click(screen.getByText('Large'));
     expect(root(container)).toHaveAttribute('data-dirty', 'true');
     await user.click(screen.getByRole('button', { name: 'Restore Size' }));

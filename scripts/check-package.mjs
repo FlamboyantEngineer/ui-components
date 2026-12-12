@@ -55,8 +55,9 @@ function reactAriaPinProblems(dependencies) {
 }
 
 /**
- * Imports every explicit JavaScript entry of the packed package once (UIC-PRIMITIVES-2.4), and
- * checks that the focused `/button/group` entry exposes the button entry's group parts
+ * Imports every explicit JavaScript entry of the packed package once (UIC-PRIMITIVES-2.4),
+ * verifies the optional `/field/menus` entry (UIC-FIELD-6.1), and checks that the focused
+ * `/button/group` entry exposes the button entry's group parts
  * (UIC-BUTTON-22.5).
  * @param {string} installed
  * @param {string[]} entries
@@ -73,6 +74,9 @@ function entryImportProblems(installed, entries, packageName) {
         throw new Error('Unable to import ' + entry, { cause: error });
       }
     }
+    const menus = await import(${JSON.stringify(`${packageName}/field/menus`)});
+    assert.equal(typeof menus.FieldMenus, 'function');
+    assert.deepEqual(menus.defaultFieldMenu, ['clear', 'reset']);
     const group = await import(${JSON.stringify(`${packageName}/button/group`)});
     const button = await import(${JSON.stringify(`${packageName}/button`)});
     for (const part of ['ButtonGroup', 'ButtonGroupSeparator', 'ButtonGroupText']) {

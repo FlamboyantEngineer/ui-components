@@ -1,12 +1,12 @@
 # Text Field
 
-`TextField` is a [field](FIELD.md) for a plain string, on one line or several. It is built on React Aria's `TextField` with an `Input` or a `TextArea`, and takes the field's props (`FieldInputProps<string>`) and text input props (`FieldTextInputProps`), so it has a label and layout, validation, dirty state and restore, undo and redo, and the field menu. It commits when focus leaves the field and on Enter, reverts an edit on Escape, and checks length and format with the field's string rules. Adornments and a reveal button for masked text sit inside the input's frame, a text area can grow with its text, and a counter shows the text's length. A query that filters or finds is a [Search Field](SEARCH-FIELD.md), and a number is a [Number Field](NUMBER-FIELD.md).
+`TextField` is a [field](FIELD.md) for a plain string, on one line or several. It is built on React Aria's `TextField` with an `Input` or a `TextArea`, and takes the field's props (`FieldInputProps<string>`) and text input props (`FieldTextInputProps`), so it has a label and layout, validation, dirty state and restore, undo and redo, and an optional field menu. It commits when focus leaves the field and on Enter, reverts an edit on Escape, and checks length and format with the field's string rules. Adornments and a reveal button for masked text sit inside the input's frame, a text area can grow with its text, and a counter shows the text's length. A query that filters or finds is a [Search Field](SEARCH-FIELD.md), and a number is a [Number Field](NUMBER-FIELD.md).
 
 ## UIC-TEXT-FIELD-1 - Contract
 
 ### UIC-TEXT-FIELD-1.1 - Field control
 
-`TextField` shall render a `Field` around a text field element, built with `useFieldControl`, and take the field's props: the label, layout, description, help, decoration and menu, the value, default, committed and empty values with `onChange` and `onCommit`, `validate`, `isRequired`, `isReadOnly`, `isDisabled` and `isPending`. Its root element is the field's root, which carries `ui-text-field` beside `ui-field`. Typing changes the value; a field given no value, committed value or default starts empty, and Clear empties it.
+`TextField` shall render a `Field` around a text field element, built with `useFieldControl`, and take the field's props: the label, layout, description, help and decoration, the value, default, committed and empty values with `onChange` and `onCommit`, `validate`, `isRequired`, `isReadOnly`, `isDisabled` and `isPending`. Its root element is the field's root, which carries `ui-text-field` beside `ui-field`. Typing changes the value; a field given no value, committed value or default starts empty, and Clear empties it.
 
 Implementation: `src/components/text-field/text-field.tsx`, `src/components/field/field-control.ts`
 Verification: `src/components/text-field/text-field.test.tsx`
@@ -57,7 +57,7 @@ Verification: `src/components/text-field/text-field.test.tsx`, `src/components/t
 
 ### UIC-TEXT-FIELD-2.4 - Field behaviour
 
-`TextField` shall show each validation status (invalid, warning and pending), show dirty state, with a restore button given `showRestoreButton`, undo and redo with the field's chords, and offer the field's context menu, whose Clear empties the text, Reset puts the committed value back and Set to default puts the default back. Opening the menu keeps the draft: it neither commits nor discards it.
+`TextField` shall show each validation status (invalid, warning and pending), show dirty state, with a restore button given `showRestoreButton`, undo and redo with the field's chords, and, inside `FieldMenus`, offer the field menu, whose Clear empties the text, Reset puts the committed value back and Set to default puts the default back. Opening the menu keeps the draft: it neither commits nor discards it.
 
 Implementation: `src/components/text-field/text-field.tsx`, `src/components/field/field.tsx`
 Verification: `src/components/text-field/text-field.test.tsx`, `e2e/text-field.spec.ts`

@@ -4,6 +4,7 @@ import { Dialog, type DialogProps, DialogTrigger } from '../../src/components/di
 import { Portal, PortalHost } from '../../src/components/portal/portal.js';
 import { Section, SectionHeader } from '../../src/components/section-header/section-header.js';
 import { Shortcut } from '../../src/components/shortcut/shortcut.js';
+import { isComposingKey } from '../../src/utils/is-composing-key.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
 import { ComposedDialogCases } from './dialog-composition-cases.js';
 import { DialogConfirmationCases } from './dialog-confirmation-cases.js';
@@ -160,6 +161,7 @@ function SaveForm() {
               value={name}
               onChange={(event) => setName(event.target.value)}
               onKeyDown={(event) => {
+                if (isComposingKey(event.nativeEvent)) return;
                 if (event.key === 'Enter' && !event.ctrlKey && !event.metaKey) runPrimaryAction();
               }}
             />

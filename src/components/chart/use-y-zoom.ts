@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
-import type { Key } from '../../core/props.js';
 import { clamp } from '../../utils/clamp.js';
 import type { ScaleInterval } from '../../utils/linear-scale.js';
 import type { LinkedChartAxis } from './linked-model.js';
@@ -24,14 +23,14 @@ export interface LinkedChartYZoomProps {
    * middle and to other axes' zeros. Off by default.
    */
   allowsYPan?: boolean | undefined;
-  /** Visible y ranges by axis id (a shared overlay `yAxis`, otherwise the channel id), controlled. */
-  yRanges?: ReadonlyMap<Key, ScaleInterval> | undefined;
-  defaultYRanges?: ReadonlyMap<Key, ScaleInterval> | undefined;
+  /** Visible y ranges by `getYAxisKey(channel, layout)`, controlled. */
+  yRanges?: ReadonlyMap<string, ScaleInterval> | undefined;
+  defaultYRanges?: ReadonlyMap<string, ScaleInterval> | undefined;
   /** Receives every axis's changed range after a zoom, pan or reset. Axes at home are left out. */
-  onYRangesChange?: ((ranges: ReadonlyMap<Key, ScaleInterval>) => void) | undefined;
+  onYRangesChange?: ((ranges: ReadonlyMap<string, ScaleInterval>) => void) | undefined;
 }
 
-const noRanges: ReadonlyMap<Key, ScaleInterval> = new Map();
+const noRanges: ReadonlyMap<string, ScaleInterval> = new Map();
 
 /** A linear axis whose view holds its zero, which another axis's zero can align with. */
 export function showsZero(axis: LinkedChartAxis) {
@@ -100,7 +99,7 @@ export function useYRanges(props: LinkedChartYZoomProps) {
           reset: () => setRanges(noRanges),
           resetAxis: (axis: LinkedChartAxis) =>
             setRanges(replaceAxisRange(ranges, axis, axis.home)),
-          isAxisChanged: (axis: LinkedChartAxis) => ranges.has(axis.id),
+          isAxisChanged: (axis: LinkedChartAxis) => ranges.has(axis.key),
           isChanged: ranges.size > 0,
         }
       : undefined,

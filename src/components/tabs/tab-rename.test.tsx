@@ -139,6 +139,30 @@ describe('Tab renaming', { timeout: 15_000 }, () => {
     expect(screen.getByRole('button', { name: 'Elsewhere' })).toHaveFocus();
   });
 
+  it.each(['blur', 'Enter', 'Escape'] as const)(
+    'UIC-TABS-3.1 handles F2 then %s once in Strict Mode',
+    async (end) => {
+      const user = userEvent.setup();
+      const onRename = vi.fn();
+      render(
+        <>
+          <Renameable onRename={onRename} />
+          <button type="button">Elsewhere</button>
+        </>,
+        { reactStrictMode: true },
+      );
+      await user.tab();
+      await user.keyboard('{F2}');
+      expect(field()).toHaveFocus();
+      await user.keyboard('Pear');
+      if (end === 'blur') await user.click(screen.getByRole('button', { name: 'Elsewhere' }));
+      else await user.keyboard(`{${end}}`);
+      expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+      if (end === 'Escape') expect(onRename).not.toHaveBeenCalled();
+      else expect(onRename).toHaveBeenCalledExactlyOnceWith('apple', 'Pear');
+    },
+  );
+
   it('UIC-TABS-3.1 keeps the field open when focus returns to the renamed tab', async () => {
     render(<Renameable />);
     await userEvent.dblClick(tab('Banana'));

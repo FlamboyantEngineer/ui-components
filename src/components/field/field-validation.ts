@@ -174,14 +174,14 @@ interface NamedErrorState<T> {
 }
 
 interface ShownErrors<T> {
-  errors: FieldValidationErrors | undefined;
+  errors: FieldValidationErrors;
   /** Each name the field has had since the errors were given. */
   names: ReadonlyMap<string, NamedErrorState<T>>;
 }
 
 /** A name's own entry in an error map, never an inherited member such as `constructor`. */
-function getOwnErrors(errors: FieldValidationErrors, name: string) {
-  return Object.hasOwn(errors, name) ? errors[name] : undefined;
+function hasOwnErrors(errors: FieldValidationErrors, name: string | undefined): boolean {
+  return name !== undefined && name !== '' && Object.hasOwn(errors, name);
 }
 
 /**
@@ -224,20 +224,27 @@ export function useExternalIssues<T>(
     isEqual: (left: T, right: T) => boolean;
   },
 ): FieldIssue[] {
-  const [shown, setShown] = useState<ShownErrors<T>>({ errors, names: new Map() });
+  const [shown, setShown] = useState<ShownErrors<T> | null>(null);
+  if (
+    !errors ||
+    (!hasOwnErrors(errors, name) && !sources.some((source) => hasOwnErrors(errors, source.name)))
+  ) {
+    // A rename can come back to a cleared error in the same map.
+    if (shown && shown.errors !== errors) setShown(null);
+    return [];
+  }
   const named = [{ name, hasChanged: (given: T) => !isEqual(value, given) }].concat(
     sources.map((source) => ({
       name: source.name,
       hasChanged: (given: T) => !isFieldValueEqual(source.select(value), source.select(given)),
     })),
   );
-  const base = errors === shown.errors ? shown.names : new Map<string, NamedErrorState<T>>();
+  const base = errors === shown?.errors ? shown.names : new Map<string, NamedErrorState<T>>();
   const names = trackNames(base, named, value);
-  if (errors !== shown.errors || names !== shown.names) setShown({ errors, names });
-  if (!errors) return [];
+  if (names !== shown?.names) setShown({ errors, names });
   return named.flatMap((entry) =>
-    entry.name && !names.get(entry.name)?.isCleared
-      ? toErrorList(getOwnErrors(errors, entry.name))
+    entry.name && hasOwnErrors(errors, entry.name) && !names.get(entry.name)?.isCleared
+      ? toErrorList(errors[entry.name])
       : [],
   );
 }

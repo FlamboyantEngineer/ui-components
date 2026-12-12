@@ -130,28 +130,29 @@ export function useSyncedEditorState<T>(options: SyncedEditorOptions<T>): Synced
     }
   }
   const latest = useLatest(options);
-  const report = useCallback(
-    (tr: Transaction) => {
-      if (!tr.docChanged) return;
-      const next = latest.current.serialize(tr.doc);
-      setShown(next);
-      latest.current.onChange(next);
+  // A second dispatch can arrive before React renders the first. Keep the plugin state
+  // between them, and apply each transaction once, outside React's replayable updates.
+  const stateRef = useLatest(state);
+  const apply = useCallback(
+    (tr: Transaction, commit: (next: EditorState) => void) => {
+      const current = stateRef.current;
+      const next = current.apply(tr);
+      if (next === current) return;
+      stateRef.current = next;
+      commit(next);
+      // A plugin can filter the edit or append more steps, even to a selection change.
+      if (current.doc.eq(next.doc)) return;
+      const edited = latest.current.serialize(next.doc);
+      setShown(edited);
+      latest.current.onChange(edited);
     },
-    [latest],
+    [latest, stateRef],
   );
-  const dispatchTransaction = useCallback(
-    (tr: Transaction) => {
-      setState((current: EditorState) => current.apply(tr));
-      report(tr);
-    },
-    [report],
-  );
+  const dispatchTransaction = useCallback((tr: Transaction) => apply(tr, setState), [apply]);
   const commitTransaction = useCallback(
-    (tr: Transaction, _view: EditorView, commit: RichTextEngineCommit) => {
-      commit.applyDefault();
-      report(tr);
-    },
-    [report],
+    (tr: Transaction, _view: EditorView, commit: RichTextEngineCommit) =>
+      apply(tr, commit.applyState),
+    [apply],
   );
   return { state, dispatchTransaction, setState, commitTransaction };
 }

@@ -8,6 +8,7 @@ export type {
   ChatQueuedMessage,
   ChatQueueOperation,
   ChatReaderResponse,
+  ChatRequestTarget,
   ChatSendContext,
   ChatSendFunction,
   ChatStreamContext,

@@ -5,6 +5,7 @@ import { stubOffscreenCanvas } from '../../../test/canvas.js';
 import { elementOf } from '../../../test/elements.js';
 import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { FieldMenus } from '../field/menus/index.js';
 import { Form } from '../form/form.js';
 import { BooleanField, type BooleanFieldVariant } from './boolean-field.js';
 
@@ -287,7 +288,11 @@ describe('BooleanField', () => {
     unmountSegmented();
 
     // A two-state field can never be cleared, so its menu leaves Clear out.
-    render(<BooleanField label="Plain" defaultValue />);
+    render(
+      <FieldMenus>
+        <BooleanField label="Plain" defaultValue />
+      </FieldMenus>,
+    );
     act(() => screen.getByRole('checkbox', { name: 'Plain' }).focus());
     await user.keyboard('{Shift>}{F10}{/Shift}');
     const menu = await screen.findByRole('menu', { name: 'Plain actions' });
@@ -301,7 +306,9 @@ describe('BooleanField', () => {
   it('UIC-BOOLEAN-FIELD-2.2 unsets from the field menu with allowsUnset', async () => {
     const user = userEvent.setup();
     const { container } = render(
-      <BooleanField label="Inherit" variant="switch" allowsUnset defaultValue />,
+      <FieldMenus>
+        <BooleanField label="Inherit" variant="switch" allowsUnset defaultValue />
+      </FieldMenus>,
     );
     await chooseFieldMenuItem(user, screen.getByRole('switch', { name: 'Inherit' }), 'Clear');
     expect(root(container)).toHaveAttribute('data-value', 'unset');
@@ -357,14 +364,15 @@ describe('BooleanField', () => {
   it('UIC-BOOLEAN-FIELD-2.3 keeps the field behaviour in the toggle button', async () => {
     const user = userEvent.setup();
     const { container } = render(
-      <BooleanField
-        showRestoreButton
-        label="Ripe"
-        variant="toggle-button"
-        committedValue={false}
-        defaultValue={false}
-        menu={['clear', 'set-default']}
-      />,
+      <FieldMenus menu={['clear', 'set-default']}>
+        <BooleanField
+          showRestoreButton
+          label="Ripe"
+          variant="toggle-button"
+          committedValue={false}
+          defaultValue={false}
+        />
+      </FieldMenus>,
     );
     const button = screen.getByRole('button', { name: 'False Ripe' });
     await user.click(button);
@@ -390,13 +398,17 @@ describe('BooleanField', () => {
   it('UIC-BOOLEAN-FIELD-2.3 keeps the field behaviour in the dropdown', async () => {
     const user = userEvent.setup();
     const { container, unmount } = render(
-      <BooleanField
-        label="Ripe"
-        variant="dropdown"
-        allowsUnset
-        defaultValue
-        validate={(value) => (value === false ? { severity: 'error', message: 'Not yet.' } : null)}
-      />,
+      <FieldMenus>
+        <BooleanField
+          label="Ripe"
+          variant="dropdown"
+          allowsUnset
+          defaultValue
+          validate={(value) =>
+            value === false ? { severity: 'error', message: 'Not yet.' } : null
+          }
+        />
+      </FieldMenus>,
     );
     await user.click(screen.getByRole('button', { name: 'True Ripe' }));
     await user.click(screen.getByRole('option', { name: 'False' }));

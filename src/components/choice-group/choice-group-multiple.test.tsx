@@ -6,6 +6,7 @@ import { elementOf } from '../../../test/elements.js';
 import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import type { Key } from '../../core/props.js';
+import { FieldMenus } from '../field/menus/index.js';
 import { Form } from '../form/form.js';
 import { Choice, ChoiceGroup } from './choice-group.js';
 
@@ -163,18 +164,20 @@ describe('ChoiceGroup', () => {
   it('UIC-CHOICE-GROUP-4.5 shows dirty state, restores, undoes and refuses changes while locked', async () => {
     const user = userEvent.setup();
     const { container, rerender } = render(
-      <ChoiceGroup
-        showRestoreButton
-        selectionMode="multiple"
-        label="Toppings"
-        committedValue={['basil']}
-      >
-        {toppings.map(({ label, ...option }) => (
-          <Choice key={option.value} {...option}>
-            {label}
-          </Choice>
-        ))}
-      </ChoiceGroup>,
+      <FieldMenus>
+        <ChoiceGroup
+          showRestoreButton
+          selectionMode="multiple"
+          label="Toppings"
+          committedValue={['basil']}
+        >
+          {toppings.map(({ label, ...option }) => (
+            <Choice key={option.value} {...option}>
+              {label}
+            </Choice>
+          ))}
+        </ChoiceGroup>
+      </FieldMenus>,
     );
     await user.click(screen.getByText('Olives'));
     expect(root(container)).toHaveAttribute('data-dirty', 'true');
@@ -188,36 +191,40 @@ describe('ChoiceGroup', () => {
       screen.getAllByRole('checkbox').filter((box) => elementOf(box, 'HTMLInputElement').checked),
     ).toEqual([]);
     rerender(
-      <ChoiceGroup
-        showRestoreButton
-        selectionMode="multiple"
-        label="Toppings"
-        value={['basil']}
-        isReadOnly
-      >
-        {toppings.map(({ label, ...option }) => (
-          <Choice key={option.value} {...option}>
-            {label}
-          </Choice>
-        ))}
-      </ChoiceGroup>,
+      <FieldMenus>
+        <ChoiceGroup
+          showRestoreButton
+          selectionMode="multiple"
+          label="Toppings"
+          value={['basil']}
+          isReadOnly
+        >
+          {toppings.map(({ label, ...option }) => (
+            <Choice key={option.value} {...option}>
+              {label}
+            </Choice>
+          ))}
+        </ChoiceGroup>
+      </FieldMenus>,
     );
     await user.click(screen.getByText('Olives'));
     expect(screen.getByRole('checkbox', { name: 'Olives' })).not.toBeChecked();
     rerender(
-      <ChoiceGroup
-        showRestoreButton
-        selectionMode="multiple"
-        label="Toppings"
-        value={['basil']}
-        isDisabled
-      >
-        {toppings.map(({ label, ...option }) => (
-          <Choice key={option.value} {...option}>
-            {label}
-          </Choice>
-        ))}
-      </ChoiceGroup>,
+      <FieldMenus>
+        <ChoiceGroup
+          showRestoreButton
+          selectionMode="multiple"
+          label="Toppings"
+          value={['basil']}
+          isDisabled
+        >
+          {toppings.map(({ label, ...option }) => (
+            <Choice key={option.value} {...option}>
+              {label}
+            </Choice>
+          ))}
+        </ChoiceGroup>
+      </FieldMenus>,
     );
     expect(screen.getByRole('checkbox', { name: 'Olives' })).toBeDisabled();
     expect(root(container)).toHaveAttribute('data-disabled', 'true');

@@ -14,9 +14,6 @@ export type {
   FieldIssues,
   FieldLabelLayout,
   FieldLayoutProps,
-  FieldMenuAction,
-  FieldMenuEntry,
-  FieldMenuIcons,
   FieldMessageDisplay,
   FieldPreviousValueProps,
   FieldProps,
@@ -51,5 +48,4 @@ export {
   useFieldState,
 } from './field.js';
 export type { FieldControlHandle } from './field-form.js';
-export { defaultFieldMenu } from './field-menu-entries.js';
 export { validateString } from './string-rules.js';

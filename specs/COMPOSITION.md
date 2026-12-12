@@ -31,6 +31,8 @@ Verification: `test/public-types.test.ts`
 
 `mergeProps(...props)` shall merge props objects left to right: handlers named `on` followed by a capital letter run in order and the last one's return value is kept, `className`s are joined with a space, `style` objects are merged property by property, refs are combined, and every other prop comes from the last object that sets it to something other than `undefined`.
 
+For a tuple of input objects, `MergedProps` shall follow this order. A possibly undefined override keeps the earlier value as a possibility. Two defined refs yield a callback, two class strings yield a string, and two style objects keep the later value for each shared key. A chained handler returns the last handler's result.
+
 Implementation: `src/utils/merge-props.ts`
 Verification: `src/utils/merge-props.test.ts`
 
@@ -98,7 +100,7 @@ Verification: `src/utils/to-collection-key.test.ts`, `src/components/tabs/tab-ke
 
 ### UIC-COMPOSITION-5.1 - Controllable values
 
-A value a component lets the caller control (`value`/`defaultValue` with `onChange`, or `<thing>`/`default<Thing>` with `on<Thing>Change`) shall follow the caller's value while it is defined and otherwise keep the component's own copy, starting at the default. Setting it updates the own copy only when uncontrolled, and calls the change handler only when the new value differs from the current one (`Object.is`), as React Aria's controlled state does, so setting the current value again reports nothing. Two uncontrolled sets in one event compare the second with the first; a set while controlled compares with the controlled value, whatever the own copy did before the caller took control. A caller that stops controlling the value (it turns `undefined`) leaves the own copy at the last controlled value, not at the default it had on the first render, so the shown value stays where it was, as React Aria's controlled state keeps it; a `default…` given at that moment is ignored, and a development build warns once.
+A value a component lets the caller control (`value`/`defaultValue` with `onChange`, or `<thing>`/`default<Thing>` with `on<Thing>Change`) shall follow the caller's value while it is defined and otherwise keep the component's own copy, starting at the default. Setting it updates the own copy only when uncontrolled, and calls the change handler only when the new value differs from the current one (`Object.is`), as React Aria's controlled state does, so setting the current value again reports nothing. Two uncontrolled sets in one event compare the second with the first; a set while controlled compares with the controlled value, whatever the own copy did before the caller took control. A caller that stops controlling the value (it turns `undefined`) leaves the own copy at the last controlled value, not at the default it had on the first render, so the shown value stays where it was, as React Aria's controlled state keeps it; a `default…` given at that moment is ignored, and a development build warns once. A controlled `null` counts as a value. Releasing it leaves the control empty without calling the change handler.
 
 Implementation: `src/core/controllable-state.ts`
 Verification: `src/core/controllable-state.test.ts`

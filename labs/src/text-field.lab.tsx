@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Button } from '../../src/components/button/button.js';
 import type { Completion } from '../../src/components/completion-list/completion-list.js';
+import { FieldMenus } from '../../src/components/field/menus/index.js';
 import { TextField } from '../../src/components/text-field/text-field.js';
 import { InfoGlyph, PlusGlyph } from '../../src/core/glyphs.js';
 import { Glyph } from '../../src/core/provider.js';
@@ -75,17 +76,18 @@ function DirtyAndRestore() {
   const [value, setValue] = useState('Apple');
   return (
     <>
-      <TextField
-        label="Favourite fruit"
-        value={value}
-        onChange={setValue}
-        committedValue={saved}
-        menu={['clear', 'reset', 'set-default', 'help']}
-        defaultValue="Pear"
-        help="Clear empties the field, Reset puts back the saved value and Set to default puts Pear back."
-        showRestoreButton
-        data-lab-field="dirty"
-      />
+      <FieldMenus menu={['clear', 'reset', 'set-default', 'help']}>
+        <TextField
+          label="Favourite fruit"
+          value={value}
+          onChange={setValue}
+          committedValue={saved}
+          defaultValue="Pear"
+          help="Clear empties the field, Reset puts back the saved value and Set to default puts Pear back."
+          showRestoreButton
+          data-lab-field="dirty"
+        />
+      </FieldMenus>
       <Button onPress={() => setSaved(value)}>Save</Button>
       <LabOutput name="Saved">{saved}</LabOutput>
     </>

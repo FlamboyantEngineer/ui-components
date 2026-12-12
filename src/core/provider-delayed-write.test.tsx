@@ -115,11 +115,13 @@ describe('persistent state with a write delay', () => {
     act(() => result.current[1]('Plum'));
     act(() => result.current[2]());
     expect(storage.getItem('note')).toBe('"Plum"');
-    act(() => result.current[1]('Plums'));
+    const setNote = result.current[1];
+    act(() => setNote('Plums'));
     rerender({ key: 'other' });
     expect(storage.getItem('note')).toBe('"Plums"');
     expect(storage.getItem('other')).toBeNull();
     act(() => result.current[1]('Quince'));
+    act(() => setNote('Late'));
     act(() => {
       window.dispatchEvent(new Event('pagehide'));
     });

@@ -2,6 +2,7 @@
 // parse yet: the path of the value it is in and whether it is at a key or a value.
 
 import { requireDefined } from '../../utils/require-defined.js';
+import type { JsonDecimal } from './json-decimal.js';
 import {
   parseJsonScalar,
   parseJsonString,
@@ -14,7 +15,7 @@ import {
 export type JsonNode =
   | { kind: 'object'; start: number; end: number; properties: JsonPropertyNode[] }
   | { kind: 'array'; start: number; end: number; items: JsonNode[] }
-  | { kind: 'scalar'; start: number; end: number; value: string | number | boolean | null };
+  | { kind: 'scalar'; start: number; end: number; value: string | JsonDecimal | boolean | null };
 
 /** An object member: its key, the key's text range and its value. */
 interface JsonPropertyNode {

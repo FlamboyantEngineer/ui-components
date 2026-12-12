@@ -1,9 +1,6 @@
 import { useState } from 'react';
-import type {
-  FieldLabelLayout,
-  FieldMenuEntry,
-  FieldStateOptions,
-} from '../../src/components/field/field.js';
+import type { FieldLabelLayout, FieldStateOptions } from '../../src/components/field/field.js';
+import { type FieldMenuEntry, FieldMenus } from '../../src/components/field/menus/index.js';
 import { Form } from '../../src/components/form/form.js';
 import {
   SelectField,
@@ -571,14 +568,15 @@ mountLab(
         title="Field menu"
         description="The field's context menu: right-click the field or press Shift+F10 on its trigger. Clear empties it, Reset puts back the committed value (Apple) and Set to default the default (Pear); Help follows."
       >
-        <SelectField
-          label="Fruit"
-          options={fruit}
-          defaultValue="pear"
-          committedValue="apple"
-          menu={menu}
-          help="Right-click the field, or press Shift+F10 in it, for its menu."
-        />
+        <FieldMenus menu={menu}>
+          <SelectField
+            label="Fruit"
+            options={fruit}
+            defaultValue="pear"
+            committedValue="apple"
+            help="Right-click the field, or press Shift+F10 in it, for its menu."
+          />
+        </FieldMenus>
       </LabSection>
       <LabSection title="Groups" description="Headed sections of options.">
         <Groups />

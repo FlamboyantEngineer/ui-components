@@ -52,6 +52,12 @@ export type {
   ChatToolCallPart,
 } from './chat-part.js';
 
+/** Identifies a question or approval within its conversation. */
+export interface ChatRequestTarget {
+  messageId: string;
+  partId: string;
+}
+
 /** A tool call's approval callbacks, bound to the call; each is absent when the host gave none. */
 export interface ChatToolCallHandlers {
   onApprove?: (() => void) | undefined;
@@ -70,7 +76,7 @@ export interface ChatToolRenderer {
 export interface ChatPartsProps extends RefProps<HTMLDivElement>, BaseProps {
   /** The message's parts, in the order they were written. */
   parts: readonly ChatPart[];
-  /** Prefixes the DOM ids of tool calls and questions, so equal part ids in two messages differ. */
+  /** Identifies the message in response callbacks and DOM ids. Defaults to a generated instance id. */
   messageId?: string | undefined;
   /** The message still streams in: a group of steps at its end runs. Defaults to `false`. */
   isStreaming?: boolean | undefined;
@@ -83,16 +89,16 @@ export interface ChatPartsProps extends RefProps<HTMLDivElement>, BaseProps {
   /** Glyphs by tool name, shown once a call of that tool succeeded in place of its kind's glyph or letter. */
   toolGlyphs?: Readonly<Record<string, GlyphComponent>> | undefined;
   /** Approves a tool call; shows Approve while an approval waits. */
-  onApprove?: ((callId: string) => void) | undefined;
+  onApprove?: ((target: ChatRequestTarget) => void) | undefined;
   /** Denies a tool call, with the reader's reason when they gave one; shows Deny. */
-  onDeny?: ((callId: string, reason?: string) => void) | undefined;
+  onDeny?: ((target: ChatRequestTarget, reason?: string) => void) | undefined;
   /** Always allows a tool call's tool; shows Always allow. */
-  onAlwaysAllow?: ((callId: string) => void) | undefined;
+  onAlwaysAllow?: ((target: ChatRequestTarget) => void) | undefined;
   /** Receives the reader's answers to a question part; a promise is awaited. Without it, read-only. */
   onAnswerQuestion?:
-    ((questionId: string, answers: ChatQuestionAnswer[]) => CallbackResult) | undefined;
+    ((target: ChatRequestTarget, answers: ChatQuestionAnswer[]) => CallbackResult) | undefined;
   /** Dismisses a question part; shows Dismiss. A returned promise is awaited. */
-  onDismissQuestion?: ((questionId: string) => CallbackResult) | undefined;
+  onDismissQuestion?: ((target: ChatRequestTarget) => CallbackResult) | undefined;
   /** How a question part's tabs mark an answered question: `icon` (the default) or `style`. */
   questionAnsweredMark?: ChatQuestionAnsweredMark | undefined;
   /** Retries a failed attachment upload; shows Retry. */
@@ -205,6 +211,7 @@ export function ChatParts({
   usePartsReveal(listReveals(items), expansion);
   const context: PartContext = {
     ...rest,
+    messageId: messageId ?? scope,
     textFormat,
     renderNode,
     toDomId: (partId) => toPartDomId(scope, messageId, partId),

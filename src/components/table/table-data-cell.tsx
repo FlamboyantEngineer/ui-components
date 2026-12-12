@@ -77,7 +77,7 @@ function useIsEditingCell<T extends TableRow>(
   return useSyncExternalStore(cell.subscribe, read, read);
 }
 
-/** One data cell: its drag handle, expand button, value or editor, and range marks. */
+/** One data cell with its value or editor and any drag handle or expand button. */
 export function TableDataCell<T extends TableRow>(props: {
   row: T;
   column: TableColumn<T>;

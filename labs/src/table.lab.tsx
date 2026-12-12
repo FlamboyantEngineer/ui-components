@@ -34,7 +34,7 @@ import {
   ShareWeights,
 } from './table-content-contracts.js';
 import { HeaderFilter, PickerCell } from './table-control-cases.js';
-import { EditHistory, PinnedRows } from './table-data-cases.js';
+import { EditHistory, PinnedRows, RefreshEditing } from './table-data-cases.js';
 import {
   ControlledLayout,
   ControlledMultipleSort,
@@ -49,6 +49,7 @@ import {
   AutomaticVirtualizing,
   VirtualGroupsAndSummary,
   VirtualMeasuredRows,
+  VirtualPages,
 } from './table-virtual-cases.js';
 
 function TrailingActions() {
@@ -557,6 +558,12 @@ mountLab(
       <Editing />
     </LabSection>
     <LabSection
+      title="Updates during an edit"
+      description="Open Height and press F8 to refresh the value. Tab leaves it unchanged. Then open Family, queue an edit, reopen Height and press F8. The late callback leaves Height open."
+    >
+      <RefreshEditing />
+    </LabSection>
+    <LabSection
       title="Trailing action"
       description="An ordinary action spans the columns without selecting a data row."
     >
@@ -597,7 +604,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="Undo and redo"
-      description="Commit a cell edit, then Undo or Control+Z on the grid; Shift+Control+Z or Control+Y redoes. Grow Basil elsewhere, then undo a Basil height edit: the newer height stays. Reload the plants forgets the history. Control+Z inside an open editor stays the editor's."
+      description="Use Undo or Control+Z on the grid after a cell edit. Shift+Control+Z or Control+Y redoes. Turn off Record edits to disconnect history. After reconnecting, Undo skips values changed elsewhere. Reload the plants clears history."
     >
       <EditHistory />
     </LabSection>
@@ -637,6 +644,12 @@ mountLab(
       description="1,000 notes with rowHeight auto: one-line and wrapped notes and opened details take their own heights. Resize the Note column or lengthen the notes and the rows are measured again; the row at the top of the view stays where it is."
     >
       <VirtualMeasuredRows />
+    </LabSection>
+    <LabSection
+      title="Virtualizing by page"
+      description="Select Draft, then visit page two. The table virtualizes the 120 nested readings. Filter down to a few readings or return to page one to see a static table again. The server initially draws up to three rows of a virtualized page."
+    >
+      <VirtualPages />
     </LabSection>
     <LabSection
       title="Virtualizing by itself"

@@ -79,7 +79,9 @@ test.describe('Provider lab', () => {
     await lab.open('provider');
     const storage = page.locator('[data-lab-case="storage"]');
     await storage.getByRole('button', { name: 'Stored count 2', exact: true }).click();
+    await storage.getByRole('button', { name: 'Queue increment' }).click();
     await storage.getByRole('button', { name: 'Switch storage', exact: true }).click();
+    await storage.getByRole('button', { name: 'Finish increment' }).click();
     await storage.getByRole('button', { name: 'Stored count 10', exact: true }).click();
     await storage.getByRole('button', { name: 'Switch storage key' }).click();
     await expect(

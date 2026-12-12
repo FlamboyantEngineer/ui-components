@@ -1,4 +1,3 @@
-import type { Key } from '../../core/props.js';
 import type { LinearScale, ScaleInterval } from '../../utils/linear-scale.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
@@ -35,7 +34,7 @@ function resolveDomain(channel: LinkedChartChannel): ScaleInterval {
 }
 
 /** Overlay channels share an axis only when they name it and agree on unit and scale. */
-function axisKey(channel: LinkedChartChannel, layout: LinkedChartLayout) {
+export function getYAxisKey(channel: LinkedChartChannel, layout: LinkedChartLayout): string {
   if (layout === 'stacked' || channel.yAxis === undefined)
     return JSON.stringify(['channel', toKeyIdentity(channel.id)]);
   return JSON.stringify([
@@ -46,16 +45,11 @@ function axisKey(channel: LinkedChartChannel, layout: LinkedChartLayout) {
   ]);
 }
 
-/** The host's name for an axis: the shared `yAxis` in an overlay, otherwise the channel id. */
-function axisId(channel: LinkedChartChannel, layout: LinkedChartLayout): Key {
-  return layout === 'overlay' && channel.yAxis !== undefined ? channel.yAxis : channel.id;
-}
-
 interface AxisOptions {
   height: number;
   layout: LinkedChartLayout;
-  /** Visible y ranges by axis id, which replace the axes' home domains. */
-  ranges?: ReadonlyMap<Key, ScaleInterval> | undefined;
+  /** Visible y ranges by `getYAxisKey`, which replace the axes' home domains. */
+  ranges?: ReadonlyMap<string, ScaleInterval> | undefined;
 }
 
 interface AxisGroup {
@@ -100,7 +94,7 @@ function prepareAxes(ordered: readonly OrderedChannel[], options: AxisOptions) {
     channel,
     domain: [low, high],
   } of ordered) {
-    const key = axisKey(channel, layout);
+    const key = getYAxisKey(channel, layout);
     const group = groups.get(key);
     if (!group) {
       groups.set(key, { members: [channel], low, high });
@@ -114,8 +108,7 @@ function prepareAxes(ordered: readonly OrderedChannel[], options: AxisOptions) {
     const first = requireDefined(members[0]);
     const kind = first.yScale ?? 'linear';
     const home: ScaleInterval = [low, high];
-    const id = axisId(first, layout);
-    const range = ranges?.get(id);
+    const range = ranges?.get(key);
     const y = createNumericAxis({
       domain: range && isAxisRange(range, kind) ? range : home,
       range: [height - 28, plotTop[layout]],
@@ -123,7 +116,7 @@ function prepareAxes(ordered: readonly OrderedChannel[], options: AxisOptions) {
       format: first.formatY,
       tickCount: 4,
     });
-    return { key, id, home, kind, y, members };
+    return { key, home, kind, y, members };
   });
 }
 

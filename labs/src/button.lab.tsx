@@ -191,7 +191,7 @@ mountLab(
       </LabSection>
       <LabSection
         title="Links"
-        description="With href the button is a link drawn through the provider's link renderer, with the same hooks. A disabled link is text."
+        description="With href the provider draws a link with the same hooks. A disabled link is text. Use a command button for form submission, toggles and pending actions."
       >
         <StateMatrix
           axes={{ variant: ['primary', 'secondary', 'link'], link: ['enabled', 'disabled'] }}
@@ -297,7 +297,10 @@ mountLab(
         <Button
           variant="primary"
           render={(props) => (
-            <button type="button" {...mergeProps(props, { 'data-lab-swapped': '' })} />
+            <button
+              {...mergeProps(props, { 'data-lab-swapped': '', title: 'Swapped' })}
+              type="button"
+            />
           )}
         >
           Swapped

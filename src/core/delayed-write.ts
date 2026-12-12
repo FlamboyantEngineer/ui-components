@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
-import type { UiStorage } from './storage.js';
+import type { StorageOwner, UiStorage } from './storage.js';
 
 /**
  * A change waiting to be written, with the store it belongs to; encoded only when written. `null`
@@ -13,23 +13,11 @@ interface PendingWrite {
   encode: () => string | null;
 }
 
-/** The stored text under `key`, or `null` when there is none or the adapter throws (blocked storage). */
-export function readStoredItem(storage: UiStorage, key: string): string | null {
-  try {
-    return storage.getItem(key);
-  } catch {
-    return null;
-  }
-}
-
 /**
  * Writes changes to the adapter after `writeDelay`, keeping only the last one. The pending write
  * goes out at once when the key or adapter changes, the component unmounts or the page hides.
  */
-export function useDelayedWrite(owner: {
-  key: string | undefined;
-  storage: UiStorage | undefined;
-}) {
+export function useDelayedWrite(owner: StorageOwner) {
   const pending = useRef<PendingWrite | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const flush = useCallback(() => {

@@ -10,6 +10,7 @@ import { UiProvider } from '../../core/provider.js';
 import { Input } from '../../primitives/index.js';
 import { TextMatchProvider } from '../text-match/text-match.js';
 import { Field, type FieldLabelLayout, FieldPreviousValue, useFieldState } from './field.js';
+import { FieldMenus } from './menus/index.js';
 
 function root(container: HTMLElement) {
   return container.querySelector<HTMLElement>('.ui-field');
@@ -428,7 +429,11 @@ describe('Field', () => {
 
   it('UIC-FIELD-4.1 UIC-FIELD-9.2 draws no restore button without showRestoreButton, and keeps Reset in the menu', async () => {
     const user = userEvent.setup();
-    const { container, unmount } = render(<Marked />);
+    const { container, unmount } = render(
+      <FieldMenus>
+        <Marked />
+      </FieldMenus>,
+    );
     const input = screen.getByRole('textbox');
     await user.type(input, 's');
     expect(root(container)).toHaveAttribute('data-dirty', 'true');

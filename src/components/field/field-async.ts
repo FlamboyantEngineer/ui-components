@@ -15,6 +15,7 @@ interface AsyncCheckOptions<T> {
   debounce: number;
   /** Leaves the check out, as while the value already has an error. */
   isSkipped: boolean;
+  unavailableMessage: string;
   /** Whether two values are the same value, so the check of one counts for the other. */
   isEqual: (left: T, right: T) => boolean;
 }
@@ -24,6 +25,7 @@ interface AsyncCheck {
   issues: FieldIssue[];
   /** The current value waits for its check or is being checked. */
   isRunning: boolean;
+  retry?: (() => void) | undefined;
 }
 
 /** One check: the value and validator it is for, and its issues once it settles. */
@@ -33,7 +35,7 @@ interface Attempt<T> {
   value: T;
   validateAsync: FieldAsyncValidate<T> | undefined;
   isEnabled: boolean;
-  issues: FieldIssue[] | null;
+  issues: FieldIssue[] | 'unavailable' | null;
 }
 
 /**
@@ -41,8 +43,8 @@ interface Attempt<T> {
  * validator and enabling starts a new attempt, pending until its own check settles: a result counts
  * only for the attempt that asked for it, so returning to a value checked before, or replacing the
  * validator, waits for a fresh check. A newer attempt aborts the older check; a new `debounce` restarts
- * a pending check's wait and leaves a settled one as it is. A check that rejects,
- * or throws before returning its promise, reports no issue.
+ * a pending check's wait and leaves a settled one as it is. A failure to check the value blocks
+ * submission until a retry or an edit triggers a successful check.
  */
 export function useAsyncCheck<T>(value: T, options: AsyncCheckOptions<T>): AsyncCheck {
   const { validateAsync, debounce, isSkipped, isEqual } = options;
@@ -73,17 +75,18 @@ export function useAsyncCheck<T>(value: T, options: AsyncCheckOptions<T>): Async
     // run it again. A pending one restarts on the new timing, still pending.
     if (!isEnabled || !validateAsync || isSettled) return;
     const controller = new AbortController();
-    const settle = (issues: FieldIssues) => {
+    const settle = (issues: FieldIssue[] | 'unavailable') => {
       if (controller.signal.aborted) return;
-      setAttempt((previous) =>
-        previous.id === id ? { ...previous, issues: toIssueList(issues) } : previous,
-      );
+      setAttempt((previous) => (previous.id === id ? { ...previous, issues } : previous));
     };
     const timer = setTimeout(() => {
       // A throw before the check returns its promise settles it as a rejection does.
       new Promise<FieldIssues>((resolve) => {
         resolve(validateAsync(latest.current, controller.signal));
-      }).then(settle, () => settle(null));
+      }).then(
+        (issues) => settle(toIssueList(issues)),
+        () => settle('unavailable'),
+      );
     }, debounce);
     return () => {
       clearTimeout(timer);
@@ -91,8 +94,15 @@ export function useAsyncCheck<T>(value: T, options: AsyncCheckOptions<T>): Async
     };
   }, [id, isEnabled, isSettled, validateAsync, debounce, latest]);
 
-  return {
-    issues: isEnabled ? (current.issues ?? []) : [],
-    isRunning: isEnabled && current.issues === null,
-  };
+  if (current.issues === 'unavailable') {
+    return {
+      issues: [{ severity: 'error', message: options.unavailableMessage, validity: 'customError' }],
+      isRunning: false,
+      retry: () =>
+        setAttempt((previous) =>
+          previous.id === id ? { ...previous, id: id + 1, issues: null } : previous,
+        ),
+    };
+  }
+  return { issues: current.issues ?? [], isRunning: isEnabled && current.issues === null };
 }

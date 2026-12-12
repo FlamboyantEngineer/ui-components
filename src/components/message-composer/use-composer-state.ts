@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { type PersistentStateCodec, usePersistentState, useStorage } from '../../core/provider.js';
 import { type Submitter, useDraftSubmission } from '../../utils/use-draft-submission.js';
 import { useShallowStable } from '../../utils/use-shallow-stable.js';
+import { useStateFor } from '../../utils/use-state-for.js';
 
 /** How a composer reads its value as text and turns text back into its value. */
 export interface ComposerFormat<T> {
@@ -137,7 +138,6 @@ export function useComposerState<T>(options: ComposerStateOptions<T>): ComposerS
   const { format, editValue, onEditLast, history = [] } = options;
   const [draft, setDraft, flushDraft] = useDraft(options);
   const [edit, setEdit] = useEditedMessage(editValue, format.empty);
-  const [recalled, setRecalled] = useState<Recalled<T> | null>(null);
   const submission = useDraftSubmission({
     ...options,
     empty: format.empty,
@@ -153,6 +153,7 @@ export function useComposerState<T>(options: ComposerStateOptions<T>): ComposerS
     storage: useStorage(),
     editValue,
   });
+  const [recalled, setRecalled] = useStateFor<Recalled<T> | null>(owner, null);
   const text = format.toText(value);
   const hasContent = Boolean(options.allowsEmptySubmit) || text.trim() !== '';
   const canSubmit = !options.isBlocked && !submission.isSubmitting && hasContent;
@@ -178,7 +179,12 @@ export function useComposerState<T>(options: ComposerStateOptions<T>): ComposerS
   return {
     value,
     draft,
-    setValue: isEditing ? setEdit : submission.setDraft,
+    setValue: isEditing
+      ? setEdit
+      : (next) => {
+          if (recalled) setRecalled(null);
+          submission.setDraft(next);
+        },
     flushDraft,
     isEditing,
     canSubmit,
