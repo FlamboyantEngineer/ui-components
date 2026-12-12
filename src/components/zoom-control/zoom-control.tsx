@@ -10,13 +10,13 @@ import { commonStrings, contentStrings } from '../../core/strings/index.js';
 import { useNumberFormatter } from '../../primitives/index.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { useWheelSteps } from '../../utils/use-wheel-steps.js';
-import { Button } from '../button/button.js';
 import {
   defaultZoomLevels,
   resolveSliderStops,
   resolveZoomLevels,
   sortZoomLevels,
-} from './zoom-levels.js';
+} from '../../utils/zoom-levels.js';
+import { Button } from '../button/button.js';
 import { type ZoomPreset, ZoomPresetMenu } from './zoom-presets.js';
 
 export interface ZoomControlProps
@@ -275,5 +275,9 @@ export function ZoomControl({
   );
 }
 
-export { defaultZoomLevels, findNearestZoomLevelIndex, findNextZoomLevel } from './zoom-levels.js';
+export {
+  defaultZoomLevels,
+  findNearestZoomLevelIndex,
+  findNextZoomLevel,
+} from '../../utils/zoom-levels.js';
 export type { ZoomPreset } from './zoom-presets.js';

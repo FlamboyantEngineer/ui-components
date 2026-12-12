@@ -2,9 +2,9 @@
 
 import { type RefCallback, useCallback, useMemo, useState } from 'react';
 import type { Key, Selection, SelectionMode } from '../../core/props.js';
-import { toLocalPoint } from '../../utils/element-scale.js';
 import { isHTMLElement, isShadowRoot } from '../../utils/is-element.js';
 import { getOwnerDocument } from '../../utils/owner-window.js';
+import { type CanvasView, useCanvasView } from '../../utils/use-canvas-view.js';
 import { diagramHooks as hooks } from './diagram-hooks.js';
 import { type DiagramLinks, indexDiagramLinks } from './diagram-links.js';
 import {
@@ -13,7 +13,6 @@ import {
   type DiagramViewport,
   findDiagramBounds,
   resolveNodeRect,
-  toDiagramPoint,
 } from './diagram-model.js';
 import type { DiagramPoint } from './edge-route.js';
 import {
@@ -22,7 +21,6 @@ import {
   useDiagramConnect,
 } from './use-diagram-connect.js';
 import { type DiagramSelection, useDiagramSelection } from './use-diagram-selection.js';
-import { type DiagramViewportState, useDiagramViewport } from './use-diagram-viewport.js';
 import { type NodeMoves, useNodeMoves } from './use-node-moves.js';
 
 /** A node, or one of its ports, under the pointer. */
@@ -60,7 +58,7 @@ export interface DiagramController {
   selection: DiagramSelection;
   moves: NodeMoves;
   connect: DiagramConnect;
-  view: DiagramViewportState;
+  view: CanvasView;
   viewportElement: HTMLElement | null;
   setViewportElement: (element: HTMLElement | null) => void;
   /** The ref callback that registers a node's element, or a port's, as a connection target. */
@@ -140,7 +138,7 @@ export function useDiagramController(options: DiagramControllerOptions): Diagram
     () => findDiagramBounds(options.nodes.map(resolveNodeRect)),
     [options.nodes],
   );
-  const view = useDiagramViewport({
+  const view = useCanvasView({
     viewport: options.viewport,
     defaultViewport: options.defaultViewport,
     onViewportChange: options.onViewportChange,
@@ -166,8 +164,6 @@ export function useDiagramController(options: DiagramControllerOptions): Diagram
     announce,
   });
   const [registry] = useState(createTargetRegistry);
-  const toDiagram = (clientX: number, clientY: number) =>
-    toDiagramPoint(view.viewport, toLocalPoint(viewportElement, { x: clientX, y: clientY }));
   return {
     nodes: applyPreview(options.nodes, moves.preview),
     edges,
@@ -180,7 +176,7 @@ export function useDiagramController(options: DiagramControllerOptions): Diagram
     viewportElement,
     setViewportElement,
     ...registry,
-    toDiagram,
+    toDiagram: view.toContentPoint,
     message,
     announce,
   };

@@ -191,3 +191,29 @@ Replace `window.matchMedia` and per-axis storage code with a function of the par
 ```
 
 Size the parent independently of its children. The resizable split uses `reading:horizontal` and `reading:vertical` through provider storage. Controlled `sizes` take precedence. For a track without a resize handle, replace hand-written grid columns with `<SplitView fixedPane={{ pane: 'second', size: 120 }}>{list}{details}</SplitView>`. Existing `ratio` layouts work unchanged. [Try changing the container width](../labs/split-view.html).
+
+## Draw with the shared canvas viewport
+
+A drawing surface previously needed its own resize observer, wheel listener, pointer capture and coordinate transforms. Keep the drawing and hit testing in the host, and let `useCanvasViewport` manage the view.
+
+```tsx
+const { viewport, viewportProps, toContentPoint } = useCanvasViewport({
+  bounds: drawing.bounds,
+  panButton: 1,
+  zoomsOnWheel: true,
+});
+
+return (
+  <div {...viewportProps} aria-label="Drawing" className="drawing">
+    <svg width="100%" height="100%" onClick={(e) => inspect(toContentPoint(e.clientX, e.clientY))}>
+      <g transform={`translate(${viewport.x} ${viewport.y}) scale(${viewport.zoom / 100})`}>
+        {drawing.content}
+      </g>
+    </svg>
+  </div>
+);
+```
+
+Give `.drawing` a height and `overflow: clip`. The hook supplies the touch interaction style. Keep it when merging styles. Use the primary mouse button by default or `panButton: 1` for the middle button. A touchpad pinch zooms at the pointer. Use `stepZoom(1)` or `stepZoom(-1)` to zoom by one level. Use `zoomTo(100)` for actual size. Without `zoomsOnWheel`, the ordinary wheel pans. Arrows pan the focused container, + and - zoom, 0 resets zoom and Home fits.
+
+Use `viewport` and `onViewportChange` to control the transform, `defaultViewport` to start with a saved view or `setViewport(saved)` to restore one later. With neither initial value, the first measured bounds fit automatically. The hook keeps the view as content changes and updates `size` on resize. Call `fit()` to fit the new bounds. Like DiagramCanvas, zoom commands range from 25% to 400%, with fitting limited to 100%. Coordinates use layout pixels from the inside of the container border. The conversion supports axis-aligned ancestor scaling. Try the [interactive drawing](../labs/src/diagram-canvas-viewport.tsx) in the [Diagram Canvas lab](../labs/diagram-canvas.html).

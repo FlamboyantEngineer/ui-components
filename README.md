@@ -71,6 +71,8 @@ Then style the hooks in the host stylesheet:
 
 The styling contract is [specs/HOOK-CONTRACT.md](specs/HOOK-CONTRACT.md). Each component's spec under [specs/](specs/) lists its hooks in a `## Hooks` table.
 
+[Component integration examples](docs/COMPONENT-INTEGRATIONS.md) cover responsive panes and tabs, row actions and refresh, chat overlays and queue operations, image updates, and drawing surfaces.
+
 ### Server components
 
 Interactive modules start with `'use client'`, so a React Server Components framework (such as the Next.js app router) can import any entry point from a server page. Render components there with serializable props, and call server-safe utilities such as `sanitizeHtml`, `parseMarkdown` or `formatMetaLine` on the server. Event handlers, render functions and hooks belong in the host's own client module:

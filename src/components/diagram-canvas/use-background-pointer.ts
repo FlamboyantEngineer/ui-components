@@ -2,15 +2,11 @@
 
 import { useState } from 'react';
 import type { SelectionMode } from '../../core/props.js';
+import { toCanvasPoint } from '../../utils/canvas-viewport.js';
 import { type ElementScale, measureScale } from '../../utils/element-scale.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { usePointerDrag } from '../../utils/use-pointer-drag.js';
-import {
-  type DiagramViewport,
-  isRectOverlap,
-  resolveNodeRect,
-  toDiagramPoint,
-} from './diagram-model.js';
+import { type DiagramViewport, isRectOverlap, resolveNodeRect } from './diagram-model.js';
 import type { DiagramRect } from './edge-route.js';
 import type { DiagramController } from './use-diagram-controller.js';
 
@@ -51,8 +47,8 @@ export function useBackgroundPointer(controller: DiagramController, selectionMod
   const latest = useLatest({ viewport: view.viewport, nodes: controller.nodes });
   const selectWithin = (rect: DiagramRect) => {
     const { viewport, nodes } = latest.current;
-    const from = toDiagramPoint(viewport, rect);
-    const to = toDiagramPoint(viewport, { x: rect.x + rect.width, y: rect.y + rect.height });
+    const from = toCanvasPoint(viewport, rect);
+    const to = toCanvasPoint(viewport, { x: rect.x + rect.width, y: rect.y + rect.height });
     const area = spanRect(from, to);
     selection.replace(
       nodes.filter((node) => isRectOverlap(resolveNodeRect(node), area)).map((node) => node.id),

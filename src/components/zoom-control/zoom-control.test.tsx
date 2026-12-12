@@ -6,9 +6,13 @@ import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { MinusGlyph, PlusGlyph } from '../../core/glyphs.js';
 import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
+import {
+  defaultZoomLevels,
+  findNearestZoomLevelIndex,
+  findNextZoomLevel,
+} from '../../utils/zoom-levels.js';
 import { Button } from '../button/button.js';
 import { ZoomControl } from './zoom-control.js';
-import { defaultZoomLevels, findNearestZoomLevelIndex, findNextZoomLevel } from './zoom-levels.js';
 
 const levels = [50, 75, 100, 125, 150];
 

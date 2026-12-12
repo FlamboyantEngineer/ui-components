@@ -1,5 +1,6 @@
 export type { BandScale, BandScaleOptions } from './band-scale.js';
 export { createBandScale } from './band-scale.js';
+export type { CanvasPoint, CanvasRect, CanvasViewport } from './canvas-viewport.js';
 export { clamp } from './clamp.js';
 export type {
   ClipboardWriter,
@@ -146,6 +147,8 @@ export {
 } from './tree-reorder.js';
 export type { VisibleTreeRowsOptions } from './tree-visible-rows.js';
 export { getVisibleTreeRows } from './tree-visible-rows.js';
+export type { CanvasViewportOptions, CanvasViewportState } from './use-canvas-viewport.js';
+export { useCanvasViewport } from './use-canvas-viewport.js';
 export type { ClipboardOptions, ClipboardState, CopyStatus } from './use-clipboard.js';
 export { useClipboard } from './use-clipboard.js';
 export type {

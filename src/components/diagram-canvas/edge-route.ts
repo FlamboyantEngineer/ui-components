@@ -1,3 +1,7 @@
+import type {
+  CanvasPoint as DiagramPoint,
+  CanvasRect as DiagramRect,
+} from '../../utils/canvas-viewport.js';
 import { isShallowEqual } from '../../utils/is-shallow-equal.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import {
@@ -21,18 +25,10 @@ export type DiagramEdgeRouting = 'straight' | 'orthogonal' | 'bezier';
 /** The side of a node a port sits on. */
 export type DiagramPortSide = 'top' | 'right' | 'bottom' | 'left';
 
-export interface DiagramPoint {
-  x: number;
-  y: number;
-}
-
-/** A box in diagram coordinates: its top left corner and its size. */
-export interface DiagramRect {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
+export type {
+  CanvasPoint as DiagramPoint,
+  CanvasRect as DiagramRect,
+} from '../../utils/canvas-viewport.js';
 
 /** One end of an edge: the box it leaves or reaches, and the port it uses on that box, if any. */
 export interface DiagramEdgeEnd {
