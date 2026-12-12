@@ -31,6 +31,8 @@ import {
 import { useFollowAnchor } from '../../utils/use-follow-anchor.js';
 import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import { useScrollGuardedState } from '../../utils/use-scroll-guarded-state.js';
+import { MenuFlowContext } from './menu-context.js';
+import { MenuFlowScope, submenuPlacement } from './menu-flow.js';
 import { PopoverPresence } from '../popover/popover.js';
 import { type PortalProps, useLayerZIndex } from '../portal/portal.js';
 
@@ -167,6 +169,7 @@ export function MenuOverlay({
   const zIndex = useLayerZIndex(resolved);
   const isSubmenu = useSlottedContext(PopoverContext)?.trigger === 'SubmenuTrigger';
   const open = useMenuFollow(isSubmenu, nonModal, { ...rest, isOpen, onOpenChange });
+  const parentFlow = useContext(MenuFlowContext);
   return (
     <>
       <PopoverPresence
@@ -177,6 +180,7 @@ export function MenuOverlay({
       <OverlayTriggerStateContext value={open.state}>
         <AriaPopover
           {...rest}
+          placement={rest.placement ?? (isSubmenu ? submenuPlacement(parentFlow) : undefined)}
           shouldUpdatePosition={open.shouldUpdatePosition}
           ref={surfaceRef}
           scrollRef={scrollRef}
@@ -187,13 +191,17 @@ export function MenuOverlay({
           containerPadding={containerPadding}
           style={{ zIndex }}
         >
-          <MenuSurfaceContext value={group}>
-            <MenuNonModalContext value={nonModal}>
-              <MenuLayerContext value={resolved}>
-                <FormBoundary>{children}</FormBoundary>
-              </MenuLayerContext>
-            </MenuNonModalContext>
-          </MenuSurfaceContext>
+          {({ placement }) => (
+            <MenuFlowScope surface={scrollRef} isSubmenu={isSubmenu} placement={placement}>
+              <MenuSurfaceContext value={group}>
+                <MenuNonModalContext value={nonModal}>
+                  <MenuLayerContext value={resolved}>
+                    <FormBoundary>{children}</FormBoundary>
+                  </MenuLayerContext>
+                </MenuNonModalContext>
+              </MenuSurfaceContext>
+            </MenuFlowScope>
+          )}
         </AriaPopover>
       </OverlayTriggerStateContext>
     </>
