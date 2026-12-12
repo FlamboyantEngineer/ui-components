@@ -26,6 +26,8 @@ interface QuestionTextFieldProps {
   /** Shows the field's validation now rather than once focus leaves it. */
   isRevealed: boolean;
   autoFocus?: boolean | undefined;
+  /** A text area the reader can drag taller, where Shift+Enter starts a new line. */
+  multiline?: boolean | undefined;
 }
 
 interface ChoiceOptionProps {
@@ -45,10 +47,11 @@ function readEnter(event: KeyboardEvent): 'plain' | 'modified' | null {
 }
 
 /**
- * A required single-line field for the reader's own words, read-only with its questionnaire. Its
- * committed value follows its value, so it is never dirty: no restore button, and Escape stays with
- * the conversation around it. Enter goes on to the next question, or submits from the last, while
- * the reader can answer.
+ * A required field for the reader's own words, on one line or, with `multiline`, in a text area,
+ * read-only with its questionnaire. Its committed value follows its value, so it is never dirty: no
+ * restore button, and Escape stays with the conversation around it. Enter goes on to the next
+ * question, or submits from the last, while the reader can answer; in a text area Enter with a
+ * modifier keeps its native meaning, so Shift+Enter starts a new line.
  */
 export function QuestionTextField({
   slot,
@@ -57,6 +60,7 @@ export function QuestionTextField({
   onDraftChange,
   isRevealed,
   autoFocus,
+  multiline,
 }: QuestionTextFieldProps) {
   const strings = useText(chatQuestionStrings);
   const { questionnaire } = useQuestionnaireItem('QuestionTextField');
@@ -74,9 +78,10 @@ export function QuestionTextField({
       isRequired={!isReadOnly}
       validationMode={isRevealed ? 'immediate' : 'blur'}
       autoFocus={autoFocus}
+      multiline={multiline}
       onKeyDown={(event) => {
         const enter = readEnter(event);
-        if (enter === null) return;
+        if (enter === null || (multiline && enter === 'modified')) return;
         // No Enter submits the form natively: only a plain one goes on, through the questionnaire.
         event.preventDefault();
         if (enter === 'plain' && !isReadOnly) questionnaire.advance();

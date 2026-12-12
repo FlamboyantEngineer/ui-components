@@ -1243,7 +1243,7 @@ Verification: `src/components/chat/chat-question.test.tsx`, `e2e/chat-chat-quest
 
 ### UIC-CHAT-31.7 - Other
 
-A question with `allowsOther` shall end its options with one named by the provider's `questionOther` string, whose wrapper publishes `data-other`. While Other is chosen, a required single-line [Text Field](TEXT-FIELD.md) (`ui-chat-question__other`, named by `questionOtherAnswer`, with the `questionAnswerPlaceholder` hint) follows the group for the reader's own words. Choosing Other by a press or Space moves focus to the field; an arrow key that moves onto Other while walking the radios chooses it but keeps focus on the radio, so the arrow keys keep moving and Tab reaches the field next. In a `single` question Other replaces the chosen option; in a `multiple` one it adds to the ticked options. The words are kept while another option is chosen.
+A question with `allowsOther` shall end its options with one named by the provider's `questionOther` string, whose wrapper publishes `data-other`. While Other is chosen, a required multiline [Text Field](TEXT-FIELD.md) (`ui-chat-question__other`, named by `questionOtherAnswer`, with the `questionAnswerPlaceholder` hint) follows the group for the reader's own words: a text area that does not grow by itself, so the reference stylesheet's resize handle lets the reader drag it taller. Choosing Other by a press or Space moves focus to the field; an arrow key that moves onto Other while walking the radios chooses it but keeps focus on the radio, so the arrow keys keep moving and Tab reaches the field next. In a `single` question Other replaces the chosen option; in a `multiple` one it adds to the ticked options. The words are kept while another option is chosen.
 
 Implementation: `src/components/chat/chat-question-choices.tsx`, `src/components/chat/chat-question-model.ts`
 Verification: `src/components/chat/chat-question.test.tsx`, `e2e/chat-chat-question.spec.ts`
@@ -1287,7 +1287,7 @@ Verification: `src/components/chat/chat-question-pending.test.tsx`, `src/compone
 
 ### UIC-CHAT-32.4 - Enter in an answer field
 
-Enter without a modifier, outside an input method's composition, in the free-text field or the Other field of a card that can be answered and sends nothing (UIC-CHAT-32.7, UIC-CHAT-32.9) shall go on as the primary button would: to the next question, or from the last question submit, or, when an earlier question is still open, to it. While the shown question has no answer, Enter instead shows the field's validation.
+Enter without a modifier, outside an input method's composition, in the free-text field or the Other field of a card that can be answered and sends nothing (UIC-CHAT-32.7, UIC-CHAT-32.9) shall go on as the primary button would: to the next question, or from the last question submit, or, when an earlier question is still open, to it. While the shown question has no answer, Enter instead shows the field's validation. In the Other field's text area, Enter with a modifier keeps its native meaning, so Shift+Enter starts a new line.
 
 Implementation: `src/components/chat/chat-question-fields.tsx`, `src/components/chat/chat-question-pending.tsx`
 Verification: `src/components/chat/chat-question-pending.test.tsx`, `e2e/chat-chat-question.spec.ts`
