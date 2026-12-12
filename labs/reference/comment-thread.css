@@ -28,13 +28,12 @@
   gap: 8px;
 }
 
-/* The quote takes the row, leaving the status and Resolve beside it while they fit. */
+/* The quote takes the row, leaving the status and Resolve beside it while they fit. It
+   reads as the thread's title, in the card's own text color on the card's background. */
 .ui-comment-thread__quote {
   flex: 1 1 12rem;
   margin: 0;
-  padding: 2px 8px;
-  border-radius: var(--ref-radius-sm);
-  background: var(--ref-highlight);
+  padding: 2px 0;
   color: var(--ref-text);
   font-size: var(--ref-font-size-md);
 }
