@@ -363,6 +363,16 @@ describe('MediaViewer', () => {
     expect(screen.getByRole('img', { name: 'A stone bridge' })).toBeInTheDocument();
   });
 
+  it('UIC-MEDIA-VIEWER-4.2 hands downloads to the host only for items with a download URL', async () => {
+    const user = userEvent.setup();
+    const onDownload = vi.fn();
+    render(<Viewer onDownload={onDownload} />);
+    await user.click(screen.getByRole('button', { name: 'Download Harbour.jpg' }));
+    expect(onDownload).toHaveBeenCalledExactlyOnceWith('harbour');
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    expect(screen.queryByRole('button', { name: /Download/ })).not.toBeInTheDocument();
+  });
+
   it('UIC-MEDIA-VIEWER-4.2 offers a Download link for an item with a download URL', () => {
     const { rerender } = render(<Viewer />);
     const link = screen.getByRole('link', { name: 'Download Harbour.jpg' });

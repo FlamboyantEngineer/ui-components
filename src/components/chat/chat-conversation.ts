@@ -52,8 +52,8 @@ export interface ChatMessageData {
   replyTo?: string | undefined;
   /** The reactions, from the reader, other people and assistants. */
   reactions?: readonly ChatReaction[] | undefined;
-  /** The reader's rating of an assistant reply. */
-  feedback?: ChatFeedbackRating | undefined;
+  /** A controlled rating, null for none, or omitted for local feedback state. */
+  feedback?: ChatFeedbackRating | null | undefined;
   /** What the assistant is doing while the message streams, such as `Searching recipes…`. */
   statusText?: string | undefined;
 }

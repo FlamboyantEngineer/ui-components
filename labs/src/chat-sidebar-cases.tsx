@@ -150,10 +150,12 @@ function RecordsDemo() {
             conversationId={conversationId}
             title="Trip planner"
             getReference={getLabReference}
-            composerHandleRef={handle}
-            onDraftChange={onDraftChange}
-            onSend={({ text, tokens = [] }) => host.send(conversationId, text, tokens)}
-            onSendError={() => setStatus('Not sent: Service unavailable. The message is kept.')}
+            composer={{
+              composerHandleRef: handle,
+              onDraftChange,
+              onSend: ({ text, tokens = [] }) => host.send(conversationId, text, tokens),
+              onSendError: () => setStatus('Not sent: Service unavailable. The message is kept.'),
+            }}
           />
         </div>
       </Cluster>

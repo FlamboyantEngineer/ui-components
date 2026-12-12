@@ -1,7 +1,11 @@
 // The files the composer holds for the next message, uploaded through the host's `upload`.
 
 import { type AttachmentData, resolveAttachmentStatus } from '../attachment/attachment-model.js';
-import { type ChatEngineContext, patchState } from './chat-controller-state.js';
+import {
+  type ChatEngineContext,
+  type ChatUploadResult,
+  patchState,
+} from './chat-controller-state.js';
 
 /** Merges `patch` into the composer's attachment `id`, when it still holds it. */
 function patchAttachment(engine: ChatEngineContext, id: string, patch: Partial<AttachmentData>) {
@@ -21,7 +25,7 @@ function startUpload(engine: ChatEngineContext, id: string, file: File) {
     !isSettled && engine.uploads.get(id)?.controller === controller && !controller.signal.aborted;
   // A throw before `upload` returns its promise fails this file as a rejection would, and leaves
   // the rest of the batch to start.
-  new Promise<Partial<AttachmentData>>((resolve) => {
+  new Promise<ChatUploadResult>((resolve) => {
     resolve(
       upload(file, {
         signal: controller.signal,
@@ -35,7 +39,13 @@ function startUpload(engine: ChatEngineContext, id: string, file: File) {
       if (!isCurrent()) return;
       isSettled = true;
       engine.uploads.delete(id);
-      patchAttachment(engine, id, { ...data, id, status: 'complete', progress: undefined });
+      patchAttachment(engine, id, {
+        ...data,
+        id,
+        status: 'complete',
+        progress: undefined,
+        error: undefined,
+      });
     },
     // oxlint-disable-next-line anti-slop/no-unknown-parameters -- a promise's rejection reason can be any value; it is read into a message here.
     (error: unknown) => {
@@ -60,9 +70,17 @@ export function attachFiles(engine: ChatEngineContext, files: readonly File[]) {
       progress: 0,
     } satisfies AttachmentData,
   }));
-  const { attachments } = engine.store.get();
-  patchState(engine, { attachments: [...attachments, ...added.map((entry) => entry.attachment)] });
-  for (const { file, attachment } of added) startUpload(engine, attachment.id, file);
+  const { attachments, conversation } = engine.store.get();
+  const batch = [...attachments, ...added.map((entry) => entry.attachment)];
+  patchState(engine, { attachments: batch });
+  for (const { file, attachment } of added) {
+    // The host can reset or remove another file synchronously while starting an upload.
+    const current = engine.store.get();
+    if (current.conversation !== conversation) break;
+    if (current.attachments === batch || current.attachments.includes(attachment)) {
+      startUpload(engine, attachment.id, file);
+    }
+  }
 }
 
 /** Removes the attachment `id` from the composer, aborting its upload. */
@@ -117,12 +135,12 @@ export function takeUploadedFiles(
 
 /** A hidden Activity retains the composer, so the files must remain available to Retry. */
 export function interruptUploads(engine: ChatEngineContext) {
+  for (const { controller } of engine.uploads.values()) controller.abort();
   const { attachments } = engine.store.get();
   if (!attachments.some((entry) => entry.status === 'uploading')) return;
   patchState(engine, {
     attachments: attachments.map((entry) => {
       if (entry.status !== 'uploading') return entry;
-      engine.uploads.get(entry.id)?.controller.abort();
       return { ...entry, status: 'error', progress: undefined };
     }),
   });

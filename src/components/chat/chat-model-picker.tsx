@@ -62,7 +62,7 @@ export interface ChatModelPickerProps extends RefProps<HTMLButtonElement>, BaseP
   effort?: string | undefined;
   /** The effort at first, uncontrolled. Defaults to the model's default effort. */
   defaultEffort?: string | undefined;
-  /** Called with the id of the effort the reader chooses, or a model switch moves to. */
+  /** Reports an effort choice or a fallback after the host commits a controlled model change. */
   onEffortChange?: ((effort: string) => void) | undefined;
   /** Keeps the uncontrolled model and effort in the provider's storage under this key. */
   persistKey?: string | undefined;

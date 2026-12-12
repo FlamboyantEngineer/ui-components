@@ -9,6 +9,7 @@ import {
 import { useDetectedPlatform } from '../shortcut/shortcut.js';
 import { formatShortcutAccessibleText } from '../shortcut/shortcut-format.js';
 import type { ChatComposerOptions } from './chat-composer.js';
+import type { ChatSubmission } from './chat-submit.js';
 
 /** The effective submission mode and localized keyboard hint of the shown composer. */
 export interface ChatComposerHint {
@@ -25,7 +26,7 @@ export interface ChatComposerHint {
 export function useChatComposerHint(
   options: ChatComposerOptions,
   shortcuts: MessageComposerShortcuts | undefined,
-  action: ChatComposerHint['action'],
+  { action, onSubmit }: ChatSubmission,
 ): ChatComposerHint {
   const strings = useText(chatWidgetStrings, commonStrings);
   const platform = useDetectedPlatform();
@@ -35,7 +36,7 @@ export function useChatComposerHint(
     chord === undefined
       ? undefined
       : formatShortcutAccessibleText(chord, { platform, keyName: strings.shortcutKeyName });
-  const isBlocked = options.isDisabled || (isPending && !options.onQueueChange);
+  const isBlocked = !onSubmit || options.isDisabled || (isPending && !options.onQueueChange);
   const shortcut = isBlocked ? undefined : format(keys.submit[0]);
   return {
     action,

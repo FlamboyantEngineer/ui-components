@@ -17,7 +17,8 @@ export interface TranscriptNavigation {
   /** The focused message's key, or `null` once focus leaves the feed. */
   onActiveChange(key: string | null): void;
   /** Native Page Up or Page Down scrolling began from a message. */
-  onPage(): void;
+  onPage(source: HTMLElement): void;
+  cancelPaging: () => void;
   /** A second Escape, from a message, leaves the transcript. */
   onEscape?: (() => void) | undefined;
 }
@@ -51,6 +52,7 @@ function enterMessage(event: KeyboardEvent, owner: TranscriptOwner, nav: Transcr
 
 /** Keys pressed on a message itself. */
 function handleMessageKey(event: KeyboardEvent, owner: TranscriptOwner, nav: TranscriptNavigation) {
+  if (event.shiftKey && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) return;
   const move = resolveMove(event.key, owner.key, nav.messageKeys());
   if (move) {
     event.preventDefault();
@@ -64,7 +66,7 @@ function handleMessageKey(event: KeyboardEvent, owner: TranscriptOwner, nav: Tra
     event.stopPropagation();
     nav.onEscape();
   } else if (event.key === 'PageUp' || event.key === 'PageDown') {
-    nav.onPage();
+    nav.onPage(owner.element);
   }
 }
 
@@ -119,6 +121,7 @@ function resolveTabTarget(target: Element, controls: HTMLElement[], backwards: b
  * controls' own handlers, so a composite inside (a toolbar) counts as its one tab stop.
  */
 export function handleTranscriptTab(event: KeyboardEvent<HTMLElement>, nav: TranscriptNavigation) {
+  nav.cancelPaging();
   if (event.key !== 'Tab' || event.altKey || event.ctrlKey || event.metaKey) return;
   const target = event.target;
   if (!isElement(target)) return;

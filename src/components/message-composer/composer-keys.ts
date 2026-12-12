@@ -118,10 +118,13 @@ function resolveComposerKeys(
     const submit = pick(shortcuts?.send ?? defaultShortcuts.send);
     return { submit: submit.length === 0 && isCoarsePointer ? touchSend : submit, submitNow: [] };
   }
-  return {
-    submit: pick(shortcuts?.queue ?? defaultShortcuts.queue),
-    submitNow: pick(shortcuts?.sendNow ?? defaultShortcuts.sendNow),
-  };
+  const submit = pick(shortcuts?.queue ?? defaultShortcuts.queue);
+  // Queue wins a shared chord. Keep hints and key dispatch on the same platform-specific list.
+  const reserved = new Set(submit.map((chord) => formatAriaKeyShortcuts(chord)));
+  const submitNow = pick(shortcuts?.sendNow ?? defaultShortcuts.sendNow).filter(
+    (chord) => !reserved.has(formatAriaKeyShortcuts(chord)),
+  );
+  return { submit, submitNow };
 }
 
 /** The chords for the composer's state, on this device. */

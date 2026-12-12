@@ -112,7 +112,7 @@ Verification: `src/components/media-viewer/media-viewer.test.tsx`, `e2e/media-vi
 
 ### UIC-MEDIA-VIEWER-4.2 - Download
 
-An item with a `downloadUrl` shall offer a Download link in the header (`ui-media-viewer__download`, a `Link` with the `download` glyph named by the provider string `downloadFile`) that downloads it under the item's name. The link opens in a new tab (`target="_blank"`, with the Link's `noopener` and `noreferrer`): a browser ignores `download` for a file on another origin and follows the link, which would otherwise leave the page; a same-origin file still downloads.
+An item with a `downloadUrl` shall offer a Download button when `onDownload` is supplied. Pressing the button calls the handler with the currently shown item’s key. The button uses the same slot, glyph and accessible name as the link. Without `onDownload`, an item with a `downloadUrl` offers a Download link in the header (`ui-media-viewer__download`, a `Link` with the `download` glyph named by the provider string `downloadFile`) that downloads it under the item's name. The link opens in a new tab (`target="_blank"`, with the Link's `noopener` and `noreferrer`): a browser ignores `download` for a file on another origin and follows the link, which would otherwise leave the page; a same-origin file still downloads.
 
 Implementation: `src/components/media-viewer/media-viewer-parts.tsx`
 Verification: `src/components/media-viewer/media-viewer.test.tsx`, `e2e/media-viewer.spec.ts`
@@ -144,7 +144,7 @@ Verification: `src/components/media-viewer/media-viewer.test.tsx`
 | `ui-media-viewer__counter`         | slot  |                               | The position in the set.                                        |
 | `ui-media-viewer__zoom`            | slot  |                               | The zoom control (also `ui-zoom-control`).                      |
 | `ui-media-viewer__rotate`          | slot  |                               | The rotate button (also `ui-button`).                           |
-| `ui-media-viewer__download`        | slot  |                               | The Download link (also `ui-link`).                             |
+| `ui-media-viewer__download`        | slot  |                               | The Download link or button (`ui-link` or `ui-button`).         |
 | `ui-media-viewer__thumbnails`      | slot  |                               | The thumbnail strip.                                            |
 | `ui-media-viewer__thumbnail`       | slot  |                               | One thumbnail button (also `ui-button`).                        |
 | `ui-media-viewer__thumbnail-image` | slot  |                               | A thumbnail's image.                                            |

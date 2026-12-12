@@ -45,7 +45,11 @@ function capitalizeFirst(phrases: readonly string[], locale: string): string[] {
  * "Working…"; once the run ends it collapses to one line summing up what it did ("Edited files,
  * ran a command"), led by the glyph of its first kind of call. The reader's own choice wins over both.
  */
-export function ChatSteps({
+export function ChatSteps(props: ChatStepsProps) {
+  return <StepsDisclosure {...props} />;
+}
+
+export function StepsDisclosure({
   isRunning = false,
   title,
   durationMs,
@@ -53,7 +57,7 @@ export function ChatSteps({
   children,
   className,
   ...rest
-}: ChatStepsProps) {
+}: ChatStepsProps & { isExpansionManaged?: boolean }) {
   const strings = useText(chatActivityStrings);
   const { locale } = useLocale();
   const label = isRunning

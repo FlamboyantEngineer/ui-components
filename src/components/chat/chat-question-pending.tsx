@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect } from 'react';
 import { useText } from '../../core/provider.js';
 import { chatQuestionStrings, commonStrings } from '../../core/strings/index.js';
 import { readOwn } from '../../utils/read-own.js';
@@ -126,13 +127,20 @@ export function PendingQuestions(props: PendingQuestionsProps) {
     props.retainKey && `question-drafts:${props.retainKey}`,
     {},
   );
-  const [step, setStep] = useRetainedState(
+  const [activeId, setActiveId] = useRetainedState<string | undefined>(
     props.retainKey && `question-step:${props.retainKey}`,
-    0,
+    questions[0]?.id,
   );
   const keys = questions.map((item) => item.id);
+  const step = Math.max(0, activeId === undefined ? 0 : keys.indexOf(activeId));
   const current = questions[step];
-  const canAnswer = onSubmit !== undefined && running === null;
+  const currentId = current?.id;
+  // Keep the fallback active if a withdrawn question later returns.
+  useEffect(() => {
+    if (currentId !== activeId) setActiveId(currentId);
+  }, [activeId, currentId, setActiveId]);
+  const canSubmit = current !== undefined && onSubmit !== undefined;
+  const canAnswer = canSubmit && running === null;
   const isComplete = questions.every((item) => isQuestionAnswered(item, readOwn(drafts, item.id)));
   const isStepAnswered = current ? isQuestionAnswered(current, readOwn(drafts, current.id)) : true;
   const submit = () =>
@@ -141,18 +149,18 @@ export function PendingQuestions(props: PendingQuestionsProps) {
     <Questionnaire
       className={hooks.slotClass('form')}
       items={keys}
-      currentKey={current?.id}
-      onCurrentKeyChange={(key) => setStep(Math.max(keys.indexOf(key), 0))}
+      currentKey={currentId ?? ''}
+      onCurrentKeyChange={setActiveId}
       answers={toAnswered(questions, drafts)}
       isReadOnly={!canAnswer}
-      onSubmit={submit}
+      onSubmit={canAnswer ? submit : undefined}
     >
       <QuestionTabs
         questions={questions}
         drafts={drafts}
         step={step}
         answeredMark={answeredMark}
-        onSelect={setStep}
+        onSelect={setActiveId}
       >
         {questions.map((item) => (
           <QuestionItem
@@ -170,7 +178,7 @@ export function PendingQuestions(props: PendingQuestionsProps) {
         canStep={isStepAnswered || !onSubmit}
         isComplete={isComplete}
         running={running}
-        canSubmit={onSubmit !== undefined}
+        canSubmit={canSubmit}
         onDismiss={onDismiss}
       />
     </Questionnaire>

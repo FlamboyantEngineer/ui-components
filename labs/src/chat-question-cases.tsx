@@ -94,6 +94,21 @@ function RevisedCard() {
   );
 }
 
+function ChangingQuestions() {
+  const [questions, setQuestions] = useState([databaseQuestion, nameQuestion]);
+  return (
+    <div data-lab-demo="changing">
+      <Button onPress={() => setQuestions((items) => items.toReversed())}>Reverse questions</Button>
+      <Button onPress={() => setQuestions([databaseQuestion])}>Keep Database only</Button>
+      <Button onPress={() => setQuestions([])}>Withdraw all questions</Button>
+      <Button onPress={() => setQuestions([databaseQuestion, nameQuestion])}>
+        Restore questions
+      </Button>
+      <Recorded name="changing-card" questions={questions} />
+    </div>
+  );
+}
+
 function wait(milliseconds: number) {
   return new Promise((resolve) => {
     setTimeout(resolve, milliseconds);
@@ -309,6 +324,12 @@ export function ChatQuestionCases() {
         description="The host withdraws an option the reader may have chosen. Choose Croutons and another topping, then Withdraw Croutons: the card keeps the other choice and submits without the withdrawn one, and a draft left with no choice is no longer answered."
       >
         <RevisedCard />
+      </LabSection>
+      <LabSection
+        title="Changing questions"
+        description="Enter a name and reverse the questions. The same answer stays in view. Keep Database only to switch to the remaining question, or withdraw all questions to hide Submit."
+      >
+        <ChangingQuestions />
       </LabSection>
       <LabSection
         title="Interactive"

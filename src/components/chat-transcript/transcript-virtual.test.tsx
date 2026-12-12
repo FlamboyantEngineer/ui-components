@@ -1,7 +1,7 @@
 import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { Fragment } from 'react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import {
@@ -15,8 +15,11 @@ import {
 import {
   ChatDateSeparator,
   ChatMessage,
+  ChatSequenceTranscript,
   ChatTranscript,
   type ChatTranscriptProps,
+  ChatUnreadDivider,
+  groupChatMessages,
 } from './chat-transcript.js';
 
 beforeEach(() => {
@@ -78,7 +81,72 @@ function Days(props: ChatTranscriptProps) {
 
 const article = (id: string) => document.getElementById(id);
 
+const groupedHistory = (keys: string[]) => {
+  const sequence = groupChatMessages(
+    keys.map((id) => ({ id, createdAt: '2026-04-20T10:00:00Z' })),
+    { timeZone: 'UTC', firstUnreadId: '80' },
+  );
+  return (
+    <ChatSequenceTranscript
+      virtualized
+      sequence={sequence}
+      firstUnreadId="80"
+      renderItem={(item) =>
+        item.kind === 'message' ? (
+          <ChatMessage>Note {item.key}</ChatMessage>
+        ) : item.kind === 'unread' ? (
+          <ChatUnreadDivider />
+        ) : (
+          <ChatDateSeparator date={item.date} />
+        )
+      }
+    />
+  );
+};
+
 describe('ChatTranscript virtualized', () => {
+  it('UIC-CHAT-TRANSCRIPT-1.6 UIC-CHAT-TRANSCRIPT-3.6 opens a delayed history quietly with bounded mounts', () => {
+    const load = vi.fn();
+    const mounted = new Set<HTMLElement>();
+    const recordMount = (element: HTMLElement | null) => {
+      if (element) mounted.add(element);
+    };
+    const history = Array.from({ length: 150 }, (_, index) => (
+      <ChatMessage key={index} ref={recordMount}>
+        Note {index}
+      </ChatMessage>
+    ));
+    const { rerender } = render(
+      <ChatTranscript virtualized isLoadingInitial hasOlder onLoadOlder={load} />,
+    );
+    expect(load).not.toHaveBeenCalled();
+    rerender(<ChatTranscript virtualized>{history}</ChatTranscript>);
+    expect(mounted.size).toBeLessThan(40);
+    expect(distanceToBottom(getViewport())).toBe(0);
+    expect(screen.getByText('Note 149')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    rerender(
+      <ChatTranscript virtualized>
+        {history}
+        <ChatMessage id="reply">Reply</ChatMessage>
+      </ChatTranscript>,
+    );
+    expect(screen.getByRole('status')).toHaveTextContent(/^New message: Reply$/);
+  });
+
+  it('UIC-CHAT-TRANSCRIPT-1.6 UIC-CHAT-TRANSCRIPT-3.6 counts a message even when it takes the divider’s previous key', () => {
+    const ids = Array.from({ length: 100 }, (_, index) => String(index));
+    const { rerender } = render(groupedHistory(ids));
+    expect(screen.getByRole('button', { name: 'Jump' })).toHaveAccessibleDescription('20 unread');
+    rerender(groupedHistory([...ids, 'unread']));
+    expect(screen.getByRole('status')).toHaveTextContent(/^New message: Note unread$/);
+    expect(screen.getByRole('button', { name: 'Jump' })).toHaveAccessibleDescription('21 unread');
+    expect(screen.getByText('Note unread').closest('article')).toHaveAttribute(
+      'data-message-id',
+      'unread',
+    );
+  });
+
   it('UIC-CHAT-TRANSCRIPT-1.6 keeps the reader in place when a shown transcript turns virtualized', () => {
     const { rerender } = render(<LongHistory last={150} virtualized={false} />);
     const viewport = getViewport();

@@ -152,3 +152,59 @@ describe('ChatQuestion tabs', () => {
     );
   });
 });
+
+it('UIC-CHAT-33.1 UIC-CHAT-33.2 follows question ids on reorder and recovers when the active question leaves', async () => {
+  const user = userEvent.setup();
+  const onSubmit = vi.fn();
+  const card = (questions: typeof three) => (
+    <ChatQuestion id="ask" questions={questions} status="pending" onSubmit={onSubmit} />
+  );
+  const { rerender } = render(card([databaseQuestion, nameQuestion]));
+  await user.click(screen.getByRole('radio', { name: 'SQLite' }));
+  await user.click(tab('Question 2'));
+  const field = screen.getByRole('textbox', { name: nameQuestion.question });
+  await user.type(field, 'Notes');
+  rerender(card([nameQuestion, databaseQuestion]));
+  expect(field).toHaveFocus();
+  expect(field).toHaveValue('Notes');
+  expect(tab('Question 1')).toHaveAttribute('aria-selected', 'true');
+  expect(screen.getByText('1/2')).toBeVisible();
+  rerender(card([databaseQuestion]));
+  expect(tab('Database')).toHaveFocus();
+  expect(screen.getByText('1/1')).toBeVisible();
+  expect(screen.getByRole('radio', { name: 'SQLite' })).toBeChecked();
+  await user.click(screen.getByRole('button', { name: 'Submit' }));
+  expect(onSubmit).toHaveBeenCalledExactlyOnceWith([
+    { questionId: 'database', optionIds: ['sqlite'] },
+  ]);
+  rerender(card([nameQuestion, databaseQuestion]));
+  expect(tab('Database')).toHaveAttribute('aria-selected', 'true');
+  expect(screen.getByText('2/2')).toBeVisible();
+});
+
+it('UIC-CHAT-32.2 UIC-CHAT-33.1 hides the tabs and prevents empty submissions while questions are withdrawn', async () => {
+  const user = userEvent.setup();
+  const onSubmit = vi.fn();
+  const onDismiss = vi.fn();
+  const card = (questions: typeof three) => (
+    <ChatQuestion
+      id="ask"
+      questions={questions}
+      status="pending"
+      onSubmit={onSubmit}
+      onDismiss={onDismiss}
+    />
+  );
+  const { rerender } = render(card([nameQuestion]));
+  await user.type(screen.getByRole('textbox', { name: nameQuestion.question }), 'Notes');
+  rerender(card([]));
+  expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Submit' })).not.toBeInTheDocument();
+  const dismiss = screen.getByRole('button', { name: 'Dismiss' });
+  expect(dismiss).toHaveFocus();
+  await user.click(dismiss);
+  expect(onDismiss).toHaveBeenCalledTimes(1);
+  expect(onSubmit).not.toHaveBeenCalled();
+  rerender(card([nameQuestion]));
+  expect(screen.getByRole('textbox', { name: nameQuestion.question })).toHaveValue('Notes');
+});

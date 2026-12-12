@@ -83,17 +83,24 @@ function isFileAttachment(props: AttachmentProps): props is AttachmentFileProps 
  * link once complete; and a remove button for the composer. Its kind, status and display are hooks.
  */
 export function Attachment(props: AttachmentProps) {
-  return isFileAttachment(props) ? <AttachmentFile {...props} /> : <AttachmentFrame {...props} />;
+  const file = isFileAttachment(props);
+  const thumbnail = useThumbnail(file ? getAttachmentImage(props) : undefined);
+  return file ? (
+    <AttachmentFile {...props} thumbnail={thumbnail} />
+  ) : (
+    <AttachmentFrame {...props} />
+  );
 }
 
-function AttachmentFile({
+/** A list owns its thumbnails so the file chips and gallery always agree. */
+export function AttachmentFile({
   ref,
   id,
   name,
   mediaType,
   size,
   url,
-  thumbnailUrl,
+  thumbnail,
   width,
   height,
   status: givenStatus,
@@ -105,7 +112,7 @@ function AttachmentFile({
   onDownload,
   className,
   ...rest
-}: AttachmentFileProps) {
+}: AttachmentFileProps & { thumbnail: ReturnType<typeof useThumbnail> }) {
   const strings = useText(attachmentStrings);
   const { locale } = useLocale();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -113,7 +120,6 @@ function AttachmentFile({
   const removeRef = useRef<HTMLElement>(null);
   const kind = getAttachmentKind(mediaType, name);
   const status = resolveAttachmentStatus({ status: givenStatus, error });
-  const thumbnail = useThumbnail(getAttachmentImage({ mediaType, name, url, thumbnailUrl }));
   const recordRetry = useRetryFocus(status, rootRef, removeRef);
   const download = status === 'complete' ? toAttachmentUrl(url) : undefined;
   const display = thumbnail.src ? 'thumbnail' : 'chip';

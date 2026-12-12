@@ -80,6 +80,18 @@ const shown = (lines: Line[], mode: 'visible' | 'hidden' = 'visible') => (
   </Activity>
 );
 
+const interactiveReply = (
+  status: ChatMessageProps['status'],
+  summary?: string,
+  waiting = false,
+) => (
+  <ChatTranscript virtualized>
+    <ChatMessage id="reply" status={status} summary={summary} isAwaitingResponse={waiting}>
+      <button type="button">Approve</button>
+    </ChatMessage>
+  </ChatTranscript>
+);
+
 describe('ChatTranscript announcements', () => {
   it('UIC-CHAT-TRANSCRIPT-1.6 UIC-CHAT-TRANSCRIPT-3.6 announces every received arrival once after a batch releases', () => {
     const lines = [
@@ -178,6 +190,47 @@ describe('ChatTranscript announcements', () => {
         vi.advanceTimersByTime(2000);
       });
       expect(announcer()).toHaveTextContent(new RegExp(`^${expected}$`));
+    },
+  );
+
+  it('UIC-CHAT-TRANSCRIPT-2.2 UIC-CHAT-TRANSCRIPT-3.6 keeps an interactive request open until the answer arrives', () => {
+    const { rerender } = render(<ChatTranscript virtualized />);
+    rerender(interactiveReply('streaming'));
+    expect(screen.getByRole('article')).toHaveAttribute('aria-busy', 'true');
+    rerender(interactiveReply('streaming', 'Check departures?', true));
+    expect(screen.getByRole('article')).not.toHaveAttribute('aria-busy');
+    expect(screen.getByRole('article')).toHaveAttribute('data-status', 'complete');
+    expect(announcer()).toHaveTextContent(/^Check departures\?$/);
+    rerender(interactiveReply('streaming'));
+    expect(screen.getByRole('article')).toHaveAttribute('aria-busy', 'true');
+    rerender(interactiveReply('complete', 'The next ferry leaves at noon.'));
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(announcer()).toHaveTextContent(/^New message: The next ferry leaves at noon\.$/);
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(announcer()).toHaveTextContent(/^New message: The next ferry leaves at noon\.$/);
+  });
+
+  it.each([false, true])(
+    'UIC-CHAT-TRANSCRIPT-3.6 gives errors priority over default completion (streamed=%s)',
+    (streamed) => {
+      const { rerender } = render(<Conversation lines={history} />);
+      const line = arrival(1);
+      if (streamed)
+        rerender(<Conversation lines={[...history, { ...line, status: 'streaming' }]} />);
+      const failure = { ...line, error: 'No connection.' };
+      rerender(<Conversation lines={[...history, failure]} />);
+      expect(announcer()).toHaveTextContent(/^No connection\.$/);
+      expect(screen.getByText(line.text)).toBeInTheDocument();
+      act(() => {
+        vi.advanceTimersByTime(1000);
+      });
+      expect(announcer()).toHaveTextContent(/^No connection\.$/);
+      rerender(<Conversation lines={[...history, failure, arrival(2)]} />);
+      expect(announcer()).toHaveTextContent(/^New message: Reply 2$/);
     },
   );
 

@@ -1,42 +1,37 @@
 'use client';
 
 import { type ReactNode, useMemo } from 'react';
-import { useTimeZone } from '../../core/clock.js';
 import type { AriaLabellingProps } from '../../core/events.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { chatMessageStrings } from '../../core/strings/index.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
-import { readOwn } from '../../utils/read-own.js';
 import { RetainedStateContext, useRetainedStateScope } from '../../utils/use-retained-state.js';
 import {
-  ChatDateSeparator,
-  ChatTranscript,
+  ChatSequenceTranscript,
   type ChatTranscriptProps,
   type ChatTranscriptScrollMode,
   ChatTypingIndicator,
-  ChatUnreadDivider,
-  groupChatMessages,
 } from '../chat-transcript/chat-transcript.js';
 import { TextMatchProvider } from '../text-match/text-match.js';
-import { ChatComposer, type ChatComposerOptions } from './chat-composer.js';
+import { ChatComposer } from './chat-composer.js';
 import { ChatHeader } from './chat-header.js';
 import { chatHooks as hooks } from './chat-hooks.js';
 import { type ChatMessageDisplayOptions, useMessageDisplay } from './chat-message-display.js';
-import { type ChatMessageContext, ChatMessageView } from './chat-message-view.js';
 import {
   type ChatParticipantIndex,
   findStatusText,
   indexParticipants,
-  listReaders,
   listTypingNames,
 } from './chat-model.js';
 import type { ChatMessageData, ChatParticipant } from './chat-parts.js';
 import { type ChatPreset, useChatPreset } from './chat-preset.js';
 import { ChatSearchBar, ChatSearchToggle, useChatSearch } from './chat-search.js';
-import { type ChatState, useChatState } from './use-chat-state.js';
+import { useSequence } from './use-chat-sequence.js';
+import { useChatState } from './use-chat-state.js';
 import { type ChatMessageOptions, useMessageContext } from './use-message-context.js';
 
+export type { ChatComposerConfig } from './chat-composer.js';
 export type {
   ChatComposerContent,
   ChatComposerEditResult,
@@ -57,7 +52,6 @@ export interface ChatProps
     RefProps<HTMLDivElement>,
     BaseProps,
     AriaLabellingProps,
-    ChatComposerOptions,
     ChatMessageOptions,
     ChatMessageDisplayOptions,
     Pick<
@@ -69,6 +63,7 @@ export interface ChatProps
       | 'onLoadOlder'
       | 'hasOlder'
       | 'isLoadingOlder'
+      | 'isLoadingInitial'
       | 'firstUnreadId'
       | 'onRead'
     > {
@@ -79,6 +74,10 @@ export interface ChatProps
    * option is the host's.
    */
   preset?: ChatPreset | undefined;
+  /** Replaces transient state even when a new history reuses the conversation and message IDs. */
+  sessionKey?: string | undefined;
+  /** Restrict Retry to failed messages the host can retry now. */
+  canRetry?: ((message: ChatMessageData) => boolean) | undefined;
   /** The conversation, oldest first. */
   messages: readonly ChatMessageData[];
   /**
@@ -118,56 +117,10 @@ export interface ChatProps
 interface ChatModel {
   props: ChatProps;
   participants: ChatParticipantIndex;
-  context: ChatMessageContext;
-}
-
-/** The transcript's children: date separators, the unread divider and the messages. */
-function useSequence(
-  {
-    props,
-    context,
-    display,
-  }: Omit<ChatModel, 'participants'> & { display: ChatMessageDisplayOptions },
-  expanded: ChatState['expanded'],
-) {
-  const { messages, firstUnreadId, readPositions, currentUserId, groupGap } = props;
-  const { participants } = context;
-  const timeZone = useTimeZone();
-  const { renderPart, getReference, toolRenderers, getNow } = props;
-  const rendering = { renderPart, getReference, toolRenderers, getNow };
-  const items = useMemo(
-    () => groupChatMessages(messages, { firstUnreadId, timeZone, maxGap: groupGap }),
-    [messages, firstUnreadId, timeZone, groupGap],
-  );
-  const byId = useMemo(() => new Map(messages.map((message) => [message.id, message])), [messages]);
-  const readers = useMemo(
-    () => listReaders(readPositions, participants, currentUserId),
-    [readPositions, participants, currentUserId],
-  );
-  return items.map((item) => {
-    if (item.kind === 'date') {
-      return <ChatDateSeparator key={item.key} date={item.date} getNow={getNow} />;
-    }
-    if (item.kind === 'unread') return <ChatUnreadDivider key={item.key} />;
-    const { message } = item;
-    return (
-      <ChatMessageView
-        key={item.key}
-        message={message}
-        groupPosition={item.groupPosition}
-        quoted={message.replyTo === undefined ? undefined : byId.get(message.replyTo)}
-        readers={readers.get(message.id)}
-        expandedParts={readOwn(expanded, message.id)}
-        context={context}
-        rendering={rendering}
-        display={display}
-      />
-    );
-  });
 }
 
 /** Who is typing, below the transcript. */
-function ChatTyping({ props, participants }: Omit<ChatModel, 'context'>) {
+function ChatTyping({ props, participants }: ChatModel) {
   return (
     <ChatTypingIndicator
       className={hooks.slotClass('typing')}
@@ -176,36 +129,50 @@ function ChatTyping({ props, participants }: Omit<ChatModel, 'context'>) {
   );
 }
 
-/** The header's line: who is typing, else what the assistant is doing. */
-function useHeaderStatus({ props, participants }: Omit<ChatModel, 'context'>) {
+/** The header status gives typing participants precedence over the assistant's activity. */
+function ConversationHeader({
+  props,
+  participants,
+  search,
+}: ChatModel & { search: ReturnType<typeof useChatSearch> }) {
   const strings = useText(chatMessageStrings);
   const typing = listTypingNames(props.typingIds, participants, props.currentUserId);
-  return typing.length > 0 ? strings.chatTyping(typing) : findStatusText(props.messages);
+  const status = typing.length > 0 ? strings.chatTyping(typing) : findStatusText(props.messages);
+  return (
+    <ChatHeader
+      title={props.title ?? ''}
+      participants={props.participants.filter(
+        (participant) => participant.id !== props.currentUserId,
+      )}
+      showIdentity={props.showHeaderIdentity}
+      status={status}
+      actions={
+        <>
+          {props.showSearch ? <ChatSearchToggle search={search} /> : null}
+          {props.headerActions}
+        </>
+      }
+    />
+  );
 }
 
-/**
- * A whole conversation from the host's messages and callbacks: an optional header with the
- * participants, search and the host's controls; the transcript with date separators, grouping, the
- * unread divider, read receipts and each message's parts and commands, and in a reply that streams
- * what the assistant is thinking or doing; who is typing; the queue of follow-ups; the rich
- * composer, with an optional model picker among its tools; and an optional disclaimer under it. It serves assistant chats (streaming, tool calls, approvals, questions)
- * and chats between people alike, and holds no conversation state of its own: spread a
- * `useChatController`'s `props` into it, or pass your own.
- */
-export function Chat(input: ChatProps) {
+/** A conversation from host-supplied messages and actions or a controller’s props. */
+export function Chat(props: ChatProps) {
+  return <ChatSession key={props.sessionKey} {...props} />;
+}
+
+function ChatSession(input: ChatProps) {
   const { props, isAssistantChat } = useChatPreset(input);
   const { ref } = props;
   const { messages, participants: list, currentUserId, className, id } = props;
   const participants = useMemo(() => indexParticipants(list), [list]);
   const state = useChatState(props.conversationId);
   const retained = useRetainedStateScope(props.conversationId);
-  const search = useChatSearch(messages, props.isTranscriptInert);
+  const search = useChatSearch(props);
   const context = useMessageContext(props, state, { participants, isAssistantChat });
   const display = useMessageDisplay(props);
-  const sequence = useSequence({ props, context, display }, state.expanded);
-  const headerStatus = useHeaderStatus({ props, participants });
+  const { sequence, renderItem, byId } = useSequence({ props, context, display }, state.expanded);
   const showHeader = Boolean(props.title || props.headerActions || props.showSearch);
-  const others = list.filter((participant) => participant.id !== currentUserId);
   const {
     'aria-label': ariaLabel,
     'aria-labelledby': labelledBy,
@@ -215,23 +182,15 @@ export function Chat(input: ChatProps) {
   return (
     <div ref={ref} id={id} {...hooks.root({ className, props })}>
       {showHeader ? (
-        <ChatHeader
-          title={props.title ?? ''}
-          participants={others}
-          showIdentity={props.showHeaderIdentity}
-          status={headerStatus}
-          actions={
-            <>
-              {props.showSearch ? <ChatSearchToggle search={search} /> : null}
-              {props.headerActions}
-            </>
-          }
-        />
+        <ConversationHeader props={props} participants={participants} search={search} />
       ) : null}
       <ChatSearchBar search={search} />
       <RetainedStateContext value={retained}>
         <TextMatchProvider query={search.query} ignoreAccents>
-          <ChatTranscript
+          <ChatSequenceTranscript
+            sequence={sequence}
+            renderItem={renderItem}
+            isLoadingInitial={props.isLoadingInitial}
             conversationId={props.conversationId}
             className={hooks.slotClass('transcript')}
             aria-label={ariaLabel ?? (labelledBy ? undefined : props.title || undefined)}
@@ -243,7 +202,7 @@ export function Chat(input: ChatProps) {
             isTranscriptInert={props.isTranscriptInert}
             presentation={props.presentation}
             scrollMode={props.scrollMode ?? (isAssistantChat ? 'anchor' : 'follow')}
-            onEscape={props.onSend ? () => state.composerRef.current?.focus() : undefined}
+            onEscape={props.composer ? () => state.composerRef.current?.focus() : undefined}
             onLoadOlder={props.onLoadOlder}
             hasOlder={props.hasOlder}
             isLoadingOlder={props.isLoadingOlder}
@@ -251,14 +210,17 @@ export function Chat(input: ChatProps) {
             firstUnreadId={props.firstUnreadId}
             onRead={props.onRead}
             virtualized={props.virtualized ?? true}
-          >
-            {sequence}
-          </ChatTranscript>
+          />
         </TextMatchProvider>
       </RetainedStateContext>
       <ChatTyping props={props} participants={participants} />
       <ChatComposer
-        options={props}
+        byId={byId}
+        options={{
+          ...props.composer,
+          conversationId: props.conversationId,
+          getReference: props.getReference,
+        }}
         state={state}
         messages={messages}
         participants={participants}

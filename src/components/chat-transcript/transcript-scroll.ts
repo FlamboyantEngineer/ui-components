@@ -1,7 +1,6 @@
 import {
   findFirstVisible,
   isAtBottom,
-  readDistanceToBottom,
   readOffset,
   readViewportPadding,
   resolveReveal,
@@ -114,13 +113,14 @@ function fitSpacer(
 function resolveHold(
   sources: ScrollKeeperSources,
   viewport: HTMLElement,
-  { anchorKey, current }: { anchorKey: string | null; current: TranscriptHold },
+  { anchorKey, hold, known }: KeeperPosition,
 ): TranscriptHold {
   const element = anchorKey === null ? null : sources.element(anchorKey);
-  const isAtEnd = isAtBottom(viewport);
+  const isAtEnd = followsBottom(viewport, known);
   const isAtAnchor =
-    element !== null && Math.abs(resolveTopAlignment(element, viewport) - viewport.scrollTop) <= 1;
-  if (isAtAnchor && (current === 'anchor' || !isAtEnd)) return 'anchor';
+    element !== null &&
+    Math.abs(resolveTopAlignment(element, viewport) - viewport.scrollTop) < ownScrollTolerance;
+  if (isAtAnchor && (hold === 'anchor' || !isAtEnd)) return 'anchor';
   return isAtEnd ? 'bottom' : 'free';
 }
 
@@ -174,6 +174,25 @@ function remember(position: KeeperPosition, viewport: HTMLElement) {
   position.knownHeight = viewport.clientHeight;
 }
 
+/** A rounded endpoint can still be the bottom. Moving up from it deliberately releases the hold. */
+function followsBottom(viewport: HTMLElement, known: number | null) {
+  if (known !== null && known - viewport.scrollTop >= ownScrollTolerance) {
+    return isClamped(viewport, known);
+  }
+  return isAtBottom(viewport);
+}
+
+/**
+ * Whether a view held at the bottom only lost the last pixel of its range to layout: content
+ * that shrinks by a fraction of a pixel lowers the furthest scroll position without changing the
+ * rounded `scrollHeight`, so `isClamped` cannot see it. A reader's own step arrives with its scroll
+ * event, which `scrolled` reads back instead.
+ */
+function isRoundedEndShift(position: KeeperPosition, viewport: HTMLElement, known: number) {
+  const drop = known - viewport.scrollTop;
+  return position.hold === 'bottom' && drop > 0 && drop <= 1 && isAtBottom(viewport);
+}
+
 function classifyPosition(
   position: KeeperPosition,
   sources: ScrollKeeperSources,
@@ -182,10 +201,10 @@ function classifyPosition(
   const viewport = sources.viewport();
   if (!viewport) return;
   position.hold = canFollowLiveEnd
-    ? canFollowLiveEnd() && readDistanceToBottom(viewport) < ownScrollTolerance
+    ? canFollowLiveEnd() && followsBottom(viewport, position.known)
       ? 'bottom'
       : 'free'
-    : resolveHold(sources, viewport, { anchorKey: position.anchorKey, current: position.hold });
+    : resolveHold(sources, viewport, position);
   position.snapshot = readSnapshot(sources, viewport);
   remember(position, viewport);
 }
@@ -220,7 +239,8 @@ function settlePosition(
   if (
     known !== null &&
     Math.abs(viewport.scrollTop - known) >= ownScrollTolerance &&
-    !isClamped(viewport, known)
+    !isClamped(viewport, known) &&
+    !isRoundedEndShift(position, viewport, known)
   ) {
     classifyPosition(position, sources, canFollowLiveEnd);
   }

@@ -1,8 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { article, renderChat } from '../../../test/chat-fixtures.js';
+import { article, renderChat, type TestChatProps } from '../../../test/chat-fixtures.js';
 import { installEditorDom } from '../../../test/rich-text-fixtures.js';
-import type { ChatProps } from './chat.js';
 
 // The browser reports macOS before anything detects the platform, which is detected once per page.
 Object.defineProperty(navigator, 'platform', { value: 'MacIntel', configurable: true });
@@ -33,7 +32,7 @@ describe('Chat shortcuts on macOS', () => {
 
   it('UIC-CHAT-3.15 uses Command on macOS and the save mode while editing', async () => {
     const placeholder = vi.fn(
-      (hint: Parameters<Exclude<ChatProps['placeholder'], string | undefined>>[0]) => hint.text,
+      (hint: Parameters<Exclude<TestChatProps['placeholder'], string | undefined>>[0]) => hint.text,
     );
     const { user } = renderChat({ sendsWithModifier: true, placeholder });
     expect(box().querySelector('[data-placeholder]')).toHaveAttribute(

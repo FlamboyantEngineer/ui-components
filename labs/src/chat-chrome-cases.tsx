@@ -48,7 +48,7 @@ const conversations: LabConversation[] = [
   {
     id: 'chrome-team',
     title: 'Weekend team',
-    participants: [reader, ana, ben, mia],
+    participants: [reader, ana, { ...ben, statusLabel: undefined }, mia],
     messages: [
       textMessage({
         id: 'chrome-team-1',
@@ -116,7 +116,7 @@ function ConversationChat({ conversation }: { conversation: LabConversation }) {
       participants={conversation.participants}
       currentUserId={readerId}
       conversationId={conversation.id}
-      title={conversation.title}
+      title={conversation.id === 'chrome-ben' ? undefined : conversation.title}
       getNow={getLabNow}
       showSearch
       allowsCopy
@@ -171,7 +171,7 @@ export function ChatChromeCases() {
   return (
     <LabSection
       title="Header, search and conversation list"
-      description="Copy a message with the built-in action. Check route suspends the transcript while you can still mute the conversation, type or stop the check. The search marks the matches in the messages and steps through them. The ChatList beside the chat switches conversations; each keeps its own draft in the composer."
+      description="Search for wind, then switch conversations to clear the search and restore the other draft. Ben’s conversation keeps the search and header controls without a title. Open the team avatars to see each person’s presence. Check route pauses the transcript while you can still mute, type or stop the check."
     >
       <ChromeDemo />
     </LabSection>

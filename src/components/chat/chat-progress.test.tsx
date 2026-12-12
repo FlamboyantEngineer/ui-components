@@ -1,11 +1,10 @@
 import { act, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { article, renderChat } from '../../../test/chat-fixtures.js';
+import { article, renderChat, type TestChatProps } from '../../../test/chat-fixtures.js';
 import { deferred } from '../../../test/deferred.js';
 import { htmlElement } from '../../../test/elements.js';
 import { installEditorDom } from '../../../test/rich-text-fixtures.js';
-import type { ChatProps } from './chat.js';
 
 installEditorDom();
 
@@ -21,7 +20,7 @@ const box = () => screen.getByRole('textbox', { name: 'Message' });
 const line = () => htmlElement(document.querySelector('.ui-chat__progress'));
 const action = () => htmlElement(document.querySelector('.ui-message-composer__action'));
 
-function setup(props: Partial<ChatProps>) {
+function setup(props: TestChatProps) {
   const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
   const view = renderChat(props);
   return { ...view, user };
@@ -141,7 +140,7 @@ describe('Chat progress', () => {
   it('UIC-CHAT-3.4 leaves out the messages still being removed from the next queue', async () => {
     const removals = [deferred(), deferred()];
     const onQueueChange = vi
-      .fn<NonNullable<ChatProps['onQueueChange']>>()
+      .fn<NonNullable<TestChatProps['onQueueChange']>>()
       .mockReturnValueOnce(removals[0]?.promise)
       .mockReturnValueOnce(removals[1]?.promise);
     const queue = [
@@ -191,7 +190,7 @@ describe('Chat progress', () => {
     const removal = deferred();
     const onSendError = vi.fn();
     const onQueueChange = vi
-      .fn<NonNullable<ChatProps['onQueueChange']>>()
+      .fn<NonNullable<TestChatProps['onQueueChange']>>()
       .mockReturnValueOnce(removal.promise);
     const queue = [
       { id: 'a', text: 'First' },

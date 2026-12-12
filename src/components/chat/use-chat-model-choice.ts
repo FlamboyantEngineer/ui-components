@@ -1,5 +1,6 @@
 'use client';
 
+import { useLayoutEffect, useRef } from 'react';
 import { usePersistentState } from '../../core/provider.js';
 import { createJsonCodec } from '../../utils/json-codec.js';
 import type {
@@ -106,25 +107,63 @@ export function useChatModelChoice(props: ChatModelPickerProps): ChatModelChoice
     ]) ?? modelEfforts[0];
   const current = effort?.id ?? held;
   const store = (patch: StoredChoice) => setStored((choice) => ({ ...choice, ...patch }));
-  const setEffort = (id: string) => {
+  const setEffort = (id: string, previous: string | undefined) => {
     if (props.effort === undefined) store({ effort: id });
-    if (id !== current) onEffortChange?.(id);
+    if (id !== previous) onEffortChange?.(id);
   };
+  const moveEffort = (next: ChatModelOption, previous: string | undefined) => {
+    const available = listModelEfforts(next, efforts);
+    const kept = findFirst(available, [previous, next.defaultEffort]) ?? available[0];
+    if (kept) setEffort(kept.id, previous);
+  };
+  // A controlled model is only a request. Wait for the host to commit it and discard requests
+  // superseded by another model, an explicit effort change or a new storage owner.
+  const requested = useRef<{
+    from: string;
+    to: string;
+    previous: string | undefined;
+    controlledEffort: string | undefined;
+    owner: typeof setStored;
+  } | null>(null);
+  useLayoutEffect(() => {
+    const request = requested.current;
+    if (!request) return;
+    if (request.owner !== setStored || request.controlledEffort !== props.effort) {
+      requested.current = null;
+      return;
+    }
+    if (props.model === request.from) return;
+    requested.current = null;
+    if (props.model === request.to && model?.id === request.to) moveEffort(model, request.previous);
+  });
   return {
     model,
     efforts: modelEfforts,
     effort,
     chooseModel(id) {
       const next = models.find((entry) => entry.id === id);
-      if (!next || next.isDisabled || id === model?.id) return;
-      if (props.model === undefined) store({ model: id });
+      if (!next || next.isDisabled) return;
+      requested.current = null;
+      if (id === model?.id) return;
+      if (props.model !== undefined) {
+        requested.current = {
+          from: props.model,
+          to: id,
+          previous: current,
+          controlledEffort: props.effort,
+          owner: setStored,
+        };
+        onModelChange?.(id);
+        return;
+      }
+      store({ model: id });
       onModelChange?.(id);
-      const nextEfforts = listModelEfforts(next, efforts);
-      const kept = findFirst(nextEfforts, [current, next.defaultEffort]) ?? nextEfforts[0];
-      if (kept) setEffort(kept.id);
+      moveEffort(next, current);
     },
     chooseEffort(id) {
-      if (modelEfforts.some((entry) => entry.id === id)) setEffort(id);
+      if (!modelEfforts.some((entry) => entry.id === id)) return;
+      requested.current = null;
+      setEffort(id, current);
     },
   };
 }

@@ -337,13 +337,66 @@ describe('ChatModelPicker', () => {
     });
     await choose(user, /^Deep/);
     expect(onModelChange).toHaveBeenCalledExactlyOnceWith('deep');
-    expect(onEffortChange).toHaveBeenCalledExactlyOnceWith('high');
+    expect(onEffortChange).not.toHaveBeenCalled();
     expect(trigger()).toHaveAccessibleName('Model: Balanced, Low effort');
-    rerender(<ChatModelPicker models={models} efforts={efforts} model="deep" effort="low" />);
+    rerender(
+      <ChatModelPicker
+        models={models}
+        efforts={efforts}
+        model="deep"
+        effort="low"
+        onEffortChange={onEffortChange}
+      />,
+    );
     // Deep does not take the controlled effort, so it shows its own default.
     expect(trigger()).toHaveAccessibleName('Model: Deep, High effort');
+    expect(onEffortChange).toHaveBeenCalledExactlyOnceWith('high');
     rerender(<ChatModelPicker models={models} efforts={efforts} model="max" />);
     expect(trigger()).toHaveAccessibleName('Model: Max, Low effort');
+  });
+
+  it('UIC-CHAT-24.2 UIC-CHAT-24.3 saves and reports a fallback only after the host accepts the requested model', async () => {
+    const storage = createMemoryStorage();
+    const user = userEvent.setup();
+    const onModelChange = vi.fn();
+    const onEffortChange = vi.fn();
+    const pickerFor = (model: string) => (
+      <UiProvider storage={storage}>
+        <ChatModelPicker
+          models={models}
+          efforts={efforts}
+          model={model}
+          defaultEffort="low"
+          persistKey="composer-model"
+          onModelChange={onModelChange}
+          onEffortChange={onEffortChange}
+        />
+      </UiProvider>
+    );
+    const { rerender } = render(pickerFor('balanced'));
+    await choose(user, /^Deep/);
+    rerender(pickerFor('balanced'));
+    expect(onModelChange).toHaveBeenCalledExactlyOnceWith('deep');
+    expect(trigger()).toHaveAccessibleName('Model: Balanced, Low effort');
+    expect(storage.getItem('composer-model')).toBeNull();
+    expect(onEffortChange).not.toHaveBeenCalled();
+    rerender(pickerFor('deep'));
+    expect(trigger()).toHaveAccessibleName('Model: Deep, High effort');
+    expect(JSON.parse(storage.getItem('composer-model') ?? '')).toEqual({ effort: 'high' });
+    rerender(pickerFor('deep'));
+    expect(onEffortChange).toHaveBeenCalledExactlyOnceWith('high');
+  });
+
+  it('UIC-CHAT-24.2 discards a pending fallback when the host selects a different model', async () => {
+    const { user, onEffortChange, rerender } = renderPicker({
+      model: 'balanced',
+      defaultEffort: 'low',
+    });
+    await choose(user, /^Deep/);
+    const props = { models, efforts, defaultEffort: 'low', onEffortChange };
+    rerender(<ChatModelPicker {...props} model="swift" />);
+    rerender(<ChatModelPicker {...props} model="deep" />);
+    expect(onEffortChange).not.toHaveBeenCalled();
   });
 
   it('UIC-CHAT-24.3 keeps the uncontrolled choice in the provider storage', async () => {

@@ -27,7 +27,7 @@ import {
 } from './transcript-commit.js';
 import type { TranscriptOrder } from './transcript-heights.js';
 import {
-  collectTranscriptItems,
+  collectTranscriptKeys,
   diffTranscriptKeys,
   type TranscriptChange,
   type TranscriptItem,
@@ -39,7 +39,6 @@ import {
   createTranscriptRuntime,
   findLastMessageKey,
   isTranscriptMessage,
-  listMessageKeys,
   publishView,
   refreshMounted,
   resetConversation,
@@ -48,19 +47,30 @@ import {
   type TranscriptSettings,
   type TranscriptUi,
 } from './transcript-runtime.js';
-import { focusAfterPaging, noteSeen, syncWithScroll } from './transcript-sync.js';
+import {
+  beginPaging,
+  cancelPaging,
+  focusAfterPaging,
+  noteSeen,
+  syncWithScroll,
+} from './transcript-sync.js';
 import { resolveTailRange, selectMounted, type WindowRange } from './transcript-window.js';
 
 /** The transcript's props that drive its behaviour. */
 type TranscriptOptions = Omit<
   TranscriptSettings,
   'strings' | 'announcer' | 'setUi' | 'setRange' | 'setWindowed' | 'requestRender'
-> & { children: ReactNode };
+> &
+  TranscriptRows;
+
+export interface TranscriptRows {
+  items: readonly TranscriptItem[];
+  renderAt?: ((index: number) => ReactNode) | undefined;
+}
 
 /** What the transcript renders and wires up. */
-export interface TranscriptModel {
+export interface TranscriptModel extends TranscriptRows {
   runtime: TranscriptRuntime;
-  items: TranscriptItem[];
   order: TranscriptOrder;
   /** The indices of the children to mount, or `null` to mount them all. */
   mounted: number[] | null;
@@ -148,7 +158,7 @@ function useCommit(
   useLayoutEffect(() => {
     const settings = latest.current;
     const passSettings = readPassSettings(settings);
-    const isNewKeys = runtime.keys !== commit.keys;
+    const isNewKeys = runtime.keys !== commit.keys || runtime.parts !== commit.parts;
     const last = lastPass.current;
     if (
       !isNewKeys &&
@@ -165,14 +175,13 @@ function useCommit(
       resetConversation(runtime);
       settings.announcer.reset();
     }
-    if (settings.scrollMode !== 'anchor' && runtime.keeper.anchorKey() !== null) {
-      runtime.keeper.anchor(null);
-    }
     measureWindow(runtime, settings);
     // Every child a transcript had mounted is measured by now, so its window can open.
     settings.setWindowed(settings.virtualized);
-    for (const key of commit.mountedItems) runtime.seen.add(key);
-    refreshMounted(runtime);
+    refreshMounted(runtime, isNewKeys);
+    const anchor = runtime.keeper.anchorKey();
+    if (anchor !== null && (settings.scrollMode !== 'anchor' || !runtime.positions.has(anchor)))
+      runtime.keeper.anchor(null);
     publishView(runtime, settings);
     if (!applyArrivals(runtime, settings, change.arrivals)) runtime.keeper.settle();
     countUnseen(runtime, change.arrivals);
@@ -230,44 +239,44 @@ function createNavigation(
   return {
     registry: runtime.registry,
     tabbables: runtime.tabbables,
-    messageKeys: () => listMessageKeys(runtime),
+    messageKeys: () => runtime.messageKeys,
     focusMessage: (key, align) => focusMessage(runtime, latest.current, { key, align }),
     onActiveChange(key) {
+      cancelPaging(runtime);
       runtime.activeKey = key;
       publishView(runtime, latest.current);
       if (key !== null) noteSeen(runtime, latest.current, key);
     },
-    onPage() {
-      runtime.isPaging = true;
-    },
+    onPage: (source) => beginPaging(runtime, source),
+    cancelPaging: () => cancelPaging(runtime),
     onEscape,
   };
 }
 
-/** The transcript's behaviour: everything but its markup. */
-export function useTranscript({ children, ...options }: TranscriptOptions): TranscriptModel {
-  const strings = useText(chatStrings, commonStrings, contentStrings);
-  const [runtime] = useState(createTranscriptRuntime);
-  const items = useMemo(() => collectTranscriptItems(children), [children]);
+function useTranscriptOrder(runtime: TranscriptRuntime, items: readonly TranscriptItem[]) {
   // New children with the same keys, as each streamed token brings, keep the same keys array.
-  const itemKeys = useMemo(() => items.map((item) => item.key), [items]);
-  const keys = useShallowStable(itemKeys);
+  const order = useMemo(() => collectTranscriptKeys(items), [items]);
+  const keys = useShallowStable(order.keys);
   const indexOf = useMemo(() => new Map(keys.map((key, index) => [key, index])), [keys]);
-  const partKeys = useShallowStable(
-    useMemo(() => items.filter((item) => item.isPart).map((item) => item.key), [items]),
-  );
+  const partKeys = useShallowStable(order.dividers);
   const parts = useMemo(() => new Set(partKeys), [partKeys]);
   // Diffed once per new keys array, against the keys the last commit read.
   const change = useMemo(
     // A part is known by this render's children, or by what the last commit and its mounts told.
     () =>
-      diffTranscriptKeys(
-        runtime.keys,
-        keys,
-        (key) => parts.has(key) || !isTranscriptMessage(runtime, key),
+      diffTranscriptKeys(runtime.keys, keys, (key, prior) =>
+        prior ? !isTranscriptMessage(runtime, key) : parts.has(key),
       ),
     [runtime, keys, parts],
   );
+  return { keys, indexOf, parts, change };
+}
+
+/** The transcript's behaviour: everything but its markup. */
+export function useTranscript({ items, renderAt, ...options }: TranscriptOptions): TranscriptModel {
+  const strings = useText(chatStrings, commonStrings, contentStrings);
+  const [runtime] = useState(createTranscriptRuntime);
+  const { keys, indexOf, parts, change } = useTranscriptOrder(runtime, items);
   const announcer = useTranscriptAnnouncer(strings, options.isInert);
   const [ui, setUi] = useState(initialUi);
   const [range, setRange] = useState<WindowRange | null>(null);
@@ -289,7 +298,7 @@ export function useTranscript({ children, ...options }: TranscriptOptions): Tran
     runtime,
     { keys, indexOf, parts },
     {
-      arrivals: runtime.keys !== keys ? change.arrivals : [],
+      arrivals: runtime.keys !== keys || runtime.parts !== parts ? change.arrivals : [],
       highlight: resolveMessageKey(runtime, options.highlightedMessageId),
     },
   );
@@ -305,6 +314,7 @@ export function useTranscript({ children, ...options }: TranscriptOptions): Tran
   return {
     runtime,
     items,
+    renderAt,
     order: { keys, indexOf },
     mounted,
     ui,

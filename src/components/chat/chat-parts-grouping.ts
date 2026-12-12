@@ -10,12 +10,13 @@ interface ChatPartItem {
   kind: 'part';
   key: string;
   part: ChatPart;
+  sourceStart?: number;
 }
 
 /** Consecutive steps shown as one group, keyed (and expanded) by its first step's id. */
 export interface ChatStepsItem {
   kind: 'steps';
-  key: string;
+  id: string;
   steps: ChatStepPart[];
 }
 
@@ -28,11 +29,6 @@ function isStepPart(part: ChatPart): part is ChatStepPart {
 /** A part's React key: its type and id, or its type and position when it has no id. */
 export function toPartKey(part: ChatPart, index: number): string {
   return part.id === undefined ? `${part.type}@${index}` : `${part.type}:${part.id}`;
-}
-
-/** The key a group of steps is rendered and expanded under. */
-function toStepsKey(first: ChatStepPart): string {
-  return `steps:${first.id}`;
 }
 
 /**
@@ -50,20 +46,24 @@ function isGroupedRun(steps: readonly ChatStepPart[]): boolean {
 export function groupChatParts(parts: readonly ChatPart[]): ChatPartsItem[] {
   const items: ChatPartsItem[] = [];
   let start = 0;
+  let sourceStart = 1;
   while (start < parts.length) {
     let end = start;
     while (end < parts.length && isStepPart(requireDefined(parts[end]))) end += 1;
     const steps = parts.slice(start, end).filter(isStepPart);
     const [first] = steps;
     if (first && isGroupedRun(steps)) {
-      items.push({ kind: 'steps', key: toStepsKey(first), steps });
+      items.push({ kind: 'steps', id: first.id, steps });
     } else {
       steps.forEach((step, offset) => {
         items.push({ kind: 'part', key: toPartKey(step, start + offset), part: step });
       });
     }
     const next = parts[end];
-    if (next) items.push({ kind: 'part', key: toPartKey(next, end), part: next });
+    if (next) {
+      items.push({ kind: 'part', key: toPartKey(next, end), part: next, sourceStart });
+      if (next.type === 'sources') sourceStart += next.sources.length;
+    }
     start = end + 1;
   }
   return items;

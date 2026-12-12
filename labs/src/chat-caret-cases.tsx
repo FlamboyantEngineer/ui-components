@@ -68,8 +68,7 @@ export function ChatCaretCases() {
               currentUserId={readerId}
               getNow={getLabNow}
               streamingCaret={caret === 'streamingCaret'}
-              placeholder="Ask the trip planner…"
-              onSend={() => undefined}
+              composer={{ placeholder: 'Ask the trip planner…', onSend: () => undefined }}
             />
           </div>
         )}

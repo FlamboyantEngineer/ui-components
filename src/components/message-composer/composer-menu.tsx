@@ -212,8 +212,10 @@ export function ComposerMenuButton({
       </MenuTrigger>
       {onAttach ? (
         <input
+          key={composer.filePickerKey}
           ref={chooserRef}
           type="file"
+          disabled={isDisabled}
           multiple
           hidden
           onChange={(event) => attachChosenFiles(event.target.files, onAttach)}

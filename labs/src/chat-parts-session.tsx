@@ -5,6 +5,7 @@ import { useState } from 'react';
 import {
   type ChatPart,
   ChatParts,
+  type ChatPartsExpansion,
   type ChatToolCallPart,
 } from '../../src/components/chat/index.js';
 
@@ -71,8 +72,9 @@ const sessionParts: ChatPart[] = [
 
 /** The session, its last run open so its quiet rows show. */
 export function WorkingSession() {
-  const [expanded, setExpanded] = useState<Record<string, boolean>>({
-    'steps:session-read-4': true,
+  const [expanded, setExpanded] = useState<ChatPartsExpansion>({
+    parts: {},
+    groups: { 'session-read-4': true },
   });
   return (
     <div style={{ width: 560 }} data-lab-demo="working-session">

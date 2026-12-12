@@ -158,6 +158,25 @@ function Gallery() {
   );
 }
 
+function RecoveringGallery() {
+  const [repaired, setRepaired] = useState(false);
+  const [saved, setSaved] = useState('none');
+  const photos = tripAttachments
+    .slice(0, 3)
+    .map((file, index) =>
+      index === 0 && !repaired ? { ...file, thumbnailUrl: 'data:image/png;base64,AAAA' } : file,
+    );
+  return (
+    <div data-lab-demo="recovering-gallery">
+      <AttachmentList attachments={photos} onDownload={setSaved} aria-label="Saved photos" />
+      <Button size="sm" onPress={() => setRepaired(!repaired)}>
+        {repaired ? 'Break preview' : 'Repair preview'}
+      </Button>
+      <LabOutput name="saved">{saved}</LabOutput>
+    </div>
+  );
+}
+
 /**
  * A photo whose thumbnail and original differ: the list shows the thumbnail, the viewer the
  * original with its download; a photo with a thumbnail only shows it in both, with no download.
@@ -295,6 +314,12 @@ mountLab(
       description="A list named by its heading: the photos open the media viewer on the pressed one, with the other photos to page through; the PDF and the text file are chips."
     >
       <Gallery />
+    </LabSection>
+    <LabSection
+      title="Preview recovery and host downloads"
+      description="The first thumbnail fails and becomes a chip. The viewer skips that photo until you repair its preview. Download from the list or viewer to record the selected file ID."
+    >
+      <RecoveringGallery />
     </LabSection>
     <LabSection
       title="Image shapes"

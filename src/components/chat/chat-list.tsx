@@ -1,13 +1,21 @@
 'use client';
 
-import { type KeyboardEvent, type ReactNode, useEffect, useId, useMemo, useState } from 'react';
+import {
+  type KeyboardEvent,
+  type ReactElement,
+  type ReactNode,
+  useEffect,
+  useId,
+  useMemo,
+  useState,
+} from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import type { BaseProps, LoadingState, RefProps, Selection } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { chatListStrings, commonStrings, contentStrings } from '../../core/strings/index.js';
 import { GridList, useFilter } from '../../primitives/index.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
-import { memoizeCollection } from '../../utils/memoize-collection.js';
+import { memoizeCollection, useItemSnapshot } from '../../utils/memoize-collection.js';
 import type { AttributionProps } from '../attribution/attribution.js';
 import {
   ContextMenu,
@@ -72,12 +80,14 @@ export interface ChatListProps
   loadingRows?: ChatListLoadingRows | undefined;
   /** Shown while there are no conversations. Defaults to the provider's `noConversations` string. */
   emptyState?: ReactNode;
-  /**
-   * The `Menu` a row's context menu shows, opened by a secondary click, a long touch, the Context
-   * Menu key or Shift+F10. A conversation it returns nothing for keeps the browser's own menu.
-   */
-  renderContextMenu?: ((conversation: ChatConversation) => ReactNode) | undefined;
+  /** Renders the menu for the open row only. */
+  renderContextMenu?: ((conversation: ChatConversation) => ReactElement) | undefined;
+  /** Rows returning false keep the browser's own menu. Defaults to all rows with a renderer. */
+  hasContextMenu?: ((conversation: ChatConversation) => boolean) | undefined;
 }
+
+const noConversations: readonly ChatConversation[] = [];
+const allowEveryRow = () => true;
 
 /** The search text and its setter. The text searches only while its field shows: a hidden field could not clear it. */
 function useSearchText(showSearch: boolean) {
@@ -87,12 +97,13 @@ function useSearchText(showSearch: boolean) {
 
 /** The conversations the search keeps: all of them while the host searches or the text is blank. */
 function useShownConversations(
-  { conversations, onSearchChange }: Pick<ChatListProps, 'conversations' | 'onSearchChange'>,
+  items: readonly ChatConversation[],
   query: string,
+  isHostSearch: boolean,
 ) {
   const { contains } = useFilter({ sensitivity: 'base' });
+  const conversations = useItemSnapshot(items);
   const text = query.trim();
-  const isHostSearch = onSearchChange !== undefined;
   // Kept between renders: the list renders again as menus open and times move on.
   return useMemo(() => {
     if (isHostSearch || !text) return conversations;
@@ -108,8 +119,11 @@ function useShownConversations(
  * target the rows open it through and the menu itself.
  */
 function useConversationMenu(
-  renderContextMenu: ChatListProps['renderContextMenu'],
   conversations: readonly ChatConversation[],
+  {
+    renderContextMenu,
+    hasContextMenu,
+  }: Pick<ChatListProps, 'renderContextMenu' | 'hasContextMenu'>,
 ) {
   const strings = useText(chatListStrings, commonStrings, contentStrings);
   const controller = useMenuController();
@@ -120,28 +134,31 @@ function useConversationMenu(
     onOpen: setMenuKey,
     rows: new Map(),
   }));
-  const conversation = isOpen ? conversations.find((entry) => entry.id === menuKey) : undefined;
-  const content = conversation ? renderContextMenu?.(conversation) : undefined;
-  const hasContent = !isEmptyNode(content);
+  const hasMenu = renderContextMenu ? (hasContextMenu ?? allowEveryRow) : undefined;
+  const conversation =
+    isOpen && hasMenu
+      ? conversations.find((entry) => entry.id === menuKey && hasMenu(entry))
+      : undefined;
   // A conversation that leaves the list, or loses its menu, takes its open menu with it.
   useEffect(() => {
-    if (isOpen && !hasContent) controller.close();
-  }, [isOpen, hasContent, controller]);
+    if (isOpen && !conversation) controller.close();
+  }, [isOpen, conversation, controller]);
   return {
     target,
     onKeyDown: renderContextMenu
       ? (event: KeyboardEvent<HTMLElement>) => openRowMenu(target, event)
       : undefined,
-    openKey: conversation && hasContent ? conversation.id : null,
-    hasMenu: (entry: ChatConversation) => !isEmptyNode(renderContextMenu?.(entry)),
-    element: renderContextMenu ? (
-      <ContextMenu
-        controller={controller}
-        aria-label={conversation ? strings.conversationMenu(conversation.title) : undefined}
-      >
-        {hasContent ? content : null}
-      </ContextMenu>
-    ) : null,
+    openKey: conversation?.id ?? null,
+    hasMenu,
+    element:
+      renderContextMenu && (!isOpen || conversation) ? (
+        <ContextMenu
+          controller={controller}
+          aria-label={conversation ? strings.conversationMenu(conversation.title) : undefined}
+        >
+          {conversation ? renderContextMenu(conversation) : null}
+        </ContextMenu>
+      ) : null,
   };
 }
 
@@ -172,8 +189,6 @@ interface ConversationGridProps extends AriaLabellingProps {
   loadingRows: ChatListLoadingRows;
   emptyState: ReactNode;
   timeOptions: Pick<ChatListProps, 'fallbackAfterDays' | 'getNow' | 'timeZone'>;
-  /** The host's menu, on which whether each row has a menu depends. */
-  renderContextMenu: ChatListProps['renderContextMenu'];
 }
 
 /** The grid list of rows, marking the search text, or what stands in for them. */
@@ -186,7 +201,6 @@ function ConversationGrid({
   loadingRows,
   emptyState,
   timeOptions,
-  renderContextMenu,
   ...labelling
 }: ConversationGridProps) {
   const { fallbackAfterDays, getNow, timeZone } = timeOptions;
@@ -200,7 +214,7 @@ function ConversationGrid({
         disallowEmptySelection
         selectedKeys={selection.selectedKeys}
         onSelectionChange={selection.select}
-        dependencies={[renderContextMenu, menu.openKey, fallbackAfterDays, getNow, timeZone]}
+        dependencies={[menu.hasMenu, menu.openKey, fallbackAfterDays, getNow, timeZone]}
         renderEmptyState={() => (
           <ListEmptyState
             isLoading={isLoading}
@@ -213,7 +227,7 @@ function ConversationGrid({
         {(conversation) => (
           <ChatListRow
             conversation={conversation}
-            menu={menu.hasMenu(conversation) ? menu.target : undefined}
+            menu={menu.hasMenu?.(conversation) ? menu.target : undefined}
             isMenuOpen={menu.openKey === conversation.id}
             fallbackAfterDays={fallbackAfterDays}
             getNow={getNow}
@@ -270,6 +284,7 @@ export const ChatList = memoizeCollection(function ChatList({
   loadingRows = 'titles',
   emptyState,
   renderContextMenu,
+  hasContextMenu,
   fallbackAfterDays,
   getNow,
   timeZone,
@@ -283,9 +298,10 @@ export const ChatList = memoizeCollection(function ChatList({
   const headingId = useId();
   const hasHeading = !isEmptyNode(heading);
   const [query, setQuery] = useSearchText(showSearch);
-  const shown = useShownConversations({ conversations, onSearchChange }, query);
+  const items = isLoading ? noConversations : conversations;
+  const shown = useShownConversations(items, query, onSearchChange !== undefined);
   const selection = useConversationSelection(selectedKey, onSelectionChange);
-  const menu = useConversationMenu(renderContextMenu, shown);
+  const menu = useConversationMenu(shown, { renderContextMenu, hasContextMenu });
   const { isLoadingMore, ...loadMore } = useListLoadMore(
     onLoadMore,
     loadingState === 'loadingMore',
@@ -315,11 +331,10 @@ export const ChatList = memoizeCollection(function ChatList({
         <ListHeading id={headingId} heading={heading} />
         <ConversationGrid
           {...{ query, selection, menu, isLoading, loadingRows, emptyState }}
-          items={isLoading ? [] : shown}
+          items={shown}
           aria-label={labelledBy ? undefined : (ariaLabel ?? strings.conversations)}
           aria-labelledby={labelledBy}
           timeOptions={{ fallbackAfterDays, getNow, timeZone }}
-          {...{ renderContextMenu }}
         />
         {isLoading ? null : (
           <ListFooter

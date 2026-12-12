@@ -50,7 +50,7 @@ export function createReplyHandlers(setMessages: LabSetMessages, record: (line: 
       record(`rated ${feedback.rating ?? 'none'} ${feedback.reasons.join(', ')}`.trim());
       setMessages((messages) =>
         messages.map((message) =>
-          message.id === id ? { ...message, feedback: feedback.rating ?? undefined } : message,
+          message.id === id ? { ...message, feedback: feedback.rating } : message,
         ),
       );
     },

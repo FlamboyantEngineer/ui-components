@@ -1,22 +1,30 @@
 import { act, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef, type RefObject } from 'react';
+import { hydrateRoot } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-import { article, assistantPeople, message, TestChat } from '../../../test/chat-fixtures.js';
+import {
+  article,
+  assistantPeople,
+  message,
+  TestChat,
+  type TestChatProps,
+} from '../../../test/chat-fixtures.js';
 import { deferred } from '../../../test/deferred.js';
 import { installEditorDom } from '../../../test/rich-text-fixtures.js';
 import { PlusGlyph } from '../../core/glyphs.js';
 import { UiProvider } from '../../core/provider.js';
 import { createMemoryStorage } from '../../core/storage.js';
 import { Button } from '../button/button.js';
-import type { ChatComposerHandle, ChatDraft, ChatProps } from './chat.js';
+import type { ChatComposerHandle, ChatDraft } from './chat.js';
 
 installEditorDom();
 
 const box = () => screen.getByRole('textbox', { name: 'Message' });
 const ana = { kind: 'mention', id: 'ana', label: '@Ana Lopez' } as const;
 
-const assistantChat: ChatProps['messages'] = [
+const assistantChat: TestChatProps['messages'] = [
   message('q1', 'sam', { text: 'Which trains run on Sunday?' }),
   message('a1', 'helper', { text: 'The 9:15 and the 11:40.' }),
 ];
@@ -25,7 +33,7 @@ const assistantChat: ChatProps['messages'] = [
 function HostChat({
   handle,
   ...props
-}: Partial<ChatProps> & { handle: RefObject<ChatComposerHandle | null> }) {
+}: TestChatProps & { handle: RefObject<ChatComposerHandle | null> }) {
   return (
     <>
       <Button
@@ -43,14 +51,14 @@ function HostChat({
   );
 }
 
-function renderHostChat(props: Partial<ChatProps> = {}) {
+function renderHostChat(props: TestChatProps = {}) {
   const user = userEvent.setup();
   const handle = createRef<ChatComposerHandle>();
-  const onSend = vi.fn<NonNullable<ChatProps['onSend']>>();
+  const onSend = vi.fn<NonNullable<TestChatProps['onSend']>>();
   const onDraftChange = vi.fn<(draft: ChatDraft) => void>();
   const all = { handle, onSend, onDraftChange, conversationId: 'trip', ...props };
   const view = render(<HostChat {...all} />);
-  const rerenderWith = (next: Partial<ChatProps>) => view.rerender(<HostChat {...all} {...next} />);
+  const rerenderWith = (next: TestChatProps) => view.rerender(<HostChat {...all} {...next} />);
   return { ...view, user, handle, onSend, onDraftChange, rerenderWith };
 }
 
@@ -122,13 +130,13 @@ describe('Chat composer handle', () => {
         />
       </UiProvider>
     );
-    const { rerender } = render(chat('trip'));
+    const { rerender } = render(chat('trip'), { reactStrictMode: true });
     const loaded = {
       conversationId: 'trip',
       text: '@Ana Lopez ',
       tokens: [{ ...ana, start: 0, end: 10 }],
     };
-    expect(onDraftChange).toHaveBeenLastCalledWith(loaded);
+    expect(onDraftChange).toHaveBeenCalledExactlyOnceWith(loaded);
     expect(handle.current?.getDraft()).toEqual(loaded);
     // The host skips a token the draft holds; another conversation's draft does not hold it.
     const hasAna = () => handle.current?.getDraft().tokens.some((token) => token.id === 'ana');
@@ -223,8 +231,10 @@ describe('Chat composer handle', () => {
     expect(insert()).toBe('editing');
     rerenderWith({ isDisabled: true, onSend: vi.fn() });
     expect(insert()).toBe('disabled');
+    const beforeRemoval = handle.current;
     rerenderWith({ onSend: undefined });
-    expect(insert()).toBe('unavailable');
+    expect(handle.current).toBeNull();
+    expect(beforeRemoval?.insertToken(ana)).toBe('unavailable');
   });
 
   it('UIC-CHAT-3.12 reads and replaces the composer selection for the shown conversation only, and forwards the composer id, paste and triggers', async () => {
@@ -265,4 +275,94 @@ describe('Chat composer handle', () => {
     rerenderWith({ conversationId: 'next' });
     expect(stale?.setSelection({ start: 0, end: 0 })).toBe('other-conversation');
   });
+});
+
+it('UIC-CHAT-3.11 reports the loaded draft once when the host first enables the composer', () => {
+  const storage = createMemoryStorage();
+  const draft = { text: 'Later', tokens: [] };
+  storage.setItem('chat-draft:later', JSON.stringify(draft));
+  const onDraftChange = vi.fn<(draft: ChatDraft) => void>();
+  const chat = (enabled: boolean) => (
+    <UiProvider storage={storage}>
+      <TestChat
+        conversationId="later"
+        onSend={enabled ? vi.fn() : undefined}
+        onDraftChange={(next) => onDraftChange(next)}
+      />
+    </UiProvider>
+  );
+  const { rerender } = render(chat(false));
+  expect(onDraftChange).not.toHaveBeenCalled();
+  rerender(chat(true));
+  expect(box()).toHaveTextContent('Later');
+  rerender(chat(true));
+  expect(onDraftChange).toHaveBeenCalledExactlyOnceWith({ ...draft, conversationId: 'later' });
+  rerender(chat(false));
+  rerender(chat(true));
+  expect(onDraftChange).toHaveBeenCalledTimes(2);
+});
+
+const storedDraft = (text: string) => ({ text, tokens: [] });
+
+it('UIC-CHAT-3.11 reports only the committed draft after a session reset or storage switch', () => {
+  const key = 'chat-draft:later';
+  const storage = createMemoryStorage({ [key]: JSON.stringify(storedDraft('Saved')) });
+  const other = createMemoryStorage({ [key]: JSON.stringify(storedDraft('Other')) });
+  const handle = createRef<ChatComposerHandle>();
+  const onDraftChange = vi.fn<(draft: ChatDraft) => void>();
+  const chat = (sessionKey: string, adapter = storage) => (
+    <UiProvider storage={adapter}>
+      <TestChat
+        sessionKey={sessionKey}
+        conversationId="later"
+        composerHandleRef={handle}
+        onSend={vi.fn()}
+        onDraftChange={onDraftChange}
+      />
+    </UiProvider>
+  );
+  const { rerender } = render(chat('one'));
+  act(() => {
+    handle.current?.replaceRange({ start: 0, end: 5 }, 'Edited');
+  });
+  rerender(chat('two'));
+  expect(handle.current?.getDraft().text).toBe('Edited');
+  rerender(chat('two', other));
+  expect(handle.current?.getDraft().text).toBe('Other');
+  expect(onDraftChange.mock.calls.map(([value]) => value.text)).toEqual([
+    'Saved',
+    'Edited',
+    'Edited',
+    'Other',
+  ]);
+});
+
+it('UIC-CHAT-3.11 reports the stored draft exactly once after hydration', async () => {
+  const draft = { text: 'From storage', tokens: [] };
+  const storage = createMemoryStorage({ 'chat-draft:later': JSON.stringify(draft) });
+  const onDraftChange = vi.fn<(draft: ChatDraft) => void>();
+  const element = (
+    <UiProvider storage={storage}>
+      <TestChat
+        conversationId="later"
+        messages={[]}
+        onSend={vi.fn()}
+        onDraftChange={onDraftChange}
+      />
+    </UiProvider>
+  );
+  const host = document.createElement('div');
+  document.body.append(host);
+  host.innerHTML = renderToString(element);
+  let app: ReturnType<typeof hydrateRoot> | undefined;
+  try {
+    await act(async () => {
+      app = hydrateRoot(host, element);
+    });
+    expect(box()).toHaveTextContent('From storage');
+    expect(onDraftChange).toHaveBeenCalledExactlyOnceWith({ ...draft, conversationId: 'later' });
+  } finally {
+    act(() => app?.unmount());
+    host.remove();
+  }
 });

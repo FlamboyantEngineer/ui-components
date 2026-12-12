@@ -62,6 +62,9 @@ export interface TranscriptRuntime {
   /** The children's keys at the last commit; `null` before the first. */
   keys: readonly string[] | null;
   indexOf: ReadonlyMap<string, number>;
+  /** Reused while the order and the classification of the rows are stable. */
+  messageKeys: readonly string[];
+  positions: ReadonlyMap<string, number>;
   /** The keys of the children known to be parts between messages, at the last commit. */
   parts: ReadonlySet<string>;
   /** The keys of the children mounted at the last commit, in order. */
@@ -82,7 +85,7 @@ export interface TranscriptRuntime {
   readKey: string | null;
   reportedKey: string | null;
   timers: Map<'read' | 'page', ReturnType<typeof setTimeout>>;
-  isPaging: boolean;
+  pageRequest: { source: HTMLElement; top: number } | null;
 }
 
 /** Creates the runtime once per transcript. */
@@ -105,6 +108,8 @@ export function createTranscriptRuntime(): TranscriptRuntime {
     spacer,
     keys: null,
     indexOf: new Map(),
+    messageKeys: [],
+    positions: new Map(),
     parts: new Set(),
     mountedItems: [],
     mounted: { keys: [], elements: [] },
@@ -119,7 +124,7 @@ export function createTranscriptRuntime(): TranscriptRuntime {
     readKey: null,
     reportedKey: null,
     timers: new Map(),
-    isPaging: false,
+    pageRequest: null,
   };
   return runtime;
 }
@@ -138,21 +143,39 @@ export function isTranscriptMessage(
   return runtime.registry.hasRegistered(key) || !runtime.seen.has(key);
 }
 
-/** Every message's key, oldest first. */
-export function listMessageKeys(runtime: TranscriptRuntime): string[] {
-  return (runtime.keys ?? []).filter((key) => isTranscriptMessage(runtime, key));
-}
-
 /** The newest message's key. */
 export function findLastMessageKey(runtime: TranscriptRuntime): string | null {
-  return (runtime.keys ?? []).findLast((key) => runtime.registry.hasRegistered(key)) ?? null;
+  return runtime.messageKeys.findLast((key) => runtime.registry.hasRegistered(key)) ?? null;
+}
+
+/**
+ * A rollback can remove the last receipt. Its closest surviving predecessor is still read.
+ * An unsettled receipt for a removed row cannot finish its delay.
+ */
+function retainReadPosition(runtime: TranscriptRuntime, previous: readonly string[]) {
+  const { reportedKey, readKey, positions } = runtime;
+  if (reportedKey !== null && !positions.has(reportedKey)) {
+    const end = previous.indexOf(reportedKey);
+    runtime.reportedKey =
+      previous.findLast((key, index) => index < end && positions.has(key)) ?? null;
+  }
+  if (readKey !== null && !positions.has(readKey)) {
+    clearTimeout(runtime.timers.get('read'));
+    runtime.timers.delete('read');
+    runtime.readKey = runtime.reportedKey;
+  }
 }
 
 /** Re-reads which messages are mounted, after a commit. */
-export function refreshMounted(runtime: TranscriptRuntime) {
+export function refreshMounted(runtime: TranscriptRuntime, orderChanged: boolean) {
+  let reindex = orderChanged;
   const keys: string[] = [];
   const elements: HTMLElement[] = [];
   for (const key of runtime.mountedItems) {
+    runtime.seen.add(key);
+    // A wrapper is assumed to contain a message until its first mount proves otherwise.
+    if (!reindex && runtime.positions.has(key) !== isTranscriptMessage(runtime, key))
+      reindex = true;
     const element = runtime.registry.element(key);
     if (element) {
       keys.push(key);
@@ -160,6 +183,12 @@ export function refreshMounted(runtime: TranscriptRuntime) {
     }
   }
   runtime.mounted = { keys, elements };
+  if (reindex) {
+    const previous = runtime.messageKeys;
+    runtime.messageKeys = (runtime.keys ?? []).filter((key) => isTranscriptMessage(runtime, key));
+    runtime.positions = new Map(runtime.messageKeys.map((key, index) => [key, index + 1]));
+    retainReadPosition(runtime, previous);
+  }
 }
 
 /** The child key of a message id the host names, if any. */
@@ -169,9 +198,7 @@ export function resolveMessageKey(runtime: TranscriptRuntime, id: string | undef
 
 /** Publishes the tab stop, positions and highlight each message reads. */
 export function publishView(runtime: TranscriptRuntime, settings: TranscriptSettings) {
-  const keys = listMessageKeys(runtime);
-  const active = runtime.activeKey;
-  const positions = new Map(keys.map((key, index) => [key, index + 1]));
+  const { activeKey: active, positions } = runtime;
   const highlighted = resolveMessageKey(runtime, settings.highlightedMessageId) ?? null;
   const tabStopKey =
     active !== null && positions.has(active) ? active : findLastMessageKey(runtime);
@@ -179,7 +206,7 @@ export function publishView(runtime: TranscriptRuntime, settings: TranscriptSett
     tabStopKey: settings.isInert ? null : tabStopKey,
     highlightedKey: highlighted !== null && positions.has(highlighted) ? highlighted : null,
     positions,
-    setSize: settings.hasOlder ? -1 : keys.length,
+    setSize: settings.hasOlder ? -1 : positions.size,
   });
 }
 
@@ -197,7 +224,7 @@ export function cancelPendingReports(runtime: TranscriptRuntime) {
   for (const timer of runtime.timers.values()) clearTimeout(timer);
   runtime.timers.clear();
   runtime.readKey = runtime.reportedKey;
-  runtime.isPaging = false;
+  runtime.pageRequest = null;
 }
 
 /** Starts over for another conversation. */

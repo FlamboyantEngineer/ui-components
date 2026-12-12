@@ -1,3 +1,4 @@
+import { getDeepActiveElement } from '../../utils/composed-focus.js';
 import { isShallowEqual } from '../../utils/is-shallow-equal.js';
 import { findLastVisible, isAtBottom, readOffset, readOffsetBox } from './transcript-geometry.js';
 import {
@@ -14,10 +15,12 @@ const readDelay = 500;
 const pageSettleDelay = 150;
 
 /** Whether at least half of an element, or of the view when the element is taller, is in view. */
-function isMostlyVisible(element: Element, viewport: HTMLElement): boolean {
-  const { top, height } = readOffsetBox(element, viewport);
+function isMostlyVisible(
+  { top, height }: ReturnType<typeof readOffsetBox>,
+  viewport: HTMLElement,
+): boolean {
   const visible = Math.min(top + height, viewport.clientHeight) - Math.max(top, 0);
-  return visible >= Math.min(height, viewport.clientHeight) / 2;
+  return visible > 0 && visible >= Math.min(height, viewport.clientHeight) / 2;
 }
 
 /** Whether the first unread message lies wholly above the view. */
@@ -106,11 +109,17 @@ function noteNewestInView(runtime: TranscriptRuntime, settings: TranscriptSettin
   const viewport = runtime.viewport.current;
   const { keys, elements } = runtime.mounted;
   if (!viewport) return;
-  let index = findLastVisible(elements, viewport);
-  const last = elements[index];
-  if (last && !isMostlyVisible(last, viewport)) index -= 1;
-  const key = keys[index];
-  if (key !== undefined) noteSeen(runtime, settings, key);
+  for (let index = findLastVisible(elements, viewport); index >= 0; index -= 1) {
+    const element = elements[index];
+    const key = keys[index];
+    if (!element || key === undefined) continue;
+    const box = readOffsetBox(element, viewport);
+    if (box.top + box.height <= 0) break;
+    if (isMostlyVisible(box, viewport)) {
+      noteSeen(runtime, settings, key);
+      return;
+    }
+  }
 }
 
 /** Brings everything that depends on the scroll position up to date. */
@@ -130,18 +139,34 @@ export function syncWithScroll(runtime: TranscriptRuntime, settings: TranscriptS
   }
 }
 
+export function cancelPaging(runtime: TranscriptRuntime) {
+  clearTimeout(runtime.timers.get('page'));
+  runtime.timers.delete('page');
+  runtime.pageRequest = null;
+}
+
+/** Start the delay even at an edge, where the browser may never emit a scroll event. */
+export function beginPaging(runtime: TranscriptRuntime, source: HTMLElement) {
+  const viewport = runtime.viewport.current;
+  if (!viewport) return;
+  runtime.pageRequest = { source, top: viewport.scrollTop };
+  focusAfterPaging(runtime);
+}
+
 /** After Page Up or Page Down scrolled the view natively, focuses the message now at the top. */
 export function focusAfterPaging(runtime: TranscriptRuntime) {
-  if (!runtime.isPaging) return;
+  const request = runtime.pageRequest;
+  if (!request) return;
   clearTimeout(runtime.timers.get('page'));
   runtime.timers.set(
     'page',
     setTimeout(() => {
       runtime.timers.delete('page');
-      runtime.isPaging = false;
+      runtime.pageRequest = null;
       const viewport = runtime.viewport.current;
       const snapshot = runtime.keeper.snapshot();
-      if (!viewport || !snapshot) return;
+      if (!viewport || !snapshot || viewport.scrollTop === request.top) return;
+      if (getDeepActiveElement(viewport.ownerDocument) !== request.source) return;
       const { keys, elements } = runtime.mounted;
       const index = keys.indexOf(snapshot.key);
       const next = elements[index + 1];

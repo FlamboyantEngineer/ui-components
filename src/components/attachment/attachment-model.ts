@@ -18,6 +18,8 @@ export type AttachmentStatus = 'uploading' | 'complete' | 'error';
 export interface AttachmentData {
   /** Unique among the attachments shown together. */
   id: string;
+  /** The host's file identifier, retained independently of the local attachment id. */
+  remoteId?: string | undefined;
   /** The file name, with its extension. */
   name: string;
   /** The MIME type, such as `image/png`; empty when unknown. */

@@ -17,7 +17,7 @@ import { syncWithScroll } from './transcript-sync.js';
 /** Announces a message that arrived, or that finished streaming. */
 function announceMessage(runtime: TranscriptRuntime, settings: TranscriptSettings, key: string) {
   const entry = runtime.registry.entry(key);
-  if (!entry) return;
+  if (!entry || entry.error !== undefined) return;
   settings.announcer.message({
     author: entry.authorName ?? null,
     text: entry.summary ?? readMessageText(runtime, key),
@@ -40,8 +40,10 @@ export function applyArrivals(
     if (!entry) continue;
     if (entry.error !== undefined) settings.announcer.notice(entry.error);
     if (entry.origin === 'sent') sent = key;
-    else if (entry.status === 'streaming') runtime.streaming.add(key);
-    else if (entry.status === 'complete') announceMessage(runtime, settings, key);
+    else if (entry.status === 'streaming') {
+      runtime.streaming.add(key);
+      if (entry.summary && entry.error === undefined) settings.announcer.notice(entry.summary);
+    } else if (entry.status === 'complete') announceMessage(runtime, settings, key);
   }
   if (sent === null) return false;
   runtime.unseen.clear();
@@ -65,7 +67,12 @@ export function noteMessageChange(
   if (!entry) return false;
   const hasNewError = previous !== undefined && previous.error !== entry.error;
   if (entry.error !== undefined && hasNewError) settings.announcer.notice(entry.error);
-  if (!runtime.streaming.has(key) || entry.status === 'streaming') return false;
+  if (!runtime.streaming.has(key)) return false;
+  if (entry.status === 'streaming') {
+    if (entry.summary && previous?.summary !== entry.summary && entry.error === undefined)
+      settings.announcer.notice(entry.summary);
+    return false;
+  }
   runtime.streaming.delete(key);
   if (entry.status === 'complete') announceMessage(runtime, settings, key);
   return true;
@@ -94,9 +101,10 @@ export function noteOlder(
   if (!isLoadingOlder && runtime.wasLoadingOlder) runtime.olderRequested = false;
   runtime.wasLoadingOlder = isLoadingOlder;
   if (older.length === 0) return;
-  runtime.olderRequested = false;
   const count = older.filter((key) => isTranscriptMessage(runtime, key)).length;
-  if (count > 0) announcer.notice(strings.olderMessagesLoaded(count));
+  if (count === 0) return;
+  runtime.olderRequested = false;
+  announcer.notice(strings.olderMessagesLoaded(count));
 }
 
 /** The element to bring to the top for a message: a separator right before it comes along. */

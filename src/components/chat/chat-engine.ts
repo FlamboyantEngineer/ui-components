@@ -8,17 +8,25 @@ import {
   type ChatQueuedMessage,
   type ChatQueueOperation,
   type ChatSendOptions,
-  type ChatSettled,
   createIdFactory,
   patchState,
   updateMessage,
 } from './chat-controller-state.js';
 import type { ChatMessageData, ChatOutgoingMessage } from './chat-parts.js';
 import { type ChatReactionChange, setChatReaction } from './chat-reactions.js';
-import { createOutgoingMessage, isAwaitingReader, toDismissal } from './chat-reply.js';
+import { isAwaitingReader, toDismissal } from './chat-reply.js';
+import { findChangedApproval, rememberRequests } from './chat-requests.js';
 import { createResponses } from './chat-responses.js';
-import { abandonRun, endRun, flushRun, respond, startRun } from './chat-run.js';
-import { cancelUnfinishedCalls } from './chat-stream-parts.js';
+import { abandonRun, checkAwaitedTargets, endRun, flushRun, respond } from './chat-run.js';
+import { cancelUnfinishedCalls, endChatReply } from './chat-stream-parts.js';
+import {
+  continueReply,
+  findMessage,
+  restartReply,
+  sendNextQueued,
+  settle,
+  startTurn,
+} from './chat-turns.js';
 import {
   abortUploads,
   attachFiles,
@@ -39,11 +47,6 @@ export type ChatControllerReaction = Omit<ChatReactionChange, 'participantId'> &
   participantId?: string | undefined;
 };
 
-/** The message `id` of the conversation as it stands. */
-function findMessage(engine: ChatEngineContext, id: string | undefined) {
-  return id === undefined ? undefined : engine.store.get().messages.find((m) => m.id === id);
-}
-
 /**
  * The reply the controller answers for: the one it streams or last streamed into, wherever the
  * host's updates put it, or, before it streamed any, the conversation's last message.
@@ -58,10 +61,9 @@ function currentReply(engine: ChatEngineContext): ChatMessageData | undefined {
  * without continuing it. A reply that is not running then never continues, so the calls it left
  * running are cancelled; a running one cancels them when it ends.
  */
-function dismissWaiting(engine: ChatEngineContext) {
-  if (engine.run) engine.run.needsContinuation = false;
-  const reply = currentReply(engine);
+function dismissReply(engine: ChatEngineContext, reply: ChatMessageData | undefined) {
   if (!reply) return;
+  engine.continuations.delete(reply.id);
   for (const part of reply.parts.filter(isAwaitingReader)) {
     if (part.id !== undefined)
       respond(engine, {
@@ -70,99 +72,19 @@ function dismissWaiting(engine: ChatEngineContext) {
         continues: false,
       });
   }
-  if (!engine.run) updateMessage(engine, reply.id, cancelUnfinishedCalls);
-}
-
-/** A new, empty reply by the assistant, streaming. */
-function createReply(engine: ChatEngineContext): ChatMessageData {
-  return {
-    id: engine.createId(),
-    authorId: engine.getConfig().assistantId,
-    createdAt: engine.getConfig().getNow().toISOString(),
-    parts: [],
-    status: 'streaming',
-  };
-}
-
-/** Streams the reply to `conversation` into a new, empty reply after it. */
-function startReply(engine: ChatEngineContext, conversation: readonly ChatMessageData[]) {
-  const reply = createReply(engine);
-  patchState(engine, { messages: [...conversation, reply], replyId: reply.id });
-  engine.lastRun = { replyId: reply.id };
-  startRun(engine, { replyId: reply.id, messages: conversation });
-}
-
-/** Sends the reader's message and streams the reply to it. */
-function startTurn(engine: ChatEngineContext, outgoing: ChatQueuedMessage) {
-  dismissWaiting(engine);
-  const author = {
-    authorId: engine.getConfig().currentUserId,
-    createdAt: engine.getConfig().getNow().toISOString(),
-  };
-  const sent = createOutgoingMessage(outgoing, author);
-  startReply(engine, [...engine.store.get().messages, sent]);
-}
-
-/**
- * Streams on into `reply` where it stands, from the conversation up to and including it; messages
- * the host added after it stay after it.
- */
-function continueReply(engine: ChatEngineContext, reply: ChatMessageData) {
-  const { status: _status, error: _error, ...rest } = reply;
-  const { messages } = engine.store.get();
-  const index = messages.findIndex((message) => message.id === reply.id);
-  if (index < 0) return;
-  const streaming: ChatMessageData = { ...rest, status: 'streaming' };
-  patchState(engine, {
-    messages: messages.map((message, at) => (at === index ? streaming : message)),
-    replyId: reply.id,
-  });
-  engine.lastRun = { replyId: reply.id, baseParts: reply.parts };
-  const conversation = [...messages.slice(0, index), { ...rest, status: 'complete' as const }];
-  startRun(engine, { replyId: reply.id, messages: conversation });
-}
-
-/** Streams a new reply in place of the failed `reply`, to the conversation before it. */
-function restartReply(engine: ChatEngineContext, failed: ChatMessageData) {
-  const { messages } = engine.store.get();
-  const index = messages.findIndex((message) => message.id === failed.id);
-  if (index < 0) return;
-  const reply = createReply(engine);
-  patchState(engine, {
-    messages: messages.map((message, at) => (at === index ? reply : message)),
-    replyId: reply.id,
-  });
-  engine.lastRun = { replyId: reply.id };
-  startRun(engine, { replyId: reply.id, messages: messages.slice(0, index) });
-}
-
-/** Sends the first queued message, or waits while the reader edits it. */
-function sendNextQueued(engine: ChatEngineContext) {
-  const { queue } = engine.store.get();
-  const next = queue[0];
-  engine.isHeldForEdit = next !== undefined && next.id === engine.editingQueuedId;
-  if (!next || engine.isHeldForEdit) return;
-  patchState(engine, { queue: queue.slice(1) });
-  startTurn(engine, next);
-}
-
-/**
- * After a reply stopped streaming. A reply that still waits for the reader holds the queue: the
- * reader's answer continues it, and the queue goes on once that continuation finishes. A reply
- * that ended by itself continues when the reader gave responses it has not streamed on from;
- * otherwise nothing continues it, so its unfinished calls are cancelled and the next queued message
- * goes out. A stopped or failed reply holds the queue.
- */
-function settle(engine: ChatEngineContext, settled: ChatSettled) {
-  if (!settled.isComplete || engine.run) return;
-  const reply = findMessage(engine, settled.replyId);
-  if (reply?.parts.some(isAwaitingReader)) return;
-  if (reply && settled.needsContinuation) {
-    continueReply(engine, reply);
-    return;
+  if (engine.run?.replyId !== reply.id) {
+    engine.callStarts.delete(reply.id);
+    updateMessage(engine, reply.id, cancelUnfinishedCalls);
   }
-  if (reply) updateMessage(engine, reply.id, cancelUnfinishedCalls);
-  sendNextQueued(engine);
+}
+
+/** A ready continuation can have run while an earlier question still holds the queue. */
+function dismissWaiting(engine: ChatEngineContext) {
+  dismissReply(engine, currentReply(engine));
+  for (const id of engine.continuations.keys()) {
+    const reply = findMessage(engine, id);
+    if (reply?.parts.some(isAwaitingReader)) dismissReply(engine, reply);
+  }
 }
 
 /**
@@ -196,6 +118,13 @@ function send(engine: ChatEngineContext, message: ChatOutgoingMessage, options: 
   if (!engine.run) sendNextQueued(engine);
 }
 
+function interruptAndSend(engine: ChatEngineContext, outgoing: ChatQueuedMessage) {
+  const { conversation } = engine.store.get();
+  if (engine.run) endRun(engine, engine.run, { status: 'cancelled' });
+  else dismissWaiting(engine);
+  if (engine.store.get().conversation === conversation && !engine.run) startTurn(engine, outgoing);
+}
+
 /**
  * Stops the running reply, keeping what it streamed, and sends the reader's message at once, ahead
  * of the queue, which goes on once the new reply finishes.
@@ -207,8 +136,7 @@ function sendNow(
 ) {
   const outgoing = takeOutgoing(engine, message, options);
   if (!outgoing) return;
-  if (engine.run) endRun(engine, engine.run, { status: 'cancelled' });
-  startTurn(engine, outgoing);
+  interruptAndSend(engine, outgoing);
 }
 
 /**
@@ -221,8 +149,7 @@ function steer(engine: ChatEngineContext, id: string) {
   const outgoing = queue.find((entry) => entry.id === id);
   if (!outgoing || id === engine.editingQueuedId) return;
   patchState(engine, { queue: queue.filter((entry) => entry !== outgoing) });
-  if (engine.run) endRun(engine, engine.run, { status: 'cancelled' });
-  startTurn(engine, outgoing);
+  interruptAndSend(engine, outgoing);
 }
 
 /**
@@ -247,13 +174,15 @@ function setQueue(
   if (engine.isHeldForEdit && !engine.run) sendNextQueued(engine);
 }
 
-/**
- * Runs the turn of the current reply again after it failed, when `messageId` is omitted or names
- * that reply: as the reply stood before, or from scratch.
- */
+function canRetry(engine: ChatEngineContext, message: ChatMessageData) {
+  if (engine.run || message.status !== 'error' || message.isDeleted) return false;
+  const { replyId, messages } = engine.store.get();
+  return message.id === (replyId ?? messages.at(-1)?.id);
+}
+
 function retry(engine: ChatEngineContext, messageId?: string) {
   const reply = currentReply(engine);
-  if (engine.run || reply?.status !== 'error') return;
+  if (!reply || !canRetry(engine, reply)) return;
   if (messageId !== undefined && messageId !== reply.id) return;
   const baseParts = engine.lastRun?.replyId === reply.id ? engine.lastRun.baseParts : undefined;
   if (baseParts) continueReply(engine, { ...reply, parts: baseParts });
@@ -266,14 +195,23 @@ function retry(engine: ChatEngineContext, messageId?: string) {
  * queued), and the queue, the composer's files and their uploads and the retry record are cleared.
  */
 function resetConversation(engine: ChatEngineContext, messages: readonly ChatMessageData[]) {
-  if (engine.run) abandonRun(engine, engine.run);
-  abortUploads(engine);
+  engine.isResetting = true;
+  try {
+    if (engine.run) abandonRun(engine, engine.run);
+    abortUploads(engine);
+  } finally {
+    engine.isResetting = false;
+  }
+  engine.requests.clear();
+  rememberRequests(engine.requests, messages);
   engine.lastRun = undefined;
+  engine.continuations.clear();
+  engine.callStarts.clear();
   engine.editingQueuedId = undefined;
   engine.isHeldForEdit = false;
   patchState(engine, {
     messages,
-    conversation: Symbol(),
+    conversation: engine.createId(),
     alwaysAllowed: [],
     isPending: false,
     replyId: undefined,
@@ -282,15 +220,37 @@ function resetConversation(engine: ChatEngineContext, messages: readonly ChatMes
   });
 }
 
+function updateConversation(engine: ChatEngineContext, update: ChatMessagesUpdate) {
+  if (engine.run) flushRun(engine, engine.run);
+  const { messages, conversation } = engine.store.get();
+  const next = update(messages);
+  if (next === messages || engine.store.get().conversation !== conversation) return;
+  const changed = findChangedApproval(engine.requests, next);
+  if (changed !== undefined) {
+    const outcome = { status: 'error', error: engine.getConfig().failureText } as const;
+    if (engine.run?.replyId === changed) endRun(engine, engine.run, outcome);
+    else {
+      engine.continuations.delete(changed);
+      engine.callStarts.delete(changed);
+      updateMessage(engine, changed, (message) => endChatReply(message, outcome, {}));
+    }
+    return;
+  }
+  rememberRequests(engine.requests, next);
+  patchState(engine, { messages: next });
+  checkAwaitedTargets(engine);
+}
+
 /** Creates the controller over `initialMessages`, reading the host's options through `getConfig`. */
 export function createChatEngine(
   getConfig: () => ChatEngineConfig,
   initialMessages: readonly ChatMessageData[],
 ) {
+  const createId = createIdFactory();
   const engine: ChatEngineContext = {
     store: createValueStore<ChatControllerState>({
       messages: initialMessages,
-      conversation: Symbol(),
+      conversation: createId(),
       isPending: false,
       replyId: undefined,
       queue: [],
@@ -298,7 +258,11 @@ export function createChatEngine(
       alwaysAllowed: [],
     }),
     getConfig,
-    createId: createIdFactory(),
+    createId,
+    isResetting: false,
+    requests: new Map(),
+    continuations: new Map(),
+    callStarts: new Map(),
     uploads: new Map(),
     run: undefined,
     editingQueuedId: undefined,
@@ -306,43 +270,51 @@ export function createChatEngine(
     lastRun: undefined,
     onSettle: (settled) => settle(engine, settled),
   };
+  rememberRequests(engine.requests, initialMessages);
+  // A reset owns its abort listeners. They cannot enqueue work in either conversation.
+  function command<Args extends unknown[]>(run: (...args: Args) => void) {
+    return (...args: Args) => {
+      if (!engine.isResetting) run(...args);
+    };
+  }
   return {
     store: engine.store,
-    send: (message: ChatOutgoingMessage, options: ChatSendOptions = {}) =>
+    send: command((message: ChatOutgoingMessage, options: ChatSendOptions = {}) =>
       send(engine, message, options),
-    sendNow: (message: ChatOutgoingMessage, options: ChatSendOptions = {}) =>
+    ),
+    sendNow: command((message: ChatOutgoingMessage, options: ChatSendOptions = {}) =>
       sendNow(engine, message, options),
-    steer: (id: string) => steer(engine, id),
-    stop: () => {
+    ),
+    steer: command((id: string) => steer(engine, id)),
+    stop: command(() => {
       if (engine.run) endRun(engine, engine.run, { status: 'cancelled' });
-    },
-    retry: (messageId?: string) => retry(engine, messageId),
-    updateMessages: (update: ChatMessagesUpdate) => {
-      // The host's update sees, and keeps, what the running reply streamed so far.
-      if (engine.run) flushRun(engine, engine.run);
-      patchState(engine, { messages: update(engine.store.get().messages) });
-    },
-    setReaction: ({ participantId, ...change }: ChatControllerReaction) => {
+    }),
+    canRetry: (message: ChatMessageData) => canRetry(engine, message),
+    retry: command((messageId?: string) => retry(engine, messageId)),
+    updateMessages: command((update: ChatMessagesUpdate) => updateConversation(engine, update)),
+    setReaction: command(({ participantId, ...change }: ChatControllerReaction) => {
       const reactor = participantId ?? engine.getConfig().assistantId;
       if (engine.run) flushRun(engine, engine.run);
       const { messages } = engine.store.get();
       const next = setChatReaction(messages, { ...change, participantId: reactor });
       if (next !== messages) patchState(engine, { messages: next });
-    },
-    resetConversation: (messages: readonly ChatMessageData[] = []) =>
+    }),
+    resetConversation: command((messages: readonly ChatMessageData[] = []) =>
       resetConversation(engine, messages),
-    setQueue: (queue: readonly ChatQueuedMessage[], operation?: ChatQueueOperation) =>
+    ),
+    setQueue: command((queue: readonly ChatQueuedMessage[], operation?: ChatQueueOperation) =>
       setQueue(engine, queue, operation),
-    setEditingQueued: (id: string | undefined) => setEditingQueued(engine, id),
-    responses: (conversation: symbol) => createResponses(engine, conversation),
-    attach: (files: File[]) => attachFiles(engine, files),
-    removeAttachment: (id: string) => removeAttachment(engine, id),
-    retryAttachment: (id: string) => retryAttachment(engine, id),
+    ),
+    setEditingQueued: command((id: string | undefined) => setEditingQueued(engine, id)),
+    responses: (conversation: string) => createResponses(engine, conversation),
+    attach: command((files: File[]) => attachFiles(engine, files)),
+    removeAttachment: command((id: string) => removeAttachment(engine, id)),
+    retryAttachment: command((id: string) => retryAttachment(engine, id)),
     /** Stops the running reply and the uploads, as when the hook's component unmounts. */
-    dispose: () => {
+    dispose: command(() => {
       if (engine.run) endRun(engine, engine.run, { status: 'cancelled' });
       interruptUploads(engine);
-    },
+    }),
   };
 }
 

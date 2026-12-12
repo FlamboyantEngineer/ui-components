@@ -1,8 +1,7 @@
 import { act, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { message, renderChat } from '../../../test/chat-fixtures.js';
+import { message, renderChat, type TestChatProps } from '../../../test/chat-fixtures.js';
 import { installEditorDom } from '../../../test/rich-text-fixtures.js';
-import type { ChatProps } from './chat.js';
 
 installEditorDom();
 
@@ -25,7 +24,7 @@ describe('Conversation-owned interactive drafts', () => {
       reject = fail;
     });
     const onAnswerQuestion = vi.fn(() => response);
-    const options: Partial<ChatProps> = {
+    const options: TestChatProps = {
       conversationId: 'first',
       onAnswerQuestion,
       messages: [
@@ -57,7 +56,7 @@ describe('Conversation-owned interactive drafts', () => {
   });
 
   it('UIC-CHAT-1.5 UIC-CHAT-42.2 retains a denial draft without stealing focus on remount and resets in another conversation', async () => {
-    const options: Partial<ChatProps> = {
+    const options: TestChatProps = {
       conversationId: 'first',
       onDeny: vi.fn(),
       messages: [

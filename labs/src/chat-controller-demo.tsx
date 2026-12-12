@@ -27,6 +27,7 @@ import {
   scenarios,
 } from './chat-controller-agents.js';
 import { LabMessage } from './chat-controller-parts.js';
+import { nextLabId } from './chat-samples.js';
 import { namesOf, readChoice } from './chrome/index.js';
 
 const initialMessages: ChatMessageData[] = [
@@ -50,6 +51,22 @@ const olderMessage: ChatMessageData = {
   authorId: readerId,
   createdAt: '2026-04-19T18:00:00.000Z',
   parts: [{ type: 'text', text: 'Earlier: do you have a slow cooker recipe?' }],
+};
+
+const olderApproval: ChatMessageData = {
+  id: 'older-approval',
+  authorId: helperId,
+  createdAt: '2026-04-19T18:01:00.000Z',
+  parts: [
+    {
+      type: 'tool-call',
+      id: 'earlier-call',
+      name: 'rename_recipe',
+      label: 'Rename the earlier recipe',
+      status: 'approval-requested',
+      approval: {},
+    },
+  ],
 };
 
 /** Another conversation, which Load the soup conversation replaces this one with. */
@@ -84,7 +101,11 @@ const fakeUpload: ChatUploadFunction = (file, { signal, onProgress }) =>
         return;
       }
       const url = URL.createObjectURL(file);
-      resolve(file.type.startsWith('image/') ? { url, thumbnailUrl: url } : { url });
+      resolve({
+        remoteId: nextLabId('stored-file'),
+        url,
+        thumbnailUrl: file.type.startsWith('image/') ? url : undefined,
+      });
       // A transport may already have queued the last progress notification.
       setTimeout(() => onProgress(1), 0);
     }, 250);
@@ -109,12 +130,18 @@ function withLog(send: ChatSendFunction, append: (line: string) => void): ChatSe
     const log = (line: string) =>
       append(`+${((Date.now() - started) / 1000).toFixed(1)} s ${line}`);
     log(`send(${messages.length} messages)`);
+    for (const part of messages.at(-1)?.parts ?? []) {
+      if (part.type !== 'files') continue;
+      for (const file of part.attachments)
+        log(`${file.name} stored as ${file.remoteId ?? file.id}`);
+    }
     const waitFor = async (id: string) => {
       const response = await context.waitFor(id);
       log(`waitFor(${id}) → ${JSON.stringify(response)}`);
       return response;
     };
-    for await (const event of send(messages, { ...context, waitFor })) {
+    const run = messages.at(-1)?.id === olderApproval.id ? agents['approval-turn'] : send;
+    for await (const event of run(messages, { ...context, waitFor })) {
       log(describeEvent(event));
       yield event;
     }
@@ -167,6 +194,7 @@ export function ChatControllerDemo() {
 }
 
 function Controller() {
+  const [followUp, setFollowUp] = useState<() => void>();
   const [scenario, setScenario] = useState<LabScenario>('answer');
   const [log, setLog] = useState<string[]>([]);
   const [allowed, setAllowed] = useState<readonly string[]>([]);
@@ -176,7 +204,14 @@ function Controller() {
     currentUserId: readerId,
     assistantId: helperId,
     initialMessages,
-    upload: fakeUpload,
+    upload(file, context) {
+      append(`Uploading ${file.name}`);
+      if (file.name.startsWith('reset-')) {
+        reset();
+        return Promise.reject(new Error('Conversation reset'));
+      }
+      return fakeUpload(file, context);
+    },
     alwaysAllowed: allowed,
     onAlwaysAllowedChange: setAllowed,
   });
@@ -188,8 +223,9 @@ function Controller() {
   const reply = props.messages.at(-1);
   // The part that waits for the reader, which a wiring mistake could answer with the other kind.
   const waiting = reply?.parts.find(isAwaitingReader);
-  const isThinking = props.isPending && reply?.authorId === helperId && reply.parts.length === 0;
-  const hasUploaded = props.attachments.some((entry) => entry.status === 'complete');
+  const isThinking =
+    props.composer.isPending && reply?.authorId === helperId && reply.parts.length === 0;
+  const hasUploaded = props.composer.attachments.some((entry) => entry.status === 'complete');
   return (
     <Stack space="md" data-lab-demo="controller">
       <ChoiceGroup
@@ -207,7 +243,7 @@ function Controller() {
       <Grid columns={2} space="md">
         <Stack space="sm">
           <div style={{ height: 420 }}>
-            <ChatTranscript aria-label="Conversation with the helper">
+            <ChatTranscript key={props.sessionKey} aria-label="Conversation with the helper">
               {props.messages.map((message) => (
                 <LabMessage key={message.id} message={message} responses={props} />
               ))}
@@ -217,17 +253,17 @@ function Controller() {
             text={chat.statusText}
             isRunning={isThinking || chat.statusText !== undefined}
           />
-          <QueueList queue={chat.queue} onQueueChange={props.onQueueChange} />
+          <QueueList queue={chat.queue} onQueueChange={props.composer.onQueueChange} />
           <MessageComposer
             aria-label="Message the helper"
             placeholder="Ask the helper…"
             allowsEmptySubmit={hasUploaded}
-            onSubmit={(text) => props.onSend({ text })}
+            onSubmit={(text) => props.composer.onSend({ text })}
             attachments={
               <AttachmentList
-                attachments={props.attachments}
-                onRemove={props.onRemoveAttachment}
-                onRetry={props.onRetryAttachment}
+                attachments={props.composer.attachments}
+                onRemove={props.composer.onRemoveAttachment}
+                onRetry={props.composer.onRetryAttachment}
               />
             }
             startControls={
@@ -238,7 +274,7 @@ function Controller() {
                     type="file"
                     multiple
                     onChange={(event) => {
-                      props.onAttach?.([...(event.currentTarget.files ?? [])]);
+                      props.composer.onAttach?.([...(event.currentTarget.files ?? [])]);
                       event.currentTarget.value = '';
                     }}
                   />
@@ -277,12 +313,37 @@ function Controller() {
               >
                 Add an older message
               </Button>
+              <Button
+                size="sm"
+                onPress={() =>
+                  chat.updateMessages((messages) =>
+                    messages.some((message) => message.id === olderApproval.id)
+                      ? messages
+                      : [olderApproval, ...messages],
+                  )
+                }
+              >
+                Add an earlier approval
+              </Button>
+              <Button
+                size="sm"
+                onPress={() => {
+                  if (followUp) {
+                    followUp();
+                    setFollowUp(undefined);
+                  } else {
+                    setFollowUp(() => () => props.composer.onSend({ text: 'Any other ideas?' }));
+                  }
+                }}
+              >
+                {followUp ? 'Run saved follow-up' : 'Save a follow-up'}
+              </Button>
               <Button size="sm" onPress={() => reset(soupConversation)}>
                 Load the soup conversation
               </Button>
               <Button
                 size="sm"
-                isDisabled={chat.isPending || reply?.status !== 'error'}
+                isDisabled={!props.messages.some(props.canRetry)}
                 onPress={chat.retry}
               >
                 Retry the last turn
@@ -303,7 +364,7 @@ function Controller() {
             </Cluster>
           </Stack>
           <ol aria-label="Sent prompts">
-            {props.history.map((prompt, index) => (
+            {props.composer.history.map((prompt, index) => (
               <li key={index}>{prompt.text}</li>
             ))}
           </ol>

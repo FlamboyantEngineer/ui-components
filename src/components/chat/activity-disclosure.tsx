@@ -34,6 +34,8 @@ export interface ActivityExpansionProps {
 type ActivityDisclosureSlot = 'trigger' | 'label' | 'spinner' | 'panel';
 
 interface ActivityDisclosureProps extends Omit<BaseProps, 'id'>, ActivityExpansionProps {
+  /** ChatParts owns reader choices, including the absence of a choice after a reset. */
+  isExpansionManaged?: boolean;
   /** The hooks of the part that renders the frame. */
   hooks: ComponentHooks<ActivityDisclosureSlot>;
   /** The work goes on: the panel opens on its own and a busy indicator shows. */
@@ -58,18 +60,19 @@ interface ActivityDisclosureProps extends Omit<BaseProps, 'id'>, ActivityExpansi
  */
 function useActivityExpansion({
   isActive,
+  isExpansionManaged,
   isExpanded,
   defaultExpanded,
   onExpandedChange,
   expandsAutomatically = true,
-}: ActivityExpansionProps & { isActive: boolean }) {
+}: ActivityExpansionProps & { isActive: boolean; isExpansionManaged: boolean }) {
   const [choice, setChoice] = useState(defaultExpanded);
   const [isFocusWithin, setFocusWithin] = useState(false);
   const { focusWithinProps } = useFocusWithin({ onFocusWithinChange: setFocusWithin });
   return {
     isExpanded: isExpanded ?? choice ?? ((expandsAutomatically && isActive) || isFocusWithin),
     onExpandedChange: (next: boolean) => {
-      setChoice(next);
+      if (!isExpansionManaged) setChoice(next);
       onExpandedChange?.(next);
     },
     focusWithinProps,
@@ -84,6 +87,7 @@ function useActivityExpansion({
 export function ActivityDisclosure({
   hooks,
   isActive,
+  isExpansionManaged = false,
   showSpinner = true,
   isPanelBusy = false,
   label,
@@ -99,6 +103,7 @@ export function ActivityDisclosure({
 }: ActivityDisclosureProps) {
   const expansion = useActivityExpansion({
     isActive,
+    isExpansionManaged,
     isExpanded,
     defaultExpanded,
     onExpandedChange,

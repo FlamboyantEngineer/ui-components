@@ -136,12 +136,14 @@ function ReferenceDemo() {
           currentUserId={readerId}
           conversationId={`lab-references-${conversation}`}
           title="Trip planner"
-          placeholder="Add references from the + menu"
-          composerStartControls={referenceMenu}
           getReference={getLabReference}
-          onSend={({ text, tokens }) => accept(conversation, text, tokens)}
-          allowsReply
-          onSendError={() => setLog('Not sent: the draft and its references are kept.')}
+          composer={{
+            placeholder: 'Add references from the + menu',
+            composerStartControls: referenceMenu,
+            onSend: ({ text, tokens }) => accept(conversation, text, tokens),
+            allowsReply: true,
+            onSendError: () => setLog('Not sent: the draft and its references are kept.'),
+          }}
         />
       </div>
       <p role="status" data-lab-output="references">

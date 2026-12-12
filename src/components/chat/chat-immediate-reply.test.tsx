@@ -1,9 +1,9 @@
 import { act, screen, within } from '@testing-library/react';
 import { createRef } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { article, renderChat } from '../../../test/chat-fixtures.js';
+import { article, renderChat, type TestChatProps } from '../../../test/chat-fixtures.js';
 import { installEditorDom } from '../../../test/rich-text-fixtures.js';
-import type { ChatComposerHandle, ChatProps } from './chat.js';
+import type { ChatComposerHandle } from './chat.js';
 
 installEditorDom();
 afterEach(() => vi.restoreAllMocks());
@@ -88,7 +88,7 @@ describe('Immediate replies', () => {
     const pending = new Promise<void>((resolve) => {
       accept = resolve;
     });
-    const options: Partial<ChatProps> = {
+    const options: TestChatProps = {
       conversationId: 'immediate-draft-first',
       isPending: true,
       onQueueChange: vi.fn(),
@@ -111,7 +111,7 @@ describe('Immediate replies', () => {
       accept = resolve;
     });
     const onSendNow = vi.fn(() => pending);
-    const options: Partial<ChatProps> = {
+    const options: TestChatProps = {
       conversationId: 'immediate-switch-first',
       isPending: true,
       onQueueChange: vi.fn(),

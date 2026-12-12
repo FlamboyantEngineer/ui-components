@@ -49,9 +49,9 @@ export function createCitationOverride(sources: readonly ChatSource[]) {
     return pieces.flatMap((piece, at) =>
       typeof piece === 'string'
         ? [<TextMatch key={at}>{piece}</TextMatch>]
-        : piece.map((index) => (
+        : piece.map((index, occurrence) => (
             <ChatCitation
-              key={`${at}-${index}`}
+              key={`${at}-${index}-${occurrence}`}
               source={requireDefined(sources[index - 1])}
               index={index}
             />

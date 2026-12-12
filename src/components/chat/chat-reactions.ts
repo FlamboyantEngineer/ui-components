@@ -4,14 +4,12 @@ import type { ReactionEntry } from '../reaction-bar/reaction-bar.js';
 import type { ChatMessageData } from './chat-conversation.js';
 import type { ChatParticipantIndex } from './chat-model.js';
 
-/** A reaction on a message: an emoji and who reacted, as participants (such as an assistant) or names. */
-export interface ChatReaction extends ReactionEntry {
-  /**
-   * The participants who reacted, in order. The chip names them before `people` and counts them
-   * when `count` is missing; the reader is one of them when their id is here.
-   */
-  participantIds?: readonly string[] | undefined;
-}
+/** Participant membership determines the reader’s reaction. Summaries supply it explicitly. */
+export type ChatReaction = Omit<ReactionEntry, 'isReacted'> &
+  (
+    | { participantIds: readonly string[]; isReacted?: never }
+    | { participantIds?: undefined; isReacted?: boolean | undefined }
+  );
 
 /** A participant reacting to a message with an emoji, or taking the reaction back. */
 export interface ChatReactionChange {
@@ -35,12 +33,15 @@ function toChangedReactions(
 ): readonly ChatReaction[] {
   const { emoji, participantId, isReacted = true } = change;
   const found = reactions.find((reaction) => reaction.emoji === emoji);
+  // A summary cannot tell whether this participant is already included in the count.
+  if (found && !found.participantIds) return reactions;
   const ids = found?.participantIds ?? [];
   if (ids.includes(participantId) === isReacted) return reactions;
   if (!found) return [...reactions, { emoji, participantIds: [participantId] }];
   const step = isReacted ? 1 : -1;
+  const { isReacted: _summary, ...fields } = found;
   const next: ChatReaction = {
-    ...found,
+    ...fields,
     participantIds: isReacted ? [...ids, participantId] : ids.filter((id) => id !== participantId),
   };
   if (found.count !== undefined) next.count = found.count + step;
@@ -54,7 +55,7 @@ function toChangedReactions(
 /**
  * The conversation with a participant's reaction to the message `messageId` added or taken back,
  * as an assistant or a person reacts; the same array when nothing changes. A reaction that no
- * longer counts anyone leaves the message.
+ * longer counts anyone leaves the message. To edit a summary, provide its participant IDs first.
  */
 export function setChatReaction(
   messages: readonly ChatMessageData[],
@@ -71,7 +72,7 @@ export function setChatReaction(
 
 /** Whether the reader reacts with the reaction: by its `isReacted`, or as one of its participants. */
 export function isReaderReaction(reaction: ChatReaction, currentUserId: string): boolean {
-  return Boolean(reaction.isReacted) || Boolean(reaction.participantIds?.includes(currentUserId));
+  return reaction.participantIds?.includes(currentUserId) ?? Boolean(reaction.isReacted);
 }
 
 /** The reactions as a reaction bar draws them: participants named and counted, the reader's pressed. */
@@ -79,13 +80,14 @@ export function toReactionEntries(
   reactions: readonly ChatReaction[],
   context: { participants: ChatParticipantIndex; currentUserId: string },
 ): ReactionEntry[] {
-  return reactions.map(({ participantIds = [], ...reaction }) => {
+  return reactions.map((entry) => {
+    const { participantIds = [], ...reaction } = entry;
     const names = participantIds.flatMap((id) => context.participants.get(id)?.name ?? []);
     const people = [...names, ...(reaction.people ?? [])];
     return {
       ...reaction,
       count: reaction.count ?? participantIds.length + (reaction.people?.length ?? 0),
-      isReacted: isReaderReaction({ ...reaction, participantIds }, context.currentUserId),
+      isReacted: isReaderReaction(entry, context.currentUserId),
       people,
     };
   });

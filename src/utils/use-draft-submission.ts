@@ -14,7 +14,15 @@ import { useLatest } from './use-latest.js';
 /** Hands a value to the host, which may accept it later through a promise. */
 export type Submitter<T> = (value: T) => CallbackResult;
 
+/** A quote and its draft share a revision. Accept both together while the session is current. */
+export interface DraftSession {
+  id: number;
+  onAccepted: () => void;
+}
+
 interface SubmissionOptions<T> {
+  visit?: object | undefined;
+  draftSession?: DraftSession | undefined;
   onSubmit?: Submitter<T> | undefined;
   onSubmitError?: ((cause: unknown) => void) | undefined;
   persistKey?: string | undefined;
@@ -50,33 +58,38 @@ interface Submission<T> {
  * it. A draft without a key, or one the host controls, belongs to no adapter.
  */
 interface DraftOwner {
+  visit: object | undefined;
   controlled: boolean;
   key: string | undefined;
   storage: UiStorage | undefined;
 }
 
 function draftOwner<T>(
-  { persistKey, isControlled }: SubmissionOptions<T>,
+  { persistKey, isControlled, visit }: SubmissionOptions<T>,
   adapter: UiStorage,
 ): DraftOwner {
   return {
+    visit,
     key: persistKey,
     controlled: isControlled,
     storage: persistKey === undefined || isControlled ? undefined : createSafeStorage(adapter),
   };
 }
 
-interface PendingSubmission {
-  owner: DraftOwner;
+interface PendingSubmission extends AcceptedDraft {
   wasEdited: boolean;
 }
 
 const isSameOwner = (a: DraftOwner, b: DraftOwner) =>
-  a.key === b.key && a.storage === b.storage && a.controlled === b.controlled;
+  a.visit === b.visit &&
+  a.key === b.key &&
+  a.storage === b.storage &&
+  a.controlled === b.controlled;
 
 interface AcceptedDraft {
   owner: DraftOwner;
   sent: string;
+  session: number | undefined;
 }
 
 /**
@@ -103,34 +116,37 @@ function useClearAccepted<T>(
       const stored =
         key === undefined || options.current.storedDraft ? null : storage?.getItem(key);
       if (stored === null || stored === undefined || stored === accepted.sent)
-        clearMatchingDraft(options.current, accepted.sent);
+        clearMatchingDraft(options.current, accepted);
     }
     return () => {
       connected.current = false;
     };
   });
 
-  return ({ owner: from, wasEdited }: PendingSubmission, sent: string) => {
+  return (accepted: PendingSubmission) => {
+    const { owner: from, wasEdited } = accepted;
     if (wasEdited) return;
     if (options.current.storedDraft) {
       if (!isSameOwner(owner.current, from)) return;
-      retained.current = { owner: from, sent };
+      retained.current = accepted;
       requestCheck((version) => version + 1);
       return;
     }
     if (isSameOwner(owner.current, from)) {
-      if (connected.current) return clearMatchingDraft(options.current, sent);
-      retained.current = { owner: from, sent };
+      if (connected.current) return clearMatchingDraft(options.current, accepted);
+      retained.current = accepted;
     }
-    if (from.key !== undefined && from.storage?.getItem(from.key) === sent) {
+    if (from.key !== undefined && from.storage?.getItem(from.key) === accepted.sent) {
       from.storage.removeItem(from.key);
     }
   };
 }
 
-function clearMatchingDraft<T>(options: SubmissionOptions<T>, sent: string) {
-  const { draft, empty, codec, setDraft, storedDraft, isControlled, persistKey } = options;
-  if (codec.stringify(draft) !== sent) return;
+function clearMatchingDraft<T>(options: SubmissionOptions<T>, { sent, session }: AcceptedDraft) {
+  const { draft, empty, codec, setDraft, storedDraft, isControlled, persistKey, draftSession } =
+    options;
+  if (draftSession?.id !== session || codec.stringify(draft) !== sent) return;
+  draftSession?.onAccepted();
   if (storedDraft && !isControlled && persistKey !== undefined) storedDraft.clear();
   else setDraft(empty);
 }
@@ -167,7 +183,7 @@ export function useDraftSubmission<T>(options: SubmissionOptions<T>): Submission
   const shared = useStoredDraftSubmission(
     options.storedDraft ? owner.storage : undefined,
     owner.key,
-    (sent) => clear({ owner, wasEdited: false }, sent),
+    (sent) => clear({ owner, wasEdited: false, sent, session: options.draftSession?.id }),
   );
   const prepare = (value: T) => {
     const encoded = options.storedDraft ? options.codec.stringify(value) : undefined;
@@ -176,31 +192,35 @@ export function useDraftSubmission<T>(options: SubmissionOptions<T>): Submission
     return { encoded, finish };
   };
   const send = (value: T, clearsDraft: boolean, submitter = options.onSubmit) => {
-    if (inFlight.current.some((entry) => isSameOwner(entry.owner, owner))) return;
+    if (!submitter || inFlight.current.some((entry) => isSameOwner(entry.owner, owner))) return;
     const { encoded, finish } = prepare(value);
     if (shared.begin && !finish) return;
-    const submission = { owner, wasEdited: false };
+    const session = options.draftSession?.id;
     let result: CallbackResult;
     try {
-      result = submitter?.(value);
+      result = submitter(value);
     } catch (error) {
       finish?.(false);
       fail(error);
       return;
     }
-    const accept = (sent: string | undefined) => {
+    // Only an asynchronous acceptance needs the sent text, to clear a draft not edited since.
+    const submission: PendingSubmission = { owner, wasEdited: false, sent: encoded ?? '', session };
+    const accept = (isImmediate: boolean) => {
       if (finish) return finish(true);
       if (!clearsDraft) return;
-      if (sent === undefined) options.setDraft(options.empty);
-      else clear(submission, sent);
+      if (isImmediate && encoded === undefined) {
+        options.draftSession?.onAccepted();
+        options.setDraft(options.empty);
+      } else clear(submission);
     };
-    if (!isThenable(result)) return accept(encoded);
-    const sent = encoded ?? options.codec.stringify(value);
+    if (!isThenable(result)) return accept(true);
+    submission.sent = encoded ?? options.codec.stringify(value);
     if (!finish) track(submission, true);
     void Promise.resolve(result).then(
       () => {
         if (!finish) track(submission, false);
-        accept(sent);
+        accept(false);
       },
       // oxlint-disable-next-line anti-slop/no-unknown-parameters -- a promise's rejection reason can be any value.
       (error: unknown) => {

@@ -7,7 +7,7 @@ import { ChatUnreadDivider } from './chat-unread-divider.js';
 export interface TranscriptItem {
   /** The child's `id`, else its React key, else its position: how the transcript finds it. */
   key: string;
-  node: ReactNode;
+  node?: ReactNode;
   /**
    * The child is one of the family's parts between messages (a date separator, the unread divider,
    * the typing indicator), so it is known not to be a message before it ever mounts.
@@ -63,6 +63,17 @@ export function collectTranscriptItems(children: ReactNode): TranscriptItem[] {
   return items;
 }
 
+/** Record the order and its dividers in one pass. Only messages take part in arrival tracking. */
+export function collectTranscriptKeys(items: readonly TranscriptItem[]) {
+  const keys: string[] = [];
+  const dividers: string[] = [];
+  for (const item of items) {
+    keys.push(item.key);
+    if (item.isPart) dividers.push(item.key);
+  }
+  return { keys, dividers };
+}
+
 /**
  * Sorts the keys that are new since `previous` into arrivals and older history, around the first
  * message that survived. A part that survived (`isPart`), such as the separator of a day both
@@ -72,18 +83,20 @@ export function collectTranscriptItems(children: ReactNode): TranscriptItem[] {
 export function diffTranscriptKeys(
   previous: readonly string[] | null,
   next: readonly string[],
-  isPart: (key: string) => boolean = () => false,
+  isPart?: (key: string, prior: boolean) => boolean,
 ): TranscriptChange {
   if (previous === null) return { isReset: true, arrivals: [], older: [] };
-  const before = new Set(previous);
+  // A message can take the old id of a divider. Compare each side in its own namespace.
+  const before = new Set(isPart ? previous.filter((key) => !isPart(key, true)) : previous);
+  const after = isPart ? next.filter((key) => !isPart(key, false)) : next;
   const isNew = (key: string) => !before.has(key);
   // Nothing but parts came before, so there was no conversation to replace: what is new arrived.
-  if (previous.every(isPart)) return { isReset: false, arrivals: next.filter(isNew), older: [] };
-  const firstSurvivor = next.findIndex((key) => before.has(key) && !isPart(key));
+  if (before.size === 0) return { isReset: false, arrivals: [...after], older: [] };
+  const firstSurvivor = after.findIndex((key) => before.has(key));
   if (firstSurvivor === -1) return { isReset: true, arrivals: [], older: [] };
   return {
     isReset: false,
-    arrivals: next.slice(firstSurvivor + 1).filter(isNew),
-    older: next.slice(0, firstSurvivor).filter(isNew),
+    arrivals: after.slice(firstSurvivor + 1).filter(isNew),
+    older: after.slice(0, firstSurvivor).filter(isNew),
   };
 }

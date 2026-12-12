@@ -56,7 +56,9 @@ export function findAwaitingMessage(
   response: ChatReaderResponse,
 ): ChatMessageData | undefined {
   const message = messages.find((entry) => entry.id === messageId);
-  return message?.parts.some((part) => takesResponse(part, partId, response)) ? message : undefined;
+  if (!message || message.isDeleted || message.status === 'cancelled' || message.status === 'error')
+    return undefined;
+  return message.parts.some((part) => takesResponse(part, partId, response)) ? message : undefined;
 }
 
 /** The response that dismisses a part waiting for the reader: a denial, or a dismissed card. */

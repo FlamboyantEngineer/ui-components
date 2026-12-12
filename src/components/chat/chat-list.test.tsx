@@ -1,6 +1,7 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { deferred } from '../../../test/deferred.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { HistoryGlyph, SparklesGlyph } from '../../core/glyphs.js';
 import { UiProvider } from '../../core/provider.js';
@@ -229,6 +230,27 @@ describe('ChatList', () => {
     expect(within(grid()).getAllByRole('row')).toHaveLength(3);
   });
 
+  it('UIC-CHAT-16.2 UIC-CHAT-16.6 refreshes the search when a host replaces entries in place', async () => {
+    const user = userEvent.setup();
+    const items = [
+      { id: 'a', title: 'Alpha' },
+      { id: 'b', title: 'Beta' },
+    ];
+    const onSelectionChange = vi.fn();
+    const view = () => (
+      <ChatList conversations={items} onSelectionChange={onSelectionChange} showSearch />
+    );
+    const { rerender } = render(view());
+    await user.type(screen.getByRole('searchbox'), 'Alpha');
+    expect(row('Alpha')).toBeVisible();
+    items[0] = { id: 'a', title: 'Renamed' };
+    items[1] = { id: 'b', title: 'Alpha 2' };
+    rerender(view());
+    expect(within(grid()).getAllByRole('row')).toHaveLength(1);
+    await user.click(row('Alpha 2'));
+    expect(onSelectionChange).toHaveBeenCalledExactlyOnceWith('b');
+  });
+
   it('UIC-CHAT-16.6 reports the search to a host that searches itself', async () => {
     const user = userEvent.setup();
     const onSearchChange = vi.fn();
@@ -247,6 +269,46 @@ describe('ChatList', () => {
     rerender(<ChatList conversations={conversations} />);
     expect(within(grid()).getAllByRole('row')).toHaveLength(3);
   });
+
+  it.each(['resolve', 'reject'] as const)(
+    'UIC-CHAT-16.11 tracks another window’s promise through %s',
+    async (outcome) => {
+      const user = userEvent.setup();
+      const frame = document.createElement('iframe');
+      document.body.append(frame);
+      try {
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a same-origin iframe has a complete window realm
+        const owner = requireDefined(frame.contentWindow) as Window & typeof globalThis;
+        const pending = deferred();
+        const request = owner.Promise.resolve(pending.promise);
+        expect(request).not.toBeInstanceOf(Promise);
+        const onLoadMoreError = vi.fn();
+        const { container } = render(
+          <ChatList
+            conversations={conversations}
+            onLoadMore={() => request}
+            onLoadMoreError={onLoadMoreError}
+          />,
+        );
+        const button = screen.getByRole('button', { name: 'Load more' });
+        await user.click(button);
+        expect(button).toHaveAccessibleName('Loading');
+        expect(container.firstElementChild).toHaveAttribute('data-loading-more', 'true');
+        expect(container.querySelectorAll('.ui-chat-list__skeleton')).toHaveLength(2);
+        const error = new Error('offline');
+        await act(async () => {
+          if (outcome === 'reject') pending.reject(error);
+          else pending.resolve();
+        });
+        expect(button).toHaveAccessibleName('Load more');
+        expect(container.firstElementChild).not.toHaveAttribute('data-loading-more');
+        expect(container.querySelectorAll('.ui-chat-list__skeleton')).toHaveLength(0);
+        expect(onLoadMoreError.mock.calls).toEqual(outcome === 'reject' ? [[error]] : []);
+      } finally {
+        frame.remove();
+      }
+    },
+  );
 
   it('UIC-CHAT-16.11 hands a failed load to onLoadMoreError', async () => {
     const user = userEvent.setup();

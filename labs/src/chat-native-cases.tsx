@@ -112,33 +112,34 @@ function NativeDemo() {
             presentation="embedded"
             scrollMode="follow"
             deliveryPresentation="fade"
-            isPending
-            queue={queue}
-            onQueueChange={(next, operation) => {
-              setLastChange(describeQueueOperation(operation));
-              setQueue(next);
-            }}
-            onSend={(message) =>
-              setQueue((current) => [
-                ...current,
-                { id: `queued-${messages.length}-${current.length}`, ...message },
-              ])
-            }
-            onSendNow={appendSentMessage}
-            onSteer={(id) => {
-              const entry = queue.find((item) => item.id === id);
-              if (entry) appendSentMessage(entry);
-              setQueue((current) => current.filter((item) => item.id !== id));
-            }}
-            allowsReply
             onAnswerQuestion={() => undefined}
             onDeny={() => undefined}
-            placeholder={(hint) => `Write a follow-up · ${hint.text}`}
-            showSendOptions
-            composerStartControls={null}
-            composerEndControls={
-              <ChatModelPicker models={[{ id: 'balanced', label: 'Balanced' }]} />
-            }
+            composer={{
+              isPending: true,
+              queue,
+              onQueueChange: (next, operation) => {
+                setLastChange(describeQueueOperation(operation));
+                setQueue(next);
+              },
+              onSend: (message) =>
+                setQueue((current) => [
+                  ...current,
+                  { id: `queued-${messages.length}-${current.length}`, ...message },
+                ]),
+              onSendNow: appendSentMessage,
+              onSteer: (id) => {
+                const entry = queue.find((item) => item.id === id);
+                if (entry) appendSentMessage(entry);
+                setQueue((current) => current.filter((item) => item.id !== id));
+              },
+              allowsReply: true,
+              placeholder: (hint) => `Write a follow-up · ${hint.text}`,
+              showSendOptions: true,
+              composerStartControls: null,
+              composerEndControls: (
+                <ChatModelPicker models={[{ id: 'balanced', label: 'Balanced' }]} />
+              ),
+            }}
           />
         </LoadingRegion>
       </div>

@@ -2,9 +2,7 @@
 
 import { memo, type ReactNode } from 'react';
 import { useText } from '../../core/provider.js';
-import { chatMessageStrings, contentStrings } from '../../core/strings/index.js';
-import { isShallowEqual } from '../../utils/is-shallow-equal.js';
-import { readOwn } from '../../utils/read-own.js';
+import { chatMessageStrings, chatToolStrings, contentStrings } from '../../core/strings/index.js';
 import {
   ChatMessage,
   type ChatMessageGroupPosition,
@@ -32,8 +30,14 @@ import {
   toMessageOrigin,
   toThinkingActivity,
 } from './chat-model.js';
-import { type ChatMessageData, ChatParts, type ChatPartsProps } from './chat-parts.js';
+import {
+  type ChatMessageData,
+  ChatParts,
+  type ChatPartsExpansion,
+  type ChatPartsProps,
+} from './chat-parts.js';
 import { toReactionEntries } from './chat-reactions.js';
+import { isAwaitingReader } from './chat-reply.js';
 
 /** The `ChatParts` options a chat passes to every message unchanged. */
 export type ChatPartOptions = Pick<
@@ -52,11 +56,8 @@ export type ChatPartOptions = Pick<
   | 'onApplyCode'
 >;
 
-/**
- * The options a message calls while it renders. A message draws with the ones of the render it
- * renders in, but a new function alone does not render a message again.
- */
-interface ChatRenderOptions extends Pick<
+/** Render inputs participate in memoization independently of event callbacks. */
+export interface ChatRenderOptions extends Pick<
   ChatPartsProps,
   'toolRenderers' | 'renderPart' | 'getReference'
 > {
@@ -74,18 +75,19 @@ export interface ChatMessageContext extends ChatCommandContext {
   thinkingIcon: ReactNode;
   thinkingUntil: ChatThinkingUntil;
   onQuotePress: (messageId: string) => void;
-  onExpandedPartsChange: (messageId: string, expanded: Record<string, boolean>) => void;
+  onExpandedPartsChange: (messageId: string, expanded: ChatPartsExpansion) => void;
 }
 
 interface ChatMessageViewProps {
   message: ChatMessageData;
+  canRetry: boolean;
   groupPosition: ChatMessageGroupPosition;
   /** The message this one replies to, when it is loaded. */
   quoted: ChatMessageData | undefined;
   /** The participants who read up to this message. */
   readers: readonly ChatReader[] | undefined;
   /** The reader's open and closed choices of the message's parts. */
-  expandedParts: Readonly<Record<string, boolean>> | undefined;
+  expandedParts: ChatPartsExpansion | undefined;
   context: ChatMessageContext;
   rendering: ChatRenderOptions;
   /** Whether the message shows its author's avatar and name, its time and its background. */
@@ -136,27 +138,17 @@ function ThinkingLine({ message, context }: Pick<ChatMessageViewProps, 'message'
   );
 }
 
-const renderOptionKeys = ['renderPart', 'getReference', 'getNow', 'toolRenderers'] as const;
-
-/** Whether two sets of render options draw a message alike: the same options and tool layouts. */
-function drawsAlike(before: ChatRenderOptions, after: ChatRenderOptions): boolean {
-  const isSameSet = renderOptionKeys.every(
-    (key) => (before[key] === undefined) === (after[key] === undefined),
-  );
-  if (!isSameSet) return false;
-  const tools = Object.entries(before.toolRenderers ?? {});
-  const next = after.toolRenderers ?? {};
-  return (
-    tools.length === Object.keys(next).length &&
-    tools.every(([name, renderer]) => readOwn(next, name)?.replaces === renderer.replaces)
-  );
-}
-
-/** A message renders again when its props change, or when its render options change shape. */
-function isSameView(before: ChatMessageViewProps, after: ChatMessageViewProps): boolean {
-  const { rendering: beforeRendering, ...beforeRest } = before;
-  const { rendering: afterRendering, ...afterRest } = after;
-  return isShallowEqual(beforeRest, afterRest) && drawsAlike(beforeRendering, afterRendering);
+function useAnnouncement(message: ChatMessageData) {
+  const strings = useText(chatToolStrings);
+  const pending = message.parts.find(isAwaitingReader);
+  if (pending?.type === 'tool-call')
+    return strings.toolCallApprovalPrompt(pending.label ?? pending.name);
+  // A pending question has its own live announcement.
+  if (pending?.type === 'question') return undefined;
+  if (message.status === 'streaming' || message.isDeleted) return undefined;
+  return message.parts.some((part) => part.type === 'tool-call' || part.type === 'question')
+    ? readMessageText(message) || undefined
+    : undefined;
 }
 
 /**
@@ -165,6 +157,7 @@ function isSameView(before: ChatMessageViewProps, after: ChatMessageViewProps): 
  */
 export const ChatMessageView = memo(function ChatMessageView({
   message,
+  canRetry,
   groupPosition,
   quoted,
   readers,
@@ -177,7 +170,7 @@ export const ChatMessageView = memo(function ChatMessageView({
   const participant = context.participants.get(message.authorId ?? '');
   const quote = useQuote(quoted, context);
   const { onRetry } = context;
-  const canRetry = message.status === 'error' || message.delivery === 'failed';
+  const summary = useAnnouncement(message);
   const id = message.id;
   const origin = toMessageOrigin(message, context.currentUserId);
   return (
@@ -202,7 +195,11 @@ export const ChatMessageView = memo(function ChatMessageView({
           variant={toMessageVariant(origin, display)}
           time={message.createdAt}
           getNow={getNow}
-          status={toDisplayStatus(message)}
+          status={message.status}
+          isAwaitingResponse={
+            message.status === 'streaming' && toDisplayStatus(message) === 'complete'
+          }
+          summary={summary}
           groupPosition={groupPosition}
           delivery={message.delivery}
           deliveryPresentation={display.deliveryPresentation}
@@ -238,4 +235,4 @@ export const ChatMessageView = memo(function ChatMessageView({
       )}
     </ChatMessageActionsMenu>
   );
-}, isSameView);
+});

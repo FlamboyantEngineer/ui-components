@@ -13,6 +13,7 @@ export function ChatTranscriptVirtualizedCase() {
   const chat = useSimulatedChat('long', () => sampleMessages('long', 0, 5000));
   const frame = useRef<HTMLDivElement>(null);
   const [mounted, setMounted] = useState(0);
+  const [isLoadingInitial, setLoadingInitial] = useState(false);
   const [isScaled, setScaled] = useState(false);
   useEffect(() => {
     const element = frame.current;
@@ -36,6 +37,8 @@ export function ChatTranscriptVirtualizedCase() {
         <ChatTranscript
           key={isScaled ? 'scaled' : 'full-size'}
           virtualized
+          isLoadingInitial={isLoadingInitial}
+          emptyState="Loading the opening history…"
           aria-label="Long history"
           data-lab-transcript="virtualized"
         >
@@ -44,6 +47,9 @@ export function ChatTranscriptVirtualizedCase() {
           ))}
         </ChatTranscript>
       </div>
+      <Button size="sm" onPress={() => setLoadingInitial(!isLoadingInitial)}>
+        {isLoadingInitial ? 'Finish loading history' : 'Reload opening history'}
+      </Button>
       <Button size="sm" onPress={() => setScaled(!isScaled)}>
         {isScaled ? 'Use full size' : 'Use half size'}
       </Button>

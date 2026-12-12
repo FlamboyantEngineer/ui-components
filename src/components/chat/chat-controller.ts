@@ -8,6 +8,7 @@ import {
   contentStrings,
   reviewStrings,
 } from '../../core/strings/index.js';
+import { useEqualValue } from '../../utils/use-equal-value.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { useStableArray } from '../../utils/use-stable-array.js';
 import { useStoreValue } from '../../utils/use-store-value.js';
@@ -38,6 +39,7 @@ export type {
   ChatSendOptions,
   ChatUploadContext,
   ChatUploadFunction,
+  ChatUploadResult,
 } from './chat-controller-state.js';
 export type { ChatControllerReaction, ChatMessagesUpdate } from './chat-engine.js';
 export type { ChatRequestTarget } from './chat-parts.js';
@@ -65,9 +67,31 @@ export interface ChatControllerOptions {
   onAlwaysAllowedChange?: ((tools: readonly string[]) => void) | undefined;
 }
 
-/** What a chat needs from the controller, to spread into it. */
+/** Spread into Chat. Saved callbacks expire on reset, including actions from the composer. */
 export interface ChatControllerProps {
   messages: readonly ChatMessageData[];
+  /** Changes on every reset, even when the replacement uses the same message IDs. */
+  sessionKey: string;
+  /** The draft, queue and upload actions for Chat’s composer. */
+  composer: ChatControllerComposer;
+  /** Whether the controller can currently retry this message. */
+  canRetry: (message: ChatMessageData) => boolean;
+  /** Runs the controller's reply again when `messageId` is that reply and it failed. */
+  onRetry: (messageId: string) => void;
+  /** Lets the tool call in the given message run once. */
+  onApprove: (target: ChatRequestTarget) => void;
+  /** Refuses the tool call in the given message, with the reader's reason. */
+  onDeny: (target: ChatRequestTarget, reason?: string) => void;
+  /** Lets the tool call in the given message run, and its tool run from then on without asking. */
+  onAlwaysAllow: (target: ChatRequestTarget) => void;
+  /** Records the reader's answers to the question card in the given message. */
+  onAnswerQuestion: (target: ChatRequestTarget, answers: ChatQuestionAnswer[]) => void;
+  /** Dismisses the question card in the given message. */
+  onDismissQuestion: (target: ChatRequestTarget) => void;
+}
+
+/** Composer props for a single conversation, including queue and attachment commands. */
+export interface ChatControllerComposer {
   /** A reply is running. */
   isPending: boolean;
   /**
@@ -81,18 +105,6 @@ export interface ChatControllerProps {
   onSteer: (id: string) => void;
   /** Stops the running reply. */
   onStop: () => void;
-  /** Runs the controller's reply again when `messageId` is that reply and it failed. */
-  onRetry: (messageId: string) => void;
-  /** Lets the tool call in the given message run once. */
-  onApprove: (target: ChatRequestTarget) => void;
-  /** Refuses the tool call in the given message, with the reader's reason. */
-  onDeny: (target: ChatRequestTarget, reason?: string) => void;
-  /** Lets the tool call in the given message run, and its tool run from then on without asking. */
-  onAlwaysAllow: (target: ChatRequestTarget) => void;
-  /** Records the reader's answers to the question card in the given message. */
-  onAnswerQuestion: (target: ChatRequestTarget, answers: ChatQuestionAnswer[]) => void;
-  /** Dismisses the question card in the given message. */
-  onDismissQuestion: (target: ChatRequestTarget) => void;
   /** The messages waiting for the running reply to end. */
   queue: readonly ChatQueuedMessage[];
   /** Replaces the queue. Pass the chat's operation too so a save consumes its completed uploads. */
@@ -134,7 +146,7 @@ export interface ChatController {
   retry: () => void;
   /**
    * Edits the conversation as it stands, such as to add a reaction or older messages; the running
-   * reply, the queue and the uploads carry on.
+   * reply, the queue and the uploads carry on. Invalidating an awaited prompt fails its run.
    */
   updateMessages: (update: ChatMessagesUpdate) => void;
   /**
@@ -154,7 +166,55 @@ export interface ChatController {
 
 /** The reply the controller streams into, wherever it stands in the conversation. */
 function findReply({ messages, replyId }: ReturnType<ChatEngine['store']['get']>) {
-  return messages.find((message) => message.id === replyId);
+  return messages.findLast((message) => message.id === replyId);
+}
+
+interface PromptInput {
+  messages: readonly ChatMessageData[];
+  currentUserId: string;
+}
+
+/** Streaming a reply cannot add a reader prompt. Skip parsing and allocating the recall list. */
+function keepsPrompts(before: PromptInput, next: PromptInput) {
+  if (
+    before.currentUserId !== next.currentUserId ||
+    before.messages.length !== next.messages.length
+  )
+    return false;
+  if (before.messages === next.messages) return true;
+  return before.messages.every((message, index) => {
+    const other = next.messages[index];
+    return (
+      message === other ||
+      (message.authorId !== next.currentUserId && other?.authorId !== next.currentUserId)
+    );
+  });
+}
+
+/** Props handed to custom controls keep the session that produced them, even outside Chat. */
+function bindActions(engine: ChatEngine, conversation: string) {
+  const isCurrent = () => engine.store.get().conversation === conversation;
+  function bind<Args extends unknown[]>(action: (...args: Args) => void) {
+    return (...args: Args) => {
+      if (isCurrent()) action(...args);
+    };
+  }
+  return {
+    canRetry: (message: ChatMessageData) => isCurrent() && engine.canRetry(message),
+    onRetry: bind(engine.retry),
+    ...engine.responses(conversation),
+    composer: {
+      onSend: bind((message: ChatOutgoingMessage) => engine.send(message, composerSend)),
+      onSendNow: bind((message: ChatOutgoingMessage) => engine.sendNow(message, composerSend)),
+      onSteer: bind(engine.steer),
+      onStop: bind(engine.stop),
+      onQueueChange: bind(engine.setQueue),
+      onQueuedEditChange: bind(engine.setEditingQueued),
+      onAttach: bind(engine.attach),
+      onRemoveAttachment: bind(engine.removeAttachment),
+      onRetryAttachment: bind(engine.retryAttachment),
+    },
+  };
 }
 
 function useChatProps(
@@ -163,49 +223,29 @@ function useChatProps(
   options: Pick<ChatControllerOptions, 'currentUserId' | 'upload'>,
 ): ChatControllerProps {
   const { messages, isPending, queue, attachments, conversation } = state;
-  const responses = useMemo(() => engine.responses(conversation), [engine, conversation]);
+  const actions = useMemo(() => bindActions(engine, conversation), [engine, conversation]);
   const { currentUserId, upload } = options;
   const canUpload = upload !== undefined;
-  const prompts = useMemo(() => listPrompts(messages, currentUserId), [messages, currentUserId]);
+  const input = useEqualValue({ messages, currentUserId }, keepsPrompts);
+  const prompts = useMemo(() => listPrompts(input.messages, input.currentUserId), [input]);
   const history = useStableArray(prompts);
-  const { onSend, onSendNow } = useMemo(
-    () => ({
-      onSend: (message: ChatOutgoingMessage) => engine.send(message, composerSend),
-      onSendNow: (message: ChatOutgoingMessage) => engine.sendNow(message, composerSend),
-    }),
-    [engine],
-  );
   return useMemo(
     () => ({
+      ...actions,
       messages,
-      isPending,
-      onSend,
-      onSendNow,
-      onSteer: engine.steer,
-      onStop: engine.stop,
-      onRetry: engine.retry,
-      ...responses,
-      queue,
-      onQueueChange: engine.setQueue,
-      onQueuedEditChange: engine.setEditingQueued,
-      history,
-      attachments,
-      onAttach: canUpload ? engine.attach : undefined,
-      onRemoveAttachment: canUpload ? engine.removeAttachment : undefined,
-      onRetryAttachment: canUpload ? engine.retryAttachment : undefined,
+      sessionKey: conversation,
+      composer: {
+        ...actions.composer,
+        isPending,
+        queue,
+        history,
+        attachments,
+        onAttach: canUpload ? actions.composer.onAttach : undefined,
+        onRemoveAttachment: canUpload ? actions.composer.onRemoveAttachment : undefined,
+        onRetryAttachment: canUpload ? actions.composer.onRetryAttachment : undefined,
+      },
     }),
-    [
-      engine,
-      messages,
-      isPending,
-      queue,
-      history,
-      attachments,
-      canUpload,
-      onSend,
-      onSendNow,
-      responses,
-    ],
+    [actions, messages, conversation, isPending, queue, history, attachments, canUpload],
   );
 }
 

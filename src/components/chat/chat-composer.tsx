@@ -1,14 +1,6 @@
 'use client';
 
-import {
-  type KeyboardEvent,
-  type ReactNode,
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import { type KeyboardEvent, type ReactNode, useEffect, useId, useMemo, useState } from 'react';
 import type { CallbackResult } from '../../core/props.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import type { AttachmentData } from '../attachment/attachment.js';
@@ -17,13 +9,13 @@ import {
   MessageComposerEmojiButton,
 } from '../message-composer/message-composer.js';
 import {
-  type MessageComposerHandle,
-  RichMessageComposer,
+  RichComposer,
   type RichMessageComposerProps,
 } from '../message-composer/rich/rich-message-composer.js';
 import { ComposerBanner, useBanner } from './chat-banner.js';
 import { useComposerAttachments } from './chat-composer-attachments.js';
 import {
+  ChatDraftLoad,
   type ChatDraftOptions,
   type ChatMessageTextHandler,
   toComposerDraftProps,
@@ -34,9 +26,9 @@ import type { ChatQueuedMessage, ChatQueueOperation } from './chat-controller.js
 import type { ChatOutgoingMessage } from './chat-conversation.js';
 import { chatHooks as hooks } from './chat-hooks.js';
 import {
-  type ChatMessageText,
   type ChatParticipantIndex,
   findLastOwnText,
+  isOwnText,
   toComposerTokens,
   toMessageText,
 } from './chat-model.js';
@@ -45,11 +37,11 @@ import type { ChatMessageData } from './chat-parts.js';
 import { ChatProgressLine, useChatProgress } from './chat-progress.js';
 import { ChatQueue, useChatQueueActions } from './chat-queue.js';
 import { type ChatSendOptionsProps, useChatSendOptions } from './chat-send-options.js';
-import { resolveChatSubmission, sendFromComposer } from './chat-submit.js';
+import { resolveChatSubmission } from './chat-submit.js';
 import type { ChatState } from './use-chat-state.js';
 
-/** The chat props the composer reads. */
-export interface ChatComposerOptions
+/** Settings for an enabled composer. Omit the entire composer for a read-only conversation. */
+export interface ChatComposerConfig
   extends
     ChatDraftOptions,
     ChatSendOptionsProps,
@@ -64,7 +56,6 @@ export interface ChatComposerOptions
       | 'shortcuts'
       | 'minRows'
       | 'maxRows'
-      | 'getReference'
     > {
   /** Empty-draft wording, or a formatter receiving the composer's effective localized shortcut hint. */
   placeholder?: string | ((hint: ChatComposerHint) => string) | undefined;
@@ -74,7 +65,7 @@ export interface ChatComposerOptions
    * holds the message, its tokens and the quote until it settles: they clear once it resolves, and
    * stay for another try when it rejects.
    */
-  onSend?: ((message: ChatOutgoingMessage) => CallbackResult) | undefined;
+  onSend: (message: ChatOutgoingMessage) => CallbackResult;
   /**
    * Sends the reader's message at once while a reply runs (the composer's `sendNow` chord,
    * Ctrl+Enter by default), for a host that stops the reply and sends the message ahead of its
@@ -100,8 +91,6 @@ export interface ChatComposerOptions
    * with these props: the models, efforts and the choice.
    */
   modelPicker?: ChatModelPickerProps | undefined;
-  /** Names the conversation, so the composer keeps its draft in the provider's storage. */
-  conversationId?: string | undefined;
   /** Messages waiting for the running reply to end, shown above the composer. */
   queue?: readonly ChatQueuedMessage[] | undefined;
   /**
@@ -142,60 +131,66 @@ export interface ChatComposerOptions
   allowsReply?: boolean | undefined;
 }
 
+/** The editor also shares conversation identity and reference rendering with the transcript. */
+export interface ChatComposerOptions
+  extends Omit<ChatComposerConfig, 'onSend'>, Pick<RichMessageComposerProps, 'getReference'> {
+  onSend?: ChatComposerConfig['onSend'] | undefined;
+  /** Names the conversation, so the composer keeps its draft in the provider's storage. */
+  conversationId?: string | undefined;
+}
+
 export interface ChatComposerProps {
   options: ChatComposerOptions;
   state: ChatState;
   messages: readonly ChatMessageData[];
+  byId: Pick<ReadonlyMap<string, ChatMessageData>, 'get'>;
   participants: ChatParticipantIndex;
   currentUserId: string;
   isAssistantChat: boolean;
 }
 
-/** A message as the composer reads and sends it: Markdown text and its tokens. */
-type ComposerMessage = NonNullable<RichMessageComposerProps['editValue']>;
-
-/** The text the composer edits: the reader's message or a queued one, kept while its session and target are. */
-function useEditValue({ state, messages, options }: ChatComposerProps) {
+function findEditTarget({
+  state,
+  options,
+  byId,
+  currentUserId,
+  isAssistantChat,
+}: ChatComposerProps) {
   const { editing } = state;
-  let source: ChatMessageText | undefined;
-  if (editing?.kind === 'message') {
-    const message = messages.find((entry) => entry.id === editing.id);
-    source = message && toMessageText(message);
-  } else if (editing) {
-    const entry = options.queue?.find((item) => item.id === editing.id);
-    source = entry && { text: entry.text, tokens: toComposerTokens(entry.tokens ?? []) };
-  }
-  // A new value restarts the edit, so it changes with the edit's session and target (its
-  // conversation, kind and id) only: another message with the same words restarts, while a reaction,
-  // or the host applying a save the reader goes on editing after, does not.
-  const target =
-    source && editing
-      ? JSON.stringify([options.conversationId, state.session, editing.kind, editing.id])
-      : null;
-  const [held, setHeld] = useState<{ target: string; value: ComposerMessage } | null>(null);
-  if (target === null || !source) {
-    if (held !== null) setHeld(null);
-    return undefined;
-  }
-  if (held?.target === target) return held.value;
-  const next = { target, value: { text: source.text, tokens: [...source.tokens] } };
-  setHeld(next);
-  return next.value;
+  if (!options.onSend || !editing) return undefined;
+  if (editing.kind === 'queued') return options.queue?.find((entry) => entry.id === editing.id);
+  const message = byId.get(editing.id);
+  return !isAssistantChat && message && isOwnText(message, currentUserId) ? message : undefined;
 }
 
-/**
- * The edit and the reply, each kept only while what it targets is still there. Once the queued
- * message or message an edit edits is gone (sent from the queue, removed or deleted), or the message
- * a reply quotes is removed or deleted, it ends: the composer keeps its text and sends as usual, and
- * the target coming back does not bring it back.
- */
+/** A session starts from the target once. Polling may invalidate it, but cannot overwrite edits. */
+function useEditValue(props: ChatComposerProps) {
+  const target = findEditTarget(props);
+  const { session } = props.state;
+  const [held, setHeld] = useState<{
+    session: number;
+    value: NonNullable<RichMessageComposerProps['editValue']>;
+  } | null>(null);
+  if (!target) {
+    if (held) setHeld(null);
+    return undefined;
+  }
+  if (held?.session === session) return held.value;
+  const value =
+    'parts' in target
+      ? toMessageText(target)
+      : { text: target.text, tokens: toComposerTokens(target.tokens ?? []) };
+  setHeld({ session, value });
+  return value;
+}
+
+/** Drop stale targets before dispatch and forget them even if they return on the next poll. */
 function useLiveTargets(props: ChatComposerProps) {
   const editValue = useEditValue(props);
-  const { state, messages } = props;
+  const { state, byId, options } = props;
   const isEditGone = state.editing !== null && editValue === undefined;
-  const isReplyGone =
-    state.replyingId !== null &&
-    !messages.some((message) => message.id === state.replyingId && !message.isDeleted);
+  const reply = state.replyingId === null ? undefined : byId.get(state.replyingId);
+  const isReplyGone = state.replyingId !== null && (!options.onSend || !reply || reply.isDeleted);
   const { cancelEdit, cancelReply } = state;
   useEffect(() => {
     if (isEditGone) cancelEdit();
@@ -203,13 +198,13 @@ function useLiveTargets(props: ChatComposerProps) {
   useEffect(() => {
     if (isReplyGone) cancelReply();
   }, [isReplyGone, cancelReply]);
-  if (!isEditGone && !isReplyGone) return { editValue, props };
+  if (!isEditGone && !isReplyGone) return { editValue, props, reply };
   const live = {
     ...state,
     editing: isEditGone ? null : state.editing,
     replyingId: isReplyGone ? null : state.replyingId,
   };
-  return { editValue, props: { ...props, state: live } };
+  return { editValue, props: { ...props, state: live }, reply: undefined };
 }
 
 /** The people `@` mentions: every participant but the reader. */
@@ -217,7 +212,7 @@ function useMentions({ participants, currentUserId }: ChatComposerProps) {
   return useMemo(
     () =>
       [...participants.values()].flatMap((participant) => {
-        if (!(participant.id !== currentUserId)) return [];
+        if (participant.id === currentUserId) return [];
         const { id, name, src, initials, colorKey } = participant;
         return [
           {
@@ -281,47 +276,54 @@ function cancelReplyOnEscape(event: KeyboardEvent, state: ChatState) {
   state.cancelReply();
 }
 
-/**
- * The queue of follow-ups, the line saying what waits for the host, then the rich composer: mentions of the other participants, the host's
- * commands, a per-conversation draft, Up to edit the newest queued message, the reader's last
- * message (between people) or to recall earlier prompts (with an assistant), sending now while a
- * reply runs, the reply and edit banners, attachments, the host's
- * controls below the input, and Stop.
- */
-export function ChatComposer(given: ChatComposerProps) {
-  const { editValue, props } = useLiveTargets(given);
-  const { options, state, isAssistantChat } = props;
-  const { setComposer, cancelEdit } = state;
-  const bannerId = useId();
-  const banner = useBanner(props);
-  const mentions = useMentions(props);
-  const composerRef = useRef<MessageComposerHandle>(null);
-  const progress = useChatProgress(options.conversationId);
-  const actions = useChatQueueActions(props, progress.track);
-  const files = useComposerAttachments(props, Boolean(actions.pendingEdit));
-  const sendOptions = useChatSendOptions(options);
-  const submission = resolveChatSubmission(props, sendOptions.steers);
-  const hint = useChatComposerHint(options, sendOptions.shortcuts, submission.action);
-  const sendContext = {
-    track: progress.track,
-    saveQueued: actions.save,
-    attachments: files.queued,
-    readShown: () => composerRef.current?.getValue(),
-  };
-  const reportDraft = useChatComposerHandle({
+function useComposerActions(props: ChatComposerProps) {
+  const { options, state } = props;
+  const { composerRef, reportDraft, readShown } = useChatComposerHandle({
     handleRef: options.composerHandleRef,
-    composerRef,
     conversationId: options.conversationId,
     onDraftChange: options.onDraftChange,
     focusComposer: state.focusComposer,
   });
+  const progress = useChatProgress(options.conversationId);
+  const actions = useChatQueueActions(props, progress.track);
+  const files = useComposerAttachments(props, Boolean(actions.pendingEdit));
+  const sendOptions = useChatSendOptions(options);
+  const submission = resolveChatSubmission(props, {
+    steers: sendOptions.steers,
+    track: progress.track,
+    saveQueued: actions.save,
+    attachments: files.queued,
+    readShown,
+  });
+  const hint = useChatComposerHint(options, sendOptions.shortcuts, submission);
+  return { composerRef, progress, actions, files, sendOptions, submission, hint, reportDraft };
+}
+
+/** The queue, acceptance progress and rich editor for this conversation. */
+export function ChatComposer(given: ChatComposerProps) {
+  const { editValue, props, reply } = useLiveTargets(given);
+  const { options, state, isAssistantChat } = props;
+  const { setComposer, cancelEdit } = state;
+  const bannerId = useId();
+  const banner = useBanner(props, reply);
+  const mentions = useMentions(props);
+  const { composerRef, progress, actions, files, sendOptions, submission, hint, reportDraft } =
+    useComposerActions(props);
   if (!options.onSend) return null;
 
   return (
     <div {...hooks.slot('compose')}>
       <ChatProgressLine action={progress.action} icon={options.progressIcon} />
       <ChatQueue key={options.conversationId} options={options} state={state} actions={actions} />
-      <RichMessageComposer
+      <RichComposer
+        draftSession={
+          state.replyingId === null
+            ? undefined
+            : {
+                id: state.session,
+                onAccepted: () => state.endReply(options.conversationId, state.session),
+              }
+        }
         ref={setComposer}
         handleRef={composerRef}
         onChange={reportDraft}
@@ -341,12 +343,16 @@ export function ChatComposer(given: ChatComposerProps) {
         {...toComposerDraftProps(options)}
         history={isAssistantChat ? options.history : undefined}
         onEditLast={toEditLast(props, actions)}
-        persistKey={options.conversationId ? `chat-draft:${options.conversationId}` : undefined}
+        persistKey={
+          options.conversationId !== undefined ? `chat-draft:${options.conversationId}` : undefined
+        }
         editValue={editValue}
         onCancel={cancelEdit}
         banner={banner ? <ComposerBanner id={bannerId} banner={banner} /> : undefined}
         aria-describedby={banner ? bannerId : undefined}
-        onAttach={actions.pendingEdit ? undefined : options.onAttach}
+        onAttach={
+          actions.pendingEdit || state.editing?.kind === 'message' ? undefined : options.onAttach
+        }
         attachments={files.content}
         allowsEmptySubmit={options.allowsEmptySubmit || files.hasFile}
         shortcuts={sendOptions.shortcuts}
@@ -356,14 +362,17 @@ export function ChatComposer(given: ChatComposerProps) {
         startControls={renderStartControls(props)}
         endControls={renderEndControls(options)}
         onKeyDown={(event) => cancelReplyOnEscape(event, state)}
-        onSubmit={(message) => sendFromComposer(props, message, { ...sendContext, submission })}
-        onSubmitNow={
-          options.onSendNow &&
-          ((message) =>
-            sendFromComposer(props, message, { ...sendContext, submission: { action: 'steer' } }))
-        }
+        onSubmit={submission.onSubmit}
+        onSubmitNow={submission.onSubmitNow}
         onSubmitError={options.onSendError}
       />
+      {options.onDraftChange && (
+        <ChatDraftLoad
+          composerRef={composerRef}
+          conversationId={options.conversationId}
+          onDraftChange={options.onDraftChange}
+        />
+      )}
     </div>
   );
 }

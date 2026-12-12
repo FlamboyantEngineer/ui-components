@@ -172,20 +172,23 @@ export function AgentConversation({ sample, isOpen, shared, onSummary }: AgentCo
       conversationId={sample.id}
       title={title}
       showSearch
-      placeholder="Ask the trip planner, or type / for a command…"
-      commands={plannerCommands}
-      composerStartControls={
-        <MessageComposerMenuButton
-          sections={createAgentMenu({ enabled: shared.tools, onChange: shared.onToolsChange })}
-        />
-      }
-      showSendOptions
-      composerEndControls={<ChatModelPicker {...shared.modelPicker} />}
       toolRenderers={{ get_weather: forecastRenderer }}
       renderPart={renderLabPart}
       disclaimer={labDisclaimer}
       emptyState={<Welcome onPick={(text) => controller.send({ text })} />}
       {...createReplyHandlers(controller.updateMessages, shared.record)}
+      composer={{
+        ...controller.props.composer,
+        placeholder: 'Ask the trip planner, or type / for a command…',
+        commands: plannerCommands,
+        composerStartControls: (
+          <MessageComposerMenuButton
+            sections={createAgentMenu({ enabled: shared.tools, onChange: shared.onToolsChange })}
+          />
+        ),
+        showSendOptions: true,
+        composerEndControls: <ChatModelPicker {...shared.modelPicker} />,
+      }}
     />
   );
 }

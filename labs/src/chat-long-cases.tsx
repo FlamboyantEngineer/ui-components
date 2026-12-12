@@ -150,12 +150,12 @@ function LongDemo() {
           aria-label="Long conversation with the trip planner"
           participants={assistantPeople}
           currentUserId={readerId}
-          placeholder="Ask the trip planner…"
           timePlacement="tooltip"
           showSearch
           title="Trip planner"
           virtualized={isWhole ? false : undefined}
           allowsCopy
+          composer={{ ...controller.props.composer, placeholder: 'Ask the trip planner…' }}
         />
       </div>
       <p data-lab-mounted="working-session">

@@ -45,8 +45,8 @@ const sendToPlanner: ChatSendFunction = (messages, context) => {
 
 /** The files the composer has uploaded, taken out of it for a message to the team. */
 function takeUploads(props: ChatControllerProps): AttachmentData[] {
-  const uploaded = props.attachments.filter((entry) => entry.status === 'complete');
-  for (const entry of uploaded) props.onRemoveAttachment?.(entry.id);
+  const uploaded = props.composer.attachments.filter((entry) => entry.status === 'complete');
+  for (const entry of uploaded) props.composer.onRemoveAttachment?.(entry.id);
   return uploaded.map(({ status: _status, progress: _progress, ...file }) => file);
 }
 
@@ -75,12 +75,17 @@ export function useEverythingChat(record: (line: string) => void) {
     ...older,
     ...createReplyHandlers(updateMessages, record),
     typingIds: team.typingIds,
-    onSend: (message: ChatOutgoingMessage) => {
-      const { text, tokens = [], replyTo } = message;
-      if (isForPlanner(tokens)) props.onSend(message);
-      else team.send({ text, tokens, replyTo, attachments: takeUploads(props) });
+    composer: {
+      ...props.composer,
+      onSend: (message: ChatOutgoingMessage) => {
+        const { text, tokens = [], replyTo } = message;
+        if (isForPlanner(tokens)) props.composer.onSend(message);
+        else team.send({ text, tokens, replyTo, attachments: takeUploads(props) });
+      },
+      allowsReply: true,
     },
-    allowsReply: true,
+    canRetry: (message: ChatMessageData) =>
+      message.delivery === 'failed' || props.canRetry(message),
     onRetry: (id: string) => {
       const message = props.messages.find((entry) => entry.id === id);
       if (message?.delivery === 'failed') team.onRetry(id);

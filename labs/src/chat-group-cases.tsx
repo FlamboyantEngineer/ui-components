@@ -27,13 +27,13 @@ function TeamDemo() {
         currentUserId={readerId}
         conversationId="lab-team"
         title="Hiking group"
-        placeholder="Message the hiking group"
         getNow={getLabNow}
         readPositions={teamReadPositions}
         firstUnreadId={teamFirstUnread}
         onRead={setLastRead}
         {...older}
         headerActions={<output data-lab-output="team-read">Read up to {lastRead}</output>}
+        composer={{ ...host.composer, placeholder: 'Message the hiking group' }}
       />
     </div>
   );
@@ -53,7 +53,7 @@ function LongHistoryDemo() {
         showSearch
         virtualized
         getNow={getLabNow}
-        placeholder="Message the club"
+        composer={{ ...host.composer, placeholder: 'Message the club' }}
       />
     </div>
   );

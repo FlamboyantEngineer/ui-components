@@ -119,6 +119,39 @@ describe('ChatTranscript unread', () => {
     expect(screen.queryByRole('button', { name: 'Jump' })).not.toBeInTheDocument();
   });
 
+  it('UIC-CHAT-TRANSCRIPT-4.6 checks both rows when a divider straddles the viewport centre', () => {
+    vi.useFakeTimers();
+    installTranscriptLayout({ viewportHeight: 200, messageHeight: 300, textHeight: 20 });
+    const onRead = vi.fn();
+    const { rerender } = render(<Thread count={2} firstUnreadId="m2" />);
+    const viewport = getViewport();
+    scrollViewport(viewport, 210);
+    rerender(<Thread count={2} firstUnreadId="m2" onRead={onRead} />);
+    advance(500);
+    expect(onRead).not.toHaveBeenCalled();
+    scrollViewport(viewport, 200);
+    advance(500);
+    expect(onRead).toHaveBeenCalledExactlyOnceWith('m1');
+  });
+
+  it('UIC-CHAT-TRANSCRIPT-4.6 keeps the read boundary across removal and cancels a withdrawn receipt', () => {
+    vi.useFakeTimers();
+    const onRead = vi.fn();
+    const { rerender } = render(<Thread count={7} onRead={onRead} />);
+    advance(500);
+    rerender(<Thread count={6} onRead={onRead} />);
+    advance(500);
+    expect(onRead).toHaveBeenCalledExactlyOnceWith('m7');
+    rerender(<Thread count={8} onRead={onRead} />);
+    advance(400);
+    rerender(<Thread count={6} onRead={onRead} />);
+    advance(500);
+    expect(onRead).toHaveBeenCalledTimes(1);
+    rerender(<Thread count={9} onRead={onRead} />);
+    advance(500);
+    expect(onRead.mock.calls).toEqual([['m7'], ['m9']]);
+  });
+
   it('UIC-CHAT-TRANSCRIPT-4.6 cancels on opt-out and starts a full delay for stationary messages on opt-in', () => {
     vi.useFakeTimers();
     const before = vi.fn();

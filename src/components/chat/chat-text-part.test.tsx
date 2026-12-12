@@ -295,3 +295,28 @@ describe('ChatParts text', () => {
     expect(pill?.querySelector('a')).toBeNull();
   });
 });
+
+it('UIC-CHAT-26.2 UIC-CHAT-28.2 UIC-CHAT-38.1 numbers separate lists in citation order with repeated markers', async () => {
+  const user = userEvent.setup();
+  const warnings = vi.spyOn(console, 'error');
+  render(
+    <ChatParts
+      parts={[
+        { type: 'text', text: 'Weather [1, 1]. Trains [2].' },
+        sourcesPart(weather),
+        sourcesPart(rail),
+      ]}
+    />,
+  );
+  expect(screen.getAllByRole('link', { name: /^Source 1: Lisbon weather/ })).toHaveLength(2);
+  expect(screen.getByRole('link', { name: /^Source 2: Coastal rail/ })).toHaveAttribute(
+    'href',
+    rail.url,
+  );
+  for (const button of screen.getAllByRole('button', { name: 'Sources (1)' }))
+    await user.click(button);
+  const lists = screen.getAllByRole('list', { name: 'Sources (1)' });
+  expect(lists.map((list) => list.getAttribute('start'))).toEqual(['1', '2']);
+  expect(lists[1]).toHaveTextContent('Coastal rail');
+  expect(warnings).not.toHaveBeenCalled();
+});

@@ -84,6 +84,30 @@ describe('ChatTranscript anchor mode', () => {
     expect(screen.getByRole('button', { name: 'Jump to latest' })).toBeInTheDocument();
   });
 
+  it('UIC-CHAT-TRANSCRIPT-1.5 releases the reserved space when a sent prompt rolls back', () => {
+    const { rerender } = render(<Chat extra={2} />);
+    const viewport = getViewport();
+    rerender(<Chat extra={3} />);
+    expect(viewport.scrollHeight).toBe(600);
+    rerender(<Chat extra={2} />);
+    expect(viewport.scrollHeight).toBe(400);
+    expect(distanceToBottom(viewport)).toBe(0);
+  });
+
+  it.each(['follow', 'anchor'] as const)(
+    'UIC-CHAT-TRANSCRIPT-1.2 UIC-CHAT-TRANSCRIPT-1.5 respects one pixel of scroll before growth in %s mode',
+    (mode) => {
+      const { rerender } = render(<Chat mode={mode} />);
+      rerender(<Chat mode={mode} extra={2} streaming />);
+      const viewport = getViewport();
+      const top = viewport.scrollTop - 1;
+      scrollViewport(viewport, top);
+      layout.heights.set('m8', 200);
+      resizeContent();
+      expect(viewport.scrollTop).toBe(top);
+    },
+  );
+
   it('UIC-CHAT-TRANSCRIPT-1.5 stops anchoring once the reader scrolls away, keeping the range', () => {
     const { rerender } = render(<Chat />);
     const viewport = getViewport();

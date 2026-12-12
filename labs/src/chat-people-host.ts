@@ -103,26 +103,28 @@ export function usePeopleCallbacks({
   return {
     typingIds,
     send,
-    onSend: (message: ChatOutgoingMessage) => send(message),
-    allowsReply: true,
     onRetry: (id: string) => {
       update(id, (message) => ({ ...message, delivery: 'sending' }));
       deliver(id);
     },
-    // The host takes a moment to store an edit, so the reader can type on while it is saved.
-    onEdit: (id: string, text: string, tokens: readonly ChatTextToken[]) =>
-      new Promise<void>((resolve) => {
-        later(800, () => {
-          update(id, (message) => ({
-            ...message,
-            isEdited: true,
-            parts: message.parts.map((part) =>
-              part.type === 'text' ? { ...part, text, tokens: [...tokens] } : part,
-            ),
-          }));
-          resolve();
-        });
-      }),
+    composer: {
+      onSend: (message: ChatOutgoingMessage) => send(message),
+      allowsReply: true,
+      // The host takes a moment to store an edit, so the reader can type on while it is saved.
+      onEdit: (id: string, text: string, tokens: readonly ChatTextToken[]) =>
+        new Promise<void>((resolve) => {
+          later(800, () => {
+            update(id, (message) => ({
+              ...message,
+              isEdited: true,
+              parts: message.parts.map((part) =>
+                part.type === 'text' ? { ...part, text, tokens: [...tokens] } : part,
+              ),
+            }));
+            resolve();
+          });
+        }),
+    },
     onReact: (messageId: string, emoji: string, isReacted: boolean) =>
       setMessages((current) =>
         setChatReaction(current, { messageId, emoji, participantId: readerId, isReacted }),

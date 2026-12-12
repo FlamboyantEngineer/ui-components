@@ -1,7 +1,7 @@
 // The Chat lab's inline options: a host that writes its callbacks and thinking icon inline, so
 // they are new on every render, while a reply streams word by word.
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Button } from '../../src/components/button/button.js';
 import {
   Chat,
@@ -72,7 +72,9 @@ function SavedPlace({ name, onDraw }: { name: string; onDraw: () => void }) {
   return <strong>{name}</strong>;
 }
 
-/** A host that renders on every word and passes every option inline. */
+const getNow = () => new Date('2026-04-20T10:30:00');
+
+/** Render functions stay stable while the events and icon are supplied inline. */
 function InlineOptionsHost() {
   const [count, setCount] = useState(words.length);
   // Counted from the first stream, so only a saved place drawn again while a reply streams counts.
@@ -83,6 +85,15 @@ function InlineOptionsHost() {
     return () => window.clearTimeout(timer);
   }, [count]);
   const isPlaying = count < words.length;
+  const renderPart = useCallback(
+    (part: ChatCustomPart) => (
+      <SavedPlace
+        name={String(part.data)}
+        onDraw={() => setRedraws((value) => (value === null ? null : value + 1))}
+      />
+    ),
+    [],
+  );
   return (
     <Stack space="sm" data-lab-demo="inline-options">
       <Cluster space="sm">
@@ -104,7 +115,7 @@ function InlineOptionsHost() {
           messages={[...earlier, replyAfter(count)]}
           participants={assistantPeople}
           currentUserId={readerId}
-          getNow={() => new Date('2026-04-20T10:30:00')}
+          getNow={getNow}
           scrollMode="follow"
           // The icon stays for the whole reply, not only its first word, so it can be seen drawn.
           thinkingUntil="end"
@@ -113,16 +124,10 @@ function InlineOptionsHost() {
               <circle cx="8" cy="8" r="6" />
             </svg>
           }
-          renderPart={(part: ChatCustomPart) => (
-            <SavedPlace
-              name={String(part.data)}
-              onDraw={() => setRedraws((value) => (value === null ? null : value + 1))}
-            />
-          )}
+          renderPart={renderPart}
           allowsCopy
           onRetry={() => undefined}
-          placeholder="Ask the trip planner…"
-          onSend={() => undefined}
+          composer={{ placeholder: 'Ask the trip planner…', onSend: () => undefined }}
         />
       </div>
     </Stack>
@@ -133,7 +138,7 @@ export function ChatInlineOptionsCases() {
   return (
     <LabSection
       title="Inline options"
-      description="A host that renders on every streamed word and writes renderPart, getNow, onCopy, onRetry and a thinkingIcon element inline, so each is new on every render. Only the streaming reply renders again: the saved place drawn by renderPart in an earlier reply is not drawn again while the reply streams."
+      description="The host renders on every word. Stable renderPart and getNow functions let earlier replies keep their content while event handlers and the thinking icon are written inline."
     >
       <InlineOptionsHost />
     </LabSection>

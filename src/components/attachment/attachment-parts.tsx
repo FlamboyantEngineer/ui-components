@@ -52,11 +52,16 @@ export const attachmentHooks = createHooks(
 
 const hooks = attachmentHooks;
 
+interface ThumbnailState {
+  src: string | undefined;
+  onError: (src: string) => void;
+}
+
 /**
  * The image to show, until it fails to load: a broken image falls back to the file chip. Only the
  * src that failed is broken, so an error of a departed src never hides the current one.
  */
-export function useThumbnail(src: string | undefined) {
+export function useThumbnail(src: string | undefined): ThumbnailState {
   const [brokenSrc, setBrokenSrc] = useState<string | undefined>(undefined);
   return {
     src: src === brokenSrc ? undefined : src,
@@ -67,13 +72,11 @@ export function useThumbnail(src: string | undefined) {
 /** An image's size in whole pixels, which its thumbnail carries as `width` and `height`. */
 type ImageSize = { width: number; height: number } | undefined;
 
-interface AttachmentThumbnailProps {
+interface AttachmentThumbnailProps extends ThumbnailState {
   src: string;
   name: string;
   size: ImageSize;
   onPreview: (() => void) | undefined;
-  /** Receives the src that failed. */
-  onError: (src: string) => void;
 }
 
 /**

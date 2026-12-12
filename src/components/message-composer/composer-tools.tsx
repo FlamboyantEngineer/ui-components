@@ -53,7 +53,11 @@ export function MessageComposerAttachButton(props: MessageComposerAttachButtonPr
   const { onAttach } = composer;
   if (!onAttach) return null;
   return (
-    <FileTrigger allowsMultiple onSelect={(list) => attachChosenFiles(list, onAttach)}>
+    <FileTrigger
+      key={composer.filePickerKey}
+      allowsMultiple
+      onSelect={(list) => attachChosenFiles(list, onAttach)}
+    >
       <Button
         {...props}
         className={mergeClassNames(hooks.slotClass('attach'), props.className)}

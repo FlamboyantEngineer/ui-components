@@ -1,8 +1,13 @@
-import { type ChatPart, ChatParts } from '../../src/components/chat/index.js';
+import {
+  type ChatPart,
+  ChatParts,
+  type ChatPartsExpansion,
+} from '../../src/components/chat/index.js';
 import {
   HyphenatedIds,
   KeptExpansion,
   MixedConversation,
+  PartsExample,
   ToolRenderers,
 } from './chat-parts-conversation.js';
 import { FailedRun, failedRunParts } from './chat-parts-failure.js';
@@ -58,7 +63,7 @@ const longCall: ChatPart = {
 interface StepCase {
   parts: ChatPart[];
   isStreaming: boolean;
-  expandedParts?: Record<string, boolean>;
+  initialExpansion?: ChatPartsExpansion;
 }
 
 const stepCases: Record<(typeof stepStates)[number], StepCase> = {
@@ -97,7 +102,7 @@ const stepCases: Record<(typeof stepStates)[number], StepCase> = {
   'failed-opened': {
     parts: failedRunParts,
     isStreaming: false,
-    expandedParts: { 'steps:plan': true, hotels: true },
+    initialExpansion: { parts: { hotels: true }, groups: { plan: true } },
   },
   'long-label': { parts: [thinking, longCall, searchCall], isStreaming: true },
 };
@@ -163,7 +168,7 @@ export function ChatPartsCases() {
           axes={{ state: stepStates, parts: ['rendered'] }}
           render={({ state }) => (
             <div style={{ width: 380 }}>
-              <ChatParts
+              <PartsExample
                 {...stepCases[state]}
                 messageId={`steps-${state}`}
                 onApprove={ignore}
@@ -223,7 +228,7 @@ export function ChatPartsCases() {
       </LabSection>
       <LabSection
         title="Kept expansion"
-        description="The host keeps the reader's open and closed choices (expandedParts), so they survive a remount, as under virtualization."
+        description="Parts and groups keep their own choices across remounts. Open the sources separately and compare their numbers with the citations. Forget the choices to restore all defaults."
       >
         <KeptExpansion />
       </LabSection>
@@ -232,7 +237,7 @@ export function ChatPartsCases() {
         description="Message m-1 with call p and message m with call 1-p would both join to m-1-p; the message id is written with its hyphens encoded (m%2D1-p), so the two calls keep their own DOM ids."
       >
         <HyphenatedIds />
-        <ChatParts
+        <PartsExample
           messageId={'\uD800'}
           parts={[
             {
@@ -243,7 +248,7 @@ export function ChatPartsCases() {
               status: 'succeeded',
             },
           ]}
-          expandedParts={{ 'steps:lookup': true }}
+          initialExpansion={{ parts: {}, groups: { lookup: true } }}
         />
       </LabSection>
     </div>

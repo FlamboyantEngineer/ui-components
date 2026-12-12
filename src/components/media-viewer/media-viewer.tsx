@@ -34,6 +34,8 @@ export interface MediaViewerProps extends RefProps<HTMLDivElement>, BaseProps, O
   defaultSelectedKey?: Key | undefined;
   /** Called with the item moved to. */
   onSelectionChange?: ((key: Key) => void) | undefined;
+  /** Handles Download for the shown item with a `downloadUrl`, replacing the link with a button. */
+  onDownload?: ((key: Key) => void) | undefined;
   /**
    * Renders a file that is not an image, such as a PDF in the library's `PdfViewer`. Each item gets
    * a rendering of its own: moving to another item starts the caller's state afresh.
@@ -121,6 +123,7 @@ function MediaViewerDialog({
   item,
   index,
   setKey,
+  onDownload,
   renderItem,
   onImageError,
   zoom,
@@ -162,6 +165,7 @@ function MediaViewerDialog({
       headerActions={
         <MediaHeaderActions
           item={item}
+          onDownload={onDownload}
           dialogRef={dialogRef}
           refreshFocusRef={request.status === 'loading' && request.natural ? viewportRef : null}
           isImageReady={isImageReady}

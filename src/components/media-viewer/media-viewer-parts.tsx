@@ -68,6 +68,7 @@ export function isImageItem(item: MediaViewerItem): boolean {
 
 interface MediaHeaderActionsProps {
   item: MediaViewerItem;
+  onDownload: ((key: Key) => void) | undefined;
   dialogRef: RefObject<HTMLDivElement | null>;
   /** A same-item refresh can disable the very control holding keyboard focus. */
   refreshFocusRef: RefObject<HTMLDivElement | null> | null;
@@ -89,7 +90,7 @@ function isDisabledImageControl(element: Element) {
   );
 }
 
-/** The header's position, zoom and rotate controls for an image, and the Download link. */
+/** The header's position, zoom and rotate controls for an image, and the Download action. */
 export function MediaHeaderActions(props: MediaHeaderActionsProps) {
   const { item, position, count, zoom } = props;
   useFocusRecovery(props.dialogRef, () => props.refreshFocusRef?.current, {
@@ -123,7 +124,15 @@ export function MediaHeaderActions(props: MediaHeaderActionsProps) {
           />
         </>
       ) : null}
-      {item.downloadUrl ? (
+      {item.downloadUrl && props.onDownload ? (
+        <Button
+          className={hooks.slotClass('download')}
+          icon={DownloadGlyph}
+          label={strings.downloadFile(item.name)}
+          size="sm"
+          onPress={() => props.onDownload?.(item.id)}
+        />
+      ) : item.downloadUrl ? (
         <Link
           className={hooks.slotClass('download')}
           href={item.downloadUrl}

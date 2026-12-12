@@ -10,13 +10,14 @@ import { useTranscriptMessage } from './transcript-context.js';
 
 interface MessageIdentityOptions extends Pick<
   ChatMessageProps,
-  'id' | 'author' | 'time' | 'isDeleted' | 'error'
+  'id' | 'author' | 'time' | 'isDeleted' | 'error' | 'summary' | 'isAwaitingResponse'
 > {
   origin: ChatMessageOrigin;
   status: ChatMessageStatus;
 }
 
 interface MessageIdentity {
+  displayStatus: ChatMessageStatus;
   labelId: string;
   domId: string;
   authorName: string | undefined;
@@ -31,14 +32,19 @@ export function useMessageIdentity(options: MessageIdentityOptions): MessageIden
   const authorName = options.author
     ? getDisplayName(options.author.name, strings.unnamed)
     : undefined;
+  // The controls are available during a pause, but the transcript still tracks the live reply.
+  const displayStatus =
+    options.isAwaitingResponse && options.status === 'streaming' ? 'complete' : options.status;
   const transcript = useTranscriptMessage({
     id: options.id,
     authorName,
     origin: options.origin,
     status: options.status,
+    summary: options.isDeleted || displayStatus === 'streaming' ? undefined : options.summary,
     error: options.isDeleted ? undefined : options.error,
   });
   return {
+    displayStatus,
     labelId,
     domId: options.id ?? `${labelId}-message`,
     authorName,

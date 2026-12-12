@@ -4,9 +4,12 @@ import type { ChangeEvent, FormEvent, KeyboardEvent } from 'react';
 import type { CallbackResult } from '../../core/props.js';
 import type { PersistentStateCodec } from '../../core/provider.js';
 import { useDraftSubmission } from '../../utils/use-draft-submission.js';
+import { useShallowStable } from '../../utils/use-shallow-stable.js';
 import { matchesComposerSubmitKey, useComposerKeys } from './composer-keys.js';
 
 export interface PromptSubmissionOptions {
+  /** Identifies this prompt when a mounted form switches drafts. Each visit settles independently. */
+  draftKey?: string | undefined;
   /** The caller's current prompt. */
   value: string;
   /** Updates the prompt as it is edited, and clears it once accepted. */
@@ -49,6 +52,7 @@ export function usePromptSubmission(options: PromptSubmissionOptions): PromptSub
   const { submit } = useComposerKeys(undefined, { isPending: false, isEditing: false });
   const submission = useDraftSubmission({
     ...options,
+    visit: useShallowStable({ draftKey: options.draftKey }),
     empty: '',
     codec: textCodec,
     isControlled: true,

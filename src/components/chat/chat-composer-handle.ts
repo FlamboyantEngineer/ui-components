@@ -1,7 +1,18 @@
 'use client';
-import { type Ref, type RefObject, useEffect, useImperativeHandle } from 'react';
+import {
+  type Ref,
+  type RefObject,
+  useEffect,
+  useImperativeHandle,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import type { CallbackResult } from '../../core/props.js';
+import { useStorage } from '../../core/provider.js';
+import { useIsClient } from '../../utils/use-is-client.js';
 import { useLatest } from '../../utils/use-latest.js';
+import { useShallowStable } from '../../utils/use-shallow-stable.js';
 import type {
   MessageComposerContent,
   MessageComposerEditResult,
@@ -117,7 +128,6 @@ export function toComposerDraftProps(options: ChatDraftOptions) {
 
 interface ChatComposerHandleOptions {
   handleRef: Ref<ChatComposerHandle> | undefined;
-  composerRef: RefObject<MessageComposerHandle | null>;
   conversationId: string | undefined;
   onDraftChange: ((draft: ChatDraft) => void) | undefined;
   focusComposer: () => void;
@@ -142,12 +152,12 @@ function toComposerContent(content: ChatComposerContent): MessageComposerContent
 }
 
 /**
- * Gives `handleRef` a handle bound to the shown conversation, and reports the draft to
- * `onDraftChange` when it loads (on mount and on each change of conversation); the composer's
- * edits report through the returned function.
+ * Gives `handleRef` a handle bound to the shown conversation. The composer's edits report
+ * through `reportDraft`. Read the shown value when a save settles.
  */
 export function useChatComposerHandle(options: ChatComposerHandleOptions) {
-  const { handleRef, composerRef, conversationId } = options;
+  const { handleRef, conversationId } = options;
+  const composerRef = useRef<MessageComposerHandle>(null);
   const latest = useLatest(options);
   useImperativeHandle(handleRef, () => {
     /** The composer, while the chat shows the conversation asked for and the handle's own. */
@@ -185,10 +195,40 @@ export function useChatComposerHandle(options: ChatComposerHandleOptions) {
         edit(insert, (composer) => composer.replaceSelection(toComposerContent(content))),
     };
   }, [conversationId, composerRef, latest]);
+  const reportDraft = (draft: { text: string; tokens: readonly ChatTextToken[] }) =>
+    latest.current.onDraftChange?.({ conversationId, ...toChatDraft(draft) });
+  return { composerRef, reportDraft, readShown: () => composerRef.current?.getValue() };
+}
+
+interface DraftLoadProps {
+  composerRef: RefObject<MessageComposerHandle | null>;
+  conversationId: string | undefined;
+  onDraftChange: (draft: ChatDraft) => void;
+}
+
+/**
+ * The previous editor can flush its last write during teardown, after this one read storage.
+ * Wait for usePersistentState's layout correction before reporting the loaded draft. Only this
+ * observer needs a second render, and only when the host listens for draft changes.
+ */
+export function ChatDraftLoad({ composerRef, conversationId, onDraftChange }: DraftLoadProps) {
+  const isClient = useIsClient();
+  const adapter = useStorage();
+  const owner = useShallowStable({
+    conversationId,
+    storage: conversationId === undefined ? undefined : adapter,
+  });
+  const report = useLatest(onDraftChange);
+  const [loaded, setLoaded] = useState<typeof owner | null>(null);
+  useLayoutEffect(() => {
+    if (isClient && composerRef.current) setLoaded(owner);
+  }, [composerRef, isClient, owner]);
+  const reported = useRef<typeof owner | null>(null);
   useEffect(() => {
     const composer = composerRef.current;
-    if (composer) latest.current.onDraftChange?.(readChatDraft(composer, conversationId));
-  }, [composerRef, conversationId, latest]);
-  return (draft: { text: string; tokens: readonly ChatTextToken[] }) =>
-    latest.current.onDraftChange?.({ conversationId, ...toChatDraft(draft) });
+    if (!composer || loaded !== owner || reported.current === owner) return;
+    reported.current = owner;
+    report.current(readChatDraft(composer, owner.conversationId));
+  }, [composerRef, loaded, owner, report]);
+  return null;
 }

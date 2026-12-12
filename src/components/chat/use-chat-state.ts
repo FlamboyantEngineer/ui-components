@@ -10,6 +10,7 @@ import {
   useState,
 } from 'react';
 import { focusWithRetry } from '../../utils/use-focus-request.js';
+import type { ChatPartsExpansion } from './chat-parts.js';
 
 /** What the composer edits instead of a new message: one of the reader's messages, or a queued one. */
 interface ChatEditing {
@@ -30,7 +31,7 @@ interface ChatOwnState {
   /** The message a quote jumped to, a new object for each press, until its mark ends. */
   jump: { id: string } | undefined;
   /** The reader's open and closed choices of each message's parts, by message id. */
-  expanded: Readonly<Record<string, Readonly<Record<string, boolean>>>>;
+  expanded: Readonly<Record<string, ChatPartsExpansion>>;
 }
 
 /** The chat's state and the stable commands that change it. */
@@ -50,7 +51,7 @@ export interface ChatState extends Omit<ChatOwnState, 'conversationId' | 'jump'>
   /** Ends an edit once its sending is accepted, if the chat still shows that conversation and edit session. */
   endEdit: (conversationId: string | undefined, session: number) => void;
   jumpTo: (messageId: string) => void;
-  setExpandedParts: (messageId: string, expanded: Record<string, boolean>) => void;
+  setExpandedParts: (messageId: string, expanded: ChatPartsExpansion) => void;
   focusComposer: () => void;
 }
 
@@ -137,7 +138,7 @@ export function useChatState(conversationId: string | undefined): ChatState {
       jumpTo: (id: string) => update({ jump: { id } }),
       endJump: (jump: { id: string }) =>
         setOwn((state) => (state.jump === jump ? { ...state, jump: undefined } : state)),
-      setExpandedParts: (messageId: string, parts: Record<string, boolean>) =>
+      setExpandedParts: (messageId: string, parts: ChatPartsExpansion) =>
         setOwn((state) => ({ ...state, expanded: { ...state.expanded, [messageId]: parts } })),
     };
   }, [focusComposer]);

@@ -77,6 +77,39 @@ describe('AttachmentList', () => {
     expect(onDownload).toHaveBeenCalledWith(attachments[1]?.id);
   });
 
+  it('UIC-ATTACHMENT-2.2 hands viewer downloads to the host for the current image', async () => {
+    const user = userEvent.setup();
+    const onDownload = vi.fn();
+    render(<AttachmentList attachments={attachments} onDownload={onDownload} />);
+    await user.click(screen.getByRole('button', { name: 'View Harbour.png' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Harbour.png' });
+    await user.click(within(dialog).getByRole('button', { name: 'Next' }));
+    expect(within(dialog).queryByRole('link', { name: /Download/ })).not.toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Download Tower.jpg' }));
+    expect(onDownload).toHaveBeenCalledExactlyOnceWith('tower');
+  });
+
+  it('UIC-ATTACHMENT-2.2 omits failed thumbnails until the host replaces the address', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<AttachmentList attachments={attachments} />);
+    const thumbnail = screen
+      .getByRole('button', { name: 'View Harbour.png' })
+      .querySelector('.ui-attachment__thumbnail');
+    if (!thumbnail) throw new Error('Expected a preview thumbnail');
+    fireEvent.error(thumbnail);
+    expect(screen.getByText('Harbour.png')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'View Tower.jpg' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Tower.jpg' });
+    expect(within(dialog).queryByRole('button', { name: 'Previous' })).not.toBeInTheDocument();
+    const repaired = attachments.map((file) =>
+      file.id === 'harbour' ? { ...file, thumbnailUrl: '/fresh.png' } : file,
+    );
+    rerender(<AttachmentList attachments={repaired} />);
+    expect(within(dialog).getByText('2 of 2')).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Previous' }));
+    expect(dialog).toHaveAccessibleName('Harbour.png');
+  });
+
   it('UIC-ATTACHMENT-2.1 keeps every control in the Tab order, in reading order', async () => {
     const user = userEvent.setup();
     render(<AttachmentList attachments={attachments} onRemove={() => {}} onRetry={() => {}} />);

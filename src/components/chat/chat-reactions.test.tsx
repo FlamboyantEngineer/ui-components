@@ -34,7 +34,10 @@ describe('setChatReaction', () => {
   });
 
   it('UIC-CHAT-2.3 keeps the conversation when nothing changes and steps an explicit count', () => {
-    const counted: ChatMessageData = { ...question, reactions: [{ emoji: '🎉', count: 4 }] };
+    const counted: ChatMessageData = {
+      ...question,
+      reactions: [{ emoji: '🎉', count: 4, participantIds: [] }],
+    };
     const messages = [counted];
     const change = { messageId: 'q1', emoji: '🎉', participantId: 'helper' };
     expect(setChatReaction(messages, { ...change, isReacted: false })).toBe(messages);
@@ -43,6 +46,27 @@ describe('setChatReaction', () => {
     expect(once[0]?.reactions).toEqual([{ emoji: '🎉', count: 5, participantIds: ['helper'] }]);
     expect(setChatReaction(once, change)).toBe(once);
     expect(messages[0]).toBe(counted);
+  });
+
+  it('UIC-CHAT-2.3 derives the pressed state from remaining members and leaves summaries intact', () => {
+    const messages: ChatMessageData[] = [
+      {
+        ...question,
+        reactions: [
+          { emoji: '👍', participantIds: ['sam', 'ben'] },
+          { emoji: '🎉', count: 4, isReacted: true },
+        ],
+      },
+    ];
+    const remove = { messageId: question.id, participantId: 'sam', isReacted: false };
+    const updated = setChatReaction(messages, { ...remove, emoji: '👍' });
+    const entries = toReactionEntries(updated[0]?.reactions ?? [], {
+      participants: new Map(),
+      currentUserId: 'sam',
+    });
+    expect(entries[0]).toMatchObject({ count: 1, isReacted: false });
+    expect(entries[1]).toMatchObject({ count: 4, isReacted: true });
+    expect(setChatReaction(updated, { ...remove, emoji: '🎉' })).toBe(updated);
   });
 
   it('UIC-CHAT-2.3 names and counts participants before people, and presses the reader', () => {

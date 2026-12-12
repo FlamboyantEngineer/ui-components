@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import {
+  distanceToBottom,
   getViewport,
   installTranscriptLayout,
   resizeContent,
@@ -163,6 +164,20 @@ describe('ChatTranscript', () => {
     rerender(<Conversation count={4} />);
     expect(viewport.scrollTop).toBe(298.5);
     expect(screen.queryByRole('button', { name: 'Jump to latest' })).not.toBeInTheDocument();
+  });
+
+  it('UIC-CHAT-TRANSCRIPT-1.2 keeps following when layout lowers the end by under a pixel', () => {
+    render(<Conversation count={3} />);
+    const viewport = getViewport();
+    expect(viewport.scrollTop).toBe(200);
+    // A fractional shrink clamps the view a pixel up without changing the rounded heights.
+    layout.endShortfall = 1;
+    expect(viewport.scrollTop).toBe(199);
+    resizeContent();
+    layout.heights.set('m2', 160);
+    resizeContent();
+    expect(viewport.scrollTop).toBe(259);
+    expect(distanceToBottom(viewport)).toBe(1);
   });
 
   it('UIC-CHAT-TRANSCRIPT-1.4 forwards attributes to the root and names the feed', () => {

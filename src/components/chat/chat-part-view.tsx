@@ -5,7 +5,7 @@ import { AttachmentList } from '../attachment/attachment.js';
 import { CodeBlock } from '../code-block/code-block.js';
 import type { MarkdownRenderNode } from '../markdown/markdown-place.js';
 import { TextDiff } from '../text-diff/text-diff.js';
-import { ChatPlan, ChatReasoning } from './chat-activity.js';
+import { ChatPlan, ReasoningDisclosure } from './chat-activity.js';
 import type {
   ChatCodePart,
   ChatDiffPart,
@@ -20,7 +20,7 @@ import { PartStateKeyContext } from './chat-part-state.js';
 import type { ChatPartsProps, ChatToolCallHandlers } from './chat-parts.js';
 import { chatPartsHooks as hooks } from './chat-parts-hooks.js';
 import { ChatQuestion } from './chat-question.js';
-import { ChatSources } from './chat-sources.js';
+import { SourcesList } from './chat-sources.js';
 import { ChatTextPartView } from './chat-text-part.js';
 import { ChatToolCall } from './chat-tool-call.js';
 import type { PartsExpansion } from './use-parts-expansion.js';
@@ -54,6 +54,7 @@ export interface PartContext extends Pick<
 
 interface PartViewProps<P extends ChatPart> {
   part: P;
+  sourceStart?: number | undefined;
   context: PartContext;
 }
 
@@ -71,28 +72,30 @@ function bindToolCallHandlers(context: PartContext, callId: string): ChatToolCal
 function ReasoningView({ part, context }: PartViewProps<ChatReasoningPart>) {
   const { expansion } = context;
   return (
-    <ChatReasoning
+    <ReasoningDisclosure
+      isExpansionManaged
+      expandsAutomatically={context.expandsActivity}
       text={part.text}
       title={part.title}
       status={part.status}
       durationMs={part.durationMs}
-      isExpanded={readOwn(expansion.expanded, part.id)}
-      onExpandedChange={(isExpanded) => expansion.setExpanded(part.id, isExpanded)}
-      expandsAutomatically={context.expandsActivity}
+      isExpanded={readOwn(expansion.expanded.parts, part.id)}
+      onExpandedChange={(isExpanded) => expansion.setExpanded('parts', part.id, isExpanded)}
     />
   );
 }
 
 /** Sources start collapsed; the reader's choice is kept by the part's `id` when it has one. */
-function SourcesView({ part, context }: PartViewProps<ChatSourcesPart>) {
+function SourcesView({ part, context, sourceStart }: PartViewProps<ChatSourcesPart>) {
   const { expansion } = context;
   const key = part.id;
   return (
-    <ChatSources
+    <SourcesList
+      start={sourceStart}
       sources={part.sources}
-      isExpanded={key === undefined ? undefined : readOwn(expansion.expanded, key)}
+      isExpanded={key === undefined ? undefined : (readOwn(expansion.expanded.parts, key) ?? false)}
       onExpandedChange={(isExpanded) => {
-        if (key !== undefined) expansion.setExpanded(key, isExpanded);
+        if (key !== undefined) expansion.setExpanded('parts', key, isExpanded);
       }}
     />
   );
@@ -120,10 +123,13 @@ function ToolCallView({ part, context }: PartViewProps<ChatToolCallPart>) {
       durationMs={part.durationMs}
       approval={part.approval}
       variant="row"
-      defaultExpanded={part.defaultExpanded}
       {...handlers}
-      isExpanded={readOwn(expansion.expanded, part.id)}
-      onExpandedChange={(isExpanded) => expansion.setExpanded(part.id, isExpanded)}
+      isExpanded={
+        readOwn(expansion.expanded.parts, part.id) ??
+        part.defaultExpanded ??
+        part.status === 'approval-requested'
+      }
+      onExpandedChange={(isExpanded) => expansion.setExpanded('parts', part.id, isExpanded)}
     >
       {renderer?.render(part, handlers)}
     </ChatToolCall>
@@ -177,7 +183,7 @@ function DiffView({ part }: { part: ChatDiffPart }) {
 }
 
 /** One part, drawn by the component for its type; a custom part by `renderPart`, else nothing. */
-export function ChatPartView({ part, context }: PartViewProps<ChatPart>): ReactNode {
+export function ChatPartView({ part, context, sourceStart }: PartViewProps<ChatPart>): ReactNode {
   switch (part.type) {
     case 'text':
       return (
@@ -209,7 +215,7 @@ export function ChatPartView({ part, context }: PartViewProps<ChatPart>): ReactN
     case 'plan':
       return <ChatPlan title={part.title} steps={part.steps} />;
     case 'sources':
-      return <SourcesView part={part} context={context} />;
+      return <SourcesView part={part} context={context} sourceStart={sourceStart} />;
     case 'files':
       return <AttachmentList attachments={part.attachments} onRetry={context.onRetryAttachment} />;
     case 'code':
