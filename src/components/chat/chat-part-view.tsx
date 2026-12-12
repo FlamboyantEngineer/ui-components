@@ -30,6 +30,7 @@ export interface PartContext extends Pick<
   ChatPartsProps,
   | 'toolRenderers'
   | 'toolGlyphs'
+  | 'animatedToolGlyphs'
   | 'onApprove'
   | 'onDeny'
   | 'onAlwaysAllow'
@@ -111,6 +112,7 @@ function ToolCallView({ part, context }: PartViewProps<ChatToolCallPart>) {
       source={part.source}
       kind={part.kind}
       glyph={context.toolGlyphs && readOwn(context.toolGlyphs, part.name)}
+      animatesGlyph={context.animatedToolGlyphs}
       status={part.status}
       args={part.args}
       result={part.result}

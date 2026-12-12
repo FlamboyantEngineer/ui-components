@@ -7,6 +7,7 @@ import { Switch } from '../../src/components/switch/switch.js';
 import { LinkGlyph } from '../../src/core/glyphs.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
 import { ActivityThread, HighlightThread } from './comment-thread-activity-cases.js';
+import { CollapsibleThreads } from './comment-thread-collapse-cases.js';
 import { CommentThreadHeaderCases } from './comment-thread-header-cases.js';
 import { BlockMarkdownThread } from './comment-thread-markdown.js';
 import {
@@ -345,6 +346,12 @@ mountLab(
       description="Replies take a second to post: a pending row offers Cancel, every second reply fails with Retry, and the switch shows Jon typing. Each change is announced politely."
     >
       <ActivityThread />
+    </LabSection>
+    <LabSection
+      title="Collapsible threads"
+      description="With isCollapsible, a toggle beside the quote, or a click on the quote away from its link, collapses the whole thread to its header; resolve and the menu still work while collapsed, and a draft in the reply box survives. Selecting a marker selects its thread, which expands it, and composerOnSelect shows its reply box only then. The titles are inline Markdown, and the expanded state is controlled."
+    >
+      <CollapsibleThreads />
     </LabSection>
     <LabSection
       title="Highlighted comment"

@@ -20,6 +20,7 @@ import {
 } from './comment-thread-activity.js';
 import { ThreadComposer } from './comment-thread-composer.js';
 import { CommentThreadContext, useThreadContext } from './comment-thread-context.js';
+import { CollapsibleBody, useThreadExpansion } from './comment-thread-expansion.js';
 import { CommentThreadHeader } from './comment-thread-header.js';
 import { commentThreadHooks as hooks } from './comment-thread-hooks.js';
 import {
@@ -86,6 +87,17 @@ export interface CommentThreadProps
   isReadOnly?: boolean | undefined;
   /** The thread is the current one, such as when its anchor is selected. */
   isSelected?: boolean | undefined;
+  /**
+   * Lets the reader collapse the whole thread to its header with an `ExpandToggle` beside the
+   * quote, or by clicking the quote. A thread that becomes selected expands.
+   */
+  isCollapsible?: boolean | undefined;
+  /** Whether a collapsible thread shows its comments, activity and composer, controlled. */
+  isExpanded?: boolean | undefined;
+  /** Whether a collapsible thread starts expanded, uncontrolled. Defaults to `true`. */
+  defaultExpanded?: boolean | undefined;
+  /** Called with the requested state when the reader expands or collapses the thread. */
+  onExpandedChange?: ((isExpanded: boolean) => void) | undefined;
   /**
    * How many of the latest replies a long thread shows; the replies between them and the opening
    * comment hide behind a button that reveals them. Defaults to every reply.
@@ -317,13 +329,16 @@ export function CommentThread({
   const canReply = !isReadOnly && !resolved;
   const composerState = useComposerState(canReply, isSelected || !composerOnSelect);
   const { visibleReplies, highlightedId, activity, error, composer, ...others } = rest;
-  const { onReply, onReplyError, mentions, ...root } = others;
+  const { onReply, onReplyError, mentions, ...collapse } = others;
+  const { isCollapsible, isExpanded, defaultExpanded, onExpandedChange, ...root } = collapse;
+  const expansion = useThreadExpansion(collapse, isSelected);
+  const selection = { selected: isSelected, collapsed: expansion?.isExpanded === false };
   return (
     <div
       {...root}
       {...hooks.root({
         className,
-        data: { resolved, readonly: isReadOnly, selected: isSelected, indentReplies },
+        data: { resolved, readonly: isReadOnly, indentReplies, ...selection },
       })}
       role="group"
       aria-label={
@@ -333,19 +348,21 @@ export function CommentThread({
       <CommentThreadContext value={threadContext}>
         <CommentThreadHeader
           {...{ quote, statusIconOnly, resolveInMenu, headerActions, menuItems, onAction, onClose }}
-          {...{ author, time, isPending, firstMenu }}
+          {...{ author, time, isPending, firstMenu, expansion }}
           isResolved={resolved}
           onToggle={onResolvedChange && !isReadOnly ? toggle : null}
           iconOnly={resolveIconOnly}
           hasComments={comments.length > 0}
         />
-        <ThreadBody
-          {...{ visibleReplies, highlightedId, activity, error, composer, onReply, onReplyError }}
-          mentions={mentions}
-          comments={comments}
-          firstMenu={firstInMenu ? firstMenuStore : null}
-          composerState={composerState}
-        />
+        <CollapsibleBody expansion={expansion}>
+          <ThreadBody
+            {...{ visibleReplies, highlightedId, activity, error, composer, onReply, onReplyError }}
+            mentions={mentions}
+            comments={comments}
+            firstMenu={firstInMenu ? firstMenuStore : null}
+            composerState={composerState}
+          />
+        </CollapsibleBody>
       </CommentThreadContext>
     </div>
   );

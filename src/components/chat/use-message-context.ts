@@ -176,7 +176,7 @@ function usePartOptions(options: ChatMessageOptions): ChatPartOptions {
         : undefined,
     };
   }, [approve, deny, alwaysAllow, answer, dismiss, applyCode, current, conversation]);
-  const { textFormat, expandsActivity, questionAnsweredMark } = options;
+  const { textFormat, expandsActivity, questionAnsweredMark, animatedToolGlyphs } = options;
   // Compared by what it holds, so a map written inline keeps the messages.
   const glyphs = useShallowStable(options.toolGlyphs ?? noGlyphs);
   const toolGlyphs = options.toolGlyphs && glyphs;
@@ -186,6 +186,7 @@ function usePartOptions(options: ChatMessageOptions): ChatPartOptions {
     expandsActivity,
     questionAnsweredMark,
     toolGlyphs,
+    animatedToolGlyphs,
   });
 }
 

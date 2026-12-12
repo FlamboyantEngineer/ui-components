@@ -4,6 +4,7 @@ import { createHooks } from '../../core/hooks.js';
 export const commentThreadHooks = createHooks('comment-thread', [
   'header',
   'author',
+  'expand',
   'quote',
   'status',
   'resolve',
@@ -22,4 +23,5 @@ export const commentThreadHooks = createHooks('comment-thread', [
   'activity-status',
   'error',
   'composer',
+  'body',
 ]);

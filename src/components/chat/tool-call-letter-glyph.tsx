@@ -9,7 +9,9 @@ interface ToolCallLetterGlyphProps {
 /**
  * A glyph drawn on the fly for a tool without one: a letter in a rounded outline box, on the same
  * 24 by 24 view box, 1.5 stroke and current color as the drawn glyphs. The letter takes the
- * surrounding font, so it matches the text beside it.
+ * surrounding font, so it matches the text beside it. It sits on its baseline at 16.6, half a
+ * cap height (about 0.71 em in common fonts) below the box's middle, so capitals and digits sit in
+ * the middle of the box; centering on the em box set them about a unit high.
  */
 export function ToolCallLetterGlyph({ letter, className }: ToolCallLetterGlyphProps) {
   return (
@@ -28,13 +30,12 @@ export function ToolCallLetterGlyph({ letter, className }: ToolCallLetterGlyphPr
       <rect x="3.75" y="3.75" width="16.5" height="16.5" rx="4" />
       <text
         x="12"
-        y="12"
+        y="16.6"
         fill="currentColor"
         stroke="none"
         fontSize="13"
         fontWeight="600"
         textAnchor="middle"
-        dominantBaseline="central"
       >
         {letter}
       </text>

@@ -88,6 +88,11 @@ export interface ChatPartsProps extends RefProps<HTMLDivElement>, BaseProps {
   toolRenderers?: Readonly<Record<string, ChatToolRenderer>> | undefined;
   /** Glyphs by tool name, shown once a call of that tool succeeded in place of its kind's glyph or letter. */
   toolGlyphs?: Readonly<Record<string, GlyphComponent>> | undefined;
+  /**
+   * Running tool calls of kind `command`, `search`, `fetch` or `other` show their kind's animated
+   * glyph in place of the spinner. Defaults to `true`.
+   */
+  animatedToolGlyphs?: boolean | undefined;
   /** Approves a tool call; shows Approve while an approval waits. */
   onApprove?: ((target: ChatRequestTarget) => void) | undefined;
   /** Denies a tool call, with the reader's reason when they gave one; shows Deny. */
