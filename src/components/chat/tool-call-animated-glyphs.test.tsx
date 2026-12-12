@@ -22,7 +22,7 @@ function stubReducedMotion() {
 
 /** The glyph a running call of each kind shows by default: animated, or the spinner. */
 const runningGlyphs: Record<ChatToolCallKind, string | undefined> = {
-  read: undefined,
+  read: 'file-text',
   edit: undefined,
   command: 'terminal',
   search: 'search',
@@ -31,7 +31,7 @@ const runningGlyphs: Record<ChatToolCallKind, string | undefined> = {
 };
 
 describe('ChatToolCall animated glyphs', () => {
-  it('UIC-CHAT-39.10 animates the glyph of a running command, search, fetch or other call', () => {
+  it('UIC-CHAT-39.10 animates the glyph of a running read, command, search, fetch or other call', () => {
     for (const [kind, name] of entriesOf(runningGlyphs)) {
       const { container, unmount } = render(
         <ChatToolCall id="call" name="run_tests" kind={kind} status="running" />,

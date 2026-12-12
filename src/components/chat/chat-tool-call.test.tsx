@@ -143,6 +143,7 @@ describe('ChatToolCall', () => {
         target="notes.txt"
         kind="read"
         status="running"
+        animatesGlyph={false}
       />,
     );
     const root = htmlElement(container.firstElementChild);

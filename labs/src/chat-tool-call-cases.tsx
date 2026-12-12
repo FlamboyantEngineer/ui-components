@@ -65,7 +65,7 @@ const kindCalls = {
 const kinds = namesOf(kindCalls);
 
 /** The kinds whose glyph moves while the call runs. */
-const animatedKinds = ['command', 'search', 'fetch', 'other'] as const;
+const animatedKinds = ['read', 'command', 'search', 'fetch', 'other'] as const;
 
 /** Calls of tools without a glyph of their own, each named by its source or its tool name. */
 const letterCalls = {
@@ -221,7 +221,7 @@ export function ChatToolCallCases() {
       </LabSection>
       <LabSection
         title="Animated glyphs"
-        description="While it runs, a call of kind command, search, fetch or other shows its kind's glyph animated in place of the spinner: the terminal prints and scrolls, the magnifier reads blurred text, the globe sends links between places and a nut turns by the wrench. animatesGlyph (animatedToolGlyphs on Chat and ChatParts) turns them off, which brings the spinner back, as does a reader's request for reduced motion."
+        description="While it runs, a call of kind read, command, search, fetch or other shows its kind's glyph animated in place of the spinner: the document assembles from pixels, the terminal prints and scrolls, the magnifier reads text that is sharp in its lens, links leap from the globe toward the viewer and a nut turns by the wrench. animatesGlyph (animatedToolGlyphs on Chat and ChatParts) turns them off, which brings the spinner back, as does a reader's request for reduced motion."
       >
         <StateMatrix
           axes={{ kind: animatedKinds, animation: ['on', 'off'] }}

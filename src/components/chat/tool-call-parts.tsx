@@ -127,7 +127,7 @@ function ToolCallRunningGlyph({ identity }: Pick<ToolCallTitleProps, 'identity'>
   const className = hooks.slotClass('status-glyph');
   const prefersReducedMotion = usePrefersReducedMotion();
   const { kind, animatesGlyph } = identity;
-  const animated = kind === 'read' || kind === 'edit' ? undefined : animatedKindGlyphs[kind];
+  const animated = kind === 'edit' ? undefined : animatedKindGlyphs[kind];
   const kindGlyph = toolCallKindGlyphs[kind];
   const isReplaced = useGlyph(animated?.name ?? 'wrench', kindGlyph) !== kindGlyph;
   if (
