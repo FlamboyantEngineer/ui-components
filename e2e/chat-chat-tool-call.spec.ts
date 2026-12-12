@@ -76,7 +76,10 @@ test.describe('Chat Tool Call lab', () => {
       triggerOf(card(page, 'status=failed details=none expansion=expanded')),
     ).toHaveAttribute('aria-expanded', 'true');
   });
-  test('UIC-CHAT-39.7 shows each kind with its glyph once it succeeded', async ({ page, lab }) => {
+  test('UIC-CHAT-39.7 UIC-CHAT-39.10 shows each kind with its glyph, animated while it runs and still once it succeeded', async ({
+    page,
+    lab,
+  }) => {
     await lab.open('chat-tool-call');
     const glyphs = {
       read: 'file-text',
@@ -86,13 +89,21 @@ test.describe('Chat Tool Call lab', () => {
       fetch: 'globe',
       other: 'letter',
     } as const;
+    const runningGlyphs: Record<string, string> = {
+      read: '[data-glyph="file-text"][data-animated="true"]',
+      edit: '.ui-spinner',
+      command: '[data-glyph="terminal"][data-animated="true"]',
+      search: '[data-glyph="search"][data-animated="true"]',
+      fetch: '[data-glyph="globe"][data-animated="true"]',
+      other: '[data-glyph="wrench"][data-animated="true"]',
+    };
     for (const [kind, glyph] of Object.entries(glyphs)) {
       const done = card(page, `kind=${kind} status=succeeded`);
       await expect(done).toHaveAttribute('data-kind', kind);
       await expect(done.locator(`[data-glyph="${glyph}"]`)).toHaveCount(1);
-      await expect(
-        card(page, `kind=${kind} status=running`).locator(`[data-glyph="${glyph}"]`),
-      ).toHaveCount(0);
+      await expect(done.locator('[data-animated]')).toHaveCount(0);
+      const running = card(page, `kind=${kind} status=running`);
+      await expect(running.locator(runningGlyphs[kind] ?? '')).toHaveCount(1);
     }
     await expect(card(page, 'kind=command status=succeeded')).toContainText('npm test');
     await lab.expectAccessible('[data-lab-section="Kinds"]');
