@@ -159,6 +159,14 @@
 .ui-button[data-content='sentence'] .ui-button__label {
   overflow: visible;
 }
+/* A one-line label centres its capitals, not the font's ascent and descent: Geist's line box sits
+   them up to a pixel high in the small sizes. The padding gives descenders back to the clip, and
+   the negative margin keeps them out of the layout. */
+.ui-button:not([data-content='sentence']) .ui-button__label {
+  text-box: trim-both cap alphabetic;
+  padding-block: 0.3em;
+  margin-block: -0.3em;
+}
 /* Icons follow the button's size, a step up from its type: 12, 14, 16 and 20 pixels. */
 .ui-button {
   --ref-button-icon: var(--ref-icon-size-lg);
