@@ -23,7 +23,6 @@ import {
   borderAllPath,
   chatBubbleCheckPath,
   chatBubbleLeftPlusPath,
-  chatBubbleLeftWatchPath,
   chatBubblePath,
   chatBubblePlusPath,
   chatBubbleXMarkPath,
@@ -272,8 +271,4 @@ export const OrbitGlyph = /* @__PURE__ */ createGlyph('orbit', orbitStrokes);
 export const ChatBubbleLeftPlusGlyph = /* @__PURE__ */ createGlyph(
   'chat-bubble-left-plus',
   chatBubbleLeftPlusPath,
-);
-export const ChatBubbleLeftWatchGlyph = /* @__PURE__ */ createGlyph(
-  'chat-bubble-left-watch',
-  chatBubbleLeftWatchPath,
 );

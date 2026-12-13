@@ -17,7 +17,6 @@ export {
   ChatBubbleCheckGlyph,
   ChatBubbleGlyph,
   ChatBubbleLeftPlusGlyph,
-  ChatBubbleLeftWatchGlyph,
   ChatBubblePlusGlyph,
   ChatBubbleXMarkGlyph,
   CrossReferenceGlyph,
