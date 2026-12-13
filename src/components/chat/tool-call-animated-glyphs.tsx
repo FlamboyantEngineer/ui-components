@@ -16,7 +16,7 @@ import {
 import { AnimatedTerminalGlyph } from './tool-call-animated-terminal.js';
 
 /** The kinds of call whose glyph moves while the call runs. */
-type AnimatedToolCallKind = 'read' | 'command' | 'search' | 'fetch' | 'other';
+export type AnimatedToolCallKind = 'read' | 'command' | 'search' | 'fetch' | 'other';
 
 /** The magnifier's 3 s loop. */
 const searchLoop = { dur: '3s', ...forever } as const;

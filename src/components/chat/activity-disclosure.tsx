@@ -42,6 +42,8 @@ interface ActivityDisclosureProps extends Omit<BaseProps, 'id'>, ActivityExpansi
   isActive: boolean;
   /** Shows the decorative busy indicator after the label while the work goes on. Defaults to `true`. */
   showSpinner?: boolean | undefined;
+  /** Draws the busy indicator in place of the spinner; it carries the `spinner` slot class. */
+  busyIndicator?: ReactNode;
   /** Publishes `aria-busy` on the panel while its content is still coming in. */
   isPanelBusy?: boolean | undefined;
   /** The trigger's label, which also names the panel. */
@@ -89,6 +91,7 @@ export function ActivityDisclosure({
   isActive,
   isExpansionManaged = false,
   showSpinner = true,
+  busyIndicator,
   isPanelBusy = false,
   label,
   glyph,
@@ -120,9 +123,9 @@ export function ActivityDisclosure({
         <TraceLine status={isActive ? 'running' : undefined}>
           {glyph ? <TraceIcon>{glyph}</TraceIcon> : null}
           <TraceTitle className={hooks.slotClass('label')}>{label}</TraceTitle>
-          {isActive && showSpinner ? (
-            <Spinner size="sm" className={hooks.slotClass('spinner')} />
-          ) : null}
+          {isActive && showSpinner
+            ? (busyIndicator ?? <Spinner size="sm" className={hooks.slotClass('spinner')} />)
+            : null}
         </TraceLine>
       </TraceCollapsibleTrigger>
       <TraceCollapsibleContent

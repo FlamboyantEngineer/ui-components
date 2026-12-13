@@ -66,6 +66,53 @@ describe('Chat presets', () => {
     expect(article('r1').querySelector('.ui-chat-message__author')).not.toBeNull();
   });
 
+  it('UIC-CHAT-1.11 UIC-CHAT-1.8 insets every message in a standard chat and widens the replies in an assistant chat', () => {
+    const { rerenderWith } = renderChat({ ...chat, preset: 'standard', receivedVariant: 'plain' });
+    expect(article('q1')).toHaveAttribute('data-width', 'inset');
+    expect(article('r1')).toHaveAttribute('data-width', 'inset');
+    rerenderWith({ ...chat, preset: 'assistant' });
+    expect(article('q1')).toHaveAttribute('data-width', 'inset');
+    expect(article('r1')).toHaveAttribute('data-width', 'full');
+    rerenderWith({ ...chat, preset: 'assistant', sentWidth: 'full', receivedWidth: 'inset' });
+    expect(article('q1')).toHaveAttribute('data-width', 'full');
+    expect(article('r1')).toHaveAttribute('data-width', 'inset');
+  });
+
+  it('UIC-CHAT-1.11 UIC-CHAT-4.2 sums up an assistant chat’s thinking: a Thinking line until content, activity closed', () => {
+    const working = message('r2', 'helper', {
+      createdAt: '2026-04-20T10:02:00',
+      status: 'streaming',
+      parts: [{ type: 'reasoning', id: 'why', text: 'Checking.', status: 'streaming' }],
+    });
+    const thinking = message('r3', 'helper', {
+      createdAt: '2026-04-20T10:03:00',
+      status: 'streaming',
+      parts: [],
+    });
+    const { rerenderWith } = renderChat({
+      ...chat,
+      messages: [...chat.messages, working],
+      preset: 'assistant',
+    });
+    expect(article('r2').querySelector('.ui-chat__status')).toBeNull();
+    expect(
+      within(article('r2')).getByRole('button', { name: /Checking|Thinking/ }),
+    ).toHaveAttribute('aria-expanded', 'false');
+    rerenderWith({ ...chat, messages: [...chat.messages, thinking], preset: 'assistant' });
+    expect(article('r3').querySelector('.ui-chat__status')).not.toBeNull();
+    rerenderWith({
+      ...chat,
+      messages: [...chat.messages, working],
+      preset: 'assistant',
+      expandsActivity: true,
+      thinkingUntil: 'end',
+    });
+    expect(
+      within(article('r2')).getByRole('button', { name: /Checking|Thinking/ }),
+    ).toHaveAttribute('aria-expanded', 'true');
+    expect(article('r2').querySelector('.ui-chat__status')).not.toBeNull();
+  });
+
   it('UIC-CHAT-1.11 UIC-CHAT-3.6 UIC-CHAT-3.14 gives an assistant chat the command menu, the sending options and the model picker', async () => {
     const extras = {
       commands: [{ id: 'plan', label: 'plan', description: 'Make a plan' }],

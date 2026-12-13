@@ -16,15 +16,13 @@ import {
   WrenchGlyph,
   XCircleGlyph,
 } from '../../core/glyphs.js';
-import { Glyph, useGlyph, useText } from '../../core/provider.js';
+import { Glyph, useText } from '../../core/provider.js';
 import { chatToolStrings } from '../../core/strings/index.js';
 import { getLeadingLetter } from '../../utils/initials.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
-import { usePrefersReducedMotion } from '../../utils/prefers-reduced-motion.js';
 import { Badge } from '../badge/badge.js';
 import { CopyButton } from '../copy-button/copy-button.js';
 import { DisclosurePanel, DisclosureTitle } from '../disclosure/disclosure.js';
-import { Spinner } from '../progress-bar/progress-bar.js';
 import { ScrollRegion } from '../scroll-region/scroll-region.js';
 import {
   TraceDescription,
@@ -35,9 +33,9 @@ import {
 } from '../trace/trace.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
 import { formatToolValue } from './format-tool-call.js';
-import { animatedKindGlyphs } from './tool-call-animated-glyphs.js';
 import { toolCallHooks as hooks } from './tool-call-hooks.js';
 import { ToolCallLetterGlyph } from './tool-call-letter-glyph.js';
+import { RunningKindGlyph } from './tool-call-running-glyph.js';
 
 /** Where a tool call stands, from queued to finished. */
 export type ChatToolCallStatus =
@@ -119,27 +117,18 @@ function ToolCallStatusGlyph({
 }
 
 /**
- * A running call's glyph: its kind's animated glyph, for a kind that has one, unless the host gave
- * the tool its own glyph, replaced the kind's glyph through the provider, turned the animation
- * off or the reader asks for reduced motion; else the library spinner.
+ * A running call's glyph: its kind's animated glyph (RunningKindGlyph), unless the host gave the
+ * tool its own glyph or turned the animation off.
  */
 function ToolCallRunningGlyph({ identity }: Pick<ToolCallTitleProps, 'identity'>) {
-  const className = hooks.slotClass('status-glyph');
-  const prefersReducedMotion = usePrefersReducedMotion();
-  const { kind, animatesGlyph } = identity;
-  const animated = kind === 'edit' ? undefined : animatedKindGlyphs[kind];
-  const kindGlyph = toolCallKindGlyphs[kind];
-  const isReplaced = useGlyph(animated?.name ?? 'wrench', kindGlyph) !== kindGlyph;
-  if (
-    !animated ||
-    animatesGlyph === false ||
-    prefersReducedMotion ||
-    identity.glyph ||
-    isReplaced
-  ) {
-    return <Spinner className={className} />;
-  }
-  return <animated.Glyph className={className} />;
+  return (
+    <RunningKindGlyph
+      kind={identity.kind}
+      kindGlyph={toolCallKindGlyphs[identity.kind]}
+      animates={identity.animatesGlyph !== false && !identity.glyph}
+      className={hooks.slotClass('status-glyph')}
+    />
+  );
 }
 
 /**

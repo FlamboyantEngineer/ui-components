@@ -276,6 +276,7 @@ export type {
   ChatMessageStatus,
   ChatMessageTimePlacement,
   ChatMessageVariant,
+  ChatMessageWidth,
 } from './chat-message.js';
 export { ChatMessage } from './chat-message.js';
 export type { ChatQuoteData, ChatQuoteProps } from './chat-quote.js';

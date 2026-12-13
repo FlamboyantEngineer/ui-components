@@ -154,6 +154,11 @@
   align-self: flex-end;
 }
 
+/* A full-width message keeps no margin on the side away from its author. */
+.ui-chat-message[data-origin][data-width='full'] {
+  max-width: none;
+}
+
 .ui-chat-message[data-origin='sent'][data-delivery='sending'][data-delivery-presentation='fade']
   .ui-chat-message__content {
   opacity: 0.7;
@@ -304,10 +309,9 @@
   padding-inline: 0;
 }
 
-/* A plain message is text on the page (a ghost bubble); a plain reply takes the whole width. */
+/* A plain message is text on the page (a ghost bubble); a plain reply fills its width. */
 .ui-chat-message[data-variant='plain'][data-origin='received'] {
   align-self: stretch;
-  max-width: none;
 }
 
 /* Its body fills the row past the avatar, so opening its activity changes no width. */

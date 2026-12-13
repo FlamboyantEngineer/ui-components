@@ -21,6 +21,17 @@ test.describe('Chat references', () => {
     await lab.open('chat');
     const history = demo(page).locator('article').first();
     await expect(history.getByRole('link', { name: 'TRIP-4 Lisbon weekend' })).toBeVisible();
+    // The record's name sits on the line like its description and the words around it.
+    const chip = history.locator('.ui-message-reference').first();
+    const [name, description] = await Promise.all([
+      chip.locator('.ui-label__label').first().boundingBox(),
+      chip.locator('.ui-message-reference__description').boundingBox(),
+    ]);
+    expect(
+      Math.abs(
+        (name?.y ?? 0) + (name?.height ?? 0) - (description?.y ?? 0) - (description?.height ?? 0),
+      ),
+    ).toBeLessThan(1);
     await box(page).click();
     await page.keyboard.type('Check ');
     await insertReference(page, 'TRIP-4');

@@ -1014,6 +1014,18 @@ test.describe('Chat lab: presets', () => {
       0,
     );
     await expect(assistant.locator('.ui-chat-tool-call').first()).toBeVisible();
+    // Margins on both sides in a standard chat; the assistant's replies take the whole width.
+    for (const article of await standard.locator('article.ui-chat-message[data-origin]').all()) {
+      await expect(article).toHaveAttribute('data-width', 'inset');
+      await expect(article).toHaveCSS('max-width', '85%');
+    }
+    const assistantSent = assistant.locator('article.ui-chat-message[data-origin="sent"]').first();
+    const assistantReply = assistant
+      .locator('article.ui-chat-message[data-origin="received"]')
+      .first();
+    await expect(assistantSent).toHaveCSS('max-width', '85%');
+    await expect(assistantReply).toHaveAttribute('data-width', 'full');
+    await expect(assistantReply).toHaveCSS('max-width', 'none');
 
     // Ana's burst of three shows one time, on its last message; Ben's gap of 11 minutes starts a new burst.
     const timed = standard.locator('article:has(.ui-chat-message__time)');

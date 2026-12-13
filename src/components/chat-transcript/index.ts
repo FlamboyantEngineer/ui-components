@@ -12,6 +12,7 @@ export type {
   ChatMessageGroupPosition,
   ChatMessageTimePlacement,
   ChatMessageVariant,
+  ChatMessageWidth,
 } from './chat-message.js';
 export type { ChatQuoteData, ChatQuoteProps } from './chat-quote.js';
 export { ChatQuote } from './chat-quote.js';

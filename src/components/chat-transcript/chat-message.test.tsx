@@ -139,6 +139,35 @@ describe('ChatMessage avatar, name and background', () => {
     expectHooksMatchSpec(container, 'CHAT-TRANSCRIPT', { slots: ['header', 'time'] });
   });
 
+  it('UIC-CHAT-TRANSCRIPT-2.13 publishes how wide the message grows, full for a plain reply by default', () => {
+    const { container, rerender } = render(
+      <ChatMessage author={maria} time={time} getNow={getNow}>
+        The samples arrived.
+      </ChatMessage>,
+    );
+    const message = messageElement(container);
+    expect(message).toHaveAttribute('data-width', 'inset');
+    rerender(
+      <ChatMessage author={maria} time={time} getNow={getNow} variant="plain">
+        The samples arrived.
+      </ChatMessage>,
+    );
+    expect(message).toHaveAttribute('data-width', 'full');
+    rerender(
+      <ChatMessage author={maria} time={time} getNow={getNow} variant="plain" width="inset">
+        The samples arrived.
+      </ChatMessage>,
+    );
+    expect(message).toHaveAttribute('data-width', 'inset');
+    rerender(
+      <ChatMessage origin="sent" author={maria} time={time} getNow={getNow} width="full">
+        The samples arrived.
+      </ChatMessage>,
+    );
+    expect(message).toHaveAttribute('data-width', 'full');
+    expectHooksMatchSpec(container, 'CHAT-TRANSCRIPT');
+  });
+
   it('UIC-CHAT-TRANSCRIPT-2.13 hides the avatar or the name on its own', () => {
     const { container } = render(
       <>

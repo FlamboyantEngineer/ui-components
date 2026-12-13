@@ -1,6 +1,7 @@
 import { requireDefined } from '../../utils/require-defined.js';
 import type { ChatStepsAction } from './chat-activity.js';
 import type { ChatPart, ChatReasoningPart, ChatToolCallPart } from './chat-part.js';
+import type { ChatToolCallKind } from './chat-tool-call.js';
 
 /** A part that can be a step of a group: reasoning or a tool call. */
 export type ChatStepPart = ChatReasoningPart | ChatToolCallPart;
@@ -80,6 +81,12 @@ export function summarizeSteps(steps: readonly ChatStepPart[]): ChatStepsAction[
     else actions.push({ kind, count: 1 });
   }
   return actions;
+}
+
+/** The kind of the latest tool call in `steps` that runs; `undefined` while none does. */
+export function findRunningKind(steps: readonly ChatStepPart[]): ChatToolCallKind | undefined {
+  const running = steps.findLast((step) => step.type === 'tool-call' && step.status === 'running');
+  return running?.type === 'tool-call' ? (running.kind ?? 'other') : undefined;
 }
 
 /** A step still at work: reasoning that streams, or a tool call that waits to run or runs. */

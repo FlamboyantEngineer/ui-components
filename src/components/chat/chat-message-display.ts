@@ -6,6 +6,7 @@ import type {
   ChatMessageOrigin,
   ChatMessageTimePlacement,
   ChatMessageVariant,
+  ChatMessageWidth,
 } from '../chat-transcript/chat-transcript.js';
 import type { ChatMessageData } from './chat-parts.js';
 
@@ -46,6 +47,16 @@ export interface ChatMessageDisplayOptions {
   sentVariant?: ChatMessageVariant | undefined;
   /** Draws everyone else's messages, an assistant's too, in a `bubble` (the default) or `plain`. */
   receivedVariant?: ChatMessageVariant | undefined;
+  /**
+   * How wide the reader's own messages grow: `inset` (the default) keeps a margin at the start,
+   * `full` takes the whole width.
+   */
+  sentWidth?: ChatMessageWidth | undefined;
+  /**
+   * How wide everyone else's messages grow, an assistant's too: `inset` keeps a margin at the end,
+   * `full` takes the whole width. Defaults to `full` for `plain` messages and `inset` otherwise.
+   */
+  receivedWidth?: ChatMessageWidth | undefined;
   /** `fade` dims sending messages instead of drawing their Sending label. Defaults to `label`. */
   deliveryPresentation?: 'label' | 'fade' | undefined;
 }
@@ -61,6 +72,8 @@ export function useMessageDisplay({
   streamingCaret,
   sentVariant,
   receivedVariant,
+  sentWidth,
+  receivedWidth,
   deliveryPresentation,
 }: ChatMessageDisplayOptions): ChatMessageDisplayOptions {
   return useShallowStable({
@@ -73,6 +86,8 @@ export function useMessageDisplay({
     streamingCaret,
     sentVariant,
     receivedVariant,
+    sentWidth,
+    receivedWidth,
     deliveryPresentation,
   });
 }
@@ -116,11 +131,19 @@ export function showsStreamingCaret(
   return last?.type === 'text' && last.text.trim() !== '';
 }
 
-/** The variant of a message from `origin`; a notice keeps the default. */
-export function toMessageVariant(
+/** How a message from one side is drawn: its variant and how wide it grows. */
+interface MessageLook {
+  variant?: ChatMessageVariant | undefined;
+  width?: ChatMessageWidth | undefined;
+}
+
+/** The variant and width of a message from `origin`; a notice keeps the defaults. */
+export function toMessageLook(
   origin: ChatMessageOrigin,
   display: ChatMessageDisplayOptions,
-): ChatMessageVariant | undefined {
-  if (origin === 'sent') return display.sentVariant;
-  return origin === 'received' ? display.receivedVariant : undefined;
+): MessageLook {
+  if (origin === 'sent') return { variant: display.sentVariant, width: display.sentWidth };
+  if (origin === 'received')
+    return { variant: display.receivedVariant, width: display.receivedWidth };
+  return {};
 }

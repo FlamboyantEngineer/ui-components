@@ -18,7 +18,7 @@ import { ChatMessageActionsMenu, type ChatMessageMenuIcons } from './chat-messag
 import {
   type ChatMessageDisplayOptions,
   showsStreamingCaret,
-  toMessageVariant,
+  toMessageLook,
   toTimePlacement,
 } from './chat-message-display.js';
 import {
@@ -192,7 +192,7 @@ export const ChatMessageView = memo(function ChatMessageView({
             participant?.kind === 'assistant' &&
               toThinkingActivity(message, context.thinkingUntil) !== undefined,
           )}
-          variant={toMessageVariant(origin, display)}
+          {...toMessageLook(origin, display)}
           time={message.createdAt}
           getNow={getNow}
           status={message.status}
