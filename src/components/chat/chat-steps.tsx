@@ -9,6 +9,7 @@ import { useLocale } from '../../primitives/index.js';
 import { ActivityDisclosure, type ActivityExpansionProps } from './activity-disclosure.js';
 import { toWholeSeconds } from './chat-activity.js';
 import { type ChatToolCallKind, toolCallKindGlyphs } from './chat-tool-call.js';
+import { RunningKindGlyph } from './tool-call-running-glyph.js';
 
 export interface ChatStepsProps
   extends RefProps<HTMLDivElement>, Omit<BaseProps, 'id'>, ActivityExpansionProps {
@@ -20,6 +21,13 @@ export interface ChatStepsProps
   durationMs?: number | undefined;
   /** What the run did, by kind of tool call in order; sums it up once it ended. */
   actions?: readonly ChatStepsAction[] | undefined;
+  /**
+   * What kind of tool call runs now, while the run goes on: its kind's animated glyph replaces the
+   * spinner, as on the call itself (UIC-CHAT-39.10). Without it, the spinner.
+   */
+  runningKind?: ChatToolCallKind | undefined;
+  /** Unless false, `runningKind`'s animated glyph replaces the spinner. Defaults to `true`. */
+  animatesGlyph?: boolean | undefined;
   /** The steps: consecutive reasoning and tool-call parts of one reply. */
   children?: ReactNode;
 }
@@ -54,6 +62,8 @@ export function StepsDisclosure({
   title,
   durationMs,
   actions = [],
+  runningKind,
+  animatesGlyph = true,
   children,
   className,
   ...rest
@@ -76,6 +86,17 @@ export function StepsDisclosure({
       className={className}
       hooks={hooks}
       isActive={isRunning}
+      busyIndicator={
+        runningKind ? (
+          <RunningKindGlyph
+            kind={runningKind}
+            kindGlyph={toolCallKindGlyphs[runningKind]}
+            animates={animatesGlyph}
+            spinnerSize="sm"
+            className={hooks.slotClass('spinner')}
+          />
+        ) : undefined
+      }
       label={label}
       glyph={
         first ? (

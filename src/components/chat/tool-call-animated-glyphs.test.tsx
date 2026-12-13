@@ -10,6 +10,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 const statusGlyph = (container: HTMLElement) =>
   container.querySelector('.ui-chat-tool-call__status-glyph');
+const groupGlyph = (container: HTMLElement) => container.querySelector('.ui-chat-steps__spinner');
 
 /** Makes the reader ask for reduced motion. */
 function stubReducedMotion() {
@@ -103,5 +104,27 @@ describe('ChatToolCall animated glyphs', () => {
     expect(statusGlyph(container)).toHaveAttribute('data-glyph', 'terminal');
     rerender(<ChatParts parts={parts} isStreaming animatedToolGlyphs={false} />);
     expect(statusGlyph(container)).toHaveClass('ui-spinner');
+  });
+
+  it('UIC-CHAT-29.2 shows the running call’s animated glyph on its group of steps', () => {
+    const parts = [
+      { type: 'tool-call', id: 't1', name: 'read_file', kind: 'read', status: 'succeeded' },
+      { type: 'tool-call', id: 't2', name: 'web_search', kind: 'search', status: 'running' },
+    ] as const;
+    const { container, rerender } = render(<ChatParts parts={parts} isStreaming />);
+    expect(groupGlyph(container)).toHaveAttribute('data-glyph', 'search');
+    expect(groupGlyph(container)).toHaveAttribute('data-animated', 'true');
+    rerender(<ChatParts parts={parts} isStreaming animatedToolGlyphs={false} />);
+    expect(groupGlyph(container)).toHaveClass('ui-spinner');
+    const thinking = [
+      parts[0],
+      { type: 'reasoning', id: 'r1', text: 'Weighing it up.', status: 'streaming' },
+    ] as const;
+    rerender(<ChatParts parts={thinking} isStreaming />);
+    expect(groupGlyph(container)).toHaveClass('ui-spinner');
+    rerender(<ChatParts parts={[{ ...parts[1], kind: 'edit', name: 'edit_file' }]} isStreaming />);
+    expect(groupGlyph(container)).toHaveClass('ui-spinner');
+    rerender(<ChatParts parts={[{ ...parts[1], status: 'succeeded' }]} isStreaming={false} />);
+    expect(groupGlyph(container)).toBeNull();
   });
 });

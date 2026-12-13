@@ -301,6 +301,11 @@
 .ui-message-reference__content {
   min-inline-size: 0;
 }
+/* The record's label is an inline flex box led by its icon, whose baseline would be the icon's
+   bottom: set it on the top of the line so its text sits on the line like the description's. */
+.ui-message-reference__content .ui-label {
+  vertical-align: top;
+}
 .ui-message-reference__description {
   color: var(--ref-muted);
 }

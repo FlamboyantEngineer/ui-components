@@ -7,7 +7,8 @@ import type { ChatMessageData } from './chat-parts.js';
 /**
  * A ready-made kind of chat. `standard`: two or more people, with or without assistants, talk;
  * nothing that drives an assistant shows. `assistant`: a reader talks with an assistant, without
- * avatars or author names, with the "+" menu's commands and sending options and the host's model
+ * avatars or author names, the assistant's replies full width, its thinking summed up (a Thinking… line until content
+ * shows, reasoning and steps closed), with the "+" menu's commands and sending options and the host's model
  * picker. Without a preset every option is the host's to set.
  */
 export type ChatPreset = 'standard' | 'assistant';
@@ -86,6 +87,8 @@ export function useChatPreset(props: ChatProps): ChatPresetResult {
         ...standardRemovals,
         composer: composer && { ...composer, ...standardComposer },
         messages: standardMessages,
+        sentWidth: props.sentWidth ?? 'inset',
+        receivedWidth: props.receivedWidth ?? 'inset',
       },
       isAssistantChat: false,
     };
@@ -96,6 +99,10 @@ export function useChatPreset(props: ChatProps): ChatPresetResult {
         ...props,
         showAvatars: props.showAvatars ?? false,
         showAuthorNames: props.showAuthorNames ?? false,
+        sentWidth: props.sentWidth ?? 'inset',
+        receivedWidth: props.receivedWidth ?? 'full',
+        thinkingUntil: props.thinkingUntil ?? 'content',
+        expandsActivity: props.expandsActivity ?? false,
         composer: composer && {
           ...composer,
           showSendOptions: composer.showSendOptions ?? true,

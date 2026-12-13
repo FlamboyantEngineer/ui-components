@@ -17,6 +17,7 @@ import { ChatPartView, type PartContext } from './chat-part-view.js';
 import {
   type ChatStepPart,
   type ChatStepsItem,
+  findRunningKind,
   groupChatParts,
   isAwaitingApproval,
   isStepActive,
@@ -152,6 +153,8 @@ function StepsView({ item, isRunning, context }: StepsViewProps) {
       isRunning={isRunning}
       title={findStepsTitle(item.steps)}
       actions={summarizeSteps(item.steps)}
+      runningKind={findRunningKind(item.steps)}
+      animatesGlyph={context.animatedToolGlyphs}
       isExpanded={readOwn(expansion.expanded.groups, item.id) ?? (isCallingReader || undefined)}
       onExpandedChange={(isExpanded) => expansion.setExpanded('groups', item.id, isExpanded)}
     >

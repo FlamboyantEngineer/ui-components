@@ -142,6 +142,8 @@ function DisplayDemo() {
   const [sentBubble, setSentBubble] = useState(true);
   const [receivedBubble, setReceivedBubble] = useState(false);
   const [showsEveryTime, setShowsEveryTime] = useState(false);
+  const [sentFull, setSentFull] = useState(false);
+  const [receivedFull, setReceivedFull] = useState(true);
   return (
     <Stack space="sm" data-lab-demo="display">
       <Cluster space="md">
@@ -162,6 +164,12 @@ function DisplayDemo() {
         </Checkbox>
         <Checkbox isSelected={showsEveryTime} onChange={setShowsEveryTime}>
           Time on every message
+        </Checkbox>
+        <Checkbox isSelected={sentFull} onChange={setSentFull}>
+          Full width for my messages
+        </Checkbox>
+        <Checkbox isSelected={receivedFull} onChange={setReceivedFull}>
+          Full width for replies
         </Checkbox>
       </Cluster>
       <TimePlacementChoice
@@ -188,6 +196,8 @@ function DisplayDemo() {
           showsEveryTime={showsEveryTime}
           sentVariant={sentBubble ? 'bubble' : 'plain'}
           receivedVariant={receivedBubble ? 'bubble' : 'plain'}
+          sentWidth={sentFull ? 'full' : 'inset'}
+          receivedWidth={receivedFull ? 'full' : 'inset'}
           allowsCopy
           composer={{ ...controller.props.composer, placeholder: 'Ask the trip planner…' }}
         />

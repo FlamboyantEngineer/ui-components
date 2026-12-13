@@ -33,6 +33,12 @@ export type ChatMessageDelivery = 'sending' | 'sent' | 'delivered' | 'read' | 'f
 export type ChatMessageVariant = 'bubble' | 'plain';
 
 /**
+ * How wide a message may grow: `inset`, short of the transcript's far side (a margin before the
+ * other side's edge), or `full`, the transcript's whole width.
+ */
+export type ChatMessageWidth = 'inset' | 'full';
+
+/**
  * Where a message shows its time: in the `header` beside the author's name, in the `footer` under
  * the content (which a stylesheet shows with the actions, on hover and focus), in a `tooltip` while
  * the message is hovered or holds focus, or `none`.
@@ -72,6 +78,12 @@ export interface ChatMessageProps
   streamingCaret?: boolean | undefined;
   /** Draws the content in a `bubble` (the default) or as `plain` text. */
   variant?: ChatMessageVariant | undefined;
+  /**
+   * How wide the message may grow, published as `data-width`: `inset` keeps a margin on the side
+   * away from its author, `full` takes the transcript's whole width. Defaults to `full` for a
+   * `plain` received message and to `inset` otherwise.
+   */
+  width?: ChatMessageWidth | undefined;
   /** When it was written: an ISO 8601 date and time, read relative to now. */
   time?: string | undefined;
   /** Defaults to `complete`. A streaming message is busy until it completes. */
@@ -119,6 +131,8 @@ function splitBodyProps({
   actions,
   children,
   streamingCaret: _streamingCaret,
+  variant: _variant,
+  width: _width,
   isAwaitingResponse: _isAwaitingResponse,
   summary: _summary,
   ...own
@@ -140,11 +154,14 @@ function resolveDisplay({
   showAuthorName = true,
   timePlacement = 'header',
   variant = 'bubble',
+  width,
+  origin,
   time,
 }: Pick<
   ChatMessageProps,
-  'author' | 'showAvatar' | 'showAuthorName' | 'timePlacement' | 'variant' | 'time'
+  'author' | 'showAvatar' | 'showAuthorName' | 'timePlacement' | 'variant' | 'width' | 'time'
 > & {
+  origin: ChatMessageOrigin;
   groupPosition: ChatMessageGroupPosition;
 }) {
   const startsGroup = groupPosition === 'single' || groupPosition === 'first';
@@ -157,6 +174,10 @@ function resolveDisplay({
     footerTime: timeIn('footer'),
     tooltipTime: timeIn('tooltip'),
     variant,
+    look: {
+      variant,
+      width: width ?? (variant === 'plain' && origin === 'received' ? 'full' : 'inset'),
+    },
     avatarHidden: !showAvatar,
   };
 }
@@ -298,7 +319,6 @@ export function ChatMessage({
   showAuthorName,
   timePlacement,
   collapseFooterTime = false,
-  variant,
   time,
   status = 'complete',
   groupPosition = 'single',
@@ -315,9 +335,10 @@ export function ChatMessage({
   const identity = useMessageIdentity({ ...rest, author, time, origin, status, isDeleted });
   const { displayStatus } = identity;
   const display = resolveDisplay({
+    ...rest,
     author,
     groupPosition,
-    variant,
+    origin,
     time,
     showAvatar,
     showAuthorName,
@@ -325,7 +346,7 @@ export function ChatMessage({
   });
   const [body, own] = splitBodyProps(rest);
   const data = {
-    variant: display.variant,
+    ...display.look,
     origin,
     status: displayStatus,
     groupPosition,
