@@ -151,7 +151,6 @@ export type GlyphName =
   | 'chat-bubble-x-mark'
   | 'chat-bubble-left'
   | 'chat-bubble-left-plus'
-  | 'chat-bubble-left-watch'
   | 'layout-add-below'
   | 'layout-halves'
   | 'layout-single'
