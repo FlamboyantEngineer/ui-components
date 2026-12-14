@@ -1,8 +1,9 @@
 'use client';
 
-import { type FocusEvent, useMemo, useRef } from 'react';
+import { type FocusEvent, useEffect, useMemo, useRef } from 'react';
 import { useLocale } from '../../primitives/index.js';
-import { isHTMLElement } from '../../utils/is-element.js';
+import { isHTMLElement, nodeOf } from '../../utils/is-element.js';
+import { listenPointerRelease } from '../../utils/pointer-drag.js';
 import {
   scrollStripPage,
   scrollStripTo,
@@ -49,6 +50,35 @@ function revealTool(strip: HTMLElement, tool: Element) {
 export function useToolbarScroll(isActive = true) {
   const rtl = useLocale().direction === 'rtl';
   const stripRef = useRef<HTMLDivElement | null>(null);
+  const pointerTargetRef = useRef<Node | null>(null);
+  useEffect(() => {
+    const document = isActive ? stripRef.current?.ownerDocument : undefined;
+    if (!document) return;
+    let stopRelease: (() => void) | undefined;
+    const clear = () => {
+      stopRelease?.();
+      stopRelease = undefined;
+      pointerTargetRef.current = null;
+    };
+    const down = (event: PointerEvent) => {
+      clear();
+      const strip = stripRef.current;
+      const target = nodeOf(event.target);
+      if (!strip || !target || !strip.contains(target)) return;
+      pointerTargetRef.current = target;
+      stopRelease = listenPointerRelease({
+        element: strip,
+        pointerId: event.pointerId,
+        onRelease: clear,
+        onCancel: clear,
+      });
+    };
+    document.addEventListener('pointerdown', down, true);
+    return () => {
+      document.removeEventListener('pointerdown', down, true);
+      clear();
+    };
+  }, [isActive]);
   // The overflow tracking sees the strip only while active, so an inactive strip gets no listeners.
   const activeRef = useMemo(
     () => ({
@@ -66,7 +96,15 @@ export function useToolbarScroll(isActive = true) {
   };
   const onFocus = (event: FocusEvent<HTMLElement>) => {
     const strip = stripRef.current;
-    if (isActive && strip && event.target !== strip && strip.contains(event.target)) {
+    const pointerTarget = pointerTargetRef.current;
+    // Revealing a pressed control would move it away from the pointer before activation.
+    if (
+      isActive &&
+      strip &&
+      event.target !== strip &&
+      strip.contains(event.target) &&
+      (!pointerTarget || !event.target.contains(pointerTarget))
+    ) {
       revealTool(strip, event.target);
     }
   };

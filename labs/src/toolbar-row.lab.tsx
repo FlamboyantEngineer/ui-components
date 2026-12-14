@@ -16,6 +16,7 @@ import {
 } from './toolbar-row-cases.js';
 import { ToolbarRightToLeft } from './toolbar-row-direction-cases.js';
 import { ToolbarMenuSections } from './toolbar-row-menu-cases.js';
+import { ToolbarPointerActivation } from './toolbar-row-pointer.js';
 
 const frameStyle = (width: number) => ({ width });
 
@@ -74,6 +75,12 @@ mountLab(
       description="In a 240px host: wrap flows the tools and their groups onto more rows, scroll keeps one row that scrolls between edge buttons, none keeps one row and leaves overflow to the caller."
     >
       <ToolbarOverflow />
+    </LabSection>
+    <LabSection
+      title="Pointer activation"
+      description="Scroll a small action beside either fade, then press it. Release outside the row to cancel. Pointer targets stay still during a press; keyboard and programmatic focus reveal hidden controls afterward."
+    >
+      <ToolbarPointerActivation />
     </LabSection>
     <ToolbarMenuSections />
     <LabSection title="Scroll alignment">

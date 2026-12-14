@@ -312,3 +312,26 @@ test('UIC-ACTION-ROW-2.1 keeps a lead-only row and drops a row with neither acti
   await expect(row.getByRole('button', { name: 'Edit' })).toBeVisible();
   await lab.expectAccessible();
 });
+
+test('UIC-ACTION-ROW-2.4 preserves the pointed action after leaving for a field', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('action-row');
+  const demo = page.locator('[data-lab-row="wide"]');
+  const row = demo.getByRole('toolbar', { name: 'File actions, wide' });
+  const note = demo.getByRole('textbox', { name: 'Notes, wide' });
+  const edit = row.getByRole('button', { name: 'Edit', exact: true });
+  await row.getByRole('button', { name: 'Duplicate', exact: true }).click();
+  await note.fill('Draft');
+  await edit.click();
+  await expect(edit).toBeFocused();
+  await expect(demo.locator('[data-lab-output="last"]')).toHaveText('edit');
+  await note.focus();
+  await page.keyboard.press('Tab');
+  await expect(edit).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(note).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(edit).toBeFocused();
+});

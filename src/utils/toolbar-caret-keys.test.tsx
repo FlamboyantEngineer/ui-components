@@ -2,6 +2,8 @@ import { render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { ActionRow } from '../components/action-row/action-row.js';
+import { Button } from '../components/button/button.js';
 import { PinInput } from '../components/pin-input/pin-input.js';
 import { SelectField } from '../components/select-field/select-field.js';
 import { TextField } from '../components/text-field/text-field.js';
@@ -177,4 +179,55 @@ function requireCell(cells: HTMLElement[], index: number): HTMLElement {
   const cell = cells[index];
   if (!cell) throw new Error(`No cell ${index}`);
   return cell;
+}
+
+for (const kind of ['toolbar', 'actions'] as const) {
+  it(`UIC-TOOLBAR-ROW-1.1 UIC-ACTION-ROW-2.4 keeps pointer entry on its target and restores keyboard entry (${kind})`, async () => {
+    const user = userEvent.setup();
+    const press = vi.fn();
+    render(
+      <>
+        <TextField label="Outside note" />
+        {kind === 'toolbar' ? (
+          <ToolbarRow aria-label="Entry actions">
+            <Button>First</Button>
+            <Button>Middle</Button>
+            <Button onPress={press}>Last</Button>
+          </ToolbarRow>
+        ) : (
+          <ActionRow
+            role="toolbar"
+            aria-label="Entry actions"
+            actions={[
+              { id: 'first', label: 'First', onPress: () => {} },
+              { id: 'middle', label: 'Middle', onPress: () => {} },
+              { id: 'last', label: 'Last', onPress: press },
+            ]}
+          />
+        )}
+      </>,
+    );
+    const note = screen.getByRole('textbox', { name: 'Outside note' });
+    expect(screen.getByRole('toolbar', { name: 'Entry actions' })).toHaveAttribute(
+      'tabindex',
+      '-1',
+    );
+    const last = screen.getByRole('button', { name: /^Last$/ });
+    await user.click(screen.getByRole('button', { name: /^First$/ }));
+    await user.click(note);
+    await user.type(note, 'Draft');
+    await user.click(last);
+    expect(last).toHaveFocus();
+    expect(press).toHaveBeenCalledTimes(1);
+    expect(note).toHaveValue('Draft');
+    await user.click(note);
+    await user.tab();
+    expect(last).toHaveFocus();
+    const middle = screen.getByRole('button', { name: /^Middle$/ });
+    await user.click(middle);
+    await user.tab({ shift: true });
+    expect(note).toHaveFocus();
+    await user.tab();
+    expect(middle).toHaveFocus();
+  });
 }

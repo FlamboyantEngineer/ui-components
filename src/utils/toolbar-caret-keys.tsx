@@ -1,8 +1,9 @@
 'use client';
 
-import type { ComponentProps, KeyboardEvent } from 'react';
+import { type ComponentProps, type KeyboardEvent, useRef } from 'react';
+import { getInteractionModality } from '../primitives/index.js';
 import { isComposingKey } from './is-composing-key.js';
-import { isElement, isHTMLElement } from './is-element.js';
+import { isElement, isHTMLElement, nodeOf } from './is-element.js';
 import { isInTextControl } from './text-control-keys.js';
 
 type ToolbarKeyEvent = KeyboardEvent<HTMLDivElement>;
@@ -86,12 +87,58 @@ function keepsArrow(event: ToolbarKeyEvent): boolean {
  * caret is at the end of the text in the arrow's direction, with no modifier and no composition.
  * A closed picker never sees Left or Right: the row moves on, and the picker's value stays.
  */
-export function renderCaretKeyToolbar(props: ComponentProps<'div'>) {
+function CaretKeyToolbar(props: ComponentProps<'div'>) {
+  const lastFocusedRef = useRef<HTMLElement | null>(null);
   const { onKeyDownCapture: move } = props;
   return (
     <div
       {...props}
+      tabIndex={-1}
+      onBlurCapture={(event) => {
+        if (props.role !== 'toolbar') {
+          props.onBlurCapture?.(event);
+          return;
+        }
+        if (
+          event.currentTarget.contains(nodeOf(event.target)) &&
+          !event.currentTarget.contains(nodeOf(event.relatedTarget)) &&
+          !lastFocusedRef.current &&
+          isHTMLElement(event.target)
+        ) {
+          lastFocusedRef.current = event.target;
+        }
+      }}
+      onFocusCapture={(event) => {
+        if (props.role !== 'toolbar') {
+          props.onFocusCapture?.(event);
+          return;
+        }
+        if (
+          !event.currentTarget.contains(nodeOf(event.target)) ||
+          event.currentTarget.contains(nodeOf(event.relatedTarget))
+        )
+          return;
+        const previous = lastFocusedRef.current;
+        lastFocusedRef.current = null;
+        // Restoring a previous child on pointer entry can scroll the pressed target away.
+        if (
+          getInteractionModality() === 'keyboard' &&
+          previous &&
+          event.currentTarget.contains(previous)
+        ) {
+          previous.focus();
+        }
+      }}
       onKeyDownCapture={(event) => {
+        // React Aria visits a boundary control before Tab leaves the row.
+        if (
+          props.role === 'toolbar' &&
+          event.key === 'Tab' &&
+          event.currentTarget.contains(nodeOf(event.target)) &&
+          isHTMLElement(event.target)
+        ) {
+          lastFocusedRef.current = event.target;
+        }
         if (isPickerSideArrow(event)) {
           move?.(event);
           event.preventDefault();
@@ -100,4 +147,8 @@ export function renderCaretKeyToolbar(props: ComponentProps<'div'>) {
       }}
     />
   );
+}
+
+export function renderCaretKeyToolbar(props: ComponentProps<'div'>) {
+  return <CaretKeyToolbar {...props} />;
 }
