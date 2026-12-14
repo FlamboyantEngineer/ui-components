@@ -2,4 +2,4 @@
 "@flamboyantengineer/ui-components": patch
 ---
 
-Keep pointer-pressed toolbar controls stationary beneath edge fades while preserving keyboard and programmatic focus reveal.
+Track pointer gestures across browsers so toolbar controls stay stationary beneath edge fades during a press. Preserve keyboard and programmatic focus reveal after release or cancellation, including outside the row.

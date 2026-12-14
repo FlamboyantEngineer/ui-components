@@ -78,7 +78,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="Pointer activation"
-      description="Scroll a small action beside either fade, then press it. Focus keeps the pointer target still, while keyboard navigation reveals hidden controls."
+      description="Scroll a small action beside either fade, then press it. Release outside the row to cancel. Pointer targets stay still during a press; keyboard and programmatic focus reveal hidden controls afterward."
     >
       <ToolbarPointerActivation />
     </LabSection>
