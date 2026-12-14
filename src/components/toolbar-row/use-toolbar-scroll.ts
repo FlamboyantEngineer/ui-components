@@ -66,7 +66,14 @@ export function useToolbarScroll(isActive = true) {
   };
   const onFocus = (event: FocusEvent<HTMLElement>) => {
     const strip = stripRef.current;
-    if (isActive && strip && event.target !== strip && strip.contains(event.target)) {
+    // Revealing a pressed control would move it away from the pointer before activation.
+    if (
+      isActive &&
+      strip &&
+      event.target !== strip &&
+      strip.contains(event.target) &&
+      !event.target.matches(':active')
+    ) {
       revealTool(strip, event.target);
     }
   };

@@ -350,3 +350,53 @@ test('UIC-TOOLBAR-ROW-1.4 keeps fitting center/end alignment and reveals both ov
     }).toPass();
   }
 });
+
+for (const edge of ['start', 'end'] as const)
+  test(`UIC-TOOLBAR-ROW-1.4 keeps a pointer target under the ${edge} fade still through activation`, async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('toolbar-row');
+    const demo = page.locator('[data-lab-section="Pointer activation"]');
+    const strip = demo.getByRole('toolbar', { name: 'Scrollable actions' });
+    const button = strip.getByRole('button', {
+      name: edge === 'start' ? 'Redo' : 'Duplicate',
+      exact: true,
+    });
+    await demo.scrollIntoViewIfNeeded();
+    await expect
+      .poll(() => strip.evaluate((node) => node.scrollWidth - node.clientWidth))
+      .toBeGreaterThan(50);
+    await button.evaluate((node, edge) => {
+      const strip = node.closest('.ui-toolbar-row__strip');
+      if (!(strip instanceof HTMLElement)) throw new Error('Toolbar strip is missing');
+      const control = node.getBoundingClientRect(),
+        viewport = strip.getBoundingClientRect();
+      strip.scrollTo({
+        left:
+          strip.scrollLeft +
+          (edge === 'start'
+            ? control.left - viewport.left - 1
+            : control.right - viewport.right + 1),
+        behavior: 'instant',
+      });
+    }, edge);
+    await expect(demo.locator(`.ui-toolbar-row__fade[data-edge="${edge}"]`)).toBeVisible();
+    const before = await strip.evaluate((node) => node.scrollLeft);
+    const control = await box(button);
+    await page.mouse.move(control.x + control.width / 2, control.y + control.height / 2);
+    await page.mouse.down();
+    try {
+      await expect(button).toBeFocused();
+      expect(await strip.evaluate((node) => node.scrollLeft)).toBeCloseTo(before, 1);
+    } finally {
+      await page.mouse.up();
+    }
+    await expect(demo.getByRole('status', { name: 'Last toolbar action' })).toHaveText(
+      edge === 'start' ? 'Redo' : 'Duplicate',
+    );
+    await strip.getByRole('button', { name: 'Undo', exact: true }).focus();
+    await expect.poll(() => strip.evaluate((node) => node.scrollLeft)).toBe(0);
+    await page.keyboard.press('ArrowRight');
+    await expect(strip.getByRole('button', { name: 'Redo', exact: true })).toBeFocused();
+  });
