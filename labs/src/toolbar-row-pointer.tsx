@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Button } from '../../src/components/button/button.js';
+import { TextField } from '../../src/components/text-field/text-field.js';
 import { ToolbarRow } from '../../src/components/toolbar-row/index.js';
 import {
   CopyGlyph,
@@ -31,6 +32,7 @@ export function ToolbarPointerActivation() {
   const [lastAction, setLastAction] = useState('None');
   return (
     <div style={{ width: 180 }}>
+      <TextField label="Outside note" />
       <ToolbarRow
         aria-label="Scrollable actions"
         overflow="scroll"

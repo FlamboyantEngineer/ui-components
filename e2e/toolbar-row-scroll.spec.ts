@@ -124,6 +124,32 @@ for (const edge of ['start', 'end'] as const)
     await expect(strip.getByRole('button', { name: 'Redo', exact: true })).toBeFocused();
   });
 
+test('UIC-TOOLBAR-ROW-1.1 UIC-TOOLBAR-ROW-1.4 activates the pointed action when returning from a field', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('toolbar-row');
+  const demo = page.locator('[data-lab-section="Pointer activation"]');
+  const strip = demo.getByRole('toolbar', { name: 'Scrollable actions' });
+  const note = demo.getByRole('textbox', { name: 'Outside note' });
+  const save = strip.getByRole('button', { name: 'Save', exact: true });
+  await strip.getByRole('button', { name: 'Undo', exact: true }).click();
+  await note.fill('Draft');
+  await save.click();
+  await expect(demo.getByRole('status', { name: 'Last toolbar action' })).toHaveText('Save');
+  await expect(save).toBeFocused();
+  await expect(note).toHaveValue('Draft');
+  await note.focus();
+  await page.keyboard.press('Tab');
+  await expect(save).toBeFocused();
+  const edit = strip.getByRole('button', { name: 'Edit', exact: true });
+  await edit.click();
+  await page.keyboard.press('Shift+Tab');
+  await expect(note).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(edit).toBeFocused();
+});
+
 test('UIC-TOOLBAR-ROW-1.4 reveals programmatic focus after a press released outside the row', async ({
   page,
   lab,
