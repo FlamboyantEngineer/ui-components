@@ -14,6 +14,7 @@ import {
   arrowLeftPath,
   arrowPathPath,
   arrowRightPath,
+  arrowRightStartOnRectanglePath,
   arrowsDiagonalPath,
   arrowsPointingInPath,
   arrowsPointingOutPath,
@@ -31,6 +32,7 @@ import {
   bellSlashPath,
   boldPath,
   bookOpenPath,
+  bugAntPath,
   calendarPath,
   chatBubbleBottomCenterTextPath,
   chatBubbleLeftPath,
@@ -47,6 +49,7 @@ import {
   clockPath,
   codeBracketPath,
   codeBracketSquarePath,
+  cog6ToothPath,
   commandLinePath,
   computerDesktopPath,
   diskPath,
@@ -82,6 +85,7 @@ import {
   listBulletPath,
   lockClosedPath,
   magnifyingGlassPath,
+  mapPinPath,
   minusCirclePath,
   minusPath,
   moonPath,
@@ -246,3 +250,7 @@ export const ThemeDarkGlyph = /* @__PURE__ */ createGlyph('theme-dark', moonPath
 export const NumberFormatGlyph = /* @__PURE__ */ createGlyph('number-format', hashtagPath);
 export const CutGlyph = /* @__PURE__ */ createGlyph('cut', scissorsPath);
 export const BookOpenGlyph = /* @__PURE__ */ createGlyph('book-open', bookOpenPath);
+export const MapPinGlyph = /* @__PURE__ */ createGlyph('map-pin', mapPinPath);
+export const BugGlyph = /* @__PURE__ */ createGlyph('bug', bugAntPath);
+export const SettingsGlyph = /* @__PURE__ */ createGlyph('settings', cog6ToothPath);
+export const SignOutGlyph = /* @__PURE__ */ createGlyph('sign-out', arrowRightStartOnRectanglePath);

@@ -13,3 +13,8 @@
   height: revert-layer;
   background: revert-layer;
 }
+
+/* The identity button sits flush with the foot's own padding, as in the reference sheet. */
+.ui-button.ui-dock-panel-user-menu__button {
+  padding-inline: 0;
+}

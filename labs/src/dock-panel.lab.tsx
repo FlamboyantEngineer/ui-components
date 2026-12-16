@@ -25,6 +25,7 @@ import { UiProvider } from '../../src/core/provider.js';
 import { createMemoryStorage } from '../../src/core/storage.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
 import { FilterComposition } from './composition-workflows-filters.js';
+import { UserMenuDemo } from './dock-panel-user-menu-cases.js';
 import { requireDefined } from './require-defined.js';
 
 type Position = 'start' | 'end' | 'bottom';
@@ -755,6 +756,18 @@ function DragToExpand({ rtl }: { rtl: boolean }) {
 
 mountLab(
   <>
+    <LabSection
+      title="User menu"
+      description="The signed-in person at the panel's foot. The menu opens above the foot, as wide as the panel."
+    >
+      <UserMenuDemo />
+    </LabSection>
+    <LabSection
+      title="User menu in the collapsed rail"
+      description="The avatar alone at the end of the rail, named in its tooltip; the location is verified."
+    >
+      <UserMenuDemo collapsed verified />
+    </LabSection>
     <LabSection title="Count appearance overrides">
       <DockPanel label="Count appearances" defaultExpanded={false}>
         <DockPanelPane

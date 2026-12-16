@@ -6,6 +6,9 @@ export const DEFAULT_OVERLAY_GUTTER = 8;
 /** Space between an anchor and an overlay the library positions itself, such as a toolbar. */
 export const DEFAULT_OVERLAY_GAP = 6;
 
+/** An overlay that sits flush against its anchor and the boundary, such as a menu over a panel's foot. */
+export const FLUSH_OVERLAY_OFFSET = 0;
+
 /** Space between a field or trigger and its dropdown list, menu or panel. */
 export const DEFAULT_DROPDOWN_OFFSET = 4;
 /** Space between a point, a caret or a compact inline control and the list it opens. */
