@@ -5,17 +5,20 @@ import { useControllableState } from '../../core/controllable-state.js';
 import type { OpenStateProps } from '../../core/events.js';
 import { ChevronDownGlyph } from '../../core/glyphs.js';
 import { createHooks } from '../../core/hooks.js';
-import type { BaseProps, Key } from '../../core/props.js';
+import type { BaseProps, Key, RefProps } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings } from '../../core/strings/index.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
+import { FLUSH_OVERLAY_OFFSET } from '../../utils/overlay-defaults.js';
+import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { Avatar } from '../avatar/avatar.js';
 import { Button } from '../button/button.js';
 import { Icon } from '../icon/icon.js';
 import { Menu, MenuOverlay, MenuTrigger } from '../menu/menu.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
 
-export interface DockPanelUserMenuProps extends BaseProps, OpenStateProps {
+export interface DockPanelUserMenuProps
+  extends BaseProps, OpenStateProps, RefProps<HTMLDivElement> {
   /** The signed-in person's display name, beside the avatar and in its tooltip while collapsed. */
   name: string;
   /** A short line after the name, such as the person's role. */
@@ -140,8 +143,8 @@ function UserMenuSurface({
       className={userMenuHooks.slotClass('popover')}
       triggerRef={anchorRef}
       placement="top start"
-      offset={0}
-      containerPadding={0}
+      offset={FLUSH_OVERLAY_OFFSET}
+      containerPadding={FLUSH_OVERLAY_OFFSET}
       matchTriggerWidth={!isCompact}
     >
       <Menu className={userMenuHooks.slotClass('menu')} aria-label={label} onAction={onAction}>
@@ -157,11 +160,12 @@ function UserMenuSurface({
  * as the panel. In the collapsed rail it draws the avatar alone, named in a tooltip. Outside a
  * `DockPanel` it draws expanded.
  */
-export function DockPanelUserMenu(props: DockPanelUserMenuProps) {
+export function DockPanelUserMenu({ ref, ...props }: DockPanelUserMenuProps) {
   const { isOpen: openProp, defaultOpen = false, onOpenChange, className, children } = props;
   const placement = use(DockPanelUserMenuContext);
   const isCompact = placement?.isCompact ?? false;
   const anchorRef = useRef<HTMLDivElement>(null);
+  const rootRef = useMergedRefs(ref, anchorRef);
   const strings = useText(commonStrings);
   const [isOpen, setOpen] = useControllableState(openProp, defaultOpen, onOpenChange);
   // Opened from the collapsed rail, the menu expands the panel, so it opens as wide as the panel.
@@ -172,7 +176,7 @@ export function DockPanelUserMenu(props: DockPanelUserMenuProps) {
   return (
     <div
       {...userMenuHooks.root({ className, props, data: { compact: isCompact, open: isOpen } })}
-      ref={anchorRef}
+      ref={rootRef}
     >
       <MenuTrigger isOpen={isOpen} onOpenChange={changeOpen}>
         <UserMenuButton {...props} isCompact={isCompact} isOpen={isOpen} />

@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { useState } from 'react';
+import { createRef, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Frame, panelRoot as root, stubFrames } from '../../../test/dock-panel-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
@@ -109,6 +109,19 @@ describe('DockPanelUserMenu', () => {
     expect(root(container)).toHaveAttribute('data-expanded');
     expect(container.querySelector('.ui-dock-panel__user')).not.toHaveAttribute('data-compact');
     expect(screen.getByRole('menu', { name: 'Account actions' })).toBeInTheDocument();
+  });
+
+  it('UIC-DOCK-PANEL-1.7 UIC-DOCK-PANEL-1.8 hand their root elements to a ref', () => {
+    const menuRef = createRef<HTMLDivElement>();
+    const rowRef = createRef<HTMLSpanElement>();
+    render(
+      <>
+        <PersonMenu ref={menuRef} />
+        <DockPanelUserAppearance ref={rowRef} value="light" onChange={() => undefined} />
+      </>,
+    );
+    expect(menuRef.current).toHaveClass('ui-dock-panel-user-menu');
+    expect(rowRef.current).toHaveClass('ui-dock-panel-user-appearance');
   });
 
   it('UIC-DOCK-PANEL-1.7 keeps the menu its own width over a rail that stays compact', async () => {

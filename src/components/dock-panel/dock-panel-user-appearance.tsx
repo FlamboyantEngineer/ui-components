@@ -2,7 +2,7 @@
 
 import { ThemeDarkGlyph, ThemeLightGlyph, ThemeSystemGlyph } from '../../core/glyphs.js';
 import { createHooks } from '../../core/hooks.js';
-import type { BaseProps } from '../../core/props.js';
+import type { BaseProps, RefProps } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings } from '../../core/strings/index.js';
 import { Button } from '../button/button.js';
@@ -10,7 +10,7 @@ import { Button } from '../button/button.js';
 /** A personal appearance: always light, always dark, or following the system. */
 export type AppearanceMode = 'light' | 'dark' | 'system';
 
-export interface DockPanelUserAppearanceProps extends BaseProps {
+export interface DockPanelUserAppearanceProps extends BaseProps, RefProps<HTMLSpanElement> {
   /** The selected mode. */
   value: AppearanceMode;
   /** Receives the mode a button selects. */
@@ -39,11 +39,12 @@ export function DockPanelUserAppearance({
   label,
   isDisabled = false,
   className,
+  ref,
   ...rest
 }: DockPanelUserAppearanceProps) {
   const strings = useText(commonStrings);
   return (
-    <span {...hooks.root({ className, props: rest })}>
+    <span {...hooks.root({ className, props: rest })} ref={ref}>
       <span {...hooks.slot('label')}>{label ?? strings.appearance}</span>
       <span {...hooks.slot('modes')} role="group" aria-label={strings.appearanceModes}>
         {modes.map(({ mode, icon }) => (
