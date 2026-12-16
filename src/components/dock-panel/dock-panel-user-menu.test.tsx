@@ -64,7 +64,8 @@ function Panel({
   );
 }
 
-const identity = () => screen.getByRole('button', { name: 'Account menu for Maria Santos' });
+const identity = () =>
+  screen.getByRole('button', { name: /^(Maria Santos Engineer|Account menu for Maria Santos)$/ });
 
 describe('DockPanelUserMenu', () => {
   it('UIC-DOCK-PANEL-1.7 draws the person at the foot of the expanded panel, after its body', () => {
@@ -73,7 +74,7 @@ describe('DockPanelUserMenu', () => {
     expect(user).not.toBeNull();
     expect(user?.previousElementSibling).toHaveClass('ui-dock-panel__body');
     expect(user).not.toHaveAttribute('data-compact');
-    expect(identity()).toHaveTextContent('Maria SantosEngineer');
+    expect(identity()).toHaveAccessibleName('Maria Santos Engineer');
     expect(container.querySelector('.ui-dock-panel-user-menu__caret')).not.toHaveAttribute(
       'data-open',
     );

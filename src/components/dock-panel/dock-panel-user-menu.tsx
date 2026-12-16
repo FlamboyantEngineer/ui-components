@@ -13,6 +13,7 @@ import { Avatar } from '../avatar/avatar.js';
 import { Button } from '../button/button.js';
 import { Icon } from '../icon/icon.js';
 import { Menu, MenuOverlay, MenuTrigger } from '../menu/menu.js';
+import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
 
 export interface DockPanelUserMenuProps extends BaseProps, OpenStateProps {
   /** The signed-in person's display name, beside the avatar and in its tooltip while collapsed. */
@@ -27,7 +28,10 @@ export interface DockPanelUserMenuProps extends BaseProps, OpenStateProps {
   colorKey?: string | undefined;
   /** A decoration on the avatar's corner while the panel is expanded, such as a flag. */
   avatarBadge?: ReactNode;
-  /** The button's accessible name. Defaults to the provider's `userMenuFor` text. */
+  /**
+   * The button's accessible name. Expanded, the visible name and description name it by default;
+   * compact, a hidden `userMenuFor` text from the provider does.
+   */
   label?: string | undefined;
   /** Names the menu. Defaults to the provider's `userActions` text. */
   menuLabel?: string | undefined;
@@ -74,7 +78,7 @@ function UserMenuButton(props: UserMenuButtonProps) {
       fullWidth={!isCompact}
       align={isCompact ? 'center' : 'start'}
       tooltip={isCompact && !isOpen ? name : undefined}
-      aria-label={props.label ?? strings.userMenuFor(name)}
+      aria-label={isCompact ? undefined : props.label}
       className={userMenuHooks.slotClass('button')}
     >
       <Avatar
@@ -88,12 +92,17 @@ function UserMenuButton(props: UserMenuButtonProps) {
         badge={isCompact || isEmptyNode(props.avatarBadge) ? undefined : props.avatarBadge}
         decorative
       />
-      {isCompact ? null : (
+      {isCompact ? (
+        <VisuallyHidden as="span">{props.label ?? strings.userMenuFor(name)}</VisuallyHidden>
+      ) : (
         <>
           <span {...userMenuHooks.slot('identity')}>
             <span {...userMenuHooks.slot('name')}>{name}</span>
             {isEmptyNode(description) ? null : (
-              <small {...userMenuHooks.slot('description')}>{description}</small>
+              <>
+                {' '}
+                <small {...userMenuHooks.slot('description')}>{description}</small>
+              </>
             )}
           </span>
           <Icon

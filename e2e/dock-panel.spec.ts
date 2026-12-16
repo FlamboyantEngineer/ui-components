@@ -36,7 +36,7 @@ test.describe('Dock Panel lab', () => {
     const foot = demo.locator('.ui-dock-panel-user-menu');
     const caret = foot.locator('.ui-dock-panel-user-menu__caret');
     await expect(caret).toHaveCSS('rotate', '180deg');
-    await demo.getByRole('button', { name: 'Account menu for Maria Santos' }).click();
+    await demo.getByRole('button', { name: 'Maria Santos Engineer' }).click();
     const popover = page.locator('.ui-dock-panel-user-menu__popover');
     await expect(popover.getByRole('menu', { name: 'Account actions' })).toBeVisible();
     await expect(popover).not.toHaveAttribute('data-entering');
