@@ -568,6 +568,28 @@ mountLab(
       </FieldMenus>
     </LabSection>
     <LabSection
+      title="Help"
+      description="Help shows inline under the control by default; showHelpButton puts it in a help button's tooltip instead."
+    >
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 24 }}>
+        <SampleField
+          label="Street"
+          options={{ defaultValue: 'Orchard road' }}
+          description="Where the parcel goes."
+          help="Leave out the house number; it has its own field."
+          data-lab-field="help-inline"
+        />
+        <SampleField
+          label="Street (help button)"
+          options={{ defaultValue: 'Orchard road' }}
+          description="Where the parcel goes."
+          help="Leave out the house number; it has its own field."
+          showHelpButton
+          data-lab-field="help-button"
+        />
+      </div>
+    </LabSection>
+    <LabSection
       title="Missing and unreadable measurements"
       description="An unreadable numeric result differs from the saved empty value. Restore becomes available after setting it."
     >
