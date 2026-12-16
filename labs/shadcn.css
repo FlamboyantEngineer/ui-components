@@ -149,6 +149,7 @@
 @import url('reference/shortcut.css') layer(ui-reference);
 @import url('reference/signature-pad.css') layer(ui-reference);
 @import url('reference/skeleton.css') layer(ui-reference);
+@import url('reference/split-tabs.css') layer(ui-reference);
 @import url('reference/split-view.css') layer(ui-reference);
 @import url('reference/state-machine-view.css') layer(ui-reference);
 @import url('reference/step-list-editor.css') layer(ui-reference);
@@ -215,6 +216,7 @@
 @import url('shadcn/select-field.css') layer(ui-shadcn);
 @import url('shadcn/shortcut.css') layer(ui-shadcn);
 @import url('shadcn/skeleton.css') layer(ui-shadcn);
+@import url('shadcn/split-tabs.css') layer(ui-shadcn);
 @import url('shadcn/split-view.css') layer(ui-shadcn);
 @import url('shadcn/switch.css') layer(ui-shadcn);
 @import url('shadcn/tabs.css') layer(ui-shadcn);

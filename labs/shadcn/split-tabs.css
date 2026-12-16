@@ -1,0 +1,14 @@
+/*
+ * shadcn/ui stylesheet: split tabs. shadcn/ui has no such component; its views use the tabs and
+ * resizable panels as styled, and the landing area takes the ring color over a muted wash.
+ */
+
+.ui-split-tabs__group > .ui-tabs {
+  padding: 4px;
+}
+
+.ui-split-tabs__drop-indicator {
+  border-color: var(--ring);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--ring) 16%, transparent);
+}

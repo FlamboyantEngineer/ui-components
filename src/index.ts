@@ -143,6 +143,7 @@ export * from './components/separator/index.js';
 export * from './components/shortcut/index.js';
 export * from './components/signature-pad/index.js';
 export * from './components/skeleton/index.js';
+export * from './components/split-tabs/index.js';
 export * from './components/split-view/index.js';
 export * from './components/state-machine-view/index.js';
 export * from './components/step-list-editor/index.js';

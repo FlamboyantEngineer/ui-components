@@ -4,7 +4,15 @@
 // collection from a hidden render of the list, where the `TabsTrigger` components run, while the drawn list
 // holds the collection state; state both renders need lives in `Tabs`, above them.
 
-import { createContext, type Dispatch, type RefObject, useMemo, useRef, useState } from 'react';
+import {
+  createContext,
+  type Dispatch,
+  type RefObject,
+  useContext,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import type { Key, Orientation } from '../../core/props.js';
 import {
   createMenuController,
@@ -48,8 +56,10 @@ export interface TabsShared {
   /** The tab being renamed. */
   editingKey: Key | null;
   setEditingKey: Dispatch<(current: Key | null) => Key | null>;
-  /** The tab being dragged, while a drag that started in the list is under way. */
+  /** The tab being dragged, while a drag that started in the list (or its drag scope) is under way. */
   draggingKey: RefObject<Key | null>;
+  /** Whether the list shares a drag scope with other lists, taking drops of their tabs. */
+  isScoped: boolean;
   /** The tab whose menu was opened last, which the open menu acts on. */
   menuKey: RefObject<Key | null>;
   /** The collection state of the drawn list, for actions that run on an event. */
@@ -79,7 +89,15 @@ interface TabsSharedOptions {
   isControlled: boolean;
 }
 
+/** Lists whose tabs drag between one another: they share the key of the tab being dragged. */
+export interface TabDragScope {
+  draggingKey: RefObject<Key | null>;
+}
+
 const idleController = createMenuController();
+
+/** The drag scope of the lists inside it, set by a surface that moves tabs between lists. */
+export const TabDragScopeContext = createContext<TabDragScope | null>(null);
 
 /** The shared state of the enclosing `Tabs`. */
 export const TabsSharedContext = createContext<TabsShared>({
@@ -90,6 +108,7 @@ export const TabsSharedContext = createContext<TabsShared>({
   editingKey: null,
   setEditingKey: () => {},
   draggingKey: { current: null },
+  isScoped: false,
   menuKey: { current: null },
   stateRef: { current: null },
   successorKey: { current: null },
@@ -155,7 +174,10 @@ export function useTabsShared({
 }: TabsSharedOptions) {
   const controller = useMenuController();
   const [editingKey, setEditingKey] = useState<Key | null>(null);
-  const draggingKey = useRef<Key | null>(null);
+  const scope = useContext(TabDragScopeContext);
+  const ownDraggingKey = useRef<Key | null>(null);
+  const draggingKey = scope?.draggingKey ?? ownDraggingKey;
+  const isScoped = scope !== null;
   const menuKey = useRef<Key | null>(null);
   const stateRef = useRef<TabListModel | null>(null);
   const successorKey = useRef<Key | null>(null);
@@ -170,12 +192,22 @@ export function useTabsShared({
       editingKey,
       setEditingKey,
       draggingKey,
+      isScoped,
       menuKey,
       stateRef,
       successorKey,
       fallbackKey,
       isControlled,
     }),
-    [orientation, isDisabled, disabled, controller, editingKey, isControlled],
+    [
+      orientation,
+      isDisabled,
+      disabled,
+      controller,
+      editingKey,
+      draggingKey,
+      isScoped,
+      isControlled,
+    ],
   );
 }

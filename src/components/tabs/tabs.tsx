@@ -207,6 +207,8 @@ export function TabsContent({ className, id, render, ...rest }: TabsContentProps
 
 export type { TabsTriggerProps } from './tab.js';
 export { TabsTrigger } from './tab.js';
+export type { TabDragScope } from './tab-actions.js';
+export { TabDragScopeContext } from './tab-actions.js';
 export type {
   TabMenuAction,
   TabMenuIcons,
@@ -220,3 +222,4 @@ export type {
   TabsListVariant,
 } from './tab-list.js';
 export { TabsList } from './tab-list.js';
+export { isTabDrag } from './tab-reorder.js';

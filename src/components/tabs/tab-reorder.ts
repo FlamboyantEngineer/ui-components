@@ -72,6 +72,11 @@ interface TabDragState {
 
 const tabDragType = 'application/x-ui-tab';
 
+/** Whether a drag carries a tab, by the media types it offers. */
+export function isTabDrag(types: { has: (type: string) => boolean }): boolean {
+  return types.has(tabDragType);
+}
+
 /** The steps an arrow key asks for, toward the start (-1) or the end (1), by orientation. */
 const stepKeys: Readonly<Record<Orientation, Readonly<Record<string, -1 | 1>>>> = {
   horizontal: { ArrowLeft: -1, ArrowRight: 1 },
@@ -94,10 +99,13 @@ export function stepTabMove(keys: readonly Key[], key: Key, step: -1 | 1): TabMo
   return { key, targetKey, position: step < 0 ? 'before' : 'after' };
 }
 
-/** A list's reordering while the owner takes moves. A disabled tab never moves. */
+/**
+ * A list's reordering while the owner takes moves. A disabled tab never moves. A list in a drag
+ * scope also takes a tab dragged from another list of the scope, beside any of its tabs.
+ */
 export function createTabReorder({ shared, isRtl, onReorder }: TabReorderOptions) {
   if (!onReorder || shared.isDisabled) return null;
-  const { draggingKey } = shared;
+  const { draggingKey, isScoped } = shared;
   const reorder: TabReorder = {
     orientation: shared.orientation,
     isRtl,
@@ -107,7 +115,11 @@ export function createTabReorder({ shared, isRtl, onReorder }: TabReorderOptions
       const key = draggingKey.current;
       const isDisabled = key !== null && shared.stateRef.current?.selectionManager.isDisabled(key);
       if (key === null || isDisabled) return null;
-      return resolveTabMove(listTabKeys(shared), { key, targetKey, position });
+      const keys = listTabKeys(shared);
+      const isForeign = isScoped && !keys.includes(key) && keys.includes(targetKey);
+      return isForeign
+        ? { key, targetKey, position }
+        : resolveTabMove(keys, { key, targetKey, position });
     },
     onReorder,
   };
