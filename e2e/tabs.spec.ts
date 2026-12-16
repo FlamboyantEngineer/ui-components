@@ -475,6 +475,30 @@ test.describe('Tabs lab', () => {
     await expect(seasons.getByRole('tab', { name: 'Spring' })).toBeFocused();
   });
 
+  test('UIC-TABS-3.3 UIC-TABS-3.12 drags, closes by mark and closes others from the menu', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('tabs');
+    const demo = page.locator('[data-lab-demo="workspace"]');
+    const output = demo.locator('[data-lab-output="workspace"]');
+    const names = () => demo.getByRole('tab').allTextContents();
+    await demo
+      .getByRole('tab', { name: 'Draft' })
+      .dragTo(demo.getByRole('tab', { name: 'Ideas' }), { targetPosition: { x: 50, y: 10 } });
+    await expect(output).toHaveText('Moved Draft after Ideas');
+    expect(await names()).toEqual(['Overview', 'Notes', 'Ideas', 'Draft', 'Later']);
+    await expect(
+      demo.getByRole('tab', { name: 'Overview' }).locator('.ui-tabs__remove'),
+    ).toHaveCount(0);
+    await demo.getByRole('tab', { name: 'Later' }).locator('.ui-tabs__remove').click();
+    await expect(output).toHaveText('close: Later');
+    await demo.getByRole('tab', { name: 'Notes' }).click({ button: 'right' });
+    await page.getByRole('menuitem', { name: 'Close others' }).click();
+    await expect(output).toHaveText('close-others: Ideas, Draft');
+    expect(await names()).toEqual(['Overview', 'Notes']);
+  });
+
   test('UIC-TABS-3.5 opens a tab menu that renames, duplicates, moves and deletes', async ({
     page,
     lab,

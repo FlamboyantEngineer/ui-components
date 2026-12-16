@@ -80,3 +80,54 @@ export function FillTabs() {
     </div>
   );
 }
+
+const files = ['Overview', 'Draft', 'Notes', 'Ideas', 'Later'];
+
+/** Tabs that drag, close by their mark and close one, the others or all from their menu. */
+export function WorkspaceTabs() {
+  const [open, setOpen] = useState(files);
+  const [last, setLast] = useState('Every tab is open');
+  return (
+    <div data-lab-demo="workspace">
+      <Tabs defaultSelectedKey="Draft">
+        <TabsList
+          aria-label="Open files"
+          reorder={{
+            onMove: ({ key, targetKey, position }) => {
+              setLast(`Moved ${String(key)} ${position} ${String(targetKey)}`);
+              setOpen((tabs) => {
+                const rest = tabs.filter((tab) => tab !== key);
+                const at = rest.indexOf(String(targetKey)) + (position === 'after' ? 1 : 0);
+                return [...rest.slice(0, at), String(key), ...rest.slice(at)];
+              });
+            },
+          }}
+          onRemoveTabs={({ type, keys }) => {
+            setLast(`${type}: ${keys.join(', ')}`);
+            setOpen((tabs) => tabs.filter((tab) => !keys.includes(tab)));
+          }}
+        >
+          {open.map((file) => (
+            <TabsTrigger key={file} id={file} isPinned={file === 'Overview'}>
+              {file}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+        {open.map((file) => (
+          <TabsContent id={file} key={file}>
+            The {file} tab.
+          </TabsContent>
+        ))}
+      </Tabs>
+      <p data-lab-output="workspace">{last}</p>
+      <Button
+        onPress={() => {
+          setOpen(files);
+          setLast('Every tab is open');
+        }}
+      >
+        Reopen all
+      </Button>
+    </div>
+  );
+}
