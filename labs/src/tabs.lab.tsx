@@ -22,7 +22,7 @@ import {
   VerticalReorderTabs,
 } from './tabs-cases.js';
 import { TabsCompositionCases } from './tabs-composition-cases.js';
-import { FillTabs, LinkedTabs } from './tabs-fill.js';
+import { FillTabs, LinkedTabs, WorkspaceTabs } from './tabs-fill.js';
 import { InlineActionTabs } from './tabs-inline-actions.js';
 
 const sizes = ['sm', 'md', 'lg'] as const;
@@ -321,6 +321,12 @@ mountLab(
       description="Only the selected panel fills the space. Other panels keep their scroll positions while hidden. Right-click a tab or press Shift+F10 to close one, the others or all. Start is pinned, Guide always stays open and Archive is disabled."
     >
       <FillTabs />
+    </LabSection>
+    <LabSection
+      title="Drag, close and tab menu"
+      description="Drag a tab, or press Alt+Arrow, to move it. Close a tab with its × or Delete. Right-click a tab or press Shift+F10 for Move, Close, Close others and Close all. Overview is pinned."
+    >
+      <WorkspaceTabs />
     </LabSection>
     <LabSection
       title="Close a linked tab"
