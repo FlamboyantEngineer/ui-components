@@ -119,12 +119,22 @@ function UserMenuButton(props: UserMenuButtonProps) {
 interface UserMenuSurfaceProps {
   anchorRef: RefObject<HTMLDivElement | null>;
   label: string;
+  isCompact: boolean;
   onAction: ((key: Key) => void) | undefined;
   children: ReactNode;
 }
 
-/** The menu, above the whole foot and as wide as it, with no gap between them. */
-function UserMenuSurface({ anchorRef, label, onAction, children }: UserMenuSurfaceProps) {
+/**
+ * The menu, above the whole foot and as wide as it, with no gap between them. Over a rail that
+ * stays collapsed (a drawer layout), it keeps the menu's own width.
+ */
+function UserMenuSurface({
+  anchorRef,
+  label,
+  isCompact,
+  onAction,
+  children,
+}: UserMenuSurfaceProps) {
   return (
     <MenuOverlay
       className={userMenuHooks.slotClass('popover')}
@@ -132,7 +142,7 @@ function UserMenuSurface({ anchorRef, label, onAction, children }: UserMenuSurfa
       placement="top start"
       offset={0}
       containerPadding={0}
-      matchTriggerWidth
+      matchTriggerWidth={!isCompact}
     >
       <Menu className={userMenuHooks.slotClass('menu')} aria-label={label} onAction={onAction}>
         {children}
@@ -169,6 +179,7 @@ export function DockPanelUserMenu(props: DockPanelUserMenuProps) {
         <UserMenuSurface
           anchorRef={anchorRef}
           label={props.menuLabel ?? strings.userActions}
+          isCompact={isCompact}
           onAction={props.onAction}
         >
           {children}

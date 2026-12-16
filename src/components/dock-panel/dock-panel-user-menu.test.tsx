@@ -6,6 +6,7 @@ import { Frame, panelRoot as root, stubFrames } from '../../../test/dock-panel-f
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { BellGlyph, FolderGlyph, SignOutGlyph } from '../../core/glyphs.js';
 import { MenuItem, MenuSection } from '../menu/menu.js';
+import { DockPanelUserMenuContext } from './dock-panel-user-menu.js';
 import {
   type AppearanceMode,
   DockPanel,
@@ -107,6 +108,18 @@ describe('DockPanelUserMenu', () => {
     await userEvent.setup().click(identity());
     expect(root(container)).toHaveAttribute('data-expanded');
     expect(container.querySelector('.ui-dock-panel__user')).not.toHaveAttribute('data-compact');
+    expect(screen.getByRole('menu', { name: 'Account actions' })).toBeInTheDocument();
+  });
+
+  it('UIC-DOCK-PANEL-1.7 keeps the menu its own width over a rail that stays compact', async () => {
+    render(
+      <DockPanelUserMenuContext value={{ isCompact: true, onExpand: undefined }}>
+        <PersonMenu />
+      </DockPanelUserMenuContext>,
+    );
+    await userEvent.setup().click(identity());
+    const popover = document.querySelector<HTMLElement>('.ui-dock-panel-user-menu__popover');
+    expect(popover?.style.getPropertyValue('--ui-trigger-width')).toBe('');
     expect(screen.getByRole('menu', { name: 'Account actions' })).toBeInTheDocument();
   });
 
