@@ -88,6 +88,18 @@ export interface CommonStrings {
   expandPanel: (panel: string) => string;
   /** Names the separator that resizes a docked panel, from the panel's label. */
   resizePanel: (panel: string) => string;
+  /** Names the button at a docked panel's foot that opens the signed-in person's menu. */
+  userMenuFor: (name: string) => string;
+  /** Names the signed-in person's menu. */
+  userActions: string;
+  /** Labels the row that picks a light, dark or system appearance. */
+  appearance: string;
+  /** Names the group of appearance mode buttons. */
+  appearanceModes: string;
+  /** Names one appearance mode button. */
+  appearanceMode: (mode: 'light' | 'dark' | 'system') => string;
+  /** One appearance mode in a word, as its button's tooltip shows it. */
+  appearanceModeName: (mode: 'light' | 'dark' | 'system') => string;
   /** Makes a copy of an item beside it, such as a tab. */
   duplicate: string;
   /** Moves an item one place in a direction, such as a tab along its list. */
@@ -227,6 +239,9 @@ export const commonStrings = defineStrings<CommonStrings>(english, {
   collapsePanel: (panel) => ({ panel }),
   expandPanel: (panel) => ({ panel }),
   resizePanel: (panel) => ({ panel }),
+  userMenuFor: (name) => ({ name }),
+  appearanceMode: (mode) => ({ mode }),
+  appearanceModeName: (mode) => ({ mode }),
   moveItem: (direction) => ({ direction }),
   selectedCount: (count) => ({ count }),
   placesBeside: (name) => ({ name }),

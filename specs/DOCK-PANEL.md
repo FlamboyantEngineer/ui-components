@@ -48,6 +48,22 @@ While the launchers show, `railFooter` shall render after their scrolling strip 
 Implementation: `src/components/dock-panel/dock-panel.tsx`, `labs/reference/dock-panel.css`
 Verification: `src/components/dock-panel/dock-panel-collapse.test.tsx`, `e2e/dock-panel.spec.ts`
 
+### UIC-DOCK-PANEL-1.7 - User menu
+
+`userMenu` shall hold the signed-in person's `DockPanelUserMenu`, which the panel renders in a `ui-dock-panel__user` slot after the body: at the panel's foot while expanded and docked, and at the end of the rail while collapsed or an overlay, where the slot publishes `data-compact`. The element stays in one place in the tree, so an open menu stays open while the panel expands. Without content the slot is absent.
+
+`DockPanelUserMenu` shall render a `ui-dock-panel-user-menu` element, the menu's anchor, holding an identity button (`ui-dock-panel-user-menu__button`, a bare `Button`) named by `label`, or by the provider's `userMenuFor` text from `name`. Expanded, the button holds an outlined small `Avatar` (`__avatar`, decorative) from `name`, `avatarSrc`, `initials` and `colorKey`, with `avatarBadge` on its corner, then an `__identity` element with the name (`__name`) and the `description` (`__description`), then a chevron-down caret (`__caret`, an `Icon`) that publishes `data-open` while the menu is open. Compact, it holds the avatar alone at the medium size, without its badge, and shows `name` in a tooltip while the menu is closed. A press opens a `Menu` (`__menu`, named by `menuLabel` or the provider's `userActions` text) of the children in a menu popover (`__popover`) placed above the whole anchor at its start (`top start`), with no offset and no container padding, sized to the anchor's width, which it publishes as `--ui-trigger-width`, and the root publishes `data-open`. Opened from the collapsed docked rail, it expands the panel in the same press (UIC-DOCK-PANEL-2.2); an overlay or a forced collapse leaves the panel as it is. `isOpen`, `defaultOpen` and `onOpenChange` control the open state; `onAction` receives each activated item's key. Outside a `DockPanel` it draws expanded. In the reference sheet the anchor is the whole foot under a top border, the popover fades in and out over `--ref-duration-fast`, the caret points up while the menu is closed and down while it is open, the name reads at the medium type size and the description in small capitals at the inline end, and the button keeps no pressed fill while its menu is open.
+
+Implementation: `src/components/dock-panel/dock-panel.tsx`, `src/components/dock-panel/dock-panel-user-menu.tsx`, `labs/reference/dock-panel.css`
+Verification: `src/components/dock-panel/dock-panel-user-menu.test.tsx`, `e2e/dock-panel.spec.ts`
+
+### UIC-DOCK-PANEL-1.8 - Appearance row
+
+`DockPanelUserAppearance`, used as a `MenuSection` title in a user menu, shall render a `ui-dock-panel-user-appearance` element holding its `label` (`__label`, the provider's `appearance` text by default), then a group (`__modes`, `role="group"` named by the provider's `appearanceModes` text) of three small icon buttons (`__mode`, publishing `data-mode`): `light` with the `theme-light` glyph, `dark` with `theme-dark` and `system` with `theme-system`, each named by the provider's `appearanceMode` text and showing `appearanceModeName` in its tooltip. The button of `value` is pressed (`aria-pressed`); a press reports its mode through `onChange`, and `isDisabled` refuses every mode. In the reference sheet the row puts the label and the group at its two ends, and the group is a bordered row of 24 pixel buttons, the pressed one ringed.
+
+Implementation: `src/components/dock-panel/dock-panel-user-appearance.tsx`, `labs/reference/dock-panel.css`
+Verification: `src/components/dock-panel/dock-panel-user-menu.test.tsx`
+
 ## UIC-DOCK-PANEL-2 - Panes
 
 ### UIC-DOCK-PANEL-2.1 - Selection
@@ -155,42 +171,60 @@ Verification: `src/components/dock-panel/dock-panel.test.tsx`, `e2e/dock-panel.s
 
 ## Hooks
 
-| Hook                            | Kind      | Values                   | Description                                                                      |
-| ------------------------------- | --------- | ------------------------ | -------------------------------------------------------------------------------- |
-| `ui-dock-panel`                 | root      |                          | The panel's `<section>`.                                                         |
-| `ui-dock-panel__tabs`           | slot      |                          | The `Tabs` element (also `ui-tabs`), which lays nothing out.                     |
-| `ui-dock-panel__header`         | slot      |                          | The tab strip and the toggle, or the toggle and the launchers.                   |
-| `ui-dock-panel__strip`          | slot      |                          | The element around a scrolling list (tabs or launchers) and its fades.           |
-| `ui-dock-panel__tab-list`       | slot      |                          | The expanded tab list (also `ui-tabs__list`).                                    |
-| `ui-dock-panel__tab`            | slot      |                          | A pane's tab (also `ui-tabs__tab`).                                              |
-| `ui-dock-panel__launchers`      | slot      |                          | The collapsed launcher toolbar.                                                  |
-| `ui-dock-panel__rail-footer`    | slot      |                          | Content pinned after the scrolling launcher strip.                               |
-| `ui-dock-panel__launcher`       | slot      |                          | A launcher button.                                                               |
-| `ui-dock-panel__launcher-icon`  | slot      |                          | A launcher's icon (also `ui-icon`).                                              |
-| `ui-dock-panel__launcher-label` | slot      |                          | A launcher's label.                                                              |
-| `ui-dock-panel__count`          | slot      |                          | A launcher's count (also `ui-badge`).                                            |
-| `ui-dock-panel__fade`           | slot      |                          | A decorative fade over a strip edge that hides content.                          |
-| `ui-dock-panel__toggle`         | slot      |                          | The collapse and expand button (also `ui-button`).                               |
-| `ui-dock-panel__handle`         | slot      |                          | The separator (also `ui-resize-handle`).                                         |
-| `ui-dock-panel__body`           | slot      |                          | The docked panel's body, which holds the panes element while no drawer does.     |
-| `ui-dock-panel__panes`          | slot      |                          | The one element every pane renders into, in the body or in the drawer.           |
-| `ui-dock-panel__drawer`         | slot      |                          | The overlay of the drawer that holds the panes while open (also `ui-drawer`).    |
-| `ui-dock-panel__drawer-body`    | slot      |                          | The element in the drawer's body that holds the panes element while it is open.  |
-| `ui-dock-panel__pane`           | slot      |                          | A pane (also `ui-tabs__panel`).                                                  |
-| `ui-dock-panel__actions`        | slot      |                          | A pane's actions row (also `ui-action-row`).                                     |
-| `ui-dock-panel__content`        | slot      |                          | A pane's content.                                                                |
-| `ui-dock-panel__footer`         | slot      |                          | A pane's footer.                                                                 |
-| `data-position`                 | attribute | `start`, `end`, `bottom` | The frame edge the panel sits against.                                           |
-| `data-orientation`              | attribute | `horizontal`, `vertical` | The direction of the header, a strip, a launcher toolbar or a fade.              |
-| `data-edge`                     | attribute | `start`, `end`           | The strip edge a fade covers.                                                    |
-| `data-expanded`                 | state     | `true`                   | The docked panel shows its selected pane.                                        |
-| `data-overlay`                  | state     | `true`                   | The parent is narrower than `overlayBelow`: the selected pane shows in a drawer. |
-| `data-collapse-forced`          | state     | `true`                   | The parent is smaller than `collapseBelow`: the panel stays collapsed.           |
-| `data-resizing`                 | state     | `true`                   | A pointer drag on the separator is in progress.                                  |
-| `data-selected`                 | state     | `true`                   | On a launcher, its pane is the selected one.                                     |
-| `data-hovered`                  | state     | `true`                   | On a launcher, the pointer is over it.                                           |
-| `data-pressed`                  | state     | `true`                   | On a launcher, it is being pressed.                                              |
-| `data-focused`                  | state     | `true`                   | On a launcher, it has focus.                                                     |
-| `data-focus-visible`            | state     | `true`                   | On a launcher, it has keyboard focus.                                            |
-| `data-disabled`                 | state     | `true`                   | On a launcher, its pane is disabled.                                             |
-| `data-inert`                    | state     | `true`                   | On a pane, it is not the selected one: hidden and inert.                         |
+| Hook                                   | Kind      | Values                    | Description                                                                      |
+| -------------------------------------- | --------- | ------------------------- | -------------------------------------------------------------------------------- |
+| `ui-dock-panel`                        | root      |                           | The panel's `<section>`.                                                         |
+| `ui-dock-panel__tabs`                  | slot      |                           | The `Tabs` element (also `ui-tabs`), which lays nothing out.                     |
+| `ui-dock-panel__header`                | slot      |                           | The tab strip and the toggle, or the toggle and the launchers.                   |
+| `ui-dock-panel__strip`                 | slot      |                           | The element around a scrolling list (tabs or launchers) and its fades.           |
+| `ui-dock-panel__tab-list`              | slot      |                           | The expanded tab list (also `ui-tabs__list`).                                    |
+| `ui-dock-panel__tab`                   | slot      |                           | A pane's tab (also `ui-tabs__tab`).                                              |
+| `ui-dock-panel__launchers`             | slot      |                           | The collapsed launcher toolbar.                                                  |
+| `ui-dock-panel__rail-footer`           | slot      |                           | Content pinned after the scrolling launcher strip.                               |
+| `ui-dock-panel__launcher`              | slot      |                           | A launcher button.                                                               |
+| `ui-dock-panel__launcher-icon`         | slot      |                           | A launcher's icon (also `ui-icon`).                                              |
+| `ui-dock-panel__launcher-label`        | slot      |                           | A launcher's label.                                                              |
+| `ui-dock-panel__count`                 | slot      |                           | A launcher's count (also `ui-badge`).                                            |
+| `ui-dock-panel__fade`                  | slot      |                           | A decorative fade over a strip edge that hides content.                          |
+| `ui-dock-panel__toggle`                | slot      |                           | The collapse and expand button (also `ui-button`).                               |
+| `ui-dock-panel__handle`                | slot      |                           | The separator (also `ui-resize-handle`).                                         |
+| `ui-dock-panel__body`                  | slot      |                           | The docked panel's body, which holds the panes element while no drawer does.     |
+| `ui-dock-panel__panes`                 | slot      |                           | The one element every pane renders into, in the body or in the drawer.           |
+| `ui-dock-panel__drawer`                | slot      |                           | The overlay of the drawer that holds the panes while open (also `ui-drawer`).    |
+| `ui-dock-panel__drawer-body`           | slot      |                           | The element in the drawer's body that holds the panes element while it is open.  |
+| `ui-dock-panel__pane`                  | slot      |                           | A pane (also `ui-tabs__panel`).                                                  |
+| `ui-dock-panel__actions`               | slot      |                           | A pane's actions row (also `ui-action-row`).                                     |
+| `ui-dock-panel__content`               | slot      |                           | A pane's content.                                                                |
+| `ui-dock-panel__footer`                | slot      |                           | A pane's footer.                                                                 |
+| `ui-dock-panel__user`                  | slot      |                           | The user menu's place: the foot, or the end of the collapsed rail.               |
+| `ui-dock-panel-user-menu`              | root      |                           | The user menu and its menu's anchor.                                             |
+| `ui-dock-panel-user-menu__button`      | slot      |                           | The identity button (also `ui-button`).                                          |
+| `ui-dock-panel-user-menu__avatar`      | slot      |                           | The person's avatar (also `ui-avatar`).                                          |
+| `ui-dock-panel-user-menu__identity`    | slot      |                           | The name and the description.                                                    |
+| `ui-dock-panel-user-menu__name`        | slot      |                           | The person's name.                                                               |
+| `ui-dock-panel-user-menu__description` | slot      |                           | The line after the name, such as a role.                                         |
+| `ui-dock-panel-user-menu__caret`       | slot      |                           | The caret (also `ui-icon`).                                                      |
+| `ui-dock-panel-user-menu__popover`     | slot      |                           | The menu's popover (also `ui-menu-popover`).                                     |
+| `ui-dock-panel-user-menu__menu`        | slot      |                           | The menu (also `ui-menu`).                                                       |
+| `ui-dock-panel-user-appearance`        | root      |                           | The appearance row.                                                              |
+| `ui-dock-panel-user-appearance__label` | slot      |                           | The row's label.                                                                 |
+| `ui-dock-panel-user-appearance__modes` | slot      |                           | The group of mode buttons.                                                       |
+| `ui-dock-panel-user-appearance__mode`  | slot      |                           | A mode button (also `ui-button`).                                                |
+| `--ui-trigger-width`                   | property  |                           | On the user menu's popover, the width of its anchor, in pixels.                  |
+| `data-compact`                         | state     | `true`                    | On the user slot and menu, they draw in the collapsed rail.                      |
+| `data-open`                            | state     | `true`                    | On the user menu and its caret, the menu is open.                                |
+| `data-mode`                            | attribute | `light`, `dark`, `system` | On an appearance button, its mode.                                               |
+| `data-position`                        | attribute | `start`, `end`, `bottom`  | The frame edge the panel sits against.                                           |
+| `data-orientation`                     | attribute | `horizontal`, `vertical`  | The direction of the header, a strip, a launcher toolbar or a fade.              |
+| `data-edge`                            | attribute | `start`, `end`            | The strip edge a fade covers.                                                    |
+| `data-expanded`                        | state     | `true`                    | The docked panel shows its selected pane.                                        |
+| `data-overlay`                         | state     | `true`                    | The parent is narrower than `overlayBelow`: the selected pane shows in a drawer. |
+| `data-collapse-forced`                 | state     | `true`                    | The parent is smaller than `collapseBelow`: the panel stays collapsed.           |
+| `data-resizing`                        | state     | `true`                    | A pointer drag on the separator is in progress.                                  |
+| `data-selected`                        | state     | `true`                    | On a launcher, its pane is the selected one.                                     |
+| `data-hovered`                         | state     | `true`                    | On a launcher, the pointer is over it.                                           |
+| `data-pressed`                         | state     | `true`                    | On a launcher, it is being pressed.                                              |
+| `data-focused`                         | state     | `true`                    | On a launcher, it has focus.                                                     |
+| `data-focus-visible`                   | state     | `true`                    | On a launcher, it has keyboard focus.                                            |
+| `data-disabled`                        | state     | `true`                    | On a launcher, its pane is disabled.                                             |
+| `data-inert`                           | state     | `true`                    | On a pane, it is not the selected one: hidden and inert.                         |

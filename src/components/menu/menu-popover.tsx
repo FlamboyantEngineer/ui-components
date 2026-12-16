@@ -32,7 +32,7 @@ import { useFollowAnchor } from '../../utils/use-follow-anchor.js';
 import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import { useScrollGuardedState } from '../../utils/use-scroll-guarded-state.js';
 import { PopoverPresence } from '../popover/popover.js';
-import { type PortalProps, useLayerZIndex } from '../portal/portal.js';
+import { type PortalProps, triggerWidthProperty, useLayerZIndex } from '../portal/portal.js';
 import { MenuFlowContext } from './menu-context.js';
 import { MenuFlowScope, submenuPlacement } from './menu-flow.js';
 
@@ -65,6 +65,8 @@ export interface MenuOverlayProps extends MenuPopoverProps {
   shouldCloseOnInteractOutside?: ((element: Element) => boolean) | undefined;
   onContextMenu?: ((event: MouseEvent<HTMLElement>) => void) | undefined;
   'aria-label'?: string | undefined;
+  /** Sizes the surface to its anchor's width, published as `--ui-trigger-width`. */
+  matchTriggerWidth?: boolean | undefined;
 }
 
 const hooks = createHooks('menu-popover');
@@ -151,6 +153,7 @@ export function MenuOverlay({
   isNonModal,
   isOpen,
   onOpenChange,
+  matchTriggerWidth = false,
   ...rest
 }: MenuOverlayProps) {
   const inheritedNonModal = useContext(MenuNonModalContext);
@@ -189,7 +192,11 @@ export function MenuOverlay({
           offset={offset ?? (isSubmenu ? SUBMENU_OFFSET : DEFAULT_DROPDOWN_OFFSET)}
           crossOffset={crossOffset ?? (isSubmenu ? SUBMENU_CROSS_OFFSET : 0)}
           containerPadding={containerPadding}
-          style={{ zIndex }}
+          style={
+            matchTriggerWidth
+              ? { ...triggerWidthProperty, width: 'var(--ui-trigger-width)', zIndex }
+              : { zIndex }
+          }
         >
           {({ placement }) => (
             <MenuFlowScope surface={scrollRef} isSubmenu={isSubmenu} placement={placement}>

@@ -104,6 +104,10 @@ describe('tabular formatting glyphs', () => {
       TextAlignRightGlyph: 'text-align-right',
       TextAlignJustifyGlyph: 'text-align-justify',
       BookOpenGlyph: 'book-open',
+      MapPinGlyph: 'map-pin',
+      BugGlyph: 'bug',
+      SettingsGlyph: 'settings',
+      SignOutGlyph: 'sign-out',
     } satisfies Record<string, string>;
     for (const [name, key] of Object.entries(exports)) {
       expect(glyphNameOf(coreExports.get(name)), name).toBe(key);

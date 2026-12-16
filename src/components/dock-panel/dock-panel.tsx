@@ -22,6 +22,7 @@ import {
   useDockPanelBounds,
 } from './dock-panel-parts.js';
 import { DockPanelTabList, DockPanelTabs } from './dock-panel-tabs.js';
+import { DockPanelUserMenuContext } from './dock-panel-user-menu.js';
 import { type DockPanelFocus, useDockPanelFocus } from './use-dock-panel-focus.js';
 import {
   type DockPanelHandle,
@@ -44,6 +45,11 @@ export interface DockPanelProps extends RefProps<HTMLElement>, BaseProps {
   handleRef?: Ref<DockPanelHandle> | undefined;
   /** Content pinned after the scrolling launchers while the rail shows. */
   railFooter?: ReactNode;
+  /**
+   * The signed-in person's `DockPanelUserMenu`, at the panel's foot while expanded and at the end
+   * of the collapsed rail, drawn compact there.
+   */
+  userMenu?: ReactNode;
   /** The selected pane's `id` (controlled). It stays selected while the panel is collapsed. */
   selectedKey?: Key | undefined;
   /** The pane selected at first when uncontrolled. Defaults to the first enabled pane. */
@@ -120,6 +126,7 @@ interface DockPanelLayoutProps {
   isOverlay: boolean;
   isCollapseForced: boolean;
   railFooter?: ReactNode;
+  userMenu?: ReactNode;
   resizableWhileCollapsed: boolean;
   bodyId: string;
   resetKey: object;
@@ -127,6 +134,26 @@ interface DockPanelLayoutProps {
   maxSize: number;
   showEdgeFades: boolean;
   onResizingChange: (isResizing: boolean) => void;
+}
+
+interface DockPanelUserProps {
+  menu: ReactNode;
+  isCompact: boolean;
+  /** Expands the collapsed docked panel; absent while it cannot expand. */
+  onExpand: (() => void) | undefined;
+}
+
+/**
+ * The user menu at the panel's foot, which is the end of the rail while collapsed, where it draws
+ * compact. It stays in one place in the tree, so its menu stays open while the panel expands.
+ */
+function DockPanelUser({ menu, isCompact, onExpand }: DockPanelUserProps) {
+  if (isEmptyNode(menu)) return null;
+  return (
+    <div {...hooks.slot('user', { compact: isCompact })}>
+      <DockPanelUserMenuContext value={{ isCompact, onExpand }}>{menu}</DockPanelUserMenuContext>
+    </div>
+  );
 }
 
 /**
@@ -173,6 +200,11 @@ function DockPanelLayout(props: DockPanelLayoutProps) {
         )}
       </div>
       <DockPanelPanes {...{ bodyId, position, panes, isShown, isOverlay, open }} />
+      <DockPanelUser
+        menu={props.userMenu}
+        isCompact={!isShown}
+        onExpand={isOverlay || isCollapseForced ? undefined : () => open.setOpen(true)}
+      />
     </>
   );
 }
@@ -192,6 +224,7 @@ export function DockPanel({
   position = 'end',
   children,
   railFooter,
+  userMenu,
   handleRef,
   defaultExpanded = true,
   defaultSize = 320,
@@ -259,7 +292,7 @@ export function DockPanel({
         <DockPanelLayout
           {...{ label, position, panes, state, focus, open, isShown, isOverlay, bodyId, resetKey }}
           {...{ minSize, maxSize: largest, showEdgeFades, onResizingChange: setResizing }}
-          {...{ isCollapseForced, resizableWhileCollapsed, railFooter }}
+          {...{ isCollapseForced, resizableWhileCollapsed, railFooter, userMenu }}
         />
       </Tabs>
     </section>

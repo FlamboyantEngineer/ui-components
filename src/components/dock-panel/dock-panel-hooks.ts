@@ -24,4 +24,5 @@ export const dockPanelHooks = createHooks('dock-panel', [
   'actions',
   'content',
   'footer',
+  'user',
 ]);
