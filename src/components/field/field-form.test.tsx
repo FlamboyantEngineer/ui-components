@@ -114,7 +114,7 @@ describe('Field in a form', () => {
     const user = userEvent.setup();
     const { container } = render(
       <>
-        <TextField label="Fruit" options={{ defaultValue: '' }} help="Ripe only." />
+        <TextField label="Fruit" options={{ defaultValue: '' }} help="Ripe only." showHelpButton />
         <button type="button">After</button>
       </>,
     );

@@ -199,6 +199,7 @@ export function FieldBehaviours<T>({
               label: 'With help',
               defaultValue: committed,
               help: 'Help the field shows from its button and its menu.',
+              showHelpButton: true,
               decoration: <Badge tone="info">New</Badge>,
             })}
           </Case>
@@ -207,7 +208,6 @@ export function FieldBehaviours<T>({
               label: 'Help in the menu',
               defaultValue: committed,
               help: 'Only the context menu offers this help.',
-              showHelpButton: false,
             })}
           </Case>
         </FieldMenus>

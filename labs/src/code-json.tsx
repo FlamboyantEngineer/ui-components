@@ -81,6 +81,7 @@ function SavedEditor() {
           emptyValue="{}"
           indent={4}
           help="Orders are JSON objects."
+          showHelpButton
           data-lab-editor="saved"
         />
       </FieldMenus>
