@@ -50,14 +50,14 @@ export interface SplitTabsProps extends BaseProps, RefProps<HTMLDivElement> {
 interface NodeViewProps {
   node: SplitTabsNode;
   /** The views before this node, to number its views. */
-  offset: number;
+  firstIndex: number;
   shared: SplitTabsGroupShared & { onResize: (resize: { id: string; sizes: number[] }) => void };
 }
 
 const emptyLayout: SplitTabsNode = { type: 'group', id: 'view', tabs: [] };
 
 /** A split's panes, sized from the layout and resized live while a separator drags. */
-function SplitNodeView({ node, offset, shared }: NodeViewProps & { node: SplitTabsSplit }) {
+function SplitNodeView({ node, firstIndex, shared }: NodeViewProps & { node: SplitTabsSplit }) {
   const [live, setLive] = useState<number[] | null>(null);
   const panes = useMemo(() => node.children.map((child) => ({ id: child.id })), [node.children]);
   const counts = node.children.map((child) => listSplitTabsGroups(child).length);
@@ -65,7 +65,7 @@ function SplitNodeView({ node, offset, shared }: NodeViewProps & { node: SplitTa
     <NodeView
       key={child.id}
       node={child}
-      offset={offset + counts.slice(0, index).reduce((sum, count) => sum + count, 0)}
+      firstIndex={firstIndex + counts.slice(0, index).reduce((sum, count) => sum + count, 0)}
       shared={shared}
     />
   ));
@@ -87,11 +87,11 @@ function SplitNodeView({ node, offset, shared }: NodeViewProps & { node: SplitTa
   );
 }
 
-function NodeView({ node, offset, shared }: NodeViewProps) {
+function NodeView({ node, firstIndex, shared }: NodeViewProps) {
   return node.type === 'group' ? (
-    <SplitTabsGroupView group={node} index={offset + 1} shared={shared} />
+    <SplitTabsGroupView group={node} index={firstIndex + 1} shared={shared} />
   ) : (
-    <SplitNodeView node={node} offset={offset} shared={shared} />
+    <SplitNodeView node={node} firstIndex={firstIndex} shared={shared} />
   );
 }
 
@@ -171,7 +171,7 @@ export function SplitTabs({
   return (
     <TabDragScopeContext value={scope}>
       <div {...rest} ref={mergedRef} {...hooks.root({ className, props: rest })}>
-        <NodeView node={layout} offset={0} shared={shared} />
+        <NodeView node={layout} firstIndex={0} shared={shared} />
       </div>
     </TabDragScopeContext>
   );
