@@ -56,6 +56,10 @@ test.describe('Dock Panel lab', () => {
     await expect(popover).toHaveCount(0);
 
     const rail = frame(page, 'user-menu-collapsed');
+    // The collapsed rail keeps its 4 px above the avatar but draws no line there.
+    await expect(rail.locator('.ui-dock-panel__user')).toHaveCSS('border-top-width', '0px');
+    await expect(rail.locator('.ui-dock-panel__user')).toHaveCSS('padding-top', '4px');
+    await expect(demo.locator('.ui-dock-panel__user')).toHaveCSS('border-top-width', '1px');
     await rail.getByRole('button', { name: 'Account menu for Maria Santos' }).click();
     await expect(rail.locator('.ui-dock-panel')).toHaveAttribute('data-expanded', 'true');
     await expect(page.getByRole('menu', { name: 'Account actions' })).toBeVisible();

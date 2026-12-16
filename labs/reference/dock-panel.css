@@ -363,6 +363,7 @@
 .ui-dock-panel__user[data-compact] {
   justify-content: center;
   padding-block-start: 4px;
+  border-block-start: 0;
 }
 
 /* At the bottom the collapsed rail is a row: the user menu sits over its inline end. */
