@@ -14,7 +14,14 @@ function root(container: HTMLElement) {
 function LeavingField({ options }: { options: FieldStateOptions<string> }) {
   const state = useFieldState<string>({ defaultValue: '', ...options });
   return (
-    <Field state={state} label="Fruit" help="Ripe only." commitOnBlur showRestoreButton>
+    <Field
+      state={state}
+      label="Fruit"
+      help="Ripe only."
+      showHelpButton
+      commitOnBlur
+      showRestoreButton
+    >
       {(control) => (
         <Input
           {...control}
@@ -51,7 +58,11 @@ describe('Field focus', () => {
   it('UIC-FIELD-1.9 UIC-FIELD-3.7 stays focused and untouched while focus moves between its parts', async () => {
     const user = userEvent.setup();
     const { container } = render(
-      <TextField options={{ isRequired: true, validationMode: 'blur' }} help="Ripe only." />,
+      <TextField
+        options={{ isRequired: true, validationMode: 'blur' }}
+        help="Ripe only."
+        showHelpButton
+      />,
     );
     const field = root(container);
     const input = screen.getByRole('textbox', { name: 'Fruit' });

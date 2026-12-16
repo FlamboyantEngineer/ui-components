@@ -517,7 +517,7 @@ describe('Field menu', () => {
     // A press anywhere hides it.
     rerender(
       <FieldMenus>
-        <TextField help="Pick a fruit" />
+        <TextField help="Pick a fruit" showHelpButton />
         <button type="button">Elsewhere</button>
       </FieldMenus>,
     );

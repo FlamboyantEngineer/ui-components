@@ -67,7 +67,7 @@ export function HelpFromMenu() {
       <button type="button" onClick={() => setHelp(help === null ? 0 : help === 0 ? 1 : null)}>
         {help === null ? 'Restore the help' : help === 0 ? 'Change the help' : 'Remove the help'}
       </button>
-      <TextField label="Variety" defaultValue="Comice" help={text} />
+      <TextField label="Variety" defaultValue="Comice" help={text} showHelpButton />
       <TextField label="Grower" defaultValue="Hillside" help={text} showHelpButton={false} />
       <TextField label="Orchard" defaultValue="North row" help={text} isReadOnly />
       <NumberField label="Crates" defaultValue={4} help={text} showHelpButton={false} />

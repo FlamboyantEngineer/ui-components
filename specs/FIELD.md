@@ -27,7 +27,7 @@ Verification: `src/components/field/field.test.tsx`
 
 ### UIC-FIELD-1.4 - Help
 
-`help` shall draw a help button (`ui-field__help`, a `Button` with the `help` glyph) after the control, named by the provider string `fieldHelp` from the label (`Help for <label>`). The button shows the help in a `Tooltip` on hover and keyboard focus, and a hidden copy of the help describes the button, so the help is announced when the button is reached even before the tooltip opens. `showHelpButton={false}` draws no button. The help then describes the control and appears inline below it in a `ui-field__description` slot. Inside `FieldMenus` an enabled field keeps the description hidden and offers its help through the menu's Help (UIC-FIELD-6.5).
+`help` shall describe the control and appear inline below it in a `ui-field__description` slot. `showHelpButton` (off by default) shall instead draw a help button (`ui-field__help`, a `Button` with the `help` glyph) after the control, named by the provider string `fieldHelp` from the label (`Help for <label>`). The button shows the help in a `Tooltip` on hover and keyboard focus, and a hidden copy of the help describes the button, so the help is announced when the button is reached even before the tooltip opens. Inside `FieldMenus` an enabled field without the button keeps the description hidden and offers its help through the menu's Help (UIC-FIELD-6.5).
 
 Implementation: `src/components/field/field-parts.tsx`, `src/components/field/field-help.tsx`, `src/core/strings.ts`
 Verification: `src/components/field/field.test.tsx`, `src/components/field/field-menu.test.tsx`, `e2e/field.spec.ts`

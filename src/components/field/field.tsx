@@ -59,11 +59,13 @@ export interface FieldProps<T> extends BaseProps, RefProps<HTMLDivElement> {
   /** Help text below the control, which describes it. */
   description?: ReactNode;
   /**
-   * Help shown in a tooltip from a help button after the control, and from Help in FieldMenus.
+   * Help for the control: inline below it, or in a tooltip from a help button after it with
+   * `showHelpButton`, and from Help in FieldMenus.
    */
   help?: ReactNode;
   /**
-   * Defaults to true. When false, help describes the control and appears inline or in FieldMenus.
+   * Draws a help button after the control that shows the help in a tooltip. Defaults to false:
+   * help describes the control and appears inline below it, or in FieldMenus.
    */
   showHelpButton?: boolean | undefined;
   /**
@@ -105,7 +107,7 @@ function FieldButtons({
   label,
   size = 'md',
   help,
-  showHelpButton = true,
+  showHelpButton = false,
   ids,
   behaviour,
   controlSlot,
@@ -244,7 +246,7 @@ export function Field<T>({
     label: hasLabel ? undefined : label,
     hasDescription: !isEmptyNode(description),
     hasDecoration: !isEmptyNode(decoration),
-    hasHelp: showHelpButton === false && !isEmptyNode(help),
+    hasHelp: !showHelpButton && !isEmptyNode(help),
   });
   const labelElement = hasLabel ? (
     <FieldLabel ids={ids} label={label} layout={labelLayout} isRequired={state.isRequired} />

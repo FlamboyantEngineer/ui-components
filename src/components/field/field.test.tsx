@@ -29,6 +29,7 @@ const sizesOf = (size?: ControlSize) => {
       size={size}
       options={{ value: 'Pear', committedValue: 'Apple' }}
       help="Tip"
+      showHelpButton
     />,
   );
   expectHooksMatchSpec(container, 'FIELD');
@@ -166,7 +167,7 @@ describe('Field', () => {
 
   it('UIC-FIELD-1.3 UIC-FIELD-1.4 UIC-FIELD-1.6 draws zero description, help and decoration', () => {
     const { container, rerender } = render(
-      <TextField id="fruit" description={0} help={0} decoration={0} />,
+      <TextField id="fruit" description={0} help={0} showHelpButton decoration={0} />,
     );
     expect(container.querySelector('.ui-field__decoration')).toHaveTextContent('0');
     expect(container.querySelector('.ui-field__description')).toHaveTextContent('0');
@@ -182,7 +183,7 @@ describe('Field', () => {
 
   it('UIC-FIELD-1.4 draws a help button whose tooltip and description carry the help', async () => {
     const user = userEvent.setup();
-    const { container } = render(<TextField help="Ripe fruit only." />);
+    const { container } = render(<TextField help="Ripe fruit only." showHelpButton />);
     const button = screen.getByRole('button', { name: 'Help for Fruit' });
     expect(button).toHaveClass('ui-field__help', 'ui-button');
     expect(button).toHaveAccessibleDescription('Ripe fruit only.');
@@ -192,6 +193,13 @@ describe('Field', () => {
     expect(button).toHaveFocus();
     expect(await screen.findByRole('tooltip')).toHaveTextContent('Ripe fruit only.');
     expectHooksMatchSpec(container, 'FIELD', { slots: ['help'] });
+  });
+
+  it('UIC-FIELD-1.4 shows help inline below the control without a help button by default', () => {
+    const { container } = render(<TextField help="Ripe fruit only." />);
+    expect(screen.queryByRole('button', { name: 'Help for Fruit' })).not.toBeInTheDocument();
+    expect(screen.getByRole('textbox')).toHaveAccessibleDescription('Ripe fruit only.');
+    expect(container.querySelector('.ui-field__description')).toHaveTextContent('Ripe fruit only.');
   });
 
   it('UIC-FIELD-1.5 marks a required field without naming the asterisk', () => {

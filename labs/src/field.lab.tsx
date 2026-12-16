@@ -556,6 +556,7 @@ mountLab(
           start="Cox"
           description="The apple variety grown in this orchard."
           help="Varieties are listed in the orchard catalogue."
+          showHelpButton
           decoration={
             <Badge tone="warning" variant="status" announce={false}>
               Imported
@@ -690,6 +691,7 @@ mountLab(
           label="Town"
           options={{ defaultValue: '', isRequired: true, validationMode: 'blur' }}
           help="The town the order ships to."
+          showHelpButton
           data-lab-field="blur-parts"
         />
       </FieldMenus>
