@@ -104,6 +104,12 @@ export interface CommonStrings {
   duplicate: string;
   /** Moves an item one place in a direction, such as a tab along its list. */
   moveItem: (direction: 'left' | 'right' | 'up' | 'down') => string;
+  /** Moves a tab into a new view on one side of its own. */
+  splitView: (direction: 'left' | 'right' | 'down') => string;
+  /** Moves a tab to the view before or after its own. */
+  moveToView: (direction: 'previous' | 'next') => string;
+  /** Names one of several views' tab lists, from the views' label. */
+  viewOfViews: (label: string, index: number, count: number) => string;
   /** Tells a reader that a link opens in a new tab or window. */
   opensInNewTab: string;
   /** Names a collection's selected count (`3 selected`). */
@@ -243,6 +249,9 @@ export const commonStrings = defineStrings<CommonStrings>(english, {
   appearanceMode: (mode) => ({ mode }),
   appearanceModeName: (mode) => ({ mode }),
   moveItem: (direction) => ({ direction }),
+  splitView: (direction) => ({ direction }),
+  moveToView: (direction) => ({ direction }),
+  viewOfViews: (label, index, count) => ({ label, index, count }),
   selectedCount: (count) => ({ count }),
   placesBeside: (name) => ({ name }),
   removeItem: (name) => ({ name }),
