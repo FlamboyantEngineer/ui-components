@@ -113,13 +113,14 @@ function MentionsDemo() {
         <Stack space="sm">
           <Stack space="xs" role="group" aria-label="Directory">
             {directory.map((person) => (
-              <Checkbox
-                key={person.id}
-                isSelected={picked.has(person.id)}
-                onChange={(isSelected) => toggle(person.id, isSelected)}
-              >
-                {person.label}
-              </Checkbox>
+              <div key={person.id}>
+                <Checkbox
+                  isSelected={picked.has(person.id)}
+                  onChange={(isSelected) => toggle(person.id, isSelected)}
+                >
+                  {person.label}
+                </Checkbox>
+              </div>
             ))}
             <Button label="Mention" isDisabled={picked.size === 0} onPress={mentionPicked} />
           </Stack>
