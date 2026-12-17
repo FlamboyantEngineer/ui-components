@@ -97,31 +97,32 @@ function followsWord(state: EditorState, pos: number): boolean {
 }
 
 /**
- * Puts a pill at the caret, or after the selection, keeping the selected text: a space separates
- * it from a word before it, and one follows unless a space does already. In a code block, where
- * pills do not occur, the pill goes on a new line after the block. The insertion is one step of
- * the undo history of its own, and the caret ends after it.
+ * Puts pills at the caret, or after the selection, keeping the selected text: a space separates
+ * them from a word before them, one separates each from the next, and one follows the last unless
+ * a space does already. In a code block, where pills do not occur, they go on a new line after
+ * the block. The insertion is one step of the undo history of its own, and the caret ends after
+ * the last pill's space.
  */
-export function insertPillAtCaret(view: EditorView, pill: PillAttributes): void {
+export function insertPillsAtCaret(view: EditorView, pills: readonly PillAttributes[]): void {
   const { state } = view;
   const { pill: pillType, paragraph } = state.schema.nodes;
-  if (!pillType || !paragraph) return;
-  const node = pillType.create(pill);
+  if (!pillType || !paragraph || pills.length === 0) return;
   const space = state.schema.text(' ');
+  const nodes = pills.flatMap((pill) => [pillType.create(pill), space]);
+  const size = nodes.reduce((total, node) => total + node.nodeSize, 0);
   const $to = Selection.near(state.doc.resolve(state.selection.to), -1).$to;
   const tr = closeHistory(state.tr);
   if ($to.parent.type.spec.code) {
     const at = $to.after();
-    tr.insert(at, paragraph.create(null, [node, space]));
-    tr.setSelection(TextSelection.create(tr.doc, at + 1 + node.nodeSize + 1));
+    tr.insert(at, paragraph.create(null, nodes));
+    tr.setSelection(TextSelection.create(tr.doc, at + 1 + size));
   } else {
     const at = $to.pos;
     const hasSpaceAfter = state.doc.textBetween(at, Math.min(at + 1, $to.end()), '\n') === ' ';
     const before = followsWord(state, at) ? [space] : [];
-    const content = [...before, node, ...(hasSpaceAfter ? [] : [space])];
+    const content = [...before, ...(hasSpaceAfter ? nodes.slice(0, -1) : nodes)];
     tr.insert(at, content);
-    const caret = at + before.length + node.nodeSize + 1;
-    tr.setSelection(TextSelection.create(tr.doc, caret));
+    tr.setSelection(TextSelection.create(tr.doc, at + before.length + size));
   }
   view.dispatch(tr.scrollIntoView());
 }

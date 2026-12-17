@@ -26,8 +26,11 @@ import type { RichEditorHandle } from './rich-editor.js';
  */
 export type MessageComposerRefusal = 'disabled' | 'editing' | 'submitting' | 'unavailable';
 
-/** What `insertToken` did: `inserted`, or why it changed nothing. */
+/** What `insertToken` or `insertTokens` did: `inserted`, or why it changed nothing. */
 export type MessageComposerInsertResult = 'inserted' | MessageComposerRefusal;
+
+/** A token to insert: any id and label, its range placed by the composer. */
+export type MessageComposerTokenInput = Omit<MessageComposerToken, 'start' | 'end'>;
 
 /**
  * What a selection or range edit did: `applied`, or why it changed nothing, including `invalid` for
@@ -44,7 +47,13 @@ export interface MessageComposerHandle {
    * Adds a pill to the draft at the caret, or where the caret was when the text box lost focus,
    * else at the end, keeping the rest of the draft; then focuses the text box.
    */
-  insertToken: (token: Omit<MessageComposerToken, 'start' | 'end'>) => MessageComposerInsertResult;
+  insertToken: (token: MessageComposerTokenInput) => MessageComposerInsertResult;
+  /**
+   * Adds several pills where `insertToken` adds one, in order, each followed by a space, as one
+   * undo step; then focuses the text box with the caret after the last. Nothing is inserted when
+   * the composer refuses, and an empty list changes nothing.
+   */
+  insertTokens: (tokens: readonly MessageComposerTokenInput[]) => MessageComposerInsertResult;
   /** The draft as it is now, also while another message is being edited. */
   getDraft: () => MessageComposerMessage;
   /** What the text box shows now: the message being edited, or else the draft. */
@@ -116,6 +125,20 @@ function replace(
   return applied ? 'applied' : 'invalid';
 }
 
+/** Adds the tokens as pills at the caret and focuses the text box, unless the composer refuses. */
+function insertTokens(
+  options: ComposerHandleOptions,
+  tokens: readonly MessageComposerTokenInput[],
+): MessageComposerInsertResult {
+  const editor = options.editorRef.current;
+  const refusal = findRefusal(options, editor);
+  if (refusal || !editor) return refusal ?? 'unavailable';
+  if (tokens.length === 0) return 'inserted';
+  editor.addPills(tokens);
+  editor.focus();
+  return 'inserted';
+}
+
 /** Gives `handleRef` the composer's handle, which reads the composer's latest render. */
 export function useComposerHandle(options: ComposerHandleOptions): void {
   const { handleRef, editorRef } = options;
@@ -123,14 +146,8 @@ export function useComposerHandle(options: ComposerHandleOptions): void {
   useImperativeHandle(
     handleRef,
     () => ({
-      insertToken: (token) => {
-        const editor = editorRef.current;
-        const refusal = findRefusal(latest.current, editor);
-        if (refusal || !editor) return refusal ?? 'unavailable';
-        editor.addPill(token);
-        editor.focus();
-        return 'inserted';
-      },
+      insertToken: (token) => insertTokens(latest.current, [token]),
+      insertTokens: (tokens) => insertTokens(latest.current, tokens),
       getDraft: () => latest.current.state.draft,
       getValue: () => latest.current.state.value,
       getSelection: () =>

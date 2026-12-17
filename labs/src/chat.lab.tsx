@@ -14,6 +14,7 @@ import { ChatHostCases } from './chat-host-cases.js';
 import { ChatInlineOptionsCases } from './chat-inline-options-cases.js';
 import { ChatLongCases } from './chat-long-cases.js';
 import { ChatLookCases } from './chat-look-cases.js';
+import { ChatMentionCases } from './chat-mention-cases.js';
 import { ChatNativeCases } from './chat-native-cases.js';
 import { ChatPeopleCases } from './chat-people-cases.js';
 import { ChatPresetCases } from './chat-preset-cases.js';
@@ -92,6 +93,7 @@ mountLab(
     <ChatComposerOptionsCases />
     <ChatReferenceCases />
     <ChatSidebarCases />
+    <ChatMentionCases />
     <ChatPeopleCases />
     <ChatGroupCases />
     <ChatChromeCases />

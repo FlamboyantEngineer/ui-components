@@ -86,19 +86,19 @@ export function toExcerpt(text: string): string {
 export function toDisplayTokens(tokens: readonly ChatTextToken[]): ChatTextToken[] {
   return tokens.map((token) => {
     const trigger = tokenTriggers[token.kind];
-    return !trigger || token.label.startsWith(trigger)
+    return !trigger || token.bare || token.label.startsWith(trigger)
       ? token
       : { ...token, label: trigger + token.label };
   });
 }
 
 /** Tokens as the composer edits them, by their bare labels. */
-export function toComposerTokens<T extends Pick<ChatTextToken, 'kind' | 'label'>>(
+export function toComposerTokens<T extends Pick<ChatTextToken, 'kind' | 'label' | 'bare'>>(
   tokens: readonly T[],
 ): T[] {
   return tokens.map((token) => {
     const trigger = tokenTriggers[token.kind];
-    return trigger && token.label.startsWith(trigger)
+    return trigger && !token.bare && token.label.startsWith(trigger)
       ? { ...token, label: token.label.slice(trigger.length) }
       : token;
   });

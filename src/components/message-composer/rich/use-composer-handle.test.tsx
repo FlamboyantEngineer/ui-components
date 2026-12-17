@@ -186,4 +186,98 @@ describe('RichMessageComposer handle', () => {
     });
     expect(result).toBe('inserted');
   });
+
+  it('UIC-MESSAGE-COMPOSER-4.10 inserts several pills in order at the caret as one undo step, a bare one without its trigger', async () => {
+    const { user, handle, onChange } = renderComposer();
+    await user.click(box());
+    await user.keyboard('Hi there');
+    await placeCaret(user, 'Hi'.length);
+    await user.tab();
+    let result: string | undefined;
+    act(() => {
+      result = handle.current?.insertTokens([
+        { kind: 'mention', id: 'ada', label: 'Ada Lee' },
+        { kind: 'mention', id: 'zoe', label: 'Zoë Ångström' },
+        { kind: 'mention', id: 'sheet-c4-pin2', label: 'sheet:C4:pin2', bare: true },
+      ]);
+    });
+    expect(result).toBe('inserted');
+    expect(box()).toHaveFocus();
+    const draft = {
+      text: 'Hi @Ada Lee @Zoë Ångström sheet:C4:pin2 there',
+      tokens: [
+        { kind: 'mention', id: 'ada', label: 'Ada Lee', start: 3, end: 11 },
+        { kind: 'mention', id: 'zoe', label: 'Zoë Ångström', start: 12, end: 25 },
+        {
+          kind: 'mention',
+          id: 'sheet-c4-pin2',
+          label: 'sheet:C4:pin2',
+          bare: true,
+          start: 26,
+          end: 39,
+        },
+      ],
+    };
+    expect(onChange).toHaveBeenLastCalledWith(draft);
+    await user.keyboard('{Control>}z{/Control}');
+    expect(handle.current?.getDraft()).toEqual({ text: 'Hi there', tokens: [] });
+  });
+
+  it('UIC-MESSAGE-COMPOSER-4.3 and 4.10 removes each inserted pill whole with Backspace and sends the rest with its ranges', async () => {
+    const { user, handle, onSubmit } = renderComposer();
+    act(() => {
+      handle.current?.insertTokens([
+        { kind: 'mention', id: 'ada', label: 'Ada Lee' },
+        { kind: 'mention', id: 'sam', label: 'Sam Rivera' },
+      ]);
+    });
+    expect(box()).toHaveFocus();
+    /** Backspace with the caret right after the pill that ends at `end`. */
+    const backspaceAfter = async (end: number) => {
+      await user.tab();
+      act(() => {
+        handle.current?.setSelection({ start: end, end });
+      });
+      // Focus from the keyboard keeps the caret where the composer put it.
+      await user.tab({ shift: true });
+      await user.keyboard('{Backspace}');
+    };
+    await backspaceAfter('@Ada Lee @Sam Rivera'.length);
+    expect(handle.current?.getDraft()).toEqual({
+      text: '@Ada Lee  ',
+      tokens: [{ kind: 'mention', id: 'ada', label: 'Ada Lee', start: 0, end: 8 }],
+    });
+    expect(screen.getByRole('status')).toHaveTextContent('Sam Rivera removed');
+    await backspaceAfter('@Ada Lee'.length);
+    expect(handle.current?.getDraft()).toEqual({ text: '  ', tokens: [] });
+    act(() => {
+      handle.current?.insertTokens([{ kind: 'mention', id: 'sam', label: 'Sam Rivera' }]);
+    });
+    // It goes in at the caret, where the last removed pill was, and reuses the space after it.
+    await user.keyboard('{Enter}');
+    expect(onSubmit).toHaveBeenCalledWith({
+      text: '@Sam Rivera  ',
+      tokens: [{ kind: 'mention', id: 'sam', label: 'Sam Rivera', start: 0, end: 11 }],
+    });
+  });
+
+  it('UIC-MESSAGE-COMPOSER-4.10 inserts none of several tokens while disabled, and nothing for an empty list', () => {
+    const draft = { text: 'Draft', tokens: [] };
+    const { handle, onChange, rerender } = renderComposer({
+      defaultValue: draft,
+      isDisabled: true,
+    });
+    let result: string | undefined;
+    act(() => {
+      result = handle.current?.insertTokens([ana, ana]);
+    });
+    expect(result).toBe('disabled');
+    rerender(<RichMessageComposer handleRef={handle} defaultValue={draft} onChange={onChange} />);
+    act(() => {
+      result = handle.current?.insertTokens([]);
+    });
+    expect(result).toBe('inserted');
+    expect(handle.current?.getDraft()).toEqual(draft);
+    expect(onChange).not.toHaveBeenCalled();
+  });
 });

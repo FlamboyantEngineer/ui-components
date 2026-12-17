@@ -237,6 +237,60 @@ describe('Chat composer handle', () => {
     expect(beforeRemoval?.insertToken(ana)).toBe('unavailable');
   });
 
+  it('UIC-CHAT-3.11 inserts several people and a bare element at once into the shown conversation, keeping the reply, and sends their tokens', async () => {
+    const { user, container, handle, onSend, rerenderWith } = renderHostChat({
+      allowsReply: true,
+      conversationId: 'walk',
+    });
+    const people = [
+      { kind: 'mention', id: 'ada', label: '@Ada Lee' },
+      { kind: 'mention', id: 'sam', label: 'Sam Rivera' },
+      { kind: 'mention', id: 'map-c4-pin2', label: 'map:C4:pin2', bare: true },
+    ] as const;
+    await user.hover(article('a1'));
+    await user.click(within(article('a1')).getByRole('button', { name: 'Reply' }));
+    await user.keyboard('Ask');
+    let results: string[] = [];
+    act(() => {
+      results = [
+        handle.current?.insertTokens(people, { conversationId: 'ferry' }) ?? '',
+        handle.current?.insertTokens(people, { conversationId: 'walk' }) ?? '',
+      ];
+    });
+    expect(results).toEqual(['other-conversation', 'inserted']);
+    expect(box()).toHaveFocus();
+    const tokens = [
+      { kind: 'mention', id: 'ada', label: '@Ada Lee', start: 4, end: 12 },
+      { kind: 'mention', id: 'sam', label: '@Sam Rivera', start: 13, end: 24 },
+      { kind: 'mention', id: 'map-c4-pin2', label: 'map:C4:pin2', bare: true, start: 25, end: 36 },
+    ];
+    expect(handle.current?.getDraft()).toEqual({
+      conversationId: 'walk',
+      text: 'Ask @Ada Lee @Sam Rivera map:C4:pin2 ',
+      tokens,
+    });
+    expect(container.querySelector('.ui-chat__banner')).toBeInTheDocument();
+    await user.click(box());
+    await user.keyboard('{Enter}');
+    expect(onSend).toHaveBeenCalledWith({
+      text: 'Ask @Ada Lee @Sam Rivera map:C4:pin2 ',
+      tokens,
+      replyTo: 'a1',
+    });
+    // Another conversation keeps its own draft, untouched; coming back restores this one.
+    act(() => {
+      handle.current?.insertTokens(people.slice(0, 1), { conversationId: 'walk' });
+    });
+    rerenderWith({ conversationId: 'ferry' });
+    expect(handle.current?.getDraft()).toEqual({ conversationId: 'ferry', text: '', tokens: [] });
+    rerenderWith({ conversationId: 'walk' });
+    expect(handle.current?.getDraft()).toEqual({
+      conversationId: 'walk',
+      text: '@Ada Lee ',
+      tokens: [{ kind: 'mention', id: 'ada', label: '@Ada Lee', start: 0, end: 8 }],
+    });
+  });
+
   it('UIC-CHAT-3.12 reads and replaces the composer selection for the shown conversation only, and forwards the composer id, paste and triggers', async () => {
     const onComposerPaste = vi.fn(() => undefined);
     const onComposerSelectionChange = vi.fn();
