@@ -2,6 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { actionKeys, fruitEntries, MenuButton, openMenu } from '../../../test/menu-fixtures.js';
 import { keysOf } from '../../../test/selection.js';
@@ -579,6 +580,26 @@ describe('MenuItem, MenuSection and MenuSeparator', () => {
     const rule = screen.getByRole('separator');
     expect(rule).toHaveAttribute('data-testid', 'rule');
     expect(rule).not.toHaveAttribute('tabindex');
+    expectHooksMatchSpec(document.body, 'MENU', { slots: ['header'] });
+  });
+
+  it('UIC-MENU-3.1 draws info text in a section heading, after its title or alone', () => {
+    render(
+      <Menu aria-label="Reply">
+        <MenuSection title="Effort" description="More effort takes longer.">
+          <MenuItem>Low</MenuItem>
+        </MenuSection>
+        <MenuSection description="Models you use less often.">
+          <MenuItem>Other</MenuItem>
+        </MenuSection>
+      </Menu>,
+    );
+    const titled = screen.getByRole('group', { name: 'Effort More effort takes longer.' });
+    const info = htmlElement(titled.querySelector('.ui-menu-section__description'));
+    expect(info).toHaveTextContent('More effort takes longer.');
+    expect(info).not.toHaveAttribute('tabindex');
+    const untitled = screen.getByRole('group', { name: 'Models you use less often.' });
+    expect(within(untitled).getByRole('menuitem', { name: 'Other' })).toBeInTheDocument();
     expectHooksMatchSpec(document.body, 'MENU', { slots: ['header'] });
   });
 

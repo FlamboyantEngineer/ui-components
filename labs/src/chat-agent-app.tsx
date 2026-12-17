@@ -192,7 +192,8 @@ export function AgentConversation({ sample, isOpen, shared, onSummary }: AgentCo
           />
         ),
         showSendOptions: true,
-        composerEndControls: <ChatModelPicker {...shared.modelPicker} />,
+        // An assistant chat lists the efforts and the less used models in submenus.
+        composerEndControls: <ChatModelPicker menuStyle="submenus" {...shared.modelPicker} />,
       }}
     />
   );

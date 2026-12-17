@@ -999,6 +999,145 @@
   padding-inline-start: 24px;
 }
 
+/* The submenus style is as narrow as its rows: the common models, Effort and More models. */
+.ui-chat-model-picker__menu[data-menu-style='submenus'] {
+  width: auto;
+  min-width: 200px;
+  max-width: min(280px, calc(100vw - 18px));
+}
+
+.ui-chat-model-picker__submenu {
+  min-width: 180px;
+  max-width: min(320px, calc(100vw - 18px));
+}
+
+/* In the sections style the More models item lines up with the checked rows' labels. */
+.ui-chat-model-picker__menu[data-menu-style='sections']
+  .ui-menu-item[data-has-submenu]
+  > .ui-menu-item__label {
+  padding-inline-start: 24px;
+}
+
+/* Descriptions in a submenu line up with the labels too. */
+.ui-chat-model-picker__submenu .ui-menu-item__description {
+  padding-inline-start: 24px;
+}
+
+/*
+ * In the submenus style the check sits at the row's end, so every label, Effort and More models
+ * included, starts at the same place.
+ */
+:is(.ui-chat-model-picker__menu, .ui-chat-model-picker__submenu)[data-menu-style='submenus']
+  .ui-menu-item__check {
+  order: 1;
+}
+
+:is(.ui-chat-model-picker__menu, .ui-chat-model-picker__submenu)[data-menu-style='submenus']
+  .ui-menu-item__description {
+  order: 2;
+  padding-inline-start: 0;
+}
+
+/* The value at the end of the Effort and More models items. */
+.ui-chat-model-picker__menu .ui-menu-item__trailing {
+  color: var(--ref-muted);
+}
+
+.ui-chat-model-picker__chip {
+  vertical-align: 1px;
+}
+
+/* The effort slider: a rounded track with a dot per step, filled up to the current one. */
+.ui-chat-model-picker__slider {
+  display: grid;
+  gap: 8px;
+  box-sizing: border-box;
+  width: min(280px, calc(100vw - 18px));
+  padding: 10px 12px;
+}
+
+.ui-chat-model-picker__slider-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: var(--ref-font-size-sm);
+}
+
+.ui-chat-model-picker__slider-label {
+  color: var(--ref-muted);
+}
+
+.ui-chat-model-picker__slider-value {
+  font-weight: var(--ref-font-weight-medium);
+}
+
+.ui-chat-model-picker__slider-track {
+  height: 20px;
+  margin-inline: 10px;
+  border-radius: var(--ref-radius-full);
+  background: var(--ref-tint);
+  box-shadow:
+    -10px 0 0 var(--ref-tint),
+    10px 0 0 var(--ref-tint);
+}
+
+.ui-chat-model-picker__slider-fill {
+  top: 0;
+  height: 100%;
+  margin-inline-start: -10px;
+  padding-inline-start: 10px;
+  border-radius: var(--ref-radius-full);
+  background: var(--ref-accent);
+}
+
+.ui-chat-model-picker__slider-mark {
+  position: absolute;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--ref-muted);
+  translate: -50% -50%;
+}
+
+.ui-chat-model-picker__slider-mark[data-in-range] {
+  background: var(--ref-on-fill);
+  opacity: 0.7;
+}
+
+.ui-chat-model-picker__slider-thumb {
+  z-index: 1;
+  top: 50%;
+  box-sizing: border-box;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--ref-canvas);
+  box-shadow:
+    var(--ref-shadow),
+    0 0 0 1px var(--ref-border);
+  cursor: grab;
+}
+
+.ui-chat-model-picker__slider-thumb[data-dragging] {
+  cursor: grabbing;
+}
+
+.ui-chat-model-picker__slider-thumb[data-focus-visible] {
+  outline: var(--ref-focus-ring);
+  outline-offset: 2px;
+}
+
+.ui-chat-model-picker__slider[data-disabled] {
+  opacity: var(--ref-disabled-opacity);
+}
+
+.ui-chat-model-picker__slider-info {
+  margin: 0;
+  color: var(--ref-muted);
+  font-size: var(--ref-font-size-xs);
+}
+
 /* Chat Parts */
 
 /* A message's parts, stacked; plain text keeps its breaks through <br>, so spaces collapse. */

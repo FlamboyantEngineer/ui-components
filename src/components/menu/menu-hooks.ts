@@ -14,7 +14,7 @@ export const menuItemHooks = createHooks(
   ['check', 'icon', 'spinner', 'label', 'description', 'shortcut', 'trailing', 'submenu-indicator'],
   { root: 'dropdown-menu-item', shortcut: 'dropdown-menu-shortcut' },
 );
-export const menuSectionHooks = createHooks('menu-section', ['header'], {
+export const menuSectionHooks = createHooks('menu-section', ['header', 'description'], {
   root: 'dropdown-menu-group',
   header: 'dropdown-menu-label',
 });

@@ -130,7 +130,10 @@ describe('Chat presets', () => {
       modelPicker: { models: [{ id: 'fast', label: 'Fast' }] },
     };
     const { user, onSend, rerenderWith } = renderChat({ ...chat, ...extras, preset: 'assistant' });
-    expect(screen.getByRole('button', { name: /^Model: Fast/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Model: Fast/ })).toHaveAttribute(
+      'data-menu-style',
+      'submenus',
+    );
     await user.click(screen.getByRole('button', { name: 'Add and more' }));
     const menu = await screen.findByRole('menu', { name: 'Add and more' });
     expect(within(menu).getByRole('group', { name: 'Commands' })).toBeInTheDocument();
@@ -142,6 +145,16 @@ describe('Chat presets', () => {
       expect.objectContaining({
         tokens: [expect.objectContaining({ kind: 'command', id: 'plan' })],
       }),
+    );
+    rerenderWith({
+      ...chat,
+      ...extras,
+      modelPicker: { ...extras.modelPicker, menuStyle: 'sections' },
+      preset: 'assistant',
+    });
+    expect(screen.getByRole('button', { name: /^Model: Fast/ })).toHaveAttribute(
+      'data-menu-style',
+      'sections',
     );
     rerenderWith({ ...chat, ...extras, preset: 'standard' });
     expect(screen.queryByRole('button', { name: /^Model:/ })).not.toBeInTheDocument();

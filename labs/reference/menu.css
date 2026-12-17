@@ -225,6 +225,18 @@
   font-weight: var(--ref-font-weight-strong);
 }
 
+/* Info text in a section's heading wraps at a reading width instead of widening the menu. */
+.ui-menu-section__description {
+  display: block;
+  max-width: 34ch;
+  font-weight: normal;
+  white-space: normal;
+}
+
+.ui-menu-section__header:has(> .ui-menu-section__description:first-child) {
+  padding-block: 6px 4px;
+}
+
 .ui-menu-separator {
   height: 1px;
   margin: 4px 0;

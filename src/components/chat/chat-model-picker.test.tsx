@@ -7,7 +7,7 @@ import { installComposerRow } from '../../../test/composer-fixtures.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { collectPackages } from '../../../test/module-imports.js';
-import { StarGlyph } from '../../core/glyphs.js';
+import { StarGlyph, WarningGlyph } from '../../core/glyphs.js';
 import { UiProvider } from '../../core/provider.js';
 import { createMemoryStorage, type UiStorage } from '../../core/storage.js';
 import { MessageComposer } from '../message-composer/message-composer.js';
@@ -27,7 +27,13 @@ const efforts: ChatEffortOption[] = [
 const models: ChatModelOption[] = [
   { id: 'swift', label: 'Swift', description: 'Quick answers', efforts: ['low', 'medium'] },
   { id: 'balanced', label: 'Balanced', description: 'Most work', defaultEffort: 'medium' },
-  { id: 'deep', label: 'Deep', badge: 'New', efforts: ['medium', 'high'], defaultEffort: 'high' },
+  {
+    id: 'deep',
+    label: 'Deep',
+    chips: [{ label: 'New', tone: 'info' }],
+    efforts: ['medium', 'high'],
+    defaultEffort: 'high',
+  },
   { id: 'classic', label: 'Classic', efforts: [] },
   { id: 'max', label: 'Max', description: 'Big', isDisabled: true, disabledReason: 'Not here' },
 ];
@@ -71,6 +77,46 @@ function renderStored(storage: UiStorage, props: Partial<ChatModelPickerProps> =
     </UiProvider>,
   );
   return { ...view, user };
+}
+
+const ladder: ChatEffortOption[] = [
+  { id: 'low', label: 'Low' },
+  { id: 'medium', label: 'Medium', chips: [{ label: 'Recommended' }] },
+  {
+    id: 'high',
+    label: 'High',
+    chips: [{ label: '2× usage', tone: 'warning', icon: WarningGlyph }],
+  },
+];
+
+const grouped: ChatModelOption[] = [
+  { id: 'swift', label: 'Swift', shortcut: 'Ctrl+1' },
+  { id: 'balanced', label: 'Balanced', shortcut: 'Ctrl+2', defaultEffort: 'medium' },
+  { id: 'classic', label: 'Classic', group: 'more', efforts: [] },
+  { id: 'single', label: 'Single', group: 'more', efforts: ['low'] },
+];
+
+/** The menu's own rows and separators, top to bottom, without those of its submenus: each row's label and the value at its end. */
+function menuRows(menu: HTMLElement) {
+  const rows = [...menu.querySelectorAll('[role^=menuitem], [role=separator], hr')].filter(
+    (row) => row.closest('[role=menu]') === menu,
+  );
+  return rows.map((row) => {
+    if (row.matches('hr, [role=separator]')) return '—';
+    const label = row.querySelector('.ui-menu-item__label')?.textContent ?? '';
+    const value = row.querySelector('.ui-menu-item__trailing')?.textContent;
+    return value ? `${label} ${value}` : label;
+  });
+}
+
+function renderGrouped(props: Partial<ChatModelPickerProps> = {}) {
+  return renderPicker({
+    models: grouped,
+    efforts: ladder,
+    menuStyle: 'submenus',
+    defaultModel: 'balanced',
+    ...props,
+  });
 }
 
 const picker = (pickerModels: ChatModelOption[]) => (
@@ -239,6 +285,146 @@ describe('ChatModelPicker', () => {
         'ui-chat-model-picker__menu',
       ],
     });
+  });
+
+  it('UIC-CHAT-23.5 UIC-CHAT-23.2 lists common models, then Effort and More models items that open submenus', async () => {
+    const { user, onEffortChange, onModelChange } = renderGrouped();
+    expect(trigger()).toHaveAttribute('data-menu-style', 'submenus');
+    const menu = await openMenu(user);
+    expect(menu).toHaveAttribute('data-menu-style', 'submenus');
+    expect(menuRows(menu)).toEqual(['Swift', 'Balanced', '—', 'Effort Medium', '—', 'More models']);
+    expect(within(menu).getByRole('group', { name: 'Model' })).toBeInTheDocument();
+    expect(menu.querySelector('.ui-menu-section__header')).toBeNull();
+    expect(within(menu).getByRole('menuitemradio', { name: /^Balanced/ })).toBeChecked();
+    const swift = within(menu).getByRole('menuitemradio', { name: /^Swift/ });
+    expect(swift.querySelector('.ui-menu-item__shortcut')).not.toBeNull();
+    const effortItem = within(menu).getByRole('menuitem', { name: 'Effort Medium' });
+    expect(effortItem).toHaveAttribute('aria-haspopup', 'menu');
+    await user.click(effortItem);
+    const submenu = await screen.findByRole('menu', { name: 'Effort Medium' });
+    expect(submenu).toHaveClass('ui-menu', 'ui-chat-model-picker__submenu');
+    const efforts = within(submenu).getAllByRole('menuitemradio');
+    expect(efforts.map((item) => item.textContent)).toEqual([
+      'Low',
+      'Medium Recommended',
+      'High 2× usage',
+    ]);
+    expect(efforts[1]).toBeChecked();
+    const chip = htmlElement(efforts[2]?.querySelector('.ui-chat-model-picker__chip'));
+    expect(chip).toHaveClass('ui-badge');
+    expect(chip).toHaveAttribute('data-tone', 'warning');
+    expect(chip.querySelector('[data-glyph="warning"]')).not.toBeNull();
+    expect(efforts[1]?.querySelector('.ui-badge')).toHaveAttribute('data-tone', 'neutral');
+    await user.click(within(submenu).getByRole('menuitemradio', { name: /^High/ }));
+    await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
+    expect(onEffortChange).toHaveBeenCalledExactlyOnceWith('high');
+    expect(trigger()).toHaveAccessibleName('Model: Balanced, High effort');
+    const again = await openMenu(user);
+    await user.click(within(again).getByRole('menuitem', { name: 'More models' }));
+    const more = await screen.findByRole('menu', { name: 'More models' });
+    await user.click(within(more).getByRole('menuitemradio', { name: 'Classic' }));
+    await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
+    expect(onModelChange).toHaveBeenCalledExactlyOnceWith('classic');
+    expect(trigger()).toHaveAccessibleName('Model: Classic');
+    const last = await openMenu(user);
+    expect(menuRows(last)).toEqual(['Swift', 'Balanced', '—', 'More models Classic']);
+    expectHooksMatchSpec(document.body, 'CHAT', {
+      slots: ['ui-chat-model-picker__model', 'ui-chat-model-picker__menu'],
+    });
+  });
+
+  it('UIC-CHAT-23.5 opens the submenus by keyboard and keeps the More models in the sections style', async () => {
+    const { user, onModelChange } = renderGrouped({ menuStyle: 'sections' });
+    const menu = await openMenu(user);
+    expect(menuRows(menu)).toEqual([
+      'Swift',
+      'Balanced',
+      'Low',
+      'Medium Recommended',
+      'High 2× usage',
+      'More models',
+    ]);
+    await user.keyboard('{End}{ArrowRight}');
+    const more = await screen.findByRole('menu', { name: 'More models' });
+    await waitFor(() =>
+      expect(within(more).getByRole('menuitemradio', { name: 'Classic' })).toHaveFocus(),
+    );
+    await user.keyboard('{Enter}');
+    expect(onModelChange).toHaveBeenCalledExactlyOnceWith('classic');
+  });
+
+  it('UIC-CHAT-23.6 draws the parts in the caller’s order, then the ones it leaves out', async () => {
+    const { user } = renderGrouped({ order: ['more', 'effort', 'more'] });
+    const menu = await openMenu(user);
+    expect(menuRows(menu)).toEqual(['More models', '—', 'Effort Medium', '—', 'Swift', 'Balanced']);
+  });
+
+  it('UIC-CHAT-23.8 leads each part with its info text', async () => {
+    const { user } = renderGrouped({
+      menuStyle: 'sections',
+      modelsInfo: 'Pick per message.',
+      effortInfo: 'More effort takes longer.',
+      moreModelsInfo: 'Older models.',
+    });
+    const menu = await openMenu(user);
+    expect(
+      within(menu).getByRole('group', { name: 'Model Pick per message.' }),
+    ).toBeInTheDocument();
+    expect(
+      within(menu).getByRole('group', { name: 'Effort More effort takes longer.' }),
+    ).toBeInTheDocument();
+    await user.click(within(menu).getByRole('menuitem', { name: 'More models' }));
+    const more = await screen.findByRole('menu', { name: 'More models' });
+    expect(within(more).getByRole('group', { name: 'Older models.' })).toBeInTheDocument();
+  });
+
+  it('UIC-CHAT-23.7 UIC-CHAT-23.8 chooses the effort along a slider that keeps the menu open', async () => {
+    const { user, onEffortChange } = renderGrouped({
+      effortDisplay: 'slider',
+      effortInfo: 'More effort takes longer.',
+    });
+    const menu = await openMenu(user);
+    expect(within(menu).queryByRole('menuitem', { name: /^Effort/ })).not.toBeInTheDocument();
+    expect(menuRows(menu)).toEqual(['Swift', 'Balanced', '—', 'More models']);
+    const slider = screen.getByRole('slider', { name: 'Effort' });
+    expect(slider).toHaveAttribute('aria-valuetext', 'Medium');
+    const box = htmlElement(document.querySelector('.ui-chat-model-picker__slider'));
+    // The effort comes after the models, so the slider follows the menu.
+    expect(menu.compareDocumentPosition(box) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(box.querySelector('.ui-chat-model-picker__slider-value')).toHaveTextContent('Medium');
+    expect(box.querySelector('.ui-chat-model-picker__slider-info')).toHaveTextContent(
+      'More effort takes longer.',
+    );
+    const marks = box.querySelectorAll('.ui-chat-model-picker__slider-mark');
+    expect([...marks].map((mark) => mark.hasAttribute('data-in-range'))).toEqual([
+      true,
+      true,
+      false,
+    ]);
+    await user.tab();
+    expect(slider).toHaveFocus();
+    await user.keyboard('{ArrowRight}');
+    expect(onEffortChange).toHaveBeenCalledExactlyOnceWith('high');
+    expect(slider).toHaveAttribute('aria-valuetext', 'High');
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+    expect(trigger()).toHaveAccessibleName('Model: Balanced, High effort');
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
+    expectHooksMatchSpec(document.body, 'CHAT', {
+      slots: ['ui-chat-model-picker__model', 'ui-chat-model-picker__effort'],
+    });
+  });
+
+  it('UIC-CHAT-23.7 puts the slider above the menu when the effort comes first, disabled for one effort', async () => {
+    const { user } = renderGrouped({
+      effortDisplay: 'slider',
+      order: ['effort'],
+      defaultModel: 'single',
+    });
+    const menu = await openMenu(user);
+    const box = htmlElement(document.querySelector('.ui-chat-model-picker__slider'));
+    expect(menu.compareDocumentPosition(box) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
+    expect(screen.getByRole('slider', { name: 'Effort' })).toBeDisabled();
   });
 
   it('UIC-CHAT-23.4 UIC-CHAT-24.2 chooses an effort by pointer and closes the menu', async () => {

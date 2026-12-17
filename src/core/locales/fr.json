@@ -72,6 +72,7 @@
   "chatModel": "Modèle",
   "chatEffort": "Effort",
   "chatModelTrigger": "{hasEffort, select, true {Modèle : {model}, effort {effort}} other {Modèle : {model}}}",
+  "chatMoreModels": "Plus de modèles",
   "questionSubmit": "Envoyer",
   "questionOther": "Autre",
   "questionOtherAnswer": "Autre réponse",

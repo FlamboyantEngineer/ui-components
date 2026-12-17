@@ -1,9 +1,14 @@
 import { useState } from 'react';
-import { ChatModelPicker, type ChatModelPickerProps } from '../../src/components/chat/index.js';
+import {
+  ChatModelPicker,
+  type ChatModelPickerPart,
+  type ChatModelPickerProps,
+} from '../../src/components/chat/index.js';
 import { Stack } from '../../src/components/layout/layout.js';
 import { MessageComposer } from '../../src/components/message-composer/index.js';
+import { SegmentedChoice } from '../../src/components/segmented-choice/segmented-choice.js';
 import { Switch } from '../../src/components/switch/switch.js';
-import { labEfforts, labModels } from './chat-model-samples.js';
+import { labEffortInfo, labEfforts, labModels, labMoreModelsInfo } from './chat-model-samples.js';
 import { LabSection, StateMatrix } from './chrome/index.js';
 
 const states = ['with efforts', 'without efforts', 'model without effort', 'disabled'] as const;
@@ -14,6 +19,39 @@ const stateProps: Record<(typeof states)[number], Partial<ChatModelPickerProps>>
   'model without effort': { defaultModel: 'classic' },
   disabled: { defaultModel: 'deep', isDisabled: true },
 };
+
+const partOrders: readonly (readonly ChatModelPickerPart[])[] = [
+  ['models', 'effort', 'more'],
+  ['effort', 'models', 'more'],
+  ['more', 'models', 'effort'],
+];
+const orderNames = partOrders.map((parts) => parts.join(', '));
+
+/** The picker in the submenus style, the default in an assistant chat, with its parts reordered. */
+function SubmenusDemo({ effortDisplay }: Pick<ChatModelPickerProps, 'effortDisplay'>) {
+  const [order, setOrder] = useState('models, effort, more');
+  return (
+    <Stack space="sm" align="start" data-lab-demo={`submenus-${effortDisplay ?? 'menu'}`}>
+      <SegmentedChoice
+        aria-label="Order of the parts"
+        sizing="content"
+        options={orderNames.map((name) => ({ id: name, label: name }))}
+        value={order}
+        onChange={(value) => setOrder(String(value))}
+      />
+      <ChatModelPicker
+        models={labModels}
+        efforts={labEfforts}
+        defaultModel="balanced"
+        menuStyle="submenus"
+        effortDisplay={effortDisplay}
+        order={partOrders[orderNames.indexOf(order)]}
+        effortInfo={labEffortInfo}
+        moreModelsInfo={labMoreModelsInfo}
+      />
+    </Stack>
+  );
+}
 
 /** The host holds the model and effort and prints them, with every value the picker reported. */
 function ControlledDemo() {
@@ -119,7 +157,7 @@ export function ChatModelPickerCases() {
     <div data-lab-family="chat-model-picker">
       <LabSection
         title="States"
-        description="The trigger shows the model, and its effort while the model takes one; the first picker starts at Balanced with the high effort (defaultModel, defaultEffort). Open a picker: the models come first, each with a description, Deep with a New badge and Max, in preview, unavailable with its reason (the arrow keys reach it, but it cannot be chosen); the efforts the chosen model takes follow. Swift takes low and medium, Deep medium and high, Balanced every effort and Classic none, so its menu has no efforts. Without efforts no model takes one. A disabled picker does not open."
+        description="The trigger shows the model, and its effort while the model takes one; the first picker starts at Balanced with the high effort (defaultModel, defaultEffort). Open a picker: the models come first, each with a description, Deep with a New chip; the efforts the chosen model takes follow, Medium with a Recommended chip and High with a usage warning; More models opens Classic and Max, in preview, unavailable with its reason (the arrow keys reach it, but it cannot be chosen). Swift takes low and medium, Deep medium and high, Balanced every effort and Classic none, so its menu has no efforts. Without efforts no model takes one. A disabled picker does not open."
       >
         <StateMatrix
           axes={{ state: states }}
@@ -127,6 +165,18 @@ export function ChatModelPickerCases() {
             <ChatModelPicker models={labModels} efforts={labEfforts} {...stateProps[state]} />
           )}
         />
+      </LabSection>
+      <LabSection
+        title="Assistant style"
+        description='menuStyle="submenus", the default in an assistant chat: the common models come alone, then an Effort item showing the current effort, whose submenu leads with info text and lists the efforts with their chips, then More models. Change the order of the three parts with the control.'
+      >
+        <SubmenusDemo />
+      </LabSection>
+      <LabSection
+        title="Effort slider"
+        description='effortDisplay="slider": the effort is a slider with a step per effort the model takes, in the menu&apos;s popover. It sits below the menu, or above it when the effort comes first. Tab moves between the menu and the slider; the arrow keys move the thumb without closing the menu. Choose Classic, which takes no effort, and the slider goes.'
+      >
+        <SubmenusDemo effortDisplay="slider" />
       </LabSection>
       <LabSection
         title="Remembered choice"

@@ -95,6 +95,11 @@ export interface MenuSectionProps
   id?: Key | undefined;
   /** A heading drawn above the section's items, which also names the group. */
   title?: ReactNode;
+  /**
+   * Info text drawn in the heading after the title, such as what the section's choices trade. It
+   * wraps, takes no focus and joins the group's name.
+   */
+  description?: ReactNode;
   /** Names the group when it has no `title`. */
   'aria-label'?: string | undefined;
   /** Starts the title where an icon item's label starts (shadcn/ui's `inset` label). */
@@ -324,6 +329,7 @@ export function MenuItem({
 export function MenuSection({
   id,
   title,
+  description,
   children,
   className,
   selectedKeys,
@@ -340,7 +346,17 @@ export function MenuSection({
       {...sectionHooks.root({ className, props: rest })}
       {...toCollectionSelectionProps({ selectedKeys, defaultSelectedKeys, onSelectionChange })}
     >
-      {title ? <Header {...sectionHooks.slot('header', { inset })}>{title}</Header> : null}
+      {isEmptyNode(title) && isEmptyNode(description) ? null : (
+        <Header {...sectionHooks.slot('header', { inset })}>
+          {title}
+          {isEmptyNode(description) ? null : (
+            <>
+              {isEmptyNode(title) ? null : ' '}
+              <span {...sectionHooks.slot('description')}>{description}</span>
+            </>
+          )}
+        </Header>
+      )}
       {keyCollectionChildren(children)}
     </AriaMenuSection>
   );

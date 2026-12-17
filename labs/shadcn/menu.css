@@ -45,6 +45,11 @@
   line-height: calc(1 / 0.75);
 }
 
+.ui-menu-section__description {
+  font-weight: normal;
+  line-height: 1.35;
+}
+
 .ui-menu-item {
   column-gap: 6px;
   min-height: var(--ref-control-height-sm);
