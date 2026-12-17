@@ -239,6 +239,23 @@ describe('RichMessageComposer', () => {
     });
   });
 
+  it('UIC-MESSAGE-COMPOSER-4.4 runs a command with onRun in place of the typed command, inserting nothing', async () => {
+    const onRun = vi.fn();
+    const { user, onSubmit } = renderComposer({
+      commands: [...commands, { id: 'settings', label: 'settings', onRun }],
+    });
+    await user.click(box());
+    await user.keyboard('Hi /sett');
+    await screen.findByRole('option', { name: '/settings' });
+    await user.keyboard('{Enter}');
+    expect(onRun).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    expect(box().querySelector('.ui-message-composer__pill')).toBeNull();
+    expect(box()).toHaveFocus();
+    await user.keyboard('there{Enter}');
+    expect(onSubmit).toHaveBeenCalledWith({ text: 'Hi there', tokens: [] });
+  });
+
   it('UIC-MESSAGE-COMPOSER-4.3 removes a pill whole with one Backspace and announces it', async () => {
     const { user, onSubmit } = renderComposer({
       defaultValue: { text: 'Hi @Maria Santos', tokens: [{ start: 3, end: 16, ...maria }] },

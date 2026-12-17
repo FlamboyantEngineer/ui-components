@@ -53,17 +53,27 @@ describe('Chat presets', () => {
     expect(screen.getByRole('button', { name: /emoji/i })).toBeInTheDocument();
   });
 
-  it('UIC-CHAT-1.11 draws an assistant chat without avatars or names unless the host shows them', () => {
-    const { rerenderWith } = renderChat({ ...chat, preset: 'assistant' });
+  it('UIC-CHAT-1.11 draws an assistant chat without avatars or names, in its messages or header, unless the host shows them', () => {
+    const { rerenderWith } = renderChat({ ...chat, preset: 'assistant', title: 'Lunch' });
     for (const id of ['q1', 'r1']) {
       expect(article(id).querySelector('.ui-chat-message__avatar')).toBeNull();
       expect(article(id)).toHaveAttribute('data-avatar-hidden');
       expect(article(id).querySelector('.ui-chat-message__author')).toBeNull();
     }
     expect(article('r1').querySelector('.ui-chat-tool-call')).not.toBeNull();
-    rerenderWith({ ...chat, preset: 'assistant', showAvatars: true, showAuthorNames: true });
+    const header = () => document.querySelector('.ui-chat-header');
+    expect(header()?.querySelector('.ui-avatar')).toBeNull();
+    rerenderWith({
+      ...chat,
+      preset: 'assistant',
+      title: 'Lunch',
+      showAvatars: true,
+      showAuthorNames: true,
+      showHeaderIdentity: true,
+    });
     expect(article('r1').querySelector('.ui-chat-message__avatar')).not.toBeNull();
     expect(article('r1').querySelector('.ui-chat-message__author')).not.toBeNull();
+    expect(header()?.querySelector('.ui-avatar')).not.toBeNull();
   });
 
   it('UIC-CHAT-1.11 UIC-CHAT-1.8 insets every message in a standard chat and widens the replies in an assistant chat', () => {

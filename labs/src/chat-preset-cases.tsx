@@ -4,7 +4,7 @@ import { Chat, type ChatMessageData } from '../../src/components/chat/index.js';
 import { DockPanel, DockPanelPane } from '../../src/components/dock-panel/dock-panel.js';
 import { Grid, Stack } from '../../src/components/layout/layout.js';
 import { HelpGlyph } from '../../src/core/glyphs.js';
-import { useLabModelChoice } from './chat-assistant-host.js';
+import { useCallbackLog, useLabModelChoice } from './chat-assistant-host.js';
 import { plannerCommands } from './chat-everything-samples.js';
 import { lookReply } from './chat-look-samples.js';
 import { usePeopleHost } from './chat-people-host.js';
@@ -80,6 +80,30 @@ const standardMessages: ChatMessageData[] = [
   }),
 ];
 
+/**
+ * The assistant chat's header row, search, AI settings, history and New chat, each press noted in
+ * the log under the chat; `/settings` in the composer runs the same AI settings.
+ */
+function useAssistantHeader() {
+  const [log, record] = useCallbackLog();
+  const header = {
+    showSearch: true,
+    onOpenSettings: () => record('AI settings'),
+    onOpenHistory: () => record('history'),
+    onNewChat: () => record('New chat'),
+  };
+  return { header, log };
+}
+
+function HeaderLog({ log, demo }: { log: readonly string[]; demo: string }) {
+  return (
+    <p>
+      Header and /settings:{' '}
+      <output data-lab-output={`${demo}-log`}>{log.join(' · ') || 'none'}</output>
+    </p>
+  );
+}
+
 const anaReplies = ['Great, 2 pm it is.', 'I will book the tickets.', 'See you at the pier!'];
 const plannerReplies = ['Here is what I found.', 'Done. Anything else?', 'Sure, one moment.'];
 
@@ -114,17 +138,19 @@ function AssistantDemo() {
     replier: { id: plannerId, replies: plannerReplies },
   });
   const { modelPicker } = useLabModelChoice();
+  const { header, log } = useAssistantHeader();
   return (
     <Stack space="sm" data-lab-demo="preset-assistant">
       <h3>Assistant chat</h3>
       <div style={{ height: 560 }}>
         <Chat
           {...host}
+          {...header}
           preset="assistant"
+          aria-label="Conversation with the planner"
           participants={assistantPeople}
           currentUserId={readerId}
           conversationId="lab-preset-assistant"
-          title="Trip planner"
           composer={{
             ...host.composer,
             modelPicker,
@@ -133,6 +159,7 @@ function AssistantDemo() {
           }}
         />
       </div>
+      <HeaderLog log={log} demo="preset-assistant" />
     </Stack>
   );
 }
@@ -144,6 +171,7 @@ function DockedAssistantDemo() {
     replier: { id: plannerId, replies: plannerReplies },
   });
   const { modelPicker } = useLabModelChoice();
+  const { header, log } = useAssistantHeader();
   return (
     <Stack space="sm" data-lab-demo="preset-assistant-docked">
       <h3>Assistant chat, docked</h3>
@@ -162,6 +190,7 @@ function DockedAssistantDemo() {
           <DockPanelPane id="assistant" label="Assistant" icon={HelpGlyph}>
             <Chat
               {...host}
+              {...header}
               preset="assistant"
               aria-label="Conversation with the docked assistant"
               participants={assistantPeople}
@@ -177,6 +206,7 @@ function DockedAssistantDemo() {
           </DockPanelPane>
         </DockPanel>
       </div>
+      <HeaderLog log={log} demo="preset-assistant-docked" />
     </Stack>
   );
 }
@@ -185,7 +215,7 @@ export function ChatPresetCases() {
   return (
     <LabSection
       title="Presets"
-      description="Two ready styles a host picks with preset. standard is a chat between people, with or without agents: the default look without agent controls (no reasoning, tool calls, Stop, queue, feedback or approvals). assistant is a person talking to an agent: the default look without avatars or names, with the model picker and the + menu (commands and sending options). In both, a message’s time keeps its line below the bubble and shows on hover, only on the last message of a burst (one author’s messages within 5 minutes; groupGap changes it). Below them, the assistant chat docked beside a page."
+      description="Two ready styles a host picks with preset. standard is a chat between people, with or without agents: the default look without agent controls (no reasoning, tool calls, Stop, queue, feedback or approvals). assistant is a person talking to an agent: the default look without avatars or names, in the transcript or the header, with the model picker and the + menu (commands and sending options). Here its header row reads, from the right, New chat, history, AI settings and search, and typing /settings in the composer runs the same AI settings; each press shows under the chat. In both, a message’s time keeps its line below the bubble and shows on hover, only on the last message of a burst (one author’s messages within 5 minutes; groupGap changes it). Below them, the assistant chat docked beside a page."
     >
       <Grid columns={2} minColumnWidth="md">
         <StandardDemo />

@@ -111,6 +111,7 @@
   "toolCallDecision": "{decision, select, approved {承認済み} always {常に許可} other {{hasReason, select, true {拒否: {reason}} other {拒否}}}}",
   "chatSearch": "この会話を検索",
   "chatSettings": "AI 設定",
+  "chatSettingsCommand": "AI 設定を開く",
   "chatHistory": "チャット履歴",
   "chatNew": "新しいチャット",
   "chatReplyingTo": "返信先",

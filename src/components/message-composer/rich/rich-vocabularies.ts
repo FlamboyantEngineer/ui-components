@@ -40,6 +40,7 @@ function toVocabularies({ mentions = [], commands = [], triggers = [] }: Vocabul
       description: source.description,
       kind: 'command' as const,
       pill: { kind: 'command' as const, id: source.id, label: source.label },
+      run: source.onRun,
     }));
     vocabularies.push(toBuiltInVocabulary('command', actions));
   }

@@ -195,10 +195,13 @@ export function useRichCompletions(options: RichCompletionsOptions) {
 
   const choose = useEditorEventCallback((view, item: RichCompletionItem) => {
     const current = findActiveTrigger(view.state, vocabularies, options);
-    if (current) {
+    if (current && item.run) {
+      view.dispatch(view.state.tr.delete(current.from, current.to));
+    } else if (current) {
       replaceWithPill(view, { ...current, advancesCaret: Boolean(options.fieldOwner) }, item.pill);
     }
     view.focus();
+    item.run?.();
   });
 
   const dismiss = () => {

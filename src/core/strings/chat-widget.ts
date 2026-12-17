@@ -7,6 +7,8 @@ export interface ChatWidgetStrings {
   chatSearch: string;
   /** Names the header button that opens the host's AI settings. */
   chatSettings: string;
+  /** Describes the built-in `/settings` command, which opens the same AI settings. */
+  chatSettingsCommand: string;
   /** Names the header button that opens the host's list of earlier conversations. */
   chatHistory: string;
   /** Names the header button that starts a new conversation. */

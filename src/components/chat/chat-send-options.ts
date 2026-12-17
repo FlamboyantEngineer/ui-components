@@ -75,7 +75,7 @@ function useOption({
 /** The chord that sends while the reader sends with a modifier, during a reply too. */
 const modifierSend = 'Ctrl+Enter';
 
-/** The Commands section of the "+" menu: each command inserts its pill. */
+/** The Commands section of the "+" menu: each command runs, or inserts its pill. */
 function toCommandSection(
   commands: readonly MessageComposerCommand[],
   title: string,
@@ -87,8 +87,10 @@ function toCommandSection(
       id: `chat-command-${command.id}`,
       label: `/${command.label}`,
       description: command.description,
-      onAction: (composer) =>
-        composer.insertPill({ kind: 'command', id: command.id, label: command.label }),
+      onAction: (composer) => {
+        if (command.onRun) command.onRun();
+        else composer.insertPill({ kind: 'command', id: command.id, label: command.label });
+      },
     })),
   };
 }

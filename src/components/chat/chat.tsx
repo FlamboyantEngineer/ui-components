@@ -16,7 +16,7 @@ import {
 import { TextMatchProvider } from '../text-match/text-match.js';
 import { ChatComposer } from './chat-composer.js';
 import { ChatHeader } from './chat-header.js';
-import { ChatHeaderButtons } from './chat-header-buttons.js';
+import { ChatHeaderButtons, useChatCommands } from './chat-header-buttons.js';
 import { chatHooks as hooks } from './chat-hooks.js';
 import { type ChatMessageDisplayOptions, useMessageDisplay } from './chat-message-display.js';
 import {
@@ -104,11 +104,14 @@ export interface ChatProps
   title?: string | undefined;
   /** Controls at the end of the header, such as the conversation's commands; shows the header. */
   headerActions?: ReactNode;
-  /** Shows participant avatars in the header, independently of message avatars. Defaults to `true`. */
+  /** Shows participant avatars in the header, independently of message avatars. Defaults to `true`, and to `false` under the `assistant` preset. */
   showHeaderIdentity?: boolean | undefined;
   /** Offers the search within the conversation in the header; shows the header. */
   showSearch?: boolean | undefined;
-  /** Shows an AI settings button (the `settings` glyph) in the header, after the search; shows the header. */
+  /**
+   * Shows an AI settings button (the `settings` glyph) in the header, after the search, and adds
+   * the composer's `/settings` command, which runs it too; shows the header.
+   */
   onOpenSettings?: (() => void) | undefined;
   /** Shows a history button (the `history` glyph) in the header, after AI settings; shows the header. */
   onOpenHistory?: (() => void) | undefined;
@@ -189,6 +192,7 @@ function ChatSession(input: ChatProps) {
   const display = useMessageDisplay(props);
   const { sequence, renderItem, byId } = useSequence({ props, context, display }, state.expanded);
   const showHeader = hasHeader(props);
+  const commands = useChatCommands(props.composer?.commands, props.onOpenSettings);
   const {
     'aria-label': ariaLabel,
     'aria-labelledby': labelledBy,
@@ -234,6 +238,7 @@ function ChatSession(input: ChatProps) {
         byId={byId}
         options={{
           ...props.composer,
+          commands,
           conversationId: props.conversationId,
           getReference: props.getReference,
         }}
