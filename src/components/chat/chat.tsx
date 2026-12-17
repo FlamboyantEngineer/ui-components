@@ -16,6 +16,7 @@ import {
 import { TextMatchProvider } from '../text-match/text-match.js';
 import { ChatComposer } from './chat-composer.js';
 import { ChatHeader } from './chat-header.js';
+import { ChatHeaderButtons } from './chat-header-buttons.js';
 import { chatHooks as hooks } from './chat-hooks.js';
 import { type ChatMessageDisplayOptions, useMessageDisplay } from './chat-message-display.js';
 import {
@@ -107,6 +108,12 @@ export interface ChatProps
   showHeaderIdentity?: boolean | undefined;
   /** Offers the search within the conversation in the header; shows the header. */
   showSearch?: boolean | undefined;
+  /** Shows an AI settings button (the `settings` glyph) in the header, after the search; shows the header. */
+  onOpenSettings?: (() => void) | undefined;
+  /** Shows a history button (the `history` glyph) in the header, after AI settings; shows the header. */
+  onOpenHistory?: (() => void) | undefined;
+  /** Shows a New chat button (the `chat-bubble-left-plus` glyph) at the header's end; shows the header. */
+  onNewChat?: (() => void) | undefined;
   /**
    * A short note under the composer that stays with the conversation, such as how far to trust an
    * assistant's answers. The caller writes and translates it; without it nothing is drawn.
@@ -148,11 +155,20 @@ function ConversationHeader({
       status={status}
       actions={
         <>
-          {props.showSearch ? <ChatSearchToggle search={search} /> : null}
           {props.headerActions}
+          {props.showSearch ? <ChatSearchToggle search={search} /> : null}
+          <ChatHeaderButtons {...props} />
         </>
       }
     />
+  );
+}
+
+/** Whether anything puts the header up: a title, the host's controls or one of the header's buttons. */
+function hasHeader(props: ChatProps): boolean {
+  const { title, headerActions, showSearch, onOpenSettings, onOpenHistory, onNewChat } = props;
+  return Boolean(
+    title || headerActions || showSearch || onOpenSettings || onOpenHistory || onNewChat,
   );
 }
 
@@ -172,7 +188,7 @@ function ChatSession(input: ChatProps) {
   const context = useMessageContext(props, state, { participants, isAssistantChat });
   const display = useMessageDisplay(props);
   const { sequence, renderItem, byId } = useSequence({ props, context, display }, state.expanded);
-  const showHeader = Boolean(props.title || props.headerActions || props.showSearch);
+  const showHeader = hasHeader(props);
   const {
     'aria-label': ariaLabel,
     'aria-labelledby': labelledBy,

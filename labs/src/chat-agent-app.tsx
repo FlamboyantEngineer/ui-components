@@ -136,6 +136,8 @@ export interface AgentAppShared {
   allowed: readonly string[];
   onAllowedChange: (allowed: readonly string[]) => void;
   record: (line: string) => void;
+  /** Starts an empty conversation, as the list's New chat does. */
+  onNewChat: () => void;
 }
 
 interface AgentConversationProps {
@@ -172,6 +174,9 @@ export function AgentConversation({ sample, isOpen, shared, onSummary }: AgentCo
       conversationId={sample.id}
       title={title}
       showSearch
+      onOpenSettings={() => shared.record('AI settings')}
+      onOpenHistory={() => shared.record('history')}
+      onNewChat={shared.onNewChat}
       toolRenderers={{ get_weather: forecastRenderer }}
       renderPart={renderLabPart}
       disclaimer={labDisclaimer}

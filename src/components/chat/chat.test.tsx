@@ -515,6 +515,40 @@ describe('Chat', () => {
     expect(container.querySelector('.ui-chat-header')).toBeNull();
   });
 
+  it('UIC-CHAT-5.1 UIC-CHAT-5.4 orders the header buttons and reports each press', async () => {
+    const onOpenSettings = vi.fn();
+    const onOpenHistory = vi.fn();
+    const onNewChat = vi.fn();
+    const { container, user, rerenderWith } = renderChat({ onNewChat });
+    const actionNames = () =>
+      within(htmlElement(container.querySelector('.ui-chat-header__actions')))
+        .getAllByRole('button')
+        .map((button) => button.getAttribute('aria-label') ?? button.textContent);
+    expect(actionNames()).toEqual(['New chat']);
+    rerenderWith({
+      showSearch: true,
+      headerActions: <button type="button">Mute</button>,
+      onOpenSettings,
+      onOpenHistory,
+      onNewChat,
+    });
+    expect(actionNames()).toEqual([
+      'Mute',
+      'Search this conversation',
+      'AI settings',
+      'Chat history',
+      'New chat',
+    ]);
+    await user.click(screen.getByRole('button', { name: 'AI settings' }));
+    await user.click(screen.getByRole('button', { name: 'Chat history' }));
+    await user.click(screen.getByRole('button', { name: 'New chat' }));
+    expect(onOpenSettings).toHaveBeenCalledOnce();
+    expect(onOpenHistory).toHaveBeenCalledOnce();
+    expect(onNewChat).toHaveBeenCalledOnce();
+    expect(container.querySelector('.ui-chat__settings')).toHaveClass('ui-button');
+    expect(container.querySelector('.ui-chat__new-chat')).toHaveClass('ui-button');
+  });
+
   it('UIC-CHAT-2.1 hands every message menu the icons of its commands', async () => {
     const { user } = renderChat({ messageMenuIcons: { copy: null } });
     await user.pointer({ keys: '[MouseRight]', target: article('m3') });

@@ -451,7 +451,8 @@ test.describe('Chat lab', () => {
     await expect(reply.locator('.ui-attachment[data-kind="image"]')).toHaveCount(3);
     await expect(row('Two days in Lisbon')).not.toHaveAccessibleName(/Working/);
 
-    await assistant.getByRole('button', { name: 'New chat' }).click();
+    // The header's New chat, which ends the header (UIC-CHAT-5.4), opens one as the list's does.
+    await assistant.locator('.ui-chat-header').getByRole('button', { name: 'New chat' }).click();
     await assistant.getByRole('button', { name: 'Find a quiet beach' }).click();
     await expect(row('Find a quiet beach')).toBeVisible();
     await expect(assistant.locator('.ui-chat-header')).toContainText('Find a quiet beach');
@@ -943,6 +944,9 @@ test('UIC-CHAT-1.12 UIC-CHAT-2.2 keeps the header and composer available and cop
   await expect(stop).toBeVisible();
   const viewport = demo.locator('.ui-chat-transcript__log > .ui-scroll-region__viewport');
   await expect(viewport).toHaveAttribute('inert', '');
+  // The host's actions come before the search button (UIC-CHAT-5.1).
+  await page.keyboard.press('Tab');
+  await expect(demo.getByRole('button', { name: 'Search this conversation' })).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(stop).toBeFocused();
   await demo.getByRole('button', { name: 'Mute', exact: true }).click();
