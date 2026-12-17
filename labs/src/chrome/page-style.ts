@@ -12,28 +12,34 @@ body {
 #lab-index {
   padding: 16px 24px 48px;
 }
-/* The outline of the lab's sections (an aside after the lab root) stays at the page's start edge
-   under the sticky lab bar (--lab-chrome-height) on a wide page; following an entry scrolls its
+/* The outline of the lab's sections (an aside after the lab root) runs down the page's start edge
+   on a wide page and scrolls with the page, so content wider than the window never slides under it;
+   its list sticks under the sticky lab bar (--lab-chrome-height). Following an entry scrolls its
    section title to just under the bar. */
 [data-lab-outline] {
   display: none;
 }
 @media (min-width: 960px) {
-  [data-lab-outline] {
-    display: block;
-    position: fixed;
-    inset-block: var(--lab-chrome-height, 0px) 0;
-    inset-inline-start: 0;
-    box-sizing: border-box;
-    width: 248px;
-    padding: 16px 8px 16px 16px;
-    overflow: auto;
-    /* Above in-page stacking (up to 4) for content that overflows the page sideways, below overlays. */
-    z-index: 5;
-    background: var(--ref-canvas, Canvas);
+  body:has(> [data-lab-outline]) {
+    position: relative;
   }
   body:has(> [data-lab-outline]) > #lab-root {
     padding-inline-start: 272px;
+  }
+  [data-lab-outline] {
+    display: block;
+    position: absolute;
+    inset-block: var(--lab-chrome-height, 0px) 0;
+    inset-inline-start: 0;
+    width: 248px;
+  }
+  [data-lab-outline] > nav {
+    position: sticky;
+    top: var(--lab-chrome-height, 0px);
+    box-sizing: border-box;
+    max-height: calc(100vh - var(--lab-chrome-height, 0px));
+    padding: 16px 8px 16px 16px;
+    overflow: auto;
   }
 }
 #lab-root [data-lab-section] > h2 {

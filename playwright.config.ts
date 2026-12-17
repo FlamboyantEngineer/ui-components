@@ -28,7 +28,12 @@ export default defineConfig({
     reuseExistingServer: !process.env.CI,
   },
   projects: [
-    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+    // Wide enough that a lab's content keeps the 1232 px it had beside no outline: the section
+    // outline (UIC-LABS-2.6) takes 272 px of a page that is 960 px or wider.
+    {
+      name: 'chromium',
+      use: { ...devices['Desktop Chrome'], viewport: { width: 1528, height: 720 } },
+    },
     // Layout that leans on newer CSS also runs in WebKit.
     { name: 'webkit', use: { ...devices['Desktop Safari'] }, testMatch: /steps-narrow\.spec\.ts$/ },
     // Dock panel geometry leans on writing modes and pointer capture, and tree section rows on
