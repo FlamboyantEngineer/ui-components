@@ -26,6 +26,8 @@ const chat = {
   currentUserId: 'sam',
 };
 
+const header = () => document.querySelector('.ui-chat-header');
+
 describe('Chat presets', () => {
   it('UIC-CHAT-1.11 draws a standard chat without the controls and parts that drive an assistant', () => {
     const onStop = vi.fn();
@@ -61,7 +63,6 @@ describe('Chat presets', () => {
       expect(article(id).querySelector('.ui-chat-message__author')).toBeNull();
     }
     expect(article('r1').querySelector('.ui-chat-tool-call')).not.toBeNull();
-    const header = () => document.querySelector('.ui-chat-header');
     expect(header()?.querySelector('.ui-avatar')).toBeNull();
     rerenderWith({
       ...chat,
