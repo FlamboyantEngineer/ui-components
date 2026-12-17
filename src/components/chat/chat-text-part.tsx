@@ -52,7 +52,13 @@ function toPresentation(
   isInteractivePlace: boolean,
 ): MessageReferencePresentation | undefined {
   if (!presentation || !isInteractivePlace) return presentation;
-  const { href: _href, isExternal: _isExternal, preview: _preview, ...shown } = presentation;
+  const {
+    href: _href,
+    isExternal: _isExternal,
+    links: _links,
+    preview: _preview,
+    ...shown
+  } = presentation;
   return shown;
 }
 
