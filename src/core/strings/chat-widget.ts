@@ -5,6 +5,12 @@ import { defineStrings } from '../message-format.js';
 export interface ChatWidgetStrings {
   /** Names the button that opens the search within a conversation, and its find box. */
   chatSearch: string;
+  /** Names the header button that opens the host's AI settings. */
+  chatSettings: string;
+  /** Names the header button that opens the host's list of earlier conversations. */
+  chatHistory: string;
+  /** Names the header button that starts a new conversation. */
+  chatNew: string;
   /** Leads the banner above the composer while the reader writes a reply. */
   chatReplyingTo: string;
   /** Names the button that stops replying. */

@@ -324,7 +324,7 @@ Verification: `src/components/chat/chat-model.test.ts`, `src/components/chat/cha
 
 ### UIC-CHAT-5.1 - Header
 
-With a `title`, `headerActions` or `showSearch`, `Chat` shall start with a `ChatHeader` showing the title, the participants other than the reader, a line reading who is typing (the provider string `chatTyping`) or else the status text of the reply that streams (the latest message whose status is `streaming`, wherever it stands, so a message another participant or the host adds after it keeps the line), and as actions the search button (with `showSearch`) followed by `headerActions`.
+With a `title`, `headerActions`, `showSearch`, `onOpenSettings`, `onOpenHistory` or `onNewChat`, `Chat` shall start with a `ChatHeader` showing the title, the participants other than the reader, a line reading who is typing (the provider string `chatTyping`) or else the status text of the reply that streams (the latest message whose status is `streaming`, wherever it stands, so a message another participant or the host adds after it keeps the line), and as actions `headerActions`, then the search button (with `showSearch`), then the header buttons ([UIC-CHAT-5.4](#uic-chat-54---header-buttons)), so that, all present, they read from the right New chat, history, AI settings and search.
 
 Implementation: `src/components/chat/chat.tsx`
 Verification: `src/components/chat/chat.test.tsx`, `e2e/chat.spec.ts`
@@ -344,6 +344,13 @@ With `showSearch`, the header shall offer a search button (`ui-chat__search-togg
 
 Implementation: `src/components/chat/chat-search.tsx`, `src/components/chat/chat-model.ts`, `src/components/chat/chat.tsx`
 Verification: `src/components/chat/chat-search.test.tsx`, `src/components/chat/chat-model.test.ts`, `e2e/chat.spec.ts`
+
+### UIC-CHAT-5.4 - Header buttons
+
+Each of `onOpenSettings`, `onOpenHistory` and `onNewChat` shall show its own small icon button in the header after the search, in that order: AI settings (`ui-chat__settings`, the `settings` glyph, the provider string `chatSettings`), history (`ui-chat__history`, the `history` glyph, `chatHistory`) and New chat (`ui-chat__new-chat`, the `chat-bubble-left-plus` glyph, `chatNew`). Without its callback a button is not drawn. Pressing a button calls its callback; the host opens its settings or list of conversations, or starts a new conversation.
+
+Implementation: `src/components/chat/chat-header-buttons.tsx`, `src/components/chat/chat.tsx`
+Verification: `src/components/chat/chat.test.tsx`
 
 ## UIC-CHAT-6 - Attributes
 
@@ -1743,6 +1750,9 @@ Verification: `e2e/assistant-chat.spec.ts`
 | ------------------------------------------- | --------- | ---------------------------------------------------------------------------------------- |
 | `ui-chat`                                   | root      |                                                                                          | The conversation.                                                                  |
 | `ui-chat__search-toggle`                    | slot      |                                                                                          | The header's search button (also `ui-button`).                                     |
+| `ui-chat__settings`                         | slot      |                                                                                          | The header's AI settings button (also `ui-button`).                                |
+| `ui-chat__history`                          | slot      |                                                                                          | The header's history button (also `ui-button`).                                    |
+| `ui-chat__new-chat`                         | slot      |                                                                                          | The header's New chat button (also `ui-button`).                                   |
 | `ui-chat__search`                           | slot      |                                                                                          | The search bar under the header (also `ui-find-bar`).                              |
 | `ui-chat__transcript`                       | slot      |                                                                                          | The transcript (also `ui-chat-transcript`).                                        |
 | `ui-chat__typing`                           | slot      |                                                                                          | Who is typing (also `ui-chat-typing-indicator`).                                   |

@@ -2,6 +2,9 @@ import { createHooks } from '../../core/hooks.js';
 
 export const chatHooks = createHooks('chat', [
   'search-toggle',
+  'settings',
+  'history',
+  'new-chat',
   'search',
   'transcript',
   'status',
