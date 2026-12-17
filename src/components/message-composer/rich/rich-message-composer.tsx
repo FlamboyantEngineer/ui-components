@@ -50,13 +50,18 @@ export interface MessageComposerMention extends Pick<
   description?: string | undefined;
 }
 
-/** A command `/` can insert as a pill, for the host to act on when the message is sent. */
+/**
+ * A command `/` offers: a pill for the host to act on when the message is sent, or, with `onRun`,
+ * an action run at once.
+ */
 export interface MessageComposerCommand {
   id: string;
   /** The command's name, shown after `/`. */
   label: string;
   /** What the command does, shown beside it in the list. */
   description?: string | undefined;
+  /** Runs when the reader picks the command, which then removes the typed `/` and query instead of inserting a pill. */
+  onRun?: (() => void) | undefined;
 }
 
 export interface RichMessageComposerProps extends MessageComposerSharedProps {
@@ -86,7 +91,7 @@ export interface RichMessageComposerProps extends MessageComposerSharedProps {
   history?: readonly MessageComposerMessage[] | undefined;
   /** The people `@` mentions. */
   mentions?: readonly MessageComposerMention[] | undefined;
-  /** The commands `/` inserts. */
+  /** The commands `/` offers. */
   commands?: readonly MessageComposerCommand[] | undefined;
   /**
    * The host's own triggers, each a character that opens its vocabulary from a source answered at

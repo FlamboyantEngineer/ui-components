@@ -549,6 +549,39 @@ describe('Chat', () => {
     expect(container.querySelector('.ui-chat__new-chat')).toHaveClass('ui-button');
   });
 
+  it("UIC-CHAT-5.4 runs AI settings from the composer's /settings command and the + menu", async () => {
+    const onOpenSettings = vi.fn();
+    const onSend = vi.fn();
+    const summarize = { id: 'summarize', label: 'summarize' };
+    const { user, rerenderWith } = renderChat({
+      onSend,
+      onOpenSettings,
+      commands: [summarize],
+      showCommandMenu: true,
+    });
+    const box = screen.getByRole('textbox', { name: 'Message' });
+    await user.click(box);
+    await user.keyboard('/sett');
+    await screen.findByRole('option', { name: '/settings Open the AI settings' });
+    await user.keyboard('{Enter}');
+    expect(onOpenSettings).toHaveBeenCalledOnce();
+    expect(box.querySelector('.ui-message-composer__pill')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Add and more' }));
+    const menu = await screen.findByRole('menu');
+    expect(
+      within(menu)
+        .getAllByRole('menuitem')
+        .map((item) => item.textContent),
+    ).toEqual(['/summarize', '/settings Open the AI settings']);
+    await user.click(within(menu).getByRole('menuitem', { name: /settings/ }));
+    expect(onOpenSettings).toHaveBeenCalledTimes(2);
+    rerenderWith({ onSend, commands: [summarize] });
+    await user.click(screen.getByRole('textbox', { name: 'Message' }));
+    await user.keyboard('/');
+    const options = within(await screen.findByRole('listbox')).getAllByRole('option');
+    expect(options.map((option) => option.textContent)).toEqual(['/summarize']);
+  });
+
   it('UIC-CHAT-2.1 hands every message menu the icons of its commands', async () => {
     const { user } = renderChat({ messageMenuIcons: { copy: null } });
     await user.pointer({ keys: '[MouseRight]', target: article('m3') });

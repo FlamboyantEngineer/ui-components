@@ -111,6 +111,7 @@
   "toolCallDecision": "{decision, select, approved {Aprobado} always {Permitido siempre} other {{hasReason, select, true {Denegado: {reason}} other {Denegado}}}}",
   "chatSearch": "Buscar en esta conversación",
   "chatSettings": "Ajustes de IA",
+  "chatSettingsCommand": "Abrir los ajustes de IA",
   "chatHistory": "Historial de chats",
   "chatNew": "Nuevo chat",
   "chatReplyingTo": "Respondiendo a",

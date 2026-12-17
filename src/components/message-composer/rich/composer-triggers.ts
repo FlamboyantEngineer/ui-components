@@ -62,6 +62,8 @@ export interface RichCompletionItem {
   /** A built-in option's kind, which the list shows as its tag; a host entry has none. */
   kind?: 'mention' | 'command' | undefined;
   pill: PillAttributes;
+  /** Runs in place of inserting the pill: the typed trigger and query are removed. */
+  run?: (() => void) | undefined;
   /** The built-in mention it came from, which the list draws with its avatar. */
   source?: unknown;
 }

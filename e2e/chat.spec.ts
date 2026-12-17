@@ -1049,4 +1049,30 @@ test.describe('Chat lab: presets', () => {
     expect((await footer.boundingBox())?.height).toBe(before?.height);
     await lab.expectAccessible('[data-lab-section="Presets"]');
   });
+
+  test('UIC-CHAT-1.11 UIC-CHAT-5.4 heads the assistant chat with its buttons only, and /settings opens the AI settings', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('chat');
+    const assistant = page.locator('[data-lab-demo="preset-assistant"]');
+    const header = assistant.locator('.ui-chat-header');
+    await expect(header.locator('.ui-avatar, .ui-chat-header__title')).toHaveCount(0);
+    const names = await header
+      .locator('.ui-chat-header__actions')
+      .getByRole('button')
+      .evaluateAll((buttons) => buttons.map((button) => button.getAttribute('aria-label')));
+    expect(names).toEqual(['Search this conversation', 'AI settings', 'Chat history', 'New chat']);
+    const log = assistant.locator('[data-lab-output="preset-assistant-log"]');
+    await header.getByRole('button', { name: 'AI settings' }).click();
+    await expect(log).toHaveText('AI settings');
+    const box = assistant.getByRole('textbox', { name: 'Message' });
+    await box.click();
+    await page.keyboard.type('/sett');
+    await expect(page.getByRole('option', { name: /settings/ })).toBeVisible();
+    await page.keyboard.press('Enter');
+    await expect(log).toHaveText('AI settings · AI settings');
+    await expect(box).toHaveText('');
+    await expect(box).toBeFocused();
+  });
 });
