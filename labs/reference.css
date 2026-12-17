@@ -142,6 +142,7 @@
 @import url('reference/segmented-choice.css') layer(ui-reference);
 @import url('reference/select-field.css') layer(ui-reference);
 @import url('reference/separator.css') layer(ui-reference);
+@import url('reference/settings-dialog.css') layer(ui-reference);
 @import url('reference/shortcut.css') layer(ui-reference);
 @import url('reference/signature-pad.css') layer(ui-reference);
 @import url('reference/skeleton.css') layer(ui-reference);
