@@ -15,7 +15,8 @@ test.describe('Chat mentions from outside', () => {
     await box(page).click();
     await page.keyboard.type('Can  check it?');
     // The caret goes back between the two spaces, then focus leaves for the directory.
-    for (let step = 0; step < ' check it?'.length; step += 1) await page.keyboard.press('ArrowLeft');
+    for (let step = 0; step < ' check it?'.length; step += 1)
+      await page.keyboard.press('ArrowLeft');
     await demo(page).getByText('Ada Lee', { exact: true }).click();
     await demo(page).getByText('Zoë Ångström', { exact: true }).click();
     await demo(page).getByRole('button', { name: 'Mention', exact: true }).click();
