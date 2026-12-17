@@ -11,12 +11,15 @@ import { isTokenKind, type MessageComposerToken, tokenTriggers } from '../compos
  */
 export type PillAttributes = Pick<
   MessageComposerToken,
-  'kind' | 'id' | 'label' | 'recordType' | 'trigger'
+  'kind' | 'id' | 'label' | 'recordType' | 'trigger' | 'bare'
 > & { text?: string | undefined };
 
-/** A pill's raw text: its own, or its trigger character and label (`@Maria Santos`); a reference's label. */
-export function toPillText({ kind, label, text }: PillAttributes): string {
-  return text || `${tokenTriggers[kind]}${label}`;
+/**
+ * A pill's raw text: its own, or its trigger character and label (`@Maria Santos`); a reference's
+ * label, and a bare token's.
+ */
+export function toPillText({ kind, label, text, bare }: PillAttributes): string {
+  return text || (bare ? label : `${tokenTriggers[kind]}${label}`);
 }
 
 /** A pill node's attributes, read as the schema stores them; a missing or wrong one takes its default. */
@@ -27,15 +30,20 @@ export function readPillAttributes({ attrs }: Node): PillAttributes {
     label: typeof attrs.label === 'string' ? attrs.label : '',
     recordType: typeof attrs.recordType === 'string' ? attrs.recordType : undefined,
     trigger: typeof attrs.trigger === 'string' ? attrs.trigger : undefined,
+    bare: attrs.bare === true ? true : undefined,
     text: typeof attrs.text === 'string' ? attrs.text : undefined,
   };
 }
 
-/** A pill's token without its range: `recordType` and `trigger` only when the pill has them. */
-export function toPillToken({ kind, id, label, recordType, trigger }: PillAttributes) {
+/**
+ * A pill's token without its range: `recordType`, `trigger` and `bare` only when the pill has
+ * them.
+ */
+export function toPillToken({ kind, id, label, recordType, trigger, bare }: PillAttributes) {
   const token: PillAttributes = { kind, id, label };
   if (recordType !== undefined) token.recordType = recordType;
   if (trigger !== undefined) token.trigger = trigger;
+  if (bare) token.bare = true;
   return token;
 }
 
@@ -56,6 +64,7 @@ const pill: NodeSpec = {
     label: { default: '' },
     recordType: { default: undefined },
     trigger: { default: undefined },
+    bare: { default: undefined },
     text: { default: undefined },
   },
   leafText: getPillText,

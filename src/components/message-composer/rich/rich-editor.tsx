@@ -30,8 +30,8 @@ import type { RichMessageComposerProps } from './rich-message-composer.js';
 export interface RichEditorHandle {
   insertText: (text: string) => void;
   insertPill: (pill: PillAttributes) => void;
-  /** Adds a pill at the caret, or after the selection, as its own undo step. */
-  addPill: (pill: PillAttributes) => void;
+  /** Adds pills at the caret, or after the selection, as one undo step of its own. */
+  addPills: (pills: readonly PillAttributes[]) => void;
   focus: () => void;
   /** Reads or edits through the mounted editor's view. */
   withView: <T>(run: (view: EditorView) => T) => T;

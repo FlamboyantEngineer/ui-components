@@ -15,6 +15,7 @@ export type {
   MessageComposerRange,
   MessageComposerRefusal,
   MessageComposerSuggestion,
+  MessageComposerTokenInput,
   MessageComposerTrigger,
   MessageComposerTriggerContext,
   RichMessageComposerProps,

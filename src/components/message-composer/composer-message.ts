@@ -25,6 +25,11 @@ export interface MessageComposerToken {
   recordType?: string | undefined;
   /** The `id` of the host trigger whose vocabulary a `trigger` token came from. */
   trigger?: string | undefined;
+  /**
+   * The token's text is its label alone, without its trigger character: a mention of an element
+   * by its path (`sheet:C4:pin2`) rather than `@sheet:C4:pin2`.
+   */
+  bare?: boolean | undefined;
 }
 
 /** A composed message: Markdown text, and the pills in it as token ranges. */
@@ -96,7 +101,8 @@ function isToken(value: unknown): value is MessageComposerToken {
     (!('recordType' in value) ||
       value.recordType === undefined ||
       typeof value.recordType === 'string') &&
-    (!('trigger' in value) || value.trigger === undefined || typeof value.trigger === 'string')
+    (!('trigger' in value) || value.trigger === undefined || typeof value.trigger === 'string') &&
+    (!('bare' in value) || value.bare === undefined || typeof value.bare === 'boolean')
   );
 }
 
@@ -122,7 +128,8 @@ function isSameToken(a: MessageComposerToken, b: MessageComposerToken): boolean 
     a.id === b.id &&
     a.label === b.label &&
     a.recordType === b.recordType &&
-    a.trigger === b.trigger
+    a.trigger === b.trigger &&
+    Boolean(a.bare) === Boolean(b.bare)
   );
 }
 
