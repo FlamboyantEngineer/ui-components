@@ -35,8 +35,8 @@ import { type ComposerKeyActions, runComposerKey } from '../composer-keys.js';
 import { toComposerLabelling } from '../use-message-composer.js';
 import {
   findAdjacentPill,
-  insertPillAtCaret,
   insertPillAtSelection,
+  insertPillsAtCaret,
   isInCode,
   syncSelectionFromDom,
 } from './composer-commands.js';
@@ -77,8 +77,8 @@ function useEditorHandle(handleRef: RefObject<RichEditorHandle | null>) {
   const insertPill = useEditorEventCallback((view, pill: PillAttributes) =>
     insertPillAtSelection(view, pill),
   );
-  const addPill = useEditorEventCallback((view, pill: PillAttributes) =>
-    insertPillAtCaret(view, pill),
+  const addPills = useEditorEventCallback((view, pills: readonly PillAttributes[]) =>
+    insertPillsAtCaret(view, pills),
   );
   const focus = useEditorEventCallback((view) => view.focus());
   // oxlint-disable-next-line quality/no-unknown-returns -- withView hands back whatever the host's callback returns, as RichEditorHandle names it
@@ -87,7 +87,7 @@ function useEditorHandle(handleRef: RefObject<RichEditorHandle | null>) {
     handleRef.current = {
       insertText,
       insertPill,
-      addPill,
+      addPills,
       focus,
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- withView runs its callback with this editor's view, which the handle type names
       withView: withView as RichEditorHandle['withView'],
@@ -95,7 +95,7 @@ function useEditorHandle(handleRef: RefObject<RichEditorHandle | null>) {
     return () => {
       handleRef.current = null;
     };
-  }, [handleRef, insertText, insertPill, addPill, focus, withView]);
+  }, [handleRef, insertText, insertPill, addPills, focus, withView]);
 }
 
 /**

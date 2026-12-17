@@ -75,6 +75,15 @@ export interface ChatComposerHandle {
     token: Omit<ChatTextToken, 'start' | 'end'>,
     options?: ChatComposerInsertOptions,
   ) => ChatComposerInsertResult;
+  /**
+   * Adds several tokens where `insertToken` adds one, in order, each its own pill followed by a
+   * space, as one undo step, such as people picked in a directory; then focuses the composer with
+   * the caret after the last. Nothing is inserted when the chat refuses.
+   */
+  insertTokens: (
+    tokens: readonly Omit<ChatTextToken, 'start' | 'end'>[],
+    options?: ChatComposerInsertOptions,
+  ) => ChatComposerInsertResult;
   /** The shown conversation's draft as it is now. */
   getDraft: () => ChatDraft;
   /**
@@ -174,15 +183,19 @@ export function useChatComposerHandle(options: ChatComposerHandleOptions) {
       const composer = reach(insert);
       return typeof composer === 'string' ? composer : run(composer);
     };
+    const insertTokens = (
+      tokens: readonly Omit<ChatTextToken, 'start' | 'end'>[],
+      insert: ChatComposerInsertOptions | undefined,
+    ): ChatComposerInsertResult => {
+      const composer = reach(insert);
+      if (typeof composer === 'string') return composer;
+      const result = composer.insertTokens(toComposerTokens(tokens));
+      if (result === 'inserted' && tokens.length > 0) latest.current.focusComposer();
+      return result;
+    };
     return {
-      insertToken: (token, insert) => {
-        const composer = reach(insert);
-        if (typeof composer === 'string') return composer;
-        const [pill = token] = toComposerTokens([token]);
-        const result = composer.insertToken(pill);
-        if (result === 'inserted') latest.current.focusComposer();
-        return result;
-      },
+      insertToken: (token, insert) => insertTokens([token], insert),
+      insertTokens,
       getDraft: () => readChatDraft(composerRef.current, latest.current.conversationId),
       getSelection: (insert) => {
         const composer = reach(insert);

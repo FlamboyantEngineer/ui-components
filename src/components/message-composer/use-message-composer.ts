@@ -74,8 +74,8 @@ function useCaretInsertion(
   };
   return {
     insertText,
-    insertPill(pill: Pick<MessageComposerToken, 'kind' | 'label'>) {
-      insertText(`${tokenTriggers[pill.kind]}${pill.label} `);
+    insertPill(pill: Pick<MessageComposerToken, 'kind' | 'label' | 'bare'>) {
+      insertText(`${pill.bare ? '' : tokenTriggers[pill.kind]}${pill.label} `);
     },
     focusInput() {
       const area = inputRef.current;

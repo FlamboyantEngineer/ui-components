@@ -36,6 +36,7 @@ export type {
   MessageComposerHandle,
   MessageComposerInsertResult,
   MessageComposerRefusal,
+  MessageComposerTokenInput,
 } from './use-composer-handle.js';
 
 /** A person `@` can mention: shown with their avatar in the list, then as a pill. */
