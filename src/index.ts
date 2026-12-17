@@ -140,6 +140,7 @@ export * from './components/segmented-bar/index.js';
 export * from './components/segmented-choice/index.js';
 export * from './components/select-field/index.js';
 export * from './components/separator/index.js';
+export * from './components/settings-dialog/index.js';
 export * from './components/shortcut/index.js';
 export * from './components/signature-pad/index.js';
 export * from './components/skeleton/index.js';

@@ -1,0 +1,163 @@
+import { render, screen, waitFor, within } from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
+import { useState } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
+import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { testSections, type TestValues, testValues } from '../../../test/settings-fixtures.js';
+import { SettingsView, type SettingsViewProps } from './settings-view.js';
+
+function View(props: Partial<SettingsViewProps<TestValues>>) {
+  const [values, setValues] = useState(testValues);
+  return (
+    <SettingsView sections={testSections} values={values} onValuesChange={setValues} {...props} />
+  );
+}
+
+function viewRoot() {
+  return htmlElement(document.querySelector('.ui-settings-view'));
+}
+
+function treeRow(name: string) {
+  return screen.getByRole('row', { name });
+}
+
+const original = Element.prototype.scrollIntoView;
+
+beforeEach(() => {
+  Element.prototype.scrollIntoView = vi.fn();
+});
+
+afterEach(() => {
+  Element.prototype.scrollIntoView = original;
+});
+
+describe('SettingsView', () => {
+  it('UIC-SETTINGS-DIALOG-1.1 UIC-SETTINGS-DIALOG-5.2 draws the search box, the section tree and the page', () => {
+    const { container } = render(
+      <View className="host" id="prefs" data-testid="prefs" aria-label="Preferences" />,
+    );
+    const view = screen.getByRole('region', { name: 'Preferences' });
+    expect(view).toHaveClass('ui-settings-view', 'host');
+    expect(view).toHaveAttribute('id', 'prefs');
+    expect(view).toHaveAttribute('data-testid', 'prefs');
+    expect(view).toHaveAttribute('data-state', 'page');
+    expect(screen.getByRole('searchbox', { name: 'Search settings' })).toBeInTheDocument();
+    const nav = screen.getByRole('navigation', { name: 'Preferences' });
+    const tree = within(nav).getByRole('treegrid', { name: 'Preferences' });
+    expect(tree).toHaveClass('ui-settings-view__tree');
+    expect(within(tree).getByText('Device').closest('.ui-tree__section-header')).not.toBeNull();
+    expectHooksMatchSpec(container, 'SETTINGS-DIALOG', {
+      slots: [
+        'ui-settings-view__layout',
+        'ui-settings-view__search',
+        'ui-settings-view__nav',
+        'ui-settings-view__tree',
+        'ui-settings-view__page',
+        'ui-settings-view__page-header',
+        'ui-settings-view__back',
+        'ui-settings-view__page-title',
+        'ui-settings-view__page-description',
+        'ui-settings-view__page-body',
+      ],
+      callerAttributes: ['data-testid', 'data-setting'],
+    });
+  });
+
+  it('UIC-SETTINGS-DIALOG-1.1 is named by the provider without a name of its own', () => {
+    render(<View />);
+    expect(screen.getByRole('region', { name: 'Settings' })).toBe(viewRoot());
+  });
+
+  it('UIC-SETTINGS-DIALOG-1.2 opens the first page, then the page of an activated row', async () => {
+    const user = userEvent.setup();
+    const onCurrentKeyChange = vi.fn();
+    render(<View onCurrentKeyChange={onCurrentKeyChange} />);
+    expect(screen.getByRole('heading', { name: 'Network' })).toBeInTheDocument();
+    expect(treeRow('Network')).toHaveAttribute('aria-current');
+
+    await user.click(treeRow('About'));
+    expect(screen.getByRole('heading', { name: 'About' })).toBeInTheDocument();
+    expect(onCurrentKeyChange).toHaveBeenLastCalledWith('about');
+    expect(treeRow('About')).toHaveAttribute('aria-current');
+  });
+
+  it('UIC-SETTINGS-DIALOG-1.2 opens the first descendant page of a section without one', async () => {
+    const user = userEvent.setup();
+    const onCurrentKeyChange = vi.fn();
+    render(<View onCurrentKeyChange={onCurrentKeyChange} />);
+    await user.click(within(treeRow('Display')).getByText('Display'));
+    expect(screen.getByRole('heading', { name: 'Motion' })).toBeInTheDocument();
+    expect(onCurrentKeyChange).toHaveBeenLastCalledWith('motion');
+    expect(treeRow('Motion')).toHaveAttribute('aria-current');
+  });
+
+  it('UIC-SETTINGS-DIALOG-1.2 follows a controlled current section', () => {
+    const { rerender } = render(<View currentKey="about" />);
+    expect(screen.getByRole('heading', { name: 'About' })).toBeInTheDocument();
+    rerender(<View currentKey="motion" />);
+    expect(screen.getByRole('heading', { name: 'Motion' })).toBeInTheDocument();
+  });
+
+  it('UIC-SETTINGS-DIALOG-2.2 lists matching settings of every page with live controls', async () => {
+    const user = userEvent.setup();
+    const onValuesChange = vi.fn();
+    render(
+      <SettingsView sections={testSections} values={testValues} onValuesChange={onValuesChange} />,
+    );
+    await user.type(screen.getByRole('searchbox', { name: 'Search settings' }), 'reduce');
+    expect(viewRoot()).toHaveAttribute('data-state', 'results');
+    expect(viewRoot()).toHaveAttribute('data-pane', 'page');
+    const results = screen.getByRole('group', { name: 'Search results' });
+    expect(results).toHaveClass('ui-settings-view__results');
+    expect(within(results).getByRole('group', { name: 'Display › Motion' })).toBeInTheDocument();
+    expect(within(results).getByText('Reduce', { selector: 'mark' })).toBeInTheDocument();
+    await user.click(within(results).getByRole('checkbox', { name: 'Reduce motion' }));
+    expect(onValuesChange).toHaveBeenCalledWith({ ...testValues, motion: true }, 'motion');
+    const tree = screen.getByRole('treegrid', { name: 'Settings' });
+    expect(within(tree).queryByRole('row', { name: 'Network' })).not.toBeInTheDocument();
+    expect(within(tree).getByRole('row', { name: 'Motion' })).toBeInTheDocument();
+  });
+
+  it('UIC-SETTINGS-DIALOG-2.2 empties the query when a tree row opens its page', async () => {
+    const user = userEvent.setup();
+    const onQueryChange = vi.fn();
+    render(<View defaultQuery="reduce" onQueryChange={onQueryChange} />);
+    await user.click(treeRow('Motion'));
+    expect(onQueryChange).toHaveBeenLastCalledWith('');
+    expect(viewRoot()).toHaveAttribute('data-state', 'page');
+    expect(screen.getByRole('heading', { name: 'Motion' })).toBeInTheDocument();
+  });
+
+  it('UIC-SETTINGS-DIALOG-2.2 says nothing matches and clears the query from the notice', async () => {
+    const user = userEvent.setup();
+    render(<View defaultQuery="quince" />);
+    expect(viewRoot()).toHaveAttribute('data-state', 'no-results');
+    expect(screen.queryByRole('treegrid')).not.toBeInTheDocument();
+    const notice = screen.getByRole('status');
+    expect(notice).toHaveTextContent('No settings match “quince”.');
+    await user.click(within(notice).getByRole('button', { name: 'Clear search' }));
+    const input = screen.getByRole('searchbox', { name: 'Search settings' });
+    expect(input).toHaveValue('');
+    expect(input).toHaveFocus();
+    expect(viewRoot()).toHaveAttribute('data-state', 'page');
+  });
+
+  it('UIC-SETTINGS-DIALOG-2.2 shows the caller notice for a query nothing matches', () => {
+    render(<View defaultQuery="quince" emptyState="Try another word" />);
+    expect(htmlElement(document.querySelector('.ui-settings-view__empty'))).toHaveTextContent(
+      'Try another word',
+    );
+  });
+
+  it('UIC-SETTINGS-DIALOG-5.1 shows the page after a row is activated and returns with Back', async () => {
+    const user = userEvent.setup();
+    render(<View />);
+    expect(viewRoot()).toHaveAttribute('data-pane', 'nav');
+    await user.click(treeRow('About'));
+    expect(viewRoot()).toHaveAttribute('data-pane', 'page');
+    await user.click(screen.getByRole('button', { name: 'Back' }));
+    expect(viewRoot()).toHaveAttribute('data-pane', 'nav');
+    await waitFor(() => expect(treeRow('About')).toHaveFocus());
+  });
+});

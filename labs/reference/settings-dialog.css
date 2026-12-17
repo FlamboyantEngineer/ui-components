@@ -1,0 +1,182 @@
+/* Settings Dialog: a search box and a tree of sections beside the page of label and control rows. */
+
+/* The view takes its width from its box (a size container): from 560 pixels the search box and the
+   tree share a column beside the page; below it one part shows at a time, as `data-pane` names. */
+.ui-settings-view {
+  container: ui-settings-view / inline-size;
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  font-size: var(--ref-font-size-md);
+}
+
+.ui-settings-view__layout {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    'search'
+    'part';
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+}
+
+.ui-settings-view__search {
+  grid-area: search;
+  width: auto;
+  padding: 12px 12px 8px;
+}
+
+.ui-settings-view__nav,
+.ui-settings-view__page {
+  grid-area: part;
+  min-height: 0;
+  overflow: auto;
+}
+
+.ui-settings-view__nav {
+  padding: 0 8px 12px;
+}
+
+.ui-settings-view[data-pane='page'] .ui-settings-view__nav,
+.ui-settings-view[data-pane='nav'] .ui-settings-view__page {
+  display: none;
+}
+
+.ui-settings-view__page {
+  padding: 4px 20px 20px;
+}
+
+.ui-settings-view__tree {
+  min-width: 0;
+}
+
+@container ui-settings-view (width >= 35rem) {
+  .ui-settings-view__layout {
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-columns: 15rem minmax(0, 1fr);
+    grid-template-areas:
+      'search page'
+      'nav page';
+  }
+
+  .ui-settings-view__nav {
+    grid-area: nav;
+  }
+
+  .ui-settings-view__page {
+    grid-area: page;
+    border-inline-start: 1px solid var(--ref-border);
+  }
+
+  .ui-settings-view[data-pane] :is(.ui-settings-view__nav, .ui-settings-view__page) {
+    display: block;
+  }
+
+  .ui-settings-view__back {
+    display: none;
+  }
+}
+
+.ui-settings-view__page-header {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 12px 0 8px;
+}
+
+.ui-settings-view__page-title {
+  margin: 0;
+  font-size: var(--ref-font-size-lg);
+  font-weight: var(--ref-font-weight-strong);
+}
+
+.ui-settings-view__page-description {
+  margin: 0;
+  color: var(--ref-muted);
+  font-size: var(--ref-font-size-sm);
+}
+
+.ui-settings-view__empty {
+  padding-top: 24px;
+}
+
+/* Rows: the label and its description on the left, the control at the end, a hairline between. */
+
+.ui-settings-view__page-body,
+.ui-settings-view__results .ui-property-scope,
+.ui-settings-view .ui-property-group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 16px;
+}
+
+.ui-settings-view .ui-property-row {
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  grid-template-rows: auto auto;
+  row-gap: 2px;
+  padding-block: 12px;
+  border-bottom: 1px solid var(--ref-border);
+}
+
+.ui-settings-view .ui-property-row:last-child {
+  border-bottom: 0;
+}
+
+.ui-settings-view .ui-property-row__label {
+  grid-row: 1;
+  grid-column: 1;
+  color: var(--ref-text);
+}
+
+.ui-settings-view .ui-property-row__description {
+  grid-row: 2;
+  grid-column: 1;
+  padding-bottom: 0;
+}
+
+.ui-settings-view .ui-property-row__control {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  justify-content: flex-end;
+}
+
+.ui-settings-view .ui-property-row[data-wide] .ui-property-row__control {
+  grid-row: 3;
+  grid-column: 1 / -1;
+  justify-content: stretch;
+  padding-top: 8px;
+}
+
+.ui-settings-view .ui-property-group {
+  grid-column: 1 / -1;
+  margin-top: 20px;
+}
+
+.ui-settings-view__page-body > :not(.ui-property-row, .ui-property-group) {
+  grid-column: 1 / -1;
+}
+
+.ui-settings-view .ui-property-group__heading {
+  margin: 0;
+  padding: 0 0 4px;
+  border-bottom: 0;
+  color: var(--ref-text);
+  font-size: var(--ref-font-size-md);
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.ui-settings-dialog .ui-dialog__panel {
+  height: min(40rem, 85vh);
+}
+
+.ui-settings-dialog .ui-dialog__body {
+  display: flex;
+  padding: 0;
+  overflow: hidden;
+}
