@@ -138,10 +138,10 @@ function useCurrentSection(headings: readonly OutlineHeading[]) {
 /**
  * The lab's sections as an outline beside its content (`content`, the lab root): following an
  * entry scrolls its section under the lab bar, and the entry of the section being read is marked.
- * It is drawn in an `<aside>` after the lab root, so the lab root keeps its own children. A lab
+ * It is drawn into `host`, a container just before the lab root, so the lab root keeps its own children. A lab
  * with fewer than two sections shows none.
  */
-export function LabOutline({ content }: { content: HTMLElement }) {
+export function LabOutline({ content, host }: { content: HTMLElement; host: HTMLElement }) {
   const headings = useLabSections(content);
   const { current, onCurrentKeyChange } = useCurrentSection(headings);
   if (headings.length < 2) return null;
@@ -154,6 +154,6 @@ export function LabOutline({ content }: { content: HTMLElement }) {
         onCurrentKeyChange={onCurrentKeyChange}
       />
     </aside>,
-    content.ownerDocument.body,
+    host,
   );
 }

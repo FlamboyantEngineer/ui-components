@@ -12,31 +12,28 @@ body {
 #lab-index {
   padding: 16px 24px 48px;
 }
-/* The outline of the lab's sections (an aside after the lab root) runs down the page's start edge
-   on a wide page and scrolls with the page, so content wider than the window never slides under it;
-   its list sticks under the sticky lab bar (--lab-chrome-height). Following an entry scrolls its
-   section title to just under the bar. */
+/* The outline of the lab's sections floats at the page's start edge on a wide page, before the
+   lab root, and scrolls with the page, so content wider than the window never slides under it and
+   nothing else on the page is positioned differently; it sticks under the sticky lab bar
+   (--lab-chrome-height). Following an entry scrolls its section title to just under the bar. */
+/* No box of its own, so the outline sticks within the whole page rather than an empty container. */
+#lab-outline {
+  display: contents;
+}
 [data-lab-outline] {
   display: none;
 }
 @media (min-width: 960px) {
-  body:has(> [data-lab-outline]) {
-    position: relative;
-  }
-  body:has(> [data-lab-outline]) > #lab-root {
+  #lab-outline:has(> [data-lab-outline]) + #lab-root {
     padding-inline-start: 272px;
   }
   [data-lab-outline] {
     display: block;
-    position: absolute;
-    inset-block: var(--lab-chrome-height, 0px) 0;
-    inset-inline-start: 0;
-    width: 248px;
-  }
-  [data-lab-outline] > nav {
+    float: inline-start;
     position: sticky;
     top: var(--lab-chrome-height, 0px);
     box-sizing: border-box;
+    width: 248px;
     max-height: calc(100vh - var(--lab-chrome-height, 0px));
     padding: 16px 8px 16px 16px;
     overflow: auto;

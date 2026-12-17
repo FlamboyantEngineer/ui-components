@@ -65,6 +65,14 @@ function Ready({ children }: { children: ReactNode }) {
   return children;
 }
 
+/** The container the section outline is drawn into, just before the lab root. */
+function outlineHost(root: HTMLElement): HTMLElement {
+  const host = root.ownerDocument.createElement('div');
+  host.id = 'lab-outline';
+  root.before(host);
+  return host;
+}
+
 /** Applies the stylesheet and theme, mounts the chrome, and renders the lab content into #lab-root. */
 export function mountLab(content: ReactNode, options: MountLabOptions = {}): void {
   mountBar(false);
@@ -79,7 +87,7 @@ export function mountLab(content: ReactNode, options: MountLabOptions = {}): voi
           <h1>{readPageTitle()}</h1>
           {description ? <p>{description}</p> : null}
           {content}
-          <LabOutline content={root} />
+          <LabOutline content={root} host={outlineHost(root)} />
         </Ready>
       </UiProvider>
     </StrictMode>,
