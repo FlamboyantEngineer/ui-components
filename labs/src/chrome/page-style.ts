@@ -12,6 +12,36 @@ body {
 #lab-index {
   padding: 16px 24px 48px;
 }
+/* The outline of the lab's sections floats at the page's start edge on a wide page, before the
+   lab root, and scrolls with the page, so content wider than the window never slides under it and
+   nothing else on the page is positioned differently; it sticks under the sticky lab bar
+   (--lab-chrome-height). Following an entry scrolls its section title to just under the bar. */
+/* No box of its own, so the outline sticks within the whole page rather than an empty container. */
+#lab-outline {
+  display: contents;
+}
+[data-lab-outline] {
+  display: none;
+}
+@media (min-width: 960px) {
+  #lab-outline:has(> [data-lab-outline]) + #lab-root {
+    padding-inline-start: 272px;
+  }
+  [data-lab-outline] {
+    display: block;
+    float: inline-start;
+    position: sticky;
+    top: var(--lab-chrome-height, 0px);
+    box-sizing: border-box;
+    width: 248px;
+    max-height: calc(100vh - var(--lab-chrome-height, 0px));
+    padding: 16px 8px 16px 16px;
+    overflow: auto;
+  }
+}
+#lab-root [data-lab-section] > h2 {
+  scroll-margin-top: calc(var(--lab-chrome-height, 0px) + 8px);
+}
 #lab-root table[data-lab-matrix] {
   border-collapse: collapse;
 }

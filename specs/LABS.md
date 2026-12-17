@@ -136,6 +136,13 @@ Every lab page and the index shall apply the stylesheet and theme from a classic
 Implementation: `labs/src/chrome/boot.ts`, `src/labs/lab-settings.ts`, `scripts/lib/labs.mjs`, `scripts/build-labs.mjs`
 Verification: `e2e/lab-harness.spec.ts`, `src/labs/lab-settings.test.ts`, `src/labs/lab-bar.test.tsx`
 
+### UIC-LABS-2.6 - Section outline
+
+Every lab page with two or more sections (`LabSection`) shall show an [outline](OUTLINE.md) of them, a navigation landmark named "Lab sections", at the start edge of the page, beside the lab's content, when the page is at least 960 pixels wide; it is drawn in an `<aside>` floating in a container (`#lab-outline`) just before the lab root, so the lab root keeps its children and nothing else on the page is positioned differently, and it scrolls with the page, so content wider than the window never slides under it. The Chromium browser tests run 1528 pixels wide, so a lab's content keeps the 1232 pixels it had before the outline. It lists each section's title in page order, a section inside another nested under it, and follows the sections as the lab adds, removes or retitles them. It stays in view under the sticky lab bar as the page scrolls. Following an entry scrolls its section's title to just under the bar and marks that entry current until the reader scrolls on; otherwise the entry of the last section whose title has reached the bar is current, and the last section's once the page is scrolled to its end. A narrower page and a lab with fewer than two sections show no outline, so the content keeps the page's full width.
+
+Implementation: `labs/src/chrome/lab-outline.tsx`, `labs/src/chrome/mount.tsx`, `labs/src/chrome/page-style.ts`, `playwright.config.ts`
+Verification: `e2e/lab-harness.spec.ts`
+
 ## UIC-LABS-3 - Content
 
 ### UIC-LABS-3.1 - Reference stylesheet

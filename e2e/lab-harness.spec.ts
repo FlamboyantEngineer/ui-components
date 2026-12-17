@@ -294,6 +294,58 @@ test.describe('lab harness', () => {
     await expect(page.locator('html')).toHaveAttribute('data-lab-stylesheet-state', 'none');
   });
 
+  test('UIC-LABS-2.6 outlines the sections beside the content and jumps to the one followed', async ({
+    page,
+    lab,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await lab.open('button', { stylesheet: 'reference' });
+    const outline = page.getByRole('navigation', { name: 'Lab sections' });
+    const titles = await page.locator('[data-lab-section] > h2').allTextContents();
+    expect(titles.length).toBeGreaterThan(2);
+    await expect(outline.getByRole('link')).toHaveText(titles);
+    await expect(outline.getByRole('link', { name: titles[0], exact: true })).toHaveAttribute(
+      'aria-current',
+      'location',
+    );
+    const content = page.locator('#lab-root > h1');
+    const outlineBox = await outline.boundingBox();
+    const contentBox = await content.boundingBox();
+    expect(outlineBox && contentBox && outlineBox.x + outlineBox.width).toBeLessThanOrEqual(
+      contentBox?.x ?? 0,
+    );
+
+    const target = titles[2] ?? '';
+    await outline.getByRole('link', { name: target, exact: true }).click();
+    const title = page.getByRole('heading', { level: 2, name: target, exact: true });
+    const barBottom = async () =>
+      (await page.locator('#lab-chrome').boundingBox())?.height ?? Number.NaN;
+    await expect
+      .poll(async () => (await title.boundingBox())?.y ?? Number.NaN)
+      .toBeCloseTo((await barBottom()) + 8, 0);
+    await expect(outline.getByRole('link', { name: target, exact: true })).toHaveAttribute(
+      'aria-current',
+      'location',
+    );
+    await expect(outline).toBeInViewport();
+
+    await page.mouse.move(contentBox?.x ?? 0, 400);
+    await page.mouse.wheel(0, -100_000);
+    await expect(outline.getByRole('link', { name: titles[0], exact: true })).toHaveAttribute(
+      'aria-current',
+      'location',
+    );
+
+    await page.setViewportSize({ width: 800, height: 720 });
+    await expect(outline).toBeHidden();
+  });
+
+  test('UIC-LABS-2.6 shows no outline for a lab with one section', async ({ page, lab }) => {
+    await lab.open('marker', { stylesheet: 'reference' });
+    await expect(page.locator('[data-lab-section]')).toHaveCount(1);
+    await expect(page.getByRole('navigation', { name: 'Lab sections' })).toHaveCount(0);
+  });
+
   test('UIC-LABS-3.2 the state matrix addresses every cell', async ({ page, lab }) => {
     await lab.open('provider');
     const cells = page.locator('table[data-lab-matrix="glyph source"] td[data-lab-cell]');

@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { UiProvider, type UiProviderProps } from '../../../src/core/provider.js';
 import { createMemoryStorage, type UiStorage } from '../../../src/core/storage.js';
 import { type LabSettings, mountLabBar } from '../../../src/labs/index.js';
+import { LabOutline } from './lab-outline.js';
 import { labStorage } from './settings.js';
 
 export interface MountLabOptions {
@@ -48,11 +49,28 @@ function mountBar(
     storage: labStorage(),
     onSettingsChange,
   });
+  followChromeHeight(host);
+}
+
+/** Publishes the lab bar's height as `--lab-chrome-height`, where sticky lab parts sit under it. */
+function followChromeHeight(host: HTMLElement) {
+  const root = host.ownerDocument.documentElement;
+  const write = () => root.style.setProperty('--lab-chrome-height', `${host.offsetHeight}px`);
+  write();
+  new ResizeObserver(write).observe(host);
 }
 
 function Ready({ children }: { children: ReactNode }) {
   useEffect(markReady, []);
   return children;
+}
+
+/** The container the section outline is drawn into, just before the lab root. */
+function outlineHost(root: HTMLElement): HTMLElement {
+  const host = root.ownerDocument.createElement('div');
+  host.id = 'lab-outline';
+  root.before(host);
+  return host;
 }
 
 /** Applies the stylesheet and theme, mounts the chrome, and renders the lab content into #lab-root. */
@@ -69,6 +87,7 @@ export function mountLab(content: ReactNode, options: MountLabOptions = {}): voi
           <h1>{readPageTitle()}</h1>
           {description ? <p>{description}</p> : null}
           {content}
+          <LabOutline content={root} host={outlineHost(root)} />
         </Ready>
       </UiProvider>
     </StrictMode>,

@@ -275,6 +275,9 @@ test.describe('Dropdown Menu lab', () => {
     page,
     lab,
   }) => {
+    // Narrower than the lab's section outline needs (UIC-LABS-2.6), so the right-to-left case sits
+    // against the window's own left edge.
+    await page.setViewportSize({ width: 940, height: 720 });
     await lab.open('dropdown-menu');
     const width = page.viewportSize()?.width ?? 0;
     const item = (name: string) => page.getByRole('menuitem', { name, exact: true });
