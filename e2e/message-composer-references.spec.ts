@@ -95,3 +95,28 @@ test.describe('Message Composer references', () => {
     );
   });
 });
+
+test.describe('Message Composer reference icon links', () => {
+  test('UIC-MESSAGE-COMPOSER-10.3 opens a record in each editor from its icon links, with or without a label link', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('message-composer');
+    const demo = page.locator('[data-lab-demo="reference-links"]');
+    const both = demo.locator('.ui-message-reference').first();
+    await expect(both.getByRole('link')).toHaveCount(3);
+    await expect(both.getByRole('link').first()).toHaveText('SKETCH-3 Garden layout');
+    const diagram = both.getByRole('link', { name: 'Open in diagram editor' });
+    await expect(diagram).toHaveAttribute('href', '#sketch-3/diagram');
+    await diagram.hover();
+    await expect(page.getByRole('tooltip')).toHaveText('Open in diagram editor');
+    const iconsOnly = demo.locator('.ui-message-reference').nth(1);
+    await expect(iconsOnly.getByRole('link')).toHaveCount(2);
+    await expect(iconsOnly.getByText('PLAN-7 Day plan')).toBeVisible();
+    await iconsOnly.getByRole('link', { name: 'Open in text editor' }).click();
+    await expect(page).toHaveURL(/#plan-7\/text$/);
+    const chat = demo.locator('.ui-chat-parts__token[data-kind="reference"]');
+    await expect(chat.getByRole('link')).toHaveCount(2);
+    await lab.expectAccessible('[data-lab-section="Reference icon links"]');
+  });
+});

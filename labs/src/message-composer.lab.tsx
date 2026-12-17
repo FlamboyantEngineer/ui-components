@@ -24,7 +24,10 @@ import { ComposerControlsSection, labApprovalModes } from './message-composer-co
 import { ComposerHandleSections } from './message-composer-handle-cases.js';
 import { ComposerMenuSection, createLabComposerMenu } from './message-composer-menu-cases.js';
 import { RangeComposerSections } from './message-composer-range-cases.js';
-import { ReferenceComposerSection } from './message-composer-reference-cases.js';
+import {
+  ReferenceComposerSection,
+  ReferenceLinksSection,
+} from './message-composer-reference-cases.js';
 import {
   AttachmentChip,
   ComposerBanner,
@@ -394,6 +397,7 @@ mountLab(
     </LabSection>
     <RichComposerSections />
     <ReferenceComposerSection />
+    <ReferenceLinksSection />
     <RangeComposerSections />
     <ComposerHandleSections />
     <TeamChatSection />
