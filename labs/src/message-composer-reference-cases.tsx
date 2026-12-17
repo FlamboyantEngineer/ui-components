@@ -9,13 +9,17 @@ import {
   ChatTranscript,
 } from '../../src/components/chat-transcript/chat-transcript.js';
 import { Checkbox } from '../../src/components/checkbox/checkbox.js';
-import { MessageComposerMenuButton } from '../../src/components/message-composer/index.js';
+import {
+  MessageComposerMenuButton,
+  MessageReference,
+} from '../../src/components/message-composer/index.js';
 import {
   type MessageComposerMessage,
   RichMessageComposer,
 } from '../../src/components/message-composer/rich/index.js';
 import { LabSection } from './chrome/index.js';
 import { SentMessage } from './message-composer-rich-cases.js';
+import { diagramEditorGlyph, textEditorGlyph } from './reference-editor-glyphs.js';
 import { getLabReference, labRecords, referenceMenuItems } from './reference-samples.js';
 import { requireDefined } from './require-defined.js';
 
@@ -106,6 +110,67 @@ export function ReferenceComposerSection() {
       description="References to records as chips: the draft starts with two, the + menu inserts more (a missing and a restricted record among them), and Backspace or the chip's remove button takes one out. The chips' names, links and previews come from the host's getReference lookup by id. Sent messages show the chips again, Reject sends keeps the draft and its chips after Send, and Remount reads them back from the stored draft."
     >
       <ReferenceComposer />
+    </LabSection>
+  );
+}
+
+const planText = 'Start from PLAN-7 before lunch';
+const planStart = planText.indexOf('PLAN-7');
+const plan = requireDefined(labRecords.find((record) => record.label === 'PLAN-7'));
+
+const editorLinks = [
+  { label: 'Open in diagram editor', icon: diagramEditorGlyph, href: '#sketch-3/diagram' },
+  { label: 'Open in text editor', icon: textEditorGlyph, href: '#sketch-3/text' },
+];
+
+export function ReferenceLinksSection() {
+  return (
+    <LabSection
+      title="Reference icon links"
+      description="A record that opens in several editors shows one icon link per editor after its label, with the host's own glyph and a tooltip that names it. The label links to the record too, unless the host turns that off (isLabelLink false) so only the icons link. The same chips show in a Chat message, from the host's getReference lookup."
+    >
+      <div data-lab-demo="reference-links" style={{ display: 'grid', gap: 12, maxWidth: 420 }}>
+        <p style={{ margin: 0 }}>
+          Label and icons link:{' '}
+          <MessageReference
+            label="SKETCH-3"
+            name="Garden layout"
+            href="#sketch-3"
+            links={editorLinks}
+            description="Sketch"
+          />
+        </p>
+        <p style={{ margin: 0 }}>
+          Only the icons link: <MessageReference {...getLabReference(plan)} label="PLAN-7" />
+        </p>
+        <p style={{ margin: 0 }}>
+          Icons open a new tab:{' '}
+          <MessageReference
+            label="SKETCH-3"
+            isLabelLink={false}
+            links={editorLinks.map((link) => ({ ...link, isExternal: true }))}
+          />
+        </p>
+        <ChatParts
+          parts={[
+            {
+              type: 'text',
+              text: planText,
+              tokens: [
+                {
+                  start: planStart,
+                  end: planStart + plan.label.length,
+                  kind: 'reference',
+                  id: plan.id,
+                  label: plan.label,
+                  recordType: plan.recordType,
+                },
+              ],
+            },
+          ]}
+          getReference={getLabReference}
+        />
+      </div>
     </LabSection>
   );
 }

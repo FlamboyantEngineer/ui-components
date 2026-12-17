@@ -152,6 +152,7 @@ export function MessageComposer(props: MessageComposerProps) {
 
 export type {
   MessageReferenceData,
+  MessageReferenceLink,
   MessageReferencePresentation,
   MessageReferenceProps,
   MessageReferenceResolver,
