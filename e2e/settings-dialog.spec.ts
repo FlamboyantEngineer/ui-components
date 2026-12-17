@@ -1,0 +1,104 @@
+import type { Locator, Page } from '@playwright/test';
+import { expect, matrixCell, test } from './fixtures.js';
+
+function view(page: Page, cell: string): Locator {
+  return matrixCell(page, cell).locator('.ui-settings-view');
+}
+
+async function box(locator: Locator) {
+  const rect = await locator.boundingBox();
+  if (!rect) throw new Error('The element has no box.');
+  return rect;
+}
+
+test.describe('Settings Dialog lab', () => {
+  test('UIC-SETTINGS-DIALOG-1.3 UIC-SETTINGS-DIALOG-1.4 UIC-SETTINGS-DIALOG-2.2 UIC-SETTINGS-DIALOG-5.2 draws every state', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('settings-dialog');
+    const states = { page: 'page', nested: 'page', custom: 'page', results: 'results' } as const;
+    for (const [state, value] of Object.entries(states)) {
+      await expect(view(page, `state=${state} width=wide`)).toHaveAttribute('data-state', value);
+    }
+    await expect(view(page, 'state=no-results width=wide')).toHaveAttribute(
+      'data-state',
+      'no-results',
+    );
+    const custom = view(page, 'state=custom width=wide');
+    await expect(
+      custom.getByText('Data you share stays in your workspace.', { exact: false }),
+    ).toBeVisible();
+    await expect(custom.getByRole('button', { name: 'Export' })).toBeVisible();
+    const results = view(page, 'state=results width=wide');
+    await expect(results.getByRole('group', { name: 'Appearance › Accessibility' })).toBeVisible();
+    await expect(results.locator('mark')).toHaveText('motion');
+  });
+
+  test('UIC-SETTINGS-DIALOG-5.1 puts the tree beside the page when wide', async ({ page, lab }) => {
+    await lab.open('settings-dialog');
+    const wide = view(page, 'state=page width=wide');
+    const nav = await box(wide.locator('.ui-settings-view__nav'));
+    const pageArea = await box(wide.locator('.ui-settings-view__page'));
+    expect(nav.x + nav.width).toBeLessThanOrEqual(pageArea.x + 1);
+    await expect(wide.getByRole('button', { name: 'Back' })).toBeHidden();
+    const theme = wide.locator('[data-setting="theme"]');
+    const label = await box(theme.locator('.ui-property-row__label'));
+    const control = await box(theme.locator('.ui-property-row__control'));
+    expect(control.x).toBeGreaterThan(label.x + label.width);
+  });
+
+  test('UIC-SETTINGS-DIALOG-5.1 shows one part at a time when narrow', async ({ page, lab }) => {
+    await lab.open('settings-dialog');
+    const narrow = view(page, 'state=page width=narrow');
+    await expect(narrow.locator('.ui-settings-view__page')).toBeHidden();
+    await narrow.getByRole('row', { name: 'Notifications' }).click();
+    await expect(narrow).toHaveAttribute('data-pane', 'page');
+    await expect(narrow.locator('.ui-settings-view__nav')).toBeHidden();
+    await expect(narrow.getByRole('heading', { name: 'Notifications' })).toBeVisible();
+    await narrow.getByRole('button', { name: 'Back' }).click();
+    await expect(narrow.getByRole('row', { name: 'Notifications' })).toBeFocused();
+  });
+
+  test('UIC-SETTINGS-DIALOG-1.2 UIC-SETTINGS-DIALOG-2.1 UIC-SETTINGS-DIALOG-4.1 opens, searches and applies at once', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('settings-dialog');
+    const area = page.locator('[data-lab-case="dialog-immediate"]');
+    await area.getByRole('button', { name: 'Open settings' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Settings' });
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole('row', { name: 'Editor' }).click();
+    await expect(dialog.getByRole('heading', { name: 'Editor' })).toBeVisible();
+    await dialog.getByRole('searchbox', { name: 'Search settings' }).fill('digest');
+    await dialog.locator('[data-setting="emailDigest"] .ui-switch').click();
+    await expect(area.locator('[data-lab-output="values-immediate"]')).toContainText(
+      'emailDigest=false',
+    );
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+  });
+
+  test('UIC-SETTINGS-DIALOG-4.2 saves a draft, and asks before dropping one', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('settings-dialog');
+    const area = page.locator('[data-lab-case="dialog-save"]');
+    const output = area.locator('[data-lab-output="values-save"]');
+    await area.getByRole('button', { name: 'Open settings (save mode)' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Settings' });
+    await dialog.getByRole('row', { name: 'Usage' }).click();
+    await dialog.locator('[data-setting="shareUsage"] .ui-switch').click();
+    await expect(output).toContainText('shareUsage=false');
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    const ask = page.getByRole('alertdialog', { name: 'Unsaved changes' });
+    await ask.getByRole('button', { name: 'Stay' }).click();
+    await expect(ask).toBeHidden();
+    await dialog.getByRole('button', { name: 'Save' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(output).toContainText('shareUsage=true');
+    await expect(area.locator('[data-lab-output="saves"]')).toHaveText('1');
+  });
+});

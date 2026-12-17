@@ -1,0 +1,275 @@
+'use client';
+
+import { type ReactNode, useId, useRef, useState } from 'react';
+import { useControllableState } from '../../core/controllable-state.js';
+import type { AriaLabellingProps } from '../../core/events.js';
+import { ChevronLeftGlyph } from '../../core/glyphs.js';
+import type { BaseProps, Key, RefProps } from '../../core/props.js';
+import { useText } from '../../core/provider.js';
+import { commonStrings, viewStrings } from '../../core/strings/index.js';
+import { getOwnerWindow } from '../../utils/owner-window.js';
+import { Button } from '../button/button.js';
+import { SearchField } from '../search-field/search-field.js';
+import type { TreeHandle } from '../tree/tree.js';
+import { settingsViewHooks as hooks } from './settings-hooks.js';
+import { SettingsNav } from './settings-nav.js';
+import { SettingsPage, type SettingsRowContext } from './settings-page.js';
+import { SettingsResults } from './settings-results.js';
+import { searchSettings, type SettingsResultGroup } from './settings-search.js';
+import {
+  collectBranchKeys,
+  findFirstPageSection,
+  findPageSection,
+  findSectionPath,
+  pruneSections,
+} from './settings-tree.js';
+import type { SettingsSection } from './settings-types.js';
+
+export type { SettingsResultGroup } from './settings-search.js';
+export type {
+  SettingRenderProps,
+  SettingsItem,
+  SettingsPageRenderProps,
+  SettingsSection,
+  SettingsSetValue,
+} from './settings-types.js';
+
+/** The part a narrow view shows: the tree or the page. */
+export type SettingsViewPane = 'nav' | 'page';
+
+export interface SettingsViewProps<V extends object>
+  extends BaseProps, AriaLabellingProps, RefProps<HTMLElement> {
+  /** The top-level sections. */
+  sections: readonly SettingsSection<V>[];
+  /** The values every control reads. */
+  values: V;
+  /** Called with a copy of the values holding a control's new value, and that value's key. */
+  onValuesChange?: ((values: V, key: keyof V) => void) | undefined;
+  /** The section whose page shows, controlled. */
+  currentKey?: Key | undefined;
+  /** The section whose page shows first. Defaults to the first section with a page. */
+  defaultCurrentKey?: Key | undefined;
+  onCurrentKeyChange?: ((key: Key) => void) | undefined;
+  /** The search query, controlled. */
+  query?: string | undefined;
+  defaultQuery?: string | undefined;
+  onQueryChange?: ((query: string) => void) | undefined;
+  /** The notice of a query nothing matches. */
+  emptyState?: ReactNode;
+}
+
+function useSettingsNavigation<V extends object>({
+  sections,
+  currentKey,
+  defaultCurrentKey,
+  onCurrentKeyChange,
+}: Pick<
+  SettingsViewProps<V>,
+  'sections' | 'currentKey' | 'defaultCurrentKey' | 'onCurrentKeyChange'
+>) {
+  const [current, setCurrent] = useControllableState<Key | undefined>(
+    currentKey,
+    defaultCurrentKey ?? findFirstPageSection(sections)?.id,
+    (key) => {
+      if (key !== undefined) onCurrentKeyChange?.(key);
+    },
+  );
+  const [expanded, setExpanded] = useState<ReadonlySet<Key>>(
+    () => new Set(collectBranchKeys(sections)),
+  );
+  const [pane, setPane] = useState<SettingsViewPane>('nav');
+  const treeRef = useRef<TreeHandle>(null);
+  const path = current === undefined ? [] : findSectionPath(sections, current);
+  const target = path.at(-1);
+  const page = (target && findPageSection(target)) ?? findFirstPageSection(sections);
+  const open = (key: Key) => {
+    const opened = findSectionPath(sections, key).at(-1);
+    const next = opened && findPageSection(opened);
+    if (!next) return;
+    const above = findSectionPath(sections, next.id).slice(0, -1);
+    setExpanded(new Set([...expanded, ...above.map((section) => section.id)]));
+    setCurrent(next.id);
+    setPane('page');
+  };
+  const back = (node: Node | null) => {
+    setPane('nav');
+    // The tree is hidden in a narrow view until this render commits: focus its row after it.
+    if (page)
+      getOwnerWindow(node).requestAnimationFrame(() => void treeRef.current?.focusKey(page.id));
+  };
+  return { page, expanded, setExpanded, pane, open, back, treeRef };
+}
+
+function BackButton({ onPress }: { onPress: () => void }) {
+  const common = useText(commonStrings);
+  return (
+    <Button
+      className={hooks.slotClass('back')}
+      variant="ghost"
+      size="sm"
+      startIcon={ChevronLeftGlyph}
+      onPress={onPress}
+    >
+      {common.back}
+    </Button>
+  );
+}
+
+/** The values and writer every row's control gets, and the ids its label points to. */
+function useRowContext<V extends object>(
+  values: V,
+  onValuesChange: SettingsViewProps<V>['onValuesChange'],
+): SettingsRowContext<V> {
+  const baseId = useId();
+  return {
+    values,
+    setValue: (key, value) => onValuesChange?.({ ...values, [key]: value }, key),
+    getControlId: (setting) => `${baseId}-${setting.id}`,
+  };
+}
+
+/** What a query finds, the tree it leaves and what the page area shows. */
+function describeSearch<V extends object>(sections: readonly SettingsSection<V>[], query: string) {
+  const isSearching = query.trim() !== '';
+  const search = searchSettings(sections, query);
+  const shown = isSearching ? pruneSections(sections, search.sectionKeys) : sections;
+  const state = !isSearching ? 'page' : search.groups.length > 0 ? 'results' : 'no-results';
+  return { isSearching, search, shown, state };
+}
+
+/** The search box and its query, with the input it focuses after clearing. */
+function useSettingsQuery(
+  props: Pick<SettingsViewProps<object>, 'query' | 'defaultQuery' | 'onQueryChange'>,
+) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [query, setQuery] = useControllableState(
+    props.query,
+    props.defaultQuery ?? '',
+    props.onQueryChange,
+  );
+  const clear = () => {
+    setQuery('');
+    inputRef.current?.focus();
+  };
+  return { inputRef, query, setQuery, clear };
+}
+
+interface SettingsPageAreaProps<V extends object> {
+  /** The query while searching, else `undefined`. */
+  query: string | undefined;
+  groups: readonly SettingsResultGroup<V>[];
+  page: SettingsSection<V> | undefined;
+  context: SettingsRowContext<V>;
+  emptyState: ReactNode;
+  onClear: () => void;
+  onBack: () => void;
+}
+
+/** The page column: the search results while searching, else the current section's page. */
+function SettingsPageArea<V extends object>({
+  query,
+  groups,
+  page,
+  context,
+  emptyState,
+  onClear,
+  onBack,
+}: SettingsPageAreaProps<V>) {
+  return (
+    <div {...hooks.slot('page')}>
+      {query !== undefined ? (
+        <SettingsResults
+          query={query}
+          groups={groups}
+          context={context}
+          emptyState={emptyState}
+          onClear={onClear}
+        />
+      ) : page ? (
+        <SettingsPage {...context} section={page} back={<BackButton onPress={onBack} />} />
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * A tree of settings sections under a search box beside the current section's page. A query
+ * lists the matching settings of every page, with their controls, in place of the page.
+ */
+export function SettingsView<V extends object>({
+  sections,
+  values,
+  onValuesChange,
+  currentKey,
+  defaultCurrentKey,
+  onCurrentKeyChange,
+  query: controlledQuery,
+  defaultQuery,
+  onQueryChange,
+  emptyState,
+  className,
+  'aria-label': ariaLabel,
+  ...rest
+}: SettingsViewProps<V>) {
+  const strings = useText(viewStrings);
+  const common = useText(commonStrings);
+  const { inputRef, query, setQuery, clear } = useSettingsQuery({
+    query: controlledQuery,
+    defaultQuery,
+    onQueryChange,
+  });
+  const nav = useSettingsNavigation({
+    sections,
+    currentKey,
+    defaultCurrentKey,
+    onCurrentKeyChange,
+  });
+  const { page } = nav;
+  const { isSearching, search, shown, state } = describeSearch(sections, query);
+  const context = useRowContext(values, onValuesChange);
+  const label = rest['aria-labelledby'] ? ariaLabel : (ariaLabel ?? strings.settings);
+  return (
+    <section
+      {...rest}
+      aria-label={label}
+      {...hooks.root({
+        className,
+        props: rest,
+        data: { state, pane: isSearching ? 'page' : nav.pane },
+      })}
+    >
+      <div {...hooks.slot('layout')}>
+        <SearchField
+          className={hooks.slotClass('search')}
+          label={strings.searchSettings}
+          placeholder={common.search}
+          value={query}
+          onChange={setQuery}
+          inputRef={inputRef}
+        />
+        <SettingsNav
+          label={label}
+          labelledBy={rest['aria-labelledby']}
+          sections={shown}
+          currentKey={isSearching ? undefined : page?.id}
+          expandedKeys={isSearching ? new Set(collectBranchKeys(shown)) : nav.expanded}
+          onExpandedChange={nav.setExpanded}
+          onAction={(key) => {
+            if (isSearching) setQuery('');
+            nav.open(key);
+          }}
+          handleRef={nav.treeRef}
+        />
+        <SettingsPageArea
+          query={isSearching ? query : undefined}
+          groups={search.groups}
+          page={page}
+          context={context}
+          emptyState={emptyState}
+          onClear={clear}
+          onBack={() => nav.back(inputRef.current)}
+        />
+      </div>
+    </section>
+  );
+}
