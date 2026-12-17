@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { UiProvider, type UiProviderProps } from '../../../src/core/provider.js';
 import { createMemoryStorage, type UiStorage } from '../../../src/core/storage.js';
 import { type LabSettings, mountLabBar } from '../../../src/labs/index.js';
+import { LabOutline } from './lab-outline.js';
 import { labStorage } from './settings.js';
 
 export interface MountLabOptions {
@@ -48,6 +49,15 @@ function mountBar(
     storage: labStorage(),
     onSettingsChange,
   });
+  followChromeHeight(host);
+}
+
+/** Publishes the lab bar's height as `--lab-chrome-height`, where sticky lab parts sit under it. */
+function followChromeHeight(host: HTMLElement) {
+  const root = host.ownerDocument.documentElement;
+  const write = () => root.style.setProperty('--lab-chrome-height', `${host.offsetHeight}px`);
+  write();
+  new ResizeObserver(write).observe(host);
 }
 
 function Ready({ children }: { children: ReactNode }) {
@@ -69,6 +79,7 @@ export function mountLab(content: ReactNode, options: MountLabOptions = {}): voi
           <h1>{readPageTitle()}</h1>
           {description ? <p>{description}</p> : null}
           {content}
+          <LabOutline content={root} />
         </Ready>
       </UiProvider>
     </StrictMode>,
