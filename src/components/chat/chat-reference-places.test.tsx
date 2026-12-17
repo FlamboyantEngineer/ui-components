@@ -10,6 +10,7 @@ import { ChatParts } from './chat-parts.js';
 const getReference: MessageReferenceResolver = ({ label }) => ({
   name: `Trip ${label}`,
   href: `https://example.com/records/${label}`,
+  links: [{ label: 'Open in editor', icon: <svg aria-hidden="true" />, href: `/edit/${label}` }],
 });
 
 /** A text part whose `NOTE-1` is a reference token. */
@@ -43,11 +44,16 @@ describe('ChatParts reference pills by place', () => {
     expect(outer).not.toHaveFocus();
     rerender(<ChatParts parts={textWith('- [x] Booked NOTE-1')} getReference={getReference} />);
     expect(container.querySelector('label a')).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Open in editor' })).not.toBeInTheDocument();
     expect(screen.getByRole('checkbox', { name: /Booked NOTE-1/ })).toBeChecked();
     rerender(<ChatParts parts={textWith('Booked NOTE-1')} getReference={getReference} />);
     expect(screen.getByRole('link', { name: /NOTE-1/ })).toHaveAttribute(
       'href',
       'https://example.com/records/NOTE-1',
+    );
+    expect(screen.getByRole('link', { name: 'Open in editor' })).toHaveAttribute(
+      'href',
+      '/edit/NOTE-1',
     );
   });
 

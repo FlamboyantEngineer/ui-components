@@ -20,6 +20,16 @@ export interface MessageReferenceData {
   recordType?: string | undefined;
 }
 
+/** An icon link after a reference's label, such as one that opens the record in one editor. */
+export interface MessageReferenceLink {
+  /** Names the link and is its tooltip, for example "Open in diagram editor". */
+  label: string;
+  /** The host's glyph for the destination. */
+  icon: Exclude<IconSource, null | undefined | false>;
+  href: string;
+  isExternal?: boolean | undefined;
+}
+
 /** Host-owned content and navigation for an inline reference. */
 export interface MessageReferencePresentation {
   /** Replaces the token label, for example when its target is unavailable. */
@@ -28,6 +38,10 @@ export interface MessageReferencePresentation {
   icon?: IconSource;
   href?: string | undefined;
   isExternal?: boolean | undefined;
+  /** `false` keeps the label from linking to `href`, so only the icon `links` navigate. */
+  isLabelLink?: boolean | undefined;
+  /** Icon links after the label, in order: other places to open the record, such as editors. */
+  links?: readonly MessageReferenceLink[] | undefined;
   /** Optional neutral supporting content. */
   description?: ReactNode;
   /**
@@ -47,15 +61,44 @@ export interface MessageReferenceProps
   onRemove?: (() => void) | undefined;
 }
 
-const hooks = createHooks('message-reference', ['content', 'description', 'remove', 'preview']);
+const hooks = createHooks('message-reference', [
+  'content',
+  'links',
+  'link',
+  'description',
+  'remove',
+  'preview',
+]);
+
+/** The icon links after the label, each named by its label and showing it as a tooltip. */
+function ReferenceLinks({ links }: { links: readonly MessageReferenceLink[] }) {
+  return (
+    <span {...hooks.slot('links')}>
+      {links.map((link) => (
+        <Button
+          key={`${link.href} ${link.label}`}
+          className={hooks.slotClass('link')}
+          icon={link.icon}
+          size="xs"
+          label={link.label}
+          tooltip={link.label}
+          href={link.href}
+          isExternal={link.isExternal}
+        />
+      ))}
+    </span>
+  );
+}
 
 /** A message reference with host content, optional navigation, preview and removal. */
 export function MessageReference({
   label,
   name,
   icon,
-  href,
+  href: givenHref,
   isExternal,
+  isLabelLink = true,
+  links,
   description,
   preview,
   onRemove,
@@ -65,6 +108,7 @@ export function MessageReference({
   ...rest
 }: MessageReferenceProps) {
   const strings = useText(commonStrings);
+  const href = isLabelLink ? givenHref : undefined;
   const text = name ? `${label} ${name}` : label;
   const content = <Label icon={icon} label={text} />;
   const hasPreview = preview !== undefined && preview !== null && preview !== false;
@@ -96,6 +140,7 @@ export function MessageReference({
   return (
     <span {...hooks.root({ className, props: rest })} id={id} ref={ref}>
       {target}
+      {links && links.length > 0 ? <ReferenceLinks links={links} /> : null}
       {description ? (
         <>
           {' '}

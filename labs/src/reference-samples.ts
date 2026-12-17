@@ -1,12 +1,14 @@
 // Sample records for the reference chips of the composer, Chat Parts and Chat labs: trip plans and
-// notes the host looks up by their opaque ids, one of them missing and one restricted.
+// notes the host looks up by their opaque ids, one of them missing and one restricted, and a plan
+// that opens in two editors from icon links while its label links nowhere.
 import type {
   MessageComposerMenuItem,
   MessageReferenceData,
   MessageReferencePresentation,
   MessageReferenceResolver,
 } from '../../src/components/message-composer/index.js';
-import { CalendarGlyph, FileGlyph, LinkGlyph } from '../../src/core/glyphs.js';
+import { CalendarGlyph, FileGlyph, LinkGlyph, TableGlyph } from '../../src/core/glyphs.js';
+import { diagramEditorGlyph, textEditorGlyph } from './reference-editor-glyphs.js';
 
 interface LabRecord extends MessageReferencePresentation {
   unavailable?: 'missing' | 'restricted';
@@ -47,6 +49,20 @@ export const labRecords: readonly LabRecord[] = [
     label: 'TRIP-2',
     recordType: 'itinerary',
     unavailable: 'restricted',
+  },
+  {
+    id: 'a3f8c2d1-7e4b-4c9a-b6d2-1e5f9a8c7b30',
+    label: 'PLAN-7',
+    recordType: 'plan',
+    name: 'Day plan',
+    icon: TableGlyph,
+    type: 'Plan',
+    href: '#plan-7',
+    isLabelLink: false,
+    links: [
+      { label: 'Open in diagram editor', icon: diagramEditorGlyph, href: '#plan-7/diagram' },
+      { label: 'Open in text editor', icon: textEditorGlyph, href: '#plan-7/text' },
+    ],
   },
 ];
 

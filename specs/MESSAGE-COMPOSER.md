@@ -439,7 +439,7 @@ Verification: `src/components/message-composer/composer-toggle.test.tsx`, `e2e/m
 
 ### UIC-MESSAGE-COMPOSER-10.1 - Host presentation
 
-`MessageReference` shall render a token label with optional icon, name, supporting description, link, hover preview ([UIC-MESSAGE-COMPOSER-10.2](#uic-message-composer-102---reference-preview)) and remove action. The caller's `ref`, `id` and `data-*` attributes go on its root. `MessageReferenceResolver` accepts an opaque id, label and optional host scope and returns `MessageReferencePresentation`; a host may replace the label to express its own availability policy. The composer and Chat use the same reference renderer. A literal space separates the label content from its description so copied and accessible text remains readable. Reference presentation imports no rich editor peers. A missing resolver displays the token label. The neutral reference stylesheet provides inline geometry, spacing and wrapping without host CSS.
+`MessageReference` shall render a token label with optional icon, name, supporting description, link, icon links ([UIC-MESSAGE-COMPOSER-10.3](#uic-message-composer-103---icon-links)), hover preview ([UIC-MESSAGE-COMPOSER-10.2](#uic-message-composer-102---reference-preview)) and remove action. The caller's `ref`, `id` and `data-*` attributes go on its root. `MessageReferenceResolver` accepts an opaque id, label and optional host scope and returns `MessageReferencePresentation`; a host may replace the label to express its own availability policy. The composer and Chat use the same reference renderer. A literal space separates the label content from its description so copied and accessible text remains readable. Reference presentation imports no rich editor peers. A missing resolver displays the token label. The neutral reference stylesheet provides inline geometry, spacing and wrapping without host CSS.
 
 Implementation: `src/components/message-composer/message-reference.tsx`, `src/components/message-composer/rich/composer-pill.tsx`, `src/components/chat/chat-text-part.tsx`, `labs/reference/message-composer.css`
 Verification: `src/components/message-composer/message-reference.test.tsx`, `src/components/message-composer/rich/composer-pill.test.tsx`, `src/components/chat/chat-text-part.test.tsx`
@@ -450,6 +450,13 @@ A reference's `preview` shall open on hover and on keyboard focus, so pointer an
 
 Implementation: `src/components/message-composer/message-reference.tsx`
 Verification: `src/components/message-composer/message-reference.test.tsx`
+
+### UIC-MESSAGE-COMPOSER-10.3 - Icon links
+
+A reference's `links` shall draw, after its label and before its description, one icon link button (`ui-message-reference__link`, in `ui-message-reference__links`) per entry, in order: the host's glyph (`icon`, any icon source, such as its own SVG), its destination (`href`, through the provider's link renderer, in a new tab with `isExternal`) and its `label`, which names the link and shows as its tooltip. They serve a record that opens in several places, such as one link per editor that can open it. `isLabelLink={false}` keeps the label from linking to `href`, so only the icon links navigate; the label then follows UIC-MESSAGE-COMPOSER-10.2 as a reference without `href`. Without `links` the reference draws no link group. Each link takes focus in turn after the label, and in the rich composer the editor leaves presses and keys on them to the links ([UIC-MESSAGE-COMPOSER-4.9](#uic-message-composer-49---record-references)).
+
+Implementation: `src/components/message-composer/message-reference.tsx`, `labs/reference/message-composer.css`
+Verification: `src/components/message-composer/message-reference.test.tsx`, `e2e/message-composer.spec.ts`
 
 ## Hooks
 
@@ -491,6 +498,8 @@ Verification: `src/components/message-composer/message-reference.test.tsx`
 | `data-placeholder`                  | attribute |                                              | On the placeholder line: the placeholder text.                        |
 | `ui-message-reference`              | root      | Inline reference                             |
 | `ui-message-reference__content`     | slot      | Label and optional link                      |
+| `ui-message-reference__links`       | slot      | Host icon links after the label              |
+| `ui-message-reference__link`        | slot      | One host icon link                           |
 | `ui-message-reference__description` | slot      | Host supporting content                      |
 | `ui-message-reference__remove`      | slot      | Remove action                                |
 | `ui-message-reference__preview`     | slot      | Host hover preview                           |

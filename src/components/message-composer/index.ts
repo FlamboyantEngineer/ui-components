@@ -32,6 +32,7 @@ export { MessageComposer } from './message-composer.js';
 export { useMessageComposerControls, usePromptSubmission } from './message-composer.js';
 export type {
   MessageReferenceData,
+  MessageReferenceLink,
   MessageReferencePresentation,
   MessageReferenceProps,
   MessageReferenceResolver,

@@ -306,6 +306,15 @@
 .ui-message-reference__content .ui-label {
   vertical-align: top;
 }
+.ui-message-reference__links {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.125em;
+}
+.ui-message-reference__link {
+  flex: none;
+}
 .ui-message-reference__description {
   color: var(--ref-muted);
 }
