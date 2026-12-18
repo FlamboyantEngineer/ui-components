@@ -55,8 +55,8 @@ test.describe('Chat Model Picker lab', () => {
     const effort = page.getByRole('slider', { name: 'Effort' });
     // Every transition the thumb and fill start, recorded as it starts so a slow run misses none.
     await page.evaluate(() => {
-      const started: string[] = [];
-      Object.assign(window, { glides: started });
+      const root = document.documentElement;
+      root.dataset['glides'] = '';
       document.addEventListener('transitionrun', (event) => {
         if (
           event.target instanceof Element &&
@@ -64,14 +64,15 @@ test.describe('Chat Model Picker lab', () => {
             '.ui-chat-model-picker__slider-thumb, .ui-chat-model-picker__slider-fill',
           )
         )
-          started.push(event.propertyName);
+          root.dataset['glides'] = `${root.dataset['glides'] ?? ''} ${event.propertyName}`;
       });
     });
     const gliding = () =>
       page.evaluate(() => {
-        const started = Reflect.get(window, 'glides');
-        if (!Array.isArray(started)) return [];
-        return started.splice(0).map(String).sort();
+        const root = document.documentElement;
+        const started = (root.dataset['glides'] ?? '').split(' ').filter(Boolean).sort();
+        root.dataset['glides'] = '';
+        return started;
       });
     const pressStep = async (step: number, steps: number) => {
       const box = await page.locator('.ui-chat-model-picker__slider-track').boundingBox();
