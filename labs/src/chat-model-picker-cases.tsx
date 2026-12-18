@@ -9,6 +9,8 @@ import { MessageComposer } from '../../src/components/message-composer/index.js'
 import { SegmentedChoice } from '../../src/components/segmented-choice/segmented-choice.js';
 import { Switch } from '../../src/components/switch/switch.js';
 import {
+  labCustomEfforts,
+  labCustomModels,
   labEffortInfo,
   labEfforts,
   labModels,
@@ -60,17 +62,23 @@ function SubmenusDemo({ effortDisplay }: Pick<ChatModelPickerProps, 'effortDispl
   );
 }
 
-/** Six effort steps on the slider; Max fills with a gradient and Ultra with floating sparkles. */
-function SteppedSliderDemo() {
+interface SteppedSliderDemoProps {
+  demo: string;
+  models: ChatModelPickerProps['models'];
+  efforts: NonNullable<ChatModelPickerProps['efforts']>;
+}
+
+/** Effort steps on the slider with an Animate switch; the efforts set their own fills. */
+function SteppedSliderDemo({ demo, models, efforts }: SteppedSliderDemoProps) {
   const [animated, setAnimated] = useState(true);
   return (
-    <Stack space="sm" align="start" data-lab-demo="stepped-slider">
+    <Stack space="sm" align="start" data-lab-demo={demo}>
       <Switch isSelected={animated} onChange={setAnimated}>
         Animate
       </Switch>
       <ChatModelPicker
-        models={labSteppedModels}
-        efforts={labSteppedEfforts}
+        models={models}
+        efforts={efforts}
         menuStyle="submenus"
         effortDisplay="slider"
         effortInfo={labEffortInfo}
@@ -207,9 +215,23 @@ export function ChatModelPickerCases() {
       </LabSection>
       <LabSection
         title="Effort steps"
-        description='Six efforts, a dot at every step. Max sets sliderFill="gradient", a blue-to-purple fill; Ultra sets sliderFill="sparkles", the same gradient with sparkles floating in it. Turn Animate off (animated={false}) and the sparkles stay still, as they do when the reader asks for reduced motion.'
+        description='Six efforts, a dot at every step. Max sets sliderFill="gradient", a blue-to-purple fill; Ultra sets sliderFill="sparkles", the same gradient with sparkles floating in it and no dots. Turn Animate off (animated={false}) and the sparkles stay still, as they do when the reader asks for reduced motion.'
       >
-        <SteppedSliderDemo />
+        <SteppedSliderDemo
+          demo="stepped-slider"
+          models={labSteppedModels}
+          efforts={labSteppedEfforts}
+        />
+      </LabSection>
+      <LabSection
+        title="Custom steps"
+        description="The host names the steps, sets how many there are and their order; any step may set a sliderFill. Here four steps, Read with the gradient and Study, the third, with sparkles."
+      >
+        <SteppedSliderDemo
+          demo="custom-steps"
+          models={labCustomModels}
+          efforts={labCustomEfforts}
+        />
       </LabSection>
       <LabSection
         title="Remembered choice"
