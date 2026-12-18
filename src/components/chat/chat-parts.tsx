@@ -17,6 +17,8 @@ import { ChatPartView, type PartContext } from './chat-part-view.js';
 import {
   type ChatStepPart,
   type ChatStepsItem,
+  type ChatToolGroup,
+  describeToolGroup,
   findRunningKind,
   groupChatParts,
   isAwaitingApproval,
@@ -27,6 +29,7 @@ import {
 import { chatPartsHooks as hooks } from './chat-parts-hooks.js';
 import type { ChatQuestionAnswer, ChatQuestionAnsweredMark } from './chat-question.js';
 import { usePartsRenderNode } from './chat-text-part.js';
+import type { ChatToolCallKind } from './chat-tool-call.js';
 import { usePartsExpansion } from './use-parts-expansion.js';
 
 export type {
@@ -73,6 +76,22 @@ export interface ChatToolRenderer {
   replaces?: 'body' | 'card' | undefined;
 }
 
+export type { ChatToolGroup } from './chat-parts-grouping.js';
+
+/** How a host labels an automatic group of tool calls; what it leaves out keeps the default. */
+export interface ChatToolGroupLabels {
+  /** Labels the group while it runs, in place of "Working…" and its reasoning's title ("Inspecting…"). */
+  running?: string | undefined;
+  /** Labels the group once it ended, in place of the summary of its calls ("Inspected"). */
+  complete?: string | undefined;
+  /**
+   * The kind whose glyph leads the group: animated while it runs, in place of the busy indicator
+   * after the label, and still once it ended. Defaults to the group's kind when all its calls are
+   * of one kind; a group of several kinds otherwise keeps its default glyphs.
+   */
+  glyphKind?: ChatToolCallKind | undefined;
+}
+
 export interface ChatPartsExpansion {
   /** Reader choices by literal part id. */
   parts: Readonly<Record<string, boolean>>;
@@ -100,6 +119,12 @@ export interface ChatPartsProps extends RefProps<HTMLDivElement>, BaseProps {
    * glyph in place of the spinner. Defaults to `true`.
    */
   animatedToolGlyphs?: boolean | undefined;
+  /**
+   * Labels each automatic group of tool calls from its kinds, statuses and progress, such as
+   * "Inspecting…" then "Inspected" for a group that only reads and searches; `undefined` keeps
+   * the default labels.
+   */
+  toolGroupLabels?: ((group: ChatToolGroup) => ChatToolGroupLabels | undefined) | undefined;
   /** Approves a tool call; shows Approve while an approval waits. */
   onApprove?: ((target: ChatRequestTarget) => void) | undefined;
   /** Denies a tool call, with the reader's reason when they gave one; shows Deny. */
@@ -146,12 +171,17 @@ interface StepsViewProps {
 function StepsView({ item, isRunning, context }: StepsViewProps) {
   const { expansion } = context;
   const isCallingReader = item.steps.some(isAwaitingApproval);
+  const group = describeToolGroup(item.steps, isRunning);
+  const labels = context.toolGroupLabels?.(group);
+  const [onlyKind, otherKind] = group.kinds;
   return (
     <StepsDisclosure
       isExpansionManaged
       expandsAutomatically={context.expandsActivity}
       isRunning={isRunning}
-      title={findStepsTitle(item.steps)}
+      title={labels?.running || findStepsTitle(item.steps)}
+      completeLabel={labels?.complete}
+      glyphKind={labels && (labels.glyphKind ?? (otherKind ? undefined : onlyKind))}
       actions={summarizeSteps(item.steps)}
       runningKind={findRunningKind(item.steps)}
       animatesGlyph={context.animatedToolGlyphs}
