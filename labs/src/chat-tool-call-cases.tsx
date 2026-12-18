@@ -64,9 +64,6 @@ const kindCalls = {
 
 const kinds = namesOf(kindCalls);
 
-/** The kinds whose glyph moves while the call runs. */
-const animatedKinds = ['read', 'command', 'search', 'fetch', 'other'] as const;
-
 /** Calls of tools without a glyph of their own, each named by its source or its tool name. */
 const letterCalls = {
   source: { name: 'read_files', label: 'Read', source: 'OneDrive', target: 'menu.docx' },
@@ -203,7 +200,7 @@ export function ChatToolCallCases() {
       </LabSection>
       <LabSection
         title="Kinds"
-        description="Each kind running and once it succeeded: a running read or edit shows the spinner and the other kinds their animated glyph; a finished call trades the status glyph for its kind's (a file for read, a pencil for edit, a terminal for command, a magnifier for search, a globe for fetch and, for any other, the letter of its tool or a wrench), and shows its target after the label."
+        description="Each kind running and once it succeeded: a running call shows its kind's animated glyph (the document for read and for edit); a finished call trades the status glyph for its kind's (a file for read, a pencil for edit, a terminal for command, a magnifier for search, a globe for fetch and, for any other, the letter of its tool or a wrench), and shows its target after the label."
       >
         <StateMatrix
           axes={{ kind: kinds, status: ['running', 'succeeded'] }}
@@ -221,10 +218,10 @@ export function ChatToolCallCases() {
       </LabSection>
       <LabSection
         title="Animated glyphs"
-        description="While it runs, a call of kind read, command, search, fetch or other shows its kind's glyph animated in place of the spinner: the document assembles from pixels, the terminal prints and scrolls, the magnifier reads text that is sharp in its lens, the globe turns while links leap from it toward the viewer and the wrench works a nut. animatesGlyph (animatedToolGlyphs on Chat and ChatParts) turns them off, which brings the spinner back, as does a reader's request for reduced motion."
+        description="While it runs, a call shows its kind's glyph animated in place of the spinner: the document assembles from pixels (for read and for edit), the terminal prints and scrolls, the magnifier reads text that is sharp in its lens, the globe turns while links leap from it toward the viewer and the wrench works a nut. animatesGlyph (animatedToolGlyphs on Chat and ChatParts) turns them off, which brings the spinner back, as does a reader's request for reduced motion."
       >
         <StateMatrix
-          axes={{ kind: animatedKinds, animation: ['on', 'off'] }}
+          axes={{ kind: kinds, animation: ['on', 'off'] }}
           render={({ kind, animation }) => (
             <ChatToolCall
               id={`animated-${kind}-${animation}`}

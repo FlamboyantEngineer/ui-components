@@ -98,10 +98,10 @@ export function StepsDisclosure({
         toWholeSeconds(durationMs),
       );
   const leadKind = glyphKind ?? actions[0]?.kind;
-  // `edit` has no animated glyph, so a run without `glyphKind` keeps its still glyph.
+  // A run without `glyphKind` keeps its still glyph.
   const animatedLead = useAnimatedKind(
-    glyphKind ?? 'edit',
-    toolCallKindGlyphs[glyphKind ?? 'edit'],
+    glyphKind,
+    toolCallKindGlyphs[glyphKind ?? 'other'],
     animatesGlyph && isRunning,
   );
   return (
