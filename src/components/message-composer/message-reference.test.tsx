@@ -149,3 +149,49 @@ it('UIC-MESSAGE-COMPOSER-10.3 draws no link group without links', () => {
   expect(container.querySelector('.ui-message-reference__links')).toBeNull();
   expect(screen.getAllByRole('link')).toHaveLength(1);
 });
+
+it('UIC-MESSAGE-COMPOSER-10.5 draws an inline reference without its box, marked by its variant', () => {
+  const { container, rerender } = render(<MessageReference label="NOTE-4" links={editorLinks} />);
+  const root = container.querySelector('.ui-message-reference');
+  expect(root).toHaveAttribute('data-variant', 'chip');
+  rerender(<MessageReference label="NOTE-4" links={editorLinks} variant="inline" />);
+  expect(root).toHaveAttribute('data-variant', 'inline');
+  expect(screen.getAllByRole('link')).toHaveLength(2);
+});
+
+it('UIC-MESSAGE-COMPOSER-10.6 puts the links in a menu named by the host, opened by its button', async () => {
+  const user = userEvent.setup();
+  const { container } = render(
+    <MessageReference
+      label="NOTE-4"
+      href="/notes/4"
+      isLabelLink={false}
+      links={editorLinks}
+      linksMenuLabel="View in…"
+    />,
+  );
+  expect(screen.queryByRole('link')).not.toBeInTheDocument();
+  expectHooksMatchSpec(container, 'MESSAGE-COMPOSER', {
+    slots: ['content', 'links', 'links-menu'],
+  });
+  await user.click(screen.getByRole('button', { name: 'View in…' }));
+  const menu = await screen.findByRole('menu', { name: 'View in…' });
+  const items = screen.getAllByRole('menuitem');
+  expect(menu).toBeInTheDocument();
+  expect(items.map((item) => item.textContent)).toEqual([
+    'Open in diagram editor',
+    'Open in text editor',
+  ]);
+  expect(items.map((item) => item.getAttribute('href'))).toEqual([
+    '/notes/4/diagram',
+    '/notes/4/text',
+  ]);
+});
+
+it('UIC-MESSAGE-COMPOSER-10.6 opens the links menu as the reference context menu', async () => {
+  const user = userEvent.setup();
+  render(<MessageReference label="NOTE-4" links={editorLinks} linksMenuLabel="Open in…" />);
+  await user.pointer({ keys: '[MouseRight]', target: screen.getByText('NOTE-4') });
+  await screen.findByRole('menu', { name: 'Open in…' });
+  expect(screen.getAllByRole('menuitem')).toHaveLength(2);
+});

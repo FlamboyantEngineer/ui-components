@@ -13,6 +13,7 @@ import {
   MessageComposerMenuButton,
   MessageReference,
   type MessageReferenceResolver,
+  type MessageReferenceVariant,
 } from '../../src/components/message-composer/index.js';
 import {
   type MessageComposerMessage,
@@ -141,23 +142,55 @@ const getFlowReference: MessageReferenceResolver = (reference) => ({
   links: flowLinks(reference.id),
 });
 
-function FlowChip({ label }: { label: string }) {
-  return <MessageReference label={label} isLabelLink={false} links={flowLinks(label)} />;
+interface FlowOptions {
+  variant?: MessageReferenceVariant | undefined;
+  linksMenuLabel?: string | undefined;
 }
+
+function FlowParagraph({ variant, linksMenuLabel }: FlowOptions) {
+  const chip = (label: string) => (
+    <MessageReference
+      label={label}
+      isLabelLink={false}
+      links={flowLinks(label)}
+      variant={variant}
+      linksMenuLabel={linksMenuLabel}
+    />
+  );
+  return (
+    <p style={{ margin: 0 }}>
+      Compare {chip('SKETCH-3')} with {chip('PLAN-7')} and {chip('NOTE-12')} before the review, then
+      copy the changes into {chip('TRIP-4')} so the whole team sees the same version tomorrow
+      morning.
+    </p>
+  );
+}
+
+const flowCases: readonly (FlowOptions & { title: string })[] = [
+  { title: 'Chips with icon links' },
+  { title: 'Inline, no box (variant inline)', variant: 'inline' },
+  { title: 'Links in a menu (linksMenuLabel "Open in…")', linksMenuLabel: 'Open in…' },
+  {
+    title: 'Inline, links in a menu (linksMenuLabel "View in…")',
+    variant: 'inline',
+    linksMenuLabel: 'View in…',
+  },
+];
 
 /** Reference chips with three icon links each, in a narrow column of running text. */
 export function ReferenceTextFlowSection() {
   return (
     <LabSection
       title="References in running text"
-      description="A reference chip sits in a line of text like a word: as tall as the line, on its baseline, wrapping to the next line as a whole, with the line spacing unchanged. The same text shows as a paragraph of chips and as a Chat message with reference tokens."
+      description="A reference sits in a line of text like a word, wrapping to the next line as a whole, with the line spacing unchanged: as a chip, inline without a box (variant inline), and with its icon links in a menu named by the host (linksMenuLabel), which also opens as the reference's context menu. Last, the chips in a Chat message with reference tokens."
     >
       <div data-lab-demo="reference-flow" style={{ display: 'grid', gap: 12, maxWidth: 360 }}>
-        <p style={{ margin: 0 }}>
-          Compare <FlowChip label="SKETCH-3" /> with <FlowChip label="PLAN-7" /> and{' '}
-          <FlowChip label="NOTE-12" /> before the review, then copy the changes into{' '}
-          <FlowChip label="TRIP-4" /> so the whole team sees the same version tomorrow morning.
-        </p>
+        {flowCases.map(({ title, ...options }) => (
+          <div key={title} style={{ display: 'grid', gap: 4 }}>
+            <strong style={{ fontSize: '0.875em' }}>{title}</strong>
+            <FlowParagraph {...options} />
+          </div>
+        ))}
         <ChatParts
           parts={[
             {

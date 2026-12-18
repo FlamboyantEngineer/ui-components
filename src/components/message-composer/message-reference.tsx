@@ -1,16 +1,19 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { CloseGlyph } from '../../core/glyphs.js';
+import { ChevronDownGlyph, CloseGlyph } from '../../core/glyphs.js';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings } from '../../core/strings/index.js';
 import { Button } from '../button/button.js';
+import { ContextMenuTrigger } from '../context-menu/context-menu.js';
+import { DropdownMenu } from '../dropdown-menu/dropdown-menu.js';
 import { HoverCard, HoverCardTrigger, PreviewTrigger } from '../hover-card/hover-card.js';
 import type { IconSource } from '../icon/icon.js';
 import { Label } from '../label/label.js';
 import { Link } from '../link/link.js';
+import { Menu, type MenuItemEntry } from '../menu/menu.js';
 
 /** An opaque reference carried by a message token. */
 export interface MessageReferenceData {
@@ -42,6 +45,17 @@ export interface MessageReferencePresentation {
   isLabelLink?: boolean | undefined;
   /** Icon links after the label, in order: other places to open the record, such as editors. */
   links?: readonly MessageReferenceLink[] | undefined;
+  /**
+   * Puts `links` in a menu instead of icon buttons. This text names the menu, such as "Open in…"
+   * or "View in…"; it opens from a small button after the label and as the reference's context
+   * menu, each item showing a link's glyph and label.
+   */
+  linksMenuLabel?: string | undefined;
+  /**
+   * `chip` (the default) draws a box around the reference; `inline` draws none and keeps its icon
+   * links at the text's size, so it takes a word's room in running text.
+   */
+  variant?: MessageReferenceVariant | undefined;
   /** Optional neutral supporting content. */
   description?: ReactNode;
   /**
@@ -50,6 +64,9 @@ export interface MessageReferencePresentation {
    */
   preview?: ReactNode;
 }
+
+/** How a reference draws in text: boxed as a chip, or inline as words. */
+export type MessageReferenceVariant = 'chip' | 'inline';
 
 export type MessageReferenceResolver = (
   reference: MessageReferenceData,
@@ -65,6 +82,7 @@ const hooks = createHooks('message-reference', [
   'content',
   'links',
   'link',
+  'links-menu',
   'description',
   'remove',
   'preview',
@@ -90,30 +108,51 @@ function ReferenceLinks({ links }: { links: readonly MessageReferenceLink[] }) {
   );
 }
 
-/** A message reference with host content, optional navigation, preview and removal. */
-export function MessageReference({
-  label,
-  name,
-  icon,
-  href: givenHref,
-  isExternal,
-  isLabelLink = true,
+function toMenuEntries(links: readonly MessageReferenceLink[]): MenuItemEntry[] {
+  return links.map((link, index) => ({
+    id: `${index}`,
+    label: link.label,
+    icon: link.icon,
+    href: link.href,
+  }));
+}
+
+/** The links in a menu opened by a small button after the label, named by `label`. */
+function ReferenceLinksMenu({
   links,
-  description,
-  preview,
-  onRemove,
-  className,
-  id,
-  ref,
-  ...rest
-}: MessageReferenceProps) {
-  const strings = useText(commonStrings);
-  const href = isLabelLink ? givenHref : undefined;
-  const text = name ? `${label} ${name}` : label;
-  const content = <Label icon={icon} label={text} />;
+  label,
+}: {
+  links: readonly MessageReferenceLink[];
+  label: string;
+}) {
+  return (
+    <span {...hooks.slot('links')}>
+      <DropdownMenu
+        className={hooks.slotClass('links-menu')}
+        label={label}
+        iconOnly
+        icon={ChevronDownGlyph}
+        size="xs"
+        tooltip={label}
+        aria-label={label}
+        items={toMenuEntries(links)}
+      />
+    </span>
+  );
+}
+
+interface ReferenceTargetProps {
+  href: string | undefined;
+  isExternal: boolean | undefined;
+  text: string;
+  content: ReactNode;
+  preview: ReactNode;
+}
+
+/** The label: a link that opens the preview on hover and focus, or, without one, a button that does. */
+function ReferenceTarget({ href, isExternal, text, content, preview }: ReferenceTargetProps) {
   const hasPreview = preview !== undefined && preview !== null && preview !== false;
-  // A link opens the preview on hover and focus; without one the label is a button that does.
-  const target = href ? (
+  return href ? (
     <HoverCardTrigger isDisabled={!hasPreview}>
       <span {...hooks.slot('content')}>
         <Link href={href} isExternal={isExternal}>
@@ -137,10 +176,57 @@ export function MessageReference({
       )}
     </span>
   );
-  return (
-    <span {...hooks.root({ className, props: rest })} id={id} ref={ref}>
+}
+
+/** The icon links, or the menu holding them when the host names one. */
+function ReferenceLinkGroup({
+  links,
+  menuLabel,
+}: {
+  links: readonly MessageReferenceLink[] | undefined;
+  menuLabel: string | undefined;
+}) {
+  if (!links || links.length === 0) return null;
+  if (menuLabel === undefined) return <ReferenceLinks links={links} />;
+  return <ReferenceLinksMenu links={links} label={menuLabel} />;
+}
+
+/** A message reference with host content, optional navigation, preview and removal. */
+export function MessageReference({
+  label,
+  name,
+  icon,
+  href: givenHref,
+  isExternal,
+  isLabelLink = true,
+  links,
+  linksMenuLabel,
+  variant = 'chip',
+  description,
+  preview,
+  onRemove,
+  className,
+  id,
+  ref,
+  ...rest
+}: MessageReferenceProps) {
+  const strings = useText(commonStrings);
+  const href = isLabelLink ? givenHref : undefined;
+  const text = name ? `${label} ${name}` : label;
+  const target = (
+    <ReferenceTarget
+      href={href}
+      isExternal={isExternal}
+      text={text}
+      content={<Label icon={icon} label={text} />}
+      preview={preview}
+    />
+  );
+  const menuLinks = linksMenuLabel === undefined ? [] : (links ?? []);
+  const reference = (
+    <span {...hooks.root({ className, props: rest, data: { variant } })} id={id} ref={ref}>
       {target}
-      {links && links.length > 0 ? <ReferenceLinks links={links} /> : null}
+      <ReferenceLinkGroup links={links} menuLabel={linksMenuLabel} />
       {description ? (
         <>
           {' '}
@@ -157,5 +243,12 @@ export function MessageReference({
         />
       ) : null}
     </span>
+  );
+  if (menuLinks.length === 0) return reference;
+  return (
+    <ContextMenuTrigger aria-label={linksMenuLabel}>
+      {reference}
+      <Menu aria-label={linksMenuLabel} items={toMenuEntries(menuLinks)} />
+    </ContextMenuTrigger>
   );
 }
