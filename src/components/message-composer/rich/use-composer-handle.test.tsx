@@ -7,6 +7,7 @@ import { installEditorDom } from '../../../../test/rich-text-fixtures.js';
 import type { CallbackResult } from '../../../core/props.js';
 import { UiProvider } from '../../../core/provider.js';
 import { createMemoryStorage } from '../../../core/storage.js';
+import { requireDefined } from '../../../utils/require-defined.js';
 import type { MessageComposerMessage } from '../composer-message.js';
 import {
   type MessageComposerHandle,
@@ -64,6 +65,21 @@ describe('RichMessageComposer handle', () => {
     // Typing goes on after the pill and its space.
     await user.keyboard('and');
     expect(handle.current?.getDraft().text).toBe('Please review @Ana Lopez andfirst');
+  });
+
+  it('UIC-RICH-TEXT-EDITOR-3.5 UIC-MESSAGE-COMPOSER-4.10 inserts where the caret was moved just before focus left, before the engine saw the move', async () => {
+    const { user, handle, insert } = renderComposer();
+    await user.click(box());
+    await user.keyboard('Can  check it?');
+    const text = requireDefined(box().querySelector('p')?.firstChild);
+    // The browser moves the caret, then focus leaves before the selection change reaches the engine.
+    act(() => {
+      document.getSelection()?.collapse(text, 'Can '.length);
+      box().blur();
+    });
+    expect(box()).not.toHaveFocus();
+    expect(insert()).toBe('inserted');
+    expect(handle.current?.getDraft().text).toBe('Can @Ana Lopez check it?');
   });
 
   it('UIC-MESSAGE-COMPOSER-4.10 inserts at the end of the draft when the text box has had no caret, and separates the pill from a word', () => {
