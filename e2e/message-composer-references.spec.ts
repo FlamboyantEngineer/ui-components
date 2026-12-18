@@ -122,15 +122,16 @@ test.describe('Message Composer reference icon links', () => {
 });
 
 test.describe('Message Composer references in running text', () => {
-  test('UIC-MESSAGE-COMPOSER-10.4 keeps the line height of text with reference chips and icon links', async ({
+  test('UIC-MESSAGE-COMPOSER-10.4 UIC-MESSAGE-COMPOSER-10.5 keeps the line height of text with references, boxed or inline', async ({
     page,
     lab,
   }) => {
     await lab.open('message-composer');
     const demo = page.locator('[data-lab-demo="reference-flow"]');
     const paragraphs = demo.locator('p');
-    await expect(paragraphs).toHaveCount(2);
-    await expect(demo.getByRole('link', { name: 'Open in image view' })).toHaveCount(8);
+    await expect(paragraphs).toHaveCount(5);
+    await expect(demo.getByRole('link', { name: 'Open in image view' })).toHaveCount(12);
+    await expect(demo.locator('.ui-message-reference[data-variant="inline"]')).toHaveCount(8);
     for (const paragraph of await paragraphs.all()) {
       const { height, line } = await paragraph.evaluate((element) => ({
         height: element.getBoundingClientRect().height,
@@ -141,5 +142,24 @@ test.describe('Message Composer references in running text', () => {
       expect(Math.abs(height - lines * line)).toBeLessThan(1);
     }
     await lab.expectAccessible('[data-lab-section="References in running text"]');
+  });
+
+  test('UIC-MESSAGE-COMPOSER-10.6 opens a reference links menu from its button and as its context menu', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('message-composer');
+    const demo = page.locator('[data-lab-demo="reference-flow"]');
+    await demo.getByRole('button', { name: 'View in…' }).first().click();
+    const menu = page.getByRole('menu', { name: 'View in…' });
+    await expect(menu.getByRole('menuitem')).toHaveText([
+      'Open in diagram editor',
+      'Open in text editor',
+      'Open in image view',
+    ]);
+    await menu.getByRole('menuitem', { name: 'Open in text editor' }).click();
+    await expect(page).toHaveURL(/#SKETCH-3\/text$/);
+    await demo.getByText('PLAN-7').nth(2).click({ button: 'right' });
+    await expect(page.getByRole('menu', { name: 'Open in…' }).getByRole('menuitem')).toHaveCount(3);
   });
 });

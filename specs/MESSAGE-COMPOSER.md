@@ -467,6 +467,20 @@ The neutral reference stylesheet shall keep a reference in a line of text like a
 Implementation: `labs/reference/message-composer.css`
 Verification: `e2e/message-composer-references.spec.ts`
 
+### UIC-MESSAGE-COMPOSER-10.5 - Inline references
+
+`variant="inline"` (in `MessageReferencePresentation`) shall draw a reference without its box, marked `data-variant="inline"` (`chip`, the default, keeps it): the reference stylesheet drops its border, padding and fill, sets its label in the medium weight so it stands out from the words around it, and draws its icon buttons at the text's size, so it never makes its line taller.
+
+Implementation: `src/components/message-composer/message-reference.tsx`, `labs/reference/message-composer.css`
+Verification: `src/components/message-composer/message-reference.test.tsx`, `e2e/message-composer-references.spec.ts`
+
+### UIC-MESSAGE-COMPOSER-10.6 - Links menu
+
+`linksMenuLabel` shall put a reference's `links` in a menu instead of icon buttons: a small button after the label (`ui-message-reference__links-menu`, a [Dropdown Menu](DROPDOWN-MENU.md) trigger showing a chevron) named by that text, such as "Open in…" or "View in…", opens a menu of the same name whose items show each link's glyph and label and navigate to its `href` through the provider's navigation. A secondary click, long touch, Shift+F10 or the Context Menu key on the reference opens the same menu as its [Context Menu](CONTEXT-MENU.md). Without `links` there is no menu.
+
+Implementation: `src/components/message-composer/message-reference.tsx`, `labs/reference/message-composer.css`
+Verification: `src/components/message-composer/message-reference.test.tsx`, `e2e/message-composer-references.spec.ts`
+
 ## Hooks
 
 | Hook                                | Kind      | Values / Meaning                             |
@@ -509,6 +523,8 @@ Verification: `e2e/message-composer-references.spec.ts`
 | `ui-message-reference__content`     | slot      | Label and optional link                      |
 | `ui-message-reference__links`       | slot      | Host icon links after the label              |
 | `ui-message-reference__link`        | slot      | One host icon link                           |
+| `ui-message-reference__links-menu`  | slot      | The button that opens the links menu         |
 | `ui-message-reference__description` | slot      | Host supporting content                      |
 | `ui-message-reference__remove`      | slot      | Remove action                                |
 | `ui-message-reference__preview`     | slot      | Host hover preview                           |
+| `data-variant`                      | attribute | `chip`, `inline`                             | On a reference: boxed, or inline as words.                            |
