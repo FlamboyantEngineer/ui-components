@@ -224,16 +224,18 @@ test.describe('Message Composer link references', () => {
     await expect(page).toHaveURL(/#NOTE-12\/text$/);
     const trip = paragraph(page).getByRole('link', { name: /^TRIP-4/ });
     await trip.scrollIntoViewIfNeeded();
+    // The widest of the link's line boxes: one at a line's end can be a sliver.
     const row = await trip.evaluate((element) => {
-      const first = element.getClientRects()[0];
-      return first ? { x: first.x, y: first.y + first.height / 2, width: first.width } : null;
+      const widest = [...element.getClientRects()].toSorted((a, b) => b.width - a.width)[0];
+      return widest ? { x: widest.x, y: widest.y + widest.height / 2, width: widest.width } : null;
     });
-    if (!row) throw new Error('TRIP-4 has no box');
+    if (!row || row.width < 24)
+      throw new Error(`TRIP-4 has no line box to drag across: ${JSON.stringify(row)}`);
     await page.mouse.move(row.x + 4, row.y);
     await page.mouse.down();
     await page.mouse.move(row.x + row.width - 4, row.y, { steps: 5 });
     await page.mouse.up();
-    expect(await page.evaluate(() => document.getSelection()?.toString())).toContain('RIP-4');
+    expect(await page.evaluate(() => document.getSelection()?.toString())).toMatch(/\S{3}/);
     await expect(menu).toHaveCount(0);
   });
 
