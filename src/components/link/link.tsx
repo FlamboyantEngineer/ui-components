@@ -68,6 +68,22 @@ type LinkElementProps = JSX.IntrinsicElements['a'] | JSX.IntrinsicElements['span
 const hooks = createHooks('link', ['external-icon', 'new-tab-label']);
 
 /**
+ * The hooks of a primary link in running text, for text that reads and acts as a link but opens a
+ * menu instead of navigating, such as a message reference, so it takes the theme's link style.
+ */
+export function linkTextHookProps(state: { isHovered: boolean; isFocusVisible: boolean }) {
+  return hooks.root({
+    data: {
+      variant: 'primary',
+      standalone: false,
+      underline: 'always',
+      hovered: state.isHovered,
+      focusVisible: state.isFocusVisible,
+    },
+  });
+}
+
+/**
  * The element's props with the caller's description kept first. A trigger around the link, such as
  * a hover card's, replaces `aria-describedby` with its own while it opens or offers a long press.
  */

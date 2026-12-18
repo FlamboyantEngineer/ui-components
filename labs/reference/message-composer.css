@@ -361,6 +361,16 @@
 .ui-message-reference__links-menu {
   flex: none;
 }
+/* Link: the reference is an ordinary link in its text (the link's own style), with no box, icons
+   or buttons, so it wraps, aligns and selects like the words around it. */
+.ui-message-reference[data-variant='link'] {
+  display: inline;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
 .ui-message-reference__description {
   color: var(--ref-muted);
 }

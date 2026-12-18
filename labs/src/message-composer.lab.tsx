@@ -22,6 +22,7 @@ import { ListTaskGlyph } from '../../src/core/glyphs.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
 import { ComposerControlsSection, labApprovalModes } from './message-composer-controls-cases.js';
 import { ComposerHandleSections } from './message-composer-handle-cases.js';
+import { ReferenceLinkTextSection } from './message-composer-link-reference-cases.js';
 import { ComposerMenuSection, createLabComposerMenu } from './message-composer-menu-cases.js';
 import { RangeComposerSections } from './message-composer-range-cases.js';
 import {
@@ -400,6 +401,7 @@ mountLab(
     <ReferenceComposerSection />
     <ReferenceLinksSection />
     <ReferenceTextFlowSection />
+    <ReferenceLinkTextSection />
     <RangeComposerSections />
     <ComposerHandleSections />
     <TeamChatSection />
