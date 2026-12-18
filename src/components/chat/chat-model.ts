@@ -12,6 +12,7 @@ import {
 } from '../text-match/match-ranges.js';
 import type { ChatStatusLineActivity } from './chat-activity.js';
 import type { ChatMessageData, ChatParticipant, ChatTextToken } from './chat-parts.js';
+import { groupChatParts } from './chat-parts-grouping.js';
 import { isAwaitingReader } from './chat-reply.js';
 
 /** Participants by id. */
@@ -203,14 +204,18 @@ export type ChatThinkingUntil = 'content' | 'text' | 'end';
 /**
  * What the assistant does in a reply that streams, if its thinking line shows: `thinking` while
  * the reply shows nothing yet or says what it does, and, depending on `until`, while its latest
- * part is not text; `writing` while text streams in, until the `end`.
+ * part is not text; `writing` while text streams in, until the `end`. Until its `content`, a
+ * running group of steps at the reply's end says what it does itself, so no line repeats it.
  */
 export function toThinkingActivity(
   message: ChatMessageData,
   until: ChatThinkingUntil,
 ): ChatStatusLineActivity | undefined {
   if (toDisplayStatus(message) !== 'streaming') return undefined;
-  if (message.statusText || message.parts.length === 0) return 'thinking';
+  if (message.parts.length === 0) return 'thinking';
+  if (until === 'content' && groupChatParts(message.parts).at(-1)?.kind === 'steps')
+    return undefined;
+  if (message.statusText) return 'thinking';
   if (until === 'content') return undefined;
   if (message.parts.at(-1)?.type !== 'text') return 'thinking';
   return until === 'end' ? 'writing' : undefined;

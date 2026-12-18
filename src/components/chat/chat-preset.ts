@@ -7,7 +7,8 @@ import type { ChatMessageData } from './chat-parts.js';
 /**
  * A ready-made kind of chat. `standard`: two or more people, with or without assistants, talk;
  * nothing that drives an assistant shows. `assistant`: a reader talks with an assistant, without
- * avatars or author names, in the transcript or the header, the assistant's replies full width, its thinking summed up (a Thinking… line until content
+ * avatars or author names, in the transcript or the header, the assistant's replies plain and full width while
+ * the reader's stay in bubbles, its thinking summed up (a Thinking… line until content
  * shows, reasoning and steps closed), with the "+" menu's commands and sending options and the host's model
  * picker. Without a preset every option is the host's to set.
  */
@@ -43,6 +44,7 @@ const standardRemovals = {
   onApplyCode: undefined,
   toolRenderers: undefined,
   toolGlyphs: undefined,
+  toolGroupLabels: undefined,
   streamingCaret: false,
 } as const;
 
@@ -72,6 +74,7 @@ function toAssistantProps(props: ChatProps): ChatProps {
     showAuthorNames: props.showAuthorNames ?? false,
     showHeaderIdentity: props.showHeaderIdentity ?? false,
     sentWidth: props.sentWidth ?? 'inset',
+    receivedVariant: props.receivedVariant ?? 'plain',
     receivedWidth: props.receivedWidth ?? 'full',
     thinkingUntil: props.thinkingUntil ?? 'content',
     expandsActivity: props.expandsActivity ?? false,
