@@ -57,7 +57,7 @@
 }
 
 .ui-tag-group__tag[data-selected] {
-  background: color-mix(in srgb, var(--ref-accent) var(--ref-tint), var(--ref-surface));
+  background: color-mix(in srgb, var(--ref-accent) var(--ref-tint), var(--ref-canvas));
 }
 
 .ui-tag-group__tag[data-focus-visible] {

@@ -21,8 +21,10 @@
   color: var(--ref-text);
 }
 
+/* A selected thread lifts off the page: raised and shadowed, so its links and tones keep their contrast. */
 .ui-comment-thread[data-selected] {
-  background: color-mix(in srgb, var(--ref-accent) var(--ref-tint), var(--ref-surface));
+  background: var(--ref-raised);
+  box-shadow: var(--ref-shadow);
 }
 
 .ui-comment-thread[data-resolved] {
