@@ -8,7 +8,14 @@ import { Stack } from '../../src/components/layout/layout.js';
 import { MessageComposer } from '../../src/components/message-composer/index.js';
 import { SegmentedChoice } from '../../src/components/segmented-choice/segmented-choice.js';
 import { Switch } from '../../src/components/switch/switch.js';
-import { labEffortInfo, labEfforts, labModels, labMoreModelsInfo } from './chat-model-samples.js';
+import {
+  labEffortInfo,
+  labEfforts,
+  labModels,
+  labMoreModelsInfo,
+  labSteppedEfforts,
+  labSteppedModels,
+} from './chat-model-samples.js';
 import { LabSection, StateMatrix } from './chrome/index.js';
 
 const states = ['with efforts', 'without efforts', 'model without effort', 'disabled'] as const;
@@ -48,6 +55,26 @@ function SubmenusDemo({ effortDisplay }: Pick<ChatModelPickerProps, 'effortDispl
         order={partOrders[orderNames.indexOf(order)]}
         effortInfo={labEffortInfo}
         moreModelsInfo={labMoreModelsInfo}
+      />
+    </Stack>
+  );
+}
+
+/** Six effort steps on the slider; Max fills with a gradient and Ultra with floating sparkles. */
+function SteppedSliderDemo() {
+  const [animated, setAnimated] = useState(true);
+  return (
+    <Stack space="sm" align="start" data-lab-demo="stepped-slider">
+      <Switch isSelected={animated} onChange={setAnimated}>
+        Animate
+      </Switch>
+      <ChatModelPicker
+        models={labSteppedModels}
+        efforts={labSteppedEfforts}
+        menuStyle="submenus"
+        effortDisplay="slider"
+        effortInfo={labEffortInfo}
+        animated={animated}
       />
     </Stack>
   );
@@ -177,6 +204,12 @@ export function ChatModelPickerCases() {
         description='effortDisplay="slider": the effort is a slider with a step per effort the model takes, in the menu&apos;s popover. It sits below the menu, or above it when the effort comes first. Tab moves between the menu and the slider; the arrow keys move the thumb without closing the menu. Choose Classic, which takes no effort, and the slider goes.'
       >
         <SubmenusDemo effortDisplay="slider" />
+      </LabSection>
+      <LabSection
+        title="Effort steps"
+        description='Six efforts, a dot at every step. Max sets sliderFill="gradient", a blue-to-purple fill; Ultra sets sliderFill="sparkles", the same gradient with sparkles floating in it. Turn Animate off (animated={false}) and the sparkles stay still, as they do when the reader asks for reduced motion.'
+      >
+        <SteppedSliderDemo />
       </LabSection>
       <LabSection
         title="Remembered choice"

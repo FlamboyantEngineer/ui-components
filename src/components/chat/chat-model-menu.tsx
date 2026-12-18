@@ -39,6 +39,7 @@ export const chatModelPickerHooks = createHooks('chat-model-picker', [
   'slider-fill',
   'slider-mark',
   'slider-thumb',
+  'slider-sparkle',
   'slider-info',
 ]);
 const hooks = chatModelPickerHooks;
