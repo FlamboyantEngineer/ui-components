@@ -203,7 +203,7 @@ export function ChatToolCallCases() {
       </LabSection>
       <LabSection
         title="Kinds"
-        description="Each kind running and once it succeeded: a running read or edit shows the spinner and the other kinds their animated glyph; a finished call trades the status glyph for its kind's (a file for read, a pencil for edit, a terminal for command, a magnifier for search, a globe for fetch and, for any other, the letter of its tool or a wrench), and shows its target after the label."
+        description="Each kind running and once it succeeded: a running call shows its kind's animated glyph (the document for read and for edit); a finished call trades the status glyph for its kind's (a file for read, a pencil for edit, a terminal for command, a magnifier for search, a globe for fetch and, for any other, the letter of its tool or a wrench), and shows its target after the label."
       >
         <StateMatrix
           axes={{ kind: kinds, status: ['running', 'succeeded'] }}

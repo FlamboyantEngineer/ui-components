@@ -14,9 +14,7 @@ import {
   useSvgId,
 } from './tool-call-animated-glyph.js';
 import { AnimatedTerminalGlyph } from './tool-call-animated-terminal.js';
-
-/** The kinds of call whose glyph moves while the call runs. */
-export type AnimatedToolCallKind = 'read' | 'command' | 'search' | 'fetch' | 'other';
+import type { ChatToolCallKind } from './tool-call-parts.js';
 
 /** The magnifier's 3 s loop. */
 const searchLoop = { dur: '3s', ...forever } as const;
@@ -225,13 +223,15 @@ function AnimatedWrenchGlyph({ className }: AnimatedGlyphProps) {
 }
 
 /**
- * The animated glyph of each kind that has one, with the name of the drawn glyph it stands for:
- * a host that replaces that glyph through the provider keeps its own, still, glyph.
+ * The animated glyph of each kind, with the name of the kind's still glyph: a host that replaces
+ * that glyph through the provider keeps its own, still, glyph. An edit writes a document, so it
+ * shows the document being generated, as a read does.
  */
 export const animatedKindGlyphs: Readonly<
-  Record<AnimatedToolCallKind, { name: GlyphName; Glyph: (props: AnimatedGlyphProps) => ReactNode }>
+  Record<ChatToolCallKind, { name: GlyphName; Glyph: (props: AnimatedGlyphProps) => ReactNode }>
 > = {
   read: { name: 'file-text', Glyph: AnimatedFileTextGlyph },
+  edit: { name: 'edit', Glyph: AnimatedFileTextGlyph },
   command: { name: 'terminal', Glyph: AnimatedTerminalGlyph },
   search: { name: 'search', Glyph: AnimatedSearchGlyph },
   fetch: { name: 'globe', Glyph: AnimatedGlobeGlyph },
