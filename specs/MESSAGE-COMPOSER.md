@@ -481,6 +481,13 @@ Verification: `src/components/message-composer/message-reference.test.tsx`, `e2e
 Implementation: `src/components/message-composer/message-reference.tsx`, `labs/reference/message-composer.css`
 Verification: `src/components/message-composer/message-reference.test.tsx`, `e2e/message-composer-references.spec.ts`
 
+### UIC-MESSAGE-COMPOSER-10.7 - Link references
+
+`variant="link"` (in `MessageReferencePresentation`, so a standalone reference, a Chat message in Markdown or plain text and the composer take it alike) shall draw a reference as an ordinary hyperlink in its text: its label and name are a [Link](LINK.md) in running text, in the theme's link style, and the reference draws no box, fill, border, chevron, icon, icon link or remove button, and reserves no room for one, so it wraps across lines, sits on the baseline and selects and copies like the words around it. With `links`, the link is marked `aria-haspopup="menu"` (and `aria-expanded` while open) and opens the menu of UIC-MESSAGE-COMPOSER-10.6 (the same items, glyphs, labels and destinations, named by `linksMenuLabel`, or by the reference's text without one): a primary click opens it at the pointer, Enter opens it below the link with focus on its first item, and a secondary click, long touch, Shift+F10 or the Context Menu key anywhere on the reference's text opens the same menu; Escape returns focus to the link. A press that ends a drag across the text, or leaves some of it selected, opens nothing. Without `links` the label is an ordinary link to `href` (when `isLabelLink` allows), or plain text. A link reference shows no hover preview. `chip` and `inline` keep their behaviour.
+
+Implementation: `src/components/message-composer/message-reference.tsx`, `src/components/message-composer/message-reference-link.tsx`, `labs/reference/message-composer.css`
+Verification: `src/components/message-composer/message-reference-link.test.tsx`, `e2e/message-composer-references.spec.ts`
+
 ## Hooks
 
 | Hook                                | Kind      | Values / Meaning                             |
@@ -527,4 +534,4 @@ Verification: `src/components/message-composer/message-reference.test.tsx`, `e2e
 | `ui-message-reference__description` | slot      | Host supporting content                      |
 | `ui-message-reference__remove`      | slot      | Remove action                                |
 | `ui-message-reference__preview`     | slot      | Host hover preview                           |
-| `data-variant`                      | attribute | `chip`, `inline`                             | On a reference: boxed, or inline as words.                            |
+| `data-variant`                      | attribute | `chip`, `inline`, `link`                     | On a reference: boxed, inline as words, or as a link in the text.     |

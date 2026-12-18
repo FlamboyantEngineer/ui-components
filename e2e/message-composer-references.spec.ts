@@ -163,3 +163,96 @@ test.describe('Message Composer references in running text', () => {
     await expect(page.getByRole('menu', { name: 'Open in…' }).getByRole('menuitem')).toHaveCount(3);
   });
 });
+
+const linkDemo = (page: Page) => page.locator('[data-lab-demo="reference-link-text"]');
+const paragraph = (page: Page) => linkDemo(page).locator('p[data-lab-paragraph]');
+
+test.describe('Message Composer link references', () => {
+  test('UIC-MESSAGE-COMPOSER-10.7 draws references as wrapping link text on the line height', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('message-composer');
+    const links = paragraph(page).getByRole('link');
+    await expect(links).toHaveText([
+      'SKETCH-3 Garden layout for the north bed and the path beside it',
+      'PLAN-7 Day plan',
+      'NOTE-12 Packing list for the long weekend away',
+      'TRIP-4 Lisbon weekend',
+    ]);
+    await expect(
+      linkDemo(page).locator('.ui-message-reference svg, .ui-message-reference button'),
+    ).toHaveCount(0);
+    const wrapped = await links.first().evaluate((element) => element.getClientRects().length);
+    expect(wrapped).toBeGreaterThan(1);
+    const { height, line, box } = await paragraph(page).evaluate((element) => ({
+      height: element.getBoundingClientRect().height,
+      line: Number.parseFloat(getComputedStyle(element).lineHeight),
+      box: getComputedStyle(element.querySelector('.ui-message-reference') ?? element).display,
+    }));
+    expect(box).toBe('inline');
+    const lines = Math.round(height / line);
+    expect(Math.abs(height - lines * line)).toBeLessThan(1);
+    await expect(
+      linkDemo(page).getByRole('link', { name: 'PLAN-7 Day plan', exact: true }),
+    ).toHaveCount(3);
+    await lab.expectAccessible('[data-lab-section="References as links"]');
+  });
+
+  test('UIC-MESSAGE-COMPOSER-10.7 opens the links menu on a click, a right-click and Enter, not after a drag', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('message-composer');
+    const link = paragraph(page).getByRole('link', { name: /^NOTE-12/ });
+    const menu = page.getByRole('menu', { name: 'Open in…' });
+    await link.click();
+    await expect(menu.getByRole('menuitem')).toHaveText([
+      'Open in diagram editor',
+      'Open in text editor',
+      'Open in image view',
+    ]);
+    await page.keyboard.press('Escape');
+    await expect(menu).toHaveCount(0);
+    await link.click({ button: 'right' });
+    await expect(menu.getByRole('menuitem')).toHaveCount(3);
+    await page.keyboard.press('Escape');
+    await link.focus();
+    await page.keyboard.press('Enter');
+    await expect(menu.getByRole('menuitem').first()).toBeFocused();
+    await menu.getByRole('menuitem', { name: 'Open in text editor' }).click();
+    await expect(page).toHaveURL(/#NOTE-12\/text$/);
+    const trip = paragraph(page).getByRole('link', { name: /^TRIP-4/ });
+    await trip.scrollIntoViewIfNeeded();
+    const row = await trip.evaluate((element) => {
+      const first = element.getClientRects()[0];
+      return first ? { x: first.x, y: first.y + first.height / 2, width: first.width } : null;
+    });
+    if (!row) throw new Error('TRIP-4 has no box');
+    await page.mouse.move(row.x + 4, row.y);
+    await page.mouse.down();
+    await page.mouse.move(row.x + row.width - 4, row.y, { steps: 5 });
+    await page.mouse.up();
+    expect(await page.evaluate(() => document.getSelection()?.toString())).toContain('RIP-4');
+    await expect(menu).toHaveCount(0);
+  });
+
+  test('UIC-MESSAGE-COMPOSER-10.7 copies a paragraph with link references as its words', async ({
+    page,
+    lab,
+    context,
+  }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await lab.open('message-composer');
+    await paragraph(page).evaluate((element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      document.getSelection()?.removeAllRanges();
+      document.getSelection()?.addRange(range);
+    });
+    await page.keyboard.press('ControlOrMeta+c');
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(
+      /^Compare SKETCH-3 Garden layout .* with PLAN-7 Day plan and NOTE-12 .* TRIP-4 Lisbon weekend so everyone sees the same version tomorrow\.$/s,
+    );
+  });
+});
