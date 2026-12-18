@@ -199,7 +199,7 @@ test.describe('Message Composer link references', () => {
     await lab.expectAccessible('[data-lab-section="References as links"]');
   });
 
-  test('UIC-MESSAGE-COMPOSER-10.7 opens the links menu on a click, a right-click and Enter, not after a drag', async ({
+  test('UIC-MESSAGE-COMPOSER-10.7 opens the links menu on a click, a right-click and Enter', async ({
     page,
     lab,
   }) => {
@@ -222,12 +222,14 @@ test.describe('Message Composer link references', () => {
     await expect(menu.getByRole('menuitem').first()).toBeFocused();
     await menu.getByRole('menuitem', { name: 'Open in text editor' }).click();
     await expect(page).toHaveURL(/#NOTE-12\/text$/);
-    // The closing menu's underlay takes pointer events until it has left the page, and the menu
-    // item's press turns text selection off for the page until 300 ms after its transitions end.
-    await expect(menu).toHaveCount(0);
-    await expect
-      .poll(() => page.evaluate(() => document.documentElement.style.webkitUserSelect))
-      .not.toBe('none');
+  });
+
+  test('UIC-MESSAGE-COMPOSER-10.7 selects a link reference by dragging across it without opening its menu', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('message-composer');
+    const menu = page.getByRole('menu', { name: 'Open in…' });
     const trip = paragraph(page).getByRole('link', { name: /^TRIP-4/ });
     await trip.scrollIntoViewIfNeeded();
     // The widest of the link's line boxes: one at a line's end can be a sliver.
@@ -249,7 +251,16 @@ test.describe('Message Composer link references', () => {
     await page.mouse.down();
     await page.mouse.move(row.x + row.width - 4, row.y, { steps: 5 });
     await page.mouse.up();
-    expect(await page.evaluate(() => document.getSelection()?.toString())).toMatch(/\S{3}/);
+    const selected = await page.evaluate(() => {
+      const selection = document.getSelection();
+      return {
+        text: selection?.toString() ?? '',
+        ranges: selection?.rangeCount ?? 0,
+        anchor: selection?.anchorNode?.textContent?.slice(0, 40) ?? null,
+        focused: document.activeElement?.textContent?.slice(0, 40) ?? null,
+      };
+    });
+    expect(selected.text, JSON.stringify({ row, ...selected })).toMatch(/\S{3}/);
     await expect(menu).toHaveCount(0);
   });
 
