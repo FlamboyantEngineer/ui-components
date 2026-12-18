@@ -102,6 +102,19 @@ describe('MessageReference link presentation', () => {
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
   });
 
+  it('UIC-MESSAGE-COMPOSER-10.7 leaves the focus order while pressed and focuses itself on the click that opens the menu', async () => {
+    const user = userEvent.setup();
+    render(<MessageReference label="NOTE-4" variant="link" links={linksOf('note-4')} />);
+    const link = screen.getByRole('link', { name: 'NOTE-4' });
+    await user.pointer({ keys: '[MouseLeft>]', target: link });
+    expect(link).not.toHaveAttribute('tabindex');
+    await user.pointer({ keys: '[/MouseLeft]', target: link });
+    expect(link).toHaveAttribute('tabindex', '0');
+    expect(await screen.findByRole('menu')).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(link).toHaveFocus());
+  });
+
   it('UIC-MESSAGE-COMPOSER-10.7 follows href as a plain link without links, and is text without either', () => {
     const { rerender } = render(<MessageReference label="NOTE-4" variant="link" href="/n/4" />);
     const link = screen.getByRole('link', { name: 'NOTE-4' });

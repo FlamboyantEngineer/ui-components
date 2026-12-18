@@ -5,9 +5,12 @@ import {
   type KeyboardEvent,
   type MouseEvent,
   type PointerEvent,
+  useEffect,
   useRef,
+  useState,
 } from 'react';
 import { mergeProps, useFocusRing, useHover } from '../../primitives/index.js';
+import { getOwnerDocument } from '../../utils/owner-window.js';
 import {
   ContextMenu,
   type MenuController,
@@ -41,12 +44,39 @@ function hasSelectionIn(element: Element): boolean {
   return selection.getRangeAt(0).intersectsNode(element);
 }
 
-/** Opens the menu on a click that is not the end of a drag and leaves no text selected in the link. */
+/**
+ * Whether a primary press is down on the link, from its pointer down until the pointer comes up
+ * anywhere. Chromium starts no text selection from a press on a focusable element, so the link
+ * leaves the focus order while pressed: a drag that starts on it selects its text.
+ */
+function usePrimaryPress() {
+  const [element, setElement] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    if (!element) return undefined;
+    const owner = getOwnerDocument(element);
+    const release = () => setElement(null);
+    owner.addEventListener('pointerup', release, true);
+    owner.addEventListener('pointercancel', release, true);
+    return () => {
+      owner.removeEventListener('pointerup', release, true);
+      owner.removeEventListener('pointercancel', release, true);
+    };
+  }, [element]);
+  return { isPressed: element !== null, press: setElement };
+}
+
+/**
+ * Opens the menu on a click that is not the end of a drag and leaves no text selected in the link,
+ * focusing the link first so that closing the menu returns there.
+ */
 function useClickOpens(controller: MenuController) {
   const pressStart = useRef<{ x: number; y: number } | null>(null);
-  return {
+  const { isPressed, press } = usePrimaryPress();
+  const props = {
     onPointerDown(event: PointerEvent<HTMLElement>) {
-      pressStart.current = event.button === 0 ? { x: event.clientX, y: event.clientY } : null;
+      const isPrimary = event.button === 0;
+      pressStart.current = isPrimary ? { x: event.clientX, y: event.clientY } : null;
+      if (isPrimary && event.pointerType !== 'touch') press(event.currentTarget);
     },
     onClick(event: MouseEvent<HTMLElement>) {
       const start = pressStart.current;
@@ -55,6 +85,7 @@ function useClickOpens(controller: MenuController) {
       const moved = start ? Math.hypot(at.x - start.x, at.y - start.y) > clickTolerance : false;
       if (moved || hasSelectionIn(event.currentTarget)) return;
       event.preventDefault();
+      event.currentTarget.focus({ preventScroll: true });
       controller.open(at);
     },
     onKeyDown(event: KeyboardEvent<HTMLElement>) {
@@ -63,6 +94,7 @@ function useClickOpens(controller: MenuController) {
       controller.open(event.currentTarget);
     },
   };
+  return { props, tabIndex: isPressed ? undefined : 0 };
 }
 
 /**
@@ -82,16 +114,16 @@ function MenuTextLink({
   const targetProps = useContextMenuTarget({ controller, isDisabled: false, own: {}, targetRef });
   const { focusProps, isFocusVisible } = useFocusRing();
   const { hoverProps, isHovered } = useHover({});
-  const clickProps = useClickOpens(controller);
+  const click = useClickOpens(controller);
   const label = menuLabel ?? text;
   return (
     <>
       <span {...slotProps} {...targetProps}>
         <span
-          {...mergeProps(focusProps, hoverProps, clickProps)}
+          {...mergeProps(focusProps, hoverProps, click.props)}
           {...linkTextHookProps({ isHovered, isFocusVisible })}
           role="link"
-          tabIndex={0}
+          tabIndex={click.tabIndex}
           aria-haspopup="menu"
           aria-expanded={isOpen}
         >
