@@ -6,6 +6,44 @@ const cell = (page: Page, state: string) =>
   matrixCell(matrix(page, 'chat-model-picker'), `state=${state}`);
 const picker = (scope: Locator) => scope.getByRole('button', { name: /^Model:/ });
 test.describe('Chat Model Picker lab', () => {
+  test('UIC-CHAT-23.9 floats sparkles in the Ultra fill and stills them when animation is off', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('chat-model-picker');
+    const stepped = demo(page, 'stepped-slider');
+    const running = () =>
+      page.evaluate(
+        () =>
+          document
+            .getAnimations()
+            .filter(
+              (animation) =>
+                animation instanceof CSSAnimation &&
+                animation.effect instanceof KeyframeEffect &&
+                animation.effect.target instanceof Element &&
+                animation.effect.target.matches('.ui-chat-model-picker__slider-sparkle'),
+            ).length,
+      );
+    await picker(stepped).click();
+    const slider = page.locator('.ui-chat-model-picker__slider');
+    await expect(slider).toHaveAttribute('data-fill', 'sparkles');
+    await expect(slider.locator('.ui-chat-model-picker__slider-mark')).toHaveCount(6);
+    expect(await running()).toBe(8);
+    await page.getByRole('slider', { name: 'Effort' }).press('ArrowLeft');
+    await expect(slider).toHaveAttribute('data-fill', 'gradient');
+    await page.getByRole('slider', { name: 'Effort' }).press('ArrowRight');
+    await page.keyboard.press('Escape');
+    await expect(slider).toBeHidden();
+    await stepped.getByText('Animate', { exact: true }).click();
+    await expect(stepped.getByRole('switch', { name: 'Animate' })).not.toBeChecked();
+    await picker(stepped).click();
+    await expect(slider).toHaveAttribute('data-fill', 'sparkles');
+    await expect(slider).not.toHaveAttribute('data-animated');
+    expect(await running()).toBe(0);
+    await lab.expectAccessible('.ui-menu-popover');
+  });
+
   test('UIC-CHAT-22.3 closes its open menu when the composer becomes disabled', async ({
     page,
     lab,

@@ -14,13 +14,18 @@ import {
   useSliderState,
 } from '../../primitives/index.js';
 import { chatModelPickerHooks as hooks } from './chat-model-menu.js';
+import type { ChatEffortSliderFill } from './chat-model-picker.js';
 import type { ChatModelChoice } from './use-chat-model-choice.js';
 
 interface ChatEffortSliderProps {
   choice: ChatModelChoice;
   info: ReactNode;
   isDisabled: boolean;
+  animated: boolean;
 }
+
+/** How many sparkles float in a `sparkles` fill; the stylesheet places each by its position. */
+const SPARKLE_COUNT = 8;
 
 interface NamedSliderProps {
   label: string;
@@ -29,6 +34,10 @@ interface NamedSliderProps {
   value: number;
   isDisabled: boolean;
   onChange: (value: number) => void;
+  /** The chosen effort's fill look, as the root's `data-fill`. */
+  fill: ChatEffortSliderFill | undefined;
+  /** Whether the stylesheet may animate the slider, as the root's `data-animated`. */
+  animated: boolean;
   children: ReactNode;
 }
 
@@ -42,6 +51,8 @@ function NamedSlider({
   value,
   isDisabled,
   onChange,
+  fill,
+  animated,
   children,
 }: NamedSliderProps) {
   const trackRef = useRef<HTMLDivElement>(null);
@@ -65,7 +76,7 @@ function NamedSlider({
   return (
     <SliderStateContext value={named}>
       <SliderTrackContext value={{ ...trackProps, ref: trackRef }}>
-        <div {...groupProps} {...hooks.slot('slider', { disabled: isDisabled })}>
+        <div {...groupProps} {...hooks.slot('slider', { disabled: isDisabled, fill, animated })}>
           {children}
         </div>
       </SliderTrackContext>
@@ -75,9 +86,11 @@ function NamedSlider({
 
 /**
  * The efforts the current model takes as a slider, one step each in their order, with the current
- * effort's name above the track and a mark per step. Moving the thumb chooses the effort there.
+ * effort's name above the track and a mark at every step. Moving the thumb chooses the effort
+ * there. The chosen effort's `sliderFill` names the fill's look; a `sparkles` fill holds the
+ * sparkles the stylesheet floats while `animated`.
  */
-export function ChatEffortSlider({ choice, info, isDisabled }: ChatEffortSliderProps) {
+export function ChatEffortSlider({ choice, info, isDisabled, animated }: ChatEffortSliderProps) {
   const strings = useText(chatModelPickerStrings);
   const { efforts, effort } = choice;
   if (!effort) return null;
@@ -89,6 +102,8 @@ export function ChatEffortSlider({ choice, info, isDisabled }: ChatEffortSliderP
       stepNames={efforts.map((entry) => entry.label)}
       value={index}
       isDisabled={isDisabled || last < 1}
+      fill={effort.sliderFill}
+      animated={animated}
       onChange={(value) => {
         const next = efforts[value];
         if (next && !isDisabled) choice.chooseEffort(next.id);
@@ -99,7 +114,13 @@ export function ChatEffortSlider({ choice, info, isDisabled }: ChatEffortSliderP
         <span {...hooks.slot('slider-value')}>{effort.label}</span>
       </div>
       <SliderTrack {...hooks.slot('slider-track')}>
-        <SliderFill {...hooks.slot('slider-fill')} />
+        <SliderFill {...hooks.slot('slider-fill')}>
+          {effort.sliderFill === 'sparkles'
+            ? Array.from({ length: SPARKLE_COUNT }, (_, sparkle) => (
+                <span key={sparkle} {...hooks.slot('slider-sparkle')} aria-hidden="true" />
+              ))
+            : null}
+        </SliderFill>
         {efforts.map((entry, step) => (
           <span
             key={entry.id}

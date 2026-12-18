@@ -1,6 +1,7 @@
 export type {
   ChatEffortDisplay,
   ChatEffortOption,
+  ChatEffortSliderFill,
   ChatModelChip,
   ChatModelGroup,
   ChatModelMenuStyle,
