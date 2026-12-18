@@ -21,10 +21,10 @@ function stubReducedMotion() {
   }));
 }
 
-/** The glyph a running call of each kind shows by default: animated, or the spinner. */
-const runningGlyphs: Record<ChatToolCallKind, string | undefined> = {
+/** The animated glyph a running call of each kind shows by default. */
+const runningGlyphs: Record<ChatToolCallKind, string> = {
   read: 'file-text',
-  edit: undefined,
+  edit: 'file-text',
   command: 'terminal',
   search: 'search',
   fetch: 'globe',
@@ -32,21 +32,17 @@ const runningGlyphs: Record<ChatToolCallKind, string | undefined> = {
 };
 
 describe('ChatToolCall animated glyphs', () => {
-  it('UIC-CHAT-39.10 animates the glyph of a running read, command, search, fetch or other call', () => {
+  it('UIC-CHAT-39.10 animates the glyph of a running call of every kind, an edit as the document', () => {
     for (const [kind, name] of entriesOf(runningGlyphs)) {
       const { container, unmount } = render(
         <ChatToolCall id="call" name="run_tests" kind={kind} status="running" />,
       );
       const glyph = statusGlyph(container);
-      if (name === undefined) {
-        expect(glyph).toHaveClass('ui-spinner');
-      } else {
-        expect(glyph).toHaveClass('ui-glyph');
-        expect(glyph).toHaveAttribute('data-glyph', name);
-        expect(glyph).toHaveAttribute('data-animated', 'true');
-        expect(glyph).toHaveAttribute('aria-hidden', 'true');
-        expect(glyph?.querySelector('animate, animateTransform, animateMotion')).not.toBeNull();
-      }
+      expect(glyph).toHaveClass('ui-glyph');
+      expect(glyph).toHaveAttribute('data-glyph', name);
+      expect(glyph).toHaveAttribute('data-animated', 'true');
+      expect(glyph).toHaveAttribute('aria-hidden', 'true');
+      expect(glyph?.querySelector('animate, animateTransform, animateMotion')).not.toBeNull();
       unmount();
     }
   });
@@ -83,6 +79,12 @@ describe('ChatToolCall animated glyphs', () => {
     rerender(
       <UiProvider glyphs={{ terminal: SparklesGlyph }}>
         <ChatToolCall id="call" name="run_tests" kind="command" status="running" />
+      </UiProvider>,
+    );
+    expect(statusGlyph(container)).toHaveClass('ui-spinner');
+    rerender(
+      <UiProvider glyphs={{ edit: SparklesGlyph }}>
+        <ChatToolCall id="call" name="edit_file" kind="edit" status="running" />
       </UiProvider>,
     );
     expect(statusGlyph(container)).toHaveClass('ui-spinner');
@@ -123,7 +125,8 @@ describe('ChatToolCall animated glyphs', () => {
     rerender(<ChatParts parts={thinking} isStreaming />);
     expect(groupGlyph(container)).toHaveClass('ui-spinner');
     rerender(<ChatParts parts={[{ ...parts[1], kind: 'edit', name: 'edit_file' }]} isStreaming />);
-    expect(groupGlyph(container)).toHaveClass('ui-spinner');
+    expect(groupGlyph(container)).toHaveAttribute('data-glyph', 'file-text');
+    expect(groupGlyph(container)).toHaveAttribute('data-animated', 'true');
     rerender(<ChatParts parts={[{ ...parts[1], status: 'succeeded' }]} isStreaming={false} />);
     expect(groupGlyph(container)).toBeNull();
   });
