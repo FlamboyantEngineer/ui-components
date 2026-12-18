@@ -105,7 +105,7 @@ Verification: `src/components/menu/menu-item.test.tsx`
 
 ### UIC-MENU-3.1 - Sections
 
-`MenuSection` shall group its items in a `role="group"` element; its `title` is drawn in `ui-menu-section__header` and names the group. Without a title, `aria-label` names it.
+`MenuSection` shall group its items in a `role="group"` element; its `title` is drawn in `ui-menu-section__header` and names the group. Without a title, `aria-label` names it. Its `description` is info text, such as what the section's choices trade, drawn in the heading after the title (or alone, without a title) in `ui-menu-section__description`: it takes no focus, joins the group's name so it is read as the group is entered, and in the reference sheet wraps at a reading width instead of widening the menu. A data entry (`MenuSectionEntry`) takes `description` too.
 
 Implementation: `src/components/menu/menu-item.tsx`
 Verification: `src/components/menu/menu-item.test.tsx`
@@ -270,6 +270,7 @@ Verification: `src/components/menu/menu-action-icons.test.tsx`, `e2e/menu.spec.t
 | `data-open`                       | state     | `true`                                                                                        | Its submenu is open.                                                |
 | `ui-menu-section`                 | root      | `dropdown-menu-group`, `context-menu-group`, `menubar-group`, `command-group`                 | A `role="group"` of items.                                          |
 | `ui-menu-section__header`         | slot      | `dropdown-menu-label`, `context-menu-label`, `menubar-label`                                  | The section title.                                                  |
+| `ui-menu-section__description`    | slot      |                                                                                               | Info text in the heading, after the title.                          |
 | `ui-menu-separator`               | root      | `dropdown-menu-separator`, `context-menu-separator`, `menubar-separator`, `command-separator` | A `role="separator"` rule.                                          |
 | `ui-menu-popover`                 | root      |                                                                                               | The floating surface of a menu or submenu.                          |
 | `data-layer`                      | attribute | `backdrop`, `drawer`, `modal`, `dropdown`, `context-menu`, `tooltip`, `toast`                 | Overlay layer; the z-index is set inline from it.                   |

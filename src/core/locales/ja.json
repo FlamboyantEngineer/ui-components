@@ -72,6 +72,7 @@
   "chatModel": "モデル",
   "chatEffort": "思考量",
   "chatModelTrigger": "{hasEffort, select, true {モデル: {model}、思考量 {effort}} other {モデル: {model}}}",
+  "chatMoreModels": "その他のモデル",
   "questionSubmit": "送信",
   "questionOther": "その他",
   "questionOtherAnswer": "その他の回答",

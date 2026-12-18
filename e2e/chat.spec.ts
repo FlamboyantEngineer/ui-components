@@ -500,12 +500,15 @@ test.describe('Chat lab', () => {
     await picker.click();
     await page.getByRole('menuitemradio', { name: /^Deep/ }).click();
     await expect(picker).toHaveAccessibleName('Model: Deep, Medium effort');
+    // An assistant chat's picker opens the efforts and the More models from their own items.
     await picker.click();
+    await page.getByRole('menuitem', { name: 'Effort Medium' }).click();
     await page.getByRole('menuitemradio', { name: /^High/ }).click();
     await expect(picker).toHaveAccessibleName('Model: Deep, High effort');
     await ask(page, 'ferry', 'Ferry times?');
     await expect(lastReply(assistant)).toContainText('Sent to Deep, high effort.');
     await picker.click();
+    await page.getByRole('menuitem', { name: 'More models' }).click();
     await page.getByRole('menuitemradio', { name: /^Classic/ }).click();
     await expect(picker).toHaveAccessibleName('Model: Classic');
     await assistant.getByRole('button', { name: 'Retry' }).click();

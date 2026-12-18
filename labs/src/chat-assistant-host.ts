@@ -3,7 +3,13 @@
 
 import { useState } from 'react';
 import type { ChatFeedback, ChatModelPickerProps } from '../../src/components/chat/index.js';
-import { describeModelChoice, labEfforts, labModels } from './chat-model-samples.js';
+import {
+  describeModelChoice,
+  labEffortInfo,
+  labEfforts,
+  labModels,
+  labMoreModelsInfo,
+} from './chat-model-samples.js';
 import type { LabSetMessages } from './chat-people-host.js';
 
 const feedbackReasons = ['Accurate', 'Helpful', 'Too long', 'Out of date'];
@@ -35,6 +41,8 @@ export function useLabModelChoice(): LabModelChoice {
       onModelChange: setModel,
       effort,
       onEffortChange: setEffort,
+      effortInfo: labEffortInfo,
+      moreModelsInfo: labMoreModelsInfo,
     },
     choice: describeModelChoice(model, effort),
   };

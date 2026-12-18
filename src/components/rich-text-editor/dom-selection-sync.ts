@@ -27,8 +27,14 @@ function readDomSelection(view: EditorView): { anchor: number; head: number } | 
  * selections and compositions alone. Returns `false` so the event goes on to its usual handling.
  */
 function syncDomSelection(view: EditorView): false {
+  if (!view.hasFocus()) return false;
+  return takeDomSelection(view);
+}
+
+/** Takes the browser's text selection into the engine, whether or not the view has focus. */
+function takeDomSelection(view: EditorView): false {
   const { selection } = view.state;
-  if (view.composing || !view.hasFocus() || !(selection instanceof TextSelection)) return false;
+  if (view.composing || !(selection instanceof TextSelection)) return false;
   const dom = readDomSelection(view);
   if (!dom || (dom.anchor === selection.anchor && dom.head === selection.head)) return false;
   const { doc } = view.state;
@@ -37,8 +43,14 @@ function syncDomSelection(view: EditorView): false {
   return false;
 }
 
-/** The DOM events before which an editor reads the browser's selection into its state. */
+/**
+ * The DOM events before which an editor reads the browser's selection into its state. On `blur`
+ * focus has already left, and the view ignores selection changes that arrive after it, so the
+ * caret a last arrow key moved is read there too: an insertion from outside lands where the reader
+ * left the caret.
+ */
 export const domSelectionEvents = {
+  blur: takeDomSelection,
   keydown: syncDomSelection,
   beforeinput: syncDomSelection,
   paste: syncDomSelection,

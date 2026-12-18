@@ -1,19 +1,31 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import { SparklesGlyph } from '../../core/glyphs.js';
-import { createHooks } from '../../core/hooks.js';
-import type { BaseProps, Key, RefProps } from '../../core/props.js';
+import type { BaseProps, RefProps, Tone } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { chatModelPickerStrings } from '../../core/strings/index.js';
-import { Badge } from '../badge/badge.js';
 import type { IconSource } from '../icon/icon.js';
-import { Menu, MenuItem, MenuPopover, MenuSection, MenuTrigger } from '../menu/menu.js';
+import { MenuPopover, MenuTrigger } from '../menu/menu.js';
 import {
   ComposerControlButton,
   useMessageComposerControls,
 } from '../message-composer/message-composer.js';
 import { MetaLine } from '../meta-line/meta-line.js';
-import { type ChatModelChoice, useChatModelChoice } from './use-chat-model-choice.js';
+import type { ShortcutProps } from '../shortcut/shortcut.js';
+import { ChatEffortSlider } from './chat-effort-slider.js';
+import { ChatModelMenu, chatModelPickerHooks as hooks, toPartOrder } from './chat-model-menu.js';
+import { useChatModelChoice } from './use-chat-model-choice.js';
+
+/** A short mark beside a model's or an effort's name in the menu, such as "New" or "Recommended". */
+export interface ChatModelChip {
+  /** The chip's text, which joins the item's accessible name. */
+  label: string;
+  /** Defaults to `neutral`. */
+  tone?: Tone | undefined;
+  /** A decorative icon before the text. */
+  icon?: IconSource;
+}
 
 /** A model the reader can send their messages to. */
 export interface ChatModelOption {
@@ -25,8 +37,12 @@ export interface ChatModelOption {
   description?: string | undefined;
   /** Drawn before the name on the trigger and in the menu; alone on the trigger while the composer is compact. */
   icon?: IconSource;
-  /** A short mark after the name in the menu, such as "New". */
-  badge?: string | undefined;
+  /** Short marks after the name in the menu, such as "New" or "Preview". */
+  chips?: readonly ChatModelChip[] | undefined;
+  /** A keyboard chord the host binds to this model, shown at the end of its row. */
+  shortcut?: ShortcutProps['chord'] | undefined;
+  /** `common` (the default) lists the model in the menu itself, `more` in the More models submenu. */
+  group?: ChatModelGroup | undefined;
   /** Keeps the model listed but out of reach. */
   isDisabled?: boolean | undefined;
   /** Why a disabled model is unavailable, shown in place of its description. */
@@ -37,6 +53,9 @@ export interface ChatModelOption {
   defaultEffort?: string | undefined;
 }
 
+/** Where a model is listed: in the menu itself, or in the More models submenu. */
+export type ChatModelGroup = 'common' | 'more';
+
 /** A reasoning effort a model may take. */
 export interface ChatEffortOption {
   /** Identifies the effort in `efforts`, `effort`, `defaultEffort` and `onEffortChange`. */
@@ -45,7 +64,21 @@ export interface ChatEffortOption {
   label: string;
   /** What the effort trades, after its name in the menu. */
   description?: string | undefined;
+  /** Short marks after the name in the menu, such as "Recommended" or a usage warning. */
+  chips?: readonly ChatModelChip[] | undefined;
 }
+
+/**
+ * How the menu lays out its parts: `sections`, a titled section each, or `submenus`, the common
+ * models first, then an Effort item and a More models item that open their own submenus.
+ */
+export type ChatModelMenuStyle = 'sections' | 'submenus';
+
+/** How the effort is chosen: from menu items, or along a slider with a step per effort. */
+export type ChatEffortDisplay = 'menu' | 'slider';
+
+/** A part of the menu, for `order`: the common models, the effort, and the More models submenu. */
+export type ChatModelPickerPart = 'models' | 'effort' | 'more';
 
 export interface ChatModelPickerProps extends RefProps<HTMLButtonElement>, BaseProps {
   /** The models, in menu order. */
@@ -71,106 +104,29 @@ export interface ChatModelPickerProps extends RefProps<HTMLButtonElement>, BaseP
    * well. Enabled again, the picker leaves the menu closed.
    */
   isDisabled?: boolean | undefined;
-}
-
-const hooks = createHooks('chat-model-picker', ['model', 'effort', 'menu']);
-
-// Menu keys start with their section, so a model and an effort may share an id.
-const modelPrefix = 'model:';
-const effortPrefix = 'effort:';
-
-/** A model's menu item: its name with its badge, then its description or why it is unavailable. */
-function renderModelItem(model: ChatModelOption) {
-  return (
-    <MenuItem
-      key={model.id}
-      id={modelPrefix + model.id}
-      textValue={model.label}
-      icon={model.icon}
-      description={
-        model.isDisabled ? (model.disabledReason ?? model.description) : model.description
-      }
-      isDisabled={model.isDisabled}
-      // An unavailable model stays reachable by arrow keys, so its reason can be read.
-      focusableWhenDisabled
-    >
-      {model.label}
-      {model.badge ? (
-        <>
-          {' '}
-          <Badge size="sm" tone="info">
-            {model.badge}
-          </Badge>
-        </>
-      ) : null}
-    </MenuItem>
-  );
-}
-
-function renderEffortItem(effort: ChatEffortOption) {
-  return (
-    <MenuItem
-      key={effort.id}
-      id={effortPrefix + effort.id}
-      textValue={effort.label}
-      description={effort.description}
-    >
-      {effort.label}
-    </MenuItem>
-  );
-}
-
-/** The menu: the models, then the efforts while the current model takes one, each a single choice. */
-function ChatModelMenu({
-  models,
-  choice,
-  isDisabled,
-}: {
-  models: readonly ChatModelOption[];
-  choice: ChatModelChoice;
-  isDisabled: boolean;
-}) {
-  const strings = useText(chatModelPickerStrings);
-  const { model, effort } = choice;
-  const choose = (key: Key) => {
-    // A menu still open as the picker becomes disabled closes; its items choose nothing meanwhile.
-    if (isDisabled) return;
-    const value = String(key);
-    if (value.startsWith(modelPrefix)) choice.chooseModel(value.slice(modelPrefix.length));
-    else choice.chooseEffort(value.slice(effortPrefix.length));
-  };
-  return (
-    <Menu className={hooks.slotClass('menu')} onAction={choose} shouldCloseOnSelect>
-      <MenuSection
-        id="models"
-        title={strings.chatModel}
-        selectionMode="single"
-        selectedKeys={model ? [modelPrefix + model.id] : []}
-      >
-        {models.map(renderModelItem)}
-      </MenuSection>
-      {effort ? (
-        <MenuSection
-          id="efforts"
-          title={strings.chatEffort}
-          selectionMode="single"
-          selectedKeys={[effortPrefix + effort.id]}
-        >
-          {choice.efforts.map(renderEffortItem)}
-        </MenuSection>
-      ) : null}
-    </Menu>
-  );
+  /** How the menu lays out its parts. Defaults to `sections`. */
+  menuStyle?: ChatModelMenuStyle | undefined;
+  /** How the effort is chosen. Defaults to `menu`. */
+  effortDisplay?: ChatEffortDisplay | undefined;
+  /** The order of the menu's parts. Parts it leaves out follow in their default order. */
+  order?: readonly ChatModelPickerPart[] | undefined;
+  /** Info text at the head of the common models. */
+  modelsInfo?: ReactNode;
+  /** Info text at the head of the efforts, or beside the effort slider. */
+  effortInfo?: ReactNode;
+  /** Info text at the head of the More models submenu. */
+  moreModelsInfo?: ReactNode;
 }
 
 /**
  * A compact composer control that shows the current model, and its effort when the model takes one,
  * or the model's icon alone while the composer is compact, and opens a menu to choose them: the
- * models with their descriptions, badges and unavailable reasons, then the efforts the chosen model
- * takes. Each choice is controlled or held, optionally in the provider's storage.
+ * models with their descriptions, chips and unavailable reasons, the efforts the chosen model takes
+ * (items or a slider) and the less used models in a More models submenu, in the order the caller
+ * sets. Each choice is controlled or held, optionally in the provider's storage.
  */
 export function ChatModelPicker(props: ChatModelPickerProps) {
-  const { models, className, id, ref } = props;
+  const { className, id, ref, menuStyle = 'sections', effortDisplay = 'menu' } = props;
   const strings = useText(chatModelPickerStrings);
   const composer = useMessageComposerControls();
   // Disabled itself or with its composer: the trigger refuses to open and an open menu closes.
@@ -179,13 +135,19 @@ export function ChatModelPicker(props: ChatModelPickerProps) {
   const { model, effort } = choice;
   if (!model) return null;
   const name = strings.chatModelTrigger(model.label, effort?.label);
+  const order = toPartOrder(props.order);
+  const slider =
+    effortDisplay === 'slider' && effort ? (
+      <ChatEffortSlider choice={choice} info={props.effortInfo} isDisabled={isDisabled} />
+    ) : null;
+  const sliderFirst = order[0] === 'effort';
   return (
     <MenuTrigger isDisabled={isDisabled}>
       <ComposerControlButton
         {...hooks.root({
           className,
           props,
-          data: { hasEffort: effort !== undefined, compact: composer.isCompact },
+          data: { hasEffort: effort !== undefined, compact: composer.isCompact, menuStyle },
         })}
         id={id}
         ref={ref}
@@ -211,7 +173,16 @@ export function ChatModelPicker(props: ChatModelPickerProps) {
         />
       </ComposerControlButton>
       <MenuPopover placement="top start">
-        <ChatModelMenu models={models} choice={choice} isDisabled={isDisabled} />
+        {sliderFirst ? slider : null}
+        <ChatModelMenu
+          props={props}
+          menuStyle={menuStyle}
+          showEfforts={effortDisplay === 'menu'}
+          order={order}
+          choice={choice}
+          isDisabled={isDisabled}
+        />
+        {sliderFirst ? null : slider}
       </MenuPopover>
     </MenuTrigger>
   );

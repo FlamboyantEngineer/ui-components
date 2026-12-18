@@ -11,6 +11,8 @@ export interface ChatModelPickerStrings {
    * name holds both labels in the order the trigger shows them, so it contains the visible text.
    */
   chatModelTrigger: (model: string, effort?: string) => string;
+  /** Names the menu item that opens the less used models. */
+  chatMoreModels: string;
 }
 
 /** The module's text, with the message values each text function reads its arguments as. */

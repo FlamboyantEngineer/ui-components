@@ -1,12 +1,27 @@
 // Neutral models and reasoning efforts for the Chat Model Picker and Chat labs.
 
 import type { ChatEffortOption, ChatModelOption } from '../../src/components/chat/index.js';
+import { WarningGlyph } from '../../src/core/glyphs.js';
 
 export const labEfforts: ChatEffortOption[] = [
   { id: 'low', label: 'Low', description: 'Fastest replies' },
-  { id: 'medium', label: 'Medium', description: 'A balance of speed and depth' },
-  { id: 'high', label: 'High', description: 'Takes longer, thinks harder' },
+  {
+    id: 'medium',
+    label: 'Medium',
+    description: 'A balance of speed and depth',
+    chips: [{ label: 'Recommended' }],
+  },
+  {
+    id: 'high',
+    label: 'High',
+    description: 'Takes longer, thinks harder',
+    chips: [{ label: '2× usage', tone: 'warning', icon: WarningGlyph }],
+  },
 ];
+
+/** Info text the labs show at the head of the efforts and of the More models. */
+export const labEffortInfo = 'More effort gives more thorough replies, but takes longer.';
+export const labMoreModelsInfo = 'Older and preview models.';
 
 export const labModels: ChatModelOption[] = [
   {
@@ -26,7 +41,7 @@ export const labModels: ChatModelOption[] = [
     id: 'deep',
     label: 'Deep',
     description: 'Careful reasoning for hard problems',
-    badge: 'New',
+    chips: [{ label: 'New', tone: 'info' }],
     efforts: ['medium', 'high'],
     defaultEffort: 'high',
   },
@@ -34,12 +49,14 @@ export const labModels: ChatModelOption[] = [
     id: 'classic',
     label: 'Classic',
     description: 'Answers straight away, without reasoning',
+    group: 'more',
     efforts: [],
   },
   {
     id: 'max',
     label: 'Max',
-    badge: 'Preview',
+    chips: [{ label: 'Preview', tone: 'info' }],
+    group: 'more',
     isDisabled: true,
     disabledReason: 'Not available in this workspace',
   },

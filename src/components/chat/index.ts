@@ -65,12 +65,6 @@ export type {
 export { ChatMessageActions, ChatMessageActionsMenu } from './chat-message-actions.js';
 export type { ChatMessageText } from './chat-model.js';
 export type {
-  ChatEffortOption,
-  ChatModelOption,
-  ChatModelPickerProps,
-} from './chat-model-picker.js';
-export { ChatModelPicker } from './chat-model-picker.js';
-export type {
   ChatCodePart,
   ChatCustomPart,
   ChatDiffPart,
@@ -138,3 +132,4 @@ export type {
 } from './chat-tool-call.js';
 export { ChatToolCall } from './chat-tool-call.js';
 export { createCitationOverride } from './markdown-citations.js';
+export * from './model-picker.js';

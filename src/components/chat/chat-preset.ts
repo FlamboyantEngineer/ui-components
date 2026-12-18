@@ -79,6 +79,10 @@ function toAssistantProps(props: ChatProps): ChatProps {
       ...composer,
       showSendOptions: composer.showSendOptions ?? true,
       showCommandMenu: composer.showCommandMenu ?? true,
+      modelPicker: composer.modelPicker && {
+        ...composer.modelPicker,
+        menuStyle: composer.modelPicker.menuStyle ?? 'submenus',
+      },
     },
   };
 }
