@@ -427,7 +427,7 @@ describe('ChatModelPicker', () => {
     expect(screen.getByRole('slider', { name: 'Effort' })).toBeDisabled();
   });
 
-  it('UIC-CHAT-23.9 fills the slider by the chosen effort, with a mark at every step and sparkles that animate unless turned off', async () => {
+  it('UIC-CHAT-23.9 fills the slider by the chosen effort, with a mark at every step except under sparkles that animate unless turned off', async () => {
     const steps: ChatEffortOption[] = [
       { id: 'light', label: 'Light' },
       { id: 'medium', label: 'Medium' },
@@ -444,8 +444,9 @@ describe('ChatModelPicker', () => {
     const { user, rerender } = renderPicker(props);
     await openMenu(user);
     const box = htmlElement(document.querySelector('.ui-chat-model-picker__slider'));
-    expect(box.querySelectorAll('.ui-chat-model-picker__slider-mark')).toHaveLength(6);
+    const marks = () => box.querySelectorAll('.ui-chat-model-picker__slider-mark');
     expect(box).toHaveAttribute('data-fill', 'sparkles');
+    expect(marks()).toHaveLength(0);
     expect(box).toHaveAttribute('data-animated', 'true');
     const sparkles = box.querySelectorAll(
       '.ui-chat-model-picker__slider-fill > .ui-chat-model-picker__slider-sparkle',
@@ -458,12 +459,41 @@ describe('ChatModelPicker', () => {
     await user.keyboard('{ArrowLeft}');
     expect(box).toHaveAttribute('data-fill', 'gradient');
     expect(box.querySelector('.ui-chat-model-picker__slider-sparkle')).toBeNull();
+    expect(marks()).toHaveLength(6);
     await user.keyboard('{ArrowLeft}');
     expect(box).not.toHaveAttribute('data-fill');
     rerender(<ChatModelPicker {...props} animated={false} />);
     expect(
       htmlElement(document.querySelector('.ui-chat-model-picker__slider')),
     ).not.toHaveAttribute('data-animated');
+  });
+
+  it('UIC-CHAT-23.9 takes any number of host-named steps in the host order, with a fill on any of them', async () => {
+    const steps: ChatEffortOption[] = [
+      { id: 'quick', label: 'Quick', sliderFill: 'sparkles' },
+      { id: 'steady', label: 'Steady' },
+      { id: 'careful', label: 'Careful', sliderFill: 'gradient' },
+    ];
+    const { user } = renderPicker({
+      models: [{ id: 'one', label: 'One', defaultEffort: 'quick' }],
+      efforts: steps,
+      effortDisplay: 'slider',
+    });
+    await openMenu(user);
+    const box = htmlElement(document.querySelector('.ui-chat-model-picker__slider'));
+    const slider = screen.getByRole('slider', { name: 'Effort' });
+    expect(slider).toHaveAttribute('aria-valuetext', 'Quick');
+    expect(slider).toHaveAttribute('max', '2');
+    expect(box).toHaveAttribute('data-fill', 'sparkles');
+    expect(box.querySelectorAll('.ui-chat-model-picker__slider-mark')).toHaveLength(0);
+    await user.tab();
+    await user.keyboard('{ArrowRight}');
+    expect(slider).toHaveAttribute('aria-valuetext', 'Steady');
+    expect(box).not.toHaveAttribute('data-fill');
+    expect(box.querySelectorAll('.ui-chat-model-picker__slider-mark')).toHaveLength(3);
+    await user.keyboard('{End}');
+    expect(slider).toHaveAttribute('aria-valuetext', 'Careful');
+    expect(box).toHaveAttribute('data-fill', 'gradient');
   });
 
   it('UIC-CHAT-23.4 UIC-CHAT-24.2 chooses an effort by pointer and closes the menu', async () => {
