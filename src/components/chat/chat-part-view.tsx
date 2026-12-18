@@ -31,6 +31,7 @@ export interface PartContext extends Pick<
   | 'toolRenderers'
   | 'toolGlyphs'
   | 'animatedToolGlyphs'
+  | 'toolGroupLabels'
   | 'onApprove'
   | 'onDeny'
   | 'onAlwaysAllow'

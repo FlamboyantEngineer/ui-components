@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { ChatSteps, type ChatStepsProps } from './chat-steps.js';
 
@@ -16,6 +16,8 @@ function Steps(props: Omit<ChatStepsProps, 'children'>) {
 }
 
 const rootOf = (container: HTMLElement) => container.querySelector('.ui-chat-steps');
+const leadGlyph = (container: HTMLElement) =>
+  container.querySelector('.ui-chat-steps__trigger .ui-chat-steps__glyph');
 
 const actions: ChatStepsProps['actions'] = [
   { kind: 'edit', count: 2 },
@@ -154,5 +156,46 @@ describe('ChatSteps', () => {
     expect(trigger).toHaveAttribute('aria-expanded', 'true');
     await user.click(document.body);
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  describe('labels and lead glyph', () => {
+    afterEach(() => vi.unstubAllGlobals());
+    const inspected: ChatStepsProps['actions'] = [{ kind: 'search', count: 2 }];
+
+    it('UIC-CHAT-8.6 leads a running group with its kind animated, then still, labelled by the caller', () => {
+      const { container, rerender } = render(
+        <Steps isRunning title="Inspecting…" glyphKind="search" actions={inspected} />,
+      );
+      expect(screen.getByRole('button', { name: 'Inspecting…' })).toBeInTheDocument();
+      expect(leadGlyph(container)).toHaveAttribute('data-glyph', 'search');
+      expect(leadGlyph(container)).toHaveAttribute('data-animated');
+      expect(container.querySelector('.ui-chat-steps__spinner')).toBeNull();
+      rerender(<Steps completeLabel="Inspected" glyphKind="search" actions={inspected} />);
+      expect(screen.getByRole('button', { name: 'Inspected' })).toBeInTheDocument();
+      expect(leadGlyph(container)).toHaveAttribute('data-glyph', 'search');
+      expect(leadGlyph(container)).not.toHaveAttribute('data-animated');
+    });
+
+    it('UIC-CHAT-8.6 keeps the still glyph and the busy indicator for reduced motion', () => {
+      vi.stubGlobal('matchMedia', (query: string) => ({
+        matches: query === '(prefers-reduced-motion: reduce)',
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+      }));
+      const { container } = render(
+        <Steps isRunning title="Inspecting…" glyphKind="search" actions={inspected} />,
+      );
+      expect(leadGlyph(container)).toHaveAttribute('data-glyph', 'search');
+      expect(leadGlyph(container)).not.toHaveAttribute('data-animated');
+      expect(container.querySelector('.ui-chat-steps__spinner')).toHaveClass('ui-spinner');
+    });
+
+    it('UIC-CHAT-8.6 keeps the default glyph and summary without a lead kind or label', () => {
+      const { container } = render(<Steps actions={actions} />);
+      expect(leadGlyph(container)).toHaveAttribute('data-glyph', 'edit');
+      expect(
+        screen.getByRole('button', { name: 'Edited files, read files, ran a command' }),
+      ).toBeInTheDocument();
+    });
   });
 });

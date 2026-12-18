@@ -17,7 +17,7 @@ import type { ChatState } from './use-chat-state.js';
 export interface ChatMessageOptions
   extends
     ChatPartOptions,
-    Pick<ChatPartsProps, 'toolRenderers' | 'renderPart' | 'getReference'>,
+    Pick<ChatPartsProps, 'toolRenderers' | 'toolGroupLabels' | 'renderPart' | 'getReference'>,
     Pick<ChatComposerOptions, 'conversationId'>,
     ChatEmojiOptions {
   currentUserId: string;

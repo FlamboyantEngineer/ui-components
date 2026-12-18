@@ -24,7 +24,8 @@ function drawsAlike(before: ChatRenderOptions, after: ChatRenderOptions): boolea
   if (
     before.getNow !== after.getNow ||
     before.getReference !== after.getReference ||
-    before.renderPart !== after.renderPart
+    before.renderPart !== after.renderPart ||
+    before.toolGroupLabels !== after.toolGroupLabels
   )
     return false;
   if (before.toolRenderers === after.toolRenderers) return true;
@@ -66,8 +67,11 @@ export function useSequence(
   const { messages, firstUnreadId, readPositions, currentUserId, groupGap } = props;
   const { participants } = context;
   const timeZone = useTimeZone();
-  const { renderPart, getReference, toolRenderers, getNow } = props;
-  const rendering = useEqualValue({ renderPart, getReference, toolRenderers, getNow }, drawsAlike);
+  const { renderPart, getReference, toolRenderers, toolGroupLabels, getNow } = props;
+  const rendering = useEqualValue(
+    { renderPart, getReference, toolRenderers, toolGroupLabels, getNow },
+    drawsAlike,
+  );
   // A token changes a message's contents, not its position. Always read content from
   // the current array, even when the grouped layout and its ID index can be reused.
   const layout = useEqualValue(messages, keepsGroups);

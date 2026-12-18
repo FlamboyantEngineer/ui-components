@@ -120,10 +120,19 @@ describe('chat model', () => {
     const saying = { ...writing, statusText: 'Searching…' };
     const reasoning = { type: 'reasoning', id: 'why', text: 'Hm', status: 'streaming' } as const;
     const reasoningLast = { ...writing, parts: [...writing.parts, reasoning] };
+    const searching = {
+      type: 'tool-call',
+      id: 'look',
+      name: 'search',
+      kind: 'search',
+      status: 'running',
+    } as const;
     const cases = [
       [empty, ['thinking', 'thinking', 'thinking']],
       [saying, ['thinking', 'thinking', 'thinking']],
       [reasoningLast, [undefined, 'thinking', 'thinking']],
+      // A running group says what it does: no second line until content, even with a status.
+      [{ ...saying, parts: [...writing.parts, searching] }, [undefined, 'thinking', 'thinking']],
       [writing, [undefined, undefined, 'writing']],
       [{ ...empty, status: 'complete' }, [undefined, undefined, undefined]],
       [

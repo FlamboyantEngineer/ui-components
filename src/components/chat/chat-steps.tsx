@@ -9,7 +9,7 @@ import { useLocale } from '../../primitives/index.js';
 import { ActivityDisclosure, type ActivityExpansionProps } from './activity-disclosure.js';
 import { toWholeSeconds } from './chat-activity.js';
 import { type ChatToolCallKind, toolCallKindGlyphs } from './chat-tool-call.js';
-import { RunningKindGlyph } from './tool-call-running-glyph.js';
+import { AnimatedKindGlyph, RunningKindGlyph, useAnimatedKind } from './tool-call-running-glyph.js';
 
 export interface ChatStepsProps
   extends RefProps<HTMLDivElement>, Omit<BaseProps, 'id'>, ActivityExpansionProps {
@@ -26,8 +26,17 @@ export interface ChatStepsProps
    * spinner, as on the call itself (UIC-CHAT-39.10). Without it, the spinner.
    */
   runningKind?: ChatToolCallKind | undefined;
-  /** Unless false, `runningKind`'s animated glyph replaces the spinner. Defaults to `true`. */
+  /** Unless false, `runningKind`'s (or `glyphKind`'s) animated glyph replaces the spinner. Defaults to `true`. */
   animatesGlyph?: boolean | undefined;
+  /** Labels the run once it ended, in place of the summary of its `actions` ("Inspected"). */
+  completeLabel?: string | undefined;
+  /**
+   * The kind whose glyph leads the line, in place of the first action's: while the run goes on,
+   * its animated glyph, with no busy indicator after the label; once it ended, or where the glyph
+   * cannot move (`animatesGlyph` false, reduced motion, a provider glyph, `edit`), its still glyph,
+   * with the busy indicator after the label while the run goes on.
+   */
+  glyphKind?: ChatToolCallKind | undefined;
   /** The steps: consecutive reasoning and tool-call parts of one reply. */
   children?: ReactNode;
 }
@@ -51,7 +60,8 @@ function capitalizeFirst(phrases: readonly string[], locale: string): string[] {
  * The consecutive reasoning and tool calls of one reply folded into one disclosure. While the run
  * goes on it is open (unless it does not expand automatically), labelled by its `title` or
  * "Working…"; once the run ends it collapses to one line summing up what it did ("Edited files,
- * ran a command"), led by the glyph of its first kind of call. The reader's own choice wins over both.
+ * ran a command") or its `completeLabel`, led by the glyph of its `glyphKind` or first kind of
+ * call. The reader's own choice wins over both.
  */
 export function ChatSteps(props: ChatStepsProps) {
   return <StepsDisclosure {...props} />;
@@ -64,6 +74,8 @@ export function StepsDisclosure({
   actions = [],
   runningKind,
   animatesGlyph = true,
+  completeLabel,
+  glyphKind,
   children,
   className,
   ...rest
@@ -72,20 +84,28 @@ export function StepsDisclosure({
   const { locale } = useLocale();
   const label = isRunning
     ? title || strings.chatStepsRunning
-    : strings.chatStepsComplete(
+    : completeLabel ||
+      strings.chatStepsComplete(
         capitalizeFirst(
           actions.map(({ kind, count }) => strings.chatStepsAction(kind, count)),
           locale,
         ),
         toWholeSeconds(durationMs),
       );
-  const [first] = actions;
+  const leadKind = glyphKind ?? actions[0]?.kind;
+  // `edit` has no animated glyph, so a run without `glyphKind` keeps its still glyph.
+  const animatedLead = useAnimatedKind(
+    glyphKind ?? 'edit',
+    toolCallKindGlyphs[glyphKind ?? 'edit'],
+    animatesGlyph && isRunning,
+  );
   return (
     <ActivityDisclosure
       {...rest}
       className={className}
       hooks={hooks}
       isActive={isRunning}
+      showSpinner={!animatedLead}
       busyIndicator={
         runningKind ? (
           <RunningKindGlyph
@@ -99,8 +119,10 @@ export function StepsDisclosure({
       }
       label={label}
       glyph={
-        first ? (
-          <Glyph icon={toolCallKindGlyphs[first.kind]} className={hooks.slotClass('glyph')} />
+        animatedLead ? (
+          <AnimatedKindGlyph kind={animatedLead} className={hooks.slotClass('glyph')} />
+        ) : leadKind ? (
+          <Glyph icon={toolCallKindGlyphs[leadKind]} className={hooks.slotClass('glyph')} />
         ) : null
       }
       data={{ running: isRunning }}
