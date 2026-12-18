@@ -156,6 +156,7 @@ export type {
   MessageReferencePresentation,
   MessageReferenceProps,
   MessageReferenceResolver,
+  MessageReferenceVariant,
 } from './message-reference.js';
 export { MessageReference } from './message-reference.js';
 export {

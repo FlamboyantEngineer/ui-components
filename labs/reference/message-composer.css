@@ -295,6 +295,20 @@
   border-radius: var(--ref-radius);
   background: var(--ref-field-fill);
   vertical-align: baseline;
+  /* In running text the chip takes a word's room: its padding and border reach into the line's
+     leading instead of making the line taller than its neighbours. */
+  margin-block: calc(-0.125em - 1px);
+}
+/* Its icon buttons are as tall as the line, so a chip with links keeps the line's height too. */
+.ui-message-reference
+  :is(
+    .ui-message-reference__link,
+    .ui-message-reference__links-menu,
+    .ui-message-reference__remove
+  ).ui-button[data-content='icon'] {
+  block-size: 1lh;
+  inline-size: 1lh;
+  min-block-size: 0;
 }
 
 .ui-message-reference__content {
@@ -312,6 +326,39 @@
   gap: 0.125em;
 }
 .ui-message-reference__link {
+  flex: none;
+}
+/* Inline: no box, and icon links at the text's size, so the reference reads as words. */
+.ui-message-reference[data-variant='inline'] {
+  gap: 0.125em;
+  margin-block: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+/* Without a box the label stands out from the words around it by its weight. */
+.ui-message-reference[data-variant='inline'] .ui-message-reference__content {
+  font-weight: var(--ref-font-weight-medium);
+}
+.ui-message-reference[data-variant='inline']
+  :is(
+    .ui-message-reference__link,
+    .ui-message-reference__links-menu,
+    .ui-message-reference__remove
+  ).ui-button[data-content='icon'] {
+  block-size: 1.25em;
+  inline-size: 1.25em;
+  padding: 0;
+  vertical-align: middle;
+}
+.ui-message-reference[data-variant='inline']
+  :is(.ui-message-reference__link, .ui-message-reference__links-menu, .ui-message-reference__remove)
+  > .ui-button__icon {
+  width: 1em;
+  height: 1em;
+}
+.ui-message-reference__links-menu {
   flex: none;
 }
 .ui-message-reference__description {

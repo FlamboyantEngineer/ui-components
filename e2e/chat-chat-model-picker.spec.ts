@@ -6,7 +6,7 @@ const cell = (page: Page, state: string) =>
   matrixCell(matrix(page, 'chat-model-picker'), `state=${state}`);
 const picker = (scope: Locator) => scope.getByRole('button', { name: /^Model:/ });
 test.describe('Chat Model Picker lab', () => {
-  test('UIC-CHAT-23.9 floats sparkles in the Ultra fill and stills them when animation is off', async ({
+  test('UIC-CHAT-23.9 floats sparkles in the Ultra fill without step dots and stills them when animation is off', async ({
     page,
     lab,
   }) => {
@@ -28,10 +28,11 @@ test.describe('Chat Model Picker lab', () => {
     await picker(stepped).click();
     const slider = page.locator('.ui-chat-model-picker__slider');
     await expect(slider).toHaveAttribute('data-fill', 'sparkles');
-    await expect(slider.locator('.ui-chat-model-picker__slider-mark')).toHaveCount(6);
+    await expect(slider.locator('.ui-chat-model-picker__slider-mark')).toHaveCount(0);
     expect(await running()).toBe(8);
     await page.getByRole('slider', { name: 'Effort' }).press('ArrowLeft');
     await expect(slider).toHaveAttribute('data-fill', 'gradient');
+    await expect(slider.locator('.ui-chat-model-picker__slider-mark')).toHaveCount(6);
     await page.getByRole('slider', { name: 'Effort' }).press('ArrowRight');
     await page.keyboard.press('Escape');
     await expect(slider).toBeHidden();

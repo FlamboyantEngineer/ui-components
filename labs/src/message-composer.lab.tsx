@@ -27,6 +27,7 @@ import { RangeComposerSections } from './message-composer-range-cases.js';
 import {
   ReferenceComposerSection,
   ReferenceLinksSection,
+  ReferenceTextFlowSection,
 } from './message-composer-reference-cases.js';
 import {
   AttachmentChip,
@@ -398,6 +399,7 @@ mountLab(
     <RichComposerSections />
     <ReferenceComposerSection />
     <ReferenceLinksSection />
+    <ReferenceTextFlowSection />
     <RangeComposerSections />
     <ComposerHandleSections />
     <TeamChatSection />
