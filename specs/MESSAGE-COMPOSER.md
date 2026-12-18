@@ -460,6 +460,13 @@ A reference's `links` shall draw, after its label and before its description, on
 Implementation: `src/components/message-composer/message-reference.tsx`, `labs/reference/message-composer.css`
 Verification: `src/components/message-composer/message-reference.test.tsx`, `e2e/message-composer.spec.ts`
 
+### UIC-MESSAGE-COMPOSER-10.4 - References in running text
+
+The neutral reference stylesheet shall keep a reference in a line of text like a word: its padding and border reach into the line's leading instead of making the line taller (`margin-block: calc(-0.125em - 1px)`), and its icon link and remove buttons are as tall as the line, so lines with references, icon links included, keep the paragraph's line height, in a paragraph and in a Chat message alike.
+
+Implementation: `labs/reference/message-composer.css`
+Verification: `e2e/message-composer-references.spec.ts`
+
 ## Hooks
 
 | Hook                                | Kind      | Values / Meaning                             |
