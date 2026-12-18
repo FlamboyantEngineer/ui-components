@@ -45,7 +45,6 @@
 }
 
 .ui-chart__view-toggle[data-selected] {
-  border-color: var(--ref-accent-ink);
   background: var(--ref-selected);
 }
 

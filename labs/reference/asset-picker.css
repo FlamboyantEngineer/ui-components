@@ -25,8 +25,7 @@
 }
 
 .ui-asset-picker__item[data-selected] {
-  border-color: var(--ref-accent-ink);
-  box-shadow: 0 0 0 1px var(--ref-accent-ink);
+  background: var(--ref-selected);
 }
 
 .ui-asset-picker__item[data-focus-visible] {

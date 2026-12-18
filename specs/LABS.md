@@ -239,6 +239,13 @@ Every lab shall render, and take 40 presses of Tab, in a development build witho
 Implementation: `scripts/build-labs.mjs`, `labs/src/`
 Verification: `e2e/lab-warnings.spec.ts`
 
+### UIC-LABS-3.13 - Selection without an accent frame
+
+A selected or current item in the reference stylesheet (`data-selected` or `data-current` on the hook element itself: rows, cards, tags, tiles, buttons, nodes, timeline items, comment threads, outline and navigation links) shall show its state with a fill, never with a border, outline or ring in the accent color: the shared `--ref-selected` fill or the accent tinted over the item's own surface, a toned item (a timeline bar or milestone) deepens its own tone, and a comment thread, whose links and tones need their contrast, lifts onto the raised surface with the shared shadow. The accent frame read as a stray focus mark. A control the accent fills when on (a checkbox, switch, toggle, carousel dot or current state) keeps a border in its fill color, and parts drawn inside a selected item (a radio dot, a check, a caret mark) are not frames. The current conflict of a merge view doubles its frame in its own tone. `scripts/check-reference-tokens.mjs` rejects a `border-color`, `outline` or `box-shadow` drawn from `--ref-accent` or `--ref-accent-ink` in a rule whose last compound selects `[data-selected]` or `[data-current]`, unless the same rule fills the item with the accent.
+
+Implementation: `labs/reference/card.css`, `labs/reference/timeline.css`, `labs/reference/merge-view.css`, `scripts/check-reference-tokens.mjs`
+Verification: `test/reference-tokens.test.ts`
+
 ## UIC-LABS-4 - Lab shell for other libraries
 
 ### UIC-LABS-4.1 - Lab bar

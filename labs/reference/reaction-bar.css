@@ -17,7 +17,6 @@
 }
 
 .ui-reaction-bar__reaction[data-selected] {
-  border-color: var(--ref-accent);
   background: var(--ref-selected);
 }
 

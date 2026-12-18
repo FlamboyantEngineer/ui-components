@@ -39,15 +39,15 @@ test.describe('reference stylesheet right to left', () => {
     await lab.expectAccessible('[data-lab-demo="rtl"]');
   });
 
-  test('UIC-LABS-1.6 UIC-LABS-3.1 marks the current page by tint and a thin frame, not an edge bar', async ({
+  test('UIC-LABS-1.6 UIC-LABS-3.1 UIC-LABS-3.13 marks the current page by tint alone, not a frame or an edge bar', async ({
     page,
     lab,
   }) => {
     await lab.open('navigation-rail');
     const link = page.locator('[data-lab-demo="rtl"] .ui-navigation-rail__link[data-current]');
     await expect(link).toHaveCSS('box-shadow', 'none');
-    await expect(link).toHaveCSS('outline-style', 'solid');
-    await expect(link).toHaveCSS('outline-width', '1px');
+    await expect(link).toHaveCSS('outline-style', 'none');
+    await expect(link).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
     await lab.expectAccessible('[data-lab-demo="rtl"]');
   });
 

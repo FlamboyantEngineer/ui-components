@@ -270,7 +270,10 @@
   font-size: var(--ref-font-size-lg);
 }
 
-.ui-state-machine-view__transition-label[data-selected],
+.ui-state-machine-view__transition-label[data-selected] {
+  background: var(--ref-selected);
+}
+
 .ui-state-machine-view__transition-label[data-outgoing] {
   border-color: var(--ref-accent);
 }

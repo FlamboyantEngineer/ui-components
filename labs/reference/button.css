@@ -56,7 +56,6 @@
 }
 .ui-button[data-selected] {
   background: var(--ref-selected);
-  border-color: var(--ref-accent);
 }
 
 .ui-button:is([data-variant='primary'], [data-variant='accent']) {

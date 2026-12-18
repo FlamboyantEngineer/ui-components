@@ -57,7 +57,6 @@
 }
 
 .ui-questionnaire__choice[data-selected] {
-  border-color: var(--ref-accent);
   background: color-mix(in srgb, var(--ref-accent) var(--ref-tint-subtle), var(--ref-canvas));
 }
 

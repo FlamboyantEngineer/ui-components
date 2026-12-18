@@ -943,7 +943,6 @@
 }
 
 .ui-chat-message-actions__reason[data-selected] {
-  border-color: var(--ref-accent);
   background: var(--ref-selected);
 }
 

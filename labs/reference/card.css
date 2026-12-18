@@ -14,8 +14,7 @@
   background: var(--ref-surface);
 }
 .ui-card[data-selected] {
-  border-color: var(--ref-accent);
-  box-shadow: inset 0 0 0 1px var(--ref-accent);
+  background: color-mix(in srgb, var(--ref-accent) var(--ref-tint), var(--ref-canvas));
 }
 .ui-card[data-interactive]:not([data-selected]):hover {
   border-color: var(--ref-border-strong);

@@ -172,8 +172,13 @@
   background: color-mix(in srgb, var(--ref-success) var(--ref-tint-subtle), var(--ref-canvas));
 }
 
+/* The current conflict doubles its frame in its own tone. */
 .ui-merge-view__block[data-current] {
-  box-shadow: 0 0 0 2px var(--ref-accent);
+  box-shadow: 0 0 0 1px var(--ref-warning);
+}
+
+.ui-merge-view__block[data-current]:not([data-resolution='unresolved']) {
+  box-shadow: 0 0 0 1px var(--ref-success);
 }
 
 .ui-merge-view__conflict-header {
