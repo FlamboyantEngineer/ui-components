@@ -14,6 +14,9 @@ test.describe('Chat mentions from outside', () => {
     await lab.open('chat');
     await box(page).click();
     await page.keyboard.type('Can  check it?');
+    // Let the composer take the typed text first: on a slow runner an arrow press handled before
+    // it lands moves the caret against the shorter text.
+    await expect(box(page)).toHaveText('Can  check it?', { useInnerText: true });
     // The caret goes back between the two spaces, then focus leaves for the directory.
     for (let step = 0; step < ' check it?'.length; step += 1)
       await page.keyboard.press('ArrowLeft');
