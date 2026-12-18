@@ -68,7 +68,8 @@ export interface ChatEffortOption {
   chips?: readonly ChatModelChip[] | undefined;
   /**
    * How the effort slider's fill looks while this effort is chosen: `gradient`, a blue-to-purple
-   * gradient, or `sparkles`, that gradient with sparkles floating in it. Defaults to the accent.
+   * gradient, or `sparkles`, that gradient with sparkles floating in it and no step marks. Any
+   * effort may set it, at any step. Defaults to the accent.
    */
   sliderFill?: ChatEffortSliderFill | undefined;
 }
