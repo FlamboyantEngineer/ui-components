@@ -12,10 +12,10 @@ import {
 } from './tool-call-animated-glyph.js';
 
 /**
- * The terminal's 3.45 s loop: the underscore blinks twice, the text scrolls in three short bursts,
- * then the prompt holds still for 1.5 s.
+ * The terminal's 1.725 s loop: the underscore blinks twice, the text scrolls in three short bursts,
+ * then the prompt holds still for 0.75 s.
  */
-const terminalLoop = { dur: '3.45s', ...forever } as const;
+const terminalLoop = { dur: '1.725s', ...forever } as const;
 
 /** How far below the first prompt its copy sits, the distance the printed lines scroll. */
 const terminalScroll = 58.5;
@@ -24,7 +24,7 @@ const terminalScroll = 58.5;
 const flicker = {
   attributeName: 'opacity',
   values: '1;0;1;0;1',
-  keyTimes: keyTimes(3.45, 0, 0.2, 0.4, 0.6, 0.8),
+  keyTimes: keyTimes(1.725, 0, 0.1, 0.2, 0.3, 0.4),
   calcMode: 'discrete',
   ...terminalLoop,
 } as const;
@@ -69,7 +69,7 @@ export function AnimatedTerminalGlyph({ className, isStill }: AnimatedGlyphProps
             values={[0, 0, 1, 1, 2, 2, 3, 3]
               .map((third) => `0 -${(third * terminalScroll) / 3}`)
               .join(';')}
-            keyTimes={keyTimes(3.45, 0, 0.8, 1.05, 1.25, 1.5, 1.7, 1.95, 3.45)}
+            keyTimes={keyTimes(1.725, 0, 0.4, 0.525, 0.625, 0.75, 0.85, 0.975, 1.725)}
             calcMode="spline"
             keySplines={[hold, burst, hold, burst, hold, burst, hold].join(';')}
             {...terminalLoop}

@@ -62,7 +62,7 @@ describe('ChatToolCall animated glyphs', () => {
   });
 
   it('UIC-CHAT-39.10 UIC-CHAT-39.9 shows the first frame of the animated glyph once a call succeeded', () => {
-    for (const kind of ['read', 'command', 'search', 'fetch', 'other'] as const) {
+    for (const kind of ['read', 'edit', 'command', 'search', 'fetch', 'other'] as const) {
       const { container: runningContainer, unmount: unmountRunning } = render(
         <ChatToolCall id="call" name="--" kind={kind} status="running" />,
       );
@@ -84,11 +84,13 @@ describe('ChatToolCall animated glyphs', () => {
     }
   });
 
-  it('UIC-CHAT-39.10 keeps the pencil and a provider glyph once a call succeeded', () => {
+  it('UIC-CHAT-39.10 keeps a provider glyph once a call succeeded', () => {
     const { container, rerender } = render(
-      <ChatToolCall id="call" name="edit_file" kind="edit" status="succeeded" />,
+      <UiProvider glyphs={{ edit: SparklesGlyph }}>
+        <ChatToolCall id="call" name="edit_file" kind="edit" status="succeeded" />
+      </UiProvider>,
     );
-    expect(statusGlyph(container)).toHaveAttribute('data-glyph', 'edit');
+    expect(statusGlyph(container)?.querySelector('path')).toHaveAttribute('d', sparklesPath);
     rerender(
       <UiProvider glyphs={{ terminal: SparklesGlyph }}>
         <ChatToolCall id="call" name="run_tests" kind="command" status="succeeded" />

@@ -76,7 +76,6 @@ export function StillKindGlyph({
 }) {
   const animated = animatedKindGlyphs[kind];
   const isReplaced = useGlyph(animated.name, kindGlyph) !== kindGlyph;
-  // An edit keeps its pencil once done: its running glyph is the document's, not its own.
-  if (kind === 'edit' || isReplaced) return <Glyph icon={kindGlyph} className={className} />;
+  if (isReplaced) return <Glyph icon={kindGlyph} className={className} />;
   return <animated.Glyph className={className} isStill />;
 }
