@@ -5,7 +5,12 @@ import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import type { ChatPart, ChatReasoningPart, ChatToolCallPart } from './chat-part.js';
-import { ChatParts, type ChatPartsExpansion } from './chat-parts.js';
+import {
+  ChatParts,
+  type ChatPartsExpansion,
+  type ChatToolGroup,
+  type ChatToolGroupLabels,
+} from './chat-parts.js';
 
 const reasoning = (overrides: Partial<ChatReasoningPart> = {}): ChatReasoningPart => ({
   type: 'reasoning',
@@ -550,4 +555,91 @@ it('UIC-CHAT-30.1 UIC-CHAT-8.4 preserves focus inside a group when its stream en
   expect(group).toHaveAttribute('aria-expanded', 'true');
   await user.click(document.body);
   expect(group).toHaveAttribute('aria-expanded', 'false');
+});
+
+const inspection = (group: ChatToolGroup): ChatToolGroupLabels | undefined =>
+  group.kinds.every((kind) => kind === 'read' || kind === 'search')
+    ? { running: 'Inspecting…', complete: 'Inspected', glyphKind: 'search' }
+    : undefined;
+const leadGlyph = (container: HTMLElement) =>
+  container.querySelector('.ui-chat-steps__trigger .ui-chat-steps__glyph');
+
+describe('ChatParts host labels', () => {
+  const read = call({ id: 'c2', name: 'read_file', label: 'Read notes', kind: 'read' });
+
+  it('UIC-CHAT-29.5 gives the host each group’s kinds, statuses and progress', () => {
+    const toolGroupLabels = vi.fn(inspection);
+    render(
+      <ChatParts
+        parts={[call({ status: 'succeeded' }), read, reasoning({ id: 'r2' })]}
+        isStreaming
+        toolGroupLabels={toolGroupLabels}
+      />,
+    );
+    expect(toolGroupLabels).toHaveBeenCalledWith({
+      kinds: ['search', 'read'],
+      statuses: ['succeeded', 'running'],
+      isRunning: true,
+    });
+  });
+
+  it('UIC-CHAT-29.5 labels an inspection group “Inspecting…” with the animated search glyph, then “Inspected”', () => {
+    const before = answer('Let me look.');
+    const after = answer('Found it.');
+    const { container, rerender } = render(
+      <ChatParts parts={[before, call(), read]} isStreaming toolGroupLabels={inspection} />,
+    );
+    expect(screen.getByRole('button', { name: 'Inspecting…' })).toBeInTheDocument();
+    expect(leadGlyph(container)).toHaveAttribute('data-glyph', 'search');
+    expect(leadGlyph(container)).toHaveAttribute('data-animated');
+    expect(container.querySelector('.ui-chat-steps__spinner')).toBeNull();
+    rerender(
+      <ChatParts
+        parts={[before, call({ status: 'succeeded' }), { ...read, status: 'succeeded' }, after]}
+        toolGroupLabels={inspection}
+      />,
+    );
+    // One expandable parent between the two text blocks.
+    expect(container.querySelectorAll('.ui-chat-steps')).toHaveLength(1);
+    const trigger = screen.getByRole('button', { name: 'Inspected' });
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    expect(leadGlyph(container)).toHaveAttribute('data-glyph', 'search');
+    expect(leadGlyph(container)).not.toHaveAttribute('data-animated');
+    expect(screen.getByText('Let me look.')).toBeInTheDocument();
+    expect(screen.getByText('Found it.')).toBeInTheDocument();
+  });
+
+  it('UIC-CHAT-29.5 keeps the defaults of a mixed group the host leaves alone', () => {
+    const edit = call({ id: 'c3', name: 'edit_file', label: 'Edit notes', kind: 'edit' });
+    const { container, rerender } = render(
+      <ChatParts
+        parts={[call({ status: 'succeeded' }), edit]}
+        isStreaming
+        toolGroupLabels={inspection}
+      />,
+    );
+    expect(screen.getByRole('button', { name: 'Working…' })).toBeInTheDocument();
+    expect(leadGlyph(container)).not.toHaveAttribute('data-animated');
+    expect(container.querySelector('.ui-chat-steps__spinner')).not.toBeNull();
+    rerender(
+      <ChatParts
+        parts={[call({ status: 'succeeded' }), { ...edit, status: 'succeeded' }]}
+        toolGroupLabels={inspection}
+      />,
+    );
+    expect(screen.getByRole('button', { name: 'Ran a search, edited a file' })).toBeInTheDocument();
+  });
+
+  it('UIC-CHAT-29.5 leads a one-kind group with its kind when the host names no glyph', () => {
+    const { container } = render(
+      <ChatParts
+        parts={[call({ kind: 'fetch', name: 'web_fetch' })]}
+        isStreaming
+        toolGroupLabels={() => ({ running: 'Browsing…' })}
+      />,
+    );
+    expect(screen.getByRole('button', { name: 'Browsing…' })).toBeInTheDocument();
+    expect(leadGlyph(container)).toHaveAttribute('data-glyph', 'globe');
+    expect(leadGlyph(container)).toHaveAttribute('data-animated');
+  });
 });

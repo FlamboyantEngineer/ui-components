@@ -427,6 +427,45 @@ describe('ChatModelPicker', () => {
     expect(screen.getByRole('slider', { name: 'Effort' })).toBeDisabled();
   });
 
+  it('UIC-CHAT-23.9 fills the slider by the chosen effort, with a mark at every step and sparkles that animate unless turned off', async () => {
+    const steps: ChatEffortOption[] = [
+      { id: 'light', label: 'Light' },
+      { id: 'medium', label: 'Medium' },
+      { id: 'high', label: 'High' },
+      { id: 'extra-high', label: 'Extra High' },
+      { id: 'max', label: 'Max', sliderFill: 'gradient' },
+      { id: 'ultra', label: 'Ultra', sliderFill: 'sparkles' },
+    ];
+    const props = {
+      models: [{ id: 'one', label: 'One', defaultEffort: 'ultra' }],
+      efforts: steps,
+      effortDisplay: 'slider',
+    } as const;
+    const { user, rerender } = renderPicker(props);
+    await openMenu(user);
+    const box = htmlElement(document.querySelector('.ui-chat-model-picker__slider'));
+    expect(box.querySelectorAll('.ui-chat-model-picker__slider-mark')).toHaveLength(6);
+    expect(box).toHaveAttribute('data-fill', 'sparkles');
+    expect(box).toHaveAttribute('data-animated', 'true');
+    const sparkles = box.querySelectorAll(
+      '.ui-chat-model-picker__slider-fill > .ui-chat-model-picker__slider-sparkle',
+    );
+    expect(sparkles).toHaveLength(8);
+    expect([...sparkles].every((sparkle) => sparkle.getAttribute('aria-hidden') === 'true')).toBe(
+      true,
+    );
+    await user.tab();
+    await user.keyboard('{ArrowLeft}');
+    expect(box).toHaveAttribute('data-fill', 'gradient');
+    expect(box.querySelector('.ui-chat-model-picker__slider-sparkle')).toBeNull();
+    await user.keyboard('{ArrowLeft}');
+    expect(box).not.toHaveAttribute('data-fill');
+    rerender(<ChatModelPicker {...props} animated={false} />);
+    expect(
+      htmlElement(document.querySelector('.ui-chat-model-picker__slider')),
+    ).not.toHaveAttribute('data-animated');
+  });
+
   it('UIC-CHAT-23.4 UIC-CHAT-24.2 chooses an effort by pointer and closes the menu', async () => {
     const { user, onEffortChange, onModelChange } = renderPicker({ defaultModel: 'balanced' });
     await choose(user, /^High/);

@@ -19,9 +19,35 @@ interface RunningKindGlyphProps {
 }
 
 /**
- * The glyph of a call at work: its kind's animated glyph, for a kind that has one, unless the
- * animation is off, the provider replaced the kind's glyph or the reader asks for reduced motion;
- * else the library spinner.
+ * The kind whose animated glyph shows: `kind`, when it has one, unless `animates` is false, the
+ * provider replaced the kind's glyph or the reader asks for reduced motion; else `undefined`.
+ */
+export function useAnimatedKind(
+  kind: AnimatedToolCallKind | 'edit',
+  kindGlyph: GlyphComponent,
+  animates: boolean,
+): AnimatedToolCallKind | undefined {
+  const prefersReducedMotion = usePrefersReducedMotion();
+  const animated = kind === 'edit' ? undefined : animatedKindGlyphs[kind];
+  const isReplaced = useGlyph(animated?.name ?? 'wrench', kindGlyph) !== kindGlyph;
+  return kind === 'edit' || !animates || prefersReducedMotion || isReplaced ? undefined : kind;
+}
+
+/** The animated glyph of `kind`. */
+export function AnimatedKindGlyph({
+  kind,
+  className,
+}: {
+  kind: AnimatedToolCallKind;
+  className: string;
+}) {
+  const animated = animatedKindGlyphs[kind];
+  return <animated.Glyph className={className} />;
+}
+
+/**
+ * The glyph of a call at work: its kind's animated glyph ({@link useAnimatedKind}), else the
+ * library spinner.
  */
 export function RunningKindGlyph({
   kind,
@@ -30,11 +56,7 @@ export function RunningKindGlyph({
   className,
   spinnerSize,
 }: RunningKindGlyphProps) {
-  const prefersReducedMotion = usePrefersReducedMotion();
-  const animated = kind === 'edit' ? undefined : animatedKindGlyphs[kind];
-  const isReplaced = useGlyph(animated?.name ?? 'wrench', kindGlyph) !== kindGlyph;
-  if (!animated || !animates || prefersReducedMotion || isReplaced) {
-    return <Spinner size={spinnerSize} className={className} />;
-  }
-  return <animated.Glyph className={className} />;
+  const animated = useAnimatedKind(kind, kindGlyph, animates);
+  if (!animated) return <Spinner size={spinnerSize} className={className} />;
+  return <AnimatedKindGlyph kind={animated} className={className} />;
 }

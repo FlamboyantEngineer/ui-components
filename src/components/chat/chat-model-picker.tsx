@@ -66,7 +66,15 @@ export interface ChatEffortOption {
   description?: string | undefined;
   /** Short marks after the name in the menu, such as "Recommended" or a usage warning. */
   chips?: readonly ChatModelChip[] | undefined;
+  /**
+   * How the effort slider's fill looks while this effort is chosen: `gradient`, a blue-to-purple
+   * gradient, or `sparkles`, that gradient with sparkles floating in it. Defaults to the accent.
+   */
+  sliderFill?: ChatEffortSliderFill | undefined;
 }
+
+/** A distinct look for the effort slider's fill: a gradient, or a gradient with sparkles. */
+export type ChatEffortSliderFill = 'gradient' | 'sparkles';
 
 /**
  * How the menu lays out its parts: `sections`, a titled section each, or `submenus`, the common
@@ -116,6 +124,11 @@ export interface ChatModelPickerProps extends RefProps<HTMLButtonElement>, BaseP
   effortInfo?: ReactNode;
   /** Info text at the head of the More models submenu. */
   moreModelsInfo?: ReactNode;
+  /**
+   * Whether the stylesheet may animate the effort slider, such as its floating sparkles. Defaults
+   * to `true`; a reader's reduced-motion preference stills it as well.
+   */
+  animated?: boolean | undefined;
 }
 
 /**
@@ -138,7 +151,12 @@ export function ChatModelPicker(props: ChatModelPickerProps) {
   const order = toPartOrder(props.order);
   const slider =
     effortDisplay === 'slider' && effort ? (
-      <ChatEffortSlider choice={choice} info={props.effortInfo} isDisabled={isDisabled} />
+      <ChatEffortSlider
+        choice={choice}
+        info={props.effortInfo}
+        isDisabled={isDisabled}
+        animated={props.animated ?? true}
+      />
     ) : null;
   const sliderFirst = order[0] === 'effort';
   return (

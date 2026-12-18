@@ -27,6 +27,7 @@ const chat = {
 };
 
 const header = () => document.querySelector('.ui-chat-header');
+const toolGroupLabels = () => ({ running: 'Inspecting…', complete: 'Inspected' });
 
 describe('Chat presets', () => {
   it('UIC-CHAT-1.11 draws a standard chat without the controls and parts that drive an assistant', () => {
@@ -159,5 +160,54 @@ describe('Chat presets', () => {
     rerenderWith({ ...chat, ...extras, preset: 'standard' });
     expect(screen.queryByRole('button', { name: /^Model:/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Add and more' })).not.toBeInTheDocument();
+  });
+
+  it('UIC-CHAT-1.11 draws an assistant chat with plain replies and the reader’s messages in bubbles', () => {
+    const { rerenderWith } = renderChat({ ...chat, preset: 'assistant' });
+    expect(article('q1')).toHaveAttribute('data-variant', 'bubble');
+    expect(article('r1')).toHaveAttribute('data-variant', 'plain');
+    rerenderWith({ ...chat, preset: 'assistant', receivedVariant: 'bubble' });
+    expect(article('r1')).toHaveAttribute('data-variant', 'bubble');
+    rerenderWith({ ...chat, preset: 'standard' });
+    expect(article('r1')).toHaveAttribute('data-variant', 'bubble');
+  });
+
+  it('UIC-CHAT-1.11 UIC-CHAT-29.5 UIC-CHAT-4.2 labels an assistant chat’s inspection group without a second status line', () => {
+    const search = {
+      type: 'tool-call',
+      id: 'look',
+      name: 'search_menus',
+      label: 'Search menus',
+      kind: 'search',
+      status: 'running',
+    } as const;
+    const inspecting = message('r2', 'helper', {
+      status: 'streaming',
+      statusText: 'Looking around…',
+      parts: [{ type: 'text', text: 'Let me check.' }, search],
+    });
+    const { rerenderWith } = renderChat({
+      ...chat,
+      messages: [...chat.messages, inspecting],
+      preset: 'assistant',
+      toolGroupLabels,
+    });
+    expect(within(article('r2')).getByRole('button', { name: 'Inspecting…' })).toBeInTheDocument();
+    expect(article('r2').querySelector('.ui-chat__status')).toBeNull();
+    const inspected = message('r2', 'helper', {
+      parts: [
+        { type: 'text', text: 'Let me check.' },
+        { ...search, status: 'succeeded' },
+        { type: 'text', text: 'The cafe opens at noon.' },
+      ],
+    });
+    rerenderWith({
+      ...chat,
+      messages: [...chat.messages, inspected],
+      preset: 'assistant',
+      toolGroupLabels,
+    });
+    expect(within(article('r2')).getByRole('button', { name: 'Inspected' })).toBeInTheDocument();
+    expect(article('r2').querySelectorAll('.ui-chat-steps')).toHaveLength(1);
   });
 });
