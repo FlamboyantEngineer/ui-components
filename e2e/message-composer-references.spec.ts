@@ -222,8 +222,12 @@ test.describe('Message Composer link references', () => {
     await expect(menu.getByRole('menuitem').first()).toBeFocused();
     await menu.getByRole('menuitem', { name: 'Open in text editor' }).click();
     await expect(page).toHaveURL(/#NOTE-12\/text$/);
-    // The closing menu's underlay takes pointer events until it has left the page.
+    // The closing menu's underlay takes pointer events until it has left the page, and the menu
+    // item's press turns text selection off for the page until 300 ms after its transitions end.
     await expect(menu).toHaveCount(0);
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.style.webkitUserSelect))
+      .not.toBe('none');
     const trip = paragraph(page).getByRole('link', { name: /^TRIP-4/ });
     await trip.scrollIntoViewIfNeeded();
     // The widest of the link's line boxes: one at a line's end can be a sliver.
