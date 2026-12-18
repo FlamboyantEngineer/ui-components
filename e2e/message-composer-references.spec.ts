@@ -222,6 +222,8 @@ test.describe('Message Composer link references', () => {
     await expect(menu.getByRole('menuitem').first()).toBeFocused();
     await menu.getByRole('menuitem', { name: 'Open in text editor' }).click();
     await expect(page).toHaveURL(/#NOTE-12\/text$/);
+    // The closing menu's underlay takes pointer events until it has left the page.
+    await expect(menu).toHaveCount(0);
     const trip = paragraph(page).getByRole('link', { name: /^TRIP-4/ });
     await trip.scrollIntoViewIfNeeded();
     // The widest of the link's line boxes: one at a line's end can be a sliver.
@@ -231,6 +233,14 @@ test.describe('Message Composer link references', () => {
     });
     if (!row || row.width < 24)
       throw new Error(`TRIP-4 has no line box to drag across: ${JSON.stringify(row)}`);
+    await expect
+      .poll(() =>
+        trip.evaluate(
+          (element, point) => element.contains(document.elementFromPoint(point.x, point.y)),
+          { x: row.x + 4, y: row.y },
+        ),
+      )
+      .toBe(true);
     await page.mouse.move(row.x + 4, row.y);
     await page.mouse.down();
     await page.mouse.move(row.x + row.width - 4, row.y, { steps: 5 });
