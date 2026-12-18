@@ -29,6 +29,24 @@ export const labSteppedEfforts: ChatEffortOption[] = [
   { id: 'ultra', label: 'Ultra', sliderFill: 'sparkles' },
 ];
 
+/** Host-named steps in the host's order, with fills on steps other than the last. */
+export const labCustomEfforts: ChatEffortOption[] = [
+  { id: 'glance', label: 'Glance' },
+  { id: 'read', label: 'Read', sliderFill: 'gradient' },
+  { id: 'study', label: 'Study', sliderFill: 'sparkles' },
+  { id: 'review', label: 'Review' },
+];
+
+/** One model taking every custom step, starting on the sparkles step. */
+export const labCustomModels: ChatModelOption[] = [
+  {
+    id: 'balanced',
+    label: 'Balanced',
+    description: 'Thoughtful answers for most work',
+    defaultEffort: 'study',
+  },
+];
+
 /** One model taking every stepped effort. */
 export const labSteppedModels: ChatModelOption[] = [
   {
