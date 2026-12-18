@@ -331,8 +331,9 @@
 /*
  * The actions sit in the bubble and float just above its top corner, the start for a sent message
  * and the end otherwise, while the message is hovered or holds focus: anchored to the bubble the
- * reader sees, not to the wider body around it. The bar reaches only into the bubble's padding, so it
- * covers none of the text, and takes none of the bubble's text layout.
+ * reader sees, not to the wider body around it. The bar draws no box of its own, only its buttons.
+ * It reaches only into the bubble's padding, so it covers none of the text, and takes none of the
+ * bubble's text layout.
  */
 .ui-chat-message__actions {
   position: absolute;
@@ -342,10 +343,6 @@
   inset-block-end: calc(100% - 4px);
   inset-inline-end: 4px;
   padding: 2px;
-  border: 1px solid var(--ref-border);
-  border-radius: var(--ref-radius);
-  background: var(--ref-raised);
-  box-shadow: var(--ref-shadow);
   opacity: 0;
   pointer-events: none;
 }

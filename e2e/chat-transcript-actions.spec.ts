@@ -72,4 +72,31 @@ test.describe('Chat Transcript lab: actions on a long message', () => {
     expect(replyOffset.end).toBeGreaterThanOrEqual(0);
     expect(replyOffset.end).toBeLessThanOrEqual(8);
   });
+
+  test('UIC-CHAT-TRANSCRIPT-2.7 draws no box around the actions and keeps them under the pointer', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('chat-transcript');
+    const demo = page.locator('[data-lab-demo="long-actions"]');
+    const sent = demo.locator('article[data-message-id="long-actions-ask"]');
+    const actions = sent.locator('.ui-chat-message__actions');
+    await sent.scrollIntoViewIfNeeded();
+    await sent.locator('.ui-chat-message__content').hover();
+    await expect(actions).toHaveCSS('opacity', '1');
+    // Only the buttons show: the bar has no border, shadow or fill of its own.
+    await expect(actions).toHaveCSS('border-top-width', '0px');
+    await expect(actions).toHaveCSS('box-shadow', 'none');
+    await expect(actions).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+
+    // The pointer moves up out of the bubble onto the bar's top edge: the bar stays and works.
+    const copy = sent.getByRole('button', { name: 'Copy' });
+    const box = await copy.boundingBox();
+    if (!box) throw new Error('The Copy button is not drawn.');
+    await page.mouse.move(box.x + box.width / 2, box.y + 1, { steps: 6 });
+    await expect(actions).toHaveCSS('opacity', '1');
+    await expect(sent).toHaveAttribute('data-hovered', 'true');
+    await copy.click();
+    await expect(copy).toBeVisible();
+  });
 });
