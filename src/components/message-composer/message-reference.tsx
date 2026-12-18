@@ -14,6 +14,7 @@ import type { IconSource } from '../icon/icon.js';
 import { Label } from '../label/label.js';
 import { Link } from '../link/link.js';
 import { Menu, type MenuItemEntry } from '../menu/menu.js';
+import { ReferenceTextLink } from './message-reference-link.js';
 
 /** An opaque reference carried by a message token. */
 export interface MessageReferenceData {
@@ -53,7 +54,9 @@ export interface MessageReferencePresentation {
   linksMenuLabel?: string | undefined;
   /**
    * `chip` (the default) draws a box around the reference; `inline` draws none and keeps its icon
-   * links at the text's size, so it takes a word's room in running text.
+   * links at the text's size, so it takes a word's room in running text; `link` draws its text as
+   * an ordinary link, with no icons or buttons, whose click or secondary click opens the menu of
+   * its `links`.
    */
   variant?: MessageReferenceVariant | undefined;
   /** Optional neutral supporting content. */
@@ -65,8 +68,8 @@ export interface MessageReferencePresentation {
   preview?: ReactNode;
 }
 
-/** How a reference draws in text: boxed as a chip, or inline as words. */
-export type MessageReferenceVariant = 'chip' | 'inline';
+/** How a reference draws in text: boxed as a chip, inline as words, or as a link in the text. */
+export type MessageReferenceVariant = 'chip' | 'inline' | 'link';
 
 export type MessageReferenceResolver = (
   reference: MessageReferenceData,
@@ -191,6 +194,17 @@ function ReferenceLinkGroup({
   return <ReferenceLinksMenu links={links} label={menuLabel} />;
 }
 
+/** The supporting description after a literal space, so copied and accessible text reads well. */
+function ReferenceDescription({ description }: { description: ReactNode }) {
+  if (!description) return null;
+  return (
+    <>
+      {' '}
+      <span {...hooks.slot('description')}>{description}</span>
+    </>
+  );
+}
+
 /** A message reference with host content, optional navigation, preview and removal. */
 export function MessageReference({
   label,
@@ -213,6 +227,22 @@ export function MessageReference({
   const strings = useText(commonStrings);
   const href = isLabelLink ? givenHref : undefined;
   const text = name ? `${label} ${name}` : label;
+  const root = hooks.root({ className, props: rest, data: { variant } });
+  if (variant === 'link') {
+    return (
+      <span {...root} id={id} ref={ref}>
+        <ReferenceTextLink
+          text={text}
+          href={href}
+          isExternal={isExternal}
+          entries={toMenuEntries(links ?? [])}
+          menuLabel={linksMenuLabel}
+          slotProps={hooks.slot('content')}
+        />
+        <ReferenceDescription description={description} />
+      </span>
+    );
+  }
   const target = (
     <ReferenceTarget
       href={href}
@@ -224,15 +254,10 @@ export function MessageReference({
   );
   const menuLinks = linksMenuLabel === undefined ? [] : (links ?? []);
   const reference = (
-    <span {...hooks.root({ className, props: rest, data: { variant } })} id={id} ref={ref}>
+    <span {...root} id={id} ref={ref}>
       {target}
       <ReferenceLinkGroup links={links} menuLabel={linksMenuLabel} />
-      {description ? (
-        <>
-          {' '}
-          <span {...hooks.slot('description')}>{description}</span>
-        </>
-      ) : null}
+      <ReferenceDescription description={description} />
       {onRemove ? (
         <Button
           className={hooks.slotClass('remove')}
