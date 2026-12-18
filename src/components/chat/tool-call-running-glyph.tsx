@@ -1,7 +1,7 @@
 'use client';
 
 import type { GlyphComponent } from '../../core/glyph-types.js';
-import { useGlyph } from '../../core/provider.js';
+import { Glyph, useGlyph } from '../../core/provider.js';
 import { usePrefersReducedMotion } from '../../utils/prefers-reduced-motion.js';
 import { Spinner, type SpinnerSize } from '../progress-bar/progress-bar.js';
 import { animatedKindGlyphs, type AnimatedToolCallKind } from './tool-call-animated-glyphs.js';
@@ -59,4 +59,23 @@ export function RunningKindGlyph({
   const animated = useAnimatedKind(kind, kindGlyph, animates);
   if (!animated) return <Spinner size={spinnerSize} className={className} />;
   return <AnimatedKindGlyph kind={animated} className={className} />;
+}
+
+/**
+ * The still glyph of `kind`: the first frame of its animated glyph, for a kind that has one (not
+ * `edit`) and whose glyph the provider left alone; else its kind glyph.
+ */
+export function StillKindGlyph({
+  kind,
+  kindGlyph,
+  className,
+}: {
+  kind: AnimatedToolCallKind | 'edit';
+  kindGlyph: GlyphComponent;
+  className: string;
+}) {
+  const animated = kind === 'edit' ? undefined : animatedKindGlyphs[kind];
+  const isReplaced = useGlyph(animated?.name ?? 'wrench', kindGlyph) !== kindGlyph;
+  if (!animated || isReplaced) return <Glyph icon={kindGlyph} className={className} />;
+  return <animated.Glyph className={className} isStill />;
 }

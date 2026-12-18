@@ -35,7 +35,7 @@ import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
 import { formatToolValue } from './format-tool-call.js';
 import { toolCallHooks as hooks } from './tool-call-hooks.js';
 import { ToolCallLetterGlyph } from './tool-call-letter-glyph.js';
-import { RunningKindGlyph } from './tool-call-running-glyph.js';
+import { RunningKindGlyph, StillKindGlyph } from './tool-call-running-glyph.js';
 
 /** Where a tool call stands, from queued to finished. */
 export type ChatToolCallStatus =
@@ -132,15 +132,20 @@ function ToolCallRunningGlyph({ identity }: Pick<ToolCallTitleProps, 'identity'>
 }
 
 /**
- * The glyph a succeeded call shows: the host's glyph for the tool, else its kind's, else, for a call
- * of kind `other`, a letter in a box from its source or name, else the kind's wrench.
+ * The glyph a succeeded call shows: the host's glyph for the tool, else, for a call of kind `other`,
+ * a letter in a box from its source or name, else its kind's still glyph: the first frame of its
+ * animated glyph.
  */
 function ToolCallIdentityGlyph({ identity }: { identity: ToolCallIdentity }) {
   const className = hooks.slotClass('status-glyph');
   const { name, source, kind, glyph } = identity;
   if (glyph) return <Glyph icon={glyph} className={className} />;
   const letter = kind === 'other' ? getLeadingLetter(source ?? name) : undefined;
-  if (letter === undefined) return <Glyph icon={toolCallKindGlyphs[kind]} className={className} />;
+  if (letter === undefined) {
+    return (
+      <StillKindGlyph kind={kind} kindGlyph={toolCallKindGlyphs[kind]} className={className} />
+    );
+  }
   return <ToolCallLetterGlyph letter={letter} className={className} />;
 }
 

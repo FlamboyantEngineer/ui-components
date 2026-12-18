@@ -1,28 +1,36 @@
 'use client';
 
 import {
+  Animate,
   AnimatedGlyph,
   type AnimatedGlyphProps,
+  AnimateTransform,
   forever,
   hold,
   keyTimes,
   useSvgId,
 } from './tool-call-animated-glyph.js';
 
-/** The terminal's 2.65 s loop: flicker, print, the prompt back from below, flicker. */
-const terminalLoop = { dur: '2.65s', ...forever } as const;
+/**
+ * The terminal's 3.45 s loop: the underscore blinks twice, the text scrolls in three short bursts,
+ * then the prompt holds still for 1.5 s.
+ */
+const terminalLoop = { dur: '3.45s', ...forever } as const;
 
 /** How far below the first prompt its copy sits, the distance the printed lines scroll. */
 const terminalScroll = 58.5;
 
-/** The underscore's flicker before the terminal prints and after its prompt comes back. */
+/** The underscore's double blink before the terminal prints. */
 const flicker = {
   attributeName: 'opacity',
-  values: '1;0;1;0;1;1;0;1;0;1',
-  keyTimes: keyTimes(2.65, 0, 0.2, 0.4, 0.6, 0.8, 1.95, 2.1, 2.25, 2.4, 2.65),
+  values: '1;0;1;0;1',
+  keyTimes: keyTimes(3.45, 0, 0.2, 0.4, 0.6, 0.8),
   calcMode: 'discrete',
   ...terminalLoop,
 } as const;
+
+/** A fast start that slows into place, the spline of a burst of scrolling. */
+const burst = '0.4 0 0.2 1';
 
 /** The caret and its underscore on the bottom of the frame, `below` units under the first. */
 function TerminalPrompt({ below }: { below: number }) {
@@ -30,23 +38,23 @@ function TerminalPrompt({ below }: { below: number }) {
     <>
       <path d={`m5.25 ${12.75 + below} 3.75 3-3.75 3`} />
       <path d={`M11.25 ${18.75 + below}h5.25`}>
-        <animate {...flicker} />
+        <Animate {...flicker} />
       </path>
     </>
   );
 }
 
 /**
- * The terminal printing: the underscore flickers on the bottom line of an empty frame, three
- * chunks of text scroll from the bottom to the top, the caret and the underscore come back into
- * view from below after a blank space, and the underscore flickers again. The frame fills the
+ * The terminal printing: the underscore blinks twice on the bottom line of an empty frame, three
+ * chunks of text scroll from the bottom to the top in three fast bursts a moment apart, and the
+ * caret and the underscore come back into view from below after a blank space and hold still. The frame fills the
  * view box; the prompt that arrives is a copy `terminalScroll` units below the first, so the loop
  * starts over where it ends.
  */
-export function AnimatedTerminalGlyph({ className }: AnimatedGlyphProps) {
+export function AnimatedTerminalGlyph({ className, isStill }: AnimatedGlyphProps) {
   const clipId = useSvgId();
   return (
-    <AnimatedGlyph name="terminal" className={className}>
+    <AnimatedGlyph name="terminal" className={className} isStill={isStill}>
       <path d="M4 21.75h16a2.5 2.5 0 0 0 2.5-2.5V4.75A2.5 2.5 0 0 0 20 2.25H4a2.5 2.5 0 0 0-2.5 2.5v14.5a2.5 2.5 0 0 0 2.5 2.5Z" />
       <defs>
         <clipPath id={clipId}>
@@ -55,13 +63,15 @@ export function AnimatedTerminalGlyph({ className }: AnimatedGlyphProps) {
       </defs>
       <g clipPath={`url(#${clipId})`}>
         <g>
-          <animateTransform
+          <AnimateTransform
             attributeName="transform"
             type="translate"
-            values={`0 0;0 0;0 -${terminalScroll};0 -${terminalScroll}`}
-            keyTimes={keyTimes(2.65, 0, 0.8, 1.95, 2.65)}
+            values={[0, 0, 1, 1, 2, 2, 3, 3]
+              .map((third) => `0 -${(third * terminalScroll) / 3}`)
+              .join(';')}
+            keyTimes={keyTimes(3.45, 0, 0.8, 1.05, 1.25, 1.5, 1.7, 1.95, 3.45)}
             calcMode="spline"
-            keySplines={`${hold};0.4 0 0.2 1;${hold}`}
+            keySplines={[hold, burst, hold, burst, hold, burst, hold].join(';')}
             {...terminalLoop}
           />
           <TerminalPrompt below={0} />

@@ -3,13 +3,18 @@
 import type { ReactNode } from 'react';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { Glyph, useText } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
 import { chatActivityStrings } from '../../core/strings/index.js';
 import { useLocale } from '../../primitives/index.js';
 import { ActivityDisclosure, type ActivityExpansionProps } from './activity-disclosure.js';
 import { toWholeSeconds } from './chat-activity.js';
 import { type ChatToolCallKind, toolCallKindGlyphs } from './chat-tool-call.js';
-import { AnimatedKindGlyph, RunningKindGlyph, useAnimatedKind } from './tool-call-running-glyph.js';
+import {
+  AnimatedKindGlyph,
+  RunningKindGlyph,
+  StillKindGlyph,
+  useAnimatedKind,
+} from './tool-call-running-glyph.js';
 
 export interface ChatStepsProps
   extends RefProps<HTMLDivElement>, Omit<BaseProps, 'id'>, ActivityExpansionProps {
@@ -122,7 +127,11 @@ export function StepsDisclosure({
         animatedLead ? (
           <AnimatedKindGlyph kind={animatedLead} className={hooks.slotClass('glyph')} />
         ) : leadKind ? (
-          <Glyph icon={toolCallKindGlyphs[leadKind]} className={hooks.slotClass('glyph')} />
+          <StillKindGlyph
+            kind={leadKind}
+            kindGlyph={toolCallKindGlyphs[leadKind]}
+            className={hooks.slotClass('glyph')}
+          />
         ) : null
       }
       data={{ running: isRunning }}

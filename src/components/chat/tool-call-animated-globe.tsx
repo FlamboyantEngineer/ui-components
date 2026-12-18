@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  Animate,
   AnimatedGlyph,
   type AnimatedGlyphProps,
   ease,
@@ -39,7 +40,7 @@ function Link({ arc, index, knockout }: { arc: string; index: number; knockout: 
       opacity="0"
       stroke={knockout ? '#000' : undefined}
     >
-      <animate
+      <Animate
         attributeName="stroke-dashoffset"
         values="0.35;0.35;-1;-1"
         keyTimes={times}
@@ -47,13 +48,13 @@ function Link({ arc, index, knockout }: { arc: string; index: number; knockout: 
         keySplines={`${hold};0.35 0 0.65 1;${hold}`}
         {...globeLoop}
       />
-      <animate
+      <Animate
         attributeName="stroke-width"
         values={knockout ? '3.5;3.5;4.75;3.5;3.5' : '1;1;2.25;1;1'}
         keyTimes={keyTimes(2.7, 0, start, start + 0.35, start + 0.7, 2.7)}
         {...globeLoop}
       />
-      <animate
+      <Animate
         attributeName="opacity"
         values="0;1;0;0"
         keyTimes={times}
@@ -65,13 +66,20 @@ function Link({ arc, index, knockout }: { arc: string; index: number; knockout: 
 }
 
 /**
+ * Where each north-south line's curve pulls at the loop's start, a third and two thirds of the way
+ * through its eased sweep: the base, so a still globe shows its lines where the motion starts.
+ */
+const meridianStarts = [0, 5.32, 18.68] as const;
+
+/**
  * One north-south line of the turning globe: it sweeps across the face from the left edge to the
  * right, fastest through the middle, starting `index` thirds of a turn ahead of the first.
  */
 function Meridian({ index }: { index: number }) {
+  const control = meridianStarts[index] ?? 0;
   return (
-    <path d="M12 3C0 3 0 21 12 21">
-      <animate
+    <path d={`M12 3C${control} 3 ${control} 21 12 21`}>
+      <Animate
         attributeName="d"
         values="M12 3C0 3 0 21 12 21;M12 3C24 3 24 21 12 21"
         keyTimes="0;1"
@@ -89,10 +97,10 @@ function Meridian({ index }: { index: number }) {
  * toward the viewer and land on it again, like messages sent, each seen only while it travels.
  * The globe's lines break around a passing link, so it reads as in front of them.
  */
-export function AnimatedGlobeGlyph({ className }: AnimatedGlyphProps) {
+export function AnimatedGlobeGlyph({ className, isStill }: AnimatedGlyphProps) {
   const maskId = useSvgId();
   return (
-    <AnimatedGlyph name="globe" className={className}>
+    <AnimatedGlyph name="globe" className={className} isStill={isStill}>
       <defs>
         <mask id={maskId} maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">
           <rect width="24" height="24" fill="#fff" stroke="none" />
