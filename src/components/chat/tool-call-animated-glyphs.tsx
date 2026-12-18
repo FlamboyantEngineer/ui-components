@@ -5,8 +5,10 @@ import { wrenchPath } from '../../core/glyph-paths.js';
 import type { GlyphName } from '../../core/glyph-types.js';
 import { AnimatedGlobeGlyph } from './tool-call-animated-globe.js';
 import {
+  Animate,
   AnimatedGlyph,
   type AnimatedGlyphProps,
+  AnimateTransform,
   ease,
   forever,
   hold,
@@ -29,7 +31,7 @@ const searchText = 'M5 8h13M5 12h15M5 16h9';
 function AtSearchLens({ children }: { children: ReactNode }) {
   return (
     <g>
-      <animateTransform
+      <AnimateTransform
         attributeName="transform"
         type="translate"
         values="0 0;0 0;-3 -2.5;4 -2.5;3 1.5;-2.5 5;0 0;0 0"
@@ -40,7 +42,7 @@ function AtSearchLens({ children }: { children: ReactNode }) {
       />
       <g transform="translate(10.5 10.5)">
         <g>
-          <animateTransform
+          <AnimateTransform
             attributeName="transform"
             type="scale"
             values="1;1;0.55;0.55;1;1"
@@ -73,12 +75,12 @@ function SearchLensMask({ id, inside, outside }: { id: string; inside: string; o
  * moves around the text, which is sharp inside the lens to show it is in focus, then it grows
  * back to its place while the text fades.
  */
-function AnimatedSearchGlyph({ className }: AnimatedGlyphProps) {
+function AnimatedSearchGlyph({ className, isStill }: AnimatedGlyphProps) {
   const blurId = useSvgId();
   const outsideId = `${blurId}-outside`;
   const insideId = `${blurId}-inside`;
   return (
-    <AnimatedGlyph name="search" className={className}>
+    <AnimatedGlyph name="search" className={className} isStill={isStill}>
       <defs>
         <filter id={blurId} x="-20%" y="-50%" width="140%" height="200%">
           <feGaussianBlur stdDeviation="0.45" />
@@ -87,7 +89,7 @@ function AnimatedSearchGlyph({ className }: AnimatedGlyphProps) {
         <SearchLensMask id={insideId} inside="#fff" outside="#000" />
       </defs>
       <g opacity="0">
-        <animate
+        <Animate
           attributeName="opacity"
           values="0;0;0.5;0.5;0;0"
           keyTimes={keyTimes(3, 0, 0.4, 0.9, 2.2, 2.7, 3)}
@@ -96,7 +98,7 @@ function AnimatedSearchGlyph({ className }: AnimatedGlyphProps) {
         <path d={searchText} filter={`url(#${blurId})`} mask={`url(#${outsideId})`} />
       </g>
       <g opacity="0" mask={`url(#${insideId})`}>
-        <animate
+        <Animate
           attributeName="opacity"
           values="0;0;1;1;0;0"
           keyTimes={keyTimes(3, 0, 0.7, 0.9, 2.1, 2.3, 3)}
@@ -149,16 +151,16 @@ const documentPixels = Array.from({ length: pixelColumns * pixelRows }, (_, inde
  * A document with lines of text and no badge box: it breaks up into pixels and vanishes, then
  * comes back as its pixels assemble from the top to the bottom, as if generated.
  */
-function AnimatedFileTextGlyph({ className }: AnimatedGlyphProps) {
+function AnimatedFileTextGlyph({ className, isStill }: AnimatedGlyphProps) {
   const maskId = useSvgId();
   return (
-    <AnimatedGlyph name="file-text" className={className}>
+    <AnimatedGlyph name="file-text" className={className} isStill={isStill}>
       <defs>
         <mask id={maskId} maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">
           <g fill="#fff" stroke="none" shapeRendering="crispEdges">
             {documentPixels.map(({ x, y, times }) => (
               <rect key={`${x} ${y}`} x={x} y={y} width={pixel + 0.1} height={pixel + 0.1}>
-                <animate
+                <Animate
                   attributeName="opacity"
                   values="1;0;1"
                   keyTimes={times}
@@ -188,12 +190,12 @@ const jaw = '17.25 6.75';
  * The wrench at work: it shrinks a little, swings twice about its jaw as if turning a nut,
  * settles and grows back to its full size.
  */
-function AnimatedWrenchGlyph({ className }: AnimatedGlyphProps) {
+function AnimatedWrenchGlyph({ className, isStill }: AnimatedGlyphProps) {
   return (
-    <AnimatedGlyph name="wrench" className={className}>
+    <AnimatedGlyph name="wrench" className={className} isStill={isStill}>
       <g transform="translate(12 12)">
         <g>
-          <animateTransform
+          <AnimateTransform
             attributeName="transform"
             type="scale"
             values="1;0.8;0.8;1;1"
@@ -204,7 +206,7 @@ function AnimatedWrenchGlyph({ className }: AnimatedGlyphProps) {
           />
           <g transform="translate(-12 -12)">
             <g>
-              <animateTransform
+              <AnimateTransform
                 attributeName="transform"
                 type="rotate"
                 values={[0, 0, -20, 6, -20, 6, 0, 0].map((angle) => `${angle} ${jaw}`).join(';')}

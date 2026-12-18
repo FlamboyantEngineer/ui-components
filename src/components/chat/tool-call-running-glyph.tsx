@@ -1,7 +1,7 @@
 'use client';
 
 import type { GlyphComponent } from '../../core/glyph-types.js';
-import { useGlyph } from '../../core/provider.js';
+import { Glyph, useGlyph } from '../../core/provider.js';
 import { usePrefersReducedMotion } from '../../utils/prefers-reduced-motion.js';
 import { Spinner, type SpinnerSize } from '../progress-bar/progress-bar.js';
 import { animatedKindGlyphs } from './tool-call-animated-glyphs.js';
@@ -59,4 +59,23 @@ export function RunningKindGlyph({
   const animated = useAnimatedKind(kind, kindGlyph, animates);
   if (!animated) return <Spinner size={spinnerSize} className={className} />;
   return <AnimatedKindGlyph kind={animated} className={className} />;
+}
+
+/**
+ * The still glyph of `kind`: the first frame of its animated glyph, unless the kind is `edit`,
+ * whose pencil stays, or the provider replaced its glyph; else its kind glyph.
+ */
+export function StillKindGlyph({
+  kind,
+  kindGlyph,
+  className,
+}: {
+  kind: ChatToolCallKind;
+  kindGlyph: GlyphComponent;
+  className: string;
+}) {
+  const animated = animatedKindGlyphs[kind];
+  const isReplaced = useGlyph(animated.name, kindGlyph) !== kindGlyph;
+  if (isReplaced) return <Glyph icon={kindGlyph} className={className} />;
+  return <animated.Glyph className={className} isStill />;
 }

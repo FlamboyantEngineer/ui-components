@@ -69,7 +69,10 @@ describe('ChatSteps', () => {
 
   it("UIC-CHAT-8.3 collapses when the run ends, summing up what it did after its first kind's glyph", () => {
     const { container, rerender } = render(<Steps isRunning actions={actions} />);
-    expect(container.querySelector('.ui-chat-steps__glyph')).toHaveAttribute('data-glyph', 'edit');
+    expect(container.querySelector('.ui-chat-steps__glyph')).toHaveAttribute(
+      'data-glyph',
+      'file-text',
+    );
     rerender(<Steps actions={actions} durationMs={12_300} />);
     const root = rootOf(container);
     expect(root).not.toHaveAttribute('data-running');
@@ -192,7 +195,7 @@ describe('ChatSteps', () => {
 
     it('UIC-CHAT-8.6 keeps the default glyph and summary without a lead kind or label', () => {
       const { container } = render(<Steps actions={actions} />);
-      expect(leadGlyph(container)).toHaveAttribute('data-glyph', 'edit');
+      expect(leadGlyph(container)).toHaveAttribute('data-glyph', 'file-text');
       expect(
         screen.getByRole('button', { name: 'Edited files, read files, ran a command' }),
       ).toBeInTheDocument();
