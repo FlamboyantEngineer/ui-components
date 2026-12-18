@@ -1,7 +1,7 @@
 import { requireDefined } from '../../utils/require-defined.js';
 import type { ChatStepsAction } from './chat-activity.js';
 import type { ChatPart, ChatReasoningPart, ChatToolCallPart } from './chat-part.js';
-import type { ChatToolCallKind } from './chat-tool-call.js';
+import type { ChatToolCallKind, ChatToolCallStatus } from './chat-tool-call.js';
 
 /** A part that can be a step of a group: reasoning or a tool call. */
 export type ChatStepPart = ChatReasoningPart | ChatToolCallPart;
@@ -102,4 +102,27 @@ export function isAwaitingApproval(step: ChatStepPart): boolean {
     step.status === 'approval-requested' &&
     step.approval?.decision === undefined
   );
+}
+
+/** What a host reads of an automatic group of tool calls to label it. */
+export interface ChatToolGroup {
+  /** The kinds of the group's tool calls, each once, in the order they first appear. */
+  kinds: readonly ChatToolCallKind[];
+  /** Each tool call's status, in order. */
+  statuses: readonly ChatToolCallStatus[];
+  /** The group runs: it is the latest part of a reply that streams, or a step in it is at work. */
+  isRunning: boolean;
+}
+
+/** The group of `steps` as a host reads it. */
+export function describeToolGroup(
+  steps: readonly ChatStepPart[],
+  isRunning: boolean,
+): ChatToolGroup {
+  const calls = steps.filter((step) => step.type === 'tool-call');
+  return {
+    kinds: summarizeSteps(steps).map(({ kind }) => kind),
+    statuses: calls.map((call) => call.status),
+    isRunning,
+  };
 }

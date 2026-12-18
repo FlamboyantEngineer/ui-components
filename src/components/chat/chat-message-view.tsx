@@ -59,7 +59,7 @@ export type ChatPartOptions = Pick<
 /** Render inputs participate in memoization independently of event callbacks. */
 export interface ChatRenderOptions extends Pick<
   ChatPartsProps,
-  'toolRenderers' | 'renderPart' | 'getReference'
+  'toolRenderers' | 'toolGroupLabels' | 'renderPart' | 'getReference'
 > {
   getNow: (() => Date) | undefined;
 }
@@ -166,7 +166,7 @@ export const ChatMessageView = memo(function ChatMessageView({
   rendering,
   display,
 }: ChatMessageViewProps) {
-  const { getNow, toolRenderers, renderPart, getReference } = rendering;
+  const { getNow, toolRenderers, toolGroupLabels, renderPart, getReference } = rendering;
   const participant = context.participants.get(message.authorId ?? '');
   const quote = useQuote(quoted, context);
   const { onRetry } = context;
@@ -221,7 +221,7 @@ export const ChatMessageView = memo(function ChatMessageView({
             // A card's drafts and requests belong to one conversation, even where ids repeat.
             key={context.conversationId}
             {...context.parts}
-            {...{ toolRenderers, renderPart, getReference }}
+            {...{ toolRenderers, toolGroupLabels, renderPart, getReference }}
             parts={message.parts}
             messageId={id}
             isStreaming={message.status === 'streaming'}

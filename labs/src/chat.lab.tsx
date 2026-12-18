@@ -27,6 +27,7 @@ import { ChatStateCases } from './chat-state-cases.js';
 import { ChatSurfaceCases } from './chat-surface-cases.js';
 import { ChatThinkingCases } from './chat-thinking-cases.js';
 import { ChatThinkingStyles } from './chat-thinking-styles.js';
+import { ChatToolGroupCases } from './chat-tool-group-cases.js';
 import { ChatWideContentCases } from './chat-wide-content-cases.js';
 import { LabSection, mountLab, namesOf, StateMatrix } from './chrome/index.js';
 
@@ -62,6 +63,7 @@ function HeaderMatrix() {
 mountLab(
   <>
     <ChatPresetCases />
+    <ChatToolGroupCases />
     <LabSection
       title="Chat family examples"
       description="Focused examples share the Chat family API, contract and reference styling."
