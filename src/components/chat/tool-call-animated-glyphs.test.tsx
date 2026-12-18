@@ -1,6 +1,7 @@
 import { render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { entriesOf } from '../../../test/records.js';
+import { sparklesPath } from '../../core/glyph-paths.js';
 import { SparklesGlyph } from '../../core/glyphs.js';
 import { UiProvider } from '../../core/provider.js';
 import { ChatParts } from './chat-parts.js';
@@ -11,6 +12,11 @@ afterEach(() => vi.unstubAllGlobals());
 const statusGlyph = (container: HTMLElement) =>
   container.querySelector('.ui-chat-tool-call__status-glyph');
 const groupGlyph = (container: HTMLElement) => container.querySelector('.ui-chat-steps__spinner');
+
+/** The markup with its instance ids (`useId`) blanked, so two renders compare by shape. */
+function withoutIds(markup: string | undefined): string | undefined {
+  return markup?.replaceAll(/ui-glyph[\w-]*/g, 'id');
+}
 
 /** Makes the reader ask for reduced motion. */
 function stubReducedMotion() {
@@ -53,6 +59,43 @@ describe('ChatToolCall animated glyphs', () => {
     );
     expect(statusGlyph(container)).toHaveAttribute('data-glyph', 'terminal');
     expect(statusGlyph(container)).not.toHaveAttribute('data-animated');
+  });
+
+  it('UIC-CHAT-39.10 UIC-CHAT-39.9 shows the first frame of the animated glyph once a call succeeded', () => {
+    for (const kind of ['read', 'command', 'search', 'fetch', 'other'] as const) {
+      const { container: runningContainer, unmount: unmountRunning } = render(
+        <ChatToolCall id="call" name="--" kind={kind} status="running" />,
+      );
+      const moving = statusGlyph(runningContainer)?.cloneNode(true);
+      unmountRunning();
+      const { container: doneContainer, unmount: unmountDone } = render(
+        <ChatToolCall id="call" name="--" kind={kind} status="succeeded" />,
+      );
+      const still = statusGlyph(doneContainer);
+      expect(still).not.toHaveAttribute('data-animated');
+      expect(still?.querySelector('animate, animateTransform')).toBeNull();
+      expect(moving).toBeInstanceOf(Element);
+      if (moving instanceof Element) {
+        for (const motion of moving.querySelectorAll('animate, animateTransform')) motion.remove();
+        moving.removeAttribute('data-animated');
+        expect(withoutIds(still?.outerHTML)).toBe(withoutIds(moving.outerHTML));
+      }
+      unmountDone();
+    }
+  });
+
+  it('UIC-CHAT-39.10 keeps the pencil and a provider glyph once a call succeeded', () => {
+    const { container, rerender } = render(
+      <ChatToolCall id="call" name="edit_file" kind="edit" status="succeeded" />,
+    );
+    expect(statusGlyph(container)).toHaveAttribute('data-glyph', 'edit');
+    rerender(
+      <UiProvider glyphs={{ terminal: SparklesGlyph }}>
+        <ChatToolCall id="call" name="run_tests" kind="command" status="succeeded" />
+      </UiProvider>,
+    );
+    expect(statusGlyph(container)?.querySelector('clipPath')).toBeNull();
+    expect(statusGlyph(container)?.querySelector('path')).toHaveAttribute('d', sparklesPath);
   });
 
   it('UIC-CHAT-39.10 keeps the spinner when turned off, with a tool glyph or a replaced kind glyph', () => {

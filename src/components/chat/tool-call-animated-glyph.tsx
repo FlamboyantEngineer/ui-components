@@ -1,3 +1,5 @@
+'use client';
+
 import { createContext, type ReactNode, type SVGProps, useContext, useId } from 'react';
 import type { GlyphName } from '../../core/glyph-types.js';
 import { mergeClassNames } from '../../core/hooks.js';
