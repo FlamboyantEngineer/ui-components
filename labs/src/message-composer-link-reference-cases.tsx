@@ -40,14 +40,15 @@ const chatText =
   'Compare SKETCH-3 with **PLAN-7** and NOTE-12 before the review, then copy the changes into TRIP-4 so everyone sees the same version tomorrow.';
 
 function chatPart(format: ChatTextFormat): ChatPart[] {
+  const text = format === 'markdown' ? chatText : chatText.replaceAll('**', '');
   return [
     {
       type: 'text',
       id: format,
       format,
-      text: chatText,
+      text,
       tokens: [...names.keys()].map((label) => {
-        const start = chatText.indexOf(label);
+        const start = text.indexOf(label);
         return { start, end: start + label.length, kind: 'reference', id: label, label };
       }),
     },
