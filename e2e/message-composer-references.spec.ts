@@ -120,3 +120,26 @@ test.describe('Message Composer reference icon links', () => {
     await lab.expectAccessible('[data-lab-section="Reference icon links"]');
   });
 });
+
+test.describe('Message Composer references in running text', () => {
+  test('UIC-MESSAGE-COMPOSER-10.4 keeps the line height of text with reference chips and icon links', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('message-composer');
+    const demo = page.locator('[data-lab-demo="reference-flow"]');
+    const paragraphs = demo.locator('p');
+    await expect(paragraphs).toHaveCount(2);
+    await expect(demo.getByRole('link', { name: 'Open in image view' })).toHaveCount(8);
+    for (const paragraph of await paragraphs.all()) {
+      const { height, line } = await paragraph.evaluate((element) => ({
+        height: element.getBoundingClientRect().height,
+        line: Number.parseFloat(getComputedStyle(element).lineHeight),
+      }));
+      const lines = Math.round(height / line);
+      expect(lines).toBeGreaterThan(2);
+      expect(Math.abs(height - lines * line)).toBeLessThan(1);
+    }
+    await lab.expectAccessible('[data-lab-section="References in running text"]');
+  });
+});

@@ -12,11 +12,13 @@ import { Checkbox } from '../../src/components/checkbox/checkbox.js';
 import {
   MessageComposerMenuButton,
   MessageReference,
+  type MessageReferenceResolver,
 } from '../../src/components/message-composer/index.js';
 import {
   type MessageComposerMessage,
   RichMessageComposer,
 } from '../../src/components/message-composer/rich/index.js';
+import { ImageGlyph } from '../../src/core/glyphs.js';
 import { LabSection } from './chrome/index.js';
 import { SentMessage } from './message-composer-rich-cases.js';
 import { diagramEditorGlyph, textEditorGlyph } from './reference-editor-glyphs.js';
@@ -122,6 +124,57 @@ const editorLinks = [
   { label: 'Open in diagram editor', icon: diagramEditorGlyph, href: '#sketch-3/diagram' },
   { label: 'Open in text editor', icon: textEditorGlyph, href: '#sketch-3/text' },
 ];
+
+const flowLinks = (id: string) => [
+  { label: 'Open in diagram editor', icon: diagramEditorGlyph, href: `#${id}/diagram` },
+  { label: 'Open in text editor', icon: textEditorGlyph, href: `#${id}/text` },
+  { label: 'Open in image view', icon: ImageGlyph, href: `#${id}/image` },
+];
+
+const flowLabels = ['SKETCH-3', 'PLAN-7', 'NOTE-12', 'TRIP-4'] as const;
+const flowText =
+  'Compare SKETCH-3 with PLAN-7 and NOTE-12 before the review, then copy the changes into TRIP-4 so the whole team sees the same version tomorrow morning.';
+
+const getFlowReference: MessageReferenceResolver = (reference) => ({
+  isLabelLink: false,
+  href: `#${reference.id}`,
+  links: flowLinks(reference.id),
+});
+
+function FlowChip({ label }: { label: string }) {
+  return <MessageReference label={label} isLabelLink={false} links={flowLinks(label)} />;
+}
+
+/** Reference chips with three icon links each, in a narrow column of running text. */
+export function ReferenceTextFlowSection() {
+  return (
+    <LabSection
+      title="References in running text"
+      description="A reference chip sits in a line of text like a word: as tall as the line, on its baseline, wrapping to the next line as a whole, with the line spacing unchanged. The same text shows as a paragraph of chips and as a Chat message with reference tokens."
+    >
+      <div data-lab-demo="reference-flow" style={{ display: 'grid', gap: 12, maxWidth: 360 }}>
+        <p style={{ margin: 0 }}>
+          Compare <FlowChip label="SKETCH-3" /> with <FlowChip label="PLAN-7" /> and{' '}
+          <FlowChip label="NOTE-12" /> before the review, then copy the changes into{' '}
+          <FlowChip label="TRIP-4" /> so the whole team sees the same version tomorrow morning.
+        </p>
+        <ChatParts
+          parts={[
+            {
+              type: 'text',
+              text: flowText,
+              tokens: flowLabels.map((label) => {
+                const start = flowText.indexOf(label);
+                return { start, end: start + label.length, kind: 'reference', id: label, label };
+              }),
+            },
+          ]}
+          getReference={getFlowReference}
+        />
+      </div>
+    </LabSection>
+  );
+}
 
 export function ReferenceLinksSection() {
   return (

@@ -296,6 +296,16 @@
   border-radius: var(--ref-radius);
   background: var(--ref-field-fill);
   vertical-align: baseline;
+  /* In running text the chip takes a word's room: its padding and border reach into the line's
+     leading instead of making the line taller than its neighbours. */
+  margin-block: calc(-0.125em - 1px);
+}
+/* Its icon buttons are as tall as the line, so a chip with links keeps the line's height too. */
+.ui-message-reference
+  :is(.ui-message-reference__link, .ui-message-reference__remove).ui-button[data-content='icon'] {
+  block-size: 1lh;
+  inline-size: 1lh;
+  min-block-size: 0;
 }
 
 .ui-message-reference__content {
