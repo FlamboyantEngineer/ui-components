@@ -1080,6 +1080,13 @@ Verification: `src/components/chat/chat-model-picker.test.tsx`, `e2e/chat-chat-m
 Implementation: `src/components/chat/chat-model-menu.tsx`, `src/components/chat/chat-effort-slider.tsx`
 Verification: `src/components/chat/chat-model-picker.test.tsx`
 
+### UIC-CHAT-23.9 - Effort slider fills
+
+An effort's `sliderFill` shall give the slider's fill a distinct look while that effort is chosen, as the slider's `data-fill`: `gradient`, a blue-to-purple gradient from the start of the track, or `sparkles`, that gradient with sparkles floating in it (`__slider-sparkle`, eight of them inside the fill, hidden from assistive technology). Without it the fill keeps the accent. `animated` (default `true`) lets the stylesheet animate the sparkles, as the slider's `data-animated`; with `animated={false}`, or while the reader asks for reduced motion, they stay still. Every step keeps its mark, inside the fill as beyond it.
+
+Implementation: `src/components/chat/chat-effort-slider.tsx`, `src/components/chat/chat-model-picker.tsx`
+Verification: `src/components/chat/chat-model-picker.test.tsx`, `e2e/chat-chat-model-picker.spec.ts`
+
 ## UIC-CHAT-24 - State
 
 ### UIC-CHAT-24.1 - Model
@@ -1933,6 +1940,9 @@ Verification: `e2e/assistant-chat.spec.ts`
 | `data-in-range`                             | state     | `true`                                                                                   | On a mark at or before the current step.                                           |
 | `ui-chat-model-picker__slider-thumb`        | slot      |                                                                                          | The thumb.                                                                         |
 | `ui-chat-model-picker__slider-info`         | slot      |                                                                                          | The effort info text below the track.                                              |
+| `data-fill`                                 | attribute | `gradient`, `sparkles`                                                                   | On the slider: the chosen effort's fill look.                                      |
+| `data-animated`                             | state     | `true`                                                                                   | On the slider: the stylesheet may animate it.                                      |
+| `ui-chat-model-picker__slider-sparkle`      | slot      |                                                                                          | A sparkle in a `sparkles` fill.                                                    |
 | `data-has-effort`                           | state     | `true`                                                                                   | The current model takes an effort, which the trigger shows.                        |
 | `data-compact`                              | state     | `true`                                                                                   | The composer around it is compact: the trigger shows its icon alone.               |
 | `ui-chat-parts`                             | root      |                                                                                          | The parts' `<div>`.                                                                |

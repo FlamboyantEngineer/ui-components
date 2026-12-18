@@ -19,6 +19,26 @@ export const labEfforts: ChatEffortOption[] = [
   },
 ];
 
+/** Six effort steps for the slider, the top two with their own fills. */
+export const labSteppedEfforts: ChatEffortOption[] = [
+  { id: 'light', label: 'Light' },
+  { id: 'medium', label: 'Medium' },
+  { id: 'high', label: 'High' },
+  { id: 'extra-high', label: 'Extra High' },
+  { id: 'max', label: 'Max', sliderFill: 'gradient' },
+  { id: 'ultra', label: 'Ultra', sliderFill: 'sparkles' },
+];
+
+/** One model taking every stepped effort. */
+export const labSteppedModels: ChatModelOption[] = [
+  {
+    id: 'balanced',
+    label: 'Balanced',
+    description: 'Thoughtful answers for most work',
+    defaultEffort: 'ultra',
+  },
+];
+
 /** Info text the labs show at the head of the efforts and of the More models. */
 export const labEffortInfo = 'More effort gives more thorough replies, but takes longer.';
 export const labMoreModelsInfo = 'Older and preview models.';
