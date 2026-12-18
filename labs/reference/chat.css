@@ -1189,9 +1189,25 @@
   }
 }
 
+/* A press on the track or a step glides the thumb and the fill to their new step. */
+.ui-chat-model-picker__slider[data-animated] .ui-chat-model-picker__slider-thumb {
+  transition:
+    left var(--ref-duration) ease-out,
+    right var(--ref-duration) ease-out;
+}
+
+.ui-chat-model-picker__slider[data-animated] .ui-chat-model-picker__slider-fill {
+  transition: width var(--ref-duration) ease-out;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ui-chat-model-picker__slider[data-animated] .ui-chat-model-picker__slider-sparkle {
     animation: none;
+  }
+
+  .ui-chat-model-picker__slider[data-animated] .ui-chat-model-picker__slider-thumb,
+  .ui-chat-model-picker__slider[data-animated] .ui-chat-model-picker__slider-fill {
+    transition: none;
   }
 }
 

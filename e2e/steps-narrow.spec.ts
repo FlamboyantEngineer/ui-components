@@ -37,12 +37,14 @@ const overlaps = (a: Box, b: Box) =>
   b.y < a.y + a.height - 0.5;
 
 test.describe('Steps in narrow containers', () => {
-  test('UIC-STEPS-1.8 keeps labels readable and parts apart at every width', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('steps');
-    for (const count of counts) {
+  // One test per step count: each walks its twelve cells box by box, which on a slow engine took
+  // the three counts past a single test's time budget.
+  for (const count of counts) {
+    test(`UIC-STEPS-1.8 keeps labels readable and parts apart at every width (${count} steps)`, async ({
+      page,
+      lab,
+    }) => {
+      await lab.open('steps');
       for (const density of densities) {
         for (const width of widths) {
           const steps = list(page, count, density, width);
@@ -82,8 +84,8 @@ test.describe('Steps in narrow containers', () => {
           }
         }
       }
-    }
-  });
+    });
+  }
 
   test('UIC-STEPS-1.8 moves to the rail below 80px a column and in the compact density', async ({
     page,

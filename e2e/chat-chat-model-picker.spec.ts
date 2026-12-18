@@ -45,6 +45,56 @@ test.describe('Chat Model Picker lab', () => {
     await lab.expectAccessible('.ui-menu-popover');
   });
 
+  test('UIC-CHAT-23.10 glides the thumb and fill to a pressed step unless animation is off', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('chat-model-picker');
+    const stepped = demo(page, 'stepped-slider');
+    const slider = page.locator('.ui-chat-model-picker__slider');
+    const effort = page.getByRole('slider', { name: 'Effort' });
+    // Every transition the thumb and fill start, recorded as it starts so a slow run misses none.
+    await page.evaluate(() => {
+      const root = document.documentElement;
+      root.dataset['glides'] = '';
+      document.addEventListener('transitionrun', (event) => {
+        if (
+          event.target instanceof Element &&
+          event.target.matches(
+            '.ui-chat-model-picker__slider-thumb, .ui-chat-model-picker__slider-fill',
+          )
+        )
+          root.dataset['glides'] = `${root.dataset['glides'] ?? ''} ${event.propertyName}`;
+      });
+    });
+    const gliding = () =>
+      page.evaluate(() => {
+        const root = document.documentElement;
+        const started = (root.dataset['glides'] ?? '').split(' ').filter(Boolean).sort();
+        root.dataset['glides'] = '';
+        return started;
+      });
+    const pressStep = async (step: number, steps: number) => {
+      const box = await page.locator('.ui-chat-model-picker__slider-track').boundingBox();
+      if (!box) throw new Error('The slider track has no box.');
+      await page.mouse.click(box.x + (box.width * step) / (steps - 1), box.y + box.height / 2);
+    };
+    await picker(stepped).click();
+    await expect(slider).toHaveAttribute('data-animated', 'true');
+    await gliding();
+    await pressStep(1, 6);
+    await expect(effort).toHaveAttribute('aria-valuetext', 'Medium');
+    await expect.poll(gliding).toEqual(['left', 'width']);
+    await page.keyboard.press('Escape');
+    await stepped.getByText('Animate', { exact: true }).click();
+    await expect(stepped.getByRole('switch', { name: 'Animate' })).not.toBeChecked();
+    await picker(stepped).click();
+    await gliding();
+    await pressStep(4, 6);
+    await expect(effort).toHaveAttribute('aria-valuetext', 'Max');
+    expect(await gliding()).toEqual([]);
+  });
+
   test('UIC-CHAT-22.3 closes its open menu when the composer becomes disabled', async ({
     page,
     lab,

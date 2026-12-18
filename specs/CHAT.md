@@ -1094,6 +1094,13 @@ The slider's steps shall be the host's `efforts` the current model takes, as man
 Implementation: `src/components/chat/chat-effort-slider.tsx`, `src/components/chat/chat-model-picker.tsx`
 Verification: `src/components/chat/chat-model-picker.test.tsx`, `e2e/chat-chat-model-picker.spec.ts`
 
+### UIC-CHAT-23.10 - Effort slider motion
+
+While `animated`, the reference stylesheet shall glide the slider's thumb and fill to the new step when the effort changes, by a press on a step or the track, a drag or a key, over the standard duration; with `animated={false}`, or while the reader asks for reduced motion, they move at once. The component only reports `data-animated`; the motion is the stylesheet's.
+
+Implementation: `labs/reference/chat.css`
+Verification: `e2e/chat-chat-model-picker.spec.ts`
+
 ## UIC-CHAT-24 - State
 
 ### UIC-CHAT-24.1 - Model
