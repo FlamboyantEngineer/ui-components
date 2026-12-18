@@ -121,8 +121,6 @@
 }
 
 .ui-carousel__thumbnail[data-current] {
-  border-color: var(--ref-accent);
-  box-shadow: 0 0 0 1px var(--ref-accent);
   opacity: 1;
 }
 

@@ -213,9 +213,9 @@
   box-shadow: var(--ref-shadow);
 }
 
+/* A selected bar or milestone deepens its own tone's fill. */
 .ui-timeline__item[data-selected] {
-  border-color: var(--ref-accent);
-  box-shadow: 0 0 0 1px var(--ref-accent);
+  background: color-mix(in srgb, var(--ref-tone-fill) var(--ref-tint-strong), var(--ref-canvas));
 }
 
 .ui-timeline__item[data-conflict] {
@@ -296,12 +296,11 @@
 }
 
 .ui-timeline__item[data-kind='milestone'][data-selected] {
-  box-shadow: none;
+  background: none;
 }
 
 .ui-timeline__item[data-kind='milestone'][data-selected]::before {
-  border-color: var(--ref-accent);
-  box-shadow: 0 0 0 1px var(--ref-accent);
+  background: color-mix(in srgb, var(--ref-tone-fill) var(--ref-tint-solid), var(--ref-canvas));
 }
 
 .ui-timeline__item[data-kind='milestone'] .ui-timeline__item-label {

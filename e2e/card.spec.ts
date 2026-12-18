@@ -1,6 +1,12 @@
 import { cellSelector, expect, matrixCell, test } from './fixtures.js';
 import { expectRowMenuReturnsFocus } from './row-menu.js';
 
+/** The border, ring and fill a card is drawn with. */
+function cardLook(node: HTMLElement) {
+  const style = getComputedStyle(node);
+  return { border: style.borderTopColor, shadow: style.boxShadow, fill: style.backgroundColor };
+}
+
 test.describe('Card lab', () => {
   test('UIC-CARD-3.2 leaves slider drags and scrubs in an actionable card to them', async ({
     page,
@@ -117,7 +123,10 @@ test.describe('Card lab', () => {
     await lab.expectAccessible();
   });
 
-  test('UIC-CARD-2.3 draws the selection edge on the chosen card', async ({ page, lab }) => {
+  test('UIC-CARD-2.3 UIC-LABS-3.13 fills the chosen card without an accent frame', async ({
+    page,
+    lab,
+  }) => {
     await lab.open('card');
     const demo = page.locator('[data-lab-demo="select"]');
     const oslo = demo.getByRole('region', { name: 'Oslo' });
@@ -130,9 +139,11 @@ test.describe('Card lab', () => {
       'aria-pressed',
       'true',
     );
-    expect(await oslo.evaluate((node) => getComputedStyle(node).borderTopColor)).toBe(
-      'rgb(9, 105, 218)',
-    );
+    const chosen = await oslo.evaluate(cardLook);
+    const other = await lisbon.evaluate(cardLook);
+    expect(chosen.border).toBe(other.border);
+    expect(chosen.shadow).toBe('none');
+    expect(chosen.fill).not.toBe(other.fill);
   });
 
   test('UIC-CARD-1.1 lets a filled body grow to the card height', async ({ page, lab }) => {

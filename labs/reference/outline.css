@@ -57,8 +57,6 @@
 
 .ui-outline__item[data-current] > .ui-outline__row > .ui-outline__link {
   background: var(--ref-selected);
-  outline: 1px solid color-mix(in srgb, var(--ref-accent) var(--ref-tint-border), transparent);
-  outline-offset: -1px;
 }
 
 .ui-outline__item[data-current-within]:not([data-expanded]) > .ui-outline__row > .ui-outline__link {

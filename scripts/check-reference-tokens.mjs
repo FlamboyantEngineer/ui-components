@@ -6,7 +6,8 @@
 // declares or a listed third-party interop variable used only in its partial. A state rule never
 // sizes or places a box (UIC-LABS-3.6), and a control takes its height from the control scale at
 // every size (UIC-LABS-3.7). Containers and container queries are named (UIC-LABS-3.1). A literal
-// z-index stays on the in-page scale.
+// z-index stays on the in-page scale. A selected or current item is filled, never framed in the
+// accent (UIC-LABS-3.13).
 
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -48,6 +49,18 @@ function splitSelectors(text) {
   return selectors;
 }
 
+/** The last compound selector of a complex selector: the element the rule draws. */
+function lastCompound(selector) {
+  let depth = 0;
+  let start = 0;
+  for (const [index, character] of [...selector].entries()) {
+    if (character === '(' || character === '[') depth += 1;
+    else if (character === ')' || character === ']') depth -= 1;
+    else if (depth === 0 && /[\s>+~]/.test(character)) start = index + 1;
+  }
+  return selector.slice(start);
+}
+
 /** Each declaration with its selectors, property, value and original line, from one stylesheet. */
 function readDeclarations(file) {
   const css = stripComments(readFileSync(join(referenceDir, file), 'utf8'));
@@ -64,6 +77,8 @@ function readDeclarations(file) {
       const isExempt = comment.includes(exemptMarker);
       const isLayoutExempt = comment.includes(layoutExemptMarker);
       const isMono = rule[2].includes('var(--ref-mono)');
+      const isAccentFill =
+        /(?:^|;)\s*background(?:-color)?\s*:\s*var\(--ref-accent(?:-ink)?\)\s*;/.test(rule[2]);
       for (const selector of selectors)
         declarations.push({
           file,
@@ -74,6 +89,7 @@ function readDeclarations(file) {
           isExempt,
           isLayoutExempt,
           isMono,
+          isAccentFill,
         });
     }
   }
@@ -221,6 +237,18 @@ for (const declaration of declarations) {
   ) {
     problems.push(
       `${where(declaration)}: opacity for a disabled or dragged state; use --ref-disabled-opacity or --ref-dragging-opacity`,
+    );
+  }
+  // A selected or current item shows its state with a fill; an accent frame reads as a stray focus
+  // mark. A control the accent fills when on keeps a border in its fill (UIC-LABS-3.13).
+  if (
+    /\[data-(?:selected|current)\]/.test(lastCompound(selector.replaceAll(/:not\([^)]*\)/g, ''))) &&
+    /^(?:border(?:-[a-z]+)*-color|outline(?:-color)?|box-shadow)$/.test(property) &&
+    /var\(--ref-accent(?:-ink)?\)/.test(value) &&
+    !declaration.isAccentFill
+  ) {
+    problems.push(
+      `${where(declaration)}: ${property} frames a selected or current item in the accent; mark it with a fill`,
     );
   }
   const isDirtyRule = /\[data-dirty\]/.test(selector.replaceAll(/:not\([^)]*\)/g, ''));

@@ -56,8 +56,6 @@
 
 .ui-tree[data-current-mark='tint'] .ui-tree__item[data-current] {
   background: color-mix(in srgb, var(--ref-accent) var(--ref-tint), transparent);
-  outline: 1px solid color-mix(in srgb, var(--ref-accent) var(--ref-tint-border), transparent);
-  outline-offset: -1px;
 }
 
 .ui-tree[data-current-mark='bold'] .ui-tree__item[data-current] .ui-tree__label {

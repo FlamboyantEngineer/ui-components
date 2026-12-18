@@ -29,7 +29,6 @@
   font-variant-numeric: tabular-nums;
 }
 .ui-pagination__page[data-current] {
-  border-color: var(--ref-accent);
   background: var(--ref-selected);
   color: var(--ref-text);
 }

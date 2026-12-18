@@ -249,7 +249,6 @@
 
 .ui-emoji-picker__skin-tone[data-selected] {
   background: var(--ref-selected);
-  box-shadow: inset 0 0 0 1px var(--ref-accent);
 }
 
 .ui-emoji-picker__skin-tone[data-focus-visible] {

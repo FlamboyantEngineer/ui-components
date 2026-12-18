@@ -70,7 +70,7 @@ Verification: `src/components/card/card.test.tsx`, `e2e/card.spec.ts`
 
 ### UIC-CARD-2.3 - Selected
 
-`isSelected` shall publish `data-selected` for the current card, such as a selected record, so the stylesheet draws a selection edge. The card offers no disabled, loading or invalid state; the control that selects a card exposes the selection to assistive technology.
+`isSelected` shall publish `data-selected` for the current card, such as a selected record, so the stylesheet marks it: the reference stylesheet fills it with the accent tinted over the canvas and keeps its border, with no accent frame ([UIC-LABS-3.13](LABS.md#uic-labs-313---selection-without-an-accent-frame)). The card offers no disabled, loading or invalid state; the control that selects a card exposes the selection to assistive technology.
 
 Implementation: `src/components/card/card.tsx`, `labs/reference/card.css`
 Verification: `src/components/card/card.test.tsx`, `e2e/card.spec.ts`

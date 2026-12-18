@@ -22,8 +22,7 @@
 }
 
 .ui-comment-thread[data-selected] {
-  border-color: var(--ref-accent);
-  box-shadow: 0 0 0 1px var(--ref-accent);
+  background: color-mix(in srgb, var(--ref-accent) var(--ref-tint), var(--ref-surface));
 }
 
 .ui-comment-thread[data-resolved] {

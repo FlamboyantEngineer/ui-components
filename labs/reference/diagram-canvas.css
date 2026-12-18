@@ -160,8 +160,7 @@
 }
 
 .ui-diagram-canvas__node[data-selected] {
-  border-color: var(--ref-accent);
-  box-shadow: 0 0 0 1px var(--ref-accent);
+  background: color-mix(in srgb, var(--ref-accent) var(--ref-tint), var(--ref-canvas));
 }
 
 .ui-diagram-canvas[data-editing] .ui-diagram-canvas__node {
@@ -282,8 +281,6 @@ button.ui-diagram-canvas__port:hover {
 
 .ui-diagram-canvas__outline-item[data-selected] {
   background: var(--ref-selected);
-  outline: 1px solid color-mix(in srgb, var(--ref-accent) var(--ref-tint-border), transparent);
-  outline-offset: -1px;
 }
 
 .ui-diagram-canvas__outline-item[data-selected] .ui-diagram-canvas__outline-link {

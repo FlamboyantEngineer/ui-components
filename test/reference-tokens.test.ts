@@ -47,6 +47,32 @@ describe('reference token check', () => {
     expect(result.status).toBe(0);
   });
 
+  it('UIC-LABS-3.13 rejects an accent frame on a selected or current item', () => {
+    const result = check({
+      'card.css': `.ui-card[data-selected] { border-color: var(--ref-accent); }
+.ui-tree__item:not([data-disabled])[data-current] { outline: 1px solid color-mix(in srgb, var(--ref-accent) 45%, transparent); }
+.ui-tag[data-selected]::before { box-shadow: inset 0 0 0 1px var(--ref-accent-ink); }`,
+    });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(
+      'card.css:1: border-color frames a selected or current item in the accent',
+    );
+    expect(result.stderr).toContain('card.css:2: outline frames a selected or current item');
+    expect(result.stderr).toContain('card.css:3: box-shadow frames a selected or current item');
+  });
+
+  it('UIC-LABS-3.13 accepts selection fills, accent-filled controls and parts inside an item', () => {
+    const result = check({
+      'card.css': `.ui-card[data-selected] { background: color-mix(in srgb, var(--ref-accent) 16%, var(--ref-canvas)); }
+.ui-dot[data-current] { border-color: var(--ref-accent); background: var(--ref-accent); }
+.ui-choice:is([data-selected], [data-indeterminate]) .ui-choice__box { border-color: var(--ref-accent); }
+.ui-card[data-selected] { border-color: var(--ref-text); border-radius: var(--ref-radius); }
+.ui-card { font-size: var(--ref-font-size-sm); }`,
+    });
+    expect(result.stderr).toBe('');
+    expect(result.status).toBe(0);
+  });
+
   it('UIC-LABS-3.5 rejects a z-index above the in-page scale', () => {
     const result = check({
       'card.css': `.ui-card__header { z-index: 4; }

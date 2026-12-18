@@ -215,7 +215,6 @@
 /* A pressed toggle reads as selected, beyond the hover wash ghost buttons share. */
 .ui-message-composer__footer .ui-message-composer__toggle.ui-button[data-selected] {
   background: var(--ref-selected);
-  border-color: var(--ref-accent);
 }
 
 .ui-message-composer__select-menu {
