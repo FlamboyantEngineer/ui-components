@@ -436,18 +436,43 @@
   rotate: none;
 }
 
+/*
+ * Open, the foot grows upward inside the panel: the menu continues the foot's surface, as wide as
+ * it, and the foot's top line moves up to the menu's top edge.
+ */
+.ui-dock-panel__user:has(> .ui-dock-panel-user-menu[data-open]) {
+  border-block-start-color: transparent;
+}
+
 .ui-menu-popover.ui-dock-panel-user-menu__popover {
   min-width: 0;
   max-width: 100vw;
-  border-radius: var(--ref-radius);
+  border: 0;
+  border-block-start: 1px solid var(--ref-border);
+  border-radius: 0;
+  background: var(--ref-surface);
+  box-shadow: none;
+  clip-path: inset(0);
+}
+
+/*
+ * It rises out of the foot and fades in at once, and sinks back while it fades out. The clip keeps
+ * it above the foot's edge the whole way, so it never draws over the identity row.
+ */
+@keyframes ref-dock-user-menu-rise {
+  from {
+    opacity: 0;
+    clip-path: inset(0 0 100% 0);
+    transform: translateY(100%);
+  }
 }
 
 .ui-dock-panel-user-menu__popover[data-entering] {
-  animation: ref-fade-in var(--ref-duration-fast) ease-out;
+  animation: ref-dock-user-menu-rise var(--ref-duration) ease-out;
 }
 
 .ui-dock-panel-user-menu__popover[data-exiting] {
-  animation: ref-fade-in var(--ref-duration-fast) ease-in reverse;
+  animation: ref-dock-user-menu-rise var(--ref-duration) ease-in reverse;
 }
 
 @media (prefers-reduced-motion: reduce) {
