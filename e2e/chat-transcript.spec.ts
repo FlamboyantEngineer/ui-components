@@ -782,8 +782,8 @@ const frameOf = (target: Locator) =>
 const transcriptNamed = (page: Page, name: string) =>
   page.locator(`[data-lab-transcript="${name}"]`);
 
-test.describe('Chat Transcript lab: embedded in a panel', () => {
-  test('UIC-CHAT-TRANSCRIPT-1.7 drops the frame when embedded and keeps the transcript behaviour', async ({
+test.describe('Chat Transcript lab: frame', () => {
+  test('UIC-CHAT-TRANSCRIPT-1.7 draws no frame by default, frames on request and keeps the transcript behaviour', async ({
     page,
     lab,
   }) => {
@@ -816,7 +816,7 @@ test.describe('Chat Transcript lab: embedded in a panel', () => {
           await bubble.last().evaluate((node) => getComputedStyle(node).backgroundColor),
         ).not.toBe(panelBackground);
       }
-      await lab.expectAccessible('[data-lab-section="Embedded in a panel"]');
+      await lab.expectAccessible('[data-lab-section="Frame"]');
     }
     const embedded = transcriptNamed(page, 'embedded-wide');
     const viewport = embedded.locator('.ui-scroll-region__viewport');

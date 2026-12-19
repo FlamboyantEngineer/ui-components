@@ -234,11 +234,15 @@
   justify-self: end;
 }
 
-/* Embedded on a panel's surface, a received bubble is raised off it, so it does not disappear. */
+/*
+ * Embedded (the default), the transcript sits on whatever surface its container has, a page's
+ * canvas or a panel's surface. A received bubble takes a faint wash of the text color over that
+ * surface rather than a fixed fill, so it stands off either one.
+ */
 .ui-chat-transcript[data-presentation='embedded']
   .ui-chat-message[data-origin='received'][data-variant='bubble']
   .ui-chat-message__content {
-  background: var(--ref-raised);
+  background: color-mix(in srgb, var(--ref-text) calc(var(--ref-tint-subtle) / 2), transparent);
 }
 
 .ui-chat-message[data-streaming-caret] .ui-chat-message__content::after {
