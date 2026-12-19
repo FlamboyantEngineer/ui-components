@@ -27,7 +27,7 @@ async function press(page: Page, separator: Locator) {
 }
 
 test.describe('Dock Panel lab', () => {
-  test('UIC-DOCK-PANEL-1.7 UIC-DOCK-PANEL-1.8 opens the user menu above the whole foot, as wide as the panel', async ({
+  test('UIC-DOCK-PANEL-1.7 UIC-DOCK-PANEL-1.8 grows the foot upward into the panel, as wide as the panel', async ({
     page,
     lab,
   }) => {
@@ -45,6 +45,17 @@ test.describe('Dock Panel lab', () => {
     expect(Math.abs(surface.width - anchor.width)).toBeLessThanOrEqual(1);
     expect(Math.abs(surface.x - anchor.x)).toBeLessThanOrEqual(1);
     expect(Math.abs(surface.y + surface.height - anchor.y)).toBeLessThanOrEqual(1);
+    // It continues the foot's band: the panel's surface, no corners or shadow, the line on top.
+    const panel = demo.locator('.ui-dock-panel');
+    const panelColor = await panel.evaluate((node) => getComputedStyle(node).backgroundColor);
+    await expect(popover).toHaveCSS('background-color', panelColor);
+    await expect(popover).toHaveCSS('box-shadow', 'none');
+    await expect(popover).toHaveCSS('border-top-left-radius', '0px');
+    await expect(popover).toHaveCSS('border-top-width', '1px');
+    await expect(demo.locator('.ui-dock-panel__user')).toHaveCSS(
+      'border-top-color',
+      'rgba(0, 0, 0, 0)',
+    );
     await expect(caret).toHaveCSS('rotate', 'none');
     const modes = popover.getByRole('group', { name: 'Appearance mode' });
     await modes.getByRole('button', { name: 'Dark appearance' }).click();
@@ -63,6 +74,25 @@ test.describe('Dock Panel lab', () => {
     await rail.getByRole('button', { name: 'Account menu for Maria Santos' }).click();
     await expect(rail.locator('.ui-dock-panel')).toHaveAttribute('data-expanded', 'true');
     await expect(page.getByRole('menu', { name: 'Account actions' })).toBeVisible();
+  });
+
+  test('UIC-DOCK-PANEL-1.7 keeps the user menu inside a panel shorter than it, scrolling', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('dock-panel');
+    const demo = frame(page, 'user-menu-short');
+    await demo.getByRole('button', { name: 'Maria Santos Engineer' }).click();
+    const popover = page.locator('.ui-dock-panel-user-menu__popover');
+    await expect(popover.getByRole('menu', { name: 'Account actions' })).toBeVisible();
+    await expect(popover).not.toHaveAttribute('data-entering');
+    await expect(popover).toHaveAttribute('data-placement', 'top');
+    const panel = await box(demo.locator('.ui-dock-panel'));
+    const surface = await box(popover);
+    expect(surface.y).toBeGreaterThanOrEqual(panel.y - 1);
+    expect(surface.y + surface.height).toBeLessThanOrEqual(panel.y + panel.height + 1);
+    const overflow = await popover.evaluate((node) => node.scrollHeight - node.clientHeight);
+    expect(overflow).toBeGreaterThan(0);
   });
 
   test('UIC-DOCK-PANEL-1.1 UIC-DOCK-PANEL-1.2 UIC-DOCK-PANEL-1.3 lays out every edge and state from the reference sheet', async ({

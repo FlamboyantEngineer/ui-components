@@ -758,9 +758,15 @@ mountLab(
   <>
     <LabSection
       title="User menu"
-      description="The signed-in person at the panel's foot. The menu opens above the foot, as wide as the panel."
+      description="The signed-in person at the panel's foot. Open, the foot grows upward inside the panel: the menu rises out of it while fading in."
     >
       <UserMenuDemo />
+    </LabSection>
+    <LabSection
+      title="User menu in a short panel"
+      description="The menu stays inside the panel and scrolls when the panel is shorter than it."
+    >
+      <UserMenuDemo short />
     </LabSection>
     <LabSection
       title="User menu in the collapsed rail"

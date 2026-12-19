@@ -67,6 +67,8 @@ export interface MenuOverlayProps extends MenuPopoverProps {
   'aria-label'?: string | undefined;
   /** Sizes the surface to its anchor's width, published as `--ui-trigger-width`. */
   matchTriggerWidth?: boolean | undefined;
+  /** The element it stays inside, such as the panel that holds its anchor. Defaults to the body. */
+  boundaryElement?: Element | null | undefined;
 }
 
 const hooks = createHooks('menu-popover');
@@ -154,6 +156,7 @@ export function MenuOverlay({
   isOpen,
   onOpenChange,
   matchTriggerWidth = false,
+  boundaryElement,
   ...rest
 }: MenuOverlayProps) {
   const inheritedNonModal = useContext(MenuNonModalContext);
@@ -183,6 +186,7 @@ export function MenuOverlay({
       <OverlayTriggerStateContext value={open.state}>
         <AriaPopover
           {...rest}
+          {...(boundaryElement ? { boundaryElement } : {})}
           placement={rest.placement ?? (isSubmenu ? submenuPlacement(parentFlow) : undefined)}
           shouldUpdatePosition={open.shouldUpdatePosition}
           ref={surfaceRef}
