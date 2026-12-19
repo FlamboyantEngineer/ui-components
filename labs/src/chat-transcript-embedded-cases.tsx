@@ -9,8 +9,8 @@ import { LabSection, StateMatrix } from './chrome/index.js';
 
 const widths = { narrow: 320, wide: 560 } as const;
 const presentations = [
-  'framed',
   'embedded',
+  'framed',
 ] as const satisfies readonly ChatTranscriptPresentation[];
 
 const replies = [
@@ -79,12 +79,12 @@ function PanelConversation({
   );
 }
 
-/** The transcript framed on its own canvas, and embedded in a host's panel, narrow and wide. */
+/** The transcript on a host's panel (the default) and framed on its own canvas, narrow and wide. */
 export function ChatTranscriptEmbeddedCases() {
   return (
     <LabSection
-      title="Embedded in a panel"
-      description="A framed transcript draws its own bordered, rounded canvas; an embedded one (presentation embedded) draws no frame, so the panel's surface shows through. The messages keep their padding, and the log still scrolls, follows the latest message, moves by keyboard and offers Jump to latest when scrolled away."
+      title="Frame"
+      description="By default (presentation embedded) the transcript draws no frame, so its messages render directly on the panel's surface; presentation framed gives it its own bordered, rounded canvas. The messages keep their padding, and the log still scrolls, follows the latest message, moves by keyboard and offers Jump to latest when scrolled away."
     >
       <StateMatrix
         axes={{ width: ['narrow', 'wide'], presentation: presentations }}

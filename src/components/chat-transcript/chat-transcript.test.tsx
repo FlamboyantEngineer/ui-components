@@ -202,17 +202,17 @@ describe('ChatTranscript', () => {
     expectHooksMatchSpec(container, 'CHAT-TRANSCRIPT', { callerAttributes: ['data-testid'] });
   });
 
-  it('UIC-CHAT-TRANSCRIPT-1.7 frames itself by default and embeds without changing its behaviour', async () => {
+  it('UIC-CHAT-TRANSCRIPT-1.7 sits on its container by default and frames itself without changing its behaviour', async () => {
     const user = userEvent.setup();
     const { container, rerender } = render(<Conversation count={3} />);
     const transcript = container.querySelector('.ui-chat-transcript');
-    expect(transcript).toHaveAttribute('data-presentation', 'framed');
-    rerender(<Conversation count={3} presentation="embedded" />);
     expect(transcript).toHaveAttribute('data-presentation', 'embedded');
+    rerender(<Conversation count={3} presentation="framed" />);
+    expect(transcript).toHaveAttribute('data-presentation', 'framed');
     expectHooksMatchSpec(container, 'CHAT-TRANSCRIPT', { slots: ['log', 'feed', 'announcer'] });
     const viewport = getViewport();
     expect(viewport.scrollTop).toBe(200);
-    rerender(<Conversation count={4} presentation="embedded" />);
+    rerender(<Conversation count={4} presentation="framed" />);
     expect(viewport.scrollTop).toBe(300);
     scrollViewport(viewport, 50);
     await user.click(screen.getByRole('button', { name: 'Jump to latest' }));

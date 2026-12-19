@@ -47,7 +47,6 @@ function LookDemo({ name, messages, queue: initialQueue = [], isPending, width }
         activityTimePlacement="none"
         thinkingUntil="content"
         onAnswerQuestion={() => undefined}
-        presentation="embedded"
         composer={{
           isPending,
           queue,

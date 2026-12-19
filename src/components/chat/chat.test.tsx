@@ -403,10 +403,10 @@ describe('Chat', () => {
     const transcript = htmlElement(container.querySelector('.ui-chat__transcript'));
     expect(container.querySelector('.ui-chat-transcript__spacer')).toBeNull();
     expect(transcript).toHaveAttribute('data-virtualized', 'true');
-    expect(transcript).toHaveAttribute('data-presentation', 'framed');
-    expect(screen.getByRole('progressbar', { name: 'Loading older messages' })).toBeVisible();
-    rerenderWith({ presentation: 'embedded' });
     expect(transcript).toHaveAttribute('data-presentation', 'embedded');
+    expect(screen.getByRole('progressbar', { name: 'Loading older messages' })).toBeVisible();
+    rerenderWith({ presentation: 'framed' });
+    expect(transcript).toHaveAttribute('data-presentation', 'framed');
     rerenderWith({ messages: [], emptyState: <p>Ask me anything</p> });
     expect(screen.getByText('Ask me anything')).toBeVisible();
     expect(screen.queryByRole('feed')).not.toBeInTheDocument();

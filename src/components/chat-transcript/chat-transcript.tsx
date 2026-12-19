@@ -50,7 +50,7 @@ export interface ChatTranscriptProps
   isTranscriptInert?: boolean | undefined;
   /** `follow` (default) keeps the latest message in view; `anchor` keeps the reader's sent message at the top while the reply fills in below. */
   scrollMode?: ChatTranscriptScrollMode | undefined;
-  /** `framed` (default) gives the transcript its own frame; `embedded` drops it, for a transcript that fills a panel or tab. */
+  /** `embedded` (default) draws no frame, so the transcript sits directly on its container's surface; `framed` gives it its own bordered canvas. */
   presentation?: ChatTranscriptPresentation | undefined;
   /** Called on Escape from a message, for example to move focus to the composer. */
   onEscape?: (() => void) | undefined;
@@ -161,7 +161,7 @@ function TranscriptView({
   ...props
 }: Omit<ChatTranscriptProps, 'conversationId' | 'children'> & TranscriptRows) {
   const { ref, id, className, transcriptOverlay, isLoadingInitial } = props;
-  const { scrollMode = 'follow', presentation = 'framed', virtualized = false } = props;
+  const { scrollMode = 'follow', presentation = 'embedded', virtualized = false } = props;
   const { hasOlder = false, isLoadingOlder = false, isTranscriptInert: isInert = false } = props;
   const model = useTranscript({
     items: isLoadingInitial ? [] : items,

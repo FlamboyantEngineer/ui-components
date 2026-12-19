@@ -109,7 +109,6 @@ function NativeDemo() {
             receivedVariant="plain"
             activityTimePlacement="none"
             timePlacement="tooltip"
-            presentation="embedded"
             scrollMode="follow"
             deliveryPresentation="fade"
             onAnswerQuestion={() => undefined}
