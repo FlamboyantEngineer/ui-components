@@ -84,7 +84,7 @@ describe('DockPanelUserMenu', () => {
     });
   });
 
-  it('UIC-DOCK-PANEL-1.7 opens the menu above the foot, and the caret turns', async () => {
+  it('UIC-DOCK-PANEL-1.7 grows the foot upward into the panel, and the caret turns', async () => {
     const onAction = vi.fn();
     const { container } = render(<Panel onAction={onAction} />);
     await userEvent.setup().click(identity());
@@ -92,6 +92,7 @@ describe('DockPanelUserMenu', () => {
     expect(menu).toHaveClass('ui-dock-panel-user-menu__menu');
     expect(menu.closest('.ui-menu-popover')).toHaveClass('ui-dock-panel-user-menu__popover');
     expect(menu.closest('.ui-menu-popover')).toHaveAttribute('data-placement', 'top');
+    expect(menu.closest('.ui-menu-popover')).not.toHaveAttribute('data-compact');
     expect(container.querySelector('.ui-dock-panel-user-menu')).toHaveAttribute('data-open');
     expect(container.querySelector('.ui-dock-panel-user-menu__caret')).toHaveAttribute('data-open');
     await userEvent.setup().click(within(menu).getByRole('menuitem', { name: 'Logout' }));
@@ -126,13 +127,14 @@ describe('DockPanelUserMenu', () => {
 
   it('UIC-DOCK-PANEL-1.7 keeps the menu its own width over a rail that stays compact', async () => {
     render(
-      <DockPanelUserMenuContext value={{ isCompact: true, onExpand: undefined }}>
+      <DockPanelUserMenuContext value={{ isCompact: true, panel: null, onExpand: undefined }}>
         <PersonMenu />
       </DockPanelUserMenuContext>,
     );
     await userEvent.setup().click(identity());
     const popover = document.querySelector<HTMLElement>('.ui-dock-panel-user-menu__popover');
     expect(popover?.style.getPropertyValue('--ui-trigger-width')).toBe('');
+    expect(popover).toHaveAttribute('data-compact');
     expect(screen.getByRole('menu', { name: 'Account actions' })).toBeInTheDocument();
   });
 

@@ -37,6 +37,8 @@ interface UserMenuDemoProps {
   collapsed?: boolean;
   /** Whether the person's location is verified, which puts a flag on the avatar. */
   verified?: boolean;
+  /** A frame shorter than the menu, which then scrolls inside the panel. */
+  short?: boolean;
 }
 
 /** The person's menu, as an application's navigation panel offers it. */
@@ -99,11 +101,16 @@ function PersonMenu({ verified }: { verified: boolean }) {
 }
 
 /** A navigation panel at the start edge with the signed-in person's menu at its foot. */
-export function UserMenuDemo({ collapsed = false, verified = false }: UserMenuDemoProps) {
+export function UserMenuDemo({
+  collapsed = false,
+  verified = false,
+  short = false,
+}: UserMenuDemoProps) {
+  const name = short ? 'user-menu-short' : collapsed ? 'user-menu-collapsed' : 'user-menu';
   return (
-    <div style={frame} data-lab-frame={collapsed ? 'user-menu-collapsed' : 'user-menu'}>
+    <div style={short ? { ...frame, height: 260 } : frame} data-lab-frame={name}>
       <DockPanel
-        label={collapsed ? 'Navigation (rail)' : 'Navigation'}
+        label={short ? 'Navigation (short)' : collapsed ? 'Navigation (rail)' : 'Navigation'}
         position="start"
         defaultExpanded={!collapsed}
         defaultSize={260}

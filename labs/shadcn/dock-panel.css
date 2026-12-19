@@ -18,3 +18,11 @@
 .ui-button.ui-dock-panel-user-menu__button {
   padding-inline: 0;
 }
+
+/* Open, the menu continues the foot's band: no card corners, ring or shadow, the foot's top line. */
+.ui-menu-popover.ui-dock-panel-user-menu__popover:not([data-compact]) {
+  border-block-start: 1px solid var(--ref-border);
+  border-radius: 0;
+  background: var(--ref-surface);
+  box-shadow: none;
+}

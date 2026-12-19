@@ -127,6 +127,7 @@ interface DockPanelLayoutProps {
   isCollapseForced: boolean;
   railFooter?: ReactNode;
   userMenu?: ReactNode;
+  panel: HTMLElement | null;
   resizableWhileCollapsed: boolean;
   bodyId: string;
   resetKey: object;
@@ -139,6 +140,8 @@ interface DockPanelLayoutProps {
 interface DockPanelUserProps {
   menu: ReactNode;
   isCompact: boolean;
+  /** The panel's root, which an open menu stays inside. */
+  panel: HTMLElement | null;
   /** Expands the collapsed docked panel; absent while it cannot expand. */
   onExpand: (() => void) | undefined;
 }
@@ -147,11 +150,13 @@ interface DockPanelUserProps {
  * The user menu at the panel's foot, which is the end of the rail while collapsed, where it draws
  * compact. It stays in one place in the tree, so its menu stays open while the panel expands.
  */
-function DockPanelUser({ menu, isCompact, onExpand }: DockPanelUserProps) {
+function DockPanelUser({ menu, isCompact, panel, onExpand }: DockPanelUserProps) {
   if (isEmptyNode(menu)) return null;
   return (
     <div {...hooks.slot('user', { compact: isCompact })}>
-      <DockPanelUserMenuContext value={{ isCompact, onExpand }}>{menu}</DockPanelUserMenuContext>
+      <DockPanelUserMenuContext value={{ isCompact, panel, onExpand }}>
+        {menu}
+      </DockPanelUserMenuContext>
     </div>
   );
 }
@@ -203,6 +208,7 @@ function DockPanelLayout(props: DockPanelLayoutProps) {
       <DockPanelUser
         menu={props.userMenu}
         isCompact={!isShown}
+        panel={props.panel}
         onExpand={isOverlay || isCollapseForced ? undefined : () => open.setOpen(true)}
       />
     </>
@@ -238,7 +244,9 @@ export function DockPanel({
 }: DockPanelProps) {
   const bodyId = `${useId()}-body`;
   const rootRef = useRef<HTMLElement>(null);
-  const rootRefs = useMergedRefs(rootRef, ref);
+  // The user menu's boundary, held as state so the menu renders with the mounted panel.
+  const [panel, setPanel] = useState<HTMLElement | null>(null);
+  const rootRefs = useMergedRefs(rootRef, ref, setPanel);
   const [isResizing, setResizing] = useState(false);
   const { isOverlay, isCollapseForced, largest } = useDockPanelBounds(rootRef, {
     ...rest,
@@ -292,7 +300,7 @@ export function DockPanel({
         <DockPanelLayout
           {...{ label, position, panes, state, focus, open, isShown, isOverlay, bodyId, resetKey }}
           {...{ minSize, maxSize: largest, showEdgeFades, onResizingChange: setResizing }}
-          {...{ isCollapseForced, resizableWhileCollapsed, railFooter, userMenu }}
+          {...{ isCollapseForced, resizableWhileCollapsed, railFooter, userMenu, panel }}
         />
       </Tabs>
     </section>

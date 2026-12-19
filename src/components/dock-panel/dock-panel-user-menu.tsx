@@ -47,6 +47,8 @@ export interface DockPanelUserMenuProps
 /** What the panel tells its user menu: whether it draws in the collapsed rail, and how to expand. */
 interface DockPanelUserMenuPlacement {
   isCompact: boolean;
+  /** The panel's root, which the open menu stays inside. */
+  panel: HTMLElement | null;
   /** Expands the collapsed docked panel; absent while it cannot expand. */
   onExpand: (() => void) | undefined;
 }
@@ -123,18 +125,22 @@ interface UserMenuSurfaceProps {
   anchorRef: RefObject<HTMLDivElement | null>;
   label: string;
   isCompact: boolean;
+  panel: HTMLElement | null;
   onAction: ((key: Key) => void) | undefined;
   children: ReactNode;
 }
 
 /**
- * The menu, above the whole foot and as wide as it, with no gap between them. Over a rail that
- * stays collapsed (a drawer layout), it keeps the menu's own width.
+ * The menu, above the whole foot and as wide as it, with no gap between them, so the foot reads
+ * as growing upward. It never flips below the foot and stays inside the panel, scrolling when the
+ * panel is too short. Over a rail that stays collapsed (a drawer layout), it keeps the menu's own
+ * width, which the rail cannot hold, and publishes `data-compact`.
  */
 function UserMenuSurface({
   anchorRef,
   label,
   isCompact,
+  panel,
   onAction,
   children,
 }: UserMenuSurfaceProps) {
@@ -145,7 +151,10 @@ function UserMenuSurface({
       placement="top start"
       offset={FLUSH_OVERLAY_OFFSET}
       containerPadding={FLUSH_OVERLAY_OFFSET}
+      shouldFlip={false}
+      boundaryElement={isCompact ? undefined : panel}
       matchTriggerWidth={!isCompact}
+      data-compact={isCompact || undefined}
     >
       <Menu className={userMenuHooks.slotClass('menu')} aria-label={label} onAction={onAction}>
         {children}
@@ -184,6 +193,7 @@ export function DockPanelUserMenu({ ref, ...props }: DockPanelUserMenuProps) {
           anchorRef={anchorRef}
           label={props.menuLabel ?? strings.userActions}
           isCompact={isCompact}
+          panel={placement?.panel ?? null}
           onAction={props.onAction}
         >
           {children}
