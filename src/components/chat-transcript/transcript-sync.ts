@@ -55,7 +55,8 @@ function updateWindow(runtime: TranscriptRuntime, settings: TranscriptSettings) 
 function updateUi(runtime: TranscriptRuntime, settings: TranscriptSettings) {
   const viewport = runtime.viewport.current;
   if (!viewport) return;
-  const isAway = !isAtBottom(viewport);
+  // A glide to the reader's sent message is on its way to the end, not away from it.
+  const isAway = !isAtBottom(viewport) && !runtime.keeper.isGliding();
   if (!isAway) runtime.unseen.clear();
   const next: TranscriptUi = {
     isAway,

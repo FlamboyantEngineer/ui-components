@@ -58,12 +58,12 @@ Verification: `src/components/chat/chat.test.tsx`, `e2e/chat.spec.ts`, `src/comp
 
 ### UIC-CHAT-1.7 - Transcript behaviour
 
-The transcript shall scroll in `scrollMode`, by default `anchor` in an assistant chat and `follow` otherwise, and take `presentation`, `emptyState`, `onLoadOlder`, `hasOlder`, `isLoadingOlder`, `firstUnreadId` and `onRead` as [Chat Transcript](CHAT-TRANSCRIPT.md) does. Its history is virtualized ([UIC-CHAT-TRANSCRIPT-1.6](CHAT-TRANSCRIPT.md#uic-chat-transcript-16---virtualized-history)) unless `virtualized={false}`, so only rows in the mounted window need elements. The chat's search ([UIC-CHAT-5.3](#uic-chat-53---search)) reads the history whole, while the browser's own find reaches only the mounted messages. `virtualized={false}` keeps every message in the page, at a cost that grows with the conversation. Escape from a focused message (the transcript's second Escape) moves focus to the composer when present. `emptyState` shows only while there are no messages and is never one of them: an assistant chat's welcome composes it from stock parts, an [Empty State](EMPTY-STATE.md) whose title and description say what the assistant is for and whose `actions` are suggested first questions that send themselves through the host, or none, so the first message replaces it, nothing of it enters the history, and a new empty conversation (a [Chat Controller](CHAT.md)'s `resetConversation`) shows it again. The host writes the welcome and the questions; the disclaimer ([UIC-CHAT-1.9](#uic-chat-19---disclaimer)) stays apart from it.
+The transcript shall scroll in `scrollMode`, by default `anchor` in an assistant chat and `follow` otherwise, with `isReplying` from the composer's `isPending`, so a steer stays put while a message sent to an idle chat or a queued one going out glides to the top ([UIC-CHAT-TRANSCRIPT-1.5](CHAT-TRANSCRIPT.md#uic-chat-transcript-15---anchoring-the-readers-message)), and take `presentation`, `emptyState`, `onLoadOlder`, `hasOlder`, `isLoadingOlder`, `firstUnreadId` and `onRead` as [Chat Transcript](CHAT-TRANSCRIPT.md) does. Its history is virtualized ([UIC-CHAT-TRANSCRIPT-1.6](CHAT-TRANSCRIPT.md#uic-chat-transcript-16---virtualized-history)) unless `virtualized={false}`, so only rows in the mounted window need elements. The chat's search ([UIC-CHAT-5.3](#uic-chat-53---search)) reads the history whole, while the browser's own find reaches only the mounted messages. `virtualized={false}` keeps every message in the page, at a cost that grows with the conversation. Escape from a focused message (the transcript's second Escape) moves focus to the composer when present. `emptyState` shows only while there are no messages and is never one of them: an assistant chat's welcome composes it from stock parts, an [Empty State](EMPTY-STATE.md) whose title and description say what the assistant is for and whose `actions` are suggested first questions that send themselves through the host, or none, so the first message replaces it, nothing of it enters the history, and a new empty conversation (a [Chat Controller](CHAT.md)'s `resetConversation`) shows it again. The host writes the welcome and the questions; the disclaimer ([UIC-CHAT-1.9](#uic-chat-19---disclaimer)) stays apart from it.
 
 With `isLoadingInitial`, the first settled history shall open without an arrival announcement. Omit it to announce the first live send in an empty conversation. A streaming update that preserves the message ids, order and grouping inputs shall reuse the grouped sequence and id index. Edits, replacements, quotes and read receipts shall always show the current data.
 
 Implementation: `src/components/chat/chat.tsx`, `src/components/chat/use-chat-sequence.tsx`
-Verification: `src/components/chat/chat.test.tsx`, `src/components/chat/chat-virtualization.test.tsx`, `e2e/chat.spec.ts`, `e2e/chat-empty.spec.ts`, `e2e/chat-long.spec.ts`, `labs/src/chat-native-samples.test.tsx`, `src/components/chat/chat-opening-announcements.test.tsx`
+Verification: `src/components/chat/chat.test.tsx`, `src/components/chat/chat-virtualization.test.tsx`, `src/components/chat/chat-reply-scroll.test.tsx`, `e2e/chat.spec.ts`, `e2e/chat-empty.spec.ts`, `e2e/chat-long.spec.ts`, `labs/src/chat-native-samples.test.tsx`, `src/components/chat/chat-opening-announcements.test.tsx`
 
 ### UIC-CHAT-1.8 - Message display
 
@@ -1801,6 +1801,13 @@ An assistant reply that waits for tool approval shall leave its approval operabl
 
 Implementation: `labs/src/assistant-chat-cases.tsx`, `labs/src/assistant-chat-data.ts`
 Verification: `e2e/assistant-chat.spec.ts`
+
+### UIC-CHAT-43.4 - Reply scrolling
+
+The [reply scrolling lab](../labs/chat-reply-scroll.html) shall show assistant chats driven by `useChatController` that start idle at the bottom of earlier turns, with buttons that send for a short, medium or long reply and steer while one streams, and a readout of the scroll position, the furthest position and the space kept below. It covers an idle chat with a virtualized and a plain history, scrolling up and back down, steering and queued replies, a reply taller than the view, a first turn, a short view and `follow` for comparison ([UIC-CHAT-TRANSCRIPT-1.5](CHAT-TRANSCRIPT.md#uic-chat-transcript-15---anchoring-the-readers-message)).
+
+Implementation: `labs/src/chat-reply-scroll.lab.tsx`
+Verification: `e2e/chat-reply-scroll.spec.ts`
 
 ## Hooks
 

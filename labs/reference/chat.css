@@ -44,8 +44,10 @@
   padding-inline: 4px;
 }
 
+/* Empty, it also gives back the chat's gap, so the transcript meets the composer one gap apart. */
 .ui-chat__typing[data-empty] {
   min-height: 0;
+  margin-block-start: -8px;
 }
 
 .ui-chat__status {

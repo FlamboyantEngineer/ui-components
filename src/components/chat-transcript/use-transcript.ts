@@ -24,6 +24,7 @@ import {
   focusMessage,
   noteMessageChange,
   noteOlder,
+  rememberReplying,
 } from './transcript-commit.js';
 import type { TranscriptOrder } from './transcript-heights.js';
 import {
@@ -192,6 +193,8 @@ function useCommit(
     // Arrivals must register and be measured in the DOM before their temporary mounts release.
     if (settings.virtualized && change.arrivals.length > 0) settings.requestRender();
   });
+  // After every render's pass, so the next one's arrivals know whether a reply ran before them.
+  useLayoutEffect(() => rememberReplying(runtime, latest.current));
 }
 
 /** Observers: controls inside messages out of the tab order, and size changes of the content. */
