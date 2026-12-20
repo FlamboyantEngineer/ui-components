@@ -269,6 +269,15 @@ Verification: `src/components/comment-thread/comment-text.test.tsx`, `src/compon
 Implementation: `src/components/comment-thread/formatted/index.ts`, `src/components/comment-thread/formatted/comment-thread-reply.tsx`, `src/components/comment-thread/comment-text.tsx`
 Verification: `src/components/comment-thread/formatted/comment-thread-reply.test.tsx`, `e2e/comment-thread.spec.ts`, `test/package-bundle.test.ts`
 
+### UIC-COMMENT-THREAD-3.6 - Math
+
+`CommentText` in either Markdown format shall read `$…$` as inline math and `$$…$$` as display math unless `math` is `false`, and the formatted `CommentThreadReply` shall pass its own `math` and `renderMath` through. Math is found before Markdown, like mentions, so its source is never read as emphasis, links or mentions. An inline span opens on a `$` that a non-space follows and closes on the next `$` that follows a non-space and that no digit follows, so dollar amounts such as `$5 and $10` stay text. A `$` after an odd run of backslashes is escaped and Markdown shows it as `$`. Math holds no backtick and no blank line, and is not blank; a code span or code block shows the dollars inside it as written.
+
+Each math span is a `ui-comment-text__math` slot that publishes `data-display` (`inline` or `display`) and, while a renderer typesets it, `data-status` (as the [Math Preview](MATH-PREVIEW.md) does). Its source is typeset by `renderMath`, else by the provider's `renderMath` ([UIC-PROVIDER-9.1](PROVIDER.md#uic-provider-91---math-renderer)), and drawn through the Math Preview's MathML allow-list inside a `ui-math-preview` element. Until it typesets, when it does not, and when neither supplies a renderer, the slot shows the source as written, with the dollars, in a `ui-comment-text__math-source` slot; for refused math the slot's `title` holds the renderer's message. With `math` `false`, and always in `plain` text, the dollars stay text.
+
+Implementation: `src/components/comment-thread/comment-math.ts`, `src/components/comment-thread/comment-math-text.tsx`, `src/components/comment-thread/comment-text-tokens.ts`, `src/components/comment-thread/comment-text-markdown.tsx`, `src/components/comment-thread/comment-text.tsx`, `src/components/comment-thread/formatted/comment-thread-reply.tsx`
+Verification: `src/components/comment-thread/comment-math.test.ts`, `src/components/comment-thread/comment-text-math.test.tsx`
+
 ## Hooks
 
 | Hook                                 | Kind      | Values                                 | Description                                                                                                                           |
@@ -320,4 +329,6 @@ Verification: `src/components/comment-thread/formatted/comment-thread-reply.test
 | `ui-comment-text`                    | root      |                                        | A comment's text with its mentions (`<span>`, or `<div>` for block Markdown).                                                         |
 | `data-format`                        | attribute | `plain`, `markdown-inline`, `markdown` | How the comment's text reads (on `ui-comment-text`).                                                                                  |
 | `ui-comment-text__mention`           | slot      |                                        | A mention's chip, showing the person's name.                                                                                          |
+| `ui-comment-text__math`              | slot      |                                        | A math span with `math` on; publishes `data-display` (`inline`, `display`) and `data-status`.                                         |
+| `ui-comment-text__math-source`       | slot      |                                        | The math's source as written, while it typesets or when it does not.                                                                  |
 | `data-kind`                          | attribute |                                        | On a mention chip: what it names (`person`, `group`, `assistant` or a host kind); on an activity row: `pending`, `typing` or `error`. |

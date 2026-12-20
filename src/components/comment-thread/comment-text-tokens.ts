@@ -5,10 +5,16 @@ import {
   parseMentions,
   readMention,
 } from '../comment-composer/comment-mentions.js';
+import { type CommentMathPart, splitCommentMath } from './comment-math.js';
 import type { CommentTextProps } from './comment-text.js';
 
+/** Math found in a comment's text (UIC-COMMENT-THREAD-3.6). */
+export type CommentMathAtom = Extract<CommentMathPart, { kind: 'math' }>;
+
 type Atom =
-  Extract<CommentTextSegment, { kind: 'mention' }> | { kind: 'literal'; text: string; raw: string };
+  | Extract<CommentTextSegment, { kind: 'mention' }>
+  | { kind: 'literal'; text: string; raw: string }
+  | CommentMathAtom;
 
 // The Markdown parser accepts a string. An unpaired high surrogate followed by a decimal index
 // cannot come from Unicode text or entity decoding. Preserve even malformed UTF-16 by quoting
@@ -44,21 +50,37 @@ function writeText(text: string, write: (atom: Atom) => string, readsMentions: b
   return parts.join('');
 }
 
-/** Markdown owns code boundaries, which end at block boundaries even with unmatched backticks. */
-export function tokenizeComment(text: string, parse: CommentTextProps['parse'] = parseMentions) {
+/**
+ * Markdown owns code boundaries, which end at block boundaries even with unmatched backticks. With
+ * `hasMath`, math is found first and kept whole, so Markdown never reads its source.
+ */
+export function tokenizeComment(
+  text: string,
+  parse: CommentTextProps['parse'] = parseMentions,
+  hasMath = false,
+) {
   const atoms: Atom[] = [];
   const write = (atom: Atom) => `\ud800${atoms.push(atom) - 1}z`;
+  const writePlain = (plain: string, readsMentions: boolean) =>
+    hasMath
+      ? splitCommentMath(plain)
+          .map((part) =>
+            part.kind === 'math' ? write(part) : writeText(part.text, write, readsMentions),
+          )
+          .join('')
+      : writeText(plain, write, readsMentions);
   const source =
     parse === parseMentions
-      ? writeText(text, write, true)
+      ? writePlain(text, true)
       : parse(text)
-          .map((part) => (part.kind === 'text' ? writeText(part.text, write, false) : write(part)))
+          .map((part) => (part.kind === 'text' ? writePlain(part.text, false) : write(part)))
           .join('');
 
   function restore(value: string): string {
     return value.replaceAll(reference, (match, index: string) => {
       const atom = atoms[Number(index)];
-      return atom?.kind === 'literal' ? atom.raw : (atom?.text ?? match);
+      if (atom === undefined) return match;
+      return atom.kind === 'mention' ? atom.text : atom.raw;
     });
   }
 

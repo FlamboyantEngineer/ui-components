@@ -17,6 +17,7 @@ import { omitUndefined } from '../utils/omit-undefined.js';
 import { useShallowStable } from '../utils/use-shallow-stable.js';
 import type { GlyphComponent, GlyphMap, GlyphName } from './glyph-types.js';
 import { composedDataSlot, mergeClassNames } from './hooks.js';
+import type { MathRenderer } from './math-renderer.js';
 import {
   DEFAULT_LOCALE,
   DEFAULT_MESSAGES_LOCALE,
@@ -64,7 +65,7 @@ export type UiFormatMessage = (message: string, values?: MessageValues) => strin
 
 /**
  * The provider's settings. `glyphs` and `messages` are compared by their entries; the services
- * (`renderLink`, `navigate`, `useHref`, `storage`, `getNow`) are compared by identity, so define
+ * (`renderLink`, `navigate`, `useHref`, `storage`, `getNow`, `renderMath`) are compared by identity, so define
  * them once, outside the component that renders the provider, or memoize them: a new function or
  * adapter on each render makes the components that use it render, and read storage, again.
  */
@@ -107,6 +108,11 @@ export interface UiProviderProps {
    * browser's; server renders and hydration use UTC until it is given.
    */
   timeZone?: string | undefined;
+  /**
+   * Typesets LaTeX to MathML for the components that show math without a renderer of their own:
+   * Markdown comments and the Math Preview. Without one, comments show math as its source.
+   */
+  renderMath?: MathRenderer | undefined;
   /** The components that use these services. */
   children?: ReactNode;
 }
@@ -189,6 +195,7 @@ const LinkContext = createContext<UiLinkRenderer>(renderAnchor);
 const RouterContext = createContext<UiRouter>({ navigate: navigateNatively });
 const StorageContext = createContext<UiStorage>(createMemoryStorage());
 const ClockContext = createContext<UiClock>({ getNow: () => new Date(), timeZone: undefined });
+const MathContext = createContext<MathRenderer | undefined>(undefined);
 
 const noOption = {};
 
@@ -252,6 +259,7 @@ export function UiProvider({
   storage,
   getNow,
   timeZone,
+  renderMath,
   children,
 }: UiProviderProps) {
   const parentGlyphs = useContext(GlyphContext);
@@ -260,6 +268,7 @@ export function UiProvider({
   const parentClock = useContext(ClockContext);
   const parentRenderLink = useContext(LinkContext);
   const parentStorage = useContext(StorageContext);
+  const parentRenderMath = useContext(MathContext);
   const glyphOverrides = useShallowStableOption(glyphsProp);
   const { text, resolvedLocale } = useProviderText(
     { translation, messages: messagesProp, locale },
@@ -297,7 +306,9 @@ export function UiProvider({
               <LinkContext value={renderLink ?? parentRenderLink}>
                 <RouterContext value={router}>
                   <StorageContext value={storage ?? parentStorage}>
-                    <ClockContext value={clock}>{children}</ClockContext>
+                    <ClockContext value={clock}>
+                      <MathContext value={renderMath ?? parentRenderMath}>{children}</MathContext>
+                    </ClockContext>
                   </StorageContext>
                 </RouterContext>
               </LinkContext>
@@ -307,6 +318,11 @@ export function UiProvider({
       </RouterProvider>
     </I18nProvider>
   );
+}
+
+/** The provider's math renderer (UIC-PROVIDER-9.1), or `undefined` when no provider sets one. */
+export function useMathRenderer(): MathRenderer | undefined {
+  return useContext(MathContext);
 }
 
 /** Resolves a provider override, using the supplied default when the key is unlisted. */

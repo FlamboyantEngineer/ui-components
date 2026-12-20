@@ -250,6 +250,17 @@
   box-decoration-break: clone;
 }
 
+/* Math in a comment: a display equation stands on its own line and scrolls inside the card when
+   wide; math that does not typeset keeps its source on the line, wrapping anywhere. */
+.ui-comment-text__math[data-display='display'] {
+  display: block;
+  margin-block: 4px;
+}
+
+.ui-comment-text__math-source {
+  overflow-wrap: anywhere;
+}
+
 /* Activity rows after the comments: a quiet line per row, an error in the danger color. */
 .ui-comment-thread__activity {
   display: grid;

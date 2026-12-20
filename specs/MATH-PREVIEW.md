@@ -1,6 +1,6 @@
 # Math Preview
 
-`MathPreview` typesets LaTeX source as MathML, and `MathField` pairs a source editor with a live preview. They load from their own entry point, `@flamboyantengineer/ui-components/math-preview`, and typeset with [KaTeX](https://katex.org), an optional peer that the default renderer imports the first time it typesets; the package root does not export them, so hosts that use no math need no KaTeX. A host may pass its own `renderer`. The host owns inserting math into a document, its transactions, equation numbering, storing the source and its dialogs.
+`MathPreview` typesets LaTeX source as MathML, and `MathField` pairs a source editor with a live preview. They load from their own entry point, `@flamboyantengineer/ui-components/math-preview`, and typeset with [KaTeX](https://katex.org), an optional peer that the default renderer imports the first time it typesets; the package root does not export them, so hosts that use no math need no KaTeX. A host may pass its own `renderer`, or set one for every math component and Markdown comment through the provider's `renderMath` ([UIC-PROVIDER-9.1](PROVIDER.md#uic-provider-91---math-renderer)), which `MathPreview` and `MathField` use before KaTeX. The host owns inserting math into a document, its transactions, equation numbering, storing the source and its dialogs.
 
 ## UIC-MATH-PREVIEW-1 - Preview
 

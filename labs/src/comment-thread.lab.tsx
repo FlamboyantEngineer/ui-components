@@ -2,14 +2,17 @@ import { useState } from 'react';
 import { CommentComposer } from '../../src/components/comment-composer/comment-composer.js';
 import { CommentThread } from '../../src/components/comment-thread/comment-thread.js';
 import { CommentThreadReply } from '../../src/components/comment-thread/index.js';
+import { renderKatexMath } from '../../src/components/math-preview/index.js';
 import { ReactionBar, type ReactionEntry } from '../../src/components/reaction-bar/reaction-bar.js';
 import { Switch } from '../../src/components/switch/switch.js';
 import { LinkGlyph } from '../../src/core/glyphs.js';
+import { UiProvider } from '../../src/core/provider.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
 import { ActivityThread, HighlightThread } from './comment-thread-activity-cases.js';
 import { CollapsibleThreads } from './comment-thread-collapse-cases.js';
 import { CommentThreadHeaderCases } from './comment-thread-header-cases.js';
 import { BlockMarkdownThread } from './comment-thread-markdown.js';
+import { MathPlayground, MathThread } from './comment-thread-math.js';
 import {
   BuiltInMentionThread,
   MarkdownComments,
@@ -385,6 +388,22 @@ mountLab(
       description="Formatted replies support lists, tasks, quotes, code blocks and tables. Mention chips stay visible outside code. Try editing your reply in Markdown."
     >
       <BlockMarkdownThread />
+    </LabSection>
+    <LabSection
+      title="Math"
+      description="Markdown comments read $…$ as inline math and $$…$$ as a display equation, typeset by the provider's renderMath (KaTeX here, set once on UiProvider). Prices ($5 and $10), escaped \$ and code keep their dollar signs; math that does not typeset shows as written. Reply with math of your own."
+    >
+      <UiProvider renderMath={renderKatexMath}>
+        <MathThread />
+      </UiProvider>
+    </LabSection>
+    <LabSection
+      title="Math playground"
+      description="Type comment text and see it read with math on, in block and inline Markdown, beside how it reads with math={false}."
+    >
+      <UiProvider renderMath={renderKatexMath}>
+        <MathPlayground />
+      </UiProvider>
     </LabSection>
     <LabSection
       title="Frozen clock"
