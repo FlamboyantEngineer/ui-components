@@ -24,6 +24,21 @@ function announceMessage(runtime: TranscriptRuntime, settings: TranscriptSetting
   });
 }
 
+/** Remembers whether a reply runs at this commit, for the arrivals of the next. */
+export function rememberReplying(runtime: TranscriptRuntime, settings: TranscriptSettings) {
+  runtime.wasReplying = settings.isReplying;
+}
+
+/** Whether the last reply before the sent message `key` was stopped, as a steer stops it. */
+function isAfterStoppedReply(runtime: TranscriptRuntime, key: string): boolean {
+  const keys = runtime.keys ?? [];
+  for (let index = (runtime.indexOf.get(key) ?? 0) - 1; index >= 0; index -= 1) {
+    const entry = runtime.registry.entry(keys[index] ?? '');
+    if (entry && entry.origin !== 'sent') return entry.status === 'cancelled';
+  }
+  return false;
+}
+
 /**
  * Handles what arrived: the reader's own message brings the view to it (anchored at the top in
  * anchor mode, else following the bottom); messages from others are announced, a streaming one
@@ -47,8 +62,12 @@ export function applyArrivals(
   }
   if (sent === null) return false;
   runtime.unseen.clear();
-  if (settings.scrollMode === 'anchor') runtime.keeper.anchor(sent);
-  else runtime.keeper.holdBottom();
+  // A steer, sent while a reply ran and cutting it short, keeps the view where it is. A message
+  // sent to an idle chat, or a queued one going out once the reply finished, glides to the top.
+  if (settings.scrollMode === 'anchor') {
+    if (runtime.wasReplying && isAfterStoppedReply(runtime, sent)) return false;
+    runtime.keeper.anchor(sent, { glide: true });
+  } else runtime.keeper.holdBottom();
   return true;
 }
 
@@ -81,7 +100,8 @@ export function noteMessageChange(
 /** Counts the messages from others that arrived below the view. */
 export function countUnseen(runtime: TranscriptRuntime, arrivals: readonly string[]) {
   const viewport = runtime.viewport.current;
-  if (!viewport) return;
+  // A reply that arrives below the anchored message fills the space kept for it in view.
+  if (!viewport || runtime.keeper.hold() === 'anchor') return;
   for (const key of arrivals) {
     const entry = runtime.registry.entry(key);
     if (!entry || entry.origin === 'sent') continue;

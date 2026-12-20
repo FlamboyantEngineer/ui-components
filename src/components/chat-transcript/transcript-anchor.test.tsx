@@ -1,14 +1,17 @@
-import { render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import {
   distanceToBottom,
+  type FrameClock,
   getViewport,
   installTranscriptLayout,
   offsetInViewport,
   resizeContent,
   scrollViewport,
+  stubFrameClock,
+  stubReducedMotion,
   type TranscriptLayout,
   uninstallTranscriptLayout,
 } from '../../../test/transcript-layout-fixtures.js';
@@ -20,13 +23,16 @@ import {
 } from './chat-transcript.js';
 
 let layout: TranscriptLayout;
+let clock: FrameClock;
 
 beforeEach(() => {
   layout = installTranscriptLayout({ viewportHeight: 200, messageHeight: 50 });
+  clock = stubFrameClock();
 });
 
 afterEach(() => {
   uninstallTranscriptLayout();
+  vi.unstubAllGlobals();
 });
 
 /** Six messages, then `extra` more: odd ones sent by the reader, even ones received. */
@@ -34,14 +40,20 @@ function Chat({
   extra = 0,
   mode = 'anchor',
   streaming = false,
+  replying = false,
+  stopped = false,
 }: {
   extra?: number;
   mode?: ChatTranscriptScrollMode;
   streaming?: boolean;
+  /** A reply runs, as the chat's composer says while it waits. */
+  replying?: boolean;
+  /** The reply before the last message was stopped, as a steer stops it. */
+  stopped?: boolean;
 }) {
   const count = 6 + extra;
   return (
-    <ChatTranscript scrollMode={mode}>
+    <ChatTranscript scrollMode={mode} isReplying={replying}>
       {Array.from({ length: count }, (_, index) => {
         const origin: ChatMessageOrigin = index % 2 === 0 ? 'sent' : 'received';
         const isLast = index === count - 1;
@@ -50,7 +62,13 @@ function Chat({
             key={index}
             id={`m${index + 1}`}
             origin={origin}
-            status={isLast && streaming ? 'streaming' : 'complete'}
+            status={
+              isLast && streaming
+                ? 'streaming'
+                : stopped && index === count - 2
+                  ? 'cancelled'
+                  : 'complete'
+            }
           >
             Message {index + 1}
           </ChatMessage>
@@ -69,6 +87,7 @@ describe('ChatTranscript anchor mode', () => {
     const viewport = getViewport();
     expect(viewport.scrollTop).toBe(100);
     rerender(<Chat extra={1} />);
+    clock.finish();
     expect(offsetInViewport(article('m7'))).toBe(0);
     expect(spacer()).toHaveStyle({ height: '150px' });
     expectHooksMatchSpec(container, 'CHAT-TRANSCRIPT', { slots: ['spacer'] });
@@ -76,12 +95,90 @@ describe('ChatTranscript anchor mode', () => {
     expect(offsetInViewport(article('m7'))).toBe(0);
     expect(spacer()).toHaveStyle({ height: '100px' });
     expect(screen.queryByRole('button', { name: 'Jump to latest' })).not.toBeInTheDocument();
-    layout.heights.set('m8', 400);
+    layout.heights.set('m8', 120);
     resizeContent();
     expect(offsetInViewport(article('m7'))).toBe(0);
+    expect(spacer()).toHaveStyle({ height: '30px' });
+  });
+
+  it('UIC-CHAT-TRANSCRIPT-1.5 follows the reply down once it fills the space below the anchor', () => {
+    const { rerender } = render(<Chat />);
+    const viewport = getViewport();
+    rerender(<Chat extra={1} />);
+    clock.finish();
+    rerender(<Chat extra={2} streaming />);
+    layout.heights.set('m8', 400);
+    resizeContent();
     expect(spacer()).toHaveStyle({ height: '0px' });
-    expect(distanceToBottom(viewport)).toBe(250);
-    expect(screen.getByRole('button', { name: 'Jump to latest' })).toBeInTheDocument();
+    expect(distanceToBottom(viewport)).toBe(0);
+    layout.heights.set('m8', 500);
+    resizeContent();
+    expect(distanceToBottom(viewport)).toBe(0);
+    expect(screen.queryByRole('button', { name: 'Jump to latest' })).not.toBeInTheDocument();
+  });
+
+  it('UIC-CHAT-TRANSCRIPT-1.5 glides the sent message to the top, speeding up, then slowing to a stop', () => {
+    const { rerender } = render(<Chat />);
+    const viewport = getViewport();
+    rerender(<Chat extra={1} />);
+    expect(viewport.scrollTop).toBe(100);
+    const tops: number[] = [];
+    while (clock.isWaiting()) {
+      clock.advance(16);
+      tops.push(viewport.scrollTop);
+      // On its way to the sent message, the view is not away from the latest.
+      if (clock.isWaiting()) {
+        expect(screen.queryByRole('button', { name: 'Jump to latest' })).not.toBeInTheDocument();
+      }
+    }
+    expect(tops.at(-1)).toBe(300);
+    expect(offsetInViewport(article('m7'))).toBe(0);
+    // About 292 ms for 200 px: some 18 frames, each moving down, never past the message.
+    expect(tops.length).toBeGreaterThanOrEqual(17);
+    const steps = tops.map((top, index) => top - (tops[index - 1] ?? 100));
+    expect(steps.every((step) => step >= 0)).toBe(true);
+    const middle = steps[Math.floor(steps.length / 2)] ?? 0;
+    expect(middle).toBeGreaterThan(steps[1] ?? 0);
+    expect(middle).toBeGreaterThan(steps.at(-2) ?? 0);
+  });
+
+  it('UIC-CHAT-TRANSCRIPT-1.5 jumps to the sent message for a reader who asks for reduced motion', () => {
+    stubReducedMotion(true);
+    const { rerender } = render(<Chat />);
+    rerender(<Chat extra={1} />);
+    expect(clock.isWaiting()).toBe(false);
+    expect(offsetInViewport(article('m7'))).toBe(0);
+  });
+
+  it('UIC-CHAT-TRANSCRIPT-1.5 stops the glide where the reader’s own wheel finds it', () => {
+    const { rerender } = render(<Chat />);
+    const viewport = getViewport();
+    rerender(<Chat extra={1} />);
+    clock.advance(64);
+    fireEvent.wheel(viewport, { deltaY: -40 });
+    const stopped = viewport.scrollTop;
+    scrollViewport(viewport, stopped - 40);
+    clock.finish();
+    expect(viewport.scrollTop).toBe(stopped - 40);
+    expect(stopped).toBeGreaterThan(100);
+  });
+
+  it('UIC-CHAT-TRANSCRIPT-1.5 leaves the view where it is for a steer, but glides a queued message', () => {
+    const { rerender } = render(<Chat extra={1} />);
+    const viewport = getViewport();
+    clock.finish();
+    rerender(<Chat extra={2} streaming replying />);
+    // The reply stops and the steer goes out in the same commit: it joins the end of the view
+    // that follows the reply, rather than gliding to the top.
+    rerender(<Chat extra={3} replying stopped />);
+    expect(clock.isWaiting()).toBe(false);
+    expect(distanceToBottom(viewport)).toBe(0);
+    expect(offsetInViewport(article('m9'))).toBe(150);
+    rerender(<Chat extra={4} streaming replying />);
+    // A queued message goes out once the reply finished.
+    rerender(<Chat extra={5} replying />);
+    clock.finish();
+    expect(offsetInViewport(article('m11'))).toBe(0);
   });
 
   it('UIC-CHAT-TRANSCRIPT-1.5 releases the reserved space when a sent prompt rolls back', () => {
@@ -108,23 +205,28 @@ describe('ChatTranscript anchor mode', () => {
     },
   );
 
-  it('UIC-CHAT-TRANSCRIPT-1.5 stops anchoring once the reader scrolls away, keeping the range', () => {
+  it('UIC-CHAT-TRANSCRIPT-1.5 stops anchoring once the reader scrolls away, keeping only the space in view', () => {
     const { rerender } = render(<Chat />);
     const viewport = getViewport();
     rerender(<Chat extra={1} />);
+    clock.finish();
     rerender(<Chat extra={2} streaming />);
     scrollViewport(viewport, 280);
+    // Scrolling down now ends where the space in view ends, not at the anchor.
+    expect(spacer()).toHaveStyle({ height: '80px' });
+    expect(viewport.scrollHeight - viewport.clientHeight).toBe(280);
     layout.heights.set('m8', 120);
     resizeContent();
     expect(viewport.scrollTop).toBe(280);
     expect(offsetInViewport(article('m7'))).toBe(20);
-    expect(spacer()).toHaveStyle({ height: '30px' });
+    expect(spacer()).toHaveStyle({ height: '10px' });
   });
 
   it('UIC-CHAT-TRANSCRIPT-1.5 keeps a scroll the reader made before its event arrived', () => {
     const { rerender } = render(<Chat />);
     const viewport = getViewport();
     rerender(<Chat extra={1} />);
+    clock.finish();
     rerender(<Chat extra={2} streaming />);
     viewport.scrollTop = 280;
     layout.heights.set('m8', 120);
@@ -132,17 +234,22 @@ describe('ChatTranscript anchor mode', () => {
     expect(offsetInViewport(article('m7'))).toBe(20);
   });
 
-  it('UIC-CHAT-TRANSCRIPT-1.2 follows once the reader comes back to the bottom, where the anchor also sits', () => {
+  it('UIC-CHAT-TRANSCRIPT-1.2 follows once the reader scrolls back to the end of a growing reply', () => {
     const { rerender } = render(<Chat />);
     const viewport = getViewport();
     rerender(<Chat extra={1} />);
+    clock.finish();
     rerender(<Chat extra={2} streaming />);
     const anchored = viewport.scrollTop;
     scrollViewport(viewport, anchored - 40);
-    // Back at the bottom, which is also where the anchor sits while the reply is short.
+    // The space below the reply is gone, so the reader cannot scroll back down into it.
     scrollViewport(viewport, anchored);
-    expect(offsetInViewport(article('m7'))).toBe(0);
+    expect(viewport.scrollTop).toBe(anchored - 40);
     layout.heights.set('m8', 400);
+    resizeContent();
+    expect(viewport.scrollTop).toBe(anchored - 40);
+    scrollViewport(viewport, viewport.scrollHeight);
+    layout.heights.set('m8', 500);
     resizeContent();
     expect(distanceToBottom(viewport)).toBe(0);
   });
@@ -151,6 +258,7 @@ describe('ChatTranscript anchor mode', () => {
     const { rerender } = render(<Chat />);
     const viewport = getViewport();
     rerender(<Chat extra={1} />);
+    clock.finish();
     rerender(<Chat extra={1} mode="follow" />);
     expect(spacer()).toBeNull();
     expect(distanceToBottom(viewport)).toBe(0);

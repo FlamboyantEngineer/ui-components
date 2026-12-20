@@ -222,6 +222,7 @@ function ChatSession(input: ChatProps) {
             isTranscriptInert={props.isTranscriptInert}
             presentation={props.presentation}
             scrollMode={props.scrollMode ?? (isAssistantChat ? 'anchor' : 'follow')}
+            isReplying={props.composer?.isPending}
             onEscape={props.composer ? () => state.composerRef.current?.focus() : undefined}
             onLoadOlder={props.onLoadOlder}
             hasOlder={props.hasOlder}

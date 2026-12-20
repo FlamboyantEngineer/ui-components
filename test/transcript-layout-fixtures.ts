@@ -1,6 +1,7 @@
 // A small vertical layout for transcript tests: jsdom computes no geometry, so the scroll viewport,
 // the blocks in it and their rectangles are derived here from the markup.
 import { act, fireEvent } from '@testing-library/react';
+import { vi } from 'vitest';
 import { htmlElement } from './elements.js';
 
 /** The sizes the fake layout gives the transcript's parts, in pixels. Tests change them freely. */
@@ -211,4 +212,51 @@ export function distanceToBottom(viewport: HTMLElement): number {
 /** Where an element's top sits below the viewport's top. */
 export function offsetInViewport(element: Element): number {
   return element.getBoundingClientRect().top;
+}
+
+/** Animation frames the test runs itself, at the times it names. */
+export interface FrameClock {
+  /** Runs frames 16 ms apart until `ms` more have passed, or none are left. */
+  advance(ms: number): void;
+  /** Runs frames until none are left. */
+  finish(): void;
+  /** Whether a frame is waiting. */
+  isWaiting(): boolean;
+}
+
+/** Queues the window's animation frames for the test to run; undo it with `vi.unstubAllGlobals`. */
+export function stubFrameClock(): FrameClock {
+  const queued = new Map<number, FrameRequestCallback>();
+  let id = 0;
+  let now = 0;
+  vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+    queued.set(++id, callback);
+    return id;
+  });
+  vi.stubGlobal('cancelAnimationFrame', (frame: number) => queued.delete(frame));
+  const step = () =>
+    act(() => {
+      now += 16;
+      const callbacks = [...queued.values()];
+      queued.clear();
+      for (const callback of callbacks) callback(now);
+    });
+  return {
+    advance(ms) {
+      for (let left = ms; left > 0 && queued.size > 0; left -= 16) step();
+    },
+    finish() {
+      for (let guard = 0; queued.size > 0 && guard < 1000; guard += 1) step();
+    },
+    isWaiting: () => queued.size > 0,
+  };
+}
+
+/** Says the reader asks for reduced motion, or not; undo it with `vi.unstubAllGlobals`. */
+export function stubReducedMotion(reduces: boolean) {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: reduces && query.includes('prefers-reduced-motion'),
+    addEventListener() {},
+    removeEventListener() {},
+  }));
 }

@@ -10,6 +10,7 @@ import {
   installTranscriptLayout,
   offsetInViewport,
   scrollViewport,
+  stubReducedMotion,
   uninstallTranscriptLayout,
 } from '../../../test/transcript-layout-fixtures.js';
 import {
@@ -28,6 +29,7 @@ beforeEach(() => {
 
 afterEach(() => {
   uninstallTranscriptLayout();
+  vi.unstubAllGlobals();
 });
 
 /** Messages `first` to `last`, the last one sent by the reader when `lastSent`. */
@@ -199,6 +201,8 @@ describe('ChatTranscript virtualized', () => {
   });
 
   it('UIC-CHAT-TRANSCRIPT-1.6 retains a sent anchor and highlight after a batch and mounts keyboard targets', async () => {
+    // The anchor, not the glide to it, is under test here.
+    stubReducedMotion(true);
     const user = userEvent.setup();
     const { rerender } = render(<LongHistory last={100} scrollMode="anchor" />);
     rerender(<LongHistory last={200} sent={101} scrollMode="anchor" />);

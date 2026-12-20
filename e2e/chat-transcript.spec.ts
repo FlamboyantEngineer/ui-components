@@ -219,8 +219,9 @@ test.describe('Chat Transcript lab: transcript behaviour', () => {
     await ask.press('Enter');
     const sent = transcript(page, 'anchor').locator('#anchor-sent-1');
     const reply = transcript(page, 'anchor').locator('#anchor-reply-2');
+    // The sent message glides to the top over a few hundred milliseconds.
+    await page.clock.runFor(600);
     await expect.poll(() => offsetInView(sent)).toBeCloseTo(12, 0);
-    await page.clock.runFor(500);
     await expect(reply).toContainText('morning');
     const early = await reply.evaluate((node) => node.getBoundingClientRect().height);
     await expect.poll(() => offsetInView(sent)).toBeCloseTo(12, 0);

@@ -24,6 +24,8 @@ export interface TranscriptUi {
 /** The transcript's latest props and the React setters its runtime calls. */
 export interface TranscriptSettings {
   scrollMode: ChatTranscriptScrollMode;
+  /** A reply is in progress, so a sent message that stops it is a steer. */
+  isReplying: boolean;
   virtualized: boolean;
   isInert: boolean;
   hasOlder: boolean;
@@ -80,6 +82,8 @@ export interface TranscriptRuntime {
   /** Arrivals still streaming, announced once they complete. */
   streaming: Set<string>;
   olderRequested: boolean;
+  /** Whether a reply was in progress at the last commit, before this one's arrivals. */
+  wasReplying: boolean;
   wasLoadingOlder: boolean;
   handledHighlight: string | null;
   readKey: string | null;
@@ -119,6 +123,7 @@ export function createTranscriptRuntime(): TranscriptRuntime {
     unseen: new Set(),
     streaming: new Set(),
     olderRequested: false,
+    wasReplying: false,
     wasLoadingOlder: false,
     handledHighlight: null,
     readKey: null,
