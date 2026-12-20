@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { Button } from '../../src/components/button/button.js';
 import {
   Chat,
+  type ChatConversation,
   type ChatMessageData,
   ChatModelPicker,
   type ChatModelPickerProps,
@@ -138,6 +139,10 @@ export interface AgentAppShared {
   record: (line: string) => void;
   /** Starts an empty conversation, as the list's New chat does. */
   onNewChat: () => void;
+  /** The list's rows, also searched in the header's history menu. */
+  recentChats: readonly ChatConversation[];
+  /** Opens a conversation picked in the history menu. */
+  onRecentChatOpen: (id: string) => void;
 }
 
 interface AgentConversationProps {
@@ -176,6 +181,8 @@ export function AgentConversation({ sample, isOpen, shared, onSummary }: AgentCo
       showSearch
       onOpenSettings={() => shared.record('AI settings')}
       onOpenHistory={() => shared.record('history')}
+      historyMenu={shared.recentChats}
+      onHistorySelect={shared.onRecentChatOpen}
       onNewChat={shared.onNewChat}
       toolRenderers={{ get_weather: forecastRenderer }}
       renderPart={renderLabPart}

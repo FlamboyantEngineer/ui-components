@@ -114,6 +114,8 @@
   "chatSettings": "AI settings",
   "chatSettingsCommand": "Open the AI settings",
   "chatHistory": "Chat history",
+  "chatHistorySearch": "Search recent chats",
+  "chatHistoryAge": "{unit, select, now {now} minute {{count}m} hour {{count}h} day {{count}d} week {{count}w} month {{count}mo} other {{count}y}}",
   "chatNew": "New chat",
   "chatReplyingTo": "Replying to",
   "chatCancelReply": "Cancel reply",

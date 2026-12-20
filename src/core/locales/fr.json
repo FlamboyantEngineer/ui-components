@@ -114,6 +114,8 @@
   "chatSettings": "Paramètres de l’IA",
   "chatSettingsCommand": "Ouvrir les paramètres de l’IA",
   "chatHistory": "Historique des conversations",
+  "chatHistorySearch": "Rechercher dans les conversations récentes",
+  "chatHistoryAge": "{unit, select, now {maintenant} minute {{count} min} hour {{count} h} day {{count} j} week {{count} sem.} month {{count} mois} other {{count} an}}",
   "chatNew": "Nouvelle conversation",
   "chatReplyingTo": "Réponse à",
   "chatCancelReply": "Annuler la réponse",

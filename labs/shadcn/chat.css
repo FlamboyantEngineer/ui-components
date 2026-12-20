@@ -43,3 +43,26 @@
   --ref-chat-question-chosen: var(--ref-selected);
   --ref-chat-question-chosen-edge: none;
 }
+
+/* The history menu's search field is the command palette's. */
+.ui-chat__history-search {
+  gap: 6px;
+  height: var(--ref-control-height-md);
+  margin: 4px 4px 0;
+  padding: 0 0 0 8px;
+  border: 1px solid color-mix(in oklab, var(--input) 30%, transparent);
+  border-radius: var(--ref-radius);
+  background: color-mix(in oklab, var(--input) 30%, var(--popover));
+}
+
+.ui-chat__history-search-icon {
+  opacity: 0.5;
+}
+
+.ui-chat__history-search-input {
+  height: 100%;
+}
+
+.ui-chat__history-item {
+  border-radius: calc(var(--ref-radius) - 2px);
+}

@@ -2207,3 +2207,123 @@
 .ui-chat-status-line__spinner {
   --ref-spinner-size: var(--ref-icon-size-sm);
 }
+
+/*
+ * The header's history menu: a popover as wide as the header up to 24rem, aligned with its end. A
+ * command palette's search field over the rows of a chat list, one line each, the title cut short
+ * before the muted age; nine rows show before the list scrolls under the field.
+ */
+.ui-chat__history[aria-expanded='true'] {
+  background: var(--ref-hover);
+}
+
+.ui-popover.ui-chat__history-menu[data-match-trigger-width] {
+  max-width: min(24rem, calc(100vw - 24px));
+  overflow: hidden;
+}
+
+.ui-chat__history-menu .ui-popover__dialog {
+  display: flex;
+  flex-direction: column;
+  max-height: inherit;
+}
+
+.ui-chat__history-menu .ui-popover__dialog > .ui-popover__body:first-child {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0;
+}
+
+.ui-chat__history-search {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--ref-border);
+}
+
+.ui-chat__history-search-icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--ref-muted);
+}
+
+.ui-chat__history-search-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: var(--ref-control-height-lg);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: var(--ref-font-size-sm);
+  outline: none;
+}
+
+.ui-chat__history-search-input::placeholder {
+  color: var(--ref-muted);
+}
+
+.ui-chat__history-search-input::-webkit-search-cancel-button {
+  appearance: none;
+}
+
+.ui-chat__history-list {
+  --ref-chat-history-row: var(--ref-control-height-md);
+
+  box-sizing: border-box;
+  max-height: calc(9 * var(--ref-chat-history-row) + 8px);
+  padding: 4px;
+  overflow: auto;
+  outline: none;
+}
+
+.ui-chat__history-item {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: var(--ref-chat-history-row);
+  padding: 2px 10px;
+  border-radius: var(--ref-radius-lg);
+  outline: none;
+  cursor: default;
+}
+
+.ui-chat__history-item:is([data-hovered], [data-focused]) {
+  background: var(--ref-hover);
+}
+
+.ui-chat__history-item[data-selected] {
+  background: color-mix(in srgb, var(--ref-hover), var(--ref-pressed));
+}
+
+.ui-chat__history-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ui-chat__history-time {
+  flex: none;
+  margin-inline-start: 8px;
+  color: var(--ref-muted);
+  font-size: var(--ref-font-size-sm);
+  white-space: nowrap;
+}
+
+.ui-chat__history-empty {
+  margin: 0;
+  padding: 8px;
+  color: var(--ref-muted);
+  text-align: center;
+}
+
+.ui-chat__history-list > [role='option']:not(.ui-chat__history-item) {
+  outline: none;
+}

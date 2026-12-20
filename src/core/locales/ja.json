@@ -114,6 +114,8 @@
   "chatSettings": "AI 設定",
   "chatSettingsCommand": "AI 設定を開く",
   "chatHistory": "チャット履歴",
+  "chatHistorySearch": "最近のチャットを検索",
+  "chatHistoryAge": "{unit, select, now {今} minute {{count}分} hour {{count}時間} day {{count}日} week {{count}週間} month {{count}か月} other {{count}年}}",
   "chatNew": "新しいチャット",
   "chatReplyingTo": "返信先",
   "chatCancelReply": "返信をキャンセル",
