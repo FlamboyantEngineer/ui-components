@@ -17,7 +17,7 @@ import { commentComposerHooks as hooks } from './comment-composer-hooks.js';
 import { AddImageButton, useComposerImages, useStoredImages } from './comment-composer-images.js';
 import { handleComposerKey, leaveComposer, useFocusWithin } from './comment-composer-keys.js';
 import type { CommentImages } from './comment-images.js';
-import type { CommentImageInsert,CommentMentions } from './comment-mentions.js';
+import type { CommentImageInsert, CommentMentions } from './comment-mentions.js';
 import { ComposerField, findTextBox, useMentionsDeferred } from './deferred-mentions.js';
 
 export interface CommentComposerProps extends BaseProps, RefProps<HTMLDivElement> {
