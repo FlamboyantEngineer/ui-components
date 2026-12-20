@@ -29,7 +29,7 @@ function stubReducedMotion() {
 
 /** The animated glyph a running call of each kind shows by default. */
 const runningGlyphs: Record<ChatToolCallKind, string> = {
-  read: 'file-text',
+  read: 'book-open',
   edit: 'file-text',
   command: 'terminal',
   search: 'search',
@@ -82,6 +82,29 @@ describe('ChatToolCall animated glyphs', () => {
       }
       unmountDone();
     }
+  });
+
+  it('UIC-CHAT-39.10 turns the pages of the open book while a read runs', () => {
+    const { container } = render(
+      <ChatToolCall id="call" name="read_file" kind="read" status="running" />,
+    );
+    const book = statusGlyph(container);
+    expect(book).toHaveAttribute('data-glyph', 'book-open');
+    const turns = book?.querySelectorAll('animate[attributeName="d"]');
+    expect(turns).toHaveLength(2);
+    for (const turn of turns ?? []) expect(turn).toHaveAttribute('dur', '3.54s');
+    const maskId = book?.querySelector('mask')?.id;
+    expect(maskId).toMatch(/^ui-glyph/);
+    expect(book?.querySelector(`path[mask="url(#${maskId})"]`)).not.toBeNull();
+  });
+
+  it('UIC-CHAT-39.10 keeps a provider book once a read succeeded', () => {
+    const { container } = render(
+      <UiProvider glyphs={{ 'book-open': SparklesGlyph }}>
+        <ChatToolCall id="call" name="read_file" kind="read" status="succeeded" />
+      </UiProvider>,
+    );
+    expect(statusGlyph(container)?.querySelector('path')).toHaveAttribute('d', sparklesPath);
   });
 
   it('UIC-CHAT-39.10 keeps a provider glyph once a call succeeded', () => {

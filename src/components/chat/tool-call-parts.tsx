@@ -2,10 +2,10 @@
 
 import { type ReactNode, type Ref, useId, useMemo } from 'react';
 import {
+  BookOpenGlyph,
   ClockGlyph,
   EditGlyph,
   ErrorGlyph,
-  FileTextGlyph,
   GlobeGlyph,
   type GlyphComponent,
   HandRaisedGlyph,
@@ -87,7 +87,7 @@ const statusGlyphs: Readonly<Record<Exclude<ChatToolCallStatus, 'running'>, Glyp
 
 /** The glyph of each kind of call, shown once the call succeeded and by groups of steps. */
 export const toolCallKindGlyphs: Readonly<Record<ChatToolCallKind, GlyphComponent>> = {
-  read: FileTextGlyph,
+  read: BookOpenGlyph,
   edit: EditGlyph,
   command: TerminalGlyph,
   search: SearchGlyph,
