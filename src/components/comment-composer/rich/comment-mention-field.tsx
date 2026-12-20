@@ -9,6 +9,7 @@ import type { TextOfModules } from '../../../core/strings.js';
 import { commonStrings, contentStrings } from '../../../core/strings/index.js';
 import { Avatar } from '../../avatar/avatar.js';
 import type { MessageComposerMessage } from '../../message-composer/composer-message.js';
+import type { ComposerImageView } from '../../message-composer/rich/composer-images.js';
 import type { RichEditorHandle } from '../../message-composer/rich/rich-editor.js';
 import {
   type MessageComposerTrigger,
@@ -18,15 +19,14 @@ import { attachPastedFiles } from '../../message-composer/use-file-drop.js';
 import { type CommentImages, type CommentSegment, splitCommentImages } from '../comment-images.js';
 import {
   canMentionAt,
+  type CommentImageInsert,
   type CommentMentionFieldProps,
   type CommentMentions,
-  type ImageInsert,
   type MentionCandidate,
   parseMentions,
   toMentionKey,
 } from '../comment-mentions.js';
 import { StandInContext } from '../deferred-mentions.js';
-import type { ComposerImageView } from '../../message-composer/rich/composer-images.js';
 import { CommentImageEdit } from './comment-image-edit.js';
 import { sortImageFiles, toPills } from './comment-image-insert.js';
 
@@ -143,7 +143,7 @@ function useImageIntake(field: CommentMentionFieldProps, images: CommentImages |
       if (!images) return [];
       const { taken, refused } = sortImageFiles(images, files);
       if (refused.length > 0) onImagesRefused?.(refused);
-      return taken.map((file): ImageInsert => ({ file }));
+      return taken.map((file): CommentImageInsert => ({ file }));
     },
     [images, onImagesRefused],
   );

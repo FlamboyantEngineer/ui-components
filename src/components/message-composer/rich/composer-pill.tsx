@@ -19,13 +19,13 @@ import {
   type MessageReferenceData,
   type MessageReferenceResolver,
 } from '../message-reference.js';
+import { type ComposerImageView, useComposerImageView } from './composer-images.js';
 import {
   getPillText,
   type PillAttributes,
   readPillAttributes,
   toPillToken,
 } from './composer-schema.js';
-import { type ComposerImageView, useComposerImageView } from './composer-images.js';
 import type { MessageComposerTrigger } from './composer-triggers.js';
 
 /** What the editor's pills draw with. */

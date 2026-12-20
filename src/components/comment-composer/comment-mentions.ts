@@ -78,11 +78,12 @@ export interface CommentMentionFieldProps {
   /** Hears of files a paste, a drop or the add image button brought that images refuse. */
   onImagesRefused?: ((files: readonly File[]) => void) | undefined;
   /** Receives the field's way to add images at the caret, for the composer's add image button. */
-  imageInsertRef?: { current: ((images: readonly ImageInsert[]) => void) | null } | undefined;
+  imageInsertRef?:
+    { current: ((images: readonly CommentImageInsert[]) => void) | null } | undefined;
 }
 
 /** An image the composer's button adds: a file to upload, or an image the host already stores. */
-export type ImageInsert = { file: File } | { source: string; alt?: string | undefined };
+export type CommentImageInsert = { file: File } | { source: string; alt?: string | undefined };
 
 /** Mentions for comments, made by `createCommentMentions` from the `comment-composer/rich` entry point. */
 export interface CommentMentions

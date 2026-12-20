@@ -18,10 +18,10 @@ import {
   subscribeImageUploads,
 } from './comment-image-uploads.js';
 import { type CommentImages, holdsPendingImage } from './comment-images.js';
-import type { ImageInsert as Insert } from './comment-mentions.js';
+import type { CommentImageInsert } from './comment-mentions.js';
 
 /** Puts images into the field. */
-type ImageInsert = (inserts: readonly Insert[]) => void;
+type InsertImages = (inserts: readonly CommentImageInsert[]) => void;
 
 /**
  * Writes each upload the host stored into the draft with its source, in place of the pending one,
@@ -50,8 +50,8 @@ export function useStoredImages(draft: string, setDraft: (text: string) => void)
  * The add image button's way into the field. Images chosen while the plain stand-in still shows
  * wait until the field it hands over to can take them.
  */
-function useImageQueue(insertRef: RefObject<ImageInsert | null>) {
-  const queued = useRef<Insert[]>([]);
+function useImageQueue(insertRef: RefObject<InsertImages | null>) {
+  const queued = useRef<CommentImageInsert[]>([]);
   useLayoutEffect(() => {
     if (queued.current.length === 0 || !insertRef.current) return;
     const inserts = queued.current;
@@ -59,7 +59,7 @@ function useImageQueue(insertRef: RefObject<ImageInsert | null>) {
     insertRef.current(inserts);
   });
   const [, wake] = useState(0);
-  return useRef<ImageInsert>((inserts) => {
+  return useRef<InsertImages>((inserts) => {
     if (insertRef.current) insertRef.current(inserts);
     else {
       queued.current.push(...inserts);
@@ -78,7 +78,7 @@ export function AddImageButton({
   isDisabled,
 }: {
   images: CommentImages;
-  insertRef: RefObject<ImageInsert | null>;
+  insertRef: RefObject<InsertImages | null>;
   isDisabled: boolean;
 }) {
   const strings = useText(commonStrings, contentStrings);
@@ -152,7 +152,7 @@ export function AddImageButton({
  * it, and how many files the last insertion refused, shown until the next edit.
  */
 export function useComposerImages(draft: string) {
-  const insertRef = useRef<ImageInsert | null>(null);
+  const insertRef = useRef<InsertImages | null>(null);
   const [refusedCount, setRefusedCount] = useStateFor(draft, 0);
   const queueRef = useImageQueue(insertRef);
   return { insertRef, queueRef, refusedCount, setRefusedCount };

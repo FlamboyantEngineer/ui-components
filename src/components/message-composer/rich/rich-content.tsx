@@ -41,8 +41,8 @@ import {
   syncSelectionFromDom,
 } from './composer-commands.js';
 import { type MessageComposerRange, readTextSelection } from './composer-edits.js';
-import { addImages } from './composer-images.js';
 import { type PlainField, takeFieldSelection } from './composer-field.js';
+import { addImages } from './composer-images.js';
 import type { PillAttributes } from './composer-schema.js';
 import type { RichComposerEditorProps, RichEditorHandle } from './rich-editor.js';
 import type { MessageComposerMention } from './rich-message-composer.js';

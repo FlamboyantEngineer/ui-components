@@ -9,7 +9,7 @@ import {
   serializeCommentImage,
   toPendingImageSource,
 } from '../comment-images.js';
-import type { ImageInsert } from '../comment-mentions.js';
+import type { CommentImageInsert } from '../comment-mentions.js';
 
 /** Whether a file is of a type `accept` lists: media types, `type/*` families or extensions. */
 function acceptsFile(file: File, accept: string): boolean {
@@ -49,7 +49,10 @@ export function toImagePill(image: CommentImageData): PillAttributes {
 }
 
 /** The pills for the images to insert, starting the uploads of the files among them. */
-export function toPills(images: CommentImages, inserts: readonly ImageInsert[]): PillAttributes[] {
+export function toPills(
+  images: CommentImages,
+  inserts: readonly CommentImageInsert[],
+): PillAttributes[] {
   return inserts.map((insert) =>
     'file' in insert
       ? toImagePill({

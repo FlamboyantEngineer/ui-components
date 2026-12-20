@@ -11,6 +11,7 @@ export type {
 } from './comment-images.js';
 export { parseCommentImages, serializeCommentImage } from './comment-images.js';
 export type {
+  CommentImageInsert,
   CommentMentionFieldProps,
   CommentMentionOptions,
   CommentMentions,
