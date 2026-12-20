@@ -8,6 +8,7 @@ import { Switch } from '../../src/components/switch/switch.js';
 import { LinkGlyph } from '../../src/core/glyphs.js';
 import { UiProvider } from '../../src/core/provider.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
+import { CommentThreadImageCases } from './comment-image-cases.js';
 import { ActivityThread, HighlightThread } from './comment-thread-activity-cases.js';
 import { CollapsibleThreads } from './comment-thread-collapse-cases.js';
 import { CommentThreadHeaderCases } from './comment-thread-header-cases.js';
@@ -389,6 +390,7 @@ mountLab(
     >
       <BlockMarkdownThread />
     </LabSection>
+    <CommentThreadImageCases />
     <LabSection
       title="Math"
       description="Markdown comments read $…$ as inline math and $$…$$ as a display equation, typeset by the provider's renderMath (KaTeX here, set once on UiProvider). Prices ($5 and $10), escaped \$ and code keep their dollar signs; math that does not typeset shows as written. Reply with math of your own."

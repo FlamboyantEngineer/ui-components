@@ -13,6 +13,7 @@ import { parseMarkdownBlocks } from '../markdown/parse-markdown.js';
 import { CommentMath } from './comment-math-text.js';
 import type { CommentTextProps } from './comment-text.js';
 import { commentTextHooks as hooks } from './comment-text-hooks.js';
+import { CommentGalleryScope, CommentImage, renderCommentParts } from './comment-text-images.js';
 import { tokenizeComment } from './comment-text-tokens.js';
 import { MentionChip } from './plain-comment-text.js';
 
@@ -39,25 +40,42 @@ function CommentCodeBlock({ text, language }: { text: string; language: string |
 /** Both Markdown modes use the same depth bound and the same rules for links and mentions. */
 function createCommentRenderNode(
   { read, restore }: ReturnType<typeof tokenizeComment>,
-  format: MarkdownCommentTextProps['format'],
-  { renderCard, renderMath }: Pick<CommentTextProps, 'renderCard' | 'renderMath'>,
+  {
+    format,
+    renderCard,
+    images,
+    renderMath,
+  }: Pick<MarkdownCommentTextProps, 'format' | 'renderCard' | 'images' | 'renderMath'>,
 ): MarkdownRenderNode {
   return (node, children, { isInteractive }) => {
     switch (node.type) {
       case 'text':
-        return Array.from(read(node.text), (part, index) =>
-          typeof part === 'string' ? (
-            part
-          ) : part.kind === 'math' ? (
-            <CommentMath key={index} atom={part} renderer={renderMath} />
-          ) : (
-            <MentionChip
-              key={index}
-              segment={part}
-              renderCard={isInteractive ? undefined : renderCard}
-            />
-          ),
-        );
+        return renderCommentParts(read(node.text), {
+          text: (text) => text,
+          mention: (segment, key) =>
+            segment.kind === 'math' ? (
+              <CommentMath key={key} atom={segment} renderer={renderMath} />
+            ) : (
+              <MentionChip
+                key={key}
+                segment={segment}
+                renderCard={isInteractive ? undefined : renderCard}
+              />
+            ),
+          image: (image, placement) =>
+            images ? (
+              <CommentImage
+                key={`image-${image.index}`}
+                image={image}
+                index={image.index}
+                placement={placement}
+                resolve={images.resolve}
+                isInteractive={isInteractive}
+              />
+            ) : (
+              image.alt
+            ),
+        });
       case 'inlineCode':
         return format === 'markdown-inline' ? (
           <code>{restore(node.text)}</code>
@@ -99,6 +117,7 @@ export function MarkdownCommentText({
   format,
   parse,
   renderCard,
+  images,
   math = true,
   renderMath: renderMathProp,
   className,
@@ -106,25 +125,37 @@ export function MarkdownCommentText({
 }: MarkdownCommentTextProps) {
   const providerRenderMath = useMathRenderer();
   const renderMath = renderMathProp ?? providerRenderMath;
+  const readsImages = images !== undefined;
   const parsed = useMemo(() => {
-    const tokens = tokenizeComment(text, parse, math);
+    const tokens = tokenizeComment(text, parse, { readsImages, readsMath: math });
     if (format === 'markdown-inline') {
       return { tokens, inlines: parseMarkdownInlines(tokens.source, new Map(), tokens) };
     }
     const children = parseMarkdownBlocks(tokens.source, [], tokens).blocks;
     return { tokens, document: { type: 'document', children } as const };
-  }, [format, parse, text, math]);
+  }, [format, parse, text, readsImages, math]);
   const content = useMemo((): ReactNode => {
-    const renderNode = createCommentRenderNode(parsed.tokens, format, { renderCard, renderMath });
+    const renderNode = createCommentRenderNode(parsed.tokens, {
+      format,
+      renderCard,
+      images,
+      renderMath,
+    });
     return parsed.inlines ? (
       renderMarkdownInlines(parsed.inlines, renderNode)
     ) : (
       <Markdown source={parsed.document} renderNode={renderNode} />
     );
-  }, [format, parsed, renderCard, renderMath]);
-  return createElement(
+  }, [format, parsed, renderCard, images, renderMath]);
+  const root = createElement(
     format === 'markdown' ? 'div' : 'span',
     { ...rest, ...hooks.root({ className, data: { format } }) },
     content,
+  );
+  if (parsed.tokens.images.length === 0) return root;
+  return (
+    <CommentGalleryScope images={parsed.tokens.images} resolve={images?.resolve}>
+      {root}
+    </CommentGalleryScope>
   );
 }

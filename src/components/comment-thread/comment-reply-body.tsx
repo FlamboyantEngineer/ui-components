@@ -8,6 +8,7 @@ import { isThenable } from '../../utils/is-thenable.js';
 import { toErrorMessage } from '../../utils/to-error-message.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { CommentComposer } from '../comment-composer/comment-composer.js';
+import type { CommentImages } from '../comment-composer/comment-images.js';
 import type { CommentMentions } from '../comment-composer/comment-mentions.js';
 import { InlineError } from '../inline-error/inline-error.js';
 import type { CommentEditorOptions, CommentThreadReplyProps } from './comment-thread-reply.js';
@@ -16,7 +17,10 @@ import { PlainCommentText } from './plain-comment-text.js';
 /** The editor owns the alert for both the built-in and the caller's editor. */
 const showsFailureBelow = () => undefined;
 
-interface ReplyEditorProps extends Pick<CommentThreadReplyProps, 'renderEditor' | 'mentions'> {
+interface ReplyEditorProps extends Pick<
+  CommentThreadReplyProps,
+  'renderEditor' | 'mentions' | 'images'
+> {
   text: string;
   onEdit: NonNullable<CommentThreadReplyProps['onEdit']>;
   onClose: () => void;
@@ -97,6 +101,7 @@ export function ReplyEditor(props: ReplyEditorProps) {
           onSubmitError={showsFailureBelow}
           isDisabled={props.isDeleting}
           mentions={props.mentions}
+          images={props.images}
           label={strings.editComment}
           submitLabel={strings.save}
           autoFocus
@@ -109,13 +114,19 @@ export function ReplyEditor(props: ReplyEditorProps) {
   );
 }
 
-/** The comment's text as its body, with its mentions as chips when there are mentions. */
+/**
+ * The comment's text as its body, with its mentions as chips when there are mentions and its
+ * images when there are images.
+ */
 export function ReplyText({
   text,
   mentions,
+  images,
 }: {
   text: string;
   mentions: CommentMentions | undefined;
+  images: CommentImages | undefined;
 }) {
-  return mentions ? <PlainCommentText text={text} parse={mentions.parse} /> : text;
+  if (!mentions && !images) return text;
+  return <PlainCommentText text={text} parse={mentions?.parse} images={images} />;
 }

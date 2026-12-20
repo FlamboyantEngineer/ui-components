@@ -2,6 +2,7 @@
 // the text and read back out of it (specs/COMMENT-COMPOSER.md, UIC-COMMENT-COMPOSER-2).
 
 import type { ReactNode } from 'react';
+import type { CommentImages } from './comment-images.js';
 
 /**
  * What a mention names: a `person` (the default), a `group` of people, an `assistant`, or a kind of
@@ -70,7 +71,19 @@ export interface CommentMentionFieldProps {
   autoFocus: boolean | undefined;
   /** The rows the text box shows at least while it is empty. */
   minRows: number;
+  /** The composer's mentions, when `@` mentions people. */
+  mentions?: CommentMentions | undefined;
+  /** The composer's images, when it takes pasted, dropped and chosen images. */
+  images?: CommentImages | undefined;
+  /** Hears of files a paste, a drop or the add image button brought that images refuse. */
+  onImagesRefused?: ((files: readonly File[]) => void) | undefined;
+  /** Receives the field's way to add images at the caret, for the composer's add image button. */
+  imageInsertRef?:
+    { current: ((images: readonly CommentImageInsert[]) => void) | null } | undefined;
 }
+
+/** An image the composer's button adds: a file to upload, or an image the host already stores. */
+export type CommentImageInsert = { file: File } | { source: string; alt?: string | undefined };
 
 /** Mentions for comments, made by `createCommentMentions` from the `comment-composer/rich` entry point. */
 export interface CommentMentions

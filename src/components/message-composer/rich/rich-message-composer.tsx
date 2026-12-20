@@ -1,6 +1,6 @@
 'use client';
 
-import { type FocusEvent, type Ref, useCallback, useMemo, useRef } from 'react';
+import { type FocusEvent, type Ref, type RefObject, useCallback, useMemo, useRef } from 'react';
 import type { CallbackResult } from '../../../core/props.js';
 import type { DraftSession } from '../../../utils/use-draft-submission.js';
 import type { AvatarIdentity } from '../../avatar/avatar.js';
@@ -18,6 +18,7 @@ import { type ComposerFormat, useComposerState } from '../use-composer-state.js'
 import type { MessageComposerRange } from './composer-edits.js';
 import type { PlainField } from './composer-field.js';
 import type { MessageComposerPaste, MessageComposerPasteResult } from './composer-paste.js';
+import type { ComposerPillOptions } from './composer-pill.js';
 import type { PillAttributes } from './composer-schema.js';
 import type { MessageComposerTrigger } from './composer-triggers.js';
 import { RichComposerEditor, type RichEditorHandle } from './rich-editor.js';
@@ -147,6 +148,10 @@ interface RichMessageFieldProps extends Pick<
   completionSource?: object | undefined;
   /** Focuses the text box when it mounts, once its editable exists. */
   autoFocus?: boolean | undefined;
+  /** Draws the images written in the text. */
+  renderImage?: ComposerPillOptions['renderImage'];
+  /** Receives the editor's handle, for the component around the field to insert into it. */
+  editorRef?: RefObject<RichEditorHandle | null> | undefined;
 }
 
 /** The field takes no chord: every key it does not use reaches the component around it. */
@@ -228,6 +233,8 @@ export function RichMessageField({
   autoFocus,
   completionSource,
   field,
+  editorRef,
+  renderImage,
   ...props
 }: RichMessageFieldProps) {
   const { isDisabled = false } = props;
@@ -237,7 +244,8 @@ export function RichMessageField({
     [state.owner, completionSource],
   );
   const rootRef = useRef<HTMLDivElement>(null);
-  const handleRef = useRef<RichEditorHandle | null>(null);
+  const ownHandleRef = useRef<RichEditorHandle | null>(null);
+  const handleRef = editorRef ?? ownHandleRef;
   return (
     <div {...hooks.root({ className, data: { disabled: isDisabled } })} ref={rootRef}>
       <RichComposerEditor
@@ -249,6 +257,7 @@ export function RichMessageField({
         rootRef={rootRef}
         handleRef={handleRef}
         autoFocus={autoFocus}
+        renderImage={renderImage}
       />
     </div>
   );

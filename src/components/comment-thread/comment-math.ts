@@ -1,4 +1,4 @@
-// Finds math in a comment's text before Markdown reads it (UIC-COMMENT-THREAD-3.6): `$…$` inline
+// Finds math in a comment's text before Markdown reads it (UIC-COMMENT-THREAD-3.7): `$…$` inline
 // and `$$…$$` display. The rules keep prices and other dollar signs text: an inline span opens on a
 // `$` followed by a non-space and closes on a `$` after a non-space that no digit follows. A `$`
 // after an odd run of backslashes is escaped. Math holds no backtick and no blank line, so code

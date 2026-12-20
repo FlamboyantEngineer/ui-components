@@ -5,10 +5,11 @@ import type { PersistentStateCodec } from '../../core/provider.js';
 import { createJsonCodec } from '../../utils/json-codec.js';
 
 /**
- * What a pill in the message stands for: a person, a command, a record the host names, or an
- * entry of one of the host's own trigger vocabularies (`trigger`).
+ * What a pill in the message stands for: a person, a command, a record the host names, an entry of
+ * one of the host's own trigger vocabularies (`trigger`), or an image written in the text
+ * (`image`, whose `id` is its source and `label` its alt text).
  */
-export type MessageComposerTokenKind = 'mention' | 'command' | 'reference' | 'trigger';
+export type MessageComposerTokenKind = 'mention' | 'command' | 'reference' | 'trigger' | 'image';
 
 /** A pill in the message's text, by its range. */
 export interface MessageComposerToken {
@@ -64,6 +65,7 @@ export const tokenTriggers: Readonly<Record<MessageComposerTokenKind, string>> =
   command: '/',
   reference: '',
   trigger: '',
+  image: '',
 };
 
 const tokenKinds: ReadonlySet<unknown> = new Set(Object.keys(tokenTriggers));

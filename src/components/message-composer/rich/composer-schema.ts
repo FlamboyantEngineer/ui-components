@@ -79,7 +79,22 @@ const pill: NodeSpec = {
   ],
 };
 
-/** The composer's schema: paragraphs (one per line), code blocks and pills. */
+/**
+ * An image written in the text: atomic like a pill, but the reader can select it, drag it to
+ * another place in the text and open its menu. Its raw text is the image token.
+ */
+const image: NodeSpec = {
+  ...pill,
+  selectable: true,
+  draggable: true,
+  toDOM: (node) => [
+    'span',
+    { class: hooks.slotClass('image'), contenteditable: 'false' },
+    getPillText(node),
+  ],
+};
+
+/** The composer's schema: paragraphs (one per line), code blocks, pills and images. */
 export const composerSchema = new Schema({
   nodes: {
     doc: { content: 'block+' },
@@ -100,6 +115,7 @@ export const composerSchema = new Schema({
     },
     text: { group: 'inline' },
     pill,
+    image,
   },
   marks: {},
 });

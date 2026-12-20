@@ -13,7 +13,7 @@ const renderMath: MathRenderer = (source, { displayMode }) =>
       };
 
 describe('CommentText math', () => {
-  it('UIC-COMMENT-THREAD-3.6 typesets inline and display math in block Markdown', async () => {
+  it('UIC-COMMENT-THREAD-3.7 typesets inline and display math in block Markdown', async () => {
     const { container } = render(
       <CommentText
         format="markdown"
@@ -34,7 +34,7 @@ describe('CommentText math', () => {
     expect(container.querySelector('strong')).toHaveTextContent('is');
   });
 
-  it('UIC-COMMENT-THREAD-3.6 shows math that does not typeset as written', async () => {
+  it('UIC-COMMENT-THREAD-3.7 shows math that does not typeset as written', async () => {
     const { container } = render(
       <CommentText
         format="markdown-inline"
@@ -50,7 +50,7 @@ describe('CommentText math', () => {
     expect(container.querySelector('math')).toBeNull();
   });
 
-  it('UIC-COMMENT-THREAD-3.6 keeps the Markdown of math source out of emphasis and mentions', async () => {
+  it('UIC-COMMENT-THREAD-3.7 keeps the Markdown of math source out of emphasis and mentions', async () => {
     render(
       <CommentText
         format="markdown"
@@ -63,7 +63,7 @@ describe('CommentText math', () => {
     expect(screen.getByText('Ana')).toHaveClass('ui-comment-text__mention');
   });
 
-  it('UIC-COMMENT-THREAD-3.6 reads math by default, and none with math false or in plain text', async () => {
+  it('UIC-COMMENT-THREAD-3.7 reads math by default, and none with math false or in plain text', async () => {
     const { container, rerender } = render(
       <CommentText format="markdown" math={false} text="$x$" />,
     );
@@ -74,5 +74,19 @@ describe('CommentText math', () => {
     expect(container.querySelector('.ui-comment-text__math')).toBeNull();
     rerender(<CommentText format="markdown" renderMath={renderMath} text="$x$" />);
     expect((await screen.findByText('x')).localName).toBe('mi');
+  });
+
+  it('UIC-COMMENT-THREAD-3.7 UIC-COMMENT-THREAD-3.6 keeps dollars in image alt text and reads math beside images', async () => {
+    const { container } = render(
+      <CommentText
+        format="markdown"
+        renderMath={renderMath}
+        images={{ resolve: (source) => `https://cdn.test/${source}` }}
+        text={'Costs ![Price $a$ tag](asset:1) and $m$'}
+      />,
+    );
+    expect((await screen.findByText('m')).localName).toBe('mi');
+    expect(container.querySelectorAll('.ui-comment-text__math')).toHaveLength(1);
+    expect(screen.getByRole('button', { name: /Price \$a\$ tag/ })).toBeInTheDocument();
   });
 });

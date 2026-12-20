@@ -6,6 +6,7 @@
 import { createContext, type RefObject, useLayoutEffect, useRef, useState } from 'react';
 import { containsFocus, getComposedActiveElement } from '../../utils/composed-focus.js';
 import { TextField } from '../text-field/text-field.js';
+import { type CommentImages, parseCommentImages } from './comment-images.js';
 import type { CommentMentionFieldProps, CommentMentions } from './comment-mentions.js';
 
 /** The editor reads the stand-in's selection as it takes focus, after the last native edit. */
@@ -23,17 +24,30 @@ export function ComposerField({
   field,
   draftKey,
   mentions,
+  images,
   phase,
 }: {
   field: CommentMentionFieldProps;
   draftKey: string | undefined;
   mentions: CommentMentions | undefined;
+  images: CommentImages | undefined;
   phase: DeferredPhase;
 }) {
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const [isSelecting, setSelecting] = useState(false);
-  if (!mentions)
-    return <TextField {...field} labelLayout="control-only" multiline tracksChanges={false} />;
+  const rich = mentions ?? images;
+  if (!rich) {
+    const { className, label, placeholder, value, onChange, isDisabled, autoFocus, minRows } =
+      field;
+    return (
+      <TextField
+        {...{ className, label, placeholder, value, onChange, isDisabled, autoFocus, minRows }}
+        labelLayout="control-only"
+        multiline
+        tracksChanges={false}
+      />
+    );
+  }
   const showField = phase === 'field' || (phase === 'handing' && !isSelecting);
   return (
     <StandInContext value={inputRef}>
@@ -59,8 +73,10 @@ export function ComposerField({
         />
       )}
       {showField
-        ? mentions.renderField({
+        ? rich.renderField({
             ...field,
+            mentions,
+            images,
             draftKey,
             autoFocus: phase === 'handing' || field.autoFocus,
           })
@@ -69,8 +85,14 @@ export function ComposerField({
   );
 }
 
-const holdsMention = (mentions: CommentMentions, draft: string) =>
-  mentions.parse(draft).some((segment) => segment.kind === 'mention');
+/** Whether the draft holds a mention or an image, which only the rich field can show. */
+const holdsToken = (
+  mentions: CommentMentions | undefined,
+  images: CommentImages | undefined,
+  draft: string,
+) =>
+  (mentions?.parse(draft).some((segment) => segment.kind === 'mention') ?? false) ||
+  (images !== undefined && parseCommentImages(draft).some((segment) => segment.kind === 'image'));
 
 /** Which text box a deferring composer draws: the plain one, both while handing over, or the field. */
 type DeferredPhase = 'deferred' | 'handing' | 'field';
@@ -86,25 +108,25 @@ const fieldHoldsFocus = (root: HTMLElement) =>
  */
 export function useMentionsDeferred({
   mentions,
+  images,
   deferMentions = false,
   draft,
   isFocused,
   rootRef,
 }: {
   mentions: CommentMentions | undefined;
+  images: CommentImages | undefined;
   deferMentions?: boolean | undefined;
   draft: string;
   isFocused: boolean;
   rootRef: RefObject<HTMLElement | null>;
 }): DeferredPhase {
   const [reached, setReached] = useState<DeferredPhase>('deferred');
+  const isRich = mentions !== undefined || images !== undefined;
   const defers =
-    reached !== 'field' &&
-    mentions !== undefined &&
-    deferMentions &&
-    !holdsMention(mentions, draft);
+    reached !== 'field' && isRich && deferMentions && !holdsToken(mentions, images, draft);
   const phase = defers ? reached : 'field';
-  if (mentions && isFocused && reached !== 'field') {
+  if (isRich && isFocused && reached !== 'field') {
     if (!defers) setReached('field');
     else if (reached === 'deferred') setReached('handing');
   }

@@ -85,7 +85,7 @@ function TypesetMath({ atom, renderer }: { atom: CommentMathAtom; renderer: Math
 }
 
 /**
- * Math in a comment (UIC-COMMENT-THREAD-3.6). Until it typesets, when it does not, and without a
+ * Math in a comment (UIC-COMMENT-THREAD-3.7). Until it typesets, when it does not, and without a
  * renderer, the reader sees the source as written, so a comment never shows an error box.
  */
 export function CommentMath({

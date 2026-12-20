@@ -9,6 +9,7 @@ import { commonStrings, contentStrings } from '../../core/strings/index.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { Attribution, type AttributionProps } from '../attribution/attribution.js';
 import { type AvatarIdentity, getDisplayName } from '../avatar/avatar.js';
+import type { CommentImages } from '../comment-composer/comment-images.js';
 import type { CommentMentions } from '../comment-composer/comment-mentions.js';
 import { AlertDialog } from '../dialog/dialog.js';
 import { DropdownMenu } from '../dropdown-menu/dropdown-menu.js';
@@ -83,6 +84,11 @@ interface ReplyProps
    * the mentions in `text` as chips when there are no `children`. Defaults to the thread's.
    */
   mentions?: CommentMentions | undefined;
+  /**
+   * Lets the default editor take images, which keeps the comment's images, and shows the images in
+   * `text` when there are no `children`. Defaults to the thread's.
+   */
+  images?: CommentImages | undefined;
 }
 
 /** The built-in editor needs source text even when children render the body. */
@@ -220,6 +226,17 @@ function hasMenu({
   return Boolean(onEdit || onDelete || menuItems?.length);
 }
 
+/** The reply's own mentions, images and delete confirmation, else its thread's. */
+function useThreadDefaults(own: Pick<ReplyProps, 'mentions' | 'images' | 'confirmsDelete'>) {
+  const thread = useContext(CommentThreadContext);
+  return {
+    isReadOnly: thread.isReadOnly,
+    mentions: own.mentions ?? thread.mentions,
+    images: own.images ?? thread.images,
+    confirmsDelete: own.confirmsDelete ?? thread.confirmsDelete,
+  };
+}
+
 const Reply = memo(function Reply({
   author,
   time,
@@ -235,18 +252,17 @@ const Reply = memo(function Reply({
   confirmsDelete: ownConfirmsDelete,
   renderEditor,
   mentions: ownMentions,
+  images: ownImages,
   fallbackAfterDays,
   getNow,
   timeZone,
   className,
   ...rest
 }: CommentThreadReplyProps) {
-  const thread = useContext(CommentThreadContext);
-  const { isReadOnly } = thread;
-  const mentions = ownMentions ?? thread.mentions;
+  const own = { mentions: ownMentions, images: ownImages, confirmsDelete: ownConfirmsDelete };
+  const { isReadOnly, mentions, images, confirmsDelete } = useThreadDefaults(own);
   const edit = text !== undefined || renderEditor ? onEdit : undefined;
   const source = text ?? '';
-  const confirmsDelete = ownConfirmsDelete ?? thread.confirmsDelete;
   const actions = useReplyActions({
     onEdit: edit,
     onDelete,
@@ -276,7 +292,7 @@ const Reply = memo(function Reply({
       {editing && edit ? (
         <div {...hooks.slot('editor')}>
           <ReplyEditor
-            {...{ renderEditor, mentions }}
+            {...{ renderEditor, mentions, images }}
             text={source}
             onEdit={actions.save}
             isBusy={actions.isBusy}
@@ -287,7 +303,7 @@ const Reply = memo(function Reply({
         </div>
       ) : (
         <div {...hooks.slot('body')}>
-          {children ?? <ReplyText text={source} mentions={mentions} />}
+          {children ?? <ReplyText text={source} mentions={mentions} images={images} />}
         </div>
       )}
       {deletion.failed ? (

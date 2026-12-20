@@ -7,7 +7,7 @@ const mathOf = (text: string) =>
     .map((part) => [part.source, part.display]);
 
 describe('splitCommentMath', () => {
-  it('UIC-COMMENT-THREAD-3.6 reads $…$ as inline math and $$…$$ as display math', () => {
+  it('UIC-COMMENT-THREAD-3.7 reads $…$ as inline math and $$…$$ as display math', () => {
     expect(splitCommentMath(String.raw`Area $\pi r^2$ then $$ x = 1 $$.`)).toEqual([
       { kind: 'text', text: 'Area ' },
       { kind: 'math', source: String.raw`\pi r^2`, display: false, raw: String.raw`$\pi r^2$` },
@@ -17,7 +17,7 @@ describe('splitCommentMath', () => {
     ]);
   });
 
-  it('UIC-COMMENT-THREAD-3.6 keeps prices, spaced dollars and escaped dollars as text', () => {
+  it('UIC-COMMENT-THREAD-3.7 keeps prices, spaced dollars and escaped dollars as text', () => {
     expect(mathOf('Labels cost $5 and $10 per roll.')).toEqual([]);
     expect(mathOf('Pay $ 5 now and $ 6 later.')).toEqual([]);
     expect(mathOf('From $a $ to $b$')).toEqual([['a $ to $b', false]]);
@@ -25,7 +25,7 @@ describe('splitCommentMath', () => {
     expect(mathOf('Closing $x$5 needs no digit after')).toEqual([]);
   });
 
-  it('UIC-COMMENT-THREAD-3.6 keeps code spans and paragraphs whole', () => {
+  it('UIC-COMMENT-THREAD-3.7 keeps code spans and paragraphs whole', () => {
     expect(mathOf('`$` and `$`')).toEqual([]);
     expect(mathOf('$a\n\nb$')).toEqual([]);
     expect(mathOf('$$a\n\nb$$')).toEqual([]);
@@ -33,7 +33,7 @@ describe('splitCommentMath', () => {
     expect(mathOf('$$ $$')).toEqual([]);
   });
 
-  it('UIC-COMMENT-THREAD-3.6 returns text without math as one part', () => {
+  it('UIC-COMMENT-THREAD-3.7 returns text without math as one part', () => {
     expect(splitCommentMath('')).toEqual([{ kind: 'text', text: '' }]);
     expect(splitCommentMath('no math')).toEqual([{ kind: 'text', text: 'no math' }]);
   });

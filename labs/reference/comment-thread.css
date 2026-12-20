@@ -261,6 +261,86 @@
   overflow-wrap: anywhere;
 }
 
+/*
+ * A comment's images: a line of images only is a row, each image at its size (small, medium or
+ * full width) or an equal share of the row; an image inside a sentence keeps to the line's height.
+ */
+.ui-comment-text__images {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 4px 0;
+  white-space: normal;
+}
+
+.ui-comment-text__image {
+  display: inline-block;
+  vertical-align: text-bottom;
+  max-width: 100%;
+}
+
+.ui-comment-text__images > .ui-comment-text__image {
+  flex: 1 1 0;
+  min-width: 48px;
+}
+
+.ui-comment-text__images > .ui-comment-text__image[data-size] {
+  flex: 0 0 auto;
+}
+
+.ui-comment-text__image[data-size='small'] {
+  width: min(100%, 96px);
+}
+
+.ui-comment-text__image[data-size='medium'] {
+  width: min(100%, calc(50% - 3px));
+}
+
+.ui-comment-text__image[data-size='full'] {
+  width: 100%;
+}
+
+.ui-comment-text__image-picture {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 320px;
+  border: 1px solid var(--ref-border);
+  border-radius: var(--ref-radius-sm);
+  background: var(--ref-canvas);
+  object-fit: contain;
+}
+
+.ui-comment-text__image[data-placement='inline'] .ui-comment-text__image-picture {
+  width: auto;
+  height: 1.25em;
+}
+
+/* The picture is the button: no padding or height of its own, the focus ring around it. */
+.ui-comment-text .ui-comment-text__image-button {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  border-radius: var(--ref-radius-sm);
+  cursor: zoom-in;
+}
+
+.ui-comment-text__image[data-placement='inline'] .ui-comment-text__image-button {
+  display: inline-block;
+  width: auto;
+  vertical-align: text-bottom;
+}
+
+.ui-comment-text__image[data-missing] {
+  padding: 0 6px;
+  border: 1px dashed var(--ref-border);
+  border-radius: var(--ref-radius-sm);
+  color: var(--ref-muted);
+}
+
 /* Activity rows after the comments: a quiet line per row, an error in the danger color. */
 .ui-comment-thread__activity {
   display: grid;

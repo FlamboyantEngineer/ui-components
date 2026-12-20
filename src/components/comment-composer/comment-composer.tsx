@@ -1,14 +1,10 @@
 'use client';
 
-import { type FocusEvent, type KeyboardEvent, useState } from 'react';
+import type { RefObject } from 'react';
 import { useControlledHandover } from '../../core/controllable-state.js';
-import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, CallbackResult, RefProps } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, contentStrings, tableStrings } from '../../core/strings/index.js';
-import { containsFocus, getComposedActiveElement } from '../../utils/composed-focus.js';
-import { isComposingKey } from '../../utils/is-composing-key.js';
-import { isHTMLElement } from '../../utils/is-element.js';
 import { createJsonCodec } from '../../utils/json-codec.js';
 import { useDraftStorage } from '../../utils/use-draft-storage.js';
 import { useDraftSubmission } from '../../utils/use-draft-submission.js';
@@ -17,7 +13,11 @@ import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import { useStateFor } from '../../utils/use-state-for.js';
 import { Button } from '../button/button.js';
 import { InlineError } from '../inline-error/inline-error.js';
-import type { CommentMentions } from './comment-mentions.js';
+import { commentComposerHooks as hooks } from './comment-composer-hooks.js';
+import { AddImageButton, useComposerImages, useStoredImages } from './comment-composer-images.js';
+import { handleComposerKey, leaveComposer, useFocusWithin } from './comment-composer-keys.js';
+import type { CommentImages } from './comment-images.js';
+import type { CommentImageInsert, CommentMentions } from './comment-mentions.js';
 import { ComposerField, findTextBox, useMentionsDeferred } from './deferred-mentions.js';
 
 export interface CommentComposerProps extends BaseProps, RefProps<HTMLDivElement> {
@@ -71,9 +71,13 @@ export interface CommentComposerProps extends BaseProps, RefProps<HTMLDivElement
    * such as one of many comment cards, so it costs a text box rather than an editor.
    */
   deferMentions?: boolean | undefined;
+  /**
+   * Takes images, from `createCommentImages`: pasted and dropped image files and those the add
+   * image button chooses are stored through the host and written into the text where they go, as
+   * `![alt|size](source)`. Keep the object stable.
+   */
+  images?: CommentImages | undefined;
 }
-
-const hooks = createHooks('comment-composer', ['field', 'actions', 'cancel', 'submit', 'error']);
 
 /** A stored draft, which is a string or falls back to the default. */
 const draftCodec = createJsonCodec((value) => {
@@ -81,9 +85,11 @@ const draftCodec = createJsonCodec((value) => {
   return value;
 });
 
-/** Whether a key press is the submit chord, Ctrl+Enter or Command+Enter. */
-function isSubmitChord(event: KeyboardEvent): boolean {
-  return event.key === 'Enter' && (event.ctrlKey || event.metaKey);
+/** Where the mention field keeps its own state for a stored or controlled draft, if anywhere. */
+function toDraftKey(persistKey: string | undefined, isStored: boolean) {
+  return persistKey === undefined
+    ? undefined
+    : `${isStored ? 'stored' : 'controlled'}:${persistKey}`;
 }
 
 type ComposerActions = ReturnType<typeof useComposerActions>;
@@ -140,14 +146,16 @@ function useComposerActions(
       onChange?.(next);
     },
   });
+  const settled = useStoredImages(draft, submission.setDraft);
   const isPending = submission.isSubmitting;
   const hasText = draft.trim() !== '';
   const canAct = !isDisabled && !isPending;
-  const canSubmit = hasText && canAct;
+  const canSubmit = hasText && canAct && !settled.isPending;
   const submit = (onSent?: () => void) => {
     if (!canSubmit) return;
     if (hasFailed) setFailed(false);
-    submission.send(draft, true);
+    if (settled.text !== draft) submission.setDraft(settled.text);
+    submission.send(settled.text, true);
     onSent?.();
   };
   const cancel = () => {
@@ -158,58 +166,39 @@ function useComposerActions(
     draft,
     isFocused,
     focusHandlers,
-    showsActions: !actionsOnFocus || isFocused || hasText || isPending,
+    ...showActions({ canAct, hasText, isPending, isFocused, onCancel, actionsOnFocus }),
+    canAct,
     isPending,
     hasFailed,
     setDraft: submission.setDraft,
     canSubmit,
-    canCancel:
-      canAct && (hasText || onCancel !== undefined || (actionsOnFocus === true && isFocused)),
     submit,
     cancel,
   };
 }
 
 /**
- * Submits on the chord, and cancels on Escape while there is something to cancel. A key that
- * belongs to an input method composition is left to the input method and the surface around.
+ * Whether the actions show, and Cancel among them: Cancel shows while there is something to
+ * cancel, a draft, `onCancel`, or focus in a composer whose actions show on focus.
  */
-function handleComposerKey(event: KeyboardEvent, actions: ComposerActions, cancel: () => void) {
-  if (isComposingKey(event.nativeEvent)) return;
-  if (isSubmitChord(event)) {
-    event.preventDefault();
-    actions.submit();
-  } else if (event.key === 'Escape' && actions.canCancel) {
-    event.preventDefault();
-    event.stopPropagation();
-    cancel();
-  }
-}
-
-/**
- * Whether focus is in the composer: it enters, or leaves for somewhere outside it, when `onLeave`
- * runs.
- */
-function useFocusWithin(onLeave: () => void) {
-  const [isFocused, setIsFocused] = useState(false);
+function showActions({
+  canAct,
+  hasText,
+  isPending,
+  isFocused,
+  onCancel,
+  actionsOnFocus,
+}: Pick<CommentComposerProps, 'onCancel' | 'actionsOnFocus'> & {
+  canAct: boolean;
+  hasText: boolean;
+  isPending: boolean;
+  isFocused: boolean;
+}) {
   return {
-    isFocused,
-    focusHandlers: {
-      onFocus: () => setIsFocused(true),
-      onBlur: (event: FocusEvent<HTMLDivElement>) => {
-        if (event.currentTarget.contains(event.relatedTarget)) return;
-        setIsFocused(false);
-        onLeave();
-      },
-    },
+    showsActions: !actionsOnFocus || isFocused || hasText || isPending,
+    canCancel:
+      canAct && (hasText || onCancel !== undefined || (actionsOnFocus === true && isFocused)),
   };
-}
-
-/** Takes focus out of the composer, so a composer with `actionsOnFocus` folds its actions away. */
-function leaveComposer(root: HTMLElement | null) {
-  if (!root || !containsFocus(root)) return;
-  const active = getComposedActiveElement(root);
-  if (isHTMLElement(active)) active.blur();
 }
 
 /** Cancel, while there is something to cancel, and submit. */
@@ -218,15 +207,22 @@ function ComposerButtons({
   submitLabel,
   cancel,
   onSubmitted,
+  images,
+  insertRef,
 }: {
   actions: ComposerActions;
   submitLabel: string;
   cancel: () => void;
   onSubmitted: () => void;
+  images: CommentImages | undefined;
+  insertRef: RefObject<((inserts: readonly CommentImageInsert[]) => void) | null>;
 }) {
   const strings = useText(commonStrings, contentStrings, tableStrings);
   return (
     <div {...hooks.slot('actions')}>
+      {images ? (
+        <AddImageButton images={images} insertRef={insertRef} isDisabled={!actions.canAct} />
+      ) : null}
       {actions.canCancel ? (
         <Button size="sm" variant="ghost" className={hooks.slotClass('cancel')} onPress={cancel}>
           {strings.cancel}
@@ -244,6 +240,23 @@ function ComposerButtons({
         {submitLabel}
       </Button>
     </div>
+  );
+}
+
+/** The files the last insertion refused, and a failed submit. */
+function ComposerErrors({ refusedCount, hasFailed }: { refusedCount: number; hasFailed: boolean }) {
+  const strings = useText(commonStrings, contentStrings);
+  return (
+    <>
+      {refusedCount > 0 ? (
+        <InlineError className={hooks.slotClass('error')}>
+          {strings.imagesRefused(refusedCount)}
+        </InlineError>
+      ) : null}
+      {hasFailed ? (
+        <InlineError className={hooks.slotClass('error')}>{strings.actionFailed}</InlineError>
+      ) : null}
+    </>
   );
 }
 
@@ -270,6 +283,7 @@ export function CommentComposer({
   actionsOnFocus,
   mentions,
   deferMentions,
+  images,
   className,
   ref,
   ...rest
@@ -290,7 +304,8 @@ export function CommentComposer({
     if (actionsOnFocus) leaveComposer(rootRef.current);
     else focusTextBox();
   };
-  const phase = useMentionsDeferred({ mentions, deferMentions, draft, isFocused, rootRef });
+  const phase = useMentionsDeferred({ mentions, images, deferMentions, draft, isFocused, rootRef });
+  const imageIntake = useComposerImages(draft);
   const data = { disabled: isDisabled, pending: actions.isPending, deferred: phase === 'deferred' };
   const fieldLabel = label ?? strings.addComment;
   return (
@@ -303,12 +318,9 @@ export function CommentComposer({
     >
       <ComposerField
         mentions={mentions}
+        images={images}
         phase={phase}
-        draftKey={
-          persistKey === undefined
-            ? undefined
-            : `${value === undefined ? 'stored' : 'controlled'}:${persistKey}`
-        }
+        draftKey={toDraftKey(persistKey, value === undefined)}
         field={{
           className: hooks.slotClass('field'),
           label: fieldLabel,
@@ -318,6 +330,8 @@ export function CommentComposer({
           isDisabled,
           autoFocus,
           minRows,
+          imageInsertRef: imageIntake.insertRef,
+          onImagesRefused: (files) => imageIntake.setRefusedCount(files.length),
         }}
       />
       {actions.showsActions ? (
@@ -326,11 +340,11 @@ export function CommentComposer({
           submitLabel={submitLabel ?? strings.comment}
           cancel={cancel}
           onSubmitted={focusTextBox}
+          images={images}
+          insertRef={imageIntake.queueRef}
         />
       ) : null}
-      {actions.hasFailed ? (
-        <InlineError className={hooks.slotClass('error')}>{strings.actionFailed}</InlineError>
-      ) : null}
+      <ComposerErrors refusedCount={imageIntake.refusedCount} hasFailed={actions.hasFailed} />
     </div>
   );
 }

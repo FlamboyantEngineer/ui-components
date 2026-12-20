@@ -4,6 +4,7 @@ import { CommentComposer } from '../../src/components/comment-composer/comment-c
 import { Switch } from '../../src/components/switch/switch.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
 import { CommentComposerHostCases } from './comment-composer-host-cases.js';
+import { CommentComposerImageCases } from './comment-image-cases.js';
 import { sampleMentions } from './comment-mention-samples.js';
 
 const drafts = { empty: '', draft: 'The pears arrive on Tuesday.\nCan we move the tasting?' };
@@ -260,6 +261,7 @@ mountLab(
     >
       <DeferredComposers />
     </LabSection>
+    <CommentComposerImageCases />
     <CommentComposerHostCases />
   </>,
 );
