@@ -1,6 +1,6 @@
 'use client';
 
-import { type ReactNode, useMemo } from 'react';
+import { type ReactNode, useMemo, useRef } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
@@ -18,6 +18,7 @@ import { ChatComposer } from './chat-composer.js';
 import { ChatHeader } from './chat-header.js';
 import { ChatHeaderButtons, useChatCommands } from './chat-header-buttons.js';
 import { chatHooks as hooks } from './chat-hooks.js';
+import type { ChatConversation } from './chat-list-row.js';
 import { type ChatMessageDisplayOptions, useMessageDisplay } from './chat-message-display.js';
 import {
   type ChatParticipantIndex,
@@ -113,8 +114,19 @@ export interface ChatProps
    * the composer's `/settings` command, which runs it too; shows the header.
    */
   onOpenSettings?: (() => void) | undefined;
-  /** Shows a history button (the `history` glyph) in the header, after AI settings; shows the header. */
+  /**
+   * Shows a history button (the `history` glyph) in the header, after AI settings; shows the
+   * header. With `historyMenu` it is called as the built-in menu opens.
+   */
   onOpenHistory?: (() => void) | undefined;
+  /**
+   * Recent conversations, in display order: shows the history button, which opens a searchable
+   * menu of their titles and ages, the current `conversationId` selected; shows the header.
+   * Separate from the composer's prompt history.
+   */
+  historyMenu?: readonly ChatConversation[] | undefined;
+  /** Called with the id of the conversation picked in the `historyMenu`, for the host to open it. */
+  onHistorySelect?: ((conversationId: string) => void) | undefined;
   /** Shows a New chat button (the `chat-bubble-left-plus` glyph) at the header's end; shows the header. */
   onNewChat?: (() => void) | undefined;
   /**
@@ -146,10 +158,12 @@ function ConversationHeader({
   search,
 }: ChatModel & { search: ReturnType<typeof useChatSearch> }) {
   const strings = useText(chatMessageStrings);
+  const headerRef = useRef<HTMLDivElement>(null);
   const typing = listTypingNames(props.typingIds, participants, props.currentUserId);
   const status = typing.length > 0 ? strings.chatTyping(typing) : findStatusText(props.messages);
   return (
     <ChatHeader
+      ref={headerRef}
       title={props.title ?? ''}
       participants={props.participants.filter(
         (participant) => participant.id !== props.currentUserId,
@@ -160,7 +174,7 @@ function ConversationHeader({
         <>
           {props.headerActions}
           {props.showSearch ? <ChatSearchToggle search={search} /> : null}
-          <ChatHeaderButtons {...props} />
+          <ChatHeaderButtons {...props} headerRef={headerRef} />
         </>
       }
     />
@@ -171,7 +185,13 @@ function ConversationHeader({
 function hasHeader(props: ChatProps): boolean {
   const { title, headerActions, showSearch, onOpenSettings, onOpenHistory, onNewChat } = props;
   return Boolean(
-    title || headerActions || showSearch || onOpenSettings || onOpenHistory || onNewChat,
+    title ||
+    headerActions ||
+    showSearch ||
+    onOpenSettings ||
+    onOpenHistory ||
+    props.historyMenu ||
+    onNewChat,
   );
 }
 

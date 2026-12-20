@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { type RefObject, useMemo } from 'react';
 import { ChatBubbleLeftPlusGlyph } from '../../core/drawn-glyphs.js';
 import { HistoryGlyph, SettingsGlyph } from '../../core/glyphs.js';
 import { useText } from '../../core/provider.js';
@@ -9,16 +9,50 @@ import { useLatest } from '../../utils/use-latest.js';
 import { Button } from '../button/button.js';
 import type { MessageComposerCommand } from '../message-composer/rich/rich-message-composer.js';
 import type { ChatProps } from './chat.js';
+import { ChatHistoryMenu } from './chat-history-menu.js';
 import { chatHooks as hooks } from './chat-hooks.js';
 
-type HeaderButtonProps = Pick<ChatProps, 'onOpenSettings' | 'onOpenHistory' | 'onNewChat'>;
+type HeaderButtonProps = Pick<
+  ChatProps,
+  | 'onOpenSettings'
+  | 'onOpenHistory'
+  | 'onNewChat'
+  | 'historyMenu'
+  | 'onHistorySelect'
+  | 'conversationId'
+  | 'getNow'
+> & {
+  /** The header, which the history menu aligns with. */
+  headerRef: RefObject<HTMLDivElement | null>;
+};
 
 /**
  * The header's own icon buttons after the search, each shown only with its callback: AI settings,
- * the conversation history and New chat, so New chat ends the row.
+ * the conversation history and New chat, so New chat ends the row. With `historyMenu` the history
+ * button opens the built-in menu of recent conversations instead.
  */
-export function ChatHeaderButtons({ onOpenSettings, onOpenHistory, onNewChat }: HeaderButtonProps) {
+export function ChatHeaderButtons({
+  onOpenSettings,
+  onOpenHistory,
+  onNewChat,
+  historyMenu,
+  onHistorySelect,
+  conversationId,
+  getNow,
+  headerRef,
+}: HeaderButtonProps) {
   const strings = useText(chatWidgetStrings);
+  const historyButton = historyMenu ? (
+    <ChatHistoryMenu
+      key="history"
+      conversations={historyMenu}
+      currentId={conversationId}
+      getNow={getNow}
+      anchorRef={headerRef}
+      onOpen={onOpenHistory}
+      onSelect={onHistorySelect}
+    />
+  ) : null;
   const buttons = [
     {
       slot: 'settings',
@@ -35,7 +69,9 @@ export function ChatHeaderButtons({ onOpenSettings, onOpenHistory, onNewChat }: 
     },
   ] as const;
   return buttons.map(({ slot, glyph, label, onPress }) =>
-    onPress ? (
+    slot === 'history' && historyButton ? (
+      historyButton
+    ) : onPress ? (
       <Button
         key={slot}
         icon={glyph}

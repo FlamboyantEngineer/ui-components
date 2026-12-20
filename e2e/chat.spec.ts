@@ -1088,4 +1088,50 @@ test.describe('Chat lab: presets', () => {
     await expect(box).toHaveText('');
     await expect(box).toBeFocused();
   });
+
+  test('UIC-CHAT-5.5 searches the recent chats from the header and switches to the one picked', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('chat');
+    const assistant = page.locator('[data-lab-demo="preset-assistant"]');
+    const header = assistant.locator('.ui-chat-header');
+    const log = assistant.locator('[data-lab-output="preset-assistant-log"]');
+    await header.getByRole('button', { name: 'Chat history' }).click();
+    const search = page.getByRole('searchbox', { name: 'Search recent chats' });
+    await expect(search).toBeFocused();
+    await expect(log).toHaveText('history');
+    const menu = page.locator('.ui-chat__history-menu');
+    const headerBox = await header.boundingBox();
+    const menuBox = await menu.boundingBox();
+    // Aligned with the header's end, below it or, without the room, above it.
+    const menuEnd = (menuBox?.x ?? 0) + (menuBox?.width ?? 0);
+    expect(Math.abs(menuEnd - (headerBox?.x ?? 0) - (headerBox?.width ?? 0))).toBeLessThan(1);
+    const menuTop = menuBox?.y ?? 0;
+    const headerBottom = (headerBox?.y ?? 0) + (headerBox?.height ?? 0);
+    expect(menuTop >= headerBottom || menuTop + (menuBox?.height ?? 0) <= (headerBox?.y ?? 0)).toBe(
+      true,
+    );
+    expect(menuBox?.width).toBeLessThanOrEqual(384);
+    const list = page.getByRole('listbox', { name: 'Chat history' });
+    await expect(list.getByRole('option', { name: 'Add a dark mode toggle' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await expect(
+      list.getByRole('option', { name: 'Plan a weekend in Lisbon' }),
+    ).toHaveAccessibleDescription('22h');
+    const long = list.getByRole('option', { name: /^Compare train and ferry/ });
+    const title = long.locator('.ui-chat__history-title');
+    expect(await title.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
+    await page.keyboard.type('sunday');
+    await expect(list.getByRole('option')).toHaveCount(1);
+    await page.keyboard.press('Enter');
+    await expect(search).toHaveCount(0);
+    await expect(log).toHaveText('history · open lab-preset-assistant-3');
+    await expect(
+      assistant.getByText('The train runs every hour. The last ferry leaves at six.'),
+    ).toBeVisible();
+    await lab.expectAccessible('[data-lab-demo="preset-assistant"]');
+  });
 });

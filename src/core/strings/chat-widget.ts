@@ -1,6 +1,9 @@
 import { english } from '../locales/en/chat-widget.js';
 import { defineStrings } from '../message-format.js';
 
+/** The unit a history menu's age counts in; `now` reads under a minute. */
+export type ChatHistoryAgeUnit = 'now' | 'minute' | 'hour' | 'day' | 'week' | 'month' | 'year';
+
 /** Strings of the `Chat` widget: its search, the reply and edit banners, the queue and sending. */
 export interface ChatWidgetStrings {
   /** Names the button that opens the search within a conversation, and its find box. */
@@ -11,6 +14,10 @@ export interface ChatWidgetStrings {
   chatSettingsCommand: string;
   /** Names the header button that opens the host's list of earlier conversations. */
   chatHistory: string;
+  /** Names and hints the search field of the header's history menu. */
+  chatHistorySearch: string;
+  /** How long ago a conversation in the history menu was active, in whole units: `now`, `3m`, `22h`, `4d`, `4w`, `1mo`, `1y`. */
+  chatHistoryAge: (unit: ChatHistoryAgeUnit, count: number) => string;
   /** Names the header button that starts a new conversation. */
   chatNew: string;
   /** Leads the banner above the composer while the reader writes a reply. */
@@ -53,6 +60,7 @@ export interface ChatWidgetStrings {
 
 /** The module's text, with the message values each text function reads its arguments as. */
 export const chatWidgetStrings = defineStrings<ChatWidgetStrings>(english, {
+  chatHistoryAge: (unit, count) => ({ unit, count }),
   chatQueuedMessages: (count) => ({ count }),
   chatSteerQueued: (position) => ({ position }),
   chatEditQueued: (position) => ({ position }),
