@@ -43,6 +43,8 @@ import { isAwaitingReader } from './chat-reply.js';
 export type ChatPartOptions = Pick<
   ChatPartsProps,
   | 'textFormat'
+  | 'math'
+  | 'renderMath'
   | 'expandsActivity'
   | 'toolRenderers'
   | 'toolGlyphs'

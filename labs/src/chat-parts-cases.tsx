@@ -11,6 +11,7 @@ import {
   ToolRenderers,
 } from './chat-parts-conversation.js';
 import { FailedRun, failedRunParts } from './chat-parts-failure.js';
+import { ChatMathCases, ChatMathPlayground, ChatMathStream } from './chat-parts-math.js';
 import { ActivityExpansion, AnsweredMarks } from './chat-parts-options.js';
 import {
   bookingCall,
@@ -159,6 +160,24 @@ export function ChatPartsCases() {
             </div>
           )}
         />
+      </LabSection>
+      <LabSection
+        title="Math"
+        description="Markdown text reads $…$ as inline math and $$…$$ as a display equation, typeset by the provider's renderMath (KaTeX here). Prices ($5 and $10), code and mention tokens keep their dollars; math that does not typeset shows as written. With math={false} the dollars stay text, and without a renderer the math shows its source."
+      >
+        <ChatMathCases />
+      </LabSection>
+      <LabSection
+        title="Streamed math"
+        description="A reply streamed a word at a time: each span typesets once its closing dollar arrives, and math already typeset stays as the reply grows."
+      >
+        <ChatMathStream />
+      </LabSection>
+      <LabSection
+        title="Math playground"
+        description="Type message text and see it read with math on, beside how it reads with math={false}."
+      >
+        <ChatMathPlayground />
       </LabSection>
       <LabSection
         title="Steps"

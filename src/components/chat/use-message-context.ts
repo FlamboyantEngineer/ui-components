@@ -189,13 +189,16 @@ function usePartOptions(
       onApplyCode: applyCode ? (code, part) => read()?.onApplyCode?.(code, part) : undefined,
     };
   }, [approve, deny, alwaysAllow, answer, dismiss, applyCode, read]);
-  const { textFormat, expandsActivity, questionAnsweredMark, animatedToolGlyphs } = options;
+  const { textFormat, math, renderMath, expandsActivity, questionAnsweredMark } = options;
+  const { animatedToolGlyphs } = options;
   // Compared by what it holds, so a map written inline keeps the messages.
   const glyphs = useShallowStable(options.toolGlyphs ?? noGlyphs);
   const toolGlyphs = options.toolGlyphs && glyphs;
   return useShallowStable({
     ...callbacks,
     textFormat,
+    math,
+    renderMath,
     expandsActivity,
     questionAnsweredMark,
     toolGlyphs,

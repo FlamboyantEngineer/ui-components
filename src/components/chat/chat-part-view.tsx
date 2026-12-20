@@ -1,5 +1,6 @@
 'use client';
 import { type ReactNode, useId } from 'react';
+import type { MathRenderer } from '../../core/math-renderer.js';
 import { readOwn } from '../../utils/read-own.js';
 import { AttachmentList } from '../attachment/attachment.js';
 import { CodeBlock } from '../code-block/code-block.js';
@@ -46,6 +47,8 @@ export interface PartContext extends Pick<
 > {
   messageId: string;
   textFormat: ChatTextFormat;
+  math: boolean;
+  renderMath: MathRenderer | undefined;
   renderNode: MarkdownRenderNode;
   /** The DOM id of a part: its id, prefixed by the message's. */
   toDomId: (id: string) => string;
@@ -191,6 +194,8 @@ export function ChatPartView({ part, context, sourceStart }: PartViewProps<ChatP
         <ChatTextPartView
           part={part}
           format={part.format ?? context.textFormat}
+          math={context.math}
+          renderMath={context.renderMath}
           renderNode={context.renderNode}
           getReference={context.getReference}
         />
