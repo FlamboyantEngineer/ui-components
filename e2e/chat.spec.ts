@@ -1063,14 +1063,16 @@ test.describe('Chat lab: presets', () => {
     await lab.expectAccessible('[data-lab-section="Presets"]');
   });
 
-  test('UIC-CHAT-1.11 UIC-CHAT-5.4 heads the assistant chat with its buttons only, and /settings opens the AI settings', async ({
+  test('UIC-CHAT-1.11 UIC-CHAT-5.4 heads the assistant chat with its title and buttons, without avatars, and /settings opens the AI settings', async ({
     page,
     lab,
   }) => {
     await lab.open('chat');
     const assistant = page.locator('[data-lab-demo="preset-assistant"]');
     const header = assistant.locator('.ui-chat-header');
-    await expect(header.locator('.ui-avatar, .ui-chat-header__title')).toHaveCount(0);
+    // The open chat's title heads it; the assistant preset shows no avatars.
+    await expect(header.locator('.ui-avatar')).toHaveCount(0);
+    await expect(header.locator('.ui-chat-header__title')).toHaveText('Add a dark mode toggle');
     const names = await header
       .locator('.ui-chat-header__actions')
       .getByRole('button')
@@ -1132,6 +1134,9 @@ test.describe('Chat lab: presets', () => {
     await expect(
       assistant.getByText('The train runs every hour. The last ferry leaves at six.'),
     ).toBeVisible();
+    await expect(header.locator('.ui-chat-header__title')).toHaveText(
+      'Compare train and ferry schedules for the return journey on Sunday',
+    );
     await lab.expectAccessible('[data-lab-demo="preset-assistant"]');
   });
 });

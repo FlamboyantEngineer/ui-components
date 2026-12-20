@@ -146,7 +146,7 @@ function AssistantConversation({ chat, recent, header, label }: AssistantConvers
     replier: { id: plannerId, replies: plannerReplies },
   });
   const { modelPicker } = useLabModelChoice();
-  const { id } = chat.conversation;
+  const { id, title } = chat.conversation;
   const { saveMessages } = recent;
   useEffect(() => saveMessages(id, host.messages), [saveMessages, id, host.messages]);
   return (
@@ -155,6 +155,7 @@ function AssistantConversation({ chat, recent, header, label }: AssistantConvers
       {...header.header}
       preset="assistant"
       aria-label={label}
+      title={title}
       participants={assistantPeople}
       currentUserId={readerId}
       conversationId={id}
