@@ -42,6 +42,7 @@ import {
 } from './composer-commands.js';
 import { type MessageComposerRange, readTextSelection } from './composer-edits.js';
 import { type PlainField, takeFieldSelection } from './composer-field.js';
+import { addImages } from './composer-images.js';
 import type { PillAttributes } from './composer-schema.js';
 import type { RichComposerEditorProps, RichEditorHandle } from './rich-editor.js';
 import type { MessageComposerMention } from './rich-message-composer.js';
@@ -80,6 +81,9 @@ function useEditorHandle(handleRef: RefObject<RichEditorHandle | null>) {
   const addPills = useEditorEventCallback((view, pills: readonly PillAttributes[]) =>
     insertPillsAtCaret(view, pills),
   );
+  const placeImages = useEditorEventCallback(
+    (view, pills: readonly PillAttributes[], pos?: number) => addImages(view, pills, pos),
+  );
   const focus = useEditorEventCallback((view) => view.focus());
   // oxlint-disable-next-line quality/no-unknown-returns -- withView hands back whatever the host's callback returns, as RichEditorHandle names it
   const withView = useEditorEventCallback((view, run: (view: EditorView) => unknown) => run(view));
@@ -88,6 +92,7 @@ function useEditorHandle(handleRef: RefObject<RichEditorHandle | null>) {
       insertText,
       insertPill,
       addPills,
+      addImages: placeImages,
       focus,
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- withView runs its callback with this editor's view, which the handle type names
       withView: withView as RichEditorHandle['withView'],
@@ -95,7 +100,7 @@ function useEditorHandle(handleRef: RefObject<RichEditorHandle | null>) {
     return () => {
       handleRef.current = null;
     };
-  }, [handleRef, insertText, insertPill, addPills, focus, withView]);
+  }, [handleRef, insertText, insertPill, addPills, placeImages, focus, withView]);
 }
 
 /**

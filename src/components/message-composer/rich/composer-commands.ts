@@ -55,7 +55,7 @@ export function findAdjacentPill(state: EditorState, side: -1 | 1) {
   const { selection } = state;
   if (!selection.empty) return null;
   const node = side < 0 ? selection.$from.nodeBefore : selection.$from.nodeAfter;
-  if (node?.type.name !== 'pill') return null;
+  if (node?.type.name !== 'pill' && node?.type.name !== 'image') return null;
   const from = side < 0 ? selection.from - node.nodeSize : selection.from;
   return { from, to: from + node.nodeSize, label: readPillAttributes(node).label };
 }

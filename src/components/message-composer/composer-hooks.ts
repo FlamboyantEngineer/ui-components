@@ -8,6 +8,7 @@ export const composerHooks = createHooks('message-composer', [
   'placeholder',
   'pill',
   'pill-icon',
+  'image',
   'code-block',
   'footer',
   'start',

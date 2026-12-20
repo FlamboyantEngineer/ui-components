@@ -10,7 +10,7 @@ import { commentThreadHooks as hooks } from './comment-thread-hooks.js';
 
 type ThreadComposerProps = Pick<
   CommentThreadProps,
-  'composer' | 'composerVisibility' | 'reply' | 'mentions' | 'isSelected'
+  'composer' | 'composerVisibility' | 'reply' | 'mentions' | 'images' | 'isSelected'
 > & {
   isFirst: boolean;
   canReply: boolean;
@@ -21,7 +21,7 @@ const DefaultComposer = memo(function DefaultComposer({
   visibility: _visibility,
   isFirst,
   ...options
-}: CommentThreadReplyOptions & Pick<ThreadComposerProps, 'isFirst' | 'mentions'>) {
+}: CommentThreadReplyOptions & Pick<ThreadComposerProps, 'isFirst' | 'mentions' | 'images'>) {
   const strings = useText(contentStrings);
   return (
     <CommentComposer
@@ -55,7 +55,12 @@ export function ThreadComposer(props: ThreadComposerProps) {
   }
   return (
     <div {...slot}>
-      <DefaultComposer {...reply} isFirst={props.isFirst} mentions={props.mentions} />
+      <DefaultComposer
+        {...reply}
+        isFirst={props.isFirst}
+        mentions={props.mentions}
+        images={props.images}
+      />
     </div>
   );
 }

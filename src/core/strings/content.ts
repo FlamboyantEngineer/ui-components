@@ -173,6 +173,32 @@ export interface ContentStrings {
   /** The title and message of the confirmation before a comment is deleted. */
   deleteComment: string;
   deleteCommentMessage: string;
+  /** Opens the file chooser, or a menu of ways, that adds images to a comment. */
+  addImage: string;
+  /** Uploads an image file from the reader's device. */
+  uploadImage: string;
+  /** Opens the host's picker of the images it stores. */
+  chooseImage: string;
+  /** Names the menu of one image in a comment draft. */
+  imageOptions: string;
+  /** Heads the image sizes in that menu. */
+  imageSizeTitle: string;
+  /** One of the sizes an image alone on its line takes. */
+  imageSize: (size: 'small' | 'medium' | 'full') => string;
+  /** Opens the editor of an image's description. */
+  editImageDescription: string;
+  /** Names the text alternative an image carries. */
+  imageDescription: string;
+  removeImage: string;
+  /** Names the progress of an image being stored. */
+  imageUploading: string;
+  imageUploadFailed: string;
+  /** Stands for an image whose source the host does not keep, when it has no description. */
+  imageMissing: string;
+  /** Says files a comment draft could not take as images. */
+  imagesRefused: (count: number) => string;
+  /** Names the button that opens an image of a comment in the viewer. */
+  viewImage: (description: string) => string;
   /** Default name of a row of reactions. */
   reactions: string;
   /** Opens the emoji picker that adds a reaction. */
@@ -213,6 +239,12 @@ export const contentStrings = defineStrings<ContentStrings>(english, {
   saveStatus: (phase) => ({ phase }),
   showMoreReplies: (count) => ({ count }),
   mentionGroupCount: (count) => ({ count }),
+  imageSize: (size) => ({ size }),
+  imagesRefused: (count) => ({ count }),
+  viewImage: (description) => ({
+    description,
+    hasDescription: description === '' ? 'false' : 'true',
+  }),
   reactionSummary: (count, labels, own) => ({
     count,
     labels: { items: labels, type: 'unit' },

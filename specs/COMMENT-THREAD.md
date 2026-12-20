@@ -269,6 +269,15 @@ Verification: `src/components/comment-thread/comment-text.test.tsx`, `src/compon
 Implementation: `src/components/comment-thread/formatted/index.ts`, `src/components/comment-thread/formatted/comment-thread-reply.tsx`, `src/components/comment-thread/comment-text.tsx`
 Verification: `src/components/comment-thread/formatted/comment-thread-reply.test.tsx`, `e2e/comment-thread.spec.ts`, `test/package-bundle.test.ts`
 
+### UIC-COMMENT-THREAD-3.6 - Images
+
+With `images` (from `createCommentImages`, or any object with its `resolve`), `CommentText` shall show each image token of the text (UIC-COMMENT-COMPOSER-3.1) in every format, outside code spans, code blocks and escapes, as a `ui-comment-text__image`: the picture `resolve` gives its source, without a referrer and loading lazily (`ui-comment-text__image-picture`), in a ghost `Button` (`ui-comment-text__image-button`) named by `viewImage` with its alt text that opens a [Media Viewer](MEDIA-VIEWER.md) on it, paging through the comment's other pictures; inside a link or a task label, where controls do not nest, the picture alone, named by its alt text. A source `resolve` answers nothing for shows its alt text, else `imageMissing`, with `data-missing`, and loads nothing. The images of a line holding only images and spaces gather in one `ui-comment-text__images` row, which publishes their `data-count` and replaces the line, its spaces and the line breaks around it; each publishes `data-placement="block"` and its `data-size` when it has one. An image inside a sentence publishes `data-placement="inline"` and no size, and sits at the text's height. Without `images`, tokens read as written in plain text and as their alt text in Markdown, as before.
+
+`CommentThread` and `CommentThreadReply` take `images` too: the thread's default composer and each comment's default editor take images (UIC-COMMENT-COMPOSER-3.2), and the body of a comment without `children` shows its images, as the formatted reply's `CommentText` does (UIC-COMMENT-THREAD-3.5). A reply's own `images` wins over the thread's.
+
+Implementation: `src/components/comment-thread/comment-text-images.tsx`, `src/components/comment-thread/comment-text-tokens.ts`, `src/components/comment-thread/comment-text-markdown.tsx`, `src/components/comment-thread/plain-comment-text.tsx`, `src/components/comment-thread/comment-thread.tsx`, `src/components/comment-thread/comment-thread-reply.tsx`, `src/components/comment-thread/comment-reply-body.tsx`, `labs/reference/comment-thread.css`
+Verification: `src/components/comment-thread/comment-text-images.test.tsx`, `e2e/comment-thread-images.spec.ts`
+
 ## Hooks
 
 | Hook                                 | Kind      | Values                                 | Description                                                                                                                           |
@@ -320,4 +329,12 @@ Verification: `src/components/comment-thread/formatted/comment-thread-reply.test
 | `ui-comment-text`                    | root      |                                        | A comment's text with its mentions (`<span>`, or `<div>` for block Markdown).                                                         |
 | `data-format`                        | attribute | `plain`, `markdown-inline`, `markdown` | How the comment's text reads (on `ui-comment-text`).                                                                                  |
 | `ui-comment-text__mention`           | slot      |                                        | A mention's chip, showing the person's name.                                                                                          |
+| `ui-comment-text__images`            | slot      |                                        | A line of images only: one image or a row.                                                                                            |
+| `ui-comment-text__image`             | slot      |                                        | One image, or its alt text when its source is not the host's.                                                                         |
+| `ui-comment-text__image-picture`     | slot      |                                        | The image's picture (`<img>`).                                                                                                        |
+| `ui-comment-text__image-button`      | slot      |                                        | The button that opens the image in the viewer (also `ui-button`).                                                                     |
+| `data-count`                         | attribute |                                        | On `ui-comment-text__images`: how many images the line holds.                                                                         |
+| `data-placement`                     | attribute | `block`, `inline`                      | On an image: on a line of images only, or inside text.                                                                                |
+| `data-size`                          | attribute | `small`, `medium`, `full`              | On an image on a line of images only: its size word.                                                                                  |
+| `data-missing`                       | state     | `true`                                 | On an image: the host does not keep its source.                                                                                       |
 | `data-kind`                          | attribute |                                        | On a mention chip: what it names (`person`, `group`, `assistant` or a host kind); on an activity row: `pending`, `typing` or `error`. |

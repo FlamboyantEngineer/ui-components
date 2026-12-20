@@ -21,7 +21,11 @@ import { replaceShownMessage } from './composer-edits.js';
 import { createFieldPlugin, type PlainField } from './composer-field.js';
 import { parseComposerMessage, serializeComposerDocument } from './composer-markdown.js';
 import { createPendingPastePlugin, pasteThroughHost } from './composer-paste.js';
-import { composerNodeViews, ComposerPillContext } from './composer-pill.js';
+import {
+  composerNodeViews,
+  ComposerPillContext,
+  type ComposerPillOptions,
+} from './composer-pill.js';
 import { composerSchema, type PillAttributes } from './composer-schema.js';
 import { RichComposerContent } from './rich-content.js';
 import type { RichMessageComposerProps } from './rich-message-composer.js';
@@ -32,6 +36,8 @@ export interface RichEditorHandle {
   insertPill: (pill: PillAttributes) => void;
   /** Adds pills at the caret, or after the selection, as one undo step of its own. */
   addPills: (pills: readonly PillAttributes[]) => void;
+  /** Adds images on a line of their own at the caret, or at a place in the text (`pos`). */
+  addImages: (pills: readonly PillAttributes[], pos?: number) => void;
   focus: () => void;
   /** Reads or edits through the mounted editor's view. */
   withView: <T>(run: (view: EditorView) => T) => T;
@@ -48,6 +54,8 @@ export interface RichComposerEditorProps {
   handleRef: RefObject<RichEditorHandle | null>;
   /** Focuses the editable once its view exists, which can be after the host's mount effects. */
   autoFocus?: boolean | undefined;
+  /** Draws the images written in the text. */
+  renderImage?: ComposerPillOptions['renderImage'];
 }
 
 const placeholderClass = hooks.slotClass('placeholder');
@@ -134,7 +142,7 @@ function usePasteHandlers(
 
 /** The rich composer's ProseMirror editor, in step with the composer's message. */
 export function RichComposerEditor(editor: RichComposerEditorProps) {
-  const { props, state } = editor;
+  const { props, state, renderImage } = editor;
   const isEditable = !props.isDisabled;
   const synced = useComposerEditorState(state, editor.field);
   const paste = usePasteHandlers(props, state);
@@ -145,8 +153,8 @@ export function RichComposerEditor(editor: RichComposerEditorProps) {
     [placeholder],
   );
   const pills = useMemo(
-    () => ({ getReference: props.getReference, isEditable, triggers: props.triggers }),
-    [props.getReference, isEditable, props.triggers],
+    () => ({ getReference: props.getReference, isEditable, triggers: props.triggers, renderImage }),
+    [props.getReference, isEditable, props.triggers, renderImage],
   );
   return (
     <ComposerPillContext value={pills}>

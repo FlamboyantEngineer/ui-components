@@ -65,3 +65,134 @@
 .ui-comment-composer textarea.ui-comment-composer__field::placeholder {
   color: var(--ref-muted);
 }
+
+/*
+ * Images in the draft (`images`). The add image button sits first in the actions row, apart from
+ * Cancel and the submit button at the end.
+ */
+.ui-comment-composer__add-image {
+  flex: none;
+  margin-inline-end: auto;
+}
+
+/* An image in the text: a framed picture with its menu over its corner. */
+.ui-message-composer__image {
+  display: inline;
+}
+
+.ui-comment-composer__image {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: text-bottom;
+  border-radius: var(--ref-radius-sm);
+  white-space: normal;
+}
+
+.ui-comment-composer__image-picture {
+  display: block;
+  max-width: 100%;
+  border: 1px solid var(--ref-border);
+  border-radius: var(--ref-radius-sm);
+  background: var(--ref-canvas);
+  object-fit: contain;
+}
+
+/* Inside a sentence the picture keeps to the line's height. */
+.ui-comment-composer__image[data-placement='inline'] .ui-comment-composer__image-picture {
+  height: 1.25rem;
+  width: auto;
+}
+
+/* On a line of images only: as wide as its size, a row's images side by side. */
+.ui-comment-composer__image[data-placement='block'] {
+  margin: 4px 6px 4px 0;
+}
+
+.ui-comment-composer__image[data-placement='block'] .ui-comment-composer__image-picture {
+  max-height: 160px;
+}
+
+.ui-comment-composer__image[data-size='small'] {
+  width: min(100%, 96px);
+}
+
+.ui-comment-composer__image[data-size='medium'] {
+  width: min(100%, calc(50% - 6px));
+}
+
+.ui-comment-composer__image[data-size='full'] {
+  width: 100%;
+}
+
+.ui-comment-composer__image[data-size] .ui-comment-composer__image-picture {
+  width: 100%;
+  height: auto;
+}
+
+.ui-comment-composer__image[data-selected] .ui-comment-composer__image-picture {
+  outline: 2px solid var(--ref-accent);
+  outline-offset: 1px;
+}
+
+.ui-comment-composer__image[data-status='uploading'] {
+  min-width: 96px;
+}
+
+.ui-comment-composer__image[data-status='uploading'] .ui-comment-composer__image-picture {
+  opacity: 0.6;
+}
+
+.ui-comment-composer__image-missing {
+  display: inline-block;
+  padding: 0 6px;
+  border: 1px dashed var(--ref-border);
+  border-radius: var(--ref-radius-sm);
+  color: var(--ref-muted);
+}
+
+.ui-comment-composer__image-progress {
+  position: absolute;
+  inset: auto 6px 6px;
+}
+
+.ui-comment-composer__image-error {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--ref-font-size-sm);
+}
+
+/* The menu shows over the picture's corner while the pointer or focus is on the image. */
+.ui-comment-composer__image-menu {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  background: var(--ref-surface);
+  opacity: 0;
+}
+
+.ui-comment-composer__image:is(:hover, :focus-within, [data-selected])
+  .ui-comment-composer__image-menu,
+.ui-comment-composer__image-menu[aria-expanded='true'] {
+  opacity: 1;
+}
+
+/* An image inside a sentence is too small to hold its menu: it opens below it. */
+.ui-comment-composer__image[data-placement='inline'] .ui-comment-composer__image-menu {
+  top: 100%;
+  right: auto;
+  left: 0;
+  z-index: 1;
+}
+
+.ui-comment-composer__image-description form {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  width: 260px;
+}
+
+.ui-comment-composer__image-description .ui-text-field {
+  flex: 1 0 100%;
+}

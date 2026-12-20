@@ -6,6 +6,7 @@ import { ReactionBar, type ReactionEntry } from '../../src/components/reaction-b
 import { Switch } from '../../src/components/switch/switch.js';
 import { LinkGlyph } from '../../src/core/glyphs.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
+import { CommentThreadImageCases } from './comment-image-cases.js';
 import { ActivityThread, HighlightThread } from './comment-thread-activity-cases.js';
 import { CollapsibleThreads } from './comment-thread-collapse-cases.js';
 import { CommentThreadHeaderCases } from './comment-thread-header-cases.js';
@@ -386,6 +387,7 @@ mountLab(
     >
       <BlockMarkdownThread />
     </LabSection>
+    <CommentThreadImageCases />
     <LabSection
       title="Frozen clock"
       description="Comments read against a fixed clock, with dates after seven days or after one."

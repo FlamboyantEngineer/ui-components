@@ -61,6 +61,7 @@ const CLIENT_HELPERS = new Set([
   'confirm',
   'createCitationOverride',
   'createCodeBlockOverride',
+  'createCommentImages',
   'createCommentMentions',
   'createMenuController',
   'createToastQueue',
