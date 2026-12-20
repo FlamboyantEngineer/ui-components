@@ -1,6 +1,7 @@
 'use client';
 
 import { type ReactNode, useEffect, useState } from 'react';
+import type { MathRenderer } from '../../core/math-renderer.js';
 import { useGeneration } from '../../utils/use-generation.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { renderMathMarkup } from './math-markup.js';
@@ -8,18 +9,7 @@ import { renderMathMarkup } from './math-markup.js';
 /** Inline math sits in a line of text; display math stands on its own line. */
 export type MathDisplay = 'inline' | 'display';
 
-export interface MathRenderOptions {
-  displayMode: boolean;
-}
-
-/** A renderer's answer: MathML markup, or why the source does not typeset. */
-export type MathRender = { ok: true; mathml: string } | { ok: false; message: string };
-
-/** Typesets LaTeX source to MathML. The library renders the markup through its allow-list. */
-export type MathRenderer = (
-  source: string,
-  options: MathRenderOptions,
-) => MathRender | Promise<MathRender>;
+export type { MathRender, MathRenderer, MathRenderOptions } from '../../core/math-renderer.js';
 
 /** Where a preview stands: nothing to show, typesetting, typeset, or refused. */
 export type MathPreviewStatus = 'empty' | 'pending' | 'ready' | 'invalid';

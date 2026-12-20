@@ -179,6 +179,15 @@ A server render and the hydration of its markup shall never read the clock or th
 Implementation: `src/core/clock.ts`
 Verification: `src/core/clock.test.tsx`, `src/core/clock-hydration.test.tsx`
 
+## UIC-PROVIDER-9 - Math
+
+### UIC-PROVIDER-9.1 - Math renderer
+
+`UiProvider`'s `renderMath` shall supply a `MathRenderer` (LaTeX to MathML, [UIC-MATH-PREVIEW-1.4](MATH-PREVIEW.md#uic-math-preview-14---safe-rendering)) to the components below it that show math without a renderer of their own: Markdown comments ([UIC-COMMENT-THREAD-3.7](COMMENT-THREAD.md#uic-comment-thread-37---math)), `MathPreview` and `MathField`. A component's own renderer wins over it, and a nested provider without `renderMath` inherits the outer one. `useMathRenderer()` returns it, or `undefined` outside every provider that sets one. The types live in the core entry, so setting a renderer imports neither KaTeX nor the math components. It is compared by identity.
+
+Implementation: `src/core/math-renderer.ts`, `src/core/provider.tsx`, `src/components/math-preview/math-preview.tsx`, `src/components/math-preview/math-field.tsx`
+Verification: `src/core/provider-math.test.tsx`
+
 ## Hooks
 
 | Hook         | Kind      | Values | Description                                                                                       |

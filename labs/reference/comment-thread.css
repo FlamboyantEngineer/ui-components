@@ -250,6 +250,17 @@
   box-decoration-break: clone;
 }
 
+/* Math in a comment: a display equation stands on its own line and scrolls inside the card when
+   wide; math that does not typeset keeps its source on the line, wrapping anywhere. */
+.ui-comment-text__math[data-display='display'] {
+  display: block;
+  margin-block: 4px;
+}
+
+.ui-comment-text__math-source {
+  overflow-wrap: anywhere;
+}
+
 /*
  * A comment's images: a line of images only is a row, each image at its size (small, medium or
  * full width) or an equal share of the row; an image inside a sentence keeps to the line's height.

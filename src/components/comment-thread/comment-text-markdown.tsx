@@ -1,6 +1,7 @@
 'use client';
 
 import { createElement, type ReactNode, useMemo, useRef } from 'react';
+import { useMathRenderer } from '../../core/provider.js';
 import { isSafeUrl } from '../../utils/safe-url.js';
 import { useScrollOverflow } from '../../utils/use-scroll-overflow.js';
 import { Link } from '../link/link.js';
@@ -9,6 +10,7 @@ import { markdownHooks } from '../markdown/markdown-hooks.js';
 import { parseMarkdownInlines } from '../markdown/markdown-inlines.js';
 import type { MarkdownRenderNode } from '../markdown/markdown-place.js';
 import { parseMarkdownBlocks } from '../markdown/parse-markdown.js';
+import { CommentMath } from './comment-math-text.js';
 import type { CommentTextProps } from './comment-text.js';
 import { commentTextHooks as hooks } from './comment-text-hooks.js';
 import { CommentGalleryScope, CommentImage, renderCommentParts } from './comment-text-images.js';
@@ -42,20 +44,24 @@ function createCommentRenderNode(
     format,
     renderCard,
     images,
-  }: Pick<MarkdownCommentTextProps, 'format' | 'renderCard' | 'images'>,
+    renderMath,
+  }: Pick<MarkdownCommentTextProps, 'format' | 'renderCard' | 'images' | 'renderMath'>,
 ): MarkdownRenderNode {
   return (node, children, { isInteractive }) => {
     switch (node.type) {
       case 'text':
         return renderCommentParts(read(node.text), {
           text: (text) => text,
-          mention: (segment, key) => (
-            <MentionChip
-              key={key}
-              segment={segment}
-              renderCard={isInteractive ? undefined : renderCard}
-            />
-          ),
+          mention: (segment, key) =>
+            segment.kind === 'math' ? (
+              <CommentMath key={key} atom={segment} renderer={renderMath} />
+            ) : (
+              <MentionChip
+                key={key}
+                segment={segment}
+                renderCard={isInteractive ? undefined : renderCard}
+              />
+            ),
           image: (image, placement) =>
             images ? (
               <CommentImage
@@ -112,26 +118,35 @@ export function MarkdownCommentText({
   parse,
   renderCard,
   images,
+  math = true,
+  renderMath: renderMathProp,
   className,
   ...rest
 }: MarkdownCommentTextProps) {
+  const providerRenderMath = useMathRenderer();
+  const renderMath = renderMathProp ?? providerRenderMath;
   const readsImages = images !== undefined;
   const parsed = useMemo(() => {
-    const tokens = tokenizeComment(text, parse, readsImages);
+    const tokens = tokenizeComment(text, parse, { readsImages, readsMath: math });
     if (format === 'markdown-inline') {
       return { tokens, inlines: parseMarkdownInlines(tokens.source, new Map(), tokens) };
     }
     const children = parseMarkdownBlocks(tokens.source, [], tokens).blocks;
     return { tokens, document: { type: 'document', children } as const };
-  }, [format, parse, text, readsImages]);
+  }, [format, parse, text, readsImages, math]);
   const content = useMemo((): ReactNode => {
-    const renderNode = createCommentRenderNode(parsed.tokens, { format, renderCard, images });
+    const renderNode = createCommentRenderNode(parsed.tokens, {
+      format,
+      renderCard,
+      images,
+      renderMath,
+    });
     return parsed.inlines ? (
       renderMarkdownInlines(parsed.inlines, renderNode)
     ) : (
       <Markdown source={parsed.document} renderNode={renderNode} />
     );
-  }, [format, parsed, renderCard, images]);
+  }, [format, parsed, renderCard, images, renderMath]);
   const root = createElement(
     format === 'markdown' ? 'div' : 'span',
     { ...rest, ...hooks.root({ className, data: { format } }) },
