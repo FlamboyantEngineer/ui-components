@@ -317,6 +317,13 @@ Verification: `src/components/message-composer/rich/composer-triggers.test.tsx`,
 Implementation: `src/components/message-composer/rich/rich-message-composer.tsx`, `src/components/message-composer/rich/rich-content.tsx`
 Verification: `src/components/message-composer/rich/rich-message-field.test.tsx`, `e2e/comment-composer.spec.ts`
 
+### UIC-MESSAGE-COMPOSER-4.15 - Images in the field
+
+A token of kind `image` shall stand for an image written in the text, its `id` the image's source and its `label` its alt text, its raw text kept as written. `RichMessageField` draws it as an atomic inline node (`ui-message-composer__image`) that the reader can select and drag, through the `renderImage` its host component gives, else as its raw text. The drawing gets the image's token, whether it stands on a line of images and spaces only, whether the editor selects it, and ways to write it again or remove it, each one undo step; the editor engine stays inside this mode (UIC-RICH-TEXT-EDITOR-1.2). The editor handle's `addImages` puts images on a line of their own at the caret, or at a place in the text where a drop let go; Backspace and Delete remove it whole as they remove a pill. Presses and keys on the drawing's own buttons and fields are theirs. Pasted and dropped files go to the field's host component when it takes them, before text. Only the comment composer makes image tokens today ([UIC-COMMENT-COMPOSER-3](COMMENT-COMPOSER.md#uic-comment-composer-3---images)).
+
+Implementation: `src/components/message-composer/rich/composer-schema.ts`, `src/components/message-composer/rich/composer-pill.tsx`, `src/components/message-composer/rich/composer-images.ts`, `src/components/message-composer/rich/rich-content.tsx`, `src/components/message-composer/rich/composer-field.ts`, `src/components/message-composer/rich/composer-markdown.ts`, `src/components/message-composer/composer-message.ts`
+Verification: `src/components/comment-composer/rich/comment-composer-images.test.tsx`
+
 ## UIC-MESSAGE-COMPOSER-5 - Menu
 
 ### UIC-MESSAGE-COMPOSER-5.1 - Menu button
@@ -499,6 +506,7 @@ Verification: `src/components/message-composer/message-reference-link.test.tsx`,
 | `ui-message-composer__placeholder`  | slot      |                                              | Rich: the empty text box's first line, which shows the placeholder.   |
 | `ui-message-composer__pill`         | slot      |                                              | Rich: a mention, command, record reference or host token in the text. |
 | `ui-message-composer__pill-icon`    | slot      |                                              | Rich: a host token's icon, before its label (also `ui-icon`).         |
+| `ui-message-composer__image`        | slot      |                                              | Rich field: an image in the text, as the host draws it.               |
 | `ui-message-composer__code-block`   | slot      |                                              | Rich: a code block (`pre`).                                           |
 | `ui-message-composer__footer`       | slot      |                                              | The row of controls below the text.                                   |
 | `ui-message-composer__start`        | slot      |                                              | The controls at the start of the row.                                 |

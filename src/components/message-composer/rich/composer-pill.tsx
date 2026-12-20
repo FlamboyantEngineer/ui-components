@@ -8,9 +8,9 @@ import {
   useEditorEventCallback,
   useStopEvent,
 } from '@handlewithcare/react-prosemirror';
-import { createContext, useContext, useMemo, useRef } from 'react';
+import { createContext, type ReactNode, useContext, useMemo, useRef } from 'react';
 import { mergeClassNames } from '../../../core/hooks.js';
-import { nodeOf } from '../../../utils/is-element.js';
+import { isElement, nodeOf } from '../../../utils/is-element.js';
 import { mergeRefs } from '../../../utils/merge-props.js';
 import { Icon, toIconProps } from '../../icon/icon.js';
 import { composerHooks as hooks } from '../composer-hooks.js';
@@ -25,14 +25,17 @@ import {
   readPillAttributes,
   toPillToken,
 } from './composer-schema.js';
+import { type ComposerImageView, useComposerImageView } from './composer-images.js';
 import type { MessageComposerTrigger } from './composer-triggers.js';
 
 /** What the editor's pills draw with. */
-interface ComposerPillOptions {
+export interface ComposerPillOptions {
   getReference: MessageReferenceResolver | undefined;
   isEditable: boolean;
   /** The host's triggers, whose `getIcon` draws their tokens' icons. */
   triggers?: readonly MessageComposerTrigger[] | undefined;
+  /** Draws an image written in the text; without it the image shows its raw text. */
+  renderImage?: ((image: ComposerImageView) => ReactNode) | undefined;
 }
 
 export const ComposerPillContext = createContext<ComposerPillOptions>({
@@ -109,5 +112,34 @@ function ComposerPill({ nodeProps, ref, className, ...props }: NodeViewComponent
   );
 }
 
+/**
+ * An image written in the text, as the host draws it: atomic and selectable, its events left to
+ * the drawing's own controls, such as its menu button.
+ */
+function ComposerImage({ nodeProps, ref, className, ...props }: NodeViewComponentProps) {
+  const { renderImage } = useContext(ComposerPillContext);
+  const image = useComposerImageView(nodeProps);
+  const element = useRef<HTMLSpanElement | null>(null);
+  useStopEvent((_view, event) => {
+    const target = nodeOf(event.target);
+    if (!target || !element.current?.contains(target)) return false;
+    // Presses and keys on the image's own buttons are theirs; the image itself stays draggable.
+    return isElement(target) && target.closest('button, [role="menu"], input') !== null;
+  });
+  const refs = useMemo(() => mergeRefs(element, ref), [ref]);
+  const hookProps = hooks.slot('image');
+  return (
+    <span
+      {...props}
+      {...hookProps}
+      className={mergeClassNames(hookProps.className, className)}
+      ref={refs}
+      contentEditable={false}
+    >
+      {renderImage ? renderImage(image) : getPillText(nodeProps.node)}
+    </span>
+  );
+}
+
 /** The editor's node views. */
-export const composerNodeViews = { pill: ComposerPill };
+export const composerNodeViews = { pill: ComposerPill, image: ComposerImage };

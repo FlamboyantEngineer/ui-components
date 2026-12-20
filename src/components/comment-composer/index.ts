@@ -1,6 +1,16 @@
 export type { CommentComposerProps } from './comment-composer.js';
 export { CommentComposer } from './comment-composer.js';
 export type {
+  CommentImageData,
+  CommentImageOptions,
+  CommentImages,
+  CommentImageSegment,
+  CommentImageSize,
+  CommentImageUpload,
+  CommentImageUploadOptions,
+} from './comment-images.js';
+export { parseCommentImages, serializeCommentImage } from './comment-images.js';
+export type {
   CommentMentionFieldProps,
   CommentMentionOptions,
   CommentMentions,

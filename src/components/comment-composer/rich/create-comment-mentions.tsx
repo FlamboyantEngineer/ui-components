@@ -23,7 +23,9 @@ export function createCommentMentions(options: CommentMentionOptions): CommentMe
     parse: options.parse ?? parseMentions,
     resolvePaste: options.resolvePaste,
     getListBoundary: options.getListBoundary,
-    renderField: (field) => <CommentMentionField field={field} mentions={mentions} />,
+    renderField: (field) => (
+      <CommentMentionField field={field} mentions={mentions} images={field.images} />
+    ),
   };
   return mentions;
 }

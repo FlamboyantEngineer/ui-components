@@ -22,6 +22,7 @@ const FormattedReply = memo(function FormattedReply({
 }: CommentThreadReplyProps) {
   const thread = useContext(CommentThreadContext);
   const mentions = reply.mentions ?? thread.mentions;
+  const images = reply.images ?? thread.images;
   return (
     <Reply {...reply}>
       {reply.children ?? (
@@ -30,6 +31,7 @@ const FormattedReply = memo(function FormattedReply({
           format={format}
           parse={mentions?.parse}
           renderCard={renderMentionCard}
+          images={images}
         />
       )}
     </Reply>

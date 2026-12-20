@@ -10,6 +10,7 @@ import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import type { AvatarIdentity } from '../avatar/avatar.js';
 import type { CommentComposerProps } from '../comment-composer/comment-composer.js';
+import type { CommentImages } from '../comment-composer/comment-images.js';
 import type { CommentMentions } from '../comment-composer/comment-mentions.js';
 import { InlineError } from '../inline-error/inline-error.js';
 import type { MenuEntry } from '../menu/menu.js';
@@ -134,6 +135,11 @@ interface CommentThreadBaseProps extends BaseProps, AriaLabellingProps, RefProps
    * the mentions of a comment without `children` as chips. From `createCommentMentions`.
    */
   mentions?: CommentMentions | undefined;
+  /**
+   * Lets the default composer and each comment's default editor take pasted, dropped and chosen
+   * images, and shows the images a comment without `children` names. From `createCommentImages`.
+   */
+  images?: CommentImages | undefined;
   /** A failure to report under the comments, such as a reply that could not be posted. */
   error?: ReactNode;
   /**
@@ -157,7 +163,7 @@ export function CommentThread(props: CommentThreadProps) {
 function Thread(props: CommentThreadProps) {
   const { ref, children, mentions, isReadOnly = false, isSelected = false, firstInMenu } = props;
   const strings = useText(commonStrings, contentStrings);
-  const threadContext = useThreadContext(isReadOnly, mentions, props.confirmsDelete);
+  const threadContext = useThreadContext({ ...props, isReadOnly });
   const { resolved, isPending, failed, toggle } = useResolvedState(props);
   const firstMenu = useFirstCommentMenuStore(firstInMenu);
   const comments = useMemo(() => collectComments(children), [children]);
@@ -224,6 +230,7 @@ function Thread(props: CommentThreadProps) {
             composerVisibility={props.composerVisibility}
             isSelected={isSelected}
             mentions={mentions}
+            images={props.images}
             isFirst={comments.length === 0}
             isCollapsed={collapsed}
             canReply={!isReadOnly && !resolved}

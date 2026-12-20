@@ -3,26 +3,32 @@
 // The comment composer's text box with mentions, on the rich composer's editor and its trigger
 // completions (specs/COMMENT-COMPOSER.md, UIC-COMMENT-COMPOSER-2).
 
-import { useContext, useMemo } from 'react';
+import { useCallback, useContext, useLayoutEffect, useMemo, useRef } from 'react';
 import { useText } from '../../../core/provider.js';
 import type { TextOfModules } from '../../../core/strings.js';
 import { commonStrings, contentStrings } from '../../../core/strings/index.js';
 import { Avatar } from '../../avatar/avatar.js';
 import type { MessageComposerMessage } from '../../message-composer/composer-message.js';
+import type { RichEditorHandle } from '../../message-composer/rich/rich-editor.js';
 import {
   type MessageComposerTrigger,
   RichMessageField,
 } from '../../message-composer/rich/rich-message-composer.js';
+import { attachPastedFiles } from '../../message-composer/use-file-drop.js';
+import { type CommentImages, type CommentSegment, splitCommentImages } from '../comment-images.js';
 import {
   canMentionAt,
   type CommentMentionFieldProps,
   type CommentMentions,
-  type CommentTextSegment,
+  type ImageInsert,
   type MentionCandidate,
   parseMentions,
   toMentionKey,
 } from '../comment-mentions.js';
 import { StandInContext } from '../deferred-mentions.js';
+import type { ComposerImageView } from '../../message-composer/rich/composer-images.js';
+import { CommentImageEdit } from './comment-image-edit.js';
+import { sortImageFiles, toPills } from './comment-image-insert.js';
 
 /** The trigger id the mention tokens carry in the editor. */
 const mentionTrigger = 'mention';
@@ -73,15 +79,26 @@ function toMentionTrigger(
   };
 }
 
-/** The draft as the editor holds it: its text, with each mention a token over its raw text. */
-function toMessage(text: string, segments: readonly CommentTextSegment[]): MessageComposerMessage {
+/**
+ * The draft as the editor holds it: its text, with each mention and image a token over its raw
+ * text.
+ */
+function toMessage(text: string, segments: readonly CommentSegment[]): MessageComposerMessage {
   const message: MessageComposerMessage = { text, tokens: [] };
   let at = 0;
   for (const segment of segments) {
     const start = text.indexOf(segment.text, at);
     if (start < 0) break;
     at = start + segment.text.length;
-    if (segment.kind === 'mention') {
+    if (segment.kind === 'image') {
+      message.tokens.push({
+        start,
+        end: at,
+        kind: 'image',
+        id: segment.source,
+        label: segment.alt,
+      });
+    } else if (segment.kind === 'mention') {
       message.tokens.push({
         start,
         end: at,
@@ -95,29 +112,111 @@ function toMessage(text: string, segments: readonly CommentTextSegment[]): Messa
   return message;
 }
 
+/** The draft's runs: its mentions when it takes them, and its images when it takes them. */
+function readSegments(
+  text: string,
+  mentions: CommentMentions | undefined,
+  images: CommentImages | undefined,
+): CommentSegment[] {
+  const segments = mentions ? mentions.parse(text) : [{ kind: 'text' as const, text }];
+  return images ? splitCommentImages(segments) : [...segments];
+}
+
 /** A local edit and the subsequent controlled render share one parse of the same draft. */
-function createReader(parse: CommentMentions['parse']) {
+function createReader(mentions: CommentMentions | undefined, images: CommentImages | undefined) {
   let last: MessageComposerMessage | undefined;
   return (text: string) => {
-    if (last?.text !== text) last = toMessage(text, parse(text));
+    if (last?.text !== text) last = toMessage(text, readSegments(text, mentions, images));
     return last;
   };
 }
 
-/** The text box with mentions, as `createCommentMentions` draws it. */
+/**
+ * The field's ways to take images: the files a paste or a drop carries, and the composer's add
+ * image button, through `imageInsertRef`. Files of other types, or too large, are refused.
+ */
+function useImageIntake(field: CommentMentionFieldProps, images: CommentImages | undefined) {
+  const editorRef = useRef<RichEditorHandle | null>(null);
+  const { imageInsertRef, onImagesRefused } = field;
+  const take = useCallback(
+    (files: readonly File[]) => {
+      if (!images) return [];
+      const { taken, refused } = sortImageFiles(images, files);
+      if (refused.length > 0) onImagesRefused?.(refused);
+      return taken.map((file): ImageInsert => ({ file }));
+    },
+    [images, onImagesRefused],
+  );
+  useLayoutEffect(() => {
+    if (!imageInsertRef) return undefined;
+    imageInsertRef.current = images
+      ? (inserts) => {
+          const files = inserts.flatMap((insert) => ('file' in insert ? [insert.file] : []));
+          const kept = new Set(
+            take(files).map((insert) => ('file' in insert ? insert.file : null)),
+          );
+          const accepted = inserts.filter((insert) => !('file' in insert) || kept.has(insert.file));
+          if (accepted.length > 0) editorRef.current?.addImages(toPills(images, accepted));
+        }
+      : null;
+    return () => {
+      imageInsertRef.current = null;
+    };
+  }, [imageInsertRef, images, take]);
+  const pasteFiles = useCallback(
+    (event: ClipboardEvent) =>
+      attachPastedFiles(event, (files) => {
+        const inserts = take(files);
+        if (images && inserts.length > 0) editorRef.current?.addImages(toPills(images, inserts));
+      }),
+    [images, take],
+  );
+  const dropFiles = useCallback(
+    (files: readonly File[], pos: number) => {
+      const inserts = take(files);
+      if (!images || inserts.length === 0) return files.length > 0;
+      editorRef.current?.addImages(toPills(images, inserts), pos);
+      return true;
+    },
+    [images, take],
+  );
+  return images ? { editorRef, pasteFiles, dropFiles } : { editorRef };
+}
+
+/**
+ * The text box with mentions, images or both, as `createCommentMentions` and
+ * `createCommentImages` draw it.
+ */
 export function CommentMentionField({
   field,
   mentions,
+  images,
 }: {
   field: CommentMentionFieldProps;
-  mentions: CommentMentions;
+  mentions: CommentMentions | undefined;
+  images: CommentImages | undefined;
 }) {
   const strings = useText(commonStrings, contentStrings);
-  const triggers = useMemo(() => [toMentionTrigger(mentions, strings)], [mentions, strings]);
+  const triggers = useMemo(
+    () => (mentions ? [toMentionTrigger(mentions, strings)] : undefined),
+    [mentions, strings],
+  );
   const { value } = field;
-  const { parse, resolvePaste } = mentions;
-  const readMessage = useMemo(() => createReader(parse), [parse]);
+  const parse = mentions?.parse;
+  const resolvePaste = mentions?.resolvePaste;
+  const readMessage = useMemo(() => createReader(mentions, images), [mentions, images]);
   const standInRef = useContext(StandInContext);
+  const intake = useImageIntake(field, images);
+  const isEditable = !field.isDisabled;
+  const renderImage = useMemo(
+    () =>
+      images
+        ? (image: ComposerImageView) => (
+            <CommentImageEdit image={image} images={images} isEditable={isEditable} />
+          )
+        : undefined,
+    [images, isEditable],
+  );
   return (
     <RichMessageField
       className={field.className}
@@ -129,10 +228,14 @@ export function CommentMentionField({
       persistKey={field.draftKey}
       completionSource={mentions}
       triggers={triggers}
-      completionBoundary={mentions.getListBoundary?.()}
+      completionBoundary={mentions?.getListBoundary?.()}
+      editorRef={intake.editorRef}
+      renderImage={renderImage}
       field={{
         readMessage,
         standInRef,
+        pasteFiles: intake.pasteFiles,
+        dropFiles: intake.dropFiles,
         canTrigger:
           parse === parseMentions && value.includes('`')
             ? (at) => canMentionAt(value, at)

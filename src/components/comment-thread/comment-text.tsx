@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react';
 import type { BaseProps, RefProps } from '../../core/props.js';
+import type { CommentImages } from '../comment-composer/comment-images.js';
 import type {
   CommentTextSegment,
   MentionCandidate,
@@ -35,6 +36,13 @@ export interface CommentTextProps extends BaseProps, RefProps<HTMLElement> {
   renderCard?:
     | ((person: Pick<MentionCandidate, 'id' | 'name'> & { kind: MentionKind }) => ReactNode)
     | undefined;
+  /**
+   * Shows the images the text names (`![alt|size](source)`), from `createCommentImages`: each loads
+   * from the address its `resolve` gives, alone or in a row on a line of images only, at the text's
+   * height inside a sentence, and opens the viewer on a press. Without it they read as written in
+   * plain text and as their alt text in Markdown.
+   */
+  images?: Pick<CommentImages, 'resolve'> | undefined;
 }
 
 /**

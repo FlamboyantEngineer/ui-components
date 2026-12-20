@@ -16,6 +16,13 @@ export interface PlainField {
   resolvePaste?: ((text: string) => string | undefined) | undefined;
   canTrigger?: ((at: number) => boolean) | undefined;
   standInRef?: RefObject<HTMLTextAreaElement | null> | undefined;
+  /**
+   * Takes the files a paste carries, such as a copied image, instead of its text; whether it took
+   * them. Text copied from an application pastes as text even with a picture of it beside.
+   */
+  pasteFiles?: ((event: ClipboardEvent) => boolean) | undefined;
+  /** Takes files dropped at a place in the text; whether it took them. */
+  dropFiles?: ((files: readonly File[], pos: number) => boolean) | undefined;
 }
 
 /**
@@ -44,7 +51,19 @@ export function createFieldPlugin(getField: () => PlainField | undefined): Plugi
         },
       },
       clipboardTextSerializer: (slice) => slice.content.textBetween(0, slice.content.size, '\n'),
+      handleDrop(view, event) {
+        const field = getField();
+        const files = Array.from(event.dataTransfer?.files ?? []);
+        // A drag from inside the editor moves its own content, not files.
+        if (view.dragging || !field?.dropFiles || files.length === 0) return false;
+        const at = view.posAtCoords({ left: event.clientX, top: event.clientY });
+        const pos = at?.pos ?? view.state.selection.from;
+        if (!field.dropFiles(files, pos)) return false;
+        event.preventDefault();
+        return true;
+      },
       handlePaste(view, event) {
+        if (getField()?.pasteFiles?.(event)) return true;
         const text = event.clipboardData?.getData('text/plain');
         if (!text) return false;
         let resolved: string | undefined;

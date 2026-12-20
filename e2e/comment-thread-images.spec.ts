@@ -1,0 +1,40 @@
+import { expect, test } from './fixtures.js';
+
+test.describe('Comment Thread images', () => {
+  test('UIC-COMMENT-THREAD-3.6 lays out an agent comment and opens its images', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('comment-thread');
+    const thread = page.locator('[data-lab-thread="images"]');
+    const full = thread.locator('.ui-comment-text__image[data-size="full"]');
+    await expect(full).toHaveAttribute('data-placement', 'block');
+    const row = thread.locator('.ui-comment-text__images[data-count="2"]');
+    await expect(row.getByRole('button')).toHaveCount(2);
+    const symbol = thread.getByRole('button', { name: 'View image: Valve symbol' });
+    await expect(
+      thread.locator('.ui-comment-text__image[data-placement="inline"]', {
+        has: page.getByRole('button', { name: 'View image: Valve symbol' }),
+      }),
+    ).toHaveCount(1);
+    const box = (await symbol.boundingBox()) ?? { height: 0 };
+    expect(box.height).toBeLessThan(32);
+
+    await thread.getByRole('button', { name: 'View image: Weekly harvest chart' }).click();
+    const viewer = page.getByRole('dialog');
+    await expect(viewer.getByRole('img', { name: 'Weekly harvest chart' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(viewer).toHaveCount(0);
+  });
+
+  test('UIC-COMMENT-THREAD-3.6 shows descriptions without a host and for lost images', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('comment-thread');
+    const demo = page.locator('[data-lab-demo="image-text"]');
+    await expect(demo.locator('dd').first()).toContainText('Flow diagram, page 4');
+    await expect(demo.locator('dd').first().getByRole('img')).toHaveCount(0);
+    await expect(demo.locator('.ui-comment-text__image[data-missing]')).toContainText('Lost scan');
+  });
+});

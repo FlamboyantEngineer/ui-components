@@ -99,7 +99,8 @@ function parseLine(line: string, start: number, tokens: readonly MessageComposer
     const pill: PillAttributes = toPillToken(token);
     const text = line.slice(offset, token.end - start);
     // The pill keeps the raw text the token covers when it is not the trigger and label.
-    children.push(schema.node('pill', text === toPillText(pill) ? pill : { ...pill, text }));
+    const type = token.kind === 'image' ? 'image' : 'pill';
+    children.push(schema.node(type, text === toPillText(pill) ? pill : { ...pill, text }));
     at = token.end - start;
   }
   if (at < line.length) children.push(schema.text(line.slice(at)));
