@@ -1197,6 +1197,15 @@ A token of kind `reference` (an opaque record `id`, its `label` and an optional 
 Implementation: `src/components/chat/chat-text-part.tsx`, `src/components/chat/chat-parts.tsx`
 Verification: `src/components/chat/chat-text-part.test.tsx`, `src/components/chat/chat-reference-places.test.tsx`, `e2e/chat-chat-parts.spec.ts`
 
+### UIC-CHAT-26.6 - Math
+
+A Markdown text part shall read `$…$` as inline math and `$$…$$` as display math unless `math` is `false` (`ChatParts` and `Chat` take `math`, default `true`, and `renderMath`), with the comments' dollar rules ([UIC-COMMENT-THREAD-3.7](COMMENT-THREAD.md#uic-comment-thread-37---math)): dollar amounts such as `$5 and $10` stay text, a backslash escapes a `$`, and math holds no backtick and no blank line. Math is found between the part's tokens before Markdown and carried through it like a token (UIC-CHAT-26.4), so its source is never read as emphasis, links or citations, and a code span or code block shows the dollars inside it as written. While a part streams, math already found keeps its element, so finished math is not typeset again.
+
+Each math span is a `ui-chat-parts__math` slot that publishes `data-display` (`inline` or `display`) and, while a renderer typesets it, `data-status` (as the [Math Preview](MATH-PREVIEW.md) does). Its source is typeset by `renderMath`, else by the provider's `renderMath` ([UIC-PROVIDER-9.1](PROVIDER.md#uic-provider-91---math-renderer)), and drawn through the Math Preview's MathML allow-list inside a `ui-math-preview` element; math wider than the message scrolls inside it. Until it typesets, when it does not, and when neither supplies a renderer, the slot shows the source as written, with the dollars, in a `ui-chat-parts__math-source` slot; for refused math the slot's `title` holds the renderer's message. With `math` `false`, and always in `plain` text, the dollars stay text. The composer is unchanged: it sends the dollars as text.
+
+Implementation: `src/components/chat/chat-text-math.ts`, `src/components/chat/chat-math.tsx`, `src/components/chat/chat-text-part.tsx`, `src/components/chat/chat-parts.tsx`
+Verification: `src/components/chat/chat-text-math.test.tsx`
+
 ## UIC-CHAT-27 - Agent parts
 
 ### UIC-CHAT-27.1 - Reasoning
@@ -1992,6 +2001,8 @@ Verification: `e2e/chat-reply-scroll.spec.ts`
 | `ui-chat-parts`                             | root      |                                                                                          | The parts' `<div>`.                                                                                        |
 | `ui-chat-parts__text`                       | slot      |                                                                                          | A text part: the Markdown root (also `ui-markdown`) or a plain-text `<div>`.                               |
 | `ui-chat-parts__token`                      | slot      |                                                                                          | A token's pill: a mention's or command's label, or a reference's chip.                                     |
+| `ui-chat-parts__math`                       | slot      |                                                                                          | A math span; publishes `data-display` (`inline`, `display`) and, while typeset, `data-status`.             |
+| `ui-chat-parts__math-source`                | slot      |                                                                                          | The math's source as written, while it typesets or when it does not.                                       |
 | `ui-chat-parts__diff`                       | slot      |                                                                                          | A diff part: its title and its `TextDiff`.                                                                 |
 | `ui-chat-parts__diff-title`                 | slot      |                                                                                          | A diff part's title.                                                                                       |
 | `data-format`                               | attribute | `markdown`, `plain`                                                                      | On a text part: how it renders.                                                                            |

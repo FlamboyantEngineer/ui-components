@@ -1308,6 +1308,17 @@
   font-weight: inherit;
 }
 
+/* Math in a message: a display equation stands on its own line and scrolls inside the bubble
+   when wide; math that does not typeset keeps its source on the line, wrapping anywhere. */
+.ui-chat-parts__math[data-display='display'] {
+  display: block;
+  margin-block: 4px;
+}
+
+.ui-chat-parts__math-source {
+  overflow-wrap: anywhere;
+}
+
 .ui-chat-parts__diff {
   display: flex;
   flex-direction: column;

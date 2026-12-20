@@ -2,7 +2,9 @@
 
 import { type ReactNode, useId } from 'react';
 import type { GlyphComponent } from '../../core/glyphs.js';
+import type { MathRenderer } from '../../core/math-renderer.js';
 import type { BaseProps, CallbackResult, RefProps } from '../../core/props.js';
+import { useMathRenderer } from '../../core/provider.js';
 import { readOwn } from '../../utils/read-own.js';
 import type { MessageReferenceResolver } from '../message-composer/message-composer.js';
 import { StepsDisclosure } from './chat-activity.js';
@@ -108,6 +110,16 @@ export interface ChatPartsProps extends RefProps<HTMLDivElement>, BaseProps {
   isStreaming?: boolean | undefined;
   /** How text parts without their own `format` render. Defaults to `markdown`. */
   textFormat?: ChatTextFormat | undefined;
+  /**
+   * Reads `$…$` as inline math and `$$…$$` as display math in Markdown text, typeset by
+   * `renderMath`. On by default; `false` keeps the dollars as text. `plain` text never reads math.
+   */
+  math?: boolean | undefined;
+  /**
+   * Typesets math to MathML. Defaults to the provider's `renderMath`; with neither, math shows as
+   * its source.
+   */
+  renderMath?: MathRenderer | undefined;
   /** Reasoning and groups of steps open on their own while they run; without it they stay closed. Defaults to `true`. */
   expandsActivity?: boolean | undefined;
   /** Renderers by tool name, which replace the body or the whole card of that tool's calls. */
@@ -227,6 +239,8 @@ export function ChatParts({
   messageId,
   isStreaming = false,
   textFormat = 'markdown',
+  math = true,
+  renderMath,
   expandedParts,
   onExpandedPartsChange,
   className,
@@ -234,6 +248,7 @@ export function ChatParts({
   ...rest
 }: ChatPartsProps) {
   const scope = useId();
+  const providedMath = useMathRenderer();
   const renderNode = usePartsRenderNode(parts, rest.onApplyCode);
   const items = groupChatParts(parts);
   const expansion = usePartsExpansion(items, { expandedParts, onExpandedPartsChange });
@@ -241,6 +256,8 @@ export function ChatParts({
     ...rest,
     messageId: messageId ?? scope,
     textFormat,
+    math,
+    renderMath: renderMath ?? providedMath,
     renderNode,
     toDomId: (partId) => toPartDomId(scope, messageId, partId),
     toStateKey: (partId) => JSON.stringify([messageId ?? null, partId]),
