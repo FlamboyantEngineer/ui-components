@@ -11,6 +11,7 @@ import {
   parseMentions,
   readMention,
 } from '../comment-composer/comment-mentions.js';
+import { type CommentMathPart, splitCommentMath } from './comment-math.js';
 import type { CommentTextProps } from './comment-text.js';
 
 /**
@@ -19,9 +20,13 @@ import type { CommentTextProps } from './comment-text.js';
  */
 export type ImageAtom = CommentImageSegment & { index: number; row: number | null };
 
+/** Math found in a comment's text (UIC-COMMENT-THREAD-3.7). */
+export type CommentMathAtom = Extract<CommentMathPart, { kind: 'math' }>;
+
 type Atom =
   | Extract<CommentTextSegment, { kind: 'mention' }>
   | ImageAtom
+  | CommentMathAtom
   | { kind: 'literal'; text: string; raw: string };
 
 /** Records each image of a line of images only, by where it starts, with how many it holds. */
@@ -127,41 +132,70 @@ function writeText(text: string, write: (atom: Atom) => string, reading: TextRea
   return parts.join('');
 }
 
-/** Markdown owns code boundaries, which end at block boundaries even with unmatched backticks. */
+const textPart = (text: string): CommentMathPart => ({ kind: 'text', text });
+
+/** The text's math, outside its image tokens when it reads images, so alt text keeps its dollars. */
+function splitMathOutsideImages(text: string, readsImages: boolean): CommentMathPart[] {
+  if (!readsImages || !text.includes('![')) return splitCommentMath(text);
+  return parseCommentImages(text).flatMap((segment) =>
+    segment.kind === 'image' ? [textPart(segment.text)] : splitCommentMath(segment.text),
+  );
+}
+
+/** What a comment's text reads besides mentions: images, math, or both. */
+interface CommentReading {
+  readsImages?: boolean | undefined;
+  readsMath?: boolean | undefined;
+}
+
+/**
+ * Markdown owns code boundaries, which end at block boundaries even with unmatched backticks. With
+ * `readsMath`, math is found first and kept whole, so Markdown never reads its source.
+ */
 export function tokenizeComment(
   text: string,
   parse: CommentTextProps['parse'] = parseMentions,
-  readsImages = false,
+  { readsImages = false, readsMath = false }: CommentReading = {},
 ) {
   const atoms: Atom[] = [];
   const write = (atom: Atom) => `\ud800${atoms.push(atom) - 1}z`;
   const reading: ImageReading | undefined = readsImages
     ? { images: [], rows: findImageRows(text) }
     : undefined;
+  /** Writes a run of plain text that starts at `at` in the whole text. */
+  const writePlain = (plain: string, at: number, readsMentions: boolean) => {
+    const parts = readsMath ? splitMathOutsideImages(plain, readsImages) : [textPart(plain)];
+    let offset = at;
+    return parts
+      .map((part) => {
+        const start = offset;
+        offset += part.kind === 'math' ? part.raw.length : part.text.length;
+        return part.kind === 'math'
+          ? write(part)
+          : writeText(part.text, write, {
+              readsMentions,
+              images: reading && { ...reading, offset: start },
+            });
+      })
+      .join('');
+  };
   let offset = 0;
   const source =
     parse === parseMentions
-      ? writeText(text, write, {
-          readsMentions: true,
-          images: reading && { ...reading, offset: 0 },
-        })
+      ? writePlain(text, 0, true)
       : parse(text)
           .map((part) => {
             const at = offset;
             offset += part.text.length;
-            return part.kind === 'text'
-              ? writeText(part.text, write, {
-                  readsMentions: false,
-                  images: reading && { ...reading, offset: at },
-                })
-              : write(part);
+            return part.kind === 'text' ? writePlain(part.text, at, false) : write(part);
           })
           .join('');
 
   function restore(value: string): string {
     return value.replaceAll(reference, (match, index: string) => {
       const atom = atoms[Number(index)];
-      return atom?.kind === 'literal' ? atom.raw : (atom?.text ?? match);
+      if (atom === undefined) return match;
+      return atom.kind === 'literal' || atom.kind === 'math' ? atom.raw : atom.text;
     });
   }
 

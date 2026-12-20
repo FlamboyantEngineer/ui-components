@@ -1,7 +1,7 @@
 'use client';
 
 import { type KeyboardEvent, useId } from 'react';
-import { useText } from '../../core/provider.js';
+import { useMathRenderer, useText } from '../../core/provider.js';
 import { codeStrings, contentStrings, tableStrings } from '../../core/strings/index.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { joinIds } from '../../utils/join-ids.js';
@@ -29,7 +29,10 @@ export interface MathFieldProps
   extends FieldInputProps<string>, Pick<FieldTextInputProps, 'placeholder'> {
   /** How the preview sets the math: `inline` (the default, as in `MathPreview`) or `display`. */
   display?: MathDisplay | undefined;
-  /** Typesets the source to MathML. Defaults to KaTeX, loaded the first time it is needed. */
+  /**
+   * Typesets the source to MathML. Defaults to the provider's `renderMath`, else KaTeX, loaded the
+   * first time it is needed.
+   */
   renderer?: MathRenderer | undefined;
   /** The longest source previewed, in characters. Defaults to 10000. */
   maxLength?: number | undefined;
@@ -110,11 +113,9 @@ export function MathField(props: MathFieldProps) {
     initialValue: '',
     emptyValue: '',
   });
-  const {
-    display = 'inline',
-    renderer = renderKatexMath,
-    maxLength = DEFAULT_MATH_MAX_LENGTH,
-  } = rest;
+  const { display = 'inline', renderer: rendererProp, maxLength = DEFAULT_MATH_MAX_LENGTH } = rest;
+  const providerRenderer = useMathRenderer();
+  const renderer = rendererProp ?? providerRenderer ?? renderKatexMath;
   const preview = useMathRender({ source: state.value, display, renderer, maxLength });
   const problem =
     preview.status === 'invalid'

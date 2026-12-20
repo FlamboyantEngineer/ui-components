@@ -6,4 +6,6 @@ export const commentTextHooks = createHooks('comment-text', [
   'image',
   'image-picture',
   'image-button',
+  'math',
+  'math-source',
 ]);

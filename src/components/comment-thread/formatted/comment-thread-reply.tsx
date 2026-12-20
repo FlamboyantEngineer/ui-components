@@ -13,11 +13,17 @@ export type CommentThreadReplyProps = ReplyProps & {
   format?: CommentTextProps['format'];
   /** The preview to open from a mention chip outside a link or task label. */
   renderMentionCard?: CommentTextProps['renderCard'];
+  /** Reads `$…$` and `$$…$$` as math in the Markdown formats. On by default. */
+  math?: CommentTextProps['math'];
+  /** Typesets math to MathML. Defaults to the provider's `renderMath`. */
+  renderMath?: CommentTextProps['renderMath'];
 };
 
 const FormattedReply = memo(function FormattedReply({
   format,
   renderMentionCard,
+  math,
+  renderMath,
   ...reply
 }: CommentThreadReplyProps) {
   const thread = useContext(CommentThreadContext);
@@ -31,6 +37,8 @@ const FormattedReply = memo(function FormattedReply({
           format={format}
           parse={mentions?.parse}
           renderCard={renderMentionCard}
+          math={math}
+          renderMath={renderMath}
           images={images}
         />
       )}

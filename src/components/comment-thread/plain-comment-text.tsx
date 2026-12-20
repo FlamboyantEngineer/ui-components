@@ -40,7 +40,7 @@ export function PlainCommentText({
   ...rest
 }: Omit<CommentTextProps, 'format'>) {
   const tokens = useMemo(
-    () => (images ? tokenizeComment(text, parse, true) : null),
+    () => (images ? tokenizeComment(text, parse, { readsImages: true }) : null),
     [images, parse, text],
   );
   const segments = useMemo(() => (tokens ? [] : parse(text)), [tokens, parse, text]);
@@ -49,9 +49,13 @@ export function PlainCommentText({
       const { resolve } = images;
       return renderCommentParts(tokens.read(tokens.source), {
         text: (part, key) => <Fragment key={key}>{tokens.restore(part)}</Fragment>,
-        mention: (segment, key) => (
-          <MentionChip key={key} segment={segment} renderCard={renderCard} />
-        ),
+        // Plain text reads no math, so every atom here is a mention.
+        mention: (segment, key) =>
+          segment.kind === 'math' ? (
+            segment.raw
+          ) : (
+            <MentionChip key={key} segment={segment} renderCard={renderCard} />
+          ),
         image: (image, placement) => (
           <CommentImage
             key={`image-${image.index}`}

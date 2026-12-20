@@ -2,7 +2,7 @@
 
 import { type ReactNode, useCallback, useLayoutEffect, useRef, useState } from 'react';
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { useText } from '../../core/provider.js';
+import { useMathRenderer, useText } from '../../core/provider.js';
 import { codeStrings, contentStrings } from '../../core/strings/index.js';
 import { isOverflowing } from '../../utils/is-overflowing.js';
 import { useResizeObserver } from '../../utils/use-resize-observer.js';
@@ -21,7 +21,10 @@ export interface MathPreviewProps extends RefProps<HTMLSpanElement>, BaseProps {
   source: string;
   /** `inline` (the default) sits in a line of text; `display` stands on its own line. */
   display?: MathDisplay | undefined;
-  /** Typesets the source to MathML. Defaults to KaTeX, loaded the first time it is needed. */
+  /**
+   * Typesets the source to MathML. Defaults to the provider's `renderMath`, else KaTeX, loaded the
+   * first time it is needed.
+   */
   renderer?: MathRenderer | undefined;
   /** The longest source typeset, in characters. Defaults to 10000. */
   maxLength?: number | undefined;
@@ -96,11 +99,13 @@ export function MathPreview({
   ref,
   source,
   display = 'inline',
-  renderer = renderKatexMath,
+  renderer: rendererProp,
   maxLength = DEFAULT_MATH_MAX_LENGTH,
   className,
   ...rest
 }: MathPreviewProps) {
+  const providerRenderer = useMathRenderer();
+  const renderer = rendererProp ?? providerRenderer ?? renderKatexMath;
   const preview = useMathRender({ source, display, renderer, maxLength });
   return (
     <span

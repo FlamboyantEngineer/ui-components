@@ -1,6 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
+import type { MathRenderer } from '../../core/math-renderer.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
 import type { CommentImages } from '../comment-composer/comment-images.js';
 import type {
@@ -27,6 +28,16 @@ export interface CommentTextProps extends BaseProps, RefProps<HTMLElement> {
    * `<div>` in place of the `<span>`.
    */
   format?: CommentTextFormat | undefined;
+  /**
+   * Reads `$…$` as inline math and `$$…$$` as display math in the Markdown formats, typeset by
+   * `renderMath`. On by default; `false` keeps the dollars as text. `plain` text never reads math.
+   */
+  math?: boolean | undefined;
+  /**
+   * Typesets math to MathML. Defaults to the provider's `renderMath`; with neither, math shows as
+   * its source.
+   */
+  renderMath?: MathRenderer | undefined;
   /** Splits the text into text and mentions. Defaults to `parseMentions`, for `@[Name](id)`. */
   parse?: ((text: string) => readonly CommentTextSegment[]) | undefined;
   /**
@@ -49,9 +60,9 @@ export interface CommentTextProps extends BaseProps, RefProps<HTMLElement> {
  * A comment's stored text for reading, with optional Markdown and cards for its mentions.
  */
 export function CommentText({ format = 'plain', ...props }: CommentTextProps) {
-  return format === 'plain' ? (
-    <PlainCommentText {...props} />
-  ) : (
-    <MarkdownCommentText {...props} format={format} />
-  );
+  if (format === 'plain') {
+    const { math: _math, renderMath: _renderMath, ...plain } = props;
+    return <PlainCommentText {...plain} />;
+  }
+  return <MarkdownCommentText {...props} format={format} />;
 }
