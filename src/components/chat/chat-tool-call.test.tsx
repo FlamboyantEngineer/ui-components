@@ -154,7 +154,7 @@ describe('ChatToolCall', () => {
     const glyph = () => root.querySelector('.ui-chat-tool-call__status-glyph');
     expect(glyph()).toHaveClass('ui-spinner');
     const kindGlyphs = {
-      read: 'file-text',
+      read: 'book-open',
       edit: 'file-text',
       command: 'terminal',
       search: 'search',
@@ -205,7 +205,7 @@ describe('ChatToolCall', () => {
     rerender(
       <ChatToolCall id="call" name="read_files" source="OneDrive" kind="read" status="succeeded" />,
     );
-    expect(glyph()).toHaveAttribute('data-glyph', 'file-text');
+    expect(glyph()).toHaveAttribute('data-glyph', 'book-open');
   });
 
   it('UIC-CHAT-39.9 shows the glyph given for the tool once the call succeeded', () => {

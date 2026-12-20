@@ -303,7 +303,7 @@ test.describe('Chat Parts lab', () => {
     await expect(session.locator('.ui-chat-parts > .ui-markdown')).toHaveCount(3);
     const last = session.locator('.ui-chat-steps').last();
     await expect(last).toHaveAttribute('data-expanded', 'true');
-    await expect(last.locator('.ui-chat-steps__glyph')).toHaveAttribute('data-glyph', 'file-text');
+    await expect(last.locator('.ui-chat-steps__glyph')).toHaveAttribute('data-glyph', 'book-open');
     const build = last.getByRole('button', { name: /^Ran npm run build Done/ });
     await expect(
       last.locator('[data-kind="command"] .ui-chat-tool-call__status-glyph'),

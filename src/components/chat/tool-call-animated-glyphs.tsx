@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react';
 import { wrenchPath } from '../../core/glyph-paths.js';
 import type { GlyphName } from '../../core/glyph-types.js';
+import { AnimatedBookGlyph } from './tool-call-animated-book.js';
 import { AnimatedGlobeGlyph } from './tool-call-animated-globe.js';
 import {
   Animate,
@@ -232,7 +233,7 @@ function AnimatedWrenchGlyph({ className, isStill }: AnimatedGlyphProps) {
 export const animatedKindGlyphs: Readonly<
   Record<ChatToolCallKind, { name: GlyphName; Glyph: (props: AnimatedGlyphProps) => ReactNode }>
 > = {
-  read: { name: 'file-text', Glyph: AnimatedFileTextGlyph },
+  read: { name: 'book-open', Glyph: AnimatedBookGlyph },
   edit: { name: 'edit', Glyph: AnimatedFileTextGlyph },
   command: { name: 'terminal', Glyph: AnimatedTerminalGlyph },
   search: { name: 'search', Glyph: AnimatedSearchGlyph },
