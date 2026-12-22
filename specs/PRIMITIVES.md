@@ -84,3 +84,10 @@ A popover given a `boundaryElement` (the dock panel's user menu, a completion li
 
 Implementation: `src/primitives/overlays.ts`, `src/utils/overlay-boundary.ts`
 Verification: `e2e/dock-panel.spec.ts`
+
+### UIC-PRIMITIVES-3.4 - A closed popover takes no press
+
+While a closed popover's exit animation runs (`data-exiting`), its surface shall be `inert`: a second press, a hover or a key acts on nothing in it. This holds for every surface the library draws with React Aria's popover: popovers, menus and submenus, select and combobox lists, calendars and their month and year lists, and completion lists. A parent menu stays usable while only its submenu leaves.
+
+Implementation: `src/primitives/overlays.ts`
+Verification: `e2e/overlay-placement.spec.ts`

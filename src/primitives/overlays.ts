@@ -49,11 +49,12 @@ export {
 export { useOverlayTriggerState } from 'react-stately';
 
 /**
- * React Aria's `Popover`, adapted (UIC-PRIMITIVES-3.3): it stays inside a custom boundary on a
- * scrolled page.
+ * React Aria's `Popover`, adapted (UIC-PRIMITIVES-3.3 and 3.4): it stays inside a custom
+ * boundary on a scrolled page, and takes no press once closed.
  */
 export function Popover({
   boundaryElement,
+  render,
   ...props
 }: PopoverProps & RefAttributes<HTMLElement>): ReactElement {
   const boundary = useMemo(
@@ -63,5 +64,11 @@ export function Popover({
   return createElement(AriaPopover, {
     ...props,
     boundaryElement: boundary,
+    // While it fades out, a closed panel takes no presses or focus (browsers also leave inert
+    // content out of the accessibility tree), so a second click cannot act on it again.
+    render: (domProps, state) => {
+      const surface = { ...domProps, inert: state.isExiting || undefined };
+      return render ? render(surface, state) : createElement('div', surface);
+    },
   });
 }

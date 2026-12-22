@@ -233,12 +233,7 @@ export function PopoverPanel({
             translate: placement === 'left' && gutter > 0 ? `${gutter}px 0` : style?.translate,
           })}
           ref={panelRefs}
-          // While it fades out, a closed panel takes no presses or focus (browsers also leave inert
-          // content out of the accessibility tree), so a second click cannot act on it again.
-          render={(props, { isExiting }) => {
-            const panelProps = { ...props, inert: isExiting || undefined };
-            return render ? render(panelProps) : <div {...panelProps} />;
-          }}
+          {...(render ? { render } : {})}
         >
           {arrowClassName ? <OverlayArrow className={arrowClassName} /> : null}
           <FormBoundary>{children}</FormBoundary>
