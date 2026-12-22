@@ -178,6 +178,26 @@ describe('CodeEditor languages', () => {
     await user.click(screen.getByRole('button', { name: 'Format' }));
     expect(input.value.split('\n').length).toBeGreaterThan(1000);
   });
+  it('UIC-CODE-EDITOR-12.1 leaves a keyword or digit inside a name with other letters plain', () => {
+    expect(tokenize('javascript', 'const déclassé = é1 + ifé + 𝑥2 + $if + 3;')).toEqual([
+      'keyword:const',
+      'number:3',
+    ]);
+    expect(tokenize('typescript', 'type naïvetype = anyé')).toEqual(['keyword:type']);
+    expect(tokenize('python', 'def été_is(año1): return Año')).toEqual([
+      'keyword:def',
+      'keyword:return',
+    ]);
+    expect(tokenize('java', 'int à1 = 10_000L;')).toEqual(['keyword:int', 'number:10_000L']);
+    expect(tokenize('css', '.é1 { width: 12px }')).toEqual(['keyword:width', 'number:12px']);
+    expect(tokenize('yaml', 'fruit: noé\nripe: no\nempty: ~')).toEqual([
+      'key:fruit',
+      'key:ripe',
+      'keyword:no',
+      'key:empty',
+      'keyword:~',
+    ]);
+  });
   it('UIC-CODE-EDITOR-12.1 accepts custom syntax rules, preserves flags and ignores empty matches', () => {
     const tokenize = createCodeTokenizer([
       { type: 'empty', pattern: /(?:)/g },
