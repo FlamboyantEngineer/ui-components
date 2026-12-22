@@ -119,4 +119,17 @@ describe('CommentText images', () => {
       expect(container).toHaveTextContent(`a${spaces}x`, { normalizeWhitespace: false });
     },
   );
+
+  it.each(formats)(
+    'UIC-COMMENT-THREAD-3.6 shows only the new text once a comment with images changes (%s)',
+    (format) => {
+      const text = (source: string) => (
+        <CommentText format={format} images={images} text={source} />
+      );
+      const { container, rerender } = render(text('Hi @[Ann](1) and @[Bob](2) see ![p](asset:1)'));
+      rerender(text('@[Bob](2) and @[Ann](1) x'));
+      rerender(text('Yo @[Zed](3)'));
+      expect(container).toHaveTextContent(/^Yo Zed$/);
+    },
+  );
 });

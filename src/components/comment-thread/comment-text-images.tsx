@@ -160,20 +160,19 @@ function dropLineEnd(text: string): string {
 export function renderCommentParts<Mention>(
   parts: Iterable<CommentTextPart<Mention>>,
   render: {
-    text: (text: string, key: number) => ReactNode;
-    mention: (mention: Mention, key: number) => ReactNode;
+    text: (text: string, key: string) => ReactNode;
+    mention: (mention: Mention, key: string) => ReactNode;
     image: (image: ImageAtom, placement: CommentImagePlacement) => ReactNode;
   },
 ): ReactNode[] {
   const nodes: ReactNode[] = [];
   let row: ImageAtom[] = [];
-  let key = 0;
   // Text after a row loses the line break the row already ends.
   let afterRow = false;
   const flush = () => {
     if (row.length === 0) return;
     nodes.push(
-      <CommentImageRow key={`row-${key++}`} count={row.length}>
+      <CommentImageRow key={`row-${nodes.length}`} count={row.length}>
         {row.map((image) => render.image(image, 'block'))}
       </CommentImageRow>,
     );
@@ -202,9 +201,11 @@ export function renderCommentParts<Mention>(
       nodes.push(render.image(part, 'inline'));
     } else {
       afterRow = false;
-      nodes.push(render.mention(part, key++));
+      nodes.push(render.mention(part, `mention-${nodes.length}`));
     }
   }
   flush();
-  return nodes.map((node, index) => (typeof node === 'string' ? render.text(node, index) : node));
+  return nodes.map((node, index) =>
+    typeof node === 'string' ? render.text(node, `text-${index}`) : node,
+  );
 }
