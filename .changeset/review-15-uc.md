@@ -25,3 +25,5 @@ Ctrl+Z while typing in a `NumberField` takes back the typing first and leaves th
 Fields: a controlled field whose host applies `onChange` in a later render (a transition, a store that answers in a microtask) commits the value once it shows, so `onCommit` is no longer lost or called with an older value. Leaving a field commits a value once while the host is still saving it. `PinInput` keeps moving focus and completing for such a host.
 
 `Combobox`, `ComboboxField`, `PeoplePicker`, `TimeZoneField`, the filters of `SelectField` and `Menu` and the chat history search leave the Enter that confirms a composed word to the input method in every browser, so it no longer picks an option, opens a conversation or drops the text.
+
+Escape that cancels a composition in a search box (`SearchField`, the filters of `SelectField` and `Menu`, `CommandPalette`, `EmojiPicker`, the chat history) no longer empties the whole box.

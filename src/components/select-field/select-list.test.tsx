@@ -211,6 +211,10 @@ describe('SelectField list', () => {
     fireEvent.keyDown(search, { key: 'Enter', keyCode: 229 });
     expect(onCommit).not.toHaveBeenCalled();
     expect(search).toBeInTheDocument();
+    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set isComposing on a keydown
+    const isUnhandled = fireEvent.keyDown(search, { key: 'Escape', isComposing: true });
+    expect(isUnhandled).toBe(false);
+    expect(search).toHaveValue('man');
     await user.keyboard('{Enter}');
     expect(onCommit).toHaveBeenCalledExactlyOnceWith('mango');
   });

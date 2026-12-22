@@ -59,6 +59,10 @@ describe('Chat history menu', () => {
     fireEvent.keyDown(search, { key: 'Enter', keyCode: 229 });
     expect(onHistorySelect).not.toHaveBeenCalled();
     expect(search).toBeInTheDocument();
+    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set isComposing on a keydown
+    const isUnhandled = fireEvent.keyDown(search, { key: 'Escape', isComposing: true });
+    expect(isUnhandled).toBe(false);
+    expect(search).toHaveValue('tick');
     await user.keyboard('{Enter}');
     expect(onHistorySelect).toHaveBeenCalledExactlyOnceWith('c4');
   });

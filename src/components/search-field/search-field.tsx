@@ -24,7 +24,7 @@ import {
   Text,
 } from '../../primitives/index.js';
 import { toBubblingKeyHandlers } from '../../utils/bubbling-keys.js';
-import { leaveComposingEnter } from '../../utils/is-composing-key.js';
+import { leaveComposingSearchKeys } from '../../utils/is-composing-key.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import { useNativeReset } from '../../utils/use-native-reset.js';
@@ -156,7 +156,7 @@ function SearchBox({
         {...hooks.slot('input')}
         ref={inputRef}
         placeholder={placeholder}
-        onKeyDownCapture={leaveComposingEnter}
+        onKeyDownCapture={leaveComposingSearchKeys}
       />
       {isPending ? <ButtonSpinner className={hooks.slotClass('spinner')} /> : null}
       {onClear ? <ClearButton label={clearLabel} text={clearText} onPress={onClear} /> : null}

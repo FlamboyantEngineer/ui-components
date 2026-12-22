@@ -14,7 +14,7 @@ import {
   Text,
   TextField,
 } from '../../primitives/index.js';
-import { leaveComposingEnter } from '../../utils/is-composing-key.js';
+import { leaveComposingSearchKeys } from '../../utils/is-composing-key.js';
 import { DEFAULT_DROPDOWN_OFFSET } from '../../utils/overlay-defaults.js';
 import { readTimeInstant } from '../../utils/read-time-instant.js';
 import { Button } from '../button/button.js';
@@ -93,7 +93,7 @@ function ChatHistoryList({ conversations, currentId, getNow, onSelect }: ChatHis
           {...hooks.slot('history-search-input')}
           type="search"
           placeholder={strings.chatHistorySearch}
-          onKeyDownCapture={leaveComposingEnter}
+          onKeyDownCapture={leaveComposingSearchKeys}
         />
       </TextField>
       <ListBox

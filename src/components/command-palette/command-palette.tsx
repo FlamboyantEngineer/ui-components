@@ -30,7 +30,7 @@ import {
   Virtualizer,
 } from '../../primitives/index.js';
 import { getDeepActiveElement } from '../../utils/focus-target.js';
-import { isComposingKey } from '../../utils/is-composing-key.js';
+import { leaveComposingSearchKeys } from '../../utils/is-composing-key.js';
 import { isHTMLElement } from '../../utils/is-element.js';
 import { getOwnerDocument } from '../../utils/owner-window.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
@@ -282,10 +282,8 @@ function createDialogKeys(options: {
 }) {
   const { isOpen, shortcut, close, pages } = options;
   return (event: KeyboardEvent<HTMLElement>) => {
-    if (event.key === 'Enter' && isComposingKey(event.nativeEvent)) {
-      event.stopPropagation();
-      return;
-    }
+    leaveComposingSearchKeys(event);
+    if (event.isPropagationStopped()) return;
     pages.onKeyDownCapture(event);
     if (event.isPropagationStopped()) return;
     if (!isOpen || !shortcut || !isChordPress(event.nativeEvent, shortcut)) return;
