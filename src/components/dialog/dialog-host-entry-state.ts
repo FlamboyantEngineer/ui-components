@@ -23,7 +23,7 @@ export interface DialogHostEntryState {
 }
 
 /** Which dialog drawn by an entry is its modal: the first one that asked for it and is still there. */
-export interface DialogHostEntryClaim {
+interface DialogHostEntryClaim {
   /** Whether the dialog `id` is the modal, another dialog, or none has asked yet. */
   getRole: (id: string) => 'undecided' | 'modal' | 'other';
   subscribe: (onChange: () => void) => () => void;
