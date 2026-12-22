@@ -777,6 +777,24 @@ describe('PinInput', () => {
     expect(focusedIndex()).toBe(0);
   });
 
+  it('UIC-PIN-INPUT-2.9 selects and cuts the code on a layout without Latin letters', async () => {
+    const user = userEvent.setup({
+      keyboardMap: [
+        { code: 'ControlLeft', key: 'Control' },
+        { code: 'KeyA', key: 'ф' },
+        { code: 'KeyC', key: 'с' },
+        { code: 'Delete', key: 'Delete' },
+      ],
+    });
+    render(<PinInput label="Code" length={4} defaultValue="1234" />);
+    await user.click(htmlElement(cells()[2]));
+    await user.keyboard('{Control>}[KeyA][KeyC]{/Control}');
+    // The copy chord keeps the selection, as it does on a Latin layout.
+    for (const cell of cells()) expect(cell).toHaveAttribute('data-selected', 'true');
+    await user.keyboard('{Delete}');
+    expect(values()).toEqual(['', '', '', '']);
+  });
+
   it('UIC-PIN-INPUT-2.9 copies, cuts, types over and pastes over the whole selected code', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();

@@ -14,6 +14,7 @@ import { isComposingKey } from '../../utils/is-composing-key.js';
 import { isNode } from '../../utils/is-element.js';
 import { useFocusRequest } from '../../utils/use-focus-request.js';
 import { useLatest } from '../../utils/use-latest.js';
+import { readCommandKey } from '../shortcut/shortcut.js';
 import {
   resolveSearchPaneState,
   type SearchPaneReplaceMode,
@@ -153,7 +154,7 @@ export function useSearchPane(options: SearchPaneModelOptions) {
   const onKeyDownCapture = (event: KeyboardEvent<HTMLDivElement>) => {
     if (isComposingKey(event.nativeEvent)) return;
     if (!isNode(event.target) || !event.currentTarget.contains(event.target)) return;
-    const key = event.key.toLowerCase();
+    const key = readCommandKey(event.nativeEvent);
     const isCommand = (event.ctrlKey || event.metaKey) && !event.altKey;
     if (isCommand && (key === 'f' || (key === 'h' && isReplaceMode))) {
       event.preventDefault();

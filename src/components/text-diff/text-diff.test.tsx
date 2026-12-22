@@ -339,6 +339,22 @@ describe('TextDiff', () => {
     expect(input).toHaveValue('np');
   });
 
+  it('UIC-TEXT-DIFF-2.3 reads the N and P keys of a layout without Latin letters', async () => {
+    const user = userEvent.setup({
+      keyboardMap: [
+        { code: 'KeyN', key: 'т' },
+        { code: 'KeyP', key: 'з' },
+      ],
+    });
+    const { container } = render(<TextDiff oldText={oldText} newText={newText} />);
+    const rows = lineRows(container);
+    await user.click(screen.getByRole('button', { name: 'Next change' }));
+    await user.keyboard('[KeyN]');
+    expect(rows[5]).toHaveFocus();
+    await user.keyboard('[KeyP]');
+    expect(rows[1]).toHaveFocus();
+  });
+
   it('UIC-TEXT-DIFF-2.3 takes N and P as Caps Lock sends them', async () => {
     const user = userEvent.setup();
     const { container } = render(<TextDiff oldText={oldText} newText={newText} />);
