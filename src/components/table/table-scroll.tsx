@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode, Ref } from 'react';
+import type { FocusEventHandler, ReactNode, Ref } from 'react';
 import type { Key } from '../../core/props.js';
 import { ResizableTableContainer } from '../../primitives/index.js';
 import { useCarriedFocus } from '../../utils/use-carried-focus.js';
@@ -31,6 +31,8 @@ interface TableScrollProps {
     onResize: (widths: Map<Key, unknown>) => void;
     onResizeEnd: (widths: Map<Key, unknown>) => void;
   };
+  /** Hears where focus is in the grid and in the overlays opened from it. */
+  onFocusCapture: FocusEventHandler;
   children: ReactNode;
 }
 
@@ -54,7 +56,7 @@ export function TableScroll(props: TableScrollProps) {
   useCoveredEdges(scrollRef, mode);
   if (!isVirtualized)
     return (
-      <div ref={ref} className={hooks.slotClass('scroll')}>
+      <div ref={ref} className={hooks.slotClass('scroll')} onFocusCapture={props.onFocusCapture}>
         {children}
       </div>
     );
@@ -62,6 +64,8 @@ export function TableScroll(props: TableScrollProps) {
     <ResizableTableContainer
       ref={ref}
       className={hooks.slotClass('scroll')}
+      // React Aria forwards no focus handler of the capture phase to the container's element.
+      render={(domProps) => <div {...domProps} onFocusCapture={props.onFocusCapture} />}
       onResize={widths.onResize}
       onResizeEnd={widths.onResizeEnd}
     >

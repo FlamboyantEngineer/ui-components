@@ -28,11 +28,8 @@ import {
   GridListHeader,
   GridListItem,
   GridListSection,
-  ListLayout,
   useDragAndDrop,
-  Virtualizer,
 } from '../../primitives/index.js';
-import { shouldVirtualize } from '../../utils/automatic-virtualization.js';
 import { toCollectionSelectionProps } from '../../utils/collection-selection.js';
 import { createDropIndicator } from '../../utils/create-drop-indicator.js';
 import { fromCollectionKey } from '../../utils/from-collection-key.js';
@@ -40,7 +37,6 @@ import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { keepControlFocusReturn } from '../../utils/keep-control-focus-return.js';
 import { keyCollectionChildren } from '../../utils/key-collection-children.js';
 import { memoizeCollection } from '../../utils/memoize-collection.js';
-import { readSizeProp } from '../../utils/number-props.js';
 import { renderTextKeyRow } from '../../utils/text-control-keys.js';
 import { toCollectionItemKey } from '../../utils/to-collection-key.js';
 import { useCarriedFocus } from '../../utils/use-carried-focus.js';
@@ -58,8 +54,9 @@ import {
 import { Checkbox } from '../checkbox/checkbox.js';
 import { armHandleDrag, DragHandle } from '../drag-handle/drag-handle.js';
 import { ListRowContent, type ListRowContentProps, type ListRowTone } from './list-row.js';
-import { useListRowCount } from './list-view-count.js';
+import { useListVirtualization } from './list-view-count.js';
 import { ListViewLoader } from './list-view-loader.js';
+import { ListVirtualizer } from './list-virtualizer.js';
 
 /** Rows as children, or a function drawing a row or section from each of `items`. */
 export type ListViewChildren<T> = ReactNode | ((item: T) => ReactElement);
@@ -232,8 +229,12 @@ function ListViewElement<T extends object>({
   const disabled = useMemo(() => new Set(disabledKeys ?? []), [disabledKeys]);
   const drag = useListDragAndDrop(reorder, disabled);
   const selection = useHeldSelection({ selectedKeys, defaultSelectedKeys, onSelectionChange });
-  const count = useListRowCount(items, getSectionItems, stickyHeaders);
-  const virtualized = shouldVirtualize(count, virtualizedProp);
+  const { isVirtualized: virtualized, onFocusCapture } = useListVirtualization({
+    items,
+    getSectionItems,
+    stickyHeaders,
+    virtualized: virtualizedProp,
+  });
   const measuredRows = virtualized && virtualizedProp === undefined && rowHeight === undefined;
   // Turning virtualization on or off, or reordering on for the first time, mounts the list afresh;
   // the focused row and the scroll offset carry over.
@@ -258,6 +259,8 @@ function ListViewElement<T extends object>({
       // With handle drags only a press on a row's handle makes that row draggable.
       onPointerDownCapture={reorder?.dragTrigger === 'handle' ? armHandleDrag : undefined}
       renderEmptyState={renderEmpty}
+      // React Aria forwards no focus handler of the capture phase to the list's element.
+      render={(domProps) => <div {...domProps} onFocusCapture={onFocusCapture} />}
       {...viewHooks.root({
         className,
         props: rest,
@@ -273,18 +276,12 @@ function ListViewElement<T extends object>({
       <ListViewRows {...{ items, children, dependencies, onLoadMore, loadingState }} />
     </GridList>
   );
-  // 48 pixels by default, as `rowHeight` documents.
-  const height = readSizeProp(rowHeight, 48, 'ListView rowHeight');
-  // A list that virtualizes by itself measures its rows, so they keep their stylesheet heights.
-  const layoutOptions = measuredRows
-    ? { estimatedRowHeight: height, estimatedHeadingHeight: height, loaderHeight: height }
-    : { rowHeight: height, headingHeight: height, loaderHeight: height };
   return (
     <ReorderingContext value={reorder ? (reorder.dragTrigger ?? 'item') : null}>
       {virtualized ? (
-        <Virtualizer layout={ListLayout} layoutOptions={layoutOptions}>
+        <ListVirtualizer rowHeight={rowHeight} measuresRows={measuredRows}>
           {list}
-        </Virtualizer>
+        </ListVirtualizer>
       ) : (
         list
       )}

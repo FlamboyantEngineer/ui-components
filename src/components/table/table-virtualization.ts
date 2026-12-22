@@ -4,6 +4,7 @@
 
 import { useMemo } from 'react';
 import { AUTOMATIC_VIRTUALIZATION_COUNT } from '../../utils/automatic-virtualization.js';
+import { HELD_ITEM_LIMIT, useHeldVirtualization } from '../../utils/use-held-virtualization.js';
 import { useIsClient } from '../../utils/use-is-client.js';
 import { hasMoreItems } from '../../utils/walk-tree.js';
 import type { TableProps } from './table.js';
@@ -15,6 +16,8 @@ type VirtualizationProps<T extends TableRow> = Pick<
   TableProps<T>,
   'virtualized' | 'columns' | 'pinnedRows' | 'cellWrap' | 'rowHeight' | 'serverRowCount'
 >;
+
+const readChildren = <T>(node: TableNode<T>) => node.children;
 
 /** The rows a table that virtualizes draws on the server by default. */
 const SERVER_ROW_COUNT = 20;
@@ -49,20 +52,38 @@ function takeNodes<T, N extends TableBodyNode<T>>(
  * Count only the current page's data rows for automatic virtualization. During SSR and hydration,
  * draw a bounded prefix of the actual body (including group headers) as a plain table. React Aria
  * commits its server collection once per row, reading every row so far at each commit.
+ * The mode waits while the reader is in a control of the table (`useHeldVirtualization`).
  */
 export function useClientVirtualized<T extends TableRow>(
   props: VirtualizationProps<T>,
   page: readonly TableNode<T>[],
   body: readonly TableBodyNode<T>[],
 ) {
-  const virtualizes = resolveVirtualized(props, page);
+  const { isVirtualized: virtualizes, onFocusCapture } = useHeldVirtualization({
+    virtualizes: resolveVirtualized(props, page),
+    isAutomatic: props.virtualized === undefined && canVirtualize(props),
+    canDrawAll: () => !hasMoreItems(page, readChildren, HELD_ITEM_LIMIT),
+  });
   const isClient = useIsClient();
   const limit = virtualizes && !isClient ? (props.serverRowCount ?? SERVER_ROW_COUNT) : undefined;
-  const drawnNodes = useMemo(
+  const nodes = useMemo(
     () => (limit === undefined ? body : takeNodes<T, TableBodyNode<T>>(body, { left: limit })),
     [body, limit],
   );
-  return { isVirtualized: virtualizes && isClient, drawnNodes };
+  return { isVirtualized: virtualizes && isClient, onFocusCapture, nodes };
+}
+
+/** Whether virtualizing changes nothing a reader sees: a virtualized table pins no column or row. */
+function canVirtualize<T extends TableRow>(props: VirtualizationProps<T>): boolean {
+  const pinsRows =
+    (props.pinnedRows?.top?.length ?? 0) + (props.pinnedRows?.bottom?.length ?? 0) > 0;
+  const pinsColumns = props.columns.some((column) => column.pin !== undefined);
+  const wraps =
+    props.rowHeight !== 'auto' &&
+    [props.cellWrap, ...props.columns.map((column) => column.cellWrap)].some(
+      (wrap) => wrap !== undefined && wrap !== 'nowrap',
+    );
+  return !pinsRows && !pinsColumns && !wraps;
 }
 
 /**
@@ -76,14 +97,5 @@ export function resolveVirtualized<T extends TableRow>(
   page: readonly TableNode<T>[],
 ): boolean {
   if (props.virtualized !== undefined) return props.virtualized;
-  const pinsRows =
-    (props.pinnedRows?.top?.length ?? 0) + (props.pinnedRows?.bottom?.length ?? 0) > 0;
-  const pinsColumns = props.columns.some((column) => column.pin !== undefined);
-  const wraps =
-    props.rowHeight !== 'auto' &&
-    [props.cellWrap, ...props.columns.map((column) => column.cellWrap)].some(
-      (wrap) => wrap !== undefined && wrap !== 'nowrap',
-    );
-  if (pinsRows || pinsColumns || wraps) return false;
-  return hasMoreItems(page, (node) => node.children, AUTOMATIC_VIRTUALIZATION_COUNT);
+  return canVirtualize(props) && hasMoreItems(page, readChildren, AUTOMATIC_VIRTUALIZATION_COUNT);
 }

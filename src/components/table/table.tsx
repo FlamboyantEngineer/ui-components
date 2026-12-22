@@ -353,6 +353,7 @@ function TableElement<T extends TableRow>({
         measuresRows={measuresRows}
         hasGroupRow={hasGroupRow(rest.columnGroups ?? [])}
         widths={grid.widths}
+        onFocusCapture={grid.onFocusCapture}
       >
         {element}
       </TableScroll>

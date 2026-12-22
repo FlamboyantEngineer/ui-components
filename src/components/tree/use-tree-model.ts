@@ -17,7 +17,7 @@ import type {
   TreeSize,
 } from './tree-props.js';
 import { useTreeHandle } from './tree-reveal.js';
-import { resolveTreeVirtualized } from './tree-virtualization.js';
+import { useTreeVirtualized } from './tree-virtualization.js';
 import { useOwnerLoads, useRefreshOnExpand } from './use-tree-branches.js';
 import { useTreeExpansion } from './use-tree-expansion.js';
 import { useTreeFilter } from './use-tree-filter.js';
@@ -184,6 +184,21 @@ function takeTreeRows<T extends TreeItemData>(
   return { items, getChildren };
 }
 
+/** The filtered rows, or the first `serverRowCount` of them where the tree draws no more. */
+function useServerRows<T extends TreeItemData>(
+  filtered: ReturnType<typeof useTreeFilter<T>>,
+  expandedKeys: ReadonlySet<Key>,
+  serverRowCount: number | undefined,
+) {
+  return useMemo(
+    () =>
+      serverRowCount === undefined
+        ? filtered
+        : takeTreeRows(filtered, expandedKeys, serverRowCount),
+    [filtered, expandedKeys, serverRowCount],
+  );
+}
+
 /**
  * The props with `virtualized` resolved, and the owner's loads: both read one index of the items.
  * A tree that virtualizes by itself measures its rows, so they keep the heights the stylesheet gives.
@@ -194,13 +209,20 @@ function useResolvedProps<T extends TreeItemData>(options: TreeProps<T>) {
   // The server knows no viewport, so a virtualizer would draw no row there: a tree that virtualizes
   // draws its first rows in flow on the server and while hydrating (UIC-TREE-4.5).
   const isClient = useIsClient();
-  const virtualizes = resolveTreeVirtualized(props, itemCount);
+  const { isVirtualized: virtualizes, onFocusCapture } = useTreeVirtualized(props, itemCount);
   const virtualized = virtualizes && isClient;
   const serverRowCount =
     virtualizes && !isClient ? (props.serverRowCount ?? SERVER_ROW_COUNT) : undefined;
   const measuredRows = virtualized && props.virtualized === undefined && !props.rowHeight;
   const { serverRowCount: _given, ...rest } = props;
-  return { resolved: { ...rest, virtualized }, loads, branchState, measuredRows, serverRowCount };
+  return {
+    resolved: { ...rest, virtualized },
+    loads,
+    branchState,
+    serverRowCount,
+    measuredRows,
+    onFocusCapture,
+  };
 }
 
 /** A section of the tree as it draws it: its heading and its top-level items, in order. */
@@ -233,9 +255,17 @@ function groupSections<T extends TreeItemData>(
   return { loose, sections: [...sections].map(([id, group]) => ({ id, ...group })) };
 }
 
+/** The tree's rows under their sections, or null for a tree without sections. */
+function useSections<T extends TreeItemData>(
+  items: readonly T[],
+  getSection: ((item: T) => TreeSectionData | undefined) | undefined,
+) {
+  return useMemo(() => (getSection ? groupSections(items, getSection) : null), [items, getSection]);
+}
+
 /** Everything the tree draws from its props: the rows shown, their selection and their keys. */
 export function useTreeModel<T extends TreeItemData>(props: TreeProps<T>) {
-  const { resolved, loads, branchState, measuredRows, serverRowCount } = useResolvedProps(props);
+  const { resolved, loads, branchState, serverRowCount, ...virtual } = useResolvedProps(props);
   const { row, expansion: expansionOptions, state, features, ...parts } = splitTreeProps(resolved);
   const { getTextValue, getChildren: getAllChildren } = row;
   const filtered = useTreeFilter({
@@ -248,13 +278,7 @@ export function useTreeModel<T extends TreeItemData>(props: TreeProps<T>) {
   });
   const { expansion } = filtered;
   useRefreshOnExpand(expansion.expandedKeys, props.refreshOnExpand ? loads : null, branchState);
-  const { items, getChildren } = useMemo(
-    () =>
-      serverRowCount === undefined
-        ? filtered
-        : takeTreeRows(filtered, expansion.expandedKeys, serverRowCount),
-    [filtered, expansion.expandedKeys, serverRowCount],
-  );
+  const { items, getChildren } = useServerRows(filtered, expansion.expandedKeys, serverRowCount);
   // A sectioned tree does not reorder (UIC-TREE-8.1).
   const reorder = features.getSection ? undefined : state.reorder;
   const disabledKeys = useKeySet(state.disabledKeys);
@@ -287,11 +311,7 @@ export function useTreeModel<T extends TreeItemData>(props: TreeProps<T>) {
     rename,
     loads,
   });
-  const { getSection } = features;
-  const shown = useMemo(
-    () => (getSection ? groupSections(items, getSection) : null),
-    [items, getSection],
-  );
+  const shown = useSections(items, features.getSection);
   const dependencies = useMemo(() => [renderItem], [renderItem]);
   const reveal = useTreeHandle(parts.root.handleRef, {
     all: { items: state.items, getChildren: getAllChildren },
@@ -303,7 +323,12 @@ export function useTreeModel<T extends TreeItemData>(props: TreeProps<T>) {
   });
   return {
     ...parts,
-    root: { ...parts.root, ...reveal, data: { ...parts.root.data, measuredRows } },
+    root: {
+      ...parts.root,
+      ...reveal,
+      onFocusCapture: virtual.onFocusCapture,
+      data: { ...parts.root.data, measuredRows: virtual.measuredRows },
+    },
     state: { ...state, disabledKeys },
     items,
     shown,

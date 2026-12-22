@@ -135,6 +135,7 @@ function TreeElement<T extends TreeItemData>(props: TreeProps<T>) {
           aria-busy={
             (isLoading && !('data-empty' in domProps && domProps['data-empty'])) || undefined
           }
+          onFocusCapture={root.onFocusCapture}
           onKeyDownCapture={(event) => {
             keys.onKeyDownCapture(event);
             if (!event.isPropagationStopped())
