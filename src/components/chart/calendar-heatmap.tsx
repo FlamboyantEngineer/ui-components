@@ -8,7 +8,6 @@ import { useText } from '../../core/provider.js';
 import type { TextOfModules } from '../../core/strings.js';
 import { contentStrings, dashboardStrings, planningStrings } from '../../core/strings/index.js';
 import { useLocale } from '../../primitives/index.js';
-import { getNumberFormat } from '../../utils/intl-format.js';
 import {
   type HeatmapDayFormats,
   type HeatmapValueWriter,
@@ -28,6 +27,8 @@ import type {
 import { useChartFrame } from './use-chart-box.js';
 
 export type { CalendarHeatmapDay, HeatmapWeekday } from './heatmap-geometry.js';
+import { useValueFormat } from './use-value-format.js';
+import type { ValueFormat } from './value-format.js';
 
 export interface CalendarHeatmapProps
   extends
@@ -65,13 +66,7 @@ export interface CalendarHeatmapProps
 }
 
 /** The legend of levels: a list, each entry a swatch beside the values it stands for. */
-function HeatmapLegend({
-  geometry,
-  format,
-}: {
-  geometry: HeatmapGeometry;
-  format: Intl.NumberFormat;
-}) {
+function HeatmapLegend({ geometry, format }: { geometry: HeatmapGeometry; format: ValueFormat }) {
   const items = useHeatmapLegendItems(geometry, format);
   const strings = useText(contentStrings, dashboardStrings, planningStrings);
   return (
@@ -96,6 +91,8 @@ interface HeatmapPlotProps {
   renderTooltip: CalendarHeatmapProps['renderTooltip'];
   isRtl: boolean;
 }
+
+const readDayValues = (days: readonly CalendarHeatmapDay[]) => days.map((day) => day.value);
 
 /** A day's datum: the heatmap's one unnamed series (`series` and `seriesId` 0), `at` the day. */
 function toDayDatum(date: string, value: number): ChartDatum<string> {
@@ -237,8 +234,8 @@ export function CalendarHeatmap({
 }: CalendarHeatmapProps) {
   const strings = useText(contentStrings, dashboardStrings, planningStrings);
   const { width, element, frameRef } = useChartFrame(ref);
-  const { locale, direction } = useLocale();
-  const format = getNumberFormat(locale, formatOptions);
+  const { direction } = useLocale();
+  const format = useValueFormat(formatOptions, days, readDayValues);
   const writeValue = useMemo<HeatmapValueWriter>(
     () =>
       formatValue

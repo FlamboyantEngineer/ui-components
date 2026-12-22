@@ -4,6 +4,7 @@ import { getDateTimeFormat, getNumberFormat } from '../../utils/intl-format.js';
 import { createLinearScale, type ScaleTick } from '../../utils/linear-scale.js';
 import { readTimeInstant } from '../../utils/read-time-instant.js';
 import { createTimeScale } from '../../utils/time-scale.js';
+import { getValueFormat } from './value-format.js';
 
 /** Where a value sits along a line chart's x axis: an ISO 8601 date or date-time, or a number. */
 export type LineChartX = string | number;
@@ -126,7 +127,7 @@ function createNumberAxis(options: LineXAxisOptions): LineXAxis {
     tickCount: options.tickCount,
     locale: options.locale,
   });
-  const labels = getNumberFormat(options.locale);
+  const labels = getValueFormat(options.locale, undefined, extent ? extent[1] - extent[0] : 0);
   return {
     read,
     map: (value) => scale.map(read(value)),

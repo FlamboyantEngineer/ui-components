@@ -7,8 +7,6 @@ import type { BaseProps, RefProps } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import type { TextOfModules } from '../../core/strings.js';
 import { contentStrings, dashboardStrings } from '../../core/strings/index.js';
-import { useLocale } from '../../primitives/index.js';
-import { getNumberFormat } from '../../utils/intl-format.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { ChartFrame, type ChartProps, type ChartSeries, type ChartViewProps } from './chart.js';
 import { ChartAxis } from './chart-axis.js';
@@ -23,6 +21,8 @@ import {
 import { ChartMarks, type ChartMarkShape, ChartPlot, useChartPoints } from './chart-points.js';
 import {
   createScatterWriters,
+  readScatterPlaces,
+  readScatterValues,
   type ScatterWriters,
   useScatterChartModel,
 } from './scatter-chart-model.js';
@@ -30,6 +30,7 @@ import type { ScatterChartPoint, ScatterGeometry, ScatterMark } from './scatter-
 import { useChartFrame } from './use-chart-box.js';
 
 export type { ScatterChartPoint } from './scatter-geometry.js';
+import { useValueFormat } from './use-value-format.js';
 
 /** An axis's fixed ends, low then high; an `undefined` end follows the data. */
 export type ScatterChartRange = readonly [low: number | undefined, high: number | undefined];
@@ -224,7 +225,8 @@ export function ScatterChart({
 }: ScatterChartProps) {
   const strings = useText(contentStrings, dashboardStrings);
   const { width, element, frameRef } = useChartFrame(ref);
-  const format = getNumberFormat(useLocale().locale, formatOptions);
+  const format = useValueFormat(formatOptions, series, readScatterValues);
+  const formatX = useValueFormat(formatOptions, series, readScatterPlaces);
   const [hidden, setHidden] = useHiddenKeys({ hiddenKeys, defaultHiddenKeys, onHiddenKeysChange });
   const showLegend = showLegendProp ?? hasLegendByDefault(series, hidden);
   const xName = xLabel ?? strings.chartXAxis;
@@ -232,8 +234,8 @@ export function ScatterChart({
   // One object while the names stay, so the memoized plot skips the renders that change nothing.
   const axisNames = useMemo(() => ({ x: xName, y: yName }), [xName, yName]);
   const writers = useMemo(
-    () => createScatterWriters({ series, format, formatValue, formatAxisValue }),
-    [series, format, formatValue, formatAxisValue],
+    () => createScatterWriters({ series, format, formatX, formatValue, formatAxisValue }),
+    [series, format, formatX, formatValue, formatAxisValue],
   );
   const model = useScatterChartModel({
     element,

@@ -5,13 +5,14 @@ import { contentStrings, dashboardStrings } from '../../core/strings/index.js';
 import { useLocale } from '../../primitives/index.js';
 import { getListFormat } from '../../utils/intl-format.js';
 import { summarizeNumbers } from '../../utils/summarize-numbers.js';
+import type { ValueFormat } from './value-format.js';
 
 interface ValueSummaryOptions {
   /** The drawn values; those that are not finite numbers are left out. */
   values: readonly number[];
   /** How many series are drawn. */
   series: number;
-  format: Intl.NumberFormat;
+  format: ValueFormat;
   /** The chart's references, each already described, listed after the values. */
   references?: readonly string[] | undefined;
 }

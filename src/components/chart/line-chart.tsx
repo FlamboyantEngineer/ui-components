@@ -6,8 +6,6 @@ import type { AriaLabellingProps } from '../../core/events.js';
 import { mergeClassNames } from '../../core/hooks.js';
 import type { BaseProps, Key, RefProps } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
-import { useLocale } from '../../primitives/index.js';
-import { getNumberFormat } from '../../utils/intl-format.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { ChartFrame, type ChartProps, type ChartSeries, type ChartViewProps } from './chart.js';
 import { ChartAxis } from './chart-axis.js';
@@ -21,7 +19,7 @@ import {
 } from './chart-legend.js';
 import { ChartMarks, type ChartMarkShape, ChartPlot, useChartPoints } from './chart-points.js';
 import { type ChartReference, ChartReferences, type PlacedReference } from './chart-references.js';
-import { splitLineChartOptions, useLineChartModel } from './line-chart-model.js';
+import { readLineValues, splitLineChartOptions, useLineChartModel } from './line-chart-model.js';
 import type { LineChartPoint, LineGeometry } from './line-geometry.js';
 import type { LineChartX } from './line-x-axis.js';
 
@@ -32,6 +30,7 @@ import { useChartFrame } from './use-chart-box.js';
 
 export type { LineChartPoint } from './line-geometry.js';
 export type { LineChartX } from './line-x-axis.js';
+import { useValueFormat } from './use-value-format.js';
 
 /** `line` draws each series as a line; `area` also fills the space under it. */
 export type LineChartVariant = 'line' | 'area';
@@ -251,7 +250,7 @@ export function LineChart(props: LineChartProps) {
   const strings = useText(contentStrings, dashboardStrings);
   const timeZone = useTimeZone(timeZoneProp);
   const { width, element, frameRef } = useChartFrame(ref);
-  const format = getNumberFormat(useLocale().locale, options.formatOptions);
+  const format = useValueFormat(options.formatOptions, series, readLineValues);
   const [hidden, setHidden] = useHiddenKeys({ hiddenKeys, defaultHiddenKeys, onHiddenKeysChange });
   const [front, setFront] = useState<Key>();
   const showLegend = showLegendProp ?? hasLegendByDefault(series, hidden);

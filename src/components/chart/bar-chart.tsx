@@ -6,10 +6,8 @@ import { mergeClassNames } from '../../core/hooks.js';
 import type { BaseProps, Orientation, RefProps } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { contentStrings, dashboardStrings } from '../../core/strings/index.js';
-import { useLocale } from '../../primitives/index.js';
-import { getNumberFormat } from '../../utils/intl-format.js';
 import { requireDefined } from '../../utils/require-defined.js';
-import { splitBarScaleOptions, useBarChartModel } from './bar-chart-model.js';
+import { readBarValues, splitBarScaleOptions, useBarChartModel } from './bar-chart-model.js';
 import type { BarChartLayout, BarGeometry } from './bar-geometry.js';
 import { ChartFrame, type ChartProps, type ChartSeries, type ChartViewProps } from './chart.js';
 import { ChartAxis } from './chart-axis.js';
@@ -26,6 +24,7 @@ import { type ChartReference, ChartReferences, type PlacedReference } from './ch
 import { useChartFrame } from './use-chart-box.js';
 
 export type { BarChartLayout } from './bar-geometry.js';
+import { useValueFormat } from './use-value-format.js';
 
 /** A series of a bar chart: one value per category, in the order of the categories. */
 export interface BarChartSeries extends ChartSeries {
@@ -181,7 +180,7 @@ export function BarChart(props: BarChartProps) {
   } = chartProps;
   const strings = useText(contentStrings, dashboardStrings);
   const { width, element, frameRef } = useChartFrame(ref);
-  const format = getNumberFormat(useLocale().locale, scale.formatOptions);
+  const format = useValueFormat(scale.formatOptions, series, readBarValues);
   const [hidden, setHidden] = useHiddenKeys({ hiddenKeys, defaultHiddenKeys, onHiddenKeysChange });
   const showLegend = showLegendProp ?? hasLegendByDefault(series, hidden);
   const model = useBarChartModel({

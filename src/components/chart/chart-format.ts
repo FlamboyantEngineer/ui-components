@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react';
 import type { Key, Tone } from '../../core/props.js';
 import type { LinearScale } from '../../utils/linear-scale.js';
+import type { ValueFormat } from './value-format.js';
 
 /** One drawn value as the chart's callbacks see it: its raw value and where it belongs. */
 export interface ChartDatum<At = string> {
@@ -61,7 +62,7 @@ export function toDatum<At>(
 /** The writer of each value: the caller's, or the number format. */
 export function toDatumFormatter<At>(
   formatValue: ChartFormatProps<At>['formatValue'],
-  format: Intl.NumberFormat,
+  format: ValueFormat,
 ): (datum: ChartDatum<At>) => string {
   return formatValue ?? ((datum) => format.format(datum.value));
 }

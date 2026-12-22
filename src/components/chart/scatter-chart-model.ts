@@ -20,6 +20,7 @@ import {
   type ScatterGeometryInput,
 } from './scatter-geometry.js';
 import { useLabelMargin } from './use-chart-box.js';
+import type { ValueFormat } from './value-format.js';
 
 const scatterMargin = { top: 8, right: 24, bottom: 24 };
 
@@ -31,16 +32,25 @@ export interface ScatterWriters {
   y: (mark: { series: number; at: number; value: number }) => string;
 }
 
+/** Every y and every x of a scatter chart's series, for their number formats. */
+export const readScatterValues = (series: readonly ScatterChartSeries[]) =>
+  series.flatMap(({ points }) => points.map((point) => point.y));
+export const readScatterPlaces = (series: readonly ScatterChartSeries[]) =>
+  series.flatMap(({ points }) => points.map((point) => point.x));
+
 /** The writers of x and y: the caller's formatters, else the number format. */
 export function createScatterWriters(options: {
   series: readonly ScatterChartSeries[];
-  format: Intl.NumberFormat;
+  /** Writes y values. */
+  format: ValueFormat;
+  /** Writes x values. */
+  formatX: ValueFormat;
   formatValue: ScatterChartProps['formatValue'];
   formatAxisValue: ScatterChartProps['formatAxisValue'];
 }): ScatterWriters {
-  const { series, format, formatValue, formatAxisValue } = options;
+  const { series, format, formatX, formatValue, formatAxisValue } = options;
   return {
-    x: formatAxisValue ? (value) => formatAxisValue(value, 'x') : (value) => format.format(value),
+    x: formatAxisValue ? (value) => formatAxisValue(value, 'x') : (value) => formatX.format(value),
     y: (mark) => (formatValue ? formatValue(toDatum(series, mark)) : format.format(mark.value)),
   };
 }
@@ -117,7 +127,7 @@ interface ScatterChartModelInput {
   hidden: ReadonlySet<Key>;
   box: { width: number; height: number };
   bounds: Bounds;
-  format: Intl.NumberFormat;
+  format: ValueFormat;
   formatOptions: Intl.NumberFormatOptions | undefined;
   formatAxisValue: ScatterChartProps['formatAxisValue'];
   writers: ScatterWriters;

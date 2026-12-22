@@ -8,6 +8,7 @@ import type { ChartDatum, ChartTooltipContext } from './chart-format.js';
 import { DonutChart } from './donut-chart.js';
 import { LineChart, type LineChartSeries, type LineChartX } from './line-chart.js';
 import { ScatterChart } from './scatter-chart.js';
+import { Sparkline } from './sparkline.js';
 
 const tooltip = () => document.querySelector<HTMLElement>('[role="tooltip"]');
 
@@ -215,4 +216,72 @@ describe('chart formatters and tooltips', () => {
     await user.hover(screen.getByRole('img', { name: /Mar 3, 2026/ }));
     expect(tooltip()?.querySelector('[data-custom]')).toBeNull();
   });
+});
+
+it('UIC-CHART-4.7 names small values and places with the digits that tell them apart', () => {
+  render(
+    <>
+      <LineChart
+        label="Drift"
+        series={[
+          {
+            id: 'a',
+            label: 'A',
+            points: [
+              { x: 0.0001, y: 0.0002 },
+              { x: 0.0002, y: 0.0004 },
+              { x: 0.0003, y: -0.0001 },
+            ],
+          },
+        ]}
+      />
+      <Sparkline aria-label="Week" values={[0.0002, 0.0004]} />
+    </>,
+  );
+  const chart = screen.getByRole('figure', { name: 'Drift' });
+  expect(
+    within(chart)
+      .getAllByRole('img')
+      .map((point) => point.getAttribute('aria-label')),
+  ).toEqual(['A, 0.0001: 0.0002', 'A, 0.0002: 0.0004', 'A, 0.0003: -0.0001']);
+  expect(chart).toHaveAccessibleDescription(/from -0.0001 to 0.0004/);
+  expect(screen.getByRole('img', { name: 'Week' })).toHaveAccessibleDescription(
+    'Low 0.0002, high 0.0004, last 0.0004',
+  );
+});
+
+it('UIC-CHART-6.1 names date-times to the part that tells them apart', () => {
+  const names = (first: string, second: string) => {
+    const { unmount } = render(
+      <LineChart
+        label="Burst"
+        timeZone="UTC"
+        series={[
+          {
+            id: 'a',
+            label: 'A',
+            points: [
+              { x: first, y: 1 },
+              { x: second, y: 2 },
+            ],
+          },
+        ]}
+      />,
+    );
+    const shown = screen.getAllByRole('img').map((point) => point.getAttribute('aria-label'));
+    unmount();
+    return shown;
+  };
+  expect(names('2024-10-04T13:24:17Z', '2024-10-04T13:25:22Z')).toEqual([
+    'A, Oct 4, 2024, 1:24 PM: 1',
+    'A, Oct 4, 2024, 1:25 PM: 2',
+  ]);
+  expect(names('2024-10-04T13:24:17Z', '2024-10-04T13:24:22Z')).toEqual([
+    'A, Oct 4, 2024, 1:24:17 PM: 1',
+    'A, Oct 4, 2024, 1:24:22 PM: 2',
+  ]);
+  expect(names('2024-10-04T13:24:17.1Z', '2024-10-04T13:24:17.3Z')).toEqual([
+    'A, Oct 4, 2024, 1:24:17.100 PM: 1',
+    'A, Oct 4, 2024, 1:24:17.300 PM: 2',
+  ]);
 });
