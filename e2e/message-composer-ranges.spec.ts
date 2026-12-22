@@ -78,6 +78,7 @@ test.describe('Message Composer selection, ranges and triggers', () => {
     // A paste whose draft is switched away before the answer never reaches the other draft.
     await pasteText(page, 'https://example.test/doc/later');
     await ranges(page).getByRole('button', { name: 'Switch to another draft' }).click();
+    // oxlint-disable-next-line playwright/no-wait-for-timeout -- gives the switched-away paste answer time to arrive, to prove it never lands
     await page.waitForTimeout(800);
     await expect(rangeBox(page)).not.toContainText('DOC-LATER');
     await expect(

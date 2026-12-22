@@ -15,6 +15,7 @@ test.describe('Preview Trigger lab timings, defaults, plain buttons and commands
     const card = page.getByRole('dialog', { name: 'Ada Moreau' });
     await expect(card).toBeVisible();
     await page.mouse.move(0, 0);
+    // oxlint-disable-next-line playwright/no-wait-for-timeout -- proves the timed card stays open for part of its close delay
     await page.waitForTimeout(500);
     await expect(card).toBeVisible();
     await expect(card).toBeHidden();

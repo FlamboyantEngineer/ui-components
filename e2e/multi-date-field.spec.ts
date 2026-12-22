@@ -62,14 +62,16 @@ test.describe('Multi Date Field lab', () => {
     await lab.open('multi-date-field');
     const rules = field(page, 'rules');
     const output = page.locator('[data-lab-output="Office"]');
-    // Unavailable and taken days are disabled, so the presses are forced.
+    // oxlint-disable-next-line playwright/no-force-option -- proves a press on an unavailable day selects nothing
     await rules.getByRole('button', { name: /Saturday, April 18, 2026/ }).click({ force: true });
+    // oxlint-disable-next-line playwright/no-force-option -- proves a press on a taken day selects nothing
     await rules.getByRole('button', { name: /Wednesday, April 15, 2026/ }).click({ force: true });
     await expect(output).toHaveText('[]');
     await rules.getByRole('button', { name: /Thursday, April 16, 2026/ }).click();
     await expect(output).toHaveText('["2026-04-13","2026-04-14","2026-04-16"]');
     const friday = rules.getByRole('button', { name: /Friday, April 17, 2026/ });
     await expect(friday).toHaveAttribute('data-unavailable', 'true');
+    // oxlint-disable-next-line playwright/no-force-option -- proves a press on an unavailable day selects nothing
     await friday.click({ force: true });
     await expect(output).toHaveText('["2026-04-13","2026-04-14","2026-04-16"]');
   });

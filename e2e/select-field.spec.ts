@@ -593,6 +593,7 @@ test.describe('Select Field lab', () => {
     await expect(output(page, 'Basket')).toHaveText('apple, pear');
     const fig = page.getByRole('option', { name: 'Fig' });
     await expect(fig).toHaveAttribute('aria-disabled', 'true');
+    // oxlint-disable-next-line playwright/no-force-option -- proves a press on the disabled option picks nothing
     await fig.click({ force: true });
     await expect(output(page, 'Basket')).toHaveText('apple, pear');
     await page.keyboard.press('Escape');
@@ -714,6 +715,7 @@ test.describe('Select Field trigger ref', () => {
     await expect(page.getByRole('option', { name: 'Lisbon' })).toBeVisible();
     const settled = Number(await searches.textContent());
     expect(settled).toBeGreaterThanOrEqual(1);
+    // oxlint-disable-next-line playwright/no-wait-for-timeout -- outlasts the search debounce to prove no further search runs
     await page.waitForTimeout(1500);
     await expect(searches).toHaveText(String(settled));
     await search.fill('oslo');
@@ -721,6 +723,7 @@ test.describe('Select Field trigger ref', () => {
     await expect(page.getByRole('option', { name: 'Lisbon' })).toHaveCount(0);
     const next = Number(await searches.textContent());
     expect(next).toBeGreaterThan(settled);
+    // oxlint-disable-next-line playwright/no-wait-for-timeout -- outlasts the search debounce to prove no further search runs
     await page.waitForTimeout(1500);
     await expect(searches).toHaveText(String(next));
   });

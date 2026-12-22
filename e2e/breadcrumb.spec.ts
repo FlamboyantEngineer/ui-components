@@ -123,6 +123,7 @@ test.describe('Breadcrumb lab', () => {
           .filter({ hasText: text });
 
       await label('Long trail, default, auto', current).hover();
+      // oxlint-disable-next-line playwright/no-wait-for-timeout -- proves no tooltip opens after the hover delay has passed
       await page.waitForTimeout(800);
       await expect(page.getByRole('tooltip')).toHaveCount(0);
 

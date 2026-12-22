@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, type LabFixture, matrixCell, test } from './fixtures.js';
+import { labelOf } from './label-of.js';
 
 async function openPopover(page: Page, lab: LabFixture, theme?: string) {
   await lab.open('emoji-picker', theme ? { theme } : {});
@@ -156,7 +157,7 @@ test.describe('Emoji Picker lab', () => {
     lab,
   }) => {
     const picker = await openPopover(page, lab);
-    await picker.getByRole('radio', { name: 'Dark', exact: true }).click({ force: true });
+    await labelOf(picker, 'radio', { name: 'Dark', exact: true }).click();
     await expect(page.locator('[data-lab-output="tone"]')).toHaveText('dark');
     await picker.getByRole('tab', { name: 'People & Body' }).click();
     const wave = picker.getByRole('row', { name: 'waving hand' });
@@ -309,7 +310,7 @@ test.describe('Emoji Picker lab', () => {
     const search = picker.locator('.ui-emoji-picker__search');
     expect((await tones.boundingBox())?.y).toBeLessThan((await search.boundingBox())?.y ?? 0);
     await expect(picker.locator('.ui-emoji-picker__footer')).toHaveCount(0);
-    await tones.getByRole('radio', { name: 'Dark', exact: true }).click({ force: true });
+    await labelOf(tones, 'radio', { name: 'Dark', exact: true }).click();
     await picker.getByRole('tab', { name: 'People & Body' }).click();
     await picker.getByRole('row', { name: 'waving hand' }).hover();
     await expect(picker.locator('[data-lab-output="active"]')).toHaveText('👋🏿 waving hand (dark)');
@@ -403,6 +404,6 @@ test.describe('Emoji Picker lab, inside a dialog', () => {
     await expect(modal).toBeVisible();
     const picker = modal.locator('[data-lab-picker="modal"]');
     await expect(picker).toHaveAttribute('role', 'dialog');
-    expect(await picker.getAttribute('id')).not.toBe(await modal.getAttribute('id'));
+    await expect(picker).not.toHaveAttribute('id', String(await modal.getAttribute('id')));
   });
 });

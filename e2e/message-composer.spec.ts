@@ -488,6 +488,7 @@ test.describe('Message Composer lab', () => {
     await input.click();
     await page.keyboard.type('Secret ');
     // A pause closes the undo step, so the next edit is a step of its own.
+    // oxlint-disable-next-line playwright/no-wait-for-timeout -- a pause closes the undo step, which is the case under test
     await page.waitForTimeout(700);
     await page.keyboard.press('ControlOrMeta+a');
     await page.keyboard.type('Same text in both');

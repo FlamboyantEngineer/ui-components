@@ -92,6 +92,7 @@ test.describe('Outline lab', () => {
     const viewport = demo.getByRole('region', { name: 'Guide text' });
     await expect.poll(() => viewport.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
     // Long enough for the reveal to end and tracking to read twice.
+    // oxlint-disable-next-line playwright/no-wait-for-timeout -- lets the reveal end and tracking read twice, to prove the current heading stays
     await page.waitForTimeout(400);
     await expect(current).toHaveText('4.2 Bakeries');
     await expect(demo.locator('[data-lab-reading]')).toHaveText('guide-bakeries');

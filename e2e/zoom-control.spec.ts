@@ -244,8 +244,9 @@ test.describe('Zoom Control formats', () => {
     const expectText = async (locale: ReturnType<typeof part>, text: string) => {
       await expect(locale.value).toHaveText(text);
       // The same text, including the locale's non-breaking spaces.
-      expect(await locale.slider.getAttribute('aria-valuetext')).toBe(
-        await locale.value.textContent(),
+      await expect(locale.slider).toHaveAttribute(
+        'aria-valuetext',
+        String(await locale.value.textContent()),
       );
     };
     await expectText(english, '137.5%');

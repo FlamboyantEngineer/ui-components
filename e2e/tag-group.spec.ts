@@ -119,6 +119,7 @@ test.describe('Tag Group lab', () => {
     await expect(tag('Kale')).toHaveAttribute('aria-selected', 'false');
     const leek = tag('Leek (sold out)');
     await expect(leek).toHaveAttribute('aria-disabled', 'true');
+    // oxlint-disable-next-line playwright/no-force-option -- proves a press on the disabled tag picks nothing
     await leek.click({ force: true });
     await expect(output(page, 'Picked')).toHaveText('okra');
     await expect(leek).toHaveAttribute('data-disabled', 'true');

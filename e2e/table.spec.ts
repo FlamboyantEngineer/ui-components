@@ -747,7 +747,7 @@ test.describe('Table lab', () => {
     await expect(root.getByRole('button', { name: 'Enable the Apple row' })).toBeVisible();
     await expect(root.getByRole('textbox')).toHaveCount(0);
     await expect(root.getByRole('gridcell', { name: '180' })).toBeFocused();
-    // The cell is marked disabled, so Playwright's actionability check must be skipped.
+    // oxlint-disable-next-line playwright/no-force-option -- proves a double click on the disabled cell opens no editor
     await root.getByRole('gridcell', { name: '180' }).dblclick({ force: true });
     await expect(root.getByRole('textbox')).toHaveCount(0);
     await expect(output).toHaveText('Last edit: None');

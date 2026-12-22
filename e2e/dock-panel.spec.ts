@@ -275,6 +275,7 @@ test.describe('Dock Panel lab', () => {
     await page.mouse.wheel(0, 37);
     await expect.poll(() => list.evaluate((node) => node.scrollLeft)).toBe(37);
     await expect(panel.locator('.ui-dock-panel__fade[data-edge="start"]')).toBeVisible();
+    // oxlint-disable-next-line playwright/no-wait-for-timeout -- proves the scroll position stays put once scrolling settles
     await page.waitForTimeout(200);
     expect(await list.evaluate((node) => node.scrollLeft)).toBe(37);
     expect(await list.evaluate((node) => getComputedStyle(node).scrollSnapType)).toBe('none');

@@ -265,6 +265,7 @@ test.describe('Dropdown Menu lab', () => {
     await expect(result).toHaveText('line-chart');
     await trigger.click();
     await item('Chart').hover();
+    // oxlint-disable-next-line playwright/no-force-option -- proves a press on the disabled item chooses nothing
     await item('Pie chart').click({ force: true });
     await expect(result).toHaveText('line-chart');
     await expect(item('Pie chart')).toBeVisible();

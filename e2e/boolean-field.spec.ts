@@ -80,6 +80,7 @@ test.describe('Boolean Field lab', () => {
   }) => {
     await lab.open('boolean-field');
     const locked = cell(page, 'switch', 'read-only').getByRole('switch');
+    // oxlint-disable-next-line playwright/no-force-option -- proves a press on the read-only switch changes nothing
     await locked.click({ force: true });
     await expect(locked).toBeChecked();
 

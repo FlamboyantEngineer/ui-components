@@ -612,6 +612,7 @@ test.describe('Field lab', () => {
     await page.getByRole('menuitem', { name: 'Help' }).click();
     await expect(tooltip).toHaveText('Use the name on the label.');
     await expect(variety).toBeFocused();
+    // oxlint-disable-next-line playwright/no-wait-for-timeout -- proves the help tooltip stays open a moment after the menu closes
     await page.waitForTimeout(300);
     await expect(tooltip).toBeVisible();
     const button = await area.getByRole('button', { name: 'Help for Variety' }).boundingBox();

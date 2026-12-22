@@ -85,6 +85,7 @@ test.describe('Tooltip lab', () => {
     await bringIntoView(page, trigger);
     await usePointer(page);
     // Scrolling closed the open hints; let React Aria's warm-up window after a close expire.
+    // oxlint-disable-next-line playwright/no-wait-for-timeout -- lets React Aria's warm-up window after a close expire
     await page.waitForTimeout(1000);
     const box = await trigger.boundingBox();
     if (!box) throw new Error('trigger has no box');
@@ -384,6 +385,7 @@ test.describe('Anchored tooltip lab', () => {
     await page.keyboard.press('Enter');
     await expect(hint).toHaveCount(0);
     await expect(output).toHaveText(`${before + 1} close requests`);
+    // oxlint-disable-next-line playwright/no-wait-for-timeout -- proves no second close request follows
     await page.waitForTimeout(500);
     await expect(output).toHaveText(`${before + 1} close requests`);
     await page.getByRole('button', { name: 'Unlock the drafts hint' }).click();

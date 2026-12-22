@@ -263,6 +263,7 @@ test.describe('Number Field lab', () => {
     await increase.hover();
     await page.keyboard.down('Shift');
     await page.mouse.down();
+    // oxlint-disable-next-line playwright/no-wait-for-timeout -- holds the press past the repeat delay, which is the case under test
     await page.waitForTimeout(600);
     await page.mouse.up();
     await page.keyboard.up('Shift');

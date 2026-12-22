@@ -69,6 +69,7 @@ test.describe('Menu lab', () => {
       if (!box) throw new Error('Menu trigger is not visible');
       await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
       await page.mouse.down();
+      // oxlint-disable-next-line playwright/no-wait-for-timeout -- holds the press for the given time, which is the case under test
       if (hold) await page.waitForTimeout(hold);
       await page.mouse.up();
       await expect(popovers(page)).toHaveCount(0);
@@ -92,7 +93,7 @@ test.describe('Menu lab', () => {
     await expect(numeric).toHaveAttribute('aria-checked', 'true');
     await expect(text).toHaveAttribute('aria-checked', 'false');
     await expect(numeric).toBeFocused();
-    expect(await numeric.getAttribute('id')).not.toBe(await text.getAttribute('id'));
+    await expect(numeric).not.toHaveAttribute('id', String(await text.getAttribute('id')));
     await page.keyboard.press('ArrowDown');
     await expect(text).toBeFocused();
     await page.keyboard.press('Space');
@@ -221,6 +222,7 @@ test.describe('Menu lab', () => {
     const area = section(page, 'Opened from a button, items as data');
     const trigger = area.getByRole('button', { name: 'File' });
     await trigger.click();
+    // oxlint-disable-next-line playwright/no-force-option -- proves a press on the disabled item chooses nothing
     await item(page, 'Recent (none)').click({ force: true });
     await expect(page.getByRole('menu', { name: 'File' })).toBeVisible();
     await expect(area.locator('[data-lab-output="File action"]')).toHaveText('none');

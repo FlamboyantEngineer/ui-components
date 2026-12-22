@@ -23,6 +23,7 @@ test.describe('Menu lab coverage', () => {
     await page.keyboard.type('s');
     await expect(menu.getByRole('menuitem', { name: /Starred crates/ })).toBeFocused();
     // Typeahead joins keys typed within a second.
+    // oxlint-disable-next-line playwright/no-wait-for-timeout -- lets the one-second typeahead window expire
     await page.waitForTimeout(1100);
     await page.keyboard.type('r');
     await expect(menu.getByRole('menuitem', { name: 'Ripe this week' })).toBeFocused();

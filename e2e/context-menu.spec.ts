@@ -150,6 +150,7 @@ test.describe('Context Menu lab', () => {
     await page.keyboard.press('Escape');
     await expect(popovers(page)).toHaveCount(0);
     release = await touchOn(row.locator('[data-lab-badge]'));
+    // oxlint-disable-next-line playwright/no-wait-for-timeout -- holds the touch past the long-press delay to prove no menu opens
     await page.waitForTimeout(800);
     await expect(popovers(page)).toHaveCount(0);
     await release();

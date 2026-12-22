@@ -227,6 +227,7 @@ test.describe('Image Hotspots lab', () => {
     await fuse.focus();
     await expect(fuse).toBeFocused();
     await page.keyboard.press('Enter');
+    // oxlint-disable-next-line playwright/no-force-option -- proves a press on the disabled hotspot logs nothing
     await fuse.click({ force: true });
     await expect(demo.locator('[data-lab-output="log"]')).toHaveText('none');
 

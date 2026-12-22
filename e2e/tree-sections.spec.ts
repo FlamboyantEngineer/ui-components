@@ -21,7 +21,7 @@ test.describe('Tree category sections', () => {
     if (!treeBox || !pinnedBox || !handbookBox) throw new Error('Missing geometry');
     expect(Math.abs(pinnedBox.width - treeBox.width)).toBeLessThan(1);
     expect(pinnedBox.y + pinnedBox.height).toBeLessThanOrEqual(handbookBox.y + 0.5);
-    expect(await row('Handbook').getAttribute('aria-level')).toBe('1');
+    await expect(row('Handbook')).toHaveAttribute('aria-level', '1');
 
     // Hovering a heading draws no row surface; the label slot adds no second highlight.
     await heading('Pinned').hover();

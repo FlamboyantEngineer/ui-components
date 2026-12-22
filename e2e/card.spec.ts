@@ -468,6 +468,7 @@ test.describe('Card lab', () => {
     await row('Barley salad').locator('.ui-card-grid-item__checkbox').click();
     await expect(selected).toHaveText('barley-salad, leek-soup');
     await expect(row('Pea risotto')).toHaveAttribute('aria-disabled', 'true');
+    // oxlint-disable-next-line playwright/no-force-option -- proves a press on the disabled row leaves the selection alone
     await row('Pea risotto').click({ force: true });
     await expect(selected).toHaveText('barley-salad, leek-soup');
 

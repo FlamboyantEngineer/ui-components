@@ -42,6 +42,7 @@ async function sweepUp(page: Page, name: string) {
   for (let press = 0; press < 14; press += 1) {
     await page.keyboard.press('ArrowUp');
     // React Aria reveals the cell on the next frame, a measured row once it is measured.
+    // oxlint-disable-next-line playwright/no-wait-for-timeout -- React Aria reveals the cell on the next frame and a measured row once measured; the check records each press, so it cannot poll
     await page.waitForTimeout(150);
     const isClear = await isFocusedRowClear(page);
     expect(isClear, name).not.toBe('focus left the table');
