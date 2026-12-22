@@ -3,7 +3,7 @@
 // The comment composer's text box with mentions, on the rich composer's editor and its trigger
 // completions (specs/COMMENT-COMPOSER.md, UIC-COMMENT-COMPOSER-2).
 
-import { useCallback, useContext, useLayoutEffect, useMemo, useRef } from 'react';
+import { useCallback, useContext, useMemo, useRef } from 'react';
 import { useText } from '../../../core/provider.js';
 import type { TextOfModules } from '../../../core/strings.js';
 import { commonStrings, contentStrings } from '../../../core/strings/index.js';
@@ -147,8 +147,8 @@ function useImageIntake(field: CommentMentionFieldProps, images: CommentImages |
     },
     [images, onImagesRefused],
   );
-  useLayoutEffect(() => {
-    if (!imageInsertRef) return undefined;
+  const onReady = useCallback(() => {
+    if (!imageInsertRef) return () => undefined;
     imageInsertRef.current = images
       ? (inserts) => {
           const files = inserts.flatMap((insert) => ('file' in insert ? [insert.file] : []));
@@ -180,7 +180,7 @@ function useImageIntake(field: CommentMentionFieldProps, images: CommentImages |
     },
     [images, take],
   );
-  return images ? { editorRef, pasteFiles, dropFiles } : { editorRef };
+  return images ? { editorRef, onReady, pasteFiles, dropFiles } : { editorRef };
 }
 
 /**
@@ -234,6 +234,7 @@ export function CommentMentionField({
       field={{
         readMessage,
         standInRef,
+        onReady: intake.onReady,
         pasteFiles: intake.pasteFiles,
         dropFiles: intake.dropFiles,
         canTrigger:

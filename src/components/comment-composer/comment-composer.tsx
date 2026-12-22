@@ -1,6 +1,5 @@
 'use client';
 
-import type { RefObject } from 'react';
 import { useControlledHandover } from '../../core/controllable-state.js';
 import type { BaseProps, CallbackResult, RefProps } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
@@ -14,10 +13,15 @@ import { useStateFor } from '../../utils/use-state-for.js';
 import { Button } from '../button/button.js';
 import { InlineError } from '../inline-error/inline-error.js';
 import { commentComposerHooks as hooks } from './comment-composer-hooks.js';
-import { AddImageButton, useComposerImages, useStoredImages } from './comment-composer-images.js';
+import {
+  AddImageButton,
+  type InsertImages,
+  useComposerImages,
+  useStoredImages,
+} from './comment-composer-images.js';
 import { handleComposerKey, leaveComposer, useFocusWithin } from './comment-composer-keys.js';
 import type { CommentImages } from './comment-images.js';
-import type { CommentImageInsert, CommentMentions } from './comment-mentions.js';
+import type { CommentMentions } from './comment-mentions.js';
 import { ComposerField, findTextBox, useMentionsDeferred } from './deferred-mentions.js';
 
 export interface CommentComposerProps extends BaseProps, RefProps<HTMLDivElement> {
@@ -208,20 +212,20 @@ function ComposerButtons({
   cancel,
   onSubmitted,
   images,
-  insertRef,
+  insertImages,
 }: {
   actions: ComposerActions;
   submitLabel: string;
   cancel: () => void;
   onSubmitted: () => void;
   images: CommentImages | undefined;
-  insertRef: RefObject<((inserts: readonly CommentImageInsert[]) => void) | null>;
+  insertImages: InsertImages;
 }) {
   const strings = useText(commonStrings, contentStrings, tableStrings);
   return (
     <div {...hooks.slot('actions')}>
       {images ? (
-        <AddImageButton images={images} insertRef={insertRef} isDisabled={!actions.canAct} />
+        <AddImageButton images={images} insertImages={insertImages} isDisabled={!actions.canAct} />
       ) : null}
       {actions.canCancel ? (
         <Button size="sm" variant="ghost" className={hooks.slotClass('cancel')} onPress={cancel}>
@@ -341,7 +345,7 @@ export function CommentComposer({
           cancel={cancel}
           onSubmitted={focusTextBox}
           images={images}
-          insertRef={imageIntake.queueRef}
+          insertImages={imageIntake.insertImages}
         />
       ) : null}
       <ComposerErrors refusedCount={imageIntake.refusedCount} hasFailed={actions.hasFailed} />

@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { dataTransfer } from '../../../../test/data-transfer.js';
@@ -163,5 +163,29 @@ describe('CommentComposer images', () => {
       'ui-comment-composer__image-missing',
     );
     expect(within(box).queryByRole('img')).not.toBeInTheDocument();
+  });
+
+  it('UIC-COMMENT-COMPOSER-2.6 UIC-COMMENT-COMPOSER-3.2 opens the image menu on the first press of a deferred composer', async () => {
+    const choose = vi.fn(() => Promise.resolve([{ source: 'asset:7', alt: 'Diagram' }]));
+    const { user, onSubmit } = renderComposer(
+      { deferMentions: true, defaultValue: 'Before' },
+      createHost({ choose }),
+    );
+    const button = screen.getByRole('button', { name: 'Add image' });
+    await user.click(button);
+    await user.click(await screen.findByRole('menuitem', { name: 'Choose image' }));
+    const box = screen.getByRole('textbox', { name: 'Add a comment' });
+    expect(await within(box).findByRole('img', { name: 'Diagram' })).toBeInTheDocument();
+    await user.keyboard('After{Control>}{Enter}{/Control}');
+    expect(onSubmit).toHaveBeenCalledWith('Before\n![Diagram](asset:7)\nAfter');
+  });
+
+  it('UIC-COMMENT-COMPOSER-2.6 keeps focus on the image button of a deferred composer', async () => {
+    const { container } = renderComposer({ deferMentions: true });
+    const button = screen.getByRole('button', { name: 'Add image' });
+    act(() => button.focus());
+    await waitFor(() => expect(container.querySelector('textarea')).toBeNull());
+    expect(container.firstElementChild).not.toHaveAttribute('data-deferred');
+    expect(button).toHaveFocus();
   });
 });

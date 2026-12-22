@@ -97,14 +97,15 @@ const holdsToken = (
 /** Which text box a deferring composer draws: the plain one, both while handing over, or the field. */
 type DeferredPhase = 'deferred' | 'handing' | 'field';
 
-/** Whether focus has gone from the plain box into the field, or elsewhere in the composer. */
+/** Whether the composer's focus is in the field or on another control, not in the plain box. */
 const fieldHoldsFocus = (root: HTMLElement) =>
   containsFocus(root) && getComposedActiveElement(root)?.tagName !== 'TEXTAREA';
 
 /**
  * Which text box the composer draws now (UIC-COMMENT-COMPOSER-2.6). Focus entering the plain box
  * draws the field beside it, which focuses itself once its editor exists; the plain box keeps focus
- * and typing until then, so no key is lost in between, and goes once focus has moved on.
+ * and typing until then, so no key is lost in between, and goes once focus has moved on. Focus on
+ * another control, such as the add image button, draws the field at once and stays where it is.
  */
 export function useMentionsDeferred({
   mentions,
@@ -125,20 +126,14 @@ export function useMentionsDeferred({
   const isRich = mentions !== undefined || images !== undefined;
   const defers =
     reached !== 'field' && isRich && deferMentions && !holdsToken(mentions, images, draft);
-  const phase = defers ? reached : 'field';
-  if (isRich && isFocused && reached !== 'field') {
-    if (!defers) setReached('field');
-    else if (reached === 'deferred') setReached('handing');
-  }
+  if (isRich && isFocused && reached !== 'field' && !defers) setReached('field');
   useLayoutEffect(() => {
     const root = rootRef.current;
-    if (phase !== 'handing' || !root) return undefined;
-    const moveOn = () => {
-      if (fieldHoldsFocus(root)) setReached('field');
-    };
-    moveOn();
-    root.addEventListener('focusin', moveOn);
-    return () => root.removeEventListener('focusin', moveOn);
-  }, [phase, rootRef]);
-  return phase;
+    if (!defers || !isFocused || !root) return undefined;
+    const follow = () => setReached(fieldHoldsFocus(root) ? 'field' : 'handing');
+    follow();
+    root.addEventListener('focusin', follow);
+    return () => root.removeEventListener('focusin', follow);
+  }, [defers, isFocused, rootRef]);
+  return defers ? reached : 'field';
 }

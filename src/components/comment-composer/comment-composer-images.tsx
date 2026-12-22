@@ -3,7 +3,7 @@
 // The composer's images: settling stored uploads into the draft, and the add image button
 // (specs/COMMENT-COMPOSER.md, UIC-COMMENT-COMPOSER-3).
 
-import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ImageGlyph } from '../../core/glyphs.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, contentStrings } from '../../core/strings/index.js';
@@ -21,7 +21,7 @@ import { type CommentImages, holdsPendingImage } from './comment-images.js';
 import type { CommentImageInsert } from './comment-mentions.js';
 
 /** Puts images into the field. */
-type InsertImages = (inserts: readonly CommentImageInsert[]) => void;
+export type InsertImages = (inserts: readonly CommentImageInsert[]) => void;
 
 /**
  * Writes each upload the host stored into the draft with its source, in place of the pending one,
@@ -47,25 +47,27 @@ export function useStoredImages(draft: string, setDraft: (text: string) => void)
 }
 
 /**
- * The add image button's way into the field. Images chosen while the plain stand-in still shows
- * wait until the field it hands over to can take them.
+ * The composer's way into the field. The field sets `insertRef.current` once its editor exists, and
+ * images added before then, while the plain stand-in still shows, go in at that moment.
  */
-function useImageQueue(insertRef: RefObject<InsertImages | null>) {
-  const queued = useRef<CommentImageInsert[]>([]);
-  useLayoutEffect(() => {
-    if (queued.current.length === 0 || !insertRef.current) return;
-    const inserts = queued.current;
-    queued.current = [];
-    insertRef.current(inserts);
-  });
-  const [, wake] = useState(0);
-  return useRef<InsertImages>((inserts) => {
-    if (insertRef.current) insertRef.current(inserts);
-    else {
-      queued.current.push(...inserts);
-      wake((count) => count + 1);
-    }
-  });
+function createImageQueue() {
+  const queued: CommentImageInsert[] = [];
+  let insertNow: InsertImages | null = null;
+  return {
+    insertRef: {
+      get current() {
+        return insertNow;
+      },
+      set current(insert: InsertImages | null) {
+        insertNow = insert;
+        if (insert && queued.length > 0) insert(queued.splice(0));
+      },
+    },
+    insertImages: (inserts: readonly CommentImageInsert[]) => {
+      if (insertNow) insertNow(inserts);
+      else queued.push(...inserts);
+    },
+  };
 }
 
 /**
@@ -74,11 +76,11 @@ function useImageQueue(insertRef: RefObject<InsertImages | null>) {
  */
 export function AddImageButton({
   images,
-  insertRef,
+  insertImages,
   isDisabled,
 }: {
   images: CommentImages;
-  insertRef: RefObject<InsertImages | null>;
+  insertImages: InsertImages;
   isDisabled: boolean;
 }) {
   const strings = useText(commonStrings, contentStrings);
@@ -89,7 +91,7 @@ export function AddImageButton({
   const chooseStored = () => {
     void choose?.().then(
       (chosen) => {
-        if (chosen && chosen.length > 0) insertRef.current?.(chosen);
+        if (chosen && chosen.length > 0) insertImages(chosen);
       },
       // The host's own picker reports its failures; nothing goes in.
       () => undefined,
@@ -140,7 +142,7 @@ export function AddImageButton({
           const files = Array.from(event.target.files ?? []);
           // A fresh chooser each time, so choosing the same file again still reports it.
           setChooserKey((key) => key + 1);
-          if (files.length > 0) insertRef.current?.(files.map((file) => ({ file })));
+          if (files.length > 0) insertImages(files.map((file) => ({ file })));
         }}
       />
     </>
@@ -148,12 +150,11 @@ export function AddImageButton({
 }
 
 /**
- * The composer's way to take images: the field's insert, the add image button's queue in front of
- * it, and how many files the last insertion refused, shown until the next edit.
+ * The composer's way to take images: where the field puts its insert, the way in front of it that
+ * waits for the field, and how many files the last insertion refused, shown until the next edit.
  */
 export function useComposerImages(draft: string) {
-  const insertRef = useRef<InsertImages | null>(null);
+  const [queue] = useState(createImageQueue);
   const [refusedCount, setRefusedCount] = useStateFor(draft, 0);
-  const queueRef = useImageQueue(insertRef);
-  return { insertRef, queueRef, refusedCount, setRefusedCount };
+  return { ...queue, refusedCount, setRefusedCount };
 }

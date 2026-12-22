@@ -21,6 +21,8 @@ export interface PlainField {
    * them. Text copied from an application pastes as text even with a picture of it beside.
    */
   pasteFiles?: ((event: ClipboardEvent) => boolean) | undefined;
+  /** Hears that the editor exists and takes edits; what it returns runs once that ends. */
+  onReady?: (() => () => void) | undefined;
   /** Takes files dropped at a place in the text; whether it took them. */
   dropFiles?: ((files: readonly File[], pos: number) => boolean) | undefined;
 }
