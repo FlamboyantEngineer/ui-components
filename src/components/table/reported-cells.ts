@@ -42,7 +42,7 @@ export function createReportedCells() {
     /** The value the cell holds or, while the host has yet to apply reports, will hold. */
     read(cell: HeldCell): TableCellValue {
       const left = settle(cell);
-      return left ? left.waiting[left.waiting.length - 1] : cell.held;
+      return left ? left.waiting.at(-1) : cell.held;
     },
     /** Notes that the table reported `value` for the cell. */
     report(cell: HeldCell, value: TableCellValue) {
@@ -53,7 +53,7 @@ export function createReportedCells() {
     /** Compares every waiting cell with new rows; `readHeld` returns null for a cell that is gone. */
     settleAll(readHeld: (rowId: Key, columnId: string) => { held: TableCellValue } | null) {
       for (const [rowId, cells] of rows) {
-        for (const columnId of [...cells.keys()]) {
+        for (const columnId of cells.keys()) {
           const cell = readHeld(rowId, columnId);
           if (cell) settle({ rowId, columnId, held: cell.held });
           else cells.delete(columnId);

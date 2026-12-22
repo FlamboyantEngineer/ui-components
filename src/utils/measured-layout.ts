@@ -1,22 +1,15 @@
-import {
-  type ITableCollection,
-  type Key,
-  type ListLayout,
-  type Size as LayoutSize,
-  Size,
-} from '../primitives/index.js';
+import { type Key, type ListLayout, type Size as LayoutSize, Size } from '../primitives/index.js';
 
 type LayoutOptions = NonNullable<ConstructorParameters<typeof ListLayout>[0]>;
 type LayoutContext<O extends LayoutOptions> = Parameters<ListLayout<unknown, O>['update']>[0];
 
 /** The column widths a table's layout options carry, compared by identity. */
-const readColumnWidths = (options: object | undefined) =>
+const readColumnWidths = (options: LayoutOptions | undefined) =>
   options && 'columnWidths' in options ? options.columnWidths : undefined;
 
 /** The key of what stands at the top of the content: a table's header, else the first item. */
-function readTopKey(collection: Iterable<unknown> & { getFirstKey: () => Key | null }) {
-  const head = 'head' in collection ? (collection as ITableCollection<unknown>).head : undefined;
-  return head?.key ?? collection.getFirstKey();
+function readTopKey(collection: { getFirstKey: () => Key | null; head?: { key: Key } | null }) {
+  return collection.head?.key ?? collection.getFirstKey();
 }
 
 /**

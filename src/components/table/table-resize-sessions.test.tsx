@@ -225,7 +225,7 @@ describe('Table resize sessions', { timeout: 15_000 }, () => {
 
 it('UIC-TABLE-4.2 gives the resize slider of a flexible column its drawn width, and steps from it', () => {
   let width = 447;
-  let report = () => {};
+  let report: (() => void) | undefined;
   vi.stubGlobal(
     'ResizeObserver',
     class extends ResizeObserverStub {
@@ -251,7 +251,7 @@ it('UIC-TABLE-4.2 gives the resize slider of a flexible column its drawn width, 
   const slider = screen.getByRole('slider', { name: 'Resize A' });
   expect(slider).toHaveValue('447');
   width = 520;
-  act(() => report());
+  act(() => report?.());
   expect(slider).toHaveValue('520');
   // eslint-disable-next-line testing-library/prefer-user-event -- a touch screen reader steps the slider without keys
   fireEvent.change(slider, { target: { value: '521' } });

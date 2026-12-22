@@ -32,6 +32,31 @@ const notes = (count: number) => (
 const noteInput = () => screen.getByLabelText('Note r3');
 
 // Full React Aria collections of 100 rows are slow in jsdom on a busy machine.
+const menuRow = (item: Item) => (
+  <ListViewItem
+    title={item.name}
+    trailing={item.id === 'r3' ? <RowMenuButton label="Actions r3" /> : undefined}
+  />
+);
+
+const renderActions = (item: Item) => <input aria-label={`Note ${item.id}`} />;
+
+const menus = (count: number) => (
+  <ListView aria-label="Menus" items={items(count)} rowHeight={40}>
+    {menuRow}
+  </ListView>
+);
+
+const tree = (count: number) => (
+  <Tree
+    aria-label="Notes"
+    items={items(count)}
+    getTextValue={getName}
+    renderActions={renderActions}
+    rowHeight={28}
+  />
+);
+
 describe('A list crossing 100 rows', { timeout: 20_000 }, () => {
   it('UIC-LIST-ROW-3.6 keeps the text typed in a row as a row arrives, and follows once focus leaves', async () => {
     stubElementSize(400, 400);
@@ -83,17 +108,6 @@ describe('A list crossing 100 rows', { timeout: 20_000 }, () => {
   it('UIC-LIST-ROW-3.6 keeps the menu of a row open as a row arrives', async () => {
     stubElementSize(400, 400);
     const user = userEvent.setup();
-    const menuRow = (item: Item) => (
-      <ListViewItem
-        title={item.name}
-        trailing={item.id === 'r3' ? <RowMenuButton label="Actions r3" /> : undefined}
-      />
-    );
-    const menus = (count: number) => (
-      <ListView aria-label="Menus" items={items(count)} rowHeight={40}>
-        {menuRow}
-      </ListView>
-    );
     const { rerender } = render(menus(100));
     await user.click(screen.getByRole('button', { name: 'Actions r3' }));
     const menu = await screen.findByRole('menu');
@@ -109,16 +123,6 @@ describe('A tree crossing 100 items', { timeout: 20_000 }, () => {
   it('UIC-TREE-4.5 keeps the text typed in a row as items arrive', async () => {
     stubElementSize(400, 400);
     const user = userEvent.setup();
-    const renderActions = (item: Item) => <input aria-label={`Note ${item.id}`} />;
-    const tree = (count: number) => (
-      <Tree
-        aria-label="Notes"
-        items={items(count)}
-        getTextValue={getName}
-        renderActions={renderActions}
-        rowHeight={28}
-      />
-    );
     const { rerender } = render(tree(100));
     await user.click(noteInput());
     await user.keyboard('draft');

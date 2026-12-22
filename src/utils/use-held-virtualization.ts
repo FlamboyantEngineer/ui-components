@@ -48,17 +48,17 @@ function createFocusHold() {
     stopWatching = null;
     notify?.();
   };
+  // React has recorded a focus move inside the collection by the time it reaches the document.
+  const onFocusIn = () => {
+    if (focused && !isFocused(focused)) leave();
+  };
+  const onFocusOut = (event: FocusEvent) => {
+    if (event.relatedTarget !== null) return;
+    queueMicrotask(() => {
+      if (focused?.isConnected && !isFocused(focused)) leave();
+    });
+  };
   const watch = (owner: Document) => {
-    // React has recorded a focus move inside the collection by the time it reaches the document.
-    const onFocusIn = () => {
-      if (focused && !isFocused(focused)) leave();
-    };
-    const onFocusOut = (event: FocusEvent) => {
-      if (event.relatedTarget !== null) return;
-      queueMicrotask(() => {
-        if (focused?.isConnected && !isFocused(focused)) leave();
-      });
-    };
     owner.addEventListener('focusin', onFocusIn);
     owner.addEventListener('focusout', onFocusOut);
     stopWatching = () => {
@@ -91,7 +91,7 @@ function createFocusHold() {
   };
 }
 
-export interface HeldVirtualizationOptions {
+interface HeldVirtualizationOptions {
   /** Whether the collection virtualizes by its options and its count. */
   virtualizes: boolean;
   /** Whether the count alone decided that, so the collection may wait before it follows. */

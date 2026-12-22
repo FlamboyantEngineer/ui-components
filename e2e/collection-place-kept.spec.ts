@@ -23,11 +23,11 @@ function readPlace(panel: Locator): Promise<Place> {
       header?.getBoundingClientRect().bottom ?? Number.NEGATIVE_INFINITY,
     );
     const rows = [...frame.querySelectorAll('[role="row"][data-key]')]
-      .map((row) => ({
-        item: Number(/item-(\d+)/.exec(row.getAttribute('data-key') ?? '')?.[1]),
-        box: row.getBoundingClientRect(),
-      }))
-      .filter(({ item, box }) => item > 0 && box.bottom > top + 1)
+      .flatMap((row) => {
+        const item = Number(/item-(\d+)/.exec(row.getAttribute('data-key') ?? '')?.[1]);
+        const box = row.getBoundingClientRect();
+        return item > 0 && box.bottom > top + 1 ? [{ item, box }] : [];
+      })
       .sort((a, b) => a.box.top - b.box.top);
     return { item: rows[0]?.item ?? null, offset: (rows[0]?.box.top ?? 0) - (view?.top ?? 0) };
   });
@@ -40,7 +40,10 @@ async function wheelDown(page: Page, panel: Locator, turns: number) {
   for (let turn = 0; turn < turns; turn += 1) {
     await page.mouse.wheel(0, 280);
     await page.evaluate(
-      () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+      () =>
+        new Promise<void>((done) => {
+          requestAnimationFrame(() => requestAnimationFrame(() => done()));
+        }),
     );
   }
 }

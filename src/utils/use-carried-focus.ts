@@ -23,6 +23,8 @@ const listControls = (item: Element) => [...item.querySelectorAll<HTMLElement>(t
 const findItem = (collection: Element, key: string) =>
   collection.querySelector<HTMLElement>(`[data-key="${CSS.escape(key)}"]`);
 
+const keysOf = (items: Element[]) => items.flatMap((each) => each.getAttribute('data-key') ?? []);
+
 /** Where focus is in `collection`, whose items carry `data-key`. */
 function readFocusPlace(target: Element | null): FocusPlace | null {
   const item = target?.closest('[data-key]');
@@ -41,7 +43,6 @@ function withNeighbours(collection: Element, place: FocusPlace): FocusPlace {
   if (!row || !role) return place;
   const rows = [...collection.querySelectorAll(`[role="${role}"][data-key]`)];
   const at = rows.indexOf(row);
-  const keysOf = (items: Element[]) => items.flatMap((each) => each.getAttribute('data-key') ?? []);
   return {
     ...place,
     after: keysOf(rows.slice(at + 1)),

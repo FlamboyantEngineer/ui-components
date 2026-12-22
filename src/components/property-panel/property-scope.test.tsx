@@ -127,6 +127,23 @@ const panel = (query: string, clear?: () => void) => (
   </PropertyScope>
 );
 
+const shadowPanel = (query: string) => (
+  <PropertyPanel aria-label="Style" query={query} onQueryChange={() => undefined}>
+    <PropertyRow label="Shadow">
+      <PopoverTrigger defaultOpen>
+        <Button>More</Button>
+        <Popover aria-label="Shadow details">
+          <PropertyRow label="Blur">4</PropertyRow>
+          <PropertyScope query="spread">
+            <PropertyRow label="Spread">2</PropertyRow>
+            <PropertyRow label="Offset">1</PropertyRow>
+          </PropertyScope>
+        </Popover>
+      </PopoverTrigger>
+    </PropertyRow>
+  </PropertyPanel>
+);
+
 describe('PropertyScope', () => {
   it('UIC-PROPERTY-PANEL-4.1 hides rows whose path, label and keywords miss a term, keeping them mounted', async () => {
     const user = userEvent.setup();
@@ -396,29 +413,13 @@ describe('PropertyScope', () => {
   });
 
   it('UIC-PROPERTY-PANEL-4.8 leaves the rows of a popover opened from a row outside the filter', () => {
-    const panel = (query: string) => (
-      <PropertyPanel aria-label="Style" query={query} onQueryChange={() => undefined}>
-        <PropertyRow label="Shadow">
-          <PopoverTrigger defaultOpen>
-            <Button>More</Button>
-            <Popover aria-label="Shadow details">
-              <PropertyRow label="Blur">4</PropertyRow>
-              <PropertyScope query="spread">
-                <PropertyRow label="Spread">2</PropertyRow>
-                <PropertyRow label="Offset">1</PropertyRow>
-              </PropertyScope>
-            </Popover>
-          </PopoverTrigger>
-        </PropertyRow>
-      </PropertyPanel>
-    );
-    const { rerender } = render(panel('shadow'));
+    const { rerender } = render(shadowPanel('shadow'));
     const popover = within(screen.getByRole('dialog', { name: 'Shadow details' }));
     expect(popover.getByText('Blur')).toBeVisible();
     expect(popover.getByText('Spread', { ignore: false })).toBeVisible();
     expect(popover.getByText('Offset')).not.toBeVisible();
     // A row that matches only inside the popover is no match of the panel.
-    rerender(panel('blur'));
+    rerender(shadowPanel('blur'));
     expect(screen.getByText('No properties match “blur”', { exact: false })).toBeInTheDocument();
   });
 });

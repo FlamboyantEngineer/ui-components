@@ -165,8 +165,8 @@ function restoreAbsentOrder(
   let previous: string | undefined;
   for (const id of new Set(stored)) {
     if (typeof id !== 'string') continue;
-    // Before every id when it came first: `indexOf` then finds nothing, and -1 + 1 is the start.
-    if (absent.has(id)) restored.splice(restored.findIndex((at) => at === previous) + 1, 0, id);
+    const at = previous === undefined ? 0 : restored.indexOf(previous) + 1;
+    if (absent.has(id)) restored.splice(at, 0, id);
     if (absent.has(id) || known.has(id)) previous = id;
   }
   return restored;
