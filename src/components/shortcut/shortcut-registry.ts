@@ -1,13 +1,17 @@
+'use client';
+
 // Each document's registered shortcuts, and which one a key press answers.
 
 import { isTextEntryTarget } from '../../utils/is-editable-target.js';
 import { isElement } from '../../utils/is-element.js';
+import { isPageHolder } from '../../utils/page-holder.js';
 import {
   formatAriaKeyShortcuts,
   type ShortcutChord,
   type ShortcutSequence,
 } from './shortcut-format.js';
 import { matchesChord } from './shortcut-match.js';
+import { createTypedWord, type TypedWord } from './typed-word.js';
 
 /** A registered shortcut, read afresh at each key press. */
 export interface ShortcutRegistration {
@@ -32,6 +36,8 @@ interface Registry {
   entries: Set<ShortcutEntry>;
   /** A sequence under way: the shortcuts it may still complete and the next step they await. */
   pending: { candidates: Map<ShortcutEntry, number>; step: number } | null;
+  /** The word being typed in a collection, whose letters answer no shortcut. */
+  word: TypedWord;
   owner: Document;
   listener: (event: KeyboardEvent) => void;
 }
@@ -40,14 +46,18 @@ const registries = new WeakMap<Document, Registry>();
 
 /**
  * A press from inside one of these is left to it: an overlay that blocks the page while open and
- * not leaving (a blocking or anchored modal, a drawer, the command palette, a modal tour), or any
- * `aria-modal` element.
+ * not leaving (a blocking or anchored modal, a drawer, the command palette, a modal tour), an open
+ * menu, the list of an open select, or any `aria-modal` element. A modal popover counts too
+ * (`isPageHolder`).
  */
 const modalSelector = [
   '.ui-dialog:not([data-non-modal]):not([data-exiting])',
   '.ui-drawer:not([data-exiting])',
   '.ui-command-palette:not([data-exiting])',
   '.ui-tour:not([data-non-modal])',
+  '.ui-menu-popover:not([data-exiting])',
+  // React Aria names the kind of trigger on every popover, which covers each field's select list.
+  '[data-trigger="Select"]:not([data-exiting])',
   '[aria-modal="true"]',
 ].join(', ');
 
@@ -117,10 +127,14 @@ function rankEntry(entry: ShortcutEntry, event: KeyboardEvent, path: PressPath) 
   return place !== -1 && place < limit ? place : null;
 }
 
+function isModal(node: EventTarget): boolean {
+  return isElement(node) && (node.matches(modalSelector) || isPageHolder(node));
+}
+
 /** The shortcuts a press may answer, innermost scope first, the latest registered first. */
 function rankEntries(registry: Registry, event: KeyboardEvent): ShortcutEntry[] {
   const nodes = event.composedPath();
-  const modal = nodes.findIndex((node) => isElement(node) && node.matches(modalSelector));
+  const modal = nodes.findIndex(isModal);
   const path = { nodes, modal };
   return [...registry.entries]
     .reverse()
@@ -152,6 +166,7 @@ function clearPending(registry: Registry) {
 function advance(registry: Registry, event: KeyboardEvent, found: ShortcutEntry[]) {
   const step = (registry.pending?.step ?? 0) + 1;
   clearPending(registry);
+  registry.word.end();
   event.preventDefault();
   const [leader] = found;
   if (!leader) return;
@@ -180,7 +195,7 @@ function handleKeyDown(registry: Registry, event: KeyboardEvent) {
   // A keydown without a key, as browsers send when they autofill a field, is no press.
   if (typeof event.key !== 'string') return;
   if (event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
-  if (modifierKeys.has(event.key)) return;
+  if (modifierKeys.has(event.key) || registry.word.includes(event)) return;
   const pending = registry.pending;
   // A key held after a sequence's first step repeats it; the sequence still awaits its next step.
   if (pending && event.repeat) {
@@ -212,6 +227,7 @@ export function registerShortcut(owner: Document, entry: ShortcutEntry): () => v
     const created: Registry = {
       entries: new Set(),
       pending: null,
+      word: createTypedWord(owner),
       owner,
       listener: (event) => handleKeyDown(created, event),
     };
@@ -219,11 +235,17 @@ export function registerShortcut(owner: Document, entry: ShortcutEntry): () => v
     registry = created;
   }
   const current = registry;
-  if (current.entries.size === 0) owner.addEventListener('keydown', current.listener);
+  if (current.entries.size === 0) {
+    owner.addEventListener('keydown', current.word.read, true);
+    owner.addEventListener('keydown', current.listener);
+  }
   current.entries.add(entry);
   return () => {
     current.entries.delete(entry);
     removeCandidate(current, entry);
-    if (current.entries.size === 0) owner.removeEventListener('keydown', current.listener);
+    if (current.entries.size > 0) return;
+    owner.removeEventListener('keydown', current.word.read, true);
+    owner.removeEventListener('keydown', current.listener);
+    current.word.end();
   };
 }

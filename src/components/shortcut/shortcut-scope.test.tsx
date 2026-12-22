@@ -1,10 +1,15 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { Button } from '../button/button.js';
+import { DropdownMenu } from '../dropdown-menu/dropdown-menu.js';
+import { ListView, ListViewItem } from '../list-row/list-row.js';
+import { Popover, PopoverTrigger } from '../popover/popover.js';
+import { SelectField } from '../select-field/select-field.js';
 import type { ShortcutChord, ShortcutSequence } from './shortcut-format.js';
 import { type ShortcutOptions, ShortcutScope, useShortcut } from './shortcut-scope.js';
 
@@ -35,6 +40,21 @@ function press(init: KeyboardEventInit, target: EventTarget = document.body) {
 afterEach(() => {
   vi.useRealTimers();
 });
+
+function showJobs() {
+  const ran = vi.fn();
+  render(
+    <>
+      <Action name="Delete" shortcut="D" onPress={ran} />
+      <ListView aria-label="Tasks">
+        <ListViewItem id="apples" title="Apples" />
+        <ListViewItem id="job" title="Job" />
+      </ListView>
+    </>,
+  );
+  act(() => screen.getByRole('row', { name: 'Apples' }).focus());
+  return ran;
+}
 
 describe('ShortcutScope and useShortcut', () => {
   it('UIC-SHORTCUT-4.1 answers in the innermost focused scope once, then outer scopes, then the document', async () => {
@@ -175,6 +195,93 @@ describe('ShortcutScope and useShortcut', () => {
       expect(ran).toHaveBeenCalledTimes(answers ? 1 : 0);
     },
   );
+
+  describe('in an open overlay', () => {
+    const fruits = ['Apple', 'Jackfruit', 'Kiwi'].map((label) => ({ id: label, label }));
+
+    it.each([
+      ['a select', <SelectField key="select" label="Fruit" options={fruits} />, 'option'],
+      ['a menu', <DropdownMenu key="menu" label="Fruit" items={fruits} />, 'menuitem'],
+      [
+        'a popover',
+        <PopoverTrigger key="popover">
+          <Button>Fruit</Button>
+          <Popover title="Pick">
+            <button type="button">Apple</button>
+          </Popover>
+        </PopoverTrigger>,
+        'button',
+      ],
+    ] as const)(
+      'UIC-SHORTCUT-4.2 leaves a letter that finds nothing in %s to it',
+      async (_, overlay, role) => {
+        const user = userEvent.setup();
+        const ran = vi.fn();
+        render(
+          <>
+            <Action name="Delete" shortcut="D" onPress={ran} />
+            {overlay}
+          </>,
+        );
+        await user.click(screen.getByRole('button', { name: /Fruit/ }));
+        const item = await screen.findByRole(role, { name: 'Apple' });
+        act(() => item.focus());
+        await user.keyboard('d');
+        expect(ran).not.toHaveBeenCalled();
+        await user.keyboard('{Escape}');
+        await waitFor(() => expect(item).not.toBeInTheDocument());
+        await user.keyboard('d');
+        expect(ran).toHaveBeenCalledOnce();
+      },
+    );
+
+    it('UIC-SHORTCUT-4.2 answers in a popover that leaves the page usable', async () => {
+      const user = userEvent.setup();
+      const ran = vi.fn();
+      render(
+        <>
+          <Action name="Delete" shortcut="D" onPress={ran} />
+          <PopoverTrigger>
+            <Button>Filters</Button>
+            <Popover title="Filters" isNonModal>
+              <button type="button">Recent</button>
+            </Popover>
+          </PopoverTrigger>
+        </>,
+      );
+      await user.click(screen.getByRole('button', { name: 'Filters' }));
+      const recent = await screen.findByRole('button', { name: 'Recent' });
+      act(() => recent.focus());
+      await user.keyboard('d');
+      expect(ran).toHaveBeenCalledOnce();
+    });
+  });
+
+  describe('typing to find a row', () => {
+    it('UIC-SHORTCUT-4.4 leaves every letter of the word to the list', async () => {
+      const user = userEvent.setup();
+      const ran = showJobs();
+      await user.keyboard('jod');
+      expect(screen.getByRole('row', { name: 'Job' })).toHaveFocus();
+      expect(ran).not.toHaveBeenCalled();
+    });
+
+    it('UIC-SHORTCUT-4.4 answers a letter that starts no word, and one after the word ended', async () => {
+      vi.useFakeTimers();
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      const ran = showJobs();
+      await user.keyboard('dd');
+      expect(ran).toHaveBeenCalledTimes(2);
+      await user.keyboard('j');
+      act(() => {
+        vi.advanceTimersByTime(1000);
+      });
+      await user.keyboard('d');
+      expect(ran).toHaveBeenCalledTimes(3);
+      await user.keyboard('j{ArrowUp}d');
+      expect(ran).toHaveBeenCalledTimes(4);
+    });
+  });
 
   it('UIC-SHORTCUT-4.3 runs a sequence, and expires or cancels it predictably', () => {
     vi.useFakeTimers();
