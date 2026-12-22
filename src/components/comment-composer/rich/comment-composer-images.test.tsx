@@ -213,4 +213,34 @@ describe('CommentComposer images', () => {
     const files = { dataTransfer: dataTransfer({ files: [png('shot.png')] }) };
     expect(fireEvent.drop(box, files)).toBe(true);
   });
+
+  it.each([
+    ['a source with a space', 'https://cdn.test/my file.png'],
+    ['a source longer than a token holds', `data:image/png;base64,${'A'.repeat(3000)}`],
+    ['an empty source', ''],
+  ])('UIC-COMMENT-COMPOSER-3.3 fails an upload that answers with %s', async (_name, source) => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const upload = vi.fn(() => Promise.resolve({ source }));
+    const { user, box } = renderComposer({}, { ...createHost({ upload }), upload });
+    await user.click(box);
+    await user.paste(dataTransfer({ files: [png('shot.png')] }));
+    expect(await screen.findByText('The image could not be uploaded.')).toBeInTheDocument();
+    await user.keyboard('x');
+    await user.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(upload).toHaveBeenCalledTimes(2);
+    expect(box).toHaveTextContent('x');
+  });
+
+  it('UIC-COMMENT-COMPOSER-3.2 leaves out a chosen image whose source no token holds', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const choose = vi.fn(() =>
+      Promise.resolve([{ source: 'not a source' }, { source: 'asset:7', alt: 'Diagram' }]),
+    );
+    const { user, box } = renderComposer({}, createHost({ choose }));
+    await user.click(box);
+    await user.click(screen.getByRole('button', { name: 'Add image' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Choose image' }));
+    expect(await within(box).findByRole('img', { name: 'Diagram' })).toBeInTheDocument();
+    expect(box.querySelectorAll('.ui-comment-composer__image')).toHaveLength(1);
+  });
 });

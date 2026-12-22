@@ -3,10 +3,12 @@
 // The uploads outlive the composer that started them, so a draft drawn again, such as a reply box
 // that scrolled away and back, picks its uploads up where they are.
 
+import { warnInDevelopment } from '../../utils/warn-in-development.js';
 import {
   type CommentImages,
   type CommentImageUpload,
   holdsPendingImage,
+  isImageSource,
   isPendingImageSource,
   parseCommentImages,
   readPendingImageId,
@@ -60,6 +62,15 @@ function settle(id: string, upload: Upload, state: ImageUploadState) {
   notify(upload);
 }
 
+/** The host's answer, refused when its source is none a token can hold. */
+function readUploadAnswer(answer: CommentImageUpload): CommentImageUpload {
+  if (isImageSource(answer.source)) return answer;
+  warnInDevelopment(
+    'A comment image upload answered with a source that is blank, holds a space or is longer than 2048 characters, so the image shows as failed.',
+  );
+  throw new Error('The upload answered with no usable image source.');
+}
+
 function run(id: string, upload: Upload) {
   const { signal } = upload.controller;
   let answer: Promise<CommentImageUpload>;
@@ -77,7 +88,7 @@ function run(id: string, upload: Upload) {
   } catch (error) {
     answer = Promise.reject(error instanceof Error ? error : new Error(String(error)));
   }
-  answer.then(
+  answer.then(readUploadAnswer).then(
     (result) => settle(id, upload, { status: 'stored', result }),
     () => settle(id, upload, { status: 'failed' }),
   );
