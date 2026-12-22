@@ -344,30 +344,27 @@ describe('Combobox suggestions', () => {
     }
   });
 
-  it('UIC-COMBOBOX-4.1 renders over 100 suggestions virtualized unless told not to', async () => {
-    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(200);
-    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(160);
-    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(32);
-    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(200);
-    const user = userEvent.setup();
-    const cases = [
-      { items: cities(100), virtualized: undefined, isVirtual: false },
-      { items: cities(150), virtualized: undefined, isVirtual: true },
-      { items: cities(150), virtualized: false, isVirtual: false },
-    ];
-    for (const { items, virtualized, isVirtual } of cases) {
-      const { unmount } = render(
-        <Combobox aria-label="City" defaultItems={items} virtualized={virtualized} />,
-      );
+  it.each([
+    { count: 100, virtualized: undefined, isVirtual: false },
+    { count: 150, virtualized: undefined, isVirtual: true },
+    { count: 150, virtualized: false, isVirtual: false },
+  ])(
+    'UIC-COMBOBOX-4.1 renders over 100 suggestions virtualized unless told not to ($count, $virtualized)',
+    async ({ count, virtualized, isVirtual }) => {
+      vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(200);
+      vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(160);
+      vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(32);
+      vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(200);
+      const user = userEvent.setup();
+      render(<Combobox aria-label="City" defaultItems={cities(count)} virtualized={virtualized} />);
       await user.click(input());
       await user.keyboard('{ArrowDown}');
-      const options = await screen.findAllByRole('option');
-      expect(options.length < items.length, `${items.length} suggestions`).toBe(isVirtual);
+      const options = within(await screen.findByRole('listbox')).getAllByRole('option');
+      expect(options.length < count).toBe(isVirtual);
       // A virtual list announces the whole count; a full one has every option in the page.
-      if (isVirtual) expect(options[0]).toHaveAttribute('aria-setsize', String(items.length));
-      unmount();
-    }
-  });
+      if (isVirtual) expect(options[0]).toHaveAttribute('aria-setsize', String(count));
+    },
+  );
 
   it('UIC-COMBOBOX-4.2 ends the list with a loading row that asks for more in view', async () => {
     const intersections = recordIntersections();
