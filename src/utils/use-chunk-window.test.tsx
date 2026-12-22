@@ -174,6 +174,22 @@ describe('useChunkWindow', () => {
     }
   });
 
+  it('UIC-CODE-BLOCK-1.8 UIC-TEXT-DIFF-1.8 draws only the rows it had when a mounted run grows by thousands', () => {
+    vi.stubGlobal('IntersectionObserver', ReportingObserver);
+    try {
+      const { rerender } = render(<Rows count={1} />);
+      rerender(<Rows count={5000} />);
+      // The first chunk and the pinned last one.
+      expect(screen.getAllByText(/^row /)).toHaveLength(100);
+      rerender(<Rows count={90} />);
+      rerender(<Rows count={5000} />);
+      expect(screen.getByText('row 89')).toBeInTheDocument();
+      expect(screen.getAllByText(/^row /)).toHaveLength(150);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('UIC-CODE-BLOCK-1.8 keeps every row drawn when a mounted run grows past 100 rows, until the first report', () => {
     vi.stubGlobal('IntersectionObserver', ReportingObserver);
     try {
