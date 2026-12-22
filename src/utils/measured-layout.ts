@@ -6,16 +6,22 @@ interface Box {
   height: number;
 }
 
+/** The layout options read here: only a table's hold column widths. */
+interface LayoutOptions {
+  gap?: number | undefined;
+  columnWidths?: ReadonlyMap<Key, number> | undefined;
+}
+
 interface LayoutContext {
   sizeChanged?: boolean | undefined;
-  layoutOptions?: object | undefined;
+  layoutOptions?: LayoutOptions | undefined;
 }
 
 /** What `keepMeasuredSizes` reads and replaces of a React Aria list or table layout. */
 interface MeasuringLayout {
   virtualizer: {
     collection: {
-      getItem: (key: Key) => unknown;
+      getItem: (key: Key) => { key: Key } | null;
       getFirstKey: () => Key | null;
       head?: { key: Key } | null;
     };
@@ -24,10 +30,6 @@ interface MeasuringLayout {
   updateItemSize(key: Key, size: Box): boolean;
   update(context: LayoutContext): void;
 }
-
-/** The column widths a table's layout options carry, compared by identity. */
-const readColumnWidths = (options: object | undefined) =>
-  options && 'columnWidths' in options ? options.columnWidths : undefined;
 
 /** The key of what stands at the top of the content: a table's header, else the first item. */
 function readTopKey(collection: { getFirstKey: () => Key | null; head?: { key: Key } | null }) {
@@ -45,7 +47,7 @@ function readTopKey(collection: { getFirstKey: () => Key | null; head?: { key: K
 export function keepMeasuredSizes<L extends MeasuringLayout>(kept: L): L {
   const layout: MeasuringLayout = kept;
   const measured = new Set<Key>();
-  let columnWidths: unknown;
+  let columnWidths: LayoutOptions['columnWidths'];
   const updateItemSize = layout.updateItemSize.bind(layout);
   layout.updateItemSize = (key, size) => {
     measured.add(key);
@@ -69,8 +71,9 @@ export function keepMeasuredSizes<L extends MeasuringLayout>(kept: L): L {
   };
   const update = layout.update.bind(layout);
   layout.update = (context) => {
-    const widths = readColumnWidths(context.layoutOptions);
+    const widths = context.layoutOptions?.columnWidths;
     const isResized = context.sizeChanged === true || widths !== columnWidths;
+    // Compared by identity: a resize makes a new map.
     columnWidths = widths;
     if (!isResized || measured.size === 0) {
       update(context);

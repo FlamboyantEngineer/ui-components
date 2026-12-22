@@ -104,6 +104,11 @@ interface PreparedChannel extends OrderedChannel {
   writeY: (value: number) => string;
 }
 
+interface PreparedChannels {
+  axes: LinkedChartAxis[];
+  channels: PreparedChannel[];
+}
+
 /**
  * Channels in caller order, each with the axis of its group. Cheap: the ordering and extents come
  * from `orderChannels`, so only the axes are built again when the y ranges or height change.
@@ -111,7 +116,7 @@ interface PreparedChannel extends OrderedChannel {
 export function prepareChannels(
   ordered: readonly OrderedChannel[],
   options: AxisOptions,
-): { axes: LinkedChartAxis[]; channels: PreparedChannel[] } {
+): PreparedChannels {
   const axes = prepareAxes(ordered, options);
   const write = getReadingFormat(options.locale);
   const byChannel = new Map(axes.flatMap((axis) => axis.members.map((c) => [c, axis] as const)));
