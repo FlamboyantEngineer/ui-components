@@ -19,10 +19,13 @@ import {
   OverlayArrow as AriaOverlayArrow,
   type OverlayArrowProps,
   Popover as AriaPopover,
+  PopoverContext,
   type PopoverProps,
   Tooltip as AriaTooltip,
   type TooltipProps,
+  useSlottedContext,
 } from 'react-aria-components';
+import { containsComposed } from '../utils/composed-focus.js';
 import { isHTMLElement } from '../utils/is-element.js';
 import { useOpenerRecovery } from '../utils/opener-recovery.js';
 import { toScrolledBoundary } from '../utils/overlay-boundary.js';
@@ -75,6 +78,21 @@ function PopoverOpening() {
 }
 
 /**
+ * Whether a press or focus on an element closes the popover, never for a shadow host that holds the
+ * trigger (UIC-PORTAL-1.8): seen from the page, focus on a trigger in a shadow root sits on its host.
+ */
+function useOutsideDismissal(props: PopoverProps): (element: Element) => boolean {
+  const context = useSlottedContext(PopoverContext, props.slot);
+  const triggerRef = props.triggerRef ?? context?.triggerRef;
+  const shouldClose = props.shouldCloseOnInteractOutside ?? context?.shouldCloseOnInteractOutside;
+  return (element) => {
+    const trigger = triggerRef?.current;
+    if (trigger && element.shadowRoot && containsComposed(element, trigger)) return false;
+    return shouldClose?.(element) ?? true;
+  };
+}
+
+/**
  * React Aria's `Popover`, adapted (UIC-PRIMITIVES-3.3, 3.4 and 3.5): it stays inside a custom
  * boundary on a scrolled page, keeps its place under CSS `zoom`, and takes no press once closed.
  */
@@ -92,6 +110,7 @@ export function Popover({
     ...props,
     ref: useMergedRefs(keepZoomedPlacement, ref),
     boundaryElement: boundary,
+    shouldCloseOnInteractOutside: useOutsideDismissal(props),
     // While it fades out, a closed panel takes no presses or focus (browsers also leave inert
     // content out of the accessibility tree), so a second click cannot act on it again.
     render: (domProps, state) => {

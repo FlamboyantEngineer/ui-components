@@ -57,10 +57,10 @@ Verification: `src/utils/owner-window.test.ts`, `src/components/problem-list/pro
 
 ### UIC-PORTAL-1.8 - Shadow roots
 
-`enableShadowRoots()` shall turn on support for rendering inside shadow roots, as web components hold the library, for the whole page: presses, focus moves, focus containment and outside-press checks follow events and focus across shadow boundaries, through React Aria's shadow DOM support. A host calls it once before rendering into a shadow root; it cannot be turned off, and without it presses on the library's buttons inside a shadow root may not register. Ids a component looks up inside itself are found in its own tree and never outside the component (UIC-PORTAL-1.7).
+`enableShadowRoots()` shall turn on support for rendering inside shadow roots, as web components hold the library, for the whole page: presses, focus moves, focus containment and outside-press checks follow events and focus across shadow boundaries, through React Aria's shadow DOM support. A host calls it once before rendering into a shadow root; it cannot be turned off, and without it presses on the library's buttons inside a shadow root may not register. Ids a component looks up inside itself are found in its own tree and never outside the component (UIC-PORTAL-1.7). Overlays may open in the page while their controls sit in the shadow root: a menu opened by a mouse press stays open when that press then focuses its button.
 
-Implementation: `src/components/portal/shadow-roots.ts`, `src/primitives/flags.ts`
-Verification: `e2e/merge-view.spec.ts`, `e2e/text-diff.spec.ts`, `e2e/redline-compare.spec.ts`, `e2e/annotation-layer.spec.ts`
+Implementation: `src/components/portal/shadow-roots.ts`, `src/primitives/flags.ts`, `src/primitives/overlays.ts`
+Verification: `e2e/merge-view.spec.ts`, `e2e/text-diff.spec.ts`, `e2e/redline-compare.spec.ts`, `e2e/annotation-layer.spec.ts`, `e2e/portal.spec.ts`
 
 ## UIC-PORTAL-2 - Layers
 

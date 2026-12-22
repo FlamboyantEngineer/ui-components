@@ -169,6 +169,21 @@ test.describe('Portal lab', () => {
     });
   }
 
+  test('UIC-PORTAL-1.8 opens a menu in the page from a mouse press in a shadow root', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('portal');
+    const button = page.getByRole('button', { name: 'Shadow menu' });
+    await button.click();
+    await expect(page.getByRole('menuitem', { name: 'Copy' })).toBeVisible();
+    await button.click({ force: true });
+    await expect(page.getByRole('menu')).toHaveCount(0);
+    await button.click();
+    await page.getByRole('heading', { name: 'From a shadow root' }).click();
+    await expect(page.getByRole('menu')).toHaveCount(0);
+  });
+
   test('UIC-PORTAL-3.2 stays usable while a React Aria modal is open', async ({ page, lab }) => {
     await lab.open('portal');
     await page.getByRole('button', { name: 'Choose a color' }).click();
