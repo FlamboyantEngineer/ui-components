@@ -21,6 +21,8 @@ const claimedKeyEvents = new WeakSet<Event>();
 function isFromMultilineEditor(event: Event): boolean {
   return event.composedPath().some((target) => {
     if (!isHTMLElement(target)) return false;
+    // A date segment is editable text but holds one number and no line breaks.
+    if (target.getAttribute('role') === 'spinbutton') return false;
     if (target.tagName === 'TEXTAREA' || target.isContentEditable) return true;
     const editable = target.getAttribute('contenteditable');
     return (

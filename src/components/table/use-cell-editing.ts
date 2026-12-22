@@ -81,6 +81,11 @@ interface Refocus {
 
 const editKeys = new Set(['F2', 'Enter']);
 
+/** Whether a key opens the editor: F2, or Enter without Control or Command, a dialog's shortcut. */
+function isEditKey(event: KeyboardEvent<HTMLElement>): boolean {
+  return editKeys.has(event.key) && !(event.key === 'Enter' && (event.ctrlKey || event.metaKey));
+}
+
 /** The editable body cell of the table whose root is `root` that holds `target`. */
 function findEditableCell<T>(
   target: EventTarget,
@@ -291,7 +296,7 @@ export function useCellEditing<T extends TableRow>({
         const isOnCell =
           isElement(event.target) && event.target.classList.contains('ui-table__cell');
         if (!isOnCell) return;
-        if (editKeys.has(event.key)) start(event);
+        if (isEditKey(event)) start(event);
       },
       // A double click on a control inside the cell, such as an expand button or a link, is the control's.
       onDoubleClickCapture: (event) => {

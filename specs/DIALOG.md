@@ -225,8 +225,10 @@ Enter with exactly one of Control or Command and no other modifier, pressed anyw
 
 A focused library Button inside the dialog, including Cancel, the close button and secondary actions, shall leave modified Enter to the dialog instead of activating its own press. The button's caller `onKeyDown` shall run exactly once and may prevent the shortcut, as may a content ancestor's handler. The dialog shall still refuse the focused button's native Enter activation when the primary is disabled, pending or otherwise excluded. Unmodified Enter and Space keep their ordinary button behavior. This handling shall apply only inside the dialog's primary-key boundary; buttons elsewhere remain unchanged.
 
-Implementation: `src/components/dialog/dialog.tsx`, `src/components/dialog/dialog-surface.tsx`, `src/components/dialog/dialog-shortcut.ts`, `src/components/button/button-primary-keys.tsx`, `src/utils/primary-action-keys.tsx`
-Verification: `src/components/dialog/dialog.test.tsx`, `src/components/dialog/dialog-focused-shortcuts.test.tsx`, `src/components/dialog/dialog-consumed-escape.test.tsx`, `e2e/dialog.spec.ts`
+The same holds for every other control in the dialog that Enter presses or opens: a select, a time zone, a date (its segments and its calendar button), a color, a segmented choice, a disclosure, the read view of an inline edit, and the rows, cells and column headers of tables and lists. Control+Enter runs the primary action and does nothing to the control: no list or calendar opens, no row action runs, no cell editor opens and nothing sorts. An open inline edit or cell editor keeps the key and saves its own edit first, so the next press runs the primary action with it. A date segment counts as a one-line field, not as an editable region.
+
+Implementation: `src/components/dialog/dialog.tsx`, `src/components/dialog/dialog-surface.tsx`, `src/components/dialog/dialog-shortcut.ts`, `src/components/button/button-primary-keys.tsx`, `src/utils/primary-action-keys.tsx`, `src/primitives/actions.ts`
+Verification: `src/components/dialog/dialog.test.tsx`, `src/components/dialog/dialog-focused-shortcuts.test.tsx`, `src/components/dialog/dialog-control-shortcuts.test.tsx`, `src/components/dialog/dialog-consumed-escape.test.tsx`, `e2e/dialog.spec.ts`
 
 ### UIC-DIALOG-6.2 - Caller keys
 

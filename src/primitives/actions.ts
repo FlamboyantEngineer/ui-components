@@ -2,19 +2,21 @@
 
 // Buttons, links, toolbars, keyboard hints, press events and hover.
 
+import { type ComponentProps, createElement, type ReactElement } from 'react';
 import { runAfterTransition } from 'react-aria/private/utils/runAfterTransition';
 import {
   Button as AriaButton,
+  Group as AriaGroup,
   Link as AriaLink,
   ToggleButton as AriaToggleButton,
 } from 'react-aria-components';
+import { usePrimaryKeysRender } from '../utils/primary-action-keys.js';
 
 export { useHover, useKeyboard, usePress } from 'react-aria';
 export type { ButtonProps, KeyboardEvent, PressEvent } from 'react-aria-components';
 export {
   ButtonContext,
   FileTrigger,
-  Group,
   Keyboard,
   KeyboardContext,
   Separator,
@@ -47,6 +49,22 @@ function sweepRemovedTransitions() {
 sweepRemovedTransitions();
 
 // Declared here rather than re-exported, so a bundler that loads one of them keeps the sweep above.
-export const Button = AriaButton;
 export const Link = AriaLink;
-export const ToggleButton = AriaToggleButton;
+
+/** React Aria's `Button`, which leaves a dialog's Control+Enter to the dialog (UIC-PRIMITIVES-3.6). */
+export function Button(props: ComponentProps<typeof AriaButton>): ReactElement {
+  const keys = usePrimaryKeysRender(props.render, (button) => createElement('button', button));
+  return createElement(AriaButton, { ...props, ...keys });
+}
+
+/** React Aria's `ToggleButton`, which leaves a dialog's Control+Enter to the dialog. */
+export function ToggleButton(props: ComponentProps<typeof AriaToggleButton>): ReactElement {
+  const keys = usePrimaryKeysRender(props.render, (button) => createElement('button', button));
+  return createElement(AriaToggleButton, { ...props, ...keys });
+}
+
+/** React Aria's `Group`: a date picker's group leaves a dialog's Control+Enter to the dialog. */
+export function Group(props: ComponentProps<typeof AriaGroup>): ReactElement {
+  const keys = usePrimaryKeysRender(props.render, (group) => createElement('div', group));
+  return createElement(AriaGroup, { ...props, ...keys });
+}

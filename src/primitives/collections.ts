@@ -3,20 +3,29 @@
 // Collections, selection, lists, grids, trees, tables, tags and virtualization.
 
 import {
+  type ComponentProps,
   createElement,
   type ReactElement,
   type Ref,
   type RefAttributes,
   type RefCallback,
+  useContext,
   useMemo,
 } from 'react';
 import {
+  Cell as AriaCell,
+  CollectionRendererContext,
+  Column as AriaColumn,
   GridList as AriaGridList,
+  GridListItem as AriaGridListItem,
+  type GridListItemProps,
   type GridListProps,
   ListBox as AriaListBox,
   type ListBoxProps,
   Menu as AriaMenu,
   type MenuProps,
+  Row as AriaRow,
+  type RowProps,
   Table as AriaTable,
   type TableProps,
   TagList as AriaTagList,
@@ -27,6 +36,7 @@ import {
 import { containsComposed, getDeepActiveElement } from '../utils/composed-focus.js';
 import { isTextEntryTarget } from '../utils/is-editable-target.js';
 import { isHTMLElement } from '../utils/is-element.js';
+import { usePrimaryKeysRender } from '../utils/primary-action-keys.js';
 export { useGridListItem } from 'react-aria';
 export { createHideableComponent } from 'react-aria/private/collections/Hidden';
 export type {
@@ -41,17 +51,14 @@ export type {
   TreeLoadMoreItemRenderProps,
 } from 'react-aria-components';
 export {
-  Cell,
   Collection,
   CollectionBuilder,
   CollectionRendererContext,
-  Column,
   ColumnResizer,
   createLeafComponent,
   DefaultCollectionRenderer,
   GridLayout,
   GridListHeader,
-  GridListItem,
   GridListLoadMoreItem,
   GridListSection,
   LayoutInfo,
@@ -63,7 +70,6 @@ export {
   ListStateContext,
   Rect,
   ResizableTableContainer,
-  Row,
   SelectionIndicator,
   SelectionIndicatorContext,
   Size,
@@ -208,4 +214,49 @@ export function Table({
   ...props
 }: TableProps & RefAttributes<HTMLDivElement | HTMLTableElement>): ReactElement {
   return createElement(AriaTable, { ...props, ref: useCollectionRef(ref) });
+}
+
+// Rows, cells and column headers take Enter as a press. In a dialog they leave Control+Enter to the
+// dialog's primary action (UIC-PRIMITIVES-3.6).
+
+export function GridListItem<T>(
+  props: GridListItemProps<T> & RefAttributes<HTMLDivElement>,
+): ReactElement {
+  const keys = usePrimaryKeysRender(props.render, (item) => createElement('div', item));
+  return createElement(AriaGridListItem<T>, { ...props, ...keys });
+}
+
+/** A table element as React Aria draws it: a `div` in a virtualized table, else `tag`. */
+function TableElement({
+  tag,
+  props,
+}: {
+  tag: 'tr' | 'td' | 'th';
+  props: ComponentProps<'tr' | 'td' | 'th' | 'div'>;
+}): ReactElement {
+  const { isVirtualized } = useContext(CollectionRendererContext);
+  return createElement(isVirtualized ? 'div' : tag, props);
+}
+
+export function Row<T>(
+  props: RowProps<T> & RefAttributes<HTMLDivElement | HTMLTableRowElement>,
+): ReactElement {
+  const keys = usePrimaryKeysRender(props.render, (row) =>
+    createElement(TableElement, { tag: 'tr', props: row }),
+  );
+  return createElement(AriaRow<T>, { ...props, ...keys });
+}
+
+export function Cell(props: ComponentProps<typeof AriaCell>): ReactElement {
+  const keys = usePrimaryKeysRender(props.render, (cell) =>
+    createElement(TableElement, { tag: 'td', props: cell }),
+  );
+  return createElement(AriaCell, { ...props, ...keys });
+}
+
+export function Column(props: ComponentProps<typeof AriaColumn>): ReactElement {
+  const keys = usePrimaryKeysRender(props.render, (column) =>
+    createElement(TableElement, { tag: 'th', props: column }),
+  );
+  return createElement(AriaColumn, { ...props, ...keys });
 }
