@@ -564,6 +564,9 @@ test('UIC-DIALOG-8.1 keeps a non-modal dialog opened from a blocking one usable'
   await page.keyboard.type('Bring a map');
   await expect(note).toHaveValue('Bring a map');
   await expect(note).toBeFocused();
+  // The dialog's own button acts and leaves the dialog open (UIC-DIALOG-1.6).
+  await notes.getByRole('button', { name: 'Pin note' }).click();
+  await expect(notes.getByRole('button', { name: 'Unpin note' })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(notes).toHaveCount(0);
   await expect(page.getByRole('dialog', { name: 'Trip details' })).toBeVisible();

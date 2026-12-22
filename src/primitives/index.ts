@@ -234,6 +234,7 @@ export {
   Autocomplete,
   type AutocompleteProps,
   AutocompleteStateContext,
+  ClearPressResponder,
   MenuContext,
   MenuItem,
   MenuLoadMoreItem,

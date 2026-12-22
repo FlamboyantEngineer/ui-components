@@ -11,7 +11,10 @@ import {
 import { createPortal } from 'react-dom';
 import { createHooks, measuredProperty } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { UNSAFE_PortalProvider as AriaPortalProvider } from '../../primitives/index.js';
+import {
+  ClearPressResponder,
+  UNSAFE_PortalProvider as AriaPortalProvider,
+} from '../../primitives/index.js';
 import { omitUndefined } from '../../utils/omit-undefined.js';
 import { useIsClient } from '../../utils/use-is-client.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
@@ -195,7 +198,8 @@ export function Portal({
       style={{ position: 'absolute', top: 0, left: 0, zIndex: zIndex[layer] }}
     >
       {keepsTabOrder ? tabOrder.startGuard : null}
-      {children}
+      {/* A trigger around the portal hands its press to its own button, never to the content here. */}
+      <ClearPressResponder>{children}</ClearPressResponder>
       {keepsTabOrder ? tabOrder.endGuard : null}
     </div>
   );

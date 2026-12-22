@@ -69,9 +69,9 @@ Verification: `src/components/dialog/dialog.test.tsx`, `src/components/dialog/di
 
 ### UIC-DIALOG-1.6 - Trigger
 
-`DialogTrigger` shall hold one pressable trigger, such as a `Button`, and a `Dialog`, and add no element of its own: pressing the trigger opens the modal, which follows the trigger's open state, and closing it returns focus to the trigger. `isOpen` with `onOpenChange` on the trigger controls it, `defaultOpen` opens it at first, and `onOpenChange` reports each change the reader asks for.
+`DialogTrigger` shall hold one pressable trigger, such as a `Button`, and a `Dialog`, and add no element of its own: pressing the trigger opens the modal, which follows the trigger's open state, and closing it returns focus to the trigger. `isOpen` with `onOpenChange` on the trigger controls it, `defaultOpen` opens it at first, and `onOpenChange` reports each change the reader asks for. The trigger's press and ARIA state belong to the trigger alone: a button, select or menu button inside the dialog, in every presentation (blocking, non-modal, anchored and retained), runs its own action, keeps its own ARIA state and leaves the dialog open.
 
-Implementation: `src/components/dialog/dialog.tsx`
+Implementation: `src/components/dialog/dialog.tsx`, `src/components/portal/portal.tsx`
 Verification: `src/components/dialog/dialog.test.tsx`, `src/components/dialog/dialog-presentations.test.tsx`
 
 ### UIC-DIALOG-1.7 - Tall content
