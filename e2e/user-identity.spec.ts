@@ -1,4 +1,5 @@
 import { cellSelector, expect, matrixCell, test } from './fixtures.js';
+import { requireDefined } from '../src/utils/require-defined.js';
 
 test.describe('User Identity lab', () => {
   test('UIC-USER-IDENTITY-1.3 sizes the avatar with the row', async ({ page, lab }) => {
@@ -58,15 +59,14 @@ test.describe('User Identity lab', () => {
     await lab.open('user-identity');
     for (const size of ['xs', 'sm', 'md', 'lg']) {
       const cell = matrixCell(page, `status=away size=${size}`);
-      const avatar = await cell.locator('.ui-user-identity__avatar').boundingBox();
-      const badge = await cell.locator('.ui-user-identity__indicator').boundingBox();
-      expect(avatar && badge).toBeTruthy();
-      if (avatar && badge) {
-        expect(badge.x).toBeGreaterThan(avatar.x + avatar.width / 2);
-        expect(badge.x + badge.width).toBeLessThanOrEqual(avatar.x + avatar.width + 2);
-        expect(badge.y).toBeGreaterThan(avatar.y + avatar.height / 2);
-        expect(badge.y + badge.height).toBeLessThanOrEqual(avatar.y + avatar.height + 2);
-      }
+      const avatar = requireDefined(await cell.locator('.ui-user-identity__avatar').boundingBox());
+      const badge = requireDefined(
+        await cell.locator('.ui-user-identity__indicator').boundingBox(),
+      );
+      expect(badge.x).toBeGreaterThan(avatar.x + avatar.width / 2);
+      expect(badge.x + badge.width).toBeLessThanOrEqual(avatar.x + avatar.width + 2);
+      expect(badge.y).toBeGreaterThan(avatar.y + avatar.height / 2);
+      expect(badge.y + badge.height).toBeLessThanOrEqual(avatar.y + avatar.height + 2);
     }
     const row = matrixCell(page, 'status=busy size=md').locator('.ui-user-identity');
     await expect(row).toHaveAttribute('data-status', 'busy');

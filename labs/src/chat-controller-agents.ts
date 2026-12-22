@@ -232,7 +232,7 @@ const slowCleanup: ChatSendFunction = async function* (_messages, { signal }) {
       setTimeout(resolve, 3000);
     });
     // The lab's own transport failing as it closes, after the reply finished.
-    // eslint-disable-next-line no-unsafe-finally
+    // eslint-disable-next-line no-unsafe-finally -- the lab transport fails as it closes, after the reply finished
     throw new Error('The connection closed badly.');
   }
 };

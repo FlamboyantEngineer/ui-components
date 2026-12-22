@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures.js';
+import { requireDefined } from '../src/utils/require-defined.js';
 
 const demo = (page: Page, name: string) => page.locator(`[data-lab-demo="${name}"]`);
 const box = async (page: Page, selector: string) => {
@@ -48,12 +49,9 @@ test.describe('Context Menu lab coverage', () => {
     const menu = page.getByRole('menu', { name: 'Crate menu' });
     await expect(menu).toBeVisible();
     const anchor = await box(page, '[data-lab-target="placed"]');
-    const popover = await menu.boundingBox();
-    expect(popover).not.toBeNull();
-    if (popover) {
-      expect(popover.y + popover.height).toBeLessThanOrEqual(anchor.y + 1);
-      expect(Math.abs(popover.x + popover.width - (anchor.x + anchor.width))).toBeLessThan(2);
-    }
+    const popover = requireDefined(await menu.boundingBox());
+    expect(popover.y + popover.height).toBeLessThanOrEqual(anchor.y + 1);
+    expect(Math.abs(popover.x + popover.width - (anchor.x + anchor.width))).toBeLessThan(2);
   });
 
   test('UIC-CONTEXT-MENU-2.1 UIC-CONTEXT-MENU-2.3 closes a point menu when its owner scrolls and reports an outside controller', async ({

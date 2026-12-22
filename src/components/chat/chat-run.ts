@@ -94,7 +94,7 @@ export function checkAwaitedTargets(engine: ChatEngineContext) {
  */
 function scheduleFlush(flush: () => void): () => void {
   // The controller owns no element, so it paces its writes with the script's own window.
-  /* eslint-disable no-restricted-globals */
+  /* eslint-disable no-restricted-globals -- the controller owns no element, so it paces writes with the script's window */
   if (typeof requestAnimationFrame === 'function') {
     const frame = requestAnimationFrame(flush);
     return () => cancelAnimationFrame(frame);

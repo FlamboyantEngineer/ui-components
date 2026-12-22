@@ -246,9 +246,9 @@ describe('TruncationTooltip', () => {
     expect(tooltip()).not.toBeNull();
     // An input method owns Escape while it composes; user-event cannot set isComposing.
     fireEvent.compositionStart(note);
-    // eslint-disable-next-line testing-library/prefer-user-event
+    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set isComposing
     fireEvent.keyDown(note, { key: 'Escape', isComposing: true });
-    // eslint-disable-next-line testing-library/prefer-user-event
+    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set key code 229
     fireEvent.keyDown(note, { key: 'Escape', keyCode: 229 });
     expect(keys).toEqual(['composing', 'Escape']);
     expect(tooltip()).not.toBeNull();

@@ -10,6 +10,8 @@ import simpleImportSort from 'eslint-plugin-simple-import-sort';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
+import directives from './lib/eslint-directives.mjs';
+
 /** Forbids `enum` (TS6); a repository that adds `no-restricted-syntax` selectors repeats it. */
 export const ENUM_SYNTAX = {
   selector: 'TSEnumDeclaration',
@@ -45,8 +47,10 @@ export function createBaseConfig(options) {
     ...tseslint.configs.recommended,
     {
       languageOptions: { globals: { ...globals.browser } },
-      plugins: { 'simple-import-sort': simpleImportSort },
+      plugins: { 'simple-import-sort': simpleImportSort, directives },
       rules: {
+        // Every disable comment names its rules and says why.
+        'directives/require-reason': 'error',
         // One import statement per module, sorted: packages first, then relative paths.
         'no-duplicate-imports': 'error',
         'simple-import-sort/imports': [

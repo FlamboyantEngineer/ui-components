@@ -1,4 +1,5 @@
 import { expect, matrix, matrixCell, test } from './fixtures.js';
+import { requireDefined } from '../src/utils/require-defined.js';
 
 test.describe('Avatar presence', () => {
   test('UIC-AVATAR-11.1 UIC-AVATAR-11.4 badges the status at every size', async ({ page, lab }) => {
@@ -12,14 +13,11 @@ test.describe('Avatar presence', () => {
       const cell = matrixCell(page, `interaction=image status=active size=${size}`, {
         family: 'avatar-presence-cases',
       });
-      const avatar = await cell.locator('.ui-avatar__surface').boundingBox();
-      const badge = await cell.locator('.ui-avatar__indicator').boundingBox();
-      expect(avatar?.width).toBe(pixels);
-      expect(badge).not.toBeNull();
-      if (avatar && badge) {
-        expect(badge.x + badge.width).toBeGreaterThan(avatar.x + avatar.width / 2);
-        expect(badge.y + badge.height).toBeGreaterThan(avatar.y + avatar.height / 2);
-      }
+      const avatar = requireDefined(await cell.locator('.ui-avatar__surface').boundingBox());
+      const badge = requireDefined(await cell.locator('.ui-avatar__indicator').boundingBox());
+      expect(avatar.width).toBe(pixels);
+      expect(badge.x + badge.width).toBeGreaterThan(avatar.x + avatar.width / 2);
+      expect(badge.y + badge.height).toBeGreaterThan(avatar.y + avatar.height / 2);
     }
     await expect(
       matrixCell(page, 'interaction=image status=none size=md', {

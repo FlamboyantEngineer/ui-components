@@ -52,7 +52,7 @@ const coarsePointer = '(pointer: coarse)';
 
 // The pointer is the device's, the same in every window, and it is read in render before there is
 // an element, so it is asked of the script's own window.
-/* eslint-disable no-restricted-globals */
+/* eslint-disable no-restricted-globals -- the device pointer is read in render, before there is an element */
 function readCoarsePointer(): boolean {
   return typeof window.matchMedia === 'function' && window.matchMedia(coarsePointer).matches;
 }

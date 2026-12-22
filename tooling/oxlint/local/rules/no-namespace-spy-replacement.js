@@ -68,7 +68,8 @@ function isReplaced(sourceCode, call) {
     node = node.parent;
   }
   const declarator = node.parent;
-  if (declarator?.type !== 'VariableDeclarator' || declarator.id.type !== 'Identifier') return false;
+  if (declarator?.type !== 'VariableDeclarator' || declarator.id.type !== 'Identifier')
+    return false;
   const variable = resolveVariable(sourceCode, declarator.id);
   return (variable?.references ?? []).some((reference) => replacesThrough(reference.identifier));
 }

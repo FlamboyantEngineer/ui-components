@@ -236,7 +236,7 @@ describe('DiagramCanvas nodes', () => {
     const viewport = requireDefined(container.querySelector('.ui-diagram-canvas__viewport'));
     const at = { pointerId: 1, isPrimary: true, button: 0, buttons: 1 };
     // A fast drag: the move and the release arrive in one frame, before React draws the move, which user-event cannot hold back.
-    /* eslint-disable testing-library/prefer-user-event */
+    /* eslint-disable testing-library/prefer-user-event -- a fast drag that user-event cannot hold back */
     fireEvent.pointerDown(viewport, { ...at, clientX: 100, clientY: 0, shiftKey: true });
     // eslint-disable-next-line testing-library/no-unnecessary-act -- one act batches both events, so React draws the move only after the release, as in a fast drag
     act(() => {

@@ -152,7 +152,7 @@ describe('InlineEdit', { timeout: 15_000 }, () => {
     const button = inShadow('edit').getByRole('button', { name: /^Edit Title/ });
     act(() => button.focus());
     // React Aria presses need its shadow DOM flag, which stays off in unit tests (UIC-PORTAL-1.8).
-    // eslint-disable-next-line testing-library/prefer-user-event
+    // eslint-disable-next-line testing-library/prefer-user-event -- React Aria presses need its shadow DOM flag, off in unit tests
     fireEvent.keyDown(button, { key: 'F2' });
     const field = await inShadow('edit').findByRole('textbox', { name: 'Title' });
     expect(deepActive()).toBe(field);
@@ -764,7 +764,7 @@ describe('InlineEdit', { timeout: 15_000 }, () => {
     // As in browsers that focus no button on a press: the editor blurs to nothing, then the click.
     const pressWithoutFocus = async (target: HTMLElement) => {
       // user-event always focuses the pressed button, so the press is made of separate events.
-      /* eslint-disable testing-library/prefer-user-event */
+      /* eslint-disable testing-library/prefer-user-event -- user-event always focuses the pressed button */
       fireEvent.pointerDown(target);
       act(() => textbox().blur());
       // A press lasts longer than the editor's wait before it saves on leaving.

@@ -232,7 +232,7 @@ describe('usePointerDrag', () => {
     const pointer = { pointerId: 1, pointerType: 'mouse', isPrimary: true, button: 0 };
     // The release happened where the document did not hear it (another frame, for example), so no
     // user-event call can stand in for it.
-    /* eslint-disable testing-library/prefer-user-event */
+    /* eslint-disable testing-library/prefer-user-event -- a release the document did not hear, which no user-event call makes */
     fireEvent.pointerDown(button, { ...pointer, buttons: 1, clientX: 10 });
     fireEvent.pointerMove(button, { ...pointer, buttons: 0, clientX: 40 });
     expect(onMove).not.toHaveBeenCalled();

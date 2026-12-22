@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, familySelector, matrixCell, test } from './fixtures.js';
+import { requireDefined } from '../src/utils/require-defined.js';
 
 function panel(page: Page): Locator {
   return matrixCell(page, 'layout=responsive width=wide');
@@ -171,14 +172,10 @@ for (const width of ['narrow', 'wide']) {
     await expect(frame.getByText(`Frame responsive ${width}`, { exact: true })).toBeVisible();
     const header = frame.locator('.ui-property-panel__header');
     const search = frame.getByRole('searchbox');
-    const headerBox = await header.boundingBox();
-    const searchBox = await search.boundingBox();
-    expect(headerBox).not.toBeNull();
-    expect(searchBox).not.toBeNull();
-    if (headerBox && searchBox) {
-      expect(searchBox.x).toBeGreaterThanOrEqual(headerBox.x);
-      expect(searchBox.x + searchBox.width).toBeLessThanOrEqual(headerBox.x + headerBox.width);
-    }
+    const headerBox = requireDefined(await header.boundingBox());
+    const searchBox = requireDefined(await search.boundingBox());
+    expect(searchBox.x).toBeGreaterThanOrEqual(headerBox.x);
+    expect(searchBox.x + searchBox.width).toBeLessThanOrEqual(headerBox.x + headerBox.width);
   });
 }
 

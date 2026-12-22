@@ -379,11 +379,11 @@ describe('Card adaptive presentation', () => {
     document.body.append(decoy);
     try {
       // React Aria presses need its shadow DOM flag, which stays off in unit tests (UIC-PORTAL-1.8).
-      // eslint-disable-next-line testing-library/prefer-user-event
+      // eslint-disable-next-line testing-library/prefer-user-event -- React Aria presses need its shadow DOM flag, off in unit tests
       fireEvent.click(more);
       const water = await inShadow('card').findByRole('button', { name: 'Water' });
       act(() => water.focus());
-      // eslint-disable-next-line testing-library/prefer-user-event
+      // eslint-disable-next-line testing-library/prefer-user-event -- React Aria presses need its shadow DOM flag, off in unit tests
       fireEvent.keyDown(water, { key: 'Escape' });
       expect(more).toHaveAttribute('aria-expanded', 'false');
       expect(deepActive()).toBe(more);

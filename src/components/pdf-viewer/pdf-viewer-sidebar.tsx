@@ -78,7 +78,7 @@ function PdfViewerOutline({
         // A new tab opens the same from any window, so the script's own opens it. An unsafe
         // address from the document (`javascript:`) opens nothing.
         if (node?.url) {
-          // eslint-disable-next-line no-restricted-globals
+          // eslint-disable-next-line no-restricted-globals -- a new tab opens the same from any window
           if (isSafeUrl(node.url)) window.open(node.url, '_blank', 'noopener,noreferrer');
         } else if (node?.dest) followDestination(node.dest);
       }}
