@@ -29,3 +29,5 @@ A `Table` with `persistKey` keeps the order, width and hidden state of a column 
 Holding Enter past the save of a `Table` cell leaves the cell closed, and Enter or F2 with a modifier key no longer opens an editor.
 
 The query of a `PropertyPanel` or `PropertyScope` no longer hides or counts the rows in a popover, menu, dialog or drawer opened from one of its rows.
+
+A `DashboardGrid` tile dragged while the provider storage adapter changes is no longer written into the new adapter's layout.
