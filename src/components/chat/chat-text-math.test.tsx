@@ -118,4 +118,22 @@ describe('ChatParts math', () => {
     expect(screen.getByText('kept').localName).toBe('mi');
     expect(container.querySelector('.ui-chat-parts__math-source')).toBeNull();
   });
+
+  it('UIC-CHAT-26.6 leaves math longer than 10,000 characters as written', async () => {
+    const asked: number[] = [];
+    const counted: MathRenderer = (source, options) => {
+      asked.push(source.length);
+      return renderMath(source, options);
+    };
+    const long = 'x'.repeat(10_001);
+    const { container } = render(
+      <ChatParts renderMath={counted} parts={text(`$${long}$ and $y$`)} />,
+    );
+    await screen.findByText('y');
+    const slot = container.querySelector('.ui-chat-parts__math');
+    expect(slot).toHaveAttribute('data-status', 'invalid');
+    expect(slot).toHaveAttribute('title', expect.stringMatching(/^Longer than 10,?000 /));
+    expect(slot).toHaveTextContent(`$${long}$`);
+    expect(asked).toEqual([1]);
+  });
 });

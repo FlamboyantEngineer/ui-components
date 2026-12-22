@@ -4,10 +4,13 @@
 
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import type { MathRenderer } from '../../core/math-renderer.js';
+import { useText } from '../../core/provider.js';
+import { codeStrings } from '../../core/strings/index.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { useScrollOverflow } from '../../utils/use-scroll-overflow.js';
 import { renderMathMarkup } from './math-markup.js';
 import { mathPreviewHooks as hooks } from './math-preview-hooks.js';
+import { DEFAULT_MATH_MAX_LENGTH } from './math-render.js';
 
 /** Math found in a text: its LaTeX source, and whether it is display math. */
 export interface MathSpan {
@@ -48,15 +51,17 @@ function readyMath(math: ReactNode): MathTextState {
 /**
  * The span typeset by `renderer` through the Math Preview's MathML allow-list. A new renderer
  * function keeps the math shown, and typesets what comes next. An answer for an older source, or
- * one after unmounting, is dropped.
+ * one after unmounting, is dropped. Source longer than the Math Preview typesets is refused.
  */
 export function useMathText({ source, display }: MathSpan, renderer: MathRenderer): MathTextState {
   const key = `${display ? 'display' : 'inline'}\n${source}`;
+  const strings = useText(codeStrings);
+  const isTooLong = source.length > DEFAULT_MATH_MAX_LENGTH;
   const latest = useLatest(renderer);
   const [settled, setSettled] = useState<{ key: string; state: MathTextState } | null>(null);
   useEffect(() => {
     const asked = latest.current;
-    if (typesetMath.get(asked)?.has(key)) return undefined;
+    if (isTooLong || typesetMath.get(asked)?.has(key)) return undefined;
     let isCurrent = true;
     const settle = (state: MathTextState) => {
       if (isCurrent) setSettled({ key, state });
@@ -77,7 +82,11 @@ export function useMathText({ source, display }: MathSpan, renderer: MathRendere
     return () => {
       isCurrent = false;
     };
-  }, [key, source, display, latest]);
+  }, [key, source, display, isTooLong, latest]);
+  if (isTooLong) {
+    const message = strings.mathTooLong(DEFAULT_MATH_MAX_LENGTH);
+    return { status: 'invalid', math: null, message };
+  }
   if (settled?.key === key) return settled.state;
   const kept = typesetMath.get(renderer)?.get(key);
   return kept === undefined ? pendingMath : readyMath(kept);

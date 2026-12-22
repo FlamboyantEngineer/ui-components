@@ -118,4 +118,22 @@ describe('CommentText math', () => {
     expect(screen.getByText('kept').localName).toBe('mi');
     expect(container.querySelector('.ui-comment-text__math-source')).toBeNull();
   });
+
+  it('UIC-COMMENT-THREAD-3.7 leaves math longer than 10,000 characters as written', async () => {
+    const asked: number[] = [];
+    const counted: MathRenderer = (source, options) => {
+      asked.push(source.length);
+      return renderMath(source, options);
+    };
+    const long = 'x'.repeat(10_001);
+    const { container } = render(
+      <CommentText format="markdown" renderMath={counted} text={`$${long}$ and $y$`} />,
+    );
+    await screen.findByText('y');
+    const slot = container.querySelector('.ui-comment-text__math');
+    expect(slot).toHaveAttribute('data-status', 'invalid');
+    expect(slot).toHaveAttribute('title', expect.stringMatching(/^Longer than 10,?000 /));
+    expect(slot).toHaveTextContent(`$${long}$`);
+    expect(asked).toEqual([1]);
+  });
 });
