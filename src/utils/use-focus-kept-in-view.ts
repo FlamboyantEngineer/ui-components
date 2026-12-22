@@ -11,10 +11,17 @@ const HAND_SCROLLS = ['wheel', 'pointerdown', 'touchstart'] as const;
 /** How many frames after a focus move its own scroll may still arrive in. */
 const FOCUS_SCROLL_FRAMES = 2;
 
-/** Where the scrolled content starts in the window: it moves when anything scrolls the content. */
+/**
+ * Where the scrolled content starts in the window, which moves when anything scrolls the content,
+ * and its height, which changes as rows are measured.
+ */
 function readContentOrigin(scroller: HTMLElement) {
   const box = scroller.getBoundingClientRect();
-  return { top: box.top - scroller.scrollTop, left: box.left - scroller.scrollLeft };
+  return {
+    top: box.top - scroller.scrollTop,
+    left: box.left - scroller.scrollLeft,
+    height: scroller.scrollHeight,
+  };
 }
 
 /** Whether any part of `element` shows in the scroller's box. */
@@ -27,7 +34,8 @@ function overlapsView(element: Element, scroller: HTMLElement): boolean {
 /**
  * The focused element a scroller keeps in view, and whether a scroll was the reader's or the
  * page's own. The hook's reveals and the scroll of a focus move leave the content where they put
- * it; a scroll that finds it elsewhere lets the element go.
+ * it, and so does content that changed its height; any other scroll that finds it elsewhere lets the
+ * element go.
  */
 function createKeptFocus(scroller: HTMLElement) {
   let kept: Element | null = null;
@@ -63,8 +71,10 @@ function createKeptFocus(scroller: HTMLElement) {
       if (!kept || !isNode(target) || !target.contains(scroller)) return;
       const next = readContentOrigin(scroller);
       if (Math.abs(next.top - origin.top) < 1 && Math.abs(next.left - origin.left) < 1) return;
+      // Measured rows move the content too: the browser keeps the offset inside a shorter content.
+      const isResized = next.height !== origin.height;
       // The scroll of a focus move brings the element into view; any other one is not for it.
-      if (framesLeft > 0 && overlapsView(kept, scroller)) origin = next;
+      if (isResized || (framesLeft > 0 && overlapsView(kept, scroller))) origin = next;
       else kept = null;
     },
     stop: stopSettling,

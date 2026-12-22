@@ -97,6 +97,23 @@ describe('useFocusKeptInView', () => {
     expect(scrollIntoView).not.toHaveBeenCalled();
   });
 
+  it('UIC-TABLE-7.5 keeps the focused cell when a shorter content moves the scroll offset', async () => {
+    const user = userEvent.setup();
+    render(<Scroller />);
+    const rows = screen.getByRole('region', { name: 'Rows' });
+    const height = vi.spyOn(rows, 'scrollHeight', 'get').mockReturnValue(1000);
+    rows.scrollTop = 800;
+    const summary = screen.getByRole('button', { name: 'Summary' });
+    await user.click(summary);
+    await frames(3);
+    // The rows measure shorter than their estimate, and the browser clamps the offset.
+    height.mockReturnValue(940);
+    rows.scrollTop = 740;
+    fireEvent.scroll(rows);
+    resize();
+    expect(revealed()).toBe(summary);
+  });
+
   it('UIC-TABLE-7.5 leaves the scroll to the reader who scrolls the page around the rows', async () => {
     const user = userEvent.setup();
     render(<Scroller />);
