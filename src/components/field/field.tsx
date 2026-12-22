@@ -332,7 +332,7 @@ export type {
 } from './field-state.js';
 export { useFieldState } from './field-state.js';
 export type { FieldUndo } from './field-undo.js';
-export { getFieldUndo } from './field-undo.js';
+export { getFieldUndo, handleDraftUndo } from './field-undo.js';
 export { resolveFieldValidation, toIssueList } from './field-validation.js';
 export { isFieldValueEqual } from './field-value.js';
 export { FieldValueTrigger } from './field-value-trigger.js';

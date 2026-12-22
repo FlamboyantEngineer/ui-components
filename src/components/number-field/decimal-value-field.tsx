@@ -14,6 +14,7 @@ import {
   type FieldIssue,
   type FieldState,
   type FieldTextInputProps,
+  handleDraftUndo,
   toAriaControlProps,
   useFieldControl,
 } from '../field/field.js';
@@ -139,6 +140,8 @@ function useDecimalEntry({ state, rules, behavior, format, locale }: DecimalEntr
   };
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (isComposingKey(event.nativeEvent) || state.isReadOnly) return;
+    const isEdited = draft !== null && draft.text !== formatted;
+    if (handleDraftUndo(event, { isEdited, takeBack: () => setDraft(null) })) return;
     if (event.key === 'Enter') {
       event.preventDefault();
       finish(true);

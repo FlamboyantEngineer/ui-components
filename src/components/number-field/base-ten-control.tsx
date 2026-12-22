@@ -16,6 +16,7 @@ import {
   type FieldControlProps,
   FieldFormValue,
   type FieldState,
+  handleDraftUndo,
   toAriaControlProps,
   useFieldFormOwner,
 } from '../field/field.js';
@@ -53,6 +54,7 @@ interface BaseTenControlProps {
 interface NumberInputState {
   numberValue: number;
   commit(): void;
+  setInputValue(text: string): void;
 }
 
 interface NumberEntryOptions {
@@ -118,7 +120,7 @@ function useNumberEntry(state: FieldState<number | null>, options: NumberEntryOp
     state.setValue(next);
     state.commit();
   };
-  const toInputProps = (input: NumberInputState) => ({
+  const toInputProps = (input: NumberInputState, onTakeBack: () => void) => ({
     // Plain Arrow Up and Arrow Down step here before React Aria steps by `step`.
     onKeyDownCapture: (event: KeyboardEvent<HTMLInputElement>) => {
       if (event.key === 'Enter' || event.key === 'Tab') reading.start();
@@ -140,6 +142,12 @@ function useNumberEntry(state: FieldState<number | null>, options: NumberEntryOp
       isLeaving.current = false;
     },
     onKeyDown: (event: KeyboardEvent<HTMLInputElement>) => {
+      const written = reading.getReplaced();
+      const takeBack = () => {
+        input.setInputValue(written ?? '');
+        onTakeBack();
+      };
+      if (handleDraftUndo(event, { isEdited: written !== null, takeBack })) return;
       modifiedStep(event, Number.isNaN(input.numberValue) ? null : input.numberValue);
       if (event.key === 'Enter' && !isComposingKey(event.nativeEvent)) {
         finishUnchanged(input.numberValue);
@@ -302,7 +310,7 @@ export function BaseTenControl({ state, control, config, steps }: BaseTenControl
               placeholder={placeholder}
               autoComplete={autoComplete}
               enterKeyHint={enterKeyHint}
-              {...entry.toInputProps(inputState)}
+              {...entry.toInputProps(inputState, refusal.clear)}
               onPasteCapture={(event) => text.paste(event, inputState)}
               ref={text.ref}
             />

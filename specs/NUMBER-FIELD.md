@@ -64,6 +64,13 @@ Verification: `src/components/number-field/number-field.test.tsx`, `src/componen
 Implementation: `src/components/number-field/number-field.tsx`, `src/components/field/field.tsx`
 Verification: `src/components/number-field/number-field.test.tsx`, `e2e/number-field.spec.ts`
 
+### UIC-NUMBER-FIELD-2.4 - Undo while typing
+
+While the input shows text the reader has not finished (UIC-NUMBER-FIELD-2.1), the undo chord shall put back the text of the value, in one step and without changing the value, in every variant (plain, `radix`, `units`, `valueType="decimal"` and a range's inputs); text the field refused goes with its error. The next undo steps to the field's earlier value (UIC-FIELD-5.2). A redo chord does nothing over unfinished text.
+
+Implementation: `src/components/field/field-undo.ts`, `src/components/number-field/base-ten-control.tsx`, `src/components/number-field/text-number-control.tsx`, `src/components/number-field/decimal-value-field.tsx`, `src/components/number-field/number-endpoints.tsx`
+Verification: `src/components/number-field/number-field-undo.test.tsx`
+
 ## UIC-NUMBER-FIELD-3 - Affixes and fast steps
 
 ### UIC-NUMBER-FIELD-3.1 - Literal affixes

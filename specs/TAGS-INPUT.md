@@ -62,6 +62,13 @@ With `addOnBlur`, the input's text shall be added as tags when focus leaves the 
 Implementation: `src/components/tags-input/tags-input-parts.tsx`
 Verification: `src/components/tags-input/tags-input.test.tsx`, `e2e/tags-input.spec.ts`
 
+### UIC-TAGS-INPUT-2.5 - Undo while typing
+
+While the input holds text, the undo and redo chords shall be the browser's, which takes back the typing, and the field offers no undo or redo of its own (`getFieldUndo`), so a chord never removes a tag added before the text. With the input empty they step through the field's tags (UIC-FIELD-5.2).
+
+Implementation: `src/components/tags-input/tags-input.tsx`
+Verification: `src/components/tags-input/tags-input.test.tsx`, `e2e/tags-input.spec.ts`
+
 ## UIC-TAGS-INPUT-3 - Refusing tags
 
 ### UIC-TAGS-INPUT-3.1 - Refusal

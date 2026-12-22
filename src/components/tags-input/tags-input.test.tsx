@@ -562,6 +562,27 @@ describe('TagsInput', () => {
     expect(input.selectionStart).toBe(6);
   });
 
+  it('UIC-TAGS-INPUT-2.5 leaves undo and redo to the browser while the input holds text', async () => {
+    const user = userEvent.setup();
+    render(<TagsInput label="Fruit" defaultValue={['Flour']} />);
+    const input = screen.getByRole('textbox', { name: 'Fruit' });
+    await user.type(input, 'zucchini,pea');
+    const prevented: boolean[] = [];
+    const listen = (event: KeyboardEvent) => {
+      if (event.key === 'z') prevented.push(event.defaultPrevented);
+    };
+    window.addEventListener('keydown', listen);
+    await user.keyboard('{Control>}z{/Control}');
+    await user.keyboard('{Control>}{Shift>}z{/Shift}{/Control}');
+    expect(tagTexts()).toEqual(['Flour', 'zucchini']);
+    expect(input).toHaveValue('pea');
+    await user.clear(input);
+    await user.keyboard('{Control>}z{/Control}');
+    expect(tagTexts()).toEqual(['Flour']);
+    window.removeEventListener('keydown', listen);
+    expect(prevented).toEqual([false, false, true]);
+  });
+
   it('UIC-TAGS-INPUT-1.3 UIC-PROVIDER-3.3 names a blank tag in the language the page switches to', () => {
     const field = <TagsInput label="Fruit" value={[' ']} onChange={() => {}} />;
     const { rerender } = render(<UiProvider locale="en-US">{field}</UiProvider>);

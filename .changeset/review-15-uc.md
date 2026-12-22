@@ -19,3 +19,5 @@ An exact decimal with a long run of zeros in its fraction is read in one pass in
 A `NumberField` with a step below 0.000001 steps with the arrow keys, the step buttons and the wheel instead of going to 0 or staying where it is.
 
 A percent `NumberField` reads `.5` as 0.5% instead of 0%, and a pasted `1e3` as 1,000% instead of 100,000%.
+
+Ctrl+Z while typing in a `NumberField` takes back the typing first and leaves the finished change before it for the next press; in a `TagsInput` it is the browser's while the input holds text, so it no longer removes the tag added before.

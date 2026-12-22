@@ -53,6 +53,23 @@ function undoDirection(event: KeyboardEvent): FieldUndoDirection | null {
   return key === 'y' && !event.shiftKey ? 'redo' : null;
 }
 
+/**
+ * For the key handler of a control whose text is a draft until the reader finishes it: while the
+ * text is unfinished (`isEdited`), the field's undo chord takes the draft back (`takeBack`) and
+ * leaves the field's older values alone, and the redo chord does nothing. Returns whether the key
+ * was such a chord.
+ */
+export function handleDraftUndo(
+  event: KeyboardEvent,
+  draft: { isEdited: boolean; takeBack: () => void },
+): boolean {
+  const direction = undoDirection(event);
+  if (!direction || !draft.isEdited) return false;
+  event.preventDefault();
+  if (direction === 'undo') draft.takeBack();
+  return true;
+}
+
 /** The control a chord was pressed in and the text it showed, until the step it asked for shows. */
 interface SteppedText {
   control: HTMLInputElement | HTMLTextAreaElement;
