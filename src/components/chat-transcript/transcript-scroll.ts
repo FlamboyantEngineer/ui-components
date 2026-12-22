@@ -1,40 +1,27 @@
 import {
-  findFirstVisible,
   isAtBottom,
   readOffset,
   resolveReveal,
   resolveTopAlignment,
   type RevealAlignment,
 } from './transcript-geometry.js';
-import { type ScrollGlide, startGlide } from './transcript-motion.js';
+import { glideToAnchor } from './transcript-glide.js';
+import {
+  initialPosition,
+  type KeeperPosition,
+  ownScrollTolerance,
+  readSnapshot,
+  releasePosition,
+  remember,
+  type ScrollKeeperSources,
+  type ScrollSnapshot,
+  type TranscriptHold,
+} from './transcript-position.js';
 import { fitSpacer, resizeSpacer, trimSpacer } from './transcript-spacer.js';
 
-/**
- * How far the scroll position may sit from where the keeper left it and still count as the
- * keeper's own, in pixels: under half a pixel is rounding, while a whole pixel is already a reader
- * scrolling slowly, one pixel an event, as a precision touchpad or a dragged scrollbar does.
- */
-const ownScrollTolerance = 0.5;
-
-/** Where the view is held: at the bottom, on the anchored message, or where the reader left it. */
-type TranscriptHold = 'bottom' | 'anchor' | 'free';
-
-/** The first message in view and how far below the viewport's top it sits. */
-interface ScrollSnapshot {
-  key: string;
-  offset: number;
-}
-
-/** The elements the keeper measures, read when it needs them. */
-export interface ScrollKeeperSources {
-  viewport(): HTMLElement | null;
-  spacer(): HTMLElement | null;
-  element(key: string): HTMLElement | null;
-  /** The mounted messages, oldest first. */
-  mounted(): { keys: readonly string[]; elements: readonly HTMLElement[] };
-}
-
 interface ScrollKeeperOptions {
+  /** Hears that the reader's own input stopped a glide, which leaves the view where it was. */
+  onInterrupted?: (() => void) | undefined;
   /** Opts into lightweight scroller semantics. Returns whether to follow from the live edge. */
   canFollowLiveEnd?: (() => boolean) | undefined;
 }
@@ -75,14 +62,6 @@ export interface ScrollKeeper {
   reveal(element: Element, align: RevealAlignment): void;
   /** Starts over at the bottom, for another conversation. */
   reset(): void;
-}
-
-function readSnapshot(sources: ScrollKeeperSources, viewport: HTMLElement): ScrollSnapshot | null {
-  const { keys, elements } = sources.mounted();
-  const index = findFirstVisible(elements, viewport);
-  const key = keys[index];
-  const element = elements[index];
-  return key === undefined || !element ? null : { key, offset: readOffset(element, viewport) };
 }
 
 /**
@@ -127,35 +106,6 @@ function restoreSnapshot(
   if (!snapshot || !element) return;
   const delta = readOffset(element, viewport) - snapshot.offset;
   if (Math.abs(delta) >= 0.5) viewport.scrollTop += delta;
-}
-
-interface KeeperPosition {
-  hold: TranscriptHold;
-  anchorKey: string | null;
-  snapshot: ScrollSnapshot | null;
-  anchorReserve: number | null;
-  /** Where the keeper last left the viewport, to distinguish late events from reader movement. */
-  known: number | null;
-  knownHeight: number;
-  /** The glide towards the anchored message, while it runs. */
-  glide: ScrollGlide | null;
-}
-
-function initialPosition(): KeeperPosition {
-  return {
-    hold: 'bottom',
-    anchorKey: null,
-    snapshot: null,
-    anchorReserve: null,
-    known: null,
-    knownHeight: 0,
-    glide: null,
-  };
-}
-
-function remember(position: KeeperPosition, viewport: HTMLElement) {
-  position.known = viewport.scrollTop;
-  position.knownHeight = viewport.clientHeight;
 }
 
 /** A rounded endpoint can still be the bottom. Moving up from it deliberately releases the hold. */
@@ -266,46 +216,10 @@ function settlePosition(
   remember(position, viewport);
 }
 
-/**
- * Glides the view to the anchored message. Each frame first checks that the view is where the last
- * frame left it: a reader who scrolled meanwhile stops the glide and keeps their place.
- */
-function glideToAnchor(
-  {
-    position,
-    sources,
-    settle,
-  }: { position: KeeperPosition; sources: ScrollKeeperSources; settle: () => void },
-  viewport: HTMLElement,
-): ScrollGlide {
-  fitSpacer(sources, viewport, position.anchorKey);
-  return startGlide(viewport, {
-    target() {
-      // A reply that filled the space during the glide hands over to following it.
-      if (position.hold === 'bottom') return viewport.scrollHeight - viewport.clientHeight;
-      if (position.hold !== 'anchor') return null;
-      return fitSpacer(sources, viewport, position.anchorKey)?.top ?? null;
-    },
-    step(top) {
-      const { known } = position;
-      if (known !== null && Math.abs(viewport.scrollTop - known) >= ownScrollTolerance + 0.5) {
-        return false;
-      }
-      viewport.scrollTop = top;
-      remember(position, viewport);
-      return true;
-    },
-    done() {
-      position.glide = null;
-      settle();
-    },
-  });
-}
-
 /** Holds the latest edge, a turn anchor, or the first visible message as the transcript changes. */
 export function createScrollKeeper(
   sources: ScrollKeeperSources,
-  { canFollowLiveEnd }: ScrollKeeperOptions = {},
+  { canFollowLiveEnd, onInterrupted }: ScrollKeeperOptions = {},
 ): ScrollKeeper {
   let position = initialPosition();
   const classify = () => classifyPosition(position, sources, canFollowLiveEnd);
@@ -344,9 +258,7 @@ export function createScrollKeeper(
     release() {
       const viewport = sources.viewport();
       if (!viewport) return;
-      position.hold = 'free';
-      position.snapshot = readSnapshot(sources, viewport);
-      remember(position, viewport);
+      releasePosition(position, sources, viewport);
     },
     anchor(key, { glide = false } = {}) {
       position.glide?.cancel();
@@ -358,7 +270,7 @@ export function createScrollKeeper(
       if (key === null) resizeSpacer(sources, 0);
       const viewport = sources.viewport();
       if (key !== null && glide && viewport) {
-        position.glide = glideToAnchor({ position, sources, settle }, viewport);
+        position.glide = glideToAnchor({ position, sources, settle, onInterrupted }, viewport);
       }
       settle();
     },

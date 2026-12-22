@@ -273,4 +273,21 @@ describe('ChatTranscript anchor mode', () => {
     rerender(<Chat extra={1} mode="follow" />);
     expect(viewport.scrollTop).toBe(150);
   });
+
+  it('UIC-CHAT-TRANSCRIPT-1.5 holds the place where a press stops the glide while the reply grows', () => {
+    const { rerender } = render(<Chat />);
+    const viewport = getViewport();
+    rerender(<Chat extra={1} />);
+    clock.advance(96);
+    const stopped = viewport.scrollTop;
+    expect(stopped).toBeGreaterThan(100);
+    // eslint-disable-next-line testing-library/prefer-user-event -- the press must land mid-glide, and user-event waits between its events
+    fireEvent.pointerDown(viewport);
+    clock.finish();
+    rerender(<Chat extra={2} streaming />);
+    layout.heights.set('m8', 300);
+    resizeContent();
+    expect(viewport.scrollTop).toBe(stopped);
+    expect(screen.getByRole('button', { name: /new message|Jump to latest/ })).toBeInTheDocument();
+  });
 });

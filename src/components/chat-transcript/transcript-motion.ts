@@ -49,6 +49,8 @@ interface GlideSteps {
   step(top: number): boolean;
   /** Runs once the glide reached its target. */
   done(): void;
+  /** Runs when the reader's own input stopped the glide where it is. */
+  interrupted(): void;
 }
 
 /**
@@ -65,7 +67,11 @@ export function startGlide(viewport: HTMLElement, steps: GlideSteps): ScrollGlid
     running = false;
     if (frame !== 0) view?.cancelAnimationFrame(frame);
     frame = 0;
-    for (const type of readerInputs) viewport.removeEventListener(type, stop);
+    for (const type of readerInputs) viewport.removeEventListener(type, interrupt);
+  };
+  const interrupt = () => {
+    stop();
+    steps.interrupted();
   };
   if (
     first === null ||
@@ -81,7 +87,7 @@ export function startGlide(viewport: HTMLElement, steps: GlideSteps): ScrollGlid
   }
   // A browser animates a wheel or a drag over several frames, and each write of the glide would
   // cut it short: the reader's own input stops the glide before it moves the view.
-  for (const type of readerInputs) viewport.addEventListener(type, stop, { passive: true });
+  for (const type of readerInputs) viewport.addEventListener(type, interrupt, { passive: true });
   const duration = resolveGlideDuration(first - from);
   let start: number | null = null;
   const tick = (now: number) => {

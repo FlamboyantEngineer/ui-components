@@ -56,6 +56,8 @@ export interface RevealTarget {
 export interface TranscriptRuntime {
   registry: TranscriptRegistry;
   keeper: ScrollKeeper;
+  /** Calls `listener` when the reader's input stops a glide, until the returned function runs. */
+  watchInterruptions(listener: () => void): () => void;
   windowModel: WindowModel;
   tabbables: TabbablesManager;
   viewport: RefObject<HTMLDivElement | null>;
@@ -97,14 +99,24 @@ export function createTranscriptRuntime(): TranscriptRuntime {
   const registry = createTranscriptRegistry();
   const viewport: RefObject<HTMLDivElement | null> = { current: null };
   const spacer: RefObject<HTMLDivElement | null> = { current: null };
+  let onInterrupted: (() => void) | null = null;
   const runtime: TranscriptRuntime = {
     registry,
-    keeper: createScrollKeeper({
-      viewport: () => viewport.current,
-      spacer: () => spacer.current,
-      element: (key) => registry.element(key),
-      mounted: () => runtime.mounted,
-    }),
+    keeper: createScrollKeeper(
+      {
+        viewport: () => viewport.current,
+        spacer: () => spacer.current,
+        element: (key) => registry.element(key),
+        mounted: () => runtime.mounted,
+      },
+      { onInterrupted: () => onInterrupted?.() },
+    ),
+    watchInterruptions(listener) {
+      onInterrupted = listener;
+      return () => {
+        onInterrupted = null;
+      };
+    },
     windowModel: createWindowModel(),
     tabbables: createTabbablesManager(registry),
     viewport,

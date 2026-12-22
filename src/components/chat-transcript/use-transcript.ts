@@ -4,7 +4,6 @@ import {
   type ReactNode,
   type RefObject,
   useCallback,
-  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -22,7 +21,6 @@ import {
   applyHighlight,
   countUnseen,
   focusMessage,
-  noteMessageChange,
   noteOlder,
   rememberReplying,
 } from './transcript-commit.js';
@@ -35,6 +33,7 @@ import {
 } from './transcript-items.js';
 import type { TranscriptNavigation } from './transcript-keyboard.js';
 import { collectForced, countUnread, type TranscriptKeys } from './transcript-keys.js';
+import { measureWindow, useObservers } from './transcript-observers.js';
 import {
   cancelPendingReports,
   createTranscriptRuntime,
@@ -85,15 +84,6 @@ export interface TranscriptModel extends TranscriptRows {
 }
 
 const initialUi: TranscriptUi = { isAway: false, unseenCount: 0, isUnreadAbove: false };
-
-/** Measures the mounted children of a virtualized transcript. */
-function measureWindow(runtime: TranscriptRuntime, settings: TranscriptSettings) {
-  const viewport = runtime.viewport.current;
-  const feed = runtime.feed.current;
-  if (settings.virtualized && viewport && feed) {
-    runtime.windowModel.measure(viewport, feed, runtime.mountedItems);
-  }
-}
 
 /** A commit's keys and window, with how the keys changed since the last commit that read them. */
 interface CommitInput extends TranscriptKeys {
@@ -195,42 +185,6 @@ function useCommit(
   });
   // After every render's pass, so the next one's arrivals know whether a reply ran before them.
   useLayoutEffect(() => rememberReplying(runtime, latest.current));
-}
-
-/** Observers: controls inside messages out of the tab order, and size changes of the content. */
-function useObservers(
-  runtime: TranscriptRuntime,
-  latest: RefObject<TranscriptSettings>,
-  isEmpty: boolean,
-) {
-  useLayoutEffect(() => {
-    const feed = runtime.feed.current;
-    return feed ? runtime.tabbables.observe(feed) : undefined;
-  }, [runtime, isEmpty]);
-  useEffect(() => {
-    const viewport = runtime.viewport.current;
-    const view = viewport?.ownerDocument.defaultView;
-    if (!viewport || !view || typeof view.ResizeObserver !== 'function') return undefined;
-    const observer = new view.ResizeObserver(() => {
-      measureWindow(runtime, latest.current);
-      runtime.keeper.settle();
-      syncWithScroll(runtime, latest.current);
-    });
-    observer.observe(viewport);
-    if (runtime.feed.current) observer.observe(runtime.feed.current);
-    return () => observer.disconnect();
-  }, [runtime, latest, isEmpty]);
-  useEffect(
-    () =>
-      runtime.registry.listen((key, _entry, previous) => {
-        if (!noteMessageChange(runtime, latest.current, { key, previous })) return;
-        // A terminal presentation can grow before ResizeObserver gets a chance to measure it.
-        measureWindow(runtime, latest.current);
-        // The terminal status must commit before an offscreen streaming message can unmount.
-        if (latest.current.virtualized) latest.current.requestRender();
-      }),
-    [runtime, latest],
-  );
 }
 
 /** The keyboard model's view of the transcript. */
