@@ -246,6 +246,13 @@ A selected or current item in the reference stylesheet (`data-selected` or `data
 Implementation: `labs/reference/card.css`, `labs/reference/timeline.css`, `labs/reference/merge-view.css`, `scripts/check-reference-tokens.mjs`
 Verification: `test/reference-tokens.test.ts`
 
+### UIC-LABS-3.14 - Text that outgrows its place
+
+A web address, a path or an id has no place to break, so the reference stylesheet shall break it inside the box: a toast, a banner, an empty state, a card's footer and a field's message and description let any word break (`overflow-wrap: anywhere`), and a popover, a hover card and a card, which hold content of any kind, break a word that does not fit a line (`overflow-wrap: break-word`), so the columns of a table inside them keep their words whole. A line whose type is sized in `rem` takes its height in `rem` too, so it grows with the font size the reader set in the browser: the event lines of the calendar view, the scale rows and bars of the timeline, and the lines of the text diff, the merge view and the code editor. The timeline's row height is a number the host gives ([UIC-TIMELINE-1.1](TIMELINE.md#uic-timeline-11---parts)).
+
+Implementation: `labs/reference/base.css`, `labs/reference/calendar-view.css`, `labs/reference/timeline.css`, `labs/reference/merge-view.css`, `labs/reference/text-diff.css`, `labs/reference/code-editor.css`
+Verification: `e2e/text-fit.spec.ts`
+
 ## UIC-LABS-4 - Lab shell for other libraries
 
 ### UIC-LABS-4.1 - Lab bar

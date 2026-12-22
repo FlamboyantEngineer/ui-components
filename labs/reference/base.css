@@ -599,3 +599,23 @@
 )[data-size='lg'] {
   --ref-control-height: var(--ref-control-height-lg);
 }
+
+/*
+ * A web address, a path or an id has no place to break, so text a server or a host wrote breaks
+ * inside it rather than running out of its box. The containers of any content only break a word that
+ * does not fit, so the columns of a table inside them keep their words whole.
+ */
+:is(
+  .ui-toast,
+  .ui-banner,
+  .ui-empty-state,
+  .ui-card__footer,
+  .ui-field__message,
+  .ui-field__description
+) {
+  overflow-wrap: anywhere;
+}
+
+:is(.ui-popover, .ui-hover-card, .ui-card) {
+  overflow-wrap: break-word;
+}
