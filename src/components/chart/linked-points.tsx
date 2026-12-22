@@ -44,6 +44,7 @@ function PointButton({
       <rect x={x - 12} y={y - 12} width={24} height={24} fill="transparent" />
       <circle cx={x} cy={y} r={3.5} />
       <text
+        direction="ltr"
         x={x + (end ? -7 : 7)}
         y={y < top + 14 ? y + 14 : y - 6}
         textAnchor={end ? 'end' : 'start'}

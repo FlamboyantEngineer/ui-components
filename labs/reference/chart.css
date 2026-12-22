@@ -693,7 +693,8 @@
   vertical-align: middle;
 }
 
-/* Position the legend relative to this plot. Its sibling viewport owns plot gestures. */
+/* Position the legend relative to this plot. Its sibling viewport owns plot gestures. Its corners are
+   physical: the plot runs left to right in every reading direction. */
 .ui-chart__plot-frame {
   position: relative;
   min-width: 0;
@@ -704,7 +705,7 @@
   position: absolute;
   z-index: 1;
   inset-block-start: 12px;
-  inset-inline-end: 32px;
+  right: 32px;
   box-sizing: border-box;
   max-width: min(44%, calc(100% - 64px));
   max-height: calc(100% - 24px);
@@ -716,7 +717,8 @@
 }
 
 .ui-chart__plot-frame[data-placement$='start'] > .ui-chart__legend {
-  inset-inline: 32px auto;
+  right: auto;
+  left: 32px;
 }
 
 .ui-chart__plot-frame[data-placement^='bottom'] > .ui-chart__legend {

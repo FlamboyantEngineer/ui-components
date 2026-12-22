@@ -64,7 +64,7 @@ Verification: `src/components/chart/chart.test.tsx`, `e2e/chart.spec.ts`
 
 ### UIC-CHART-2.4 - In-plot legends
 
-`ChartLegendPlacement` accepts `above`, `top-start`, `top-end`, `bottom-start` or `bottom-end`. Pass `legendPlacement` to a Chart frame, bar, line, donut or scatter chart to position its legend. The default is `above`. In the reference theme a corner legend moves above its plot when the plot width is 24rem or less. Start and end follow text direction.
+`ChartLegendPlacement` accepts `above`, `top-start`, `top-end`, `bottom-start` or `bottom-end`. Pass `legendPlacement` to a Chart frame, bar, line, donut or scatter chart to position its legend. The default is `above`. In the reference theme a corner legend moves above its plot when the plot width is 24rem or less. A plot runs left to right in every reading direction (UIC-CHART-3.1), so start is its left corner and end its right corner, whatever the text direction: the corner chosen for the data stays clear of it.
 
 `ChartLegendItem.swatch` and the legend-wide `swatch` default accept `line`, `dashed` or `band`. A visible item's hover or focus and a restored item call `onHighlight(id)`. Line charts draw the highlighted series last within the line and point layers, preserving its original series color and keyboard traversal order.
 
@@ -79,7 +79,7 @@ Verification: `src/components/chart/linked-legend.test.tsx`, `src/components/cha
 
 ### UIC-CHART-3.1 - Parts
 
-`ChartAxis` shall render a `ui-chart-axis` SVG group, hidden from assistive technology, publishing `position` in `data-position`: `bottom` draws a `ui-chart-axis__line` along x at y `offset` from one end of `range` to the other, and `left` along y at x `offset`. For each of `ticks` (from a library scale) it draws a `ui-chart-axis__tick` mark 4 pixels outward and a `ui-chart-axis__label` text 8 pixels outward, centred under a bottom axis and end-aligned beside a left one. Numeric and text tick values with the same spelling retain distinct marks, labels and grid lines when reordered.
+`ChartAxis` shall render a `ui-chart-axis` SVG group, hidden from assistive technology, publishing `position` in `data-position`: `bottom` draws a `ui-chart-axis__line` along x at y `offset` from one end of `range` to the other, and `left` along y at x `offset`. For each of `ticks` (from a library scale) it draws a `ui-chart-axis__tick` mark 4 pixels outward and a `ui-chart-axis__label` text 8 pixels outward, centred under a bottom axis and outside a left one, against the line. A drawing runs left to right in every reading direction, so the group sets `direction="ltr"`: in right-to-left reading the labels keep their side and a minus sign still leads its number. The names a linked chart writes beside its points, differentials and shared axes do the same; reference labels alone mirror (UIC-CHART-9.1). Numeric and text tick values with the same spelling retain distinct marks, labels and grid lines when reordered.
 
 Implementation: `src/components/chart/chart-axis.tsx`
 Verification: `src/components/chart/chart.test.tsx`

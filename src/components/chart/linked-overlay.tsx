@@ -83,7 +83,13 @@ function OverlayAxes({
               ticks={axis.y.ticks()}
               gridLength={index === axes.length - 1 ? plot.right - plot.left : 0}
             />
-            <text {...hooks.slot('axis-title')} x={offset} y={plot.top - 8} textAnchor="end">
+            <text
+              {...hooks.slot('axis-title')}
+              direction="ltr"
+              x={offset}
+              y={plot.top - 8}
+              textAnchor="end"
+            >
               {title}
             </text>
           </g>
