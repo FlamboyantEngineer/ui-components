@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { dataTransfer } from '../../../../test/data-transfer.js';
+import { deferred } from '../../../../test/deferred.js';
 import { installEditorDom } from '../../../../test/rich-text-fixtures.js';
 import { CommentComposer, type CommentComposerProps } from '../comment-composer.js';
 import type { CommentImageOptions, CommentImageUpload } from '../comment-images.js';
@@ -242,5 +243,78 @@ describe('CommentComposer images', () => {
     await user.click(screen.getByRole('menuitem', { name: 'Choose image' }));
     expect(await within(box).findByRole('img', { name: 'Diagram' })).toBeInTheDocument();
     expect(box.querySelectorAll('.ui-comment-composer__image')).toHaveLength(1);
+  });
+});
+
+describe('CommentComposer images chosen for another draft', () => {
+  /** Opens the host's picker in a composer; the test answers for it later. */
+  async function openPicker(props: Partial<CommentComposerProps>) {
+    const choice = deferred<CommentImageUpload[]>();
+    const onChange = vi.fn<(text: string) => void>();
+    const view = renderComposer(
+      { onChange, ...props },
+      createHost({ choose: () => choice.promise }),
+    );
+    await view.user.click(view.box);
+    await view.user.click(screen.getByRole('button', { name: 'Add image' }));
+    await view.user.click(screen.getByRole('menuitem', { name: 'Choose image' }));
+    const answer = () => act(async () => choice.resolve([{ source: 'asset:1' }]));
+    return { ...view, onChange, answer };
+  }
+
+  it('UIC-COMMENT-COMPOSER-3.2 drops the choice once the composer shows another draft', async () => {
+    const props = { persistKey: 'choice-a', defaultValue: 'Draft A' };
+    const { onChange, answer, rerender, onSubmit, images } = await openPicker(props);
+    rerender(
+      <CommentComposer
+        persistKey="choice-b"
+        defaultValue="Draft B"
+        {...{ onSubmit, onChange, images }}
+      />,
+    );
+    await answer();
+    expect(screen.getByRole('textbox', { name: 'Add a comment' })).toHaveTextContent('Draft B');
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('UIC-COMMENT-COMPOSER-3.2 drops the choice once the comment was sent', async () => {
+    const { user, box, onChange, onSubmit, answer } = await openPicker({ defaultValue: 'Sent' });
+    await user.click(screen.getByRole('button', { name: 'Comment' }));
+    await answer();
+    expect(onSubmit).toHaveBeenCalledWith('Sent');
+    expect(onChange).toHaveBeenLastCalledWith('');
+    expect(box).toHaveTextContent('');
+  });
+
+  it('UIC-COMMENT-COMPOSER-3.2 drops the choice of a composer that was disabled', async () => {
+    const { onChange, onSubmit, images, rerender, answer } = await openPicker({});
+    rerender(<CommentComposer {...{ onSubmit, onChange, images }} isDisabled />);
+    await answer();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('UIC-COMMENT-COMPOSER-3.2 treats a picker that throws at once as one that fails', async () => {
+    const choose = vi.fn(() => {
+      throw new Error('No library');
+    });
+    const { user, box } = renderComposer({}, createHost({ choose }));
+    await user.click(box);
+    await user.click(screen.getByRole('button', { name: 'Add image' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Choose image' }));
+    expect(choose).toHaveBeenCalledTimes(1);
+    expect(box.querySelector('.ui-comment-composer__image')).toBeNull();
+  });
+
+  it('UIC-COMMENT-COMPOSER-3.2 drops files chosen for another draft', async () => {
+    const { container, user, onSubmit, images, upload, rerender } = renderComposer({
+      persistKey: 'files-a',
+    });
+    await user.click(screen.getByRole('button', { name: 'Add image' }));
+    rerender(<CommentComposer persistKey="files-b" {...{ onSubmit, images }} />);
+    await user.upload(chooser(container), png('late.png'));
+    expect(upload).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'Add image' }));
+    await user.upload(chooser(container), png('now.png'));
+    expect(upload).toHaveBeenCalledTimes(1);
   });
 });

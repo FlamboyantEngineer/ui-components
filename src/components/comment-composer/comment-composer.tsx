@@ -101,7 +101,12 @@ function ComposerButtons({
   return (
     <div {...hooks.slot('actions')}>
       {images ? (
-        <AddImageButton images={images} insertImages={insertImages} isDisabled={!actions.canAct} />
+        <AddImageButton
+          images={images}
+          insertImages={insertImages}
+          draftVisit={actions.draftVisit}
+          isDisabled={!actions.canAct}
+        />
       ) : null}
       {actions.canCancel ? (
         <Button size="sm" variant="ghost" className={hooks.slotClass('cancel')} onPress={cancel}>

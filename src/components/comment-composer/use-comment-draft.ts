@@ -3,6 +3,7 @@
 // The comment composer's draft: where it is kept, sending and cancelling it, and which actions show
 // for it (specs/COMMENT-COMPOSER.md, UIC-COMMENT-COMPOSER-1).
 
+import { useMemo, useState } from 'react';
 import { useControlledHandover } from '../../core/controllable-state.js';
 import { createJsonCodec } from '../../utils/json-codec.js';
 import { useDraftStorage } from '../../utils/use-draft-storage.js';
@@ -25,16 +26,12 @@ type DraftActionProps = Pick<
 
 export type ComposerActions = ReturnType<typeof useComposerActions>;
 
-/** Keeps the draft and its submit feedback together when switching threads or storage adapters. */
-export function useComposerActions(
-  {
-    value,
-    defaultValue = '',
-    onChange,
-    persistKey,
-  }: Pick<CommentComposerProps, 'value' | 'defaultValue' | 'onChange' | 'persistKey'>,
-  { onSubmit, onSubmitError, onCancel, isDisabled, actionsOnFocus }: DraftActionProps,
-) {
+/** The draft where it is kept: the host's value, the provider's storage or the composer itself. */
+function useKeptDraft({
+  value,
+  defaultValue = '',
+  persistKey,
+}: Pick<CommentComposerProps, 'value' | 'defaultValue' | 'persistKey'>) {
   const [own, setOwn, flush, replaceOwn] = useDraftStorage({
     value,
     persistKey,
@@ -43,10 +40,34 @@ export function useComposerActions(
     isEmpty: (draft) => draft === '',
   });
   useControlledHandover(value, persistKey === undefined ? setOwn : undefined);
-  const draft = value ?? own;
-  const { isFocused, focusHandlers } = useFocusWithin(flush);
   // The storage setter belongs to one key and adapter. A controlled draft bypasses storage.
   const draftOwner = value === undefined ? setOwn : persistKey;
+  const [sent, setSent] = useState(0);
+  return {
+    draft: value ?? own,
+    draftOwner,
+    /** Stays the same object while the composer shows one draft, up to its sending or cancelling. */
+    draftVisit: useMemo(() => ({ draftOwner, sent }), [draftOwner, sent]),
+    startVisit: () => setSent((count) => count + 1),
+    setOwn,
+    flush,
+    replaceOwn,
+  };
+}
+
+/** Keeps the draft and its submit feedback together when switching threads or storage adapters. */
+export function useComposerActions(
+  {
+    value,
+    defaultValue,
+    onChange,
+    persistKey,
+  }: Pick<CommentComposerProps, 'value' | 'defaultValue' | 'onChange' | 'persistKey'>,
+  { onSubmit, onSubmitError, onCancel, isDisabled, actionsOnFocus }: DraftActionProps,
+) {
+  const kept = useKeptDraft({ value, defaultValue, persistKey });
+  const { draft, draftOwner, draftVisit, setOwn, flush, replaceOwn } = kept;
+  const { isFocused, focusHandlers } = useFocusWithin(flush);
   const [hasFailed, setFailed] = useStateFor(draftOwner, false);
   const releaseUploads = useUploadRelease(draft, draftOwner);
   const submission = useDraftSubmission({
@@ -80,15 +101,18 @@ export function useComposerActions(
     if (hasFailed) setFailed(false);
     if (settled.text !== draft) submission.setDraft(settled.text);
     submission.send(settled.text, true);
+    kept.startVisit();
     onSent?.();
   };
   const cancel = () => {
     releaseUploads();
+    kept.startVisit();
     submission.setDraft('');
     onCancel?.();
   };
   return {
     draft,
+    draftVisit,
     isFocused,
     focusHandlers,
     ...showActions({ canAct, hasText, isPending, isFocused, onCancel, actionsOnFocus }),

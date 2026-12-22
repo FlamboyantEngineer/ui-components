@@ -101,35 +101,56 @@ function createImageQueue() {
 }
 
 /**
+ * Puts images into the draft they were asked for. An answer that comes once the composer shows
+ * another draft, or takes no edits, is dropped.
+ */
+function useDraftInsert(now: {
+  draftVisit: object;
+  isDisabled: boolean;
+  insertImages: InsertImages;
+}) {
+  const latest = useLatest(now);
+  return (visit: object, inserts: readonly CommentImageInsert[]) => {
+    const { draftVisit, isDisabled, insertImages } = latest.current;
+    if (inserts.length > 0 && draftVisit === visit && !isDisabled) insertImages(inserts);
+  };
+}
+
+/**
  * Adds images at the caret (UIC-COMMENT-COMPOSER-3.2): opens the file chooser, or with the host's
  * `choose`, a menu of uploading an image and choosing one the host stores.
  */
 export function AddImageButton({
   images,
   insertImages,
+  draftVisit,
   isDisabled,
 }: {
   images: CommentImages;
   insertImages: InsertImages;
+  /** Changes when the composer shows another draft: another owner's, or the next after a send. */
+  draftVisit: object;
   isDisabled: boolean;
 }) {
   const strings = useText(commonStrings, contentStrings);
   const chooserRef = useRef<HTMLInputElement>(null);
   const [chooserKey, setChooserKey] = useState(0);
-  const { choose } = images;
-  const openChooser = () => chooserRef.current?.click();
-  const chooseStored = () => {
-    void choose?.().then(
-      (chosen) => {
-        if (chosen && chosen.length > 0) insertImages(chosen);
-      },
+  const insertInto = useDraftInsert({ draftVisit, isDisabled, insertImages });
+  const chooserVisit = useRef<object | null>(null);
+  const openChooser = () => {
+    chooserVisit.current = draftVisit;
+    chooserRef.current?.click();
+  };
+  const chooseStored = async () => {
+    try {
+      insertInto(draftVisit, (await images.choose?.()) ?? []);
+    } catch {
       // The host's own picker reports its failures; nothing goes in.
-      () => undefined,
-    );
+    }
   };
   return (
     <>
-      {choose ? (
+      {images.choose ? (
         <DropdownMenu
           label={strings.addImage}
           icon={ImageGlyph}
@@ -145,7 +166,7 @@ export function AddImageButton({
           ]}
           onAction={(key) => {
             if (key === 'upload') openChooser();
-            if (key === 'choose') chooseStored();
+            if (key === 'choose') void chooseStored();
           }}
         />
       ) : (
@@ -172,7 +193,11 @@ export function AddImageButton({
           const files = Array.from(event.target.files ?? []);
           // A fresh chooser each time, so choosing the same file again still reports it.
           setChooserKey((key) => key + 1);
-          if (files.length > 0) insertImages(files.map((file) => ({ file })));
+          insertInto(
+            chooserVisit.current ?? draftVisit,
+            files.map((file) => ({ file })),
+          );
+          chooserVisit.current = null;
         }}
       />
     </>
