@@ -28,6 +28,21 @@ describe('ProgressBar', () => {
     expect(bar.querySelector('.ui-progress-bar__label')).toBeNull();
   });
 
+  it.each([
+    { value: 299, maxValue: 300, text: '99%' },
+    { value: 29, maxValue: 100, text: '29%' },
+    { value: 1 - Number.EPSILON, maxValue: 1, text: '99%' },
+    { value: 300, maxValue: 300, text: '100%' },
+  ])(
+    'UIC-PROGRESS-BAR-1.4 reads $text at $value of $maxValue, never done early',
+    ({ value, maxValue, text }) => {
+      render(<ProgressBar aria-label="Work" value={value} maxValue={maxValue} />);
+      const bar = screen.getByRole('progressbar', { name: 'Work' });
+      expect(bar).toHaveAttribute('aria-valuetext', text);
+      expect(valueText(bar)).toHaveTextContent(text);
+    },
+  );
+
   it('UIC-PROGRESS-BAR-1.2 fills to the percentage and shows the value text', () => {
     const { rerender } = render(<ProgressBar aria-label="Copying" value={1} maxValue={4} />);
     const bar = screen.getByRole('progressbar');
