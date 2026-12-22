@@ -98,9 +98,13 @@ function escapeText(text: string): string {
     .replaceAll('"', '&quot;');
 }
 
-/** A JSON literal that is safe inside a `<script>` element. */
+/**
+ * An expression that reads `value` back from its JSON, safe inside a `<script>` element. An object
+ * literal would take a `__proto__` key for the object's prototype.
+ */
 function toScriptLiteral(value: MiniAppState): string {
-  return JSON.stringify(value).replaceAll('<', String.raw`\u003c`);
+  const literal = JSON.stringify(JSON.stringify(value)).replaceAll('<', String.raw`\u003c`);
+  return `JSON.parse(${literal})`;
 }
 
 /**

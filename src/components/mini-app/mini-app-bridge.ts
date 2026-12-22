@@ -6,7 +6,7 @@
  * console, posts the document's height whenever it changes, posts `ready` on the `load` event, and
  * posts `focus` with whether its focused element shows a focus ring as focus enters, moves and leaves.
  * The document does not scroll vertically until the host says its frame is capped (`scroll`).
- * `__STATE__` is replaced with the initial state's JSON.
+ * `__STATE__` is replaced with an expression that reads the initial state.
  */
 export const miniAppBridge = `(() => {
   const channel = new MessageChannel();
