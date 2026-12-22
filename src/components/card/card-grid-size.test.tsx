@@ -39,3 +39,20 @@ describe('CardGrid without a size', () => {
     ]);
   });
 });
+
+describe('CardGridItem links', () => {
+  it('UIC-CARD-5.4 drops an item address that would run as script', () => {
+    render(
+      <CardGrid aria-label="Cities">
+        <CardGridItem id="safe" textValue="Safe" href="/safe">
+          Safe
+        </CardGridItem>
+        <CardGridItem id="script" textValue="Script" href={' java\nscript:void(0)'}>
+          Script
+        </CardGridItem>
+      </CardGrid>,
+    );
+    expect(screen.getByRole('row', { name: 'Safe' })).toHaveAttribute('data-href', '/safe');
+    expect(screen.getByRole('row', { name: 'Script' })).not.toHaveAttribute('data-href');
+  });
+});

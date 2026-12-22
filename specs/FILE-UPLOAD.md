@@ -27,7 +27,7 @@ Verification: `src/components/file-upload/file-upload.test.tsx`, `e2e/file-uploa
 
 ### UIC-FILE-UPLOAD-1.4 - Disabled
 
-`isDisabled` shall disable the buttons (the listed files' remove buttons included) and the drop zone, which refuses drops, abandon offers still waiting for the owner's check (UIC-FILE-UPLOAD-2.7), and publish `data-disabled` on the root.
+`isDisabled`, or a disabled fieldset, form or property panel around the upload ([UIC-FIELD-10.2](FIELD.md#uic-field-102---shared-disabled-state)), shall disable the buttons (the listed files' remove buttons included) and the drop zone, which refuses drops, abandon offers still waiting for the owner's check (UIC-FILE-UPLOAD-2.7), and publish `data-disabled` on the root.
 
 Implementation: `src/components/file-upload/file-upload.tsx`
 Verification: `src/components/file-upload/file-upload.test.tsx`, `e2e/file-upload.spec.ts`

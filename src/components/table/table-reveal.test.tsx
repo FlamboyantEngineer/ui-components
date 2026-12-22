@@ -265,4 +265,25 @@ describe('Table handle', { timeout: 15_000 }, () => {
       }
     }
   });
+
+  it('UIC-TABLE-19.3 says a row it shows but cannot draw is not drawn, never missing', async () => {
+    // A hidden panel gives the table no height, so its virtualizer draws nothing.
+    const sizes = { clientWidth: 600, clientHeight: 0 };
+    for (const [name, value] of Object.entries(sizes)) {
+      Object.defineProperty(HTMLElement.prototype, name, { configurable: true, get: () => value });
+    }
+    const many: Place[] = Array.from({ length: 400 }, (_, index) => ({
+      id: `row-${index}`,
+      name: `Place ${index + 1}`,
+      people: index,
+    }));
+    const handleRef = createRef<TableHandle>();
+    try {
+      render(<Table aria-label="Many" rows={many} columns={columns} handleRef={handleRef} />);
+      const shown = await act(() => handleRef.current?.revealKey('row-300'));
+      expect(shown).toEqual({ found: false, reason: 'not-drawn' });
+    } finally {
+      for (const name of Object.keys(sizes)) Reflect.deleteProperty(HTMLElement.prototype, name);
+    }
+  });
 });

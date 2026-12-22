@@ -15,6 +15,7 @@ import { shouldVirtualize } from '../../utils/automatic-virtualization.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { useAnnounce } from '../announcer/announcer.js';
 import { Button } from '../button/button.js';
+import { useScopedDisabled } from '../field/field.js';
 import { transferListHooks as hooks } from './transfer-list-hooks.js';
 import type { TransferDrop } from './transfer-moves.js';
 import {
@@ -170,13 +171,14 @@ export function TransferList({
   chosenLabel,
   disabledKeys,
   allowsReordering = false,
-  isDisabled = false,
+  isDisabled: ownDisabled,
   virtualized,
   rowHeight,
   className,
   id,
   ...rest
 }: TransferListProps) {
+  const isDisabled = useScopedDisabled(ownDisabled);
   const { model, labels } = useAnnouncedTransferList(
     { items, value, defaultValue, onChange, disabledKeys, isDisabled },
     { available: availableLabel, chosen: chosenLabel },

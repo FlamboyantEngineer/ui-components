@@ -7,6 +7,7 @@ import type { TableColumnWidths } from './column-sizing.js';
 import {
   applyColumnMove,
   arrangeColumns,
+  keepAbsentColumns,
   readColumnLayout,
   storedColumnsCodec,
   type TableColumnLayout,
@@ -66,7 +67,7 @@ export function useColumnLayout<T>(options: ColumnLayoutOptions<T>): ColumnLayou
   );
 
   const setLayout = (next: TableColumnLayout) => {
-    if (columnLayout === undefined) setStored(next);
+    if (columnLayout === undefined) setStored(keepAbsentColumns(next, stored, columns));
     onColumnLayoutChange?.(next);
   };
 

@@ -1,13 +1,10 @@
 'use client';
 
-import type { ReactNode, Ref } from 'react';
+import type { FocusEventHandler, ReactNode, RefObject } from 'react';
 import type { Key } from '../../core/props.js';
 import { ResizableTableContainer } from '../../primitives/index.js';
-import { useCarriedFocus } from '../../utils/use-carried-focus.js';
-import { useCarriedScroll } from '../../utils/use-carried-scroll.js';
 import type { RevealLayout } from '../../utils/use-collection-handle.js';
-import { useFocusKeptInView } from '../../utils/use-focus-kept-in-view.js';
-import { useMergedRefs } from '../../utils/use-merged-refs.js';
+import { useRemountedCollection } from '../../utils/use-remounted-collection.js';
 import { tableHooks as hooks } from './table-hooks.js';
 import { TableVirtualizer } from './table-virtualizer.js';
 import { useCoveredEdges } from './use-covered-edges.js';
@@ -21,7 +18,7 @@ interface TableScrollProps {
   /** Whether the grid has drag hooks; turning them on mounts React Aria's table afresh. */
   hasDragHooks: boolean;
   /** Receives a virtualized table's layout, which the table's handle reads. */
-  layoutRef: Ref<RevealLayout>;
+  layoutRef: RefObject<RevealLayout | null>;
   rowHeight: number;
   /** Measures each row's height from `rowHeight` as its estimate (UIC-TABLE-7.5). */
   measuresRows: boolean;
@@ -31,6 +28,8 @@ interface TableScrollProps {
     onResize: (widths: Map<Key, unknown>) => void;
     onResizeEnd: (widths: Map<Key, unknown>) => void;
   };
+  /** Hears where focus is in the grid and in the overlays opened from it. */
+  onFocusCapture: FocusEventHandler;
   children: ReactNode;
 }
 
@@ -45,16 +44,17 @@ export function TableScroll(props: TableScrollProps) {
   const { isVirtualized, layoutRef, rowHeight, measuresRows, hasGroupRow, widths, children } =
     props;
   // Crossing the virtualization threshold or turning reordering on mounts the scroll area or the
-  // grid afresh; the focused row and the scroll offset carry over (UIC-TABLE-7.3).
+  // grid afresh; the focused row and the reader's place carry over (UIC-TABLE-7.3).
   const mode = `${isVirtualized} ${props.hasDragHooks}`;
-  const scrollRef = useCarriedScroll<HTMLDivElement>(mode);
-  const carriedRef = useCarriedFocus<HTMLDivElement>(mode);
-  const ref = useMergedRefs(scrollRef, carriedRef);
-  useFocusKeptInView(scrollRef, isVirtualized && measuresRows, mode);
-  useCoveredEdges(scrollRef, mode);
+  const { attachRef: ref, scrollerRef } = useRemountedCollection<HTMLDivElement>({
+    mode,
+    measuresRows: isVirtualized && measuresRows,
+    layoutRef,
+  });
+  useCoveredEdges(scrollerRef, mode);
   if (!isVirtualized)
     return (
-      <div ref={ref} className={hooks.slotClass('scroll')}>
+      <div ref={ref} className={hooks.slotClass('scroll')} onFocusCapture={props.onFocusCapture}>
         {children}
       </div>
     );
@@ -62,6 +62,8 @@ export function TableScroll(props: TableScrollProps) {
     <ResizableTableContainer
       ref={ref}
       className={hooks.slotClass('scroll')}
+      // React Aria forwards no focus handler of the capture phase to the container's element.
+      render={(domProps) => <div {...domProps} onFocusCapture={props.onFocusCapture} />}
       onResize={widths.onResize}
       onResizeEnd={widths.onResizeEnd}
     >

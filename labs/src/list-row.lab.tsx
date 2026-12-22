@@ -21,6 +21,7 @@ import {
   selections,
 } from './list-view-cases.js';
 import { ListViewDataCases } from './list-view-data-cases.js';
+import { LongPanelList } from './long-collection-cases.js';
 
 const kinds = ['link', 'action', 'static'] as const;
 const states = ['default', 'current', 'disabled', 'danger'] as const;
@@ -310,6 +311,12 @@ mountLab(
       <div style={{ width: 300 }}>
         <LongListCase />
       </div>
+    </LabSection>
+    <LabSection
+      title="A long collection in a panel"
+      description="No virtualized prop. Scroll down, then bring more rows, make the panel narrower, or hide and show it: the row at the top of the view stays there."
+    >
+      <LongPanelList />
     </LabSection>
     <LabSection
       title="Fields in rows"

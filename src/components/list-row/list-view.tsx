@@ -10,6 +10,7 @@ import {
   type ReactNode,
   use,
   useMemo,
+  useRef,
 } from 'react';
 import type { AriaLabellingProps, CollectionSelectionProps } from '../../core/events.js';
 import { createHooks } from '../../core/hooks.js';
@@ -28,11 +29,8 @@ import {
   GridListHeader,
   GridListItem,
   GridListSection,
-  ListLayout,
   useDragAndDrop,
-  Virtualizer,
 } from '../../primitives/index.js';
-import { shouldVirtualize } from '../../utils/automatic-virtualization.js';
 import { toCollectionSelectionProps } from '../../utils/collection-selection.js';
 import { createDropIndicator } from '../../utils/create-drop-indicator.js';
 import { fromCollectionKey } from '../../utils/from-collection-key.js';
@@ -40,26 +38,26 @@ import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { keepControlFocusReturn } from '../../utils/keep-control-focus-return.js';
 import { keyCollectionChildren } from '../../utils/key-collection-children.js';
 import { memoizeCollection } from '../../utils/memoize-collection.js';
-import { readSizeProp } from '../../utils/number-props.js';
+import { dropScriptUrl } from '../../utils/safe-url.js';
 import { renderTextKeyRow } from '../../utils/text-control-keys.js';
 import { toCollectionItemKey } from '../../utils/to-collection-key.js';
-import { useCarriedFocus } from '../../utils/use-carried-focus.js';
-import { useCarriedScroll } from '../../utils/use-carried-scroll.js';
 import { useCollectionDragAndDrop } from '../../utils/use-collection-drag-and-drop.js';
+import type { RevealLayout } from '../../utils/use-collection-handle.js';
 import { useEmptyStateRender } from '../../utils/use-empty-state-render.js';
-import { useFocusKeptInView } from '../../utils/use-focus-kept-in-view.js';
 import { useHeldSelection } from '../../utils/use-held-selection.js';
 import { useKeptCollectionAttributes } from '../../utils/use-kept-collection-attributes.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
+import { useRemountedCollection } from '../../utils/use-remounted-collection.js';
 import {
   type CollectionDropTarget,
   useReorderDragAndDrop,
 } from '../../utils/use-reorder-drag-and-drop.js';
 import { Checkbox } from '../checkbox/checkbox.js';
-import { armHandleDrag, DragHandle } from '../drag-handle/drag-handle.js';
+import { armHandleDrag, DragHandle, yieldDragToControl } from '../drag-handle/drag-handle.js';
 import { ListRowContent, type ListRowContentProps, type ListRowTone } from './list-row.js';
-import { useListRowCount } from './list-view-count.js';
+import { useListVirtualization } from './list-view-count.js';
 import { ListViewLoader } from './list-view-loader.js';
+import { ListVirtualizer } from './list-virtualizer.js';
 
 /** Rows as children, or a function drawing a row or section from each of `items`. */
 export type ListViewChildren<T> = ReactNode | ((item: T) => ReactElement);
@@ -232,19 +230,24 @@ function ListViewElement<T extends object>({
   const disabled = useMemo(() => new Set(disabledKeys ?? []), [disabledKeys]);
   const drag = useListDragAndDrop(reorder, disabled);
   const selection = useHeldSelection({ selectedKeys, defaultSelectedKeys, onSelectionChange });
-  const count = useListRowCount(items, getSectionItems, stickyHeaders);
-  const virtualized = shouldVirtualize(count, virtualizedProp);
+  const { isVirtualized: virtualized, onFocusCapture } = useListVirtualization({
+    items,
+    getSectionItems,
+    stickyHeaders,
+    virtualized: virtualizedProp,
+  });
   const measuredRows = virtualized && virtualizedProp === undefined && rowHeight === undefined;
   // Turning virtualization on or off, or reordering on for the first time, mounts the list afresh;
-  // the focused row and the scroll offset carry over.
+  // the focused row and the reader's place carry over (UIC-LIST-ROW-3.6).
   const mode = `${String(virtualized)} ${String(drag.hasHooks)}`;
-  const scrollRef = useCarriedScroll<HTMLDivElement>(mode);
-  const carriedRef = useMergedRefs(useCarriedFocus<HTMLDivElement>(mode), scrollRef);
-  // Rows measured shorter or taller than their estimate move the focused row after the scroll that
-  // revealed it, so it is revealed again (UIC-LIST-ROW-3.6).
-  useFocusKeptInView(scrollRef, measuredRows, mode);
+  const layoutRef = useRef<RevealLayout>(null);
+  const { attachRef } = useRemountedCollection<HTMLDivElement>({
+    mode,
+    measuresRows: measuredRows,
+    layoutRef,
+  });
   const keptRef = useKeptCollectionAttributes<HTMLDivElement>(rest);
-  const listRef = useMergedRefs(carriedRef, keptRef, ref);
+  const listRef = useMergedRefs(attachRef, keptRef, ref);
   // While any loading state is set, the loader stands in for the empty state (UIC-COLLECTIONS-1.2).
   const renderEmpty = useEmptyStateRender(loadingState === undefined ? emptyState : undefined);
   const list = (
@@ -255,9 +258,12 @@ function ListViewElement<T extends object>({
       ref={listRef}
       onAction={onAction && ((key) => onAction(fromCollectionKey(key)))}
       dragAndDropHooks={drag.dragAndDropHooks}
-      // With handle drags only a press on a row's handle makes that row draggable.
-      onPointerDownCapture={reorder?.dragTrigger === 'handle' ? armHandleDrag : undefined}
+      // With handle drags only a press on a row's handle makes that row draggable; else a press in
+      // a row's text control stays there.
+      onPointerDownCapture={reorder?.dragTrigger === 'handle' ? armHandleDrag : yieldDragToControl}
       renderEmptyState={renderEmpty}
+      // React Aria forwards no focus handler of the capture phase to the list's element.
+      render={(domProps) => <div {...domProps} onFocusCapture={onFocusCapture} />}
       {...viewHooks.root({
         className,
         props: rest,
@@ -273,18 +279,12 @@ function ListViewElement<T extends object>({
       <ListViewRows {...{ items, children, dependencies, onLoadMore, loadingState }} />
     </GridList>
   );
-  // 48 pixels by default, as `rowHeight` documents.
-  const height = readSizeProp(rowHeight, 48, 'ListView rowHeight');
-  // A list that virtualizes by itself measures its rows, so they keep their stylesheet heights.
-  const layoutOptions = measuredRows
-    ? { estimatedRowHeight: height, estimatedHeadingHeight: height, loaderHeight: height }
-    : { rowHeight: height, headingHeight: height, loaderHeight: height };
   return (
     <ReorderingContext value={reorder ? (reorder.dragTrigger ?? 'item') : null}>
       {virtualized ? (
-        <Virtualizer layout={ListLayout} layoutOptions={layoutOptions}>
+        <ListVirtualizer layoutRef={layoutRef} rowHeight={rowHeight} measuresRows={measuredRows}>
           {list}
-        </Virtualizer>
+        </ListVirtualizer>
       ) : (
         list
       )}
@@ -306,6 +306,7 @@ export function ListViewItem({
   tone = 'neutral',
   textValue,
   className,
+  href,
   ...rest
 }: ListViewItemProps) {
   const dragTrigger = use(ReorderingContext);
@@ -314,6 +315,7 @@ export function ListViewItem({
     <GridListItem
       {...rest}
       id={toCollectionItemKey(id)}
+      href={dropScriptUrl(href)}
       textValue={textValue ?? (typeof title === 'string' ? title : undefined)}
       {...itemHooks.root({ className, props: rest, data: { tone } })}
       render={dragTrigger === 'handle' ? renderHandleRow : renderTextKeyRow}

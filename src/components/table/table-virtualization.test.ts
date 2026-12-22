@@ -39,9 +39,12 @@ describe('Table automatic virtualization (UIC-TABLE-7.3)', () => {
 
   it('UIC-TABLE-7.3 keeps every row drawn when cells wrap at a fixed row height', () => {
     const wrapping: TableColumn<Item>[] = [{ ...name, cellWrap: 'wrap' }];
-    expect(resolvePage({ rows: rows(200), columns: wrapping })).toBe(false);
-    expect(resolvePage({ rows: rows(200), columns, cellWrap: 'wrap' })).toBe(false);
-    expect(resolvePage({ rows: rows(200), columns, cellWrap: 'nowrap' })).toBe(true);
+    const fixed = { rows: rows(200), rowHeight: 40 };
+    expect(resolvePage({ ...fixed, columns: wrapping })).toBe(false);
+    expect(resolvePage({ ...fixed, columns, cellWrap: 'wrap' })).toBe(false);
+    expect(resolvePage({ ...fixed, columns, cellWrap: 'nowrap' })).toBe(true);
+    // Without a row height the rows are measured, so wrapped text keeps its height.
+    expect(resolvePage({ rows: rows(200), columns: wrapping })).toBe(true);
     expect(resolvePage({ rows: rows(200), columns: wrapping, rowHeight: 'auto' })).toBe(true);
   });
 

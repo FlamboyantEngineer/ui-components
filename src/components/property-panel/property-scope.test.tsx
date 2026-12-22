@@ -8,7 +8,9 @@ import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
 import { Input } from '../../primitives/index.js';
+import { Button } from '../button/button.js';
 import { Field, useFieldState } from '../field/field.js';
+import { Popover, PopoverTrigger } from '../popover/popover.js';
 import {
   PropertyCard,
   PropertyGroup,
@@ -123,6 +125,23 @@ const panel = (query: string, clear?: () => void) => (
   <PropertyScope query={query} onClear={clear}>
     <PropertyRow label="Color">red</PropertyRow>
   </PropertyScope>
+);
+
+const shadowPanel = (query: string) => (
+  <PropertyPanel aria-label="Style" query={query} onQueryChange={() => undefined}>
+    <PropertyRow label="Shadow">
+      <PopoverTrigger defaultOpen>
+        <Button>More</Button>
+        <Popover aria-label="Shadow details">
+          <PropertyRow label="Blur">4</PropertyRow>
+          <PropertyScope query="spread">
+            <PropertyRow label="Spread">2</PropertyRow>
+            <PropertyRow label="Offset">1</PropertyRow>
+          </PropertyScope>
+        </Popover>
+      </PopoverTrigger>
+    </PropertyRow>
+  </PropertyPanel>
 );
 
 describe('PropertyScope', () => {
@@ -391,5 +410,16 @@ describe('PropertyScope', () => {
     );
     expect(screen.getByRole('status')).toHaveTextContent('No properties match');
     expect(document.querySelector('.ui-property-section')).toHaveAttribute('hidden');
+  });
+
+  it('UIC-PROPERTY-PANEL-4.8 leaves the rows of a popover opened from a row outside the filter', () => {
+    const { rerender } = render(shadowPanel('shadow'));
+    const popover = within(screen.getByRole('dialog', { name: 'Shadow details' }));
+    expect(popover.getByText('Blur')).toBeVisible();
+    expect(popover.getByText('Spread', { ignore: false })).toBeVisible();
+    expect(popover.getByText('Offset')).not.toBeVisible();
+    // A row that matches only inside the popover is no match of the panel.
+    rerender(shadowPanel('blur'));
+    expect(screen.getByText('No properties match “blur”', { exact: false })).toBeInTheDocument();
   });
 });

@@ -54,7 +54,7 @@ Verification: `src/utils/use-pointer-drag.test.tsx`
 
 ### UIC-DRAG-INTERACTIONS-2.1 - Arming
 
-`armElementDrag` shall make an element draggable until pointer release or native drag end, and clean up an earlier arming of the same element. A native drag cancels its pointer stream as it starts, before or after `dragstart`, so pointer cancellation disarms the element, removing its listeners, only when the task that cancelled passes without the element's `dragstart`; once its drag has started, the element stays armed until `dragend`. An element removed while armed is disarmed the same way.
+`armElementDrag` shall make an element draggable until pointer release or native drag end, and clean up an earlier arming of the same element. A native drag cancels its pointer stream as it starts, before or after `dragstart`, so pointer cancellation disarms the element, removing its listeners, only when the task that cancelled passes without the element's `dragstart`; once its drag has started, the element stays armed until `dragend`. An element removed while armed is disarmed the same way. `holdElementDrag` does the opposite for a press in a control: it takes `draggable` off the elements between the press and the collection until the press ends or is cancelled ([UIC-DRAG-HANDLE-2.3](DRAG-HANDLE.md#uic-drag-handle-23---text-controls-and-resizers-in-draggable-rows)).
 
 Implementation: `src/utils/pointer-drag.ts`
 Verification: `src/utils/pointer-drag.test.tsx`

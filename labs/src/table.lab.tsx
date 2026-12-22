@@ -12,6 +12,7 @@ import type { Key, Selection, SortDescriptor } from '../../src/core/props.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
 import { GroupKeyTable, ObjectKeyTable, TypedTable } from './collection-identity-cases.js';
 import { LabOutput } from './lab-output.js';
+import { LongPanelTable } from './long-collection-cases.js';
 import {
   CallerFilter,
   CellWrapping,
@@ -46,6 +47,7 @@ import { RevealAcrossThreshold, RevealRows, RevealWithNestedTable } from './tabl
 import { RepeatedSelection } from './table-selection-cases.js';
 import { Grouping } from './table-sheet-cases.js';
 import {
+  AutomaticDetails,
   AutomaticVirtualizing,
   VirtualGroupsAndSummary,
   VirtualMeasuredRows,
@@ -656,6 +658,18 @@ mountLab(
       description="300 rows and no virtualized prop: above 100 rows the table draws only the rows near the view and follows the page's scroll. Pin the Name column and every row is drawn again, since a virtualized table pins nothing."
     >
       <AutomaticVirtualizing />
+    </LabSection>
+    <LabSection
+      title="Details in a table that virtualizes by itself"
+      description="150 rows, no virtualized prop and no row height: rows take the height of their content, as with 100 rows. Open a row's details; the rows below move down. The tall cell and the content after the last row show in full."
+    >
+      <AutomaticDetails />
+    </LabSection>
+    <LabSection
+      title="A long collection in a panel"
+      description="No virtualized prop. Scroll down, then bring more rows, make the panel narrower, or hide and show it: the row at the top of the view stays there."
+    >
+      <LongPanelTable />
     </LabSection>
   </>,
 );

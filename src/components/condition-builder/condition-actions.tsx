@@ -42,7 +42,7 @@ function toMoveDelta(event: KeyboardEvent): -1 | 1 | undefined {
 /** A rule's or a group's actions, as its menu button and its context menu offer them. */
 function useConditionMenu({ id, index, count }: ConditionActionsProps) {
   const strings = useText(commonStrings, contentStrings, fieldStrings, queryStrings);
-  const { actions, menuIcons } = useConditionBuilder();
+  const { actions, menuIcons, isDisabled } = useConditionBuilder();
   const isFirst = index === 0;
   const isLast = index === count - 1;
   const item = (id: ConditionMenuAction, label: string) => ({
@@ -52,6 +52,7 @@ function useConditionMenu({ id, index, count }: ConditionActionsProps) {
   });
   return {
     label: strings.conditionActions,
+    isDisabled,
     items: [
       item('move-up', strings.moveItem('up')),
       item('move-down', strings.moveItem('down')),
@@ -62,7 +63,7 @@ function useConditionMenu({ id, index, count }: ConditionActionsProps) {
     /** Moves the node for Alt+Arrow keys, unless it is at that end; returns whether it was one. */
     moveByKey: (event: KeyboardEvent) => {
       const delta = toMoveDelta(event);
-      if (!delta) return false;
+      if (!delta || isDisabled) return false;
       if (!(delta === -1 ? isFirst : isLast)) actions.move(id, delta);
       return true;
     },
@@ -113,17 +114,17 @@ export function ConditionMenuTarget({
   ...props
 }: ConditionActionsProps & { children: ReactElement<NodeElementProps> }) {
   const { showActionButtons } = useConditionBuilder();
-  const { label, moveByKey, ...menu } = useConditionMenu(props);
+  const { label, isDisabled, moveByKey, ...menu } = useConditionMenu(props);
   const target = showActionButtons
     ? children
     : cloneElement(children, {
-        tabIndex: 0,
+        tabIndex: isDisabled ? undefined : 0,
         onKeyDown: (event: KeyboardEvent<HTMLElement>) => {
           if (event.target === event.currentTarget && moveByKey(event)) event.preventDefault();
         },
       });
   return (
-    <ContextMenuTrigger aria-label={label}>
+    <ContextMenuTrigger aria-label={label} isDisabled={isDisabled}>
       {target}
       <Menu {...menu} />
     </ContextMenuTrigger>

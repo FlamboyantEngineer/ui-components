@@ -1,10 +1,10 @@
 // Cases of the tree lab for options the other cases leave at their defaults: a caller's filter
 // matcher, selection that may not become empty, and a virtualized tree with a row height of its own.
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Button } from '../../src/components/button/button.js';
 import { SegmentedChoice } from '../../src/components/segmented-choice/segmented-choice.js';
-import { Tree, type TreeProps } from '../../src/components/tree/index.js';
+import { Tree, type TreeHandle, type TreeProps } from '../../src/components/tree/index.js';
 import type { Key, Selection } from '../../src/core/props.js';
 
 interface Shelf {
@@ -154,12 +154,21 @@ export function TallRowsTree() {
  */
 export function AutomaticVirtualizingTree() {
   const [wraps, setWraps] = useState(false);
+  const handle = useRef<TreeHandle>(null);
   return (
     <div data-lab-demo="auto-virtualized">
       <Button size="sm" variant="secondary" onPress={() => setWraps((current) => !current)}>
         {wraps ? 'Keep labels on one line' : 'Wrap labels'}
       </Button>
+      <Button
+        size="sm"
+        variant="secondary"
+        onPress={() => void handle.current?.revealKey('bin-11-5')}
+      >
+        Reveal bin 11 slot 5
+      </Button>
       <Tree
+        handleRef={handle}
         aria-label="Storage bins, 132 rows"
         items={BINS}
         getTextValue={name}

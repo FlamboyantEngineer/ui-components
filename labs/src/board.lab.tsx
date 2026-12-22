@@ -24,6 +24,7 @@ import type { Key } from '../../src/core/props.js';
 import { ControlledCollapse, DefaultCollapsedLanes } from './board-collapse-cases.js';
 import { LabSection, mountLab, namesOf, StateMatrix } from './chrome/index.js';
 import { TypedBoard } from './collection-identity-cases.js';
+import { LongPanelBoard } from './long-collection-cases.js';
 import { requireDefined } from './require-defined.js';
 import { RowMenu } from './row-menu.js';
 
@@ -460,6 +461,12 @@ mountLab(
       description="Five hundred cards, virtualized: each cell renders only the cards in view and scrolls under an overlay thumb. Virtualize turns virtualization off and on; the cards in view, their focus and their state stay as they are. The wheel scrolls a list while it can move, and the page elsewhere over the board."
     >
       <LongBoard />
+    </LabSection>
+    <LabSection
+      title="A long collection in a panel"
+      description="No virtualized prop. Scroll down, then bring more rows, make the panel narrower, or hide and show it: the row at the top of the view stays there."
+    >
+      <LongPanelBoard />
     </LabSection>
     <LabSection
       title="Card menus"

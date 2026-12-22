@@ -27,7 +27,7 @@ interface ConditionGroupViewProps {
 /** A group's buttons that add a rule and, above the depth limit, a nested group. */
 function GroupActions({ groupId, depth }: { groupId: string; depth: number }) {
   const strings = useText(queryStrings);
-  const { maxDepth, actions, elementId } = useConditionBuilder();
+  const { maxDepth, actions, elementId, isDisabled } = useConditionBuilder();
   return (
     <div {...hooks.slot('group-actions')}>
       <Button
@@ -35,6 +35,7 @@ function GroupActions({ groupId, depth }: { groupId: string; depth: number }) {
         variant="ghost"
         size="sm"
         startIcon={PlusGlyph}
+        isDisabled={isDisabled}
         className={hooks.slotClass('add-rule')}
         onPress={() => actions.addRule(groupId)}
       >
@@ -45,6 +46,7 @@ function GroupActions({ groupId, depth }: { groupId: string; depth: number }) {
           variant="ghost"
           size="sm"
           startIcon={PlusGlyph}
+          isDisabled={isDisabled}
           className={hooks.slotClass('add-group')}
           onPress={() => actions.addGroup(groupId)}
         >

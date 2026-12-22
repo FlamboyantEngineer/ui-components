@@ -199,6 +199,13 @@ When a field in a row the query hides is about to take focus ([UIC-PROPERTY-PANE
 Implementation: `src/components/property-panel/property-scope.tsx`, `src/components/property-panel/scope-tally.ts`, `src/components/property-panel/property-row.tsx`
 Verification: `src/components/property-panel/property-section.test.tsx`
 
+### UIC-PROPERTY-PANEL-4.8 - Overlays opened from a row
+
+The scope shall end at the body of a popover, menu, dialog or drawer opened from inside it, as a form does ([UIC-FORM](FORM.md)): the rows, cards and groups in that body show whatever the query, and they count neither as properties nor as matches of the panel. A `PropertyScope` or a panel with a query of its own inside the body filters as anywhere else.
+
+Implementation: `src/components/property-panel/scope-tally.ts`, `src/components/property-panel/property-scope.tsx`
+Verification: `src/components/property-panel/property-scope.test.tsx`
+
 ## UIC-PROPERTY-PANEL-5 - Contract
 
 ### UIC-PROPERTY-PANEL-5.1 - Panel and search box

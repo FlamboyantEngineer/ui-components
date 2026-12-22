@@ -1,6 +1,6 @@
 'use client';
 
-import { type ReactNode, useContext, useId } from 'react';
+import { type ReactNode, useId } from 'react';
 import { UndoGlyph } from '../../core/glyphs.js';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
@@ -12,7 +12,7 @@ import { FieldScopeContext, useRevealScope } from '../field/field.js';
 import { TextMatch } from '../text-match/text-match.js';
 import {
   matchesPropertyScope,
-  PropertyScopeContext,
+  usePropertyScope,
   useReportPropertyTally,
 } from './property-scope.js';
 
@@ -170,7 +170,7 @@ export function PropertyRow({
   id,
   ...rest
 }: PropertyRowProps) {
-  const scope = useContext(PropertyScopeContext);
+  const scope = usePropertyScope();
   const labelText = typeof label === 'string' ? label : undefined;
   const isMatch = matchesPropertyScope(scope, [labelText, ...keywords]);
   useReportPropertyTally(scope, {

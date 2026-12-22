@@ -57,7 +57,7 @@ export interface CellEditing<T> {
    * returns focus to the cell a commit or cancel asked for (UIC-TABLE-11.3).
    */
   attach: (ownsFocus: () => boolean) => () => void;
-  /** Handlers for the table root: F2, Enter or a double click on an editable cell opens its editor. */
+  /** Handlers for the table root: a plain F2 or Enter, or a double click on an editable cell opens its editor. */
   rootProps: {
     onKeyDownCapture: (event: KeyboardEvent<HTMLElement>) => void;
     onDoubleClickCapture: (event: MouseEvent<HTMLElement>) => void;
@@ -81,9 +81,9 @@ interface Refocus {
 
 const editKeys = new Set(['F2', 'Enter']);
 
-/** Whether a key opens the editor: F2, or Enter without Control or Command, a dialog's shortcut. */
-function isEditKey(event: KeyboardEvent<HTMLElement>): boolean {
-  return editKeys.has(event.key) && !(event.key === 'Enter' && (event.ctrlKey || event.metaKey));
+/** Whether a modifier key is held, which makes the key another command than the plain one. */
+function hasModifier(event: KeyboardEvent): boolean {
+  return event.ctrlKey || event.metaKey || event.altKey || event.shiftKey;
 }
 
 /** The editable body cell of the table whose root is `root` that holds `target`. */
@@ -295,8 +295,9 @@ export function useCellEditing<T extends TableRow>({
       onKeyDownCapture: (event) => {
         const isOnCell =
           isElement(event.target) && event.target.classList.contains('ui-table__cell');
-        if (!isOnCell) return;
-        if (isEditKey(event)) start(event);
+        // A key held down opens nothing: held past a save, Enter would open the cell again.
+        if (!isOnCell || event.repeat || hasModifier(event)) return;
+        if (editKeys.has(event.key)) start(event);
       },
       // A double click on a control inside the cell, such as an expand button or a link, is the control's.
       onDoubleClickCapture: (event) => {

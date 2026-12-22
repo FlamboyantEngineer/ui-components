@@ -22,7 +22,7 @@ import {
 } from './property-disclosure.js';
 import {
   matchesPropertyScope,
-  PropertyScopeContext,
+  PropertyScopeProvider,
   usePropertyScopeLevel,
   useReportPropertyTally,
 } from './property-scope.js';
@@ -113,7 +113,7 @@ export function PropertyCard({
         <DisclosurePanel className={hooks.slotClass('body')}>
           <DisclosureContentScope>
             <FieldScopeContext value={fieldScope}>
-              <PropertyScopeContext value={level.value}>{children}</PropertyScopeContext>
+              <PropertyScopeProvider value={level.value}>{children}</PropertyScopeProvider>
             </FieldScopeContext>
           </DisclosureContentScope>
         </DisclosurePanel>

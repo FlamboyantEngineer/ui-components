@@ -249,18 +249,21 @@ function useWatchRefs(watched: RefObject<Watched>) {
  * one until the view is known, and the pinned rows' chunks. A server render draws the same, so
  * hydration matches; without `IntersectionObserver` every chunk draws once mounted. A chunk that
  * holds focus or an end of the selection stays drawn, and a mounted run that starts to window
- * draws every chunk until the view is known.
+ * draws the chunks its rows were in until the view is known.
  */
 export function useChunkWindow({ rows, pinned = [] }: ChunkWindowOptions): ChunkWindow {
   const isWindowed = rows > AUTOMATIC_VIRTUALIZATION_COUNT;
   const count = isWindowed ? Math.ceil(rows / CHUNK_ROWS) : 1;
   const [near, setNear] = useState<ReadonlySet<number>>(() => new Set([0]));
-  // A run that starts to window once mounted keeps every chunk drawn until the first report, so
-  // the rows it drew a moment ago do not stand in for a frame; only a first render draws one.
-  const [wasWindowed, setWasWindowed] = useState(isWindowed);
-  if (wasWindowed !== isWindowed) {
-    setWasWindowed(isWindowed);
-    if (isWindowed) setNear(new Set(Array.from({ length: count }, (_, index) => index)));
+  // A run that starts to window once mounted keeps as many rows drawn as it had until the first
+  // report, so they do not stand in for a frame. Never more: the rest can be thousands.
+  const [lastRows, setLastRows] = useState(rows);
+  if (lastRows !== rows) {
+    setLastRows(rows);
+    if (isWindowed && lastRows <= AUTOMATIC_VIRTUALIZATION_COUNT) {
+      const drawn = Math.max(1, Math.ceil(lastRows / CHUNK_ROWS));
+      setNear(new Set(Array.from({ length: drawn }, (_, index) => index)));
+    }
   }
   // Without an observer every chunk draws, once mounted, so a server render matches the first.
   const [drawsAll, setDrawsAll] = useState(false);

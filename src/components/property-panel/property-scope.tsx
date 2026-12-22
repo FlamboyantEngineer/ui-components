@@ -1,10 +1,11 @@
 'use client';
 
-import { type ReactNode, useContext, useMemo, useState } from 'react';
+import { type ReactNode, useMemo, useState } from 'react';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings } from '../../core/strings/index.js';
+import { useFormBoundary } from '../../utils/form-boundary.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { Button } from '../button/button.js';
 import { EmptyState } from '../empty-state/empty-state.js';
@@ -13,6 +14,8 @@ import {
   hasNoPropertyMatch,
   PropertyScopeContext,
   type PropertyScopeFilter,
+  type PropertyScopeValue,
+  usePropertyScope,
   usePropertyTallies,
 } from './scope-tally.js';
 
@@ -41,6 +44,19 @@ export function PropertyScope(props: PropertyScopeProps) {
   return <ScopeLevel {...props} isInherited={false} />;
 }
 
+/** Hands a level to the parts inside it, up to the body of an overlay one of them opens. */
+export function PropertyScopeProvider({
+  value,
+  children,
+}: {
+  value: PropertyScopeValue;
+  children: ReactNode;
+}) {
+  const boundary = useFormBoundary();
+  const bounded = useMemo(() => ({ value, boundary }), [value, boundary]);
+  return <PropertyScopeContext value={bounded}>{children}</PropertyScopeContext>;
+}
+
 /**
  * A property panel's scope. An inherited one filters nothing of its own and has no status: its
  * content follows the enclosing scope, in the same element tree, so a panel that gains or loses
@@ -56,7 +72,7 @@ export function ScopeLevel({
   ...rest
 }: PropertyScopeProps & { isInherited: boolean }) {
   const strings = useText(commonStrings);
-  const parent = useContext(PropertyScopeContext);
+  const parent = usePropertyScope();
   const terms = useMemo(() => splitMatchTerms(query), [query]);
   // A query lifted to reveal a field stays lifted until the query changes.
   const [liftedQuery, setLiftedQuery] = useState<string | null>(null);
@@ -84,7 +100,7 @@ export function ScopeLevel({
   return (
     <div {...rest} {...hooks.root({ className })}>
       <TextMatchProvider query={isLifted ? '' : query} isInherited={isInherited}>
-        <PropertyScopeContext value={isInherited ? parent : own}>{children}</PropertyScopeContext>
+        <PropertyScopeProvider value={isInherited ? parent : own}>{children}</PropertyScopeProvider>
       </TextMatchProvider>
       {isInherited ? null : (
         <div {...hooks.slot('status')} role="status">
@@ -115,7 +131,7 @@ export function ScopeLevel({
 export type { PropertyScopeFilter } from './scope-tally.js';
 export {
   matchesPropertyScope,
-  PropertyScopeContext,
+  usePropertyScope,
   usePropertyScopeLevel,
   useReportPropertyTally,
 } from './scope-tally.js';

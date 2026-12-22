@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Button } from '../../src/components/button/button.js';
-import type { TableColumn } from '../../src/components/table/index.js';
+import type { TableColumn, TableHandle } from '../../src/components/table/index.js';
 import { Table } from '../../src/components/table/table.js';
 
 interface Reading {
@@ -139,6 +139,7 @@ export function VirtualMeasuredRows() {
  */
 export function AutomaticVirtualizing() {
   const [isPinned, setPinned] = useState(false);
+  const handle = useRef<TableHandle>(null);
   const columns = readingColumns.map((column) =>
     column.id === 'name' && isPinned ? { ...column, pin: 'start' as const } : column,
   );
@@ -147,7 +148,56 @@ export function AutomaticVirtualizing() {
       <Button size="sm" variant="secondary" onPress={() => setPinned((current) => !current)}>
         {isPinned ? 'Unpin the Name column' : 'Pin the Name column'}
       </Button>
-      <Table aria-label="Readings, 300 rows" rows={readings.slice(0, 300)} columns={columns} />
+      <Button
+        size="sm"
+        variant="secondary"
+        onPress={() => void handle.current?.focusKey('reading-250')}
+      >
+        Focus reading 250
+      </Button>
+      <Table
+        aria-label="Readings, 300 rows"
+        rows={readings.slice(0, 300)}
+        columns={columns}
+        handleRef={handle}
+      />
+    </div>
+  );
+}
+
+/**
+ * 150 readings with details, a tall cell and trailing content, and no `virtualized` prop or row
+ * height: the table virtualizes by itself and measures its rows.
+ */
+export function AutomaticDetails() {
+  const columns = readingColumns.map((column) =>
+    column.id === 'name'
+      ? {
+          ...column,
+          renderCell: (row: Reading) =>
+            row.id === 'reading-3' ? (
+              <span>
+                {row.name}
+                <br />
+                checked twice
+                <br />
+                and signed
+              </span>
+            ) : (
+              row.name
+            ),
+        }
+      : column,
+  );
+  return (
+    <div data-lab="auto-details" style={{ height: 320 }}>
+      <Table
+        aria-label="Readings with details"
+        rows={readings.slice(0, 150)}
+        columns={columns}
+        renderRowDetail={(row) => <div style={{ height: 160 }}>Details of {row.name}</div>}
+        trailingContent={<div style={{ height: 120 }}>End of the readings</div>}
+      />
     </div>
   );
 }

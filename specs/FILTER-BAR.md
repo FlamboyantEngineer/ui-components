@@ -64,7 +64,7 @@ Verification: `src/components/filter-bar/filter-bar.test.tsx`, `e2e/filter-bar.s
 
 ### UIC-FILTER-BAR-2.6 - Hooks and caller attributes
 
-The bar shall carry the hooks below, publish `data-empty` while it holds no condition, append the caller's `className`, and forward `id`, caller `data-*` attributes and the ARIA labelling attributes to its root.
+The bar shall carry the hooks below, publish `data-empty` while it holds no condition and `data-disabled` inside a disabled fieldset, form or property panel, which disables every button of the bar ([UIC-FIELD-10.2](FIELD.md#uic-field-102---shared-disabled-state)), append the caller's `className`, and forward `id`, caller `data-*` attributes and the ARIA labelling attributes to its root.
 
 Implementation: `src/components/filter-bar/filter-bar.tsx`, `src/components/filter-bar/filter-bar-hooks.ts`
 Verification: `src/components/filter-bar/filter-bar.test.tsx`
@@ -113,6 +113,7 @@ Verification: `src/components/filter-bar/filter-bar.test.tsx`, `e2e/filter-bar.s
 | `ui-filter-bar__add`           | slot  |        | The add menu's button (also `ui-dropdown-menu`).                       |
 | `ui-filter-bar__clear`         | slot  |        | The clear button (also `ui-button`).                                   |
 | `data-empty`                   | state | `true` | On the root: no condition.                                             |
+| `data-disabled`                | state | `true` | On the root: a disabled container disables the bar.                    |
 | `data-field`                   | state |        | On a chip: its field's id.                                             |
 | `data-incomplete`              | state | `true` | On a chip: its condition is missing its value.                         |
 | `data-unavailable`             | state | `true` | On a chip: the host no longer lists its condition's field.             |

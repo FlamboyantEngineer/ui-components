@@ -1,3 +1,5 @@
+import type { Locator } from '@playwright/test';
+import { requireDefined } from '../src/utils/require-defined.js';
 import { expect, matrixCell, test } from './fixtures.js';
 
 test.describe('Drag Handle lab', () => {
@@ -205,4 +207,51 @@ test.describe('Drag Handle lab', () => {
       }
     });
   }
+
+  test('UIC-DRAG-HANDLE-2.3 selects text and resizes a column in rows that drag from anywhere', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('drag-handle');
+    const root = page.locator('[data-lab-demo="drag-fields"]');
+    await page.evaluate(() => {
+      document.addEventListener('dragstart', () => document.body.setAttribute('data-dragged', ''));
+    });
+    /** Drags the mouse 60 px to the right from a point in `target`, in steps. */
+    const dragFrom = async (target: Locator, x: number) => {
+      await target.scrollIntoViewIfNeeded();
+      const box = requireDefined(await target.boundingBox());
+      const y = box.y + box.height / 2;
+      await page.mouse.move(box.x + x, y);
+      await page.mouse.down();
+      await page.mouse.move(box.x + x + 60, y, { steps: 6 });
+      await page.mouse.up();
+    };
+    const grids = [
+      root.getByRole('grid', { name: 'Plants, list' }),
+      root.getByRole('treegrid', { name: 'Plants, tree' }),
+      root.getByRole('treegrid', { name: 'Plants, table' }),
+      root.locator('.ui-board'),
+    ];
+    for (const grid of grids) {
+      const field = grid.getByRole('textbox', { name: 'Note for Moss' });
+      await dragFrom(field, 12);
+      const selected = await field.evaluate((input) =>
+        input instanceof HTMLInputElement
+          ? (input.selectionEnd ?? 0) - (input.selectionStart ?? 0)
+          : 0,
+      );
+      expect(selected).toBeGreaterThan(3);
+      await expect(page.locator('body')).not.toHaveAttribute('data-dragged');
+      const row = field.locator('xpath=ancestor::*[@role="row"][1]');
+      await expect(row).toHaveAttribute('draggable', 'true');
+    }
+    const sizes = root.getByRole('grid', { name: 'Sizes' });
+    const header = sizes.getByRole('columnheader', { name: /^Size/ });
+    const width = requireDefined(await header.boundingBox()).width;
+    await dragFrom(sizes.locator('.ui-table__resizer'), 2);
+    await expect(page.locator('body')).not.toHaveAttribute('data-dragged');
+    expect(requireDefined(await header.boundingBox()).width).toBeGreaterThan(width + 40);
+    await expect(root.locator('[data-lab-output]')).toHaveText('0');
+  });
 });

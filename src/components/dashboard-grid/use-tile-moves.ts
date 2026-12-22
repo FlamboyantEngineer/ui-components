@@ -17,13 +17,13 @@ interface CommittedLayout {
   layout: DashboardGridItem[];
   commit: (next: DashboardGridItem[]) => void;
   /** Who the layout belongs to: a gesture started under one owner never writes to another. */
-  owner: string;
+  owner: WeakKey;
 }
 
 /** The gesture session the grid accepts, and the layout owner it started under. */
 interface GestureSession {
   id: number;
-  owner: string;
+  owner: WeakKey;
 }
 
 /** A grid gap in pixels, 0 when it cannot be read. */
@@ -92,7 +92,7 @@ export function useTileMoves({
   rowHeight: number;
   isEditing: boolean;
 }) {
-  const [gesture, setGesture] = useState<(TileGesture & { owner: string }) | null>(null);
+  const [gesture, setGesture] = useState<(TileGesture & { owner: WeakKey }) | null>(null);
   // The last session the grid ended; its pointer can never preview or commit again.
   const [ended, setEnded] = useState<number | null>(null);
   const pending = useRef<TileGesture | null>(null);

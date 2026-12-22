@@ -163,4 +163,25 @@ describe('Tree handle', () => {
       for (const name of Object.keys(sizes)) Reflect.deleteProperty(HTMLElement.prototype, name);
     }
   });
+
+  it('UIC-TREE-9.2 UIC-TREE-9.3 says a row it shows but cannot draw is not drawn, never missing', async () => {
+    // A hidden panel gives the tree no height, so its virtualizer draws nothing.
+    const sizes = { clientWidth: 300, clientHeight: 0 };
+    for (const [name, value] of Object.entries(sizes)) {
+      Object.defineProperty(HTMLElement.prototype, name, { configurable: true, get: () => value });
+    }
+    const many: Node[] = Array.from({ length: 400 }, (_, index) => ({
+      id: `item-${index}`,
+      name: `Item ${index + 1}`,
+    }));
+    try {
+      const { handle } = renderTree({ items: many, virtualized: true });
+      const shown = await act(() => handle().revealKey('item-300'));
+      expect(shown).toEqual({ found: false, reason: 'not-drawn' });
+      const unknown = await act(() => handle().revealKey('item-900'));
+      expect(unknown).toEqual({ found: false, reason: 'missing' });
+    } finally {
+      for (const name of Object.keys(sizes)) Reflect.deleteProperty(HTMLElement.prototype, name);
+    }
+  });
 });

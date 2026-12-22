@@ -1,7 +1,8 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
+import { resizeEntry, ResizeObserverStub } from '../../../test/observers.js';
 import { UiProvider } from '../../core/provider.js';
 import { createMemoryStorage, type UiStorage } from '../../core/storage.js';
 import { Table, type TableProps } from './table.js';
@@ -220,4 +221,42 @@ describe('Table resize sessions', { timeout: 15_000 }, () => {
     expect(tracks()).toBe('140px minmax(75px, 1fr)');
     expect(onColumnLayoutChange).not.toHaveBeenCalled();
   });
+});
+
+it('UIC-TABLE-4.2 gives the resize slider of a flexible column its drawn width, and steps from it', () => {
+  let width = 447;
+  let report: (() => void) | undefined;
+  vi.stubGlobal(
+    'ResizeObserver',
+    class extends ResizeObserverStub {
+      override observe(target: Element) {
+        report = () => this.callback([resizeEntry(target, { width })], this);
+        report();
+      }
+    },
+  );
+  vi.stubGlobal('requestAnimationFrame', (run: FrameRequestCallback) => {
+    run(0);
+    return 1;
+  });
+  const onColumnLayoutChange = vi.fn();
+  render(
+    <Table
+      aria-label="Letters"
+      rows={letters}
+      columns={[{ id: 'a', header: 'A', allowsResizing: true }]}
+      onColumnLayoutChange={onColumnLayoutChange}
+    />,
+  );
+  const slider = screen.getByRole('slider', { name: 'Resize A' });
+  expect(slider).toHaveValue('447');
+  width = 520;
+  act(() => report?.());
+  expect(slider).toHaveValue('520');
+  // eslint-disable-next-line testing-library/prefer-user-event -- a touch screen reader steps the slider without keys
+  fireEvent.change(slider, { target: { value: '521' } });
+  expect(onColumnLayoutChange).toHaveBeenLastCalledWith(
+    expect.objectContaining({ widths: { a: 521 } }),
+  );
+  vi.unstubAllGlobals();
 });

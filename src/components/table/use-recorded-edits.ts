@@ -1,12 +1,13 @@
 'use client';
 
-import { type KeyboardEvent, useLayoutEffect, useMemo } from 'react';
+import { type KeyboardEvent, useLayoutEffect, useMemo, useState } from 'react';
 import type { Key } from '../../core/props.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { isEditableTarget } from '../../utils/is-editable-target.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { walkTree } from '../../utils/walk-tree.js';
 import { readCommandKey } from '../shortcut/shortcut.js';
+import { createReportedCells, type ReportedCells } from './reported-cells.js';
 import {
   type HistoryApplier,
   readHistoryChannel,
@@ -48,27 +49,36 @@ function readHistoryKey(event: KeyboardEvent<HTMLElement>): 'undo' | 'redo' | nu
   return letter === 'y' && !event.shiftKey ? 'redo' : null;
 }
 
-/** The changes edits make: each edit's row, column and value before and after, when it changes. */
+/**
+ * The changes edits make: each edit's row, column and value before and after, when it changes. The
+ * value before is the last one reported while the host has yet to apply it.
+ */
 function toChanges<T extends TableRow>(
   edits: readonly TableCellEdit<T>[],
   columns: readonly TableColumn<T>[],
+  reported: ReportedCells,
 ): TableCellChange[] {
   return edits.flatMap((edit) => {
     const column = columns.find((candidate) => candidate.id === edit.columnId);
-    const before = column ? getCellValue(edit.row, column) : undefined;
-    if (!column || isSameCellValue(before, edit.value)) return [];
+    if (!column) return [];
+    const { columnId } = edit;
+    const cell = { rowId: edit.row.id, columnId, held: getCellValue(edit.row, column) };
+    const before = reported.read(cell);
+    reported.report(cell, edit.value);
+    if (isSameCellValue(before, edit.value)) return [];
     return [{ rowId: edit.row.id, columnId: edit.columnId, before, after: edit.value }];
   });
 }
 
 /**
  * Applies changes through the table's callbacks: a change applies only while its row is still
- * among the table's rows and enabled, its column allows editing and its cell still holds the value the change left there,
- * so an entry never overwrites a change made since. Returns the changes it applied.
+ * among the table's rows and enabled, its column allows editing and its cell still holds the value the change left there, or will
+ * once the host applies what the table reported, so an entry never overwrites a change made since.
+ * Returns the changes it applied.
  */
 function useHistoryApplier<T extends TableRow>(
   options: RecordedEditsOptions<T>,
-  isConnected: boolean,
+  { isConnected, reported }: { isConnected: boolean; reported: ReportedCells },
 ): HistoryApplier {
   const { rows, getChildRows } = options;
   const rowsById = useMemo(() => {
@@ -80,6 +90,14 @@ function useHistoryApplier<T extends TableRow>(
     return index;
   }, [isConnected, rows, getChildRows]);
   const latest = useLatest({ ...options, rowsById });
+  useLayoutEffect(() => {
+    if (!rowsById) return;
+    reported.settleAll((rowId, columnId) => {
+      const row = rowsById.get(rowId);
+      const column = latest.current.columns.find((candidate) => candidate.id === columnId);
+      return row && column ? { held: getCellValue(row, column) } : null;
+    });
+  }, [rowsById, reported, latest]);
   return (changes, direction) => {
     const { columns, isRowDisabled, onCellsChange } = latest.current;
     const isUndo = direction === 'undo';
@@ -89,9 +107,13 @@ function useHistoryApplier<T extends TableRow>(
       const column = columns.find((candidate) => candidate.id === change.columnId);
       if (!row || !column || !acceptsCellWrites(column) || isRowDisabled(row)) return [];
       const expected = isUndo ? change.after : change.before;
-      if (!isSameCellValue(getCellValue(row, column), expected)) return [];
+      const { rowId, columnId } = change;
+      const cell = { rowId, columnId, held: getCellValue(row, column) };
+      if (!isSameCellValue(reported.read(cell), expected)) return [];
+      const value = isUndo ? change.before : change.after;
+      reported.report(cell, value);
       applied.push(change);
-      return [{ row, columnId: change.columnId, value: isUndo ? change.before : change.after }];
+      return [{ row, columnId, value }];
     });
     if (edits.length === 0) return applied;
     onCellsChange?.(edits);
@@ -110,7 +132,8 @@ export function useRecordedEdits<T extends TableRow>(
 ): RecordedEdits<T> {
   const { editHistory, columns, onCellsChange } = options;
   const channel = editHistory ? readHistoryChannel(editHistory) : null;
-  const apply = useHistoryApplier(options, channel !== null);
+  const [reported] = useState(createReportedCells);
+  const apply = useHistoryApplier(options, { isConnected: channel !== null, reported });
   const applyRef = useLatest(apply);
   const connect = channel?.connect;
   useLayoutEffect(
@@ -118,7 +141,8 @@ export function useRecordedEdits<T extends TableRow>(
     [connect, applyRef],
   );
   if (!channel || !editHistory) return { onCellsChange, rootProps: {} };
-  const record = (edits: readonly TableCellEdit<T>[]) => channel.record(toChanges(edits, columns));
+  const record = (edits: readonly TableCellEdit<T>[]) =>
+    channel.record(toChanges(edits, columns, reported));
   return {
     onCellsChange:
       onCellsChange &&

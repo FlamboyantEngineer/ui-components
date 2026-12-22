@@ -27,6 +27,7 @@ import { createDropIndicator } from '../../utils/create-drop-indicator.js';
 import { createKeyIndex } from '../../utils/create-key-index.js';
 import { isElement } from '../../utils/is-element.js';
 import { keepControlFocusReturn } from '../../utils/keep-control-focus-return.js';
+import { keepMeasuredSizes } from '../../utils/measured-layout.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { measureInScroller } from '../../utils/scroll-geometry.js';
 import { isTextControlKey } from '../../utils/text-control-keys.js';
@@ -37,7 +38,7 @@ import { useFocusKeptInView } from '../../utils/use-focus-kept-in-view.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { type CollectionDropTarget, isMoveChord } from '../../utils/use-reorder-drag-and-drop.js';
 import { Button } from '../button/button.js';
-import { armHandleDrag, DragHandle } from '../drag-handle/drag-handle.js';
+import { armHandleDrag, DragHandle, yieldDragToControl } from '../drag-handle/drag-handle.js';
 import type { BoardCardState } from './board.js';
 import { type BoardEmptyState, useBoardEmptyState } from './board-empty.js';
 import { boardHooks as hooks } from './board-hooks.js';
@@ -101,7 +102,7 @@ type CardLayoutOptions = NonNullable<ConstructorParameters<typeof ListLayout>[0]
  * layout instance, since library source extends no class (I1).
  */
 function createCardLayout(): ListLayout<unknown, CardLayoutOptions> {
-  const layout = new ListLayout<unknown, CardLayoutOptions>();
+  const layout = keepMeasuredSizes(new ListLayout<unknown, CardLayoutOptions>());
   let isVirtualized = true;
   const update = layout.update.bind(layout);
   layout.update = (context) => {
@@ -292,7 +293,7 @@ function BoardCards<T extends { id: Key }>({
         })
       }
       dragAndDropHooks={dragAndDrop.dragAndDropHooks}
-      onPointerDownCapture={options.isHandleDrag ? armHandleDrag : undefined}
+      onPointerDownCapture={options.isHandleDrag ? armHandleDrag : yieldDragToControl}
       renderEmptyState={isCollapsed ? undefined : renderEmptyState}
       {...hooks.slot('cards', { virtualized, reordering: drag !== null })}
     >

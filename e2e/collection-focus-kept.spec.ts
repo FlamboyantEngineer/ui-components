@@ -5,7 +5,7 @@ import { expect, test } from './fixtures.js';
 function isFocusedInView(page: Page) {
   return page.evaluate(() => {
     const focused = document.activeElement;
-    const grid = focused?.closest('[role="grid"]');
+    const grid = focused?.closest('[role="grid"], [role="treegrid"]');
     if (!focused || !grid) return false;
     const box = focused.getBoundingClientRect();
     const view = grid.getBoundingClientRect();
@@ -49,5 +49,56 @@ test.describe('Measured collections keep focus in view', () => {
     await lab.open('list-row');
     const list = page.locator('[data-lab-section="Counting section rows"] [data-measured-rows]');
     await expectFocusKeptMovingUp(page, list.locator('.ui-list-view-item').first());
+  });
+
+  test('UIC-TREE-4.5 keeps the focused row of a measured tree in view moving up', async ({
+    page,
+    lab,
+  }) => {
+    test.slow();
+    await lab.open('tree');
+    const panel = page.locator('[data-lab-demo="long-panel"]');
+    await panel.getByRole('button', { name: 'Bring 300 more' }).click();
+    await expect(panel.getByRole('treegrid')).toHaveAttribute('data-measured-rows', 'true');
+    await expectFocusKeptMovingUp(page, panel.locator('.ui-tree__item').first());
+    for (let press = 0; press < 6; press += 1) {
+      await page.keyboard.press('PageUp');
+      await expect.poll(() => isFocusedInView(page), { timeout: 2000 }).toBe(true);
+    }
+  });
+
+  test('UIC-LIST-ROW-3.6 lets code scroll a measured list away from its focused row', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('list-row');
+    const panel = page.locator('[data-lab-demo="long-panel"]');
+    await panel.getByRole('button', { name: 'Bring 300 more' }).click();
+    const list = panel.getByRole('grid');
+    await expect(list).toHaveAttribute('data-measured-rows', 'true');
+    await list.getByRole('row').first().click();
+    await page.waitForTimeout(100);
+    await list.evaluate((element) => {
+      element.scrollTop = 6000;
+    });
+    await page.waitForTimeout(300);
+    expect(await list.evaluate((element) => element.scrollTop)).toBeGreaterThan(5000);
+  });
+
+  test('UIC-TREE-4.5 lets the page scroll from beside a tree with a focused row', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('tree');
+    const tree = page.locator('[data-lab-demo="auto-virtualized"]').getByRole('treegrid');
+    await tree.scrollIntoViewIfNeeded();
+    await tree.getByRole('row').first().click();
+    const start = await page.evaluate(() => window.scrollY);
+    await page.mouse.move(1520, 300);
+    for (let turn = 0; turn < 6; turn += 1) {
+      await page.mouse.wheel(0, 200);
+      await page.waitForTimeout(80);
+    }
+    expect((await page.evaluate(() => window.scrollY)) - start).toBeGreaterThan(1000);
   });
 });
