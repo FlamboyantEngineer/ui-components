@@ -8,6 +8,7 @@ import { Portal, PortalContainerProvider, PortalHost } from '../../src/component
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
 import { LabHelperCalls } from './lab-helper-calls.js';
 import { PortalLayerSections } from './portal-layer-cases.js';
+import { PortalWindowSections } from './portal-window-cases.js';
 
 // Lab-only presentation for the content placed in portals; the library draws none of it.
 const card: CSSProperties = {
@@ -537,5 +538,6 @@ mountLab(
       />
     </LabSection>
     <PortalLayerSections />
+    <PortalWindowSections />
   </>,
 );

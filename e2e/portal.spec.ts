@@ -149,6 +149,26 @@ test.describe('Portal lab', () => {
     }
   });
 
+  for (const [name, role] of [
+    ['Frame menu', 'menu'],
+    ['Frame dialog', 'dialog'],
+    [/Frame city/, 'listbox'],
+  ] as const) {
+    test(`UIC-PORTAL-1.6 returns focus to its control in a frame when a ${role} closes`, async ({
+      page,
+      lab,
+    }) => {
+      await lab.open('portal');
+      const frame = page.frameLocator('iframe[title="Overlay frame"]');
+      const control = frame.getByRole('button', { name });
+      await control.click();
+      await expect(frame.getByRole(role)).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(frame.getByRole(role)).toHaveCount(0);
+      await expect(control).toBeFocused();
+    });
+  }
+
   test('UIC-PORTAL-3.2 stays usable while a React Aria modal is open', async ({ page, lab }) => {
     await lab.open('portal');
     await page.getByRole('button', { name: 'Choose a color' }).click();

@@ -43,10 +43,10 @@ Verification: `src/components/portal/portal.test.tsx`, `e2e/portal.spec.ts`
 
 ### UIC-PORTAL-1.6 - Nodes of another window
 
-Components rendered into another window's document, a same-origin frame or a popup window a `PortalHost` sits in, shall treat that window's nodes as their own: event targets, focused elements and focus targets are recognised as nodes, elements, HTML elements and shadow roots by their node type and namespace, and events by their fields, never by the script window's constructors, so fields in the frame keep their keys, forms focus their first invalid control and cell editing, drags and focus rescue follow the target. Lint rejects `instanceof Node`, `Element`, `ShadowRoot`, an HTML or SVG element constructor or an event constructor in the library's source.
+Components rendered into another window's document, a same-origin frame or a popup window a `PortalHost` sits in, shall treat that window's nodes as their own: event targets, focused elements and focus targets are recognised as nodes, elements, HTML elements and shadow roots by their node type and namespace, and events by their fields, never by the script window's constructors, so fields in the frame keep their keys, forms focus their first invalid control and cell editing, drags and focus rescue follow the target. Lint rejects `instanceof Node`, `Element`, `ShadowRoot`, an HTML or SVG element constructor or an event constructor in the library's source. When a menu, select, dialog or popover opened there closes, focus returns to the control it was opened from in that document, as it does in the page ([UIC-PRIMITIVES-3.7](PRIMITIVES.md#uic-primitives-37---focus-after-an-opener-that-is-gone)).
 
-Implementation: `src/utils/is-element.ts`, `src/utils/focus-target.ts`, `eslint.config.js`
-Verification: `src/utils/is-element.test.ts`
+Implementation: `src/utils/is-element.ts`, `src/utils/focus-target.ts`, `eslint.config.js`, `src/utils/opener-recovery.ts`
+Verification: `src/utils/is-element.test.ts`, `src/utils/opener-recovery.test.tsx`, `e2e/portal.spec.ts`
 
 ### UIC-PORTAL-1.7 - Own document and window
 
