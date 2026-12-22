@@ -25,6 +25,7 @@ import {
   noteOlder,
   rememberReplying,
 } from './transcript-commit.js';
+import { findFocusHolder, restoreLostFocus } from './transcript-focus.js';
 import type { TranscriptOrder } from './transcript-heights.js';
 import {
   collectTranscriptKeys,
@@ -111,6 +112,13 @@ function readPassSettings(settings: TranscriptSettings) {
   };
 }
 
+/** Lets go of an anchored message that left, or once the transcript follows its end instead. */
+function releaseAnchor(runtime: TranscriptRuntime, settings: TranscriptSettings) {
+  const anchor = runtime.keeper.anchorKey();
+  if (anchor !== null && (settings.scrollMode !== 'anchor' || !runtime.positions.has(anchor)))
+    runtime.keeper.anchor(null);
+}
+
 /** Focuses the message a focus request waited on, once a commit mounted it. */
 function flushPendingFocus(runtime: TranscriptRuntime, settings: TranscriptSettings) {
   const pending = runtime.pendingFocus;
@@ -163,6 +171,7 @@ function useCommit(
     lastPass.current = { mountedItems: commit.mountedItems, settings: passSettings };
     const change = isNewKeys ? commit.change : noChange;
     recordCommit(runtime, commit);
+    const focused = findFocusHolder(runtime);
     if (change.isReset) {
       resetConversation(runtime);
       settings.announcer.reset();
@@ -173,13 +182,15 @@ function useCommit(
     const previous = runtime.messageKeys;
     refreshMounted(runtime, isNewKeys);
     const arrivals = adoptReplacedKey(runtime, previous, change.arrivals);
-    const anchor = runtime.keeper.anchorKey();
-    if (anchor !== null && (settings.scrollMode !== 'anchor' || !runtime.positions.has(anchor)))
-      runtime.keeper.anchor(null);
+    releaseAnchor(runtime, settings);
     publishView(runtime, settings);
     if (!applyArrivals(runtime, settings, arrivals)) runtime.keeper.settle();
     countUnseen(runtime, arrivals);
     noteOlder(runtime, settings, change.older);
+    restoreLostFocus(runtime, settings, {
+      key: focused,
+      previous: change.isReset ? [] : previous,
+    });
     if (!settings.isInert) applyHighlight(runtime, settings);
     flushPendingFocus(runtime, settings);
     syncWithScroll(runtime, settings);
@@ -201,8 +212,10 @@ function createNavigation(
     tabbables: runtime.tabbables,
     messageKeys: () => runtime.messageKeys,
     focusMessage: (key, align) => focusMessage(runtime, latest.current, { key, align }),
-    onActiveChange(key) {
+    onActiveChange(key, isLeaving) {
       cancelPaging(runtime);
+      // Focus moving about inside the overlay bubbles here too, and keeps the message.
+      runtime.overlayKey = isLeaving ? (runtime.activeKey ?? runtime.overlayKey) : null;
       runtime.activeKey = key;
       publishView(runtime, latest.current);
       if (key !== null) noteSeen(runtime, latest.current, key);

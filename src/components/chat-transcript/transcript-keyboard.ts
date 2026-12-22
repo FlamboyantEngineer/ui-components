@@ -14,8 +14,11 @@ export interface TranscriptNavigation {
   messageKeys(): readonly string[];
   /** Moves focus to a message, mounting it first when needed, and brings it into view. */
   focusMessage(key: string, align: RevealAlignment): void;
-  /** The focused message's key, or `null` once focus leaves the feed. */
-  onActiveChange(key: string | null): void;
+  /**
+   * The focused message's key, or `null` once focus leaves the feed; `isLeaving` when it went on to
+   * another element, such as an overlay the message opened.
+   */
+  onActiveChange(key: string | null, isLeaving?: boolean): void;
   /** Native Page Up or Page Down scrolling began from a message. */
   onPage(source: HTMLElement): void;
   cancelPaging: () => void;
@@ -147,5 +150,5 @@ export function handleTranscriptBlur(event: FocusEvent<HTMLElement>, nav: Transc
   const next = event.relatedTarget;
   if (isNode(next) && event.currentTarget.contains(next)) return;
   nav.tabbables.enter(null);
-  nav.onActiveChange(null);
+  nav.onActiveChange(null, next !== null);
 }

@@ -23,6 +23,8 @@ export interface TranscriptUi {
 
 /** The transcript's latest props and the React setters its runtime calls. */
 export interface TranscriptSettings {
+  /** The transcript's root, which takes focus when no message is left to. */
+  rootRef: RefObject<HTMLElement | null>;
   scrollMode: ChatTranscriptScrollMode;
   /** A reply is in progress, so a sent message that stops it is a steer. */
   isReplying: boolean;
@@ -78,6 +80,8 @@ export interface TranscriptRuntime {
   /** Children mounted at least once, so one of them that never registered is known not to be a message. */
   seen: Set<string>;
   activeKey: string | null;
+  /** The message focus last left for another element, as an overlay it opened. */
+  overlayKey: string | null;
   pendingFocus: RevealTarget | null;
   /** The reader's last sent message, to know it again under another key. */
   sentKey: string | null;
@@ -133,6 +137,7 @@ export function createTranscriptRuntime(): TranscriptRuntime {
     mounted: { keys: [], elements: [] },
     seen: new Set(),
     activeKey: null,
+    overlayKey: null,
     pendingFocus: null,
     sentKey: null,
     unseen: new Set(),
@@ -261,6 +266,7 @@ export function resetConversation(runtime: TranscriptRuntime) {
   runtime.keeper.reset();
   runtime.windowModel.reset();
   runtime.activeKey = null;
+  runtime.overlayKey = null;
   runtime.sentKey = null;
   runtime.unseen.clear();
   runtime.streaming.clear();

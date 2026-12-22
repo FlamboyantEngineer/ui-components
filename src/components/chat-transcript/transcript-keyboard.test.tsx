@@ -1,6 +1,6 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { cloneElement, createRef } from 'react';
+import { cloneElement, createRef, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
@@ -11,6 +11,7 @@ import {
   scrollViewport,
   uninstallTranscriptLayout,
 } from '../../../test/transcript-layout-fixtures.js';
+import { AlertDialog } from '../dialog/dialog.js';
 import { ChatMessage, ChatTranscript } from './chat-transcript.js';
 
 beforeEach(() => {
@@ -322,5 +323,88 @@ describe('ChatTranscript keyboard', () => {
     render(<ChatTranscript>{message}</ChatTranscript>);
     expect(ref.current).toBe(screen.getByRole('article'));
     expect(ref.current).toHaveAttribute('tabindex', '0');
+  });
+});
+
+describe('ChatTranscript focus after a removal', () => {
+  const thread = (ids: readonly string[]) => (
+    <ChatTranscript aria-label="Team">
+      {ids.map((id) => (
+        <ChatMessage
+          key={id}
+          id={id}
+          author={ana}
+          actions={<button type="button">Copy {id}</button>}
+        >
+          {id}
+        </ChatMessage>
+      ))}
+    </ChatTranscript>
+  );
+
+  it('UIC-CHAT-TRANSCRIPT-3.1 moves focus to a neighbour when the focused message is removed', async () => {
+    const user = userEvent.setup();
+    const { container, rerender } = render(thread(['one', 'two', 'three']));
+    act(() => message('two').focus());
+    rerender(thread(['one', 'three']));
+    expect(message('three')).toHaveFocus();
+    await user.click(screen.getByRole('button', { name: 'Copy three' }));
+    rerender(thread(['one']));
+    expect(message('one')).toHaveFocus();
+    rerender(thread([]));
+    expect(container.querySelector('.ui-chat-transcript')).toHaveFocus();
+  });
+
+  it('UIC-CHAT-TRANSCRIPT-3.1 leaves focus the reader took elsewhere where it is', () => {
+    const composed = (ids: readonly string[]) => (
+      <>
+        {thread(ids)}
+        <input aria-label="Composer" />
+      </>
+    );
+    const { rerender } = render(composed(['one', 'two']));
+    act(() => message('two').focus());
+    act(() => screen.getByRole('textbox', { name: 'Composer' }).focus());
+    rerender(composed(['one']));
+    expect(screen.getByRole('textbox', { name: 'Composer' })).toHaveFocus();
+  });
+
+  it('UIC-CHAT-TRANSCRIPT-3.1 moves focus to a neighbour when a dialog opened from the message removes it', async () => {
+    const user = userEvent.setup();
+    function DeleteButton({ onDelete }: { onDelete: () => void }) {
+      const [isOpen, setOpen] = useState(false);
+      return (
+        <>
+          <button type="button" onClick={() => setOpen(true)}>
+            Remove
+          </button>
+          <AlertDialog
+            isOpen={isOpen}
+            onOpenChange={setOpen}
+            title="Remove the message?"
+            primaryAction={{ label: 'Confirm', onPress: onDelete }}
+          />
+        </>
+      );
+    }
+    function Deletable() {
+      const [ids, setIds] = useState(['one', 'two', 'three']);
+      return (
+        <ChatTranscript>
+          {ids.map((id) => (
+            <ChatMessage key={id} id={id} author={ana}>
+              {id}
+              {id === 'two' ? (
+                <DeleteButton onDelete={() => setIds((all) => all.filter((at) => at !== id))} />
+              ) : null}
+            </ChatMessage>
+          ))}
+        </ChatTranscript>
+      );
+    }
+    render(<Deletable />);
+    await user.click(screen.getByRole('button', { name: 'Remove' }));
+    await user.click(await screen.findByRole('button', { name: 'Confirm' }));
+    await waitFor(() => expect(message('three')).toHaveFocus());
   });
 });

@@ -165,7 +165,9 @@ function TranscriptView({
   const { ref, id, className, transcriptOverlay, isLoadingInitial } = props;
   const { scrollMode = 'follow', presentation = 'embedded', virtualized = false } = props;
   const { hasOlder = false, isLoadingOlder = false, isTranscriptInert: isInert = false } = props;
+  const [rootRef, setRoot] = useForwardedRef(ref);
   const model = useTranscript({
+    rootRef,
     items: isLoadingInitial ? [] : items,
     renderAt,
     scrollMode,
@@ -183,7 +185,6 @@ function TranscriptView({
   const isEmpty = model.items.length === 0;
   const { ui, runtime } = model;
   const { viewport } = runtime;
-  const [rootRef, setRoot] = useForwardedRef(ref);
   const holdFocus = useBlockedFocus({ rootRef, contentRef: viewport, isBlocked: isInert });
   const handoverRef = useFocusHandover<HTMLElement>(() => rootRef.current);
   const data = { presentation, empty: isEmpty, virtualized, inert: isInert };
