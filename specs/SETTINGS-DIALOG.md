@@ -13,7 +13,7 @@ Verification: `src/components/settings-dialog/settings-view.test.tsx`, `e2e/sett
 
 ### UIC-SETTINGS-DIALOG-1.2 - Current section
 
-The section whose page shows is `currentKey` (controlled) or `defaultCurrentKey` (uncontrolled), reported through `onCurrentKeyChange`; without either the first section with a page is current. A section has a page when it has `settings` or `renderPage`. Activating a tree row makes its section current; a section without a page stands for its first descendant with a page, which becomes current instead. The current row carries the tree's current mark (`aria-current`), and every branch above it is expanded. Branches start expanded and the reader may collapse them.
+The section whose page shows is `currentKey` (controlled) or `defaultCurrentKey` (uncontrolled), reported through `onCurrentKeyChange`; without either the first section with a page is current. A section has a page when it has `settings` or `renderPage`. Activating a tree row makes its section current; a section without a page stands for its first descendant with a page, which becomes current instead. The current row carries the tree's current mark (`aria-current`), and every branch above it is expanded. Branches start expanded and the reader may collapse them. Each page is its own: opening another section, or starting or ending a search, shows it from its top, and page components that two sections share keep nothing of the page before.
 
 Implementation: `src/components/settings-dialog/settings-view.tsx`, `src/components/settings-dialog/settings-tree.ts`
 Verification: `src/components/settings-dialog/settings-view.test.tsx`, `e2e/settings-dialog.spec.ts`

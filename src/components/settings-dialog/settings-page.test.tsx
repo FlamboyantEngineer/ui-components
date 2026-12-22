@@ -3,12 +3,14 @@ import { type UserEvent, userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
-import { testSections, testValues } from '../../../test/settings-fixtures.js';
+import { testSections, type TestValues, testValues } from '../../../test/settings-fixtures.js';
 import { type SettingRenderProps, type SettingsSection, SettingsView } from './settings-view.js';
 
 function rowOf(setting: string) {
   return htmlElement(document.querySelector(`.ui-property-row[data-setting="${setting}"]`));
 }
+
+const press = (user: UserEvent, name: string) => user.click(screen.getByRole('button', { name }));
 
 describe('SettingsPage', () => {
   it('UIC-SETTINGS-DIALOG-1.3 heads the page and lays its settings out as rows and groups', () => {
@@ -47,6 +49,20 @@ describe('SettingsPage', () => {
     expect(testValues.wifi).toBe(true);
     const label = htmlElement(rowOf('wifi').querySelector('label'));
     expect(label).toHaveAttribute('for', wireless.id);
+  });
+
+  it('UIC-SETTINGS-DIALOG-1.2 starts each page fresh when sections share a page component', async () => {
+    const user = userEvent.setup();
+    const sections: SettingsSection<TestValues>[] = ['Alpha', 'Beta'].map((label) => ({
+      id: label,
+      label,
+      renderPage: () => <input aria-label="Token" />,
+    }));
+    render(<SettingsView sections={sections} values={testValues} />);
+    await user.type(screen.getByRole('textbox', { name: 'Token' }), 'alpha token');
+    await user.click(screen.getByRole('row', { name: 'Beta' }));
+    expect(screen.getByRole('heading', { name: 'Beta' })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Token' })).toHaveValue('');
   });
 
   describe('several writes', () => {
@@ -107,9 +123,6 @@ describe('SettingsPage', () => {
         />
       );
     }
-
-    const press = (user: UserEvent, name: string) =>
-      user.click(screen.getByRole('button', { name }));
 
     it('UIC-SETTINGS-DIALOG-3.1 keeps every value a control writes in one event', async () => {
       const user = userEvent.setup();

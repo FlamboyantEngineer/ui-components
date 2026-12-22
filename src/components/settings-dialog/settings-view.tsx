@@ -8,6 +8,7 @@ import type { BaseProps, Key, RefProps } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, viewStrings } from '../../core/strings/index.js';
 import { getOwnerWindow } from '../../utils/owner-window.js';
+import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { Button } from '../button/button.js';
 import { SearchField } from '../search-field/search-field.js';
@@ -189,8 +190,11 @@ function SettingsPageArea<V extends object>({
   onClear,
   onBack,
 }: SettingsPageAreaProps<V>) {
+  // The page column scrolls, so each page (and the results) gets a column of its own: it starts at
+  // its top, and a page component two sections share keeps no state from one to the other.
+  const pageKey = query === undefined && page ? toKeyIdentity(page.id) : 'results';
   return (
-    <div {...hooks.slot('page')}>
+    <div key={pageKey} {...hooks.slot('page')}>
       {query !== undefined ? (
         <SettingsResults
           query={query}
