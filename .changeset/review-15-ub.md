@@ -15,3 +15,5 @@ A `Tree` or `ListView` row or a `CardGrid` item drops an address that would run 
 `TransferList`, `TagGroup`, `FilterBar`, `ConditionBuilder` and `FileUpload` are disabled inside a disabled `Fieldset`, `Form` or `PropertyPanel`, by keyboard and mouse. `FilterBar` and `ConditionBuilder` publish `data-disabled` then.
 
 Dragging across the text of a field inside a `Table`, `Tree` or `ListView` row or a `Board` card that reorders selects the text, and dragging a column resizer resizes the column, instead of moving the row.
+
+A `Tree` with `refreshOnExpand` no longer loads branches again because a filter opened, hid or closed them.

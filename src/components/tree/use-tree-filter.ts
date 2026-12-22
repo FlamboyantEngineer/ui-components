@@ -30,6 +30,11 @@ interface TreeFilter<T> {
   items: readonly T[];
   getChildren: (item: T) => readonly T[] | undefined;
   expansion: TreeExpansion;
+  /**
+   * The rows the reader expanded, filter or none, without those only the filter opened: a filter
+   * that opens a branch, or hides one, is no reason to refresh it.
+   */
+  readerKeys: ReadonlySet<Key>;
 }
 
 interface FilterContext<T> {
@@ -79,7 +84,7 @@ function emptyChoices(text: string): ExpansionChoices {
   return { text, expanded: new Set(), collapsed: new Set() };
 }
 
-/** The revealed ancestry with the reader's own expansions added and collapses taken out. */
+/** Expanded keys with the reader's expansions under the query added and collapses taken out. */
 function applyChoices(revealed: ReadonlySet<Key>, choices: ExpansionChoices | null): Set<Key> {
   if (!choices) return new Set(revealed);
   const keys = new Set([...revealed, ...choices.expanded]);
@@ -141,14 +146,20 @@ export function useTreeFilter<T extends TreeItemData>(
   const [choices, setChoices] = useState<ExpansionChoices | null>(null);
   // Changing or clearing a query ends its session, even without a new expansion choice.
   if (choices && (!result || choices.text !== filterText)) setChoices(null);
-  if (!result) return { items, getChildren, expansion };
-  const session = choices?.text === filterText ? choices : null;
+  const session = result && choices?.text === filterText ? choices : null;
+  const ownKeys = expansion.expandedKeys;
+  const readerKeys = useMemo(
+    () => (session ? applyChoices(ownKeys, session) : ownKeys),
+    [ownKeys, session],
+  );
+  if (!result) return { items, getChildren, expansion, readerKeys };
   const expandedKeys = applyChoices(result.revealed, session);
   const setExpandedKeys = (keys: Set<Key>) =>
     setChoices(recordChoices(session ?? emptyChoices(filterText), expandedKeys, keys));
   return {
     items: result.kept,
     getChildren: result.getShownChildren,
+    readerKeys,
     expansion: {
       expandedKeys,
       setExpandedKeys,

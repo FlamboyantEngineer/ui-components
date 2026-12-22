@@ -277,7 +277,7 @@ export function useTreeModel<T extends TreeItemData>(props: TreeProps<T>) {
     expansion: useTreeExpansion(expansionOptions),
   });
   const { expansion } = filtered;
-  useRefreshOnExpand(expansion.expandedKeys, props.refreshOnExpand ? loads : null, branchState);
+  useRefreshOnExpand(filtered.readerKeys, props.refreshOnExpand ? loads : null, branchState);
   const { items, getChildren } = useServerRows(filtered, expansion.expandedKeys, serverRowCount);
   // A sectioned tree does not reorder (UIC-TREE-8.1).
   const reorder = features.getSection ? undefined : state.reorder;

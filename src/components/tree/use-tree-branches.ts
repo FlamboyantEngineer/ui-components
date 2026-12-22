@@ -43,7 +43,7 @@ export function useOwnerLoads<T extends TreeItemData>({
   return { loads: onLoadChildren ? loads : null, itemCount: index?.size, branchState };
 }
 
-/** Observe committed expansion, including controlled expansion. First loads stay with the sentinel. */
+/** Observe the reader's committed expansion, including controlled expansion, not a filter's. First loads stay with the sentinel. */
 export function useRefreshOnExpand(
   expandedKeys: ReadonlySet<Key>,
   loads: TreeLoads | null,
