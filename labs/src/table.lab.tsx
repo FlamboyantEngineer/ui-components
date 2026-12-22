@@ -12,6 +12,7 @@ import type { Key, Selection, SortDescriptor } from '../../src/core/props.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
 import { GroupKeyTable, ObjectKeyTable, TypedTable } from './collection-identity-cases.js';
 import { LabOutput } from './lab-output.js';
+import { LongPanelTable } from './long-collection-cases.js';
 import {
   CallerFilter,
   CellWrapping,
@@ -656,6 +657,12 @@ mountLab(
       description="300 rows and no virtualized prop: above 100 rows the table draws only the rows near the view and follows the page's scroll. Pin the Name column and every row is drawn again, since a virtualized table pins nothing."
     >
       <AutomaticVirtualizing />
+    </LabSection>
+    <LabSection
+      title="A long collection in a panel"
+      description="No virtualized prop. Scroll down, then bring more rows, make the panel narrower, or hide and show it: the row at the top of the view stays there."
+    >
+      <LongPanelTable />
     </LabSection>
   </>,
 );

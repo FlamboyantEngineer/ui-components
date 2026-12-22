@@ -8,14 +8,14 @@ import {
   Virtualizer,
 } from '../../primitives/index.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
+import { keepMeasuredSizes } from '../../utils/measured-layout.js';
 import { memoizeCollection } from '../../utils/memoize-collection.js';
 import { PrimaryActionKeysContext } from '../../utils/primary-action-keys.js';
-import { useCarriedFocus } from '../../utils/use-carried-focus.js';
-import { useCarriedScroll } from '../../utils/use-carried-scroll.js';
 import { useCollectionDragAndDrop } from '../../utils/use-collection-drag-and-drop.js';
 import type { RevealLayout } from '../../utils/use-collection-handle.js';
 import { useKeptCollectionAttributes } from '../../utils/use-kept-collection-attributes.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
+import { useRemountedCollection } from '../../utils/use-remounted-collection.js';
 import { armHandleDrag } from '../drag-handle/drag-handle.js';
 import { TextMatchProvider } from '../text-match/text-match.js';
 import { createTreeAriaKeys } from './tree-aria-keys.js';
@@ -51,18 +51,14 @@ const toLayoutOptions = (rowHeight: number, { measuredRows }: { measuredRows: bo
     : { rowHeight, headingHeight: rowHeight };
 
 /** The layout a virtualized tree draws with, handed to the tree's handle, which places rows by it. */
-function useRevealLayout(layoutRef: Ref<RevealLayout>) {
-  const [layout] = useState(() => new ListLayout());
-  useImperativeHandle(layoutRef, () => layout, [layout]);
-  return layout;
-}
-
-/** Carries the focused row and the scroll offset over the tree mounting afresh for another `mode`. */
-function useCarriedTree(mode: string) {
-  return useMergedRefs(
-    useCarriedFocus<HTMLDivElement>(mode),
-    useCarriedScroll<HTMLDivElement>(mode),
+function useRevealLayout(layoutRef: Ref<RevealLayout | null>, isVirtualized: boolean) {
+  const [layout] = useState(() => keepMeasuredSizes(new ListLayout()));
+  useImperativeHandle<RevealLayout | null, RevealLayout | null>(
+    layoutRef,
+    () => (isVirtualized ? layout : null),
+    [layout, isVirtualized],
   );
+  return layout;
 }
 
 /** Marks the filter's terms in the rows, accents ignored as the filter ignores them. */
@@ -97,7 +93,7 @@ function TreeElement<T extends TreeItemData>(props: TreeProps<T>) {
     ...model
   } = useTreeModel(props);
   const children = useTreeChildren(shown, model.renderItem, model.dependencies);
-  const layout = useRevealLayout(root.layoutRef);
+  const layout = useRevealLayout(root.layoutRef, root.rowHeight !== null);
   const { isLoading, emptyState, disabledKeys } = state;
   const ariaKeys = createTreeAriaKeys({
     selection: selection.props,
@@ -109,10 +105,14 @@ function TreeElement<T extends TreeItemData>(props: TreeProps<T>) {
   const drag = useCollectionDragAndDrop(dragAndDrop, reordering !== null);
   const { dragAndDropHooks } = useDragAndDrop<T>(drag.options);
   // Turning virtualization on or off, or reordering on for the first time, mounts React Aria's
-  // tree afresh.
-  const carried = useCarriedTree(`${root.rowHeight === null} ${drag.hasHooks}`);
+  // tree afresh; the focused row and the reader's place carry over (UIC-TREE-4.5).
+  const { attachRef } = useRemountedCollection<HTMLDivElement>({
+    mode: `${root.rowHeight === null} ${drag.hasHooks}`,
+    measuresRows: root.data.measuredRows,
+    layoutRef: root.layoutRef,
+  });
   const described = useKeptCollectionAttributes<HTMLDivElement>(aria);
-  const ref = useMergedRefs(carried, described, root.ref);
+  const ref = useMergedRefs(attachRef, described, root.ref);
   const tree = (
     <AriaTree
       key={String(drag.hasHooks)}

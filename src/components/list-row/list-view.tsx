@@ -10,6 +10,7 @@ import {
   type ReactNode,
   use,
   useMemo,
+  useRef,
 } from 'react';
 import type { AriaLabellingProps, CollectionSelectionProps } from '../../core/events.js';
 import { createHooks } from '../../core/hooks.js';
@@ -39,14 +40,13 @@ import { keyCollectionChildren } from '../../utils/key-collection-children.js';
 import { memoizeCollection } from '../../utils/memoize-collection.js';
 import { renderTextKeyRow } from '../../utils/text-control-keys.js';
 import { toCollectionItemKey } from '../../utils/to-collection-key.js';
-import { useCarriedFocus } from '../../utils/use-carried-focus.js';
-import { useCarriedScroll } from '../../utils/use-carried-scroll.js';
 import { useCollectionDragAndDrop } from '../../utils/use-collection-drag-and-drop.js';
+import type { RevealLayout } from '../../utils/use-collection-handle.js';
 import { useEmptyStateRender } from '../../utils/use-empty-state-render.js';
-import { useFocusKeptInView } from '../../utils/use-focus-kept-in-view.js';
 import { useHeldSelection } from '../../utils/use-held-selection.js';
 import { useKeptCollectionAttributes } from '../../utils/use-kept-collection-attributes.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
+import { useRemountedCollection } from '../../utils/use-remounted-collection.js';
 import {
   type CollectionDropTarget,
   useReorderDragAndDrop,
@@ -237,15 +237,16 @@ function ListViewElement<T extends object>({
   });
   const measuredRows = virtualized && virtualizedProp === undefined && rowHeight === undefined;
   // Turning virtualization on or off, or reordering on for the first time, mounts the list afresh;
-  // the focused row and the scroll offset carry over.
+  // the focused row and the reader's place carry over (UIC-LIST-ROW-3.6).
   const mode = `${String(virtualized)} ${String(drag.hasHooks)}`;
-  const scrollRef = useCarriedScroll<HTMLDivElement>(mode);
-  const carriedRef = useMergedRefs(useCarriedFocus<HTMLDivElement>(mode), scrollRef);
-  // Rows measured shorter or taller than their estimate move the focused row after the scroll that
-  // revealed it, so it is revealed again (UIC-LIST-ROW-3.6).
-  useFocusKeptInView(scrollRef, measuredRows, mode);
+  const layoutRef = useRef<RevealLayout>(null);
+  const { attachRef } = useRemountedCollection<HTMLDivElement>({
+    mode,
+    measuresRows: measuredRows,
+    layoutRef,
+  });
   const keptRef = useKeptCollectionAttributes<HTMLDivElement>(rest);
-  const listRef = useMergedRefs(carriedRef, keptRef, ref);
+  const listRef = useMergedRefs(attachRef, keptRef, ref);
   // While any loading state is set, the loader stands in for the empty state (UIC-COLLECTIONS-1.2).
   const renderEmpty = useEmptyStateRender(loadingState === undefined ? emptyState : undefined);
   const list = (
@@ -279,7 +280,7 @@ function ListViewElement<T extends object>({
   return (
     <ReorderingContext value={reorder ? (reorder.dragTrigger ?? 'item') : null}>
       {virtualized ? (
-        <ListVirtualizer rowHeight={rowHeight} measuresRows={measuredRows}>
+        <ListVirtualizer layoutRef={layoutRef} rowHeight={rowHeight} measuresRows={measuredRows}>
           {list}
         </ListVirtualizer>
       ) : (
