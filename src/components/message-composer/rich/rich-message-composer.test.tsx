@@ -564,3 +564,21 @@ it('UIC-MESSAGE-COMPOSER-1.2 UIC-MESSAGE-COMPOSER-4.8 preserves rich text withou
   expect(box()).toHaveTextContent('Draft');
   expect(onChange).not.toHaveBeenCalledWith({ text: '', tokens: [] });
 });
+
+it('UIC-MESSAGE-COMPOSER-4.7 copies a line per paragraph and whole code blocks in their fences', async () => {
+  const { user } = renderComposer({
+    defaultValue: {
+      text: 'line one\nline two\n```ts\nconst a = 1;\nconst b = 2;\n```\nend',
+      tokens: [],
+    },
+  });
+  const content = box();
+  await user.click(content);
+  await user.keyboard('{Control>}a{/Control}');
+  const copied = await user.copy();
+  const text = 'line one\nline two\n```ts\nconst a = 1;\nconst b = 2;\n```\nend';
+  expect(copied?.getData('text/plain')).toBe(text);
+  await user.keyboard('{Delete}');
+  await user.paste(text);
+  expect(Array.from(content.children, (block) => block.textContent)).toEqual(text.split('\n'));
+});

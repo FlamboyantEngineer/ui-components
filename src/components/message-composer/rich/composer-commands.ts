@@ -17,13 +17,14 @@ import { Fragment, type Node, type Schema, Slice } from 'prosemirror-model';
 import {
   type Command,
   EditorState,
-  type Plugin,
+  Plugin,
   Selection,
   TextSelection,
   type Transaction,
 } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
 import { historyKeys } from '../../rich-text-editor/history-keys.js';
+import { serializeComposerSlice } from './composer-markdown.js';
 import { type PillAttributes, readPillAttributes, toPillText } from './composer-schema.js';
 
 /** Whether the caret or selection is in a code block. */
@@ -170,6 +171,21 @@ const unwrapEmptyCodeBlock: Command = (state, dispatch) => {
 /** A line break: a new line in a code block, otherwise a new paragraph. */
 const breakLine = chainCommands(newlineInCode, splitBlock);
 
+/** Copies text as a paste reads it back, so lines and code blocks survive the way through. */
+function createCopyPlugin(): Plugin {
+  return new Plugin({
+    props: {
+      clipboardTextSerializer: (slice, view) => {
+        const { $from, $to } = view.state.selection;
+        return serializeComposerSlice(slice, {
+          startsBlock: $from.parentOffset === 0,
+          endsBlock: $to.parentOffset === $to.parent.content.size,
+        });
+      },
+    },
+  });
+}
+
 /** The editing plugins: node identities, undo history, the code fence rule and the keys. */
 export function createComposerPlugins(
   schema: Schema,
@@ -188,6 +204,7 @@ export function createComposerPlugins(
   return [
     reactKeys(),
     history(),
+    createCopyPlugin(),
     inputRules({ rules }),
     keymap({
       ...historyKeys,

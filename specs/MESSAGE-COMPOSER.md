@@ -199,12 +199,12 @@ The composer shall have no toolbar and no formatting: the text is Markdown as ty
 Implementation: `src/components/message-composer/rich/composer-commands.ts`, `src/components/rich-text-editor/history-keys.ts`
 Verification: `src/components/message-composer/rich/rich-message-composer.test.tsx`
 
-### UIC-MESSAGE-COMPOSER-4.7 - Paste
+### UIC-MESSAGE-COMPOSER-4.7 - Copy and paste
 
-Pasted text shall go in as the clipboard's plain text, keeping every space, tab and line: in a code block as one run, elsewhere a line per paragraph. Pasted HTML becomes that plain text, without its formatting. Pasted files go to `onAttach` (UIC-MESSAGE-COMPOSER-3.2), unless they come with copied text, which pastes as text.
+Pasted text shall go in as the clipboard's plain text, keeping every space, tab and line: in a code block as one run, elsewhere a line per paragraph. Pasted HTML becomes that plain text, without its formatting. Pasted files go to `onAttach` (UIC-MESSAGE-COMPOSER-3.2), unless they come with copied text, which pastes as text. Copied and cut text is what a paste reads back: a line per paragraph, pills as their text and whole code blocks between their fences; text copied from within one block, or from part of a code block, goes without fences.
 
-Implementation: `src/components/message-composer/rich/composer-commands.ts`, `src/components/message-composer/rich/rich-editor.tsx`
-Verification: `src/components/message-composer/rich/rich-message-composer.test.tsx`, `e2e/message-composer.spec.ts`
+Implementation: `src/components/message-composer/rich/composer-commands.ts`, `src/components/message-composer/rich/composer-markdown.ts`, `src/components/message-composer/rich/rich-editor.tsx`
+Verification: `src/components/message-composer/rich/rich-message-composer.test.tsx`, `src/components/message-composer/rich/composer-markdown.test.ts`, `e2e/message-composer.spec.ts`
 
 ### UIC-MESSAGE-COMPOSER-4.8 - Sending
 
