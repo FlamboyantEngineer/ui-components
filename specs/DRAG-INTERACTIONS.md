@@ -6,7 +6,7 @@ Internal helpers share pointer ownership, capture cleanup, native drag arming, i
 
 ### UIC-DRAG-INTERACTIONS-1.1 - Starting
 
-`usePointerDrag` shall start from a primary pointer only when enabled and its start callback returns gesture data. The primary button starts a gesture by default. A surface can select the middle mouse button with `mouseButton: 1` while keeping the primary touch and pen contacts. A refused press shall produce no move or end callbacks.
+`usePointerDrag` shall start from a primary pointer only when enabled and its start callback returns gesture data. The primary button starts a gesture by default. A surface can select the middle mouse button with `mouseButton: 1` while keeping the primary touch and pen contacts. A refused press shall produce no move or end callbacks. A press outside the element's own DOM, in a dialog, popover or menu that its content rendered through a portal, shall start nothing and reach that overlay untouched.
 
 Implementation: `src/utils/use-pointer-drag.ts`
 Verification: `src/utils/use-pointer-drag.test.tsx`, `src/utils/use-canvas-viewport.test.tsx`

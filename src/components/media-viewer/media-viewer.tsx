@@ -6,8 +6,10 @@ import type { OpenStateProps } from '../../core/events.js';
 import { mergeClassNames } from '../../core/hooks.js';
 import type { BaseProps, Key, RefProps } from '../../core/props.js';
 import { useLocale } from '../../primitives/index.js';
+import { containsComposed } from '../../utils/composed-focus.js';
+import { fileNameText } from '../../utils/file-name-text.js';
 import { containsFocus, isFocused } from '../../utils/focus-target.js';
-import { isElement, isNode } from '../../utils/is-element.js';
+import { isElement, isNode, nodeOf } from '../../utils/is-element.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { useRetainedKey } from '../../utils/use-retained-key.js';
 import { Dialog } from '../dialog/dialog.js';
@@ -98,6 +100,8 @@ function useMediaKeys(
 ) {
   const { direction } = useLocale();
   return (event: KeyboardEvent) => {
+    // React also hands over the keys of a dialog or popover opened from the shown file.
+    if (!containsComposed(event.currentTarget, nodeOf(event.target))) return;
     if (isInPreviewDocument(viewportRef.current, event.target)) return;
     const panning = isPanning(viewportRef.current, event.target);
     const command = resolveMediaKey(event.nativeEvent, direction, panning);
@@ -155,7 +159,7 @@ function MediaViewerDialog({
       {...modal}
       ref={setDialog}
       className={mergeClassNames(hooks.className, modal.className)}
-      title={item.name}
+      title={<bdi>{fileNameText(item.name)}</bdi>}
       description={item.caption}
       size="full"
       bodyLayout="column"

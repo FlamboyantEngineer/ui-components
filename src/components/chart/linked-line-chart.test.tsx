@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { LinkedLineChart } from './linked-line-chart.js';
 import type {
@@ -374,4 +375,68 @@ it('UIC-CHART-15.2 supplies original data and live positions for host measuremen
   expect(
     within(table.getByRole('row', { name: /^Acquisition count/ })).getByRole('cell', { name: '0' }),
   ).toBeVisible();
+});
+
+it('UIC-CHART-15.2 writes coordinates and differences without rounding noise, in the locale', () => {
+  render(
+    <UiProvider locale="de-DE">
+      <LinkedLineChart
+        label="Signals"
+        channels={[
+          {
+            id: 'v',
+            label: 'Voltage',
+            unit: 'V',
+            samples: [
+              { x: 0, y: 0.1 },
+              { x: 0.1, y: 0.1 },
+              { x: 0.4, y: 0.3 },
+              { x: 1, y: 0.7 },
+            ],
+          },
+        ]}
+        cursors={[
+          { id: 'A', value: 0.1 },
+          { id: 'B', value: 0.4 },
+        ]}
+        onCursorsChange={vi.fn()}
+      />
+    </UiProvider>,
+  );
+  expect(screen.getByText('|Δx| = 0,3')).toBeVisible();
+  const lane = screen.getByRole('region', { name: 'Voltage' });
+  expect(within(lane).getAllByText('0,6')).not.toHaveLength(0);
+  expect(within(lane).getByRole('slider', { name: 'B' })).toHaveAttribute(
+    'aria-valuetext',
+    expect.stringContaining('0,4'),
+  );
+  const readings = screen.getByRole('table', { name: /readings/i });
+  expect(readings).toHaveTextContent('0,2');
+  expect(readings).not.toHaveTextContent(/0000|\d\.\d/);
+});
+
+it('UIC-CHART-15.3 edits a position in source units where the axis shows others', async () => {
+  const user = userEvent.setup();
+  const change = vi.fn();
+  render(
+    <LinkedLineChart
+      label="Signals"
+      channels={[
+        {
+          id: 'v',
+          label: 'Voltage',
+          samples: Array.from({ length: 501 }, (_, index) => ({ x: index * 10, y: index })),
+        },
+      ]}
+      defaultCursors={[{ id: 'A', value: 1230 }]}
+      onCursorsChange={change}
+      formatX={(x) => (x / 1000).toFixed(2)}
+    />,
+  );
+  await user.click(screen.getByRole('button', { name: /^Edit Cursor A/ }));
+  const input = screen.getByRole('textbox', { name: /Cursor A/ });
+  expect(input).toHaveValue('1230');
+  await user.clear(input);
+  await user.type(input, '1240{Enter}');
+  expect(change).toHaveBeenLastCalledWith([{ id: 'A', value: 1240 }]);
 });

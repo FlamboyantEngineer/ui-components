@@ -1,11 +1,11 @@
-// Clock ticks of a time scale: whole local hours and minutes across a domain shorter than days
+// Clock ticks of a time scale: whole local hours, minutes and seconds across a domain shorter than days
 // (specs/SCALES.md, UIC-SCALES-2.3 and 2.4).
 
 import { fromDate } from '../primitives/index.js';
 
 /** A sub-day tick step: a unit and how many of it. */
 interface ClockPlan {
-  unit: 'hour' | 'minute';
+  unit: 'hour' | 'minute' | 'second';
   step: number;
 }
 
@@ -14,11 +14,12 @@ type TimeSpan = readonly [low: number, high: number];
 
 /** The sub-day steps a domain shorter than a few days may tick at, smallest first. */
 const clockPlans: readonly ClockPlan[] = [
+  ...[1, 5, 15, 30].map((step) => ({ unit: 'second' as const, step })),
   ...[1, 5, 15, 30].map((step) => ({ unit: 'minute' as const, step })),
   ...[1, 2, 3, 6, 12].map((step) => ({ unit: 'hour' as const, step })),
 ];
 
-const clockUnitMs = { minute: 60_000, hour: 3_600_000 } as const;
+const clockUnitMs = { second: 1000, minute: 60_000, hour: 3_600_000 } as const;
 
 /** A portion of the domain whose local clock has one UTC offset, endpoints inclusive. */
 interface ClockSpan {
@@ -69,7 +70,7 @@ function clockTicks(spans: readonly ClockSpan[], plan: ClockPlan, budget: number
 }
 
 /** Clock ticks; `thinned` when no clock step fitted and every few of the coarsest were kept. */
-interface ClockTicks {
+export interface ClockTicks {
   unit: ClockPlan['unit'];
   instants: number[];
   thinned?: true;
@@ -89,7 +90,7 @@ export function findClockTicks(
   }: { unit?: string | undefined; most: number; hasClock: boolean; countDays: () => number },
   timeZone: string,
 ): ClockTicks | undefined {
-  if (unit === 'hour' || unit === 'minute')
+  if (unit === 'hour' || unit === 'minute' || unit === 'second')
     return clockTicks(clockSpans(span, timeZone), { unit, step: 1 }, Infinity);
   if (unit || !hasClock || countDays() >= 3) return undefined;
   const spans = clockSpans(span, timeZone);
@@ -101,7 +102,8 @@ export function findClockTicks(
     coarsest = ticks;
   }
   // No step puts between one and `count` ticks inside the domain: thin the coarsest that has some.
-  if (!coarsest) return undefined;
+  // A domain inside one second holds no whole one: it ticks at its start.
+  if (!coarsest) return { unit: 'second', instants: [span[0]] };
   const every = Math.ceil(coarsest.instants.length / most);
   return {
     unit: coarsest.unit,

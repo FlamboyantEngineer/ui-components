@@ -28,6 +28,8 @@ interface PdfViewerPageProps<
   /** Device pixels per CSS pixel in the page's window. */
   pixelRatio: number;
   isNear: boolean;
+  /** A page further away that keeps its text, links and overlay for the focus or the selection. */
+  isKept: boolean;
   ranges: readonly PdfMatchRange[];
   /** Changes to bring the current match into view; only the page that holds it is given one. */
   revealKey: number;
@@ -108,6 +110,7 @@ function PdfViewerPageContent<V extends PdfViewport, C extends PdfTextContent>({
   scale,
   pixelRatio,
   isNear,
+  isKept,
   ranges,
   revealKey,
   registerPage,
@@ -132,6 +135,7 @@ function PdfViewerPageContent<V extends PdfViewport, C extends PdfTextContent>({
     pageIndex,
     scale,
     isNear,
+    isKept,
     canvas,
     pixels,
     layerRef,
@@ -140,7 +144,7 @@ function PdfViewerPageContent<V extends PdfViewport, C extends PdfTextContent>({
     onPageError,
   });
   useMatchHighlights({ textLayer, ranges, revealKey, revealElement });
-  const viewport = isNear ? loaded.getViewport(pageIndex, scale) : undefined;
+  const viewport = isNear || isKept ? loaded.getViewport(pageIndex, scale) : undefined;
   return (
     <div
       {...hooks.slot('page')}

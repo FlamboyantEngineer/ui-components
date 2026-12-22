@@ -1,10 +1,11 @@
 'use client';
 
-import { type MouseEvent, useId, useMemo, useRef, useState } from 'react';
+import { type CSSProperties, type MouseEvent, useId, useMemo, useRef, useState } from 'react';
 import { measuredProperty } from '../../core/hooks.js';
 import { useText } from '../../core/provider.js';
 import { contentStrings, diagramStrings } from '../../core/strings/index.js';
 import { Button } from '../../primitives/index.js';
+import { containedWidth } from '../../utils/contained-width.js';
 import { isElement } from '../../utils/is-element.js';
 import { mergeRefs } from '../../utils/merge-props.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
@@ -170,6 +171,9 @@ function toBackgroundContextMenu(
   };
 }
 
+const viewportStyle: CSSProperties = { position: 'relative', maxWidth: '100%' };
+const drawnViewportStyle: CSSProperties = { ...viewportStyle, ...containedWidth };
+
 /** Whether every state and transition the host selected is still shown, and so selectable. */
 function useSelectionReconciliation(props: StateMachineSequenceProps, layout: SequenceLayout) {
   const selectedState = props.states.find((state) => state.id === props.selectedKey);
@@ -240,7 +244,7 @@ export function StateMachineSequence({
         {...hooks.slot('viewport')}
         ref={setViewport}
         onContextMenu={onBackgroundContextMenu}
-        style={{ position: 'relative', maxWidth: '100%' }}
+        style={isEmpty ? viewportStyle : drawnViewportStyle}
       >
         {isEmpty ? (
           <StateMachineSequenceEmpty props={props} />

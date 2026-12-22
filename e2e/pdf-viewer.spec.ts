@@ -184,6 +184,25 @@ test.describe('PDF Viewer lab', () => {
     );
   });
 
+  test('UIC-PDF-VIEWER-2.1 keeps the whole selection while the reader scrolls past its pages', async ({
+    page,
+    lab,
+  }) => {
+    const reader = await openReader(page, lab);
+    const pages = reader.locator('.ui-pdf-viewer__page');
+    const line = pages.first().locator('[role="presentation"]', { hasText: 'Orchards across' });
+    await selectRun(page, line);
+    const scroller = reader.locator('.ui-pdf-viewer__scroller');
+    await scroller.evaluate((element) => element.scrollTo(0, element.scrollHeight));
+    const canvas = pages.first().locator('.ui-pdf-viewer__canvas');
+    await expect(canvas).toHaveJSProperty('width', 0);
+    expect(await page.evaluate(() => String(window.getSelection()))).toBe(
+      'Orchards across the valley had a strong year.',
+    );
+    await page.evaluate(() => window.getSelection()?.removeAllRanges());
+    await expect(line).toHaveCount(0);
+  });
+
   test('UIC-PDF-VIEWER-3.1 UIC-PDF-VIEWER-3.2 UIC-PDF-VIEWER-3.3 zooms, fits and keeps the reading position', async ({
     page,
     lab,

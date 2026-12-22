@@ -150,6 +150,46 @@ describe('useNearPages', () => {
     expect(result.current.nearPages).toEqual(new Set());
   });
 
+  it('UIC-PDF-VIEWER-2.1 keeps the pages that hold the selection or the focus once they leave the view', () => {
+    const { Observer, instances } = createObserver();
+    const scroller = createScroller(Observer);
+    const owner = scroller.ownerDocument;
+    const pages = ['One', 'Two', 'Three'].map((text) => {
+      const page = owner.createElement('div');
+      page.append(text, owner.createElement('input'));
+      scroller.append(page);
+      return page;
+    });
+    const [first, second, third] = [0, 1, 2].map((index) => requireDefined(pages[index]));
+    const scrollerRef = { current: scroller };
+    const { result } = renderHook(() => useNearPages(scrollerRef));
+    const report = (page: HTMLElement | undefined, isNear: boolean) =>
+      act(() => instances[0]?.report(requireDefined(page), isNear));
+    act(() => pages.forEach((page, index) => result.current.registerPage(index, page)));
+    for (const page of pages) report(page, true);
+
+    const selection = requireDefined(owner.getSelection());
+    selection.setBaseAndExtent(requireDefined(first?.firstChild), 0, requireDefined(third), 0);
+    report(first, false);
+    report(second, false);
+    // The page between the ends is part of what Copy reads.
+    expect(result.current.nearPages).toEqual(new Set([2]));
+    expect(result.current.keptPages).toEqual(new Set([0, 1]));
+
+    act(() => {
+      selection.removeAllRanges();
+      owner.dispatchEvent(new Event('selectionchange'));
+    });
+    expect(result.current.keptPages).toEqual(new Set());
+
+    report(first, true);
+    act(() => first?.querySelector('input')?.focus());
+    report(first, false);
+    expect(result.current.keptPages).toEqual(new Set([0]));
+    act(() => third?.querySelector('input')?.focus());
+    expect(result.current.keptPages).toEqual(new Set());
+  });
+
   it('UIC-PDF-VIEWER-2.1 ignores disconnected observers and renders every page without owner support', () => {
     const { Observer, instances } = createObserver();
     vi.stubGlobal('IntersectionObserver', Observer);

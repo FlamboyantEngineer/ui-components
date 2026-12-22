@@ -3,6 +3,7 @@
 import type { FocusEventHandler, ReactNode, RefObject } from 'react';
 import type { Key } from '../../core/props.js';
 import { ResizableTableContainer } from '../../primitives/index.js';
+import { containedWidth } from '../../utils/contained-width.js';
 import type { RevealLayout } from '../../utils/use-collection-handle.js';
 import { useRemountedCollection } from '../../utils/use-remounted-collection.js';
 import { tableHooks as hooks } from './table-hooks.js';
@@ -64,6 +65,7 @@ export function TableScroll(props: TableScrollProps) {
       className={hooks.slotClass('scroll')}
       // React Aria forwards no focus handler of the capture phase to the container's element.
       render={(domProps) => <div {...domProps} onFocusCapture={props.onFocusCapture} />}
+      style={containedWidth}
       onResize={widths.onResize}
       onResizeEnd={widths.onResizeEnd}
     >

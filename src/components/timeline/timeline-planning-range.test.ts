@@ -6,7 +6,9 @@ import {
   resolveDragChange,
   resolveItemSpan,
   resolveKeyboardChange,
+  resolveScaleCells,
   resolveTimelineRange,
+  timelineScales,
 } from './timeline-geometry.js';
 
 const item = (start: string, end = start) => ({ id: 'a', rowId: 'r', label: 'Plan', start, end });
@@ -33,16 +35,39 @@ describe('timeline planning range', () => {
     for (const scale of ['day', 'week', 'month', 'quarter'] as const) {
       const first = resolveTimelineRange({ ...base, items: [item('0002-01-01')], range, scale });
       expect(first).toEqual(range);
-      const around = resolveTimelineRange({
+      const from = resolveTimelineRange({
         ...base,
-        items: [item('0002-01-01'), item('9998-12-31')],
+        items: [item('0002-01-01')],
         range: undefined,
         scale,
       });
-      expect(around && around.start <= '0002-01-01' && around.end >= '9998-12-31').toBe(true);
-      expect(around?.start.startsWith('0001-')).toBe(true);
-      expect(around?.end.startsWith('9999-')).toBe(true);
+      expect(from?.start.startsWith('0001-')).toBe(true);
+      const until = resolveTimelineRange({
+        ...base,
+        items: [item('9998-12-31')],
+        range: undefined,
+        scale,
+      });
+      expect(until && until.end >= '9998-12-31' && until.end.startsWith('9999-')).toBe(true);
     }
+  });
+
+  it.each([
+    ['an end', item('2026-03-01', '9998-12-31')],
+    ['a start', item('0002-01-01')],
+    ['a bar from year 2 on', item('0002-01-01', '2026-03-20')],
+  ])('UIC-TIMELINE-1.2 bounds the axis when an item has %s that is a placeholder', (_, odd) => {
+    const items = [item('2026-03-02', '2026-03-05'), item('2026-03-10'), odd];
+    for (const scale of ['day', 'week', 'month', 'quarter'] as const) {
+      const range = resolveTimelineRange({ ...base, items, range: undefined, scale });
+      if (!range) throw new Error('The items give no range.');
+      expect(range.start <= '2026-03-02' && range.end >= '2026-03-10').toBe(true);
+      const axis = createTimelineAxis(range, scale, base.week);
+      const cells = resolveScaleCells(axis, timelineScales[scale].minor);
+      expect(cells.length).toBeLessThan(2100);
+    }
+    const host = { start: '1500-01-01', end: '2500-01-01' };
+    expect(resolveTimelineRange({ ...base, items, range: host, scale: 'day' })).toBe(host);
   });
 
   it('UIC-TIMELINE-2.1 UIC-TIMELINE-2.2 stops moves and resizes at the ends of the range', () => {

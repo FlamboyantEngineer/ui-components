@@ -84,6 +84,14 @@ describe('ProgressBar segments', () => {
     expect(bar).toHaveAttribute('aria-valuetext', '0 of 7 done, 0%');
     expect(bar).not.toHaveAttribute('data-complete');
 
+    const many = Array.from({ length: 300 }, (_, index) => ({
+      id: index,
+      label: `Part ${index}`,
+      state: index < 299 ? ('complete' as const) : ('pending' as const),
+    }));
+    rerender(<ProgressBar label="Stages" segments={many} />);
+    expect(bar).toHaveAttribute('aria-valuetext', '299 of 300 done, 99%');
+
     const done = stageNames.map(() => 'complete' as const);
     rerender(<ProgressBar label="Stages" segments={stages(...done)} />);
     expect(bar).toHaveAttribute('aria-valuetext', '7 of 7 done, 100%');

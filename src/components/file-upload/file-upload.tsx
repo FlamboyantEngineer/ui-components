@@ -12,6 +12,7 @@ import {
   fieldStrings,
 } from '../../core/strings/index.js';
 import { FileTrigger, useLocale } from '../../primitives/index.js';
+import { fileNameText } from '../../utils/file-name-text.js';
 import { formatBytes } from '../../utils/format-bytes.js';
 import { mergeRefs } from '../../utils/merge-props.js';
 import { toErrorMessage } from '../../utils/to-error-message.js';
@@ -134,7 +135,7 @@ function rejectionMessage(
     const names = rejections.flatMap((entry) => {
       if (!(entry.reason === reason)) return [];
       const { file } = entry;
-      return [file.name];
+      return [fileNameText(file.name)];
     });
     if (names.length === 0) return '';
     return named && key !== null
@@ -142,7 +143,9 @@ function rejectionMessage(
       : strings[countString](names.length);
   });
   const reasons = rejections.flatMap(({ file, reason, message }) =>
-    reason === 'invalid' ? [strings.rejectedFileReason(file.name, message ?? '')] : [],
+    reason === 'invalid'
+      ? [strings.rejectedFileReason(fileNameText(file.name), message ?? '')]
+      : [],
   );
   return [...counts, ...reasons].filter(Boolean).join(' ');
 }

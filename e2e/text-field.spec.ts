@@ -292,6 +292,23 @@ test.describe('Text Field lab', () => {
     expect(await height()).toBe(empty);
   });
 
+  test('UIC-TEXT-FIELD-3.3 follows a new font size without a key press', async ({ page, lab }) => {
+    await lab.open('text-field');
+    const area = field(page, 'grow').getByRole('textbox', { name: 'Notes' });
+    await area.fill('One\nTwo\nThree\nFour');
+    const height = async () => (await area.boundingBox())?.height ?? 0;
+    const before = await height();
+    const setRootSize = (size: string) =>
+      page.evaluate((value) => {
+        document.documentElement.style.setProperty('font-size', value, 'important');
+      }, size);
+    await setRootSize('32px');
+    await expect.poll(height).toBeGreaterThan(before * 1.5);
+    expect(await area.evaluate((node) => node.scrollHeight <= node.clientHeight)).toBe(true);
+    await setRootSize('');
+    await expect.poll(height).toBeCloseTo(before, 0);
+  });
+
   test('UIC-TEXT-FIELD-3.4 counts the text in the description as it is typed', async ({
     page,
     lab,

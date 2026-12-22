@@ -39,9 +39,11 @@ export function chartSummary(
   {
     channels,
     summary,
-    formatX = String,
+    formatX,
     xReferences = [],
-  }: Pick<LinkedLineChartProps, 'channels' | 'summary' | 'formatX' | 'xReferences'>,
+  }: Pick<LinkedLineChartProps, 'channels' | 'summary' | 'xReferences'> & {
+    formatX: (value: number) => string;
+  },
   strings: TextOfModules<[typeof commonStrings, typeof contentStrings, typeof dashboardStrings]>,
 ) {
   const parts = [

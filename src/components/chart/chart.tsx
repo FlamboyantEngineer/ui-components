@@ -8,10 +8,11 @@ import type { BaseProps, Key, RefProps, Tone } from '../../core/props.js';
 import { Glyph, useText } from '../../core/provider.js';
 import { contentStrings, dashboardStrings } from '../../core/strings/index.js';
 import { ToggleButton } from '../../primitives/index.js';
+import { containedWidth } from '../../utils/contained-width.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
-import { ProseTable } from '../prose-table/prose-table.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
 import { chartHooks as hooks } from './chart-hooks.js';
+import { ChartValueTable } from './chart-value-table.js';
 import { type ChartLegendPlacement, PlotWithLegend } from './plot-with-legend.js';
 
 /** `chart` shows the drawing; `table` shows the values as a table instead. */
@@ -66,47 +67,26 @@ export interface ChartProps
   children?: ReactNode;
 }
 
-/** The table view: the first column names each row. */
-function ChartValueTable({
-  table,
-  name,
-}: {
-  table: ChartTable;
-  name: Pick<AriaLabellingProps, 'aria-label' | 'aria-labelledby'>;
-}) {
-  return (
-    <ProseTable
-      className={hooks.slotClass('table')}
-      {...name}
-      header={table.columns.map((content, index) => ({
-        id: String(index),
-        content,
-        isRowHeader: index === 0,
-      }))}
-      rows={table.rows.map((cells, row) => ({
-        id: String(row),
-        cells: cells.map((content, index) => ({ id: String(index), content })),
-      }))}
-    />
-  );
-}
-
 function ChartDrawing({
   legend,
   legendPlacement = 'above',
   isEmpty,
+  followsWidth,
   children,
-}: Pick<ChartProps, 'legend' | 'legendPlacement' | 'isEmpty' | 'children'>) {
+}: Pick<ChartFrameProps, 'legend' | 'legendPlacement' | 'isEmpty' | 'followsWidth' | 'children'>) {
+  const style = followsWidth ? containedWidth : undefined;
   if (isEmpty || legendPlacement === 'above') {
     return (
       <>
         {legend}
-        <div {...hooks.slot('body')}>{children}</div>
+        <div {...hooks.slot('body')} style={style}>
+          {children}
+        </div>
       </>
     );
   }
   return (
-    <div {...hooks.slot('body')}>
+    <div {...hooks.slot('body')} style={style}>
       <PlotWithLegend legend={legend} placement={legendPlacement}>
         {children}
       </PlotWithLegend>
@@ -114,12 +94,13 @@ function ChartDrawing({
   );
 }
 
-/**
- * The accessible frame of a chart: a named figure described by a text summary, with a legend, the
- * drawing, and a toggle that shows the values as a table instead. Bar, line and donut charts render
- * it around their drawings; a host wraps its own drawing in it the same way.
- */
-export function Chart({
+interface ChartFrameProps extends ChartProps {
+  /** The drawing takes the frame's measured width, so it must never hold the frame at that width. */
+  followsWidth?: boolean | undefined;
+}
+
+/** `Chart`, for a drawing that may follow the frame's measured width. */
+export function ChartFrame({
   label,
   summary,
   showSummary = false,
@@ -130,11 +111,12 @@ export function Chart({
   defaultView = 'chart',
   onViewChange,
   isEmpty = false,
+  followsWidth = false,
   children,
   className,
   'aria-describedby': describedBy,
   ...rest
-}: ChartProps) {
+}: ChartFrameProps) {
   const strings = useText(contentStrings, dashboardStrings);
   const titleId = useId();
   const summaryId = useId();
@@ -173,14 +155,28 @@ export function Chart({
       {showSummary ? summaryText : <VisuallyHidden>{summaryText}</VisuallyHidden>}
       {shown === 'table' ? (
         <ChartValueTable
-          table={typeof table === 'function' ? table() : table}
+          table={table}
           name={labelId ? { 'aria-labelledby': labelId } : { 'aria-label': rest['aria-label'] }}
         />
       ) : (
-        <ChartDrawing legend={legend} legendPlacement={legendPlacement} isEmpty={isEmpty}>
+        <ChartDrawing
+          legend={legend}
+          legendPlacement={legendPlacement}
+          isEmpty={isEmpty}
+          followsWidth={followsWidth}
+        >
           {children}
         </ChartDrawing>
       )}
     </div>
   );
+}
+
+/**
+ * The accessible frame of a chart: a named figure described by a text summary, with a legend, the
+ * drawing, and a toggle that shows the values as a table instead. The library's charts render it
+ * around their drawings; a host wraps its own drawing in it the same way.
+ */
+export function Chart(props: ChartProps) {
+  return <ChartFrame {...props} />;
 }

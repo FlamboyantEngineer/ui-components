@@ -86,18 +86,25 @@ export function toProgressRatio(range: ReturnType<typeof resolveProgressRange>):
 }
 
 /**
- * The value text React Aria cannot work out for a range wider than the largest number, whose width
- * overflows: the share formatted as a percentage, or the value in the caller's format.
+ * The value text React Aria does not work out: progress without a format of the caller's, which reads
+ * 100% only when complete, and a range wider than the largest number, whose width overflows: the share
+ * formatted as a percentage, or the value in the caller's format.
  */
-function useWideRangeText(
+function useOwnValueText(
   range: ReturnType<typeof resolveProgressRange>,
-  { valueLabel, formatOptions }: Pick<ProgressRangeProps, 'valueLabel' | 'formatOptions'>,
+  {
+    mode,
+    valueLabel,
+    formatOptions,
+  }: Pick<ProgressRootProps, 'mode' | 'valueLabel' | 'formatOptions'>,
 ): string | undefined {
   const options = formatOptions ?? { style: 'percent' };
   const format = useNumberFormatter(options);
-  if (valueLabel !== undefined || Number.isFinite(range.maxValue - range.minValue)) {
-    return valueLabel;
+  if (valueLabel !== undefined) return valueLabel;
+  if (mode === 'progress' && !formatOptions) {
+    return format.format(isComplete(range) ? 1 : Math.min(toProgressRatio(range), 0.99));
   }
+  if (Number.isFinite(range.maxValue - range.minValue)) return undefined;
   return format.format(options.style === 'percent' ? toProgressRatio(range) : range.value);
 }
 
@@ -128,7 +135,7 @@ export function ProgressRoot({
 }: ProgressRootProps) {
   const range = resolveProgressRange({ value, minValue, maxValue });
   const indeterminate = mode === 'progress' && isIndeterminate;
-  const valueText = useWideRangeText(range, { valueLabel, formatOptions });
+  const valueText = useOwnValueText(range, { mode, valueLabel, formatOptions });
   // React Aria divides by the range's width, which overflows for the widest ranges.
   const toValues = (state: { valueText: string | undefined }): ProgressValues => ({
     percentage: indeterminate ? undefined : toProgressRatio(range) * 100,

@@ -83,7 +83,7 @@ interface LinePoint {
 }
 
 /** One series' line through its values, the area under it and its points. */
-interface LinePath {
+export interface LinePath {
   /** The series' id identity, stable while the series moves. */
   key: string;
   series: number;
@@ -93,6 +93,8 @@ interface LinePath {
   points: LinePoint[];
   /** Every drawn value, kept or not, for the summary. */
   values: number[];
+  /** A drawn value by its key, kept or not. */
+  findValue: (key: string) => Omit<LinePoint, 'index'> | undefined;
 }
 
 export interface LineGeometry {
@@ -209,15 +211,23 @@ function layOutSeries(
   const kept = runs.map((run) =>
     (downsample ?? isDenseRun(run, plotWidth)) ? sampleRun(run) : run,
   );
+  const toKey = ({ position, repeat }: PlacedValue) =>
+    toValueIdentity(entry.id, toPlaceIdentity(position, repeat));
   let index = 0;
   const named = kept.map((run) =>
-    run.map(({ repeat, ...placed }) => ({
-      ...placed,
-      key: toValueIdentity(entry.id, toPlaceIdentity(placed.position, repeat)),
-      index: index++,
-    })),
+    run.map((value) => {
+      const { repeat: _, ...placed } = value;
+      return { ...placed, key: toKey(value), index: index++ };
+    }),
   );
-  return { runs: named, points: named.flat(), values };
+  const findValue = (key: string) => {
+    for (const run of runs) {
+      const value = run.find((candidate) => toKey(candidate) === key);
+      if (value) return { ...value, key };
+    }
+    return undefined;
+  };
+  return { runs: named, points: named.flat(), values, findValue };
 }
 
 /** The value axis, also used to measure tick labels before laying out paths. */
@@ -264,6 +274,7 @@ export function resolveLineGeometry(
       runs,
       points,
       values: drawnValues,
+      findValue,
     } = layOutSeries(entry, {
       xAxis,
       y: values.map,
@@ -277,6 +288,7 @@ export function resolveLineGeometry(
       ...toPaths(runs, baseline),
       points,
       values: drawnValues,
+      findValue,
     };
   });
   return { lines, xAxis, values, yTicks: values.ticks(), plot };

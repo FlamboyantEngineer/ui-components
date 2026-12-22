@@ -64,7 +64,8 @@ function findTickStep(span: number, count: number): number | undefined {
   if (!(span > 0) || !Number.isFinite(span)) return undefined;
   const raw = span / count || span;
   if (!Number.isFinite(raw)) return undefined;
-  const power = 10 ** Math.floor(Math.log10(raw)) || raw;
+  // Read rather than computed: some engines' `10 ** -5` is off in its last digit.
+  const power = Number(`1e${Math.floor(Math.log10(raw))}`) || raw;
   const error = raw / power;
   const factor = error >= tenfold ? 10 : error >= fivefold ? 5 : error >= twofold ? 2 : 1;
   const step = power * factor;

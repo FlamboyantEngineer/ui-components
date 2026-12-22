@@ -2,14 +2,17 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { clamp } from '../../utils/clamp.js';
+import { toLocalPoint } from '../../utils/element-scale.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { createWheelStepCounter, isZoomWheel } from '../../utils/use-wheel-steps.js';
 import { toWheelPixels } from '../../utils/wheel-scroll.js';
 import type { NumericViewport } from './chart-viewport.js';
 
+/** How far along the x axis a pointer is. The axis is in the drawing's own pixels, which a zoomed or
+ * scaled page makes larger or smaller than the pointer's. */
 export function plotFraction(element: HTMLElement, clientX: number, view: NumericViewport) {
   const [left, right] = view.axis.range;
-  const offset = clientX - element.getBoundingClientRect().left - left;
+  const offset = toLocalPoint(element, { x: clientX, y: 0 }).x - left;
   return clamp(offset / Math.max(1, right - left), 0, 1);
 }
 

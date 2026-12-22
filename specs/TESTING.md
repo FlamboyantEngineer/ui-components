@@ -22,7 +22,7 @@ Verification: `src/testing/index.test.tsx`
 
 ### UIC-TESTING-2.1 - Choose an option
 
-`chooseOption(user, field, option)` shall press the button that opens a list box (`aria-haspopup="listbox"`) in `field`, which is a `SelectField` or `Combobox` root or that button itself, unless its control is already expanded (`aria-expanded="true"`), wait for the list box it opened (the one its control names in `aria-controls`, else the last in the document; see UIC-TESTING-2.3 for how popups are found) and press the option named `option`. A multiple selection stays open, so consecutive calls pick several options without closing the list.
+`chooseOption(user, field, option)` shall press the button that opens a list box (`aria-haspopup="listbox"`) in `field`, which is a `SelectField` or `Combobox` root or that button itself, unless its control is already expanded (`aria-expanded="true"`), wait for the list box it opened (the one its control names in `aria-controls`, else the last in the document; see UIC-TESTING-2.3 for how popups are found) and press the option named `option`. A multiple selection stays open, so consecutive calls pick several options without closing the list. A combobox of more than 100 options draws only those in view, so an option that is not drawn throws an error that names `chooseComboboxOption` (UIC-TESTING-2.2), which types first.
 
 Implementation: `src/testing/pickers.ts`, `src/testing/popups.ts`, `src/testing/tree-scope.ts`
 Verification: `src/testing/pickers.test.tsx`
@@ -43,7 +43,7 @@ Verification: `src/testing/menus.test.tsx`
 
 ### UIC-TESTING-2.4 - Type a date
 
-`typeDate(user, field, isoDate)` shall type an ISO 8601 date (`YYYY-MM-DD`) into the year, month and day segments (`data-type`) of a date field, pressing each segment in the order the locale draws them, then press Enter, which commits a complete date as a reader finishing the entry does (UIC-DATE-TIME-FIELD-1.3), and reject any other text before changing the field. The date must exist in the Gregorian calendar within the field’s supported years 0001 through 9999. `field` holds one run of segments: a `DateTimeField` root, or one input (`ui-date-time-field__input`) of a range.
+`typeDate(user, field, isoDate)` shall type an ISO 8601 date (`YYYY-MM-DD`) into the year, month and day segments (`data-type`) of a date field, pressing each segment in the order the locale draws them, then press Enter, which commits a complete date as a reader finishing the entry does (UIC-DATE-TIME-FIELD-1.3), and reject any other text before changing the field. The date must exist in the Gregorian calendar within the field’s supported years 0001 through 9999. `field` holds one run of segments: a `DateTimeField` root, or one input (`ui-date-time-field__input`) of a range. A field that counts in another calendar (`data-calendar`), whose segments take other numbers, throws an error that names the calendar, before anything is typed.
 
 Implementation: `src/testing/pickers.ts`
 Verification: `src/testing/pickers.test.tsx`
@@ -80,7 +80,7 @@ Verification: `src/testing/queries.test.tsx`
 
 ### UIC-TESTING-3.2 - Field messages
 
-`getFieldError(field)` shall return the text of the error a field's control announces: the element its `aria-describedby` names in an `__error` or `__message` slot, warnings (`data-severity="warning"`) excluded. `getFieldDescription(field)` shall return the text of the element it names in a `__description` slot. Both return `null` when there is none; `field` is the field's root or its control. The IDs resolve in the tree that holds the control: its shadow root when it is inside one, else its document.
+`getFieldError(field)` shall return the text of the error a field's control announces: the element its `aria-describedby` names in an `__error` or `__message` slot, warnings (`data-severity="warning"`) excluded. `getFieldDescription(field)` shall return the text of the element it names in a `__description` slot, the field's own `description` (`ui-field__description`) before a note the control writes there itself, such as a file field's limit. Both return `null` when there is none; `field` is the field's root or its control. The IDs resolve in the tree that holds the control: its shadow root when it is inside one, else its document.
 
 Implementation: `src/testing/queries.ts`, `src/testing/tree-scope.ts`
 Verification: `src/testing/queries.test.tsx`

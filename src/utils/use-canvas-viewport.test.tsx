@@ -3,6 +3,8 @@ import { userEvent } from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { stubViewportSize } from '../../test/diagram-fixtures.js';
 import { boxRect } from '../../test/rects.js';
+import { Button } from '../components/button/button.js';
+import { Popover, PopoverTrigger } from '../components/popover/popover.js';
 import { type CanvasViewportOptions, useCanvasViewport } from './use-canvas-viewport.js';
 
 const origin = { x: 0, y: 0, zoom: 100 };
@@ -123,5 +125,34 @@ describe('useCanvasViewport', () => {
     act(() => result.current.setViewport(origin));
     act(() => result.current.fit());
     expect(result.current.viewport).toEqual(origin);
+  });
+
+  it('UIC-DIAGRAM-CANVAS-3.6 leaves presses in a popover opened from the drawing alone', async () => {
+    const user = userEvent.setup();
+    const onViewportChange = vi.fn();
+    function Board() {
+      const { viewportProps } = useCanvasViewport({ defaultViewport: origin, onViewportChange });
+      return (
+        <div {...viewportProps} aria-label="Drawing">
+          <PopoverTrigger>
+            <Button>Details</Button>
+            <Popover title="Details">
+              <input aria-label="Note" />
+            </Popover>
+          </PopoverTrigger>
+        </div>
+      );
+    }
+    render(<Board />);
+    await user.click(screen.getByRole('button', { name: 'Details' }));
+    const note = await screen.findByRole('textbox', { name: 'Note' });
+    await user.click(note);
+    expect(note).toHaveFocus();
+    await user.pointer([
+      { keys: '[MouseLeft>]', target: note, coords: { clientX: 10, clientY: 10 } },
+      { target: note, coords: { clientX: 60, clientY: 10 } },
+      { keys: '[/MouseLeft]' },
+    ]);
+    expect(onViewportChange).not.toHaveBeenCalled();
   });
 });

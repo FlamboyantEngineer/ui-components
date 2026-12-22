@@ -5,6 +5,7 @@ import {
   type LinearScale,
   type ScaleInterval,
 } from '../../utils/linear-scale.js';
+import { getReadingFormat } from './value-format.js';
 
 export type ChartAxisScale = 'linear' | 'log';
 
@@ -60,7 +61,8 @@ interface AxisOptions {
 export function createNumericAxis(options: AxisOptions): LinearScale {
   const { domain, range, kind } = options;
   const linear = createLinearScale(options);
-  const format = options.format ?? (kind === 'log' ? String : linear.format);
+  const format =
+    options.format ?? (kind === 'log' ? getReadingFormat(options.locale) : linear.format);
   if (kind === 'linear')
     return {
       ...linear,
@@ -77,7 +79,9 @@ export function createNumericAxis(options: AxisOptions): LinearScale {
     const [from, to] = transformed.domain;
     const step = Math.max(1, Math.ceil((to - from) / (options.tickCount ?? 5)));
     const values: number[] = [];
-    for (let power = Math.ceil(from); power <= to; power += step) values.push(10 ** power);
+    for (let power = Math.ceil(from); power <= to; power += step)
+      // Read rather than computed: some engines' `10 ** -5` is off in its last digit.
+      values.push(Number(`1e${power}`));
     const marks = values.length >= 2 ? values : linear.ticks().map((t) => t.value);
     return marks.map((value) => ({ value, position: map(value), label: format(value) }));
   };

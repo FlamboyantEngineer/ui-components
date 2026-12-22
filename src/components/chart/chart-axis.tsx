@@ -25,7 +25,9 @@ const labelGap = 8;
 
 /**
  * An SVG axis from a scale's ticks: a line along one edge of the drawing, a mark and a label at
- * each tick, and optional grid lines across the drawing. It is decorative: a chart names its
+ * each tick, and optional grid lines across the drawing. The drawing runs left to right in every
+ * reading direction, so its labels do too: they keep their side of the line and their minus sign
+ * leads. It is decorative: a chart names its
  * values and lists them in its table.
  */
 export function ChartAxis({
@@ -47,7 +49,12 @@ export function ChartAxis({
   };
   const towardGrid = isBottom ? -1 : 1;
   return (
-    <g {...rest} {...hooks.root({ className, data: { position } })} aria-hidden="true">
+    <g
+      {...rest}
+      {...hooks.root({ className, data: { position } })}
+      direction="ltr"
+      aria-hidden="true"
+    >
       {gridLength > 0
         ? ticks.map((tick) => (
             <line

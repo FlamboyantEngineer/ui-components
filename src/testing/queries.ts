@@ -54,8 +54,12 @@ export function getFieldError(field: Element): string | null {
 
 /**
  * The description a field's control announces (its `aria-describedby` element in a `__description`
- * slot), or `null` when it has none. `field` is the field's root or its control.
+ * slot, the field's own `description` before a note the control writes itself), or `null` when it
+ * has none. `field` is the field's root or its control.
  */
 export function getFieldDescription(field: Element): string | null {
-  return readText(describedBy(field).find((element) => hasSlot(element, ['description'])));
+  const descriptions = describedBy(field).filter((element) => hasSlot(element, ['description']));
+  // A control may write a note of its own in a `__description` slot, such as a file field's limit.
+  const own = descriptions.find((element) => element.classList.contains('ui-field__description'));
+  return readText(own ?? descriptions[0]);
 }

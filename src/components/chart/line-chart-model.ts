@@ -19,6 +19,7 @@ import {
 import { toLineTable } from './line-table.js';
 import { createLineXAxis, createLineXReader, type LineXReader } from './line-x-axis.js';
 import { useLabelMargin } from './use-chart-box.js';
+import type { ValueFormat } from './value-format.js';
 
 const lineMargin = { top: 8, right: 24, bottom: 24 };
 
@@ -113,7 +114,7 @@ interface LineChartModelInput {
   hidden: ReadonlySet<Key>;
   box: { width: number; height: number };
   timeZone: string;
-  format: Intl.NumberFormat;
+  format: ValueFormat;
   options: LineChartOptions;
   categoryLabel: string;
 }
@@ -166,6 +167,10 @@ export function splitLineChartOptions(
     rest,
   ];
 }
+
+/** Every value of a line chart's series, for their number format. */
+export const readLineValues = (series: readonly LineChartSeries[]) =>
+  series.flatMap(({ points }) => points.map((point) => point.y));
 
 /** The shown series laid out, their values, the references placed and described, and the summary. */
 export function useLineChartModel(input: LineChartModelInput) {

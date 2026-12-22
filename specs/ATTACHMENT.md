@@ -20,10 +20,10 @@ Verification: `src/components/attachment/attachment.test.tsx`, `src/components/a
 
 ### UIC-ATTACHMENT-1.3 - File chip
 
-Any other attachment, and an image without a URL to show, shall show as a chip (`data-display="chip"`): its type glyph (`ui-attachment__icon`, decorative: `file-pdf`, `archive-box` or `file-document` for those kinds, else the glyph of its media family from `getFileGlyph`: `file-image`, `film`, `file-audio` or `document`), its name (`ui-attachment__name`) and, when given, its size (`ui-attachment__size`, from [formatBytes](FORMAT-BYTES.md) in the `UiProvider` locale).
+Any other attachment, and an image without a URL to show, shall show as a chip (`data-display="chip"`): its type glyph (`ui-attachment__icon`, decorative: `file-pdf`, `archive-box` or `file-document` for those kinds, else the glyph of its media family from `getFileGlyph`: `file-image`, `film`, `file-audio` or `document`), its name (`ui-attachment__name`) and, when given, its size (`ui-attachment__size`, from [formatBytes](FORMAT-BYTES.md) in the `UiProvider` locale). The name shows in a `bdi`, and it shows and is spoken without control characters and characters that turn the direction of text (U+202A to U+202E, U+2066 to U+2069), so it cannot hide its real extension; `download` and the callbacks keep the name as given.
 
-Implementation: `src/components/attachment/attachment.tsx`, `src/components/attachment/attachment-parts.tsx`, `src/components/attachment/attachment-model.ts`, `src/core/glyphs.tsx`
-Verification: `src/components/attachment/attachment.test.tsx`, `src/components/attachment/attachment-model.test.ts`, `e2e/attachment.spec.ts`
+Implementation: `src/components/attachment/attachment.tsx`, `src/components/attachment/attachment-parts.tsx`, `src/components/attachment/attachment-model.ts`, `src/utils/file-name-text.ts`, `src/core/glyphs.tsx`
+Verification: `src/utils/file-name-text.test.ts`, `src/components/attachment/attachment.test.tsx`, `src/components/attachment/attachment-model.test.ts`, `e2e/attachment.spec.ts`
 
 ### UIC-ATTACHMENT-1.4 - Upload progress
 

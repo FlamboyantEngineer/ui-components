@@ -1,9 +1,9 @@
 'use client';
 
-import { type RefObject, useEffect, useLayoutEffect } from 'react';
+import { type RefObject, useEffect, useLayoutEffect, useRef } from 'react';
 import { clamp } from './clamp.js';
 import { listenFontsLoaded } from './listen-fonts-loaded.js';
-import { readLineBox } from './read-line-box.js';
+import { type LineBox, readLineBox } from './read-line-box.js';
 import { useElementSize } from './use-element-size.js';
 
 export interface AutoGrowOptions {
@@ -50,15 +50,34 @@ function holdingSlot(area: HTMLTextAreaElement, measure: () => void) {
   }
 }
 
+/**
+ * A height of `content` pixels plus the frame, written in the element's own lines where the browser
+ * knows the unit, so it follows a new font size by itself; in pixels otherwise.
+ */
+function toHeight(area: HTMLTextAreaElement, content: number, box: LineBox): string {
+  const view = area.ownerDocument.defaultView;
+  const isMeasured = Number.parseFloat(view?.getComputedStyle(area).lineHeight ?? '') > 0;
+  // oxlint-disable-next-line typescript/no-unnecessary-condition -- older browsers and jsdom have no CSS.supports
+  if (!isMeasured || view?.CSS?.supports?.('height', '1lh') !== true) {
+    return `${content + box.frame}px`;
+  }
+  const exact = content / box.lineHeight;
+  const whole = Math.round(exact);
+  // Part of a line is rounded up by less than a browser draws, never down: a box a fraction of a
+  // pixel shorter than its text would scroll.
+  const lines = Math.abs(exact - whole) < 1e-6 ? whole : exact + 0.004 / box.lineHeight;
+  return box.frame > 0 ? `calc(${lines}lh + ${box.frame}px)` : `${lines}lh`;
+}
+
 /** Sets the text area's height to its text's, between the given rows, in its own line height. */
 function fitRows(area: HTMLTextAreaElement, minRows: number, maxRows: number) {
   const box = readLineBox(area);
   if (!box) return;
-  const { lineHeight, padding, frame } = box;
+  const { lineHeight, padding } = box;
   holdingSlot(area, () => {
     area.style.height = '0px';
     const content = clamp(area.scrollHeight - padding, minRows * lineHeight, maxRows * lineHeight);
-    area.style.height = `${content + frame}px`;
+    area.style.height = toHeight(area, content, box);
   });
 }
 
@@ -70,7 +89,8 @@ export function isAutoGrowing({ minRows, maxRows }: Pick<AutoGrowOptions, 'minRo
 /**
  * Grows a text area with its text between `minRows` and `maxRows` (one row and no limit by default),
  * when either is set. Past `maxRows` the text area scrolls. A new width (a stylesheet that loads
- * late, a resized container) or fonts that finish loading wrap the text anew, so it measures again.
+ * late, a resized container), a new font size or fonts that finish loading wrap the text anew, so it
+ * measures again.
  * The height it writes is its own while it grows: once neither limit is set, or the hook unmounts,
  * the text area gets back the inline height it had before, so the stylesheet (or the caller's
  * height) sizes it again. While it measures, the box around the text area keeps its height, so a
@@ -79,7 +99,10 @@ export function isAutoGrowing({ minRows, maxRows }: Pick<AutoGrowOptions, 'minRo
 export function useAutoGrow(area: RefObject<HTMLTextAreaElement | null>, options: AutoGrowOptions) {
   const { minRows, maxRows, value } = options;
   const isEnabled = isAutoGrowing(options);
-  const width = useElementSize(area, { enabled: isEnabled })?.width;
+  const size = useElementSize(area, { enabled: isEnabled });
+  const width = size?.width;
+  const height = size?.height;
+  const lineHeight = useRef(0);
   useLayoutEffect(() => {
     const element = area.current;
     if (!isEnabled || !element) return undefined;
@@ -89,8 +112,19 @@ export function useAutoGrow(area: RefObject<HTMLTextAreaElement | null>, options
     };
   }, [area, isEnabled]);
   useLayoutEffect(() => {
-    if (isEnabled && area.current) fitRows(area.current, minRows ?? 1, maxRows ?? Infinity);
+    if (!isEnabled || !area.current) return;
+    fitRows(area.current, minRows ?? 1, maxRows ?? Infinity);
+    lineHeight.current = readLineBox(area.current)?.lineHeight ?? 0;
   }, [area, isEnabled, minRows, maxRows, value, width]);
+  // A height in lines changes with the font size; the text may then wrap on other words. A height
+  // that changes at the same line height is this hook's own, or the reader dragging the corner.
+  useLayoutEffect(() => {
+    const element = area.current;
+    const next = isEnabled && element ? readLineBox(element)?.lineHeight : undefined;
+    if (!element || next === undefined || next === lineHeight.current) return;
+    lineHeight.current = next;
+    fitRows(element, minRows ?? 1, maxRows ?? Infinity);
+  }, [area, isEnabled, minRows, maxRows, height]);
   // A font that finishes loading re-wraps the text at the same width.
   useEffect(() => {
     const element = area.current;

@@ -4,7 +4,7 @@
   --ref-code-editor-font: var(--ref-font-size-md);
   --ref-code-editor-pad: 8px;
   --ref-code-editor-pad-inline: var(--ref-code-editor-pad);
-  --ref-code-editor-line: 18px;
+  --ref-code-editor-line: 1.125rem;
 
   display: flex;
   flex-direction: column;
@@ -54,13 +54,13 @@
 .ui-code-editor[data-variant='surface'][data-size='sm'] {
   --ref-code-editor-font: var(--ref-font-size-sm);
   --ref-code-editor-pad: 6px;
-  --ref-code-editor-line: 16px;
+  --ref-code-editor-line: 1rem;
 }
 
 .ui-code-editor[data-variant='surface'][data-size='lg'] {
   --ref-code-editor-font: var(--ref-font-size);
   --ref-code-editor-pad: 10px;
-  --ref-code-editor-line: 20px;
+  --ref-code-editor-line: 1.25rem;
 }
 
 /*

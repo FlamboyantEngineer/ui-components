@@ -1,10 +1,11 @@
 import { resolveAmountShares } from '../../utils/resolve-amount-shares.js';
 import type { ChartTable } from './chart.js';
 import type { DonutChartSegment } from './donut-chart.js';
+import type { ValueFormat } from './value-format.js';
 
 export interface DonutFormats {
-  value: Intl.NumberFormat;
-  share: Intl.NumberFormat;
+  value: ValueFormat;
+  share: ValueFormat;
 }
 
 /** Every segment's value and share of the whole, hidden ones included, in linear passes. */

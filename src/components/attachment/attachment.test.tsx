@@ -58,6 +58,19 @@ describe('Attachment', () => {
     });
   });
 
+  it('UIC-ATTACHMENT-1.3 shows and speaks a name without its direction overrides', () => {
+    const name = 'report_\u202Efdp.exe';
+    const file = { id: 'a', name, mediaType: 'application/octet-stream', size: 2048, url: '/f' };
+    render(<Attachment {...file} onRemove={() => {}} />);
+    expect(screen.getByText('report_fdp.exe').closest('bdi')).not.toBeNull();
+    expect(screen.getByRole('button', { name: 'Remove report_fdp.exe' })).toBeInTheDocument();
+    // The file itself keeps the name it came with.
+    expect(screen.getByRole('link', { name: 'Download report_fdp.exe' })).toHaveAttribute(
+      'download',
+      name,
+    );
+  });
+
   it('UIC-ATTACHMENT-1.3 writes the size in the provider locale and leaves it out when unknown', () => {
     const { container } = render(
       <UiProvider locale="fr-FR">

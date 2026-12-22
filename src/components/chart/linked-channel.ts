@@ -4,6 +4,7 @@ import { roundCoordinate } from './chart-layout.js';
 import type { ChartHiddenKeysProps } from './chart-legend.js';
 import { sampleRun } from './line-sampling.js';
 import { type ChartAxisScale, findAxisExtent, isAxisValue } from './numeric-axis.js';
+import { clipLine, clipOutline, getClipBox } from './plot-clip.js';
 
 export interface LinkedChartSample {
   /** Numeric x coordinate in host units. */
@@ -59,8 +60,16 @@ export interface LinkedChartChannel {
   yAxis?: Key | undefined;
 }
 
+/** The readable samples in x order. A capture usually is, and then skips the sort. */
 export function orderSamples(samples: readonly LinkedChartSample[]) {
-  return samples.filter((p) => Number.isFinite(p.x)).sort((a, b) => a.x - b.x);
+  const readable = samples.filter((p) => Number.isFinite(p.x));
+  let last = -Infinity;
+  const isOrdered = readable.every(({ x }) => {
+    const follows = x >= last;
+    last = x;
+    return follows;
+  });
+  return isOrdered ? readable : readable.sort((a, b) => a.x - b.x);
 }
 
 export function findChannelExtent(channel: LinkedChartChannel): ScaleInterval {
@@ -105,20 +114,25 @@ interface DrawnSample {
   sample: LinkedChartSample;
 }
 
-function toPath(points: readonly DrawnSample[]) {
+function toPath(points: ReadonlyArray<Pick<DrawnSample, 'x' | 'y'>>) {
   return points
     .map((p, i) => (i === 0 ? 'M' : 'L') + roundCoordinate(p.x) + ',' + roundCoordinate(p.y))
     .join(' ');
 }
 
-/** Split at missing data before pixel reduction. Retain source objects for the cursor readout. */
+/**
+ * Split at missing data before pixel reduction, and cut each run at the plot's edges after it.
+ * Retain source objects for the cursor readout.
+ */
 export function drawTrace(samples: readonly LinkedChartSample[], x: LinearScale, y: LinearScale) {
   let run: DrawnSample[] = [];
   const paths: string[] = [];
   const displayed: LinkedChartSample[] = [];
+  const box = getClipBox(x, y);
   const flush = () => {
     const kept = sampleRun(run);
-    if (kept.length) paths.push(toPath(kept) + (kept.length === 1 ? ' l0,0' : ''));
+    for (const piece of clipLine(kept, box))
+      paths.push(toPath(piece) + (piece.length === 1 ? ' l0,0' : ''));
     for (const p of kept) {
       if (p.x >= x.range[0] && p.x <= x.range[1] && p.y <= y.range[0] && p.y >= y.range[1])
         displayed.push(p.sample);
@@ -139,12 +153,14 @@ export function drawBand(samples: readonly LinkedChartSample[], x: LinearScale, 
   let upper: DrawnSample[] = [];
   let lower: DrawnSample[] = [];
   const paths: string[] = [];
+  const box = getClipBox(x, y);
   const flush = () => {
     if (upper.length) {
       const kept = new Set([...sampleRun(upper), ...sampleRun(lower)].map((p) => p.sample));
       const top = upper.filter((p) => kept.has(p.sample));
       const bottom = lower.filter((p) => kept.has(p.sample)).reverse();
-      paths.push(toPath([...top, ...bottom]) + ' Z');
+      const outline = clipOutline([...top, ...bottom], box);
+      if (outline.length) paths.push(toPath(outline) + ' Z');
     }
     upper = [];
     lower = [];
@@ -253,6 +269,7 @@ function validBandViolation(p: LinkedChartSample) {
 
 /** Interpolate the separately sampled band between its neighbors. Limits are inclusive. */
 function isOutsideBand(band: readonly LinkedChartSample[], p: LinkedChartSample) {
+  if (band.length === 0) return false;
   const index = findStart(band, p.x);
   const after = band[index];
   const before = after?.x === p.x ? after : band[index - 1];

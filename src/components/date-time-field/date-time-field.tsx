@@ -8,6 +8,7 @@ import { useText } from '../../core/provider.js';
 import { commonStrings, fieldStrings, tableStrings } from '../../core/strings/index.js';
 import { useLocale } from '../../primitives/index.js';
 import { readDateBounds } from '../../utils/date-bounds.js';
+import { getDateTimeFormat } from '../../utils/intl-format.js';
 import { useLatest } from '../../utils/use-latest.js';
 import {
   commitOnLeave,
@@ -248,6 +249,12 @@ function useBounds({ minValue, maxValue }: DateBounds, mode: DateTimeFieldMode):
   );
 }
 
+/** The calendar a locale counts its dates in when it is not the Gregorian one, such as `buddhist`. */
+function getOtherCalendar(locale: string): string | undefined {
+  const { calendar } = getDateTimeFormat(locale, { timeZone: 'UTC' }).resolvedOptions();
+  return calendar === 'gregory' ? undefined : calendar;
+}
+
 /**
  * A field for a date, a time of day, a date and time, or a range of dates or of dates and times
  * (React Aria `DatePicker`, `TimeField` and `DateRangePicker`), with the field base's label,
@@ -284,6 +291,7 @@ export function DateTimeField<M extends DateTimeFieldMode = 'date'>(props: DateT
         })
       : null;
   const Control = controls[mode];
+  const calendar = mode === 'time' ? undefined : getOtherCalendar(locale);
   const normalize = (value: DateFieldValue) => normalizeDateValue(value, mode, options);
   const entry = useTypedCommit({ ...state, value: formValue }, check);
   const setNormalized = (next: DateFieldValue) => {
@@ -302,7 +310,7 @@ export function DateTimeField<M extends DateTimeFieldMode = 'date'>(props: DateT
   return (
     <Field
       {...field}
-      {...hooks.root({ className: field.className, props: field, data: { mode } })}
+      {...hooks.root({ className: field.className, props: field, data: { mode, calendar } })}
       state={state}
       onLeave={() => {
         entry.finish({ isLeaving: true });

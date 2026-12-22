@@ -6,7 +6,7 @@ import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { contentStrings } from '../../core/strings/index.js';
-import { useNumberFormatter } from '../../primitives/index.js';
+import { useLocale } from '../../primitives/index.js';
 import {
   resolveSparklineGeometry,
   type SparklineGeometry,
@@ -14,6 +14,7 @@ import {
 } from './sparkline-geometry.js';
 
 export type { SparklineMarker } from './sparkline-geometry.js';
+import { getValueFormat } from './value-format.js';
 
 /** `line` draws the values as a line; `area` also fills the space under it. */
 export type SparklineVariant = 'line' | 'area';
@@ -41,12 +42,13 @@ const hooks = createHooks('sparkline', ['area', 'line', 'dot', 'marker']);
 
 /** The text that describes the series: its lowest, highest and last values, or that it has none. */
 function useSeriesSummary(
-  points: SparklineGeometry['points'],
+  { min, max, last }: SparklineGeometry['points'],
   formatOptions: Intl.NumberFormatOptions | undefined,
 ): string {
   const strings = useText(contentStrings);
-  const { min, max, last } = points;
-  const format = useNumberFormatter(formatOptions);
+  const { locale } = useLocale();
+  const span = min && max ? max.value - min.value : 0;
+  const format = getValueFormat(locale, formatOptions, span);
   if (!min || !max || !last) return strings.noData;
   return strings.seriesSummary({
     low: format.format(min.value),

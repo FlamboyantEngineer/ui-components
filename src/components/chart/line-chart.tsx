@@ -6,10 +6,8 @@ import type { AriaLabellingProps } from '../../core/events.js';
 import { mergeClassNames } from '../../core/hooks.js';
 import type { BaseProps, Key, RefProps } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
-import { useLocale } from '../../primitives/index.js';
-import { getNumberFormat } from '../../utils/intl-format.js';
 import { requireDefined } from '../../utils/require-defined.js';
-import { Chart, type ChartProps, type ChartSeries, type ChartViewProps } from './chart.js';
+import { ChartFrame, type ChartProps, type ChartSeries, type ChartViewProps } from './chart.js';
 import { ChartAxis } from './chart-axis.js';
 import { type ChartDatum, type ChartFormatProps, toDatum, toTooltipText } from './chart-format.js';
 import { chartHooks, lineChartHooks } from './chart-hooks.js';
@@ -19,10 +17,17 @@ import {
   hasLegendByDefault,
   useHiddenKeys,
 } from './chart-legend.js';
-import { ChartMarks, type ChartMarkShape, ChartPlot, useChartPoints } from './chart-points.js';
+import {
+  ChartMarks,
+  type ChartMarkShape,
+  ChartPlot,
+  useHeldChartPoints,
+  useHeldKeys,
+} from './chart-points.js';
 import { type ChartReference, ChartReferences, type PlacedReference } from './chart-references.js';
-import { splitLineChartOptions, useLineChartModel } from './line-chart-model.js';
+import { readLineValues, splitLineChartOptions, useLineChartModel } from './line-chart-model.js';
 import type { LineChartPoint, LineGeometry } from './line-geometry.js';
+import { pinLinePoints } from './line-pins.js';
 import type { LineChartX } from './line-x-axis.js';
 
 /** One drawn series' line, area and points. */
@@ -32,6 +37,7 @@ import { useChartFrame } from './use-chart-box.js';
 
 export type { LineChartPoint } from './line-geometry.js';
 export type { LineChartX } from './line-x-axis.js';
+import { useValueFormat } from './use-value-format.js';
 
 /** `line` draws each series as a line; `area` also fills the space under it. */
 export type LineChartVariant = 'line' | 'area';
@@ -164,7 +170,13 @@ function useLineShapes(
  */
 const LinePlot = memo(function LinePlot(props: LinePlotProps) {
   const { geometry, width, height, series, variant, writeValue, references } = props;
-  const { plot, lines, xAxis, yTicks } = geometry;
+  const { plot, xAxis, yTicks } = geometry;
+  const held = useHeldKeys();
+  const { focusKey, activeKey } = held;
+  const lines = useMemo(
+    () => pinLinePoints(geometry.lines, [focusKey, activeKey]),
+    [geometry.lines, focusKey, activeKey],
+  );
   const all = useMemo(() => lines.flatMap((line) => line.points), [lines]);
   const front = lines.find((line) => series[line.series]?.id === props.front);
   // The highlighted series paints last, over the others.
@@ -172,7 +184,7 @@ const LinePlot = memo(function LinePlot(props: LinePlotProps) {
     () => (front ? [...lines.filter((line) => line !== front), front] : lines),
     [lines, front],
   );
-  const points = useChartPoints(all);
+  const points = useHeldChartPoints(all, held);
   const active = all.find((point) => point.key === points.activeKey);
   const shapes = useLineShapes(paint, { lines, series, xAxis, writeValue });
   return (
@@ -251,7 +263,7 @@ export function LineChart(props: LineChartProps) {
   const strings = useText(contentStrings, dashboardStrings);
   const timeZone = useTimeZone(timeZoneProp);
   const { width, element, frameRef } = useChartFrame(ref);
-  const format = getNumberFormat(useLocale().locale, options.formatOptions);
+  const format = useValueFormat(options.formatOptions, series, readLineValues);
   const [hidden, setHidden] = useHiddenKeys({ hiddenKeys, defaultHiddenKeys, onHiddenKeysChange });
   const [front, setFront] = useState<Key>();
   const showLegend = showLegendProp ?? hasLegendByDefault(series, hidden);
@@ -267,7 +279,8 @@ export function LineChart(props: LineChartProps) {
   });
   const isEmpty = model.values.length === 0;
   return (
-    <Chart
+    <ChartFrame
+      followsWidth
       {...rest}
       ref={frameRef}
       data-variant={variant}
@@ -304,6 +317,6 @@ export function LineChart(props: LineChartProps) {
           references={model.marks.placed}
         />
       )}
-    </Chart>
+    </ChartFrame>
   );
 }

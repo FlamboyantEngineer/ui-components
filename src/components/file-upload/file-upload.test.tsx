@@ -462,6 +462,26 @@ describe('FileUpload', () => {
     expect(zone).not.toHaveAttribute('data-drop-target');
   });
 
+  it('UIC-FILE-UPLOAD-3.1 UIC-FILE-UPLOAD-2.3 shows and speaks names without their direction overrides', async () => {
+    const user = userEvent.setup({ applyAccept: false });
+    const name = 'report_\u202Efdp.exe';
+    const { container } = render(
+      <FileUpload
+        label="Attach"
+        acceptedFileTypes={['image/*']}
+        files={[{ id: 'a', name, size: 2048 }]}
+        onSelect={() => {}}
+        onRemove={() => {}}
+      />,
+    );
+    expect(screen.getByText('report_fdp.exe').closest('bdi')).not.toBeNull();
+    expect(screen.getByRole('button', { name: 'Remove report_fdp.exe' })).toBeInTheDocument();
+    await user.upload(chooser(container), file(name, 'application/octet-stream', 4));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'report_fdp.exe is not an accepted type.',
+    );
+  });
+
   it('UIC-FILE-UPLOAD-3.1 names the files list by filesLabel', () => {
     render(
       <FileUpload label="Add files" filesLabel="Evidence" files={items} onSelect={() => {}} />,

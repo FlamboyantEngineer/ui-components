@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { stubElementSize } from '../../test/element-size.js';
 import { Combobox } from '../components/combobox/combobox.js';
 import { DateTimeField } from '../components/date-time-field/date-time-field.js';
 import { SelectField } from '../components/select-field/select-field.js';
@@ -66,6 +67,28 @@ describe('testing pickers', () => {
     expect(screen.getByRole('combobox', { name: 'Fruit' })).toHaveValue('Plum');
   });
 
+  it('UIC-TESTING-2.1 points to typing for an option a long combobox does not draw', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const many = Array.from({ length: 150 }, (_, index) => ({
+      id: `option-${index + 1}`,
+      label: `Option ${index + 1}`,
+    }));
+    const { container } = render(
+      <Combobox aria-label="Choice" defaultItems={many} onChange={onChange} />,
+    );
+    // jsdom lays nothing out: a list of 160 pixels with rows of 32, which holds a few options.
+    stubElementSize(200, 160);
+    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(32);
+    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(200);
+    const input = screen.getByRole('combobox', { name: 'Choice' });
+    await expect(
+      chooseOption(user, getHookElement(container, 'combobox'), 'Option 120'),
+    ).rejects.toThrow('use chooseComboboxOption');
+    await chooseComboboxOption(user, input, { text: 'Option 120' });
+    expect(onChange).toHaveBeenLastCalledWith('option-120', { reason: 'select' });
+  });
+
   it('UIC-TESTING-2.2 types into a combobox and presses the suggestion', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
@@ -100,6 +123,25 @@ describe('testing pickers', () => {
       option: name,
     });
     expect(onChange).toHaveBeenLastCalledWith('apple', { reason: 'select' });
+  });
+
+  it('UIC-TESTING-2.4 UIC-DATE-TIME-FIELD-1.1 refuses a field that counts in another calendar', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const field = (locale: string) => (
+      <UiProvider locale={locale}>
+        <DateTimeField label="Due" onChange={onChange} />
+      </UiProvider>
+    );
+    const { container, rerender } = render(field('th-TH'));
+    const root = getHookElement(container, 'date-time-field');
+    expect(root).toHaveAttribute('data-calendar', 'buddhist');
+    await expect(typeDate(user, root, '2026-05-14')).rejects.toThrow('buddhist calendar');
+    expect(onChange).not.toHaveBeenCalled();
+    rerender(field('th-TH-u-ca-gregory'));
+    expect(root).not.toHaveAttribute('data-calendar');
+    await typeDate(user, root, '2026-05-14');
+    expect(onChange).toHaveBeenLastCalledWith('2026-05-14');
   });
 
   it('UIC-TESTING-2.4 types an ISO date into the segments in locale order', async () => {

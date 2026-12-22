@@ -8,6 +8,7 @@ import { useText } from '../../core/provider.js';
 import { commonStrings, fieldStrings } from '../../core/strings/index.js';
 import { FallbackImage } from '../../utils/fallback-image.js';
 import { getFileGlyph } from '../../utils/file-glyph.js';
+import { fileNameText } from '../../utils/file-name-text.js';
 import { formatBytes } from '../../utils/format-bytes.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
@@ -157,7 +158,8 @@ function FileRow({ item, options }: { item: FileUploadItem; options: FileUploadR
   const status = getFileUploadStatus(item);
   const actions = renderFileActions?.(item);
   const { reorder } = options;
-  const drag = useFileRowDrag({ id: item.id, name: item.name, reorder });
+  const name = fileNameText(item.name);
+  const drag = useFileRowDrag({ id: item.id, name, reorder });
   const { ref, props: rowProps, handleProps, isDragging, dropPosition } = drag;
   const data = { status, change: item.change, dragging: isDragging, dropPosition };
   return (
@@ -166,21 +168,21 @@ function FileRow({ item, options }: { item: FileUploadItem; options: FileUploadR
         <Button
           className={hooks.slotClass('file-handle')}
           icon={DragHandleGlyph}
-          label={strings.moveFile(item.name)}
+          label={strings.moveFile(name)}
           size="sm"
           isDisabled={options.isDisabled}
           {...handleProps}
         />
       ) : null}
       <FilePreview item={item} renderFilePreview={options.renderFilePreview} />
-      <span {...hooks.slot('file-name')}>{item.name}</span>
+      <bdi {...hooks.slot('file-name')}>{name}</bdi>
       {item.size === undefined ? null : (
         <span {...hooks.slot('file-size')}>{formatBytes(item.size, locale)}</span>
       )}
       {status === 'uploading' ? (
         <ProgressBar
           className={hooks.slotClass('file-progress')}
-          aria-label={item.name}
+          aria-label={name}
           value={item.progress}
           size="sm"
         />
@@ -193,7 +195,7 @@ function FileRow({ item, options }: { item: FileUploadItem; options: FileUploadR
         <Button
           className={hooks.slotClass('file-remove')}
           icon={CloseGlyph}
-          label={strings.removeItem(item.name)}
+          label={strings.removeItem(name)}
           size="sm"
           isDisabled={options.isDisabled}
           ref={(button) => options.removalFocus.register(item.id, button)}

@@ -7,6 +7,8 @@ import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { resizeEntry } from '../../../test/observers.js';
 import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
+import { Button } from '../button/button.js';
+import { Dialog, DialogTrigger } from '../dialog/dialog.js';
 import { MediaViewer, type MediaViewerItem, type MediaViewerProps } from './media-viewer.js';
 
 const items: MediaViewerItem[] = [
@@ -134,6 +136,12 @@ describe('MediaViewer', () => {
     await user.keyboard('{Escape}');
     expect(onOpenChange).toHaveBeenCalledWith(false);
     expectHooksMatchSpec(document.body, 'MEDIA-VIEWER', { callerAttributes: ['data-test'] });
+  });
+
+  it('UIC-MEDIA-VIEWER-1.1 titles a file without the direction overrides in its name', () => {
+    render(<MediaViewer items={[{ id: 'a', name: 'report_\u202Efdp.exe', src: '/f' }]} isOpen />);
+    expect(screen.getByRole('dialog', { name: 'report_fdp.exe' })).toBeInTheDocument();
+    expect(screen.getByText('report_fdp.exe').closest('bdi')).not.toBeNull();
   });
 
   it('UIC-MEDIA-VIEWER-1.1 renders nothing without items', () => {
@@ -267,6 +275,33 @@ describe('MediaViewer', () => {
     expect(title()).toBe('Bridge.png');
     await user.keyboard('{ArrowLeft}');
     expect(title()).toBe('Harbour.jpg');
+  });
+
+  it('UIC-MEDIA-VIEWER-1.4 leaves the keys of a dialog opened from the shown file to that dialog', async () => {
+    const user = userEvent.setup();
+    const onSelectionChange = vi.fn();
+    render(
+      <Viewer
+        items={[requireDefined(items[2]), { id: 'notes', src: '/notes.txt', name: 'Notes.txt' }]}
+        onSelectionChange={onSelectionChange}
+        renderItem={() => (
+          <DialogTrigger>
+            <Button>Edit details</Button>
+            <Dialog title="Details">
+              <Button>Save</Button>
+            </Dialog>
+          </DialogTrigger>
+        )}
+      />,
+    );
+    await user.click(screen.getByRole('button', { name: 'Edit details' }));
+    const save = within(screen.getByRole('dialog', { name: 'Details' })).getByRole('button', {
+      name: 'Save',
+    });
+    save.focus();
+    await user.keyboard('{ArrowRight}{PageDown}');
+    expect(onSelectionChange).not.toHaveBeenCalled();
+    expect(save).toHaveFocus();
   });
 
   it('UIC-MEDIA-VIEWER-1.4 mirrors the arrow keys right to left', async () => {

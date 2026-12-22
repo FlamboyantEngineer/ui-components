@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { limitsDigits } from '../../utils/digit-options.js';
 
 /**
  * The most fraction digits `Intl.NumberFormat` takes everywhere the library runs; a percent shows
@@ -16,15 +17,7 @@ const allPercentDigits = 18;
 export function toShownFormatOptions(
   options: Intl.NumberFormatOptions | undefined,
 ): Intl.NumberFormatOptions {
-  if (
-    options &&
-    (options.maximumFractionDigits !== undefined ||
-      options.maximumSignificantDigits !== undefined ||
-      options.roundingIncrement !== undefined ||
-      options.notation === 'compact')
-  ) {
-    return options;
-  }
+  if (options && limitsDigits(options)) return options;
   const maximumFractionDigits = options?.style === 'percent' ? allPercentDigits : allFractionDigits;
   return { ...options, maximumFractionDigits };
 }

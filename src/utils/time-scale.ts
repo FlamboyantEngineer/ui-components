@@ -12,13 +12,13 @@ import {
 import { getDateTimeFormat } from './intl-format.js';
 import { createLinearScale, type ScaleInterval, type ScaleTick } from './linear-scale.js';
 import { readTimeInstant } from './read-time-instant.js';
-import { findClockTicks } from './time-scale-clock.js';
+import { type ClockTicks, findClockTicks } from './time-scale-clock.js';
 
 /** The calendar unit between a time scale's ticks. */
 export type TimeScaleUnit = 'day' | 'week' | 'month' | 'quarter' | 'year';
 
-/** The unit between ticks: a calendar unit, or hours and minutes for a domain shorter than days. */
-export type TimeTickUnit = TimeScaleUnit | 'hour' | 'minute';
+/** The unit between ticks: a calendar unit, or hours, minutes and seconds for a domain shorter than days. */
+export type TimeTickUnit = TimeScaleUnit | 'hour' | 'minute' | 'second';
 
 export interface TimeScaleOptions {
   /** The first and last instants, as ISO 8601 dates (`2026-03-01`) or date-times. */
@@ -60,7 +60,7 @@ export interface TimeScale {
   invert(position: number): string;
   /**
    * The starts of calendar units inside the domain, as `YYYY-MM-DD` dates in increasing order, or
-   * for hours and minutes the instants as ISO 8601 date-times in UTC.
+   * for hours, minutes and seconds the instants as ISO 8601 date-times in UTC.
    */
   ticks(options?: TimeTickOptions): Array<ScaleTick<string>>;
   /** An ISO 8601 date or date-time as the label of a tick of `unit`. */
@@ -80,6 +80,7 @@ interface TickPlan {
 const defaultTimeTickCount = 8;
 const units: readonly TimeScaleUnit[] = ['day', 'week', 'month', 'quarter', 'year'];
 const labelFormats: Readonly<Record<TimeTickUnit, Intl.DateTimeFormatOptions>> = {
+  second: { hour: 'numeric', minute: '2-digit', second: '2-digit' },
   minute: { hour: 'numeric', minute: '2-digit' },
   hour: { hour: 'numeric', minute: '2-digit' },
   day: { month: 'short', day: 'numeric' },
@@ -189,6 +190,9 @@ export function addTimeUnits(date: string, unit: TimeScaleUnit, count: number): 
     : '';
 }
 
+/** The calendar day an instant falls on in a time zone. */
+const toDay = (at: number, timeZone: string) => toCalendarDate(fromDate(new Date(at), timeZone));
+
 /** Writes a tick's label in the scale's locale and time zone, and places it with `map`. */
 function createTickWriter({
   locale,
@@ -209,7 +213,32 @@ function createTickWriter({
     position: map(value),
     label: format(value, unit),
   });
-  return { format, toTick };
+  const toClockTicks = ({ instants, unit }: ClockTicks) =>
+    instants.map((at) => toTick(new Date(at).toISOString(), unit));
+  /**
+   * Clock ticks across a midnight say which day they are in, or two noons would read alike: the
+   * tick at a midnight is labelled as a day, and the first one with its date and time.
+   */
+  const toDatedTicks = ({ instants, unit }: ClockTicks) =>
+    toClockTicks({ instants, unit }).map((tick, index) => {
+      const at = instants[index] ?? Number.NaN;
+      const isDayStart = readTimeInstant(toDay(at, timeZone).toString(), timeZone) === at;
+      if (isDayStart) return { ...tick, label: format(tick.value, 'day') };
+      if (index > 0) return tick;
+      const dated = { timeZone, ...labelFormats.day, ...labelFormats[unit] };
+      return { ...tick, label: getDateTimeFormat(locale, dated).format(at) };
+    });
+  return { format, toTick, toClockTicks, toDatedTicks };
+}
+
+/** The starts of days, weeks, months or quarters from `first`, one of them, through `last`. */
+function countSteps(first: CalendarDate, last: CalendarDate, unit: TickPlan['unit']): number {
+  if (unit === 'day' || unit === 'week') {
+    const days = last.calendar.toJulianDay(last) - first.calendar.toJulianDay(first);
+    return Math.floor(days / (unit === 'week' ? 7 : 1)) + 1;
+  }
+  const months = (last.year - first.year) * 12 + last.month - first.month;
+  return Math.floor(months / (unit === 'quarter' ? 3 : 1)) + 1;
 }
 
 /**
@@ -228,12 +257,12 @@ export function createTimeScale(options: TimeScaleOptions): TimeScale {
   const mapInstant = (instant: number) => (isReadable ? linear.map(instant) : Number.NaN);
   const map = (value: string) => mapInstant(readTimeInstant(value, timeZone));
   const hasClock = options.domain.some((text) => text.includes('T'));
-  const { format, toTick } = createTickWriter({ locale, timeZone, map });
+  const write = createTickWriter({ locale, timeZone, map });
   const ticks = (tickOptions: TimeTickOptions = {}) => {
     if (!isReadable) return [];
     const [low, high] = [Math.min(start, end), Math.max(start, end)];
-    const lowDate = toCalendarDate(fromDate(new Date(low), timeZone));
-    const highDate = toCalendarDate(fromDate(new Date(high), timeZone));
+    const lowDate = toDay(low, timeZone);
+    const highDate = toDay(high, timeZone);
     const firstYear = lowDate.year + (instantOf(lowDate.set({ month: 1, day: 1 })) < low ? 1 : 0);
     const firstTick = (plan: TickPlan) => {
       if (plan.unit === 'year') {
@@ -254,12 +283,7 @@ export function createTimeScale(options: TimeScaleOptions): TimeScale {
       }
       const first = firstTick(plan);
       if (!first || instantOf(first) > high) return 0;
-      if (plan.unit === 'day' || plan.unit === 'week') {
-        const days = highDate.calendar.toJulianDay(highDate) - first.calendar.toJulianDay(first);
-        return Math.floor(days / (plan.unit === 'week' ? 7 : 1)) + 1;
-      }
-      const months = (highDate.year - first.year) * 12 + highDate.month - first.month;
-      return Math.floor(months / (plan.unit === 'quarter' ? 3 : 1)) + 1;
+      return countSteps(first, highDate, plan.unit);
     };
     const countDays = () => countTicks({ unit: 'day', step: 1 });
     const most = readTickBudget(tickOptions.count);
@@ -270,8 +294,10 @@ export function createTimeScale(options: TimeScaleOptions): TimeScale {
     );
     // Thinned clock ticks land on one time of day, each labelled without its date ("12:00 PM" on
     // every tick): a domain that holds a midnight ticks at midnights instead.
-    if (clock && !(clock.thinned && countDays() >= 1))
-      return clock.instants.map((at) => toTick(new Date(at).toISOString(), clock.unit));
+    if (clock && !(clock.thinned && countDays() >= 1)) {
+      if (tickOptions.unit || lowDate.compare(highDate) === 0) return write.toClockTicks(clock);
+      return write.toDatedTicks(clock);
+    }
     const plan = planTicks(
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- tick options name a time scale unit when they name one
       { unit: tickOptions.unit as TimeScaleUnit | undefined, most },
@@ -281,7 +307,7 @@ export function createTimeScale(options: TimeScaleOptions): TimeScale {
     const result: Array<ScaleTick<string>> = [];
     const every = plan.every ?? 1;
     for (let index = 0; date && instantOf(date) <= high; index += 1) {
-      if (index % every === 0) result.push(toTick(date.toString(), plan.unit));
+      if (index % every === 0) result.push(write.toTick(date.toString(), plan.unit));
       date = addUnit(date, plan, week);
     }
     return result;
@@ -296,6 +322,6 @@ export function createTimeScale(options: TimeScaleOptions): TimeScale {
       return isReadable && Number.isFinite(date.getTime()) ? date.toISOString() : '';
     },
     ticks,
-    format,
+    format: write.format,
   };
 }

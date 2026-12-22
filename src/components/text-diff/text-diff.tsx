@@ -24,6 +24,7 @@ import { useGeneration } from '../../utils/use-generation.js';
 import { useStateFor } from '../../utils/use-state-for.js';
 import { useSyncedScroll } from '../../utils/use-synced-scroll.js';
 import { ScrollRegion } from '../scroll-region/scroll-region.js';
+import { readCommandKey } from '../shortcut/shortcut.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
 import { ChangeNavigation } from './change-navigation.js';
 import {
@@ -244,7 +245,7 @@ export function TextDiff({
     if (event.altKey || event.ctrlKey || event.metaKey || isEditableTarget(event.target, widget)) {
       return;
     }
-    const key = event.key.toLowerCase();
+    const key = readCommandKey(event);
     if (key === 'n') moveTo(next);
     else if (key === 'p') moveTo(previous);
     else return;

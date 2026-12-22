@@ -3,10 +3,10 @@ import {
   findStart,
   type LinkedChartChannel,
   type LinkedChartSample,
-  orderSamples,
 } from './linked-channel.js';
 import type { DrawnChannel } from './linked-model.js';
-import { type ChartAxisScale, createNumericAxis, isAxisValue } from './numeric-axis.js';
+import { type ChartAxisScale, createNumericAxis } from './numeric-axis.js';
+import { orderChannel } from './ordered-channel.js';
 
 /** An exact acquired sample, or an estimate between consecutive measurements. */
 export interface LinkedChartCursorSample extends LinkedChartSample {
@@ -69,8 +69,6 @@ export function readCursorSample(lane: DrawnChannel, at: number) {
   return at >= lane.x.domain[0] && at <= lane.x.domain[1] ? readSourceSample(lane, at) : null;
 }
 
-const ordered = new WeakMap<LinkedChartChannel, Pick<DrawnChannel, 'source' | 'measured'>>();
-
 /** Interpolation only needs each axis's shape: equal steps, or equal ratios on a log axis. */
 function shapeOf(kind: ChartAxisScale) {
   return createNumericAxis({ kind, domain: kind === 'log' ? [1, 10] : [0, 1], range: [0, 1] });
@@ -87,11 +85,6 @@ export function sampleLinkedChannel(
   xScale: ChartAxisScale = 'linear',
 ): LinkedChartCursorSample | null {
   const kind = channel.yScale ?? 'linear';
-  let samples = ordered.get(channel);
-  if (!samples) {
-    const source = orderSamples(channel.samples);
-    samples = { source, measured: source.filter((p) => isAxisValue(p.y ?? Number.NaN, kind)) };
-    ordered.set(channel, samples);
-  }
-  return readSourceSample({ ...samples, x: shapeOf(xScale), y: shapeOf(kind) }, x);
+  const { samples, measured } = orderChannel(channel);
+  return readSourceSample({ source: samples, measured, x: shapeOf(xScale), y: shapeOf(kind) }, x);
 }
