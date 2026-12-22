@@ -136,4 +136,18 @@ describe('ChatParts math', () => {
     expect(slot).toHaveTextContent(`$${long}$`);
     expect(asked).toEqual([1]);
   });
+
+  it('UIC-CHAT-26.6 keeps the blocks around stray dollars', () => {
+    render(
+      <ChatParts
+        renderMath={renderMath}
+        parts={text('- item $a\n- item b$ done\n\n| Now | Then |\n|---|---|\n| $5 | 6$ |')}
+      />,
+    );
+    expect(screen.getAllByRole('listitem').map((item) => item.textContent.trim())).toEqual([
+      'item $a',
+      'item b$ done',
+    ]);
+    expect(screen.getAllByRole('cell').map((cell) => cell.textContent)).toEqual(['$5', '6$']);
+  });
 });

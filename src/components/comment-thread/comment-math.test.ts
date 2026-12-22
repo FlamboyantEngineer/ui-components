@@ -39,6 +39,44 @@ describe('splitCommentMath', () => {
   });
 
   it.each([
+    ['list items', '- item $a\n- item b$ done'],
+    ['nested list items', '- item $a\n    - item b$ done'],
+    ['numbered items', '4. item $a\n5. item b$ done'],
+    ['a heading after it', 'text $a\n# Other b$'],
+    ['a heading before it', '# Other $a\ntext b$'],
+    ['a setext heading', 'Other $a\n===\ntext b$'],
+    ['a quote', 'text $a\n> quoted b$'],
+    ['a fence', 'text $a\n~~~\ncode b$'],
+    ['table cells', '| a | b |\n|---|---|\n| $x | y$ |'],
+    ['table rows', 'a | b\n---|---\n1 | $x\n2 | y$'],
+    ['a quoted table', '> | a | b |\n> |---|---|\n> | $x | y$ |'],
+  ])('UIC-COMMENT-THREAD-3.7 ends inline math with its block: %s', (_name, text) => {
+    expect(mathOf(text)).toEqual([]);
+  });
+
+  it('UIC-COMMENT-THREAD-3.7 keeps the pipes of math in a table cell and the line breaks of a paragraph', () => {
+    expect(mathOf('| a | b |\n|---|---|\n| $|x|$ | $y$ |')).toEqual([
+      ['|x|', false],
+      ['y', false],
+    ]);
+    expect(mathOf('one $a | b$ two')).toEqual([['a | b', false]]);
+    expect(mathOf('text $a +\nb$ done')).toEqual([['a +\nb', false]]);
+  });
+
+  it('UIC-COMMENT-THREAD-3.7 keeps a price and a currency sign apart', () => {
+    expect(mathOf('**$5** and **US$**')).toEqual([]);
+    expect(mathOf('Costs US$5 or CA$, maybe A$.')).toEqual([]);
+    expect(mathOf('**US$** or **CA$**')).toEqual([]);
+    expect(mathOf(String.raw`$2 x$, $:=$, $.5$ and $3 \text{ of them}$`)).toEqual([
+      ['2 x', false],
+      [':=', false],
+      ['.5', false],
+      [String.raw`3 \text{ of them}`, false],
+    ]);
+  });
+
+  it.each([
+    ['prices before a far dollar', `${'$5 and '.repeat(20_000)}x$`],
     [
       'prices, one per line',
       Array.from({ length: 5000 }, (_, i) => `item ${i} costs $${i} today`).join('\n'),
