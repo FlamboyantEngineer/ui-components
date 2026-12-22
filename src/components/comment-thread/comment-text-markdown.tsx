@@ -10,6 +10,7 @@ import { markdownHooks } from '../markdown/markdown-hooks.js';
 import { parseMarkdownInlines } from '../markdown/markdown-inlines.js';
 import type { MarkdownRenderNode } from '../markdown/markdown-place.js';
 import { parseMarkdownBlocks } from '../markdown/parse-markdown.js';
+import { splitCommentMath } from './comment-math.js';
 import { CommentMath } from './comment-math-text.js';
 import type { CommentTextProps } from './comment-text.js';
 import { commentTextHooks as hooks } from './comment-text-hooks.js';
@@ -125,7 +126,10 @@ export function MarkdownCommentText({
   const renderMath = renderMathProp ?? providerRenderMath;
   const readsImages = images !== undefined;
   const parsed = useMemo(() => {
-    const tokens = tokenizeComment(text, parse, { readsImages, readsMath: math });
+    const tokens = tokenizeComment(text, parse, {
+      readsImages,
+      splitMath: math ? splitCommentMath : undefined,
+    });
     if (format === 'markdown-inline') {
       return { tokens, inlines: parseMarkdownInlines(tokens.source, new Map(), tokens) };
     }

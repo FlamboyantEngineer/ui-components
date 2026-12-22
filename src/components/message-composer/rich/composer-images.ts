@@ -103,6 +103,24 @@ export function addImages(view: EditorView, pills: readonly PillAttributes[], po
 }
 
 /**
+ * Writes the images `read` answers for again, such as those a host has stored meanwhile. The change
+ * stays out of the undo history, whose earlier steps map through it, so Undo works on as if the
+ * images had been written so from the start.
+ */
+export function rewriteImages(
+  view: EditorView,
+  read: (pill: PillAttributes) => PillAttributes | null,
+): void {
+  const { tr, doc } = view.state;
+  doc.descendants((node, pos) => {
+    if (node.type.name !== 'image') return;
+    const pill = read(readPillAttributes(node));
+    if (pill) tr.setNodeMarkup(pos, undefined, pill);
+  });
+  if (tr.docChanged) view.dispatch(tr.setMeta('addToHistory', false));
+}
+
+/**
  * Whether the image stands on a line holding only images and spaces, where it shows as a block or
  * in a row, rather than inside a sentence at the text's height.
  */

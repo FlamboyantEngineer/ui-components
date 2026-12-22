@@ -1,7 +1,7 @@
 'use client';
 
 import type { MathRenderer } from '../../core/math-renderer.js';
-import { MathTextBox, useMathText } from '../math-preview/math-preview.js';
+import { MathTextBox, useMathText } from '../../utils/math-text.js';
 import { chatPartsHooks as hooks } from './chat-parts-hooks.js';
 import type { ChatMathAtom } from './chat-text-math.js';
 

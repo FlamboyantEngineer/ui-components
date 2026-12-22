@@ -1,16 +1,19 @@
 'use client';
 
-// Math inside a text (a message, a comment): typeset once, and drawn like the Math Preview.
+// Math inside a text (a message, a comment): typeset once, and drawn like the Math Preview. It takes
+// only that component's helpers, since its main module brings KaTeX (UIC-MATH-PREVIEW-1.5).
 
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import type { MathRenderer } from '../../core/math-renderer.js';
-import { useText } from '../../core/provider.js';
-import { codeStrings } from '../../core/strings/index.js';
-import { useLatest } from '../../utils/use-latest.js';
-import { useScrollOverflow } from '../../utils/use-scroll-overflow.js';
-import { renderMathMarkup } from './math-markup.js';
-import { mathPreviewHooks as hooks } from './math-preview-hooks.js';
-import { DEFAULT_MATH_MAX_LENGTH } from './math-render.js';
+import {
+  DEFAULT_MATH_MAX_LENGTH,
+  renderMathMarkup,
+} from '../components/math-preview/math-markup.js';
+import { mathPreviewHooks as hooks } from '../components/math-preview/math-preview-hooks.js';
+import type { MathRenderer } from '../core/math-renderer.js';
+import { useText } from '../core/provider.js';
+import { codeStrings } from '../core/strings/index.js';
+import { useLatest } from './use-latest.js';
+import { useScrollOverflow } from './use-scroll-overflow.js';
 
 /** Math found in a text: its LaTeX source, and whether it is display math. */
 interface MathSpan {

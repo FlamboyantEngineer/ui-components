@@ -11,7 +11,7 @@ import {
   parseMentions,
   readMention,
 } from '../comment-composer/comment-mentions.js';
-import { type CommentMathPart, splitCommentMath } from './comment-math.js';
+import type { CommentMathPart } from './comment-math.js';
 import type { CommentTextProps } from './comment-text.js';
 
 /**
@@ -132,30 +132,38 @@ function writeText(text: string, write: (atom: Atom) => string, reading: TextRea
   return parts.join('');
 }
 
+/** Finds the math of a text (`splitCommentMath`). */
+type MathSplitter = (text: string) => CommentMathPart[];
+
 const textPart = (text: string): CommentMathPart => ({ kind: 'text', text });
 
 /** The text's math, outside its image tokens when it reads images, so alt text keeps its dollars. */
-function splitMathOutsideImages(text: string, readsImages: boolean): CommentMathPart[] {
-  if (!readsImages || !text.includes('![')) return splitCommentMath(text);
+function splitMathOutsideImages(
+  text: string,
+  splitMath: MathSplitter,
+  readsImages: boolean,
+): CommentMathPart[] {
+  if (!readsImages || !text.includes('![')) return splitMath(text);
   return parseCommentImages(text).flatMap((segment) =>
-    segment.kind === 'image' ? [textPart(segment.text)] : splitCommentMath(segment.text),
+    segment.kind === 'image' ? [textPart(segment.text)] : splitMath(segment.text),
   );
 }
 
 /** What a comment's text reads besides mentions: images, math, or both. */
 interface CommentReading {
   readsImages?: boolean | undefined;
-  readsMath?: boolean | undefined;
+  /** Finds the math; without it the text has none. Plain text leaves its code out of the page. */
+  splitMath?: MathSplitter | undefined;
 }
 
 /**
  * Markdown owns code boundaries, which end at block boundaries even with unmatched backticks. With
- * `readsMath`, math is found first and kept whole, so Markdown never reads its source.
+ * `splitMath`, math is found first and kept whole, so Markdown never reads its source.
  */
 export function tokenizeComment(
   text: string,
   parse: CommentTextProps['parse'] = parseMentions,
-  { readsImages = false, readsMath = false }: CommentReading = {},
+  { readsImages = false, splitMath }: CommentReading = {},
 ) {
   const atoms: Atom[] = [];
   const write = (atom: Atom) => `\ud800${atoms.push(atom) - 1}z`;
@@ -164,7 +172,9 @@ export function tokenizeComment(
     : undefined;
   /** Writes a run of plain text that starts at `at` in the whole text. */
   const writePlain = (plain: string, at: number, readsMentions: boolean) => {
-    const parts = readsMath ? splitMathOutsideImages(plain, readsImages) : [textPart(plain)];
+    const parts = splitMath
+      ? splitMathOutsideImages(plain, splitMath, readsImages)
+      : [textPart(plain)];
     let offset = at;
     return parts
       .map((part) => {

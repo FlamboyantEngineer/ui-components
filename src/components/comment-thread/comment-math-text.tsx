@@ -1,7 +1,7 @@
 'use client';
 
 import type { MathRenderer } from '../../core/math-renderer.js';
-import { MathTextBox, useMathText } from '../math-preview/math-preview.js';
+import { MathTextBox, useMathText } from '../../utils/math-text.js';
 import { commentTextHooks as hooks } from './comment-text-hooks.js';
 import type { CommentMathAtom } from './comment-text-tokens.js';
 

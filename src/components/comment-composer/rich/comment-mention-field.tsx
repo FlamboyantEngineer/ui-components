@@ -10,7 +10,10 @@ import { commonStrings, contentStrings } from '../../../core/strings/index.js';
 import { attachPastedFiles } from '../../../utils/use-file-drop.js';
 import { Avatar } from '../../avatar/avatar.js';
 import type { MessageComposerMessage } from '../../message-composer/composer-message.js';
-import type { ComposerImageView } from '../../message-composer/rich/composer-images.js';
+import {
+  type ComposerImageView,
+  rewriteImages,
+} from '../../message-composer/rich/composer-images.js';
 import type { RichEditorHandle } from '../../message-composer/rich/rich-editor.js';
 import {
   type MessageComposerTrigger,
@@ -34,7 +37,7 @@ import {
 } from '../comment-mentions.js';
 import { StandInContext } from '../deferred-mentions.js';
 import { CommentImageEdit } from './comment-image-edit.js';
-import { settleShownImages, sortImageFiles, toPills } from './comment-image-insert.js';
+import { sortImageFiles, toPills, toStoredPill } from './comment-image-insert.js';
 
 /** The trigger id the mention tokens carry in the editor. */
 const mentionTrigger = 'mention';
@@ -172,7 +175,7 @@ function useImageIntake(field: CommentMentionFieldProps, images: CommentImages |
   const holdsUpload = images !== undefined && holdsPendingImage(field.value);
   useEffect(() => {
     if (!holdsUpload) return undefined;
-    const settle = () => editorRef.current?.withView(settleShownImages);
+    const settle = () => editorRef.current?.withView((view) => rewriteImages(view, toStoredPill));
     // An image stored before it came into the text, as one Undo brings back, settles once this
     // effect has run: the editor does not take an edit during React's own commit.
     queueMicrotask(settle);

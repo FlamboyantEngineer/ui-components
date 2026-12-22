@@ -1,12 +1,8 @@
 // Putting images into a comment draft: files start uploading and stand in the text as pending
 // images, images the host already stores go in with their source (UIC-COMMENT-COMPOSER-3.2).
 
-import type { EditorView } from 'prosemirror-view';
 import { warnInDevelopment } from '../../../utils/warn-in-development.js';
-import {
-  type PillAttributes,
-  readPillAttributes,
-} from '../../message-composer/rich/composer-schema.js';
+import type { PillAttributes } from '../../message-composer/rich/composer-schema.js';
 import { readStoredImage, startImageUpload } from '../comment-image-uploads.js';
 import {
   type CommentImageData,
@@ -77,18 +73,9 @@ export function toPills(
   });
 }
 
-/**
- * Writes the uploads the host stored over their pending images in the editor. The change stays out
- * of the undo history, whose earlier steps map through it, so Undo works on as if the image had
- * its stored source from the start.
- */
-export function settleShownImages(view: EditorView): void {
-  const { tr, doc } = view.state;
-  doc.descendants((node, pos) => {
-    if (node.type.name !== 'image') return;
-    const image = readCommentImage(readPillAttributes(node).text ?? '', 0);
-    const stored = image && readStoredImage(image);
-    if (stored) tr.setNodeMarkup(pos, undefined, toImagePill(stored));
-  });
-  if (tr.docChanged) view.dispatch(tr.setMeta('addToHistory', false));
+/** The stored picture's pill for the pending image `pill`, or null while the host stores it. */
+export function toStoredPill(pill: PillAttributes): PillAttributes | null {
+  const image = readCommentImage(pill.text ?? '', 0);
+  const stored = image && readStoredImage(image);
+  return stored ? toImagePill(stored) : null;
 }
