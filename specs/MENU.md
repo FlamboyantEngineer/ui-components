@@ -135,10 +135,10 @@ Verification: `src/components/menu/menu.test.tsx`, `e2e/menu.spec.ts`
 
 ### UIC-MENU-4.2 - Focus return
 
-Closing a menu opened from a trigger, by an action, Escape or a press outside, shall return focus to the trigger.
+Closing a menu opened from a trigger, by an action, Escape or a press outside, shall return focus to the trigger. When the action disabled or removed the trigger, focus moves to the next control after it, else the nearest before it ([UIC-PRIMITIVES-3.7](PRIMITIVES.md#uic-primitives-37---focus-after-an-opener-that-is-gone)).
 
 Implementation: `src/components/menu/menu.tsx`
-Verification: `src/components/menu/menu.test.tsx`, `e2e/menu.spec.ts`
+Verification: `src/utils/opener-recovery.test.tsx`, `src/components/menu/menu.test.tsx`, `e2e/menu.spec.ts`
 
 ### UIC-MENU-4.3 - Popover
 

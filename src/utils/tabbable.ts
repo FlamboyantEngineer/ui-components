@@ -60,7 +60,7 @@ function isEditingHost(element: HTMLElement): boolean {
 }
 
 /** Whether Tab reaches `element`: in the tab order, enabled, rendered and not hidden or inert. */
-function isTabbable(element: HTMLElement): boolean {
+export function isTabbable(element: HTMLElement): boolean {
   if ((element.tabIndex < 0 && !isEditingHost(element)) || element.matches(':disabled'))
     return false;
   for (let node: Element | null = element; node; node = getRenderedParent(node)) {

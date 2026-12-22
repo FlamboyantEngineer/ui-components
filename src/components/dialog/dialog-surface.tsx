@@ -20,6 +20,7 @@ import {
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { isHTMLElement } from '../../utils/is-element.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
+import { useOpenerRecovery } from '../../utils/opener-recovery.js';
 import { getOwnerDocument } from '../../utils/owner-window.js';
 import {
   preventPrimaryActionButtonDefault,
@@ -148,6 +149,7 @@ function DialogOpening({
     finalFocus,
     fallback: () => (opener?.isConnected ? opener : successor),
   });
+  useOpenerRecovery(container);
   useExitComplete(onExitComplete);
   return null;
 }
