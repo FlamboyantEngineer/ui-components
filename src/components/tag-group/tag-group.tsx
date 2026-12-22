@@ -12,7 +12,6 @@ import {
 import { useDataSlotHooks } from '../../core/data-slot-names.js';
 import type { AriaLabellingProps, SelectionProps } from '../../core/events.js';
 import { CloseGlyph } from '../../core/glyphs.js';
-import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, Key, RefProps, Size, Tone } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { fieldStrings } from '../../core/strings/index.js';
@@ -26,6 +25,7 @@ import { keyCollectionChildren } from '../../utils/key-collection-children.js';
 import { toCollectionItemKey } from '../../utils/to-collection-key.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { Icon } from '../icon/icon.js';
+import { tagGroupHooks } from './tag-group-hooks.js';
 import { TagRemoveContext, TagRow } from './tag-row.js';
 
 export type TagGroupSize = Extract<Size, 'sm' | 'md' | 'lg'>;
@@ -61,8 +61,6 @@ export interface TagProps extends Omit<BaseProps, 'id'>, RefProps<HTMLDivElement
   /** The tag's tone. Defaults to the group's. */
   tone?: Tone | undefined;
 }
-
-const tagGroupHooks = createHooks('tag-group', ['list', 'tag', 'label', 'remove', 'empty']);
 
 const ToneContext = createContext<Tone>('neutral');
 

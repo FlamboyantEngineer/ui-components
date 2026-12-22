@@ -9,7 +9,7 @@ import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { toCollectionKey } from '../../utils/to-collection-key.js';
 import { Button } from '../button/button.js';
-import { ColorSwatchPicker } from '../color-swatch/color-swatch-picker.js';
+import { ColorSwatchPicker, ColorSwatchPickerItem } from '../color-swatch/color-swatch-picker.js';
 import { Popover, PopoverTrigger } from '../popover/popover.js';
 import { SelectField } from '../select-field/select-field.js';
 import { UserIdentity } from '../user-identity/user-identity.js';
@@ -438,6 +438,28 @@ describe('TagGroup', () => {
     expectHooksMatchSpec(container, 'TAG-GROUP');
   });
 
+  it('UIC-TAG-GROUP-2.2 leaves Delete and Backspace to a control inside a tag', async () => {
+    const user = userEvent.setup();
+    const onRemove = vi.fn();
+    render(
+      <TagGroup aria-label="Labels" onRemove={onRemove}>
+        <Tag id="1" textValue="Draft">
+          <input aria-label="Label" defaultValue="words" />
+          <Button>Color</Button>
+        </Tag>
+      </TagGroup>,
+    );
+    const input = screen.getByRole('textbox', { name: 'Label' });
+    await user.type(input, '{Backspace}');
+    expect(input).toHaveValue('word');
+    act(() => screen.getByRole('button', { name: 'Color' }).focus());
+    await user.keyboard('{Delete}{Backspace}');
+    expect(onRemove).not.toHaveBeenCalled();
+    act(() => screen.getByRole('button', { name: /^Remove/ }).focus());
+    await user.keyboard('{Delete}');
+    expect(onRemove).toHaveBeenCalledTimes(1);
+  });
+
   it('UIC-TAG-GROUP-1.1 holds a list, a grid or a select of its own inside a tag', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
@@ -455,7 +477,9 @@ describe('TagGroup', () => {
                 ]}
                 onChange={onChange}
               />
-              <ColorSwatchPicker aria-label="Color" colors={['#ff0000']} />
+              <ColorSwatchPicker aria-label="Color">
+                <ColorSwatchPickerItem color="#ff0000" />
+              </ColorSwatchPicker>
             </Popover>
           </PopoverTrigger>
         </Tag>
