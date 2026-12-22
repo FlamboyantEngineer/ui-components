@@ -19,12 +19,12 @@ const recent: ChatConversation[] = [
   { id: 'c6', title: 'Notes', time: 'unknown' },
 ];
 
-function renderHistory(historyMenu: readonly ChatConversation[]) {
+function renderHistory(historyMenu: readonly ChatConversation[], conversationId = 'c1') {
   const onOpenHistory = vi.fn();
   const onHistorySelect = vi.fn();
   const view = renderChat({
     getNow,
-    conversationId: 'c1',
+    conversationId,
     historyMenu,
     onOpenHistory,
     onHistorySelect,
@@ -144,4 +144,15 @@ describe('Chat history menu', () => {
     expect(toHistoryAge(364 * day)).toEqual({ unit: 'month', count: 12 });
     expect(toHistoryAge(800 * day)).toEqual({ unit: 'year', count: 2 });
   });
+
+  it.each([
+    ['c3', 'Café on the square'],
+    ['elsewhere', 'Packing list'],
+  ])(
+    'UIC-CHAT-5.5 starts on the row of the current conversation, else on the first: %s',
+    async (id, title) => {
+      const { open } = renderHistory(recent, id);
+      await expectActive(await open(), title);
+    },
+  );
 });
