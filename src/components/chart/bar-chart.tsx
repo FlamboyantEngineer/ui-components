@@ -11,7 +11,7 @@ import { getNumberFormat } from '../../utils/intl-format.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { splitBarScaleOptions, useBarChartModel } from './bar-chart-model.js';
 import type { BarChartLayout, BarGeometry } from './bar-geometry.js';
-import { Chart, type ChartProps, type ChartSeries, type ChartViewProps } from './chart.js';
+import { ChartFrame, type ChartProps, type ChartSeries, type ChartViewProps } from './chart.js';
 import { ChartAxis } from './chart-axis.js';
 import { type ChartDatum, type ChartFormatProps, toDatum, toTooltipText } from './chart-format.js';
 import { barChartHooks, chartHooks } from './chart-hooks.js';
@@ -197,7 +197,8 @@ export function BarChart(props: BarChartProps) {
   const { geometry, marks } = model;
   const isEmpty = geometry.bars.length === 0;
   return (
-    <Chart
+    <ChartFrame
+      followsWidth
       {...rest}
       ref={frameRef}
       data-layout={layout}
@@ -229,6 +230,6 @@ export function BarChart(props: BarChartProps) {
           references={marks.placed}
         />
       )}
-    </Chart>
+    </ChartFrame>
   );
 }

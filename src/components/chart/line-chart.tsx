@@ -9,7 +9,7 @@ import { useText } from '../../core/provider.js';
 import { useLocale } from '../../primitives/index.js';
 import { getNumberFormat } from '../../utils/intl-format.js';
 import { requireDefined } from '../../utils/require-defined.js';
-import { Chart, type ChartProps, type ChartSeries, type ChartViewProps } from './chart.js';
+import { ChartFrame, type ChartProps, type ChartSeries, type ChartViewProps } from './chart.js';
 import { ChartAxis } from './chart-axis.js';
 import { type ChartDatum, type ChartFormatProps, toDatum, toTooltipText } from './chart-format.js';
 import { chartHooks, lineChartHooks } from './chart-hooks.js';
@@ -267,7 +267,8 @@ export function LineChart(props: LineChartProps) {
   });
   const isEmpty = model.values.length === 0;
   return (
-    <Chart
+    <ChartFrame
+      followsWidth
       {...rest}
       ref={frameRef}
       data-variant={variant}
@@ -304,6 +305,6 @@ export function LineChart(props: LineChartProps) {
           references={model.marks.placed}
         />
       )}
-    </Chart>
+    </ChartFrame>
   );
 }

@@ -5,6 +5,7 @@ import { measuredProperty } from '../../core/hooks.js';
 import { useText } from '../../core/provider.js';
 import { contentStrings, diagramStrings } from '../../core/strings/index.js';
 import { Button } from '../../primitives/index.js';
+import { containedWidth } from '../../utils/contained-width.js';
 import { isElement } from '../../utils/is-element.js';
 import { mergeRefs } from '../../utils/merge-props.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
@@ -240,7 +241,7 @@ export function StateMachineSequence({
         {...hooks.slot('viewport')}
         ref={setViewport}
         onContextMenu={onBackgroundContextMenu}
-        style={{ position: 'relative', maxWidth: '100%' }}
+        style={{ position: 'relative', maxWidth: '100%', ...(isEmpty ? {} : containedWidth) }}
       >
         {isEmpty ? (
           <StateMachineSequenceEmpty props={props} />

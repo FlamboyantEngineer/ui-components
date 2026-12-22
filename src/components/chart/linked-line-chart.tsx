@@ -8,7 +8,7 @@ import type { ScaleInterval } from '../../utils/linear-scale.js';
 import { useElementSize } from '../../utils/use-element-size.js';
 import { useIdFactory } from '../../utils/use-id-factory.js';
 import { useLatest } from '../../utils/use-latest.js';
-import { Chart, type ChartProps } from './chart.js';
+import { ChartFrame, type ChartProps } from './chart.js';
 import { linkedChartHooks as hooks } from './chart-hooks.js';
 import type { ChartPlacement } from './chart-placement.js';
 import type { ChartReferenceLine } from './chart-references.js';
@@ -264,7 +264,8 @@ export function LinkedLineChart(props: LinkedLineChartProps) {
   const axisLabel = xLabel ?? strings.chartXAxis;
   const table = () => toCaptureTable(channels, axisLabel, strings);
   return (
-    <Chart
+    <ChartFrame
+      followsWidth
       {...frame}
       {...hooks.root({
         className: props.className,
@@ -280,6 +281,6 @@ export function LinkedLineChart(props: LinkedLineChartProps) {
       ) : (
         strings.noData
       )}
-    </Chart>
+    </ChartFrame>
   );
 }

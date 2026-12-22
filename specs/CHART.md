@@ -136,8 +136,10 @@ Verification: `src/components/chart/bar-chart.test.tsx`, `src/components/chart/l
 
 A bar or line chart shall draw `height` pixels tall (240 by default) and as wide as its root's measured content width (480 pixels before it is measured). The plotted area leaves room for the axis labels: on the left as wide as the widest left-axis label (measured in the root's font, or estimated at 7 pixels a character) plus 12 pixels, 24 pixels at the bottom, 8 at the top, and 16 (bar) or 24 (line) on the right. A donut draws a `diameter` pixel square (160 by default).
 
+A drawing that follows the measured width asks for none of its own (`contain: inline-size` on `ui-chart__body`), so a chart in a flex item or a `1fr` track that grew narrows again with it. The place a host gives such a chart must have a width: one that shrinks to its content is as wide as the chart's title.
+
 Implementation: `src/components/chart/use-chart-box.ts`, `src/components/chart/chart-layout.ts`, `src/components/chart/bar-chart.tsx`, `src/components/chart/line-chart.tsx`, `src/components/chart/donut-chart.tsx`
-Verification: `src/components/chart/bar-chart.test.tsx`, `src/components/chart/donut-chart.test.tsx`, `e2e/chart.spec.ts`
+Verification: `src/components/chart/bar-chart.test.tsx`, `src/components/chart/donut-chart.test.tsx`, `e2e/chart.spec.ts`, `e2e/contained-width.spec.ts`
 
 ### UIC-CHART-4.7 - Value formatters and custom tooltips
 

@@ -3,6 +3,7 @@
 import type { ReactNode, Ref } from 'react';
 import type { Key } from '../../core/props.js';
 import { ResizableTableContainer } from '../../primitives/index.js';
+import { containedWidth } from '../../utils/contained-width.js';
 import { useCarriedFocus } from '../../utils/use-carried-focus.js';
 import { useCarriedScroll } from '../../utils/use-carried-scroll.js';
 import type { RevealLayout } from '../../utils/use-collection-handle.js';
@@ -62,6 +63,7 @@ export function TableScroll(props: TableScrollProps) {
     <ResizableTableContainer
       ref={ref}
       className={hooks.slotClass('scroll')}
+      style={containedWidth}
       onResize={widths.onResize}
       onResizeEnd={widths.onResizeEnd}
     >

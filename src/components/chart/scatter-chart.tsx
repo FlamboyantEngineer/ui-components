@@ -10,7 +10,7 @@ import { contentStrings, dashboardStrings } from '../../core/strings/index.js';
 import { useLocale } from '../../primitives/index.js';
 import { getNumberFormat } from '../../utils/intl-format.js';
 import { requireDefined } from '../../utils/require-defined.js';
-import { Chart, type ChartProps, type ChartSeries, type ChartViewProps } from './chart.js';
+import { ChartFrame, type ChartProps, type ChartSeries, type ChartViewProps } from './chart.js';
 import { ChartAxis } from './chart-axis.js';
 import { type ChartFormatProps, toDatum } from './chart-format.js';
 import { chartHooks, scatterChartHooks } from './chart-hooks.js';
@@ -248,7 +248,8 @@ export function ScatterChart({
     axisNames,
   });
   return (
-    <Chart
+    <ChartFrame
+      followsWidth
       {...rest}
       ref={frameRef}
       isEmpty={model.isEmpty}
@@ -276,6 +277,6 @@ export function ScatterChart({
           renderTooltip={renderTooltip}
         />
       )}
-    </Chart>
+    </ChartFrame>
   );
 }

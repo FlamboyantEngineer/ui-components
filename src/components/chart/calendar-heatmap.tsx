@@ -15,7 +15,7 @@ import {
   useHeatmapLegendItems,
   useHeatmapModel,
 } from './calendar-heatmap-model.js';
-import { Chart, type ChartViewProps } from './chart.js';
+import { ChartFrame, type ChartViewProps } from './chart.js';
 import type { ChartDatum, ChartFormatProps } from './chart-format.js';
 import { calendarHeatmapHooks as hooks, chartHooks } from './chart-hooks.js';
 import { ChartMarks, type ChartMarkShape, ChartPlot, useChartPoints } from './chart-points.js';
@@ -261,7 +261,8 @@ export function CalendarHeatmap({
     width,
   });
   return (
-    <Chart
+    <ChartFrame
+      followsWidth
       {...rest}
       ref={frameRef}
       isEmpty={model.isEmpty}
@@ -287,6 +288,6 @@ export function CalendarHeatmap({
           isRtl={direction === 'rtl'}
         />
       )}
-    </Chart>
+    </ChartFrame>
   );
 }

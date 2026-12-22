@@ -7,6 +7,7 @@ import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, Key, RefProps, Tone } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, contentStrings, mediaStrings } from '../../core/strings/index.js';
+import { containedWidth } from '../../utils/contained-width.js';
 import { layoutMedia } from '../../utils/layout-media.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import { useElementSize } from '../../utils/use-element-size.js';
@@ -213,6 +214,7 @@ export function ImageHotspots({
       <div
         {...hooks.slot('viewport')}
         ref={viewportRef}
+        style={containedWidth}
         role="group"
         aria-label={ariaLabel}
         aria-labelledby={ariaLabelledBy}
