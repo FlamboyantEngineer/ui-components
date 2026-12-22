@@ -62,14 +62,18 @@ export function useStoredState<T>(
   const delayed = useDelayedWrite(owner);
   // The last owner's pending change lands in its layout cleanup, after the new owner was read in
   // render. A new adapter over the same backing store then holds newer text than that read, so the
-  // new owner reads again before paint and keeps what was written. Once: an `Activity` shown again
-  // runs the effect for an owner whose state has moved on since, also when the store refused it.
-  const reconciledRef = useRef<StorageOwner | null>(null);
+  // new owner reads again before paint and keeps what was written. An `Activity` shown again runs
+  // the effect for an owner whose state may have moved on from the store, which refused a write or
+  // holds nothing for a cleared value: it reads again only when the store changed while hidden.
+  const hiddenRef = useRef<{ owner: StorageOwner; raw: string | null } | null>(null);
   useLayoutEffect(() => {
-    if (reconciledRef.current === owner) return;
-    reconciledRef.current = owner;
     const latest = latestRef.current;
-    if (latest && readStoredItem(owner) !== latest.raw) setState({ owner, ...latest.read() });
+    const hidden = hiddenRef.current;
+    const known = hidden?.owner === owner ? hidden.raw : latest?.raw;
+    if (latest && readStoredItem(owner) !== known) setState({ owner, ...latest.read() });
+    return () => {
+      hiddenRef.current = { owner, raw: readStoredItem(owner) };
+    };
   }, [owner]);
   const tellOthers = useSharedValue(owner, isShared, (raw) => {
     const latest = latestRef.current;

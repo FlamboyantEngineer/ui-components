@@ -23,8 +23,9 @@ function renderComposer(storage: UiStorage, defaultValue?: string) {
   );
   const { rerender } = render(ui('visible'));
   return {
-    hideAndShow: () => {
+    hideAndShow: (whileHidden?: () => void) => {
       rerender(ui('hidden'));
+      whileHidden?.();
       rerender(ui('visible'));
     },
   };
@@ -62,5 +63,15 @@ describe('persisted state hidden and shown again', () => {
     await user.clear(input);
     hideAndShow();
     expect(screen.getByRole('textbox', { name: 'Message' })).toHaveValue('');
+  });
+
+  it('UIC-PROVIDER-6.3 shows the text stored while it was hidden', async () => {
+    const user = userEvent.setup();
+    const storage = createMemoryStorage();
+    const { hideAndShow } = renderComposer(storage);
+    const input = screen.getByRole('textbox', { name: 'Message' });
+    await user.type(input, 'one');
+    hideAndShow(() => storage.setItem('draft', '{"text":"newer","tokens":[]}'));
+    expect(screen.getByRole('textbox', { name: 'Message' })).toHaveValue('newer');
   });
 });

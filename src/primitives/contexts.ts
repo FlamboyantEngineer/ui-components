@@ -4,5 +4,5 @@
 // controls inside it, and the press context, which an overlay the library portals itself ends around
 // its content. The entries do not export the last.
 
-export { FieldInputContext, SelectableCollectionContext } from 'react-aria-components';
 export { ClearPressResponder } from 'react-aria/private/interactions/PressResponder';
+export { FieldInputContext, SelectableCollectionContext } from 'react-aria-components';
