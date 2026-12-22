@@ -20,7 +20,7 @@ Verification: `src/components/inline-text-field/inline-text-field.test.tsx`, `e2
 
 ### UIC-INLINE-TEXT-FIELD-1.3 - Cancelling
 
-Escape shall put the draft back to `value` and call `onCancel`, so leaving the field afterwards commits nothing, even when the host moves focus inside `onCancel` before the field renders the restored text.
+Escape shall put the draft back to `value` and call `onCancel`, so leaving the field afterwards commits nothing, even when the host moves focus inside `onCancel` before the field renders the restored text. With an unchanged draft and no `onCancel` there is nothing to cancel: the key is left alone and goes on past the field (UIC-INLINE-TEXT-FIELD-1.5), so a dialog, drawer or popover around it closes.
 
 Implementation: `src/components/inline-text-field/inline-text-field.tsx`
 Verification: `src/components/inline-text-field/inline-text-field.test.tsx`, `e2e/inline-text-field.spec.ts`
@@ -34,7 +34,7 @@ Verification: `src/components/inline-text-field/inline-text-field.test.tsx`
 
 ### UIC-INLINE-TEXT-FIELD-1.5 - Contained events
 
-Key (`keydown`, `keypress`, `keyup`), clipboard (`paste`, `cut`, `copy`) and `drop` events shall stop at the field's element, through native listeners, so a host listening on an ancestor, such as a rich-text editor that selects its whole document on Ctrl+A or Cmd+A, deletes its node on Backspace or reads the clipboard as markup, never receives them. Select all therefore selects only the field's text, and a paste arrives as the input's plain text. Tab still reaches the host, for its focus order.
+Key (`keydown`, `keypress`, `keyup`), clipboard (`paste`, `cut`, `copy`) and `drop` events shall stop at the field's element, through native listeners, so a host listening on an ancestor, such as a rich-text editor that selects its whole document on Ctrl+A or Cmd+A, deletes its node on Backspace or reads the clipboard as markup, never receives them. Select all therefore selects only the field's text, and a paste arrives as the input's plain text. Tab still reaches the host, for its focus order, and so does an Escape the field did not use.
 
 Implementation: `src/components/inline-text-field/inline-text-field.tsx`
 Verification: `src/components/inline-text-field/inline-text-field.test.tsx`, `e2e/inline-text-field.spec.ts`

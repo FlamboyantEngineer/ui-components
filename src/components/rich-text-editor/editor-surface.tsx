@@ -14,6 +14,7 @@ import { defaultMarks, defaultNodes } from './default-schema.js';
 import { domSelectionEvents } from './dom-selection-sync.js';
 import { decoratePlaceholder } from './editor-state.js';
 import { findEngineKit } from './engine-schema.js';
+import { EscapePass } from './escape-pass.js';
 import { LinkMarkView } from './link-mark-view.js';
 import { splitPastedTables } from './paste-tables.js';
 import {
@@ -283,6 +284,7 @@ export function EditorSurface(props: EditorSurfaceProps) {
       nodeViews={views.nodes}
       markViews={views.marks}
     >
+      <EscapePass />
       <RichTextEditorContext value={context}>
         <div {...hooks.slot('frame')}>
           {isEmptyNode(props.toolbar) ? null : (

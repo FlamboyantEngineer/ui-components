@@ -135,6 +135,13 @@ With `name`, the editor shall submit its document with its form through a hidden
 Implementation: `src/components/rich-text-editor/rich-text-editor.tsx`, `src/components/rich-text-editor/rich-text-form-value.tsx`
 Verification: `src/components/rich-text-editor/rich-text-editor.test.tsx`, `e2e/rich-text-editor.spec.ts`
 
+### UIC-RICH-TEXT-EDITOR-4.4 - Escape
+
+An Escape in the document that nothing of the editor used (an open slash menu, a plugin of the schema's extensions) shall go on to the page unprevented, so a dialog, drawer or popover around the editor closes on it. One that belongs to an input method composition stays the input method's.
+
+Implementation: `src/components/rich-text-editor/escape-pass.tsx`
+Verification: `src/components/rich-text-editor/rich-text-editor.test.tsx`, `e2e/rich-text-editor.spec.ts`
+
 ## UIC-RICH-TEXT-EDITOR-5 - Commands and controller
 
 ### UIC-RICH-TEXT-EDITOR-5.1 - Commands as data

@@ -19,8 +19,10 @@ import {
   ViewProbe,
 } from '../../../test/rich-text-fixtures.js';
 import { requireDefined } from '../../utils/require-defined.js';
+import { Dialog } from '../dialog/dialog.js';
 import { getFieldUndo } from '../field/field.js';
 import { Form } from '../form/form.js';
+import { InsertMenu } from './insert-menu.js';
 import { isRichTextEqual } from './rich-text-document.js';
 import {
   createRichTextSchema,
@@ -940,6 +942,28 @@ describe('RichTextEditor', () => {
         '<p>Stock</p><table><tr><td><p>Pear</p></td><td><p>10</p></td></tr></table><p>End</p>',
     });
     expect(value()?.content?.map(({ type }) => type)).toEqual(['paragraph', 'table', 'paragraph']);
+  });
+
+  it('UIC-RICH-TEXT-EDITOR-4.4 lets an Escape it did not use close the dialog around it', async () => {
+    const user = userEvent.setup();
+    const onOpenChange = vi.fn();
+    render(
+      <Dialog isOpen title="Edit" onOpenChange={onOpenChange}>
+        <RichTextEditor label="Notes">
+          <InsertMenu />
+        </RichTextEditor>
+      </Dialog>,
+    );
+    // The dialog focused the document as it opened, before the menu listened for focus.
+    act(() => getContent().blur());
+    await user.click(getContent());
+    await user.keyboard('/');
+    expect(await screen.findByRole('listbox', { hidden: true })).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
+    expect(onOpenChange).not.toHaveBeenCalled();
+    await user.keyboard('{Escape}');
+    expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
   });
 
   it('UIC-RICH-TEXT-EDITOR-4.2 replaces the document when the value changes from outside, as one undo step', async () => {

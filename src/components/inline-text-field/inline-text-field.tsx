@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { AriaLabellingProps, FocusEventProps } from '../../core/events.js';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { isComposingKey } from '../../utils/is-composing-key.js';
+import { isComposingInput, isComposingKey } from '../../utils/is-composing-key.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 
@@ -35,6 +35,12 @@ const hooks = createHooks('inline-text-field');
  * view) never sees them: keys, clipboard and drag. Tab still travels, for the host's focus order.
  */
 const containedEvents = ['keydown', 'keypress', 'keyup', 'paste', 'cut', 'copy', 'drop'] as const;
+
+/** An Escape the field left alone, which goes on to an overlay around it. */
+function isUnusedEscape(event: Event): boolean {
+  if (event.type !== 'keydown' || !('key' in event) || event.key !== 'Escape') return false;
+  return !event.defaultPrevented && !isComposingInput(event);
+}
 
 interface Draft {
   /** The `value` the draft started from. */
@@ -85,6 +91,7 @@ export function InlineTextField(props: InlineTextFieldProps) {
     if (!input) return;
     const contain = (event: Event) => {
       if ('key' in event && event.key === 'Tab') return;
+      if (isUnusedEscape(event)) return;
       event.stopPropagation();
     };
     const onKeyDown = (event: KeyboardEvent) => {
@@ -96,6 +103,8 @@ export function InlineTextField(props: InlineTextFieldProps) {
         current.markCommitted(current.text);
         current.onCommit?.(current.text);
       } else if (event.key === 'Escape') {
+        // With nothing to cancel, the key goes on, so an overlay around the field closes on it.
+        if (current.text === current.value && !current.onCancel) return;
         event.preventDefault();
         settledRef.current = { kind: 'discarded' };
         current.setText(current.value);

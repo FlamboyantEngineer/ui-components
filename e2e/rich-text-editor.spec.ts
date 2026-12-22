@@ -1183,3 +1183,27 @@ test('UIC-RICH-TEXT-EDITOR-2.4 UIC-RICH-TEXT-EDITOR-3.4 pastes the rows of a tab
   await page.keyboard.press('ControlOrMeta+z');
   await expect.poll(lines).toEqual(['Stock ']);
 });
+
+test('UIC-RICH-TEXT-EDITOR-4.4 leaves an Escape it did not use to the page', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('rich-text-editor');
+  const box = await clearFull(page);
+  await page.evaluate(() => {
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        document.body.dataset.escape = event.defaultPrevented ? 'used' : 'unused';
+      }
+    });
+  });
+  const body = page.locator('body');
+  await page.keyboard.type('/');
+  await expect(page.getByRole('listbox', { name: 'Insert commands' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('listbox', { name: 'Insert commands' })).toBeHidden();
+  await expect(body).not.toHaveAttribute('data-escape', 'unused');
+  await page.keyboard.press('Escape');
+  await expect(body).toHaveAttribute('data-escape', 'unused');
+  await expect(box).toBeFocused();
+});

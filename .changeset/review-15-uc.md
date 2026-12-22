@@ -33,3 +33,5 @@ The lists of `SelectField`, `Combobox` and `CommandPalette` choose whether to vi
 A long `SelectField`, `Combobox` or `CommandPalette` list whose rows differ in height opens with the chosen option in view and shows the last one on End.
 
 `CascaderField` renders only the options in view of a level of more than 100, and `ProblemList` draws a list of more than 100 problems in chunks near the view (`ui-problem-list__window` stands in for the rest).
+
+`RichTextEditor` pastes a table as one line per row with tabs between the cells, keeps the caret when the host changes another part of its value, undoes a paste apart from the typing around it, and lets an Escape it did not use close the dialog around it, as `InlineTextField` now does for an unchanged text.
