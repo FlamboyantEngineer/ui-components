@@ -56,6 +56,10 @@ function Destinations() {
 const cities = (length: number): ComboboxOption[] =>
   Array.from({ length }, (_, index) => ({ id: index, label: `City ${index}` }));
 
+const pagedCities = (count: number) => (
+  <Combobox aria-label="City" items={cities(count)} onLoadMore={vi.fn()} />
+);
+
 describe('Combobox suggestions', () => {
   it('UIC-COMBOBOX-2.1 draws an option description of zero and none for empty content', async () => {
     const user = userEvent.setup();
@@ -326,17 +330,14 @@ describe('Combobox suggestions', () => {
   it('UIC-COMBOBOX-4.1 keeps the list and its highlight as pages bring it past 100 options', async () => {
     recordIntersections();
     const user = userEvent.setup();
-    const paged = (count: number) => (
-      <Combobox aria-label="City" items={cities(count)} onLoadMore={vi.fn()} />
-    );
-    const { rerender } = render(paged(50));
+    const { rerender } = render(pagedCities(50));
     await user.click(input());
     await user.keyboard('{ArrowDown}{ArrowDown}');
     const list = await screen.findByRole('listbox');
     const highlighted = input().getAttribute('aria-activedescendant');
     expect(highlighted).toBeTruthy();
     for (const count of [100, 150]) {
-      rerender(paged(count));
+      rerender(pagedCities(count));
       expect(screen.getByRole('listbox')).toBe(list);
       expect(document.getElementById(highlighted ?? '')).toBeInTheDocument();
       expect(input()).toHaveAttribute('aria-activedescendant', highlighted);

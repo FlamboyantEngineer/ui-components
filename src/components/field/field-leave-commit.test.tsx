@@ -58,7 +58,10 @@ describe('leaving a field whose commit is still being saved', () => {
   it('UIC-FIELD-2.2 commits a text once', async () => {
     const user = userEvent.setup();
     const onCommit = vi.fn();
-    renderSaving('a', { field: (props) => <TextField label="Name" {...props} />, onCommit });
+    renderSaving<string>('a', {
+      field: (props) => <TextField label="Name" {...props} />,
+      onCommit,
+    });
     const input = screen.getByRole('textbox', { name: 'Name' });
     await user.type(input, 'b{Enter}');
     expect(screen.getByText('Saving')).toBeInTheDocument();

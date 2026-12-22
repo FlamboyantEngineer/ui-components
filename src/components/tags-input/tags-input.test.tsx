@@ -698,7 +698,7 @@ describe('TagsInput', () => {
     const user = userEvent.setup();
     const onCommit = vi.fn();
     function LateTags() {
-      const [tags, setTags] = useState<readonly string[]>([]);
+      const [tags, setTags] = useState<string[]>([]);
       return (
         <TagsInput
           label="Labels"

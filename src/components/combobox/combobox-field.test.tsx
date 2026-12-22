@@ -286,7 +286,9 @@ describe('ComboboxField', () => {
     await user.clear(input);
     await user.type(input, 'o');
     const option = requireDefined(screen.getAllByRole('option').at(-1));
-    const picked = cities.find((city) => option.textContent?.includes(city.label));
+    const picked = cities.find(
+      ({ label }) => typeof label === 'string' && option.textContent?.includes(label),
+    );
     await user.click(option);
     expect(onCommit).toHaveBeenLastCalledWith(picked?.id);
   });

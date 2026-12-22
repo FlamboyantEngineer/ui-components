@@ -1,5 +1,3 @@
-'use client';
-
 import { type RefCallback, useCallback } from 'react';
 
 /** Gestures that scroll a list by hand; after one, the reader owns the scroll until a key. */

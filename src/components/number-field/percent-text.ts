@@ -38,7 +38,7 @@ function expandExponent(text: string, sign: string): string | null {
  * in the text, which loses the digits of a text that starts with the sign (`.5`) and miscounts those
  * of an exponent (`1e3`): the text gets its leading zero, and the exponent is written out.
  */
-export function toPercentText(text: string, { own, latin, zero }: DecimalSigns): string {
+function toPercentText(text: string, { own, latin, zero }: DecimalSigns): string {
   const expanded = expandExponent(text, latin);
   if (expanded !== null) return expanded;
   const first = text.search(/\p{Nd}/u);
