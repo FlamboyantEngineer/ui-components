@@ -101,6 +101,13 @@ Verification: `src/components/menu/menu-item.test.tsx`, `e2e/menu.spec.ts`
 Implementation: `src/components/menu/menu-item.tsx`, `labs/reference/menu.css`
 Verification: `src/components/menu/menu-item.test.tsx`
 
+### UIC-MENU-2.10 - External links
+
+An item with `href` and `isExternal` shall open its destination in a new tab: the row carries `target="_blank"` and `rel="noopener noreferrer"`, its name ends its label with the hidden words "(opens in a new tab)" in the reader's language, and the external-link glyph stands in `ui-menu-item__trailing` unless the item has `trailing` content of its own. A disabled, pending or check item is no link and says nothing of the kind. Custom content says it itself.
+
+Implementation: `src/components/menu/menu-item.tsx`
+Verification: `src/components/menu/menu-item.test.tsx`, `src/components/message-composer/message-reference.test.tsx`
+
 ## UIC-MENU-3 - Sections, separators and selection
 
 ### UIC-MENU-3.1 - Sections
@@ -135,10 +142,10 @@ Verification: `src/components/menu/menu.test.tsx`, `e2e/menu.spec.ts`
 
 ### UIC-MENU-4.2 - Focus return
 
-Closing a menu opened from a trigger, by an action, Escape or a press outside, shall return focus to the trigger.
+Closing a menu opened from a trigger, by an action, Escape or a press outside, shall return focus to the trigger. When the action disabled or removed the trigger, focus moves to the next control after it, else the nearest before it ([UIC-PRIMITIVES-3.7](PRIMITIVES.md#uic-primitives-37---focus-after-an-opener-that-is-gone)).
 
 Implementation: `src/components/menu/menu.tsx`
-Verification: `src/components/menu/menu.test.tsx`, `e2e/menu.spec.ts`
+Verification: `src/utils/opener-recovery.test.tsx`, `src/components/menu/menu.test.tsx`, `e2e/menu.spec.ts`
 
 ### UIC-MENU-4.3 - Popover
 

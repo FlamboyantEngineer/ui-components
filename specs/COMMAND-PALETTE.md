@@ -13,10 +13,10 @@ Verification: `src/components/command-palette/command-palette.test.tsx`, `src/co
 
 ### UIC-COMMAND-PALETTE-1.2 - Layering
 
-The overlay shall cover the viewport (fixed position, zero inset) and carry the z-index of the `modal` overlay layer ([UIC-PORTAL-2.2](PORTAL.md#uic-portal-22---stacking)) as a functional inline style, with `data-layer="modal"`. While open, the page beneath is hidden from assistive technology and unreachable by focus.
+The overlay shall cover the viewport (fixed position, zero inset) and carry the z-index of the `modal` overlay layer ([UIC-PORTAL-2.2](PORTAL.md#uic-portal-22---stacking)) as a functional inline style, with `data-layer="modal"`. While open, the page beneath is hidden from assistive technology and unreachable by focus. Opened from inside an overlay on a higher layer, such as a popover, it takes that layer's z-index and paints above it.
 
 Implementation: `src/components/command-palette/command-palette.tsx`
-Verification: `src/components/command-palette/command-palette.test.tsx`, `e2e/command-palette.spec.ts`
+Verification: `src/components/command-palette/command-palette.test.tsx`, `e2e/command-palette.spec.ts`, `src/components/dialog/dialog-layers.test.tsx`
 
 ### UIC-COMMAND-PALETTE-1.3 - Document shortcut
 

@@ -151,11 +151,38 @@ interface ToastRecord {
   listeners: Set<() => void>;
   mounted: number;
   timer: ToastTimer;
+  /** Milliseconds the toast lives once shown; 0 keeps it until it is dismissed. */
+  timeout: number;
 }
 
-function createRecord(content: ToastContent, timer: ToastTimer): ToastRecord {
+function createRecord(content: ToastContent, timer: ToastTimer, timeout: number): ToastRecord {
   const snapshot = { content, lifetime: 0, isOpen: true };
-  return { snapshot, listeners: new Set(), mounted: 0, timer };
+  return { snapshot, listeners: new Set(), mounted: 0, timer, timeout };
+}
+
+/**
+ * How many passing toasts a queue holds, shown or waiting. Their timers stop while the page is
+ * hidden, so a page in a background tab would otherwise collect them without end.
+ */
+const maxPassingToasts = 20;
+
+/** Whether an open toast would go by itself and asks nothing of the reader, so it may be dropped. */
+function isPassing({ snapshot, timeout }: ToastRecord): boolean {
+  const { content, isOpen } = snapshot;
+  return isOpen && timeout > 0 && !content.isPending && !content.action;
+}
+
+/**
+ * Drops the oldest passing toasts beyond the number a queue holds, without an exit, as if they had
+ * timed out; `records` is in the order added.
+ */
+function dropSurplus(records: ReadonlyMap<string, ToastRecord>, removeNow: (key: string) => void) {
+  const passing = [...records].filter(([, record]) => isPassing(record));
+  for (const [key, record] of passing.slice(0, Math.max(0, passing.length - maxPassingToasts))) {
+    record.timer.pause();
+    record.snapshot = { ...record.snapshot, isOpen: false };
+    removeNow(key);
+  }
 }
 
 function setSnapshot(record: ToastRecord, snapshot: ToastSnapshot) {
@@ -206,7 +233,7 @@ function startPromiseToast<T>({
   contents: { pending, success, error: failure },
   options: { timeout, ...options } = {},
 }: {
-  queue: Pick<ToastQueue, 'add' | 'update'>;
+  queue: Pick<ToastQueue, 'add' | 'update' | 'close'>;
   work: Promise<T>;
   contents: ToastPromiseContents<T>;
   options?: ToastAddOptions | undefined;
@@ -214,11 +241,24 @@ function startPromiseToast<T>({
   const key = queue.add({ ...pending, isPending: true }, { ...options, timeout: 0 });
   const settle = (content: ToastContent) =>
     queue.update(key, { ...content, isPending: false }, timeout === undefined ? {} : { timeout });
-  work.then(
-    (value) => settle({ tone: 'success', ...resolveContent(success, value) }),
-    // oxlint-disable-next-line anti-slop/no-unknown-parameters -- a promise's rejection reason can be any value; it is read into a message here.
-    (error: unknown) => settle({ tone: 'danger', ...resolveContent(failure, error) }),
-  );
+  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- a promise's rejection reason can be any value; it is read into a message here.
+  const fail = (cause: unknown) => {
+    try {
+      settle({ tone: 'danger', ...resolveContent(failure, cause) });
+    } catch (error) {
+      // Nothing is left to show, and the spinner must not stay.
+      reportCallbackError(error);
+      queue.close(key);
+    }
+  };
+  work.then((value) => {
+    try {
+      settle({ tone: 'success', ...resolveContent(success, value) });
+    } catch (error) {
+      reportCallbackError(error);
+      fail(error);
+    }
+  }, fail);
   return key;
 }
 
@@ -308,7 +348,7 @@ export function createQueueOverStore(
       },
     });
     const close = () => ariaQueue.close(key);
-    const record = createRecord(content, createToastTimer(lifetime, close));
+    const record = createRecord(content, createToastTimer(lifetime, close), lifetime);
     records.set(key, record);
     // A toast is removed once, when its last copy leaves, unless already gone.
     const remove = () => {
@@ -316,6 +356,7 @@ export function createQueueOverStore(
     };
     lifecycles.set(queued, createLifecycle(record, remove, close));
     if (id !== undefined) keysById.set(id, key);
+    dropSurplus(records, removeNow);
     return key;
   }
 
@@ -324,9 +365,13 @@ export function createQueueOverStore(
     if (!record?.snapshot.isOpen) return;
     const previous = record.snapshot;
     const timeout = resolveUpdateTimeout(previous.content, content, { options, defaultTimeout });
-    if (timeout !== undefined) record.timer.reset(timeout);
+    if (timeout !== undefined) {
+      record.timer.reset(timeout);
+      record.timeout = timeout;
+    }
     const lifetime = timeout === undefined ? previous.lifetime : previous.lifetime + 1;
     setSnapshot(record, { ...previous, content, lifetime });
+    dropSurplus(records, removeNow);
   }
 
   function clear() {
@@ -340,12 +385,13 @@ export function createQueueOverStore(
     ariaQueue.clear();
   }
 
+  const close = (key: string) => ariaQueue.close(key);
   return {
     add,
     update,
     promise: (work, contents, options) =>
-      startPromiseToast({ queue: { add, update }, work, contents, options }),
-    close: (key) => ariaQueue.close(key),
+      startPromiseToast({ queue: { add, update, close }, work, contents, options }),
+    close,
     clear,
     defaultTimeout,
   };

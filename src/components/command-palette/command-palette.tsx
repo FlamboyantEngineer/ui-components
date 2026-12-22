@@ -35,7 +35,7 @@ import { isHTMLElement } from '../../utils/is-element.js';
 import { getOwnerDocument } from '../../utils/owner-window.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { Menu, type MenuProps, type MenuSize, prefixMenuDataSlots } from '../menu/menu.js';
-import { useLayerZIndex, usePortalContainer } from '../portal/portal.js';
+import { useLayerZIndex, usePortalContainer, useStackedLayer } from '../portal/portal.js';
 import { isChordPress, type ShortcutChord, useShortcut } from '../shortcut/shortcut.js';
 import type { CommandPaletteEntry, CommandPaletteFilter } from './command-palette-entries.js';
 import { useReturnFocusOnClose } from './command-palette-focus.js';
@@ -335,7 +335,7 @@ export function CommandPalette({
 }: CommandPaletteProps) {
   const [open, setOpen] = useControllableState(isOpen, defaultOpen ?? false, onOpenChange);
   const opening = useOpening(open);
-  const zIndex = useLayerZIndex('modal');
+  const zIndex = useLayerZIndex(useStackedLayer('modal'));
   const [, dialogProps] = splitDataAttributes(rest);
   const changeOpen = (next: boolean) => {
     if (next !== open) setOpen(next);

@@ -185,6 +185,7 @@ function toSlotNames(role: DialogRole | undefined, side: OverlaySide | undefined
 }
 
 function DialogOverlay(given: DialogProps & { side?: OverlaySide | undefined }) {
+  const [openProps, isHeld] = useHostEntryOpenProps(given);
   const {
     isOpen,
     defaultOpen,
@@ -204,8 +205,8 @@ function DialogOverlay(given: DialogProps & { side?: OverlaySide | undefined }) 
     ref,
     side,
     ...rest
-  } = useHostEntryOpenProps(given);
-  const ownState = useDialogOpenState({ isOpen, defaultOpen, onOpenChange });
+  } = openProps;
+  const ownState = useDialogOpenState({ isOpen, defaultOpen, onOpenChange, isHeld });
   const actionState = useDialogActions(ownState, rest);
   const isRetained = useRetention(ownState, keepMounted && !placement);
   const [, dialogProps] = splitDataAttributes(rest);

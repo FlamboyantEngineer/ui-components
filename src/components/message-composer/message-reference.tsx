@@ -117,6 +117,7 @@ function toMenuEntries(links: readonly MessageReferenceLink[]): MenuItemEntry[] 
     label: link.label,
     icon: link.icon,
     href: link.href,
+    isExternal: link.isExternal,
   }));
 }
 

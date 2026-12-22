@@ -10,6 +10,8 @@ Pointer ownership and drag lifecycle cleanup follow the shared [drag interaction
 
 `createToastQueue(options)` shall return a plain queue object declared by the library, which a `ToastRegion` or `ToastList` renders; the building block's queue behind it is not part of it, and a region or list given a queue that `createToastQueue` did not make throws. Its `add(content, options)` shall add a toast and return its key. Visible toasts are ordered newest first. `maxVisibleToasts` limits how many show at once; the others wait and appear as visible toasts close.
 
+A queue shall hold at most 20 toasts that would pass by themselves (with a timeout, no action and not pending), shown or waiting. Adding another drops the oldest of them at once and calls its `onClose`, so a page left in a background tab, whose timers stand still, neither draws nor later plays back everything that happened. A toast without a timeout, with an action or pending is never dropped.
+
 Implementation: `src/components/toast/toast.tsx`
 Verification: `src/components/toast/toast.test.tsx`, `e2e/toast.spec.ts`
 
@@ -43,7 +45,7 @@ Verification: `src/components/toast/toast.test.tsx`, `e2e/toast.spec.ts`
 
 ### UIC-TOAST-1.6 - Promise toasts
 
-`promise(promise, { pending, success, error }, options)` shall add the `pending` content as a pending toast with no timeout and return its key. When the promise resolves, the same toast updates in place to `success` (content, or a function of the resolved value; tone `success` unless it sets one); when it rejects, to `error` (content, or a function of the reason; tone `danger` unless it sets one). The settled toast then lives for `options.timeout`, or the queue's `defaultTimeout`. A toast closed before the promise settles stays closed.
+`promise(promise, { pending, success, error }, options)` shall add the `pending` content as a pending toast with no timeout and return its key. When the promise resolves, the same toast updates in place to `success` (content, or a function of the resolved value; tone `success` unless it sets one); when it rejects, to `error` (content, or a function of the reason; tone `danger` unless it sets one). The settled toast then lives for `options.timeout`, or the queue's `defaultTimeout`. A toast closed before the promise settles stays closed. When the `success` function throws, its error is reported as an uncaught one and the toast settles to `error`, given that cause; when the `error` function throws too, the toast closes, so it never stays pending.
 
 Implementation: `src/components/toast/toast-queue.ts`
 Verification: `src/components/toast/toast.test.tsx`, `e2e/toast.spec.ts`
@@ -59,7 +61,7 @@ Verification: `src/components/toast/toast.test.tsx`, `e2e/toast.spec.ts`
 
 ### UIC-TOAST-2.2 - Toast semantics
 
-Each toast shall be a non-modal `alertdialog` in the tab order, labelled by its title and described by its description. Its `ui-toast__content` is an atomic live region: `role="status"` (polite) for `info` and `success`, `role="alert"` (assertive) for `warning` and `danger`. A live region added to the page together with its text is skipped by several screen readers, so a polite toast in a `ToastRegion` announces its first title and description through the region's announcer, which is on the page before the toast, and its content becomes the `status` region once it is on the page, so later updates are read from it. (Checked in the browser's accessibility tree, not yet heard in a screen reader.) Toasts drawn by a `ToastList` keep `role="status"` from the start. When a focused toast closes, focus moves to the next toast, or back to where it was before the region.
+Each toast shall be a non-modal `alertdialog` in the tab order, labelled by its title and described by its description. Its `ui-toast__content` is an atomic live region: `role="status"` (polite) for `info` and `success`, `role="alert"` (assertive) for `warning` and `danger`. A live region added to the page together with its text is skipped by several screen readers, so a polite toast in a `ToastRegion` announces its first title and description through the region's announcer, which is on the page before the toast and stays readable while a modal dialog hides the page around it (`data-live-announcer`), and its content becomes the `status` region once it is on the page, so later updates are read from it. (Checked in the browser's accessibility tree, not yet heard in a screen reader.) Toasts drawn by a `ToastList` keep `role="status"` from the start. When a focused toast closes, focus moves to the next toast, or back to where it was before the region.
 
 Implementation: `src/components/toast/toast.tsx`
 Verification: `src/components/toast/toast.test.tsx`, `e2e/toast.spec.ts`

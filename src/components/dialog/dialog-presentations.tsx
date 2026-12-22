@@ -19,7 +19,7 @@ import { useEnterExit } from '../../utils/use-enter-exit.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { PopoverPanel } from '../popover/popover.js';
-import { OverlayLayerScope, Portal, useLayerZIndex } from '../portal/portal.js';
+import { OverlayLayerScope, Portal, useLayerZIndex, useStackedLayer } from '../portal/portal.js';
 import { dialogHooks } from './dialog-hooks.js';
 import { DialogShownContext, retainedStyle } from './dialog-retained.js';
 import { useDialogStackIndex } from './dialog-stack.js';
@@ -36,7 +36,10 @@ interface DialogOpenState {
   setPoint: (point: { x: number; y: number }) => void;
 }
 
-type DialogOpenOptions = OpenStateProps;
+interface DialogOpenOptions extends OpenStateProps {
+  /** Keeps the dialog closed whatever its state says. */
+  isHeld?: boolean | undefined;
+}
 
 interface DialogPresentationProps {
   state: DialogOpenState;
@@ -111,12 +114,13 @@ export function useDialogOpenState({
   isOpen,
   defaultOpen,
   onOpenChange,
+  isHeld = false,
 }: DialogOpenOptions): DialogOpenState {
   const trigger = useContext(OverlayTriggerStateContext);
   const [own, setOwn] = useControllableState(isOpen, defaultOpen ?? false, onOpenChange);
   const owner = isOpen === undefined && defaultOpen === undefined ? trigger : null;
   const latest = useLatest({ owner, onOpenChange, setOwn });
-  const shown = owner ? owner.isOpen : own;
+  const shown = !isHeld && (owner ? owner.isOpen : own);
   const hasOwner = owner !== null;
   // One object per open state, so the dialog subtree that reads it renders again only when it moves.
   return useMemo(
@@ -139,7 +143,7 @@ export function useDialogOpenState({
  */
 function BlockingDialog({ state, rootProps, children, ...overlay }: BlockingDialogProps) {
   const hooks = useDataSlotHooks(dialogHooks);
-  const zIndex = useLayerZIndex('modal');
+  const zIndex = useLayerZIndex(useStackedLayer('modal'));
   const stackIndex = useDialogStackIndex(state.isOpen);
   return (
     <ModalOverlay
@@ -163,7 +167,8 @@ function BlockingDialog({ state, rootProps, children, ...overlay }: BlockingDial
  */
 function FloatingDialog({ state, rootProps, children, isRetained }: FloatingDialogProps) {
   const hooks = useDataSlotHooks(dialogHooks);
-  const zIndex = useLayerZIndex('modal');
+  const layer = useStackedLayer('modal');
+  const zIndex = useLayerZIndex(layer);
   const panelRef = useRef<HTMLDivElement>(null);
   const { isMounted, isEntering, isExiting } = useEnterExit(panelRef, state.isOpen);
   if (!isMounted && !isRetained) return null;
@@ -171,7 +176,7 @@ function FloatingDialog({ state, rootProps, children, isRetained }: FloatingDial
   // A top layer that joins React Aria's focus scopes, so a blocking overlay already open neither
   // hides it nor pulls focus back out of it.
   return (
-    <Portal layer="modal" topLayer>
+    <Portal layer={layer} topLayer>
       <div
         {...rootProps}
         {...dataAttributes(phase)}
@@ -235,7 +240,8 @@ function AnchoredDialog({
  */
 function RetainedDialog({ state, rootProps, children, ...dismissal }: BlockingDialogProps) {
   const hooks = useDataSlotHooks(dialogHooks);
-  const zIndex = useLayerZIndex('modal');
+  const layer = useStackedLayer('modal');
+  const zIndex = useLayerZIndex(layer);
   const overlayRef = useRef<HTMLDivElement>(null);
   const overlayRefs = useMergedRefs(overlayRef, rootProps.ref);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -243,7 +249,7 @@ function RetainedDialog({ state, rootProps, children, ...dismissal }: BlockingDi
   const { modalProps, underlayProps } = useModalOverlay(dismissal, state, panelRef);
   const stackIndex = useDialogStackIndex(state.isOpen);
   return (
-    <Portal layer="modal">
+    <Portal layer={layer}>
       <div
         {...underlayProps}
         {...rootProps}
@@ -276,9 +282,11 @@ export function DialogPresentation({
   children,
   ...presentation
 }: DialogPresentationChoiceProps) {
-  // Overlays opened from the dialog, such as a drawer, stack at least on its layer.
+  // Overlays opened from the dialog, such as a drawer, stack at least on its layer, which is that of
+  // the overlay it was opened from when that one stacks higher.
+  const layer = useStackedLayer(placement ? 'dropdown' : 'modal');
   const content = (
-    <OverlayLayerScope layer={placement ? 'dropdown' : 'modal'}>
+    <OverlayLayerScope layer={layer}>
       <FormBoundary>{children}</FormBoundary>
     </OverlayLayerScope>
   );

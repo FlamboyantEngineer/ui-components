@@ -12,6 +12,7 @@ import { DialogControllerCases } from './dialog-controller-cases.js';
 import { DialogCoverageSections } from './dialog-coverage-cases.js';
 import { DialogFieldWidthCase } from './dialog-field-cases.js';
 import { DialogFocusCases } from './dialog-focus-cases.js';
+import { DialogOverlaySections } from './dialog-overlay-cases.js';
 import { RetainedLetter } from './dialog-retained-cases.js';
 import { DialogTallCases, DialogTallFormCase } from './dialog-tall-cases.js';
 
@@ -258,6 +259,16 @@ function FloatingNotes() {
   );
 }
 
+/** A button of the dialog's own: pressing it pins the note and leaves the dialog open. */
+function PinToggle() {
+  const [isPinned, setPinned] = useState(false);
+  return (
+    <Button size="sm" onPress={() => setPinned(!isPinned)}>
+      {isPinned ? 'Unpin note' : 'Pin note'}
+    </Button>
+  );
+}
+
 /** A field whose Escape clears its draft first, handling the key, and lets the next one pass. */
 function DraftField({ label }: { label: string }) {
   return (
@@ -349,7 +360,7 @@ mountLab(
     <div data-lab-family="modal-main">
       <LabSection
         title="Notes over a dialog"
-        description="Open Trip details, then Notes: the floating notes dialog opened from the blocking one takes focus, stays usable and readable by assistive technology, and Escape closes only it."
+        description="Open Trip details, then Notes: the floating notes dialog opened from the blocking one takes focus, stays usable and readable by assistive technology, and Escape closes only it. Pin note acts and leaves the dialog open."
       >
         <DialogTrigger>
           <Button>Trip details</Button>
@@ -360,6 +371,7 @@ mountLab(
                 <label>
                   Note <input />
                 </label>
+                <PinToggle />
               </Dialog>
             </DialogTrigger>
           </Dialog>
@@ -528,6 +540,7 @@ mountLab(
       </LabSection>
     </div>
     <ComposedDialogCases />
+    <DialogOverlaySections />
     <DialogConfirmationCases />
     <LabSection
       title="Right to left"

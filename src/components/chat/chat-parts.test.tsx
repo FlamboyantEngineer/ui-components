@@ -123,7 +123,7 @@ describe('ChatParts', () => {
     const { container, rerender } = render(<ChatParts parts={parts} isStreaming />);
     expect(stepsTrigger(container)).toHaveAccessibleName('Working…');
     rerender(<ChatParts parts={parts} />);
-    expect(stepsTrigger(container)).toHaveAccessibleName('Ran a search');
+    expect(stepsTrigger(container)).toHaveAccessibleName('1 step not done');
     expect(stepsTrigger(container)).toHaveAttribute('aria-expanded', 'false');
   });
 
@@ -222,6 +222,18 @@ describe('ChatParts', () => {
     expect(screen.getByRole('button', { name: 'Ran a command' })).toBeVisible();
   });
 
+  it.each(['denied', 'cancelled', 'failed'] as const)(
+    'UIC-CHAT-29.2 does not sum up a %s call as done',
+    (status) => {
+      const edit = call({ id: 'c1', kind: 'edit', status });
+      const { rerender } = render(<ChatParts parts={[reasoning(), edit]} />);
+      expect(screen.getByRole('button', { name: '1 step not done' })).toBeVisible();
+      const read = call({ id: 'c2', kind: 'read', status: 'succeeded' });
+      rerender(<ChatParts parts={[reasoning(), edit, read]} />);
+      expect(screen.getByRole('button', { name: 'Read a file, 1 step not done' })).toBeVisible();
+    },
+  );
+
   it('UIC-CHAT-29.3 opens a group whose tool call waits for approval', () => {
     const { container } = render(
       <ChatParts
@@ -229,7 +241,7 @@ describe('ChatParts', () => {
         onApprove={vi.fn()}
       />,
     );
-    expect(stepsTrigger(container)).toHaveAccessibleName('Ran a search');
+    expect(stepsTrigger(container)).toHaveAccessibleName('1 step not done');
     expect(stepsTrigger(container)).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByRole('button', { name: /^Approve/ })).toBeVisible();
   });
@@ -342,7 +354,7 @@ describe('ChatParts', () => {
       expect(hotelsError()).not.toBeVisible();
       const steps = [reasoning(), trains, hotels('failed'), forecast('succeeded')];
       rerender(<ChatParts parts={[...steps, answer('Pack a jacket')]} isStreaming />);
-      expect(stepsTrigger(container)).toHaveAccessibleName('Ran searches');
+      expect(stepsTrigger(container)).toHaveAccessibleName('Ran searches, 1 step not done');
       expect(stepsTrigger(container)).toHaveAttribute('aria-expanded', 'false');
       rerender(<ChatParts parts={[...steps, done('Pack a jacket.')]} />);
       expect(stepsTrigger(container)).toHaveAttribute('aria-expanded', 'false');

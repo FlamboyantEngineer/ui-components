@@ -96,7 +96,8 @@ const steps = (hotels: 'running' | 'failed'): ChatPart[] => [
   },
 ];
 
-const group = () => within(article('w1')).getByRole('button', { name: /^(Working…|Used tools)$/ });
+const group = () =>
+  within(article('w1')).getByRole('button', { name: /^(Working…|Used a tool, 1 step not done)$/ });
 
 const error = () => within(article('w1')).getByText('The hotel service timed out.');
 
@@ -350,7 +351,7 @@ describe('Chat', () => {
     expect(group()).toHaveAccessibleName('Working…');
     expect(group()).toHaveAttribute('aria-expanded', 'true');
     rerenderWith({ ...assistantChat, messages: [final] });
-    expect(group()).toHaveAccessibleName('Used tools');
+    expect(group()).toHaveAccessibleName('Used a tool, 1 step not done');
     expect(group()).toHaveAttribute('aria-expanded', 'false');
     await user.click(group());
     expect(hotels()).toHaveAttribute('aria-expanded', 'false');

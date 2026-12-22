@@ -27,10 +27,10 @@ Verification: `src/components/drawer/drawer.test.tsx`, `e2e/drawer.spec.ts`
 
 ### UIC-DRAWER-1.4 - Layering
 
-The overlay shall carry the z-index of its overlay layer ([UIC-PORTAL-2.2](PORTAL.md#uic-portal-22---stacking)) as a functional inline style, so modals, popovers, menus, tooltips and toasts opened from a drawer stack above it; a `layerZIndex` from `PortalContainerProvider` or `PortalHost` applies. The layer is `drawer`, raised to the layer of the overlay the drawer is rendered in when that one stacks higher: a drawer opened from a modal's content takes the `modal` layer and, rendered after the modal, paints above its scrim and panel, as does a drawer opened from inside that drawer (and a `DockPanel`'s overlay drawer in a modal). `layer` sets it explicitly.
+The overlay shall carry the z-index of its overlay layer ([UIC-PORTAL-2.2](PORTAL.md#uic-portal-22---stacking)) as a functional inline style, so modals, popovers, menus, tooltips and toasts opened from a drawer stack above it; a `layerZIndex` from `PortalContainerProvider` or `PortalHost` applies. The layer is `drawer`, raised to the layer of the overlay the drawer is rendered in when that one stacks higher: a drawer opened from a modal's content takes the `modal` layer and, rendered after the modal, paints above its scrim and panel, as does a drawer opened from inside that drawer (and a `DockPanel`'s overlay drawer in a modal). `layer` sets it explicitly. Its title, body and footer count alike for the overlays opened from them.
 
 Implementation: `src/components/drawer/drawer.tsx`
-Verification: `src/components/drawer/drawer.test.tsx`, `e2e/drawer.spec.ts`
+Verification: `src/components/drawer/drawer.test.tsx`, `e2e/drawer.spec.ts`, `src/components/dialog/dialog-layers.test.tsx`
 
 ### UIC-DRAWER-1.5 - Entering and exiting
 

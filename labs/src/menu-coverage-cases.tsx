@@ -45,6 +45,9 @@ function LinksAndRichLabels() {
               <MenuItem id="plums" href="/orchard/plums">
                 Plums page
               </MenuItem>
+              <MenuItem id="map" href="https://maps.example/orchard" isExternal>
+                Orchard map
+              </MenuItem>
               <MenuItem id="starred" textValue="Starred">
                 <span>
                   <span aria-hidden="true">★ </span>
@@ -242,7 +245,7 @@ export function MenuCoverageSections() {
     <>
       <LabSection
         title="Links and rich labels"
-        description="Pears page and Plums page carry href: activating one navigates through the provider's navigate, shown as the route. Starred crates and Ripe this week draw rich labels, so textValue gives their typeahead text: type S or R in the open menu."
+        description="Pears page and Plums page carry href: activating one navigates through the provider's navigate, shown as the route. Orchard map is external, so it opens a new tab. Starred crates and Ripe this week draw rich labels, so textValue gives their typeahead text: type S or R in the open menu."
       >
         <LinksAndRichLabels />
       </LabSection>

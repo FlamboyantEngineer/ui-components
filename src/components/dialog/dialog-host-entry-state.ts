@@ -1,6 +1,14 @@
 'use client';
 
-import { createContext, use, useContext, useId, useLayoutEffect } from 'react';
+import {
+  createContext,
+  use,
+  useContext,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useSyncExternalStore,
+} from 'react';
 import { OverlayTriggerStateContext } from '../../primitives/index.js';
 import type { DialogProps } from './dialog.js';
 
@@ -14,9 +22,41 @@ export interface DialogHostEntryState {
   onExitComplete: () => void;
 }
 
-/** Which dialog drawn by an entry is its modal: the id of the first one that claimed it. */
-export interface DialogHostEntryClaim {
-  owner: string | null;
+/** Which dialog drawn by an entry is its modal: the first one that asked for it and is still there. */
+interface DialogHostEntryClaim {
+  /** Whether the dialog `id` is the modal, another dialog, or none has asked yet. */
+  getRole: (id: string) => 'undecided' | 'modal' | 'other';
+  subscribe: (onChange: () => void) => () => void;
+  /** Asks for the entry, after the dialogs that asked before. */
+  add: (id: string) => void;
+  remove: (id: string) => void;
+}
+
+export function createEntryClaim(): DialogHostEntryClaim {
+  const ids = new Set<string>();
+  const listeners = new Set<() => void>();
+  const notify = () => {
+    for (const listener of listeners) listener();
+  };
+  return {
+    getRole(id) {
+      const [first] = ids;
+      if (first === undefined) return 'undecided';
+      return first === id ? 'modal' : 'other';
+    },
+    subscribe(onChange) {
+      listeners.add(onChange);
+      return () => listeners.delete(onChange);
+    },
+    add(id) {
+      if (ids.has(id)) return;
+      ids.add(id);
+      notify();
+    },
+    remove(id) {
+      if (ids.delete(id)) notify();
+    },
+  };
 }
 
 /** The `render` entry being drawn: its open state and the claim on it. */
@@ -34,29 +74,27 @@ interface DialogHostEntry {
  */
 export const DialogHostEntryContext = createContext<DialogHostEntry | null>(null);
 
-/** Takes the entry for `id` when no other dialog holds it; whether `id` holds it now. */
-function takeClaim(claim: DialogHostEntryClaim, id: string): boolean {
-  claim.owner ??= id;
-  return claim.owner === id;
-}
+const ignoreClaim = () => () => {};
 
-function releaseClaim(claim: DialogHostEntryClaim, id: string) {
-  if (claim.owner === id) claim.owner = null;
-}
-
-/** The entry this dialog is the modal of, if it claimed one: the first dialog outside a trigger. */
-function useClaimedEntry(): DialogHostEntryState | null {
+/** The entry a dialog outside a trigger is drawn by, and whether the dialog is its modal. */
+function useEntryRole() {
   const entry = use(DialogHostEntryContext);
   const trigger = useContext(OverlayTriggerStateContext);
   const id = useId();
-  const candidate = trigger === null ? entry : null;
-  const claims = candidate !== null && takeClaim(candidate.claim, id);
-  useLayoutEffect(() => {
-    if (candidate === null) return undefined;
-    takeClaim(candidate.claim, id);
-    return () => releaseClaim(candidate.claim, id);
-  }, [candidate, id]);
-  return claims ? candidate.state : null;
+  const state = trigger === null && entry ? entry.state : null;
+  const claim = trigger === null && entry ? entry.claim : null;
+  const readRole = () => claim?.getRole(id) ?? 'other';
+  const role = useSyncExternalStore(claim?.subscribe ?? ignoreClaim, readRole, readRole);
+  // Claimed once the dialog is on the page, never in render: React throws a first render away when
+  // content beside or inside the dialog waits for data, and nothing would give its claim back. The
+  // dialogs draw again, open, before the browser paints.
+  useLayoutEffect(() => claim?.add(id), [claim, id]);
+  // Given back only when the dialog leaves: waiting content hides it and cleans up layout effects.
+  useEffect(() => {
+    claim?.add(id);
+    return () => claim?.remove(id);
+  }, [claim, id]);
+  return { state, role };
 }
 
 type OpenProps = Pick<DialogProps, 'isOpen' | 'defaultOpen' | 'onOpenChange' | 'onExitComplete'>;
@@ -77,16 +115,20 @@ function both<A extends unknown[]>(
  * A `Dialog`'s open props, with the host entry's state as their ceiling when the dialog is the modal
  * a `render` entry draws: a closed entry closes it, while an open entry's dialog still closes itself
  * with its own `isOpen` (and a retained one keeps its content). Both the dialog's own callbacks and
- * the host's run.
+ * the host's run. The second value is true until it is known which dialog is the modal: all of them
+ * stay closed until then, so they open in the order they are drawn.
  */
-export function useHostEntryOpenProps<P extends OpenProps>(props: P): P {
-  const entry = useClaimedEntry();
-  if (entry === null) return props;
-  return {
-    ...props,
-    isOpen: entry.isOpen && (props.isOpen ?? true),
-    defaultOpen: undefined,
-    onOpenChange: both(props.onOpenChange, entry.onOpenChange),
-    onExitComplete: both(props.onExitComplete, entry.onExitComplete),
-  };
+export function useHostEntryOpenProps<P extends OpenProps>(props: P): [P, boolean] {
+  const { state: entry, role } = useEntryRole();
+  if (entry === null || role !== 'modal') return [props, role === 'undecided'];
+  return [
+    {
+      ...props,
+      isOpen: entry.isOpen && (props.isOpen ?? true),
+      defaultOpen: undefined,
+      onOpenChange: both(props.onOpenChange, entry.onOpenChange),
+      onExitComplete: both(props.onExitComplete, entry.onExitComplete),
+    },
+    false,
+  ];
 }

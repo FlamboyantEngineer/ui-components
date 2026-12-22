@@ -34,10 +34,10 @@ Verification: `src/components/popover/popover.test.tsx`, `e2e/popover.spec.ts`
 
 ### UIC-POPOVER-1.5 - Layering and transitions
 
-The panel shall carry the z-index of the `dropdown` overlay layer ([UIC-PORTAL-2.2](PORTAL.md#uic-portal-22---stacking)) as a functional inline style, so it stacks above modals and drawers and below tooltips and toasts; a `layerZIndex` from `PortalContainerProvider` or `PortalHost` applies. It publishes React Aria's `data-trigger` (`DialogTrigger` inside a trigger), and `data-entering` and `data-exiting` while its entry and exit animations run, staying mounted until the exit animation ends. While it exits, the panel is `inert`: it takes no presses or focus and is left out of the accessibility tree, so a second click cannot act on a popover that has closed, and focus still returns to the trigger. The reference placement examples shall reserve enough room for start placement with and without an arrow. Automatic flipping near viewport edges remains enabled; the reference arrow tip meets the trigger with no noticeable gap.
+The panel shall carry the z-index of the `dropdown` overlay layer ([UIC-PORTAL-2.2](PORTAL.md#uic-portal-22---stacking)) as a functional inline style, so it stacks above modals and drawers and below tooltips and toasts; a `layerZIndex` from `PortalContainerProvider` or `PortalHost` applies. It publishes React Aria's `data-trigger` (`DialogTrigger` inside a trigger), and `data-entering` and `data-exiting` while its entry and exit animations run, staying mounted until the exit animation ends. While it exits, the panel is `inert`: it takes no presses or focus and is left out of the accessibility tree, so a second click cannot act on a popover that has closed, and focus still returns to the trigger. The reference placement examples shall reserve enough room for start placement with and without an arrow. Automatic flipping near viewport edges remains enabled; the reference arrow tip meets the trigger with no noticeable gap. Dialogs, sheets, drawers and command palettes opened from the panel stack above it ([UIC-DIALOG-1.2](DIALOG.md#uic-dialog-12---layering)).
 
 Implementation: `src/components/popover/popover.tsx`, `labs/reference/popover.css`
-Verification: `src/components/popover/popover.test.tsx`, `e2e/popover.spec.ts`, `e2e/lab-layout-regressions.spec.ts`
+Verification: `src/components/popover/popover.test.tsx`, `e2e/popover.spec.ts`, `e2e/lab-layout-regressions.spec.ts`, `src/components/dialog/dialog-layers.test.tsx`
 
 ### UIC-POPOVER-1.6 - Match the trigger width
 
@@ -59,10 +59,10 @@ Verification: `src/components/popover/popover.test.tsx`, `e2e/popover.spec.ts`
 
 When the popover opens, focus shall move to the element inside it that has `autoFocus`, otherwise to the dialog element; Tab and Shift+Tab then stay inside the popover, and when it closes focus returns to the element focused when it opened, usually the trigger.
 
-For a controlled non-modal popover inside a `PortalHost` in a `DockPanelPane`, Escape shall return focus to the opener. A nested overlay returns to its own opener first. An outside press or another dialog that took focus keeps it, and the selected tab takes focus when the opener is disabled or removed as the popover closes.
+For a controlled non-modal popover inside a `PortalHost` in a `DockPanelPane`, Escape shall return focus to the opener. A nested overlay returns to its own opener first. An outside press or another dialog that took focus keeps it, and the selected tab takes focus when the opener is disabled or removed as the popover closes. When the opener itself can no longer take focus, the next control after it does, else the nearest before it ([UIC-PRIMITIVES-3.7](PRIMITIVES.md#uic-primitives-37---focus-after-an-opener-that-is-gone)).
 
 Implementation: `src/components/popover/popover.tsx`, `src/utils/use-focus-recovery.ts`
-Verification: `src/components/popover/popover.test.tsx`, `e2e/popover.spec.ts`
+Verification: `src/utils/opener-recovery.test.tsx`, `src/components/popover/popover.test.tsx`, `e2e/popover.spec.ts`
 
 ### UIC-POPOVER-2.3 - Blocking the page
 

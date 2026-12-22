@@ -212,4 +212,34 @@ describe('Dialog presentations', () => {
     expect(onOpenChange).toHaveBeenCalledWith(false);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
+
+  it.each([
+    { name: 'non-modal', options: { isNonModal: true } },
+    { name: 'kept', options: { keepMounted: true } },
+    { name: 'kept non-modal', options: { isNonModal: true, keepMounted: true } },
+  ])(
+    'UIC-DIALOG-1.6 leaves the buttons in a $name dialog out of the trigger that opened it',
+    async ({ options }) => {
+      const user = userEvent.setup();
+      const onPress = vi.fn();
+      const onOpenChange = vi.fn();
+      render(
+        <DialogTrigger onOpenChange={onOpenChange}>
+          <Button>Notes</Button>
+          <Dialog title="Notes" {...options}>
+            <Button onPress={onPress}>Pin</Button>
+          </Dialog>
+        </DialogTrigger>,
+      );
+      await user.click(screen.getByRole('button', { name: 'Notes' }));
+      const pin = await screen.findByRole('button', { name: 'Pin' });
+      expect(pin).not.toHaveAttribute('aria-expanded');
+      expect(pin).not.toHaveAttribute('aria-controls');
+      await user.click(pin);
+      expect(onPress).toHaveBeenCalledTimes(1);
+      expect(onOpenChange).toHaveBeenCalledTimes(1);
+      expect(onOpenChange).toHaveBeenLastCalledWith(true);
+      expect(screen.getByRole('dialog', { name: 'Notes' })).toBeInTheDocument();
+    },
+  );
 });

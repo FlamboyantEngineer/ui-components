@@ -103,6 +103,25 @@ describe('ChatSteps', () => {
     expect(trigger.querySelector('.ui-chat-steps__glyph')).toHaveAttribute('data-glyph', 'search');
   });
 
+  it('UIC-CHAT-8.3 counts the calls that did not succeed apart from what the run did', () => {
+    const { container, rerender } = render(
+      <Steps
+        actions={[
+          { kind: 'edit', count: 0 },
+          { kind: 'read', count: 2 },
+        ]}
+        undoneCount={2}
+      />,
+    );
+    const trigger = screen.getByRole('button', { name: 'Read files, 2 steps not done' });
+    expect(container.querySelector('.ui-chat-steps__glyph')).toHaveAttribute(
+      'data-glyph',
+      'file-document',
+    );
+    rerender(<Steps actions={[{ kind: 'edit', count: 0 }]} durationMs={12_000} />);
+    expect(trigger).toHaveAccessibleName('Worked for 12 s');
+  });
+
   it('UIC-CHAT-8.3 labels a run without actions with how long it took, without a glyph', () => {
     const { container, rerender } = render(<Steps durationMs={12_300} />);
     expect(screen.getByRole('button', { name: 'Worked for 12 s' })).toBeInTheDocument();

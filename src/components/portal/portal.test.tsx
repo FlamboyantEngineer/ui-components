@@ -9,6 +9,7 @@ import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { Dialog, Modal, ModalOverlay } from '../../primitives/index.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { Button } from '../button/button.js';
+import { ComboboxField } from '../combobox/combobox-field.js';
 import { Dialog as LibraryModal } from '../dialog/dialog.js';
 import { Menu, MenuPopover, MenuTrigger } from '../menu/menu.js';
 import { AnchoredTooltip, Tooltip } from '../tooltip/tooltip.js';
@@ -166,6 +167,27 @@ describe('Portal', () => {
     await user.click(screen.getByRole('button', { name: 'Actions', hidden: true }));
     expect(host).toContainElement(await screen.findByRole('menu', { name: 'Actions' }));
   });
+
+  it.each(['host', 'given container'] as const)(
+    'UIC-PORTAL-1.2 UIC-PORTAL-1.3 exposes the options of a combobox to assistive technology in a %s',
+    async (place) => {
+      const user = userEvent.setup();
+      const field = <ComboboxField label="City" defaultItems={[{ id: 'a', label: 'Lisbon' }]} />;
+      const given = appendToBody(document.createElement('div'));
+      render(
+        place === 'host' ? (
+          <PortalHost>{field}</PortalHost>
+        ) : (
+          <PortalContainerProvider container={given}>{field}</PortalContainerProvider>
+        ),
+      );
+      for (const text of ['Li', 's']) {
+        await user.type(screen.getByRole('combobox', { name: 'City' }), text);
+        expect(await screen.findByRole('option', { name: 'Lisbon' })).toBeInTheDocument();
+        await user.keyboard('{Escape}');
+      }
+    },
+  );
 
   it('UIC-PORTAL-1.2 renders no React Aria overlay while the chosen container is not ready', () => {
     render(

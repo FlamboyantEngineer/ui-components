@@ -483,7 +483,7 @@ Verification: `src/components/message-composer/message-reference.test.tsx`, `e2e
 
 ### UIC-MESSAGE-COMPOSER-10.6 - Links menu
 
-`linksMenuLabel` shall put a reference's `links` in a menu instead of icon buttons: a small button after the label (`ui-message-reference__links-menu`, a [Dropdown Menu](DROPDOWN-MENU.md) trigger showing a chevron) named by that text, such as "Open in…" or "View in…", opens a menu of the same name whose items show each link's glyph and label and navigate to its `href` through the provider's navigation. A secondary click, long touch, Shift+F10 or the Context Menu key on the reference opens the same menu as its [Context Menu](CONTEXT-MENU.md). Without `links` there is no menu.
+`linksMenuLabel` shall put a reference's `links` in a menu instead of icon buttons: a small button after the label (`ui-message-reference__links-menu`, a [Dropdown Menu](DROPDOWN-MENU.md) trigger showing a chevron) named by that text, such as "Open in…" or "View in…", opens a menu of the same name whose items show each link's glyph and label and navigate to its `href` through the provider's navigation; a link with `isExternal` opens in a new tab and says so in its item's name ([UIC-MENU-2.10](MENU.md#uic-menu-210---external-links)). A secondary click, long touch, Shift+F10 or the Context Menu key on the reference opens the same menu as its [Context Menu](CONTEXT-MENU.md). Without `links` there is no menu.
 
 Implementation: `src/components/message-composer/message-reference.tsx`, `labs/reference/message-composer.css`
 Verification: `src/components/message-composer/message-reference.test.tsx`, `e2e/message-composer-references.spec.ts`

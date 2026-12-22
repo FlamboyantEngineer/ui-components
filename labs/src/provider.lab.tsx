@@ -127,6 +127,7 @@ const sampleArguments: Partial<Record<keyof UiStrings, readonly unknown[]>> = {
   chatReasoningComplete: [12],
   chatStepsComplete: [['edited files', 'ran a command'], 40],
   chatStepsAction: ['edit', 2],
+  chatStepsUndone: [1],
   chatPlanProgress: [2, 5],
   chatPlanStepStatus: ['in-progress'],
   chatPlanChange: ['Book the train', 'done'],

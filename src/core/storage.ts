@@ -90,10 +90,18 @@ export function readPersistentValue<T>(
   initialValue: T | (() => T),
   codec: PersistentStateCodec<T>,
 ): StoredRead<T> {
+  return parseStoredText(readStoredItem(owner), initialValue, codec);
+}
+
+/** The value a stored text stands for: the initial one without a text or with an unreadable one. */
+export function parseStoredText<T>(
+  raw: string | null,
+  initialValue: T | (() => T),
+  codec: PersistentStateCodec<T>,
+): StoredRead<T> {
   const fallback = () =>
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a function initial value is the lazy initializer for T
     typeof initialValue === 'function' ? (initialValue as () => T)() : initialValue;
-  const raw = readStoredItem(owner);
   if (raw === null) return { value: fallback(), raw };
   try {
     return { value: codec.parse(raw), raw };

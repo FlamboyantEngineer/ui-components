@@ -1,8 +1,9 @@
 'use client';
 
 import { useCallback, useMemo } from 'react';
-import { usePersistentState, useText } from '../../core/provider.js';
+import { useStorage, useText } from '../../core/provider.js';
 import { chatWidgetStrings } from '../../core/strings/index.js';
+import { useStoredState } from '../../core/use-stored-state.js';
 import { booleanCodec } from '../../utils/json-codec.js';
 import { useLatest } from '../../utils/use-latest.js';
 import type {
@@ -53,14 +54,21 @@ interface OptionInput {
   onChange: ((value: boolean) => void) | undefined;
 }
 
-/** The reader's choice of one option: the host's when controlled, else the one stored. */
+/**
+ * The reader's choice of one option: the host's when controlled, else the one stored, which every
+ * chat on the page follows since they share its key.
+ */
 function useOption({
   key,
   value,
   defaultValue,
   onChange,
 }: OptionInput): [boolean, (value: boolean) => void] {
-  const [own, setOwn] = usePersistentState(key, defaultValue ?? false, { codec: booleanCodec });
+  const [own, setOwn] = useStoredState(key, defaultValue ?? false, {
+    adapter: useStorage(),
+    codec: booleanCodec,
+    isShared: true,
+  });
   const latest = useLatest({ value, onChange });
   const set = useCallback(
     (next: boolean) => {

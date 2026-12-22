@@ -21,14 +21,20 @@ function schedule(next: number): void {
   timer = next === Infinity ? undefined : setTimeout(fire, Math.max(next - Date.now(), 0));
 }
 
+/** How much sooner than its deadline a timer may find itself before the device's clock was set back. */
+const clockTolerance = 1000;
+
 function fire(): void {
+  const now = Date.now();
+  // The timer waited as long as it was told, so an earlier clock was set back meanwhile: every
+  // deadline was read from the wrong one, and each owner reads the time again.
+  const isSetBack = now < timerAt - clockTolerance;
   timer = undefined;
   timerAt = Infinity;
-  const now = Date.now();
   let next = Infinity;
   const due: Subscription[] = [];
   for (const subscription of subscriptions.values()) {
-    if (subscription.at <= now) due.push(subscription);
+    if (isSetBack || subscription.at <= now) due.push(subscription);
     else next = Math.min(next, subscription.at);
   }
   for (const subscription of due) {
@@ -54,11 +60,14 @@ export function subscribeClock(at: number, wake: () => void): () => void {
   };
 }
 
+/** How long to wait before looking again at a clock that has not moved, in milliseconds. */
+const stillClockDelay = 30_000;
+
 /**
  * Renders the calling component again `delay` milliseconds from now, on the shared clock. `now` is
  * the time the caller read its words against: a wake that finds it where the previous wake left it
- * means a frozen clock, which no wake can move on, so the caller waits for its next render instead
- * of waking again.
+ * means a clock that stands still or moves in steps, so the next wake waits half a minute at least
+ * instead of following the words' own delay, which may be a millisecond.
  */
 export function useClockTick(delay: number | null, now: number): void {
   const [tick, wake] = useReducer((count: number) => count + 1, 0);
@@ -67,7 +76,7 @@ export function useClockTick(delay: number | null, now: number): void {
     const previous = scheduled.current;
     scheduled.current = { tick, now };
     if (delay === null) return undefined;
-    if (previous && previous.tick !== tick && previous.now === now) return undefined;
-    return subscribeClock(Date.now() + delay, wake);
+    const isStill = previous !== null && previous.tick !== tick && previous.now === now;
+    return subscribeClock(Date.now() + (isStill ? Math.max(delay, stillClockDelay) : delay), wake);
   }, [delay, tick, now]);
 }

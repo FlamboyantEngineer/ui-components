@@ -70,3 +70,45 @@ Home, End, Page Up and Page Down (alone, with Shift, or with Control or Meta) pr
 
 Implementation: `src/primitives/collections.ts`
 Verification: `test/collection-page-keys.test.tsx`, `e2e/collection-keys.spec.ts`
+
+### UIC-PRIMITIVES-3.2 - A removed screen is freed
+
+A page that loads the library's buttons or links shall not hold on to an element that left the page while its CSS transitions were running, nor to the screen it left with: about a second after a transition starts, the elements that are no longer in the page are taken off React Aria's page-wide list of running transitions. React Aria 3.53 forgets a removed element only when a single property was changing, since it listens for one `transitioncancel` per element; the primitives drop the sweep once a pinned React Aria hears them all.
+
+Implementation: `src/primitives/actions.ts`
+Verification: `e2e/transition-sweep.spec.ts`
+
+### UIC-PRIMITIVES-3.3 - A custom boundary on a scrolled page
+
+A popover given a `boundaryElement` (the dock panel's user menu, a completion list) shall take all the room between its anchor and that boundary however far the page is scrolled. React Aria 3.53 adds the page's scroll to a custom boundary's place, so the room came out too small by the scroll, down to a menu of no height; the primitives hand it a stand-in that reports the place it compares with.
+
+Implementation: `src/primitives/overlays.ts`, `src/utils/overlay-boundary.ts`
+Verification: `e2e/dock-panel.spec.ts`
+
+### UIC-PRIMITIVES-3.4 - A closed popover takes no press
+
+While a closed popover's exit animation runs (`data-exiting`), its surface shall be `inert`: a second press, a hover or a key acts on nothing in it. This holds for every surface the library draws with React Aria's popover: popovers, menus and submenus, select and combobox lists, calendars and their month and year lists, and completion lists. A parent menu stays usable while only its submenu leaves.
+
+Implementation: `src/primitives/overlays.ts`
+Verification: `e2e/overlay-placement.spec.ts`
+
+### UIC-PRIMITIVES-3.5 - Overlays under CSS zoom
+
+Where the page root, the body or the portal container carries CSS `zoom`, every overlay React Aria places (popovers, menus, selects, comboboxes, pickers, hover cards and tooltips, with their arrows) shall open beside its anchor, as wide as its trigger where it matches it, and inside the window, as it does without zoom. The zoom is read from `currentCSSZoom`; a browser that does not report it places overlays as React Aria does. React Aria 3.53 measures in viewport pixels and writes them as CSS pixels, which `zoom` multiplies again; the primitives rewrite each length before it is painted.
+
+Implementation: `src/primitives/overlays.ts`, `src/utils/zoomed-placement.ts`
+Verification: `e2e/overlay-placement.spec.ts`
+
+### UIC-PRIMITIVES-3.6 - Control+Enter in a dialog
+
+Inside a dialog, the building blocks React Aria presses with Enter (`Button`, `ToggleButton`, `Group` and `DateInput` around date segments, `GridListItem`, and a table's `Row`, `Cell` and `Column`) shall leave Enter pressed with Control or Command to the dialog's primary action ([UIC-DIALOG-6.1](DIALOG.md#uic-dialog-61---controlenter)): they neither act on it nor consume it. Outside a dialog they take it as React Aria does.
+
+Implementation: `src/primitives/actions.ts`, `src/primitives/collections.ts`, `src/primitives/dates.ts`, `src/utils/primary-action-keys.tsx`
+Verification: `src/components/dialog/dialog-control-shortcuts.test.tsx`
+
+### UIC-PRIMITIVES-3.7 - Focus after an opener that is gone
+
+When a popover surface or a dialog closes and the element focused at its opening cannot take focus back, because what the reader did in it disabled, removed or hid that element, focus shall move to the next control after it that can take focus, else to the nearest before it, inside the dialog around it when there is one. An opener inside a menu is stood for by the control that opened the menu. An opener in another document (a same-origin frame or a popup window), which React Aria does not see, gets focus back. Focus that moved elsewhere meanwhile, or a dialog's `finalFocus`, keeps its place. The neighbours are noted at the opening, at most 8 on each side, and used two frames after the surface left, once React Aria's own return had its turn.
+
+Implementation: `src/utils/opener-recovery.ts`, `src/primitives/overlays.ts`, `src/components/dialog/dialog-surface.tsx`
+Verification: `src/utils/opener-recovery.test.tsx`

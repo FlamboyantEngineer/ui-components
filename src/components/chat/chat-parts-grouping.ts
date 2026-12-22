@@ -70,15 +70,29 @@ export function groupChatParts(parts: readonly ChatPart[]): ChatPartsItem[] {
   return items;
 }
 
-/** How many tool calls of each kind the steps made, kinds in the order they first appear. */
+/** Whether a step is a tool call that did not succeed: refused, failed, stopped or still waiting. */
+function isUndone(step: ChatStepPart): boolean {
+  return step.type === 'tool-call' && step.status !== 'succeeded';
+}
+
+/** How many tool calls of the steps did not succeed. */
+export function countUndone(steps: readonly ChatStepPart[]): number {
+  return steps.filter(isUndone).length;
+}
+
+/**
+ * How many tool calls of each kind succeeded, kinds in the order they first appear. A kind whose
+ * calls all failed or were refused keeps its place, with the count 0.
+ */
 export function summarizeSteps(steps: readonly ChatStepPart[]): ChatStepsAction[] {
   const actions: ChatStepsAction[] = [];
   for (const step of steps) {
     if (step.type !== 'tool-call') continue;
     const kind = step.kind ?? 'other';
     const action = actions.find((entry) => entry.kind === kind);
-    if (action) action.count += 1;
-    else actions.push({ kind, count: 1 });
+    const count = isUndone(step) ? 0 : 1;
+    if (action) action.count += count;
+    else actions.push({ kind, count });
   }
   return actions;
 }

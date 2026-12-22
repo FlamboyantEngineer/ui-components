@@ -564,9 +564,61 @@ test('UIC-DIALOG-8.1 keeps a non-modal dialog opened from a blocking one usable'
   await page.keyboard.type('Bring a map');
   await expect(note).toHaveValue('Bring a map');
   await expect(note).toBeFocused();
+  // The dialog's own button acts and leaves the dialog open (UIC-DIALOG-1.6).
+  await notes.getByRole('button', { name: 'Pin note' }).click();
+  await expect(notes.getByRole('button', { name: 'Unpin note' })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(notes).toHaveCount(0);
   await expect(page.getByRole('dialog', { name: 'Trip details' })).toBeVisible();
+});
+
+for (const name of ['Trip form', 'Trip notes']) {
+  test(`UIC-DIALOG-8.1 UIC-HOVER-CARD-1.3 closes the overlays in "${name}" before the dialog on Escape`, async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('dialog');
+    await page.getByRole('button', { name }).click();
+    const dialog = page.getByRole('dialog', { name });
+    const field = dialog.getByRole('textbox', { name: 'Name' });
+    await expect(field).toBeFocused();
+    await dialog.getByRole('button', { name: 'About the trip' }).hover();
+    const card = page.getByRole('dialog', { name: 'About the trip' });
+    await expect(card).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(card).toHaveCount(0);
+    await expect(field).toBeFocused();
+    const combobox = dialog.getByRole('combobox', { name: 'Next city' });
+    await combobox.click();
+    await page.keyboard.press('ArrowDown');
+    await expect(page.getByRole('listbox')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('listbox')).toHaveCount(0);
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+  });
+}
+
+test('UIC-DIALOG-8.1 closes a list and a popover on a press elsewhere in a non-modal dialog', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('dialog');
+  await page.getByRole('button', { name: 'Trip notes' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Trip notes' });
+  await dialog.getByRole('button', { name: /City/ }).first().click();
+  await expect(page.getByRole('listbox')).toBeVisible();
+  await dialog.getByRole('heading', { name: 'Trip notes' }).click();
+  await expect(page.getByRole('listbox')).toHaveCount(0);
+  await dialog.getByRole('button', { name: 'More' }).click();
+  await expect(page.getByRole('dialog', { name: 'More' })).toBeVisible();
+  // The press also does what it is on: the field takes focus and keeps it.
+  await dialog.getByRole('textbox', { name: 'Name' }).click();
+  await expect(page.getByRole('dialog', { name: 'More' })).toHaveCount(0);
+  await expect(dialog.getByRole('textbox', { name: 'Name' })).toBeFocused();
+  await page.keyboard.type('Ana');
+  await expect(dialog.getByRole('textbox', { name: 'Name' })).toHaveValue('Ana');
 });
 
 test('UIC-DIALOG-4.4 composes a title, description and close button', async ({ page, lab }) => {

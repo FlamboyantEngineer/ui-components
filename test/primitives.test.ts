@@ -17,7 +17,7 @@ const PRIMITIVES_IMPORT =
 // A React Aria module path other than the private ones the package entry does not export.
 const ARIA_MODULE_PATH = /from\s+'(react-aria(?:-components)?\/(?!private\/)[^']*)'/g;
 const AREA_EXPORT = /export\s+(type\s+)?\{([^}]*)\}\s*from\s+'([^']+)';/g;
-const AREA_FUNCTION = /^export function (\w+)/gm;
+const AREA_FUNCTION = /^export (?:function|const) (\w+)/gm;
 
 function sourceFiles() {
   return ['src', 'labs/src', 'test']

@@ -93,6 +93,32 @@ test.describe('Dock Panel lab', () => {
     expect(surface.y + surface.height).toBeLessThanOrEqual(panel.y + panel.height + 1);
     const overflow = await popover.evaluate((node) => node.scrollHeight - node.clientHeight);
     expect(overflow).toBeGreaterThan(0);
+    // It takes all the room between the panel's top and its foot, on a page scrolled this far.
+    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+    const foot = await box(demo.locator('.ui-dock-panel__user'));
+    expect(Math.abs(surface.y - panel.y)).toBeLessThanOrEqual(2);
+    expect(Math.abs(surface.y + surface.height - foot.y)).toBeLessThanOrEqual(2);
+  });
+
+  test('UIC-DOCK-PANEL-1.7 UIC-PRIMITIVES-3.3 opens the user menu at its full height however far the page is scrolled', async ({
+    page,
+    lab,
+  }) => {
+    await page.setViewportSize({ width: 1200, height: 800 });
+    await lab.open('dock-panel');
+    await page.addStyleTag({
+      content: 'body::before, body::after { content: ""; display: block; height: 1200px }',
+    });
+    const demo = frame(page, 'user-menu');
+    const button = demo.getByRole('button', { name: 'Maria Santos Engineer' });
+    await demo.evaluate((node) => node.scrollIntoView({ block: 'center' }));
+    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(600);
+    await button.click();
+    const popover = page.locator('.ui-dock-panel-user-menu__popover');
+    await expect(popover).not.toHaveAttribute('data-entering');
+    const overflow = await popover.evaluate((node) => node.scrollHeight - node.clientHeight);
+    expect(overflow).toBeLessThanOrEqual(1);
+    await expect(popover.getByRole('menuitem').first()).toBeInViewport({ ratio: 1 });
   });
 
   test('UIC-DOCK-PANEL-1.1 UIC-DOCK-PANEL-1.2 UIC-DOCK-PANEL-1.3 lays out every edge and state from the reference sheet', async ({
