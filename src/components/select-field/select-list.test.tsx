@@ -353,4 +353,23 @@ describe('SelectField list', () => {
       unmount();
     }
   });
+
+  it('UIC-SELECT-FIELD-7.3 keeps the highlight when options arrive past 100 in the open list', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<SelectField label="Fruit" options={items(100)} />);
+    await user.click(trigger());
+    const search = screen.getByRole('searchbox');
+    await user.keyboard('{ArrowDown>5/}');
+    const highlighted = () =>
+      document.getElementById(search.getAttribute('aria-activedescendant') ?? '');
+    const option = highlighted();
+    expect(option).toHaveAccessibleName(/^Item \d$/);
+    rerender(<SelectField label="Fruit" options={items(101)} />);
+    expect(highlighted()).toBe(option);
+    // The next opening takes the long list's way.
+    expect(screen.getByRole('listbox')).not.toHaveAttribute('data-virtualized');
+    await user.keyboard('{Escape}');
+    await user.click(trigger());
+    expect(screen.getByRole('listbox')).toHaveAttribute('data-virtualized', 'true');
+  });
 });

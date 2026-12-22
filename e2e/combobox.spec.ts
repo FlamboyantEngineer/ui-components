@@ -381,6 +381,34 @@ test.describe('Combobox lab', () => {
     await expect(input).toHaveValue('Perth 5000');
   });
 
+  test('UIC-COMBOBOX-4.1 keeps the reader in place as pages bring the list past 100 options', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('combobox');
+    const input = section(page, 'Pages past 100').getByRole('combobox', { name: 'Paged place' });
+    await input.scrollIntoViewIfNeeded();
+    await input.focus();
+    // Any text searches; this source answers every query with the same pages.
+    await page.keyboard.type('p');
+    const listbox = page.getByRole('listbox');
+    await expect(listbox.getByRole('option', { name: 'Place 1', exact: true })).toBeVisible();
+    await listbox.hover();
+    const offset = () => listbox.evaluate((element) => element.scrollTop);
+    for (const last of [60, 110, 160]) {
+      const row = listbox.getByRole('option', { name: `Place ${last}`, exact: true });
+      let before = await offset();
+      await expect(async () => {
+        await page.mouse.wheel(0, 300);
+        await page.waitForTimeout(50);
+        const now = await offset();
+        expect(now).toBeGreaterThanOrEqual(before);
+        before = now;
+        expect(await row.count()).toBe(1);
+      }).toPass();
+    }
+  });
+
   test('UIC-COMBOBOX-4.2 loads more cities as the end of the list comes into view', async ({
     page,
     lab,

@@ -104,6 +104,8 @@ export function useCommandPages(options: CommandPagesOptions) {
   const onAction = useCallback((key: Key) => latestAction.current(key), [latestAction]);
   return {
     pages: page.pages,
+    /** Tells one page from another: the ids of the branches that lead to it. */
+    path: JSON.stringify(page.pages.map((each) => each.id)),
     menuItems,
     /** The commands of the current page, before the query narrows them. */
     commandCount,

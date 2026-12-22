@@ -22,7 +22,12 @@ import { isComposingKey, leaveComposingSearchKeys } from '../../utils/is-composi
 import { DEFAULT_DROPDOWN_OFFSET, DEFAULT_OVERLAY_GUTTER } from '../../utils/overlay-defaults.js';
 import { toCollectionKey } from '../../utils/to-collection-key.js';
 import { Button } from '../button/button.js';
-import { flattenPickerItems, pickerListLayout, usePickerPopoverStyle } from '../field/field.js';
+import {
+  flattenPickerItems,
+  pickerListLayout,
+  usePickerPopoverStyle,
+  usePickerVirtualized,
+} from '../field/field.js';
 import { PopoverPresence } from '../popover/popover.js';
 import { selectFieldHooks as hooks } from './select-field-hooks.js';
 import { SelectListItems, type SelectOptionsDisplay } from './select-option.js';
@@ -48,8 +53,10 @@ export interface SelectListProps extends SelectOptionsDisplay {
   isLoading: boolean;
   /** Shown when no option is listed. */
   emptyMessage: ReactNode;
-  /** Renders only the options in view. */
-  isVirtualized: boolean;
+  /** Renders only the options in view, or by itself for a long list. */
+  virtualized: boolean | undefined;
+  /** How many options the list has before its own filter. */
+  optionCount: number;
   /** Ends the list with a row that loads the next page; `null` when there is none. */
   more: SelectListMore | null;
   /** Asks again for the next page, which failed; `null` while no page failed. */
@@ -62,7 +69,7 @@ function moveCaretToEnd(event: FocusEvent<HTMLInputElement>) {
   event.currentTarget.setSelectionRange(length, length);
 }
 
-function OptionList(props: SelectListProps) {
+function OptionList(props: SelectListProps & { isVirtualized: boolean }) {
   const strings = useText(commonStrings, fieldStrings);
   const { items, more, emptyMessage, isMultiple, blockedKeys, renderOption } = props;
   const display = { isMultiple, blockedKeys, renderOption };
@@ -107,27 +114,36 @@ export function SelectList(props: SelectListProps) {
   );
 }
 
-function SelectPopover(props: SelectListProps) {
-  const strings = useText(commonStrings, fieldStrings);
-  const state = useContext(OverlayTriggerStateContext);
-  const style = usePickerPopoverStyle();
+/** Tests an option's label and plain-text description against the filter text. */
+function useOptionFilter(
+  items: readonly SelectFieldItem[],
+): NonNullable<AutocompleteProps<object>['filter']> {
   const { contains } = useFilter({ sensitivity: 'base' });
   const descriptions = useMemo(
     () =>
       new Map(
-        flattenPickerItems(props.items).map((option) => [
-          toCollectionKey(option.id),
-          option.description,
-        ]),
+        flattenPickerItems(items).map((option) => [toCollectionKey(option.id), option.description]),
       ),
-    [props.items],
+    [items],
   );
-  const filter: AutocompleteProps<object>['filter'] = (text, query, node) => {
+  return (text, query, node) => {
     const description = descriptions.get(String(node.key));
     return (
       contains(text, query) || (typeof description === 'string' && contains(description, query))
     );
   };
+}
+
+function SelectPopover(props: SelectListProps) {
+  const strings = useText(commonStrings, fieldStrings);
+  const state = useContext(OverlayTriggerStateContext);
+  const style = usePickerPopoverStyle();
+  const isVirtualized = usePickerVirtualized(props.virtualized, {
+    count: props.optionCount,
+    isOpen: Boolean(state?.isOpen),
+    isPaged: props.more !== null,
+  });
+  const filter = useOptionFilter(props.items);
   return (
     <>
       <PopoverPresence />
@@ -168,10 +184,10 @@ function SelectPopover(props: SelectListProps) {
                 }}
               />
             </SearchField>
-            <OptionList {...props} />
+            <OptionList {...props} isVirtualized={isVirtualized} />
           </Autocomplete>
         ) : (
-          <OptionList {...props} />
+          <OptionList {...props} isVirtualized={isVirtualized} />
         )}
         {props.onRetry ? (
           <div {...hooks.slot('load-failed')}>

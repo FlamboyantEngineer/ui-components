@@ -323,6 +323,26 @@ describe('Combobox suggestions', () => {
     );
   });
 
+  it('UIC-COMBOBOX-4.1 keeps the list and its highlight as pages bring it past 100 options', async () => {
+    recordIntersections();
+    const user = userEvent.setup();
+    const paged = (count: number) => (
+      <Combobox aria-label="City" items={cities(count)} onLoadMore={vi.fn()} />
+    );
+    const { rerender } = render(paged(50));
+    await user.click(input());
+    await user.keyboard('{ArrowDown}{ArrowDown}');
+    const list = await screen.findByRole('listbox');
+    const highlighted = input().getAttribute('aria-activedescendant');
+    expect(highlighted).toBeTruthy();
+    for (const count of [100, 150]) {
+      rerender(paged(count));
+      expect(screen.getByRole('listbox')).toBe(list);
+      expect(document.getElementById(highlighted ?? '')).toBeInTheDocument();
+      expect(input()).toHaveAttribute('aria-activedescendant', highlighted);
+    }
+  });
+
   it('UIC-COMBOBOX-4.1 renders over 100 suggestions virtualized unless told not to', async () => {
     vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(200);
     vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(160);

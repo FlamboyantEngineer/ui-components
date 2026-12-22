@@ -33,6 +33,7 @@ import { getDeepActiveElement } from '../../utils/focus-target.js';
 import { leaveComposingSearchKeys } from '../../utils/is-composing-key.js';
 import { isHTMLElement } from '../../utils/is-element.js';
 import { getOwnerDocument } from '../../utils/owner-window.js';
+import { useHeldVirtualization } from '../../utils/use-held-virtualization.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { Menu, type MenuProps, type MenuSize, prefixMenuDataSlots } from '../menu/menu.js';
 import { useLayerZIndex, usePortalContainer } from '../portal/portal.js';
@@ -96,9 +97,6 @@ export interface CommandPaletteProps
    */
   virtualized?: boolean | undefined;
 }
-
-/** Above this many commands on a page, a palette virtualizes its list unless told otherwise. */
-const virtualizeAbove = 100;
 
 /** A row's height before it is measured, in pixels; rows and headings then measure themselves. */
 const estimatedRowHeight = 32;
@@ -180,9 +178,10 @@ function CommandPaletteDialog({
   const inputRef = usePageFocus(pages.pages.length);
   const menuContext = useMemo(() => ({ onClose: close }), [close]);
   const onKeyDownCapture = createDialogKeys({ isOpen, shortcut, close, pages });
-  // Decided by the page, not the matches: a list that switched while the reader types would mount
-  // a new menu under the field.
-  const isVirtualized = virtualized ?? pages.commandCount > virtualizeAbove;
+  // Decided by the page as it opens, not the matches: a list that switched while the reader types
+  // or as commands arrive would mount a new menu under the field.
+  const isLong = useHeldVirtualization(pages.commandCount, { view: pages.path });
+  const isVirtualized = virtualized ?? isLong;
   return (
     <Dialog
       ref={dialogRef}

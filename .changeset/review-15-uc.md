@@ -27,3 +27,5 @@ Fields: a controlled field whose host applies `onChange` in a later render (a tr
 `Combobox`, `ComboboxField`, `PeoplePicker`, `TimeZoneField`, the filters of `SelectField` and `Menu` and the chat history search leave the Enter that confirms a composed word to the input method in every browser, so it no longer picks an option, opens a conversation or drops the text.
 
 Escape that cancels a composition in a search box (`SearchField`, the filters of `SelectField` and `Menu`, `CommandPalette`, `EmojiPicker`, the chat history) no longer empties the whole box.
+
+The lists of `SelectField`, `Combobox` and `CommandPalette` choose whether to virtualize as they open and keep the choice while open, so options that arrive no longer move the reader back to the first option or drop the highlight.
