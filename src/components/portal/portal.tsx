@@ -67,6 +67,13 @@ const hostHooks = createHooks('portal-host');
 const hooks = createHooks('portal');
 
 /**
+ * A node of the container that React Aria never hides. A combobox hides the page around its input
+ * and its list before the list is in the page; a container with nothing visible in it would be
+ * hidden as a whole, and the list with it, while one with this node is hidden child by child.
+ */
+const visibleMarker = <span hidden data-react-aria-top-layer="true" />;
+
+/**
  * Chooses the container and layer z-indexes for every `Portal` below it, and points React Aria's
  * own overlays (popovers, menus, dialogs, tooltips, toasts) at the same container, so every
  * library overlay below renders there.
@@ -77,6 +84,7 @@ export function PortalContainerProvider({
   children,
 }: PortalContainerProviderProps) {
   const parent = useContext(PortalContext);
+  const isClient = useIsClient();
   const value = useMemo<PortalContextValue>(
     () => ({
       container: container === undefined ? parent.container : container,
@@ -92,6 +100,7 @@ export function PortalContainerProvider({
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- React Aria types the container as HTMLElement but renders into any element; checking would read a realm's HTMLElement (see above).
     <AriaPortalProvider getContainer={() => container as HTMLElement | null}>
       {provided}
+      {container && isClient ? createPortal(visibleMarker, container) : null}
     </AriaPortalProvider>
   );
 }

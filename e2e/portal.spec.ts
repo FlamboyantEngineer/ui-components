@@ -133,6 +133,22 @@ test.describe('Portal lab', () => {
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);
   });
+
+  test('UIC-PORTAL-1.2 UIC-PORTAL-1.3 exposes the options of a combobox in a portal host, at every opening', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('portal');
+    const host = page.locator('[data-lab-demo="hosted-overlays"] .ui-portal-host');
+    const input = page.getByRole('combobox', { name: 'Hosted city' });
+    for (const text of ['Li', 'Lis']) {
+      await input.fill(text);
+      await expect(host.getByRole('option', { name: 'Lisbon' })).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('listbox')).toHaveCount(0);
+    }
+  });
+
   test('UIC-PORTAL-3.2 stays usable while a React Aria modal is open', async ({ page, lab }) => {
     await lab.open('portal');
     await page.getByRole('button', { name: 'Choose a color' }).click();
