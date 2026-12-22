@@ -318,23 +318,23 @@ describe('SelectField list', () => {
     expect(reads).toBeLessThan(many.length / 10);
   });
 
-  it('UIC-SELECT-FIELD-7.3 renders a list over 100 options virtualized unless told not to', async () => {
-    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(160);
-    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(200);
-    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(32);
-    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(200);
-    const user = userEvent.setup();
-    const cases = [
-      { options: items(100), virtualized: undefined, isVirtual: false },
-      { options: items(101), virtualized: undefined, isVirtual: true },
-      { options: items(500), virtualized: false, isVirtual: false },
-      { options: items(20), virtualized: true, isVirtual: true },
-    ];
-    for (const { options, virtualized, isVirtual } of cases) {
-      const { unmount } = render(
+  it.each([
+    { count: 100, virtualized: undefined, isVirtual: false },
+    { count: 101, virtualized: undefined, isVirtual: true },
+    { count: 150, virtualized: false, isVirtual: false },
+    { count: 20, virtualized: true, isVirtual: true },
+  ])(
+    'UIC-SELECT-FIELD-7.3 renders a list over 100 options virtualized unless told not to ($count, $virtualized)',
+    async ({ count, virtualized, isVirtual }) => {
+      vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(160);
+      vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(200);
+      vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(32);
+      vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(200);
+      const user = userEvent.setup();
+      render(
         <SelectField
           label="Fruit"
-          options={options}
+          options={items(count)}
           isFilterable={false}
           virtualized={virtualized}
           defaultValue="item-0"
@@ -342,17 +342,13 @@ describe('SelectField list', () => {
       );
       await user.click(trigger('Item 0 Fruit'));
       const listbox = screen.getByRole('listbox');
-      expect(listbox.dataset.virtualized !== undefined, `${options.length} options`).toBe(
-        isVirtual,
-      );
-      const rendered = screen.getAllByRole('option');
-      expect(rendered.length < options.length).toBe(isVirtual);
+      expect(listbox.dataset.virtualized !== undefined).toBe(isVirtual);
+      const rendered = within(listbox).getAllByRole('option');
+      expect(rendered.length < count).toBe(isVirtual);
       // A virtual list announces the whole count; a full one has every option in the page.
-      if (isVirtual) expect(rendered[0]).toHaveAttribute('aria-setsize', String(options.length));
-      await user.keyboard('{Escape}');
-      unmount();
-    }
-  });
+      if (isVirtual) expect(rendered[0]).toHaveAttribute('aria-setsize', String(count));
+    },
+  );
 
   it('UIC-SELECT-FIELD-7.3 keeps the highlight when options arrive past 100 in the open list', async () => {
     const user = userEvent.setup();

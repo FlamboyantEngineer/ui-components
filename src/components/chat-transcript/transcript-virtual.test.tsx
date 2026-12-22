@@ -350,7 +350,9 @@ describe('ChatTranscript virtualized', () => {
     scrollViewport(viewport, 50_000);
     expect(article('m2501')).toBeInTheDocument();
     expect(article('m2499')).toBeNull();
-    expect(screen.getAllByRole('article').length).toBeLessThan(550);
+    // A role query over hundreds of messages takes longer than the scrolling it checks.
+    expect(viewport.querySelectorAll('.ui-chat-message').length).toBeGreaterThan(499);
+    expect(viewport.querySelectorAll('.ui-chat-message').length).toBeLessThan(550);
     act(() => {
       document.getSelection()?.removeAllRanges();
       document.dispatchEvent(new Event('selectionchange'));
