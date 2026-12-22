@@ -123,6 +123,25 @@ describe('testing pickers', () => {
     expect(onChange).toHaveBeenLastCalledWith('apple', { reason: 'select' });
   });
 
+  it('UIC-TESTING-2.4 UIC-DATE-TIME-FIELD-1.1 refuses a field that counts in another calendar', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const field = (locale: string) => (
+      <UiProvider locale={locale}>
+        <DateTimeField label="Due" onChange={onChange} />
+      </UiProvider>
+    );
+    const { container, rerender } = render(field('th-TH'));
+    const root = getHookElement(container, 'date-time-field');
+    expect(root).toHaveAttribute('data-calendar', 'buddhist');
+    await expect(typeDate(user, root, '2026-05-14')).rejects.toThrow('buddhist calendar');
+    expect(onChange).not.toHaveBeenCalled();
+    rerender(field('th-TH-u-ca-gregory'));
+    expect(root).not.toHaveAttribute('data-calendar');
+    await typeDate(user, root, '2026-05-14');
+    expect(onChange).toHaveBeenLastCalledWith('2026-05-14');
+  });
+
   it('UIC-TESTING-2.4 types an ISO date into the segments in locale order', async () => {
     const user = userEvent.setup();
     const onCommit = vi.fn();
