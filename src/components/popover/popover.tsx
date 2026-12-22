@@ -225,6 +225,9 @@ export function PopoverPanel({
           isOpen={isOpen}
           triggerRef={rest.triggerRef}
           onClose={() => onOpenChange?.(false)}
+          // A non-modal panel stays open while the reader works around it.
+          closesOnPress={rest.isNonModal ? false : rest.shouldCloseOnInteractOutside}
+          holdsEscape={!rest.isNonModal}
         />
       )}
       <OverlayTriggerStateContext value={guarded}>

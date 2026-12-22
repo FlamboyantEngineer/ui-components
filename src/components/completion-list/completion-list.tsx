@@ -147,6 +147,7 @@ export function CompletionList(props: CompletionListProps) {
         isOpen={isShown}
         triggerRef={anchorRef}
         onClose={() => onOpenChange?.(false)}
+        closesOnPress={false}
       />
       <Popover
         {...hooks.root({ className, props: rest })}

@@ -12,6 +12,7 @@ import { DialogControllerCases } from './dialog-controller-cases.js';
 import { DialogCoverageSections } from './dialog-coverage-cases.js';
 import { DialogFieldWidthCase } from './dialog-field-cases.js';
 import { DialogFocusCases } from './dialog-focus-cases.js';
+import { DialogOverlaySections } from './dialog-overlay-cases.js';
 import { RetainedLetter } from './dialog-retained-cases.js';
 import { DialogTallCases, DialogTallFormCase } from './dialog-tall-cases.js';
 
@@ -539,6 +540,7 @@ mountLab(
       </LabSection>
     </div>
     <ComposedDialogCases />
+    <DialogOverlaySections />
     <DialogConfirmationCases />
     <LabSection
       title="Right to left"

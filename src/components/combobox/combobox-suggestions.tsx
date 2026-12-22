@@ -257,6 +257,7 @@ export function ComboboxSuggestions(props: ComboboxSuggestionsProps) {
         isOpen={isShown}
         triggerRef={props.inputRef}
         onClose={() => state?.close()}
+        closesOnPress={false}
       />
       <Popover
         {...popover}
