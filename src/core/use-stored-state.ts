@@ -12,7 +12,12 @@ import {
 import { useIsClient } from '../utils/use-is-client.js';
 import { useDelayedWrite } from './delayed-write.js';
 import type { PersistentState, PersistentStateOptions } from './provider.js';
-import { readPersistentValue, readStoredItem, type UiStorage } from './storage.js';
+import {
+  readPersistentValue,
+  readStoredItem,
+  type StorageOwner,
+  type UiStorage,
+} from './storage.js';
 
 /** The provider's persisted state, plus a local replacement for storage changes already applied. */
 export function useStoredState<T>(
@@ -50,8 +55,12 @@ export function useStoredState<T>(
   const delayed = useDelayedWrite(owner);
   // The last owner's pending change lands in its layout cleanup, after the new owner was read in
   // render. A new adapter over the same backing store then holds newer text than that read, so the
-  // new owner reads again before paint and keeps what was written.
+  // new owner reads again before paint and keeps what was written. Once: an `Activity` shown again
+  // runs the effect for an owner whose state has moved on since, also when the store refused it.
+  const reconciledRef = useRef<StorageOwner | null>(null);
   useLayoutEffect(() => {
+    if (reconciledRef.current === owner) return;
+    reconciledRef.current = owner;
     const latest = latestRef.current;
     if (latest && readStoredItem(owner) !== latest.raw) setState({ owner, ...latest.read() });
   }, [owner]);
