@@ -16,6 +16,8 @@ import {
   useMathRender,
 } from './math-render.js';
 
+export { MathTextBox, useMathText } from './math-text.js';
+
 export interface MathPreviewProps extends RefProps<HTMLSpanElement>, BaseProps {
   /** The LaTeX source to typeset. */
   source: string;

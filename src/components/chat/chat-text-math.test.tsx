@@ -93,4 +93,29 @@ describe('ChatParts math', () => {
     expect((await screen.findByText('e2')).localName).toBe('mi');
     expect(screen.getByText('e1')).toBe(first);
   });
+
+  it('UIC-CHAT-26.6 keeps typeset math when renderMath is a new function each render', async () => {
+    let calls = 0;
+    const counted = (): MathRenderer => (source, options) => {
+      calls += 1;
+      return renderMath(source, options);
+    };
+    const { container, rerender } = render(
+      <ChatParts renderMath={counted()} parts={text('Then $kept$')} />,
+    );
+    const first = await screen.findByText('kept');
+    rerender(<ChatParts renderMath={counted()} parts={text('Then $kept$')} />);
+    expect(screen.getByText('kept')).toBe(first);
+    expect(container.querySelector('.ui-chat-parts__math-source')).toBeNull();
+    expect(calls).toBe(1);
+  });
+
+  it('UIC-CHAT-26.6 draws math it typeset before at once when it mounts again', async () => {
+    const { unmount } = render(<ChatParts renderMath={renderMath} parts={text('Then $kept$')} />);
+    await screen.findByText('kept');
+    unmount();
+    const { container } = render(<ChatParts renderMath={renderMath} parts={text('Then $kept$')} />);
+    expect(screen.getByText('kept').localName).toBe('mi');
+    expect(container.querySelector('.ui-chat-parts__math-source')).toBeNull();
+  });
 });
