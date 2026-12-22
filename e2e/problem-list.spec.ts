@@ -60,12 +60,13 @@ test.describe('Problem List lab', () => {
   }) => {
     await lab.open('problem-list');
     const box = page.locator('[data-lab-demo="long"]');
-    await expect(box.getByRole('status')).toHaveText('2250 errors, 750 warnings');
+    await box.scrollIntoViewIfNeeded();
+    await expect(box.getByRole('status')).toHaveText('2,250 errors, 750 warnings');
     const rows = box.locator('.ui-problem-list__item');
     await expect(rows.first()).toBeVisible();
     expect(await rows.count()).toBeLessThan(200);
     await box.evaluate((element) => element.scrollTo(0, element.scrollHeight));
-    const last = box.getByRole('button', { name: /Row 3000 / });
+    const last = box.getByRole('button', { name: /Row 3000:/ });
     await expect(last).toHaveCount(1);
     // The stand-ins are about as tall as their rows, so the end stays the end once it is drawn.
     await box.evaluate((element) => element.scrollTo(0, element.scrollHeight));

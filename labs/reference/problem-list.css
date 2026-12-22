@@ -64,7 +64,7 @@
   white-space: pre-line;
 }
 
-.ui-problem-list__jump {
+.ui-button.ui-problem-list__jump {
   display: inline-flex;
   align-items: baseline;
   gap: 6px;
@@ -76,6 +76,13 @@
   font: inherit;
   text-align: start;
   cursor: pointer;
+}
+
+/* A problem's text may wrap, so its lines keep their full height, unlike a button's label. */
+.ui-button.ui-problem-list__jump > .ui-button__label {
+  margin-block: 0;
+  padding-block: 0;
+  text-box: normal;
 }
 
 .ui-problem-list__jump[data-hovered] .ui-problem-list__message {
