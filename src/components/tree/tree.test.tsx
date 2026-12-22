@@ -399,6 +399,16 @@ describe('Tree', () => {
     expectHooksMatchSpec(container, 'TREE');
   });
 
+  it('UIC-TREE-3.4 drops a row address that would run as script', () => {
+    const items = [
+      { id: 'safe', name: 'Safe', href: '/safe' },
+      { id: 'script', name: 'Script', href: ' java\nscript:void(0)' },
+    ];
+    render(<Tree aria-label="Docs" items={items} getTextValue={name} getHref={(i) => i.href} />);
+    expect(row('Safe')).toHaveAttribute('data-href', '/safe');
+    expect(row('Script')).not.toHaveAttribute('data-href');
+  });
+
   it('UIC-TREE-3.5 marks the current row', () => {
     const items: Food[] = [
       { id: 'guide', name: 'Guide', href: '/docs/guide' },

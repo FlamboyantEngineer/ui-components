@@ -38,6 +38,7 @@ import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { keepControlFocusReturn } from '../../utils/keep-control-focus-return.js';
 import { keyCollectionChildren } from '../../utils/key-collection-children.js';
 import { memoizeCollection } from '../../utils/memoize-collection.js';
+import { dropScriptUrl } from '../../utils/safe-url.js';
 import { renderTextKeyRow } from '../../utils/text-control-keys.js';
 import { toCollectionItemKey } from '../../utils/to-collection-key.js';
 import { useCollectionDragAndDrop } from '../../utils/use-collection-drag-and-drop.js';
@@ -304,6 +305,7 @@ export function ListViewItem({
   tone = 'neutral',
   textValue,
   className,
+  href,
   ...rest
 }: ListViewItemProps) {
   const dragTrigger = use(ReorderingContext);
@@ -312,6 +314,7 @@ export function ListViewItem({
     <GridListItem
       {...rest}
       id={toCollectionItemKey(id)}
+      href={dropScriptUrl(href)}
       textValue={textValue ?? (typeof title === 'string' ? title : undefined)}
       {...itemHooks.root({ className, props: rest, data: { tone } })}
       render={dragTrigger === 'handle' ? renderHandleRow : renderTextKeyRow}

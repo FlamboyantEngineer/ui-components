@@ -20,6 +20,7 @@ import {
 } from '../../primitives/index.js';
 import { keepControlFocusReturn } from '../../utils/keep-control-focus-return.js';
 import { memoizeCollection } from '../../utils/memoize-collection.js';
+import { dropScriptUrl } from '../../utils/safe-url.js';
 import { renderTextKeyRow } from '../../utils/text-control-keys.js';
 import { useCarriedFocus } from '../../utils/use-carried-focus.js';
 import { useEmptyStateRender } from '../../utils/use-empty-state-render.js';
@@ -229,12 +230,13 @@ const CardGridItemContent = memo(function CardGridItemContent({
  * selection checkbox: the card it holds draws it at the start of its header row, and content that
  * is no card has it before it. A render function receives the item's `isSelected` for the card.
  */
-export function CardGridItem({ ref, className, children, ...rest }: CardGridItemProps) {
+export function CardGridItem({ ref, className, href, children, ...rest }: CardGridItemProps) {
   const itemRef = useMergedRefs(keepControlFocusReturn, ref);
   return (
     <GridListItem
       {...rest}
       {...itemHooks.root({ className, props: rest })}
+      href={dropScriptUrl(href)}
       ref={itemRef}
       render={renderTextKeyRow}
     >

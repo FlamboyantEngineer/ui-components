@@ -99,7 +99,7 @@ Verification: `src/components/tree/tree.test.tsx`, `src/components/tree/tree-ari
 
 ### UIC-TREE-3.4 - Link rows
 
-`getHref` shall make the row itself a link: pressing it or pressing Enter navigates to the href, through the provider's `navigate` when the host set one. The row holds no link element of its own, so no link is nested in it, and it publishes `data-href`.
+`getHref` shall make the row itself a link: pressing it or pressing Enter navigates to the href, through the provider's `navigate` when the host set one. The row holds no link element of its own, so no link is nested in it, and it publishes `data-href`. An address that would run as script is dropped ([UIC-LINK-1.1](LINK.md#uic-link-11---element)).
 
 Implementation: `src/components/tree/tree-item.tsx`
 Verification: `src/components/tree/tree.test.tsx`

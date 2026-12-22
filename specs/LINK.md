@@ -8,8 +8,10 @@
 
 `Link` shall render an `<a>` with its `href` and children, drawn through the provider's link renderer ([UIC-PROVIDER-5.1](PROVIDER.md#uic-provider-51---link-renderer)) so a host router's link component renders it. The `ref` reaches the element: the `<a>`, or the `<span>` of a link without `href` or a disabled link (UIC-LINK-2.3, UIC-LINK-2.4), so it is typed `Ref<HTMLAnchorElement | HTMLSpanElement>`.
 
-Implementation: `src/components/link/link.tsx`
-Verification: `src/components/link/link.test.tsx`, `e2e/link.spec.ts`
+No link of the library runs its address as script. React refuses a `javascript:` address on every `<a>` it draws. A [Tree](TREE.md#uic-tree-34---link-rows) row, a [ListView](LIST-ROW.md#uic-list-row-31---grid-list-of-rows) row or a [CardGrid](CARD.md) item that is a link has no `<a>`, so it drops an address whose scheme is `javascript:` or `vbscript:`, written with control characters or whitespace too, and is then an item without a link. Every other scheme stays, an application's own included.
+
+Implementation: `src/components/link/link.tsx`, `src/utils/safe-url.ts`
+Verification: `src/components/link/link.test.tsx`, `src/utils/safe-url.test.ts`, `e2e/link.spec.ts`
 
 ### UIC-LINK-1.2 - Variants
 

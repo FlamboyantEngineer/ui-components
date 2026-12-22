@@ -9,3 +9,5 @@
 A long `ListView`, `Tree`, `Table` or `Board` cell keeps the reader at their row when it is resized, hidden and shown again, or starts or stops virtualizing; keeps focus on the next row when the focused one leaves at that moment; and no longer scrolls back to its focused row when the page, a wheel turn beside it or code scrolls. A long `Tree` keeps its focused row in view.
 
 A `Table` or `PivotTable` that virtualizes by itself with no `rowHeight` measures its rows, so opened details, tall cells and trailing content keep their height past 100 rows, and a table whose cells wrap virtualizes too. Set `rowHeight` for rows of a fixed height.
+
+A `Tree` or `ListView` row or a `CardGrid` item drops an address that would run as script (`javascript:`), as every other link already did through React.
