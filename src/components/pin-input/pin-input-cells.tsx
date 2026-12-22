@@ -95,8 +95,9 @@ function toCellControlProps(control: FieldControlProps) {
 
 /**
  * Changes the value and moves focus once the new value has rendered, when the tab order and the
- * cell that takes the next character follow it. Focus moves only while it is still in the group
- * and the value did change, so a change the caller ignores moves nothing later. Completion follows
+ * cell that takes the next character follow it. The caller may render it later (in a transition, or
+ * from a store), so the move waits while the old value shows, until a newer edit replaces it or
+ * focus leaves the group: a change the caller ignores moves nothing after that. Completion follows
  * the rendered value too: once an edit renders a full code (the caller may cut, filter or change
  * what was typed), the field commits it. `onComplete` receives it only when the code is finished:
  * the edit filled the last empty cell, or brought a whole code at once (a paste, autofill), so
@@ -111,10 +112,13 @@ function useCellWriter(
   const pendingFocus = useRef<{ index: number; from: string; isWhole: boolean } | null>(null);
   useLayoutEffect(() => {
     const pending = pendingFocus.current;
+    if (!pending) return;
+    const isInside = containsFocus(slots.read('group'));
+    if (pending.from === state.value) {
+      if (!isInside) pendingFocus.current = null;
+      return;
+    }
     pendingFocus.current = null;
-    const group = slots.read('group');
-    const isInside = containsFocus(group);
-    if (!pending || pending.from === state.value) return;
     if (isInside) slots.readAll('cell')[pending.index]?.focus();
     if (!isPinCodeComplete(state.value, cells)) return;
     state.commit();
