@@ -41,9 +41,12 @@ export function readToolCallStatus(status: ChatToolCallStatus): ChatToolCallStat
   return Object.hasOwn(toolCallStatuses, status) ? status : 'pending';
 }
 
+function hasKnownStatus({ status }: ChatPlanStep): boolean {
+  return Object.hasOwn(planStepStatuses, status);
+}
+
 /** A plan's steps, those with a status the library does not know pending. */
 export function readPlanSteps(steps: readonly ChatPlanStep[]): readonly ChatPlanStep[] {
-  const isKnown = ({ status }: ChatPlanStep) => Object.hasOwn(planStepStatuses, status);
-  if (steps.every(isKnown)) return steps;
-  return steps.map((step) => (isKnown(step) ? step : { ...step, status: 'pending' }));
+  if (steps.every(hasKnownStatus)) return steps;
+  return steps.map((step) => (hasKnownStatus(step) ? step : { ...step, status: 'pending' }));
 }

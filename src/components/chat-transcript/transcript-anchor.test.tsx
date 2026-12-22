@@ -292,17 +292,30 @@ describe('ChatTranscript anchor mode', () => {
   });
 });
 
-describe('ChatTranscript sent message ids', () => {
-  const rows = (last: string, extra: readonly string[] = []) => (
-    <ChatTranscript scrollMode="anchor">
-      {['a', 'b', 'c', 'd', 'e', 'f', last, ...extra].map((id) => (
-        <ChatMessage key={id} id={id} origin={id === last ? 'sent' : 'received'}>
-          Message {id}
-        </ChatMessage>
-      ))}
-    </ChatTranscript>
-  );
+const rows = (last: string, extra: readonly string[] = []) => (
+  <ChatTranscript scrollMode="anchor">
+    {['a', 'b', 'c', 'd', 'e', 'f', last, ...extra].map((id) => (
+      <ChatMessage key={id} id={id} origin={id === last ? 'sent' : 'received'}>
+        Message {id}
+      </ChatMessage>
+    ))}
+  </ChatTranscript>
+);
 
+const ids = (from: number, to: number) =>
+  Array.from({ length: to - from }, (_, index) => `n${from + index}`);
+
+const rowsOf = (all: readonly string[], sent?: string) => (
+  <ChatTranscript scrollMode="anchor">
+    {all.map((id) => (
+      <ChatMessage key={id} id={id} origin={id === sent ? 'sent' : 'received'}>
+        Message {id}
+      </ChatMessage>
+    ))}
+  </ChatTranscript>
+);
+
+describe('ChatTranscript sent message ids', () => {
   it('UIC-CHAT-TRANSCRIPT-1.5 keeps a sent message at the top when its temporary id is replaced', () => {
     const { rerender } = render(rows('f'));
     rerender(rows('temporary'));
@@ -326,17 +339,6 @@ describe('ChatTranscript sent message ids', () => {
   });
 
   it('UIC-CHAT-TRANSCRIPT-1.5 glides on from where it is when older messages load above', () => {
-    const ids = (from: number, to: number) =>
-      Array.from({ length: to - from }, (_, index) => `n${from + index}`);
-    const rowsOf = (all: readonly string[], sent?: string) => (
-      <ChatTranscript scrollMode="anchor">
-        {all.map((id) => (
-          <ChatMessage key={id} id={id} origin={id === sent ? 'sent' : 'received'}>
-            Message {id}
-          </ChatMessage>
-        ))}
-      </ChatTranscript>
-    );
     const { rerender } = render(rowsOf(ids(10, 18)));
     rerender(rowsOf(ids(10, 19), 'n18'));
     clock.advance(160);

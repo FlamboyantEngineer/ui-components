@@ -106,6 +106,14 @@ const groupedHistory = (keys: string[]) => {
   );
 };
 
+/** Changes the reader's selection, which jsdom does not report itself. */
+const select = (change: (selection: Selection) => void) =>
+  act(() => {
+    const selection = document.getSelection();
+    if (selection) change(selection);
+    document.dispatchEvent(new Event('selectionchange'));
+  });
+
 describe('ChatTranscript virtualized', () => {
   it('UIC-CHAT-TRANSCRIPT-1.6 UIC-CHAT-TRANSCRIPT-3.6 opens a delayed history quietly with bounded mounts', () => {
     const load = vi.fn();
@@ -310,12 +318,6 @@ describe('ChatTranscript virtualized', () => {
   it('UIC-CHAT-TRANSCRIPT-1.6 keeps the messages of a selection mounted while the reader scrolls on', () => {
     render(<LongHistory />);
     const viewport = getViewport();
-    const select = (change: (selection: Selection) => void) =>
-      act(() => {
-        const selection = document.getSelection();
-        if (selection) change(selection);
-        document.dispatchEvent(new Event('selectionchange'));
-      });
     select((selection) => {
       selection.setBaseAndExtent(
         htmlElement(article('m3000')),

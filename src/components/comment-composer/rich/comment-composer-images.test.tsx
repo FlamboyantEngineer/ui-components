@@ -295,22 +295,19 @@ describe('CommentComposer images', () => {
   });
 });
 
-describe('CommentComposer images chosen for another draft', () => {
-  /** Opens the host's picker in a composer; the test answers for it later. */
-  async function openPicker(props: Partial<CommentComposerProps>) {
-    const choice = deferred<CommentImageUpload[]>();
-    const onChange = vi.fn<(text: string) => void>();
-    const view = renderComposer(
-      { onChange, ...props },
-      createHost({ choose: () => choice.promise }),
-    );
-    await view.user.click(view.box);
-    await view.user.click(screen.getByRole('button', { name: 'Add image' }));
-    await view.user.click(screen.getByRole('menuitem', { name: 'Choose image' }));
-    const answer = () => act(async () => choice.resolve([{ source: 'asset:1' }]));
-    return { ...view, onChange, answer };
-  }
+/** Opens the host's picker in a composer; the test answers for it later. */
+async function openPicker(props: Partial<CommentComposerProps>) {
+  const choice = deferred<CommentImageUpload[]>();
+  const onChange = vi.fn<(text: string) => void>();
+  const view = renderComposer({ onChange, ...props }, createHost({ choose: () => choice.promise }));
+  await view.user.click(view.box);
+  await view.user.click(screen.getByRole('button', { name: 'Add image' }));
+  await view.user.click(screen.getByRole('menuitem', { name: 'Choose image' }));
+  const answer = () => act(async () => choice.resolve([{ source: 'asset:1' }]));
+  return { ...view, onChange, answer };
+}
 
+describe('CommentComposer images chosen for another draft', () => {
   it('UIC-COMMENT-COMPOSER-3.2 drops the choice once the composer shows another draft', async () => {
     const props = { persistKey: 'choice-a', defaultValue: 'Draft A' };
     const { onChange, answer, rerender, onSubmit, images } = await openPicker(props);

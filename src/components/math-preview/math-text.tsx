@@ -13,13 +13,13 @@ import { mathPreviewHooks as hooks } from './math-preview-hooks.js';
 import { DEFAULT_MATH_MAX_LENGTH } from './math-render.js';
 
 /** Math found in a text: its LaTeX source, and whether it is display math. */
-export interface MathSpan {
+interface MathSpan {
   source: string;
   display: boolean;
 }
 
 /** How a math span stands: typesetting, typeset as `math`, or refused with a `message`. */
-export interface MathTextState {
+interface MathTextState {
   status: 'pending' | 'ready' | 'invalid';
   math: ReactNode;
   message: string | null;

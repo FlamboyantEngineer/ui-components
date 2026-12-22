@@ -32,7 +32,7 @@ export function withMathTokens(
 ): readonly ChatTextToken[] {
   const listed = listTextTokens(text, tokens);
   const kept = new Map(
-    previous.filter((token) => mathTokens.has(token)).map((token) => [token.start, token]),
+    previous.flatMap((token) => (mathTokens.has(token) ? [[token.start, token] as const] : [])),
   );
   const out: ChatTextToken[] = [];
   let at = 0;

@@ -100,7 +100,7 @@ function createInlineReader(text: string): (at: number) => number {
   const nextBacktick = createFinder((from) => text.indexOf('`', from));
   const nextBlankLine = createPatternFinder(text, blankLine);
   const nextBlockEnd = createBlockEndFinder(text);
-  const nextWord = createPatternFinder(text, /\s\p{L}{2}/);
+  const nextWord = createPatternFinder(text, /\s\p{L}{2}/u);
   const nextBackslash = createFinder((from) => text.indexOf('\\', from));
   /** A price with words after it (`5 or CA`): a digit first, a word, and no LaTeX command. */
   const isPrice = (from: number, close: number) =>

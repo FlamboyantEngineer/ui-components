@@ -38,6 +38,12 @@ function TimerControl() {
   );
 }
 
+const composer = (value: string) => (
+  <MessageComposer
+    endControls={<MessageComposerSelect label="Approval" options={approval} value={value} />}
+  />
+);
+
 describe('MessageComposer controls', () => {
   it('UIC-MESSAGE-COMPOSER-6.1 ships the controls from the package root and the entry point', () => {
     const root = readFileSync(join(process.cwd(), 'src/index.ts'), 'utf8');
@@ -172,11 +178,6 @@ describe('MessageComposer controls', () => {
 
   it("UIC-MESSAGE-COMPOSER-6.4 shows the labels again once a control's shorter label fits the row", async () => {
     const row = installComposerRow();
-    const composer = (value: string) => (
-      <MessageComposer
-        endControls={<MessageComposerSelect label="Approval" options={approval} value={value} />}
-      />
-    );
     const { container, rerender } = render(composer('ask'));
     const root = container.querySelector('.ui-message-composer');
     const footer = htmlElement(container.querySelector('.ui-message-composer__footer'));

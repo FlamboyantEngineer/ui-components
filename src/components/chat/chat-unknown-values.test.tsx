@@ -5,8 +5,14 @@ import { ChatParts } from './chat-parts.js';
 import { type ChatStreamEvent, reduceChatStream } from './chat-stream.js';
 
 /** Parts as a server's JSON brings them, which nothing checked. */
-const readParts = (json: string): ChatPart[] => JSON.parse(json);
-const readEvent = (json: string): ChatStreamEvent => JSON.parse(json);
+const readParts = (json: string): ChatPart[] => {
+  const parts: ChatPart[] = JSON.parse(json);
+  return parts;
+};
+const readEvent = (json: string): ChatStreamEvent => {
+  const event: ChatStreamEvent = JSON.parse(json);
+  return event;
+};
 
 const text = '{"type":"text","text":"Still here"}';
 

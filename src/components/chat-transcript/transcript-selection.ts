@@ -4,7 +4,6 @@
 // Copy takes them all (UIC-CHAT-TRANSCRIPT-1.6).
 
 import { type RefObject, useEffect } from 'react';
-import type { TranscriptOrder } from './transcript-heights.js';
 import type { TranscriptRuntime, TranscriptSettings } from './transcript-runtime.js';
 
 /** A selection by its first and last message, and whether it began at the first one. */
@@ -13,9 +12,6 @@ export interface TranscriptSelection {
   last: string;
   isForward: boolean;
 }
-
-/** The most messages a selection keeps mounted. */
-const selectionLimit = 500;
 
 /** The document's selection as far as it covers mounted messages, or `null`. */
 function readSelection({ feed, mounted }: TranscriptRuntime): TranscriptSelection | null {
@@ -31,19 +27,6 @@ function readSelection({ feed, mounted }: TranscriptRuntime): TranscriptSelectio
   const isForward =
     selection.anchorNode === range.startContainer && selection.anchorOffset === range.startOffset;
   return { first, last, isForward };
-}
-
-/** The children from a selection's first message to its last, counted from where it began. */
-export function listSelected(
-  selection: TranscriptSelection | null,
-  { keys, indexOf }: TranscriptOrder,
-): readonly string[] {
-  const first = selection === null ? undefined : indexOf.get(selection.first);
-  const last = selection === null ? undefined : indexOf.get(selection.last);
-  if (first === undefined || last === undefined) return [];
-  return selection?.isForward
-    ? keys.slice(first, Math.min(last + 1, first + selectionLimit))
-    : keys.slice(Math.max(first, last + 1 - selectionLimit), last + 1);
 }
 
 /** Reads the selection again, and renders again when it covers other messages. */

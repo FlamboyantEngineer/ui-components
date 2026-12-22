@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   createMiniAppDocument,
   createMiniAppPolicy,
+  type MiniAppState,
   readAllowedOrigins,
 } from './mini-app-document.js';
 
@@ -16,7 +17,9 @@ function parse(markup: string): Document {
 function readState(bridge: string) {
   const literal = /state: JSON\.parse\((".*")\),/.exec(bridge)?.[1];
   if (!literal) throw new Error('The bridge parses no state.');
-  return JSON.parse(JSON.parse(literal));
+  const json: string = JSON.parse(literal);
+  const state: MiniAppState = JSON.parse(json);
+  return state;
 }
 
 describe('createMiniAppDocument', () => {

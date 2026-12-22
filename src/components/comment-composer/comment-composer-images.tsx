@@ -107,17 +107,22 @@ export function createImageQueue() {
 
 export type ImageQueue = ReturnType<typeof createImageQueue>;
 
+/** One draft's time in the composer, up to its sending or cancelling, told apart by identity. */
+interface DraftVisit {
+  readonly sent: number;
+}
+
 /**
  * Puts images into the draft they were asked for. An answer that comes once the composer shows
  * another draft, or takes no edits, is dropped.
  */
 function useDraftInsert(now: {
-  draftVisit: object;
+  draftVisit: DraftVisit;
   isDisabled: boolean;
   insertImages: InsertImages;
 }) {
   const latest = useLatest(now);
-  return (visit: object, inserts: readonly CommentImageInsert[]) => {
+  return (visit: DraftVisit, inserts: readonly CommentImageInsert[]) => {
     const { draftVisit, isDisabled, insertImages } = latest.current;
     if (inserts.length > 0 && draftVisit === visit && !isDisabled) insertImages(inserts);
   };
@@ -136,14 +141,14 @@ export function AddImageButton({
   images: CommentImages;
   insertImages: InsertImages;
   /** Changes when the composer shows another draft: another owner's, or the next after a send. */
-  draftVisit: object;
+  draftVisit: DraftVisit;
   isDisabled: boolean;
 }) {
   const strings = useText(commonStrings, contentStrings);
   const chooserRef = useRef<HTMLInputElement>(null);
   const [chooserKey, setChooserKey] = useState(0);
   const insertInto = useDraftInsert({ draftVisit, isDisabled, insertImages });
-  const chooserVisit = useRef<object | null>(null);
+  const chooserVisit = useRef<DraftVisit | null>(null);
   const openChooser = () => {
     chooserVisit.current = draftVisit;
     chooserRef.current?.click();

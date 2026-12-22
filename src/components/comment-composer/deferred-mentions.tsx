@@ -131,6 +131,12 @@ const holdsToken = (
 /** Which text box a deferring composer draws: the plain one, both while handing over, or the field. */
 type DeferredPhase = 'deferred' | 'handing' | 'field';
 
+/** The text box to draw, and how to draw the field at once. */
+interface DeferredField {
+  phase: DeferredPhase;
+  drawField: () => void;
+}
+
 /** Whether the composer's focus is in the field or on another control, not in the plain box. */
 const fieldHoldsFocus = (root: HTMLElement) =>
   containsFocus(root) && getComposedActiveElement(root)?.tagName !== 'TEXTAREA';
@@ -156,7 +162,7 @@ export function useMentionsDeferred({
   draft: string;
   isFocused: boolean;
   rootRef: RefObject<HTMLElement | null>;
-}): { phase: DeferredPhase; drawField: () => void } {
+}): DeferredField {
   const [reached, setReached] = useState<DeferredPhase>('deferred');
   const isRich = mentions !== undefined || images !== undefined;
   const defers =

@@ -327,22 +327,57 @@ describe('ChatTranscript keyboard', () => {
   });
 });
 
-describe('ChatTranscript focus after a removal', () => {
-  const thread = (ids: readonly string[]) => (
-    <ChatTranscript aria-label="Team">
+const thread = (ids: readonly string[]) => (
+  <ChatTranscript aria-label="Team">
+    {ids.map((id) => (
+      <ChatMessage key={id} id={id} author={ana} actions={<button type="button">Copy {id}</button>}>
+        {id}
+      </ChatMessage>
+    ))}
+  </ChatTranscript>
+);
+
+const composed = (ids: readonly string[]) => (
+  <>
+    {thread(ids)}
+    <input aria-label="Composer" />
+  </>
+);
+
+function DeleteButton({ onDelete }: { onDelete: () => void }) {
+  const [isOpen, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)}>
+        Remove
+      </button>
+      <AlertDialog
+        isOpen={isOpen}
+        onOpenChange={setOpen}
+        title="Remove the message?"
+        primaryAction={{ label: 'Confirm', onPress: onDelete }}
+      />
+    </>
+  );
+}
+
+function Deletable() {
+  const [ids, setIds] = useState(['one', 'two', 'three']);
+  return (
+    <ChatTranscript>
       {ids.map((id) => (
-        <ChatMessage
-          key={id}
-          id={id}
-          author={ana}
-          actions={<button type="button">Copy {id}</button>}
-        >
+        <ChatMessage key={id} id={id} author={ana}>
           {id}
+          {id === 'two' ? (
+            <DeleteButton onDelete={() => setIds((all) => all.filter((at) => at !== id))} />
+          ) : null}
         </ChatMessage>
       ))}
     </ChatTranscript>
   );
+}
 
+describe('ChatTranscript focus after a removal', () => {
   it('UIC-CHAT-TRANSCRIPT-3.1 moves focus to a neighbour when the focused message is removed', async () => {
     const user = userEvent.setup();
     const { container, rerender } = render(thread(['one', 'two', 'three']));
@@ -357,12 +392,6 @@ describe('ChatTranscript focus after a removal', () => {
   });
 
   it('UIC-CHAT-TRANSCRIPT-3.1 leaves focus the reader took elsewhere where it is', () => {
-    const composed = (ids: readonly string[]) => (
-      <>
-        {thread(ids)}
-        <input aria-label="Composer" />
-      </>
-    );
     const { rerender } = render(composed(['one', 'two']));
     act(() => message('two').focus());
     act(() => screen.getByRole('textbox', { name: 'Composer' }).focus());
@@ -372,37 +401,6 @@ describe('ChatTranscript focus after a removal', () => {
 
   it('UIC-CHAT-TRANSCRIPT-3.1 moves focus to a neighbour when a dialog opened from the message removes it', async () => {
     const user = userEvent.setup();
-    function DeleteButton({ onDelete }: { onDelete: () => void }) {
-      const [isOpen, setOpen] = useState(false);
-      return (
-        <>
-          <button type="button" onClick={() => setOpen(true)}>
-            Remove
-          </button>
-          <AlertDialog
-            isOpen={isOpen}
-            onOpenChange={setOpen}
-            title="Remove the message?"
-            primaryAction={{ label: 'Confirm', onPress: onDelete }}
-          />
-        </>
-      );
-    }
-    function Deletable() {
-      const [ids, setIds] = useState(['one', 'two', 'three']);
-      return (
-        <ChatTranscript>
-          {ids.map((id) => (
-            <ChatMessage key={id} id={id} author={ana}>
-              {id}
-              {id === 'two' ? (
-                <DeleteButton onDelete={() => setIds((all) => all.filter((at) => at !== id))} />
-              ) : null}
-            </ChatMessage>
-          ))}
-        </ChatTranscript>
-      );
-    }
     render(<Deletable />);
     await user.click(screen.getByRole('button', { name: 'Remove' }));
     await user.click(await screen.findByRole('button', { name: 'Confirm' }));
