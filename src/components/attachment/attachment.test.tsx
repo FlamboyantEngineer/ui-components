@@ -69,7 +69,7 @@ describe('Attachment', () => {
     const notes = container.querySelectorAll('.ui-attachment')[1];
     expect(notes).toHaveAttribute('data-kind', 'file');
     expect(notes?.querySelector('.ui-attachment__size')).toBeNull();
-    expect(notes?.querySelector('.ui-attachment__icon')).toHaveAttribute('data-glyph', 'file');
+    expect(notes?.querySelector('.ui-attachment__icon')).toHaveAttribute('data-glyph', 'document');
   });
 
   it('UIC-ATTACHMENT-1.2 shows an image as its thumbnail, named by the file name', () => {

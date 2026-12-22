@@ -155,7 +155,7 @@ describe('ChatToolCall', () => {
     expect(glyph()).toHaveClass('ui-spinner');
     const kindGlyphs = {
       read: 'book-open',
-      edit: 'file-text',
+      edit: 'file-document',
       command: 'terminal',
       search: 'search',
       fetch: 'globe',

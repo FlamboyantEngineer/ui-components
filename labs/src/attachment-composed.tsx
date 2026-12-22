@@ -10,13 +10,14 @@ import {
   AttachmentTitle,
 } from '../../src/components/attachment/attachment.js';
 import { Icon } from '../../src/components/icon/icon.js';
-import { CloseGlyph, FilePdfGlyph, FileTextGlyph } from '../../src/core/glyphs.js';
+import { FileDocumentGlyph } from '../../src/core/drawn-glyphs.js';
+import { CloseGlyph, FilePdfGlyph } from '../../src/core/glyphs.js';
 import { StateMatrix } from './chrome/index.js';
 import { LabOutput } from './lab-output.js';
 
 const files = [
   { id: 'ferry', name: 'ferry-times.pdf', detail: '84 KB', glyph: FilePdfGlyph },
-  { id: 'notes', name: 'packing-notes.txt', detail: '2 KB', glyph: FileTextGlyph },
+  { id: 'notes', name: 'packing-notes.txt', detail: '2 KB', glyph: FileDocumentGlyph },
   { id: 'route', name: 'coast-route.pdf', detail: '1.2 MB', glyph: FilePdfGlyph },
 ] as const;
 

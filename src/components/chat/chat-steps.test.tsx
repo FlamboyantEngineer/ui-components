@@ -71,7 +71,7 @@ describe('ChatSteps', () => {
     const { container, rerender } = render(<Steps isRunning actions={actions} />);
     expect(container.querySelector('.ui-chat-steps__glyph')).toHaveAttribute(
       'data-glyph',
-      'file-text',
+      'file-document',
     );
     rerender(<Steps actions={actions} durationMs={12_300} />);
     const root = rootOf(container);
@@ -195,7 +195,7 @@ describe('ChatSteps', () => {
 
     it('UIC-CHAT-8.6 keeps the default glyph and summary without a lead kind or label', () => {
       const { container } = render(<Steps actions={actions} />);
-      expect(leadGlyph(container)).toHaveAttribute('data-glyph', 'file-text');
+      expect(leadGlyph(container)).toHaveAttribute('data-glyph', 'file-document');
       expect(
         screen.getByRole('button', { name: 'Edited files, read files, ran a command' }),
       ).toBeInTheDocument();

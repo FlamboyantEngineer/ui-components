@@ -7,8 +7,8 @@ import {
 import {
   CalendarGlyph,
   ClockGlyph,
+  DocumentGlyph,
   EditGlyph,
-  FileGlyph,
   FilterGlyph,
   InfoGlyph,
   StarGlyph,
@@ -25,7 +25,7 @@ const columns: TransferListItem[] = [
   { id: 'created', label: 'Created', icon: ClockGlyph },
   { id: 'priority', label: 'Priority', icon: StarGlyph },
   { id: 'tags', label: 'Tags', icon: FilterGlyph },
-  { id: 'size', label: 'Size', description: 'In bytes', icon: FileGlyph },
+  { id: 'size', label: 'Size', description: 'In bytes', icon: DocumentGlyph },
 ];
 
 const cities: TransferListItem[] = [

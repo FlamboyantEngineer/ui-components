@@ -12,8 +12,8 @@ import { SegmentedChoice } from '../../src/components/segmented-choice/segmented
 import { TextField } from '../../src/components/text-field/text-field.js';
 import {
   CalendarGlyph,
+  DocumentGlyph,
   EditGlyph,
-  FileGlyph,
   FolderGlyph,
   LinkGlyph,
   PlusGlyph,
@@ -428,7 +428,7 @@ function RememberedChips() {
         selectionMode="multiple"
         items={
           isListed
-            ? [{ id: 'notes', label: 'Notes', icon: icon === 'file' ? FileGlyph : FolderGlyph }]
+            ? [{ id: 'notes', label: 'Notes', icon: icon === 'file' ? DocumentGlyph : FolderGlyph }]
             : []
         }
         defaultValue={['notes']}
@@ -492,7 +492,7 @@ function InitiallyOpen() {
 
 /** Earlier search results the current suggestions no longer list, named by the caller. */
 const archivedTypes: ComboboxOption[] = [
-  { id: 'ledger', label: 'Ledger', icon: FileGlyph },
+  { id: 'ledger', label: 'Ledger', icon: DocumentGlyph },
   { id: 'archive', label: 'Archive', icon: FolderGlyph },
 ];
 

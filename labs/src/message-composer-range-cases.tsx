@@ -13,10 +13,10 @@ import {
   type MessageComposerTrigger,
   RichMessageComposer,
 } from '../../src/components/message-composer/rich/index.js';
+import { FileDocumentGlyph } from '../../src/core/drawn-glyphs.js';
 import {
   AdjustmentsGlyph,
-  FileGlyph,
-  FileTextGlyph,
+  DocumentGlyph,
   FolderGlyph,
   SearchGlyph,
 } from '../../src/core/glyphs.js';
@@ -154,7 +154,7 @@ const TOOLS: (MessageComposerSuggestion & { glyph: typeof SearchGlyph })[] = [
     description: 'Clean up a draft',
     glyph: AdjustmentsGlyph,
   },
-  { id: 'tool-outline', label: 'Outline', text: '$outline', glyph: FileTextGlyph },
+  { id: 'tool-outline', label: 'Outline', text: '$outline', glyph: FileDocumentGlyph },
 ];
 
 const toolTrigger: MessageComposerTrigger = {
@@ -198,7 +198,7 @@ const fileTrigger: MessageComposerTrigger = {
                       label: path.split('/').at(-1) ?? path,
                       text: `#${path}`,
                       description: path,
-                      icon: path.startsWith('photos') ? FolderGlyph : FileGlyph,
+                      icon: path.startsWith('photos') ? FolderGlyph : DocumentGlyph,
                     },
                   ]
                 : [],
@@ -210,7 +210,7 @@ const fileTrigger: MessageComposerTrigger = {
       );
       signal.addEventListener('abort', () => clearTimeout(timer));
     }),
-  getIcon: () => FileGlyph,
+  getIcon: () => DocumentGlyph,
 };
 
 /** `$` tools from a list, `#` files from a slow source, and `@` mentions, in one draft. */

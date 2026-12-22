@@ -86,7 +86,7 @@ test.describe('Chat Tool Call lab', () => {
     await lab.open('chat-tool-call');
     const kinds = [
       { kind: 'read', glyph: 'book-open', running: animated('book-open') },
-      { kind: 'edit', glyph: 'file-text', running: animated('file-text') },
+      { kind: 'edit', glyph: 'file-document', running: animated('file-document') },
       { kind: 'command', glyph: 'terminal', running: animated('terminal') },
       { kind: 'search', glyph: 'search', running: animated('search') },
       { kind: 'fetch', glyph: 'globe', running: animated('globe') },

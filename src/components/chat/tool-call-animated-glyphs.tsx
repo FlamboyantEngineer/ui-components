@@ -152,10 +152,10 @@ const documentPixels = Array.from({ length: pixelColumns * pixelRows }, (_, inde
  * A document with lines of text and no badge box: it breaks up into pixels and vanishes, then
  * comes back as its pixels assemble from the top to the bottom, as if generated.
  */
-function AnimatedFileTextGlyph({ className, isStill }: AnimatedGlyphProps) {
+function AnimatedFileDocumentGlyph({ className, isStill }: AnimatedGlyphProps) {
   const maskId = useSvgId();
   return (
-    <AnimatedGlyph name="file-text" className={className} isStill={isStill}>
+    <AnimatedGlyph name="file-document" className={className} isStill={isStill}>
       <defs>
         <mask id={maskId} maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">
           <g fill="#fff" stroke="none" shapeRendering="crispEdges">
@@ -234,7 +234,7 @@ export const animatedKindGlyphs: Readonly<
   Record<ChatToolCallKind, { name: GlyphName; Glyph: (props: AnimatedGlyphProps) => ReactNode }>
 > = {
   read: { name: 'book-open', Glyph: AnimatedBookGlyph },
-  edit: { name: 'edit', Glyph: AnimatedFileTextGlyph },
+  edit: { name: 'edit', Glyph: AnimatedFileDocumentGlyph },
   command: { name: 'terminal', Glyph: AnimatedTerminalGlyph },
   search: { name: 'search', Glyph: AnimatedSearchGlyph },
   fetch: { name: 'globe', Glyph: AnimatedGlobeGlyph },

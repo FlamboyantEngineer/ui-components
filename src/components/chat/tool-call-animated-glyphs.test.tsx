@@ -30,7 +30,7 @@ function stubReducedMotion() {
 /** The animated glyph a running call of each kind shows by default. */
 const runningGlyphs: Record<ChatToolCallKind, string> = {
   read: 'book-open',
-  edit: 'file-text',
+  edit: 'file-document',
   command: 'terminal',
   search: 'search',
   fetch: 'globe',
@@ -193,7 +193,7 @@ describe('ChatToolCall animated glyphs', () => {
     rerender(<ChatParts parts={thinking} isStreaming />);
     expect(groupGlyph(container)).toHaveClass('ui-spinner');
     rerender(<ChatParts parts={[{ ...parts[1], kind: 'edit', name: 'edit_file' }]} isStreaming />);
-    expect(groupGlyph(container)).toHaveAttribute('data-glyph', 'file-text');
+    expect(groupGlyph(container)).toHaveAttribute('data-glyph', 'file-document');
     expect(groupGlyph(container)).toHaveAttribute('data-animated', 'true');
     rerender(<ChatParts parts={[{ ...parts[1], status: 'succeeded' }]} isStreaming={false} />);
     expect(groupGlyph(container)).toBeNull();

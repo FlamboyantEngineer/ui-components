@@ -528,7 +528,7 @@ test.describe('Combobox lab', () => {
     const demo = page.locator('[data-lab-demo="remembered-chips"]');
     const chips = demo.getByRole('grid', { name: 'Saved types selected values' });
     const icon = chips.locator('.ui-combobox__chip-icon');
-    await expect(icon).toHaveAttribute('data-glyph', 'file');
+    await expect(icon).toHaveAttribute('data-glyph', 'document');
     await demo.getByRole('button', { name: 'Change icon' }).click();
     await expect(icon).toHaveAttribute('data-glyph', 'folder');
     await demo.getByRole('button', { name: 'Hide suggestions' }).click();

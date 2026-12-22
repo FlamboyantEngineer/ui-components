@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { FileAudioGlyph, FileImageGlyph } from '../../core/drawn-glyphs.js';
-import { FileArchiveGlyph, FileGlyph, FilePdfGlyph, FileTextGlyph } from '../../core/glyphs.js';
+import { FileAudioGlyph, FileDocumentGlyph, FileImageGlyph } from '../../core/drawn-glyphs.js';
+import { ArchiveBoxGlyph, DocumentGlyph, FilePdfGlyph } from '../../core/glyphs.js';
 import {
   getAttachmentGlyph,
   getAttachmentImage,
@@ -49,11 +49,11 @@ describe('attachment model', () => {
 
   it('UIC-ATTACHMENT-1.3 picks the glyph of the kind, else of the media family', () => {
     expect(getAttachmentGlyph('pdf', 'application/pdf')).toBe(FilePdfGlyph);
-    expect(getAttachmentGlyph('archive', 'application/zip')).toBe(FileArchiveGlyph);
-    expect(getAttachmentGlyph('text', 'text/plain')).toBe(FileTextGlyph);
+    expect(getAttachmentGlyph('archive', 'application/zip')).toBe(ArchiveBoxGlyph);
+    expect(getAttachmentGlyph('text', 'text/plain')).toBe(FileDocumentGlyph);
     expect(getAttachmentGlyph('image', '')).toBe(FileImageGlyph);
     expect(getAttachmentGlyph('file', 'audio/ogg')).toBe(FileAudioGlyph);
-    expect(getAttachmentGlyph('file', 'application/x-unknown')).toBe(FileGlyph);
+    expect(getAttachmentGlyph('file', 'application/x-unknown')).toBe(DocumentGlyph);
   });
 
   it('UIC-ATTACHMENT-1.8 keeps relative URLs and the http, https, blob and data schemes only', () => {

@@ -7,7 +7,7 @@ import type {
   MessageReferencePresentation,
   MessageReferenceResolver,
 } from '../../src/components/message-composer/index.js';
-import { CalendarGlyph, FileGlyph, LinkGlyph, TableGlyph } from '../../src/core/glyphs.js';
+import { CalendarGlyph, DocumentGlyph, LinkGlyph, TableGlyph } from '../../src/core/glyphs.js';
 import { diagramEditorGlyph, textEditorGlyph } from './reference-editor-glyphs.js';
 
 interface LabRecord extends MessageReferencePresentation {
@@ -34,7 +34,7 @@ export const labRecords: readonly LabRecord[] = [
     label: 'NOTE-12',
     recordType: 'note',
     name: 'Packing list',
-    icon: FileGlyph,
+    icon: DocumentGlyph,
     type: 'Note',
     href: '#note-12',
   },

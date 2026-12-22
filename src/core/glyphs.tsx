@@ -1,14 +1,10 @@
 'use client';
 
-import {
-  documentPdfPath,
-  fileBadgeArchivePath,
-  fileBadgePath,
-  fileBadgeTextPath,
-} from './file-glyph-paths.js';
+import { documentPdfPath } from './file-glyph-paths.js';
 import { createGlyph } from './glyph-component.js';
 import {
   adjustmentsHorizontalPath,
+  archiveBoxPath,
   arrowDownPath,
   arrowDownTrayPath,
   arrowLeftPath,
@@ -65,6 +61,7 @@ import {
   eyePath,
   eyeSlashPath,
   faceSmilePath,
+  filmPath,
   folderPath,
   functionPath,
   funnelPath,
@@ -194,12 +191,12 @@ export const AttachGlyph = /* @__PURE__ */ createGlyph('attach', paperClipPath);
 export const StopGlyph = /* @__PURE__ */ createGlyph('stop', stopPath);
 export const DownloadGlyph = /* @__PURE__ */ createGlyph('download', arrowDownTrayPath);
 export const RotateGlyph = /* @__PURE__ */ createGlyph('rotate', arrowTurnUpRightPath);
-export const FileGlyph = /* @__PURE__ */ createGlyph('file', fileBadgePath);
+export const DocumentGlyph = /* @__PURE__ */ createGlyph('document', documentPath);
 export const ImageGlyph = /* @__PURE__ */ createGlyph('image', photoPath);
 export const AudioGlyph = /* @__PURE__ */ createGlyph('audio', musicalNotePath);
 export const FilePdfGlyph = /* @__PURE__ */ createGlyph('file-pdf', documentPdfPath);
-export const FileArchiveGlyph = /* @__PURE__ */ createGlyph('file-archive', fileBadgeArchivePath);
-export const FileTextGlyph = /* @__PURE__ */ createGlyph('file-text', fileBadgeTextPath);
+export const ArchiveBoxGlyph = /* @__PURE__ */ createGlyph('archive-box', archiveBoxPath);
+export const FilmGlyph = /* @__PURE__ */ createGlyph('film', filmPath);
 export const StarGlyph = /* @__PURE__ */ createGlyph('star', starPath);
 export const AdjustmentsGlyph = /* @__PURE__ */ createGlyph(
   'adjustments',

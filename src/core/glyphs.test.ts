@@ -197,15 +197,43 @@ describe('file-type glyphs', () => {
     }
   });
 
-  it('UIC-PROVIDER-2.1 draws PDF on the document and the other outline file types in the shared badge', () => {
-    expect(glyphPaths.documentPdfPath.startsWith(glyphPaths.documentPath)).toBe(true);
-    expect(glyphPaths.documentPdfPath.length).toBeGreaterThan(glyphPaths.documentPath.length);
-    const badge = glyphPaths.fileBadgePath.slice(0, glyphPaths.fileBadgePath.indexOf('Z') + 1);
-    const { documentPdfPath: _pdf, ...badges } = fileGlyphPaths;
-    const paths = Object.values(badges);
-    expect(paths.length).toBe(12);
-    for (const path of paths) expect(path.startsWith(badge), path).toBe(true);
-    expect(new Set(paths.map((path) => path.slice(badge.length))).size).toBe(paths.length);
+  it('UIC-PROVIDER-2.1 draws the file types that hold an emblem on the document, and the rest in the badge', () => {
+    const onDocument = [
+      glyphPaths.documentPdfPath,
+      glyphPaths.documentDataPath,
+      glyphPaths.documentGerberPath,
+      glyphPaths.document3dModelPath,
+    ];
+    for (const path of onDocument) {
+      expect(path.startsWith(glyphPaths.documentPath), path).toBe(true);
+      expect(path.length).toBeGreaterThan(glyphPaths.documentPath.length);
+    }
+    expect(new Set(onDocument).size).toBe(onDocument.length);
+    const badges = [
+      glyphPaths.fileBadgeImagePath,
+      glyphPaths.fileBadgeSpreadsheetPath,
+      glyphPaths.fileBadgeMarkdownPath,
+    ];
+    const badge = badges[0]?.slice(0, (badges[0]?.indexOf('Z') ?? 0) + 1) ?? '';
+    for (const path of badges) expect(path.startsWith(badge), path).toBe(true);
+    expect(new Set(badges).size).toBe(badges.length);
+  });
+
+  it('UIC-PROVIDER-2.1 draws plain files, archives, video and audio from Heroicons, without the badge', () => {
+    const exports = {
+      DocumentGlyph: 'document',
+      FileDocumentGlyph: 'file-document',
+      ArchiveBoxGlyph: 'archive-box',
+      FilmGlyph: 'film',
+      FileAudioGlyph: 'file-audio',
+      FileDataGlyph: 'file-data',
+    } satisfies Record<string, string>;
+    for (const [name, key] of Object.entries(exports)) {
+      expect(glyphNameOf(coreExports.get(name)), name).toBe(key);
+    }
+    for (const retired of ['FileGlyph', 'FileTextGlyph', 'FileArchiveGlyph', 'FileVideoGlyph']) {
+      expect(coreExports.has(retired), retired).toBe(false);
+    }
   });
 
   it('UIC-PROVIDER-2.1 paints the circuit board and schematic in fixed colors on a filled tile', () => {

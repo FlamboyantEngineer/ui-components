@@ -232,7 +232,7 @@ describe('MediaViewer', () => {
     expect(buttons[0]).toHaveAttribute('aria-current', 'true');
     expect(buttons[0]?.querySelector('img')).toHaveAttribute('src', '/media/harbour-small.jpg');
     expect(buttons[1]?.querySelector('img')).toHaveAttribute('src', '/media/bridge.png');
-    expect(buttons[2]?.querySelector('[data-glyph="file"]')).not.toBeNull();
+    expect(buttons[2]?.querySelector('[data-glyph="document"]')).not.toBeNull();
     await user.click(htmlElement(buttons[2]));
     expect(title()).toBe('Guide.pdf');
     expect(buttons[2]).toHaveAttribute('aria-current', 'true');
@@ -348,7 +348,7 @@ describe('MediaViewer', () => {
     const fallback = document.querySelector('.ui-media-viewer__fallback');
     expect(fallback).toHaveTextContent('No preview is available for this file.');
     expect(
-      fallback?.querySelector('.ui-media-viewer__fallback-icon [data-glyph="file"]'),
+      fallback?.querySelector('.ui-media-viewer__fallback-icon [data-glyph="document"]'),
     ).not.toBeNull();
     expectHooksMatchSpec(document.body, 'MEDIA-VIEWER', { slots: ['fallback', 'fallback-icon'] });
   });
