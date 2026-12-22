@@ -2,6 +2,7 @@ import type { FocusEvent, KeyboardEvent } from 'react';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { isElement, isNode } from '../../utils/is-element.js';
 import { listTabbables } from '../../utils/tabbable.js';
+import { isInTextControl } from '../../utils/text-control-keys.js';
 import type { RevealAlignment } from './transcript-geometry.js';
 import type { TranscriptRegistry } from './transcript-registry.js';
 import { findOwner, type TabbablesManager, type TranscriptOwner } from './transcript-tabbables.js';
@@ -73,36 +74,6 @@ function handleMessageKey(event: KeyboardEvent, owner: TranscriptOwner, nav: Tra
   }
 }
 
-/**
- * The feed's key handler: on a message, arrows, Home and End move between messages, Enter moves
- * into it and Escape leaves the transcript; inside a message, Escape returns to the message.
- * Keys from content portalled out of the feed, such as an open menu, are left alone.
- */
-export function handleTranscriptKeyDown(
-  event: KeyboardEvent<HTMLElement>,
-  nav: TranscriptNavigation,
-) {
-  const target = event.target;
-  if (!isElement(target)) return;
-  if (event.altKey || event.ctrlKey || event.metaKey || !event.currentTarget.contains(target)) {
-    return;
-  }
-  const owner = findOwner(target, event.currentTarget, nav.registry);
-  if (!owner) return;
-  if (target === owner.element) {
-    handleMessageKey(event, owner, nav);
-  } else if (
-    event.key === 'Escape' &&
-    !event.defaultPrevented &&
-    // A composing Escape cancels the input method's candidate in a field inside the message.
-    !isComposingKey(event.nativeEvent)
-  ) {
-    event.preventDefault();
-    event.stopPropagation();
-    owner.element.focus();
-  }
-}
-
 /** The control Tab moves to inside a message, wrapping at either end. */
 function resolveTabTarget(target: Element, controls: HTMLElement[], backwards: boolean) {
   const position = (control: HTMLElement) => target.compareDocumentPosition(control);
@@ -119,9 +90,50 @@ function resolveTabTarget(target: Element, controls: HTMLElement[], backwards: b
   return after[0] ?? controls[0];
 }
 
+/** Moves focus from `target` to the next control of its message. */
+function cycleControls(event: KeyboardEvent, target: Element, owner: TranscriptOwner) {
+  const next = resolveTabTarget(target, listTabbables(owner.element), event.shiftKey);
+  if (!next) return;
+  event.preventDefault();
+  event.stopPropagation();
+  next.focus();
+}
+
+/**
+ * The feed's key handler: on a message, arrows, Home and End move between messages, Enter moves
+ * into it and Escape leaves the transcript; inside a message, Escape returns to the message, and
+ * Tab in a text control that did not use it moves to the message's next control.
+ * Keys from content portalled out of the feed, such as an open menu, are left alone.
+ */
+export function handleTranscriptKeyDown(
+  event: KeyboardEvent<HTMLElement>,
+  nav: TranscriptNavigation,
+) {
+  const target = event.target;
+  if (!isElement(target)) return;
+  if (event.altKey || event.ctrlKey || event.metaKey || !event.currentTarget.contains(target)) {
+    return;
+  }
+  const owner = findOwner(target, event.currentTarget, nav.registry);
+  if (!owner) return;
+  if (target === owner.element) {
+    handleMessageKey(event, owner, nav);
+    return;
+  }
+  // A composing Escape or Tab works the input method's candidates in a field inside the message.
+  if (event.defaultPrevented || isComposingKey(event.nativeEvent)) return;
+  if (event.key === 'Tab' && isInTextControl(target)) cycleControls(event, target, owner);
+  else if (event.key === 'Escape') {
+    event.preventDefault();
+    event.stopPropagation();
+    owner.element.focus();
+  }
+}
+
 /**
  * Tab and Shift+Tab inside an entered message cycle through its controls. This runs before the
- * controls' own handlers, so a composite inside (a toolbar) counts as its one tab stop.
+ * controls' own handlers, so a composite inside (a toolbar) counts as its one tab stop. A text
+ * control sees Tab first (`handleTranscriptKeyDown`), since it may use it, as a completion does.
  */
 export function handleTranscriptTab(event: KeyboardEvent<HTMLElement>, nav: TranscriptNavigation) {
   nav.cancelPaging();
@@ -129,12 +141,8 @@ export function handleTranscriptTab(event: KeyboardEvent<HTMLElement>, nav: Tran
   const target = event.target;
   if (!isElement(target)) return;
   const owner = findOwner(target, event.currentTarget, nav.registry);
-  if (!owner || target === owner.element) return;
-  const next = resolveTabTarget(target, listTabbables(owner.element), event.shiftKey);
-  if (!next) return;
-  event.preventDefault();
-  event.stopPropagation();
-  next.focus();
+  if (!owner || target === owner.element || isInTextControl(target)) return;
+  cycleControls(event, target, owner);
 }
 
 /** Focus on a message makes it the tab stop; focus on a control inside also enters it. */

@@ -1,8 +1,9 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { requireDefined } from '../../utils/require-defined.js';
+import { TextField } from '../text-field/text-field.js';
 import { ToolbarRow, ToolbarRowGroup, ToolbarRowSeparator } from './toolbar-row.js';
 
 /** The row around a toolbar or group: the root that carries the row's hooks. */
@@ -296,5 +297,29 @@ describe('ToolbarRow refs', () => {
     expect(ref.current).toBe(container.querySelector('.ui-toolbar-row'));
     expect(stripRef.current).toBe(screen.getByRole('toolbar', { name: 'Format' }));
     expect(stripRef.current).toHaveClass('ui-toolbar-row__strip');
+  });
+
+  it('UIC-TOOLBAR-ROW-1.1 lets a field use Tab before it leaves the row', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <ToolbarRow aria-label="Tools">
+          <TextField label="Name" completions={[{ label: 'alpha' }, { label: 'alpine' }]} />
+          <button type="button">Save</button>
+        </ToolbarRow>
+        <button type="button">Next</button>
+      </>,
+    );
+    const field = screen.getByLabelText('Name');
+    await user.type(field, 'al');
+    expect(await screen.findByRole('option', { name: 'alpha' })).toBeInTheDocument();
+    await user.tab();
+    expect(field).toHaveValue('alpha');
+    expect(field).toHaveFocus();
+    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot send a composing Tab
+    fireEvent.keyDown(field, { key: 'Tab', keyCode: 229, isComposing: true });
+    expect(field).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'Next' })).toHaveFocus();
   });
 });

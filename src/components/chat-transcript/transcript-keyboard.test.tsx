@@ -12,6 +12,7 @@ import {
   uninstallTranscriptLayout,
 } from '../../../test/transcript-layout-fixtures.js';
 import { AlertDialog } from '../dialog/dialog.js';
+import { TextField } from '../text-field/text-field.js';
 import { ChatMessage, ChatTranscript } from './chat-transcript.js';
 
 beforeEach(() => {
@@ -407,4 +408,27 @@ describe('ChatTranscript focus after a removal', () => {
     await user.click(await screen.findByRole('button', { name: 'Confirm' }));
     await waitFor(() => expect(message('three')).toHaveFocus());
   });
+});
+
+it('UIC-CHAT-TRANSCRIPT-3.3 lets a field in a message use Tab before moving on', async () => {
+  const user = userEvent.setup();
+  render(
+    <ChatTranscript>
+      <ChatMessage id="form" author={ana} actions={<button type="button">Copy</button>}>
+        <TextField label="Name" completions={[{ label: 'alpha' }, { label: 'alpine' }]} />
+      </ChatMessage>
+    </ChatTranscript>,
+  );
+  const field = screen.getByLabelText('Name');
+  await user.click(field);
+  await user.keyboard('al');
+  expect(await screen.findByRole('option', { name: 'alpha' })).toBeInTheDocument();
+  await user.tab();
+  expect(field).toHaveValue('alpha');
+  expect(field).toHaveFocus();
+  // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot send a composing Tab
+  fireEvent.keyDown(field, { key: 'Tab', keyCode: 229, isComposing: true });
+  expect(field).toHaveFocus();
+  await user.tab();
+  expect(screen.getByRole('button', { name: 'Copy' })).toHaveFocus();
 });
