@@ -10,7 +10,7 @@ import { useDraftStorage } from '../../utils/use-draft-storage.js';
 import { useDraftSubmission } from '../../utils/use-draft-submission.js';
 import { useStateFor } from '../../utils/use-state-for.js';
 import type { CommentComposerProps } from './comment-composer.js';
-import { useStoredImages, useUploadRelease } from './comment-composer-images.js';
+import { createImageQueue, useStoredImages, useUploadRelease } from './comment-composer-images.js';
 import { useFocusWithin } from './comment-composer-keys.js';
 
 /** A stored draft, which is a string or falls back to the default. */
@@ -91,7 +91,8 @@ export function useComposerActions(
       onChange?.(next);
     },
   });
-  const settled = useStoredImages(draft, submission.setDraft);
+  const [imageQueue] = useState(createImageQueue);
+  const settled = useStoredImages(draft, submission.setDraft, imageQueue);
   const isPending = submission.isSubmitting;
   const hasText = draft.trim() !== '';
   const canAct = !isDisabled && !isPending;
@@ -113,6 +114,7 @@ export function useComposerActions(
   return {
     draft,
     draftVisit,
+    imageQueue,
     isFocused,
     focusHandlers,
     ...showActions({ canAct, hasText, isPending, isFocused, onCancel, actionsOnFocus }),

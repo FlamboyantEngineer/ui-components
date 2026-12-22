@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { dataTransfer } from '../../../../test/data-transfer.js';
 import { deferred } from '../../../../test/deferred.js';
 import { installEditorDom } from '../../../../test/rich-text-fixtures.js';
@@ -45,6 +45,16 @@ function renderComposer(props: Partial<CommentComposerProps> = {}, host = create
   const box = screen.getByRole('textbox', { name: 'Add a comment' });
   return { ...view, ...host, user, onSubmit, box };
 }
+
+/** Edits right after each other join one undo step, so this lets the clock pass the join's delay. */
+function startUndoStep() {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(Date.now() + 1000);
+}
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 const chooser = (container: HTMLElement) => {
   const input = container.querySelector<HTMLInputElement>('input[type="file"]');
@@ -243,6 +253,45 @@ describe('CommentComposer images', () => {
     await user.click(screen.getByRole('menuitem', { name: 'Choose image' }));
     expect(await within(box).findByRole('img', { name: 'Diagram' })).toBeInTheDocument();
     expect(box.querySelectorAll('.ui-comment-composer__image')).toHaveLength(1);
+  });
+
+  it('UIC-COMMENT-COMPOSER-3.3 keeps the undo history when an upload is stored', async () => {
+    const { user, box, store } = renderComposer();
+    await user.click(box);
+    await user.keyboard('Before');
+    await user.paste(dataTransfer({ files: [png('shot.png')] }));
+    startUndoStep();
+    await user.keyboard('After');
+    store();
+    await waitFor(() =>
+      expect(box.querySelector('img')).toHaveAttribute('src', 'https://cdn.test/1.png'),
+    );
+    await user.keyboard('{Control>}z{/Control}');
+    expect(box).toHaveTextContent('Before');
+    expect(box).not.toHaveTextContent('After');
+    await user.keyboard('{Control>}z{/Control}');
+    expect(box.querySelector('.ui-comment-composer__image')).toBeNull();
+    await user.keyboard('{Control>}{Shift>}z{/Shift}{/Control}');
+    await waitFor(() =>
+      expect(box.querySelector('img')).toHaveAttribute('src', 'https://cdn.test/1.png'),
+    );
+  });
+
+  it('UIC-COMMENT-COMPOSER-3.3 stores an image that Undo brings back, keeping the history', async () => {
+    const { user, box, store, onSubmit } = renderComposer();
+    await user.click(box);
+    await user.keyboard('Before');
+    await user.paste(dataTransfer({ files: [png('shot.png')] }));
+    startUndoStep();
+    await user.keyboard('{Backspace}{Backspace}');
+    expect(box.querySelector('.ui-comment-composer__image')).toBeNull();
+    await act(async () => store());
+    await user.keyboard('{Control>}z{/Control}');
+    await waitFor(() =>
+      expect(box.querySelector('img')).toHaveAttribute('src', 'https://cdn.test/1.png'),
+    );
+    await user.keyboard('{Control>}{Enter}{/Control}');
+    expect(onSubmit).toHaveBeenCalledWith(expect.stringMatching(/^Before\n!\[\]\(asset:1\)/));
   });
 });
 

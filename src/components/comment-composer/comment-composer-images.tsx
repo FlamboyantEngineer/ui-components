@@ -8,7 +8,6 @@ import { ImageGlyph } from '../../core/glyphs.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, contentStrings } from '../../core/strings/index.js';
 import { useLatest } from '../../utils/use-latest.js';
-import { useStateFor } from '../../utils/use-state-for.js';
 import { Button } from '../button/button.js';
 import { DropdownMenu } from '../dropdown-menu/dropdown-menu.js';
 import { commentComposerHooks as hooks } from './comment-composer-hooks.js';
@@ -30,10 +29,15 @@ type DraftOwnerKey = string | ((text: string) => void) | undefined;
 
 /**
  * Writes each upload the host stored into the draft with its source, in place of the pending one,
- * whether or not the field is drawn; and draws the composer again as uploads move on, so submit
- * waits for them (UIC-COMMENT-COMPOSER-3.3). Answers with the draft as it would submit.
+ * and draws the composer again as uploads move on, so submit waits for them
+ * (UIC-COMMENT-COMPOSER-3.3). While the field's editor is live (`queue`), it writes them itself, so
+ * its undo history stays. Answers with the draft as it would submit.
  */
-export function useStoredImages(draft: string, setDraft: (text: string) => void): SettledDraft {
+export function useStoredImages(
+  draft: string,
+  setDraft: (text: string) => void,
+  queue: ImageQueue,
+): SettledDraft {
   const latest = useLatest({ draft, setDraft });
   const [, redraw] = useState(0);
   const holdsUpload = holdsPendingImage(draft);
@@ -41,12 +45,13 @@ export function useStoredImages(draft: string, setDraft: (text: string) => void)
     if (!holdsUpload) return undefined;
     const settle = () => {
       const settled = settlePendingImages(latest.current.draft);
-      if (settled.text !== latest.current.draft) latest.current.setDraft(settled.text);
+      if (!queue.insertRef.current && settled.text !== latest.current.draft)
+        latest.current.setDraft(settled.text);
       redraw((count) => count + 1);
     };
     settle();
     return subscribeImageUploads(settle);
-  }, [holdsUpload, latest]);
+  }, [holdsUpload, latest, queue]);
   // An image still uploading, or whose upload failed, holds the draft back.
   return settlePendingImages(draft);
 }
@@ -80,7 +85,7 @@ export function useUploadRelease(draft: string, owner: DraftOwnerKey) {
  * The composer's way into the field. The field sets `insertRef.current` once its editor exists, and
  * images added before then, while the plain stand-in still shows, go in at that moment.
  */
-function createImageQueue() {
+export function createImageQueue() {
   const queued: CommentImageInsert[] = [];
   let insertNow: InsertImages | null = null;
   return {
@@ -99,6 +104,8 @@ function createImageQueue() {
     },
   };
 }
+
+export type ImageQueue = ReturnType<typeof createImageQueue>;
 
 /**
  * Puts images into the draft they were asked for. An answer that comes once the composer shows
@@ -202,14 +209,4 @@ export function AddImageButton({
       />
     </>
   );
-}
-
-/**
- * The composer's way to take images: where the field puts its insert, the way in front of it that
- * waits for the field, and how many files the last insertion refused, shown until the next edit.
- */
-export function useComposerImages(draft: string) {
-  const [queue] = useState(createImageQueue);
-  const [refusedCount, setRefusedCount] = useStateFor(draft, 0);
-  return { ...queue, refusedCount, setRefusedCount };
 }

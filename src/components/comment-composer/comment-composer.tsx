@@ -5,10 +5,11 @@ import { useText } from '../../core/provider.js';
 import { commonStrings, contentStrings, tableStrings } from '../../core/strings/index.js';
 import { useFocusRequest } from '../../utils/use-focus-request.js';
 import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
+import { useStateFor } from '../../utils/use-state-for.js';
 import { Button } from '../button/button.js';
 import { InlineError } from '../inline-error/inline-error.js';
 import { commentComposerHooks as hooks } from './comment-composer-hooks.js';
-import { AddImageButton, type InsertImages, useComposerImages } from './comment-composer-images.js';
+import { AddImageButton, type ImageQueue, type InsertImages } from './comment-composer-images.js';
 import { handleComposerKey, leaveComposer } from './comment-composer-keys.js';
 import type { CommentImages } from './comment-images.js';
 import type { CommentMentions } from './comment-mentions.js';
@@ -167,11 +168,13 @@ function useComposerFocus(
 }
 
 /** Which text box the composer draws, and the way of its images into it. */
-function useComposerBox(options: Parameters<typeof useMentionsDeferred>[0]) {
+function useComposerBox(
+  options: Parameters<typeof useMentionsDeferred>[0],
+  { insertRef, insertImages }: ImageQueue,
+) {
   const { phase, drawField } = useMentionsDeferred(options);
-  const { insertRef, insertImages, refusedCount, setRefusedCount } = useComposerImages(
-    options.draft,
-  );
+  // How many files the last insertion refused shows until the next edit.
+  const [refusedCount, setRefusedCount] = useStateFor(options.draft, 0);
   return {
     phase,
     insertImages,
@@ -221,12 +224,13 @@ export function CommentComposer({
     { value, defaultValue, onChange, persistKey },
     { onSubmit, onSubmitError, onCancel, isDisabled, actionsOnFocus },
   );
-  const { draft, isFocused, focusHandlers } = actions;
+  const { draft, isFocused, focusHandlers, imageQueue } = actions;
   const { rootRef, setRootRef, focusTextBox, cancel } = useComposerFocus(ref, {
     cancelDraft: actions.cancel,
     actionsOnFocus,
   });
-  const box = useComposerBox({ mentions, images, deferMentions, draft, isFocused, rootRef });
+  const field = { mentions, images, deferMentions, draft, isFocused, rootRef };
+  const box = useComposerBox(field, imageQueue);
   const data = {
     disabled: isDisabled,
     pending: actions.isPending,

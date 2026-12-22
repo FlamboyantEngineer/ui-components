@@ -3,7 +3,7 @@
 // The comment composer's text box with mentions, on the rich composer's editor and its trigger
 // completions (specs/COMMENT-COMPOSER.md, UIC-COMMENT-COMPOSER-2).
 
-import { useCallback, useContext, useMemo, useRef } from 'react';
+import { useCallback, useContext, useEffect, useMemo, useRef } from 'react';
 import { useText } from '../../../core/provider.js';
 import type { TextOfModules } from '../../../core/strings.js';
 import { commonStrings, contentStrings } from '../../../core/strings/index.js';
@@ -16,7 +16,13 @@ import {
   type MessageComposerTrigger,
   RichMessageField,
 } from '../../message-composer/rich/rich-message-composer.js';
-import { type CommentImages, type CommentSegment, splitCommentImages } from '../comment-images.js';
+import { subscribeImageUploads } from '../comment-image-uploads.js';
+import {
+  type CommentImages,
+  type CommentSegment,
+  holdsPendingImage,
+  splitCommentImages,
+} from '../comment-images.js';
 import {
   canMentionAt,
   type CommentImageInsert,
@@ -28,7 +34,7 @@ import {
 } from '../comment-mentions.js';
 import { StandInContext } from '../deferred-mentions.js';
 import { CommentImageEdit } from './comment-image-edit.js';
-import { sortImageFiles, toPills } from './comment-image-insert.js';
+import { settleShownImages, sortImageFiles, toPills } from './comment-image-insert.js';
 
 /** The trigger id the mention tokens carry in the editor. */
 const mentionTrigger = 'mention';
@@ -163,6 +169,15 @@ function useImageIntake(field: CommentMentionFieldProps, images: CommentImages |
       imageInsertRef.current = null;
     };
   }, [imageInsertRef, images, take]);
+  const holdsUpload = images !== undefined && holdsPendingImage(field.value);
+  useEffect(() => {
+    if (!holdsUpload) return undefined;
+    const settle = () => editorRef.current?.withView(settleShownImages);
+    // An image stored before it came into the text, as one Undo brings back, settles once this
+    // effect has run: the editor does not take an edit during React's own commit.
+    queueMicrotask(settle);
+    return subscribeImageUploads(settle);
+  }, [holdsUpload, field.value]);
   const pasteFiles = useCallback(
     (event: ClipboardEvent) =>
       attachPastedFiles(event, (files) => {

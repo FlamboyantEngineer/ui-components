@@ -5,6 +5,7 @@
 
 import { warnInDevelopment } from '../../utils/warn-in-development.js';
 import {
+  type CommentImageData,
   type CommentImages,
   type CommentImageUpload,
   holdsPendingImage,
@@ -172,6 +173,17 @@ export function listPendingImageIds(text: string): string[] {
   );
 }
 
+/**
+ * A pending image as its stored upload has it: the host's source, with the alt text and size the
+ * reader gave it, or the host's alt text when the reader gave none. Null until it is stored.
+ */
+export function readStoredImage({ source, alt, size }: CommentImageData): CommentImageData | null {
+  const upload = isPendingImageSource(source) ? uploads.get(readPendingImageId(source)) : undefined;
+  if (upload?.state.status !== 'stored') return null;
+  const { result } = upload.state;
+  return { source: result.source, alt: alt || result.alt || '', size };
+}
+
 /** A draft with its stored uploads written in, and whether it still waits on an upload. */
 export interface SettledDraft {
   text: string;
@@ -189,17 +201,10 @@ export function settlePendingImages(text: string): SettledDraft {
   const settled = parseCommentImages(text)
     .map((segment) => {
       if (segment.kind !== 'image' || !isPendingImageSource(segment.source)) return segment.text;
-      const upload = uploads.get(readPendingImageId(segment.source));
-      if (upload?.state.status !== 'stored') {
-        isPending = true;
-        return segment.text;
-      }
-      const { result } = upload.state;
-      return serializeCommentImage({
-        source: result.source,
-        alt: segment.alt || result.alt || '',
-        size: segment.size,
-      });
+      const stored = readStoredImage(segment);
+      if (stored) return serializeCommentImage(stored);
+      isPending = true;
+      return segment.text;
     })
     .join('');
   return { text: settled, isPending };
