@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { act, render, screen, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { installComposerRow } from '../../../test/composer-fixtures.js';
@@ -168,6 +168,38 @@ describe('MessageComposer controls', () => {
     row.resize(container, 360, 200);
     expect(root).not.toHaveAttribute('data-compact');
     expect(screen.getByRole('button', { name: 'Plan' })).toHaveTextContent('Plan');
+  });
+
+  it("UIC-MESSAGE-COMPOSER-6.4 shows the labels again once a control's shorter label fits the row", async () => {
+    const row = installComposerRow();
+    const composer = (value: string) => (
+      <MessageComposer
+        endControls={<MessageComposerSelect label="Approval" options={approval} value={value} />}
+      />
+    );
+    const { container, rerender } = render(composer('ask'));
+    const root = container.querySelector('.ui-message-composer');
+    const footer = htmlElement(container.querySelector('.ui-message-composer__footer'));
+    row.resize(container, 120, () => footer.textContent.length * 10);
+    expect(root).not.toHaveAttribute('data-compact');
+    rerender(composer('auto'));
+    row.resize(container, 120, () => footer.textContent.length * 10);
+    expect(root).toHaveAttribute('data-compact', 'true');
+    rerender(composer('ask'));
+    await waitFor(() => expect(root).not.toHaveAttribute('data-compact'));
+    expect(screen.getByRole('button', { name: 'Approval: Ask first' })).toHaveTextContent(
+      'Ask first',
+    );
+    // A label that is still too long leaves the row compact.
+    rerender(composer('auto'));
+    row.resize(container, 120, () => footer.textContent.length * 10);
+    rerender(
+      <MessageComposer
+        endControls={<MessageComposerToggle label="Work through it all" icon={ListTaskGlyph} />}
+      />,
+    );
+    await screen.findByRole('button', { name: 'Work through it all' });
+    expect(root).toHaveAttribute('data-compact', 'true');
   });
 
   it('UIC-MESSAGE-COMPOSER-6.4 keeps a focused control in place as the composer turns compact and back', () => {

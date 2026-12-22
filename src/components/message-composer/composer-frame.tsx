@@ -3,9 +3,9 @@
 import { type ReactNode, type RefObject, useRef } from 'react';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { useFileDrop } from '../../utils/use-file-drop.js';
+import { useCompactRow } from './composer-compact-row.js';
 import {
   ComposerControlsContext,
-  useCompactRow,
   useComposerControls,
   useControlRegistry,
 } from './composer-controls.js';
