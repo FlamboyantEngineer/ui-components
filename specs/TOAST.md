@@ -10,6 +10,8 @@ Pointer ownership and drag lifecycle cleanup follow the shared [drag interaction
 
 `createToastQueue(options)` shall return a plain queue object declared by the library, which a `ToastRegion` or `ToastList` renders; the building block's queue behind it is not part of it, and a region or list given a queue that `createToastQueue` did not make throws. Its `add(content, options)` shall add a toast and return its key. Visible toasts are ordered newest first. `maxVisibleToasts` limits how many show at once; the others wait and appear as visible toasts close.
 
+A queue shall hold at most 20 toasts that would pass by themselves (with a timeout, no action and not pending), shown or waiting. Adding another drops the oldest of them at once and calls its `onClose`, so a page left in a background tab, whose timers stand still, neither draws nor later plays back everything that happened. A toast without a timeout, with an action or pending is never dropped.
+
 Implementation: `src/components/toast/toast.tsx`
 Verification: `src/components/toast/toast.test.tsx`, `e2e/toast.spec.ts`
 
