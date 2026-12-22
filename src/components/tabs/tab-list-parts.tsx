@@ -7,6 +7,7 @@ import {
   type JSX,
   type ReactNode,
   type RefObject,
+  type SyntheticEvent,
   useContext,
   useLayoutEffect,
   useMemo,
@@ -180,8 +181,12 @@ interface TabListPartsProps extends BaseProps {
   children: ReactNode;
 }
 
-const isAction = (target: EventTarget) =>
-  isElement(target) && Boolean(target.closest('.ui-tabs__action'));
+/**
+ * Whether an event is for the list: not from an ordinary part, nor from an overlay such a part
+ * opened, whose events React bubbles here from outside the list.
+ */
+const isListEvent = ({ target, currentTarget }: SyntheticEvent) =>
+  isElement(target) && currentTarget.contains(target) && !target.closest('.ui-tabs__action');
 
 /** Leave ordinary parts to their own keys and let browser Tab order visit their controls. */
 export function withTabActionEvents(
@@ -190,14 +195,14 @@ export function withTabActionEvents(
   return {
     ...props,
     onFocus: (event) => {
-      if (!isAction(event.target)) props.onFocus?.(event);
+      if (isListEvent(event)) props.onFocus?.(event);
     },
     onKeyDown: (event) => {
-      if (event.key === 'Tab' || isAction(event.target)) return;
+      if (event.key === 'Tab' || !isListEvent(event)) return;
       props.onKeyDown?.(event);
     },
     onKeyDownCapture: (event) => {
-      if (event.key === 'Tab' || isAction(event.target)) return;
+      if (event.key === 'Tab' || !isListEvent(event)) return;
       props.onKeyDownCapture?.(event);
     },
   };
