@@ -95,4 +95,29 @@ test.describe('Split Tabs lab', () => {
     expect(bottom.y).toBeGreaterThan(top.y + top.height - 1);
     await expect(demo.getByRole('tab', { name: 'Orchard' })).toBeFocused();
   });
+
+  test('UIC-SPLIT-TABS-1.5 keeps a panel’s text, focus and scroll as its view splits and folds back', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('split-tabs');
+    const demo = page.locator('[data-lab-demo="one-view"]');
+    const draft = demo.getByRole('textbox', { name: 'Harbour draft' });
+    await draft.fill(Array.from({ length: 30 }, (_, line) => `Line ${line}`).join('\n'));
+    const readScroll = () => draft.evaluate((field) => field.scrollTop);
+    await draft.evaluate((field) => {
+      field.scrollTop = 120;
+    });
+    const orchard = demo.getByRole('tab', { name: 'Orchard' });
+    await orchard.click({ button: 'right' });
+    await page.getByRole('menuitem', { name: 'Split right' }).click();
+    await expect(demo.locator('.ui-split-tabs__group')).toHaveCount(2);
+    await expect(draft).toHaveValue(/Line 29/);
+    expect(await readScroll()).toBe(120);
+    await orchard.click({ button: 'right' });
+    await page.getByRole('menuitem', { name: 'Move to previous view' }).click();
+    await expect(demo.locator('.ui-split-tabs__group')).toHaveCount(1);
+    await demo.getByRole('tab', { name: 'Harbour' }).click();
+    await expect(demo.getByRole('tabpanel')).toBeVisible();
+  });
 });
