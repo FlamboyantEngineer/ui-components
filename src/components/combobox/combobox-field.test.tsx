@@ -1,6 +1,9 @@
 import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import { startTransition, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import type { Key } from '../../core/props.js';
+import { requireDefined } from '../../utils/require-defined.js';
 import { Form } from '../form/form.js';
 import { TextField } from '../text-field/text-field.js';
 import { ComboboxField, type ComboboxItem } from './combobox.js';
@@ -261,5 +264,30 @@ describe('ComboboxField', () => {
     expect(screen.getByText('Validating')).toBeInTheDocument();
     expect(input).not.toHaveAttribute('aria-busy');
     expect(container.querySelector('.ui-combobox__spinner')).not.toBeInTheDocument();
+  });
+
+  it('UIC-FIELD-2.2 commits the option picked when the caller applies changes in a transition', async () => {
+    const user = userEvent.setup();
+    const onCommit = vi.fn();
+    function LateCity() {
+      const [city, setCity] = useState<Key | null>(cities[0]?.id ?? null);
+      return (
+        <ComboboxField
+          label="City"
+          defaultItems={cities}
+          value={city}
+          onChange={(next) => startTransition(() => setCity(next))}
+          onCommit={onCommit}
+        />
+      );
+    }
+    render(<LateCity />);
+    const input = screen.getByRole('combobox', { name: 'City' });
+    await user.clear(input);
+    await user.type(input, 'o');
+    const option = requireDefined(screen.getAllByRole('option').at(-1));
+    const picked = cities.find((city) => option.textContent?.includes(city.label));
+    await user.click(option);
+    expect(onCommit).toHaveBeenLastCalledWith(picked?.id);
   });
 });

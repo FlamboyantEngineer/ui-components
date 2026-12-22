@@ -1,6 +1,6 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { useState } from 'react';
+import { startTransition, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { stubOffscreenCanvas } from '../../../test/canvas.js';
 import { elementOf } from '../../../test/elements.js';
@@ -299,6 +299,33 @@ describe('SelectField field', () => {
     await user.keyboard('{Escape}');
     expect(onOpenChange).toHaveBeenCalledWith(false);
     expectHooksMatchSpec(container, 'SELECT-FIELD', { callerAttributes: ['data-testid'] });
+  });
+});
+
+describe('SelectField with a caller that applies changes later', () => {
+  it.each([
+    ['a transition', (apply: () => void) => startTransition(apply)],
+    ['a microtask', (apply: () => void) => queueMicrotask(() => act(apply))],
+  ])('UIC-FIELD-2.2 commits the option picked, applied in %s', async (_name, later) => {
+    const user = userEvent.setup();
+    const onCommit = vi.fn();
+    function LateFruit() {
+      const [value, setValue] = useState<Key | null>('apple');
+      return (
+        <SelectField
+          label="Fruit"
+          options={fruit}
+          value={value}
+          onChange={(next) => later(() => setValue(next))}
+          onCommit={onCommit}
+        />
+      );
+    }
+    render(<LateFruit />);
+    await user.click(trigger());
+    await user.click(await screen.findByRole('option', { name: 'Fig' }));
+    await user.tab();
+    expect(onCommit).toHaveBeenCalledExactlyOnceWith('fig');
   });
 });
 

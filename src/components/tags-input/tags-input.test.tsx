@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { useState } from 'react';
+import { startTransition, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
@@ -692,6 +692,25 @@ describe('TagsInput', () => {
     await user.click(screen.getByRole('button', { name: 'Restore Fruit' }));
     expect(tagTexts()).toEqual(['Apple']);
     expect(screen.getByRole('textbox', { name: 'Fruit' })).toHaveFocus();
+  });
+
+  it('UIC-FIELD-2.2 commits each tag when the caller applies changes in a transition', async () => {
+    const user = userEvent.setup();
+    const onCommit = vi.fn();
+    function LateTags() {
+      const [tags, setTags] = useState<readonly string[]>([]);
+      return (
+        <TagsInput
+          label="Labels"
+          value={tags}
+          onChange={(next) => startTransition(() => setTags(next))}
+          onCommit={onCommit}
+        />
+      );
+    }
+    render(<LateTags />);
+    await user.type(screen.getByRole('textbox', { name: 'Labels' }), 'one{Enter}two{Enter}');
+    expect(onCommit.mock.calls).toEqual([[['one']], [['one', 'two']]]);
   });
 
   describe('editing a tag', () => {

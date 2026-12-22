@@ -21,3 +21,5 @@ A `NumberField` with a step below 0.000001 steps with the arrow keys, the step b
 A percent `NumberField` reads `.5` as 0.5% instead of 0%, and a pasted `1e3` as 1,000% instead of 100,000%.
 
 Ctrl+Z while typing in a `NumberField` takes back the typing first and leaves the finished change before it for the next press; in a `TagsInput` it is the browser's while the input holds text, so it no longer removes the tag added before.
+
+Fields: a controlled field whose host applies `onChange` in a later render (a transition, a store that answers in a microtask) commits the value once it shows, so `onCommit` is no longer lost or called with an older value. Leaving a field commits a value once while the host is still saving it. `PinInput` keeps moving focus and completing for such a host.
