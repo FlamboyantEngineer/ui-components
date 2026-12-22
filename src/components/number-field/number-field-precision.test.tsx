@@ -31,7 +31,6 @@ describe('NumberField precision', () => {
     await user.click(screen.getByRole('button', { name: 'Increase Amount' }));
     expect(input).toHaveValue('0.0000003');
     expect(input).toHaveFocus();
-    // eslint-disable-next-line testing-library/prefer-user-event -- user-event has no wheel
     fireEvent.wheel(input, { deltaY: -100 });
     expect(input).toHaveValue('0.0000004');
     expect(onChange.mock.calls).toEqual([[4e-7], [3e-7], [2e-7], [3e-7], [4e-7]]);
