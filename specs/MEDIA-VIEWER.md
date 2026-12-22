@@ -6,7 +6,7 @@
 
 ### UIC-MEDIA-VIEWER-1.1 - Lightbox
 
-`MediaViewer` shall render a `Dialog` (root also `ui-media-viewer`) of size `full` with a `column` body, a close button and no action bar, whose title is the shown item's `name` and whose description is its `caption`. `isOpen`, `defaultOpen` and `onOpenChange` control it as they control the modal, and Escape closes it. A viewer with no items renders nothing, but the viewer itself holds its open state, not the modal: `defaultOpen` applies once, when the viewer mounts, so a closed viewer whose items empty and fill again stays closed, and an open one whose items empty shows again, still open and with no change reported, when items return.
+`MediaViewer` shall render a `Dialog` (root also `ui-media-viewer`) of size `full` with a `column` body, a close button and no action bar, whose title is the shown item's `name` and whose description is its `caption`. A name shows in a `bdi`, and shows and is spoken, on the stage, the thumbnails and Download too, as an attachment's is ([UIC-ATTACHMENT-1.3](ATTACHMENT.md#uic-attachment-13---file-chip)): without the characters that turn the direction of text. `isOpen`, `defaultOpen` and `onOpenChange` control it as they control the modal, and Escape closes it. A viewer with no items renders nothing, but the viewer itself holds its open state, not the modal: `defaultOpen` applies once, when the viewer mounts, so a closed viewer whose items empty and fill again stays closed, and an open one whose items empty shows again, still open and with no change reported, when items return.
 
 Implementation: `src/components/media-viewer/media-viewer.tsx`
 Verification: `src/components/media-viewer/media-viewer.test.tsx`, `e2e/media-viewer.spec.ts`

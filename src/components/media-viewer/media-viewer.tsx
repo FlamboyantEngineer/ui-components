@@ -159,7 +159,7 @@ function MediaViewerDialog({
       {...modal}
       ref={setDialog}
       className={mergeClassNames(hooks.className, modal.className)}
-      title={item.name}
+      title={<bdi>{fileNameText(item.name)}</bdi>}
       description={item.caption}
       size="full"
       bodyLayout="column"

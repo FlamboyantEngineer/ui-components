@@ -8,6 +8,7 @@ import { useText } from '../../core/provider.js';
 import { commonStrings, contentStrings, mediaStrings } from '../../core/strings/index.js';
 import { FallbackImage } from '../../utils/fallback-image.js';
 import { getFileGlyph } from '../../utils/file-glyph.js';
+import { fileNameText } from '../../utils/file-name-text.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import { useFocusRecovery } from '../../utils/use-focus-recovery.js';
 import { useScrollStripOverflow } from '../../utils/use-scroll-strip-overflow.js';
@@ -128,7 +129,7 @@ export function MediaHeaderActions(props: MediaHeaderActionsProps) {
         <Button
           className={hooks.slotClass('download')}
           icon={DownloadGlyph}
-          label={strings.downloadFile(item.name)}
+          label={strings.downloadFile(fileNameText(item.name))}
           size="sm"
           onPress={() => props.onDownload?.(item.id)}
         />
@@ -140,7 +141,7 @@ export function MediaHeaderActions(props: MediaHeaderActionsProps) {
           // Browsers ignore `download` for another origin and follow the link instead; a new tab
           // keeps the viewer and the page open, and a same-origin file still downloads.
           target="_blank"
-          aria-label={strings.downloadFile(item.name)}
+          aria-label={strings.downloadFile(fileNameText(item.name))}
           isStandalone
         >
           <Icon icon={DownloadGlyph} />
@@ -176,7 +177,7 @@ export function MediaThumbnails({
             key={toKeyIdentity(item.id)}
             className={hooks.slotClass('thumbnail')}
             variant="ghost"
-            aria-label={item.name}
+            aria-label={fileNameText(item.name)}
             aria-current={item.id === current || undefined}
             onPress={() => onSelect(item.id)}
           >

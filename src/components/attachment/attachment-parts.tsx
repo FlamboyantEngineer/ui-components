@@ -5,6 +5,7 @@ import { CloseGlyph, DownloadGlyph, type GlyphComponent } from '../../core/glyph
 import { createHooks } from '../../core/hooks.js';
 import { useText } from '../../core/provider.js';
 import { attachmentStrings, commonStrings, mediaStrings } from '../../core/strings/index.js';
+import { fileNameText } from '../../utils/file-name-text.js';
 import { formatBytes } from '../../utils/format-bytes.js';
 import { getOwnerWindow } from '../../utils/owner-window.js';
 import { untrustedImageProps } from '../../utils/safe-url.js';
@@ -159,7 +160,7 @@ export function AttachmentChip({ glyph, name, size, locale }: AttachmentChipProp
   return (
     <>
       <Icon icon={glyph} className={hooks.slotClass('icon')} />
-      <span {...hooks.slot('name')}>{name}</span>
+      <bdi {...hooks.slot('name')}>{name}</bdi>
       {size === undefined ? null : <span {...hooks.slot('size')}>{formatBytes(size, locale)}</span>}
     </>
   );
@@ -217,7 +218,7 @@ export function AttachmentDownload({
   onDownload?: (() => void) | undefined;
 }) {
   const strings = useText(attachmentStrings, commonStrings, mediaStrings);
-  const label = strings.downloadFile(name);
+  const label = strings.downloadFile(fileNameText(name));
   const { isDownloadable, ref } = useIsDownloadable(href);
   if (onDownload) {
     return (

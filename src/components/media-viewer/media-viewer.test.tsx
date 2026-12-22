@@ -138,6 +138,12 @@ describe('MediaViewer', () => {
     expectHooksMatchSpec(document.body, 'MEDIA-VIEWER', { callerAttributes: ['data-test'] });
   });
 
+  it('UIC-MEDIA-VIEWER-1.1 titles a file without the direction overrides in its name', () => {
+    render(<MediaViewer items={[{ id: 'a', name: 'report_\u202Efdp.exe', src: '/f' }]} isOpen />);
+    expect(screen.getByRole('dialog', { name: 'report_fdp.exe' })).toBeInTheDocument();
+    expect(screen.getByText('report_fdp.exe').closest('bdi')).not.toBeNull();
+  });
+
   it('UIC-MEDIA-VIEWER-1.1 renders nothing without items', () => {
     render(<MediaViewer items={[]} isOpen />);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
