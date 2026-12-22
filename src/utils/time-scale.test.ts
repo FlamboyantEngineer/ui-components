@@ -238,6 +238,39 @@ describe('createTimeScale', () => {
     expect(utc({ domain: ['2026-03-01', '2026-03-02'] }).ticks()).toHaveLength(2);
   });
 
+  it('UIC-SCALES-2.4 ticks seconds across less than a minute and one instant at itself', () => {
+    const burst = utc({ domain: ['2024-10-04T13:24:17Z', '2024-10-04T13:24:22Z'] });
+    expect(burst.ticks().map(({ label }) => label)).toEqual(
+      [17, 18, 19, 20, 21, 22].map((second) => `1:24:${second} PM`),
+    );
+    expect(burst.ticks({ count: 3 }).map(({ value }) => value)).toEqual([
+      '2024-10-04T13:24:20.000Z',
+    ]);
+    expect(burst.ticks({ unit: 'second' })).toHaveLength(6);
+    const instant = '2024-10-04T13:24:17.250Z';
+    expect(
+      utc({ domain: [instant, instant] })
+        .ticks()
+        .map(({ value }) => value),
+    ).toEqual([instant]);
+  });
+
+  it('UIC-SCALES-2.5 dates the first clock tick and the midnights of a domain over a midnight', () => {
+    const scale = createTimeScale({
+      domain: ['2022-10-31T11:38:00Z', '2022-11-01T16:42:00Z'],
+      range: [0, 400],
+      timeZone: 'America/New_York',
+      locale: 'en-US',
+    });
+    expect(scale.ticks({ count: 5 }).map(({ label }) => label)).toEqual([
+      'Oct 31, 12:00 PM',
+      '6:00 PM',
+      'Nov 1',
+      '6:00 AM',
+      '12:00 PM',
+    ]);
+  });
+
   it('UIC-SCALES-2.4 keeps multi-hour ticks on local clock boundaries after a spring jump', () => {
     const scale = utc({
       domain: ['2026-03-29T00:00', '2026-03-29T12:00'],
