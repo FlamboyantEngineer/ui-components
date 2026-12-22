@@ -443,3 +443,38 @@ test('UIC-POPOVER-1.6 follows changes to the trigger width including widths abov
     }).toPass();
   }
 });
+
+for (const [name, open, panel] of [
+  ['popover', 'click', '.ui-popover'],
+  ['chat-sources', 'click', '.ui-hover-card'],
+  ['attribution', 'click', '.ui-preview-trigger__popover'],
+  ['tooltip', 'hover', '.ui-tooltip'],
+] as const) {
+  test(`UIC-OVERLAY-POSITION-1.9 keeps the width of ${panel} on a page scrolled sideways`, async ({
+    page,
+    lab,
+  }) => {
+    const triggers = {
+      popover: '#lab-root section button',
+      'chat-sources': 'button.ui-chat-citation',
+      attribution: '.ui-preview-trigger',
+      tooltip: '#lab-root button',
+    };
+    const measure = async (scroll: number) => {
+      await lab.open(name);
+      await page.addStyleTag({
+        content: `body { width: 3000px; } #lab-root { margin-left: ${scroll}px !important; }`,
+      });
+      const trigger = page.locator(triggers[name]).first();
+      await trigger.evaluate((element) => element.scrollIntoView({ block: 'center' }));
+      await page.evaluate((x) => scrollTo(x, scrollY), scroll);
+      if (open === 'hover') await trigger.hover();
+      else await trigger.click();
+      const overlay = page.locator(panel).first();
+      await expect(overlay).toBeVisible();
+      return (await boxOf(overlay)).width;
+    };
+    const width = await measure(0);
+    expect(await measure(1000)).toBeCloseTo(width, 0);
+  });
+}
