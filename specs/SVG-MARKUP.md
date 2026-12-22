@@ -34,6 +34,13 @@ Browsers resolve a fragment reference against the whole document, so a drawing's
 Implementation: `src/components/svg-markup/svg-references.ts`, `src/components/svg-markup/svg-timing.ts`, `src/components/svg-markup/svg-markup.tsx`
 Verification: `src/components/svg-markup/svg-markup.test.tsx`, `src/components/svg-markup/svg-timing.test.tsx`, `e2e/svg-markup.spec.ts`
 
+### UIC-SVG-MARKUP-1.5 - Bounded references
+
+A browser copies the whole target of every `<use>` and paints a pattern, mask, clip path, marker or filter again for every element that names it, so a kilobyte of groups that each point at the group before them would draw millions of elements. The references of a drawing (`href` of `use` and `pattern`, and `url()` in attributes, `style`, animation values and the custom properties they read) shall together draw at most 10,000 elements beyond those written in the markup. Each target counts with its content and everything that content references in turn, and a paint its content inherits (a fill pattern, a marker) counts for each element of that content. When a drawing passes the bound, or one of its references draws itself, every reference that draws elements is dropped as one to an undefined ID is (UIC-SVG-MARKUP-1.4), and the elements written in the markup stay. Gradients draw no elements, so references to them do not count and are kept. Counting takes time that grows linearly with the markup and does not depend on JavaScript's call-stack depth.
+
+Implementation: `src/components/svg-markup/svg-expansion.ts`, `src/components/svg-markup/svg-references.ts`
+Verification: `src/components/svg-markup/svg-expansion.test.tsx`
+
 ## UIC-SVG-MARKUP-2 - Rendering
 
 ### UIC-SVG-MARKUP-2.1 - React elements
