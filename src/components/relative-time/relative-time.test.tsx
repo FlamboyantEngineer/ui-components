@@ -180,7 +180,7 @@ describe('RelativeTime', () => {
     { precision: 'minute', value: '2026-10-31T12:01:00Z', text: 'In 1 minute' },
     { precision: 'second', value: '2026-10-31T12:00:05Z', text: 'In 5 seconds' },
   ] as const)(
-    'UIC-RELATIVE-TIME-2.2 wakes a frozen clock at most once at a $precision boundary',
+    'UIC-RELATIVE-TIME-2.2 wakes at most once each half minute for a stopped clock at a $precision boundary',
     async ({ precision, value, text }) => {
       vi.useFakeTimers({ now: new Date('2026-10-31T11:00:00Z') });
       const frozen = vi.fn(() => new Date('2026-10-31T12:00:00Z'));
@@ -189,11 +189,26 @@ describe('RelativeTime', () => {
       );
       expect(root(container)).toHaveTextContent(text);
       for (let step = 0; step < 100; step += 1) await advance(10);
-      expect(frozen.mock.calls.length).toBeLessThanOrEqual(3);
-      expect(vi.getTimerCount()).toBe(0);
+      const early = frozen.mock.calls.length;
+      expect(early).toBeLessThanOrEqual(3);
+      await advance(29_000);
+      expect(frozen.mock.calls.length).toBe(early);
+      await advance(2000);
+      expect(frozen.mock.calls.length).toBeLessThanOrEqual(early + 1);
       expect(root(container)).toHaveTextContent(text);
     },
   );
+
+  it('UIC-RELATIVE-TIME-2.2 follows a clock that moves once a minute', async () => {
+    vi.useFakeTimers({ now: new Date('2026-03-10T12:00:05Z') });
+    const getMinute = () => new Date(Math.floor(Date.now() / 60_000) * 60_000);
+    const { container } = render(
+      <RelativeTime value="2026-03-10T11:59:10Z" getNow={getMinute} showTooltip={false} />,
+    );
+    expect(root(container)).toHaveTextContent('Now');
+    for (let second = 0; second < 635; second += 1) await advance(1000);
+    expect(root(container)).toHaveTextContent('10 minutes ago');
+  });
 
   it('UIC-RELATIVE-TIME-2.2 wakes again once a frozen clock moves on', async () => {
     vi.useFakeTimers({ now: new Date('2026-10-31T11:00:00Z') });
@@ -203,7 +218,6 @@ describe('RelativeTime', () => {
       <RelativeTime {...props} getNow={() => new Date('2026-10-31T12:00:00Z')} />,
     );
     await advance(10);
-    expect(vi.getTimerCount()).toBe(0);
     expect(root(container)).toHaveTextContent('In 1 minute');
     // The host hands over a clock that runs: the timestamp follows it on the shared timer.
     const start = Date.now();

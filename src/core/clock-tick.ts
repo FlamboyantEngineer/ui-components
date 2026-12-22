@@ -54,11 +54,14 @@ export function subscribeClock(at: number, wake: () => void): () => void {
   };
 }
 
+/** How long to wait before looking again at a clock that has not moved, in milliseconds. */
+const stillClockDelay = 30_000;
+
 /**
  * Renders the calling component again `delay` milliseconds from now, on the shared clock. `now` is
  * the time the caller read its words against: a wake that finds it where the previous wake left it
- * means a frozen clock, which no wake can move on, so the caller waits for its next render instead
- * of waking again.
+ * means a clock that stands still or moves in steps, so the next wake waits half a minute at least
+ * instead of following the words' own delay, which may be a millisecond.
  */
 export function useClockTick(delay: number | null, now: number): void {
   const [tick, wake] = useReducer((count: number) => count + 1, 0);
@@ -67,7 +70,7 @@ export function useClockTick(delay: number | null, now: number): void {
     const previous = scheduled.current;
     scheduled.current = { tick, now };
     if (delay === null) return undefined;
-    if (previous && previous.tick !== tick && previous.now === now) return undefined;
-    return subscribeClock(Date.now() + delay, wake);
+    const isStill = previous !== null && previous.tick !== tick && previous.now === now;
+    return subscribeClock(Date.now() + (isStill ? Math.max(delay, stillClockDelay) : delay), wake);
   }, [delay, tick, now]);
 }
