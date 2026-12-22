@@ -13,7 +13,7 @@ interface SettingsNavProps<V extends object> {
   sections: readonly SettingsSection<V>[];
   currentKey: Key | undefined;
   expandedKeys: ReadonlySet<Key>;
-  onExpandedChange: (keys: Set<Key>) => void;
+  onExpandedChange: ((keys: Set<Key>) => void) | undefined;
   onAction: (key: Key) => void;
   handleRef: Ref<TreeHandle>;
   navRef: Ref<HTMLElement>;

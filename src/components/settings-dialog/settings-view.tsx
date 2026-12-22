@@ -294,10 +294,8 @@ export function SettingsView<V extends object>({
           sections={shown}
           currentKey={isSearching ? undefined : nav.page?.id}
           expandedKeys={isSearching ? new Set(collectBranchKeys(shown)) : nav.expanded}
-          onExpandedChange={(keys) => {
-            // A search opens every branch it leaves, whatever the reader had closed.
-            if (!isSearching) nav.setExpanded(keys);
-          }}
+          // A search opens every branch it leaves, whatever the reader had closed.
+          onExpandedChange={isSearching ? undefined : nav.setExpanded}
           onAction={(key) => {
             if (isSearching) setQuery('');
             nav.open(key);

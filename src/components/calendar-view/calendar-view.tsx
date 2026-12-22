@@ -3,8 +3,8 @@
 // A calendar of events by month, week or day, or as an agenda: a toolbar to move between periods
 // and views, then a grid of days the reader navigates by keyboard, holding all-day bars, timed
 // events and `+n more` lists, or the agenda's list of events by day.
-import { type ReactNode, useId, useMemo, useState } from 'react';
-import { useGetNow, useTimeZone, useToday } from '../../core/clock.js';
+import { type ReactNode, useId, useMemo } from 'react';
+import { useGetNow, useTimeZone } from '../../core/clock.js';
 import { useControllableState } from '../../core/controllable-state.js';
 import { ChevronLeftGlyph, ChevronRightGlyph } from '../../core/glyphs.js';
 import type { BaseProps, Key, RefProps, Tone } from '../../core/props.js';
@@ -32,6 +32,7 @@ import { calendarViewHooks as hooks } from './calendar-view-hooks.js';
 import { CalendarWeek } from './calendar-week.js';
 import { useCalendarFormat } from './use-calendar-format.js';
 import { useCalendarGrid } from './use-calendar-grid.js';
+import { useCalendarToday } from './use-calendar-today.js';
 import { useEventChanges } from './use-event-changes.js';
 import { usePlacedEvents } from './use-placed-events.js';
 
@@ -296,10 +297,7 @@ export function CalendarView({
 }: CalendarViewProps) {
   const zone = useTimeZone(timeZone);
   const readNow = useGetNow(getNow);
-  const today = useToday(zone, getNow);
-  // The day the calendar opens on without a date stays when today moves on at midnight.
-  const [openingDay, setOpeningDay] = useState(today);
-  if (openingDay === null && today !== null) setOpeningDay(today);
+  const { today, openingDay } = useCalendarToday(zone, getNow);
   const { mode, setMode, allowed } = useCalendarMode({ view, defaultView, onViewChange, views });
   const [focusedText, setFocused] = useControllableState<string | null>(
     date,

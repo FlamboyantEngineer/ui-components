@@ -164,7 +164,7 @@ describe('ChatParts part views', () => {
     const user = userEvent.setup();
     const onApprove = vi.fn();
     const render_ = vi.fn<ChatToolRenderer['render']>((call, handlers) => (
-      <button type="button" onClick={() => handlers.onApprove?.()}>
+      <button type="button" onClick={() => void handlers.onApprove?.()}>
         Keep{' '}
         {typeof call.args === 'object' && call.args !== null && 'draft' in call.args
           ? String(call.args.draft)
