@@ -59,8 +59,16 @@ export interface LinkedChartChannel {
   yAxis?: Key | undefined;
 }
 
+/** The readable samples in x order. A capture usually is, and then skips the sort. */
 export function orderSamples(samples: readonly LinkedChartSample[]) {
-  return samples.filter((p) => Number.isFinite(p.x)).sort((a, b) => a.x - b.x);
+  const readable = samples.filter((p) => Number.isFinite(p.x));
+  let last = -Infinity;
+  const isOrdered = readable.every(({ x }) => {
+    const follows = x >= last;
+    last = x;
+    return follows;
+  });
+  return isOrdered ? readable : readable.sort((a, b) => a.x - b.x);
 }
 
 export function findChannelExtent(channel: LinkedChartChannel): ScaleInterval {
@@ -253,6 +261,7 @@ function validBandViolation(p: LinkedChartSample) {
 
 /** Interpolate the separately sampled band between its neighbors. Limits are inclusive. */
 function isOutsideBand(band: readonly LinkedChartSample[], p: LinkedChartSample) {
+  if (band.length === 0) return false;
   const index = findStart(band, p.x);
   const after = band[index];
   const before = after?.x === p.x ? after : band[index - 1];

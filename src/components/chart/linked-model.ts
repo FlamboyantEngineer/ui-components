@@ -5,12 +5,10 @@ import { type LinkedChartCursorSample, readCursorSample } from './cursor-samplin
 import {
   drawBand,
   drawTrace,
-  findChannelExtent,
   findNearestSample,
   type LinkedChartChannel,
   type LinkedChartSample,
   measureChannel,
-  orderSamples,
   sliceSamples,
 } from './linked-channel.js';
 import {
@@ -18,20 +16,14 @@ import {
   createNumericAxis,
   findAxisExtent,
   isAxisRange,
-  isAxisValue,
 } from './numeric-axis.js';
+import { orderChannel, type OrderedChannel, readCapture } from './ordered-channel.js';
+import { getReadingFormat } from './value-format.js';
 
 /** The plot's top edge in each layout. An overlay leaves room for its axis titles. */
 const plotTop = { stacked: 12, overlay: 24 } as const;
 
 export type LinkedChartLayout = keyof typeof plotTop;
-
-function resolveDomain(channel: LinkedChartChannel): ScaleInterval {
-  const kind = channel.yScale ?? 'linear';
-  return channel.yRange && isAxisRange(channel.yRange, kind)
-    ? channel.yRange
-    : findChannelExtent(channel);
-}
 
 /** Overlay channels share an axis only when they name it and agree on unit and scale. */
 export function getYAxisKey(channel: LinkedChartChannel, layout: LinkedChartLayout): string {
@@ -57,26 +49,6 @@ interface AxisGroup {
   low: number;
   high: number;
 }
-
-/**
- * A channel's samples, in order and read once per `channels`: none of it depends on the y range,
- * so a y zoom step neither sorts nor scans them again.
- */
-function orderChannel(channel: LinkedChartChannel) {
-  const kind = channel.yScale ?? 'linear';
-  const samples = orderSamples(channel.samples);
-  return {
-    channel,
-    samples,
-    measured: samples.filter((p) => isAxisValue(p.y ?? Number.NaN, kind)),
-    reference: orderSamples(channel.reference ?? []),
-    band: orderSamples(channel.band?.map((p) => ({ ...p, y: null })) ?? []),
-    /** The channel's home y domain: its readable `yRange`, else its data extent. */
-    domain: resolveDomain(channel),
-  };
-}
-
-type OrderedChannel = ReturnType<typeof orderChannel>;
 
 /** Every channel's ordered samples and home domain, in caller order. */
 export function orderChannels(channels: readonly LinkedChartChannel[]): OrderedChannel[] {
@@ -140,42 +112,51 @@ export function prepareChannels(ordered: readonly OrderedChannel[], options: Axi
 
 type PreparedChannel = ReturnType<typeof prepareChannels>['channels'][number];
 
-/** Scan the original grid once per capture, including comparison-only and band-only channels. */
+/** The x extent of every channel, and whether any of them draws something. */
 export function getCaptureDomain(channels: readonly LinkedChartChannel[], kind: ChartAxisScale) {
-  let hasData = false;
-  function* coordinates() {
-    for (const channel of channels) {
-      const validY = (value: number | null | undefined): value is number =>
-        isAxisValue(value ?? Number.NaN, channel.yScale ?? 'linear');
-      const validBand = ({ lower, upper }: Pick<LinkedChartSample, 'lower' | 'upper'>) =>
-        validY(lower) && validY(upper) && lower <= upper;
-      for (const p of channel.samples) {
-        if (!isAxisValue(p.x, kind)) continue;
-        if (validY(p.y) || validBand(p)) hasData = true;
-        yield p.x;
-      }
-      for (const p of channel.reference ?? []) {
-        if (!isAxisValue(p.x, kind)) continue;
-        if (validY(p.y)) hasData = true;
-        yield p.x;
-      }
-      for (const p of channel.band ?? []) {
-        if (!isAxisValue(p.x, kind)) continue;
-        if (validBand(p)) hasData = true;
-        yield p.x;
-      }
-    }
-  }
-  const extent = findAxisExtent(coordinates(), kind);
-  return { hasData, extent };
+  const captures = orderChannels(channels).map((entry) => readCapture(entry, kind));
+  const extent = findAxisExtent(
+    captures.flatMap(({ low, high }) => [low, high]),
+    kind,
+  );
+  return { hasData: captures.some((capture) => capture.hasData), extent };
 }
 
-export function drawChannel(prepared: PreparedChannel, x: LinearScale) {
+/** Everything of a lane that is computed from its samples. */
+function readLane(prepared: PreparedChannel, x: LinearScale) {
   const { channel, y } = prepared;
   const samples = sliceSamples(prepared.samples, x.domain);
   const visible = samples.filter((p) => Number.isFinite(x.map(p.x)));
-  const line = drawTrace(samples, x, y);
-  const comparison = drawTrace(sliceSamples(prepared.reference, x.domain), x, y);
+  return {
+    line: drawTrace(samples, x, y),
+    reference: drawTrace(sliceSamples(prepared.reference, x.domain), x, y).path,
+    band: [drawBand(samples, x, y), drawBand(sliceSamples(prepared.band, x.domain), x, y)]
+      .filter(Boolean)
+      .join(' '),
+    measurements: measureChannel(visible, { channel, band: prepared.band, range: x.domain }),
+  };
+}
+
+/** Where an axis puts values. The middle of its domain tells a log axis from a linear one. */
+function placementKey({ domain, range, map }: LinearScale): string {
+  return [...domain, ...range, map((domain[0] + domain[1]) / 2)].join();
+}
+
+const drawnLanes = new WeakMap<
+  readonly LinkedChartSample[],
+  { key: string; lane: ReturnType<typeof readLane> }
+>();
+
+/**
+ * A channel drawn on its axes. A channel whose samples and axes put every value where they did
+ * keeps its last drawing, so new samples of one channel cost the others nothing.
+ */
+export function drawChannel(prepared: PreparedChannel, x: LinearScale) {
+  const { channel, y } = prepared;
+  const key = placementKey(x) + ';' + placementKey(y);
+  const known = drawnLanes.get(prepared.samples);
+  const lane = known?.key === key ? known.lane : readLane(prepared, x);
+  if (lane !== known?.lane) drawnLanes.set(prepared.samples, { key, lane });
   return {
     channel,
     x,
@@ -184,13 +165,9 @@ export function drawChannel(prepared: PreparedChannel, x: LinearScale) {
     line,
     source: prepared.samples,
     measured: prepared.measured,
-    reference: comparison.path,
-    band: [drawBand(samples, x, y), drawBand(sliceSamples(prepared.band, x.domain), x, y)]
-      .filter(Boolean)
-      .join(' '),
     baseline: channel.baseline,
     points: (channel.points ?? []).filter((p) => Number.isFinite(p.y) && Number.isFinite(p.x)),
-    measurements: measureChannel(visible, { channel, band: prepared.band, range: x.domain }),
+    ...lane,
   };
 }
 
