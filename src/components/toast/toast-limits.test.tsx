@@ -33,4 +33,42 @@ describe('ToastQueue limits and failures', () => {
     },
   );
 
+  it('UIC-TOAST-1.6 settles to the error content when the success function throws', async () => {
+    const report = vi.fn();
+    vi.stubGlobal('reportError', report);
+    const queue = createToastQueue({ defaultTimeout: 0 });
+    render(<ToastRegion queue={queue} />);
+    const cause = new Error('No name in the answer');
+    act(() => {
+      queue.promise(Promise.resolve(1), {
+        pending: { title: 'Saving' },
+        success: () => {
+          throw cause;
+        },
+        error: { title: 'Not saved' },
+      });
+    });
+    expect(await screen.findByRole('alertdialog', { name: 'Not saved' })).toBeInTheDocument();
+    expect(report).toHaveBeenCalledExactlyOnceWith(cause);
+  });
+
+  it('UIC-TOAST-1.6 closes the toast when its error function throws', async () => {
+    const report = vi.fn();
+    vi.stubGlobal('reportError', report);
+    const queue = createToastQueue();
+    render(<ToastRegion queue={queue} />);
+    const cause = new Error('No message');
+    act(() => {
+      queue.promise(Promise.reject(new Error('Offline')), {
+        pending: { title: 'Saving' },
+        success: { title: 'Saved' },
+        error: () => {
+          throw cause;
+        },
+      });
+    });
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+    expect(report).toHaveBeenCalledExactlyOnceWith(cause);
+  });
+
 });

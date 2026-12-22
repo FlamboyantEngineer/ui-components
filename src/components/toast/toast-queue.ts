@@ -233,7 +233,7 @@ function startPromiseToast<T>({
   contents: { pending, success, error: failure },
   options: { timeout, ...options } = {},
 }: {
-  queue: Pick<ToastQueue, 'add' | 'update'>;
+  queue: Pick<ToastQueue, 'add' | 'update' | 'close'>;
   work: Promise<T>;
   contents: ToastPromiseContents<T>;
   options?: ToastAddOptions | undefined;
@@ -241,11 +241,24 @@ function startPromiseToast<T>({
   const key = queue.add({ ...pending, isPending: true }, { ...options, timeout: 0 });
   const settle = (content: ToastContent) =>
     queue.update(key, { ...content, isPending: false }, timeout === undefined ? {} : { timeout });
-  work.then(
-    (value) => settle({ tone: 'success', ...resolveContent(success, value) }),
-    // oxlint-disable-next-line anti-slop/no-unknown-parameters -- a promise's rejection reason can be any value; it is read into a message here.
-    (error: unknown) => settle({ tone: 'danger', ...resolveContent(failure, error) }),
-  );
+  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- a promise's rejection reason can be any value; it is read into a message here.
+  const fail = (cause: unknown) => {
+    try {
+      settle({ tone: 'danger', ...resolveContent(failure, cause) });
+    } catch (error) {
+      // Nothing is left to show, and the spinner must not stay.
+      reportCallbackError(error);
+      queue.close(key);
+    }
+  };
+  work.then((value) => {
+    try {
+      settle({ tone: 'success', ...resolveContent(success, value) });
+    } catch (error) {
+      reportCallbackError(error);
+      fail(error);
+    }
+  }, fail);
   return key;
 }
 
@@ -372,12 +385,13 @@ export function createQueueOverStore(
     ariaQueue.clear();
   }
 
+  const close = (key: string) => ariaQueue.close(key);
   return {
     add,
     update,
     promise: (work, contents, options) =>
-      startPromiseToast({ queue: { add, update }, work, contents, options }),
-    close: (key) => ariaQueue.close(key),
+      startPromiseToast({ queue: { add, update, close }, work, contents, options }),
+    close,
     clear,
     defaultTimeout,
   };

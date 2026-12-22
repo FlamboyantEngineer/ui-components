@@ -45,7 +45,7 @@ Verification: `src/components/toast/toast.test.tsx`, `e2e/toast.spec.ts`
 
 ### UIC-TOAST-1.6 - Promise toasts
 
-`promise(promise, { pending, success, error }, options)` shall add the `pending` content as a pending toast with no timeout and return its key. When the promise resolves, the same toast updates in place to `success` (content, or a function of the resolved value; tone `success` unless it sets one); when it rejects, to `error` (content, or a function of the reason; tone `danger` unless it sets one). The settled toast then lives for `options.timeout`, or the queue's `defaultTimeout`. A toast closed before the promise settles stays closed.
+`promise(promise, { pending, success, error }, options)` shall add the `pending` content as a pending toast with no timeout and return its key. When the promise resolves, the same toast updates in place to `success` (content, or a function of the resolved value; tone `success` unless it sets one); when it rejects, to `error` (content, or a function of the reason; tone `danger` unless it sets one). The settled toast then lives for `options.timeout`, or the queue's `defaultTimeout`. A toast closed before the promise settles stays closed. When the `success` function throws, its error is reported as an uncaught one and the toast settles to `error`, given that cause; when the `error` function throws too, the toast closes, so it never stays pending.
 
 Implementation: `src/components/toast/toast-queue.ts`
 Verification: `src/components/toast/toast.test.tsx`, `e2e/toast.spec.ts`
