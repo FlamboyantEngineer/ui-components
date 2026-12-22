@@ -31,7 +31,7 @@ import {
   TranscriptUnreadBar,
 } from './transcript-parts.js';
 import type { ChatTranscriptScrollMode } from './transcript-runtime.js';
-import { followFromEnd } from './transcript-sync.js';
+import { noteWheel } from './transcript-sync.js';
 import { type TranscriptModel, type TranscriptRows, useTranscript } from './use-transcript.js';
 
 export type { ChatTranscriptScrollMode } from './transcript-runtime.js';
@@ -196,7 +196,7 @@ function TranscriptView({
       id={id}
       tabIndex={-1}
       // Heard after the glide's own listener on the viewport, which this wheel may have stopped.
-      onWheel={(event) => followFromEnd(runtime, event)}
+      onWheel={(event) => noteWheel(runtime, event)}
     >
       {!isInert && ui.isUnreadAbove && model.unreadCount > 0 ? (
         <TranscriptUnreadBar

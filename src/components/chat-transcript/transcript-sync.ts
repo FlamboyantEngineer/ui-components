@@ -15,6 +15,12 @@ const readDelay = 500;
 /** How long scrolling must pause after Page Up or Page Down before focus follows. */
 const pageSettleDelay = 150;
 
+/** A wheel event, as far as the transcript reads it. */
+interface WheelInput {
+  deltaY: number;
+  target: EventTarget;
+}
+
 /** Whether at least half of an element, or of the view when the element is taller, is in view. */
 function isMostlyVisible(
   { top, height }: ReturnType<typeof readOffsetBox>,
@@ -141,18 +147,9 @@ export function syncWithScroll(runtime: TranscriptRuntime, settings: TranscriptS
   }
 }
 
-/**
- * Follows the end again when the reader wheels down while the view is already there but let go of,
- * as after they stopped a glide: nothing scrolls, so no scroll event says so.
- */
-export function followFromEnd(
-  runtime: TranscriptRuntime,
-  event: { deltaY: number; target: EventTarget },
-) {
-  const viewport = runtime.viewport.current;
-  if (!viewport || event.deltaY <= 0 || runtime.keeper.hold() !== 'free') return;
-  if (isNode(event.target) && viewport.contains(event.target) && isAtBottom(viewport))
-    runtime.keeper.holdBottom();
+/** Tells the scroll keeper of a wheel over the messages, not over what a host lays on them. */
+export function noteWheel(runtime: TranscriptRuntime, { deltaY, target }: WheelInput) {
+  if (isNode(target) && runtime.viewport.current?.contains(target)) runtime.keeper.wheeled(deltaY);
 }
 
 export function cancelPaging(runtime: TranscriptRuntime) {

@@ -49,6 +49,11 @@ export interface ScrollKeeper {
    * moves the hold.
    */
   scrolled(): void;
+  /**
+   * Hears a wheel over the view before it scrolls. Down, at an end the keeper let go of, as after
+   * the reader stopped a glide, it holds the bottom again: nothing scrolls, so no event would say so.
+   */
+  wheeled(deltaY: number): void;
   /** Holds the view at the bottom, following new content. */
   holdBottom(): void;
   /** Lets the reader's position stand, even when it coincides with an edge. */
@@ -127,6 +132,24 @@ function followsBottom(viewport: HTMLElement, known: number | null) {
 function isRoundedEndShift(position: KeeperPosition, viewport: HTMLElement, known: number) {
   const drop = known - viewport.scrollTop;
   return position.hold === 'bottom' && drop > 0 && drop <= 1 && isAtBottom(viewport);
+}
+
+/** Whether a scroll event tells of the keeper's own scroll or of layout, not of the reader's. */
+function isOwnScroll(
+  position: KeeperPosition,
+  viewport: HTMLElement,
+  { known, canFollowLiveEnd }: { known: number } & Pick<ScrollKeeperOptions, 'canFollowLiveEnd'>,
+): boolean {
+  const top = viewport.scrollTop;
+  const isResized = position.hold !== 'free' && viewport.clientHeight !== position.knownHeight;
+  // The browser clamped the view while its height changed for a moment.
+  if (!canFollowLiveEnd && top < known && isResized) position.known = top;
+  return (
+    Math.abs(top - (position.known ?? top)) < ownScrollTolerance ||
+    (canFollowLiveEnd !== undefined && isClamped(viewport, known)) ||
+    // At the end, a wheel down moves the view up to the browser's own fractional end.
+    (position.isWheelingDown && isRoundedEndShift(position, viewport, known))
+  );
 }
 
 function classifyPosition(
@@ -227,6 +250,10 @@ export function createScrollKeeper(
   let position = initialPosition();
   const classify = () => classifyPosition(position, sources, canFollowLiveEnd);
   const settle = () => settlePosition(position, sources, canFollowLiveEnd);
+  const holdBottom = () => {
+    position.hold = 'bottom';
+    settle();
+  };
 
   return {
     hold: () => position.hold,
@@ -237,31 +264,24 @@ export function createScrollKeeper(
     classify,
     scrolled() {
       const viewport = sources.viewport();
-      const { known, knownHeight, hold } = position;
+      const { known } = position;
       if (!viewport || known === null) return classify();
-      const top = viewport.scrollTop;
-      if (
-        !canFollowLiveEnd &&
-        top < known &&
-        hold !== 'free' &&
-        viewport.clientHeight !== knownHeight
-      )
-        position.known = top;
-      if (
-        Math.abs(top - (position.known ?? top)) < ownScrollTolerance ||
-        (canFollowLiveEnd && isClamped(viewport, known))
-      )
-        settle();
+      const isOwn = isOwnScroll(position, viewport, { known, canFollowLiveEnd });
+      position.isWheelingDown = false;
+      if (isOwn) settle();
       else classify();
     },
-    holdBottom() {
-      position.hold = 'bottom';
-      settle();
+    wheeled(deltaY) {
+      position.isWheelingDown = deltaY > 0;
+      const viewport = sources.viewport();
+      if (deltaY > 0 && viewport && position.hold === 'free' && isAtBottom(viewport)) {
+        holdBottom();
+      }
     },
+    holdBottom,
     release() {
       const viewport = sources.viewport();
-      if (!viewport) return;
-      releasePosition(position, sources, viewport);
+      if (viewport) releasePosition(position, sources, viewport);
     },
     anchor(key, { glide = false } = {}) {
       position.glide?.cancel();

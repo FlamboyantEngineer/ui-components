@@ -337,6 +337,24 @@ describe('ChatTranscript stopped glide', () => {
   );
 });
 
+describe('ChatTranscript wheel at the end', () => {
+  it('UIC-CHAT-TRANSCRIPT-1.2 keeps following when a wheel down at the end only rounds the view up a pixel', () => {
+    const { rerender } = render(<Chat mode="follow" extra={1} />);
+    const viewport = getViewport();
+    const end = viewport.scrollTop;
+    // Chromium moves the view to its own fractional end, which reads a pixel higher.
+    fireEvent.wheel(viewport, { deltaY: 100 });
+    scrollViewport(viewport, end - 1);
+    rerender(<Chat mode="follow" extra={2} />);
+    expect(distanceToBottom(viewport)).toBe(0);
+    // The same pixel without that wheel is the reader's own step up.
+    scrollViewport(viewport, viewport.scrollTop - 1);
+    layout.heights.set('m8', 100);
+    resizeContent();
+    expect(distanceToBottom(viewport)).toBe(51);
+  });
+});
+
 describe('ChatTranscript sent message ids', () => {
   it('UIC-CHAT-TRANSCRIPT-1.5 keeps a sent message at the top when its temporary id is replaced', () => {
     const { rerender } = render(rows('f'));

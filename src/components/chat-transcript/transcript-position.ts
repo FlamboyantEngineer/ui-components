@@ -40,6 +40,8 @@ export interface KeeperPosition {
   glide: ScrollGlide | null;
   /** Where the anchored message's top was when the glide last read it. */
   glideTop: number | null;
+  /** The last wheel went down, and no scroll event has come since. */
+  isWheelingDown: boolean;
 }
 
 export function initialPosition(): KeeperPosition {
@@ -52,6 +54,7 @@ export function initialPosition(): KeeperPosition {
     knownHeight: 0,
     glide: null,
     glideTop: null,
+    isWheelingDown: false,
   };
 }
 
