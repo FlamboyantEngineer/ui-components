@@ -97,11 +97,21 @@ function prepareAxes(ordered: readonly OrderedChannel[], options: AxisOptions) {
 
 export type LinkedChartAxis = ReturnType<typeof prepareAxes>[number];
 
+interface PreparedChannel extends OrderedChannel {
+  y: LinkedChartAxis['y'];
+  /** The key of the channel's axis. */
+  axis: string;
+  writeY: (value: number) => string;
+}
+
 /**
  * Channels in caller order, each with the axis of its group. Cheap: the ordering and extents come
  * from `orderChannels`, so only the axes are built again when the y ranges or height change.
  */
-export function prepareChannels(ordered: readonly OrderedChannel[], options: AxisOptions) {
+export function prepareChannels(
+  ordered: readonly OrderedChannel[],
+  options: AxisOptions,
+): { axes: LinkedChartAxis[]; channels: PreparedChannel[] } {
   const axes = prepareAxes(ordered, options);
   const write = getReadingFormat(options.locale);
   const byChannel = new Map(axes.flatMap((axis) => axis.members.map((c) => [c, axis] as const)));
@@ -114,8 +124,6 @@ export function prepareChannels(ordered: readonly OrderedChannel[], options: Axi
     }),
   };
 }
-
-type PreparedChannel = ReturnType<typeof prepareChannels>['channels'][number];
 
 /** The x extent of every channel, and whether any of them draws something. */
 export function getCaptureDomain(channels: readonly LinkedChartChannel[], kind: ChartAxisScale) {
