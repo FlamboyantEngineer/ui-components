@@ -34,4 +34,10 @@ describe('Markdown link titles', () => {
     );
     expect(screen.getByRole('link', { name: 'paren' })).toHaveAttribute('title', 'Aside');
   });
+
+  it('UIC-MARKDOWN-2.3 opens a link to //another-site in a new tab', () => {
+    render(<Markdown source="[Guide](//site.example/a) and [Start](/start)" />);
+    expect(screen.getByRole('link', { name: /Guide/ })).toHaveAttribute('target', '_blank');
+    expect(screen.getByRole('link', { name: 'Start' })).not.toHaveAttribute('target');
+  });
 });

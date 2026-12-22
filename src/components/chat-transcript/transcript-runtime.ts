@@ -5,6 +5,7 @@ import type { TranscriptAnnouncer } from './transcript-announcer.js';
 import type { RevealAlignment } from './transcript-geometry.js';
 import { createTranscriptRegistry, type TranscriptRegistry } from './transcript-registry.js';
 import { createScrollKeeper, type ScrollKeeper } from './transcript-scroll.js';
+import type { TranscriptSelection } from './transcript-selection.js';
 import { createTabbablesManager, type TabbablesManager } from './transcript-tabbables.js';
 import { createWindowModel, type WindowModel, type WindowRange } from './transcript-window.js';
 
@@ -23,6 +24,8 @@ export interface TranscriptUi {
 
 /** The transcript's latest props and the React setters its runtime calls. */
 export interface TranscriptSettings {
+  /** The transcript's root, which takes focus when no message is left to. */
+  rootRef: RefObject<HTMLElement | null>;
   scrollMode: ChatTranscriptScrollMode;
   /** A reply is in progress, so a sent message that stops it is a steer. */
   isReplying: boolean;
@@ -56,6 +59,8 @@ export interface RevealTarget {
 export interface TranscriptRuntime {
   registry: TranscriptRegistry;
   keeper: ScrollKeeper;
+  /** Calls `listener` when the reader's input stops a glide, until the returned function runs. */
+  watchInterruptions(listener: () => void): () => void;
   windowModel: WindowModel;
   tabbables: TabbablesManager;
   viewport: RefObject<HTMLDivElement | null>;
@@ -76,7 +81,13 @@ export interface TranscriptRuntime {
   /** Children mounted at least once, so one of them that never registered is known not to be a message. */
   seen: Set<string>;
   activeKey: string | null;
+  /** The message focus last left for another element, as an overlay it opened. */
+  overlayKey: string | null;
   pendingFocus: RevealTarget | null;
+  /** The messages the reader's selection covers, kept mounted. */
+  selection: TranscriptSelection | null;
+  /** The reader's last sent message, to know it again under another key. */
+  sentKey: string | null;
   /** Arrivals out of view since the reader scrolled away. */
   unseen: Set<string>;
   /** Arrivals still streaming, announced once they complete. */
@@ -97,14 +108,24 @@ export function createTranscriptRuntime(): TranscriptRuntime {
   const registry = createTranscriptRegistry();
   const viewport: RefObject<HTMLDivElement | null> = { current: null };
   const spacer: RefObject<HTMLDivElement | null> = { current: null };
+  let onInterrupted: (() => void) | null = null;
   const runtime: TranscriptRuntime = {
     registry,
-    keeper: createScrollKeeper({
-      viewport: () => viewport.current,
-      spacer: () => spacer.current,
-      element: (key) => registry.element(key),
-      mounted: () => runtime.mounted,
-    }),
+    keeper: createScrollKeeper(
+      {
+        viewport: () => viewport.current,
+        spacer: () => spacer.current,
+        element: (key) => registry.element(key),
+        mounted: () => runtime.mounted,
+      },
+      { onInterrupted: () => onInterrupted?.() },
+    ),
+    watchInterruptions(listener) {
+      onInterrupted = listener;
+      return () => {
+        onInterrupted = null;
+      };
+    },
     windowModel: createWindowModel(),
     tabbables: createTabbablesManager(registry),
     viewport,
@@ -119,7 +140,10 @@ export function createTranscriptRuntime(): TranscriptRuntime {
     mounted: { keys: [], elements: [] },
     seen: new Set(),
     activeKey: null,
+    overlayKey: null,
     pendingFocus: null,
+    selection: null,
+    sentKey: null,
     unseen: new Set(),
     streaming: new Set(),
     olderRequested: false,
@@ -171,6 +195,11 @@ function retainReadPosition(runtime: TranscriptRuntime, previous: readonly strin
   }
 }
 
+/** Drops the messages the host took out: they are neither new nor still streaming. */
+function forgetRemoved(kept: Set<string>, positions: ReadonlyMap<string, number>) {
+  for (const key of kept) if (!positions.has(key)) kept.delete(key);
+}
+
 /** Re-reads which messages are mounted, after a commit. */
 export function refreshMounted(runtime: TranscriptRuntime, orderChanged: boolean) {
   let reindex = orderChanged;
@@ -193,6 +222,8 @@ export function refreshMounted(runtime: TranscriptRuntime, orderChanged: boolean
     runtime.messageKeys = (runtime.keys ?? []).filter((key) => isTranscriptMessage(runtime, key));
     runtime.positions = new Map(runtime.messageKeys.map((key, index) => [key, index + 1]));
     retainReadPosition(runtime, previous);
+    forgetRemoved(runtime.unseen, runtime.positions);
+    forgetRemoved(runtime.streaming, runtime.positions);
   }
 }
 
@@ -239,6 +270,9 @@ export function resetConversation(runtime: TranscriptRuntime) {
   runtime.keeper.reset();
   runtime.windowModel.reset();
   runtime.activeKey = null;
+  runtime.overlayKey = null;
+  runtime.sentKey = null;
+  runtime.selection = null;
   runtime.unseen.clear();
   runtime.streaming.clear();
   runtime.reportedKey = null;

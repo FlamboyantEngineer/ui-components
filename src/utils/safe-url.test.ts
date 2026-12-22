@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { defaultUrlSchemes, dropScriptUrl, isSafeUrl } from './safe-url.js';
+import {
+  defaultUrlSchemes,
+  dropScriptUrl,
+  isExternalUrl,
+  isSafeUrl,
+  readExternalHost,
+} from './safe-url.js';
 
 describe('isSafeUrl', () => {
   it('UIC-MARKUP-2.1 accepts relative URLs and listed schemes, read as a browser reads them', () => {
@@ -47,5 +53,22 @@ describe('isSafeUrl', () => {
       expect(dropScriptUrl(url), url).toBe(url);
     }
     expect(dropScriptUrl(undefined)).toBeUndefined();
+  });
+
+  it('UIC-MARKUP-2.1 tells an address on another site as a browser reads it', () => {
+    for (const url of [
+      'https://site.example/a',
+      ' HTTP://site.example/a',
+      '//site.example/a',
+      String.raw`/\site.example/a`,
+      '/\t/site.example/a',
+    ]) {
+      expect(isExternalUrl(url), url).toBe(true);
+      expect(readExternalHost(url), url).toBe('site.example');
+    }
+    for (const url of ['/a', 'a//b', '#a', '?q=//b', 'mailto:a@site.example', '']) {
+      expect(isExternalUrl(url), url).toBe(false);
+      expect(readExternalHost(url), url).toBeUndefined();
+    }
   });
 });

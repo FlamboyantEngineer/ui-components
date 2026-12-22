@@ -231,6 +231,11 @@ function useAutoFocus(autoFocus: boolean, field?: PlainField) {
   });
 }
 
+/** Tells the field around the editor that the view exists, after the handle can reach it. */
+function useFieldReady(onReady: PlainField['onReady']) {
+  useEditorEffect(() => onReady?.(), [onReady]);
+}
+
 /** The editable document, a multi-line text box, with its completion list and announcements. */
 export function RichComposerContent(editor: RichComposerEditorProps) {
   const { props, state, rootRef } = editor;
@@ -254,6 +259,7 @@ export function RichComposerContent(editor: RichComposerEditorProps) {
   const [contentRef, docRef] = useForwardedRef(props.ref);
   useRowLimits(contentRef, props.minRows ?? 1, props.maxRows ?? 8);
   useEditorHandle(editor.handleRef);
+  useFieldReady(editor.field?.onReady);
   useSelectionReport(props.onSelectionChange);
   const actions = { ...state, keys: editor.keys, onCancel: props.onCancel };
   useRichKeys(completions, actions, (label) => setStatus(strings.removedFromMessage(label)));

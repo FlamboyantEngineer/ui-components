@@ -5,16 +5,12 @@ import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { chatSourcesStrings } from '../../core/strings/index.js';
+import { isExternalUrl } from '../../utils/safe-url.js';
 import { Button } from '../button/button.js';
 import { HoverCard, HoverCardTrigger } from '../hover-card/hover-card.js';
 import { Link } from '../link/link.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
-import {
-  type ChatSource,
-  ChatSourceSummary,
-  isExternalUrl,
-  toSafeSourceUrl,
-} from './chat-source-summary.js';
+import { type ChatSource, ChatSourceSummary, toSafeSourceUrl } from './chat-source-summary.js';
 
 /** The data of a citation, as a message part carries it. */
 export interface ChatCitationData {

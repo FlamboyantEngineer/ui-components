@@ -75,4 +75,11 @@ describe('Markdown lazy continuation', () => {
       expect(previous.document).toEqual(parseMarkdown(prefix));
     }
   });
+
+  it('UIC-MARKDOWN-1.2 reads === on a lazy continuation line as text', () => {
+    expect(parse('- a\n===')).toBe('list[item[paragraph(a\n===)]]');
+    expect(parse('- - a\n===')).toBe('list[item[list[item[paragraph(a\n===)]]]]');
+    expect(parse('> a\n===\nb')).toBe('blockquote[paragraph(a\n===\nb)]');
+    expect(parse('- a\n  ===')).toBe('list[item[heading(a)]]');
+  });
 });

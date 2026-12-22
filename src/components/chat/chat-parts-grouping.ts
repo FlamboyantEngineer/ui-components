@@ -1,5 +1,6 @@
 import { requireDefined } from '../../utils/require-defined.js';
 import type { ChatStepsAction } from './chat-activity.js';
+import { readToolCallKind, readToolCallStatus } from './chat-known-values.js';
 import type { ChatPart, ChatReasoningPart, ChatToolCallPart } from './chat-part.js';
 import type { ChatToolCallKind, ChatToolCallStatus } from './chat-tool-call.js';
 
@@ -88,7 +89,7 @@ export function summarizeSteps(steps: readonly ChatStepPart[]): ChatStepsAction[
   const actions: ChatStepsAction[] = [];
   for (const step of steps) {
     if (step.type !== 'tool-call') continue;
-    const kind = step.kind ?? 'other';
+    const kind = readToolCallKind(step.kind);
     const action = actions.find((entry) => entry.kind === kind);
     const count = isUndone(step) ? 0 : 1;
     if (action) action.count += count;
@@ -100,7 +101,7 @@ export function summarizeSteps(steps: readonly ChatStepPart[]): ChatStepsAction[
 /** The kind of the latest tool call in `steps` that runs; `undefined` while none does. */
 export function findRunningKind(steps: readonly ChatStepPart[]): ChatToolCallKind | undefined {
   const running = steps.findLast((step) => step.type === 'tool-call' && step.status === 'running');
-  return running?.type === 'tool-call' ? (running.kind ?? 'other') : undefined;
+  return running?.type === 'tool-call' ? readToolCallKind(running.kind) : undefined;
 }
 
 /** A step still at work: reasoning that streams, or a tool call that waits to run or runs. */
@@ -136,7 +137,7 @@ export function describeToolGroup(
   const calls = steps.filter((step) => step.type === 'tool-call');
   return {
     kinds: summarizeSteps(steps).map(({ kind }) => kind),
-    statuses: calls.map((call) => call.status),
+    statuses: calls.map((call) => readToolCallStatus(call.status)),
     isRunning,
   };
 }

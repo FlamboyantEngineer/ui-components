@@ -10,6 +10,7 @@ import {
   type ListMarker,
   readFence,
   readListMarker,
+  readSetextLevel,
   stripBlockquoteMarker,
   stripColumns,
   stripIndent,
@@ -38,6 +39,15 @@ function isLazyLine(state: ParagraphState, line: string, next: string | undefine
   return !interruptsParagraph(line, next) && readListMarker(line) === null;
 }
 
+/**
+ * A lazy line as its container's text. Its `===` only continues the paragraph, since a setext
+ * underline cannot be lazy, so the first `=` is escaped to stay text at any depth.
+ */
+function toLazyText(line: string): string {
+  const text = stripIndent(line);
+  return readSetextLevel(line) === null ? text : `\\${text}`;
+}
+
 export const readBlockquote: BlockReader = (lines, at, context) => {
   if (context.depth >= maxContainerDepth) return null;
   if (stripBlockquoteMarker(lines[at] ?? '') === null) return null;
@@ -47,7 +57,8 @@ export const readBlockquote: BlockReader = (lines, at, context) => {
   for (; index < lines.length; index += 1) {
     const line = lines[index] ?? '';
     const stripped = stripBlockquoteMarker(line);
-    const content = stripped ?? (isLazyLine(state, line, lines[index + 1]) ? line : null);
+    const content =
+      stripped ?? (isLazyLine(state, line, lines[index + 1]) ? toLazyText(line) : null);
     if (content === null) break;
     inner.push(content);
     state.push(content);
@@ -83,7 +94,7 @@ function collectItem(lines: readonly string[], at: number, marker: ListMarker): 
       add(stripColumns(line, marker.contentIndent));
       index += 1;
     } else if (isLazyLine(state, line, lines[index + 1])) {
-      add(stripIndent(line));
+      add(toLazyText(line));
       index += 1;
     } else {
       break;

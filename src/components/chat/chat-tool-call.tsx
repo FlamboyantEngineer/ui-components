@@ -2,8 +2,9 @@
 
 import { type ReactNode, useRef, useState } from 'react';
 import type { GlyphComponent } from '../../core/glyphs.js';
-import type { BaseProps, RefProps } from '../../core/props.js';
+import type { BaseProps, CallbackResult, RefProps } from '../../core/props.js';
 import { Disclosure } from '../disclosure/disclosure.js';
+import { readToolCallKind, readToolCallStatus } from './chat-known-values.js';
 import { usePartStateKey } from './chat-part-state.js';
 import { formatToolName } from './format-tool-call.js';
 import { type ChatToolCallApproval, ToolCallApproval } from './tool-call-approval.js';
@@ -65,12 +66,15 @@ export interface ChatToolCallProps
    * animated glyph in place of the spinner. Defaults to `true`.
    */
   animatesGlyph?: boolean | undefined;
-  /** Lets the call run once. Shows Approve while the approval is pending. */
-  onApprove?: (() => void) | undefined;
+  /**
+   * Lets the call run once. Shows Approve while the approval is pending. A promise from this or
+   * the other two callbacks holds the decision: the card takes no other until it settles.
+   */
+  onApprove?: (() => CallbackResult) | undefined;
   /** Refuses the call, with the reader's reason when they gave one. Shows Deny while pending. */
-  onDeny?: ((reason?: string) => void) | undefined;
+  onDeny?: ((reason?: string) => CallbackResult) | undefined;
   /** Lets the call run, and the tool run from then on without asking. Shows Always allow. */
-  onAlwaysAllow?: (() => void) | undefined;
+  onAlwaysAllow?: (() => CallbackResult) | undefined;
   /** Whether the body shows (controlled). */
   isExpanded?: boolean | undefined;
   /** Whether the body shows at first. Defaults to following the status: open while an approval waits. */
@@ -125,10 +129,10 @@ export function ChatToolCall({
   label,
   target,
   source,
-  kind = 'other',
+  kind: givenKind,
   glyph,
   animatesGlyph,
-  status,
+  status: givenStatus,
   args,
   result,
   error,
@@ -145,17 +149,17 @@ export function ChatToolCall({
   className,
   ...rest
 }: ChatToolCallProps) {
+  const kind = readToolCallKind(givenKind);
+  const status = readToolCallStatus(givenStatus);
+  const shownLabel = label ?? formatToolName(name);
   const stateKey = usePartStateKey(id);
   const triggerRef = useRef<HTMLButtonElement>(null);
-  const [expanded, setExpanded] = useToolCallExpansion({
-    id,
-    status,
-    isExpanded,
-    defaultExpanded,
-    onExpandedChange,
-  });
-  const isPending = status === 'approval-requested' && approval?.decision === undefined;
-  const approvalState = useToolCallApproval({ callId: stateKey, isPending, onApprove, onDeny });
+  const expansion = { isExpanded, defaultExpanded, onExpandedChange };
+  const [expanded, setExpanded] = useToolCallExpansion({ id, status, ...expansion });
+  const isDecided = approval?.decision !== undefined;
+  const isPending = status === 'approval-requested' && !isDecided;
+  const decisions = { onApprove, onDeny, onAlwaysAllow };
+  const approvalState = useToolCallApproval({ callId: stateKey, isPending, ...decisions });
   const data = { variant, status, kind, autoApproved: approval?.isAutoApproved };
   return (
     <div
@@ -171,7 +175,7 @@ export function ChatToolCall({
         onExpandedChange={setExpanded}
       >
         <ToolCallTitle
-          label={label ?? formatToolName(name)}
+          label={shownLabel}
           target={target}
           identity={{ name, source, kind, glyph, animatesGlyph }}
           status={status}
@@ -183,15 +187,13 @@ export function ChatToolCall({
           {children}
         </ToolCallPanel>
       </Disclosure>
-      {isPending || approval?.decision !== undefined ? (
+      {isPending || isDecided ? (
         <ToolCallApproval
-          label={label ?? formatToolName(name)}
+          label={shownLabel}
           approval={approval}
           isPending={isPending}
           state={approvalState}
-          onApprove={onApprove}
-          onDeny={onDeny}
-          onAlwaysAllow={onAlwaysAllow}
+          {...decisions}
           getFallbackFocus={() => triggerRef.current}
         />
       ) : null}

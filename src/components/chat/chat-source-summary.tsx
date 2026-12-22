@@ -3,7 +3,7 @@
 // What a list item and a citation's card show of a source: its title (a link when it has a URL),
 // its site and its snippet (specs/CHAT.md).
 
-import { isSafeUrl } from '../../utils/safe-url.js';
+import { isExternalUrl, isSafeUrl, readExternalHost } from '../../utils/safe-url.js';
 import { Link } from '../link/link.js';
 
 /** A source an answer drew on, such as a web page or a document. */
@@ -20,22 +20,6 @@ export interface ChatSource {
 
 type SummarySlot = 'title' | 'site' | 'snippet';
 
-const absoluteUrl = /^https?:/i;
-
-/** The host of an absolute URL without its `www.`, or undefined for any other value. */
-function readHost(url: string | undefined): string | undefined {
-  if (!url || !absoluteUrl.test(url)) return undefined;
-  try {
-    return new URL(url).hostname.replace(/^www\./, '');
-  } catch {
-    return undefined;
-  }
-}
-
-export function isExternalUrl(url: string): boolean {
-  return absoluteUrl.test(url);
-}
-
 /**
  * A source's address when it is safe to open (`isSafeUrl`): sources come from model output, so an
  * address with another scheme, such as `data:` or `file:`, is not linked.
@@ -51,7 +35,7 @@ export function ChatSourceSummary({
   source: ChatSource;
   slotClass: (slot: SummarySlot) => string;
 }) {
-  const site = source.siteName ?? readHost(source.url);
+  const site = source.siteName ?? readExternalHost(source.url ?? '')?.replace(/^www\./, '');
   const href = toSafeSourceUrl(source.url);
   return (
     <>

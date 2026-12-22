@@ -558,3 +558,14 @@ it('UIC-MESSAGE-COMPOSER-1.2 preserves typed text without an ordinary submit han
   expect(onSubmitNow).toHaveBeenCalledExactlyOnceWith('Draft');
   expect(input()).toHaveValue('');
 });
+
+it('UIC-MESSAGE-COMPOSER-1.2 sends once while its chord is held down', () => {
+  const onSubmit = vi.fn();
+  render(<MessageComposer value="Hello" onSubmit={onSubmit} />);
+  // eslint-disable-next-line testing-library/prefer-user-event -- user-event sets no repeat flag
+  expect(fireEvent.keyDown(input(), { key: 'Enter', repeat: true })).toBe(false);
+  expect(onSubmit).not.toHaveBeenCalled();
+  // eslint-disable-next-line testing-library/prefer-user-event -- the press that is not a repeat
+  fireEvent.keyDown(input(), { key: 'Enter' });
+  expect(onSubmit).toHaveBeenCalledTimes(1);
+});

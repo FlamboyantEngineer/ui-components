@@ -106,6 +106,14 @@ const groupedHistory = (keys: string[]) => {
   );
 };
 
+/** Changes the reader's selection, which jsdom does not report itself. */
+const select = (change: (selection: Selection) => void) =>
+  act(() => {
+    const selection = document.getSelection();
+    if (selection) change(selection);
+    document.dispatchEvent(new Event('selectionchange'));
+  });
+
 describe('ChatTranscript virtualized', () => {
   it('UIC-CHAT-TRANSCRIPT-1.6 UIC-CHAT-TRANSCRIPT-3.6 opens a delayed history quietly with bounded mounts', () => {
     const load = vi.fn();
@@ -305,5 +313,47 @@ describe('ChatTranscript virtualized', () => {
     rerender(<LongHistory scrollMode="anchor" last={3002} />);
     expect(offsetInViewport(htmlElement(article('m3001')))).toBe(0);
     expect(offsetInViewport(htmlElement(article('m3002')))).toBe(50);
+  });
+
+  it('UIC-CHAT-TRANSCRIPT-1.6 keeps the messages of a selection mounted while the reader scrolls on', () => {
+    render(<LongHistory />);
+    const viewport = getViewport();
+    select((selection) => {
+      selection.setBaseAndExtent(
+        htmlElement(article('m3000')),
+        1,
+        htmlElement(article('m2998')),
+        0,
+      );
+    });
+    // The reader drags on upwards while the view scrolls, then scrolls far away.
+    scrollViewport(viewport, 2959 * 50);
+    select((selection) => selection.extend(htmlElement(article('m2960')), 0));
+    scrollViewport(viewport, 50_000);
+    const selected = Array.from({ length: 41 }, (_, index) => `m${2960 + index}`);
+    expect(selected.filter((id) => article(id) === null)).toEqual([]);
+    expect(document.getSelection()?.toString()).toContain('Message 2975');
+    select((selection) => selection.removeAllRanges());
+    expect(article('m2975')).toBeNull();
+    expect(article('m1002')).toBeInTheDocument();
+  });
+
+  it('UIC-CHAT-TRANSCRIPT-1.6 bounds the messages a selection keeps, from where it began', () => {
+    render(<LongHistory />);
+    const viewport = getViewport();
+    const start = htmlElement(article('m3000'));
+    scrollViewport(viewport, 1999 * 50);
+    act(() => {
+      document.getSelection()?.setBaseAndExtent(start, 1, htmlElement(article('m2000')), 0);
+      document.dispatchEvent(new Event('selectionchange'));
+    });
+    scrollViewport(viewport, 50_000);
+    expect(article('m2501')).toBeInTheDocument();
+    expect(article('m2499')).toBeNull();
+    expect(screen.getAllByRole('article').length).toBeLessThan(550);
+    act(() => {
+      document.getSelection()?.removeAllRanges();
+      document.dispatchEvent(new Event('selectionchange'));
+    });
   });
 });

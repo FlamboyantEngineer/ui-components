@@ -2,7 +2,7 @@
 import { createElement, Fragment, type ReactNode } from 'react';
 import { mapTreeToDepth } from '../../utils/map-tree.js';
 import { type MarkupImagePolicy, maxMarkupDepth } from '../../utils/markup.js';
-import { untrustedImageProps } from '../../utils/safe-url.js';
+import { isExternalUrl, untrustedImageProps } from '../../utils/safe-url.js';
 import { Checkbox } from '../checkbox/checkbox.js';
 import { Link } from '../link/link.js';
 import { ProseTable } from '../prose-table/prose-table.js';
@@ -38,8 +38,6 @@ interface RenderEntry extends MarkdownNodePlace {
   isTight: boolean;
   key?: number;
 }
-
-const externalUrl = /^https?:/i;
 
 const inlineTypes: ReadonlySet<string> = new Set([
   'text',
@@ -187,7 +185,7 @@ function renderImage(node: MarkdownImage, context: RenderContext, isInteractive:
     <Link
       className={hooks.slotClass('image-link')}
       href={node.src}
-      isExternal={externalUrl.test(node.src)}
+      isExternal={isExternalUrl(node.src)}
       title={node.title || undefined}
     >
       {text}
@@ -220,7 +218,7 @@ function renderInline(
       return (
         <Link
           href={resolveHref(node.href, context)}
-          isExternal={externalUrl.test(node.href)}
+          isExternal={isExternalUrl(node.href)}
           title={node.title || undefined}
         >
           {children}

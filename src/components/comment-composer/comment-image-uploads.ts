@@ -3,10 +3,13 @@
 // The uploads outlive the composer that started them, so a draft drawn again, such as a reply box
 // that scrolled away and back, picks its uploads up where they are.
 
+import { warnInDevelopment } from '../../utils/warn-in-development.js';
 import {
+  type CommentImageData,
   type CommentImages,
   type CommentImageUpload,
   holdsPendingImage,
+  isImageSource,
   isPendingImageSource,
   parseCommentImages,
   readPendingImageId,
@@ -19,14 +22,20 @@ type ImageUploadState =
   | { status: 'stored'; result: CommentImageUpload }
   | { status: 'failed' };
 
-interface Upload {
+/** What an upload that may still run needs: the file, where it goes and its cancellation. */
+interface UploadJob {
   file: File;
-  /** The file's own address on the page, which shows it until the host's address loads. */
+  images: CommentImages;
+  controller: AbortController;
+}
+
+interface Upload {
+  /** Null once stored: the answer is all a draft still needs, so the file can go. */
+  job: UploadJob | null;
+  /** The file's own address on the page, which shows it until the host's address takes over. */
   preview: string | null;
   state: ImageUploadState;
-  controller: AbortController;
   listeners: Set<() => void>;
-  images: CommentImages;
 }
 
 const uploads = new Map<string, Upload>();
@@ -54,21 +63,39 @@ function previewOf(file: File): string | null {
   }
 }
 
-function settle(id: string, upload: Upload, state: ImageUploadState) {
-  if (uploads.get(id) !== upload || upload.controller.signal.aborted) return;
-  upload.state = state;
-  notify(upload);
+function revokePreview(upload: Upload) {
+  if (upload.preview) URL.revokeObjectURL(upload.preview);
+  upload.preview = null;
 }
 
-function run(id: string, upload: Upload) {
-  const { signal } = upload.controller;
+function settle(id: string, job: UploadJob, state: ImageUploadState) {
+  const upload = uploads.get(id);
+  if (upload?.job !== job || job.controller.signal.aborted) return;
+  upload.state = state;
+  if (state.status === 'stored') upload.job = null;
+  notify(upload);
+  // Nothing draws the image, so nothing moves on to the host's address later.
+  if (upload.job === null && upload.listeners.size === 0) revokePreview(upload);
+}
+
+/** The host's answer, refused when its source is none a token can hold. */
+function readUploadAnswer(answer: CommentImageUpload): CommentImageUpload {
+  if (isImageSource(answer.source)) return answer;
+  warnInDevelopment(
+    'A comment image upload answered with a source that is blank, holds a space or is longer than 2048 characters, so the image shows as failed.',
+  );
+  throw new Error('The upload answered with no usable image source.');
+}
+
+function run(id: string, job: UploadJob) {
+  const { signal } = job.controller;
   let answer: Promise<CommentImageUpload>;
   try {
-    answer = upload.images.upload(upload.file, {
+    answer = job.images.upload(job.file, {
       signal,
       onProgress: (share) => {
-        if (upload.state.status !== 'uploading') return;
-        settle(id, upload, {
+        if (uploads.get(id)?.state.status !== 'uploading') return;
+        settle(id, job, {
           status: 'uploading',
           progress: Math.min(1, Math.max(0, share)),
         });
@@ -77,9 +104,9 @@ function run(id: string, upload: Upload) {
   } catch (error) {
     answer = Promise.reject(error instanceof Error ? error : new Error(String(error)));
   }
-  answer.then(
-    (result) => settle(id, upload, { status: 'stored', result }),
-    () => settle(id, upload, { status: 'failed' }),
+  answer.then(readUploadAnswer).then(
+    (result) => settle(id, job, { status: 'stored', result }),
+    () => settle(id, job, { status: 'failed' }),
   );
 }
 
@@ -87,23 +114,21 @@ function run(id: string, upload: Upload) {
 export function startImageUpload(images: CommentImages, file: File): string {
   counter += 1;
   const id = `${Date.now().toString(36)}-${counter}`;
-  const upload: Upload = {
-    file,
+  const job: UploadJob = { file, images, controller: new AbortController() };
+  uploads.set(id, {
+    job,
     preview: previewOf(file),
     state: { status: 'uploading', progress: undefined },
-    controller: new AbortController(),
     listeners: new Set(),
-    images,
-  };
-  uploads.set(id, upload);
-  run(id, upload);
+  });
+  run(id, job);
   return id;
 }
 
 /** The upload a pending source names, while this page knows it. */
 export function readImageUpload(id: string) {
   const upload = uploads.get(id);
-  return upload ? { state: upload.state, preview: upload.preview, name: upload.file.name } : null;
+  return upload ? { state: upload.state, preview: upload.preview } : null;
 }
 
 /** Calls `listener` whenever the upload moves on; returns the unsubscribe. */
@@ -111,31 +136,52 @@ export function subscribeImageUpload(id: string, listener: () => void): () => vo
   const upload = uploads.get(id);
   if (!upload) return () => undefined;
   upload.listeners.add(listener);
-  return () => upload.listeners.delete(listener);
+  return () => {
+    upload.listeners.delete(listener);
+    // The last image to show a stored file now shows the host's address.
+    if (upload.job === null && upload.listeners.size === 0) revokePreview(upload);
+  };
 }
 
 /** Tries a failed upload again, with a fresh signal. */
 export function retryImageUpload(id: string): void {
   const upload = uploads.get(id);
-  if (upload?.state.status !== 'failed') return;
-  const next: Upload = {
-    ...upload,
-    state: { status: 'uploading', progress: undefined },
-    controller: new AbortController(),
-  };
-  uploads.set(id, next);
-  notify(next);
-  run(id, next);
+  if (upload?.state.status !== 'failed' || !upload.job) return;
+  upload.job = { ...upload.job, controller: new AbortController() };
+  upload.state = { status: 'uploading', progress: undefined };
+  notify(upload);
+  run(id, upload.job);
 }
 
-/** Stops an upload the reader removed from the draft, and lets its preview go. */
+/** Stops an upload no draft wants any more, and lets its file, preview and answer go. */
 export function cancelImageUpload(id: string): void {
   const upload = uploads.get(id);
   if (!upload) return;
-  upload.controller.abort();
+  upload.job?.controller.abort();
   uploads.delete(id);
-  if (upload.preview) URL.revokeObjectURL(upload.preview);
+  revokePreview(upload);
   notify(upload);
+}
+
+/** The ids of the uploads a draft's pending images name. */
+export function listPendingImageIds(text: string): string[] {
+  if (!holdsPendingImage(text)) return [];
+  return parseCommentImages(text).flatMap((segment) =>
+    segment.kind === 'image' && isPendingImageSource(segment.source)
+      ? [readPendingImageId(segment.source)]
+      : [],
+  );
+}
+
+/**
+ * A pending image as its stored upload has it: the host's source, with the alt text and size the
+ * reader gave it, or the host's alt text when the reader gave none. Null until it is stored.
+ */
+export function readStoredImage({ source, alt, size }: CommentImageData): CommentImageData | null {
+  const upload = isPendingImageSource(source) ? uploads.get(readPendingImageId(source)) : undefined;
+  if (upload?.state.status !== 'stored') return null;
+  const { result } = upload.state;
+  return { source: result.source, alt: alt || result.alt || '', size };
 }
 
 /** A draft with its stored uploads written in, and whether it still waits on an upload. */
@@ -155,17 +201,10 @@ export function settlePendingImages(text: string): SettledDraft {
   const settled = parseCommentImages(text)
     .map((segment) => {
       if (segment.kind !== 'image' || !isPendingImageSource(segment.source)) return segment.text;
-      const upload = uploads.get(readPendingImageId(segment.source));
-      if (upload?.state.status !== 'stored') {
-        isPending = true;
-        return segment.text;
-      }
-      const { result } = upload.state;
-      return serializeCommentImage({
-        source: result.source,
-        alt: segment.alt || result.alt || '',
-        size: segment.size,
-      });
+      const stored = readStoredImage(segment);
+      if (stored) return serializeCommentImage(stored);
+      isPending = true;
+      return segment.text;
     })
     .join('');
   return { text: settled, isPending };

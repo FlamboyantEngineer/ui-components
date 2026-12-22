@@ -4,7 +4,7 @@
 // upload's progress or failure, and its menu of sizes, description and removal
 // (specs/COMMENT-COMPOSER.md, UIC-COMMENT-COMPOSER-3).
 
-import { type RefObject, useRef, useState, useSyncExternalStore } from 'react';
+import { type RefObject, useCallback, useRef, useState, useSyncExternalStore } from 'react';
 import { useText } from '../../../core/provider.js';
 import { commonStrings, contentStrings } from '../../../core/strings/index.js';
 import { Button } from '../../button/button.js';
@@ -42,8 +42,11 @@ function readNodeImage({ pill }: ComposerImageView): CommentImageData {
 /** Where the upload a pending image names is, kept in step as it moves on. */
 function usePendingUpload(source: string) {
   const id = isPendingImageSource(source) ? readPendingImageId(source) : null;
-  const subscribe = (listener: () => void) =>
-    id === null ? () => undefined : subscribeImageUpload(id, listener);
+  // Kept, since an upload lets its file go once nothing listens to it.
+  const subscribe = useCallback(
+    (listener: () => void) => (id === null ? () => undefined : subscribeImageUpload(id, listener)),
+    [id],
+  );
   const read = () => (id === null ? null : readImageUpload(id));
   // The snapshot is compared by identity: read the parts that change as primitives.
   const status = useSyncExternalStore(

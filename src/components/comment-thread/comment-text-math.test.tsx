@@ -89,4 +89,51 @@ describe('CommentText math', () => {
     expect(container.querySelectorAll('.ui-comment-text__math')).toHaveLength(1);
     expect(screen.getByRole('button', { name: /Price \$a\$ tag/ })).toBeInTheDocument();
   });
+
+  it('UIC-COMMENT-THREAD-3.7 keeps typeset math when renderMath is a new function each render', async () => {
+    let calls = 0;
+    const counted = (): MathRenderer => (source, options) => {
+      calls += 1;
+      return renderMath(source, options);
+    };
+    const { container, rerender } = render(
+      <CommentText format="markdown" renderMath={counted()} text="Then $kept$" />,
+    );
+    const first = await screen.findByText('kept');
+    rerender(<CommentText format="markdown" renderMath={counted()} text="Then $kept$" />);
+    expect(screen.getByText('kept')).toBe(first);
+    expect(container.querySelector('.ui-comment-text__math-source')).toBeNull();
+    expect(calls).toBe(1);
+  });
+
+  it('UIC-COMMENT-THREAD-3.7 draws math it typeset before at once when it mounts again', async () => {
+    const { unmount } = render(
+      <CommentText format="markdown" renderMath={renderMath} text="Then $kept$" />,
+    );
+    await screen.findByText('kept');
+    unmount();
+    const { container } = render(
+      <CommentText format="markdown" renderMath={renderMath} text="Then $kept$" />,
+    );
+    expect(screen.getByText('kept').localName).toBe('mi');
+    expect(container.querySelector('.ui-comment-text__math-source')).toBeNull();
+  });
+
+  it('UIC-COMMENT-THREAD-3.7 leaves math longer than 10,000 characters as written', async () => {
+    const asked: number[] = [];
+    const counted: MathRenderer = (source, options) => {
+      asked.push(source.length);
+      return renderMath(source, options);
+    };
+    const long = 'x'.repeat(10_001);
+    const { container } = render(
+      <CommentText format="markdown" renderMath={counted} text={`$${long}$ and $y$`} />,
+    );
+    await screen.findByText('y');
+    const slot = container.querySelector('.ui-comment-text__math');
+    expect(slot).toHaveAttribute('data-status', 'invalid');
+    expect(slot).toHaveAttribute('title', expect.stringMatching(/^Longer than 10,?000 /));
+    expect(slot).toHaveTextContent(`$${long}$`);
+    expect(asked).toEqual([1]);
+  });
 });

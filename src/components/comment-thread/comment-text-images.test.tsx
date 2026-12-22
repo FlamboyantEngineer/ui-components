@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
@@ -105,4 +105,57 @@ describe('CommentText images', () => {
     expect(image).toHaveAttribute('data-size', 'medium');
     expect(screen.getByRole('button', { name: 'View image: Diagram' })).toBeInTheDocument();
   });
+
+  it.each(formats)(
+    'UIC-COMMENT-THREAD-3.6 shows a comment with a long run of spaces before an image at once (%s)',
+    (format) => {
+      const spaces = ' '.repeat(3000);
+      const started = performance.now();
+      const { container } = render(
+        <CommentText format={format} images={images} text={`a${spaces}x \t\n![Left](asset:1)`} />,
+      );
+      expect(performance.now() - started).toBeLessThan(1000);
+      expect(container.querySelector('.ui-comment-text__images')).toBeInTheDocument();
+      expect(container).toHaveTextContent(`a${spaces}x`, { normalizeWhitespace: false });
+    },
+  );
+
+  it.each(formats)(
+    'UIC-COMMENT-THREAD-3.6 shows only the new text once a comment with images changes (%s)',
+    (format) => {
+      const text = (source: string) => (
+        <CommentText format={format} images={images} text={source} />
+      );
+      const { container, rerender } = render(text('Hi @[Ann](1) and @[Bob](2) see ![p](asset:1)'));
+      rerender(text('@[Bob](2) and @[Ann](1) x'));
+      rerender(text('Yo @[Zed](3)'));
+      expect(container).toHaveTextContent(/^Yo Zed$/);
+    },
+  );
+
+  it.each(formats)(
+    'UIC-COMMENT-THREAD-3.6 shows the description of an image that fails to load, out of the viewer (%s)',
+    async (format) => {
+      const user = userEvent.setup();
+      const { container } = render(
+        <CommentText
+          format={format}
+          images={images}
+          text={'![Lost chart](asset:1) ![](asset:2) ![Kept](asset:3)'}
+        />,
+      );
+      const [first, second] = container.querySelectorAll('img');
+      if (!first || !second) throw new Error('The comment drew no pictures.');
+      fireEvent.error(first);
+      fireEvent.error(second);
+      const [lost, unnamed, kept] = container.querySelectorAll('.ui-comment-text__image');
+      expect(lost).toHaveAttribute('data-missing', 'true');
+      expect(lost).toHaveTextContent('Lost chart');
+      expect(unnamed).toHaveTextContent('Image unavailable');
+      expect(kept).not.toHaveAttribute('data-missing');
+      await user.click(screen.getByRole('button', { name: 'View image: Kept' }));
+      const viewer = await screen.findByRole('dialog');
+      expect(within(viewer).queryByRole('button', { name: 'Previous' })).not.toBeInTheDocument();
+    },
+  );
 });

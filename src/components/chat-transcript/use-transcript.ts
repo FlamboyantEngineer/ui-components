@@ -4,7 +4,6 @@ import {
   type ReactNode,
   type RefObject,
   useCallback,
-  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -18,14 +17,15 @@ import { useLatest } from '../../utils/use-latest.js';
 import { useShallowStable } from '../../utils/use-shallow-stable.js';
 import { useTranscriptAnnouncer } from './transcript-announcer.js';
 import {
+  adoptReplacedKey,
   applyArrivals,
   applyHighlight,
   countUnseen,
   focusMessage,
-  noteMessageChange,
   noteOlder,
   rememberReplying,
 } from './transcript-commit.js';
+import { findFocusHolder, restoreLostFocus } from './transcript-focus.js';
 import type { TranscriptOrder } from './transcript-heights.js';
 import {
   collectTranscriptKeys,
@@ -35,6 +35,7 @@ import {
 } from './transcript-items.js';
 import type { TranscriptNavigation } from './transcript-keyboard.js';
 import { collectForced, countUnread, type TranscriptKeys } from './transcript-keys.js';
+import { measureWindow, useObservers } from './transcript-observers.js';
 import {
   cancelPendingReports,
   createTranscriptRuntime,
@@ -48,6 +49,7 @@ import {
   type TranscriptSettings,
   type TranscriptUi,
 } from './transcript-runtime.js';
+import { useSelectedMessages } from './transcript-selection.js';
 import {
   beginPaging,
   cancelPaging,
@@ -86,15 +88,6 @@ export interface TranscriptModel extends TranscriptRows {
 
 const initialUi: TranscriptUi = { isAway: false, unseenCount: 0, isUnreadAbove: false };
 
-/** Measures the mounted children of a virtualized transcript. */
-function measureWindow(runtime: TranscriptRuntime, settings: TranscriptSettings) {
-  const viewport = runtime.viewport.current;
-  const feed = runtime.feed.current;
-  if (settings.virtualized && viewport && feed) {
-    runtime.windowModel.measure(viewport, feed, runtime.mountedItems);
-  }
-}
-
 /** A commit's keys and window, with how the keys changed since the last commit that read them. */
 interface CommitInput extends TranscriptKeys {
   mountedItems: string[];
@@ -118,6 +111,13 @@ function readPassSettings(settings: TranscriptSettings) {
     virtualized,
     isInert,
   };
+}
+
+/** Lets go of an anchored message that left, or once the transcript follows its end instead. */
+function releaseAnchor(runtime: TranscriptRuntime, settings: TranscriptSettings) {
+  const anchor = runtime.keeper.anchorKey();
+  if (anchor !== null && (settings.scrollMode !== 'anchor' || !runtime.positions.has(anchor)))
+    runtime.keeper.anchor(null);
 }
 
 /** Focuses the message a focus request waited on, once a commit mounted it. */
@@ -172,6 +172,7 @@ function useCommit(
     lastPass.current = { mountedItems: commit.mountedItems, settings: passSettings };
     const change = isNewKeys ? commit.change : noChange;
     recordCommit(runtime, commit);
+    const focused = findFocusHolder(runtime);
     if (change.isReset) {
       resetConversation(runtime);
       settings.announcer.reset();
@@ -179,14 +180,18 @@ function useCommit(
     measureWindow(runtime, settings);
     // Every child a transcript had mounted is measured by now, so its window can open.
     settings.setWindowed(settings.virtualized);
+    const previous = runtime.messageKeys;
     refreshMounted(runtime, isNewKeys);
-    const anchor = runtime.keeper.anchorKey();
-    if (anchor !== null && (settings.scrollMode !== 'anchor' || !runtime.positions.has(anchor)))
-      runtime.keeper.anchor(null);
+    const arrivals = adoptReplacedKey(runtime, previous, change.arrivals);
+    releaseAnchor(runtime, settings);
     publishView(runtime, settings);
-    if (!applyArrivals(runtime, settings, change.arrivals)) runtime.keeper.settle();
-    countUnseen(runtime, change.arrivals);
+    if (!applyArrivals(runtime, settings, arrivals)) runtime.keeper.settle();
+    countUnseen(runtime, arrivals);
     noteOlder(runtime, settings, change.older);
+    restoreLostFocus(runtime, settings, {
+      key: focused,
+      previous: change.isReset ? [] : previous,
+    });
     if (!settings.isInert) applyHighlight(runtime, settings);
     flushPendingFocus(runtime, settings);
     syncWithScroll(runtime, settings);
@@ -195,42 +200,6 @@ function useCommit(
   });
   // After every render's pass, so the next one's arrivals know whether a reply ran before them.
   useLayoutEffect(() => rememberReplying(runtime, latest.current));
-}
-
-/** Observers: controls inside messages out of the tab order, and size changes of the content. */
-function useObservers(
-  runtime: TranscriptRuntime,
-  latest: RefObject<TranscriptSettings>,
-  isEmpty: boolean,
-) {
-  useLayoutEffect(() => {
-    const feed = runtime.feed.current;
-    return feed ? runtime.tabbables.observe(feed) : undefined;
-  }, [runtime, isEmpty]);
-  useEffect(() => {
-    const viewport = runtime.viewport.current;
-    const view = viewport?.ownerDocument.defaultView;
-    if (!viewport || !view || typeof view.ResizeObserver !== 'function') return undefined;
-    const observer = new view.ResizeObserver(() => {
-      measureWindow(runtime, latest.current);
-      runtime.keeper.settle();
-      syncWithScroll(runtime, latest.current);
-    });
-    observer.observe(viewport);
-    if (runtime.feed.current) observer.observe(runtime.feed.current);
-    return () => observer.disconnect();
-  }, [runtime, latest, isEmpty]);
-  useEffect(
-    () =>
-      runtime.registry.listen((key, _entry, previous) => {
-        if (!noteMessageChange(runtime, latest.current, { key, previous })) return;
-        // A terminal presentation can grow before ResizeObserver gets a chance to measure it.
-        measureWindow(runtime, latest.current);
-        // The terminal status must commit before an offscreen streaming message can unmount.
-        if (latest.current.virtualized) latest.current.requestRender();
-      }),
-    [runtime, latest],
-  );
 }
 
 /** The keyboard model's view of the transcript. */
@@ -244,8 +213,10 @@ function createNavigation(
     tabbables: runtime.tabbables,
     messageKeys: () => runtime.messageKeys,
     focusMessage: (key, align) => focusMessage(runtime, latest.current, { key, align }),
-    onActiveChange(key) {
+    onActiveChange(key, isLeaving) {
       cancelPaging(runtime);
+      // Focus moving about inside the overlay bubbles here too, and keeps the message.
+      runtime.overlayKey = isLeaving ? (runtime.activeKey ?? runtime.overlayKey) : null;
       runtime.activeKey = key;
       publishView(runtime, latest.current);
       if (key !== null) noteSeen(runtime, latest.current, key);
@@ -314,6 +285,7 @@ export function useTranscript({ items, renderAt, ...options }: TranscriptOptions
   );
   useCommit(runtime, latest, { keys, indexOf, parts, mountedItems, change });
   useObservers(runtime, latest, items.length === 0);
+  useSelectedMessages(runtime, latest);
   return {
     runtime,
     items,

@@ -1,7 +1,9 @@
 'use client';
 
 import { type KeyboardEvent, type RefObject, useCallback, useRef, useState } from 'react';
+import type { CallbackResult } from '../../core/props.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
+import { isThenable } from '../../utils/is-thenable.js';
 import { useFocusRequest } from '../../utils/use-focus-request.js';
 import { useRetainedState, useRetainedStateReset } from '../../utils/use-retained-state.js';
 
@@ -10,12 +12,22 @@ interface ToolCallApprovalOptions {
   callId: string;
   /** The call waits for the reader's decision. */
   isPending: boolean;
-  onApprove?: (() => void) | undefined;
-  onDeny?: ((reason?: string) => void) | undefined;
+  onApprove?: (() => CallbackResult) | undefined;
+  onDeny?: ((reason?: string) => CallbackResult) | undefined;
+  onAlwaysAllow?: (() => CallbackResult) | undefined;
 }
+
+/** What the reader can decide. */
+type Decision = 'approve' | 'deny' | 'always';
 
 /** A pending approval's state: the deny reason form and the keys that drive it. */
 export interface ToolCallApprovalState {
+  /** The decision the host is still storing; the card takes no other until it settles. */
+  deciding: Decision | undefined;
+  /** Approve, unless a decision is being stored. */
+  approve: () => CallbackResult;
+  /** Always allow, unless a decision is being stored. */
+  alwaysAllow: () => CallbackResult;
   /** The deny reason form shows in place of the buttons. */
   isDenying: boolean;
   /** The reason typed so far. */
@@ -52,6 +64,36 @@ function isCommandEnter(event: KeyboardEvent<HTMLElement>): boolean {
   return event.key === 'Enter' && (event.ctrlKey || event.metaKey) && !event.altKey;
 }
 
+/** Leaves a failure of a decision no button waits for to the page, as an unhandled rejection. */
+function leaveToPage(result: CallbackResult) {
+  if (isThenable(result)) void result.then(() => undefined);
+}
+
+/**
+ * Holds one decision per call: from a callback that returns a promise until it settles, `decide`
+ * runs no other.
+ */
+function useOneDecision(callId: string) {
+  const [held, setHeld] = useState<{ callId: string; decision: Decision }>();
+  // A second key press can come before React renders the first decision.
+  const heldRef = useRef(held);
+  const decide = (decision: Decision, run: () => CallbackResult): CallbackResult => {
+    if (heldRef.current?.callId === callId) return undefined;
+    const result = run();
+    if (!isThenable(result)) return result;
+    const holding = { callId, decision };
+    heldRef.current = holding;
+    setHeld(holding);
+    const settle = () => {
+      if (heldRef.current === holding) heldRef.current = undefined;
+      setHeld((current) => (current === holding ? undefined : current));
+    };
+    result.then(settle, settle);
+    return result;
+  };
+  return { deciding: held?.callId === callId ? held.decision : undefined, decide };
+}
+
 /**
  * The approval's state and keys. While the call waits for a decision and focus is in the card,
  * Ctrl+Enter or Cmd+Enter approves (or sends the denial while its form is open) and Escape
@@ -64,12 +106,14 @@ export function useToolCallApproval({
   isPending,
   onApprove,
   onDeny,
+  onAlwaysAllow,
 }: ToolCallApprovalOptions): ToolCallApprovalState {
   const [stored, setStored] = useRetainedState(
     isPending ? `tool-denial:${callId}` : undefined,
     () => startDraft(callId),
   );
   const [focusesReason, setFocusesReason] = useState(false);
+  const { deciding, decide } = useOneDecision(callId);
   useRetainedStateReset([`tool-denial:${callId}`], !isPending);
   const denyRef = useRef<HTMLButtonElement>(null);
   const requestFocus = useFocusRequest();
@@ -90,13 +134,15 @@ export function useToolCallApproval({
   const sendDenial = () => {
     const trimmed = reason.trim();
     closeDenyForm();
-    onDeny?.(trimmed === '' ? undefined : trimmed);
+    leaveToPage(decide('deny', () => onDeny?.(trimmed === '' ? undefined : trimmed)));
   };
+  const approve = () => decide('approve', () => onApprove?.());
   const runKey = (event: KeyboardEvent<HTMLElement>): boolean => {
     if (isCommandEnter(event)) {
+      if (!isDenying && !onApprove) return false;
+      if (event.repeat) return true;
       if (isDenying) sendDenial();
-      else if (onApprove) onApprove();
-      else return false;
+      else leaveToPage(approve());
       return true;
     }
     if (event.key !== 'Escape' || !onDeny) return false;
@@ -111,6 +157,9 @@ export function useToolCallApproval({
     event.stopPropagation();
   };
   return {
+    deciding,
+    approve,
+    alwaysAllow: () => decide('always', () => onAlwaysAllow?.()),
     isDenying,
     reason,
     focusesReason,

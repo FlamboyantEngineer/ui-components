@@ -238,7 +238,9 @@ describe('Chat', () => {
     const { user } = renderChat({
       ...assistantChat,
       messages: [awaiting],
-      onApprove: (id) => approvals.push(id),
+      onApprove: (id) => {
+        approvals.push(id);
+      },
     });
     expect(document.querySelector('.ui-chat-tool-call')).toHaveClass('ui-chat-tool-call');
     await user.click(screen.getByRole('button', { name: 'Approve' }));
@@ -259,9 +261,9 @@ describe('Chat', () => {
     expect(previous).toBeDefined();
     rerenderWith({ ...props, conversationId: 'west' });
     rerenderWith({ ...props, conversationId: 'east' });
-    previous?.();
+    void previous?.();
     expect(onApprove).not.toHaveBeenCalled();
-    renderTool.mock.lastCall?.[1].onApprove?.();
+    void renderTool.mock.lastCall?.[1].onApprove?.();
     expect(onApprove).toHaveBeenCalledWith({ messageId: 'r1', partId: 'book' });
   });
 
@@ -278,9 +280,9 @@ describe('Chat', () => {
     expect(previous).toBeDefined();
     act(() => result.current.resetConversation(result.current.messages));
     rerenderWith({ ...assistantChat, ...result.current.props, toolRenderers });
-    act(() => previous?.());
+    act(() => void previous?.());
     expect(send).not.toHaveBeenCalled();
-    act(() => renderTool.mock.lastCall?.[1].onApprove?.());
+    act(() => void renderTool.mock.lastCall?.[1].onApprove?.());
     expect(send).toHaveBeenCalledTimes(1);
   });
 

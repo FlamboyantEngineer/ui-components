@@ -13,7 +13,7 @@ Verification: `src/components/markdown/parse-markdown.test.ts`
 
 ### UIC-MARKDOWN-1.2 - Headings
 
-ATX headings (`#` to `######` followed by a space, an optional closing `#` sequence) and setext headings (paragraph lines underlined with `===` for level 1 or `---` for level 2) shall become `heading` nodes with their level and inline content. Each heading's `id` is a slug of its plain text (accents folded, lower case, every run of characters other than letters and digits one hyphen, `section` when nothing is left), suffixed `-2`, `-3`, … when an earlier heading of the document has the same slug. Repeated slugs shall resume from their next available suffix while still avoiding collisions with suffix-like source titles.
+ATX headings (`#` to `######` followed by a space, an optional closing `#` sequence) and setext headings (paragraph lines underlined with `===` for level 1 or `---` for level 2) shall become `heading` nodes with their level and inline content. Each heading's `id` is a slug of its plain text (accents folded, lower case, every run of characters other than letters and digits one hyphen, `section` when nothing is left), suffixed `-2`, `-3`, … when an earlier heading of the document has the same slug. Repeated slugs shall resume from their next available suffix while still avoiding collisions with suffix-like source titles. A line of `=` that only continues the paragraph of a list item or block quote (without the container's indentation or marker) is text, not an underline.
 
 Implementation: `src/components/markdown/markdown-blocks.ts`, `src/components/markdown/markdown-headings.ts`, `src/components/markdown/markdown-lines.ts`
 Verification: `src/components/markdown/parse-markdown.test.ts`
@@ -120,7 +120,7 @@ Verification: `src/components/markdown/markdown.test.tsx`, `src/components/markd
 
 ### UIC-MARKDOWN-2.3 - Links
 
-Links shall render through [Link](LINK.md), so they navigate through the provider's link renderer and `navigate` ([UIC-PROVIDER-5](PROVIDER.md#uic-provider-5---links)). A link to an absolute `http` or `https` URL opens in a new tab, with Link's safe `rel` and new-tab text; other links stay in the page. A link's title, inline or from its reference definition, becomes the anchor's `title` (an empty title is left out); the link's text stays its name. Inside a task label or an existing link in a supplied document, a link renders its formatted children without another anchor.
+Links shall render through [Link](LINK.md), so they navigate through the provider's link renderer and `navigate` ([UIC-PROVIDER-5](PROVIDER.md#uic-provider-5---links)). A link to another site (an absolute `http` or `https` URL, or `//host`, read as a browser reads it) opens in a new tab, with Link's safe `rel` and new-tab text; other links stay in the page. A link's title, inline or from its reference definition, becomes the anchor's `title` (an empty title is left out); the link's text stays its name. Inside a task label or an existing link in a supplied document, a link renders its formatted children without another anchor.
 
 Implementation: `src/components/markdown/markdown.tsx`, `src/components/markdown/markdown-render.tsx`
 Verification: `src/components/markdown/markdown.test.tsx`, `src/components/markdown/markdown-link-titles.test.tsx`, `e2e/markdown.spec.ts`

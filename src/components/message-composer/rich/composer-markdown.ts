@@ -1,6 +1,6 @@
 // The rich composer's document as Markdown text with token ranges, and back.
 
-import type { Node } from 'prosemirror-model';
+import type { Node, Slice } from 'prosemirror-model';
 import { requireDefined } from '../../../utils/require-defined.js';
 import {
   type MessageComposerMessage,
@@ -72,20 +72,44 @@ function writeParagraph(writer: Writer, block: Node) {
   }
 }
 
-/**
- * The document as Markdown: a line per paragraph, code blocks between fences longer than any run of
- * backticks in their code, pills as text.
- */
+/** A code block between fences longer than any run of backticks in its code. */
+function writeCodeBlock(writer: Writer, block: Node) {
+  const fence = toFence(block.textContent);
+  writer.line(`${fence}${String(block.attrs.language ?? '')}`);
+  for (const line of block.textContent.split('\n')) writer.line(line);
+  writer.line(fence);
+}
+
+/** The document as Markdown: a line per paragraph, code blocks in their fences, pills as text. */
 export function serializeComposerDocument(doc: Node): MessageComposerMessage {
   const writer = createWriter();
   doc.forEach((block) => {
-    if (!block.type.spec.code) return writeParagraph(writer, block);
-    const fence = toFence(block.textContent);
-    writer.line(`${fence}${String(block.attrs.language ?? '')}`);
-    for (const line of block.textContent.split('\n')) writer.line(line);
-    writer.line(fence);
+    if (block.type.spec.code) writeCodeBlock(writer, block);
+    else writeParagraph(writer, block);
   });
   return writer.finish();
+}
+
+/**
+ * Copied content as the text a paste reads back: a line per paragraph and whole code blocks in
+ * their fences. Text from within one block, or from part of a code block, goes without fences.
+ * `edges` says whether the selection starts and ends at the edges of the blocks it cuts.
+ */
+export function serializeComposerSlice(
+  { content, openStart, openEnd }: Slice,
+  edges: { startsBlock: boolean; endsBlock: boolean },
+): string {
+  if (!content.firstChild?.isTextblock) return content.textBetween(0, content.size, '\n');
+  const writer = createWriter();
+  const last = content.childCount - 1;
+  content.forEach((block, _offset, index) => {
+    const isWhole =
+      (index > 0 || openStart === 0 || (last > 0 && edges.startsBlock)) &&
+      (index < last || openEnd === 0 || (last > 0 && edges.endsBlock));
+    if (block.type.spec.code && isWhole) writeCodeBlock(writer, block);
+    else writeParagraph(writer, block);
+  });
+  return writer.finish().text;
 }
 
 /** The paragraph for one line, with a pill for each of its tokens, given in order. */

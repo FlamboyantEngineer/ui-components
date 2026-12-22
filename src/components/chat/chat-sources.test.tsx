@@ -161,4 +161,15 @@ describe('ChatSources', () => {
     expect(trigger).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByRole('list', { name: 'Sources (3)' })).toBeInTheDocument();
   });
+
+  it('UIC-CHAT-36.2 opens a link to //another-site in a new tab and names its site', () => {
+    const { container } = render(
+      <ChatSources
+        isExpanded
+        sources={[{ id: 's', title: 'Guide', url: '//www.site.example/a' }]}
+      />,
+    );
+    expect(screen.getByRole('link', { name: /Guide/ })).toHaveAttribute('target', '_blank');
+    expect(container.querySelector('.ui-chat-sources__site')).toHaveTextContent('site.example');
+  });
 });
