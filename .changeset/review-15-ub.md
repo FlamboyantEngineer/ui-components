@@ -21,3 +21,5 @@ A `Tree` with `refreshOnExpand` no longer loads branches again because a filter 
 Undo in a `Table` with `editHistory` reverts the last edit even before the host has put it into `rows`, instead of an older one.
 
 The resize slider of a flexible `Table` column says the width the column is drawn at, so a screen reader reads it and a step starts from it.
+
+`revealKey` and `focusKey` of a long `Table` or `Tree` without a bounded height scroll what is around it, or the page, to the row. A row that is there but could not be drawn, as in a hidden panel, resolves the new reason `not-drawn` instead of `missing`.

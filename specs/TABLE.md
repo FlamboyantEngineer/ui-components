@@ -752,7 +752,7 @@ Verification: `src/components/table/table-reveal.test.tsx`
 
 ### UIC-TABLE-19.3 - Virtualized rows
 
-A virtualized table shall reveal a row it has not drawn: it scrolls its scroll area (`ui-table__scroll`) to the row's place in React Aria's layout, waits up to eight frames of the table's own window for the row to be drawn, each wait cut short after 100 ms because a hidden page draws no frames, then reveals it as above. Rows replaced while it waits are read again, so a row that is gone resolves with its new reason. A table that unmounts cancels its pending frame and timeout and resolves `unmounted`.
+A virtualized table shall reveal a row it has not drawn: it scrolls its scroll area (`ui-table__scroll`) to the row's place in React Aria's layout, waits up to eight frames of the table's own window for the row to be drawn, each wait cut short after 100 ms because a hidden page draws no frames, then reveals it as above. A table without a bounded height, which grows to its rows, scrolls the nearest scroller around it, or the page, to that place instead. A row the table shows but could not draw in those frames, as in a hidden panel, resolves `not-drawn`, never `missing`. Rows replaced while it waits are read again, so a row that is gone resolves with its new reason. A table that unmounts cancels its pending frame and timeout and resolves `unmounted`.
 
 Implementation: `src/utils/use-collection-handle.ts`, `src/components/table/table-virtualizer.tsx`
 Verification: `src/components/table/table-reveal.test.tsx`, `e2e/table-reveal.spec.ts`

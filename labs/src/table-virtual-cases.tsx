@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Button } from '../../src/components/button/button.js';
-import type { TableColumn } from '../../src/components/table/index.js';
+import type { TableColumn, TableHandle } from '../../src/components/table/index.js';
 import { Table } from '../../src/components/table/table.js';
 
 interface Reading {
@@ -139,6 +139,7 @@ export function VirtualMeasuredRows() {
  */
 export function AutomaticVirtualizing() {
   const [isPinned, setPinned] = useState(false);
+  const handle = useRef<TableHandle>(null);
   const columns = readingColumns.map((column) =>
     column.id === 'name' && isPinned ? { ...column, pin: 'start' as const } : column,
   );
@@ -147,7 +148,19 @@ export function AutomaticVirtualizing() {
       <Button size="sm" variant="secondary" onPress={() => setPinned((current) => !current)}>
         {isPinned ? 'Unpin the Name column' : 'Pin the Name column'}
       </Button>
-      <Table aria-label="Readings, 300 rows" rows={readings.slice(0, 300)} columns={columns} />
+      <Button
+        size="sm"
+        variant="secondary"
+        onPress={() => void handle.current?.focusKey('reading-250')}
+      >
+        Focus reading 250
+      </Button>
+      <Table
+        aria-label="Readings, 300 rows"
+        rows={readings.slice(0, 300)}
+        columns={columns}
+        handleRef={handle}
+      />
     </div>
   );
 }

@@ -293,14 +293,14 @@ Verification: `src/components/tree/tree-reveal.test.tsx`, `e2e/tree-reveal.spec.
 
 ### UIC-TREE-9.2 - Rows the tree does not show
 
-A row the tree does not show shall resolve `{ found: false, reason }`: `missing` when no loaded item has the id (children not loaded yet included), `filtered` when the filter hides it, and `collapsed` when a collapsed ancestor holds it; the ancestors a filter reveals count as expanded. Revealing and focusing never expand rows or load children. The caller can request children separately ([UIC-TREE-2.5](#uic-tree-25---refreshing-branches)) and reveal again. Lookup walks loaded descendants iteratively and stops when it finds the requested row, including under a collapsed ancestor.
+A row the tree does not show shall resolve `{ found: false, reason }`: `missing` when no loaded item has the id (children not loaded yet included), `filtered` when the filter hides it, and `collapsed` when a collapsed ancestor holds it; the ancestors a filter reveals count as expanded. A row the tree shows but could not draw in time ([UIC-TREE-9.3](#uic-tree-93---virtualized-rows)), as in a hidden panel, resolves `not-drawn`, never `missing`. Revealing and focusing never expand rows or load children. The caller can request children separately ([UIC-TREE-2.5](#uic-tree-25---refreshing-branches)) and reveal again. Lookup walks loaded descendants iteratively and stops when it finds the requested row, including under a collapsed ancestor.
 
 Implementation: `src/components/tree/tree-reveal.ts`
 Verification: `src/components/tree/tree-reveal.test.tsx`
 
 ### UIC-TREE-9.3 - Virtualized rows
 
-A virtualized tree shall reveal a row it has not drawn by scrolling itself to the row's place in React Aria's list layout and waiting up to eight frames for the row, as a table does ([UIC-TABLE-19.3](TABLE.md#uic-table-193---virtualized-rows)); a tree that unmounts meanwhile resolves `unmounted`.
+A virtualized tree shall reveal a row it has not drawn by scrolling itself to the row's place in React Aria's list layout and waiting up to eight frames for the row, as a table does ([UIC-TABLE-19.3](TABLE.md#uic-table-193---virtualized-rows)), with what is around the tree scrolled instead when the tree grows to its rows; a tree that unmounts meanwhile resolves `unmounted`.
 
 Implementation: `src/utils/use-collection-handle.ts`, `src/components/tree/tree-reveal.ts`
 Verification: `src/components/tree/tree-reveal.test.tsx`, `e2e/tree-reveal.spec.ts`

@@ -64,3 +64,25 @@ export function scrollToStartWithin(target: Element, boundary: HTMLElement): voi
     if (isBoundary) return;
   }
 }
+
+/**
+ * Scrolls what moves `content` itself, the nearest scroller around it or the page, so that a place
+ * in it is in the middle of that scroller's view. For content that does not scroll, such as a
+ * virtualized collection that grows to its rows; `y` counts from the content's top.
+ */
+export function centerPlaceAround(content: HTMLElement, place: { y: number; height: number }) {
+  const { ownerDocument } = content;
+  const page = ownerDocument.scrollingElement;
+  let scroller = composedParent(content);
+  while (scroller && (scroller === page || !scrollsVertically(scroller)))
+    scroller = composedParent(scroller);
+  const around = scroller ?? page;
+  if (!around) return;
+  const start = scroller
+    ? measureInScroller(content, scroller).top
+    : content.getBoundingClientRect().top + around.scrollTop;
+  around.scrollTop = Math.max(0, start + place.y - (around.clientHeight - place.height) / 2);
+  // A virtualizer draws from the scroll event, which a browser sends only after this task.
+  const view = ownerDocument.defaultView;
+  if (view) (scroller ?? ownerDocument).dispatchEvent(new view.Event('scroll'));
+}

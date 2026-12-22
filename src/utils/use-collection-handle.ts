@@ -8,6 +8,7 @@ import type {
 } from '../core/events.js';
 import type { Key } from '../core/props.js';
 import { getOwnerWindow } from './owner-window.js';
+import { centerPlaceAround } from './scroll-geometry.js';
 import { toCollectionKey } from './to-collection-key.js';
 import { useLatest } from './use-latest.js';
 import { useLifetimeSignal } from './use-lifetime-signal.js';
@@ -71,6 +72,8 @@ function scrollToPlace(virtual: NonNullable<CollectionHandleSource<object>['virt
   const scroller = virtual.getScroller();
   const rect = virtual.getLayout()?.getLayoutInfo(toCollectionKey(key))?.rect;
   if (!scroller || !rect) return;
+  // Without a bounded height the collection grows to its rows, and what is around it scrolls.
+  if (scroller.scrollHeight <= scroller.clientHeight) centerPlaceAround(scroller, rect);
   scroller.scrollTop = Math.max(0, rect.y - (scroller.clientHeight - rect.height) / 2);
   // The virtualizer draws from its scroll event, which a browser sends only after this task.
   const view = getOwnerWindow(scroller);
@@ -107,7 +110,7 @@ export function useCollectionHandle<O extends object>(
         if (signal.aborted) return { found: false, reason: 'unmounted' };
         row = findRow(latest.current.getRoot(), key);
       }
-      if (!row) return { found: false, reason: latest.current.locate(key) ?? 'missing' };
+      if (!row) return { found: false, reason: latest.current.locate(key) ?? 'not-drawn' };
       const target = latest.current.findTarget?.(row, options) ?? row;
       target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
       if (shouldFocus) target.focus({ preventScroll: true });

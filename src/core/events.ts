@@ -136,9 +136,11 @@ export interface ExpansionProps {
 /**
  * Why a collection could not reveal a key: no item has it (`missing`, including children not
  * loaded yet), the filter hides it, an ancestor or group holding it is collapsed, it is on another
- * page, or the collection unmounted while the row was being drawn.
+ * page, the collection shows it but did not draw it in time (`not-drawn`, as in a hidden panel), or
+ * the collection unmounted while the row was being drawn.
  */
-export type CollectionRevealMiss = 'missing' | 'filtered' | 'collapsed' | 'paged' | 'unmounted';
+export type CollectionRevealMiss =
+  'missing' | 'filtered' | 'collapsed' | 'paged' | 'not-drawn' | 'unmounted';
 
 /** Whether a collection revealed a key, or why not. */
 export type CollectionRevealResult =
