@@ -13,3 +13,5 @@ Backspace and Delete in a text field or on a control inside a removable tag act 
 A delimiter typed inside a `TagsInput`'s text leaves the caret in front of the text that stays, not behind it.
 
 `TagGroup` takes `dependencies`, values that redraw the tags of `items` when they change. The date tags of a `MultiDateField`, a blank tag of a `TagsInput` and the counts of `RelationColumns` follow a change of language or locale at once.
+
+An exact decimal with a long run of zeros in its fraction is read in one pass instead of taking seconds.
