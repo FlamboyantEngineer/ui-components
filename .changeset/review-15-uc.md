@@ -39,3 +39,5 @@ A long `SelectField`, `Combobox` or `CommandPalette` list whose rows differ in h
 `CodeEditor` and `CodeBlock` keep a line of JSON over 5,000 characters plain, as every other language's, so typing in minified JSON no longer stalls.
 
 `CodeEditor` pairs brackets and quotes typed with Option or AltGr, and its presets no longer color a keyword or digit inside a name with accented or other non-ASCII letters.
+
+A `Form` that stays on the page no longer keeps the fields closed inside it in memory, and `form.reset()` no longer slows down with each one.

@@ -60,6 +60,13 @@ Verification: `src/components/form/form-problems.test.tsx`, `src/components/form
 Implementation: `src/components/form/form.tsx`, `src/utils/form-boundary.tsx`, `src/components/field/field-scope.ts`, `src/components/dialog/dialog-presentations.tsx`, `src/components/drawer/drawer.tsx`, `src/components/popover/popover.tsx`, `src/components/menu/menu-popover.tsx`
 Verification: `src/components/form/form.test.tsx`, `e2e/form.spec.ts`
 
+### UIC-FORM-1.9 - Fields that come and go
+
+A form that stays on the page while fields inside it open and close shall keep nothing of the closed ones: `Form` owns its element's `reset` method, which React Aria's controls wrap while they are mounted, so a control that leaves takes its wrapper with it whatever order they leave in. `form.reset()` still runs one native reset, inside the wrappers of the controls there. A form with a control named `reset`, which hides the method, keeps the browser's behavior.
+
+Implementation: `src/utils/own-form-reset.ts`, `src/components/form/form.tsx`
+Verification: `src/utils/own-form-reset.test.ts`, `src/components/form/form.test.tsx`
+
 ## UIC-FORM-2 - Validity
 
 ### UIC-FORM-2.1 - Drafts block
