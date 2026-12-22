@@ -315,6 +315,28 @@ const rowsOf = (all: readonly string[], sent?: string) => (
   </ChatTranscript>
 );
 
+describe('ChatTranscript stopped glide', () => {
+  it.each([['the wheel that stops the glide'], ['a wheel after the press that stops it']])(
+    'UIC-CHAT-TRANSCRIPT-1.2 UIC-CHAT-TRANSCRIPT-1.5 follows the reply again after scrolling down at the end: %s',
+    (how) => {
+      const { rerender } = render(<Chat />);
+      const viewport = getViewport();
+      rerender(<Chat extra={1} />);
+      clock.advance(208);
+      // eslint-disable-next-line testing-library/prefer-user-event -- the press must land mid-glide, and user-event waits between its events
+      if (how.includes('press')) fireEvent.pointerDown(viewport);
+      else expect(clock.isWaiting()).toBe(true);
+      fireEvent.wheel(viewport, { deltaY: 100 });
+      expect(distanceToBottom(viewport)).toBe(0);
+      clock.finish();
+      rerender(<Chat extra={2} streaming />);
+      layout.heights.set('m8', 300);
+      resizeContent();
+      expect(distanceToBottom(viewport)).toBe(0);
+    },
+  );
+});
+
 describe('ChatTranscript sent message ids', () => {
   it('UIC-CHAT-TRANSCRIPT-1.5 keeps a sent message at the top when its temporary id is replaced', () => {
     const { rerender } = render(rows('f'));

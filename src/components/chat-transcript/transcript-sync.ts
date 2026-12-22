@@ -1,4 +1,5 @@
 import { getDeepActiveElement } from '../../utils/composed-focus.js';
+import { isNode } from '../../utils/is-element.js';
 import { isShallowEqual } from '../../utils/is-shallow-equal.js';
 import { findLastVisible, isAtBottom, readOffset, readOffsetBox } from './transcript-geometry.js';
 import {
@@ -138,6 +139,20 @@ export function syncWithScroll(runtime: TranscriptRuntime, settings: TranscriptS
     runtime.timers.delete('read');
     runtime.readKey = runtime.reportedKey;
   }
+}
+
+/**
+ * Follows the end again when the reader wheels down while the view is already there but let go of,
+ * as after they stopped a glide: nothing scrolls, so no scroll event says so.
+ */
+export function followFromEnd(
+  runtime: TranscriptRuntime,
+  event: { deltaY: number; target: EventTarget },
+) {
+  const viewport = runtime.viewport.current;
+  if (!viewport || event.deltaY <= 0 || runtime.keeper.hold() !== 'free') return;
+  if (isNode(event.target) && viewport.contains(event.target) && isAtBottom(viewport))
+    runtime.keeper.holdBottom();
 }
 
 export function cancelPaging(runtime: TranscriptRuntime) {
