@@ -15,6 +15,7 @@ import { domSelectionEvents } from './dom-selection-sync.js';
 import { decoratePlaceholder } from './editor-state.js';
 import { findEngineKit } from './engine-schema.js';
 import { LinkMarkView } from './link-mark-view.js';
+import { splitPastedTables } from './paste-tables.js';
 import {
   getGutter,
   type GutterControls,
@@ -199,10 +200,41 @@ function useDecorations(
   );
 }
 
+/** The document's element, carrying the field's control props as a multiline text box. */
+function DocumentContent({
+  control,
+  placeholder,
+  attributes,
+}: Pick<EditorSurfaceProps, 'control' | 'placeholder'> & { attributes: ContentAttributes }) {
+  const { ref: contentRef, ...content } = control;
+  return (
+    <ProseMirrorDoc
+      {...attributes}
+      {...hooks.slot('content', {
+        readonly: content.readOnly,
+        disabled: content.disabled,
+      })}
+      ref={contentRef}
+      id={content.id}
+      role="textbox"
+      aria-multiline="true"
+      aria-label={content['aria-label']}
+      aria-labelledby={content['aria-labelledby']}
+      aria-describedby={content['aria-describedby']}
+      aria-errormessage={content['aria-errormessage']}
+      aria-invalid={content['aria-invalid']}
+      aria-required={content['aria-required']}
+      aria-readonly={content.readOnly || undefined}
+      aria-disabled={content.disabled || undefined}
+      aria-placeholder={placeholder}
+      tabIndex={content.disabled ? undefined : 0}
+    />
+  );
+}
+
 /** The editable document inside the field: its toolbar, the content and the floating chrome. */
 export function EditorSurface(props: EditorSurfaceProps) {
   const { control, placeholder } = props;
-  const { ref: contentRef, ...content } = control;
   const { state, setState, commitTransaction } = props.editor;
   const surfaceRef = useRef<HTMLDivElement>(null);
   const [contentAttributes, setContentAttributes] = useState<ContentAttributes>({});
@@ -215,8 +247,8 @@ export function EditorSurface(props: EditorSurfaceProps) {
     grip: gutterHolders.some((holder) => holder.grip),
     menu: gutterHolders.some((holder) => holder.menu),
   });
-  const isDisabled = Boolean(content.disabled);
-  const isEditable = !content.readOnly && !isDisabled;
+  const isDisabled = Boolean(control.disabled);
+  const isEditable = !control.readOnly && !isDisabled;
   const context = useMemo<RichTextEditorContextValue>(
     () => ({ isEditable, isDisabled, surfaceRef, setContentAttributes, reserveGutter }),
     [isEditable, isDisabled, reserveGutter],
@@ -226,7 +258,14 @@ export function EditorSurface(props: EditorSurfaceProps) {
   const placed = useMemo(() => placeMarkers(state.doc, markers), [state.doc, markers]);
   const decorations = useDecorations(placeholder, markers);
   const surfaceId = useId();
-  const viewProps = useMemo(() => ({ editable, handleDOMEvents: domSelectionEvents }), [editable]);
+  const viewProps = useMemo(
+    () => ({
+      editable,
+      handleDOMEvents: domSelectionEvents,
+      transformPastedHTML: splitPastedTables,
+    }),
+    [editable],
+  );
   const views = getViewComponents(state.schema);
   return (
     <RichTextEngineHost
@@ -250,27 +289,7 @@ export function EditorSurface(props: EditorSurfaceProps) {
               id={surfaceId}
               style={{ position: 'relative' }}
             >
-              <ProseMirrorDoc
-                {...contentAttributes}
-                {...hooks.slot('content', {
-                  readonly: content.readOnly,
-                  disabled: content.disabled,
-                })}
-                ref={contentRef}
-                id={content.id}
-                role="textbox"
-                aria-multiline="true"
-                aria-label={content['aria-label']}
-                aria-labelledby={content['aria-labelledby']}
-                aria-describedby={content['aria-describedby']}
-                aria-errormessage={content['aria-errormessage']}
-                aria-invalid={content['aria-invalid']}
-                aria-required={content['aria-required']}
-                aria-readonly={content.readOnly || undefined}
-                aria-disabled={content.disabled || undefined}
-                aria-placeholder={placeholder}
-                tabIndex={content.disabled ? undefined : 0}
-              />
+              <DocumentContent {...{ control, placeholder }} attributes={contentAttributes} />
               {props.children}
             </div>
             <SurfaceScrollbars surfaceRef={surfaceRef} surfaceId={surfaceId} markers={placed} />

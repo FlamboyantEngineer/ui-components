@@ -68,6 +68,13 @@ A replacement `taskItem` uses its own renderer, without the default task wrapper
 Implementation: `src/components/rich-text-editor/editor-surface.tsx`, `src/components/rich-text-editor/task-item-view.tsx`, `src/core/strings/rich-text.ts`
 Verification: `src/components/rich-text-editor/rich-text-editor.test.tsx`, `e2e/rich-text-editor.spec.ts`
 
+### UIC-RICH-TEXT-EDITOR-2.4 - Pasted tables
+
+While no node of the schema parses a table's elements, as in the default schema, pasted or dropped HTML shall bring each table row in as a paragraph of its own, with a tab between its cells (as the plain text of a copied table has them) and the marks of each cell's text; the blocks and line breaks inside a cell run on with a space between, and a caption is a paragraph before the rows. A schema with a node that parses `table`, `tr`, `td` or `th` keeps its own rules.
+
+Implementation: `src/components/rich-text-editor/paste-tables.ts`, `src/components/rich-text-editor/editor-surface.tsx`
+Verification: `src/components/rich-text-editor/rich-text-editor.test.tsx`, `e2e/rich-text-editor.spec.ts`
+
 ## UIC-RICH-TEXT-EDITOR-3 - Editing
 
 ### UIC-RICH-TEXT-EDITOR-3.1 - Keyboard shortcuts

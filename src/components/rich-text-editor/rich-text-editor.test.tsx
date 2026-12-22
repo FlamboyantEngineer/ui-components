@@ -42,6 +42,15 @@ const recordingObserver = (into: Element[]) =>
     disconnect() {}
   };
 
+/** Pastes `data`, by type, into the document. */
+function pasteInto(content: HTMLElement, data: Record<string, string>) {
+  // user-event's paste carries plain text only.
+  // eslint-disable-next-line testing-library/prefer-user-event -- see above
+  fireEvent.paste(content, {
+    clipboardData: { getData: (type: string) => data[type] ?? '', files: [], items: [] },
+  });
+}
+
 const note: RichTextDocument = {
   type: 'doc',
   content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Pick pears' }] }],
@@ -829,6 +838,50 @@ describe('RichTextEditor', () => {
     expect(field()).not.toHaveAttribute('data-validation', 'invalid');
     await user.click(screen.getByRole('button', { name: 'Submit' }));
     expect(onSubmit).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    [
+      'an online sheet',
+      '<table><tbody><tr><td>Pear</td><td>10</td><td><b>20</b></td></tr><tr><td>Plum</td><td>3</td><td>4</td></tr></tbody></table>',
+      ['Pear\t10\t20', 'Plum\t3\t4'],
+    ],
+    [
+      'a desktop sheet, with text before it',
+      '<html><body>\n<p>Stock</p>\n<table>\n <tr>\n  <td>Pear</td>\n  <td><p>10</p><p>kg</p></td>\n </tr>\n</table>\n</body></html>',
+      ['Stock', 'Pear\t10 kg'],
+    ],
+    ['rows without their table', '<tr><td>Pear</td><td>10</td></tr>', ['Pear\t10']],
+  ])('UIC-RICH-TEXT-EDITOR-2.4 pastes the rows of %s as lines', (_name, html, lines) => {
+    const { value } = renderEditor({ children: <ViewProbe /> });
+    selectRange(1);
+    pasteInto(getContent(), { 'text/html': html, 'text/plain': 'unused' });
+    const read = (value()?.content ?? []).map((block) =>
+      (block.content ?? []).map((part) => part.text).join(''),
+    );
+    expect(read).toEqual(lines);
+  });
+
+  it('UIC-RICH-TEXT-EDITOR-2.4 leaves a table to a schema that reads tables', () => {
+    const schema = createRichTextSchema({
+      nodes: {
+        table: {
+          group: 'block',
+          content: 'row+',
+          defining: true,
+          parseDOM: [{ tag: 'table' }],
+          toDOM: () => ['table', ['tbody', 0]],
+        },
+        row: { content: 'paragraph+', parseDOM: [{ tag: 'tr' }], toDOM: () => ['tr', 0] },
+      },
+    });
+    const { value } = renderEditor({ schema, children: <ViewProbe /> });
+    selectRange(1);
+    pasteInto(getContent(), {
+      'text/html':
+        '<p>Stock</p><table><tr><td><p>Pear</p></td><td><p>10</p></td></tr></table><p>End</p>',
+    });
+    expect(value()?.content?.map(({ type }) => type)).toEqual(['paragraph', 'table', 'paragraph']);
   });
 
   it('UIC-RICH-TEXT-EDITOR-4.2 replaces the document when the value changes from outside, as one undo step', async () => {
