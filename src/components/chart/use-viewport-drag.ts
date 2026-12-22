@@ -2,6 +2,7 @@
 
 import { type PointerEvent, useRef, useState } from 'react';
 import { clamp } from '../../utils/clamp.js';
+import { measureScale } from '../../utils/element-scale.js';
 import type { LinearScale, ScaleInterval } from '../../utils/linear-scale.js';
 import { usePointerDrag } from '../../utils/use-pointer-drag.js';
 import type { NumericViewport } from './chart-viewport.js';
@@ -117,7 +118,9 @@ export function useViewportDrag(
         setSelection([Math.min(start, end), Math.max(start, end)]);
       } else
         view.pan(
-          (state.start - event.clientX) / Math.max(1, axis.range[1] - axis.range[0]),
+          (state.start - event.clientX) /
+            measureScale(event.currentTarget).x /
+            Math.max(1, axis.range[1] - axis.range[0]),
           state.axis,
         );
     },
