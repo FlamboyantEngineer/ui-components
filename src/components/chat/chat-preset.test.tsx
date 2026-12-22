@@ -232,4 +232,18 @@ describe('Chat presets', () => {
     expect(article('failed')).toHaveTextContent('No answer.');
     expect(article('running')).toBeInTheDocument();
   });
+
+  it('UIC-CHAT-1.11 tells a host command with the id settings from the built-in one', async () => {
+    const { user } = renderChat({
+      ...chat,
+      preset: 'assistant',
+      onOpenSettings: vi.fn(),
+      commands: [{ id: 'settings', label: 'preferences', description: 'Your preferences' }],
+    });
+    await user.click(screen.getByRole('textbox', { name: 'Message' }));
+    await user.keyboard('/');
+    const own = await screen.findByRole('option', { name: /preferences/ });
+    const builtIn = screen.getByRole('option', { name: /\/?settings/ });
+    expect(own.id).not.toBe(builtIn.id);
+  });
 });
