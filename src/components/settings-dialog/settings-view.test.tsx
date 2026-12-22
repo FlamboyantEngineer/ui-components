@@ -185,4 +185,21 @@ describe('SettingsView', () => {
     await act(() => new Promise((resolve) => requestAnimationFrame(resolve)));
     expect(treeRow('About')).toHaveFocus();
   });
+
+  it('UIC-SETTINGS-DIALOG-1.2 opens the branches above a section the host selects', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<View currentKey="network" />);
+    await user.click(treeRow('Network'));
+    await user.keyboard('{ArrowDown}{ArrowLeft}');
+    expect(treeRow('Display')).toHaveAttribute('aria-expanded', 'false');
+    rerender(<View currentKey="motion" />);
+    expect(treeRow('Display')).toHaveAttribute('aria-expanded', 'true');
+    expect(treeRow('Motion')).toHaveAttribute('aria-current');
+  });
+
+  it('UIC-SETTINGS-DIALOG-1.2 starts the branches of sections that load later expanded', () => {
+    const { rerender } = render(<View sections={[]} />);
+    rerender(<View sections={testSections} />);
+    expect(treeRow('Display')).toHaveAttribute('aria-expanded', 'true');
+  });
 });

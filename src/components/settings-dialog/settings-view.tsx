@@ -27,6 +27,7 @@ import {
   pruneSections,
 } from './settings-tree.js';
 import type { SettingsSection } from './settings-types.js';
+import { useSettingsBranches } from './use-settings-branches.js';
 
 export type { SettingsResultGroup } from './settings-search.js';
 export type {
@@ -91,9 +92,6 @@ function useSettingsNavigation<V extends object>({
       if (key !== undefined) onCurrentKeyChange?.(key);
     },
   );
-  const [expanded, setExpanded] = useState<ReadonlySet<Key>>(
-    () => new Set(collectBranchKeys(sections)),
-  );
   const [pane, setPane] = useState<SettingsViewPane>('nav');
   const treeRef = useRef<TreeHandle>(null);
   const navRef = useRef<HTMLElement>(null);
@@ -101,12 +99,12 @@ function useSettingsNavigation<V extends object>({
   const path = current === undefined ? [] : findSectionPath(sections, current);
   const target = path.at(-1);
   const page = (target && findPageSection(target)) ?? findFirstPageSection(sections);
+  const { expanded, setExpanded, reveal } = useSettingsBranches(sections, page?.id);
   const open = (key: Key) => {
     const opened = findSectionPath(sections, key).at(-1);
     const next = opened && findPageSection(opened);
     if (!next) return;
-    const above = findSectionPath(sections, next.id).slice(0, -1);
-    setExpanded(new Set([...expanded, ...above.map((section) => section.id)]));
+    reveal(next.id);
     setCurrent(next.id);
     setPane('page');
     focusShownPage(navRef.current, titleRef);
@@ -296,7 +294,10 @@ export function SettingsView<V extends object>({
           sections={shown}
           currentKey={isSearching ? undefined : page?.id}
           expandedKeys={isSearching ? new Set(collectBranchKeys(shown)) : nav.expanded}
-          onExpandedChange={nav.setExpanded}
+          onExpandedChange={(keys) => {
+            // A search opens every branch it leaves, whatever the reader had closed.
+            if (!isSearching) nav.setExpanded(keys);
+          }}
           onAction={(key) => {
             if (isSearching) setQuery('');
             nav.open(key);
