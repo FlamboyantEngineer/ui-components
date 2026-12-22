@@ -15,7 +15,7 @@ import {
 import type { ChatMessageData, ChatOutgoingMessage } from './chat-parts.js';
 import { type ChatReactionChange, setChatReaction } from './chat-reactions.js';
 import { isAwaitingReader, toDismissal } from './chat-reply.js';
-import { findChangedApproval, rememberRequests } from './chat-requests.js';
+import { findChangedApproval, forgetRemovedRequests, rememberRequests } from './chat-requests.js';
 import { createResponses } from './chat-responses.js';
 import { abandonRun, checkAwaitedTargets, endRun, flushRun, respond } from './chat-run.js';
 import { cancelUnfinishedCalls, endChatReply } from './chat-stream-parts.js';
@@ -237,6 +237,7 @@ function updateConversation(engine: ChatEngineContext, update: ChatMessagesUpdat
     return;
   }
   rememberRequests(engine.requests, next);
+  forgetRemovedRequests(engine.requests, next, engine.run?.replyId);
   patchState(engine, { messages: next });
   checkAwaitedTargets(engine);
 }

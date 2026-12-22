@@ -42,6 +42,16 @@ export function rememberRequests(requests: ChatRequests, messages: readonly Chat
   }
 }
 
+/** Drops the requests, and so the arguments, of replies that left; a running one may come back. */
+export function forgetRemovedRequests(
+  requests: ChatRequests,
+  messages: readonly ChatMessageData[],
+  runningId: string | undefined,
+) {
+  const kept = new Set(messages.map((message) => message.id));
+  for (const id of requests.keys()) if (id !== runningId && !kept.has(id)) requests.delete(id);
+}
+
 /** A host edit must never publish a different operation under a pending or decided approval. */
 export function findChangedApproval(requests: ChatRequests, messages: readonly ChatMessageData[]) {
   for (const message of messages) {
