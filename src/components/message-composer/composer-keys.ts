@@ -12,7 +12,15 @@ import type { RecallDirection } from './use-composer-state.js';
 /** What the composer reads from a native key event. */
 type ComposerKey = Pick<
   KeyboardEvent,
-  'key' | 'code' | 'keyCode' | 'altKey' | 'shiftKey' | 'ctrlKey' | 'metaKey' | 'isComposing'
+  | 'key'
+  | 'code'
+  | 'keyCode'
+  | 'altKey'
+  | 'shiftKey'
+  | 'ctrlKey'
+  | 'metaKey'
+  | 'isComposing'
+  | 'repeat'
 >;
 
 /** The chords the composer answers to in its current state. */
@@ -139,17 +147,18 @@ export function useComposerKeys(
  * Runs the composer's own key: a chord that sends or sends now (the sending chords come first),
  * Escape to cancel an edit, and the arrows that recall earlier messages; returns whether it used
  * the key. A key that belongs to an input method composition (`isComposing` or key code 229) is
- * left to the input method: it never sends, cancels or recalls.
+ * left to the input method: it never sends, cancels or recalls. A sending chord that repeats while
+ * held is used without sending, so the Enter that picked a completion does not also send.
  */
 export function runComposerKey(event: ComposerKey, actions: ComposerKeyActions): boolean {
   // A key that belongs to an input method composition is the input method's, whatever it is.
   if (isComposingKey(event)) return false;
   if (matchesAny(event, actions.keys.submit)) {
-    actions.submit();
+    if (!event.repeat) actions.submit();
     return true;
   }
   if (matchesAny(event, actions.keys.submitNow)) {
-    actions.submitNow();
+    if (!event.repeat) actions.submitNow();
     return true;
   }
   if (event.key === 'Escape' && actions.isEditing) {

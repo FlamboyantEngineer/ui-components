@@ -582,3 +582,16 @@ it('UIC-MESSAGE-COMPOSER-4.7 copies a line per paragraph and whole code blocks i
   await user.paste(text);
   expect(Array.from(content.children, (block) => block.textContent)).toEqual(text.split('\n'));
 });
+
+it('UIC-MESSAGE-COMPOSER-1.2 sends nothing when the Enter that picked a mention repeats', async () => {
+  const { user, onSubmit } = renderComposer();
+  await user.click(box());
+  await user.keyboard('hello @mar');
+  expect(await screen.findByRole('option', { name: /Maria Santos/ })).toBeInTheDocument();
+  await user.keyboard('{Enter}');
+  expect(box()).toHaveTextContent('hello @Maria Santos');
+  // eslint-disable-next-line testing-library/prefer-user-event -- user-event sets no repeat flag
+  fireEvent.keyDown(box(), { key: 'Enter', keyCode: 13, repeat: true });
+  expect(onSubmit).not.toHaveBeenCalled();
+  expect(box().children).toHaveLength(1);
+});
