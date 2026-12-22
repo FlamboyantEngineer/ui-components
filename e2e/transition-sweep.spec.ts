@@ -15,7 +15,11 @@ test('UIC-PRIMITIVES-3.2 frees a screen that left while its button changed color
   const session = await page.context().newCDPSession(page);
   // Five screens, each taken away while two properties of its button are changing.
   await page.evaluate(async () => {
-    const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+    // oxlint-disable-next-line unicorn/consistent-function-scoping -- the page evaluates this function alone, so it can use nothing from the module
+    const nextFrame = () =>
+      new Promise((resolve) => {
+        requestAnimationFrame(resolve);
+      });
     window.removedScreens = [];
     for (let index = 0; index < 5; index += 1) {
       const screen = document.createElement('section');

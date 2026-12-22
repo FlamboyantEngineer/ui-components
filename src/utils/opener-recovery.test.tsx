@@ -55,9 +55,9 @@ function DialogPage({ outcome }: { outcome: Outcome }) {
   );
 }
 
-const overlays: Record<string, (outcome: Outcome) => ReactNode> = {
-  dialog: (outcome) => <DialogPage outcome={outcome} />,
-  popover: (outcome) => (
+const overlays = {
+  dialog: (outcome: Outcome) => <DialogPage outcome={outcome} />,
+  popover: (outcome: Outcome) => (
     <Page outcome={outcome}>
       {(isDone, finish) => (
         <PopoverTrigger>
@@ -78,7 +78,7 @@ const overlays: Record<string, (outcome: Outcome) => ReactNode> = {
       )}
     </Page>
   ),
-  menu: (outcome) => (
+  menu: (outcome: Outcome) => (
     <Page outcome={outcome}>
       {(isDone, finish) => (
         <DropdownMenu
@@ -91,7 +91,7 @@ const overlays: Record<string, (outcome: Outcome) => ReactNode> = {
   ),
 };
 
-const cases = Object.keys(overlays).flatMap((overlay) =>
+const cases = (['dialog', 'popover', 'menu'] as const).flatMap((overlay) =>
   (['disabled', 'removed'] as const).map((outcome) => [overlay, outcome] as const),
 );
 
@@ -100,7 +100,7 @@ describe('focus after an overlay whose opener cannot take it back', () => {
     'UIC-PRIMITIVES-3.7 UIC-DIALOG-3.3 UIC-POPOVER-2.2 UIC-MENU-4.2 moves on from the opener of a %s that its action %s',
     async (overlay, outcome) => {
       const user = userEvent.setup();
-      render(overlays[overlay]?.(outcome));
+      render(overlays[overlay](outcome));
       await user.click(screen.getByRole('button', { name: 'Opener' }));
       const action = await screen.findByRole(overlay === 'menu' ? 'menuitem' : 'button', {
         name: 'Do it',

@@ -21,6 +21,7 @@ function measureOnScreen(element: HTMLElement) {
     Object.defineProperty(element, name, {
       configurable: true,
       get: () =>
+        // oxlint-disable-next-line quality/no-reflect-get -- the browser's own getter, which this property shadows on the element, can be read no other way
         Number(Reflect.get(Object.getPrototypeOf(element), name, element)) * element.currentCSSZoom,
     });
   }

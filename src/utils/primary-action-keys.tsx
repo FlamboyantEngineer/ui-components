@@ -30,6 +30,11 @@ interface KeyedProps {
   onKeyDown?: KeyboardEventHandler<HTMLElement> | undefined;
 }
 
+/** The `render` to spread over a React Aria element's props, when it needs one. */
+interface PrimaryKeysRender<P, S> {
+  render?: (props: P, state: S) => ReactElement;
+}
+
 /**
  * The React Aria `render` of an element that is pressed with Enter, leaving a dialog's modified
  * Enter to the dialog's shortcut: the element's own key handler skips it, so it neither acts nor
@@ -38,7 +43,7 @@ interface KeyedProps {
 export function usePrimaryKeysRender<P extends KeyedProps, S>(
   render: ((props: P, state: S) => ReactElement) | undefined,
   draw: (props: P) => ReactElement,
-): { render?: (props: P, state: S) => ReactElement } {
+): PrimaryKeysRender<P, S> {
   const isBoundary = useContext(PrimaryActionKeysContext);
   if (!isBoundary) return render ? { render } : {};
   return {

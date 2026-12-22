@@ -27,6 +27,9 @@ const tooltip = () => document.querySelector<HTMLElement>('[role="tooltip"]');
 
 const getFixedNow = () => new Date('2026-10-31T12:05:00Z');
 
+/** A clock that reads the current minute, as a host with a coarse clock gives it. */
+const getMinute = () => new Date(Math.floor(Date.now() / 60_000) * 60_000);
+
 describe('RelativeTime', () => {
   afterEach(async () => {
     // Let React Aria's global warm-up and cool-down timers settle between tests.
@@ -201,7 +204,6 @@ describe('RelativeTime', () => {
 
   it('UIC-RELATIVE-TIME-2.2 follows a clock that moves once a minute', async () => {
     vi.useFakeTimers({ now: new Date('2026-03-10T12:00:05Z') });
-    const getMinute = () => new Date(Math.floor(Date.now() / 60_000) * 60_000);
     const { container } = render(
       <RelativeTime value="2026-03-10T11:59:10Z" getNow={getMinute} showTooltip={false} />,
     );
