@@ -19,6 +19,7 @@ import type { SlotRegistry } from '../../utils/slot-registry.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { usePortalContainer } from '../portal/portal.js';
+import { commitOnLeave } from './field-commit.js';
 import { useFieldFocus } from './field-focus.js';
 import {
   type FieldControlHandle,
@@ -48,7 +49,7 @@ function useFieldLeave(
     getRoot: () => slots.read('root'),
     getControl: () => slots.read('control'),
     onLeave: () => {
-      if (commitOnBlur) state.commit();
+      if (commitOnBlur) commitOnLeave(state);
       state.touch();
       latestLeave.current?.();
     },

@@ -277,6 +277,7 @@ export function Field<T>({
 }
 
 export { toAriaControlProps } from './aria-control-props.js';
+export { commitOnLeave } from './field-commit.js';
 export type {
   FieldControl,
   FieldControlOptions,

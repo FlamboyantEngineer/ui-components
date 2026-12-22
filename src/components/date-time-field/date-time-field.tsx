@@ -10,6 +10,7 @@ import { useLocale } from '../../primitives/index.js';
 import { readDateBounds } from '../../utils/date-bounds.js';
 import { useLatest } from '../../utils/use-latest.js';
 import {
+  commitOnLeave,
   Field,
   type FieldInputProps,
   type FieldIssue,
@@ -190,11 +191,15 @@ function useTypedCommit<T>(state: FieldState<T>, check: (value: T) => FieldIssue
     [setDraftIssue],
   );
   const latest = useLatest({ state, check });
-  const finish = useCallback(() => {
-    const current = latest.current;
-    if (hasDraft.current || current.check(current.state.value)) return;
-    current.state.commit();
-  }, [latest]);
+  const finish = useCallback(
+    ({ isLeaving = false }: { isLeaving?: boolean } = {}) => {
+      const current = latest.current;
+      if (hasDraft.current || current.check(current.state.value)) return;
+      if (isLeaving) commitOnLeave(current.state);
+      else current.state.commit();
+    },
+    [latest],
+  );
   return { state: { ...state, setDraftIssue: reportDraft }, finish };
 }
 
@@ -300,7 +305,7 @@ export function DateTimeField<M extends DateTimeFieldMode = 'date'>(props: DateT
       {...hooks.root({ className: field.className, props: field, data: { mode } })}
       state={state}
       onLeave={() => {
-        entry.finish();
+        entry.finish({ isLeaving: true });
         props.onLeave?.();
       }}
     >

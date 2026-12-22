@@ -59,6 +59,23 @@ interface UnsettledEdit<T> {
   isLate: boolean;
 }
 
+/**
+ * The way a field commits as focus leaves it, kept on its state under this key: as `commit()`, but
+ * not a second time for a value `onCommit` has already had, while its caller still saves it.
+ */
+const fieldLeaveCommit = Symbol('fieldLeaveCommit');
+
+/** The entry a field's state carries for `commitOnLeave`. */
+export function toLeaveCommit(commitUnreported: () => void) {
+  return { [fieldLeaveCommit]: commitUnreported };
+}
+
+/** Commits because focus leaves the field, unless the caller already has the value to save. */
+export function commitOnLeave(state: { commit: () => void; [fieldLeaveCommit]?: () => void }) {
+  const leave = state[fieldLeaveCommit] ?? state.commit;
+  leave();
+}
+
 interface EditTracker<T> {
   /** Starts an edit to `next`, which replaces the one before it. */
   begin: (next: T) => void;
@@ -103,10 +120,13 @@ export function useCommit<T>(
   setCommitted: (value: T) => void,
 ) {
   const editRef = useRef<UnsettledEdit<T> | null>(null);
+  // What `onCommit` last had, with the committed value then, until either changes.
+  const reportedRef = useRef<{ value: T; committedValue: T } | null>(null);
   const [, rerender] = useReducer((count: number) => count + 1, 0);
   const [edit] = useState<EditTracker<T>>(() => ({
     begin: (next) => {
-      const { options, value } = latestRef.current;
+      const { options, value, isEqual } = latestRef.current;
+      if (!isEqual(value, next)) reportedRef.current = null;
       if (options.value === undefined) return;
       const prior = editRef.current;
       const stale = prior ? [...prior.stale, prior.next] : [value];
@@ -114,11 +134,13 @@ export function useCommit<T>(
     },
     drop: () => {
       editRef.current = null;
+      reportedRef.current = null;
     },
   }));
   const commitShown = useCallback(() => {
     const current = latestRef.current;
     if (current.isEqual(current.value, current.committedValue)) return;
+    reportedRef.current = { value: current.value, committedValue: current.committedValue };
     current.committedValue = current.value;
     if (current.options.committedValue === undefined) setCommitted(current.value);
     current.options.onCommit?.(current.value);
@@ -134,6 +156,17 @@ export function useCommit<T>(
     unsettled.isCommitted = true;
     rerender();
   }, [latestRef, commitShown]);
+  const commitUnreported = useCallback(() => {
+    if (!reportedRef.current) commit();
+  }, [commit]);
+  useLayoutEffect(() => {
+    const reported = reportedRef.current;
+    const { value, committedValue, isEqual } = latestRef.current;
+    if (!reported) return;
+    const isUnchanged =
+      isEqual(value, reported.value) && isEqual(committedValue, reported.committedValue);
+    if (!isUnchanged) reportedRef.current = null;
+  });
   useLayoutEffect(() => {
     const unsettled = editRef.current;
     if (!unsettled) return;
@@ -150,7 +183,7 @@ export function useCommit<T>(
     editRef.current = null;
     if (unsettled.isCommitted && !isLocked) commitShown();
   });
-  return { edit, commit };
+  return { edit, commit, commitUnreported };
 }
 
 /**

@@ -7,6 +7,7 @@ import {
   fieldReset,
   type FieldResetContract,
   type LatestSnapshot,
+  toLeaveCommit,
   useCommit,
   useReset,
   useSetValue,
@@ -244,7 +245,7 @@ export function useFieldState<T>(
   const hasOwnHistory = Boolean(contract.hasOwnHistory);
   const [history, setHistory] = useShownHistory(value, options, { isEqual, hasOwnHistory });
 
-  const { edit, commit } = useCommit(latestRef, setCommitted);
+  const { edit, commit, commitUnreported } = useCommit(latestRef, setCommitted);
   const { setValue, hold } = useSetValue(latestRef, { edit, setDraft, markChanged });
   const { reset: forgetReveal } = reveal;
   const forget = useCallback(() => {
@@ -302,6 +303,7 @@ export function useFieldState<T>(
     touch: reveal.touch,
     revealValidation: reveal.revealValidation,
     setDraftIssue,
+    ...toLeaveCommit(commitUnreported),
     [fieldReset]: { hold, isEqual, reset } satisfies FieldResetContract<T>,
   };
   return state;

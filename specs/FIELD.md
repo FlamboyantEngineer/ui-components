@@ -106,10 +106,10 @@ Verification: `src/components/field/field-state.test.tsx`
 
 ### UIC-FIELD-2.2 - Commit
 
-`commit()` shall finish an edit: when the value differs from the committed value it calls `onCommit` with the value and, unless the caller controls `committedValue`, makes it the committed value. A field the caller controls stays dirty until the caller passes the new committed value. An uncontrolled committed value starts at the committed value, the controlled value or the default, whichever is given first. After `setValue` changes a controlled value in the same event, `commit()` commits the value the caller renders once it has rendered (a caller may change the value it was given, or ignore it), so the committed value is always one the field shows. The caller may render it later, in a transition or from a store that answers in a microtask: the commit waits while the field shows a value from before the edit, and the next edit, a lock, a reset or unmounting ends the wait.
+`commit()` shall finish an edit: when the value differs from the committed value it calls `onCommit` with the value and, unless the caller controls `committedValue`, makes it the committed value. A field the caller controls stays dirty until the caller passes the new committed value. An uncontrolled committed value starts at the committed value, the controlled value or the default, whichever is given first. After `setValue` changes a controlled value in the same event, `commit()` commits the value the caller renders once it has rendered (a caller may change the value it was given, or ignore it), so the committed value is always one the field shows. The caller may render it later, in a transition or from a store that answers in a microtask: the commit waits while the field shows a value from before the edit, and the next edit, a lock, a reset or unmounting ends the wait. Leaving a field that commits on blur does not commit a value `onCommit` has just had again while neither the value nor the caller's `committedValue` has changed since, so a save that is still running starts once; `commit()` itself (Enter) asks for it again, and so does leaving after any edit.
 
 Implementation: `src/components/field/field-state.ts`, `src/components/field/field-commit.ts`
-Verification: `src/components/field/field-state.test.tsx`
+Verification: `src/components/field/field-state.test.tsx`, `src/components/field/field-leave-commit.test.tsx`
 
 ### UIC-FIELD-2.3 - Dirty state
 
