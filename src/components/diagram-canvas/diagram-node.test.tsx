@@ -5,6 +5,8 @@ import { EditableDiagram, pipeEdges, pipeNodes } from '../../../test/diagram-fix
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { boxRect } from '../../../test/rects.js';
 import { requireDefined } from '../../utils/require-defined.js';
+import { Button } from '../button/button.js';
+import { Popover, PopoverTrigger } from '../popover/popover.js';
 import { DiagramCanvas } from './diagram-canvas.js';
 import type { DiagramNode } from './diagram-model.js';
 
@@ -790,4 +792,35 @@ it('UIC-DIAGRAM-CANVAS-4.3 applies a move released before the view drew it', asy
     x: 20,
     y: 10,
   });
+});
+
+it('UIC-DIAGRAM-CANVAS-4.3 moves and selects no node for a drag in a popover its content opened', async () => {
+  const user = userEvent.setup();
+  const onNodesChange = vi.fn();
+  const onSelectionChange = vi.fn();
+  render(
+    <DiagramCanvas
+      aria-label="Pipeline"
+      isEditing
+      edges={pipeEdges}
+      nodes={pipeNodes}
+      onNodesChange={onNodesChange}
+      onSelectionChange={onSelectionChange}
+      renderNode={(item) => (
+        <PopoverTrigger>
+          <Button>{`About ${item.label}`}</Button>
+          <Popover title="Details">
+            <p>Selectable words</p>
+          </Popover>
+        </PopoverTrigger>
+      )}
+    />,
+  );
+  const { label } = requireDefined(pipeNodes[0], 'the first node');
+  await user.click(screen.getByRole('button', { name: `About ${label}` }));
+  const words = await screen.findByText('Selectable words');
+  await drag(user, words, { clientX: 180, clientY: 0 });
+  await release(user, words, { clientX: 180, clientY: 0 });
+  expect(onNodesChange).not.toHaveBeenCalled();
+  expect(onSelectionChange).not.toHaveBeenCalled();
 });
