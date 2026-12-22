@@ -148,6 +148,19 @@ describe('HtmlMarkup', () => {
     expect(items[0]).toHaveTextContent('Buy flour');
   });
 
+  it(
+    'UIC-HTML-MARKUP-2.8 names a task item with very many inline nodes',
+    { timeout: 60_000 },
+    () => {
+      // More than fits in the arguments of one call.
+      const breaks = '<br>'.repeat(130_000);
+      const item = `<li data-type="taskItem"><p><b>Buy ${breaks}flour</b></p></li>`;
+      expect(renderToStaticMarkup(<HtmlMarkup markup={`<ul>${item}</ul>`} />)).toContain(
+        'aria-label="Buy flour"',
+      );
+    },
+  );
+
   it('UIC-HTML-MARKUP-3.1 keeps the semantics of the content', () => {
     render(<HtmlMarkup markup={reply + '<h2>Notes</h2><img src="/pear.png" alt="A pear">'} />);
     expect(screen.getByRole('table')).toBeInTheDocument();
