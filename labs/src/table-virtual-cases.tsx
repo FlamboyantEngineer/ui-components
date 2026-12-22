@@ -152,6 +152,43 @@ export function AutomaticVirtualizing() {
   );
 }
 
+/**
+ * 150 readings with details, a tall cell and trailing content, and no `virtualized` prop or row
+ * height: the table virtualizes by itself and measures its rows.
+ */
+export function AutomaticDetails() {
+  const columns = readingColumns.map((column) =>
+    column.id === 'name'
+      ? {
+          ...column,
+          renderCell: (row: Reading) =>
+            row.id === 'reading-3' ? (
+              <span>
+                {row.name}
+                <br />
+                checked twice
+                <br />
+                and signed
+              </span>
+            ) : (
+              row.name
+            ),
+        }
+      : column,
+  );
+  return (
+    <div data-lab="auto-details" style={{ height: 320 }}>
+      <Table
+        aria-label="Readings with details"
+        rows={readings.slice(0, 150)}
+        columns={columns}
+        renderRowDetail={(row) => <div style={{ height: 160 }}>Details of {row.name}</div>}
+        trailingContent={<div style={{ height: 120 }}>End of the readings</div>}
+      />
+    </div>
+  );
+}
+
 interface Folder {
   id: string;
   name: string;

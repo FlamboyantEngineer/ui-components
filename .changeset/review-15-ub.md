@@ -7,3 +7,5 @@
 `ListView`, `Tree` and `Table` keep what the reader is doing when rows arriving, leaving or being filtered carry them over or under 100 rows: the text typed in a row's field, an open cell editor, a row's menu and a column's filter stay, and the collection starts or stops virtualizing once focus leaves the control.
 
 A long `ListView`, `Tree`, `Table` or `Board` cell keeps the reader at their row when it is resized, hidden and shown again, or starts or stops virtualizing; keeps focus on the next row when the focused one leaves at that moment; and no longer scrolls back to its focused row when the page, a wheel turn beside it or code scrolls. A long `Tree` keeps its focused row in view.
+
+A `Table` or `PivotTable` that virtualizes by itself with no `rowHeight` measures its rows, so opened details, tall cells and trailing content keep their height past 100 rows, and a table whose cells wrap virtualizes too. Set `rowHeight` for rows of a fixed height.

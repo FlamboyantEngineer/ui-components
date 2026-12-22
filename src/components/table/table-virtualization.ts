@@ -73,13 +73,27 @@ export function useClientVirtualized<T extends TableRow>(
   return { isVirtualized: virtualizes && isClient, onFocusCapture, nodes };
 }
 
-/** Whether virtualizing changes nothing a reader sees: a virtualized table pins no column or row. */
+/**
+ * Whether a virtualized table measures its rows: on request, and when it virtualizes by itself with
+ * no row height set, so that opened details, tall cells and wrapped text keep their heights.
+ */
+export function measuresTableRows<T extends TableRow>({
+  virtualized,
+  rowHeight,
+}: Pick<TableProps<T>, 'virtualized' | 'rowHeight'>): boolean {
+  return rowHeight === 'auto' || (rowHeight === undefined && virtualized === undefined);
+}
+
+/**
+ * Whether virtualizing changes nothing a reader sees: a virtualized table pins no column or row, and
+ * clips wrapped text at a fixed row height.
+ */
 function canVirtualize<T extends TableRow>(props: VirtualizationProps<T>): boolean {
   const pinsRows =
     (props.pinnedRows?.top?.length ?? 0) + (props.pinnedRows?.bottom?.length ?? 0) > 0;
   const pinsColumns = props.columns.some((column) => column.pin !== undefined);
   const wraps =
-    props.rowHeight !== 'auto' &&
+    !measuresTableRows(props) &&
     [props.cellWrap, ...props.columns.map((column) => column.cellWrap)].some(
       (wrap) => wrap !== undefined && wrap !== 'nowrap',
     );
@@ -89,8 +103,7 @@ function canVirtualize<T extends TableRow>(props: VirtualizationProps<T>): boole
 /**
  * Whether the table virtualizes: as `virtualized` says when it is set; otherwise when it draws more
  * than 100 rows at once (nested rows included, open or not) and virtualizing changes nothing a
- * reader sees. A virtualized table pins no column or row and keeps a fixed row height unless it measures its rows, so a table with a
- * pinned column, pinned rows or wrapping cells in fixed rows keeps drawing every row.
+ * reader sees (`canVirtualize`).
  */
 export function resolveVirtualized<T extends TableRow>(
   props: VirtualizationProps<T>,

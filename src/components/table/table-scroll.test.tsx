@@ -20,6 +20,18 @@ const scrollArea = (container: HTMLElement) =>
   htmlElement(container.querySelector('.ui-table__scroll'));
 
 describe('Table crossing the automatic virtualization threshold (UIC-TABLE-7.3)', () => {
+  it('UIC-TABLE-7.3 measures the rows of a table that virtualizes by itself, unless a row height is set', () => {
+    stubElementSize(600, 400);
+    const table = <Table aria-label="Items" rows={items(150)} columns={columns} />;
+    const { container, rerender } = render(table);
+    expect(container.firstElementChild).toHaveAttribute('data-virtualized', 'true');
+    expect(container.firstElementChild).toHaveAttribute('data-measured-rows', 'true');
+    for (const props of [{ rowHeight: 40 }, { virtualized: true }, { virtualized: false }]) {
+      rerender(<Table aria-label="Items" rows={items(150)} columns={columns} {...props} />);
+      expect(container.firstElementChild).not.toHaveAttribute('data-measured-rows');
+    }
+  });
+
   it('UIC-TABLE-7.3 keeps focus on its row and the scroll position when rows arrive past 100', async () => {
     stubElementSize(600, 400);
     const user = userEvent.setup();

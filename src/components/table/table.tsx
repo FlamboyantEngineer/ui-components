@@ -40,6 +40,7 @@ import type { TableCellWrap, TableColumn, TableRow } from './table-rows.js';
 import { TableScroll } from './table-scroll.js';
 import { TableControls } from './table-toolbar.js';
 import type { TableChildRows } from './table-tree.js';
+import { measuresTableRows } from './table-virtualization.js';
 import type { TableCellEdit } from './use-cell-editing.js';
 import { useContentWidths } from './use-content-widths.js';
 import { useOrderedDropKeys } from './use-ordered-drop-keys.js';
@@ -148,7 +149,7 @@ export interface TableProps<T extends TableRow>
   /**
    * Renders only the rows in view. Unset, a table with more than 100 rows
    * on its current page, counting nested rows, does so unless it
-   * pins a column or rows or wraps cells in fixed-height rows; `false` always draws every row.
+   * pins a column or rows, or wraps cells in rows of a set `rowHeight`; `false` always draws every row.
    */
   virtualized?: boolean | undefined;
   /**
@@ -158,12 +159,13 @@ export interface TableProps<T extends TableRow>
   serverRowCount?: number | undefined;
   /**
    * Row height in pixels for a virtualized table, or `auto` to measure each row's natural height.
-   * Defaults to 40, or 32 at size `sm`.
+   * Unset, a table with `virtualized` takes 40, or 32 at size `sm`, and one that virtualizes by
+   * itself measures its rows.
    */
   rowHeight?: number | 'auto' | undefined;
   /**
-   * The height a virtualized table with `rowHeight="auto"` gives a row until it is measured, and
-   * the height of its header rows. Defaults to 40, or 32 at size `sm`.
+   * The height a virtualized table that measures its rows gives a row until it is measured, and the
+   * height of its header rows. Defaults to 40, or 32 at size `sm`.
    */
   estimatedRowHeight?: number | undefined;
   /** Receives the handle that reveals and focuses rows and cells by row id, drawn or not. */
@@ -176,10 +178,14 @@ const virtualRowHeights: Readonly<Record<TableSize, number>> = { md: 40, sm: 32 
 function readRowHeight({
   rowHeight,
   estimatedRowHeight,
+  virtualized,
   size,
-}: Pick<TableProps<TableRow>, 'rowHeight' | 'estimatedRowHeight'> & { size: TableSize }) {
-  const measuresRows = rowHeight === 'auto';
-  const height = (measuresRows ? estimatedRowHeight : rowHeight) ?? virtualRowHeights[size];
+}: Pick<TableProps<TableRow>, 'rowHeight' | 'estimatedRowHeight' | 'virtualized'> & {
+  size: TableSize;
+}) {
+  const measuresRows = measuresTableRows({ rowHeight, virtualized });
+  const fixed = rowHeight === 'auto' ? undefined : rowHeight;
+  const height = (measuresRows ? estimatedRowHeight : fixed) ?? virtualRowHeights[size];
   return { height, measuresRows };
 }
 
@@ -309,7 +315,9 @@ function TableElement<T extends TableRow>({
   const grid = useTableGrid({ ...gridProps, rowHeight, stickyHeader });
   const { isVirtualized } = grid.structure;
   const { view } = grid;
-  const { height, measuresRows } = readRowHeight({ rowHeight, estimatedRowHeight, size });
+  const { virtualized } = rest;
+  const sizes = { rowHeight, estimatedRowHeight, virtualized, size };
+  const { height, measuresRows } = readRowHeight(sizes);
   const reveal = useTableHandle(handleRef, { ...rest, virtualized: isVirtualized, grid, ref });
   const { ref: rootRef, widths: contentWidths } = useContentWidths(rest.columns, reveal.ref);
   const drag = useCollectionDragAndDrop(grid.dragAndDrop, grid.reordering !== null);
