@@ -101,6 +101,42 @@ async function editCell(
   await user.type(input, `${text}{Enter}`);
 }
 
+/** A sheet whose host applies each report only when `land` runs, oldest first. */
+function LateSheet({ onBatch }: { onBatch: (values: unknown[]) => void }) {
+  const [rows, setRows] = useState(items);
+  const [waiting, setWaiting] = useState<(readonly TableCellEdit<Item>[])[]>([]);
+  const history = useTableEditHistory();
+  const land = () => {
+    const [edits = [], ...rest] = waiting;
+    setWaiting(rest);
+    setRows((current) =>
+      current.map((row) => {
+        const edit = edits.find((candidate) => candidate.row.id === row.id);
+        return edit ? { ...row, [edit.columnId]: edit.value } : row;
+      }),
+    );
+  };
+  return (
+    <>
+      <Button isDisabled={!history.canUndo} onPress={history.undo}>
+        Undo
+      </Button>
+      <Button onPress={history.redo}>Redo</Button>
+      <Button onPress={land}>Save</Button>
+      <Table
+        aria-label="Items"
+        rows={rows}
+        columns={columns}
+        editHistory={history}
+        onCellsChange={(edits) => {
+          onBatch(edits.map((edit) => edit.value));
+          setWaiting((current) => [...current, edits]);
+        }}
+      />
+    </>
+  );
+}
+
 // Full React Aria tables driven by userEvent are slow in jsdom on a busy machine.
 describe('Table edit history', { timeout: 15_000 }, () => {
   it('UIC-TABLE-17.1 undoes and redoes a single edit by its row and column', async () => {
@@ -208,6 +244,46 @@ describe('Table edit history', { timeout: 15_000 }, () => {
       'Pear',
       'Plum',
     ]);
+  });
+
+  it('UIC-TABLE-17.3 undoes an edit the host has not applied yet, not an older one', async () => {
+    const user = userEvent.setup();
+    const onBatch = vi.fn();
+    render(<LateSheet onBatch={onBatch} />);
+    await editCell(user, cell('Apple', 'count'), '5');
+    await user.click(button('Save'));
+    await editCell(user, cell('Pear', 'count'), '6');
+    await user.click(button('Undo'));
+    expect(onBatch).toHaveBeenLastCalledWith([2]);
+    await user.click(button('Save'));
+    expect(cell('Pear', 'count')).toHaveTextContent('6');
+    await user.click(button('Save'));
+    expect(cell('Pear', 'count')).toHaveTextContent('2');
+    expect(cell('Apple', 'count')).toHaveTextContent('5');
+    expect(button('Undo')).toBeEnabled();
+    await user.click(button('Undo'));
+    expect(onBatch).toHaveBeenLastCalledWith([1]);
+  });
+
+  it('UIC-TABLE-17.3 undoes and redoes several entries in a row before the host applies any', async () => {
+    const user = userEvent.setup();
+    const onBatch = vi.fn();
+    render(<LateSheet onBatch={onBatch} />);
+    await editCell(user, cell('Apple', 'count'), '5');
+    await user.click(button('Save'));
+    await editCell(user, cell('Apple', 'count'), '7');
+    await user.click(button('Save'));
+    onBatch.mockClear();
+    await user.click(button('Undo'));
+    await user.click(button('Undo'));
+    await user.click(button('Redo'));
+    expect(onBatch.mock.calls).toEqual([[[5]], [[1]], [[5]]]);
+    for (const value of ['5', '1', '5']) {
+      await user.click(button('Save'));
+      expect(cell('Apple', 'count')).toHaveTextContent(value);
+    }
+    await user.click(button('Redo'));
+    expect(onBatch).toHaveBeenLastCalledWith([7]);
   });
 });
 

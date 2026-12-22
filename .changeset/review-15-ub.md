@@ -17,3 +17,7 @@ A `Tree` or `ListView` row or a `CardGrid` item drops an address that would run 
 Dragging across the text of a field inside a `Table`, `Tree` or `ListView` row or a `Board` card that reorders selects the text, and dragging a column resizer resizes the column, instead of moving the row.
 
 A `Tree` with `refreshOnExpand` no longer loads branches again because a filter opened, hid or closed them.
+
+Undo in a `Table` with `editHistory` reverts the last edit even before the host has put it into `rows`, instead of an older one.
+
+The resize slider of a flexible `Table` column says the width the column is drawn at, so a screen reader reads it and a step starts from it.
