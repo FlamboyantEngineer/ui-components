@@ -816,7 +816,7 @@ it('UIC-DIAGRAM-CANVAS-4.3 moves and selects no node for a drag in a popover its
       )}
     />,
   );
-  const { label } = requireDefined(pipeNodes[0], 'the first node');
+  const { label } = requireDefined(pipeNodes[0]);
   await user.click(screen.getByRole('button', { name: `About ${label}` }));
   const words = await screen.findByText('Selectable words');
   await drag(user, words, { clientX: 180, clientY: 0 });

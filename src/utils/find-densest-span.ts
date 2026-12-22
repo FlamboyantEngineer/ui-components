@@ -1,5 +1,5 @@
 /** The first and last of some values, both included. */
-export interface ValueSpan {
+interface ValueSpan {
   first: number;
   last: number;
 }
