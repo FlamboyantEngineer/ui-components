@@ -10,9 +10,9 @@ import { contentStrings, dashboardStrings } from '../../core/strings/index.js';
 import { ToggleButton } from '../../primitives/index.js';
 import { containedWidth } from '../../utils/contained-width.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
-import { ProseTable } from '../prose-table/prose-table.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
 import { chartHooks as hooks } from './chart-hooks.js';
+import { ChartValueTable } from './chart-value-table.js';
 import { type ChartLegendPlacement, PlotWithLegend } from './plot-with-legend.js';
 
 /** `chart` shows the drawing; `table` shows the values as a table instead. */
@@ -65,31 +65,6 @@ export interface ChartProps
   isEmpty?: boolean | undefined;
   /** The drawing. */
   children?: ReactNode;
-}
-
-/** The table view: the first column names each row. */
-function ChartValueTable({
-  table,
-  name,
-}: {
-  table: ChartTable;
-  name: Pick<AriaLabellingProps, 'aria-label' | 'aria-labelledby'>;
-}) {
-  return (
-    <ProseTable
-      className={hooks.slotClass('table')}
-      {...name}
-      header={table.columns.map((content, index) => ({
-        id: String(index),
-        content,
-        isRowHeader: index === 0,
-      }))}
-      rows={table.rows.map((cells, row) => ({
-        id: String(row),
-        cells: cells.map((content, index) => ({ id: String(index), content })),
-      }))}
-    />
-  );
 }
 
 function ChartDrawing({
@@ -180,7 +155,7 @@ export function ChartFrame({
       {showSummary ? summaryText : <VisuallyHidden>{summaryText}</VisuallyHidden>}
       {shown === 'table' ? (
         <ChartValueTable
-          table={typeof table === 'function' ? table() : table}
+          table={table}
           name={labelId ? { 'aria-labelledby': labelId } : { 'aria-label': rest['aria-label'] }}
         />
       ) : (

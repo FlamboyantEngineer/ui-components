@@ -20,9 +20,9 @@ Verification: `src/components/chart/chart.test.tsx`, `e2e/chart.spec.ts`
 
 ### UIC-CHART-1.3 - Table view
 
-The view toggle shall be a toggle button named by the provider's `showAsTable` string beside the decorative built-in `table` glyph. Pressing it switches between the chart view and the table view and publishes `data-view` (`chart` or `table`) on the root. The view is controlled with `view` and `onViewChange` or uncontrolled from `defaultView` (`chart` by default). The table view replaces the legend and the drawing with a [Prose Table](PROSE-TABLE.md) carrying `ui-chart__table`, named by the chart's name, whose `table.columns` head its columns and whose `table.rows` fill its rows, the first cell of each row heading it. `table` may be a function returning them, which the chart calls only while the table view shows.
+The view toggle shall be a toggle button named by the provider's `showAsTable` string beside the decorative built-in `table` glyph. Pressing it switches between the chart view and the table view and publishes `data-view` (`chart` or `table`) on the root. The view is controlled with `view` and `onViewChange` or uncontrolled from `defaultView` (`chart` by default). The table view replaces the legend and the drawing with a [Prose Table](PROSE-TABLE.md) carrying `ui-chart__table`, named by the chart's name, whose `table.columns` head its columns and whose `table.rows` fill its rows, the first cell of each row heading it. With more than 100 rows it is a virtualized [Table](TABLE.md) instead ([UIC-TABLE-7.3](TABLE.md#uic-table-73---virtualization)), with the same class, name, columns and row headings, which draws only the rows in view, so the values of a long series open as fast as a short one's; the reference stylesheet bounds its height and it scrolls. `table` may be a function returning them, which the chart calls only while the table view shows, once for each function it is given.
 
-Implementation: `src/components/chart/chart.tsx`
+Implementation: `src/components/chart/chart.tsx`, `src/components/chart/chart-value-table.tsx`, `labs/reference/chart.css`
 Verification: `src/components/chart/chart.test.tsx`, `e2e/chart.spec.ts`
 
 ### UIC-CHART-1.4 - Hooks and caller attributes

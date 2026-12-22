@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
+import { stubElementSize } from '../../../test/element-size.js';
 import { LineChart, type LineChartSeries } from './line-chart.js';
 import { sampleRun } from './line-sampling.js';
 
@@ -72,8 +73,13 @@ describe('LineChart downsample', () => {
       await user.tab();
       await user.keyboard('{ArrowRight}');
       expect(points[1]).toHaveFocus();
+      // The table lists every value and draws the rows in view (UIC-CHART-1.3).
+      stubElementSize(600, 200);
       await user.click(screen.getByRole('button', { name: 'Show as table' }));
-      expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(3001);
+      const table = screen.getByRole('grid', { name: 'Dense' });
+      expect(table).toHaveAttribute('aria-rowcount', '3001');
+      expect(within(table).getAllByRole('row').length).toBeLessThan(60);
+      expect(within(table).getByRole('rowheader', { name: '0' })).toBeInTheDocument();
     },
   );
 

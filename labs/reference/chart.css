@@ -79,6 +79,11 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* A long table draws the rows in its own view and scrolls the others in. */
+.ui-chart__table[data-virtualized] {
+  max-height: 24rem;
+}
+
 .ui-chart__tooltip {
   font-variant-numeric: tabular-nums;
 }
