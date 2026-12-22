@@ -26,6 +26,7 @@ test.describe('Truncation Tooltip lab', () => {
     page,
     lab,
   }) => {
+    await page.clock.install();
     await lab.open('tooltip');
     const cut = matrixCell(matrix(page, 'truncation-tooltip'), 'text=cut holder=plain').locator(
       '.ui-truncation-tooltip',
@@ -37,8 +38,7 @@ test.describe('Truncation Tooltip lab', () => {
     await expect(cut).toHaveText(FULL_TEXT);
 
     await whole.hover();
-    // oxlint-disable-next-line playwright/no-wait-for-timeout -- proves the untruncated text opens no tooltip after the hover delay
-    await page.waitForTimeout(800);
+    await page.clock.runFor(800);
     await expect(tooltip(page)).toHaveCount(0);
 
     await cut.hover();

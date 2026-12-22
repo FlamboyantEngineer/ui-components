@@ -483,13 +483,13 @@ test.describe('Message Composer lab', () => {
     page,
     lab,
   }) => {
+    await page.clock.install();
     await lab.open('message-composer');
     const input = composer(page, 'rich-workspace').getByRole('textbox');
     await input.click();
     await page.keyboard.type('Secret ');
     // A pause closes the undo step, so the next edit is a step of its own.
-    // oxlint-disable-next-line playwright/no-wait-for-timeout -- a pause closes the undo step, which is the case under test
-    await page.waitForTimeout(700);
+    await page.clock.runFor(700);
     await page.keyboard.press('ControlOrMeta+a');
     await page.keyboard.type('Same text in both');
     await page.getByRole('radio', { name: 'West' }).click();

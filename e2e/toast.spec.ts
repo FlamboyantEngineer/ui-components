@@ -157,6 +157,7 @@ test.describe('Toast lab', () => {
     page,
     lab,
   }) => {
+    await page.clock.install();
     await lab.open('toast');
     await page.locator('[data-lab-push="short"]').click();
     const toast = page.getByRole('alertdialog', { name: 'Copied' });
@@ -165,8 +166,7 @@ test.describe('Toast lab', () => {
 
     await page.locator('[data-lab-push="short"]').click();
     await page.getByRole('alertdialog', { name: 'Copied' }).hover();
-    // oxlint-disable-next-line playwright/no-wait-for-timeout -- outlasts the short timeout while hovered, which pauses it
-    await page.waitForTimeout(2500);
+    await page.clock.runFor(2500);
     await expect(page.getByRole('alertdialog', { name: 'Copied' })).toBeVisible();
     await page.mouse.move(0, 0);
     await expect(page.getByRole('alertdialog', { name: 'Copied' })).toHaveCount(0, {
@@ -178,17 +178,16 @@ test.describe('Toast lab', () => {
     page,
     lab,
   }) => {
+    await page.clock.install();
     await lab.open('toast');
     const demo = page.locator('[data-lab-demo="shown-again"]');
     const timed = demo.getByRole('alertdialog', { name: 'Export ready' });
     await demo.locator('[data-lab-push="timed"]').click();
     await expect(timed).toBeVisible();
-    // oxlint-disable-next-line playwright/no-wait-for-timeout -- lets two of the four seconds pass before the toast is covered
-    await page.waitForTimeout(2000);
+    await page.clock.runFor(2000);
     await demo.locator('[data-lab-push="cover"]').click();
     await expect(timed).toHaveCount(0);
-    // oxlint-disable-next-line playwright/no-wait-for-timeout -- outlasts the remaining time while covered, which pauses it
-    await page.waitForTimeout(3000);
+    await page.clock.runFor(3000);
     await demo.locator('[data-lab-action="uncover"]').click();
     await expect(timed).toBeVisible();
     // About two seconds remained; starting over would keep it for four.
@@ -196,12 +195,10 @@ test.describe('Toast lab', () => {
 
     await demo.locator('[data-lab-push="timed"]').click();
     await expect(timed).toBeVisible();
-    // oxlint-disable-next-line playwright/no-wait-for-timeout -- lets two of the four seconds pass before the list is hidden
-    await page.waitForTimeout(2000);
+    await page.clock.runFor(2000);
     await demo.locator('[data-lab-action="toggle-list"]').click();
     await expect(timed).toHaveCount(0);
-    // oxlint-disable-next-line playwright/no-wait-for-timeout -- outlasts the remaining time while hidden, which pauses it
-    await page.waitForTimeout(3000);
+    await page.clock.runFor(3000);
     await demo.locator('[data-lab-action="toggle-list"]').click();
     await expect(timed).toBeVisible();
     await expect(timed).toHaveCount(0, { timeout: 3200 });
@@ -315,6 +312,7 @@ test.describe('Toast lab', () => {
     page,
     lab,
   }) => {
+    await page.clock.install();
     await lab.open('toast');
     await page.mouse.move(0, 0);
     const pushShort = page.locator('[data-lab-push="short"]');
@@ -327,8 +325,7 @@ test.describe('Toast lab', () => {
       await expect(region).toBeFocused({ timeout: 100 });
     }).toPass();
     await expect(region).toHaveAttribute('data-expanded', 'true');
-    // oxlint-disable-next-line playwright/no-wait-for-timeout -- outlasts the timeout while the region is focused, which pauses it
-    await page.waitForTimeout(2000);
+    await page.clock.runFor(2000);
     await expect(region.getByRole('alertdialog', { name: 'Copied' })).toBeVisible();
 
     await region.getByRole('button', { name: 'Dismiss' }).focus();

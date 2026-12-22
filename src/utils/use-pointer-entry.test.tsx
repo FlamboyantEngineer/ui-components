@@ -37,11 +37,12 @@ function moveOver(target: Element) {
 }
 
 describe('initial pointer entry', () => {
-  // First in the file: React Aria has seen no input yet, so the modality is still unknown.
-  it.each([null, 'keyboard', 'virtual'] as const)(
+  // Before any input the modality is unknown, which the hook treats as it treats these two; React
+  // Aria offers no way back to unknown, so only these are set (T12).
+  it.each(['keyboard', 'virtual'] as const)(
     'UIC-HOVER-CARD-1.2 UIC-TOOLTIP-1.2 continues a %s entry only on real pointer movement',
     (modality) => {
-      if (modality !== null) setInteractionModality(modality);
+      setInteractionModality(modality);
       expect(getInteractionModality()).toBe(modality);
       const onPointerEnter = vi.fn();
       const onPointerMove = vi.fn();

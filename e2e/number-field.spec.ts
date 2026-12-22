@@ -251,6 +251,7 @@ test.describe('Number Field lab', () => {
     page,
     lab,
   }) => {
+    await page.clock.install();
     await lab.open('number-field');
     const fast = field(page, 'fast');
     const input = fast.getByRole('textbox', { name: 'Opacity' });
@@ -263,8 +264,7 @@ test.describe('Number Field lab', () => {
     await increase.hover();
     await page.keyboard.down('Shift');
     await page.mouse.down();
-    // oxlint-disable-next-line playwright/no-wait-for-timeout -- holds the press past the repeat delay, which is the case under test
-    await page.waitForTimeout(600);
+    await page.clock.runFor(600);
     await page.mouse.up();
     await page.keyboard.up('Shift');
     await expect(input).toHaveValue('60');

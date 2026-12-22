@@ -142,6 +142,7 @@ test.describe('Context Menu lab', () => {
     page,
     lab,
   }) => {
+    await page.clock.install();
     await lab.open('context-menu');
     const row = page.getByRole('group', { name: 'Report row' });
     let release = await touchOn(row.getByRole('button', { name: 'Preview' }));
@@ -150,8 +151,7 @@ test.describe('Context Menu lab', () => {
     await page.keyboard.press('Escape');
     await expect(popovers(page)).toHaveCount(0);
     release = await touchOn(row.locator('[data-lab-badge]'));
-    // oxlint-disable-next-line playwright/no-wait-for-timeout -- holds the touch past the long-press delay to prove no menu opens
-    await page.waitForTimeout(800);
+    await page.clock.runFor(800);
     await expect(popovers(page)).toHaveCount(0);
     await release();
     const inner = page.locator('[data-lab-inner]');

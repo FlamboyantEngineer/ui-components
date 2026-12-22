@@ -706,6 +706,7 @@ test.describe('Select Field trigger ref', () => {
     page,
     lab,
   }) => {
+    await page.clock.install();
     await lab.open('select-field');
     const cities = field(page, 'search');
     const searches = output(page, 'Searches');
@@ -715,16 +716,14 @@ test.describe('Select Field trigger ref', () => {
     await expect(page.getByRole('option', { name: 'Lisbon' })).toBeVisible();
     const settled = Number(await searches.textContent());
     expect(settled).toBeGreaterThanOrEqual(1);
-    // oxlint-disable-next-line playwright/no-wait-for-timeout -- outlasts the search debounce to prove no further search runs
-    await page.waitForTimeout(1500);
+    await page.clock.runFor(1500);
     await expect(searches).toHaveText(String(settled));
     await search.fill('oslo');
     await expect(page.getByRole('option', { name: 'Oslo' })).toBeVisible();
     await expect(page.getByRole('option', { name: 'Lisbon' })).toHaveCount(0);
     const next = Number(await searches.textContent());
     expect(next).toBeGreaterThan(settled);
-    // oxlint-disable-next-line playwright/no-wait-for-timeout -- outlasts the search debounce to prove no further search runs
-    await page.waitForTimeout(1500);
+    await page.clock.runFor(1500);
     await expect(searches).toHaveText(String(next));
   });
 

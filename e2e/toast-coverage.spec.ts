@@ -161,6 +161,7 @@ test.describe('Toast lab coverage', () => {
   });
 
   test('UIC-TOAST-1.5 updates keep, restart or stop the timer', async ({ page, lab }) => {
+    await page.clock.install();
     await lab.open('toast');
     await page.mouse.move(0, 0);
     const area = page.locator('[data-lab-demo="toast-timer"]');
@@ -173,15 +174,13 @@ test.describe('Toast lab coverage', () => {
     await expect(result).toHaveText(/^closed after (3|3\.5) s$/, { timeout: 6000 });
 
     await add.click();
-    // oxlint-disable-next-line playwright/no-wait-for-timeout -- lets part of the timeout pass before the update restarts it
-    await page.waitForTimeout(1000);
+    await page.clock.runFor(1000);
     await area.getByRole('button', { name: 'Update, restart at 5 s' }).click();
     await expect(result).toHaveText(/^closed after (6|6\.5) s$/, { timeout: 9000 });
 
     await add.click();
     await area.getByRole('button', { name: 'Update, keep it open' }).click();
-    // oxlint-disable-next-line playwright/no-wait-for-timeout -- outlasts the original timeout to prove the update keeps the toast open
-    await page.waitForTimeout(4000);
+    await page.clock.runFor(4000);
     await expect(result).toHaveText('open');
     await area.getByRole('button', { name: /Dismiss|Close/ }).click();
     await expect(result).toHaveText(/^closed after/);

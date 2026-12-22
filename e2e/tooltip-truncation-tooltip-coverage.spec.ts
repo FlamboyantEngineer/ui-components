@@ -53,11 +53,11 @@ test.describe('Truncation Tooltip lab coverage', () => {
   });
 
   test('UIC-TOOLTIP-3.2 waits for the hover delay before opening', async ({ page, lab }) => {
+    await page.clock.install();
     await lab.open('tooltip');
     await text(page, 'delayed').hover();
     // The page's other tooltips stay closed; this one waits 1500 ms.
-    // oxlint-disable-next-line playwright/no-wait-for-timeout -- stays inside the 1500 ms hover delay to prove the tooltip waits
-    await page.waitForTimeout(800);
+    await page.clock.runFor(800);
     await expect(tooltip(page)).toHaveCount(0);
     await expect(tooltip(page)).toHaveText(/Quarterly report/, { timeout: 3000 });
   });

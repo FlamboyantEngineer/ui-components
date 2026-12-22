@@ -57,6 +57,7 @@ test.describe('Menu lab', () => {
     page,
     lab,
   }) => {
+    await page.clock.install();
     await lab.open('menu');
     const trigger = section(page, 'Composed with JSX').getByRole('button', {
       name: 'Edit actions',
@@ -69,8 +70,7 @@ test.describe('Menu lab', () => {
       if (!box) throw new Error('Menu trigger is not visible');
       await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
       await page.mouse.down();
-      // oxlint-disable-next-line playwright/no-wait-for-timeout -- holds the press for the given time, which is the case under test
-      if (hold) await page.waitForTimeout(hold);
+      if (hold) await page.clock.runFor(hold);
       await page.mouse.up();
       await expect(popovers(page)).toHaveCount(0);
       await expect(trigger).toHaveAttribute('aria-expanded', 'false');

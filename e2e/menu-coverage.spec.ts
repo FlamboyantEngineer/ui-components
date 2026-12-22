@@ -15,6 +15,7 @@ test.describe('Menu lab coverage', () => {
     page,
     lab,
   }) => {
+    await page.clock.install();
     await lab.open('menu');
     const area = section(page, 'Links and rich labels');
     await area.getByRole('button', { name: 'Go to' }).click();
@@ -23,8 +24,7 @@ test.describe('Menu lab coverage', () => {
     await page.keyboard.type('s');
     await expect(menu.getByRole('menuitem', { name: /Starred crates/ })).toBeFocused();
     // Typeahead joins keys typed within a second.
-    // oxlint-disable-next-line playwright/no-wait-for-timeout -- lets the one-second typeahead window expire
-    await page.waitForTimeout(1100);
+    await page.clock.runFor(1100);
     await page.keyboard.type('r');
     await expect(menu.getByRole('menuitem', { name: 'Ripe this week' })).toBeFocused();
     await menu.getByRole('menuitem', { name: 'Plums page' }).click();
