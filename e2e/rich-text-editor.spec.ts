@@ -1156,3 +1156,30 @@ test.describe('Rich Text Editor lab', () => {
     await expectAttached();
   });
 });
+
+test('UIC-RICH-TEXT-EDITOR-2.4 UIC-RICH-TEXT-EDITOR-3.4 pastes the rows of a table as lines, undone apart from the typing', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('rich-text-editor');
+  const box = await clearFull(page);
+  await page.keyboard.type('Stock ');
+  await box.evaluate((element) => {
+    const clipboardData = new DataTransfer();
+    clipboardData.setData(
+      'text/html',
+      '<table><tr><td>Pear</td><td>10</td></tr><tr><td>Plum</td><td>3</td></tr></table>',
+    );
+    clipboardData.setData('text/plain', 'Pear\t10\nPlum\t3');
+    element.dispatchEvent(
+      new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }),
+    );
+  });
+  await page.keyboard.type('!');
+  const lines = () => box.locator('> p').evaluateAll((all) => all.map((line) => line.textContent));
+  await expect.poll(lines).toEqual(['Stock Pear\t10', 'Plum\t3!']);
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect.poll(lines).toEqual(['Stock Pear\t10', 'Plum\t3']);
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect.poll(lines).toEqual(['Stock ']);
+});

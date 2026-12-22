@@ -100,7 +100,7 @@ Verification: `src/components/rich-text-editor/rich-text-editor.test.tsx`, `e2e/
 
 ### UIC-RICH-TEXT-EDITOR-3.4 - History
 
-The editor shall keep the field's one undo history: edits (typing grouped by ProseMirror) and each document replaced from outside (UIC-RICH-TEXT-EDITOR-4.2), one step each. The shortcuts, the `undo` and `redo` commands and the field's undo (its chords pressed anywhere in the field and `getFieldUndo`, UIC-FIELD-5.3) all step through it, so undoing a restore, a clear or a controlled change brings the earlier document back. The field keeps no history of its own (UIC-FIELD-5.1).
+The editor shall keep the field's one undo history: edits (typing grouped by ProseMirror), each paste, and each document replaced from outside (UIC-RICH-TEXT-EDITOR-4.2), one step each: a paste is undone apart from the typing before and after it, however quickly they follow. The shortcuts, the `undo` and `redo` commands and the field's undo (its chords pressed anywhere in the field and `getFieldUndo`, UIC-FIELD-5.3) all step through it, so undoing a restore, a clear or a controlled change brings the earlier document back. The field keeps no history of its own (UIC-FIELD-5.1).
 
 Implementation: `src/components/rich-text-editor/rich-text-keys.ts`, `src/components/rich-text-editor/editor-state.ts`, `src/components/rich-text-editor/editor-surface.tsx`
 Verification: `src/components/rich-text-editor/rich-text-editor.test.tsx`, `e2e/rich-text-editor.spec.ts`

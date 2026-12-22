@@ -1,7 +1,7 @@
 'use client';
 
 import { ProseMirrorDoc } from '@handlewithcare/react-prosemirror';
-import { redo, redoDepth, undo, undoDepth } from 'prosemirror-history';
+import { closeHistory, redo, redoDepth, undo, undoDepth } from 'prosemirror-history';
 import type { Node, Schema } from 'prosemirror-model';
 import type { EditorState, Transaction } from 'prosemirror-state';
 import { DecorationSet, type EditorView } from 'prosemirror-view';
@@ -107,6 +107,12 @@ interface SyncedEditorOptions<T> {
   owner?: unknown;
 }
 
+/** Applies a paste as an undo step of its own, apart from the typing before and after it. */
+function applyPaste(state: EditorState, tr: Transaction): EditorState {
+  const pasted = state.apply(closeHistory(tr));
+  return pasted === state ? state : pasted.apply(closeHistory(pasted.tr));
+}
+
 /**
  * The engine state, kept in step with a value: an edit reports the new value, and a value that
  * differs from the shown document (a controlled change, a restore, a clear, a sent message) replaces
@@ -137,7 +143,7 @@ export function useSyncedEditorState<T>(options: SyncedEditorOptions<T>): Synced
   const apply = useCallback(
     (tr: Transaction, commit: (next: EditorState) => void) => {
       const current = stateRef.current;
-      const next = current.apply(tr);
+      const next = tr.getMeta('uiEvent') === 'paste' ? applyPaste(current, tr) : current.apply(tr);
       if (next === current) return;
       stateRef.current = next;
       commit(next);

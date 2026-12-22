@@ -10,6 +10,7 @@ import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { readRichTextJson } from '../../../test/lab-json.js';
 import { collectImports } from '../../../test/module-imports.js';
 import {
+  editorView,
   getContent,
   installEditorDom,
   renderEditor,
@@ -41,6 +42,13 @@ const recordingObserver = (into: Element[]) =>
     unobserve() {}
     disconnect() {}
   };
+
+/** Types at the selection as one editor change. */
+const typeText = (typed: string) =>
+  act(() => {
+    const view = requireDefined(editorView.current);
+    view.dispatch(view.state.tr.insertText(typed));
+  });
 
 /** Pastes `data`, by type, into the document. */
 function pasteInto(content: HTMLElement, data: Record<string, string>) {
@@ -718,6 +726,20 @@ describe('RichTextEditor', () => {
     expect(getContent().querySelector('h1')).toHaveTextContent('Harvest notes');
     act(() => getFieldUndo(getContent())?.undo());
     expect(getContent()).toHaveTextContent(/^Pick pears$/);
+  });
+
+  it('UIC-RICH-TEXT-EDITOR-3.4 takes a paste back on its own, apart from the typing around it', async () => {
+    const { user, value } = renderEditor({ children: <ViewProbe /> });
+    const text = () => value()?.content?.[0]?.content?.[0]?.text;
+    selectRange(1);
+    typeText('abc ');
+    pasteInto(getContent(), { 'text/plain': 'PASTED' });
+    typeText(' xyz');
+    expect(text()).toBe('abc PASTED xyz');
+    await user.keyboard('{Control>}z{/Control}');
+    expect(text()).toBe('abc PASTED');
+    await user.keyboard('{Control>}z{/Control}');
+    expect(text()).toBe('abc ');
   });
 
   it('UIC-RICH-TEXT-EDITOR-3.4 UIC-RICH-TEXT-EDITOR-4.2 undoes a restore, bringing the edits back', async () => {
