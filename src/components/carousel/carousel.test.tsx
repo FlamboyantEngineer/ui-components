@@ -7,6 +7,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
+import { Button } from '../button/button.js';
+import { Dialog, DialogTrigger } from '../dialog/dialog.js';
 import { Carousel } from './carousel.js';
 
 const cities = ['Lisbon', 'Oslo', 'Kyoto', 'Quito'];
@@ -898,5 +900,51 @@ describe('Carousel', () => {
       await user.pointer({ keys: '[/MouseLeft]', target: viewport });
       expect(onIndexChange).toHaveBeenLastCalledWith(1);
     });
+  });
+});
+
+async function openDetails() {
+  const user = userEvent.setup();
+  const onIndexChange = vi.fn();
+  render(
+    <Carousel aria-label="Cities" allowsSwiping onIndexChange={onIndexChange}>
+      <div>
+        <DialogTrigger>
+          <Button>Details</Button>
+          <Dialog title="Lisbon">
+            <p>Hills and trams.</p>
+            <button type="button">Copy</button>
+          </Dialog>
+        </DialogTrigger>
+      </div>
+      <p>Oslo</p>
+      <p>Kyoto</p>
+    </Carousel>,
+  );
+  await user.click(screen.getByRole('button', { name: 'Details' }));
+  await screen.findByRole('dialog', { name: 'Lisbon' });
+  return { user, onIndexChange };
+}
+
+describe('an overlay opened from a slide', () => {
+  it('UIC-CAROUSEL-2.1 keeps its arrow keys', async () => {
+    const { user, onIndexChange } = await openDetails();
+    act(() => screen.getByRole('button', { name: 'Copy' }).focus());
+    await user.keyboard('{ArrowRight}{ArrowLeft}');
+    expect(onIndexChange).not.toHaveBeenCalled();
+  });
+
+  it('UIC-CAROUSEL-2.3 keeps its drags and the click after one', async () => {
+    const { user, onIndexChange } = await openDetails();
+    const text = screen.getByText('Hills and trams.');
+    const onClick = vi.fn((event: MouseEvent) => event.defaultPrevented);
+    text.addEventListener('click', onClick);
+    await user.pointer([
+      { keys: '[MouseLeft>]', target: text, coords: { x: 200, y: 50 } },
+      { target: text, coords: { x: 80, y: 50 } },
+      { keys: '[/MouseLeft]', target: text, coords: { x: 80, y: 50 } },
+    ]);
+    expect(onIndexChange).not.toHaveBeenCalled();
+    expect(onClick).toHaveReturnedWith(false);
   });
 });
