@@ -71,4 +71,25 @@ describe('ToastQueue limits and failures', () => {
     expect(report).toHaveBeenCalledExactlyOnceWith(cause);
   });
 
+  it('UIC-TOAST-2.2 announces a polite toast while a modal dialog hides the page', () => {
+    const queue = createToastQueue({ defaultTimeout: 0 });
+    const page = (isOpen: boolean) => (
+      <>
+        <main>
+          <h1>Page</h1>
+          <ToastRegion queue={queue} />
+        </main>
+        <Dialog title="Edit" isOpen={isOpen} />
+      </>
+    );
+    const { rerender } = render(page(false));
+    rerender(page(true));
+    expect(screen.queryByRole('heading', { name: 'Page' })).not.toBeInTheDocument();
+    act(() => {
+      queue.add({ title: 'Saved' });
+    });
+    // Two statuses hold it: the announcer on the page before the toast, and the toast itself.
+    const statuses = screen.getAllByRole('status').map((status) => status.textContent);
+    expect(statuses).toEqual(['Saved', 'Saved']);
+  });
 });
