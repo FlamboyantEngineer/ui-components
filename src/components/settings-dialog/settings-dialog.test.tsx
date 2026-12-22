@@ -6,6 +6,7 @@ import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { testSections, type TestValues, testValues } from '../../../test/settings-fixtures.js';
 import { SettingsDialog, type SettingsDialogProps } from './settings-dialog.js';
+import type { SettingsSection } from './settings-view.js';
 
 function Host(props: Partial<SettingsDialogProps<TestValues>>) {
   const [values, setValues] = useState(testValues);
@@ -120,5 +121,37 @@ describe('SettingsDialog', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+  });
+
+  it('UIC-SETTINGS-DIALOG-3.1 UIC-SETTINGS-DIALOG-4.2 saves every value a control wrote at once', async () => {
+    const user = userEvent.setup();
+    const onSave = vi.fn();
+    const sections: SettingsSection<TestValues>[] = [
+      {
+        id: 'presets',
+        label: 'Presets',
+        settings: [
+          {
+            id: 'quiet',
+            label: 'Quiet',
+            render: ({ setValue }) => (
+              <button
+                type="button"
+                onClick={() => {
+                  setValue('wifi', false);
+                  setValue('motion', true);
+                }}
+              >
+                Use quiet preset
+              </button>
+            ),
+          },
+        ],
+      },
+    ];
+    render(<Host applyMode="save" sections={sections} onSave={onSave} />);
+    await user.click(await screen.findByRole('button', { name: 'Use quiet preset' }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(onSave).toHaveBeenCalledWith({ ...testValues, wifi: false, motion: true });
   });
 });

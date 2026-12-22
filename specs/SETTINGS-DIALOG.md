@@ -52,7 +52,7 @@ Verification: `src/components/settings-dialog/settings-view.test.tsx`, `e2e/sett
 
 ### UIC-SETTINGS-DIALOG-3.1 - Values
 
-The view shall pass `values` to every `render` and `renderPage` callback, with `setValue(key, value)`, which calls `onValuesChange` with a copy of the values holding the new value for that key and the key itself. A `render` callback also receives the setting and an `id` that the setting's row label points to (`<label for>`), for a control that takes an id; a control that does not names itself.
+The view shall pass `values` to every `render` and `renderPage` callback, with `setValue(key, value)`, which calls `onValuesChange` with a copy of the values holding the new value for that key and the key itself. A write builds on the newest values: a control that writes several keys in one event keeps them all, and one that writes long after it was drawn (after an upload or a check) keeps what changed in the meantime. A write the host refuses is not part of the next one. A `render` callback also receives the setting and an `id` that the setting's row label points to (`<label for>`), for a control that takes an id; a control that does not names itself.
 
 Implementation: `src/components/settings-dialog/settings-view.tsx`, `src/components/settings-dialog/settings-page.tsx`
 Verification: `src/components/settings-dialog/settings-page.test.tsx`

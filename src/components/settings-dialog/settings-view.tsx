@@ -1,6 +1,6 @@
 'use client';
 
-import { type ReactNode, useId, useRef, useState } from 'react';
+import { type ReactNode, useId, useReducer, useRef, useState } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { AriaLabellingProps } from '../../core/events.js';
 import { ChevronLeftGlyph } from '../../core/glyphs.js';
@@ -8,6 +8,7 @@ import type { BaseProps, Key, RefProps } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, viewStrings } from '../../core/strings/index.js';
 import { getOwnerWindow } from '../../utils/owner-window.js';
+import { useLatest } from '../../utils/use-latest.js';
 import { Button } from '../button/button.js';
 import { SearchField } from '../search-field/search-field.js';
 import type { TreeHandle } from '../tree/tree.js';
@@ -115,15 +116,28 @@ function BackButton({ onPress }: { onPress: () => void }) {
   );
 }
 
-/** The values and writer every row's control gets, and the ids its label points to. */
+/**
+ * The values and writer every row's control gets, and the ids its label points to. The writer
+ * builds on the newest values: those of an earlier write in the same event, and the host's current
+ * ones for a control that writes long after it was drawn.
+ */
 function useRowContext<V extends object>(
   values: V,
   onValuesChange: SettingsViewProps<V>['onValuesChange'],
 ): SettingsRowContext<V> {
   const baseId = useId();
+  const latestRef = useLatest({ values, onValuesChange });
+  // Drawing again after a write hands `latestRef` back to the host's values, also when it refused.
+  const [, drawAgain] = useReducer((writes: number) => writes + 1, 0);
   return {
     values,
-    setValue: (key, value) => onValuesChange?.({ ...values, [key]: value }, key),
+    setValue: (key, value) => {
+      const { current } = latestRef;
+      const next = { ...current.values, [key]: value };
+      latestRef.current = { ...current, values: next };
+      drawAgain();
+      current.onValuesChange?.(next, key);
+    },
     getControlId: (setting) => `${baseId}-${setting.id}`,
   };
 }
