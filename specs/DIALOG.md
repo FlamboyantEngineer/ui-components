@@ -41,10 +41,10 @@ Verification: `src/components/dialog/dialog.test.tsx`, `e2e/dialog.spec.ts`
 
 ### UIC-DIALOG-1.2 - Layering
 
-The overlay shall cover the viewport (fixed position, zero inset) and carry the z-index of the `modal` overlay layer ([UIC-PORTAL-2.2](PORTAL.md#uic-portal-22---stacking)) as a functional inline style, with `data-layer="modal"`. A `layerZIndex` from `PortalContainerProvider` or `PortalHost` above it applies. Every presentation renders into the overlay container they choose ([UIC-PORTAL-1.2](PORTAL.md#uic-portal-12---choosing-the-container)), the document body by default; floating and retained dialogs render through a `Portal` on the `modal` layer, so they render nothing on the server and until hydrated. A modal opened while another is open shall stack above it, and content on the `dropdown`, `context-menu`, `tooltip` and `toast` layers shall stack above every modal.
+The overlay shall cover the viewport (fixed position, zero inset) and carry the z-index of the `modal` overlay layer ([UIC-PORTAL-2.2](PORTAL.md#uic-portal-22---stacking)) as a functional inline style, with `data-layer="modal"`. A `layerZIndex` from `PortalContainerProvider` or `PortalHost` above it applies. Every presentation renders into the overlay container they choose ([UIC-PORTAL-1.2](PORTAL.md#uic-portal-12---choosing-the-container)), the document body by default; floating and retained dialogs render through a `Portal` on the `modal` layer, so they render nothing on the server and until hydrated. A modal opened while another is open shall stack above it, and content on the `dropdown`, `context-menu`, `tooltip` and `toast` layers shall stack above every modal. Opened from inside an overlay on a higher layer, such as a popover or an anchored dialog, a modal of every presentation takes that layer's z-index and, rendered later, paints above it, still publishing `data-layer="modal"`.
 
 Implementation: `src/components/dialog/dialog.tsx`
-Verification: `src/components/dialog/dialog.test.tsx`, `e2e/dialog.spec.ts`
+Verification: `src/components/dialog/dialog.test.tsx`, `e2e/dialog.spec.ts`, `src/components/dialog/dialog-layers.test.tsx`
 
 ### UIC-DIALOG-1.3 - Blocking the page
 

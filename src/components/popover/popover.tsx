@@ -36,7 +36,7 @@ import { POPOVER_ARROW_OFFSET, POPOVER_OFFSET } from '../../utils/overlay-defaul
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { useScrollGuardedState } from '../../utils/use-scroll-guarded-state.js';
 import { Button } from '../button/button.js';
-import { triggerWidthProperty, useLayerZIndex } from '../portal/portal.js';
+import { OverlayLayerScope, triggerWidthProperty, useLayerZIndex } from '../portal/portal.js';
 import { popoverHooks as hooks } from './popover-hooks.js';
 import { PopoverDescriptionContext, PopoverHeader, PopoverTitle } from './popover-parts.js';
 import { PopoverPresence } from './popover-presence.js';
@@ -236,7 +236,9 @@ export function PopoverPanel({
           {...(render ? { render } : {})}
         >
           {arrowClassName ? <OverlayArrow className={arrowClassName} /> : null}
-          <FormBoundary>{children}</FormBoundary>
+          <OverlayLayerScope layer="dropdown">
+            <FormBoundary>{children}</FormBoundary>
+          </OverlayLayerScope>
         </AriaPopover>
       </OverlayTriggerStateContext>
     </>

@@ -253,7 +253,7 @@ function DrawerOverlay({
               render={(props) => <section {...props} onKeyDown={onKeyDown} />}
             >
               {({ close }) => (
-                <>
+                <OverlayLayerScope layer={resolvedLayer}>
                   <DrawerHeader
                     title={title}
                     showCloseButton={showCloseButton}
@@ -262,17 +262,15 @@ function DrawerOverlay({
                   />
                   {children === undefined || children === null ? null : (
                     <div {...hooks.slot('body')}>
-                      <OverlayLayerScope layer={resolvedLayer}>
-                        <HeadingLevelContext value={dialogTitleLevel}>
-                          <FormBoundary>
-                            {typeof children === 'function' ? children({ close }) : children}
-                          </FormBoundary>
-                        </HeadingLevelContext>
-                      </OverlayLayerScope>
+                      <HeadingLevelContext value={dialogTitleLevel}>
+                        <FormBoundary>
+                          {typeof children === 'function' ? children({ close }) : children}
+                        </FormBoundary>
+                      </HeadingLevelContext>
                     </div>
                   )}
                   {isEmptyNode(footer) ? null : <div {...hooks.slot('footer')}>{footer}</div>}
-                </>
+                </OverlayLayerScope>
               )}
             </SheetContent>
           </Sheet>
