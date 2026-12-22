@@ -173,6 +173,13 @@ export function useLastTabFocus(state: TabListModel, listRef: RefObject<HTMLElem
   });
 }
 
+/** Whether the list shows the tab it selects, or has none to select. */
+const isSelectionSettled = ({ collection, selectedKey }: TabListModel) =>
+  collection.size === 0 || (selectedKey !== null && collection.getItem(selectedKey) !== null);
+
+/** How many frames a list may take to select another tab, or its host to answer that selection. */
+const settlingFrames = 10;
+
 /**
  * Hands the focus a panel takes with it, as its closed tab leaves, to the tab selected in its place,
  * else to the emptied list, once the selection has settled. React reports no blur for an element it
@@ -186,11 +193,18 @@ export function useClosedPanelFocus(state: TabListModel, listRef: RefObject<HTML
     const list = listRef.current;
     if (key === null || !list || collection.getItem(key) || !isFocusLost(list)) return undefined;
     const view = getOwnerWindow(list);
-    const frame = view.requestAnimationFrame(() => {
-      panelKey.current = null;
+    let frame = 0;
+    // On a busy page a frame comes before the render that selects the other tab.
+    const handOver = (framesLeft: number) => {
       const current = stateRef.current;
+      if (current && framesLeft > 0 && !isSelectionSettled(current)) {
+        frame = view.requestAnimationFrame(() => handOver(framesLeft - 1));
+        return;
+      }
+      panelKey.current = null;
       if (current && isFocusLost(list)) focusSelectedTab(list, current);
-    });
+    };
+    frame = view.requestAnimationFrame(() => handOver(settlingFrames));
     return () => view.cancelAnimationFrame(frame);
   }, [collection, listRef, panelKey, stateRef]);
 }

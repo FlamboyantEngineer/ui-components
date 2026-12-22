@@ -125,6 +125,19 @@ describe('a tab that closes while focus is in its panel', () => {
     expect(tab('C')).toHaveAttribute('aria-selected', 'true');
   });
 
+  it('UIC-TABS-2.8 waits for the selection when a frame comes before it is drawn', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<Forms names={['A', 'B', 'C']} />);
+    await user.click(tab('B'));
+    await user.click(screen.getByRole('textbox', { name: 'B field' }));
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementationOnce((frame) => {
+      queueMicrotask(() => frame(performance.now()));
+      return 0;
+    });
+    rerender(<Forms names={['A', 'C']} />);
+    await waitFor(() => expect(tab('C')).toHaveFocus());
+  });
+
   it('UIC-TABS-2.8 moves focus to the tab the host selects, and to the list once it is empty', async () => {
     const user = userEvent.setup();
     const { rerender } = render(<Forms names={['A', 'B', 'C']} shown="B" />);
