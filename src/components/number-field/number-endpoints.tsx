@@ -1,7 +1,8 @@
 'use client';
 
-import { Fragment } from 'react';
-import { Input, NumberField as AriaNumberField } from '../../primitives/index.js';
+import { Fragment, type InputHTMLAttributes, type Ref } from 'react';
+import { Input, NumberField as AriaNumberField, useLocale } from '../../primitives/index.js';
+import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import {
   type FieldControlProps,
   type FieldState,
@@ -9,6 +10,7 @@ import {
   useFieldFormOwner,
 } from '../field/field.js';
 import { numberFieldHooks as hooks } from './number-field-parts.js';
+import { usePercentText } from './percent-text.js';
 import { useTextReading } from './text-reading.js';
 
 type EndpointValue = number | [number, number];
@@ -32,6 +34,29 @@ interface NumberEndpointsProps<T extends EndpointValue> {
 
 function toList(value: EndpointValue): number[] {
   return Array.isArray(value) ? value : [value];
+}
+
+/** One endpoint's input, which hands React Aria the text of a percent as its parser reads it. */
+function EndpointInput({
+  formatOptions,
+  inputState,
+  controlRef,
+  ...input
+}: InputHTMLAttributes<HTMLInputElement> & {
+  formatOptions: Intl.NumberFormatOptions | undefined;
+  inputState: { commit(text?: string): void };
+  controlRef: Ref<HTMLInputElement> | undefined;
+}) {
+  const { locale } = useLocale();
+  const percent = usePercentText(formatOptions, locale);
+  return (
+    <Input
+      {...hooks.slot('input')}
+      {...input}
+      ref={useMergedRefs(controlRef, percent.ref)}
+      onPasteCapture={(event) => percent.paste(event, inputState)}
+    />
+  );
 }
 
 /**
@@ -92,17 +117,20 @@ export function NumberEndpoints<T extends EndpointValue>({
             value={value}
             onChange={(typed) => change(index, typed)}
           >
-            <Input
-              {...hooks.slot('input')}
-              ref={ownsControl && index === 0 ? control.ref : undefined}
-              onBlurCapture={reading.start}
-              onFocus={reading.visit}
-              onWheelCapture={reading.stop}
-              onKeyDownCapture={(event) => {
-                if (event.key === 'Enter') reading.start();
-                else reading.stop();
-              }}
-            />
+            {({ state: inputState }) => (
+              <EndpointInput
+                formatOptions={formatOptions}
+                inputState={inputState}
+                controlRef={ownsControl && index === 0 ? control.ref : undefined}
+                onBlurCapture={reading.start}
+                onFocus={reading.visit}
+                onWheelCapture={reading.stop}
+                onKeyDownCapture={(event) => {
+                  if (event.key === 'Enter') reading.start();
+                  else reading.stop();
+                }}
+              />
+            )}
           </AriaNumberField>
         </Fragment>
       ))}

@@ -1,6 +1,14 @@
 'use client';
 
-import { type KeyboardEvent, useMemo, useRef } from 'react';
+import {
+  type InputHTMLAttributes,
+  type KeyboardEvent,
+  type Ref,
+  type RefAttributes,
+  type RefObject,
+  useMemo,
+  useRef,
+} from 'react';
 import { Group, Input, NumberField as AriaNumberField, useLocale } from '../../primitives/index.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
@@ -12,7 +20,7 @@ import {
   useFieldFormOwner,
 } from '../field/field.js';
 import { useDotDecimal } from './dot-decimal.js';
-import { FineStepWheel, findFineStep, isFineStep } from './fine-steps.js';
+import { findFineStep, FineStepWheel, isFineStep } from './fine-steps.js';
 import type {
   NumberControlConfig,
   NumberEntryFieldProps,
@@ -29,6 +37,7 @@ import {
   Stepper,
   toModifiedPressProps,
 } from './number-field-parts.js';
+import { usePercentText } from './percent-text.js';
 import { RefusedText, useRefusedGrouping } from './refused-grouping.js';
 import { snapNumberValue } from './snap-number-value.js';
 import { findStepValue, toSortedStepValues, toStepValuePressProps } from './step-values.js';
@@ -193,6 +202,41 @@ function usePlainStep(
   return (value, direction) => findFineStep(value, direction, steps);
 }
 
+/** The locale's own reading of the typed text, before React Aria parses it, and the input's ref. */
+function useTypedText(
+  state: FieldState<number | null>,
+  {
+    inputRef,
+    controlRef,
+    config,
+  }: {
+    inputRef: RefObject<HTMLInputElement | null>;
+    controlRef: Ref<HTMLInputElement>;
+    config: NumberControlConfig;
+  },
+) {
+  const { locale } = useLocale();
+  const percent = usePercentText(config.formatOptions, locale);
+  const ref = useMergedRefs(inputRef, controlRef, percent.ref);
+  useDotDecimal(inputRef, locale);
+  const refusal = useRefusedGrouping(inputRef, state, locale);
+  return { ref, paste: percent.paste, refusal };
+}
+
+/** The input, in the wrapper that sizes it to its text when the end affix sits right after it. */
+function NumberInput({
+  isTight,
+  text,
+  ...input
+}: InputHTMLAttributes<HTMLInputElement> &
+  RefAttributes<HTMLInputElement> & { isTight: boolean; text: string }) {
+  return (
+    <NumberValue isTight={isTight} text={text || (input.placeholder ?? '')}>
+      <Input {...hooks.slot('input')} {...input} />
+    </NumberValue>
+  );
+}
+
 export function BaseTenControl({ state, control, config, steps }: BaseTenControlProps) {
   const {
     showStepper,
@@ -215,10 +259,8 @@ export function BaseTenControl({ state, control, config, steps }: BaseTenControl
   const bounds = { minValue: config.minValue, maxValue: config.maxValue, step: config.step };
   const findNext = usePlainStep(config, steps);
   const { inputRef, ...entry } = useNumberEntry(state, { commitBehavior, bounds, steps, findNext });
-  const ref = useMergedRefs(inputRef, control.ref);
-  const { locale } = useLocale();
-  useDotDecimal(inputRef, locale);
-  const refusal = useRefusedGrouping(inputRef, state, locale);
+  const text = useTypedText(state, { inputRef, controlRef: control.ref, config });
+  const { refusal } = text;
   const formOwner = useFieldFormOwner();
   const stepper = (inputState: NumberInputState, direction: 1 | -1) => (
     <Stepper
@@ -254,19 +296,16 @@ export function BaseTenControl({ state, control, config, steps }: BaseTenControl
             {showStepper ? stepper(inputState, -1) : null}
             {showScrubber ? <NumberScrubber state={state} steps={steps} /> : null}
             <NumberAdornment side="start">{startAdornment}</NumberAdornment>
-            <NumberValue
+            <NumberInput
               isTight={endAdornmentPlacement === 'value'}
-              text={inputState.inputValue || (placeholder ?? '')}
-            >
-              <Input
-                {...hooks.slot('input')}
-                ref={ref}
-                placeholder={placeholder}
-                autoComplete={autoComplete}
-                enterKeyHint={enterKeyHint}
-                {...entry.toInputProps(inputState)}
-              />
-            </NumberValue>
+              text={inputState.inputValue}
+              placeholder={placeholder}
+              autoComplete={autoComplete}
+              enterKeyHint={enterKeyHint}
+              {...entry.toInputProps(inputState)}
+              onPasteCapture={(event) => text.paste(event, inputState)}
+              ref={text.ref}
+            />
             <NumberAdornment side="end">{endAdornment}</NumberAdornment>
             {showStepper ? stepper(inputState, 1) : null}
           </Group>
