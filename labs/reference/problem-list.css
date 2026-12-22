@@ -56,6 +56,14 @@
   gap: 6px;
 }
 
+/* Problems not drawn yet (UIC-PROBLEM-LIST-1.5): their text, a line as tall as a problem each. */
+.ui-problem-list__window {
+  padding-inline: 4px;
+  color: var(--ref-muted);
+  line-height: 1.625rem;
+  white-space: pre-line;
+}
+
 .ui-problem-list__jump {
   display: inline-flex;
   align-items: baseline;

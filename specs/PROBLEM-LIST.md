@@ -34,6 +34,13 @@ Without `problems`, a list inside a `Form` shall list every issue the form's fie
 Implementation: `src/components/problem-list/problem-list.tsx`, `src/components/form/form-problems.ts`
 Verification: `src/components/problem-list/problem-list.test.tsx`, `e2e/problem-list.spec.ts`
 
+### UIC-PROBLEM-LIST-1.5 - Long lists draw in chunks
+
+A list of more than 100 problems shall draw them in chunks of 50, past the [automatic virtualization](TABLE.md#uic-table-73---virtualization) threshold: each chunk within a viewport of the view (of the nearest ancestor that scrolls, or the page) draws its problems, and every other chunk stands in as one list item (`ui-problem-list__window`) holding its problems' text, a line each (severity, label and message), so find in page and assistive technology still reach every problem. A first render, on a server too, draws the first chunk. A chunk that holds focus or an end of the selection stays drawn. Where `IntersectionObserver` is missing every chunk draws. The count (UIC-PROBLEM-LIST-1.1) covers every problem, and a list of 100 or fewer draws each one.
+
+Implementation: `src/components/problem-list/problem-list-items.tsx`, `src/utils/use-chunk-window.ts`, `labs/reference/problem-list.css`
+Verification: `src/components/problem-list/problem-list.test.tsx`, `e2e/problem-list.spec.ts`
+
 ## UIC-PROBLEM-LIST-2 - Accessibility and hooks
 
 ### UIC-PROBLEM-LIST-2.1 - Announced counts
@@ -59,6 +66,7 @@ Verification: `src/components/problem-list/problem-list.test.tsx`
 | `ui-problem-list__summary` | slot  |                    | The count of errors and warnings (`role="status"`).                  |
 | `ui-problem-list__items`   | slot  |                    | The list of problems (`<ul>`).                                       |
 | `ui-problem-list__item`    | slot  |                    | One problem (`<li>`).                                                |
+| `ui-problem-list__window`  | slot  |                    | The text of a chunk of problems away from the view (`<li>`).         |
 | `ui-problem-list__jump`    | slot  |                    | The button that moves focus to a problem's field (also `ui-button`). |
 | `ui-problem-list__icon`    | slot  |                    | A problem's severity glyph (also `ui-icon`).                         |
 | `ui-problem-list__label`   | slot  |                    | A problem's field label.                                             |

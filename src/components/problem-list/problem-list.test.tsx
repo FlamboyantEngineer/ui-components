@@ -1,8 +1,9 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { recordIntersections } from '../../../test/observers.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { Form } from '../form/form.js';
 import { TextField } from '../text-field/text-field.js';
@@ -73,7 +74,9 @@ describe('ProblemList', () => {
     expect(second?.querySelector('[data-glyph="warning"]')).not.toBeNull();
     expect(second).toHaveTextContent('Warning: Budget The budget is unusually high.');
     expect(third?.querySelector('.ui-problem-list__label')).toBeNull();
-    expectHooksMatchSpec(container, 'PROBLEM-LIST', { slots: 'all' });
+    expectHooksMatchSpec(container, 'PROBLEM-LIST', {
+      slots: ['title', 'summary', 'items', 'item', 'jump', 'icon', 'label', 'message'],
+    });
   });
 
   it('UIC-PROBLEM-LIST-1.3 moves focus to the target, then reports the problem', async () => {
@@ -187,5 +190,29 @@ describe('ProblemList', () => {
     await user.click(within(host).getByRole('button', { name: 'Error: Title Add a title.' }));
     expect(within(host).getByRole('textbox', { name: 'Title' })).toHaveFocus();
     frame.remove();
+  });
+
+  it('UIC-PROBLEM-LIST-1.5 draws a long list in chunks and the rest as text', async () => {
+    const { observed, reportInView } = recordIntersections();
+    const user = userEvent.setup();
+    const onAction = vi.fn();
+    const many: ProblemListItem[] = Array.from({ length: 160 }, (_, index) => ({
+      id: index,
+      label: `Row ${index}`,
+      message: 'Is empty.',
+    }));
+    const { container, rerender } = render(<ProblemList problems={many} onAction={onAction} />);
+    expect(screen.getByRole('status')).toHaveTextContent('160 errors');
+    expect(items(container)).toHaveLength(50);
+    const windows = container.querySelectorAll('.ui-problem-list__window');
+    expect(windows).toHaveLength(3);
+    expect(windows[2]?.textContent?.split('\n').at(-1)).toBe('Error: Row 159 Is empty.');
+    expectHooksMatchSpec(container, 'PROBLEM-LIST');
+    act(() => reportInView(requireDefined(observed.find((element) => element === windows[2]))));
+    await user.click(screen.getByRole('button', { name: /Row 159/ }));
+    expect(onAction).toHaveBeenCalledExactlyOnceWith(159);
+    rerender(<ProblemList problems={many.slice(0, 100)} onAction={onAction} />);
+    expect(items(container)).toHaveLength(100);
+    expect(container.querySelector('.ui-problem-list__window')).not.toBeInTheDocument();
   });
 });

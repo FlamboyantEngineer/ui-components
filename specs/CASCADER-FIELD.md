@@ -52,6 +52,13 @@ Enter, Space or a press on a branch shall make it the active option of its level
 Implementation: `src/components/cascader-field/cascader-field.tsx`, `src/components/cascader-field/cascader-panels.tsx`
 Verification: `src/components/cascader-field/cascader-field.test.tsx`, `e2e/cascader-field.spec.ts`
 
+### UIC-CASCADER-FIELD-2.3 - Long levels
+
+A level that opens with more than 100 options shall render only the options in view of its listbox, through React Aria's `Virtualizer` with the list layout of [Select Field](SELECT-FIELD.md#uic-select-field-73---virtualized-list)'s long lists, and publish `data-virtualized` on the listbox, which the reference sheet then scrolls itself. The keyboard reaches every option, each option keeps its hooks, `aria-setsize` and `aria-posinset`, and opening at a chosen leaf far down a level shows and focuses it. A level of 100 options or fewer renders each one.
+
+Implementation: `src/components/cascader-field/cascader-panels.tsx`, `src/components/field/field-picker-virtualized.ts`, `labs/reference/cascader-field.css`
+Verification: `src/components/cascader-field/cascader-field.test.tsx`, `e2e/cascader-field.spec.ts`
+
 ## UIC-CASCADER-FIELD-3 - Loading children
 
 ### UIC-CASCADER-FIELD-3.1 - Loading, failure and retry
@@ -93,6 +100,7 @@ Verification: `src/components/cascader-field/cascader-field.test.tsx`
 | `data-placeholder`                      | state     | `true`                                     | On the value: nothing is chosen, so it shows the placeholder.                   |
 | `data-level`                            | state     |                                            | On a panel: its depth, from `0` for the top level.                              |
 | `data-status`                           | state     | `ready`, `loading`, `failed`               | On a panel and its status: whether its options are there.                       |
+| `data-virtualized`                      | state     | `true`                                     | On a listbox that renders only the options in view.                             |
 | `data-branch`                           | state     | `true`                                     | On an option: it opens a further level.                                         |
 | `data-layer`                            | attribute | `dropdown`                                 | On the popover: its overlay layer; the z-index is set inline.                   |
 | `data-placement`                        | state     | `top`, `bottom`, `left`, `right`, `center` | On the popover: the side it opened on (React Aria).                             |

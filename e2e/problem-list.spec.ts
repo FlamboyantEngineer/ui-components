@@ -53,4 +53,35 @@ test.describe('Problem List lab', () => {
     await expect(checks.getByRole('heading', { name: 'Risks' })).toBeFocused();
     await expect(page.locator('[data-lab-output="picked"]')).toHaveText('risks');
   });
+
+  test('UIC-PROBLEM-LIST-1.5 draws the problems near the view of a long list', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('problem-list');
+    const box = page.locator('[data-lab-demo="long"]');
+    await expect(box.getByRole('status')).toHaveText('2250 errors, 750 warnings');
+    const rows = box.locator('.ui-problem-list__item');
+    await expect(rows.first()).toBeVisible();
+    expect(await rows.count()).toBeLessThan(200);
+    await box.evaluate((element) => element.scrollTo(0, element.scrollHeight));
+    const last = box.getByRole('button', { name: /Row 3000 / });
+    await expect(last).toHaveCount(1);
+    // The stand-ins are about as tall as their rows, so the end stays the end once it is drawn.
+    await box.evaluate((element) => element.scrollTo(0, element.scrollHeight));
+    await expect(last).toBeInViewport();
+    expect(await rows.count()).toBeLessThan(300);
+    const { row, line } = await box.evaluate((element) => {
+      const drawn = element.querySelectorAll('.ui-problem-list__item');
+      const [first, second] = [drawn[0], drawn[1]];
+      const text = element.querySelector('.ui-problem-list__window');
+      if (!first || !second || !text) throw new Error('The list drew no chunk.');
+      return {
+        row: second.getBoundingClientRect().top - first.getBoundingClientRect().top,
+        line: text.getBoundingClientRect().height / 50,
+      };
+    });
+    expect(Math.abs(row - line)).toBeLessThanOrEqual(1.5);
+    await lab.expectAccessible();
+  });
 });

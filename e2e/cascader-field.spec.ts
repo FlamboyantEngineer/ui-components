@@ -130,4 +130,26 @@ test.describe('Cascader Field lab', () => {
     await form.getByRole('button', { name: 'Reset' }).click();
     await expect(trigger).toHaveAccessibleName('Stop North / Hills / Oak Rise');
   });
+
+  test('UIC-CASCADER-FIELD-2.3 opens a long level at the chosen option and reaches its end', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('cascader-field');
+    const trigger = field(page, 'long').locator('.ui-cascader-field__trigger');
+    await trigger.click();
+    const level = panel(page, 'Store');
+    await expect(level).toHaveAttribute('data-virtualized', 'true');
+    const chosen = level.getByRole('option', { name: /^Part 2000/ });
+    await expect(chosen).toBeFocused();
+    await expect(chosen).toBeInViewport({ ratio: 0.95 });
+    expect(await level.getByRole('option').count()).toBeLessThan(60);
+    await lab.expectAccessible('.ui-cascader-field__popover');
+    await page.keyboard.press('End');
+    const last = level.getByRole('option', { name: /^Part 3000/ });
+    await expect(last).toBeFocused();
+    await expect(last).toBeInViewport({ ratio: 0.95 });
+    await page.keyboard.press('Enter');
+    await expect(trigger).toHaveAccessibleName('Part Store / Part 3000');
+  });
 });
