@@ -396,11 +396,11 @@ describe('TextField', () => {
       get: () => area.value.split('\n').length * 20,
     });
     await user.type(area, 'One');
-    expect(area.style.height).toBe('40px');
+    expect(area.style.height).toBe('2lh');
     await user.type(area, '{Enter}Two{Enter}Three');
-    expect(area.style.height).toBe('60px');
+    expect(area.style.height).toBe('3lh');
     await user.type(area, '{Enter}Four{Enter}Five{Enter}Six');
-    expect(area.style.height).toBe('80px');
+    expect(area.style.height).toBe('4lh');
     expectHooksMatchSpec(container, 'TEXT-FIELD');
     rerender(<TextField label="Notes" multiline />);
     expect(root(container)).not.toHaveAttribute('data-autosize');
@@ -408,7 +408,7 @@ describe('TextField', () => {
     await user.type(area, '{Enter}Seven');
     expect(area.style.height).toBe('');
     rerender(<TextField label="Notes" multiline maxRows={2} />);
-    expect(area.style.height).toBe('40px');
+    expect(area.style.height).toBe('2lh');
     rerender(<TextField label="Notes" multiline />);
     expect(area.style.height).toBe('');
   });
@@ -427,7 +427,7 @@ describe('TextField', () => {
       act(() => {
         fonts.dispatchEvent(new Event('loadingdone'));
       });
-      expect(area.style.height).toBe('40px');
+      expect(area.style.height).toBe('2lh');
     } finally {
       delete (document as { fonts?: unknown }).fonts;
     }

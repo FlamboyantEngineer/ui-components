@@ -151,9 +151,9 @@ describe('MessageComposer', () => {
     });
     await user.type(area, '{Shift>}{Enter}{/Shift}there');
     expect(onChange).toHaveBeenLastCalledWith('Hi\nthere');
-    expect(area.style.height).toBe('40px');
+    expect(area.style.height).toBe('2lh');
     await user.type(area, '{Shift>}{Enter}{Enter}{Enter}{/Shift}');
-    expect(area.style.height).toBe('60px');
+    expect(area.style.height).toBe('3lh');
     expectHooksMatchSpec(container, 'MESSAGE-COMPOSER', { slots: ['input', 'footer', 'action'] });
   });
 
@@ -177,7 +177,7 @@ describe('MessageComposer', () => {
     });
     await user.type(area, 'a');
     expect(held.at(-1)).toBe('48px important');
-    expect(area.style.height).toBe('20px');
+    expect(area.style.height).toBe('1lh');
     expect(slot.style.minHeight).toBe('12px');
     expect(slot.style.getPropertyPriority('min-height')).toBe('');
   });

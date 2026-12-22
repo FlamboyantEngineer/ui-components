@@ -61,10 +61,12 @@ function toHeight(area: HTMLTextAreaElement, content: number, box: LineBox): str
   if (!isMeasured || view?.CSS?.supports?.('height', '1lh') !== true) {
     return `${content + box.frame}px`;
   }
-  const lines = content / box.lineHeight;
-  // Rounded up, never down: a box a hair shorter than its text would scroll.
-  const rows = Math.abs(lines - Math.round(lines)) < 0.001 ? Math.round(lines) : lines + 0.001;
-  return `calc(${rows}lh + ${box.frame}px)`;
+  const exact = content / box.lineHeight;
+  const whole = Math.round(exact);
+  // Part of a line is rounded up by less than a browser draws, never down: a box a fraction of a
+  // pixel shorter than its text would scroll.
+  const lines = Math.abs(exact - whole) < 1e-6 ? whole : exact + 0.004 / box.lineHeight;
+  return box.frame > 0 ? `calc(${lines}lh + ${box.frame}px)` : `${lines}lh`;
 }
 
 /** Sets the text area's height to its text's, between the given rows, in its own line height. */
