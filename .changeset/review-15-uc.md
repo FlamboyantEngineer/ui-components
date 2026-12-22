@@ -9,3 +9,5 @@ Holding Backspace in a `TagsInput` to clear the typed text stops at the empty in
 A tag of a `TagGroup` may hold a select, a combobox, a people picker or color swatches, in place or in a popover it opens; they no longer throw.
 
 Backspace and Delete in a text field or on a control inside a removable tag act on that control instead of removing the tag.
+
+A delimiter typed inside a `TagsInput`'s text leaves the caret in front of the text that stays, not behind it.

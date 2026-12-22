@@ -36,14 +36,14 @@ Verification: `src/components/tags-input/tags-input.test.tsx`
 
 ### UIC-TAGS-INPUT-2.1 - Enter and delimiters
 
-Enter in the input shall add its text as tags and prevent the key's default, so an enclosing form does not submit; with nothing but spaces typed Enter does nothing and goes on to the form. Typing one of `delimiters` (a comma by default) shall add the text before it as tags (the pattern that finds them is built once per set of delimiters, not on every key) and leave the text after the last delimiter in the input. Each tag is the text between delimiters without its surrounding spaces; empty pieces add nothing. An Enter that belongs to an input method composition (`isComposing`, or key code 229) adds nothing. Text an input method is composing stays in the input as typed, delimiters and all; once the composition ends, its text counts once, as if typed then, so a delimiter in it adds tags. A cancelled composition leaves its text as typed.
+Enter in the input shall add its text as tags and prevent the key's default, so an enclosing form does not submit; with nothing but spaces typed Enter does nothing and goes on to the form. Typing one of `delimiters` (a comma by default) shall add the text before it as tags (the pattern that finds them is built once per set of delimiters, not on every key) and leave the text after the last delimiter in the input, with the caret where it was in that text: typed between `foo` and `bar` a comma leaves the caret before `bar`. Each tag is the text between delimiters without its surrounding spaces; empty pieces add nothing. An Enter that belongs to an input method composition (`isComposing`, or key code 229) adds nothing. Text an input method is composing stays in the input as typed, delimiters and all; once the composition ends, its text counts once, as if typed then, so a delimiter in it adds tags. A cancelled composition leaves its text as typed.
 
 Implementation: `src/components/tags-input/tags-input.tsx`, `src/components/tags-input/tags-input-parts.tsx`, `src/components/tags-input/tag-entry.ts`
 Verification: `src/components/tags-input/tags-input.test.tsx`, `src/components/tags-input/tag-entry.test.ts`, `e2e/tags-input.spec.ts`
 
 ### UIC-TAGS-INPUT-2.2 - Pasting a list
 
-Pasted text that holds a delimiter or a line break shall replace the input's selection and be added whole as tags, split at every delimiter and line break (LF, CRLF or CR); pasted text without one pastes into the input as typed text. Large entries shall check membership against the existing and newly accepted tags without copying or rescanning the growing list for every tag.
+Pasted text that holds a delimiter or a line break shall replace the input's selection and be added whole as tags, split at every delimiter and line break (LF, CRLF or CR); pasted text without one pastes into the input as typed text. The caret keeps its place before the text that followed the selection when refused tags leave that text in the input. Large entries shall check membership against the existing and newly accepted tags without copying or rescanning the growing list for every tag.
 
 Implementation: `src/components/tags-input/tags-input-parts.tsx`, `src/components/tags-input/tag-entry.ts`
 Verification: `src/components/tags-input/tags-input.test.tsx`, `src/components/tags-input/tag-entry.test.ts`, `e2e/tags-input.spec.ts`

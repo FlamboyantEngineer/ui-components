@@ -541,6 +541,27 @@ describe('TagsInput', () => {
     expect(tagTexts()).toEqual(['Apple']);
   });
 
+  it('UIC-TAGS-INPUT-2.1 UIC-TAGS-INPUT-2.2 keeps the caret before the text a delimiter splits off', async () => {
+    const user = userEvent.setup();
+    render(<TagsInput label="Fruit" defaultValue={['Apple']} />);
+    const input = screen.getByRole<HTMLInputElement>('textbox', { name: 'Fruit' });
+    await user.type(input, 'foobar');
+    await user.type(input, ',', { initialSelectionStart: 3, initialSelectionEnd: 3 });
+    expect(tagTexts()).toEqual(['Apple', 'foo']);
+    expect(input).toHaveValue('bar');
+    expect([input.selectionStart, input.selectionEnd]).toEqual([0, 0]);
+    await user.keyboard('X');
+    expect(input).toHaveValue('Xbar');
+    // Refused tags of a paste stay in the input, before the text the paste went in front of.
+    await user.clear(input);
+    await user.type(input, 'apple');
+    input.setSelectionRange(0, 0);
+    await user.paste('fig, Apple, ');
+    expect(tagTexts()).toEqual(['Apple', 'foo', 'fig']);
+    expect(input).toHaveValue('Apple,apple');
+    expect(input.selectionStart).toBe(6);
+  });
+
   it('UIC-TAGS-INPUT-4.1 mirrors the arrow keys in a right-to-left locale', async () => {
     const user = userEvent.setup();
     render(
