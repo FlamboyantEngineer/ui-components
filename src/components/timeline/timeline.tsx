@@ -84,7 +84,10 @@ export interface TimelineProps
   timeZone?: string | undefined;
   /** The chart or the table view. Defaults to `chart`. */
   view?: TimelineView | undefined;
-  /** The height of every row, in pixels. Defaults to 36. */
+  /**
+   * The height of every row, in pixels. Defaults to 36. A host whose type scales with the reader's
+   * font size scales it too.
+   */
   rowHeight?: number | undefined;
   /**
    * Called with an item moved or resized by a drag or a key, and the item as it was. The host owns
