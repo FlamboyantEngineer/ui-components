@@ -23,6 +23,7 @@ import {
   listChangedSteps,
   mapStepStatuses,
 } from './chat-activity.js';
+import { readPlanSteps } from './chat-known-values.js';
 
 export interface ChatPlanProps extends RefProps<HTMLDivElement>, BaseProps, ChatPlanData {}
 
@@ -89,7 +90,8 @@ function ChatPlanItem({ step }: { step: ChatPlanStep }) {
  * a status glyph and status words, the one in progress marked as the current step. Status changes
  * are announced politely, at most one announcement every two seconds.
  */
-export function ChatPlan({ title, steps, className, ...rest }: ChatPlanProps) {
+export function ChatPlan({ title, steps: given, className, ...rest }: ChatPlanProps) {
+  const steps = readPlanSteps(given);
   const strings = useText(chatActivityStrings);
   const titleId = useId();
   const progressId = useId();

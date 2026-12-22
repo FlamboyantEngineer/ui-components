@@ -475,9 +475,9 @@ Verification: `src/components/chat/chat-plan.test.tsx`, `e2e/chat-chat-activity.
 
 ### UIC-CHAT-9.2 - Step status
 
-Each step shall publish its `status` as `data-status` and show it with a decorative glyph: `pending` the `pending` glyph, `done` the `success` glyph, `failed` the `error` glyph and `skipped` the `skipped` glyph; a step `in-progress` shows the busy indicator in place of a glyph and is the current step (`aria-current="step"`). After the label, visually hidden status words from the provider string `chatPlanStepStatus` ("Pending", "In progress", "Done", "Failed", "Skipped") say where it stands.
+Each step shall publish its `status` as `data-status` and show it with a decorative glyph: `pending` the `pending` glyph, `done` the `success` glyph, `failed` the `error` glyph and `skipped` the `skipped` glyph; a step `in-progress` shows the busy indicator in place of a glyph and is the current step (`aria-current="step"`). After the label, visually hidden status words from the provider string `chatPlanStepStatus` ("Pending", "In progress", "Done", "Failed", "Skipped") say where it stands. A step whose status the library does not know, as stored or streamed data can hold, shows as `pending`.
 
-Implementation: `src/components/chat/chat-plan.tsx`, `src/core/strings/chat-activity.ts`, `src/core/glyphs.tsx`
+Implementation: `src/components/chat/chat-known-values.ts`, `src/components/chat/chat-plan.tsx`, `src/core/strings/chat-activity.ts`, `src/core/glyphs.tsx`
 Verification: `src/components/chat/chat-plan.test.tsx`, `e2e/chat-chat-activity.spec.ts`
 
 ### UIC-CHAT-9.3 - Progress
@@ -610,7 +610,7 @@ Verification: `src/components/chat/chat-stream.test.ts`, `src/components/chat/ch
 
 ### UIC-CHAT-11.8 - Purity
 
-The reducer shall return a new reply and leave the given one unchanged, keep the identity of the parts an event does not touch, and change nothing for an event about a part the reply does not hold (a result for an unknown call, a step of an unknown plan).
+The reducer shall return a new reply and leave the given one unchanged, keep the identity of the parts an event does not touch, and change nothing for an event about a part the reply does not hold (a result for an unknown call, a step of an unknown plan) or an event of a type it does not know.
 
 Implementation: `src/components/chat/chat-stream.ts`, `src/components/chat/chat-stream-parts.ts`
 Verification: `src/components/chat/chat-stream.test.ts`
@@ -1656,9 +1656,9 @@ Verification: `src/components/chat/format-tool-call.test.ts`, `src/components/ch
 
 ### UIC-CHAT-39.3 - Status
 
-The root shall publish `status` as `data-status`: `pending`, `running`, `approval-requested`, `succeeded`, `failed`, `denied` or `cancelled`. The status shows as text from the provider's `toolCallStatus` (`Pending`, `Running`, `Needs approval`, `Done`, `Failed`, `Denied`, `Cancelled`), which is part of the trigger's name, beside a status glyph: `clock`, the library [Spinner](PROGRESS-BAR.md#uic-progress-bar-2---spinner) (also `ui-spinner`) or the kind's animated glyph ([UIC-CHAT-39.10](#uic-chat-3910---animated-glyphs)), `hand-raised`, the kind's glyph ([UIC-CHAT-39.7](#uic-chat-397---kind)), `error`, `no-symbol` and `x-circle` in that order. A `running` call is busy: the root carries `aria-busy="true"`.
+The root shall publish `status` as `data-status`: `pending`, `running`, `approval-requested`, `succeeded`, `failed`, `denied` or `cancelled`. The status shows as text from the provider's `toolCallStatus` (`Pending`, `Running`, `Needs approval`, `Done`, `Failed`, `Denied`, `Cancelled`), which is part of the trigger's name, beside a status glyph: `clock`, the library [Spinner](PROGRESS-BAR.md#uic-progress-bar-2---spinner) (also `ui-spinner`) or the kind's animated glyph ([UIC-CHAT-39.10](#uic-chat-3910---animated-glyphs)), `hand-raised`, the kind's glyph ([UIC-CHAT-39.7](#uic-chat-397---kind)), `error`, `no-symbol` and `x-circle` in that order. A `running` call is busy: the root carries `aria-busy="true"`. A status the library does not know, as stored or streamed data can hold, reads as `pending`.
 
-Implementation: `src/components/chat/chat-tool-call.tsx`, `src/components/chat/tool-call-parts.tsx`, `src/core/strings/chat-tool.ts`, `src/core/glyphs.tsx`
+Implementation: `src/components/chat/chat-known-values.ts`, `src/components/chat/chat-tool-call.tsx`, `src/components/chat/tool-call-parts.tsx`, `src/core/strings/chat-tool.ts`, `src/core/glyphs.tsx`
 Verification: `src/components/chat/chat-tool-call.test.tsx`, `e2e/chat-chat-tool-call.spec.ts`
 
 ### UIC-CHAT-39.4 - Duration
@@ -1684,9 +1684,9 @@ Verification: `src/components/chat/chat-tool-call.test.tsx`
 
 ### UIC-CHAT-39.7 - Kind
 
-The root shall publish `kind`, what the call does, as `data-kind`: `read`, `edit`, `command`, `search`, `fetch` or `other` (the default). Once the call `succeeded`, its status glyph is the tool's ([UIC-CHAT-39.9](#uic-chat-399---tool-glyph-and-letter)), else its kind's: `book-open` for `read`, `file-document` for `edit`, `terminal`, `search`, `globe` and, for `other`, the letter glyph or `wrench`, so a finished call shows what it did. A group of steps sums its calls up by kind ([Chat Parts](CHAT.md#uic-chat-292---running-and-summary)).
+The root shall publish `kind`, what the call does, as `data-kind`: `read`, `edit`, `command`, `search`, `fetch` or `other` (the default). Once the call `succeeded`, its status glyph is the tool's ([UIC-CHAT-39.9](#uic-chat-399---tool-glyph-and-letter)), else its kind's: `book-open` for `read`, `file-document` for `edit`, `terminal`, `search`, `globe` and, for `other`, the letter glyph or `wrench`, so a finished call shows what it did. A group of steps sums its calls up by kind ([Chat Parts](CHAT.md#uic-chat-292---running-and-summary)). A kind the library does not know reads as `other`.
 
-Implementation: `src/components/chat/chat-tool-call.tsx`, `src/components/chat/tool-call-parts.tsx`, `src/core/glyphs.tsx`
+Implementation: `src/components/chat/chat-known-values.ts`, `src/components/chat/chat-tool-call.tsx`, `src/components/chat/tool-call-parts.tsx`, `src/core/glyphs.tsx`
 Verification: `src/components/chat/chat-tool-call.test.tsx`, `e2e/chat-chat-parts.spec.ts`
 
 ### UIC-CHAT-39.8 - Variant

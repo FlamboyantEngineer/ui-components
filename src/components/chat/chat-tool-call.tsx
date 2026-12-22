@@ -4,6 +4,7 @@ import { type ReactNode, useRef, useState } from 'react';
 import type { GlyphComponent } from '../../core/glyphs.js';
 import type { BaseProps, CallbackResult, RefProps } from '../../core/props.js';
 import { Disclosure } from '../disclosure/disclosure.js';
+import { readToolCallKind, readToolCallStatus } from './chat-known-values.js';
 import { usePartStateKey } from './chat-part-state.js';
 import { formatToolName } from './format-tool-call.js';
 import { type ChatToolCallApproval, ToolCallApproval } from './tool-call-approval.js';
@@ -128,10 +129,10 @@ export function ChatToolCall({
   label,
   target,
   source,
-  kind = 'other',
+  kind: givenKind,
   glyph,
   animatesGlyph,
-  status,
+  status: givenStatus,
   args,
   result,
   error,
@@ -148,16 +149,15 @@ export function ChatToolCall({
   className,
   ...rest
 }: ChatToolCallProps) {
+  const kind = readToolCallKind(givenKind);
+  const status = readToolCallStatus(givenStatus);
+  const shownLabel = label ?? formatToolName(name);
   const stateKey = usePartStateKey(id);
   const triggerRef = useRef<HTMLButtonElement>(null);
-  const [expanded, setExpanded] = useToolCallExpansion({
-    id,
-    status,
-    isExpanded,
-    defaultExpanded,
-    onExpandedChange,
-  });
-  const isPending = status === 'approval-requested' && approval?.decision === undefined;
+  const expansion = { isExpanded, defaultExpanded, onExpandedChange };
+  const [expanded, setExpanded] = useToolCallExpansion({ id, status, ...expansion });
+  const isDecided = approval?.decision !== undefined;
+  const isPending = status === 'approval-requested' && !isDecided;
   const decisions = { onApprove, onDeny, onAlwaysAllow };
   const approvalState = useToolCallApproval({ callId: stateKey, isPending, ...decisions });
   const data = { variant, status, kind, autoApproved: approval?.isAutoApproved };
@@ -175,7 +175,7 @@ export function ChatToolCall({
         onExpandedChange={setExpanded}
       >
         <ToolCallTitle
-          label={label ?? formatToolName(name)}
+          label={shownLabel}
           target={target}
           identity={{ name, source, kind, glyph, animatesGlyph }}
           status={status}
@@ -187,9 +187,9 @@ export function ChatToolCall({
           {children}
         </ToolCallPanel>
       </Disclosure>
-      {isPending || approval?.decision !== undefined ? (
+      {isPending || isDecided ? (
         <ToolCallApproval
-          label={label ?? formatToolName(name)}
+          label={shownLabel}
           approval={approval}
           isPending={isPending}
           state={approvalState}
