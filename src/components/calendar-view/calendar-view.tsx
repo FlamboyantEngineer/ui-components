@@ -3,8 +3,8 @@
 // A calendar of events by month, week or day, or as an agenda: a toolbar to move between periods
 // and views, then a grid of days the reader navigates by keyboard, holding all-day bars, timed
 // events and `+n more` lists, or the agenda's list of events by day.
-import { type ReactNode, useId, useMemo } from 'react';
-import { useGetNow, useNow, useTimeZone } from '../../core/clock.js';
+import { type ReactNode, useId, useMemo, useState } from 'react';
+import { useGetNow, useTimeZone, useToday } from '../../core/clock.js';
 import { useControllableState } from '../../core/controllable-state.js';
 import { ChevronLeftGlyph, ChevronRightGlyph } from '../../core/glyphs.js';
 import type { BaseProps, Key, RefProps, Tone } from '../../core/props.js';
@@ -295,8 +295,10 @@ export function CalendarView({
 }: CalendarViewProps) {
   const zone = useTimeZone(timeZone);
   const readNow = useGetNow(getNow);
-  const now = useNow(getNow);
-  const today = now ? getDayOf(now.getTime(), zone) : null;
+  const today = useToday(zone, getNow);
+  // The day the calendar opens on without a date stays when today moves on at midnight.
+  const [openingDay, setOpeningDay] = useState(today);
+  if (openingDay === null && today !== null) setOpeningDay(today);
   const { mode, setMode, allowed } = useCalendarMode({ view, defaultView, onViewChange, views });
   const [focusedText, setFocused] = useControllableState<string | null>(
     date,
@@ -307,7 +309,7 @@ export function CalendarView({
   );
   // Days outside the supported planning range move to its nearer end, so a week or month around
   // the focused day is always made of real days.
-  const focused = toPlanningDate(focusedText) ?? toPlanningDate(today);
+  const focused = toPlanningDate(focusedText) ?? toPlanningDate(openingDay);
   const root = { ...rest, ...hooks.root({ className, props: rest, data: { view: mode } }) };
   // Without a date the calendar opens on today, which a server render and its hydration cannot
   // know: the calendar draws once the clock may be read.

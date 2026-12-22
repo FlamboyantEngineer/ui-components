@@ -4,7 +4,9 @@
 // device's clock or zone, and the first client render after hydration does.
 
 import { fromDate, getLocalTimeZone, toCalendarDate } from '../primitives/index.js';
+import { untilMidnight } from '../utils/relative-time.js';
 import { useIsClient } from '../utils/use-is-client.js';
+import { useClockTick } from './clock-tick.js';
 import { useClock } from './provider.js';
 
 /**
@@ -41,10 +43,11 @@ export function useTimeZone(timeZone?: string): string {
 
 /**
  * Today as `YYYY-MM-DD` in the time zone (`useTimeZone`) by the clock (`useGetNow`), or null on the
- * server and while hydrating.
+ * server and while hydrating. The caller renders again at midnight in that zone.
  */
 export function useToday(timeZone?: string, getNow?: () => Date) {
   const zone = useTimeZone(timeZone);
   const now = useNow(getNow);
+  useClockTick(now ? untilMidnight(now, zone) : null, now?.getTime() ?? 0);
   return now ? toCalendarDate(fromDate(now, zone)).toString() : null;
 }

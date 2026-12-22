@@ -27,10 +27,10 @@ Verification: `src/components/calendar-view/calendar-view.test.tsx`, `src/compon
 
 ### UIC-CALENDAR-VIEW-1.4 - Today
 
-`getNow` (the provider's clock by default, else the current time) shall decide today in the view's time zone (`timeZone`, else the provider's, else the browser's). A server render and its hydration never read the clock ([UIC-PROVIDER-8.2](PROVIDER.md)): they mark no day as today, and without `date` or `defaultDate` they draw only the busy (`aria-busy`) root, which fills in on the first client render. The Today button reads the clock when pressed. Today's cell carries `aria-current="date"` and `data-today`, in the week and day views today's column header publishes `data-today` too, and in the agenda today's day does (UIC-CALENDAR-VIEW-1.8).
+`getNow` (the provider's clock by default, else the current time) shall decide today in the view's time zone (`timeZone`, else the provider's, else the browser's). A server render and its hydration never read the clock ([UIC-PROVIDER-8.2](PROVIDER.md)): they mark no day as today, and without `date` or `defaultDate` they draw only the busy (`aria-busy`) root, which fills in on the first client render. The Today button reads the clock when pressed. Today's cell carries `aria-current="date"` and `data-today`, in the week and day views today's column header publishes `data-today` too, and in the agenda today's day does (UIC-CALENDAR-VIEW-1.8). At midnight the mark moves on by itself, while a calendar opened without a date keeps showing the day it opened on.
 
 Implementation: `src/components/calendar-view/calendar-view.tsx`, `src/components/calendar-view/calendar-day.tsx`, `src/components/calendar-view/calendar-week.tsx`
-Verification: `src/components/calendar-view/calendar-view.test.tsx`, `e2e/calendar-view.spec.ts`
+Verification: `src/core/clock-midnight.test.tsx`, `src/components/calendar-view/calendar-view.test.tsx`, `e2e/calendar-view.spec.ts`
 
 ### UIC-CALENDAR-VIEW-1.5 - Time zone and locale
 
