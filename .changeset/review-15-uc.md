@@ -15,3 +15,5 @@ A delimiter typed inside a `TagsInput`'s text leaves the caret in front of the t
 `TagGroup` takes `dependencies`, values that redraw the tags of `items` when they change. The date tags of a `MultiDateField`, a blank tag of a `TagsInput` and the counts of `RelationColumns` follow a change of language or locale at once.
 
 An exact decimal with a long run of zeros in its fraction is read in one pass instead of taking seconds.
+
+A `NumberField` with a step below 0.000001 steps with the arrow keys, the step buttons and the wheel instead of going to 0 or staying where it is.

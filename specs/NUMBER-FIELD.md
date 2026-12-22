@@ -22,10 +22,10 @@ Verification: `src/components/number-field/number-field.test.tsx`, `src/componen
 
 ### UIC-NUMBER-FIELD-1.3 - Steppers
 
-With `showStepper`, `NumberField` shall draw a decrement and an increment button (`ui-number-field__decrement` with the `minus` glyph and `ui-number-field__increment` with the `plus` glyph) around the input, inside a group (`ui-number-field__group`). They are named from the field label (`Decrease <label>`, `Increase <label>`), stay out of the tab order, keep focus in the input when pressed with a pointer, and are disabled when the value cannot move further. Arrow Up and Arrow Down step the value from the keyboard, by `step` (1 by default). `showStepper` publishes `data-show-stepper` on the root. Without it, the default, the field is the input alone; the keys still step.
+With `showStepper`, `NumberField` shall draw a decrement and an increment button (`ui-number-field__decrement` with the `minus` glyph and `ui-number-field__increment` with the `plus` glyph) around the input, inside a group (`ui-number-field__group`). They are named from the field label (`Decrease <label>`, `Increase <label>`), stay out of the tab order, keep focus in the input when pressed with a pointer, and are disabled when the value cannot move further. Arrow Up and Arrow Down step the value from the keyboard, by `step` (1 by default), and so does the wheel over the focused input. A step below 0.000001 steps exactly too, one step a press (a held button does not repeat it). `showStepper` publishes `data-show-stepper` on the root. Without it, the default, the field is the input alone; the keys still step.
 
-Implementation: `src/components/number-field/number-field.tsx`, `labs/reference/number-field.css`
-Verification: `src/components/number-field/number-field.test.tsx`, `e2e/number-field.spec.ts`
+Implementation: `src/components/number-field/number-field.tsx`, `src/components/number-field/base-ten-control.tsx`, `src/components/number-field/fine-steps.tsx`, `labs/reference/number-field.css`
+Verification: `src/components/number-field/number-field.test.tsx`, `src/components/number-field/number-field-precision.test.tsx`, `e2e/number-field.spec.ts`
 
 ### UIC-NUMBER-FIELD-1.4 - Accessibility
 
