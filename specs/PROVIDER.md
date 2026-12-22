@@ -89,9 +89,9 @@ Verification: `src/core/message-format.test.ts`, `src/core/provider.test.tsx`, `
 
 ### UIC-PROVIDER-4.1 - React Aria locale
 
-`UiProvider`'s `locale` prop shall set the locale React Aria uses for formatting, collation and text direction below it. Without it, the provider takes the outer locale: a parent provider's, a host's `I18nProvider`'s, or else the browser's. That one locale serves both React Aria and the provider's text (UIC-PROVIDER-3.4) and `useFormatMessage`, so a provider given `translation` alone formats its sentences as its components format dates and numbers. `useLocale()` returns that locale, so a host formats its own dates and numbers in it, as the components do; outside every provider it returns React Aria's locale (a host `I18nProvider`'s or the browser's), which the components format dates and numbers in there.
+`UiProvider`'s `locale` prop shall set the locale React Aria uses for formatting, collation and text direction below it. Without it, the provider takes the outer locale: a parent provider's, a host's `I18nProvider`'s, or else the browser's. That one locale serves both React Aria and the provider's text (UIC-PROVIDER-3.4) and `useFormatMessage`, so a provider given `translation` alone formats its sentences as its components format dates and numbers. `useLocale()` returns that locale, so a host formats its own dates and numbers in it, as the components do; outside every provider it returns React Aria's locale (a host `I18nProvider`'s or the browser's), which the components format dates and numbers in there. A `locale` written with underscores (`en_US`) is read with hyphens. An empty one counts as absent, and so does one that is no BCP 47 locale (`C`), which development builds name in one console warning, so a value from a cookie or the server's environment never fails the render.
 
-Implementation: `src/core/provider.tsx`
+Implementation: `src/core/provider.tsx`, `src/core/provider-settings.ts`
 Verification: `src/core/provider.test.tsx`, `src/core/provider-options.test.tsx`, `e2e/languages.spec.ts`
 
 ## UIC-PROVIDER-5 - Links
@@ -174,10 +174,10 @@ Verification: `src/core/overlay-presence.test.tsx`
 
 ### UIC-PROVIDER-8.1 - One clock and time zone
 
-`UiProvider`'s `getNow` and `timeZone` props shall be the clock and the IANA time zone that every component reading now or today uses when it is not given its own: `RelativeTime`, `Attribution`, `RelativeDateField`, `CalendarView`, `Timeline` and `LineChart`. A nested provider without them uses its parent's. Without a provider the clock is the current time and the zone the browser's. `useNow(getNow?)`, `useToday(timeZone?, getNow?)` and `useTimeZone(timeZone?)` read the same sources for host components. A component that reads `useToday` renders again at midnight in its zone, so a calendar or timeline left open overnight marks the new day.
+`UiProvider`'s `getNow` and `timeZone` props shall be the clock and the IANA time zone that every component reading now or today uses when it is not given its own: `RelativeTime`, `Attribution`, `RelativeDateField`, `CalendarView`, `Timeline` and `LineChart`. A nested provider without them uses its parent's. Without a provider the clock is the current time and the zone the browser's. `useNow(getNow?)`, `useToday(timeZone?, getNow?)` and `useTimeZone(timeZone?)` read the same sources for host components. A component that reads `useToday` renders again at midnight in its zone, so a calendar or timeline left open overnight marks the new day. An empty `timeZone` counts as absent, and so does one that does not exist, which development builds name in one console warning.
 
-Implementation: `src/core/clock.ts`, `src/core/provider.tsx`
-Verification: `src/core/clock.test.tsx`, `src/core/clock-midnight.test.tsx`
+Implementation: `src/core/clock.ts`, `src/core/provider.tsx`, `src/core/provider-settings.ts`
+Verification: `src/core/clock.test.tsx`, `src/core/clock-midnight.test.tsx`, `src/core/provider-options.test.tsx`
 
 ### UIC-PROVIDER-8.2 - Hydration-stable reads
 
