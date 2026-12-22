@@ -37,4 +37,21 @@ describe('splitCommentMath', () => {
     expect(splitCommentMath('')).toEqual([{ kind: 'text', text: '' }]);
     expect(splitCommentMath('no math')).toEqual([{ kind: 'text', text: 'no math' }]);
   });
+
+  it.each([
+    [
+      'prices, one per line',
+      Array.from({ length: 5000 }, (_, i) => `item ${i} costs $${i} today`).join('\n'),
+    ],
+    [
+      'a table of prices',
+      Array.from({ length: 5000 }, (_, i) => `| Item ${i} | $${i}.99 |`).join('\n'),
+    ],
+    ['dollars that never close', '$a '.repeat(20_000)],
+    ['dollars before backslashes', `${'$a '.repeat(5000)}${'\\'.repeat(20_000)}`],
+  ])('UIC-COMMENT-THREAD-3.7 reads %s in linear time', (_name, text) => {
+    const started = performance.now();
+    expect(splitCommentMath(text)).toEqual([{ kind: 'text', text }]);
+    expect(performance.now() - started).toBeLessThan(1000);
+  });
 });
