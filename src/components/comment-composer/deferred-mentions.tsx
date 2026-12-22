@@ -5,6 +5,7 @@
 
 import { createContext, type RefObject, useLayoutEffect, useRef, useState } from 'react';
 import { containsFocus, getComposedActiveElement } from '../../utils/composed-focus.js';
+import { attachPastedFiles, useFileDrop } from '../../utils/use-file-drop.js';
 import { TextField } from '../text-field/text-field.js';
 import { type CommentImages, parseCommentImages } from './comment-images.js';
 import type { CommentMentionFieldProps, CommentMentions } from './comment-mentions.js';
@@ -19,6 +20,49 @@ export function findTextBox(root: HTMLElement | null) {
   return root?.querySelector<HTMLElement>('textarea, [role="textbox"]');
 }
 
+/**
+ * The plain text area in the field's place. Files dropped or pasted on it go to `onFiles`, when the
+ * composer takes images, since the text area itself would leave them to the browser.
+ */
+function StandIn({
+  field,
+  inputRef,
+  onFiles,
+  onSelectingChange,
+}: {
+  field: CommentMentionFieldProps;
+  inputRef: RefObject<HTMLTextAreaElement | null>;
+  onFiles: ((files: readonly File[]) => void) | undefined;
+  onSelectingChange: (isSelecting: boolean) => void;
+}) {
+  const takeFiles = field.isDisabled ? undefined : onFiles;
+  const { dropProps } = useFileDrop(takeFiles);
+  const endSelecting = () => onSelectingChange(false);
+  return (
+    <textarea
+      {...dropProps}
+      ref={inputRef}
+      className={field.className}
+      aria-label={field.label}
+      placeholder={field.placeholder}
+      rows={field.minRows}
+      value={field.value}
+      disabled={field.isDisabled}
+      autoFocus={field.autoFocus}
+      // Focus fires before a pointer places the caret. Let native selection finish first.
+      onPointerDown={(event) => {
+        event.currentTarget.setPointerCapture?.(event.pointerId);
+        onSelectingChange(true);
+      }}
+      onPointerUp={endSelecting}
+      onPointerCancel={endSelecting}
+      onLostPointerCapture={endSelecting}
+      onPaste={(event) => attachPastedFiles(event, takeFiles)}
+      onChange={(event) => field.onChange(event.target.value)}
+    />
+  );
+}
+
 /** The two fields keep their places while focus moves so neither remounts during handoff. */
 export function ComposerField({
   field,
@@ -26,12 +70,15 @@ export function ComposerField({
   mentions,
   images,
   phase,
+  onStandInFiles,
 }: {
   field: CommentMentionFieldProps;
   draftKey: string | undefined;
   mentions: CommentMentions | undefined;
   images: CommentImages | undefined;
   phase: DeferredPhase;
+  /** Takes the files dropped or pasted on the stand-in, which only the field can show. */
+  onStandInFiles: (files: readonly File[]) => void;
 }) {
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const [isSelecting, setSelecting] = useState(false);
@@ -52,24 +99,11 @@ export function ComposerField({
   return (
     <StandInContext value={inputRef}>
       {phase === 'field' ? null : (
-        <textarea
-          ref={inputRef}
-          className={field.className}
-          aria-label={field.label}
-          placeholder={field.placeholder}
-          rows={field.minRows}
-          value={field.value}
-          disabled={field.isDisabled}
-          autoFocus={field.autoFocus}
-          // Focus fires before a pointer places the caret. Let native selection finish first.
-          onPointerDown={(event) => {
-            event.currentTarget.setPointerCapture?.(event.pointerId);
-            setSelecting(true);
-          }}
-          onPointerUp={() => setSelecting(false)}
-          onPointerCancel={() => setSelecting(false)}
-          onLostPointerCapture={() => setSelecting(false)}
-          onChange={(event) => field.onChange(event.target.value)}
+        <StandIn
+          field={field}
+          inputRef={inputRef}
+          onFiles={images ? onStandInFiles : undefined}
+          onSelectingChange={setSelecting}
         />
       )}
       {showField
@@ -106,6 +140,7 @@ const fieldHoldsFocus = (root: HTMLElement) =>
  * draws the field beside it, which focuses itself once its editor exists; the plain box keeps focus
  * and typing until then, so no key is lost in between, and goes once focus has moved on. Focus on
  * another control, such as the add image button, draws the field at once and stays where it is.
+ * `drawField` draws it for what only the field can take.
  */
 export function useMentionsDeferred({
   mentions,
@@ -121,7 +156,7 @@ export function useMentionsDeferred({
   draft: string;
   isFocused: boolean;
   rootRef: RefObject<HTMLElement | null>;
-}): DeferredPhase {
+}): { phase: DeferredPhase; drawField: () => void } {
   const [reached, setReached] = useState<DeferredPhase>('deferred');
   const isRich = mentions !== undefined || images !== undefined;
   const defers =
@@ -135,5 +170,7 @@ export function useMentionsDeferred({
     root.addEventListener('focusin', follow);
     return () => root.removeEventListener('focusin', follow);
   }, [defers, isFocused, rootRef]);
-  return defers ? reached : 'field';
+  // While the field takes over, it is drawn already and the plain box goes once focus moves on.
+  const drawField = () => setReached((now) => (now === 'deferred' ? 'field' : now));
+  return { phase: defers ? reached : 'field', drawField };
 }

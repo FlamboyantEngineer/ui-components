@@ -7,6 +7,7 @@ import { useCallback, useContext, useMemo, useRef } from 'react';
 import { useText } from '../../../core/provider.js';
 import type { TextOfModules } from '../../../core/strings.js';
 import { commonStrings, contentStrings } from '../../../core/strings/index.js';
+import { attachPastedFiles } from '../../../utils/use-file-drop.js';
 import { Avatar } from '../../avatar/avatar.js';
 import type { MessageComposerMessage } from '../../message-composer/composer-message.js';
 import type { ComposerImageView } from '../../message-composer/rich/composer-images.js';
@@ -15,7 +16,6 @@ import {
   type MessageComposerTrigger,
   RichMessageField,
 } from '../../message-composer/rich/rich-message-composer.js';
-import { attachPastedFiles } from '../../message-composer/use-file-drop.js';
 import { type CommentImages, type CommentSegment, splitCommentImages } from '../comment-images.js';
 import {
   canMentionAt,

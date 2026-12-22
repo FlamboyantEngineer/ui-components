@@ -62,4 +62,20 @@ test.describe('Comment Thread images', () => {
       thread.getByRole('textbox').getByRole('img', { name: 'Weekly harvest chart' }),
     ).toBeVisible();
   });
+
+  test('UIC-COMMENT-COMPOSER-2.6 takes an image dropped on an unused reply box', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('comment-thread');
+    const box = page.locator('[data-lab-thread="images"]').getByRole('textbox');
+    const areLeft = await box.evaluate((element) => {
+      const dataTransfer = new DataTransfer();
+      dataTransfer.items.add(new File([new Uint8Array([1])], 'shot.png', { type: 'image/png' }));
+      const init = { dataTransfer, bubbles: true, cancelable: true };
+      return ['dragover', 'drop'].map((type) => element.dispatchEvent(new DragEvent(type, init)));
+    });
+    expect(areLeft).toEqual([false, false]);
+    await expect(box.locator('.ui-comment-composer__image')).toHaveCount(1);
+  });
 });

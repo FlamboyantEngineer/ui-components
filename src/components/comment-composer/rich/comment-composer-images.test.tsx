@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { dataTransfer } from '../../../../test/data-transfer.js';
@@ -187,5 +187,30 @@ describe('CommentComposer images', () => {
     await waitFor(() => expect(container.querySelector('textarea')).toBeNull());
     expect(container.firstElementChild).not.toHaveAttribute('data-deferred');
     expect(button).toHaveFocus();
+  });
+
+  it('UIC-COMMENT-COMPOSER-2.6 UIC-COMMENT-COMPOSER-3.2 takes an image dropped on a deferred composer', async () => {
+    const { container, upload } = renderComposer({
+      deferMentions: true,
+      defaultValue: 'Before',
+    });
+    const box = screen.getByRole('textbox', { name: 'Add a comment' });
+    const files = { dataTransfer: dataTransfer({ files: [png('shot.png')] }) };
+    expect(fireEvent.dragOver(box, files)).toBe(false);
+    expect(fireEvent.drop(box, files)).toBe(false);
+    expect(await screen.findByRole('progressbar', { name: 'Uploading image' })).toBeInTheDocument();
+    expect(upload).toHaveBeenCalledTimes(1);
+    expect(container.firstElementChild).not.toHaveAttribute('data-deferred');
+    expect(screen.getByRole('textbox', { name: 'Add a comment' })).toHaveTextContent('Before');
+  });
+
+  it('UIC-COMMENT-COMPOSER-2.6 leaves dropped text, and files on a disabled composer, to the browser', () => {
+    const { rerender, images, onSubmit } = renderComposer({ deferMentions: true });
+    const box = screen.getByRole('textbox', { name: 'Add a comment' });
+    const text = { dataTransfer: dataTransfer({ data: { 'text/plain': 'word' } }) };
+    expect(fireEvent.drop(box, text)).toBe(true);
+    rerender(<CommentComposer onSubmit={onSubmit} images={images} deferMentions isDisabled />);
+    const files = { dataTransfer: dataTransfer({ files: [png('shot.png')] }) };
+    expect(fireEvent.drop(box, files)).toBe(true);
   });
 });

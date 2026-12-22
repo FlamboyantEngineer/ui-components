@@ -5,6 +5,7 @@ import { useText } from '../../core/provider.js';
 import { commonStrings, contentStrings } from '../../core/strings/index.js';
 import { fitText } from '../../utils/fit-text.js';
 import { useAutoGrow } from '../../utils/use-auto-grow.js';
+import { attachPastedFiles } from '../../utils/use-file-drop.js';
 import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import { type TextCompletions, useTextCompletions } from '../completion-list/completion-list.js';
 import type { ComposerFrameModel } from './composer-frame.js';
@@ -16,7 +17,6 @@ import {
 } from './composer-message.js';
 import type { MessageComposerProps, MessageComposerSharedProps } from './message-composer.js';
 import { type ComposerFormat, useComposerState } from './use-composer-state.js';
-import { attachPastedFiles } from './use-file-drop.js';
 
 interface MessageComposerModel {
   rootRef: RefObject<HTMLDivElement | null>;

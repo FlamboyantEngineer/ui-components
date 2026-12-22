@@ -15,6 +15,7 @@ import { useText } from '../../core/provider.js';
 import { commonStrings, composerStrings, contentStrings } from '../../core/strings/index.js';
 import { FileTrigger } from '../../primitives/index.js';
 import { useActiveAfter } from '../../utils/use-delayed-flag.js';
+import { attachChosenFiles } from '../../utils/use-file-drop.js';
 import { useFocusHandback } from '../../utils/use-focus-handback.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { Button } from '../button/button.js';
@@ -25,7 +26,6 @@ import {
   useComposerControlsValue,
 } from './composer-controls.js';
 import { composerHooks as hooks } from './composer-hooks.js';
-import { attachChosenFiles } from './use-file-drop.js';
 
 export type MessageComposerAttachButtonProps = RefProps<HTMLButtonElement> & BaseProps;
 
