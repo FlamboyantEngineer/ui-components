@@ -141,6 +141,65 @@ export function readColumnLayout(
   return { order: readIds(order, known), hidden: readIds(hidden, known), widths };
 }
 
+/** How many ids of absent columns a stored layout keeps, so removed columns do not pile up. */
+const absentLimit = 200;
+
+/** The ids of `source` that no given column has, each once: the last ones up to the limit. */
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- this is the boundary reader: it checks an unchecked value and returns a typed one.
+function readAbsentIds(source: unknown, known: ReadonlySet<string>): string[] {
+  if (!Array.isArray(source)) return [];
+  const ids = source.filter((id): id is string => typeof id === 'string' && !known.has(id));
+  return [...new Set(ids)].slice(-absentLimit);
+}
+
+/** `order` with the absent ids of the stored order put back, each after the id it followed. */
+function restoreAbsentOrder(
+  order: readonly string[] | undefined,
+  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- this is the boundary reader: it checks an unchecked value and returns a typed one.
+  stored: unknown,
+  known: ReadonlySet<string>,
+): string[] | undefined {
+  const absent = new Set(readAbsentIds(stored, known));
+  if (!Array.isArray(stored) || absent.size === 0) return order && [...order];
+  const restored = [...(order ?? [])];
+  let previous: string | undefined;
+  for (const id of new Set(stored)) {
+    if (typeof id !== 'string') continue;
+    // Before every id when it came first: `indexOf` then finds nothing, and -1 + 1 is the start.
+    if (absent.has(id)) restored.splice(restored.findIndex((at) => at === previous) + 1, 0, id);
+    if (absent.has(id) || known.has(id)) previous = id;
+  }
+  return restored;
+}
+
+/**
+ * The record to store for a changed layout: `next`, which names only the table's current columns,
+ * with what `stored` holds for columns the table does not have now. A column that is absent for a
+ * while, as one that depends on a permission, comes back as the reader left it.
+ */
+export function keepAbsentColumns(
+  next: TableColumnLayout,
+  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- this is the boundary reader: it checks an unchecked value and returns a typed one.
+  stored: unknown,
+  columns: readonly PinnedColumn[],
+): TableColumnLayout {
+  if (typeof stored !== 'object' || stored === null) return next;
+  const known = new Set(columns.map((column) => column.id));
+  const hidden = 'hidden' in stored ? readAbsentIds(stored.hidden, known) : [];
+  const order = restoreAbsentOrder(next.order, 'order' in stored ? stored.order : undefined, known);
+  const source = 'widths' in stored ? stored.widths : undefined;
+  const sized = typeof source === 'object' && source !== null ? Object.keys(source) : [];
+  // The absent column's own bounds are unknown: they are applied when it is back.
+  const absent = readAbsentIds(sized, known).map((id) => ({ id }));
+  const widths = pickColumnWidths(source, absent);
+  return {
+    ...next,
+    order,
+    hidden: hidden.length > 0 ? [...(next.hidden ?? []), ...hidden] : next.hidden,
+    widths: Object.keys(widths).length > 0 ? { ...widths, ...next.widths } : next.widths,
+  };
+}
+
 /**
  * The cells of the group header row over the drawn columns: one per run of neighbouring columns of
  * the same group, and gaps over ungrouped columns and the `leading` and `trailing` fixed columns.

@@ -393,7 +393,7 @@ Verification: `src/components/table/use-column-layout.test.tsx`
 
 ### UIC-TABLE-8.3 - Persisted layout
 
-With `persistKey`, the layout the table owns, widths included, shall be written through the provider's storage as one record under `persistKey` and restored when the table mounts again; ids of unknown columns, unusable widths and unreadable stored data are ignored.
+With `persistKey`, the layout the table owns, widths included, shall be written through the provider's storage as one record under `persistKey` and restored when the table mounts again; unusable widths and unreadable stored data are ignored. Ids of columns the table does not have now draw nothing and are not in what `onColumnLayoutChange` reports, but a later change keeps them in the stored record, up to the last 200 of each list: their hidden state, their width, and their place in the order after the id they followed. A column that is absent for a while, such as one that depends on a permission, so comes back as the reader left it.
 
 Implementation: `src/components/table/use-column-layout.ts`, `src/components/table/table-columns.ts`
 Verification: `src/components/table/use-column-layout.test.tsx`, `e2e/table.spec.ts`

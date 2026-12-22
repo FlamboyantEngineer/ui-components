@@ -7,6 +7,7 @@ import { UiProvider } from '../../core/provider.js';
 import { createMemoryStorage, type UiStorage } from '../../core/storage.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { Table, type TableProps } from './table.js';
+import { keepAbsentColumns } from './table-columns.js';
 import type { TableColumn } from './table-rows.js';
 
 interface City {
@@ -110,5 +111,58 @@ describe('Table column layout', { timeout: 15_000 }, () => {
     storage.setItem('cities', '{broken');
     renderCities({ persistKey: 'cities' }, storage);
     expect(headers()).toEqual(['Name', 'Country', 'People']);
+  });
+
+  it('UIC-TABLE-8.3 keeps the order, width and hidden state of a column that is absent for a while', async () => {
+    const user = userEvent.setup();
+    const storage = createMemoryStorage({
+      cities: JSON.stringify({
+        order: ['country', 'gone', 'name', 'people'],
+        hidden: ['country'],
+        widths: { country: 222 },
+      }),
+    });
+    const onColumnLayoutChange = vi.fn();
+    const ui = (shown: TableColumn<City>[]) => (
+      <UiProvider storage={storage}>
+        <Table
+          aria-label="Cities"
+          rows={cities}
+          columns={shown}
+          persistKey="cities"
+          onColumnLayoutChange={onColumnLayoutChange}
+        />
+      </UiProvider>
+    );
+    const { rerender } = render(ui(columns.filter((column) => column.id !== 'country')));
+    await user.click(screen.getByRole('button', { name: 'Columns' }));
+    await user.click(await screen.findByRole('menuitemcheckbox', { name: 'People' }));
+    expect(onColumnLayoutChange).toHaveBeenLastCalledWith({
+      order: ['name', 'people'],
+      hidden: ['people'],
+      widths: {},
+    });
+    expect(JSON.parse(storage.getItem('cities') ?? '{}')).toEqual({
+      order: ['country', 'gone', 'name', 'people'],
+      hidden: ['people', 'country'],
+      widths: { country: 222 },
+    });
+    rerender(ui(columns));
+    expect(headers()).toEqual(['Name']);
+  });
+
+  it('UIC-TABLE-8.3 bounds the absent columns it keeps and places each after the id it followed', () => {
+    const present = [{ id: 'name' }, { id: 'people' }];
+    const kept = keepAbsentColumns(
+      { order: ['people', 'name'] },
+      { order: ['first', 'name', 'after-name', 'then', 'people', 7, 'name'] },
+      present,
+    );
+    expect(kept.order).toEqual(['first', 'people', 'name', 'after-name', 'then']);
+    const removed = Array.from({ length: 300 }, (_, index) => `old-${index}`);
+    const bounded = keepAbsentColumns({ hidden: ['name'] }, { hidden: removed }, present);
+    expect(bounded.hidden).toHaveLength(201);
+    expect(bounded.hidden).toContain('old-299');
+    expect(bounded.hidden).not.toContain('old-0');
   });
 });
