@@ -5,6 +5,7 @@ import type { TranscriptAnnouncer } from './transcript-announcer.js';
 import type { RevealAlignment } from './transcript-geometry.js';
 import { createTranscriptRegistry, type TranscriptRegistry } from './transcript-registry.js';
 import { createScrollKeeper, type ScrollKeeper } from './transcript-scroll.js';
+import type { TranscriptSelection } from './transcript-selection.js';
 import { createTabbablesManager, type TabbablesManager } from './transcript-tabbables.js';
 import { createWindowModel, type WindowModel, type WindowRange } from './transcript-window.js';
 
@@ -83,6 +84,8 @@ export interface TranscriptRuntime {
   /** The message focus last left for another element, as an overlay it opened. */
   overlayKey: string | null;
   pendingFocus: RevealTarget | null;
+  /** The messages the reader's selection covers, kept mounted. */
+  selection: TranscriptSelection | null;
   /** The reader's last sent message, to know it again under another key. */
   sentKey: string | null;
   /** Arrivals out of view since the reader scrolled away. */
@@ -139,6 +142,7 @@ export function createTranscriptRuntime(): TranscriptRuntime {
     activeKey: null,
     overlayKey: null,
     pendingFocus: null,
+    selection: null,
     sentKey: null,
     unseen: new Set(),
     streaming: new Set(),
@@ -268,6 +272,7 @@ export function resetConversation(runtime: TranscriptRuntime) {
   runtime.activeKey = null;
   runtime.overlayKey = null;
   runtime.sentKey = null;
+  runtime.selection = null;
   runtime.unseen.clear();
   runtime.streaming.clear();
   runtime.reportedKey = null;

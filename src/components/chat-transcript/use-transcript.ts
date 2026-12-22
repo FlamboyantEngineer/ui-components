@@ -49,6 +49,7 @@ import {
   type TranscriptSettings,
   type TranscriptUi,
 } from './transcript-runtime.js';
+import { useSelectedMessages } from './transcript-selection.js';
 import {
   beginPaging,
   cancelPaging,
@@ -284,6 +285,7 @@ export function useTranscript({ items, renderAt, ...options }: TranscriptOptions
   );
   useCommit(runtime, latest, { keys, indexOf, parts, mountedItems, change });
   useObservers(runtime, latest, items.length === 0);
+  useSelectedMessages(runtime, latest);
   return {
     runtime,
     items,

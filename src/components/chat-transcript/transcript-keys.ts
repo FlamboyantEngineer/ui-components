@@ -5,6 +5,7 @@ import {
   resolveMessageKey,
   type TranscriptRuntime,
 } from './transcript-runtime.js';
+import { listSelected } from './transcript-selection.js';
 
 /** A render's children: their keys in order, each one's index, and the keys known to be parts. */
 export interface TranscriptKeys extends TranscriptOrder {
@@ -41,6 +42,7 @@ export function collectForced(
     ...children.keys.slice(-2),
     ...runtime.streaming,
     ...arrivals,
+    ...listSelected(runtime.selection, children),
   ];
 }
 
