@@ -41,3 +41,5 @@ A long `SelectField`, `Combobox` or `CommandPalette` list whose rows differ in h
 `CodeEditor` pairs brackets and quotes typed with Option or AltGr, and its presets no longer color a keyword or digit inside a name with accented or other non-ASCII letters.
 
 A `Form` that stays on the page no longer keeps the fields closed inside it in memory, and `form.reset()` no longer slows down with each one.
+
+`SignaturePad` keeps the image it is reading when the host renders an equal value again.
