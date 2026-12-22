@@ -91,3 +91,10 @@ While a closed popover's exit animation runs (`data-exiting`), its surface shall
 
 Implementation: `src/primitives/overlays.ts`
 Verification: `e2e/overlay-placement.spec.ts`
+
+### UIC-PRIMITIVES-3.5 - Overlays under CSS zoom
+
+Where the page root, the body or the portal container carries CSS `zoom`, every overlay React Aria places (popovers, menus, selects, comboboxes, pickers, hover cards and tooltips, with their arrows) shall open beside its anchor, as wide as its trigger where it matches it, and inside the window, as it does without zoom. The zoom is read from `currentCSSZoom`; a browser that does not report it places overlays as React Aria does. React Aria 3.53 measures in viewport pixels and writes them as CSS pixels, which `zoom` multiplies again; the primitives rewrite each length before it is painted.
+
+Implementation: `src/primitives/overlays.ts`, `src/utils/zoomed-placement.ts`
+Verification: `e2e/overlay-placement.spec.ts`
