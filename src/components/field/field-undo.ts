@@ -1,7 +1,9 @@
 'use client';
 
-import { type KeyboardEvent, useEffect, useState } from 'react';
+import { type KeyboardEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { isComposingKey } from '../../utils/is-composing-key.js';
+import { isHTMLElement } from '../../utils/is-element.js';
+import { measureCommonEnds } from '../../utils/measure-common-ends.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { readCommandKey } from '../shortcut/shortcut.js';
 import { isOwnFieldTarget } from './field-root.js';
@@ -51,6 +53,39 @@ function undoDirection(event: KeyboardEvent): FieldUndoDirection | null {
   return key === 'y' && !event.shiftKey ? 'redo' : null;
 }
 
+/** The control a chord was pressed in and the text it showed, until the step it asked for shows. */
+interface SteppedText {
+  control: HTMLInputElement | HTMLTextAreaElement;
+  before: string;
+}
+
+/** The text control `target` is, when it holds a caret (an `email` or `checkbox` input does not). */
+function readSteppedText(target: EventTarget | null): SteppedText | null {
+  if (!isHTMLElement(target, 'input') && !isHTMLElement(target, 'textarea')) return null;
+  return target.selectionEnd === null ? null : { control: target, before: target.value };
+}
+
+/**
+ * Keeps the caret at the change an undo or redo makes, where the reader goes on editing: writing a
+ * control's value puts its caret at the end of the text. Returns the function that waits for the
+ * text of a control to change, or stops waiting.
+ */
+function useSteppedCaret(): (stepped: SteppedText | null) => void {
+  const waiting = useRef<SteppedText | null>(null);
+  useLayoutEffect(() => {
+    if (!waiting.current) return;
+    const { control, before } = waiting.current;
+    const after = control.value;
+    if (after === before) return;
+    waiting.current = null;
+    const caret = after.length - measureCommonEnds(before, after).suffix;
+    control.setSelectionRange(caret, caret);
+  });
+  return (stepped) => {
+    waiting.current = stepped;
+  };
+}
+
 /**
  * Registers a field's undo on its root element (read through `getRoot` after each commit) and returns
  * the root's key handler, which applies undo and redo chords pressed inside the field.
@@ -74,13 +109,18 @@ export function useFieldUndo(getRoot: () => Element | null, undo: FieldUndo) {
     return root ? registerFieldUndo(root, handle) : undefined;
   }, [getRoot, handle]);
 
+  const keepCaret = useSteppedCaret();
+
   return (event: KeyboardEvent<HTMLElement>) => {
+    // The next key belongs to what the control shows now.
+    keepCaret(null);
     const direction = undoDirection(event);
     // Keys from a menu portalled inside the field's React tree, or from a field nested in it, are
     // not the field's own.
     if (!direction || !isOwnFieldTarget(event.currentTarget, event.target)) return;
     if (direction === 'undo' ? !undo.canUndo : !undo.canRedo) return;
     event.preventDefault();
+    keepCaret(readSteppedText(event.target));
     undo[direction]();
   };
 }
