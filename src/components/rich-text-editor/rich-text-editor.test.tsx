@@ -50,6 +50,42 @@ const typeText = (typed: string) =>
     view.dispatch(view.state.tr.insertText(typed));
   });
 
+/** A document of one paragraph per line. */
+const toParagraphs = (...lines: string[]): RichTextDocument => ({
+  type: 'doc',
+  content: lines.map((line) => ({
+    type: 'paragraph',
+    content: [{ type: 'text', text: line }],
+  })),
+});
+
+/** An editor whose host replaces parts of its value. */
+function SharedNotes() {
+  const [value, setValue] = useState(toParagraphs('one two', 'three', 'four'));
+  return (
+    <>
+      <RichTextEditor label="Notes" value={value} onChange={setValue}>
+        <ViewProbe />
+      </RichTextEditor>
+      <button
+        type="button"
+        onClick={() => setValue(toParagraphs('zero', 'one two', 'three and a half', 'FOUR'))}
+      >
+        Load
+      </button>
+      <button type="button" onClick={() => setValue(toParagraphs('one TWO', 'FOUR'))}>
+        Shorten
+      </button>
+    </>
+  );
+}
+
+/** The text around the caret and the caret's place in it. */
+const caretText = () => {
+  const { $from } = requireDefined(editorView.current).state.selection;
+  return [$from.parent.textContent, $from.parentOffset];
+};
+
 /** Pastes `data`, by type, into the document. */
 function pasteInto(content: HTMLElement, data: Record<string, string>) {
   // user-event's paste carries plain text only.
@@ -931,6 +967,18 @@ describe('RichTextEditor', () => {
     await user.click(screen.getByRole('button', { name: 'Load' }));
     expect(getContent().querySelector('h1')).toHaveTextContent('Harvest notes');
     expect(paragraph?.isConnected).toBe(false);
+  });
+
+  it('UIC-RICH-TEXT-EDITOR-4.2 keeps the caret when another part of the document changes', async () => {
+    const user = userEvent.setup();
+    render(<SharedNotes />);
+    selectRange(4);
+    expect(caretText()).toEqual(['one two', 3]);
+    act(() => screen.getByRole('button', { name: 'Shorten' }).click());
+    expect(getContent()).toHaveTextContent('one TWOFOUR');
+    expect(caretText()).toEqual(['one TWO', 3]);
+    await user.click(screen.getByRole('button', { name: 'Load' }));
+    expect(getContent()).toHaveTextContent('zeroone twothree and a halfFOUR');
   });
 
   it('UIC-RICH-TEXT-EDITOR-4.2 commits on blur and restores the committed document', async () => {
