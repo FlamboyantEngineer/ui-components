@@ -40,6 +40,31 @@ function isAfterStoppedReply(runtime: TranscriptRuntime, key: string): boolean {
 }
 
 /**
+ * Knows the reader's last sent message again when the host replaced its key, as when the server's
+ * id takes the place of a temporary one: a sent message stands where it stood, with no fewer
+ * messages after it. The hold moves on to the new key, and what is left are the true arrivals.
+ */
+export function adoptReplacedKey(
+  runtime: TranscriptRuntime,
+  previous: readonly string[],
+  arrivals: readonly string[],
+): readonly string[] {
+  const { sentKey, positions, messageKeys } = runtime;
+  if (sentKey === null || positions.has(sentKey)) return arrivals;
+  runtime.sentKey = null;
+  const index = previous.indexOf(sentKey);
+  const before = previous[index - 1];
+  const place = before === undefined ? 0 : (positions.get(before) ?? messageKeys.length);
+  const key = messageKeys[place];
+  if (index === -1 || key === undefined || !arrivals.includes(key)) return arrivals;
+  if (runtime.registry.entry(key)?.origin !== 'sent') return arrivals;
+  if (messageKeys.length - place < previous.length - index) return arrivals;
+  runtime.sentKey = key;
+  runtime.keeper.rename(sentKey, key);
+  return arrivals.filter((arrival) => arrival !== key);
+}
+
+/**
  * Handles what arrived: the reader's own message brings the view to it (anchored at the top in
  * anchor mode, else following the bottom); messages from others are announced, a streaming one
  * once it completes, and a failed one by its error. Returns whether it settled the scroll position.
@@ -61,6 +86,7 @@ export function applyArrivals(
     } else if (entry.status === 'complete') announceMessage(runtime, settings, key);
   }
   if (sent === null) return false;
+  runtime.sentKey = sent;
   runtime.unseen.clear();
   // A steer, sent while a reply ran and cutting it short, keeps the view where it is. A message
   // sent to an idle chat, or a queued one going out once the reply finished, glides to the top.

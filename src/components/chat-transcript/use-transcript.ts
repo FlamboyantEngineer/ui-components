@@ -17,6 +17,7 @@ import { useLatest } from '../../utils/use-latest.js';
 import { useShallowStable } from '../../utils/use-shallow-stable.js';
 import { useTranscriptAnnouncer } from './transcript-announcer.js';
 import {
+  adoptReplacedKey,
   applyArrivals,
   applyHighlight,
   countUnseen,
@@ -169,13 +170,15 @@ function useCommit(
     measureWindow(runtime, settings);
     // Every child a transcript had mounted is measured by now, so its window can open.
     settings.setWindowed(settings.virtualized);
+    const previous = runtime.messageKeys;
     refreshMounted(runtime, isNewKeys);
+    const arrivals = adoptReplacedKey(runtime, previous, change.arrivals);
     const anchor = runtime.keeper.anchorKey();
     if (anchor !== null && (settings.scrollMode !== 'anchor' || !runtime.positions.has(anchor)))
       runtime.keeper.anchor(null);
     publishView(runtime, settings);
-    if (!applyArrivals(runtime, settings, change.arrivals)) runtime.keeper.settle();
-    countUnseen(runtime, change.arrivals);
+    if (!applyArrivals(runtime, settings, arrivals)) runtime.keeper.settle();
+    countUnseen(runtime, arrivals);
     noteOlder(runtime, settings, change.older);
     if (!settings.isInert) applyHighlight(runtime, settings);
     flushPendingFocus(runtime, settings);

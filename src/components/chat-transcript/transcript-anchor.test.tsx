@@ -291,3 +291,37 @@ describe('ChatTranscript anchor mode', () => {
     expect(screen.getByRole('button', { name: /new message|Jump to latest/ })).toBeInTheDocument();
   });
 });
+
+describe('ChatTranscript sent message ids', () => {
+  const rows = (last: string, extra: readonly string[] = []) => (
+    <ChatTranscript scrollMode="anchor">
+      {['a', 'b', 'c', 'd', 'e', 'f', last, ...extra].map((id) => (
+        <ChatMessage key={id} id={id} origin={id === last ? 'sent' : 'received'}>
+          Message {id}
+        </ChatMessage>
+      ))}
+    </ChatTranscript>
+  );
+
+  it('UIC-CHAT-TRANSCRIPT-1.5 keeps a sent message at the top when its temporary id is replaced', () => {
+    const { rerender } = render(rows('f'));
+    rerender(rows('temporary'));
+    clock.finish();
+    expect(offsetInViewport(article('temporary'))).toBe(0);
+    rerender(rows('stored', ['reply']));
+    expect(offsetInViewport(article('stored'))).toBe(0);
+    expect(clock.isWaiting()).toBe(false);
+    expect(spacer()).toHaveStyle({ height: '100px' });
+  });
+
+  it('UIC-CHAT-TRANSCRIPT-1.5 leaves a reader who scrolled away in place when a sent message’s id is replaced', () => {
+    const { rerender } = render(rows('f'));
+    const viewport = getViewport();
+    rerender(rows('temporary'));
+    clock.finish();
+    scrollViewport(viewport, 40);
+    rerender(rows('stored'));
+    clock.finish();
+    expect(viewport.scrollTop).toBe(40);
+  });
+});

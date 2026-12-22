@@ -79,6 +79,8 @@ export interface TranscriptRuntime {
   seen: Set<string>;
   activeKey: string | null;
   pendingFocus: RevealTarget | null;
+  /** The reader's last sent message, to know it again under another key. */
+  sentKey: string | null;
   /** Arrivals out of view since the reader scrolled away. */
   unseen: Set<string>;
   /** Arrivals still streaming, announced once they complete. */
@@ -132,6 +134,7 @@ export function createTranscriptRuntime(): TranscriptRuntime {
     seen: new Set(),
     activeKey: null,
     pendingFocus: null,
+    sentKey: null,
     unseen: new Set(),
     streaming: new Set(),
     olderRequested: false,
@@ -258,6 +261,7 @@ export function resetConversation(runtime: TranscriptRuntime) {
   runtime.keeper.reset();
   runtime.windowModel.reset();
   runtime.activeKey = null;
+  runtime.sentKey = null;
   runtime.unseen.clear();
   runtime.streaming.clear();
   runtime.reportedKey = null;

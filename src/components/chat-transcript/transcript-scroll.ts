@@ -58,6 +58,8 @@ export interface ScrollKeeper {
    * the view travels there over a few hundred milliseconds instead of jumping.
    */
   anchor(key: string | null, options?: { glide?: boolean }): void;
+  /** Follows a message to its new key: the view and any glide go on as they were. */
+  rename(from: string, to: string): void;
   /** Scrolls an element into view and holds the view where that leaves it. */
   reveal(element: Element, align: RevealAlignment): void;
   /** Starts over at the bottom, for another conversation. */
@@ -273,6 +275,10 @@ export function createScrollKeeper(
         position.glide = glideToAnchor({ position, sources, settle, onInterrupted }, viewport);
       }
       settle();
+    },
+    rename(from, to) {
+      if (position.anchorKey === from) position.anchorKey = to;
+      if (position.snapshot?.key === from) position.snapshot = { ...position.snapshot, key: to };
     },
     reveal(element, align) {
       const viewport = sources.viewport();
