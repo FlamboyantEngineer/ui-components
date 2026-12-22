@@ -22,6 +22,6 @@ A chart narrows again with a flex item or grid track that had grown with it, and
 
 `Attachment`, `FileUpload`, `FileField` and `MediaViewer` show and speak file names without the characters that turn the direction of text, in a `bdi`, so a name cannot hide its extension. Downloads and callbacks keep the name as given.
 
-`ProgressBar` rounds its default percentage down, so only finished work reads 100%. A text area that grows with its text follows a new font size. The search pane's Ctrl+F, the PIN input's Ctrl+A, C, X and V, and N and P in `TextDiff` and `RedlineCompare` work on layouts without Latin letters. `HtmlMarkup` draws a task item with any number of inline nodes.
+`ProgressBar` no longer rounds its default percentage up to 100% before the work is complete. A text area that grows with its text follows a new font size. The search pane's Ctrl+F, the PIN input's Ctrl+A, C, X and V, and N and P in `TextDiff` and `RedlineCompare` work on layouts without Latin letters. `HtmlMarkup` draws a task item with any number of inline nodes.
 
 `DateTimeField` publishes `data-calendar` in a locale that counts in another calendar than the Gregorian one. In the testing entry, `getFieldDescription` returns the host's description before a control's own note, `chooseOption` names `chooseComboboxOption` when a long combobox does not draw the option, and `typeDate` throws in such a calendar instead of entering another year.
