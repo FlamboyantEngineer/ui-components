@@ -532,9 +532,9 @@ test('UIC-CHART-3.1 UIC-CHART-2.4 keeps axis labels and corner legends in place 
     page.evaluate(() => ({
       overlapping: [...document.querySelectorAll('[data-position="left"]')].flatMap((axis) => {
         const line = axis.querySelector('.ui-chart-axis__line')?.getBoundingClientRect().left ?? 0;
-        return [...axis.querySelectorAll('.ui-chart-axis__label')]
-          .filter((label) => label.getBoundingClientRect().right > line)
-          .map((label) => label.textContent);
+        return [...axis.querySelectorAll('.ui-chart-axis__label')].flatMap((label) =>
+          label.getBoundingClientRect().right > line ? [label.textContent] : [],
+        );
       }),
       corners: [
         ...document.querySelectorAll('[data-placement$="end"], [data-placement$="start"]'),
