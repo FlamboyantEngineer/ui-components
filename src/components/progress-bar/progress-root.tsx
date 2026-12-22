@@ -86,16 +86,8 @@ export function toProgressRatio(range: ReturnType<typeof resolveProgressRange>):
 }
 
 /**
- * A share of work done, rounded down to whole percents, so only finished work reads as 100%. The
- * small tolerance keeps a share such as 29 of 100, which floating point holds a hair short.
- */
-export function floorToPercent(ratio: number): number {
-  return Math.floor(ratio * 100 + 1e-9) / 100;
-}
-
-/**
- * The value text React Aria does not work out: progress without a format of the caller's, which is
- * rounded down, and a range wider than the largest number, whose width overflows: the share
+ * The value text React Aria does not work out: progress without a format of the caller's, which reads
+ * 100% only when complete, and a range wider than the largest number, whose width overflows: the share
  * formatted as a percentage, or the value in the caller's format.
  */
 function useOwnValueText(
@@ -110,8 +102,7 @@ function useOwnValueText(
   const format = useNumberFormatter(options);
   if (valueLabel !== undefined) return valueLabel;
   if (mode === 'progress' && !formatOptions) {
-    const ratio = toProgressRatio(range);
-    return format.format(isComplete(range) ? ratio : Math.min(floorToPercent(ratio), 0.99));
+    return format.format(isComplete(range) ? 1 : Math.min(toProgressRatio(range), 0.99));
   }
   if (Number.isFinite(range.maxValue - range.minValue)) return undefined;
   return format.format(options.style === 'percent' ? toProgressRatio(range) : range.value);

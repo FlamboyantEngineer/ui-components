@@ -6,7 +6,7 @@ import { commonStrings, contentStrings } from '../../core/strings/index.js';
 import { useNumberFormatter } from '../../primitives/index.js';
 import type { ProgressBarProps } from './progress-bar.js';
 import { progressBarHooks as hooks } from './progress-bar-hooks.js';
-import { floorToPercent, ProgressRoot, ProgressText } from './progress-root.js';
+import { ProgressRoot, ProgressText } from './progress-root.js';
 
 /** Where one unit of work stands: done, under way, or not started. */
 export type ProgressSegmentState = 'complete' | 'current' | 'pending';
@@ -35,6 +35,12 @@ function resolveDrawnState(segment: ProgressSegment, current: ProgressSegment | 
   return segment === current ? 'current' : 'pending';
 }
 
+/** The share of units completed, never rounded up to 100% while one is left. */
+function readShare({ completed, total }: SegmentProgress): number {
+  if (completed === total) return total > 0 ? 1 : 0;
+  return Math.min(completed / total, 0.99);
+}
+
 /** Counts the completed units and finds the unit under way; unknown states count as pending. */
 function resolveSegmentProgress(segments: readonly ProgressSegment[]): SegmentProgress {
   return {
@@ -60,9 +66,7 @@ export function SegmentedProgressBar({
   const parts = {
     completed: count.format(progress.completed),
     total: count.format(progress.total),
-    percent: percent.format(
-      progress.total > 0 ? floorToPercent(progress.completed / progress.total) : 0,
-    ),
+    percent: percent.format(readShare(progress)),
     current: progress.current?.label,
   };
   return (
