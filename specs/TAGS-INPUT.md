@@ -96,7 +96,7 @@ Verification: `src/components/tags-input/tags-input.test.tsx`, `src/components/t
 
 ### UIC-TAGS-INPUT-4.1 - Moving between the input and the tags
 
-Backspace in an empty input, and Left Arrow with the caret at the start of the input (Right Arrow in a right-to-left locale), shall move focus to the last tag. In the tags the arrow keys, Home and End move as in a tag group (UIC-TAG-GROUP-2.1), except that the arrow key toward the input on the last tag moves focus back to the input instead of wrapping to the first tag.
+Backspace in an empty input, and Left Arrow with the caret at the start of the input (Right Arrow in a right-to-left locale), shall move focus to the last tag. A Backspace held down (a repeated key) stays where it is: a key held to clear the text stops at the empty input, and one held from the empty input stops at the last tag, so holding the key never removes a tag. In the tags the arrow keys, Home and End move as in a tag group (UIC-TAG-GROUP-2.1), except that the arrow key toward the input on the last tag moves focus back to the input instead of wrapping to the first tag.
 
 Implementation: `src/components/tags-input/tags-input-parts.tsx`
 Verification: `src/components/tags-input/tags-input.test.tsx`, `e2e/tags-input.spec.ts`

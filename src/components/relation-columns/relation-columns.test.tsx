@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import type { Key } from '../../core/props.js';
+import { fr } from '../../core/locales/fr.js';
 import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { RelationColumns, type RelationColumnsProps } from './relation-columns.js';
@@ -34,6 +35,8 @@ const links = new Map<string, Partial<Record<RelationDirection, string[]>>>([
 ]);
 const getRelated = (entry: Entry, direction: RelationDirection) =>
   (links.get(entry.id)?.[direction] ?? []).map((id) => entryOf(id));
+
+const getTitle = (entry: Entry) => entry.title;
 
 function Walk(props: Partial<RelationColumnsProps<Entry>>) {
   return (

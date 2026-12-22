@@ -5,6 +5,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { fr } from '../../core/locales/fr.js';
+import { UiProvider } from '../../core/provider.js';
 import { I18nProvider } from '../../primitives/index.js';
 import { FieldMenus } from '../field/menus/index.js';
 import { Form } from '../form/form.js';
@@ -520,6 +522,23 @@ describe('TagsInput', () => {
     await user.keyboard('{ArrowLeft}');
     expect(screen.getByRole('row', { name: 'Pear' })).toHaveFocus();
     expect(tagTexts()).toEqual(['Apple', 'Pear']);
+  });
+
+  it('UIC-TAGS-INPUT-4.1 keeps the tags while Backspace is held to clear the text', async () => {
+    const user = userEvent.setup();
+    render(<TagsInput label="Fruit" defaultValue={['Apple', 'Pear']} />);
+    const input = screen.getByRole('textbox', { name: 'Fruit' });
+    await user.type(input, 'abc');
+    await user.keyboard('{Backspace>14/}');
+    expect(input).toHaveValue('');
+    expect(input).toHaveFocus();
+    expect(tagTexts()).toEqual(['Apple', 'Pear']);
+    // Held from the empty input, the key moves to the last tag and stops there.
+    await user.keyboard('{Backspace>14/}');
+    expect(screen.getByRole('row', { name: 'Pear' })).toHaveFocus();
+    expect(tagTexts()).toEqual(['Apple', 'Pear']);
+    await user.keyboard('{Backspace}');
+    expect(tagTexts()).toEqual(['Apple']);
   });
 
   it('UIC-TAGS-INPUT-4.1 mirrors the arrow keys in a right-to-left locale', async () => {

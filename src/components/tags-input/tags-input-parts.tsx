@@ -19,6 +19,7 @@ import {
 } from '../../core/strings/index.js';
 import { Group, Input, type Key, useLocale } from '../../primitives/index.js';
 import { isComposingInput, isComposingKey } from '../../utils/is-composing-key.js';
+import { isElement } from '../../utils/is-element.js';
 import { mergeRefs } from '../../utils/merge-props.js';
 import { createSlotRegistry, type SlotRegistry } from '../../utils/slot-registry.js';
 import { assignOccurrenceKeys, keepKeyedValues, type KeyedValue } from '../../utils/stable-keys.js';
@@ -69,6 +70,11 @@ function readTagRows(slots: TagsInputSlots): HTMLElement[] {
   return [...(slots.read('group')?.querySelectorAll<HTMLElement>('[role="row"]') ?? [])];
 }
 
+/** Whether `target` is a tag's row itself, not a control in it. */
+function isTagRow(target: EventTarget): boolean {
+  return isElement(target) && target.matches('[role="row"]');
+}
+
 /** The keys that move from the input into the tags and from the last tag back, in reading order. */
 function useArrowKeys() {
   const { direction } = useLocale();
@@ -93,14 +99,21 @@ function useEntryKeys(entry: TagsInputEntry, slots: TagsInputSlots) {
       event.preventDefault();
       entry.enter(entry.text);
     } else if (event.key === 'Backspace' && entry.text === '') {
-      focusLastTag();
+      // A key held to clear the text stops here: only a fresh press goes on to the tags.
+      if (!event.repeat) focusLastTag();
     } else if (event.key === keys.towardTags && selectionStart === 0 && selectionEnd === 0) {
       event.preventDefault();
       focusLastTag();
     }
   };
-  // The tag group wraps from its last tag to its first; in a tags input that key returns to the input.
   const onTagKeyDownCapture = (event: KeyboardEvent<HTMLElement>) => {
+    // A Backspace that repeats on a tag began in the input: a removal returns focus there.
+    if (event.key === 'Backspace' && event.repeat && isTagRow(event.target)) {
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
+    // The tag group wraps from its last tag to its first; here that key returns to the input.
     if (event.key !== keys.towardInput || event.target !== readRows().at(-1)) return;
     event.preventDefault();
     event.stopPropagation();
