@@ -77,7 +77,9 @@ export function createNumericAxis(options: AxisOptions): LinearScale {
     const [from, to] = transformed.domain;
     const step = Math.max(1, Math.ceil((to - from) / (options.tickCount ?? 5)));
     const values: number[] = [];
-    for (let power = Math.ceil(from); power <= to; power += step) values.push(10 ** power);
+    for (let power = Math.ceil(from); power <= to; power += step)
+      // Read rather than computed: some engines' `10 ** -5` is off in its last digit.
+      values.push(Number(`1e${power}`));
     const marks = values.length >= 2 ? values : linear.ticks().map((t) => t.value);
     return marks.map((value) => ({ value, position: map(value), label: format(value) }));
   };

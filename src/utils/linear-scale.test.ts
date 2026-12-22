@@ -180,4 +180,14 @@ describe('createLinearScale', () => {
       '100%',
     ]);
   });
+
+  it('UIC-SCALES-1.4 adds no step to a small domain that ends on one', () => {
+    const scale = createLinearScale({
+      domain: [0, 0.000375],
+      range: [0, 1],
+      nice: true,
+      tickCount: 7,
+    });
+    expect(scale.domain).toEqual([0, 0.0004]);
+  });
 });
