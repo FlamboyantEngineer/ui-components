@@ -20,14 +20,23 @@ async function pressOption(user: TestUser, trigger: Element, option: NameMatch) 
 /**
  * Opens the list of a `SelectField` or `Combobox` from its button, unless it is already open, and
  * presses the option named `option`. `field` is the field's root or the button itself. A multiple
- * selection stays open, so the next call picks another option from the same list.
+ * selection stays open, so the next call picks another option from the same list. A combobox of more
+ * than 100 options draws only those in view: type there first, with `chooseComboboxOption`.
  */
 export async function chooseOption(user: TestUser, field: Element, option: NameMatch) {
   const trigger = field.matches(listboxTrigger) ? field : field.querySelector(listboxTrigger);
   if (!trigger) throw new Error('No button that opens a list box is rendered in the field.');
   const control = field.querySelector('[role="combobox"]') ?? trigger;
   if (control.getAttribute('aria-expanded') !== 'true') await user.click(trigger);
-  await pressOption(user, control, option);
+  try {
+    await pressOption(user, control, option);
+  } catch (error) {
+    if (control.getAttribute('role') !== 'combobox') throw error;
+    throw new Error(
+      `The combobox's list draws no option named ${String(option)}. A long list draws only the options in view: use chooseComboboxOption, which types the text first.`,
+      { cause: error },
+    );
+  }
 }
 
 /** Clears a combobox input, types `pick.text` and presses the suggested option. */

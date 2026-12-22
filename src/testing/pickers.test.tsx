@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { stubElementSize } from '../../test/element-size.js';
 import { Combobox } from '../components/combobox/combobox.js';
 import { DateTimeField } from '../components/date-time-field/date-time-field.js';
 import { SelectField } from '../components/select-field/select-field.js';
@@ -64,6 +65,26 @@ describe('testing pickers', () => {
     await chooseOption(user, getHookElement(container, 'combobox'), 'Plum');
     expect(onChange).toHaveBeenLastCalledWith('plum', { reason: 'select' });
     expect(screen.getByRole('combobox', { name: 'Fruit' })).toHaveValue('Plum');
+  });
+
+  it('UIC-TESTING-2.1 points to typing for an option a long combobox does not draw', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const many = Array.from({ length: 150 }, (_, index) => ({
+      id: `option-${index + 1}`,
+      label: `Option ${index + 1}`,
+    }));
+    stubElementSize(300, 200);
+    const { container } = render(
+      <Combobox aria-label="Choice" defaultItems={many} onChange={onChange} />,
+    );
+    await expect(
+      chooseOption(user, getHookElement(container, 'combobox'), 'Option 120'),
+    ).rejects.toThrow('use chooseComboboxOption');
+    await user.keyboard('{Escape}');
+    const input = screen.getByRole('combobox', { name: 'Choice' });
+    await chooseComboboxOption(user, input, { text: 'Option 120' });
+    expect(onChange).toHaveBeenLastCalledWith('option-120', { reason: 'select' });
   });
 
   it('UIC-TESTING-2.2 types into a combobox and presses the suggestion', async () => {

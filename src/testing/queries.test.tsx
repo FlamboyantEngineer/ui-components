@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { elementOf } from '../../test/elements.js';
 import { ComboboxField } from '../components/combobox/combobox.js';
+import { FileField } from '../components/file-field/file-field.js';
 import { SelectField } from '../components/select-field/select-field.js';
 import { getFieldDescription, getFieldError, getHookElement } from './index.js';
 
@@ -24,6 +25,16 @@ describe('testing queries', () => {
     expect(() => getHookElement(root, 'select-field', 'chips')).toThrow(
       'No element with the hook class ui-select-field__chips is rendered.',
     );
+  });
+
+  it('UIC-TESTING-3.2 reads the description a host gave before a note the control writes', () => {
+    const { container, rerender } = render(
+      <FileField label="File" description="PDF up to 5 MB" onSelect={() => {}} />,
+    );
+    const field = getHookElement(container, 'file-field');
+    expect(getFieldDescription(field)).toBe('PDF up to 5 MB');
+    rerender(<FileField label="File" onSelect={() => {}} />);
+    expect(getFieldDescription(field)).toBe('One file');
   });
 
   it('UIC-TESTING-3.2 reads the error and description a field control announces', () => {
