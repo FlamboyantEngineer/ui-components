@@ -101,6 +101,13 @@ Verification: `src/components/menu/menu-item.test.tsx`, `e2e/menu.spec.ts`
 Implementation: `src/components/menu/menu-item.tsx`, `labs/reference/menu.css`
 Verification: `src/components/menu/menu-item.test.tsx`
 
+### UIC-MENU-2.10 - External links
+
+An item with `href` and `isExternal` shall open its destination in a new tab: the row carries `target="_blank"` and `rel="noopener noreferrer"`, its name ends its label with the hidden words "(opens in a new tab)" in the reader's language, and the external-link glyph stands in `ui-menu-item__trailing` unless the item has `trailing` content of its own. A disabled, pending or check item is no link and says nothing of the kind. Custom content says it itself.
+
+Implementation: `src/components/menu/menu-item.tsx`
+Verification: `src/components/menu/menu-item.test.tsx`, `src/components/message-composer/message-reference.test.tsx`
+
 ## UIC-MENU-3 - Sections, separators and selection
 
 ### UIC-MENU-3.1 - Sections

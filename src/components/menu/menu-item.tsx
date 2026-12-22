@@ -1,9 +1,8 @@
 'use client';
 
-import { type ComponentPropsWithRef, type ReactNode, useContext } from 'react';
+import type { ComponentPropsWithRef, ReactNode } from 'react';
 import { useDataSlotHooks } from '../../core/data-slot-names.js';
 import type { PressEventProps, SelectionProps } from '../../core/events.js';
-import { CheckGlyph, ChevronLeftGlyph, ChevronRightGlyph } from '../../core/glyphs.js';
 import { mergeClassNames } from '../../core/hooks.js';
 import type {
   BaseProps,
@@ -13,24 +12,21 @@ import type {
   SelectionMode,
   Tone,
 } from '../../core/props.js';
-import { Glyph } from '../../core/provider.js';
 import {
   Header,
-  KeyboardContext,
   MenuItem as AriaMenuItem,
   MenuSection as AriaMenuSection,
-  useLocale,
 } from '../../primitives/index.js';
 import { toCollectionSelectionProps } from '../../utils/collection-selection.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { keyCollectionChildren } from '../../utils/key-collection-children.js';
+import { mergeSafeRel } from '../../utils/merge-safe-rel.js';
 import { toCollectionItemKey } from '../../utils/to-collection-key.js';
-import { Icon, type IconSource, toIconProps } from '../icon/icon.js';
-import { Spinner } from '../progress-bar/progress-bar.js';
+import type { IconSource } from '../icon/icon.js';
 import { Separator } from '../separator/separator.js';
-import { Shortcut, type ShortcutProps } from '../shortcut/shortcut.js';
-import { MenuFlowContext, MenuSizeContext } from './menu-context.js';
+import type { ShortcutProps } from '../shortcut/shortcut.js';
 import { menuItemHooks, menuSectionHooks, menuSeparatorHooks } from './menu-hooks.js';
+import { MenuItemContent } from './menu-item-content.js';
 
 /** Emphasis of a menu item: `danger` marks a destructive action. */
 export type MenuItemTone = Extract<Tone, 'neutral' | 'danger'>;
@@ -51,6 +47,11 @@ export interface MenuItemProps
   id?: Key | undefined;
   /** Makes the item a link to this URL, navigated through the provider's `navigate` when set. */
   href?: string | undefined;
+  /**
+   * Opens `href` in a new tab, which the item's name says and an arrow at its trailing edge shows
+   * when it has no `trailing` content of its own.
+   */
+  isExternal?: boolean | undefined;
   /** The label, or a render function for custom content that replaces the default layout. */
   children?: ReactNode | ((state: MenuItemRenderState) => ReactNode);
   /** The text used for type-to-select. Defaults to the label when it is a string. */
@@ -110,17 +111,6 @@ export interface MenuSectionProps
 }
 
 export type MenuSeparatorProps = RefProps<HTMLElement> & Omit<BaseProps, 'id'>;
-
-interface MenuItemContentProps extends Pick<
-  MenuItemProps,
-  'icon' | 'description' | 'shortcut' | 'trailing'
-> {
-  state: MenuItemRenderState;
-  /** Draws the check slot: the item belongs to a selection or is a check item of its own. */
-  hasCheck: boolean;
-  isPending: boolean;
-  children: ReactNode;
-}
 
 type ItemDomProps = ComponentPropsWithRef<'div'> | ComponentPropsWithRef<'a'>;
 
@@ -211,65 +201,19 @@ function renderFocusableDisabled(domProps: ItemDomProps) {
   );
 }
 
-/**
- * The default row layout. The row is named by its text, so each part sits in plain elements
- * separated by spaces and its accessible name holds everything it shows.
- */
-function MenuItemContent({
-  state,
-  hasCheck,
-  icon,
-  description,
-  shortcut,
-  trailing,
+/** What the row takes as a link, and whether it opens a new tab and says so. */
+function toLinkProps({
+  href,
+  isExternal,
+  isDisabled,
   isPending,
-  children,
-}: MenuItemContentProps) {
-  const itemHooks = useDataSlotHooks(menuItemHooks);
-  const size = useContext(MenuSizeContext);
-  const { direction } = useLocale();
-  // The chevron points to the side its submenu opens on: the reading end, or the start when the
-  // menu has no room there.
-  const pointsLeft = (direction === 'rtl') !== (useContext(MenuFlowContext) === 'start');
-  const iconBox = icon ? (
-    <Icon {...toIconProps(icon)} size={size} className={itemHooks.slotClass('icon')} />
-  ) : null;
-  return (
-    <>
-      {!hasCheck ? null : (
-        <span {...itemHooks.slot('check')} aria-hidden="true">
-          {state.isSelected ? <Glyph icon={CheckGlyph} /> : null}
-        </span>
-      )}
-      {isPending ? <Spinner size="sm" className={itemHooks.slotClass('spinner')} /> : iconBox}
-      <span {...itemHooks.slot('label')}>{children}</span>
-      {isEmptyNode(description) ? null : (
-        <>
-          {' '}
-          <span {...itemHooks.slot('description')}>{description}</span>
-        </>
-      )}
-      {shortcut ? (
-        // The chord is part of the row's text, so it must not also become its description.
-        <KeyboardContext value={null}>
-          {' '}
-          <Shortcut chord={shortcut} {...itemHooks.slot('shortcut')} />
-        </KeyboardContext>
-      ) : null}
-      {isEmptyNode(trailing) ? null : (
-        <>
-          {' '}
-          <span {...itemHooks.slot('trailing')}>{trailing}</span>
-        </>
-      )}
-      {state.hasSubmenu ? (
-        <Glyph
-          icon={pointsLeft ? ChevronLeftGlyph : ChevronRightGlyph}
-          className={itemHooks.slotClass('submenu-indicator')}
-        />
-      ) : null}
-    </>
-  );
+}: Pick<MenuItemProps, 'href' | 'isExternal' | 'isDisabled' | 'isPending'>) {
+  if (!isExternal || href === undefined) return { link: { href }, opensNewTab: false };
+  const target = '_blank';
+  return {
+    link: { href, target, rel: mergeSafeRel(target, undefined) },
+    opensNewTab: !isDisabled && !isPending,
+  };
 }
 
 /** One menu row: selection check, icon, label, description, shortcut, trailing content and submenu arrow. */
@@ -289,15 +233,23 @@ export function MenuItem({
   textValue,
   className,
   href,
+  isExternal,
   ...rest
 }: MenuItemProps) {
   const itemHooks = useDataSlotHooks(menuItemHooks);
   const own = { focusableDisabled: isDisabled && focusableWhenDisabled && !isPending, isSelected };
   const render = createRowRender(own);
+  // A row that draws itself is never a link.
+  const { link, opensNewTab } = toLinkProps({
+    href: render ? undefined : href,
+    isExternal,
+    isDisabled,
+    isPending,
+  });
   return (
     <AriaMenuItem
       {...rest}
-      {...(render ? { render } : { href })}
+      {...(render ? { render } : link)}
       id={toCollectionItemKey(id)}
       {...itemHooks.root({ className, props: rest, data: { tone, pending: isPending, inset } })}
       textValue={textValue ?? (typeof children === 'string' ? children : undefined)}
@@ -316,6 +268,7 @@ export function MenuItem({
             shortcut={shortcut}
             trailing={trailing}
             isPending={isPending}
+            opensNewTab={opensNewTab}
           >
             {children}
           </MenuItemContent>

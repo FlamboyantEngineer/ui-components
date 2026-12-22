@@ -239,6 +239,38 @@ describe('MenuItem, MenuSection and MenuSeparator', () => {
     expectHooksMatchSpec(document.body, 'MENU');
   });
 
+  it('UIC-MENU-2.10 opens an external link item in a new tab and says so', async () => {
+    const user = userEvent.setup();
+    const map = { label: 'Map', href: 'https://maps.test/x', isExternal: true };
+    render(
+      <MenuTrigger>
+        <Button>Actions</Button>
+        <MenuPopover>
+          <Menu
+            aria-label="Places"
+            items={[
+              { id: 'map', ...map },
+              { id: 'count', ...map, trailing: <Badge>3</Badge> },
+              { id: 'off', ...map, isDisabled: true, focusableWhenDisabled: true },
+              { id: 'here', label: 'Here', href: '/here' },
+            ]}
+          />
+        </MenuPopover>
+      </MenuTrigger>,
+    );
+    await user.click(screen.getByRole('button', { name: 'Actions' }));
+    const item = await screen.findByRole('menuitem', { name: 'Map (opens in a new tab)' });
+    expect(item).toHaveAttribute('target', '_blank');
+    expect(item).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(screen.getByRole('menuitem', { name: 'Map (opens in a new tab) 3' })).toHaveAttribute(
+      'target',
+      '_blank',
+    );
+    expect(screen.getByRole('menuitem', { name: 'Map' })).not.toHaveAttribute('target');
+    expect(screen.getByRole('menuitem', { name: 'Here' })).not.toHaveAttribute('target');
+    expectHooksMatchSpec(document.body, 'MENU', { slots: ['label', 'trailing'] });
+  });
+
   it('UIC-MENU-2.6 UIC-MENU-1.3 reaches a focusable disabled item by keyboard but refuses it', async () => {
     const user = userEvent.setup();
     const onAction = vi.fn();

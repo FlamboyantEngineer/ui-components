@@ -19,9 +19,9 @@ const linksOf = (id: string) => [
 
 function expectLinksMenu(menu: HTMLElement, id: string) {
   const items = within(menu).getAllByRole('menuitem');
-  expect(items.map((item) => item.textContent)).toEqual([
+  expect(items.map((item) => item.textContent.trim())).toEqual([
     'Open in diagram editor',
-    'Open in text editor',
+    'Open in text editor (opens in a new tab)',
   ]);
   expect(items.map((item) => item.getAttribute('href'))).toEqual([
     `/records/${id}/diagram`,

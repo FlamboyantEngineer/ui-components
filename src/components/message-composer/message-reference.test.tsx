@@ -178,10 +178,12 @@ it('UIC-MESSAGE-COMPOSER-10.6 puts the links in a menu named by the host, opened
   const menu = await screen.findByRole('menu', { name: 'View in…' });
   const items = screen.getAllByRole('menuitem');
   expect(menu).toBeInTheDocument();
-  expect(items.map((item) => item.textContent)).toEqual([
+  expect(items.map((item) => item.textContent.trim())).toEqual([
     'Open in diagram editor',
-    'Open in text editor',
+    'Open in text editor (opens in a new tab)',
   ]);
+  expect(items.map((item) => item.getAttribute('target'))).toEqual([null, '_blank']);
+  expect(items[1]).toHaveAttribute('rel', 'noopener noreferrer');
   expect(items.map((item) => item.getAttribute('href'))).toEqual([
     '/notes/4/diagram',
     '/notes/4/text',
