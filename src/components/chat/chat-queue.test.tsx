@@ -243,3 +243,23 @@ it('UIC-CHAT-3.4 preserves queue edits while the handler is missing', async () =
     { type: 'edit', id: 'a', text: 'First change', tokens: [], attachments: [] },
   );
 });
+
+it('UIC-CHAT-3.4 keeps an edit that is being saved in the queue a removal reports', async () => {
+  const saving = deferred();
+  const onQueueChange = vi
+    .fn<NonNullable<TestChatProps['onQueueChange']>>()
+    .mockReturnValueOnce(saving.promise);
+  const three = [...queue, { id: 'c', text: 'Third' }];
+  const { user } = renderChat({ queue: three, onQueueChange });
+  await startEdit(user);
+  await user.keyboard(' edited{Enter}');
+  expect(onQueueChange).toHaveBeenCalledTimes(1);
+  await user.click(remove(2));
+  const [next, operation] = onQueueChange.mock.lastCall ?? [];
+  expect(operation).toEqual({ type: 'remove', id: 'b' });
+  expect(next?.map(({ id, text }) => [id, text])).toEqual([
+    ['a', 'First edited'],
+    ['c', 'Third'],
+  ]);
+  await act(async () => saving.resolve());
+});
