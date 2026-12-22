@@ -17,6 +17,7 @@ import {
 import { TableStateContext, useFocusRing, useHover, useLocale } from '../../primitives/index.js';
 import { clamp } from '../../utils/clamp.js';
 import { measureScale } from '../../utils/element-scale.js';
+import { useElementSize } from '../../utils/use-element-size.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { usePointerDrag } from '../../utils/use-pointer-drag.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
@@ -61,15 +62,21 @@ function findHeader(element: Element | null): HTMLElement | null {
 }
 
 /** The resize session of one column: its live width, bounds, and how a resize goes and ends. */
-function useResize(props: TableColumnResizerProps, ref: RefObject<HTMLDivElement | null>) {
+function useResize(props: TableColumnResizerProps, header: HTMLElement | null) {
   const { minWidth = defaultMinWidth, maxWidth = Number.MAX_SAFE_INTEGER } = props;
   const [resized, setResized] = useState<number | null>(null);
+  // A flexible column (`fr`, a percentage or `content`) has no pixels but those it is drawn at.
+  const isFlexible = props.width === null;
+  const drawn = useElementSize(header, { box: 'border-box', enabled: isFlexible });
+  const fit = (width: number) => clamp(Math.round(width), minWidth, maxWidth);
   return {
     resized,
+    /** The width the slider tells: the one being set, the column's own, or as drawn. */
+    shown: resized ?? props.width ?? (drawn ? fit(drawn.width) : minWidth),
     minWidth,
     maxWidth,
-    fit: (width: number) => clamp(Math.round(width), minWidth, maxWidth),
-    readWidth: () => resized ?? props.width ?? findHeader(ref.current)?.offsetWidth ?? minWidth,
+    fit,
+    readWidth: () => resized ?? props.width ?? header?.offsetWidth ?? minWidth,
     resize: (width: number) => {
       setResized(width);
       props.onResize(width);
@@ -202,9 +209,9 @@ function useResizeKeys(resize: Resize, owner: WeakKey) {
  * it and reports it once.
  */
 export function TableColumnResizer(props: TableColumnResizerProps) {
-  const ref = useRef<HTMLDivElement>(null);
   const id = useId();
-  const resize = useResize(props, ref);
+  const [handle, setHandle] = useState<HTMLDivElement | null>(null);
+  const resize = useResize(props, findHeader(handle));
   const keys = useResizeKeys(resize, props.owner);
   const { hoverProps, isHovered } = useHover({});
   const { focusProps, isFocusVisible } = useFocusRing();
@@ -233,7 +240,7 @@ export function TableColumnResizer(props: TableColumnResizerProps) {
   });
   return (
     <div
-      ref={ref}
+      ref={setHandle}
       {...hoverProps}
       {...pointer}
       onPointerDown={(event) => {
@@ -260,7 +267,7 @@ export function TableColumnResizer(props: TableColumnResizerProps) {
           aria-orientation="horizontal"
           min={resize.minWidth}
           max={resize.maxWidth}
-          value={resize.resized ?? props.width ?? resize.minWidth}
+          value={resize.shown}
           onChange={keys.onChange}
           onKeyDown={keys.onKeyDown}
           onKeyUp={keys.onKeyUp}
