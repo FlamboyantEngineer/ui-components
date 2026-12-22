@@ -381,6 +381,27 @@ test.describe('Combobox lab', () => {
     await expect(input).toHaveValue('Perth 5000');
   });
 
+  test('UIC-COMBOBOX-4.1 shows the chosen and the last option of a long list with descriptions', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('combobox');
+    const input = section(page, 'Long list with descriptions').getByRole('combobox', {
+      name: 'Described place',
+    });
+    await input.scrollIntoViewIfNeeded();
+    await input.focus();
+    await page.keyboard.press('ArrowDown');
+    const listbox = page.getByRole('listbox');
+    await expect(listbox.getByRole('option', { name: 'Place 251' })).toBeInViewport({
+      ratio: 0.95,
+    });
+    await page.keyboard.press('End');
+    await expect(listbox.getByRole('option', { name: 'Place 300' })).toBeInViewport({
+      ratio: 0.95,
+    });
+  });
+
   test('UIC-COMBOBOX-4.1 keeps the reader in place as pages bring the list past 100 options', async ({
     page,
     lab,

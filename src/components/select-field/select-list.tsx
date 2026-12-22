@@ -21,6 +21,7 @@ import {
 import { isComposingKey, leaveComposingSearchKeys } from '../../utils/is-composing-key.js';
 import { DEFAULT_DROPDOWN_OFFSET, DEFAULT_OVERLAY_GUTTER } from '../../utils/overlay-defaults.js';
 import { toCollectionKey } from '../../utils/to-collection-key.js';
+import { useHighlightKeptInView } from '../../utils/use-highlight-kept-in-view.js';
 import { Button } from '../button/button.js';
 import {
   flattenPickerItems,
@@ -73,8 +74,10 @@ function OptionList(props: SelectListProps & { isVirtualized: boolean }) {
   const strings = useText(commonStrings, fieldStrings);
   const { items, more, emptyMessage, isMultiple, blockedKeys, renderOption } = props;
   const display = { isMultiple, blockedKeys, renderOption };
+  const ref = useHighlightKeptInView(props.isVirtualized);
   const list = (
     <ListBox
+      ref={ref}
       {...hooks.slot('listbox', { virtualized: props.isVirtualized })}
       // Bulk edits require a fresh press on the option, not the trigger's opening release.
       shouldSelectOnPressUp={!isMultiple}

@@ -29,3 +29,7 @@ Fields: a controlled field whose host applies `onChange` in a later render (a tr
 Escape that cancels a composition in a search box (`SearchField`, the filters of `SelectField` and `Menu`, `CommandPalette`, `EmojiPicker`, the chat history) no longer empties the whole box.
 
 The lists of `SelectField`, `Combobox` and `CommandPalette` choose whether to virtualize as they open and keep the choice while open, so options that arrive no longer move the reader back to the first option or drop the highlight.
+
+A long `SelectField`, `Combobox` or `CommandPalette` list whose rows differ in height opens with the chosen option in view and shows the last one on End.
+
+`CascaderField` renders only the options in view of a level of more than 100, and `ProblemList` draws a list of more than 100 problems in chunks near the view (`ui-problem-list__window` stands in for the rest).

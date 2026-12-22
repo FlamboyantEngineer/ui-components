@@ -17,6 +17,7 @@ import { LabOutput } from './lab-output.js';
 import { BulkMembershipEditor } from './select-field-bulk.js';
 import { ChangeFit, ChangeMatrix } from './select-field-changes.js';
 import { ComposedSelect } from './select-field-composed.js';
+import { LongDescribed } from './select-field-long-cases.js';
 import { OpenStates } from './select-field-open-cases.js';
 import { Paged } from './select-field-paged.js';
 import { StyledValueField, TriggerRefField } from './select-field-trigger-cases.js';
@@ -610,6 +611,12 @@ mountLab(
           defaultValue="item-1"
           data-lab-field="virtualized"
         />
+      </LabSection>
+      <LabSection
+        title="Long list with descriptions"
+        description="300 options, some with a second line; the 251st is chosen. Opening the list shows it, and End shows the last one."
+      >
+        <LongDescribed />
       </LabSection>
       <LabSection
         title="Paged search"

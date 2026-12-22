@@ -34,6 +34,7 @@ import { leaveComposingSearchKeys } from '../../utils/is-composing-key.js';
 import { isHTMLElement } from '../../utils/is-element.js';
 import { getOwnerDocument } from '../../utils/owner-window.js';
 import { useHeldVirtualization } from '../../utils/use-held-virtualization.js';
+import { useHighlightKeptInView } from '../../utils/use-highlight-kept-in-view.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { Menu, type MenuProps, type MenuSize, prefixMenuDataSlots } from '../menu/menu.js';
 import { useLayerZIndex, usePortalContainer } from '../portal/portal.js';
@@ -231,9 +232,11 @@ function CommandList({
   const strings = useText(commonStrings, contentStrings);
   const empty = emptyState === undefined ? strings.noResults : emptyState;
   const emptyElement = useMemo(() => <span {...hooks.slot('empty')}>{empty}</span>, [empty]);
+  const ref = useHighlightKeptInView(isVirtualized);
   const list = (
     <Menu
       {...menu}
+      ref={ref}
       aria-label={pages.pages.at(-1)?.label}
       items={pages.menuItems}
       onAction={pages.onAction}
