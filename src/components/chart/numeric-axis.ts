@@ -5,6 +5,7 @@ import {
   type LinearScale,
   type ScaleInterval,
 } from '../../utils/linear-scale.js';
+import { getReadingFormat } from './value-format.js';
 
 export type ChartAxisScale = 'linear' | 'log';
 
@@ -60,7 +61,8 @@ interface AxisOptions {
 export function createNumericAxis(options: AxisOptions): LinearScale {
   const { domain, range, kind } = options;
   const linear = createLinearScale(options);
-  const format = options.format ?? (kind === 'log' ? String : linear.format);
+  const format =
+    options.format ?? (kind === 'log' ? getReadingFormat(options.locale) : linear.format);
   if (kind === 'linear')
     return {
       ...linear,

@@ -45,9 +45,7 @@ export function differentialRows(
       name,
       pair.axis === 'x' ? result(formatX) : '—',
       ...lanes.map((lane) =>
-        pair.axis === 'y' && pair.channelId === lane.channel.id
-          ? result(lane.channel.formatY ?? String)
-          : '—',
+        pair.axis === 'y' && pair.channelId === lane.channel.id ? result(lane.writeY) : '—',
       ),
     ]);
   });

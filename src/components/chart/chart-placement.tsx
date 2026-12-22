@@ -124,7 +124,7 @@ function describeReadings(lanes: readonly DrawnChannel[], x: number) {
     if (sample?.y === null || sample?.y === undefined) return [];
     const value =
       (sample.interpolated ? '≈ ' : '') +
-      (lane.channel.formatY ?? String)(sample.y) +
+      lane.writeY(sample.y) +
       (lane.channel.unit ? ' ' + lane.channel.unit : '');
     return [lanes.length > 1 ? lane.channel.label + ' ' + value : value];
   });

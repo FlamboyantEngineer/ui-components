@@ -40,6 +40,8 @@ export function getYAxisKey(channel: LinkedChartChannel, layout: LinkedChartLayo
 interface AxisOptions {
   height: number;
   layout: LinkedChartLayout;
+  /** The locale numbers are written in where a channel has no `formatY`. */
+  locale?: string | undefined;
   /** Visible y ranges by `getYAxisKey`, which replace the axes' home domains. */
   ranges?: ReadonlyMap<string, ScaleInterval> | undefined;
 }
@@ -60,7 +62,7 @@ export function orderChannels(channels: readonly LinkedChartChannel[]): OrderedC
  * unless the host's ranges name another.
  */
 function prepareAxes(ordered: readonly OrderedChannel[], options: AxisOptions) {
-  const { height, layout, ranges } = options;
+  const { height, layout, locale, ranges } = options;
   const groups = new Map<string, AxisGroup>();
   for (const {
     channel,
@@ -86,6 +88,7 @@ function prepareAxes(ordered: readonly OrderedChannel[], options: AxisOptions) {
       range: [height - 28, plotTop[layout]],
       kind,
       format: first.formatY,
+      locale,
       tickCount: 4,
     });
     return { key, home, kind, y, members };
@@ -100,12 +103,14 @@ export type LinkedChartAxis = ReturnType<typeof prepareAxes>[number];
  */
 export function prepareChannels(ordered: readonly OrderedChannel[], options: AxisOptions) {
   const axes = prepareAxes(ordered, options);
+  const write = getReadingFormat(options.locale);
   const byChannel = new Map(axes.flatMap((axis) => axis.members.map((c) => [c, axis] as const)));
   return {
     axes,
     channels: ordered.flatMap((entry) => {
       const axis = byChannel.get(entry.channel);
-      return axis ? [{ ...entry, y: axis.y, axis: axis.key }] : [];
+      if (!axis) return [];
+      return [{ ...entry, y: axis.y, axis: axis.key, writeY: entry.channel.formatY ?? write }];
     }),
   };
 }
@@ -162,7 +167,8 @@ export function drawChannel(prepared: PreparedChannel, x: LinearScale) {
     x,
     y,
     axis: prepared.axis,
-    line,
+    /** Writes an amplitude, or a difference of two, in the channel's units. */
+    writeY: prepared.writeY,
     source: prepared.samples,
     measured: prepared.measured,
     baseline: channel.baseline,
