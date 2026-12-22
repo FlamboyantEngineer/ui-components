@@ -74,6 +74,6 @@ describe('stored list and boolean codecs', () => {
   it('UIC-PROVIDER-6.2 ships the codecs from the utils entry point', () => {
     expect(entryCreateJsonCodec).toBe(createJsonCodec);
     expect(entryNumberCodec.parse('3')).toBe(3);
-    expect(() => entryBooleanCodec.parse('"yes"')).toThrow();
+    expect(() => entryBooleanCodec.parse('"yes"')).toThrow('Not a stored boolean');
   });
 });

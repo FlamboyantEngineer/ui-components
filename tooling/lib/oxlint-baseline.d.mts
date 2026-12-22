@@ -23,3 +23,5 @@ export declare function compareBaseline(
   counts: Baseline,
   baseline: Baseline,
 ): { added: BaselineEntry[]; stale: BaselineEntry[]; pruned: Baseline };
+export declare function unusedDirective(diagnostic: Diagnostic): 'oxlint' | 'eslint' | null;
+export declare function countDisables(sources: string[]): Map<string, number>;

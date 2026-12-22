@@ -697,7 +697,7 @@ describe('useChatController props', () => {
     const waiting = at().context.waitFor('call-1');
     const messageId = requireDefined(result.current.messages[1]).id;
     act(() => result.current.resetConversation([textMessage('b1', 'ana', 'Fresh start')]));
-    await expect(waiting).rejects.toThrow();
+    await expect(waiting).rejects.toThrow('This operation was aborted');
     act(() => result.current.props.onApprove({ messageId, partId: 'call-1' }));
     await settle();
     expect(send).toHaveBeenCalledTimes(1);

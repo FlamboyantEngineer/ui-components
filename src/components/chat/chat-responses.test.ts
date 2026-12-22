@@ -89,7 +89,7 @@ describe('useChatController responses', () => {
     expect(outcome.error).toMatchObject({ name: 'AbortError' });
     expect(result.current.messages[1]?.parts[0]).toMatchObject({ status: 'dismissed' });
     const { waitFor: waitForReader } = stream.context;
-    await expect(waitForReader('card')).rejects.toThrow();
+    await expect(waitForReader('card')).rejects.toThrow('The reply ended.');
   });
 
   it('UIC-CHAT-13.2 sends again with the decision once the turn has ended', async () => {

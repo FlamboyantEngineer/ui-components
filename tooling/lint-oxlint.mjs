@@ -5,12 +5,22 @@
 // that gains a finding fails, and so does a baseline entry that no longer matches, so the baseline
 // only shrinks: `--prune` lowers each entry to what is left after a fix. `--update` rewrites it from
 // the current findings and is only for adopting a rule, which review then sees in the diff.
+//
+// An `oxlint-disable` comment that suppresses nothing fails too, and is never held: it would hide the
+// next finding on its line. Every run ends with the disable comments counted by rule, also written to
+// the GitHub Actions job summary, so review sees where rules are turned off.
 
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
-import { compareBaseline, countFindings, ruleName } from './lib/oxlint-baseline.mjs';
+import {
+  compareBaseline,
+  countDisables,
+  countFindings,
+  ruleName,
+  unusedDirective,
+} from './lib/oxlint-baseline.mjs';
 import { flag, reportProblems, root } from './lib/script.mjs';
 
 const BASELINE = 'oxlint-baseline.json';
@@ -25,11 +35,11 @@ const CONFIG = 'oxlint.config.mjs';
 function lint() {
   const require = createRequire(join(root, 'package.json'));
   const oxlint = join(require.resolve('oxlint/package.json'), '..', 'bin', 'oxlint');
-  const result = spawnSync(process.execPath, [oxlint, '-c', CONFIG, '-f', 'json', '.'], {
-    cwd: root,
-    encoding: 'utf8',
-    maxBuffer: 1 << 30,
-  });
+  const result = spawnSync(
+    process.execPath,
+    [oxlint, '-c', CONFIG, '-f', 'json', '--report-unused-disable-directives-severity=warn', '.'],
+    { cwd: root, encoding: 'utf8', maxBuffer: 1 << 30 },
+  );
   const start = result.stdout.indexOf('{');
   if (start === -1) {
     console.error(result.stdout, result.stderr);
@@ -48,8 +58,50 @@ function describe(diagnostic) {
   return `${diagnostic.filename}${at} ${ruleName(diagnostic.code) ?? 'oxlint'}: ${diagnostic.message}`;
 }
 
+/** The disable comments of the repository's tracked scripts, counted by rule. */
+function disables() {
+  const files = spawnSync(
+    'git',
+    ['ls-files', '-z', '--', '*.ts', '*.tsx', '*.mts', '*.cts', '*.js', '*.mjs', '*.cjs', '*.jsx'],
+    {
+      cwd: root,
+      encoding: 'utf8',
+      maxBuffer: 1 << 30,
+    },
+  )
+    .stdout.split('\0')
+    .filter((file) => file !== '' && existsSync(join(root, file)));
+  return countDisables(files.map((file) => readFileSync(join(root, file), 'utf8')));
+}
+
+/** Prints the disable comments by rule, and adds them to the job summary on GitHub Actions. */
+function reportDisables() {
+  const counts = [...disables()];
+  const total = counts.reduce((sum, [, count]) => sum + count, 0);
+  const lines = counts.map(([rule, count]) => `${String(count).padStart(5)}  ${rule}`);
+  console.log(`Rules turned off by oxlint-disable comments: ${total}\n${lines.join('\n')}`);
+  const summary = process.env.GITHUB_STEP_SUMMARY;
+  if (summary) {
+    const rows = counts.map(([rule, count]) => `| \`${rule}\` | ${count} |`);
+    appendFileSync(
+      summary,
+      [
+        '',
+        `### Rules turned off by oxlint-disable comments: ${total}`,
+        '',
+        '| Rule | Lines |',
+        '| --- | --- |',
+        ...rows,
+        '',
+      ].join('\n'),
+    );
+  }
+}
+
 function main() {
-  const diagnostics = lint();
+  const reported = lint();
+  const unused = reported.filter((diagnostic) => unusedDirective(diagnostic) === 'oxlint');
+  const diagnostics = reported.filter((diagnostic) => unusedDirective(diagnostic) === null);
   const counts = countFindings(diagnostics);
   const path = join(root, BASELINE);
   /** @type {Baseline} */
@@ -68,6 +120,7 @@ function main() {
   const unruled = diagnostics.filter((diagnostic) => ruleName(diagnostic.code) === null);
   const problems = [
     ...unruled.map(describe),
+    ...unused.map((diagnostic) => `${describe(diagnostic)} Delete the comment or its unused rule.`),
     ...added.flatMap(({ file, rule, allowed, found }) => [
       `${file} ${rule}: ${found} findings, ${allowed} held in ${BASELINE}`,
       ...diagnostics
@@ -85,6 +138,7 @@ function main() {
     (sum, rules) => sum + Object.values(rules).reduce((total, count) => total + count, 0),
     0,
   );
+  reportDisables();
   reportProblems(problems, {
     heading: 'Oxlint found new findings or a baseline that no longer matches',
     hint: [

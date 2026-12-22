@@ -132,8 +132,12 @@ describe('reduceChatStream', () => {
       args,
       approval: { isAutoApproved: true },
     });
-    expect(() => reduceChatStream(renamed, { ...search, name: 'edit_recipe' })).toThrow();
-    expect(() => reduceChatStream(renamed, { ...search, args: { query: 'soup' } })).toThrow();
+    expect(() => reduceChatStream(renamed, { ...search, name: 'edit_recipe' })).toThrow(
+      'A changed tool call requires a new ID after an approval request.',
+    );
+    expect(() => reduceChatStream(renamed, { ...search, args: { query: 'soup' } })).toThrow(
+      'A changed tool call requires a new ID after an approval request.',
+    );
   });
 
   it('UIC-CHAT-11.3 ends a tool call with its result or error', () => {

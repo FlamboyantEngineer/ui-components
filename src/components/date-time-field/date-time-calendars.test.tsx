@@ -5,7 +5,6 @@ import { UiProvider } from '../../core/provider.js';
 import { DateTimeField } from './date-time-field.js';
 
 /** Every text the host was handed holds a four-digit year from 0001 to 9999. */
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- records the values of every mode alike
 function expectFourDigitYears(calls: readonly unknown[][]) {
   for (const [value] of calls) {
     const texts = typeof value === 'string' ? [value] : Object.values(value ?? {});

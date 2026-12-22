@@ -18,9 +18,11 @@ describe('createHooks', () => {
   });
 
   it('UIC-HOOKS-1.1 rejects names that are not kebab case', () => {
-    expect(() => createHooks('Button')).toThrow();
+    expect(() => createHooks('Button')).toThrow('Invalid component hook name "Button"');
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the test hands in a value the type forbids, as a host could at runtime
-    expect(() => createHooks('button', ['Label' as 'label'])).toThrow();
+    expect(() => createHooks('button', ['Label' as 'label'])).toThrow(
+      'Invalid slot hook name "button__Label"',
+    );
   });
 
   it('UIC-HOOKS-1.2 builds slot classes from declared slots', () => {
@@ -126,7 +128,9 @@ describe('createHooks shadcn/ui slot names', () => {
   });
 
   it('UIC-HOOKS-1.5 rejects slot names that are not kebab case', () => {
-    expect(() => createHooks('card', [], { root: 'Card' })).toThrow();
+    expect(() => createHooks('card', [], { root: 'Card' })).toThrow(
+      'Invalid data-slot name "Card" for card root',
+    );
   });
 });
 
@@ -184,6 +188,8 @@ describe('measuredProperty', () => {
   it('UIC-HOOKS-3.2 names measured values --ui-<name>', () => {
     expect(measuredProperty('trigger-width', 120)).toEqual({ '--ui-trigger-width': '120px' });
     expect(measuredProperty('offset', '2rem')).toEqual({ '--ui-offset': '2rem' });
-    expect(() => measuredProperty('Bad Name', 1)).toThrow();
+    expect(() => measuredProperty('Bad Name', 1)).toThrow(
+      'Invalid measured property name "--ui-Bad Name"',
+    );
   });
 });
