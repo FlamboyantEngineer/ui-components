@@ -140,6 +140,13 @@ Verification: `src/core/provider-delayed-write.test.tsx`, `src/core/provider-act
 Implementation: `src/utils/use-persisted-value.ts`, `src/utils/json-codec.ts`, `src/core/controllable-state.ts`
 Verification: `src/utils/use-persisted-value.test.tsx`, `src/utils/json-codec.test.ts`
 
+### UIC-PROVIDER-6.5 - A key the library chose
+
+States that persist under a key the library itself gives every instance of a component (the reader's sending options of `Chat`, UIC-CHAT-3.14) shall hold one value: a change in one is shown and used by every other mounted state of the same adapter and key at once, also when the store refuses the write, and a state hidden meanwhile takes it when it shows again. Under a key the caller supplies, one component per key is the rule, and each state keeps its own copy.
+
+Implementation: `src/core/shared-value.ts`, `src/core/use-stored-state.ts`
+Verification: `src/core/shared-value.test.tsx`
+
 ## UIC-PROVIDER-7 - Overlay presence
 
 ### UIC-PROVIDER-7.1 - Interactive overlays
