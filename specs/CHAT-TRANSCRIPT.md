@@ -252,7 +252,7 @@ Verification: `src/components/chat-transcript/transcript-history.test.tsx`, `e2e
 
 ### UIC-CHAT-TRANSCRIPT-4.4 - New messages while away
 
-Messages from others that arrive below the view while the reader is scrolled away shall be counted, and the jump button (UIC-CHAT-TRANSCRIPT-1.3) reads the provider's `newMessageCount` for them ("3 new messages") instead of `jumpToLatest`. Reaching the bottom, jumping or sending a message clears the count.
+Messages from others that arrive below the view while the reader is scrolled away shall be counted, and the jump button (UIC-CHAT-TRANSCRIPT-1.3) reads the provider's `newMessageCount` for them ("3 new messages") instead of `jumpToLatest`. A counted message the host takes out again leaves the count. Reaching the bottom, jumping or sending a message clears the count.
 
 Implementation: `src/components/chat-transcript/transcript-commit.ts`, `src/components/chat-transcript/transcript-sync.ts`, `src/core/strings/chat.ts`
 Verification: `src/components/chat-transcript/transcript-unread.test.tsx`, `e2e/chat-transcript.spec.ts`

@@ -171,6 +171,11 @@ function retainReadPosition(runtime: TranscriptRuntime, previous: readonly strin
   }
 }
 
+/** Drops the messages the host took out: they are neither new nor still streaming. */
+function forgetRemoved(kept: Set<string>, positions: ReadonlyMap<string, number>) {
+  for (const key of kept) if (!positions.has(key)) kept.delete(key);
+}
+
 /** Re-reads which messages are mounted, after a commit. */
 export function refreshMounted(runtime: TranscriptRuntime, orderChanged: boolean) {
   let reindex = orderChanged;
@@ -193,6 +198,8 @@ export function refreshMounted(runtime: TranscriptRuntime, orderChanged: boolean
     runtime.messageKeys = (runtime.keys ?? []).filter((key) => isTranscriptMessage(runtime, key));
     runtime.positions = new Map(runtime.messageKeys.map((key, index) => [key, index + 1]));
     retainReadPosition(runtime, previous);
+    forgetRemoved(runtime.unseen, runtime.positions);
+    forgetRemoved(runtime.streaming, runtime.positions);
   }
 }
 
