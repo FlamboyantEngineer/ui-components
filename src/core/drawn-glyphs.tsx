@@ -14,7 +14,12 @@ import {
   fileBadgeSpreadsheetPath,
   fileBadgeVideoPath,
 } from './file-glyph-paths.js';
-import { circuitBoardStrokes, schematicStrokes } from './file-glyph-strokes.js';
+import {
+  circuitBoardStrokes,
+  footprintLibraryStrokes,
+  schematicStrokes,
+  symbolLibraryStrokes,
+} from './file-glyph-strokes.js';
 import { createGlyph } from './glyph-component.js';
 import {
   abbreviationPath,
@@ -186,6 +191,14 @@ export const FileSchematicGlyph = /* @__PURE__ */ createGlyph('file-schematic', 
 export const FileCircuitBoardGlyph = /* @__PURE__ */ createGlyph(
   'file-circuit-board',
   circuitBoardStrokes,
+);
+export const FileSymbolLibraryGlyph = /* @__PURE__ */ createGlyph(
+  'file-symbol-library',
+  symbolLibraryStrokes,
+);
+export const FileFootprintLibraryGlyph = /* @__PURE__ */ createGlyph(
+  'file-footprint-library',
+  footprintLibraryStrokes,
 );
 export const FileGerberGlyph = /* @__PURE__ */ createGlyph('file-gerber', fileBadgeGerberPath);
 export const File3dModelGlyph = /* @__PURE__ */ createGlyph('file-3d-model', fileBadge3dModelPath);

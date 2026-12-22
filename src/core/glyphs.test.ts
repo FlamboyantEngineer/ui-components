@@ -186,6 +186,8 @@ describe('file-type glyphs', () => {
       FileMarkdownGlyph: 'file-markdown',
       FileSchematicGlyph: 'file-schematic',
       FileCircuitBoardGlyph: 'file-circuit-board',
+      FileSymbolLibraryGlyph: 'file-symbol-library',
+      FileFootprintLibraryGlyph: 'file-footprint-library',
       FileGerberGlyph: 'file-gerber',
       File3dModelGlyph: 'file-3d-model',
       FilePdfGlyph: 'file-pdf',
@@ -218,6 +220,20 @@ describe('file-type glyphs', () => {
     expect(fileGlyphStrokes.circuitBoardStrokes[0]?.fill).not.toBe(
       fileGlyphStrokes.schematicStrokes[0]?.fill,
     );
+  });
+
+  it('UIC-PROVIDER-2.1 draws both libraries as the same book in fixed colors', () => {
+    const symbol = fileGlyphStrokes.symbolLibraryStrokes;
+    const footprint = fileGlyphStrokes.footprintLibraryStrokes;
+    for (const strokes of [symbol, footprint]) {
+      expect(strokes.every((stroke) => stroke.color?.startsWith('#'))).toBe(true);
+    }
+    const book = symbol.slice(0, 4);
+    expect(footprint.slice(0, 4)).toEqual(book);
+    expect(book.map((stroke) => stroke.fill)).not.toContain(
+      fileGlyphStrokes.schematicStrokes[0]?.fill,
+    );
+    expect(symbol.slice(4)).not.toEqual(footprint.slice(4));
   });
 });
 
