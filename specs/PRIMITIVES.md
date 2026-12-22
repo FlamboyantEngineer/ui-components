@@ -77,3 +77,10 @@ A page that loads the library's buttons or links shall not hold on to an element
 
 Implementation: `src/primitives/actions.ts`
 Verification: `e2e/transition-sweep.spec.ts`
+
+### UIC-PRIMITIVES-3.3 - A custom boundary on a scrolled page
+
+A popover given a `boundaryElement` (the dock panel's user menu, a completion list) shall take all the room between its anchor and that boundary however far the page is scrolled. React Aria 3.53 adds the page's scroll to a custom boundary's place, so the room came out too small by the scroll, down to a menu of no height; the primitives hand it a stand-in that reports the place it compares with.
+
+Implementation: `src/primitives/overlays.ts`, `src/utils/overlay-boundary.ts`
+Verification: `e2e/dock-panel.spec.ts`

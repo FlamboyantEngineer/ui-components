@@ -2,6 +2,10 @@
 
 // Dialogs, modals, popovers, sheets, tooltips, previews and toasts.
 
+import { createElement, type ReactElement, type RefAttributes, useMemo } from 'react';
+import { Popover as AriaPopover, type PopoverProps } from 'react-aria-components';
+import { toScrolledBoundary } from '../utils/overlay-boundary.js';
+
 export {
   UNSAFE_PortalProvider,
   useInteractOutside,
@@ -25,7 +29,6 @@ export {
   ModalOverlay,
   OverlayArrow,
   OverlayTriggerStateContext,
-  Popover,
   PopoverContext,
   Sheet,
   SheetBackdrop,
@@ -44,3 +47,21 @@ export {
   UNSTABLE_ToastStateContext,
 } from 'react-aria-components';
 export { useOverlayTriggerState } from 'react-stately';
+
+/**
+ * React Aria's `Popover`, adapted (UIC-PRIMITIVES-3.3): it stays inside a custom boundary on a
+ * scrolled page.
+ */
+export function Popover({
+  boundaryElement,
+  ...props
+}: PopoverProps & RefAttributes<HTMLElement>): ReactElement {
+  const boundary = useMemo(
+    () => (boundaryElement ? toScrolledBoundary(boundaryElement) : undefined),
+    [boundaryElement],
+  );
+  return createElement(AriaPopover, {
+    ...props,
+    boundaryElement: boundary,
+  });
+}
