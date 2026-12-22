@@ -175,7 +175,8 @@ export function useLastTabFocus(state: TabListModel, listRef: RefObject<HTMLElem
 
 /** Whether the list shows the tab it selects, or has none to select. */
 const isSelectionSettled = ({ collection, selectedKey }: TabListModel) =>
-  collection.size === 0 || (selectedKey !== null && collection.getItem(selectedKey) !== null);
+  [...collection].length === 0 ||
+  (selectedKey !== null && collection.getItem(selectedKey) !== null);
 
 /** How many frames a list may take to select another tab, or its host to answer that selection. */
 const settlingFrames = 10;
