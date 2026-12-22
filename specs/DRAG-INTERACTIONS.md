@@ -72,3 +72,12 @@ Tabs, board columns, editor steps and table columns shall share one native item 
 
 Implementation: `src/utils/use-item-drag.ts`, `src/utils/pointer-drag.ts`, `src/utils/use-drag-type.ts`
 Verification: `src/components/tabs/tab-reorder.test.tsx`, `src/components/board/board.test.tsx`, `src/components/step-list-editor/step-list-editor.test.tsx`, `src/components/table/use-column-reorder.test.tsx`
+
+## UIC-DRAG-INTERACTIONS-3 - Keyboard and screen reader drags
+
+### UIC-DRAG-INTERACTIONS-3.1 - A dragged item that leaves the page
+
+While an item is dragged with the keyboard or a screen reader, everything but the drop targets is inert and the page takes no press or key. When the dragged item leaves the page during such a drag, because it was deleted, its collection was taken away or the page changed, the drag shall be cancelled as Escape cancels it: the rest of the page is reachable again at once and nothing is moved. This holds for the rows of List view, Tree and Table, for board cards and columns, and for every other item that starts a drag from the keyboard. An item that only moves within the page keeps its drag.
+
+Implementation: `src/primitives/drag-and-drop.ts`
+Verification: `src/utils/use-collection-drag-and-drop.test.tsx`
