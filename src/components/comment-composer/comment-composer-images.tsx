@@ -3,7 +3,7 @@
 // The composer's images: settling stored uploads into the draft, and the add image button
 // (specs/COMMENT-COMPOSER.md, UIC-COMMENT-COMPOSER-3).
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ImageGlyph } from '../../core/glyphs.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, contentStrings } from '../../core/strings/index.js';
@@ -13,6 +13,8 @@ import { Button } from '../button/button.js';
 import { DropdownMenu } from '../dropdown-menu/dropdown-menu.js';
 import { commentComposerHooks as hooks } from './comment-composer-hooks.js';
 import {
+  cancelImageUpload,
+  listPendingImageIds,
   type SettledDraft,
   settlePendingImages,
   subscribeImageUploads,
@@ -22,6 +24,9 @@ import type { CommentImageInsert } from './comment-mentions.js';
 
 /** Puts images into the field. */
 export type InsertImages = (inserts: readonly CommentImageInsert[]) => void;
+
+/** What a draft belongs to: its key, or the setter of the storage that holds it. */
+type DraftOwnerKey = string | ((text: string) => void) | undefined;
 
 /**
  * Writes each upload the host stored into the draft with its source, in place of the pending one,
@@ -44,6 +49,31 @@ export function useStoredImages(draft: string, setDraft: (text: string) => void)
   }, [holdsUpload, latest]);
   // An image still uploading, or whose upload failed, holds the draft back.
   return settlePendingImages(draft);
+}
+
+/**
+ * Lets go of the uploads a draft no longer names (UIC-COMMENT-COMPOSER-3.3). A deleted image can
+ * come back with Undo, so its upload lasts until the draft is cleared (`releaseUploads`), belongs to
+ * another owner, or the composer goes. An upload the draft still names outlives the composer.
+ */
+export function useUploadRelease(draft: string, owner: DraftOwnerKey) {
+  const named = useRef({ ids: new Set<string>(), draft: '' });
+  useEffect(() => {
+    const held = { ids: new Set<string>(), draft: '' };
+    named.current = held;
+    return () => {
+      const kept = new Set(listPendingImageIds(held.draft));
+      for (const id of held.ids) if (!kept.has(id)) cancelImageUpload(id);
+    };
+  }, [owner]);
+  useEffect(() => {
+    named.current.draft = draft;
+    for (const id of listPendingImageIds(draft)) named.current.ids.add(id);
+  }, [draft, owner]);
+  return useCallback(() => {
+    for (const id of named.current.ids) cancelImageUpload(id);
+    named.current.ids.clear();
+  }, []);
 }
 
 /**

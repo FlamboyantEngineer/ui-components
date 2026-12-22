@@ -9,7 +9,7 @@ import { useDraftStorage } from '../../utils/use-draft-storage.js';
 import { useDraftSubmission } from '../../utils/use-draft-submission.js';
 import { useStateFor } from '../../utils/use-state-for.js';
 import type { CommentComposerProps } from './comment-composer.js';
-import { useStoredImages } from './comment-composer-images.js';
+import { useStoredImages, useUploadRelease } from './comment-composer-images.js';
 import { useFocusWithin } from './comment-composer-keys.js';
 
 /** A stored draft, which is a string or falls back to the default. */
@@ -17,6 +17,11 @@ const draftCodec = createJsonCodec((value) => {
   if (typeof value !== 'string') throw new TypeError('A comment draft is a string.');
   return value;
 });
+
+type DraftActionProps = Pick<
+  CommentComposerProps,
+  'onSubmit' | 'onSubmitError' | 'onCancel' | 'isDisabled' | 'actionsOnFocus'
+>;
 
 export type ComposerActions = ReturnType<typeof useComposerActions>;
 
@@ -28,16 +33,7 @@ export function useComposerActions(
     onChange,
     persistKey,
   }: Pick<CommentComposerProps, 'value' | 'defaultValue' | 'onChange' | 'persistKey'>,
-  {
-    onSubmit,
-    onSubmitError,
-    onCancel,
-    isDisabled,
-    actionsOnFocus,
-  }: Pick<
-    CommentComposerProps,
-    'onSubmit' | 'onSubmitError' | 'onCancel' | 'isDisabled' | 'actionsOnFocus'
-  >,
+  { onSubmit, onSubmitError, onCancel, isDisabled, actionsOnFocus }: DraftActionProps,
 ) {
   const [own, setOwn, flush, replaceOwn] = useDraftStorage({
     value,
@@ -50,7 +46,9 @@ export function useComposerActions(
   const draft = value ?? own;
   const { isFocused, focusHandlers } = useFocusWithin(flush);
   // The storage setter belongs to one key and adapter. A controlled draft bypasses storage.
-  const [hasFailed, setFailed] = useStateFor(value === undefined ? setOwn : persistKey, false);
+  const draftOwner = value === undefined ? setOwn : persistKey;
+  const [hasFailed, setFailed] = useStateFor(draftOwner, false);
+  const releaseUploads = useUploadRelease(draft, draftOwner);
   const submission = useDraftSubmission({
     onSubmit,
     onSubmitError: onSubmitError ?? (() => setFailed(true)),
@@ -85,6 +83,7 @@ export function useComposerActions(
     onSent?.();
   };
   const cancel = () => {
+    releaseUploads();
     submission.setDraft('');
     onCancel?.();
   };
