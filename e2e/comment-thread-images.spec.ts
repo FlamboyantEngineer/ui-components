@@ -37,4 +37,16 @@ test.describe('Comment Thread images', () => {
     await expect(demo.locator('dd').first().getByRole('img')).toHaveCount(0);
     await expect(demo.locator('.ui-comment-text__image[data-missing]')).toContainText('Lost scan');
   });
+
+  test('UIC-COMMENT-THREAD-3.6 shows the description of an image that does not load', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('comment-thread');
+    const demo = page.locator('[data-lab-demo="image-damaged"]');
+    // Images load only near the viewport.
+    await demo.scrollIntoViewIfNeeded();
+    await expect(demo.locator('.ui-comment-text__image[data-missing]')).toHaveText('Damaged scan');
+    await expect(demo.getByRole('button')).toHaveCount(1);
+  });
 });

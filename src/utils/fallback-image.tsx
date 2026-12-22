@@ -10,6 +10,8 @@ interface FallbackImageProps extends ImageProps {
   src: string;
   /** Drawn instead of the image once `src` has failed. */
   fallback: ReactNode;
+  /** Hears of the src that failed, for a caller that draws more than the image differently. */
+  onFail?: ((src: string) => void) | undefined;
 }
 
 /**
@@ -41,8 +43,15 @@ function SettledImage({
  * An image that draws `fallback` once its `src` fails to load. Only the src that failed counts as
  * broken: a new src loads again, and a failure reported for a departed src changes nothing.
  */
-export function FallbackImage({ src, fallback, ...props }: FallbackImageProps) {
+export function FallbackImage({ src, fallback, onFail, ...props }: FallbackImageProps) {
   const [brokenSrc, setBrokenSrc] = useState<string | null>(null);
+  const fail = useCallback(
+    (failed: string) => {
+      setBrokenSrc(failed);
+      onFail?.(failed);
+    },
+    [onFail],
+  );
   if (src === brokenSrc) return fallback;
-  return <SettledImage key={src} {...props} src={src} onFail={setBrokenSrc} />;
+  return <SettledImage key={src} {...props} src={src} onFail={fail} />;
 }

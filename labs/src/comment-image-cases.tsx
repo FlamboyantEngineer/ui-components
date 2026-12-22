@@ -123,7 +123,7 @@ export function CommentThreadImageCases() {
       </LabSection>
       <LabSection
         title="Images without a host"
-        description="The same text through CommentText without images shows each image's description as text, and an image the host cannot resolve shows its description in a placeholder."
+        description="The same text through CommentText without images shows each image's description as text, and an image the host cannot resolve, or whose address does not load, shows its description in a placeholder."
       >
         <dl data-lab-demo="image-text">
           <dt>without images</dt>
@@ -134,6 +134,17 @@ export function CommentThreadImageCases() {
           <dd>
             <CommentText
               text={'Scan below:\n![Lost scan|medium](asset:gone)'}
+              images={sampleImages}
+            />
+          </dd>
+        </dl>
+        <dl data-lab-demo="image-damaged">
+          <dt>an address that does not load</dt>
+          <dd>
+            <CommentText
+              text={
+                '![Damaged scan|medium](asset:damaged) ![Orchard at dusk|small](asset:landscape)'
+              }
               images={sampleImages}
             />
           </dd>

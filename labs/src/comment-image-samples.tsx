@@ -69,6 +69,8 @@ const stored = new Map<string, { url: string; alt: string }>([
       ),
     },
   ],
+  // An address that answers with no picture.
+  ['asset:damaged', { alt: 'Damaged scan', url: 'data:image/png;base64,AAAA' }],
 ]);
 
 let uploaded = 0;

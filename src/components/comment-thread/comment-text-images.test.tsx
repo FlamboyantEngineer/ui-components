@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
@@ -130,6 +130,32 @@ describe('CommentText images', () => {
       rerender(text('@[Bob](2) and @[Ann](1) x'));
       rerender(text('Yo @[Zed](3)'));
       expect(container).toHaveTextContent(/^Yo Zed$/);
+    },
+  );
+
+  it.each(formats)(
+    'UIC-COMMENT-THREAD-3.6 shows the description of an image that fails to load, out of the viewer (%s)',
+    async (format) => {
+      const user = userEvent.setup();
+      const { container } = render(
+        <CommentText
+          format={format}
+          images={images}
+          text={'![Lost chart](asset:1) ![](asset:2) ![Kept](asset:3)'}
+        />,
+      );
+      const [first, second] = container.querySelectorAll('img');
+      if (!first || !second) throw new Error('The comment drew no pictures.');
+      fireEvent.error(first);
+      fireEvent.error(second);
+      const [lost, unnamed, kept] = container.querySelectorAll('.ui-comment-text__image');
+      expect(lost).toHaveAttribute('data-missing', 'true');
+      expect(lost).toHaveTextContent('Lost chart');
+      expect(unnamed).toHaveTextContent('Image unavailable');
+      expect(kept).not.toHaveAttribute('data-missing');
+      await user.click(screen.getByRole('button', { name: 'View image: Kept' }));
+      const viewer = await screen.findByRole('dialog');
+      expect(within(viewer).queryByRole('button', { name: 'Previous' })).not.toBeInTheDocument();
     },
   );
 });

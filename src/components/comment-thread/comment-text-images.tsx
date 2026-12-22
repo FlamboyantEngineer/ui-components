@@ -8,6 +8,7 @@ import { createContext, type ReactNode, useContext, useMemo, useState } from 're
 import type { Key } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, contentStrings } from '../../core/strings/index.js';
+import { FallbackImage } from '../../utils/fallback-image.js';
 import { untrustedImageProps } from '../../utils/safe-url.js';
 import { Button } from '../button/button.js';
 import type { CommentImages, CommentImageSegment } from '../comment-composer/comment-images.js';
@@ -22,6 +23,9 @@ type CommentImagePlacement = 'block' | 'inline';
 interface CommentGallery {
   /** Opens the viewer on the image at `index` among the text's images. */
   open: (index: number) => void;
+  /** The addresses that did not load, whose images show their descriptions instead. */
+  brokenSrcs: ReadonlySet<string>;
+  onFail: (src: string) => void;
 }
 
 const GalleryContext = createContext<CommentGallery | null>(null);
@@ -53,14 +57,20 @@ export function CommentGalleryScope({
     () => (resolve ? toGalleryItems(images, resolve, strings.viewImage) : []),
     [images, resolve, strings],
   );
+  const [brokenSrcs, setBrokenSrcs] = useState<ReadonlySet<string>>(new Set());
   const shown = useMemo(
-    () => items.filter((item): item is MediaViewerItem => item !== null),
-    [items],
+    () =>
+      items.filter((item): item is MediaViewerItem => item !== null && !brokenSrcs.has(item.src)),
+    [items, brokenSrcs],
   );
   const [viewer, setViewer] = useState<{ key: Key; isOpen: boolean } | null>(null);
   const gallery = useMemo(
-    (): CommentGallery => ({ open: (index) => setViewer({ key: index, isOpen: true }) }),
-    [],
+    (): CommentGallery => ({
+      open: (index) => setViewer({ key: index, isOpen: true }),
+      brokenSrcs,
+      onFail: (src) => setBrokenSrcs((srcs) => new Set(srcs).add(src)),
+    }),
+    [brokenSrcs],
   );
   return (
     <GalleryContext value={gallery}>
@@ -80,7 +90,8 @@ export function CommentGalleryScope({
 
 /**
  * One image of a comment: the picture its host resolves, in a button that opens the viewer unless
- * it sits where controls do not nest (`isInteractive`), else its alt text.
+ * it sits where controls do not nest (`isInteractive`), else its alt text, also once the picture
+ * fails to load.
  */
 export function CommentImage({
   image,
@@ -98,7 +109,8 @@ export function CommentImage({
 }) {
   const strings = useText(commonStrings, contentStrings);
   const gallery = useContext(GalleryContext);
-  const src = resolve(image.source) ?? null;
+  const resolved = resolve(image.source) ?? null;
+  const src = resolved !== null && gallery?.brokenSrcs.has(resolved) ? null : resolved;
   const data = {
     placement,
     size: placement === 'block' ? image.size : undefined,
@@ -108,7 +120,14 @@ export function CommentImage({
     return <span {...hooks.slot('image', data)}>{image.alt || strings.imageMissing}</span>;
   }
   const picture = (alt: string) => (
-    <img {...hooks.slot('image-picture')} {...untrustedImageProps} src={src} alt={alt} />
+    <FallbackImage
+      {...hooks.slot('image-picture')}
+      {...untrustedImageProps}
+      src={src}
+      alt={alt}
+      fallback={alt}
+      onFail={gallery?.onFail}
+    />
   );
   return (
     <span {...hooks.slot('image', data)}>
