@@ -414,3 +414,29 @@ it('UIC-CHART-15.2 writes coordinates and differences without rounding noise, in
   expect(readings).toHaveTextContent('0,2');
   expect(readings).not.toHaveTextContent(/0000|\d\.\d/);
 });
+
+it('UIC-CHART-15.3 edits a position in source units where the axis shows others', async () => {
+  const user = userEvent.setup();
+  const change = vi.fn();
+  render(
+    <LinkedLineChart
+      label="Signals"
+      channels={[
+        {
+          id: 'v',
+          label: 'Voltage',
+          samples: Array.from({ length: 501 }, (_, index) => ({ x: index * 10, y: index })),
+        },
+      ]}
+      defaultCursors={[{ id: 'A', value: 1230 }]}
+      onCursorsChange={change}
+      formatX={(x) => (x / 1000).toFixed(2)}
+    />,
+  );
+  await user.click(screen.getByRole('button', { name: /^Edit Cursor A/ }));
+  const input = screen.getByRole('textbox', { name: /Cursor A/ });
+  expect(input).toHaveValue('1230');
+  await user.clear(input);
+  await user.type(input, '1240{Enter}');
+  expect(change).toHaveBeenLastCalledWith([{ id: 'A', value: 1240 }]);
+});
