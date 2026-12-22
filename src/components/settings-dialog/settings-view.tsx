@@ -265,7 +265,6 @@ export function SettingsView<V extends object>({
     defaultCurrentKey,
     onCurrentKeyChange,
   });
-  const { page } = nav;
   const { isSearching, search, shown, state } = describeSearch(sections, query);
   const context = useRowContext(values, onValuesChange);
   const label = rest['aria-labelledby'] ? ariaLabel : (ariaLabel ?? strings.settings);
@@ -292,7 +291,7 @@ export function SettingsView<V extends object>({
           label={label}
           labelledBy={rest['aria-labelledby']}
           sections={shown}
-          currentKey={isSearching ? undefined : page?.id}
+          currentKey={isSearching ? undefined : nav.page?.id}
           expandedKeys={isSearching ? new Set(collectBranchKeys(shown)) : nav.expanded}
           onExpandedChange={(keys) => {
             // A search opens every branch it leaves, whatever the reader had closed.
@@ -308,7 +307,7 @@ export function SettingsView<V extends object>({
         <SettingsPageArea
           query={isSearching ? query : undefined}
           groups={search.groups}
-          page={page}
+          page={nav.page}
           context={context}
           titleRef={nav.titleRef}
           emptyState={emptyState}

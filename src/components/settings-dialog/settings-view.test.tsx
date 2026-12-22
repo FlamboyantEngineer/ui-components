@@ -182,7 +182,12 @@ describe('SettingsView', () => {
     await user.click(treeRow('Network'));
     await user.keyboard('{End}{Enter}');
     expect(screen.getByRole('heading', { name: 'About' })).toBeInTheDocument();
-    await act(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+    await act(
+      () =>
+        new Promise((resolve) => {
+          requestAnimationFrame(resolve);
+        }),
+    );
     expect(treeRow('About')).toHaveFocus();
   });
 

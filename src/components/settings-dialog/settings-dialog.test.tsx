@@ -1,7 +1,8 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { deferred } from '../../../test/deferred.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { testSections, type TestValues, testValues } from '../../../test/settings-fixtures.js';
@@ -33,6 +34,9 @@ function Host(props: Partial<SettingsDialogProps<TestValues>>) {
 function wifiValue() {
   return screen.getByRole('status', { name: 'Wireless value', hidden: true }).textContent;
 }
+
+const wireless = () => screen.getByRole('checkbox', { name: 'Wireless' });
+const nearby = () => screen.getByRole('checkbox', { name: 'Bluetooth' });
 
 describe('SettingsDialog', () => {
   it('UIC-SETTINGS-DIALOG-4.1 UIC-SETTINGS-DIALOG-5.2 is a titled dialog whose changes apply at once', async () => {
@@ -153,5 +157,68 @@ describe('SettingsDialog', () => {
     await user.click(await screen.findByRole('button', { name: 'Use quiet preset' }));
     await user.click(screen.getByRole('button', { name: 'Save' }));
     expect(onSave).toHaveBeenCalledWith({ ...testValues, wifi: false, motion: true });
+  });
+
+  describe('while a save is pending', () => {
+    it('UIC-SETTINGS-DIALOG-4.2 stays open with what the reader changed since', async () => {
+      const user = userEvent.setup();
+      const saves = [deferred(), deferred()];
+      const onSave = vi.fn(() => saves[onSave.mock.calls.length - 1]?.promise);
+      render(<Host applyMode="save" onSave={onSave} />);
+      await user.click(await screen.findByRole('checkbox', { name: 'Wireless' }));
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+      await user.click(nearby());
+      await act(async () => saves[0]?.resolve());
+      expect(screen.getByRole('dialog', { name: 'Settings' })).toBeInTheDocument();
+      expect(nearby()).toBeChecked();
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+      expect(onSave).toHaveBeenLastCalledWith({ ...testValues, wifi: false, bluetooth: true });
+      await act(async () => saves[1]?.resolve());
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    });
+
+    it('UIC-SETTINGS-DIALOG-4.2 closes when the reader put a later change back', async () => {
+      const user = userEvent.setup();
+      const save = deferred();
+      render(<Host applyMode="save" onSave={() => save.promise} />);
+      await user.click(await screen.findByRole('checkbox', { name: 'Wireless' }));
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+      await user.click(nearby());
+      await user.click(nearby());
+      await act(async () => save.resolve());
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    });
+
+    it('UIC-SETTINGS-DIALOG-4.2 leaves a later opening alone once discarded', async () => {
+      const user = userEvent.setup();
+      const save = deferred();
+      render(<Host applyMode="save" onSave={() => save.promise} />);
+      await user.click(await screen.findByRole('checkbox', { name: 'Wireless' }));
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+      await user.keyboard('{Escape}');
+      await user.click(await screen.findByRole('button', { name: 'Discard' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      await user.click(screen.getByRole('button', { name: 'Open' }));
+      await user.click(await screen.findByRole('checkbox', { name: 'Wireless' }));
+      await act(async () => save.resolve());
+      expect(screen.getByRole('dialog', { name: 'Settings' })).toBeInTheDocument();
+      expect(wireless()).not.toBeChecked();
+    });
+  });
+
+  it('UIC-SETTINGS-DIALOG-4.2 drops the draft and its question when the host closes the dialog', async () => {
+    const user = userEvent.setup();
+    const props = { applyMode: 'save', onOpenChange: vi.fn() } as const;
+    const { rerender } = render(<Host {...props} isOpen />);
+    await user.click(await screen.findByRole('checkbox', { name: 'Wireless' }));
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    await screen.findByRole('alertdialog', { name: 'Unsaved changes' });
+    rerender(<Host {...props} isOpen={false} />);
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+    rerender(<Host {...props} isOpen />);
+    const dialog = await screen.findByRole('dialog', { name: 'Settings' });
+    expect(within(dialog).getByRole('checkbox', { name: 'Wireless' })).toBeChecked();
+    expect(dialog.closest('.ui-settings-dialog')).not.toHaveAttribute('data-dirty');
   });
 });
