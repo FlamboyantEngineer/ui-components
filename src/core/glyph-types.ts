@@ -187,6 +187,8 @@ export type GlyphName =
   | 'file-markdown'
   | 'file-schematic'
   | 'file-circuit-board'
+  | 'file-symbol-library'
+  | 'file-footprint-library'
   | 'file-gerber'
   | 'file-3d-model'
   | 'font-family'
