@@ -1,10 +1,32 @@
-import { type Key, type ListLayout, type Size as LayoutSize, Size } from '../primitives/index.js';
+import type { Key } from '../core/props.js';
+import { Size } from '../primitives/index.js';
 
-type LayoutOptions = NonNullable<ConstructorParameters<typeof ListLayout>[0]>;
-type LayoutContext<O extends LayoutOptions> = Parameters<ListLayout<unknown, O>['update']>[0];
+interface Box {
+  width: number;
+  height: number;
+}
+
+interface LayoutContext {
+  sizeChanged?: boolean | undefined;
+  layoutOptions?: object | undefined;
+}
+
+/** What `keepMeasuredSizes` reads and replaces of a React Aria list or table layout. */
+interface MeasuringLayout {
+  virtualizer: {
+    collection: {
+      getItem: (key: Key) => unknown;
+      getFirstKey: () => Key | null;
+      head?: { key: Key } | null;
+    };
+  } | null;
+  getLayoutInfo(key: Key): { estimatedSize: boolean; rect: Box } | null;
+  updateItemSize(key: Key, size: Box): boolean;
+  update(context: LayoutContext): void;
+}
 
 /** The column widths a table's layout options carry, compared by identity. */
-const readColumnWidths = (options: LayoutOptions | undefined) =>
+const readColumnWidths = (options: object | undefined) =>
   options && 'columnWidths' in options ? options.columnWidths : undefined;
 
 /** The key of what stands at the top of the content: a table's header, else the first item. */
@@ -20,13 +42,12 @@ function readTopKey(collection: { getFirstKey: () => Key | null; head?: { key: K
  * last height until they are drawn. It wraps the instance through the layout's public methods,
  * since library source extends no class (I1).
  */
-export function keepMeasuredSizes<O extends LayoutOptions, L extends ListLayout<unknown, O>>(
-  layout: L,
-): L {
+export function keepMeasuredSizes<L extends MeasuringLayout>(kept: L): L {
+  const layout: MeasuringLayout = kept;
   const measured = new Set<Key>();
   let columnWidths: unknown;
   const updateItemSize = layout.updateItemSize.bind(layout);
-  layout.updateItemSize = (key: Key, size: LayoutSize) => {
+  layout.updateItemSize = (key, size) => {
     measured.add(key);
     return updateItemSize(key, size);
   };
@@ -47,7 +68,7 @@ export function keepMeasuredSizes<O extends LayoutOptions, L extends ListLayout<
     updateItemSize(top, new Size(rect.width, rect.height));
   };
   const update = layout.update.bind(layout);
-  layout.update = (context: LayoutContext<O>) => {
+  layout.update = (context) => {
     const widths = readColumnWidths(context.layoutOptions);
     const isResized = context.sizeChanged === true || widths !== columnWidths;
     columnWidths = widths;
@@ -67,5 +88,5 @@ export function keepMeasuredSizes<O extends LayoutOptions, L extends ListLayout<
       },
     });
   };
-  return layout;
+  return kept;
 }
