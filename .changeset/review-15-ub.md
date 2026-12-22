@@ -25,3 +25,5 @@ The resize slider of a flexible `Table` column says the width the column is draw
 `revealKey` and `focusKey` of a long `Table` or `Tree` without a bounded height scroll what is around it, or the page, to the row. A row that is there but could not be drawn, as in a hidden panel, resolves the new reason `not-drawn` instead of `missing`.
 
 A `Table` with `persistKey` keeps the order, width and hidden state of a column its host leaves out for a while, when the reader changes the layout meanwhile.
+
+Holding Enter past the save of a `Table` cell leaves the cell closed, and Enter or F2 with a modifier key no longer opens an editor.

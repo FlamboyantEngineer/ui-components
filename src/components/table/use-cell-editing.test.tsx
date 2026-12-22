@@ -156,6 +156,25 @@ describe('Table cell editing', { timeout: 15_000 }, () => {
     expect(rowHeader('Apple')).toHaveFocus();
   });
 
+  it('UIC-TABLE-11.1 stays closed while Enter is held past a save, and on a key with a modifier', async () => {
+    const user = userEvent.setup();
+    const onCellsChange = vi.fn();
+    render(<Fruits onCellsChange={onCellsChange} />);
+    cell('30').focus();
+    await user.keyboard('{Enter}');
+    await user.keyboard('{Control>}a{/Control}45');
+    // Four keydowns without a keyup between them, as a held key sends.
+    await user.keyboard('{Enter>4/}');
+    expect(onCellsChange).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+    expect(cell('45')).toHaveFocus();
+    for (const modifier of ['Control', 'Shift', 'Alt', 'Meta'])
+      await user.keyboard(`{${modifier}>}{Enter}{/${modifier}}`);
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+    await user.keyboard('{Enter}');
+    expect(screen.getByRole('textbox', { name: 'Weight' })).toHaveFocus();
+  });
+
   it('UIC-TABLE-11.1 leaves a double click on a control inside an editable cell to the control', async () => {
     const user = userEvent.setup();
     const onOpen = vi.fn();
