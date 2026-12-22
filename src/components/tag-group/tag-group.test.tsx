@@ -9,6 +9,9 @@ import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { toCollectionKey } from '../../utils/to-collection-key.js';
 import { Button } from '../button/button.js';
+import { ColorSwatchPicker } from '../color-swatch/color-swatch-picker.js';
+import { Popover, PopoverTrigger } from '../popover/popover.js';
+import { SelectField } from '../select-field/select-field.js';
 import { UserIdentity } from '../user-identity/user-identity.js';
 import { Tag, TagGroup, type TagProps } from './tag-group.js';
 
@@ -433,6 +436,36 @@ describe('TagGroup', () => {
     expect(screen.getAllByRole('row')).toHaveLength(3);
     expect(tag('Apple')).toHaveFocus();
     expectHooksMatchSpec(container, 'TAG-GROUP');
+  });
+
+  it('UIC-TAG-GROUP-1.1 holds a list, a grid or a select of its own inside a tag', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <TagGroup aria-label="Filters">
+        <Tag id="1" textValue="Kind">
+          <PopoverTrigger>
+            <Button>Edit</Button>
+            <Popover aria-label="Edit filter">
+              <SelectField
+                label="Kind"
+                options={[
+                  { id: 'a', label: 'One' },
+                  { id: 'b', label: 'Two' },
+                ]}
+                onChange={onChange}
+              />
+              <ColorSwatchPicker aria-label="Color" colors={['#ff0000']} />
+            </Popover>
+          </PopoverTrigger>
+        </Tag>
+      </TagGroup>,
+    );
+    await user.click(screen.getByRole('button', { name: 'Edit' }));
+    expect(await screen.findByRole('listbox', { name: 'Color' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Kind/ }));
+    await user.click(await screen.findByRole('option', { name: 'Two' }));
+    expect(onChange).toHaveBeenCalledWith('b');
   });
 
   it('UIC-TAG-GROUP-2.3 leaves disabled tags out of focus and removal', () => {

@@ -6,11 +6,13 @@ export { useMenuTrigger } from 'react-aria';
 export {
   Autocomplete,
   AutocompleteStateContext,
+  FieldInputContext,
   MenuContext,
   MenuItem,
   MenuLoadMoreItem,
   MenuSection,
   RootMenuTriggerStateContext,
+  SelectableCollectionContext,
   SubmenuTrigger,
   useFilter,
 } from 'react-aria-components';

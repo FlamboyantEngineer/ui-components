@@ -21,6 +21,7 @@ import {
   CollectionRendererContext,
   createLeafComponent,
   DefaultCollectionRenderer,
+  FieldInputContext,
   getInteractionModality,
   ItemNode,
   type ListState,
@@ -28,6 +29,7 @@ import {
   mergeProps,
   type Node as CollectionNode,
   Provider,
+  SelectableCollectionContext,
   SelectionIndicatorContext,
   useDescription,
   useFocusable,
@@ -193,6 +195,10 @@ export const TagRow = createLeafComponent(
             values={[
               [ButtonContext, null],
               [CollectionRendererContext, DefaultCollectionRenderer],
+              // A list, grid or text field inside the tag is its own, not a part of this group.
+              [ListStateContext, null],
+              [SelectableCollectionContext, null],
+              [FieldInputContext, null],
               [SelectionIndicatorContext, { isSelected: row.isSelected }],
             ]}
           >
