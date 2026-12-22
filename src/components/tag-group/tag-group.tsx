@@ -25,6 +25,7 @@ import { FreeControls } from '../../utils/free-controls.js';
 import { keyCollectionChildren } from '../../utils/key-collection-children.js';
 import { toCollectionItemKey } from '../../utils/to-collection-key.js';
 import { useLatest } from '../../utils/use-latest.js';
+import { useScopedDisabled } from '../field/field.js';
 import { Icon } from '../icon/icon.js';
 import { TagRemoveContext, TagRow } from './tag-row.js';
 
@@ -193,13 +194,16 @@ export function Tag({
   textValue,
   variant = 'default',
   className,
+  isDisabled: ownDisabled,
   ...rest
 }: TagProps) {
   const hooks = useDataSlotHooks(tagGroupHooks);
+  const isDisabled = useScopedDisabled(ownDisabled);
   const groupTone = useContext(ToneContext);
   return (
     <TagRow
       {...rest}
+      isDisabled={isDisabled || undefined}
       id={toCollectionItemKey(id)}
       {...hooks.slot('tag', { tone: tone ?? groupTone, variant }, className)}
       textValue={textValue ?? (typeof children === 'string' ? children : undefined)}

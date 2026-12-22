@@ -11,3 +11,5 @@ A long `ListView`, `Tree`, `Table` or `Board` cell keeps the reader at their row
 A `Table` or `PivotTable` that virtualizes by itself with no `rowHeight` measures its rows, so opened details, tall cells and trailing content keep their height past 100 rows, and a table whose cells wrap virtualizes too. Set `rowHeight` for rows of a fixed height.
 
 A `Tree` or `ListView` row or a `CardGrid` item drops an address that would run as script (`javascript:`), as every other link already did through React.
+
+`TransferList`, `TagGroup`, `FilterBar`, `ConditionBuilder` and `FileUpload` are disabled inside a disabled `Fieldset`, `Form` or `PropertyPanel`, by keyboard and mouse. `FilterBar` and `ConditionBuilder` publish `data-disabled` then.

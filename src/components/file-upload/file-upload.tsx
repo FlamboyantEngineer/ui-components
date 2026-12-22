@@ -16,6 +16,7 @@ import { formatBytes } from '../../utils/format-bytes.js';
 import { mergeRefs } from '../../utils/merge-props.js';
 import { toErrorMessage } from '../../utils/to-error-message.js';
 import { useRemovalFocus } from '../../utils/use-removal-focus.js';
+import { useScopedDisabled } from '../field/field.js';
 import { InlineError } from '../inline-error/inline-error.js';
 import { formatMetaLine } from '../meta-line/meta-line-text.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
@@ -250,7 +251,9 @@ function toFilesNaming(props: FileUploadControlProps, fallback: string) {
 }
 
 /** Shares the upload control with FileField, whose displayed rows also reflect committed changes. */
-export function FileUploadControl({ listIdentity, renderAfter, ...props }: FileUploadControlProps) {
+export function FileUploadControl({ listIdentity, renderAfter, ...given }: FileUploadControlProps) {
+  const isDisabled = useScopedDisabled(given.isDisabled);
+  const props = { ...given, isDisabled };
   const { ref } = props;
   const { variant = 'button', files = noFiles, className, id, isReadOnly } = props;
   const strings = useText(attachmentStrings, commonStrings, contentStrings, fieldStrings);
@@ -263,7 +266,7 @@ export function FileUploadControl({ listIdentity, renderAfter, ...props }: FileU
   const reordering = useUploadReorder(props, files);
   const data = {
     variant,
-    disabled: props.isDisabled,
+    disabled: isDisabled,
     readonly: isReadOnly,
     required: props.isRequired,
     invalid: form.isInvalid,
@@ -292,7 +295,7 @@ export function FileUploadControl({ listIdentity, renderAfter, ...props }: FileU
             files={files}
             locale={locale}
             onRemove={isReadOnly ? undefined : props.onRemove}
-            isDisabled={props.isDisabled ?? false}
+            isDisabled={isDisabled}
             removalFocus={removalFocus}
             reorder={reordering.reorder}
             renderFileActions={props.renderFileActions}

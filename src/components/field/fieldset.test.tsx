@@ -1,5 +1,6 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { TextField } from '../../../test/field-fixtures.js';
@@ -7,11 +8,17 @@ import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { Checkbox } from '../checkbox/checkbox.js';
 import { ColorSwatchPicker, ColorSwatchPickerItem } from '../color-swatch/color-swatch-picker.js';
 import { Combobox } from '../combobox/combobox.js';
+import { ConditionBuilder } from '../condition-builder/condition-builder.js';
+import { FileUpload } from '../file-upload/file-upload.js';
+import { FilterBar, type FilterCondition, type FilterField } from '../filter-bar/filter-bar.js';
 import { GridSizePicker } from '../grid-size-picker/grid-size-picker.js';
 import { InlineEdit } from '../inline-edit/inline-edit.js';
+import { PropertyPanel } from '../property-panel/property-panel.js';
 import { SearchField } from '../search-field/search-field.js';
 import { SegmentedChoice } from '../segmented-choice/segmented-choice.js';
 import { Switch } from '../switch/switch.js';
+import { Tag, TagGroup } from '../tag-group/tag-group.js';
+import { TransferList } from '../transfer-list/transfer-list.js';
 import { Fieldset } from './fieldset.js';
 
 describe('Fieldset', () => {
@@ -91,6 +98,72 @@ describe('Fieldset', () => {
     await user.click(htmlElement(screen.getAllByRole('gridcell')[0]));
     await user.click(screen.getByRole('option'));
     expect(onSelect).not.toHaveBeenCalled();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['a fieldset', (children: ReactNode) => <Fieldset isDisabled>{children}</Fieldset>],
+    [
+      'a property panel',
+      (children: ReactNode) => (
+        <PropertyPanel aria-label="Panel" isDisabled>
+          {children}
+        </PropertyPanel>
+      ),
+    ],
+  ])('UIC-FIELD-10.2 disables the composite controls inside %s', async (_, wrap) => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const filters: FilterField[] = [{ id: 'name', label: 'Name', type: 'text' }];
+    const condition: FilterCondition = { field: 'name', operator: 'contains', value: 'a' };
+    render(
+      wrap(
+        <>
+          <TransferList
+            aria-label="Fruit"
+            items={[{ id: 'fig', label: 'Fig' }]}
+            onChange={onChange}
+          />
+          <TagGroup aria-label="Tags" onRemove={onChange}>
+            <Tag id="red">Red</Tag>
+          </TagGroup>
+          <FilterBar fields={filters} defaultValue={[condition]} onChange={onChange} />
+          <ConditionBuilder
+            fields={filters}
+            defaultValue={{
+              type: 'group',
+              id: 'root',
+              combinator: 'and',
+              rules: [
+                { type: 'rule', id: 'one', ...condition },
+                { type: 'rule', id: 'two', ...condition },
+              ],
+            }}
+            onChange={onChange}
+          />
+          <FileUpload
+            label="Attach"
+            files={[{ id: 'notes', name: 'notes.txt' }]}
+            onSelect={onChange}
+            onRemove={onChange}
+          />
+        </>,
+      ),
+    );
+    for (const button of screen.getAllByRole('button')) {
+      expect(button).toBeDisabled();
+      await user.click(button);
+    }
+    expect(screen.queryByRole('button', { name: /Remove Red/ })).not.toBeInTheDocument();
+    for (const row of [
+      screen.getByRole('row', { name: 'Fig' }),
+      screen.getByRole('row', { name: 'Red' }),
+    ]) {
+      expect(row).toHaveAttribute('aria-disabled', 'true');
+      await user.dblClick(row);
+      act(() => row.focus());
+      await user.keyboard('{Enter}{Delete}');
+    }
     expect(onChange).not.toHaveBeenCalled();
   });
 

@@ -78,7 +78,7 @@ Verification: `src/components/tag-group/tag-group.test.tsx`, `src/components/tag
 
 ### UIC-TAG-GROUP-2.3 - Disabled tags
 
-A tag with `isDisabled`, or listed in the group's `disabledKeys`, shall publish `data-disabled`, leave the tab order and arrow-key path, and draw no remove button.
+A tag with `isDisabled`, listed in the group's `disabledKeys`, or inside a disabled fieldset, form or property panel ([UIC-FIELD-10.2](FIELD.md#uic-field-102---shared-disabled-state)), shall publish `data-disabled`, leave the tab order and arrow-key path, and draw no remove button.
 
 Implementation: `src/components/tag-group/tag-group.tsx`
 Verification: `src/components/tag-group/tag-group.test.tsx`, `e2e/tag-group.spec.ts`

@@ -18,6 +18,7 @@ interface FilterChipProps {
   field: FilterField;
   condition: FilterCondition;
   isOpen: boolean;
+  isDisabled: boolean;
   onOpenChange: (isOpen: boolean) => void;
   onChange: (condition: FilterCondition) => void;
   onRemove: () => void;
@@ -31,6 +32,7 @@ export function FilterChip({
   field,
   condition,
   isOpen,
+  isDisabled,
   onOpenChange,
   ...actions
 }: FilterChipProps) {
@@ -40,7 +42,12 @@ export function FilterChip({
   return (
     <li {...hooks.slot('chip', { field: field.id, incomplete: isIncomplete, open: isOpen })}>
       <PopoverTrigger isOpen={isOpen} onOpenChange={onOpenChange}>
-        <Button variant="secondary" size="sm" className={hooks.slotClass('chip-button')}>
+        <Button
+          variant="secondary"
+          size="sm"
+          isDisabled={isDisabled}
+          className={hooks.slotClass('chip-button')}
+        >
           <span {...hooks.slot('chip-field')}>{text.field}</span>{' '}
           <span {...hooks.slot('chip-operator')}>{text.operator}</span>
           {text.value ? (
@@ -64,6 +71,7 @@ export function FilterChip({
       <Button
         icon={CloseGlyph}
         size="sm"
+        isDisabled={isDisabled}
         label={strings.removeFilter(joinFilterConditionText(text))}
         className={hooks.slotClass('chip-remove')}
         onPress={actions.onRemove}
@@ -78,9 +86,11 @@ export function FilterChip({
  */
 export function UnavailableFilterChip({
   fieldId,
+  isDisabled,
   onRemove,
 }: {
   fieldId: string;
+  isDisabled: boolean;
   onRemove: () => void;
 }) {
   const strings = useText(commonStrings, queryStrings, tableStrings);
@@ -91,6 +101,7 @@ export function UnavailableFilterChip({
       <Button
         icon={CloseGlyph}
         size="sm"
+        isDisabled={isDisabled}
         label={strings.removeFilter(text)}
         className={hooks.slotClass('chip-remove')}
         onPress={onRemove}
