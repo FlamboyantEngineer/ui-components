@@ -27,3 +27,5 @@ The resize slider of a flexible `Table` column says the width the column is draw
 A `Table` with `persistKey` keeps the order, width and hidden state of a column its host leaves out for a while, when the reader changes the layout meanwhile.
 
 Holding Enter past the save of a `Table` cell leaves the cell closed, and Enter or F2 with a modifier key no longer opens an editor.
+
+The query of a `PropertyPanel` or `PropertyScope` no longer hides or counts the rows in a popover, menu, dialog or drawer opened from one of its rows.

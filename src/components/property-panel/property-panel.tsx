@@ -15,8 +15,8 @@ import { SearchField } from '../search-field/search-field.js';
 import { TextMatch } from '../text-match/text-match.js';
 import { SectionStartContext } from './property-disclosure.js';
 import {
-  PropertyScopeContext,
   type PropertyScopeFilter,
+  PropertyScopeProvider,
   ScopeLevel,
   usePropertyScopeLevel,
   useReportPropertyTally,
@@ -279,7 +279,7 @@ export function PropertyGroup({ title, children, className, id, ...rest }: Prope
           <TextMatch>{title}</TextMatch>
         </div>
       ) : null}
-      <PropertyScopeContext value={level.value}>{children}</PropertyScopeContext>
+      <PropertyScopeProvider value={level.value}>{children}</PropertyScopeProvider>
     </div>
   );
 }

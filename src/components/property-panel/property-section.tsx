@@ -28,7 +28,7 @@ import {
   useSectionExpansion,
 } from './property-disclosure.js';
 import {
-  PropertyScopeContext,
+  PropertyScopeProvider,
   usePropertyScopeLevel,
   useReportPropertyTally,
 } from './property-scope.js';
@@ -183,9 +183,9 @@ function SectionContent({
       {isEmptyNode(description) ? null : <div {...hooks.slot('description')}>{description}</div>}
       <DisclosureContentScope>
         <FieldScopeContext value={fieldScope}>
-          <PropertyScopeContext value={scope}>
+          <PropertyScopeProvider value={scope}>
             <HeadingLevelContext value={headingLevel}>{children}</HeadingLevelContext>
-          </PropertyScopeContext>
+          </PropertyScopeProvider>
         </FieldScopeContext>
       </DisclosureContentScope>
     </DisclosurePanel>
