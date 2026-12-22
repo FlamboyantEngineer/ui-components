@@ -277,6 +277,7 @@ export function Field<T>({
 }
 
 export { toAriaControlProps } from './aria-control-props.js';
+export { commitOnLeave } from './field-commit.js';
 export type {
   FieldControl,
   FieldControlOptions,
@@ -313,6 +314,8 @@ export {
   useFieldScope,
   useRevealScope,
   useScopedDisabled,
+  useScopedLock,
+  useScopedReadOnly,
 } from './field-scope.js';
 export type {
   FieldAsyncValidate,
@@ -332,7 +335,7 @@ export type {
 } from './field-state.js';
 export { useFieldState } from './field-state.js';
 export type { FieldUndo } from './field-undo.js';
-export { getFieldUndo } from './field-undo.js';
+export { getFieldUndo, handleDraftUndo } from './field-undo.js';
 export { resolveFieldValidation, toIssueList } from './field-validation.js';
 export { isFieldValueEqual } from './field-value.js';
 export { FieldValueTrigger } from './field-value-trigger.js';

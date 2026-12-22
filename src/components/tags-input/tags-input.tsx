@@ -166,6 +166,9 @@ export function TagsInput({
     // A refused entry is an edit the reader made, so the field shows why whatever its mode.
     if (result.rejected !== null) state.revealValidation();
   };
+  // Undo and redo are the browser's while the input holds text the field's history does not know.
+  const isTyping = text !== '';
+  const fieldState = isTyping ? { ...state, canUndo: false, canRedo: false } : state;
   const entry = {
     text,
     type: (typed: string) =>
@@ -181,7 +184,7 @@ export function TagsInput({
       {...hooks.root({ className: field.className })}
       // A required field left empty shows its own message first; a refusal is more recent.
       renderMessage={rejection ? () => rejection.message : field.renderMessage}
-      state={state}
+      state={fieldState}
     >
       {(control) => (
         <TagsInputControl

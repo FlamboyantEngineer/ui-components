@@ -5,7 +5,8 @@
 import { reactKeys } from '@handlewithcare/react-prosemirror';
 import { closeHistory } from 'prosemirror-history';
 import type { Node, Schema } from 'prosemirror-model';
-import { EditorState, type Plugin } from 'prosemirror-state';
+import { EditorState, type Plugin, type Transaction } from 'prosemirror-state';
+import { ReplaceStep } from 'prosemirror-transform';
 import { Decoration, DecorationSet } from 'prosemirror-view';
 import { requireDefined } from '../../utils/require-defined.js';
 import {
@@ -102,6 +103,50 @@ export function createEditorState(
 }
 
 /**
+ * Replaces the part of the content that differs from `next`'s, so the caret and the nodes outside it
+ * keep their place. Where the difference does not start and end at matching depths, the top-level
+ * blocks that differ are replaced whole.
+ */
+function replaceContent(tr: Transaction, next: Node) {
+  const { doc } = tr;
+  const start = doc.content.findDiffStart(next.content);
+  const end = doc.content.findDiffEnd(next.content);
+  if (start === null || end === null) return;
+  // Repeated text can match from both sides; the ends then move to where the difference starts.
+  const overlap = Math.max(0, start - Math.min(end.a, end.b));
+  const [from, to] = [end.a + overlap, end.b + overlap];
+  const step = new ReplaceStep(start, from, next.slice(start, to));
+  if (step.apply(doc).doc?.content.eq(next.content)) tr.step(step);
+  else replaceBlocks(tr, next);
+}
+
+/** Replaces the run of top-level blocks that differ from `next`'s. */
+function replaceBlocks(tr: Transaction, next: Node) {
+  const { doc } = tr;
+  const shared = Math.min(doc.childCount, next.childCount);
+  let first = 0;
+  while (first < shared && doc.child(first).eq(next.child(first))) first += 1;
+  let last = 0;
+  while (
+    last < shared - first &&
+    doc.child(doc.childCount - 1 - last).eq(next.child(next.childCount - 1 - last))
+  ) {
+    last += 1;
+  }
+  const blocks: Node[] = [];
+  next.forEach((block, _offset, index) => {
+    if (index >= first && index < next.childCount - last) blocks.push(block);
+  });
+  let from = 0;
+  let to = doc.content.size;
+  doc.forEach((block, offset, index) => {
+    if (index < first) from = offset + block.nodeSize;
+    if (index === doc.childCount - last) to = offset;
+  });
+  tr.replaceWith(from, to, blocks);
+}
+
+/**
  * The state with its document replaced by `document`, its content and its root attributes, as one
  * step of the undo history of its own, or the same state when the documents are equal.
  */
@@ -109,10 +154,12 @@ export function replaceDocument(state: EditorState, document: RichTextNode): Edi
   const next = readDocument(state.schema, document);
   if (next.eq(state.doc)) return state;
   const { tr } = state;
-  if (!next.content.eq(state.doc.content)) tr.replaceWith(0, state.doc.content.size, next.content);
+  replaceContent(tr, next);
   for (const [name, value] of Object.entries(next.attrs)) {
     if (!isSameData(state.doc.attrs[name], value)) tr.setDocAttribute(name, value);
   }
+  // The kept nodes take the given document's JSON, so later edits share its parts.
+  if (toRichTextJson(next) === document) adoptJson(tr.doc, document);
   return state.apply(closeHistory(tr));
 }
 

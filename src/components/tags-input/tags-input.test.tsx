@@ -1,10 +1,12 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { useState } from 'react';
+import { startTransition, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { fr } from '../../core/locales/fr.js';
+import { UiProvider } from '../../core/provider.js';
 import { I18nProvider } from '../../primitives/index.js';
 import { FieldMenus } from '../field/menus/index.js';
 import { Form } from '../form/form.js';
@@ -522,6 +524,78 @@ describe('TagsInput', () => {
     expect(tagTexts()).toEqual(['Apple', 'Pear']);
   });
 
+  it('UIC-TAGS-INPUT-4.1 keeps the tags while Backspace is held to clear the text', async () => {
+    const user = userEvent.setup();
+    render(<TagsInput label="Fruit" defaultValue={['Apple', 'Pear']} />);
+    const input = screen.getByRole('textbox', { name: 'Fruit' });
+    await user.type(input, 'abc');
+    await user.keyboard('{Backspace>14/}');
+    expect(input).toHaveValue('');
+    expect(input).toHaveFocus();
+    expect(tagTexts()).toEqual(['Apple', 'Pear']);
+    // Held from the empty input, the key moves to the last tag and stops there.
+    await user.keyboard('{Backspace>14/}');
+    expect(screen.getByRole('row', { name: 'Pear' })).toHaveFocus();
+    expect(tagTexts()).toEqual(['Apple', 'Pear']);
+    await user.keyboard('{Backspace}');
+    expect(tagTexts()).toEqual(['Apple']);
+  });
+
+  it('UIC-TAGS-INPUT-2.1 UIC-TAGS-INPUT-2.2 keeps the caret before the text a delimiter splits off', async () => {
+    const user = userEvent.setup();
+    render(<TagsInput label="Fruit" defaultValue={['Apple']} />);
+    const input = screen.getByRole<HTMLInputElement>('textbox', { name: 'Fruit' });
+    await user.type(input, 'foobar');
+    await user.type(input, ',', { initialSelectionStart: 3, initialSelectionEnd: 3 });
+    expect(tagTexts()).toEqual(['Apple', 'foo']);
+    expect(input).toHaveValue('bar');
+    expect([input.selectionStart, input.selectionEnd]).toEqual([0, 0]);
+    await user.keyboard('X');
+    expect(input).toHaveValue('Xbar');
+    // Refused tags of a paste stay in the input, before the text the paste went in front of.
+    await user.clear(input);
+    await user.type(input, 'apple');
+    input.setSelectionRange(0, 0);
+    await user.paste('fig, Apple, ');
+    expect(tagTexts()).toEqual(['Apple', 'foo', 'fig']);
+    expect(input).toHaveValue('Apple,apple');
+    expect(input.selectionStart).toBe(6);
+  });
+
+  it('UIC-TAGS-INPUT-2.5 leaves undo and redo to the browser while the input holds text', async () => {
+    const user = userEvent.setup();
+    render(<TagsInput label="Fruit" defaultValue={['Flour']} />);
+    const input = screen.getByRole('textbox', { name: 'Fruit' });
+    await user.type(input, 'zucchini,pea');
+    const prevented: boolean[] = [];
+    const listen = (event: KeyboardEvent) => {
+      if (event.key === 'z') prevented.push(event.defaultPrevented);
+    };
+    window.addEventListener('keydown', listen);
+    await user.keyboard('{Control>}z{/Control}');
+    await user.keyboard('{Control>}{Shift>}z{/Shift}{/Control}');
+    expect(tagTexts()).toEqual(['Flour', 'zucchini']);
+    expect(input).toHaveValue('pea');
+    await user.clear(input);
+    await user.keyboard('{Control>}z{/Control}');
+    expect(tagTexts()).toEqual(['Flour']);
+    window.removeEventListener('keydown', listen);
+    expect(prevented).toEqual([false, false, true]);
+  });
+
+  it('UIC-TAGS-INPUT-1.3 UIC-PROVIDER-3.3 names a blank tag in the language the page switches to', () => {
+    const field = <TagsInput label="Fruit" value={[' ']} onChange={() => {}} />;
+    const { rerender } = render(<UiProvider locale="en-US">{field}</UiProvider>);
+    expect(screen.getByRole('row', { name: 'Empty' })).toBeInTheDocument();
+    rerender(
+      <UiProvider locale="fr-FR" translation={fr}>
+        {field}
+      </UiProvider>,
+    );
+    expect(screen.queryByRole('row', { name: 'Empty' })).not.toBeInTheDocument();
+    expect(screen.getByRole('row', { name: 'Vide' })).toBeInTheDocument();
+  });
+
   it('UIC-TAGS-INPUT-4.1 mirrors the arrow keys in a right-to-left locale', async () => {
     const user = userEvent.setup();
     render(
@@ -618,6 +692,25 @@ describe('TagsInput', () => {
     await user.click(screen.getByRole('button', { name: 'Restore Fruit' }));
     expect(tagTexts()).toEqual(['Apple']);
     expect(screen.getByRole('textbox', { name: 'Fruit' })).toHaveFocus();
+  });
+
+  it('UIC-FIELD-2.2 commits each tag when the caller applies changes in a transition', async () => {
+    const user = userEvent.setup();
+    const onCommit = vi.fn();
+    function LateTags() {
+      const [tags, setTags] = useState<string[]>([]);
+      return (
+        <TagsInput
+          label="Labels"
+          value={tags}
+          onChange={(next) => startTransition(() => setTags(next))}
+          onCommit={onCommit}
+        />
+      );
+    }
+    render(<LateTags />);
+    await user.type(screen.getByRole('textbox', { name: 'Labels' }), 'one{Enter}two{Enter}');
+    expect(onCommit.mock.calls).toEqual([[['one']], [['one', 'two']]]);
   });
 
   describe('editing a tag', () => {

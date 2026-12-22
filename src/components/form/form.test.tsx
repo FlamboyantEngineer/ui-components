@@ -48,6 +48,26 @@ function PageForm({
     </Form>
   );
 }
+/** A form with a section of fields that opens and closes. */
+function Sections() {
+  const [isOpen, setOpen] = useState(false);
+  return (
+    <Form aria-label="Order">
+      <TextField label="Name" />
+      <button type="button" onClick={() => setOpen(!isOpen)}>
+        Details
+      </button>
+      {isOpen ? (
+        <>
+          <TextField label="Fruit" />
+          <TextField label="Farm" />
+          <TextField label="Note" />
+        </>
+      ) : null}
+    </Form>
+  );
+}
+
 function ServerErrorsForm() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   return (
@@ -399,5 +419,28 @@ describe('Form', () => {
       await user.click(screen.getByRole('button', { name: 'Save' }));
       expect(onSubmit).toHaveBeenCalledTimes(1);
     });
+  });
+
+  it('UIC-FORM-1.9 keeps nothing on the form of the fields that closed', async () => {
+    const user = userEvent.setup();
+    render(<Sections />);
+    const form = screen.getByRole<HTMLFormElement>('form', { name: 'Order' });
+    // How many functions a reset runs through, from the call to the event.
+    const depths: number[] = [];
+    form.addEventListener('reset', () => {
+      const limit = Error.stackTraceLimit;
+      Error.stackTraceLimit = Infinity;
+      depths.push(new Error('depth').stack?.split('\n').length ?? 0);
+      Error.stackTraceLimit = limit;
+    });
+    const details = screen.getByRole('button', { name: 'Details' });
+    await user.click(details);
+    await user.click(details);
+    form.reset();
+    for (let toggle = 0; toggle < 6; toggle += 1) await user.click(details);
+    expect(screen.queryByRole('textbox', { name: 'Fruit' })).not.toBeInTheDocument();
+    form.reset();
+    expect(depths).toHaveLength(2);
+    expect(depths[1]).toBe(depths[0]);
   });
 });

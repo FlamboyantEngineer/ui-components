@@ -199,6 +199,26 @@ describe('SelectField list', () => {
     expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
   });
 
+  it('UIC-SELECT-FIELD-3.5 leaves the keys of a composed word in the filter to the input method', async () => {
+    const user = userEvent.setup();
+    const onCommit = vi.fn();
+    render(<SelectField label="Fruit" options={orchard} defaultValue="kiwi" onCommit={onCommit} />);
+    await user.click(trigger('Kiwi Fruit'));
+    const search = screen.getByRole('searchbox');
+    await user.type(search, 'man');
+    await waitFor(() => expect(search).toHaveAttribute('aria-activedescendant'));
+    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set keyCode on a keydown
+    fireEvent.keyDown(search, { key: 'Enter', keyCode: 229 });
+    expect(onCommit).not.toHaveBeenCalled();
+    expect(search).toBeInTheDocument();
+    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set isComposing on a keydown
+    const isUnhandled = fireEvent.keyDown(search, { key: 'Escape', isComposing: true });
+    expect(isUnhandled).toBe(false);
+    expect(search).toHaveValue('man');
+    await user.keyboard('{Enter}');
+    expect(onCommit).toHaveBeenCalledExactlyOnceWith('mango');
+  });
+
   it('UIC-SELECT-FIELD-3.6 opens the filter from a printable key without changing the value', async () => {
     const user = userEvent.setup();
     const onCommit = vi.fn();
@@ -332,5 +352,24 @@ describe('SelectField list', () => {
       await user.keyboard('{Escape}');
       unmount();
     }
+  });
+
+  it('UIC-SELECT-FIELD-7.3 keeps the highlight when options arrive past 100 in the open list', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<SelectField label="Fruit" options={items(100)} />);
+    await user.click(trigger());
+    const search = screen.getByRole('searchbox');
+    await user.keyboard('{ArrowDown>5/}');
+    const highlighted = () =>
+      document.getElementById(search.getAttribute('aria-activedescendant') ?? '');
+    const option = highlighted();
+    expect(option).toHaveAccessibleName(/^Item \d$/);
+    rerender(<SelectField label="Fruit" options={items(101)} />);
+    expect(highlighted()).toBe(option);
+    // The next opening takes the long list's way.
+    expect(screen.getByRole('listbox')).not.toHaveAttribute('data-virtualized');
+    await user.keyboard('{Escape}');
+    await user.click(trigger());
+    expect(screen.getByRole('listbox')).toHaveAttribute('data-virtualized', 'true');
   });
 });

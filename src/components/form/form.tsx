@@ -18,6 +18,7 @@ import { useFormBoundary } from '../../utils/form-boundary.js';
 import { hasNativeFormOwner } from '../../utils/form-owner.js';
 import { isHTMLElement } from '../../utils/is-element.js';
 import { mergeRefs } from '../../utils/merge-props.js';
+import { ownFormReset } from '../../utils/own-form-reset.js';
 import { useShallowStable } from '../../utils/use-shallow-stable.js';
 import {
   type FieldRegistration,
@@ -256,7 +257,7 @@ export function Form({
   );
   const form = useInvalidFocus(fields, validity);
   useOrderNotify(form, fields, notifyAll);
-  const formRef = useMemo(() => mergeRefs(form, ref), [form, ref]);
+  const formRef = useMemo(() => mergeRefs(form, ownFormReset, ref), [form, ref]);
   const errorLists = useMemo(() => toErrorLists(validationErrors), [validationErrors]);
   const submit = (event: FormEvent<HTMLFormElement>) => {
     // React bubbles the submit of a form in a portal (a dialog's) through this one: it is not ours.

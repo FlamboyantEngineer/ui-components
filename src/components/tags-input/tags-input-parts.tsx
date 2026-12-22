@@ -7,7 +7,9 @@ import {
   memo,
   type ReactNode,
   useCallback,
+  useLayoutEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import { useText } from '../../core/provider.js';
@@ -19,6 +21,7 @@ import {
 } from '../../core/strings/index.js';
 import { Group, Input, type Key, useLocale } from '../../primitives/index.js';
 import { isComposingInput, isComposingKey } from '../../utils/is-composing-key.js';
+import { isElement, isHTMLElement } from '../../utils/is-element.js';
 import { mergeRefs } from '../../utils/merge-props.js';
 import { createSlotRegistry, type SlotRegistry } from '../../utils/slot-registry.js';
 import { assignOccurrenceKeys, keepKeyedValues, type KeyedValue } from '../../utils/stable-keys.js';
@@ -69,6 +72,11 @@ function readTagRows(slots: TagsInputSlots): HTMLElement[] {
   return [...(slots.read('group')?.querySelectorAll<HTMLElement>('[role="row"]') ?? [])];
 }
 
+/** Whether `target` is a tag's row itself, not a control in it. */
+function isTagRow(target: EventTarget): boolean {
+  return isElement(target) && target.matches('[role="row"]');
+}
+
 /** The keys that move from the input into the tags and from the last tag back, in reading order. */
 function useArrowKeys() {
   const { direction } = useLocale();
@@ -93,14 +101,21 @@ function useEntryKeys(entry: TagsInputEntry, slots: TagsInputSlots) {
       event.preventDefault();
       entry.enter(entry.text);
     } else if (event.key === 'Backspace' && entry.text === '') {
-      focusLastTag();
+      // A key held to clear the text stops here: only a fresh press goes on to the tags.
+      if (!event.repeat) focusLastTag();
     } else if (event.key === keys.towardTags && selectionStart === 0 && selectionEnd === 0) {
       event.preventDefault();
       focusLastTag();
     }
   };
-  // The tag group wraps from its last tag to its first; in a tags input that key returns to the input.
   const onTagKeyDownCapture = (event: KeyboardEvent<HTMLElement>) => {
+    // A Backspace that repeats on a tag began in the input: a removal returns focus there.
+    if (event.key === 'Backspace' && event.repeat && isTagRow(event.target)) {
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
+    // The tag group wraps from its last tag to its first; here that key returns to the input.
     if (event.key !== keys.towardInput || event.target !== readRows().at(-1)) return;
     event.preventDefault();
     event.stopPropagation();
@@ -113,14 +128,38 @@ function useEntryKeys(entry: TagsInputEntry, slots: TagsInputSlots) {
   return { focusInput, onInputKeyDown, onTagKeyDownCapture, onBlur };
 }
 
-/** Pastes text with a delimiter or line break as tags, in place of the input's selection. */
-function pasteTags(event: ClipboardEvent<HTMLInputElement>, entry: TagsInputEntry) {
-  const pasted = event.clipboardData.getData('text/plain');
-  if (!entry.splits(pasted)) return;
-  event.preventDefault();
-  const { value, selectionStart, selectionEnd } = event.currentTarget;
-  const start = selectionStart ?? value.length;
-  entry.enter(value.slice(0, start) + pasted + value.slice(selectionEnd ?? start));
+/**
+ * Typing and pasting in the input. An edit that splits into tags leaves less text in the input,
+ * which would put the caret at its end; the caret stays in front of the text that followed it.
+ */
+function useTextEdits(entry: TagsInputEntry, slots: TagsInputSlots) {
+  const { text } = entry;
+  const waitingTail = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    const tail = waitingTail.current;
+    waitingTail.current = null;
+    if (tail === null) return;
+    const caret = text.endsWith(tail) ? text.length - tail.length : text.length;
+    const input = slots.read('input');
+    if (isHTMLElement(input, 'input')) input.setSelectionRange(caret, caret);
+  }, [text, slots]);
+  /** Takes the input's text as typed. */
+  const type = ({ value, selectionEnd }: HTMLInputElement) => {
+    waitingTail.current = entry.splits(value) ? value.slice(selectionEnd ?? value.length) : null;
+    entry.type(value);
+  };
+  /** Pastes text with a delimiter or line break as tags, in place of the input's selection. */
+  const paste = (event: ClipboardEvent<HTMLInputElement>) => {
+    const pasted = event.clipboardData.getData('text/plain');
+    if (!entry.splits(pasted)) return;
+    event.preventDefault();
+    const { value, selectionStart, selectionEnd } = event.currentTarget;
+    const start = selectionStart ?? value.length;
+    const tail = value.slice(selectionEnd ?? start);
+    waitingTail.current = tail;
+    entry.enter(value.slice(0, start) + pasted + tail);
+  };
+  return { type, paste };
 }
 
 /**
@@ -155,6 +194,7 @@ const TagsInputTags = memo(function TagsInputTags({
       className={hooks.slotClass('tags')}
       aria-label={label}
       items={items}
+      dependencies={[emptyValue]}
       onRemove={edit ? undefined : onRemove}
       disabledKeys={isDisabled ? tags.map((tag) => tag.key) : undefined}
     >
@@ -208,6 +248,7 @@ export function TagsInputControl({
   const [slots] = useState<TagsInputSlots>(() => createSlotRegistry());
   const inputRef = useMemo(() => mergeRefs(control.ref, slots.ref('input')), [control.ref, slots]);
   const { focusInput, onInputKeyDown, onTagKeyDownCapture, onBlur } = useEntryKeys(entry, slots);
+  const edits = useTextEdits(entry, slots);
   const tags = useKeyedTags(state.value);
   const editor = useTagEditorControl({
     editing,
@@ -259,11 +300,11 @@ export function TagsInputControl({
           onChange={(event) =>
             isComposingInput(event.nativeEvent)
               ? entry.compose(event.target.value)
-              : entry.type(event.target.value)
+              : edits.type(event.target)
           }
-          onCompositionEnd={(event) => entry.type(event.currentTarget.value)}
+          onCompositionEnd={(event) => edits.type(event.currentTarget)}
           onKeyDown={onInputKeyDown}
-          onPaste={(event) => pasteTags(event, entry)}
+          onPaste={edits.paste}
           onBlur={onBlur}
         />
       </Group>

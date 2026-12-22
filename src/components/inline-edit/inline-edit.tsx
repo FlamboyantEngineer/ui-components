@@ -9,7 +9,7 @@ import { commonStrings, contentStrings, viewStrings } from '../../core/strings/i
 import { Button as AriaButton } from '../../primitives/index.js';
 import { isEmptyValue } from '../../utils/is-empty-value.js';
 import { Button } from '../button/button.js';
-import { useScopedDisabled } from '../field/field.js';
+import { useScopedLock } from '../field/field.js';
 import { InlineError } from '../inline-error/inline-error.js';
 import { TextField } from '../text-field/text-field.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
@@ -64,6 +64,7 @@ export interface InlineEditProps<T = string> extends RefProps<HTMLDivElement>, B
   /**
    * Keeps the value read only: the read view does not open the editor, and an open editor keeps
    * its draft but saves nothing (Enter, focus leaving, the save button or `commit`) until enabled.
+   * A read-only form, fieldset or panel around it does the same.
    */
   isDisabled?: boolean | undefined;
 }
@@ -198,7 +199,8 @@ export function InlineEdit<T = string>(props: InlineEditProps<T>) {
   const { ref } = props;
   const { value, label, renderValue, renderEditor = renderTextEditor, placeholder } = props;
   const { showActions = false, className, id, ...rest } = props;
-  const isDisabled = useScopedDisabled(props.isDisabled);
+  const lock = useScopedLock({ isDisabled: props.isDisabled });
+  const isDisabled = lock.isDisabled || lock.isReadOnly;
   const strings = useText(commonStrings, contentStrings, viewStrings);
   const nameId = useId();
   const valueId = `${nameId}-value`;
@@ -219,7 +221,8 @@ export function InlineEdit<T = string>(props: InlineEditProps<T>) {
     pending: isPending,
     invalid: error !== null,
     empty: isEmpty,
-    disabled: isDisabled,
+    disabled: lock.isDisabled,
+    readonly: lock.isReadOnly,
   };
   return (
     <div ref={ref} id={id} {...hooks.root({ className, props: rest, data })}>

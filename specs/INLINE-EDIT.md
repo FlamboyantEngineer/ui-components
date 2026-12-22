@@ -96,6 +96,7 @@ Verification: `src/components/inline-edit/inline-edit.test.tsx`, `e2e/inline-edi
 | `data-invalid`                | state | `true` | The last save failed.                                  |
 | `data-empty`                  | state | `true` | The saved value is empty.                              |
 | `data-disabled`               | state | `true` | The value is read only.                                |
+| `data-readonly`               | state | `true` | A read-only container locks the value.                 |
 | `data-hovered`                | state | `true` | On the read view: the pointer is over it (React Aria). |
 | `data-pressed`                | state | `true` | On the read view: it is being pressed (React Aria).    |
 | `data-focused`                | state | `true` | On the read view: it has focus (React Aria).           |

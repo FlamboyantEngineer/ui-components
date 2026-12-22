@@ -46,6 +46,7 @@ export function ColorFormatChoice({ format, formats, onFormatChange }: ColorForm
     <SegmentedChoice
       className={hooks.slotClass('format')}
       aria-label={strings.colorFormat}
+      isReadOnly={false}
       size="sm"
       sizing="content"
       options={formats.map((value) => ({ id: value, label: value.toUpperCase() }))}

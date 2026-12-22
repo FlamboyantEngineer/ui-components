@@ -157,6 +157,7 @@ export const TransferPane = memo(function TransferPane({
         size="sm"
         value={filterText}
         onChange={onFilterTextChange}
+        isReadOnly={false}
         isDisabled={isDisabled}
       />
       <ListView

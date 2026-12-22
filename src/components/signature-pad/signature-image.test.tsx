@@ -287,6 +287,27 @@ describe('SignaturePad image mode', () => {
     );
   });
 
+  it('UIC-SIGNATURE-PAD-4.2 takes an image still decoding when the host renders an equal value again', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const reads = stubClipboard();
+    const stored = { ...image, src: 'data:image/png;base64,AAAA' };
+    const pad = () => (
+      <SignaturePad label="Signature" modes={['image']} value={{ ...stored }} onChange={onChange} />
+    );
+    const { rerender } = render(pad());
+    const decoding = deferred<undefined>();
+    decoded = decoding.promise;
+    await user.click(screen.getByRole('button', { name: 'Paste image' }));
+    rerender(pad());
+    reads[0]?.(png());
+    await settle();
+    rerender(pad());
+    decoding.resolve(undefined);
+    await settle();
+    expect(onChange).toHaveBeenCalledOnce();
+  });
+
   it('UIC-SIGNATURE-PAD-4.2 drops an image still decoding when the host replaces the value or locks the field', async () => {
     const user = userEvent.setup();
     const onCommit = vi.fn();

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   type CodeLine,
+  createLineCodeMask,
   decorateCodeLines,
   noLineDecorations,
   splitTokenLines,
@@ -15,6 +16,36 @@ function linesOf(source: string, previous: readonly CodeLine[] = [], keys = { ne
 const at = (start: number) => ({ start, end: start + 1, isUnmatched: false });
 
 describe('code lines', () => {
+  it('UIC-CODE-EDITOR-6.5 reads the tokens of a long line once for all its brackets', () => {
+    const count = 2000;
+    const tokens = Array.from({ length: count }, (_, index) => [
+      { text: '[' },
+      { text: `"${index}]"`, type: 'string' },
+      { text: ']' },
+    ]).flat();
+    let reads = 0;
+    const counted = tokens.map((token) => ({
+      ...token,
+      get text() {
+        reads += 1;
+        return token.text;
+      },
+    }));
+    const text = tokens.map((token) => token.text).join('');
+    const isCode = createLineCodeMask([
+      { key: 0, text: 'x', tokens: [{ text: 'x' }] },
+      { key: 1, text, tokens: counted },
+    ]);
+    const code = Array.from(text.matchAll(/\]/g), ({ index }) => index + 2).filter((at) =>
+      isCode(at),
+    );
+    expect(code).toHaveLength(count);
+    expect(reads).toBeLessThanOrEqual(tokens.length);
+    expect(isCode(0)).toBe(true);
+    expect(isCode(1)).toBe(true);
+    expect(isCode(text.length + 2)).toBe(true);
+  });
+
   it('UIC-CODE-EDITOR-1.2 cuts tokens at line breaks and keeps their kinds', () => {
     expect(
       splitTokenLines([

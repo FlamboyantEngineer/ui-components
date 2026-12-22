@@ -23,7 +23,7 @@ import {
   parseColor,
   useLocale,
 } from '../../primitives/index.js';
-import { useScopedDisabled } from '../field/field.js';
+import { useScopedDisabled, useScopedReadOnly } from '../field/field.js';
 import { ColorSwatch, isSwatchColor } from './color-swatch.js';
 
 /** How the swatches are laid out: a grid (the arrow keys move in two dimensions) or a stack. */
@@ -128,6 +128,7 @@ export function ColorSwatchPicker({
 }: ColorSwatchPickerProps) {
   const strings = useText(commonStrings, fieldStrings);
   const surrounding = useSurroundingPicker();
+  const isReadOnly = useScopedReadOnly(undefined);
   const [picked, setPicked] = useControllableState<string | null>(
     value !== undefined ? value : surrounding.value,
     defaultValue ?? null,
@@ -144,7 +145,7 @@ export function ColorSwatchPicker({
   return (
     <ListBox
       {...rest}
-      {...hooks.root({ className, props: rest, data: { size } })}
+      {...hooks.root({ className, props: rest, data: { size, readonly: isReadOnly } })}
       aria-label={
         rest['aria-label'] ?? (rest['aria-labelledby'] ? undefined : strings.colorSwatches)
       }
@@ -155,7 +156,7 @@ export function ColorSwatchPicker({
       onSelectionChange={(keys) => {
         const [key] = keys === 'all' ? [] : [...keys];
         const color = key === undefined ? undefined : colors.get(String(key));
-        if (color !== undefined) setPicked(color);
+        if (color !== undefined && !isReadOnly) setPicked(color);
       }}
     >
       <PickerItemsContext value={items}>{children}</PickerItemsContext>

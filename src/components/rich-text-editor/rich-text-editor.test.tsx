@@ -10,6 +10,7 @@ import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { readRichTextJson } from '../../../test/lab-json.js';
 import { collectImports } from '../../../test/module-imports.js';
 import {
+  editorView,
   getContent,
   installEditorDom,
   renderEditor,
@@ -18,8 +19,10 @@ import {
   ViewProbe,
 } from '../../../test/rich-text-fixtures.js';
 import { requireDefined } from '../../utils/require-defined.js';
+import { Dialog } from '../dialog/dialog.js';
 import { getFieldUndo } from '../field/field.js';
 import { Form } from '../form/form.js';
+import { InsertMenu } from './insert-menu.js';
 import { isRichTextEqual } from './rich-text-document.js';
 import {
   createRichTextSchema,
@@ -41,6 +44,58 @@ const recordingObserver = (into: Element[]) =>
     unobserve() {}
     disconnect() {}
   };
+
+/** Types at the selection as one editor change. */
+const typeText = (typed: string) =>
+  act(() => {
+    const view = requireDefined(editorView.current);
+    view.dispatch(view.state.tr.insertText(typed));
+  });
+
+/** A document of one paragraph per line. */
+const toParagraphs = (...lines: string[]): RichTextDocument => ({
+  type: 'doc',
+  content: lines.map((line) => ({
+    type: 'paragraph',
+    content: [{ type: 'text', text: line }],
+  })),
+});
+
+/** An editor whose host replaces parts of its value. */
+function SharedNotes() {
+  const [value, setValue] = useState(toParagraphs('one two', 'three', 'four'));
+  return (
+    <>
+      <RichTextEditor label="Notes" value={value} onChange={setValue}>
+        <ViewProbe />
+      </RichTextEditor>
+      <button
+        type="button"
+        onClick={() => setValue(toParagraphs('zero', 'one two', 'three and a half', 'FOUR'))}
+      >
+        Load
+      </button>
+      <button type="button" onClick={() => setValue(toParagraphs('one TWO', 'FOUR'))}>
+        Shorten
+      </button>
+    </>
+  );
+}
+
+/** The text around the caret and the caret's place in it. */
+const caretText = () => {
+  const { $from } = requireDefined(editorView.current).state.selection;
+  return [$from.parent.textContent, $from.parentOffset];
+};
+
+/** Pastes `data`, by type, into the document. */
+function pasteInto(content: HTMLElement, data: Record<string, string>) {
+  // user-event's paste carries plain text only.
+  // eslint-disable-next-line testing-library/prefer-user-event -- see above
+  fireEvent.paste(content, {
+    clipboardData: { getData: (type: string) => data[type] ?? '', files: [], items: [] },
+  });
+}
 
 const note: RichTextDocument = {
   type: 'doc',
@@ -711,6 +766,20 @@ describe('RichTextEditor', () => {
     expect(getContent()).toHaveTextContent(/^Pick pears$/);
   });
 
+  it('UIC-RICH-TEXT-EDITOR-3.4 takes a paste back on its own, apart from the typing around it', async () => {
+    const { user, value } = renderEditor({ children: <ViewProbe /> });
+    const text = () => value()?.content?.[0]?.content?.[0]?.text;
+    selectRange(1);
+    typeText('abc ');
+    pasteInto(getContent(), { 'text/plain': 'PASTED' });
+    typeText(' xyz');
+    expect(text()).toBe('abc PASTED xyz');
+    await user.keyboard('{Control>}z{/Control}');
+    expect(text()).toBe('abc PASTED');
+    await user.keyboard('{Control>}z{/Control}');
+    expect(text()).toBe('abc ');
+  });
+
   it('UIC-RICH-TEXT-EDITOR-3.4 UIC-RICH-TEXT-EDITOR-4.2 undoes a restore, bringing the edits back', async () => {
     const { user } = renderEditor({
       showRestoreButton: true,
@@ -831,6 +900,72 @@ describe('RichTextEditor', () => {
     expect(onSubmit).toHaveBeenCalledTimes(1);
   });
 
+  it.each([
+    [
+      'an online sheet',
+      '<table><tbody><tr><td>Pear</td><td>10</td><td><b>20</b></td></tr><tr><td>Plum</td><td>3</td><td>4</td></tr></tbody></table>',
+      ['Pear\t10\t20', 'Plum\t3\t4'],
+    ],
+    [
+      'a desktop sheet, with text before it',
+      '<html><body>\n<p>Stock</p>\n<table>\n <tr>\n  <td>Pear</td>\n  <td><p>10</p><p>kg</p></td>\n </tr>\n</table>\n</body></html>',
+      ['Stock', 'Pear\t10 kg'],
+    ],
+    ['rows without their table', '<tr><td>Pear</td><td>10</td></tr>', ['Pear\t10']],
+  ])('UIC-RICH-TEXT-EDITOR-2.4 pastes the rows of %s as lines', (_name, html, lines) => {
+    const { value } = renderEditor({ children: <ViewProbe /> });
+    selectRange(1);
+    pasteInto(getContent(), { 'text/html': html, 'text/plain': 'unused' });
+    const read = (value()?.content ?? []).map((block) =>
+      (block.content ?? []).map((part) => part.text).join(''),
+    );
+    expect(read).toEqual(lines);
+  });
+
+  it('UIC-RICH-TEXT-EDITOR-2.4 leaves a table to a schema that reads tables', () => {
+    const schema = createRichTextSchema({
+      nodes: {
+        table: {
+          group: 'block',
+          content: 'row+',
+          defining: true,
+          parseDOM: [{ tag: 'table' }],
+          toDOM: () => ['table', ['tbody', 0]],
+        },
+        row: { content: 'paragraph+', parseDOM: [{ tag: 'tr' }], toDOM: () => ['tr', 0] },
+      },
+    });
+    const { value } = renderEditor({ schema, children: <ViewProbe /> });
+    selectRange(1);
+    pasteInto(getContent(), {
+      'text/html':
+        '<p>Stock</p><table><tr><td><p>Pear</p></td><td><p>10</p></td></tr></table><p>End</p>',
+    });
+    expect(value()?.content?.map(({ type }) => type)).toEqual(['paragraph', 'table', 'paragraph']);
+  });
+
+  it('UIC-RICH-TEXT-EDITOR-4.4 lets an Escape it did not use close the dialog around it', async () => {
+    const user = userEvent.setup();
+    const onOpenChange = vi.fn();
+    render(
+      <Dialog isOpen title="Edit" onOpenChange={onOpenChange}>
+        <RichTextEditor label="Notes">
+          <InsertMenu />
+        </RichTextEditor>
+      </Dialog>,
+    );
+    // The dialog focused the document as it opened, before the menu listened for focus.
+    act(() => getContent().blur());
+    await user.click(getContent());
+    await user.keyboard('/');
+    expect(await screen.findByRole('listbox', { hidden: true })).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
+    expect(onOpenChange).not.toHaveBeenCalled();
+    await user.keyboard('{Escape}');
+    expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
+  });
+
   it('UIC-RICH-TEXT-EDITOR-4.2 replaces the document when the value changes from outside, as one undo step', async () => {
     const user = userEvent.setup();
     const { seen, Probe } = controllerProbe();
@@ -856,6 +991,18 @@ describe('RichTextEditor', () => {
     await user.click(screen.getByRole('button', { name: 'Load' }));
     expect(getContent().querySelector('h1')).toHaveTextContent('Harvest notes');
     expect(paragraph?.isConnected).toBe(false);
+  });
+
+  it('UIC-RICH-TEXT-EDITOR-4.2 keeps the caret when another part of the document changes', async () => {
+    const user = userEvent.setup();
+    render(<SharedNotes />);
+    selectRange(4);
+    expect(caretText()).toEqual(['one two', 3]);
+    act(() => screen.getByRole('button', { name: 'Shorten' }).click());
+    expect(getContent()).toHaveTextContent('one TWOFOUR');
+    expect(caretText()).toEqual(['one TWO', 3]);
+    await user.click(screen.getByRole('button', { name: 'Load' }));
+    expect(getContent()).toHaveTextContent('zeroone twothree and a halfFOUR');
   });
 
   it('UIC-RICH-TEXT-EDITOR-4.2 commits on blur and restores the committed document', async () => {

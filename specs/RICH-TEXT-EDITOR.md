@@ -68,6 +68,13 @@ A replacement `taskItem` uses its own renderer, without the default task wrapper
 Implementation: `src/components/rich-text-editor/editor-surface.tsx`, `src/components/rich-text-editor/task-item-view.tsx`, `src/core/strings/rich-text.ts`
 Verification: `src/components/rich-text-editor/rich-text-editor.test.tsx`, `e2e/rich-text-editor.spec.ts`
 
+### UIC-RICH-TEXT-EDITOR-2.4 - Pasted tables
+
+While no node of the schema parses a table's elements, as in the default schema, pasted or dropped HTML shall bring each table row in as a paragraph of its own, with a tab between its cells (as the plain text of a copied table has them) and the marks of each cell's text; the blocks and line breaks inside a cell run on with a space between, and a caption is a paragraph before the rows. A schema with a node that parses `table`, `tr`, `td` or `th` keeps its own rules.
+
+Implementation: `src/components/rich-text-editor/paste-tables.ts`, `src/components/rich-text-editor/editor-surface.tsx`
+Verification: `src/components/rich-text-editor/rich-text-editor.test.tsx`, `e2e/rich-text-editor.spec.ts`
+
 ## UIC-RICH-TEXT-EDITOR-3 - Editing
 
 ### UIC-RICH-TEXT-EDITOR-3.1 - Keyboard shortcuts
@@ -93,7 +100,7 @@ Verification: `src/components/rich-text-editor/rich-text-editor.test.tsx`, `e2e/
 
 ### UIC-RICH-TEXT-EDITOR-3.4 - History
 
-The editor shall keep the field's one undo history: edits (typing grouped by ProseMirror) and each document replaced from outside (UIC-RICH-TEXT-EDITOR-4.2), one step each. The shortcuts, the `undo` and `redo` commands and the field's undo (its chords pressed anywhere in the field and `getFieldUndo`, UIC-FIELD-5.3) all step through it, so undoing a restore, a clear or a controlled change brings the earlier document back. The field keeps no history of its own (UIC-FIELD-5.1).
+The editor shall keep the field's one undo history: edits (typing grouped by ProseMirror), each paste, and each document replaced from outside (UIC-RICH-TEXT-EDITOR-4.2), one step each: a paste is undone apart from the typing before and after it, however quickly they follow. The shortcuts, the `undo` and `redo` commands and the field's undo (its chords pressed anywhere in the field and `getFieldUndo`, UIC-FIELD-5.3) all step through it, so undoing a restore, a clear or a controlled change brings the earlier document back. The field keeps no history of its own (UIC-FIELD-5.1).
 
 Implementation: `src/components/rich-text-editor/rich-text-keys.ts`, `src/components/rich-text-editor/editor-state.ts`, `src/components/rich-text-editor/editor-surface.tsx`
 Verification: `src/components/rich-text-editor/rich-text-editor.test.tsx`, `e2e/rich-text-editor.spec.ts`
@@ -116,7 +123,7 @@ Verification: `src/components/rich-text-editor/rich-text-editor.test.tsx`, `src/
 
 ### UIC-RICH-TEXT-EDITOR-4.2 - Value changes from outside, commit and restore
 
-When the value changes to a document other than the one shown (a controlled change, the field's restore, clear or set to default), the editor shall replace its document, the content and the root attributes of a caller schema's `doc`, in one step of its own in the undo history (UIC-RICH-TEXT-EDITOR-3.4), so later edits keep the replaced attributes; an unchanged document is left alone. The field commits when focus leaves it (UIC-FIELD-1.11), so Tab from the edited content reaches the restore button without committing, and focus in the editor's own chrome or popovers commits nothing; while the value differs from the committed value the field is dirty and its restore button puts the committed document back.
+When the value changes to a document other than the one shown (a controlled change, the field's restore, clear or set to default), the editor shall replace its document, the content and the root attributes of a caller schema's `doc`, in one step of its own in the undo history (UIC-RICH-TEXT-EDITOR-3.4), so later edits keep the replaced attributes; an unchanged document is left alone. Only the part that differs is replaced, so the selection stays where it was in the text outside it and the blocks outside it are not drawn again. The field commits when focus leaves it (UIC-FIELD-1.11), so Tab from the edited content reaches the restore button without committing, and focus in the editor's own chrome or popovers commits nothing; while the value differs from the committed value the field is dirty and its restore button puts the committed document back.
 
 Implementation: `src/components/rich-text-editor/editor-surface.tsx`, `src/components/rich-text-editor/editor-state.ts`, `src/components/rich-text-editor/rich-text-editor.tsx`
 Verification: `src/components/rich-text-editor/rich-text-editor.test.tsx`, `e2e/rich-text-editor.spec.ts`
@@ -126,6 +133,13 @@ Verification: `src/components/rich-text-editor/rich-text-editor.test.tsx`, `e2e/
 With `name`, the editor shall submit its document with its form through a hidden input under that name holding the document's JSON (UIC-RICH-TEXT-EDITOR-1.3), which `JSON.parse` turns back into the same document with every block, attribute and mark. The input reads the field's value, keeping no copy of the document, and follows every edit, controlled change, undo, restore, clear and native form reset (UIC-FIELD-2.6), written as a deferred update so serializing the whole document never delays typing. If native form data is collected first, the editor supplies the latest committed document in its original position, preserving other entries with the same name. The field follows its current form owner, including one named by `form`; an empty editor submits its empty document. A read-only editor submits its document; a disabled one, or one inside a disabled `<fieldset>`, submits nothing, and an editor without `name` adds no entry.
 
 Implementation: `src/components/rich-text-editor/rich-text-editor.tsx`, `src/components/rich-text-editor/rich-text-form-value.tsx`
+Verification: `src/components/rich-text-editor/rich-text-editor.test.tsx`, `e2e/rich-text-editor.spec.ts`
+
+### UIC-RICH-TEXT-EDITOR-4.4 - Escape
+
+An Escape in the document that nothing of the editor used (an open slash menu, a plugin of the schema's extensions) shall go on to the page unprevented, so a dialog, drawer or popover around the editor closes on it. One that belongs to an input method composition stays the input method's.
+
+Implementation: `src/components/rich-text-editor/escape-pass.tsx`
 Verification: `src/components/rich-text-editor/rich-text-editor.test.tsx`, `e2e/rich-text-editor.spec.ts`
 
 ## UIC-RICH-TEXT-EDITOR-5 - Commands and controller

@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { renderChat } from '../../../test/chat-fixtures.js';
 import { installEditorDom } from '../../../test/rich-text-fixtures.js';
@@ -50,6 +50,23 @@ const expectActive = (search: HTMLElement, text: string) =>
   );
 
 describe('Chat history menu', () => {
+  it('UIC-CHAT-5.5 leaves the Enter that confirms a composed word to the input method', async () => {
+    const { open, onHistorySelect, user } = renderHistory(recent);
+    const search = await open();
+    await user.type(search, 'tick');
+    await expectActive(search, 'Tickets');
+    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set keyCode on a keydown
+    fireEvent.keyDown(search, { key: 'Enter', keyCode: 229 });
+    expect(onHistorySelect).not.toHaveBeenCalled();
+    expect(search).toBeInTheDocument();
+    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set isComposing on a keydown
+    const isUnhandled = fireEvent.keyDown(search, { key: 'Escape', isComposing: true });
+    expect(isUnhandled).toBe(false);
+    expect(search).toHaveValue('tick');
+    await user.keyboard('{Enter}');
+    expect(onHistorySelect).toHaveBeenCalledExactlyOnceWith('c4');
+  });
+
   it('UIC-CHAT-5.5 lists the recent chats with their ages and the current one selected', async () => {
     const { open, onOpenHistory, container } = renderHistory(recent);
     expect(container.querySelector('.ui-chat__history')).toHaveClass('ui-button');

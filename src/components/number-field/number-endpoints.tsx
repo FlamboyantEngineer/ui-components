@@ -1,14 +1,17 @@
 'use client';
 
-import { Fragment } from 'react';
-import { Input, NumberField as AriaNumberField } from '../../primitives/index.js';
+import { Fragment, type Ref } from 'react';
+import { Input, NumberField as AriaNumberField, useLocale } from '../../primitives/index.js';
+import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import {
   type FieldControlProps,
   type FieldState,
+  handleDraftUndo,
   toAriaControlProps,
   useFieldFormOwner,
 } from '../field/field.js';
 import { numberFieldHooks as hooks } from './number-field-parts.js';
+import { usePercentText } from './percent-text.js';
 import { useTextReading } from './text-reading.js';
 
 type EndpointValue = number | [number, number];
@@ -32,6 +35,41 @@ interface NumberEndpointsProps<T extends EndpointValue> {
 
 function toList(value: EndpointValue): number[] {
   return Array.isArray(value) ? value : [value];
+}
+
+/** One endpoint's input: its reading of the typed text, and the undo of text not finished. */
+function EndpointInput({
+  formatOptions,
+  inputState,
+  controlRef,
+  reading,
+}: {
+  formatOptions: Intl.NumberFormatOptions | undefined;
+  inputState: { commit(text?: string): void; setInputValue(text: string): void };
+  reading: ReturnType<typeof useTextReading>;
+  controlRef: Ref<HTMLInputElement> | undefined;
+}) {
+  const { locale } = useLocale();
+  const percent = usePercentText(formatOptions, locale);
+  return (
+    <Input
+      {...hooks.slot('input')}
+      ref={useMergedRefs(controlRef, percent.ref)}
+      onPasteCapture={(event) => percent.paste(event, inputState)}
+      onBlurCapture={reading.start}
+      onFocus={reading.visit}
+      onWheelCapture={reading.stop}
+      onKeyDownCapture={(event) => {
+        if (event.key === 'Enter') reading.start();
+        else reading.stop();
+      }}
+      onKeyDown={(event) => {
+        const written = reading.getReplaced();
+        const takeBack = () => inputState.setInputValue(written ?? '');
+        handleDraftUndo(event, { isEdited: written !== null, takeBack });
+      }}
+    />
+  );
 }
 
 /**
@@ -92,17 +130,14 @@ export function NumberEndpoints<T extends EndpointValue>({
             value={value}
             onChange={(typed) => change(index, typed)}
           >
-            <Input
-              {...hooks.slot('input')}
-              ref={ownsControl && index === 0 ? control.ref : undefined}
-              onBlurCapture={reading.start}
-              onFocus={reading.visit}
-              onWheelCapture={reading.stop}
-              onKeyDownCapture={(event) => {
-                if (event.key === 'Enter') reading.start();
-                else reading.stop();
-              }}
-            />
+            {({ state: inputState }) => (
+              <EndpointInput
+                formatOptions={formatOptions}
+                inputState={inputState}
+                controlRef={ownsControl && index === 0 ? control.ref : undefined}
+                reading={reading}
+              />
+            )}
           </AriaNumberField>
         </Fragment>
       ))}

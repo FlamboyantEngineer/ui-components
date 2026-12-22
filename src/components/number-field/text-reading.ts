@@ -36,6 +36,11 @@ export function useTextReading<T>(value: T) {
     visit: (event: FocusEvent<HTMLInputElement>) => {
       visited.current = { input: event.currentTarget, written: event.currentTarget.value };
     },
+    /** The text the field wrote, while the input shows another. */
+    getReplaced: (): string | null => {
+      const visit = visited.current;
+      return visit && visit.input.value !== visit.written ? visit.written : null;
+    },
     isUnedited: () => {
       const visit = visited.current;
       return isReading.current && visit !== null && visit.input.value === visit.written;

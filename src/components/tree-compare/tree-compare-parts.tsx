@@ -103,6 +103,7 @@ export function TreeCompareToolbar(props: {
         size="sm"
         className={hooks.slotClass('changes-only')}
         isSelected={props.changesOnly}
+        isReadOnly={false}
         onChange={props.onChangesOnlyChange}
       >
         {strings.treeChangesOnly}

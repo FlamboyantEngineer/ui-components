@@ -17,6 +17,7 @@ import {
   FieldFormValue,
   type FieldIssue,
   type FieldState,
+  handleDraftUndo,
   toAriaControlProps,
 } from '../field/field.js';
 import type { NumberControlConfig } from './number-field.js';
@@ -139,6 +140,7 @@ function useTextEntry({ state, codec, config, steps }: TextNumberControlProps) {
   };
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (isComposingKey(event.nativeEvent) || state.isReadOnly) return;
+    if (handleDraftUndo(event, { isEdited: draft.text !== formatted, takeBack: settle })) return;
     if (event.key === 'Enter') {
       event.preventDefault();
       finish(true);

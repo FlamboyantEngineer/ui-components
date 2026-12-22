@@ -12,7 +12,6 @@ import {
 import { useDataSlotHooks } from '../../core/data-slot-names.js';
 import type { AriaLabellingProps, SelectionProps } from '../../core/events.js';
 import { CloseGlyph } from '../../core/glyphs.js';
-import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, Key, RefProps, Size, Tone } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { fieldStrings } from '../../core/strings/index.js';
@@ -27,6 +26,7 @@ import { toCollectionItemKey } from '../../utils/to-collection-key.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { useScopedDisabled } from '../field/field.js';
 import { Icon } from '../icon/icon.js';
+import { tagGroupHooks } from './tag-group-hooks.js';
 import { TagRemoveContext, TagRow } from './tag-row.js';
 
 export type TagGroupSize = Extract<Size, 'sm' | 'md' | 'lg'>;
@@ -37,6 +37,8 @@ export interface TagGroupProps<T extends object>
   items?: Iterable<T> | undefined;
   /** The tags: `Tag` elements, or a function that renders the `Tag` of each of `items`. */
   children: ReactNode | ((item: T) => ReactElement);
+  /** Values that, when they change, redraw the tags drawn from `items`. */
+  dependencies?: readonly unknown[] | undefined;
   /** Lets the tags be removed; called with the keys to remove. */
   onRemove?: ((keys: Set<Key>) => void) | undefined;
   /** Scale. Defaults to `md`. */
@@ -63,8 +65,6 @@ export interface TagProps extends Omit<BaseProps, 'id'>, RefProps<HTMLDivElement
   tone?: Tone | undefined;
 }
 
-const tagGroupHooks = createHooks('tag-group', ['list', 'tag', 'label', 'remove', 'empty']);
-
 const ToneContext = createContext<Tone>('neutral');
 
 /**
@@ -77,6 +77,7 @@ const ToneContext = createContext<Tone>('neutral');
 export const TagGroup = memo(function TagGroup<T extends object>({
   children,
   items,
+  dependencies,
   size = 'md',
   tone = 'neutral',
   emptyState,
@@ -107,6 +108,7 @@ export const TagGroup = memo(function TagGroup<T extends object>({
           <TagList
             className={hooks.slotClass('list')}
             items={items}
+            dependencies={dependencies}
             renderEmptyState={
               emptyState !== undefined
                 ? () => <span {...hooks.slot('empty')}>{emptyState}</span>

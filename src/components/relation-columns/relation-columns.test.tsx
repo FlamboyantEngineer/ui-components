@@ -4,6 +4,7 @@ import { createRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { fr } from '../../core/locales/fr.js';
 import type { Key } from '../../core/props.js';
 import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -34,6 +35,8 @@ const links = new Map<string, Partial<Record<RelationDirection, string[]>>>([
 ]);
 const getRelated = (entry: Entry, direction: RelationDirection) =>
   (links.get(entry.id)?.[direction] ?? []).map((id) => entryOf(id));
+
+const getTitle = (entry: Entry) => entry.title;
 
 function Walk(props: Partial<RelationColumnsProps<Entry>>) {
   return (
@@ -215,6 +218,22 @@ describe('RelationColumns', () => {
       ...container.querySelectorAll('.ui-relation-columns__column-count [aria-hidden]'),
     ];
     expect(shown.map((count) => count.textContent)).toContain('٢');
+  });
+
+  it('UIC-RELATION-COLUMNS-1.2 UIC-PROVIDER-3.3 counts in the language the page switches to', () => {
+    const { rerender } = render(
+      <UiProvider locale="en-US">
+        <Walk getTextValue={getTitle} />
+      </UiProvider>,
+    );
+    expect(screen.getByText('1 downstream')).toBeInTheDocument();
+    rerender(
+      <UiProvider locale="fr-FR" translation={fr}>
+        <Walk getTextValue={getTitle} />
+      </UiProvider>,
+    );
+    expect(screen.queryByText('1 downstream')).not.toBeInTheDocument();
+    expect(screen.getByText('1 en aval')).toBeInTheDocument();
   });
 
   it('UIC-RELATION-COLUMNS-1.3 UIC-RELATION-COLUMNS-1.4 opens the next column on a choice and trims it from the trail', async () => {

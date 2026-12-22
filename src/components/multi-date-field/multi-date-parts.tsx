@@ -78,12 +78,14 @@ function DateTags({
   const strings = useText(fieldStrings);
   const { locale } = useLocale();
   const items = useMemo(() => dates.map((date) => ({ date })), [dates]);
+  const dependencies = useMemo(() => [locale], [locale]);
   if (dates.length === 0) return null;
   return (
     <TagGroup
       className={hooks.slotClass('tags')}
       aria-label={strings.selectedValues(label)}
       items={items}
+      dependencies={dependencies}
       onRemove={isEditable ? onRemove : undefined}
       disabledKeys={isDisabled ? dates : undefined}
     >

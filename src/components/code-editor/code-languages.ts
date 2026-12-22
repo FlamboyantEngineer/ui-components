@@ -1,6 +1,6 @@
 import type { CodeTokenizer } from './code-layers.js';
 import { type CodeScanStep, scanAll, tokensBetween } from './code-scan.js';
-import { readJsonToken, tokenizeJson } from './json-text.js';
+import { readJsonToken } from './json-text.js';
 
 export type CodeLanguage =
   | 'text'
@@ -32,6 +32,14 @@ export type CodeSyntax = readonly CodeSyntaxRule[];
 // that is not closed ends at its line's end; a form that spans lines (template literals, triple
 // quotes, block comments, CDATA) runs to the end of the text when it is not closed.
 
+/**
+ * One of `words` standing alone. A word's edge is Unicode's, not the ASCII one of `\b`: a keyword or
+ * digit inside a name such as `déclassé` or `é1` is part of the name.
+ */
+function wholeWord(words: string, flags = ''): RegExp {
+  return new RegExp(`(?<![\\p{L}\\p{N}_$])(?:${words})(?![\\p{L}\\p{N}_$])`, `${flags}u`);
+}
+
 /** A string in `quote` marks that ends at its line's end when it is not closed. */
 function lineString(quote: string): string {
   return `${quote}(?:\\\\[\\s\\S]?|[^${quote}\\\\\\n])*(?:${quote}|(?=\\n)|$)`;
@@ -44,7 +52,7 @@ const quoted: CodeSyntaxRule = {
 };
 const numeric: CodeSyntaxRule = {
   type: 'number',
-  pattern: /\b(?:0[xob][\da-f]+|\d+(?:\.\d+)?(?:e[+-]?\d+)?)\b/i,
+  pattern: wholeWord(String.raw`0[xob][\da-f]+|\d+(?:\.\d+)?(?:e[+-]?\d+)?`, 'i'),
 };
 const comment: CodeSyntaxRule = { type: 'comment', pattern: /\/\*[\s\S]*?(?:\*\/|$)|\/\/[^\n]*/ };
 const js: CodeSyntax = [
@@ -53,8 +61,9 @@ const js: CodeSyntax = [
   numeric,
   {
     type: 'keyword',
-    pattern:
-      /\b(?:async|await|break|case|catch|class|const|continue|debugger|default|delete|do|else|export|extends|false|finally|for|from|function|if|import|in|instanceof|let|new|null|of|return|static|super|switch|this|throw|true|try|typeof|undefined|var|void|while|yield)\b/,
+    pattern: wholeWord(
+      'async|await|break|case|catch|class|const|continue|debugger|default|delete|do|else|export|extends|false|finally|for|from|function|if|import|in|instanceof|let|new|null|of|return|static|super|switch|this|throw|true|try|typeof|undefined|var|void|while|yield',
+    ),
   },
 ];
 const cKeywords =
@@ -66,7 +75,7 @@ const c: CodeSyntax = [
   { type: 'keyword', pattern: /^[ \t]*#[ \t]*\w+/m },
   quoted,
   numeric,
-  { type: 'keyword', pattern: new RegExp(`\\b(?:${cKeywords})\\b`) },
+  { type: 'keyword', pattern: wholeWord(cKeywords) },
 ];
 const javaKeywords =
   'abstract|assert|boolean|break|byte|case|catch|char|class|const|continue|default|do|double|else|enum|extends|false|final|finally|float|for|goto|if|implements|import|instanceof|int|interface|long|native|new|null|package|private|protected|public|record|return|sealed|short|static|strictfp|super|switch|synchronized|this|throw|throws|transient|true|try|var|void|volatile|while|yield';
@@ -75,8 +84,11 @@ const java: CodeSyntax = [
   { type: 'string', pattern: /"""[\s\S]*?(?:"""|$)/ },
   { type: 'string', pattern: new RegExp(lineQuoted) },
   { type: 'keyword', pattern: /@\w+/ },
-  { type: 'number', pattern: /\b(?:0[xb][\da-f_]+|\d[\d_]*(?:\.\d+)?(?:e[+-]?\d+)?)[dfl]?\b/i },
-  { type: 'keyword', pattern: new RegExp(`\\b(?:${javaKeywords})\\b`) },
+  {
+    type: 'number',
+    pattern: wholeWord(String.raw`(?:0[xb][\da-f_]+|\d[\d_]*(?:\.\d+)?(?:e[+-]?\d+)?)[dfl]?`, 'i'),
+  },
+  { type: 'keyword', pattern: wholeWord(javaKeywords) },
 ];
 const xml: CodeSyntax = [
   { type: 'comment', pattern: /<!--[\s\S]*?(?:-->|$)/ },
@@ -91,8 +103,9 @@ const presets: Record<Exclude<CodeLanguage, 'text' | 'json'>, CodeSyntax> = {
   typescript: [
     {
       type: 'keyword',
-      pattern:
-        /\b(?:abstract|any|as|boolean|declare|enum|implements|interface|keyof|never|number|private|protected|public|readonly|satisfies|string|type|unknown)\b/,
+      pattern: wholeWord(
+        'abstract|any|as|boolean|declare|enum|implements|interface|keyof|never|number|private|protected|public|readonly|satisfies|string|type|unknown',
+      ),
     },
     ...js,
   ],
@@ -106,7 +119,11 @@ const presets: Record<Exclude<CodeLanguage, 'text' | 'json'>, CodeSyntax> = {
   css: [
     { type: 'comment', pattern: /\/\*[\s\S]*?(?:\*\/|$)/ },
     quoted,
-    { type: 'number', pattern: /#[\da-f]{3,8}\b|\b\d+(?:\.\d+)?(?:px|em|rem|vh|vw|s|ms|%)?/i },
+    {
+      type: 'number',
+      pattern:
+        /#[\da-f]{3,8}(?![\p{L}\p{N}_])|(?<![\p{L}\p{N}_])\d+(?:\.\d+)?(?:px|em|rem|vh|vw|s|ms|%)?/iu,
+    },
     { type: 'keyword', pattern: /--?[\w-]+|(?=([\w-]+))\1(?=[ \t]*:)/ },
   ],
   sql: [
@@ -115,8 +132,10 @@ const presets: Record<Exclude<CodeLanguage, 'text' | 'json'>, CodeSyntax> = {
     numeric,
     {
       type: 'keyword',
-      pattern:
-        /\b(?:select|from|where|join|left|right|inner|outer|on|as|and|or|not|null|is|in|order|by|group|having|limit|offset|insert|into|values|update|set|delete|create|table|drop|alter|distinct|asc|desc|true|false|count|sum|avg)\b/i,
+      pattern: wholeWord(
+        'select|from|where|join|left|right|inner|outer|on|as|and|or|not|null|is|in|order|by|group|having|limit|offset|insert|into|values|update|set|delete|create|table|drop|alter|distinct|asc|desc|true|false|count|sum|avg',
+        'i',
+      ),
     },
   ],
   python: [
@@ -126,13 +145,14 @@ const presets: Record<Exclude<CodeLanguage, 'text' | 'json'>, CodeSyntax> = {
     numeric,
     {
       type: 'keyword',
-      pattern:
-        /\b(?:and|as|assert|async|await|break|class|continue|def|del|elif|else|except|False|finally|for|from|global|if|import|in|is|lambda|None|nonlocal|not|or|pass|raise|return|True|try|while|with|yield)\b/,
+      pattern: wholeWord(
+        'and|as|assert|async|await|break|class|continue|def|del|elif|else|except|False|finally|for|from|global|if|import|in|is|lambda|None|nonlocal|not|or|pass|raise|return|True|try|while|with|yield',
+      ),
     },
   ],
   java,
   c,
-  cpp: [{ type: 'keyword', pattern: new RegExp(`\\b(?:${cppKeywords})\\b`) }, ...c],
+  cpp: [{ type: 'keyword', pattern: wholeWord(cppKeywords) }, ...c],
   yaml: [
     { type: 'comment', pattern: /(?:^|(?<=\s))#[^\n]*/ },
     { type: 'keyword', pattern: /^(?:---|\.\.\.)$/m },
@@ -140,7 +160,8 @@ const presets: Record<Exclude<CodeLanguage, 'text' | 'json'>, CodeSyntax> = {
     // A quote after a word character is an apostrophe in a plain value (`it's`).
     { type: 'string', pattern: new RegExp(`(?<!\\w)(?:${lineQuoted})`) },
     numeric,
-    { type: 'keyword', pattern: /\b(?:true|false|null|yes|no|on|off)\b|~/i },
+    { type: 'keyword', pattern: wholeWord('true|false|null|yes|no|on|off', 'i') },
+    { type: 'keyword', pattern: /~/ },
   ],
   xml,
   shell: [
@@ -150,8 +171,9 @@ const presets: Record<Exclude<CodeLanguage, 'text' | 'json'>, CodeSyntax> = {
     numeric,
     {
       type: 'keyword',
-      pattern:
-        /\b(?:if|then|else|elif|fi|for|while|until|do|done|case|esac|in|function|return|exit|export|local|readonly|set|unset|echo|cd|source)\b/,
+      pattern: wholeWord(
+        'if|then|else|elif|fi|for|while|until|do|done|case|esac|in|function|return|exit|export|local|readonly|set|unset|echo|cd|source',
+      ),
     },
     { type: 'punctuation', pattern: /&&|\|\||[|&;<>]/ },
   ],
@@ -191,6 +213,18 @@ function longLineEnd(source: string, offset: number): number | null {
   const end = newline === -1 ? source.length : newline;
   return end - offset > maxHighlightedLine ? end : null;
 }
+
+/**
+ * Reads one JSON token for highlighting: a line too long to highlight stays plain, as in the other
+ * presets. White space ends after its last line break, so every line starts a token of its own.
+ */
+const readJsonStep: CodeScanStep = (source, offset) => {
+  const skipTo = longLineEnd(source, offset);
+  if (skipTo !== null) return { text: source.slice(offset, skipTo) };
+  const token = readJsonToken(source, offset);
+  const lineStart = token.type ? 0 : token.text.lastIndexOf('\n') + 1;
+  return lineStart === 0 ? token : { text: token.text.slice(0, lineStart) };
+};
 
 /** Reads one token at an offset by the syntax rules, or a plain run where none matches. */
 function createScanStep(syntax: CodeSyntax, { wordStarts }: TokenizerOptions): CodeScanStep {
@@ -232,7 +266,7 @@ export function findScanStep(tokenizer: CodeTokenizer | undefined): CodeScanStep
  * token or to its line's end: the presets' and JSON's. After an edit, reading them again from the
  * line above it gives the same tokens as reading the whole source.
  */
-const localSteps = new WeakSet<CodeScanStep>([readJsonToken]);
+const localSteps = new WeakSet<CodeScanStep>([readJsonStep]);
 
 /** Whether tokenizing again around an edit gives what tokenizing the whole source gives. */
 export function readsLocally(tokenizer: CodeTokenizer | undefined): boolean {
@@ -248,7 +282,7 @@ function tokenizerFromStep(step: CodeScanStep): CodeTokenizer {
   return tokenizer;
 }
 
-scanSteps.set(tokenizeJson, readJsonToken);
+const tokenizeJson = tokenizerFromStep(readJsonStep);
 
 /** Ordered syntax rules preserve every source character, including unmatched text. */
 export function createCodeTokenizer(

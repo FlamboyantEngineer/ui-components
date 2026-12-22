@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { flattenPickerItems } from '../field/field.js';
@@ -38,6 +38,31 @@ describe('Combobox entry', () => {
     await user.keyboard('{Enter}');
     expect(onChange).toHaveBeenCalledWith('apple', { reason: 'select' });
     expect(input()).toHaveValue('Apple');
+  });
+
+  it('UIC-COMBOBOX-2.4 leaves the Enter that confirms a composed word to the input method', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const { unmount } = render(
+      <Combobox aria-label="Fruit" defaultItems={fruit} autoHighlight onChange={onChange} />,
+    );
+    await user.type(input(), 'app');
+    await screen.findByRole('listbox');
+    expect(highlighted()).toBe('Apple');
+    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set keyCode on a keydown
+    fireEvent.keyDown(input(), { key: 'Enter', keyCode: 229 });
+    expect(onChange).not.toHaveBeenCalled();
+    expect(screen.getByRole('listbox')).toBeInTheDocument();
+    await user.keyboard('{Enter}');
+    expect(onChange).toHaveBeenCalledExactlyOnceWith('apple', { reason: 'select' });
+    unmount();
+
+    render(<Combobox aria-label="Fruit" defaultItems={fruit} />);
+    await user.type(input(), 'ap');
+    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set keyCode on a keydown
+    fireEvent.keyDown(input(), { key: 'Enter', keyCode: 229 });
+    expect(input()).toHaveValue('ap');
+    expect(screen.getByRole('listbox')).toBeInTheDocument();
   });
 
   it('UIC-COMBOBOX-3.3 highlights nothing on its own without autoHighlight', async () => {

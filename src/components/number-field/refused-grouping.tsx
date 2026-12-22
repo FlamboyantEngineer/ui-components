@@ -62,12 +62,14 @@ export function useRefusedGrouping(
     });
     setRefusal({ text, value: state.value });
   };
+  /** Forgets the refusal, as the reader edits the text or takes it back. */
+  const clear = () => setRefusal(null);
   const inputProps = {
     onBlurCapture: (event: FocusEvent) => read(event.target),
     onKeyDownCapture: (event: KeyboardEvent) => {
       if (event.key === 'Enter' || event.key === 'Tab') read(event.target);
     },
-    onInput: () => setRefusal(null),
+    onInput: clear,
   };
   /** React Aria's change, unless the text it read is the refused one. */
   const guard =
@@ -75,7 +77,7 @@ export function useRefusedGrouping(
     (value: number): void => {
       if (ending.current !== input.current?.value) commit(value);
     };
-  return { guard, inputProps, refusedText: current?.text };
+  return { guard, clear, inputProps, refusedText: current?.text };
 }
 
 /**

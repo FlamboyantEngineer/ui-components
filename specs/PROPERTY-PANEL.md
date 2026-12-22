@@ -34,7 +34,7 @@ Verification: `src/components/property-panel/property-panel.test.tsx`, `e2e/prop
 
 ### UIC-PROPERTY-PANEL-1.5 - Disabled and read-only panel
 
-`isDisabled` shall disable every library field inside the panel through the field scope, as a disabled [Fieldset](FIELD.md#uic-field-102---shared-disabled-state) does, and publish `data-disabled` on the panel; `isReadOnly` shall make every field inside read-only (its control is read-only and its state refuses changes) and publish `data-readonly`. Section and card triggers stay usable, so the reader can still browse a locked panel. A panel inside a disabled form or fieldset stays disabled.
+`isDisabled` shall disable every library field inside the panel through the field scope, as a disabled [Fieldset](FIELD.md#uic-field-102---shared-disabled-state) does, and publish `data-disabled` on the panel; `isReadOnly` shall make every field inside read-only (its control is read-only and its state refuses changes), as it does the controls without a field around them ([UIC-FIELD-10.2](FIELD.md#uic-field-102---shared-disabled-state): `Switch`, `Checkbox`, `SegmentedChoice`, `SearchField`, `Combobox`, `Select`, `FacetList`, `InlineEdit`, `ColorSwatchPicker`, `GridSizePicker`), and publish `data-readonly`. Section and card triggers stay usable, so the reader can still browse a locked panel. A panel inside a disabled form or fieldset stays disabled.
 
 Implementation: `src/components/property-panel/property-panel.tsx`, `src/components/field/field-scope.ts`, `src/components/field/field-state.ts`
 Verification: `src/components/property-panel/property-panel.test.tsx`, `e2e/property-panel.spec.ts`

@@ -37,6 +37,19 @@ function insertedText(event: Partial<Pick<InputEvent, 'data' | 'dataTransfer'>>)
 }
 
 /**
+ * Writes over what the reader just typed into `element`, with the caret at `caret`, while its
+ * `input` event is on its way to React, which then takes the text as typed.
+ */
+export function writeTypedText(element: HTMLInputElement, text: string, caret: number) {
+  // The value setter of input elements themselves: React tracks values set through the
+  // element's own property, so text written with this one still reads to React as typed.
+  // oxlint-disable-next-line typescript/unbound-method -- the prototype's own setter, called below with the input as `this`.
+  const setInputText = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+  setInputText?.call(element, text);
+  element.setSelectionRange(caret, caret);
+}
+
+/**
  * Writes each dot typed or pasted into `input` as the locale's decimal sign (`toDotDecimalSign`),
  * so the field reads `0.25` as `0,25` where the dot has no meaning of its own: people type the dot
  * from a numeric keypad. The insertion is rewritten before React Aria's number field sees it, which
@@ -47,11 +60,7 @@ export function useDotDecimal(input: RefObject<HTMLInputElement | null>, locale:
   const { latin, own } = toDotDecimalSigns(locale);
   useEffect(() => {
     const element = input.current;
-    // The value setter of input elements themselves: React tracks values set through the
-    // element's own property, so text written with this one still reads to React as typed.
-    // oxlint-disable-next-line typescript/unbound-method -- the prototype's own setter, called below with the input as `this`.
-    const setInputText = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
-    if (!element || (latin === null && own === null) || !setInputText) return;
+    if (!element || (latin === null && own === null)) return;
     const signFor = (text: string) => (ownDigit.test(text) ? own : latin);
     const onBeforeInput = (event: Event) => {
       const inserted = insertedText(event as Partial<InputEvent>);
@@ -71,8 +80,7 @@ export function useDotDecimal(input: RefObject<HTMLInputElement | null>, locale:
       if (!text.includes('.') || sign === null) return;
       const caret = element.selectionEnd ?? text.length;
       const shift = (sign.length - 1) * (text.slice(0, caret).split('.').length - 1);
-      setInputText.call(element, text.replaceAll('.', sign));
-      element.setSelectionRange(caret + shift, caret + shift);
+      writeTypedText(element, text.replaceAll('.', sign), caret + shift);
     };
     // The capture phase on the input runs before React Aria's listener there and React's own.
     element.addEventListener('beforeinput', onBeforeInput, { capture: true });

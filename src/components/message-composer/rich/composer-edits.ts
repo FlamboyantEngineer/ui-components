@@ -5,6 +5,7 @@
 import { closeHistory } from 'prosemirror-history';
 import type { Node } from 'prosemirror-model';
 import { EditorState, Selection, TextSelection, type Transaction } from 'prosemirror-state';
+import { measureCommonEnds } from '../../../utils/measure-common-ends.js';
 import {
   type MessageComposerMessage,
   type MessageComposerToken,
@@ -142,21 +143,6 @@ export function createTextSelection(
   const start = toDocumentPosition(doc, range.start, -1);
   const end = toDocumentPosition(doc, range.end, 1);
   return backwards ? TextSelection.create(doc, end, start) : TextSelection.create(doc, start, end);
-}
-
-/** The lengths of the text two strings share at their start and, apart from that, at their end. */
-function measureCommonEnds(before: string, after: string) {
-  let prefix = 0;
-  const shorter = Math.min(before.length, after.length);
-  while (prefix < shorter && before[prefix] === after[prefix]) prefix += 1;
-  let suffix = 0;
-  while (
-    suffix < shorter - prefix &&
-    before[before.length - 1 - suffix] === after[after.length - 1 - suffix]
-  ) {
-    suffix += 1;
-  }
-  return { prefix, suffix };
 }
 
 /**

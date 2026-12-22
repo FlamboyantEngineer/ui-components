@@ -1,11 +1,13 @@
 'use client';
 
+import type { RefCallback } from 'react';
 import { ErrorGlyph, InfoGlyph, WarningGlyph } from '../../core/glyphs.js';
 import { createHooks } from '../../core/hooks.js';
 import type { Key } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { contentStrings, fieldStrings } from '../../core/strings/index.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
+import { useChunkWindow } from '../../utils/use-chunk-window.js';
 import { Button } from '../button/button.js';
 import type { FieldSeverity } from '../field/field.js';
 import { Icon } from '../icon/icon.js';
@@ -37,6 +39,7 @@ export const problemListHooks = createHooks('problem-list', [
   'summary',
   'items',
   'item',
+  'window',
   'jump',
   'icon',
   'label',
@@ -65,7 +68,40 @@ function ProblemText({ problem }: { problem: ShownProblem }) {
   );
 }
 
-/** The problems, each a button that reaches its field when it can, else plain text. */
+/** One problem: a button that reaches its field when it can, else plain text. */
+function ProblemItem({
+  ref,
+  problem,
+  onAction,
+}: {
+  ref: RefCallback<Element> | undefined;
+  problem: ShownProblem;
+  onAction: ((id: Key) => void) | undefined;
+}) {
+  return (
+    <li ref={ref} {...hooks.slot('item', { severity: problem.severity })}>
+      {problem.focus || onAction ? (
+        <Button
+          className={hooks.slotClass('jump')}
+          variant="bare"
+          onPress={() => {
+            problem.focus?.();
+            onAction?.(problem.id);
+          }}
+        >
+          <ProblemText problem={problem} />
+        </Button>
+      ) : (
+        <ProblemText problem={problem} />
+      )}
+    </li>
+  );
+}
+
+/**
+ * The problems. Past 100 they draw in chunks of 50: a chunk away from the view stands in as one
+ * item holding its problems' text, a line each, until the reader scrolls near it.
+ */
 export function ProblemItems({
   problems,
   onAction,
@@ -73,26 +109,30 @@ export function ProblemItems({
   problems: readonly ShownProblem[];
   onAction: ((id: Key) => void) | undefined;
 }) {
-  return (
-    <ul {...hooks.slot('items')}>
-      {problems.map((problem) => (
-        <li key={toKeyIdentity(problem.id)} {...hooks.slot('item', { severity: problem.severity })}>
-          {problem.focus || onAction ? (
-            <Button
-              className={hooks.slotClass('jump')}
-              variant="bare"
-              onPress={() => {
-                problem.focus?.();
-                onAction?.(problem.id);
-              }}
-            >
-              <ProblemText problem={problem} />
-            </Button>
-          ) : (
-            <ProblemText problem={problem} />
-          )}
-        </li>
-      ))}
-    </ul>
-  );
+  const strings = useText(contentStrings, fieldStrings);
+  const chunks = useChunkWindow({ rows: problems.length });
+  const isWindowed = chunks.count > 1;
+  const readText = ({ severity, label, message }: ShownProblem) =>
+    [strings.problemSeverityLead(severity), label, message].filter(Boolean).join(' ');
+  // One flat, keyed list, so a problem that moves to another chunk keeps its element and its focus.
+  const items = Array.from({ length: chunks.count }, (_, index) => {
+    const { start, end } = chunks.rows(index);
+    const shown = problems.slice(start, end);
+    if (chunks.isDrawn(index)) {
+      return shown.map((problem, at) => (
+        <ProblemItem
+          key={toKeyIdentity(problem.id)}
+          ref={isWindowed ? chunks.watchRow(start + at) : undefined}
+          problem={problem}
+          onAction={onAction}
+        />
+      ));
+    }
+    return [
+      <li key={`window ${String(index)}`} ref={chunks.watchChunk(index)} {...hooks.slot('window')}>
+        {shown.map(readText).join('\n')}
+      </li>,
+    ];
+  }).flat();
+  return <ul {...hooks.slot('items')}>{items}</ul>;
 }

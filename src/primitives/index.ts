@@ -115,6 +115,7 @@ export {
   useProgressBar,
   VisuallyHidden,
 } from './content.js';
+export { FieldInputContext, SelectableCollectionContext } from './contexts.js';
 export { mergeProps, Provider, useObjectRef, useSlottedContext } from './core.js';
 export {
   type CalendarDate,

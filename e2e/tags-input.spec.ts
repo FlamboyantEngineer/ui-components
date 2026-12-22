@@ -276,6 +276,24 @@ test.describe('Tags Input lab', () => {
     await expect(output(page, 'Stops')).toHaveText('Lima | Cusco | Quito');
   });
 
+  test('UIC-TAGS-INPUT-2.5 UIC-TAGS-INPUT-2.1 takes back typing before a tag and keeps the caret of a split', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('tags-input');
+    const input = page.getByRole('textbox', { name: 'Ingredients' });
+    const zucchini = page.getByRole('row', { name: 'zucchini' });
+    await input.pressSequentially('zucchini,pea');
+    await expect(zucchini).toBeVisible();
+    await page.keyboard.press('Control+z');
+    await expect(input).not.toHaveValue('pea');
+    await expect(zucchini).toBeVisible();
+    await input.fill('foobar');
+    await input.evaluate((element: HTMLInputElement) => element.setSelectionRange(3, 3));
+    await page.keyboard.type(',X');
+    await expect(input).toHaveValue('Xbar');
+  });
+
   test('UIC-TAGS-INPUT-1.3 passes axe in the dark theme', async ({ page, lab }) => {
     await lab.open('tags-input', { theme: 'dark' });
     await expect(cell(page, 'invalid').locator('.ui-tags-input__group')).toHaveCSS(

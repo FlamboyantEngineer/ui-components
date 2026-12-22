@@ -20,6 +20,7 @@ import {
   Input,
 } from '../../primitives/index.js';
 import { fromCollectionKey } from '../../utils/from-collection-key.js';
+import { leaveComposingEnter } from '../../utils/is-composing-key.js';
 import { Button } from '../button/button.js';
 import { FieldFormValue } from '../field/field.js';
 import { Spinner } from '../progress-bar/progress-bar.js';
@@ -179,6 +180,7 @@ export function ComboboxFrame({
           aria-busy={isLoading || undefined}
           aria-autocomplete={completion ? 'both' : undefined}
           onChange={onChange}
+          onKeyDownCapture={leaveComposingEnter}
           onKeyDown={onKeyDown}
         />
       </span>

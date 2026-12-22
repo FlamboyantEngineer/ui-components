@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { TextField } from '../../../test/field-fixtures.js';
+import { TextField as LibraryTextField } from '../text-field/text-field.js';
 import { type FieldUndo, getFieldUndo, registerFieldUndo } from './field-undo.js';
 import { FieldMenus } from './menus/index.js';
 
@@ -64,6 +65,32 @@ describe('Field undo and redo', () => {
     // eslint-disable-next-line testing-library/prefer-user-event -- user-event types a key by its US layout and cannot press a Cyrillic letter on its key
     fireEvent.keyDown(fruit, { key: 'н', code: 'KeyY', ctrlKey: true });
     expect(fruit).toHaveValue('Figs');
+  });
+
+  it('UIC-FIELD-5.2 puts the caret at the change it undoes or redoes, not at the end', async () => {
+    const user = userEvent.setup();
+    render(<TextField label="Note" options={{ defaultValue: 'First line' }} />);
+    const note = screen.getByRole<HTMLInputElement>('textbox', { name: 'Note' });
+    await user.type(note, 'XY', { initialSelectionStart: 5, initialSelectionEnd: 5 });
+    expect(note).toHaveValue('FirstXY line');
+    await user.keyboard('{Control>}z{/Control}');
+    expect(note).toHaveValue('FirstX line');
+    expect([note.selectionStart, note.selectionEnd]).toEqual([6, 6]);
+    await user.keyboard('{Control>}y{/Control}');
+    expect(note).toHaveValue('FirstXY line');
+    expect([note.selectionStart, note.selectionEnd]).toEqual([7, 7]);
+    await user.keyboard('{Control>}z{/Control}');
+    await user.keyboard('Q');
+    expect(note).toHaveValue('FirstXQ line');
+  });
+
+  it('UIC-FIELD-5.2 undoes in a control that holds no caret', async () => {
+    const user = userEvent.setup();
+    render(<LibraryTextField label="Mail" type="email" defaultValue="a@example.org" />);
+    const mail = screen.getByRole<HTMLInputElement>('textbox', { name: 'Mail' });
+    await user.type(mail, 'x');
+    await user.keyboard('{Control>}z{/Control}');
+    expect(mail).toHaveValue('a@example.org');
   });
 
   it('UIC-FIELD-5.2 leaves a chord pressed in a field nested in it to that field', async () => {

@@ -242,6 +242,7 @@ function CalendarToolbar(props: {
       {views.length > 1 ? (
         <SegmentedChoice
           aria-label={strings.calendarViews}
+          isReadOnly={false}
           size="sm"
           sizing="content"
           options={views.map((value) => ({ id: value, label: strings[value] }))}

@@ -242,6 +242,7 @@ export function SettingsView<V extends object>({
         <SearchField
           className={hooks.slotClass('search')}
           label={strings.searchSettings}
+          isReadOnly={false}
           placeholder={common.search}
           value={query}
           onChange={setQuery}

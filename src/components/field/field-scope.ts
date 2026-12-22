@@ -96,6 +96,29 @@ export function useScopedDisabled(isDisabled: boolean | undefined): boolean {
 }
 
 /**
+ * Whether a control is read-only: as its own `isReadOnly` says, or else as the read-only panel,
+ * fieldset or form around it. An explicit `false` keeps a control that only changes what is shown
+ * (a search of a list, a switch of views) usable in a locked container.
+ */
+export function useScopedReadOnly(isReadOnly: boolean | undefined): boolean {
+  const scope = useFieldScope();
+  return isReadOnly ?? scope.isReadOnly ?? false;
+}
+
+interface ScopedLock {
+  isDisabled: boolean;
+  isReadOnly: boolean;
+}
+
+/** Both locks of a control, as `useScopedDisabled` and `useScopedReadOnly` resolve them. */
+export function useScopedLock(own: Pick<FieldScope, 'isDisabled' | 'isReadOnly'>): ScopedLock {
+  return {
+    isDisabled: useScopedDisabled(own.isDisabled),
+    isReadOnly: useScopedReadOnly(own.isReadOnly),
+  };
+}
+
+/**
  * The scope a container that can hide its content gives the fields inside: the enclosing scope,
  * whose `reveal` also runs `reveal` here, after the containers around this one.
  */

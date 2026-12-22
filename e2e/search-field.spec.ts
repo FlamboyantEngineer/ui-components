@@ -158,4 +158,26 @@ test.describe('Search Field lab', () => {
     await expect(loading).not.toHaveAttribute('data-pending');
     await expect(loading.getByRole('progressbar')).toHaveCount(0);
   });
+
+  test('UIC-SEARCH-FIELD-1.4 keeps the query when Escape cancels a composition', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('search-field');
+    const input = page.getByRole('searchbox', { name: 'Search, empty, md' });
+    await input.fill('kyoto ');
+    const ime = await page.context().newCDPSession(page);
+    await ime.send('Input.imeSetComposition', { text: 'とう', selectionStart: 2, selectionEnd: 2 });
+    await expect(input).toHaveValue('kyoto とう');
+    await ime.send('Input.dispatchKeyEvent', {
+      type: 'rawKeyDown',
+      key: 'Escape',
+      code: 'Escape',
+      windowsVirtualKeyCode: 229,
+    });
+    await ime.send('Input.imeSetComposition', { text: '', selectionStart: 0, selectionEnd: 0 });
+    await expect(input).toHaveValue('kyoto ');
+    await page.keyboard.press('Escape');
+    await expect(input).toHaveValue('');
+  });
 });

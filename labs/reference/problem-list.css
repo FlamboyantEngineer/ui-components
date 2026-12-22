@@ -56,7 +56,15 @@
   gap: 6px;
 }
 
-.ui-problem-list__jump {
+/* Problems not drawn yet (UIC-PROBLEM-LIST-1.5): their text, a line as tall as a problem each. */
+.ui-problem-list__window {
+  padding-inline: 4px;
+  color: var(--ref-muted);
+  line-height: 1.625rem;
+  white-space: pre-line;
+}
+
+.ui-button.ui-problem-list__jump {
   display: inline-flex;
   align-items: baseline;
   gap: 6px;
@@ -68,6 +76,13 @@
   font: inherit;
   text-align: start;
   cursor: pointer;
+}
+
+/* A problem's text may wrap, so its lines keep their full height, unlike a button's label. */
+.ui-button.ui-problem-list__jump > .ui-button__label {
+  margin-block: 0;
+  padding-block: 0;
+  text-box: normal;
 }
 
 .ui-problem-list__jump[data-hovered] .ui-problem-list__message {

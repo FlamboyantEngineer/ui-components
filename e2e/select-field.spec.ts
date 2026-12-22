@@ -574,6 +574,30 @@ test.describe('Select Field lab', () => {
     await expect(trigger).toHaveAccessibleName('Item 5000 Number');
   });
 
+  test('UIC-SELECT-FIELD-7.3 opens a long list with descriptions at the chosen option', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('select-field');
+    for (const name of ['long-described', 'long-described-plain']) {
+      await field(page, name).locator('.ui-select-field__trigger').click();
+      const listbox = page.getByRole('listbox');
+      await expect(listbox.getByRole('option', { name: 'Place 251' })).toBeInViewport({
+        ratio: 0.95,
+      });
+      await expect(listbox.getByRole('option', { name: 'Place 251' })).toHaveAttribute(
+        'data-focused',
+        'true',
+      );
+      await page.keyboard.press('End');
+      await expect(listbox.getByRole('option', { name: 'Place 300' })).toBeInViewport({
+        ratio: 0.95,
+      });
+      await page.keyboard.press('Escape');
+      await expect(listbox).toHaveCount(0);
+    }
+  });
+
   test('UIC-SELECT-FIELD-8.1 UIC-SELECT-FIELD-8.2 clears in one press and caps the values', async ({
     page,
     lab,

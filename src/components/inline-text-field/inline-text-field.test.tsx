@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { useEffect, useRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { Dialog } from '../dialog/dialog.js';
 import { InlineTextField, type InlineTextFieldProps } from './inline-text-field.js';
 
 /** A host that listens for keys and clipboard events natively, as a rich-text editor does. */
@@ -112,6 +113,22 @@ describe('InlineTextField', () => {
     expect(onCancel).toHaveBeenCalledOnce();
     await user.tab();
     expect(onCommit).not.toHaveBeenCalled();
+  });
+
+  it('UIC-INLINE-TEXT-FIELD-1.3 lets an Escape with nothing to cancel close the dialog around it', async () => {
+    const user = userEvent.setup();
+    const onOpenChange = vi.fn();
+    render(
+      <Dialog isOpen title="Photo" onOpenChange={onOpenChange}>
+        <InlineTextField value="A pear" aria-label="Caption" />
+      </Dialog>,
+    );
+    const input = screen.getByRole('textbox', { name: 'Caption' });
+    await user.type(input, ' plum{Escape}');
+    expect(input).toHaveValue('A pear');
+    expect(onOpenChange).not.toHaveBeenCalled();
+    await user.keyboard('{Escape}');
+    expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
   });
 
   it('UIC-INLINE-TEXT-FIELD-1.2 commits once on Enter when the host moves focus in onCommit', async () => {

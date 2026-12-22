@@ -10,6 +10,7 @@ import { CheckboxGroup as AriaCheckboxGroup, useNumberFormatter } from '../../pr
 import { isFilterableLength } from '../../utils/filterable-list.js';
 import { Button } from '../button/button.js';
 import { Checkbox } from '../checkbox/checkbox.js';
+import { useScopedReadOnly } from '../field/field.js';
 import { SearchField } from '../search-field/search-field.js';
 import { useHeadingLevel } from '../section-header/section-header.js';
 import { type FacetListOption, listFacetOptions } from './facet-options.js';
@@ -103,6 +104,27 @@ const FacetOption = memo(function FacetOption({
   );
 });
 
+interface FacetSearchProps {
+  label: string;
+  query: string;
+  onQueryChange: (query: string) => void;
+}
+
+/** The search within the values; it only narrows what shows, so a read-only list keeps it usable. */
+function FacetSearch({ label, query, onQueryChange }: FacetSearchProps) {
+  const strings = useText(commonStrings, contentStrings, queryStrings);
+  return (
+    <SearchField
+      size="sm"
+      label={strings.filterLabel(label)}
+      isReadOnly={false}
+      className={hooks.slotClass('search')}
+      value={query}
+      onChange={onQueryChange}
+    />
+  );
+}
+
 interface FoldButtonProps {
   /** How many options the press reveals, or 0 once all show and the press folds them. */
   nextCount: number;
@@ -159,6 +181,7 @@ export function FacetList({
   ...rest
 }: FacetListProps) {
   const strings = useText(commonStrings, contentStrings, queryStrings);
+  const isReadOnly = useScopedReadOnly(undefined);
   const labelId = useId();
   const optionsId = useId();
   const [value, setValue] = useControllableState(controlledValue, defaultValue, (next) =>
@@ -183,7 +206,11 @@ export function FacetList({
   return (
     <div
       ref={ref}
-      {...hooks.root({ className, props: rest, data: { expanded: pages > 0 } })}
+      {...hooks.root({
+        className,
+        props: rest,
+        data: { expanded: pages > 0, readonly: isReadOnly },
+      })}
       id={id}
       onFocus={frozen.onFocus}
       onBlur={frozen.onBlur}
@@ -191,20 +218,13 @@ export function FacetList({
       <div {...hooks.slot('label')} id={labelId} role="heading" aria-level={headingLevel}>
         {label}
       </div>
-      {isFilterable ? (
-        <SearchField
-          size="sm"
-          label={strings.filterLabel(label)}
-          className={hooks.slotClass('search')}
-          value={query}
-          onChange={setQuery}
-        />
-      ) : null}
+      {isFilterable ? <FacetSearch label={label} query={query} onQueryChange={setQuery} /> : null}
       <AriaCheckboxGroup
         {...hooks.slot('options')}
         id={optionsId}
         aria-labelledby={labelId}
         value={groupValue}
+        isReadOnly={isReadOnly}
         onChange={choose}
       >
         {shown.map((option) => (

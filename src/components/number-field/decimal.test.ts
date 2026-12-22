@@ -28,6 +28,14 @@ describe('exact decimals', () => {
     }
   });
 
+  it('UIC-NUMBER-FIELD-9.2 reads a long run of zeros in one pass', () => {
+    const text = `0.${'0'.repeat(20_000)}1`;
+    const start = performance.now();
+    expect(toCanonicalDecimal(`${text}000`)).toBe(text);
+    // Reading the run again from each of its zeros takes over a second.
+    expect(performance.now() - start).toBeLessThan(400);
+  });
+
   it('UIC-NUMBER-FIELD-10.1 adds and compares exactly', () => {
     expect(addDecimals('0.1', '0.2')).toBe('0.3');
     expect(addDecimals('9007199254740993', '1')).toBe('9007199254740994');

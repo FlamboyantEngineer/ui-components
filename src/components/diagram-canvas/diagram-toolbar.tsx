@@ -55,6 +55,7 @@ export function DiagramToolbar({
       <SegmentedChoice
         className={hooks.slotClass('view-switch')}
         aria-label={strings.diagramView}
+        isReadOnly={false}
         size="sm"
         sizing="content"
         options={[
