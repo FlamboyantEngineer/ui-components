@@ -57,12 +57,14 @@ test.describe('Dock Panel lab', () => {
       'rgba(0, 0, 0, 0)',
     );
     await expect(caret).toHaveCSS('rotate', 'none');
-    const modes = popover.getByRole('group', { name: 'Appearance mode' });
-    await modes.getByRole('button', { name: 'Dark appearance' }).click();
-    await expect(modes.getByRole('button', { name: 'Dark appearance' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
+    const modes = popover.getByRole('group', { name: 'Theme' });
+    const dark = modes.getByRole('menuitemradio', { name: 'Dark appearance' });
+    await dark.click();
+    await expect(dark).toHaveAttribute('aria-checked', 'true');
+    const label = await box(modes.locator('.ui-dock-panel-user-appearance__label'));
+    const cell = await box(dark);
+    expect(cell.x).toBeGreaterThan(label.x + label.width);
+    expect(cell).toMatchObject({ width: 28, height: 28 });
     await page.keyboard.press('Escape');
     await expect(popover).toHaveCount(0);
 
@@ -74,6 +76,29 @@ test.describe('Dock Panel lab', () => {
     await rail.getByRole('button', { name: 'Account menu for Maria Santos' }).click();
     await expect(rail.locator('.ui-dock-panel')).toHaveAttribute('data-expanded', 'true');
     await expect(page.getByRole('menu', { name: 'Account actions' })).toBeVisible();
+  });
+
+  test('UIC-DOCK-PANEL-1.8 reaches the appearance modes with the arrow keys', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('dock-panel');
+    await frame(page, 'user-menu').getByRole('button', { name: 'Maria Santos Engineer' }).focus();
+    await page.keyboard.press('Enter');
+    const menu = page.getByRole('menu', { name: 'Account actions' });
+    await expect(menu.getByRole('menuitem').first()).toBeFocused();
+    await menu.getByRole('menuitem', { name: 'File a Bug Report' }).focus();
+    await page.keyboard.press('ArrowDown');
+    await expect(menu.getByRole('menuitemradio', { name: 'Light appearance' })).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Space');
+    const dark = menu.getByRole('menuitemradio', { name: 'Dark appearance' });
+    await expect(dark).toBeFocused();
+    await expect(dark).toHaveAttribute('aria-checked', 'true');
+    await expect(page.locator('.ui-dock-panel-user-menu__popover')).not.toHaveAttribute(
+      'data-entering',
+    );
+    await lab.expectAccessible('.ui-dock-panel-user-menu__popover');
   });
 
   test('UIC-DOCK-PANEL-1.7 keeps the user menu inside a panel shorter than it, scrolling', async ({

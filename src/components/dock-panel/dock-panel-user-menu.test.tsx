@@ -1,11 +1,11 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Frame, panelRoot as root, stubFrames } from '../../../test/dock-panel-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { BellGlyph, FolderGlyph, SignOutGlyph } from '../../core/glyphs.js';
-import { MenuItem, MenuSection } from '../menu/menu.js';
+import { Menu, MenuItem, MenuSection } from '../menu/menu.js';
 import { DockPanelUserMenuContext } from './dock-panel-user-menu.js';
 import {
   type AppearanceMode,
@@ -24,8 +24,11 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-/** The person's menu: two sections, the second titled by the appearance row. */
-function PersonMenu(props: Partial<DockPanelUserMenuProps>) {
+/** The person's menu: two sections, with the appearance row between them. */
+function PersonMenu({
+  isLocked,
+  ...props
+}: Partial<DockPanelUserMenuProps> & { isLocked?: boolean }) {
   const [mode, setMode] = useState<AppearanceMode>('system');
   return (
     <DockPanelUserMenu name="Maria Santos" description="Engineer" avatarBadge="--" {...props}>
@@ -34,7 +37,8 @@ function PersonMenu(props: Partial<DockPanelUserMenuProps>) {
           Notifications
         </MenuItem>
       </MenuSection>
-      <MenuSection id="account" title={<DockPanelUserAppearance value={mode} onChange={setMode} />}>
+      <DockPanelUserAppearance value={mode} onChange={setMode} isDisabled={isLocked} />
+      <MenuSection id="account" aria-label="Account">
         <MenuItem id="sign-out" icon={SignOutGlyph}>
           Logout
         </MenuItem>
@@ -48,6 +52,7 @@ function Panel({
   ...menu
 }: Partial<DockPanelUserMenuProps> & {
   defaultExpanded?: boolean;
+  isLocked?: boolean;
 }) {
   return (
     <Frame>
@@ -67,6 +72,8 @@ function Panel({
 
 const identity = () =>
   screen.getByRole('button', { name: /^(Maria Santos Engineer|Account menu for Maria Santos)$/ });
+
+const mode = (name: string) => screen.getByRole('menuitemradio', { name });
 
 describe('DockPanelUserMenu', () => {
   it('UIC-DOCK-PANEL-1.7 draws the person at the foot of the expanded panel, after its body', () => {
@@ -114,11 +121,13 @@ describe('DockPanelUserMenu', () => {
 
   it('UIC-DOCK-PANEL-1.7 UIC-DOCK-PANEL-1.8 hand their root elements to a ref', () => {
     const menuRef = createRef<HTMLDivElement>();
-    const rowRef = createRef<HTMLSpanElement>();
+    const rowRef = createRef<HTMLElement>();
     render(
       <>
         <PersonMenu ref={menuRef} />
-        <DockPanelUserAppearance ref={rowRef} value="light" onChange={() => undefined} />
+        <Menu aria-label="Modes">
+          <DockPanelUserAppearance ref={rowRef} value="light" onChange={() => undefined} />
+        </Menu>
       </>,
     );
     expect(menuRef.current).toHaveClass('ui-dock-panel-user-menu');
@@ -148,26 +157,50 @@ describe('DockPanelUserMenu', () => {
     expect(screen.queryByRole('menu', { name: 'Yours' })).not.toBeInTheDocument();
   });
 
-  it('UIC-DOCK-PANEL-1.8 picks an appearance from the row of three mode buttons', async () => {
+  it('UIC-DOCK-PANEL-1.8 picks an appearance from a row of three menu items and stays open', async () => {
     render(<Panel />);
     const user = userEvent.setup();
     await user.click(identity());
-    const modes = screen.getByRole('group', { name: 'Appearance mode' });
-    expect(
-      within(modes)
-        .getAllByRole('button')
-        .map((button) => button.dataset.mode),
-    ).toEqual(['light', 'dark', 'system']);
-    const system = within(modes).getByRole('button', { name: 'System appearance' });
-    expect(system).toHaveAttribute('aria-pressed', 'true');
-    await user.click(within(modes).getByRole('button', { name: 'Dark appearance' }));
-    expect(within(modes).getByRole('button', { name: 'Dark appearance' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
+    const modes = screen.getByRole('group', { name: 'Theme' });
+    const items = within(modes).getAllByRole('menuitemradio');
+    expect(items.map((item) => item.dataset.mode)).toEqual(['light', 'dark', 'system']);
+    expect(within(modes).getByRole('menuitemradio', { checked: true })).toHaveAccessibleName(
+      'System appearance',
     );
+    const dark = within(modes).getByRole('menuitemradio', { name: 'Dark appearance' });
+    await user.click(dark);
+    expect(dark).toBeChecked();
     expect(screen.getByText('Theme')).toHaveClass('ui-dock-panel-user-appearance__label');
+    expect(await screen.findByText('Dark')).toHaveClass('ui-tooltip__content');
     expectHooksMatchSpec(document.body, 'DOCK-PANEL', {
-      slots: ['popover', 'menu', 'label', 'modes', 'mode'],
+      slots: ['popover', 'menu', 'label', 'mode'],
     });
+  });
+
+  it('UIC-DOCK-PANEL-1.8 reaches and chooses every mode with the arrow keys', async () => {
+    render(<Panel />);
+    const user = userEvent.setup();
+    act(() => identity().focus());
+    await user.keyboard('{Enter}');
+    await waitFor(() =>
+      expect(screen.getByRole('menuitem', { name: 'Notifications' })).toHaveFocus(),
+    );
+    await user.keyboard('{ArrowDown}');
+    expect(mode('Light appearance')).toHaveFocus();
+    await user.keyboard('{ArrowDown}{Enter}');
+    expect(mode('Dark appearance')).toHaveFocus();
+    expect(mode('Dark appearance')).toBeChecked();
+    await user.keyboard('{ArrowDown}{ArrowDown}');
+    expect(screen.getByRole('menuitem', { name: 'Logout' })).toHaveFocus();
+  });
+
+  it('UIC-DOCK-PANEL-1.8 refuses every mode while disabled', async () => {
+    render(<Panel isLocked />);
+    const user = userEvent.setup();
+    await user.click(identity());
+    const dark = screen.getByRole('menuitemradio', { name: 'Dark appearance' });
+    expect(dark).toHaveAttribute('aria-disabled', 'true');
+    await user.click(dark);
+    expect(dark).not.toBeChecked();
   });
 });
