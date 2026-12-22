@@ -1,7 +1,8 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { useState } from 'react';
+import { type ReactNode, Suspense, use, useState } from 'react';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { deferred } from '../../../test/deferred.js';
 import { IntersectionObserverStub } from '../../../test/observers.js';
 import { Button } from '../button/button.js';
 import { Drawer } from '../drawer/drawer.js';
@@ -17,6 +18,11 @@ function DeleteTrigger() {
       <Dialog title="Delete it?" primaryAction={{ label: 'Yes', onPress: (close) => close() }} />
     </DialogTrigger>
   );
+}
+
+/** Content that waits for data on its first render. */
+function Loaded({ data }: { data: Promise<string> }) {
+  return <p>{use(data)}</p>;
 }
 
 function Pair() {
@@ -108,5 +114,36 @@ describe('DialogHost entry claimed by one dialog', () => {
     );
     expect(controller.getSnapshot()).toHaveLength(1);
     expect(screen.getByRole('dialog', { name: 'Settings', hidden: true })).toBeInTheDocument();
+  });
+
+  it.each<[string, (form: ReactNode) => ReactNode]>([
+    [
+      'beside it',
+      (form) => (
+        <>
+          <Dialog title="Pick" />
+          {form}
+        </>
+      ),
+    ],
+    ['inside it', (form) => <Dialog title="Pick">{form}</Dialog>],
+  ])('UIC-DIALOG-25.4 opens the modal once content %s has its data', async (_place, draw) => {
+    const controller = createDialogController();
+    render(<DialogHost controller={controller} />);
+    const { promise, resolve } = deferred<string>();
+    await act(async () => {
+      controller.open({
+        render: () => <Suspense fallback={null}>{draw(<Loaded data={promise} />)}</Suspense>,
+      });
+    });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await act(async () => {
+      resolve('Three items');
+      await promise;
+    });
+    expect(await screen.findByText('Three items')).toBeInTheDocument();
+    expect(await screen.findByRole('dialog', { name: 'Pick' })).toBeInTheDocument();
+    act(() => controller.closeAll());
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 });

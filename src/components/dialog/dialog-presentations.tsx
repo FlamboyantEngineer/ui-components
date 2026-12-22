@@ -36,7 +36,10 @@ interface DialogOpenState {
   setPoint: (point: { x: number; y: number }) => void;
 }
 
-type DialogOpenOptions = OpenStateProps;
+interface DialogOpenOptions extends OpenStateProps {
+  /** Keeps the dialog closed whatever its state says. */
+  isHeld?: boolean | undefined;
+}
 
 interface DialogPresentationProps {
   state: DialogOpenState;
@@ -111,12 +114,13 @@ export function useDialogOpenState({
   isOpen,
   defaultOpen,
   onOpenChange,
+  isHeld = false,
 }: DialogOpenOptions): DialogOpenState {
   const trigger = useContext(OverlayTriggerStateContext);
   const [own, setOwn] = useControllableState(isOpen, defaultOpen ?? false, onOpenChange);
   const owner = isOpen === undefined && defaultOpen === undefined ? trigger : null;
   const latest = useLatest({ owner, onOpenChange, setOwn });
-  const shown = owner ? owner.isOpen : own;
+  const shown = !isHeld && (owner ? owner.isOpen : own);
   const hasOwner = owner !== null;
   // One object per open state, so the dialog subtree that reads it renders again only when it moves.
   return useMemo(

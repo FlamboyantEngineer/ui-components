@@ -21,7 +21,7 @@ import {
   type DialogRenderOptions,
 } from './dialog-controller.js';
 import {
-  type DialogHostEntryClaim,
+  createEntryClaim,
   DialogHostEntryContext,
   type DialogHostEntryState,
 } from './dialog-host-entry-state.js';
@@ -71,7 +71,7 @@ function RenderedEntry({
   handle: DialogHandle<unknown>;
 }) {
   useExitLimit(state.isOpen, state.onExitComplete);
-  const [claim] = useState<DialogHostEntryClaim>(() => ({ owner: null }));
+  const [claim] = useState(createEntryClaim);
   const entry = useMemo(() => ({ state, claim }), [state, claim]);
   return (
     <DialogHostEntryContext value={entry}>
