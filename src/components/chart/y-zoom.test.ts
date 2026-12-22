@@ -32,6 +32,12 @@ describe('zoomAxisDomain', () => {
     expect(Math.log10(high)).toBeCloseTo(3);
   });
 
+  it('UIC-CHART-15.7 zooms out of a view that a spike left narrower than the deepest zoom', () => {
+    const view = { domain: [0, 1], home: [0, 1e9], kind: 'linear', anchor: 0 } as const;
+    expect(zoomAxisDomain({ ...view, factor: 1.25 })).toEqual([0, 1.25]);
+    expect(zoomAxisDomain({ ...view, factor: 0.8 })).toEqual([0, 1]);
+  });
+
   it('UIC-CHART-15.7 stops zooming out at the home domain, sliding back inside it', () => {
     expect(
       zoomAxisDomain({ domain: [6, 8], home: [0, 10], kind: 'linear', factor: 1.25, anchor: 8 }),
