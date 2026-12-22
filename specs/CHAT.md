@@ -512,10 +512,10 @@ Verification: `src/components/chat/chat-status-line.test.tsx`, `e2e/chat-chat-ac
 
 ### UIC-CHAT-10.2 - Announcements
 
-`ChatStatusLine` shall announce its text in a visually hidden polite status when the line appears and whenever the text changes, at most once every two seconds: a text that arrives sooner waits for the rest of the interval, and only the latest waiting text is announced.
+`ChatStatusLine` shall announce its text in a visually hidden polite status when the line appears and whenever the text changes, at most once every two seconds: a text that arrives sooner waits for the rest of the interval, and only the latest waiting text is announced. The wait never outlasts that interval, also when the device's clock was set back meanwhile.
 
 Implementation: `src/components/chat/chat-status-line.tsx`, `src/components/chat/activity-announcer.tsx`
-Verification: `src/components/chat/chat-status-line.test.tsx`, `e2e/chat-chat-activity.spec.ts`
+Verification: `src/components/chat/chat-status-line.test.tsx`, `e2e/chat-chat-activity.spec.ts`, `src/components/chat/activity-announcer.test.tsx`
 
 ### UIC-CHAT-10.3 - Hooks and caller attributes
 

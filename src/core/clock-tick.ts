@@ -21,14 +21,20 @@ function schedule(next: number): void {
   timer = next === Infinity ? undefined : setTimeout(fire, Math.max(next - Date.now(), 0));
 }
 
+/** How much sooner than its deadline a timer may find itself before the device's clock was set back. */
+const clockTolerance = 1000;
+
 function fire(): void {
+  const now = Date.now();
+  // The timer waited as long as it was told, so an earlier clock was set back meanwhile: every
+  // deadline was read from the wrong one, and each owner reads the time again.
+  const isSetBack = now < timerAt - clockTolerance;
   timer = undefined;
   timerAt = Infinity;
-  const now = Date.now();
   let next = Infinity;
   const due: Subscription[] = [];
   for (const subscription of subscriptions.values()) {
-    if (subscription.at <= now) due.push(subscription);
+    if (isSetBack || subscription.at <= now) due.push(subscription);
     else next = Math.min(next, subscription.at);
   }
   for (const subscription of due) {

@@ -210,6 +210,21 @@ describe('RelativeTime', () => {
     expect(root(container)).toHaveTextContent('10 minutes ago');
   });
 
+  it('UIC-RELATIVE-TIME-2.2 corrects its words after the device clock is set back', async () => {
+    vi.useFakeTimers({ now: new Date('2026-03-10T12:00:05Z') });
+    const { container } = render(
+      <>
+        <RelativeTime value="2026-03-10T10:59:50Z" showTooltip={false} />
+        <RelativeTime value="2026-03-10T11:59:50Z" showTooltip={false} />
+      </>,
+    );
+    expect(root(container)).toHaveTextContent('1 hour ago');
+    await advance(2000);
+    vi.setSystemTime(new Date('2026-03-10T11:00:07Z'));
+    for (let second = 0; second < 90; second += 1) await advance(1000);
+    expect(root(container)).toHaveTextContent('1 minute ago');
+  });
+
   it('UIC-RELATIVE-TIME-2.2 wakes again once a frozen clock moves on', async () => {
     vi.useFakeTimers({ now: new Date('2026-10-31T11:00:00Z') });
     const value = '2026-10-31T12:01:00Z';
