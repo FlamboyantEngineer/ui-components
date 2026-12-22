@@ -39,6 +39,7 @@
   "chatStepsRunning": "作業中…",
   "chatStepsComplete": "{count, plural, =0 {{minutes, plural, =0 {{seconds, plural, =0 {少し作業しました} other {# 秒間作業しました}}} other {{seconds, plural, =0 {{minutes} 分間作業しました} other {{minutes} 分 # 秒間作業しました}}}}} other {{actions}}}",
   "chatStepsAction": "{kind, select, read {{count, plural, =1 {ファイルを読み取りました} other {ファイルを # 件読み取りました}}} edit {{count, plural, =1 {ファイルを編集しました} other {ファイルを # 件編集しました}}} command {{count, plural, =1 {コマンドを実行しました} other {コマンドを # 件実行しました}}} search {{count, plural, =1 {検索しました} other {# 回検索しました}}} fetch {{count, plural, =1 {ページを取得しました} other {ページを # 件取得しました}}} other {{count, plural, =1 {ツールを使用しました} other {ツールを # 回使用しました}}}}",
+  "chatStepsUndone": "未完了のステップ {count, number} 件",
   "chatPlan": "プラン",
   "chatPlanProgress": "{total} 件中 {done} 件完了",
   "chatPlanStepStatus": "{status, select, pending {保留中} inProgress {進行中} done {完了} failed {失敗} other {スキップ}}",

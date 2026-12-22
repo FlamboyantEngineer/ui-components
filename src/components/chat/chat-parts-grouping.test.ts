@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ChatPart, ChatReasoningPart, ChatToolCallPart } from './chat-part.js';
 import {
+  countUndone,
   groupChatParts,
   isAwaitingApproval,
   isStepActive,
@@ -88,6 +89,20 @@ describe('summarizeSteps', () => {
       { kind: 'other', count: 1 },
     ]);
     expect(summarizeSteps([reasoning('r1')])).toEqual([]);
+  });
+
+  it('UIC-CHAT-29.2 keeps the place of a kind whose calls did not succeed, and counts those apart', () => {
+    const steps = [
+      reasoning('r1'),
+      call('c1', { kind: 'edit', status: 'denied' }),
+      call('c2', { kind: 'read' }),
+      call('c3', { kind: 'read', status: 'failed' }),
+    ];
+    expect(summarizeSteps(steps)).toEqual([
+      { kind: 'edit', count: 0 },
+      { kind: 'read', count: 1 },
+    ]);
+    expect(countUndone(steps)).toBe(2);
   });
 });
 

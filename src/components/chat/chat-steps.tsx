@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
+import type { ChatActivityStrings } from '../../core/strings/chat-activity.js';
 import { chatActivityStrings } from '../../core/strings/index.js';
 import { useLocale } from '../../primitives/index.js';
 import { ActivityDisclosure, type ActivityExpansionProps } from './activity-disclosure.js';
@@ -27,6 +28,11 @@ export interface ChatStepsProps
   /** What the run did, by kind of tool call in order; sums it up once it ended. */
   actions?: readonly ChatStepsAction[] | undefined;
   /**
+   * How many tool calls did not succeed (failed, refused or cancelled); told after the `actions`
+   * once the run ended ("Edited a file, 1 step not done"). Defaults to `0`.
+   */
+  undoneCount?: number | undefined;
+  /**
    * What kind of tool call runs now, while the run goes on: its kind's animated glyph replaces the
    * spinner, as on the call itself (UIC-CHAT-39.10). Without it, the spinner.
    */
@@ -46,13 +52,24 @@ export interface ChatStepsProps
   children?: ReactNode;
 }
 
-/** How many tool calls of one kind a run made. */
+/** How many tool calls of one kind a run made; a kind with the count 0 is not told. */
 export interface ChatStepsAction {
   kind: ChatToolCallKind;
   count: number;
 }
 
 const hooks = createHooks('chat-steps', ['trigger', 'glyph', 'label', 'spinner', 'panel']);
+
+/** What the run did, a phrase for each kind of tool call, then how many calls did not succeed. */
+function describeRun(
+  { actions = [], undoneCount = 0 }: Pick<ChatStepsProps, 'actions' | 'undoneCount'>,
+  strings: ChatActivityStrings,
+): string[] {
+  const phrases = actions
+    .filter(({ count }) => count > 0)
+    .map(({ kind, count }) => strings.chatStepsAction(kind, count));
+  return undoneCount > 0 ? [...phrases, strings.chatStepsUndone(undoneCount)] : phrases;
+}
 
 /** The phrases with the first one capitalized in the provider's locale, since they start a sentence. */
 function capitalizeFirst(phrases: readonly string[], locale: string): string[] {
@@ -77,6 +94,7 @@ export function StepsDisclosure({
   title,
   durationMs,
   actions = [],
+  undoneCount,
   runningKind,
   animatesGlyph = true,
   completeLabel,
@@ -91,10 +109,7 @@ export function StepsDisclosure({
     ? title || strings.chatStepsRunning
     : completeLabel ||
       strings.chatStepsComplete(
-        capitalizeFirst(
-          actions.map(({ kind, count }) => strings.chatStepsAction(kind, count)),
-          locale,
-        ),
+        capitalizeFirst(describeRun({ actions, undoneCount }, strings), locale),
         toWholeSeconds(durationMs),
       );
   const leadKind = glyphKind ?? actions[0]?.kind;

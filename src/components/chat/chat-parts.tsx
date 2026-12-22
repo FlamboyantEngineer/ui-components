@@ -20,6 +20,7 @@ import {
   type ChatStepPart,
   type ChatStepsItem,
   type ChatToolGroup,
+  countUndone,
   describeToolGroup,
   findRunningKind,
   groupChatParts,
@@ -195,6 +196,7 @@ function StepsView({ item, isRunning, context }: StepsViewProps) {
       completeLabel={labels?.complete}
       glyphKind={labels && (labels.glyphKind ?? (otherKind ? undefined : onlyKind))}
       actions={summarizeSteps(item.steps)}
+      undoneCount={countUndone(item.steps)}
       runningKind={findRunningKind(item.steps)}
       animatesGlyph={context.animatedToolGlyphs}
       isExpanded={readOwn(expansion.expanded.groups, item.id) ?? (isCallingReader || undefined)}

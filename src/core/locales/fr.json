@@ -39,6 +39,7 @@
   "chatStepsRunning": "En cours…",
   "chatStepsComplete": "{count, plural, =0 {{minutes, plural, =0 {{seconds, plural, =0 {Travail d’un instant} other {Travail pendant # s}}} other {{seconds, plural, =0 {Travail pendant {minutes} min} other {Travail pendant {minutes} min # s}}}}} other {{actions}}}",
   "chatStepsAction": "{kind, select, read {{count, plural, one {a lu un fichier} other {a lu des fichiers}}} edit {{count, plural, one {a modifié un fichier} other {a modifié des fichiers}}} command {{count, plural, one {a exécuté une commande} other {a exécuté des commandes}}} search {{count, plural, one {a lancé une recherche} other {a lancé des recherches}}} fetch {{count, plural, one {a récupéré une page} other {a récupéré des pages}}} other {{count, plural, one {a utilisé un outil} other {a utilisé des outils}}}}",
+  "chatStepsUndone": "{count, plural, one {# étape non effectuée} other {# étapes non effectuées}}",
   "chatPlan": "Plan",
   "chatPlanProgress": "{done} sur {total} terminées",
   "chatPlanStepStatus": "{status, select, pending {En attente} inProgress {En cours} done {Terminée} failed {Échouée} other {Ignorée}}",

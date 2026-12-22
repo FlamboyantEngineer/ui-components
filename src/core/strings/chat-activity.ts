@@ -13,7 +13,7 @@ export interface ChatActivityStrings {
   chatStepsRunning: string;
   /**
    * Sums up a group of steps once its run ended, from the `chatStepsAction` phrase of each kind of
-   * tool call it made, in order (`Edited files and ran a command`); without any, by its whole seconds.
+   * tool call it made, in order, and `chatStepsUndone` (`Edited files, 1 step not done`); without any, by its whole seconds.
    */
   chatStepsComplete: (actions: readonly string[], seconds?: number) => string;
   /** One kind of tool call a group of steps made, by how many it made (`edited files`). */
@@ -21,6 +21,8 @@ export interface ChatActivityStrings {
     kind: 'read' | 'edit' | 'command' | 'search' | 'fetch' | 'other',
     count: number,
   ) => string;
+  /** How many tool calls of a group did not succeed, after its other phrases (`1 step not done`). */
+  chatStepsUndone: (count: number) => string;
   /** Names a plan without a title. */
   chatPlan: string;
   /** A plan's progress: how many of its steps are done. */
@@ -49,6 +51,7 @@ export const chatActivityStrings = defineStrings<ChatActivityStrings>(english, {
     actions: { items: actions, type: 'unit' },
   }),
   chatStepsAction: (kind, count) => ({ kind, count }),
+  chatStepsUndone: (count) => ({ count }),
   chatPlanProgress: (done, total) => ({ done, total }),
   chatPlanStepStatus: (status) => ({ status: toSelectKey(status) }),
   chatPlanChange: (label, status) => ({ label, status: toSelectKey(status) }),
