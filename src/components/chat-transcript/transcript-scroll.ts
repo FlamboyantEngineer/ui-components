@@ -5,7 +5,7 @@ import {
   resolveTopAlignment,
   type RevealAlignment,
 } from './transcript-geometry.js';
-import { glideToAnchor } from './transcript-glide.js';
+import { followAnchor, glideToAnchor } from './transcript-glide.js';
 import {
   initialPosition,
   type KeeperPosition,
@@ -182,7 +182,8 @@ function applyHold(
     trimSpacer(sources, viewport);
     if (!isGliding) viewport.scrollTop = viewport.scrollHeight;
   } else if (position.hold === 'anchor' && anchorTop !== null) {
-    if (!isGliding) viewport.scrollTop = anchorTop;
+    if (isGliding) followAnchor(position, viewport, anchorTop);
+    else viewport.scrollTop = anchorTop;
   } else {
     restoreSnapshot(sources, viewport, position.snapshot);
     trimSpacer(sources, viewport);

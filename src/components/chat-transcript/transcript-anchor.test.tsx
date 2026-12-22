@@ -324,4 +324,30 @@ describe('ChatTranscript sent message ids', () => {
     clock.finish();
     expect(viewport.scrollTop).toBe(40);
   });
+
+  it('UIC-CHAT-TRANSCRIPT-1.5 glides on from where it is when older messages load above', () => {
+    const ids = (from: number, to: number) =>
+      Array.from({ length: to - from }, (_, index) => `n${from + index}`);
+    const rowsOf = (all: readonly string[], sent?: string) => (
+      <ChatTranscript scrollMode="anchor">
+        {all.map((id) => (
+          <ChatMessage key={id} id={id} origin={id === sent ? 'sent' : 'received'}>
+            Message {id}
+          </ChatMessage>
+        ))}
+      </ChatTranscript>
+    );
+    const { rerender } = render(rowsOf(ids(10, 18)));
+    rerender(rowsOf(ids(10, 19), 'n18'));
+    clock.advance(160);
+    const offset = offsetInViewport(article('n18'));
+    expect(offset).toBeGreaterThan(0);
+    rerender(rowsOf(ids(0, 19), 'n18'));
+    expect(offsetInViewport(article('n18'))).toBe(offset);
+    clock.advance(16);
+    expect(offsetInViewport(article('n18'))).toBeLessThan(offset);
+    expect(offsetInViewport(article('n18'))).toBeGreaterThan(0);
+    clock.finish();
+    expect(offsetInViewport(article('n18'))).toBe(0);
+  });
 });

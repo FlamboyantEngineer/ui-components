@@ -40,6 +40,8 @@ export interface ScrollGlide {
   isRunning(): boolean;
   /** Stops the glide where it is. */
   cancel(): void;
+  /** Moves the glide's start along with content that moved by `delta` pixels under the view. */
+  shift(delta: number): void;
 }
 
 interface GlideSteps {
@@ -59,7 +61,7 @@ interface GlideSteps {
  */
 export function startGlide(viewport: HTMLElement, steps: GlideSteps): ScrollGlide {
   const view = viewport.ownerDocument.defaultView;
-  const from = viewport.scrollTop;
+  let from = viewport.scrollTop;
   const first = steps.target();
   let frame = 0;
   let running = true;
@@ -83,7 +85,7 @@ export function startGlide(viewport: HTMLElement, steps: GlideSteps): ScrollGlid
   ) {
     running = false;
     steps.done();
-    return { isRunning: () => false, cancel: stop };
+    return { isRunning: () => false, cancel: stop, shift() {} };
   }
   // A browser animates a wheel or a drag over several frames, and each write of the glide would
   // cut it short: the reader's own input stops the glide before it moves the view.
@@ -108,5 +110,11 @@ export function startGlide(viewport: HTMLElement, steps: GlideSteps): ScrollGlid
     frame = view.requestAnimationFrame(tick);
   };
   frame = view.requestAnimationFrame(tick);
-  return { isRunning: () => running, cancel: stop };
+  return {
+    isRunning: () => running,
+    cancel: stop,
+    shift(delta) {
+      from += delta;
+    },
+  };
 }

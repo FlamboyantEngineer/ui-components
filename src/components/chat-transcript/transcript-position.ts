@@ -38,6 +38,8 @@ export interface KeeperPosition {
   knownHeight: number;
   /** The glide towards the anchored message, while it runs. */
   glide: ScrollGlide | null;
+  /** Where the anchored message's top was when the glide last read it. */
+  glideTop: number | null;
 }
 
 export function initialPosition(): KeeperPosition {
@@ -49,6 +51,7 @@ export function initialPosition(): KeeperPosition {
     known: null,
     knownHeight: 0,
     glide: null,
+    glideTop: null,
   };
 }
 
