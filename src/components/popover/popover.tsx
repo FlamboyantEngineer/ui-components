@@ -32,6 +32,11 @@ import {
 import { stopConsumedEscape } from '../../utils/consumed-escape.js';
 import { FormBoundary } from '../../utils/form-boundary.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
+import {
+  closePreviewOnEscape,
+  NestedOverlaysContext,
+  useNestedOverlays,
+} from '../../utils/nested-overlays.js';
 import { POPOVER_ARROW_OFFSET, POPOVER_OFFSET } from '../../utils/overlay-defaults.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { useScrollGuardedState } from '../../utils/use-scroll-guarded-state.js';
@@ -271,6 +276,7 @@ export function Popover({
     matchTriggerWidth && (rest.isOpen ?? trigger?.isOpen) === true,
   );
   const [descriptionId, setDescriptionId] = useState<string>();
+  const nested = useNestedOverlays();
   const shouldCloseOnInteractOutside = useTriggerDismissal(
     rest.shouldCloseOnInteractOutside,
     rest.isNonModal === true,
@@ -292,34 +298,36 @@ export function Popover({
       arrowClassName={showArrow ? hooks.slotClass('arrow') : undefined}
     >
       <PopoverTriggerContext value={false}>
-        <Dialog
-          id={id}
-          aria-label={ariaLabel}
-          aria-labelledby={ariaLabelledby}
-          aria-describedby={ariaDescribedby ?? descriptionId}
-          className={hooks.slotClass('dialog')}
-          // React Aria's Dialog forwards no keyboard handlers, so the listener goes on its element: an
-          // Escape the content already handled stops there, before React Aria's popover closes.
-          render={(props) => (
-            <section
-              {...props}
-              onKeyDown={(event) => {
-                stopConsumedEscape(event);
-              }}
-            />
-          )}
-        >
-          <DefaultPopoverHeader title={title} showCloseButton={showCloseButton} onClose={close} />
-          {children === undefined || children === null ? null : (
-            <div {...hooks.slot('body')}>
-              <PopoverDescriptionContext value={setDescriptionId}>
-                <HeadingLevelContext value={dialogTitleLevel}>
-                  {typeof children === 'function' ? children({ close }) : children}
-                </HeadingLevelContext>
-              </PopoverDescriptionContext>
-            </div>
-          )}
-        </Dialog>
+        <NestedOverlaysContext value={nested}>
+          <Dialog
+            id={id}
+            aria-label={ariaLabel}
+            aria-labelledby={ariaLabelledby}
+            aria-describedby={ariaDescribedby ?? descriptionId}
+            className={hooks.slotClass('dialog')}
+            // React Aria's Dialog forwards no keyboard handlers, so the listener goes on its element: an
+            // Escape the content already handled stops there, before React Aria's popover closes.
+            render={(props) => (
+              <section
+                {...props}
+                onKeyDown={(event) => {
+                  if (!stopConsumedEscape(event)) closePreviewOnEscape(event, nested);
+                }}
+              />
+            )}
+          >
+            <DefaultPopoverHeader title={title} showCloseButton={showCloseButton} onClose={close} />
+            {children === undefined || children === null ? null : (
+              <div {...hooks.slot('body')}>
+                <PopoverDescriptionContext value={setDescriptionId}>
+                  <HeadingLevelContext value={dialogTitleLevel}>
+                    {typeof children === 'function' ? children({ close }) : children}
+                  </HeadingLevelContext>
+                </PopoverDescriptionContext>
+              </div>
+            )}
+          </Dialog>
+        </NestedOverlaysContext>
       </PopoverTriggerContext>
     </PopoverPanel>
   );

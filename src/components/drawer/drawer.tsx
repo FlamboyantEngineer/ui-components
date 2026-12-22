@@ -26,6 +26,12 @@ import { getDeepActiveElement } from '../../utils/focus-target.js';
 import { FormBoundary } from '../../utils/form-boundary.js';
 import { isHTMLElement } from '../../utils/is-element.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
+import {
+  closePreviewOnEscape,
+  type NestedOverlays,
+  NestedOverlaysContext,
+  useNestedOverlays,
+} from '../../utils/nested-overlays.js';
 import { type OverlayEdge, resolveOverlayEdge } from '../../utils/overlay-edge.js';
 import { getOwnerDocument } from '../../utils/owner-window.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
@@ -156,11 +162,13 @@ export function DrawerTrigger({ children, ...openState }: DrawerTriggerProps) {
 function DrawerOpening({
   overlayRef,
   sheet,
+  nested,
   refusesEscape,
   children,
 }: {
   overlayRef: RefObject<HTMLDivElement | null>;
   sheet: { isEntering: boolean; isExiting: boolean; state: { close: () => void } };
+  nested: NestedOverlays;
   refusesEscape: boolean;
   children: ReactNode;
 }) {
@@ -176,7 +184,9 @@ function DrawerOpening({
   );
   return (
     <DialogEnteringContext value={dialog?.isEntering ?? false}>
-      <AvailableLoadingBoundary>{children}</AvailableLoadingBoundary>
+      <NestedOverlaysContext value={nested}>
+        <AvailableLoadingBoundary>{children}</AvailableLoadingBoundary>
+      </NestedOverlaysContext>
     </DialogEnteringContext>
   );
 }
@@ -185,9 +195,9 @@ function DrawerOpening({
  * The dialog's key handler. React Aria's sheet offers no keyboard-only refusal, so a refused Escape
  * stops at the dialog, as does one the content already handled.
  */
-function createEscapeRefusal(isEscapeDismissDisabled: boolean) {
+function createEscapeRefusal(isEscapeDismissDisabled: boolean, nested: NestedOverlays) {
   return (event: KeyboardEvent<HTMLElement>) => {
-    if (stopConsumedEscape(event)) return;
+    if (stopConsumedEscape(event) || closePreviewOnEscape(event, nested)) return;
     if (event.key !== 'Escape' || !isEscapeDismissDisabled) return;
     event.stopPropagation();
     event.preventDefault();
@@ -224,7 +234,8 @@ function DrawerOverlay({
   const stackedLayer = useStackedLayer('drawer');
   const resolvedLayer = layer ?? stackedLayer;
   const zIndex = useLayerZIndex(resolvedLayer);
-  const onKeyDown = createEscapeRefusal(isEscapeDismissDisabled);
+  const nested = useNestedOverlays();
+  const onKeyDown = createEscapeRefusal(isEscapeDismissDisabled, nested);
   return (
     <SheetOverlay
       {...rest}
@@ -242,6 +253,7 @@ function DrawerOverlay({
         <DrawerOpening
           overlayRef={overlayRef}
           sheet={sheet}
+          nested={nested}
           refusesEscape={isEscapeDismissDisabled || isDismissDisabled}
         >
           <SheetBackdrop {...hooks.slot('backdrop', { side: physicalSide })} />
