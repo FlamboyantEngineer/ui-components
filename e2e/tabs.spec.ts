@@ -626,4 +626,35 @@ test.describe('Tabs lab', () => {
       expect(field.width).toBeGreaterThanOrEqual(box.width - 1.5);
     });
   }
+
+  test('UIC-TABS-2.4 centers the selected tab of a list that was hidden when it is shown', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('tabs');
+    const list = page.locator('.ui-tabs__list[data-overflowing]').first();
+    await expect(list).toBeVisible();
+    const handle = await list.elementHandle();
+    if (!handle) throw new Error('No overflowing list');
+    await handle.evaluate((element) => {
+      element.style.display = 'none';
+    });
+    await handle.evaluate((element) => {
+      element.querySelector<HTMLElement>('[role="tab"]:last-of-type')?.click();
+    });
+    await page.waitForTimeout(100);
+    await handle.evaluate((element) => {
+      element.style.display = '';
+    });
+    await expect
+      .poll(() =>
+        handle.evaluate((element) => {
+          const tab = element.querySelector('[role="tab"][aria-selected="true"]');
+          const box = tab?.getBoundingClientRect();
+          const view = element.getBoundingClientRect();
+          return box ? box.left >= view.left - 1 && box.right <= view.right + 1 : false;
+        }),
+      )
+      .toBe(true);
+  });
 });
