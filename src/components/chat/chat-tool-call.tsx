@@ -2,7 +2,7 @@
 
 import { type ReactNode, useRef, useState } from 'react';
 import type { GlyphComponent } from '../../core/glyphs.js';
-import type { BaseProps, RefProps } from '../../core/props.js';
+import type { BaseProps, CallbackResult, RefProps } from '../../core/props.js';
 import { Disclosure } from '../disclosure/disclosure.js';
 import { usePartStateKey } from './chat-part-state.js';
 import { formatToolName } from './format-tool-call.js';
@@ -65,12 +65,15 @@ export interface ChatToolCallProps
    * animated glyph in place of the spinner. Defaults to `true`.
    */
   animatesGlyph?: boolean | undefined;
-  /** Lets the call run once. Shows Approve while the approval is pending. */
-  onApprove?: (() => void) | undefined;
+  /**
+   * Lets the call run once. Shows Approve while the approval is pending. A promise from this or
+   * the other two callbacks holds the decision: the card takes no other until it settles.
+   */
+  onApprove?: (() => CallbackResult) | undefined;
   /** Refuses the call, with the reader's reason when they gave one. Shows Deny while pending. */
-  onDeny?: ((reason?: string) => void) | undefined;
+  onDeny?: ((reason?: string) => CallbackResult) | undefined;
   /** Lets the call run, and the tool run from then on without asking. Shows Always allow. */
-  onAlwaysAllow?: (() => void) | undefined;
+  onAlwaysAllow?: (() => CallbackResult) | undefined;
   /** Whether the body shows (controlled). */
   isExpanded?: boolean | undefined;
   /** Whether the body shows at first. Defaults to following the status: open while an approval waits. */
@@ -155,7 +158,8 @@ export function ChatToolCall({
     onExpandedChange,
   });
   const isPending = status === 'approval-requested' && approval?.decision === undefined;
-  const approvalState = useToolCallApproval({ callId: stateKey, isPending, onApprove, onDeny });
+  const decisions = { onApprove, onDeny, onAlwaysAllow };
+  const approvalState = useToolCallApproval({ callId: stateKey, isPending, ...decisions });
   const data = { variant, status, kind, autoApproved: approval?.isAutoApproved };
   return (
     <div
@@ -189,9 +193,7 @@ export function ChatToolCall({
           approval={approval}
           isPending={isPending}
           state={approvalState}
-          onApprove={onApprove}
-          onDeny={onDeny}
-          onAlwaysAllow={onAlwaysAllow}
+          {...decisions}
           getFallbackFocus={() => triggerRef.current}
         />
       ) : null}
