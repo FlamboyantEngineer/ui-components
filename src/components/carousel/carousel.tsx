@@ -10,6 +10,7 @@ import { presentationStrings } from '../../core/strings/index.js';
 import { useLocale } from '../../primitives/index.js';
 import { clamp } from '../../utils/clamp.js';
 import { isEditableTarget } from '../../utils/is-editable-target.js';
+import { nodeOf } from '../../utils/is-element.js';
 import { carouselHooks as hooks } from './carousel-hooks.js';
 import {
   type CarouselPaging,
@@ -63,10 +64,12 @@ export interface CarouselProps extends BaseProps, AriaLabellingProps, RefProps<H
 const defaultInterval = 5000;
 
 /**
- * Keys that move between slides, unless pressed with a modifier, inside a control that uses them, or
- * already handled by a widget inside a slide.
+ * Keys that move between slides, unless pressed with a modifier, inside a control that uses them,
+ * already handled by a widget inside a slide, or in an overlay a slide opened, whose keys React
+ * bubbles here from outside the carousel.
  */
 function resolveSlideKey(event: KeyboardEvent, direction: 'ltr' | 'rtl'): -1 | 1 | 0 {
+  if (!event.currentTarget.contains(nodeOf(event.target))) return 0;
   if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return 0;
   if (isEditableTarget(event.target, '[role="slider"]')) return 0;
   const forward = direction === 'rtl' ? 'ArrowLeft' : 'ArrowRight';

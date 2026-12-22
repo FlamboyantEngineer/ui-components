@@ -13,9 +13,9 @@ Verification: `src/components/settings-dialog/settings-view.test.tsx`, `e2e/sett
 
 ### UIC-SETTINGS-DIALOG-1.2 - Current section
 
-The section whose page shows is `currentKey` (controlled) or `defaultCurrentKey` (uncontrolled), reported through `onCurrentKeyChange`; without either the first section with a page is current. A section has a page when it has `settings` or `renderPage`. Activating a tree row makes its section current; a section without a page stands for its first descendant with a page, which becomes current instead. The current row carries the tree's current mark (`aria-current`), and every branch above it is expanded. Branches start expanded and the reader may collapse them.
+The section whose page shows is `currentKey` (controlled) or `defaultCurrentKey` (uncontrolled), reported through `onCurrentKeyChange`; without either the first section with a page is current. A section has a page when it has `settings` or `renderPage`. Activating a tree row makes its section current; a section without a page stands for its first descendant with a page, which becomes current instead. The current row carries the tree's current mark (`aria-current`), and every branch above it is expanded, also when the host selects it. Branches start expanded, those of sections that load later too, and the reader may collapse them. Each page is its own: opening another section, or starting or ending a search, shows it from its top, and page components that two sections share keep nothing of the page before.
 
-Implementation: `src/components/settings-dialog/settings-view.tsx`, `src/components/settings-dialog/settings-tree.ts`
+Implementation: `src/components/settings-dialog/settings-view.tsx`, `src/components/settings-dialog/settings-tree.ts`, `src/components/settings-dialog/use-settings-branches.ts`
 Verification: `src/components/settings-dialog/settings-view.test.tsx`, `e2e/settings-dialog.spec.ts`
 
 ### UIC-SETTINGS-DIALOG-1.3 - Default page
@@ -52,7 +52,7 @@ Verification: `src/components/settings-dialog/settings-view.test.tsx`, `e2e/sett
 
 ### UIC-SETTINGS-DIALOG-3.1 - Values
 
-The view shall pass `values` to every `render` and `renderPage` callback, with `setValue(key, value)`, which calls `onValuesChange` with a copy of the values holding the new value for that key and the key itself. A `render` callback also receives the setting and an `id` that the setting's row label points to (`<label for>`), for a control that takes an id; a control that does not names itself.
+The view shall pass `values` to every `render` and `renderPage` callback, with `setValue(key, value)`, which calls `onValuesChange` with a copy of the values holding the new value for that key and the key itself. A write builds on the newest values: a control that writes several keys in one event keeps them all, and one that writes long after it was drawn (after an upload or a check) keeps what changed in the meantime. A write the host refuses is not part of the next one. A `render` callback also receives the setting and an `id` that the setting's row label points to (`<label for>`), for a control that takes an id; a control that does not names itself.
 
 Implementation: `src/components/settings-dialog/settings-view.tsx`, `src/components/settings-dialog/settings-page.tsx`
 Verification: `src/components/settings-dialog/settings-page.test.tsx`
@@ -68,7 +68,7 @@ Verification: `src/components/settings-dialog/settings-dialog.test.tsx`, `e2e/se
 
 ### UIC-SETTINGS-DIALOG-4.2 - Save mode
 
-With `applyMode="save"` the dialog shall keep a draft of the values, starting from `values` each time it opens: controls read and write the draft, and `onValuesChange` is not called. The footer holds Cancel and Save (the provider's `save` string); Save is enabled while the draft differs from `values` and calls `onSave` with the draft, then closes; a returned promise keeps Save pending and a rejection keeps the dialog open with its error. The root publishes `data-dirty` while the draft differs. The dialog has no close button in this mode. Cancel (the provider's `cancel` string) and Escape close a clean dialog at once; with a dirty draft they ask first, in an alert dialog (the provider's `unsavedChanges` title and `discardBeforeLeaving` question) whose Discard closes the dialog and drops the draft and whose Stay returns to it, and an outside press does nothing.
+With `applyMode="save"` the dialog shall keep a draft of the values, starting from `values` each time it opens, however it closed before (a host that sets `isOpen` to `false` drops the draft and its question too): controls read and write the draft, and `onValuesChange` is not called. The footer holds Cancel and Save (the provider's `save` string); Save is enabled while the draft differs from `values` and calls `onSave` with the draft, then closes; a returned promise keeps Save pending and a rejection keeps the dialog open with its error. The controls stay live while Save is pending: when the draft changed since it was sent, the dialog stays open with the new changes unsaved, and a save that settles after its opening was discarded leaves a later opening alone. The root publishes `data-dirty` while the draft differs. The dialog has no close button in this mode. Cancel (the provider's `cancel` string) and Escape close a clean dialog at once; with a dirty draft they ask first, in an alert dialog (the provider's `unsavedChanges` title and `discardBeforeLeaving` question) whose Discard closes the dialog and drops the draft and whose Stay returns to it, and an outside press does nothing.
 
 Implementation: `src/components/settings-dialog/settings-dialog.tsx`, `src/components/settings-dialog/use-settings-draft.ts`
 Verification: `src/components/settings-dialog/settings-dialog.test.tsx`, `e2e/settings-dialog.spec.ts`
@@ -77,7 +77,7 @@ Verification: `src/components/settings-dialog/settings-dialog.test.tsx`, `e2e/se
 
 ### UIC-SETTINGS-DIALOG-5.1 - Narrow views
 
-The view shall publish which part a narrow view shows as `data-pane`: `nav` until the reader activates a tree row, then `page`; a Back button (`ui-settings-view__back`, the provider's `back` string, the `chevron-left` glyph) in the page header returns to `nav` and focuses the current tree row. While the query is not blank the pane is `page`. The reference stylesheet makes the view a size container: from 560 pixels it shows the search box and tree in a column beside the page and hides the Back button; below it, it shows the search box above the part `data-pane` names.
+The view shall publish which part a narrow view shows as `data-pane`: `nav` until the reader activates a tree row, then `page`; a Back button (`ui-settings-view__back`, the provider's `back` string, the `chevron-left` glyph) in the page header returns to `nav` and focuses the current tree row. When activating a row hides the tree, focus moves from the row to the page's heading; a tree that stays beside the page keeps it. While the query is not blank the pane is `page`. The reference stylesheet makes the view a size container: from 560 pixels it shows the search box and tree in a column beside the page and hides the Back button; below it, it shows the search box above the part `data-pane` names.
 
 Implementation: `src/components/settings-dialog/settings-view.tsx`, `labs/reference/settings-dialog.css`
 Verification: `src/components/settings-dialog/settings-view.test.tsx`, `e2e/settings-dialog.spec.ts`

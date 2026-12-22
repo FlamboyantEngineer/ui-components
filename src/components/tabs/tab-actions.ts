@@ -68,6 +68,8 @@ export interface TabsShared {
   successorKey: RefObject<Key | null>;
   /** The tab the list is selecting in place of a selected key it never held, while it does. */
   fallbackKey: RefObject<Key | null>;
+  /** The tab whose panel focus went into last, also when it left with what held it. */
+  focusedPanelKey: RefObject<Key | null>;
   /** Whether the host holds the selection (`selectedKey`). */
   isControlled: boolean;
 }
@@ -113,6 +115,7 @@ export const TabsSharedContext = createContext<TabsShared>({
   stateRef: { current: null },
   successorKey: { current: null },
   fallbackKey: { current: null },
+  focusedPanelKey: { current: null },
   isControlled: false,
 });
 
@@ -182,6 +185,7 @@ export function useTabsShared({
   const stateRef = useRef<TabListModel | null>(null);
   const successorKey = useRef<Key | null>(null);
   const fallbackKey = useRef<Key | null>(null);
+  const focusedPanelKey = useRef<Key | null>(null);
   const disabled = useMemo(() => new Set(disabledKeys ?? []), [disabledKeys]);
   return useMemo<TabsShared>(
     () => ({
@@ -197,6 +201,7 @@ export function useTabsShared({
       stateRef,
       successorKey,
       fallbackKey,
+      focusedPanelKey,
       isControlled,
     }),
     [

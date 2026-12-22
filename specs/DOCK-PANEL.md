@@ -59,10 +59,10 @@ Verification: `src/components/dock-panel/dock-panel-user-menu.test.tsx`, `e2e/do
 
 ### UIC-DOCK-PANEL-1.8 - Appearance row
 
-`DockPanelUserAppearance`, used as a `MenuSection` title in a user menu, shall render a `ui-dock-panel-user-appearance` element holding its `label` (`__label`, the provider's `appearance` text by default), then a group (`__modes`, `role="group"` named by the provider's `appearanceModes` text) of three small icon buttons (`__mode`, publishing `data-mode`): `light` with the `theme-light` glyph, `dark` with `theme-dark` and `system` with `theme-system`, each named by the provider's `appearanceMode` text and showing `appearanceModeName` in its tooltip. The button of `value` is pressed (`aria-pressed`); a press reports its mode through `onChange`, and `isDisabled` refuses every mode. In the reference sheet the row puts the label and the group at its two ends, and the group is a bordered row of 24 pixel buttons, the pressed one ringed.
+`DockPanelUserAppearance`, a child of a user menu beside its `MenuSection`s, shall render a [menu section](MENU.md) (`ui-dock-panel-user-appearance`) headed by its `label` (`__label`, the provider's `appearance` text by default), which names the group; with an empty label the provider's `appearanceModes` text does. It holds three `menuitemradio` items (`__mode`, publishing `data-mode`): `light` with the `theme-light` glyph, `dark` with `theme-dark` and `system` with `theme-system`, each named by the provider's `appearanceMode` text and showing `appearanceModeName` in a hint while it is hovered or has keyboard focus. The arrow keys, Home, End and type-to-select reach the modes as they reach the menu's other items. The item of `value` is checked; choosing another, by pointer, Enter or Space, reports its mode through `onChange` and leaves the menu open, and `isDisabled` refuses every mode. The menu's `onAction` receives `appearance-` and the mode, as for any item. In the reference sheet the row puts the label at one end and the modes at the other, as joined 28 pixel cells in one border, the checked one ringed.
 
 Implementation: `src/components/dock-panel/dock-panel-user-appearance.tsx`, `labs/reference/dock-panel.css`
-Verification: `src/components/dock-panel/dock-panel-user-menu.test.tsx`
+Verification: `src/components/dock-panel/dock-panel-user-menu.test.tsx`, `e2e/dock-panel.spec.ts`
 
 ## UIC-DOCK-PANEL-2 - Panes
 
@@ -206,14 +206,13 @@ Verification: `src/components/dock-panel/dock-panel.test.tsx`, `e2e/dock-panel.s
 | `ui-dock-panel-user-menu__caret`       | slot      |                           | The caret (also `ui-icon`).                                                      |
 | `ui-dock-panel-user-menu__popover`     | slot      |                           | The menu's popover (also `ui-menu-popover`).                                     |
 | `ui-dock-panel-user-menu__menu`        | slot      |                           | The menu (also `ui-menu`).                                                       |
-| `ui-dock-panel-user-appearance`        | root      |                           | The appearance row.                                                              |
+| `ui-dock-panel-user-appearance`        | root      |                           | The appearance row (also `ui-menu-section`).                                     |
 | `ui-dock-panel-user-appearance__label` | slot      |                           | The row's label.                                                                 |
-| `ui-dock-panel-user-appearance__modes` | slot      |                           | The group of mode buttons.                                                       |
-| `ui-dock-panel-user-appearance__mode`  | slot      |                           | A mode button (also `ui-button`).                                                |
+| `ui-dock-panel-user-appearance__mode`  | slot      |                           | A mode's item (also `ui-menu-item`).                                             |
 | `--ui-trigger-width`                   | property  |                           | On the user menu's popover, the width of its anchor, in pixels.                  |
 | `data-compact`                         | state     | `true`                    | On the user slot and menu, they draw in the collapsed rail.                      |
 | `data-open`                            | state     | `true`                    | On the user menu and its caret, the menu is open.                                |
-| `data-mode`                            | attribute | `light`, `dark`, `system` | On an appearance button, its mode.                                               |
+| `data-mode`                            | attribute | `light`, `dark`, `system` | On an appearance item, its mode.                                                 |
 | `data-position`                        | attribute | `start`, `end`, `bottom`  | The frame edge the panel sits against.                                           |
 | `data-orientation`                     | attribute | `horizontal`, `vertical`  | The direction of the header, a strip, a launcher toolbar or a fade.              |
 | `data-edge`                            | attribute | `start`, `end`            | The strip edge a fade covers.                                                    |

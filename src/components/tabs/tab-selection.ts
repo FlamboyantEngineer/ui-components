@@ -105,6 +105,13 @@ function focusEmptyList(list: HTMLElement) {
   list.focus({ preventScroll: true });
 }
 
+/** Focuses the selected tab, else what stands in for a list without one. */
+function focusSelectedTab(list: HTMLElement, state: TabListModel) {
+  const target = state.selectedKey === null ? null : findTabElement(list, state.selectedKey);
+  if (!target || target.getAttribute('aria-disabled') === 'true') focusEmptyList(list);
+  else target.focus({ preventScroll: true });
+}
+
 /**
  * When a menu closes its own tab, the menu's focus scope cannot return to the trigger. Let
  * collection changes and successor selection commit first, then recover only lost focus.
@@ -126,9 +133,7 @@ function useTabMenuFocus(listRef: RefObject<HTMLElement | null>) {
         const state = stateRef.current;
         if (!list || !state || key === null || !isFocusLost(list) || controller.isOpen()) return;
         if (state.collection.getItem(key)) return;
-        const target = state.selectedKey === null ? null : findTabElement(list, state.selectedKey);
-        if (!target || target.getAttribute('aria-disabled') === 'true') focusEmptyList(list);
-        else target.focus({ preventScroll: true });
+        focusSelectedTab(list, state);
       });
     });
     return () => {
@@ -166,6 +171,28 @@ export function useLastTabFocus(state: TabListModel, listRef: RefObject<HTMLElem
     if (!lostLastTab || !wasFocused || !list || !isFocusLost(list)) return;
     focusEmptyList(list);
   });
+}
+
+/**
+ * Hands the focus a panel takes with it, as its closed tab leaves, to the tab selected in its place,
+ * else to the emptied list, once the selection has settled. React reports no blur for an element it
+ * removes, so the panel still counts as focused then; focus that sits anywhere else stays there.
+ */
+export function useClosedPanelFocus(state: TabListModel, listRef: RefObject<HTMLElement | null>) {
+  const { focusedPanelKey: panelKey, stateRef } = useContext(TabsSharedContext);
+  const { collection } = state;
+  useLayoutEffect(() => {
+    const key = panelKey.current;
+    const list = listRef.current;
+    if (key === null || !list || collection.getItem(key) || !isFocusLost(list)) return undefined;
+    const view = getOwnerWindow(list);
+    const frame = view.requestAnimationFrame(() => {
+      panelKey.current = null;
+      const current = stateRef.current;
+      if (current && isFocusLost(list)) focusSelectedTab(list, current);
+    });
+    return () => view.cancelAnimationFrame(frame);
+  }, [collection, listRef, panelKey, stateRef]);
 }
 
 /** The fields of the list state its tabs draw from. */

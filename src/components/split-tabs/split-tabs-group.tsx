@@ -95,7 +95,13 @@ export function SplitTabsGroupView({ group, index, shared }: SplitTabsGroupViewP
             ))}
           </TabsList>
         )}
-        <div ref={bodyRef} {...dropProps} {...hooks.slot('body')}>
+        {/* An emptied view has no tab to hold focus, so its body takes it. */}
+        <div
+          ref={bodyRef}
+          {...dropProps}
+          {...hooks.slot('body')}
+          tabIndex={selectedKey === undefined ? -1 : undefined}
+        >
           {selectedKey === undefined ? (
             <div {...hooks.slot('empty')}>{shared.emptyState}</div>
           ) : (

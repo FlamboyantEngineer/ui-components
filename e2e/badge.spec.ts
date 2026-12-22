@@ -257,3 +257,23 @@ test('UIC-BADGE-1.11 wraps a long label onto more lines in narrow room', async (
   expect(box?.height ?? 0).toBeGreaterThan(wide?.height ?? 0);
   expect(await label.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
 });
+
+test('UIC-BADGE-1.10 lets go of the first screen that showed a badge', async ({
+  page,
+  lab,
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium', 'Only the Chrome DevTools protocol collects garbage.');
+  await lab.open('badge');
+  const demo = page.locator('[data-lab-demo="closed-screen"]');
+  const screen = await demo
+    .locator('[data-lab-screen]')
+    .evaluateHandle((element) => new WeakRef(element));
+  await demo.getByRole('button', { name: 'Close screen' }).click();
+  await expect(demo.getByRole('button', { name: 'Open screen' })).toBeVisible();
+  const cdp = await page.context().newCDPSession(page);
+  await expect(async () => {
+    await cdp.send('HeapProfiler.collectGarbage');
+    expect(await screen.evaluate((held) => held.deref() === undefined)).toBe(true);
+  }).toPass({ timeout: 10_000 });
+});

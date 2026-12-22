@@ -171,11 +171,29 @@ function fillCollapsed(
   return next;
 }
 
+/** A pane's size when none is given: an equal share of the percent panes, a pixel pane's smallest size. */
+function initialSize(panes: readonly SplitPaneSize[], index: number): number {
+  const pane = panes[index];
+  if (pane?.unit === 'pixel') return pane.minSize ?? 0;
+  return 100 / Math.max(1, panes.filter(({ unit }) => unit !== 'pixel').length);
+}
+
+/** The size given for pane `index`, else 0; one that is not a finite number reads as its initial size. */
+function readSize(
+  panes: readonly SplitPaneSize[],
+  sizes: readonly number[],
+  index: number,
+): number {
+  const size = sizes[index] ?? 0;
+  return Number.isFinite(size) ? size : initialSize(panes, index);
+}
+
 /**
  * Sizes fitted to the panes: each open pane within its bounds, a collapsed one at its collapsed
  * size, and the flexible pane taking what the other percent panes leave of 100. When that breaks
  * the flexible pane's bounds, the nearest percent panes before it give or take the difference, and
- * its smallest size wins over theirs.
+ * its smallest size wins over theirs. A size that is not a finite number, which no drag could repair,
+ * reads as the pane's initial size.
  */
 export function normalizeSplitSizes(
   panes: readonly SplitPaneSize[],
@@ -183,7 +201,7 @@ export function normalizeSplitSizes(
 ): number[] {
   const bounds = panes.map(resolvePaneBounds);
   const flexible = resolveFlexiblePane(panes);
-  const next = bounds.map((pane, index) => snapPaneSize(pane, sizes[index] ?? 0));
+  const next = bounds.map((pane, index) => snapPaneSize(pane, readSize(panes, sizes, index)));
   const own = bounds[flexible];
   if (!own || own.pixel) return next;
   const givers = bounds
@@ -226,12 +244,7 @@ export function resolveInitialSplitSizes(
   panes: readonly SplitPaneSize[],
   defaultSizes?: readonly number[] | null,
 ): number[] {
-  const shares = panes.filter((pane) => pane.unit !== 'pixel').length;
-  const sizes = panes.map(
-    (pane, index) =>
-      defaultSizes?.[index] ??
-      (pane.unit === 'pixel' ? (pane.minSize ?? 0) : 100 / Math.max(1, shares)),
-  );
+  const sizes = panes.map((_, index) => defaultSizes?.[index] ?? initialSize(panes, index));
   return normalizeSplitSizes(panes, sizes);
 }
 

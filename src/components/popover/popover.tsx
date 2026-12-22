@@ -38,6 +38,7 @@ import {
   useNestedOverlays,
 } from '../../utils/nested-overlays.js';
 import { POPOVER_ARROW_OFFSET, POPOVER_OFFSET } from '../../utils/overlay-defaults.js';
+import { usePageHolder } from '../../utils/page-holder.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { useScrollGuardedState } from '../../utils/use-scroll-guarded-state.js';
 import { Button } from '../button/button.js';
@@ -212,6 +213,8 @@ export function PopoverPanel({
   const [panel, setPanel] = useState<HTMLElement | null>(null);
   const panelRefs = useMergedRefs(setPanel, ref);
   const gutter = usePopoverGutter(panel);
+  const inherited = useSlottedContext(PopoverContext);
+  usePageHolder(panel, !isHint && !(rest.isNonModal ?? inherited?.isNonModal ?? false));
   const guarded = usePanelState({
     isOpen,
     onOpenChange,

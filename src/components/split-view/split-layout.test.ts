@@ -173,3 +173,11 @@ it('UIC-SPLIT-VIEW-2.6 skips closed rails in both directions without changing th
   expect(expandSplitPane(panes, [0, 4, 96], { index: 0, size: 30 })).toEqual([30, 4, 66]);
   expect(expandSplitPane(panes, [96, 4, 0], { index: 2, size: 30 })).toEqual([66, 4, 30]);
 });
+
+it('UIC-SPLIT-VIEW-2.2 UIC-COMPOSITION-7.1 reads a size that is not finite as the starting size', () => {
+  expect(normalizeSplitSizes([{}, {}], [Number.NaN, 50])).toEqual([50, 50]);
+  expect(normalizeSplitSizes([{}, {}], [30, Number.NaN])).toEqual([30, 70]);
+  expect(normalizeSplitSizes([{}, {}], [Number.POSITIVE_INFINITY, 0])).toEqual([50, 50]);
+  const pixel: SplitPaneSize[] = [{ unit: 'pixel', minSize: 120 }, {}];
+  expect(normalizeSplitSizes(pixel, [Number.NaN, 100])).toEqual([120, 100]);
+});
