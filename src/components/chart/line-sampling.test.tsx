@@ -96,4 +96,29 @@ describe('LineChart downsample', () => {
     expect(drawn.length).toBeLessThan(2999);
     expect(screen.getByRole('img', { name: 'Dense, 700: 999' })).toBeInTheDocument();
   });
+
+  it('UIC-CHART-6.6 keeps focus and the tooltip on a value while samples arrive', async () => {
+    const user = userEvent.setup();
+    const wave = (count: number): LineChartSeries[] => [
+      {
+        id: 'wave',
+        label: 'Wave',
+        points: Array.from({ length: count }, (_, x) => ({ x, y: Math.sin(x * 1.7) * 100 })),
+      },
+    ];
+    const { rerender } = render(<LineChart aria-label="Live" series={wave(3000)} />);
+    const start = screen.getAllByRole('img');
+    start[Math.floor(start.length / 2)]?.focus();
+    // Some of these lengths leave the focused value out of its column's extremes.
+    for (let count = 3001; count < 3120; count += 17) {
+      const name = document.activeElement?.getAttribute('aria-label');
+      rerender(<LineChart aria-label="Live" series={wave(count)} />);
+      expect(document.activeElement).toHaveAttribute('aria-label', name);
+      expect(screen.getByRole('tooltip')).toBeVisible();
+    }
+    const before = Number(document.activeElement?.getAttribute('cx'));
+    await user.keyboard('{ArrowRight}');
+    expect(Number(document.activeElement?.getAttribute('cx'))).toBeGreaterThanOrEqual(before);
+    expect(document.activeElement).toHaveAttribute('role', 'img');
+  });
 });

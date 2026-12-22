@@ -17,10 +17,17 @@ import {
   hasLegendByDefault,
   useHiddenKeys,
 } from './chart-legend.js';
-import { ChartMarks, type ChartMarkShape, ChartPlot, useChartPoints } from './chart-points.js';
+import {
+  ChartMarks,
+  type ChartMarkShape,
+  ChartPlot,
+  useHeldChartPoints,
+  useHeldKeys,
+} from './chart-points.js';
 import { type ChartReference, ChartReferences, type PlacedReference } from './chart-references.js';
 import { readLineValues, splitLineChartOptions, useLineChartModel } from './line-chart-model.js';
 import type { LineChartPoint, LineGeometry } from './line-geometry.js';
+import { pinLinePoints } from './line-pins.js';
 import type { LineChartX } from './line-x-axis.js';
 
 /** One drawn series' line, area and points. */
@@ -163,7 +170,13 @@ function useLineShapes(
  */
 const LinePlot = memo(function LinePlot(props: LinePlotProps) {
   const { geometry, width, height, series, variant, writeValue, references } = props;
-  const { plot, lines, xAxis, yTicks } = geometry;
+  const { plot, xAxis, yTicks } = geometry;
+  const held = useHeldKeys();
+  const { focusKey, activeKey } = held;
+  const lines = useMemo(
+    () => pinLinePoints(geometry.lines, [focusKey, activeKey]),
+    [geometry.lines, focusKey, activeKey],
+  );
   const all = useMemo(() => lines.flatMap((line) => line.points), [lines]);
   const front = lines.find((line) => series[line.series]?.id === props.front);
   // The highlighted series paints last, over the others.
@@ -171,7 +184,7 @@ const LinePlot = memo(function LinePlot(props: LinePlotProps) {
     () => (front ? [...lines.filter((line) => line !== front), front] : lines),
     [lines, front],
   );
-  const points = useChartPoints(all);
+  const points = useHeldChartPoints(all, held);
   const active = all.find((point) => point.key === points.activeKey);
   const shapes = useLineShapes(paint, { lines, series, xAxis, writeValue });
   return (

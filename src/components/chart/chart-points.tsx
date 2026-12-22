@@ -138,6 +138,32 @@ function useMarkElements() {
  * `points` array while the values are unchanged: it is indexed once per array.
  */
 export function useChartPoints(points: readonly ChartPoint[], isVertical = false): ChartPoints {
+  return useHeldChartPoints(points, useHeldKeys(), isVertical);
+}
+
+/** The keys of the values a reader stands on, and their setters. */
+interface HeldKeys {
+  /** The value focused last. */
+  focusKey: string | null;
+  setFocusKey: (key: string) => void;
+  /** The value whose tooltip was opened last, until it closed. */
+  activeKey: string | null;
+  setActiveKey: (key: string | null) => void;
+}
+
+/** Holds a plot's focused and active values apart from its points, for a plot that keeps them drawn. */
+export function useHeldKeys(): HeldKeys {
+  const [focusKey, setFocusKey] = useState<string | null>(null);
+  const [activeKey, setActiveKey] = useState<string | null>(null);
+  return { focusKey, setFocusKey, activeKey, setActiveKey };
+}
+
+/** `useChartPoints` with the focused and active keys held by the caller. */
+export function useHeldChartPoints(
+  points: readonly ChartPoint[],
+  { focusKey, setFocusKey, activeKey: held, setActiveKey }: HeldKeys,
+  isVertical = false,
+): ChartPoints {
   const { elements, keys: keyOf, refFor, prune } = useMarkElements();
   const anchor = useRef<SVGElement | null>(null);
   const byKey = useMemo(() => new Map(points.map((point) => [point.key, point])), [points]);
@@ -145,8 +171,6 @@ export function useChartPoints(points: readonly ChartPoint[], isVertical = false
   useEffect(() => {
     prune(byKey);
   }, [byKey, prune]);
-  const [focusKey, setFocusKey] = useState<string | null>(null);
-  const [held, setActiveKey] = useState<string | null>(null);
   // A value that went (filtered out, hidden or removed) gives up its tooltip, its anchor and the
   // Escape it claimed; one that comes back later does not reopen it.
   const isLive = held !== null && byKey.has(held);
@@ -156,7 +180,7 @@ export function useChartPoints(points: readonly ChartPoint[], isVertical = false
     // A closed tooltip keeps no element it pointed at, which may have left the page.
     if (activeKey === null) anchor.current = null;
   }, [activeKey]);
-  const close = useCallback(() => setActiveKey(null), []);
+  const close = useCallback(() => setActiveKey(null), [setActiveKey]);
   useEscapeToClose(activeKey !== null, close, anchor);
   const tabKey = focusKey !== null && byKey.has(focusKey) ? focusKey : points[0]?.key;
   const latest = useLatest({ byKey, keys: isVertical ? verticalKeys : horizontalKeys });
@@ -194,7 +218,7 @@ export function useChartPoints(points: readonly ChartPoint[], isVertical = false
         elements.get(next.key)?.focus();
       },
     };
-  }, [elements, keyOf, latest]);
+  }, [elements, keyOf, latest, setActiveKey, setFocusKey]);
   return { activeKey, tabKey, anchor, plotHandlers, refFor };
 }
 
