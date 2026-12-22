@@ -21,7 +21,11 @@ import {
   isMoveChord,
   useReorderDragAndDrop,
 } from '../../utils/use-reorder-drag-and-drop.js';
-import { armHandleDrag, keepHandleCellDraggable } from '../drag-handle/drag-handle.js';
+import {
+  armHandleDrag,
+  keepHandleCellDraggable,
+  yieldDragToControl,
+} from '../drag-handle/drag-handle.js';
 import { tableHooks } from './table-hooks.js';
 import { isWithinReorderGroup } from './table-reorder-groups.js';
 import { indexRowPositions, isEffectiveTableMove, type TableRow } from './table-rows.js';
@@ -174,6 +178,12 @@ function createDragPreview<T extends TableRow>(snapshot: ReorderSnapshot<T>) {
   };
 }
 
+/** A press in rows that drag from anywhere, except from their text boxes and column resizers. */
+function pressRow(event: PointerEvent<HTMLElement>) {
+  keepHandleCellDraggable(event);
+  yieldDragToControl(event);
+}
+
 /**
  * Reordering for a table: pointer and keyboard drag and drop through React Aria, plus Alt+Arrow
  * moves of the focused row. Every check reads the rows last rendered.
@@ -228,7 +238,7 @@ export function useTableReorder<T extends TableRow>(snapshot: ReorderSnapshot<T>
     rootProps: {
       onKeyDownCapture,
       onDragStartCapture,
-      onPointerDownCapture: isHandleTrigger ? armHandleDrag : keepHandleCellDraggable,
+      onPointerDownCapture: isHandleTrigger ? armHandleDrag : pressRow,
     },
   };
 }

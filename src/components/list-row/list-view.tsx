@@ -53,7 +53,7 @@ import {
   useReorderDragAndDrop,
 } from '../../utils/use-reorder-drag-and-drop.js';
 import { Checkbox } from '../checkbox/checkbox.js';
-import { armHandleDrag, DragHandle } from '../drag-handle/drag-handle.js';
+import { armHandleDrag, DragHandle, yieldDragToControl } from '../drag-handle/drag-handle.js';
 import { ListRowContent, type ListRowContentProps, type ListRowTone } from './list-row.js';
 import { useListVirtualization } from './list-view-count.js';
 import { ListViewLoader } from './list-view-loader.js';
@@ -258,8 +258,9 @@ function ListViewElement<T extends object>({
       ref={listRef}
       onAction={onAction && ((key) => onAction(fromCollectionKey(key)))}
       dragAndDropHooks={drag.dragAndDropHooks}
-      // With handle drags only a press on a row's handle makes that row draggable.
-      onPointerDownCapture={reorder?.dragTrigger === 'handle' ? armHandleDrag : undefined}
+      // With handle drags only a press on a row's handle makes that row draggable; else a press in
+      // a row's text control stays there.
+      onPointerDownCapture={reorder?.dragTrigger === 'handle' ? armHandleDrag : yieldDragToControl}
       renderEmptyState={renderEmpty}
       // React Aria forwards no focus handler of the capture phase to the list's element.
       render={(domProps) => <div {...domProps} onFocusCapture={onFocusCapture} />}

@@ -38,7 +38,7 @@ import { useFocusKeptInView } from '../../utils/use-focus-kept-in-view.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { type CollectionDropTarget, isMoveChord } from '../../utils/use-reorder-drag-and-drop.js';
 import { Button } from '../button/button.js';
-import { armHandleDrag, DragHandle } from '../drag-handle/drag-handle.js';
+import { armHandleDrag, DragHandle, yieldDragToControl } from '../drag-handle/drag-handle.js';
 import type { BoardCardState } from './board.js';
 import { type BoardEmptyState, useBoardEmptyState } from './board-empty.js';
 import { boardHooks as hooks } from './board-hooks.js';
@@ -293,7 +293,7 @@ function BoardCards<T extends { id: Key }>({
         })
       }
       dragAndDropHooks={dragAndDrop.dragAndDropHooks}
-      onPointerDownCapture={options.isHandleDrag ? armHandleDrag : undefined}
+      onPointerDownCapture={options.isHandleDrag ? armHandleDrag : yieldDragToControl}
       renderEmptyState={isCollapsed ? undefined : renderEmptyState}
       {...hooks.slot('cards', { virtualized, reordering: drag !== null })}
     >

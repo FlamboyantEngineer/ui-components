@@ -8,7 +8,8 @@ import type { BaseProps, RefProps } from '../../core/props.js';
 import { Button as AriaButton } from '../../primitives/index.js';
 import { isElement } from '../../utils/is-element.js';
 import { getOwnerWindow } from '../../utils/owner-window.js';
-import { armElementDrag } from '../../utils/pointer-drag.js';
+import { armElementDrag, holdElementDrag } from '../../utils/pointer-drag.js';
+import { isInTextControl } from '../../utils/text-control-keys.js';
 import { Icon } from '../icon/icon.js';
 
 export interface DragHandleProps
@@ -58,6 +59,22 @@ export function keepHandleCellDraggable(event: PointerEvent<Element>): void {
   const cell = handle?.closest('[role="gridcell"], [role="rowheader"]');
   if (event.button === 0 && cell && isElement(event.target) && cell.contains(event.target)) {
     holdCellFocus(cell);
+  }
+}
+
+/** A column resizer, whose drag resizes a column of a table inside the row. */
+const resizerSelector = '.ui-table__resizer';
+
+/**
+ * Leaves a press in a text control or on a column resizer to it, in a collection whose rows drag
+ * from anywhere: a primary press there takes `draggable` off the rows around it until it ends, so
+ * dragging selects the text or resizes the column instead of moving the row.
+ */
+export function yieldDragToControl(event: PointerEvent<Element>): void {
+  const { target } = event;
+  if (event.button !== 0 || !isElement(target)) return;
+  if (isInTextControl(target) || target.closest(resizerSelector)) {
+    holdElementDrag(target, event.currentTarget, event.pointerId);
   }
 }
 

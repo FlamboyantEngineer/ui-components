@@ -16,7 +16,7 @@ import type { RevealLayout } from '../../utils/use-collection-handle.js';
 import { useKeptCollectionAttributes } from '../../utils/use-kept-collection-attributes.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { useRemountedCollection } from '../../utils/use-remounted-collection.js';
-import { armHandleDrag } from '../drag-handle/drag-handle.js';
+import { armHandleDrag, yieldDragToControl } from '../drag-handle/drag-handle.js';
 import { TextMatchProvider } from '../text-match/text-match.js';
 import { createTreeAriaKeys } from './tree-aria-keys.js';
 import { treeHooks as hooks } from './tree-hooks.js';
@@ -144,6 +144,7 @@ function TreeElement<T extends TreeItemData>(props: TreeProps<T>) {
           // With handle drags only a press on a row's handle makes that row draggable.
           onPointerDownCapture={(event) => {
             if (reordering?.isHandleDrag) armHandleDrag(event);
+            else yieldDragToControl(event);
             domProps.onPointerDownCapture?.(event);
           }}
         />

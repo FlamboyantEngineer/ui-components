@@ -50,6 +50,13 @@ Verification: `src/components/drag-handle/drag-handle.test.tsx`, `e2e/drag-handl
 Implementation: `src/components/drag-handle/drag-handle.tsx`, `src/components/table/use-table-reorder.tsx`
 Verification: `src/components/drag-handle/drag-handle.test.tsx`, `e2e/table.spec.ts`
 
+### UIC-DRAG-HANDLE-2.3 - Text controls and resizers in draggable rows
+
+In a collection whose rows drag from anywhere, a primary press in a text control (as [UIC-LIST-ROW-3.1](LIST-ROW.md#uic-list-row-31---grid-list-of-rows) lists them) or on a table's column resizer shall take `draggable` off every element of the collection around it until the press ends or is cancelled, so dragging selects text, moves a slider or resizes the column, and never moves the row. A press anywhere else in the row drags it. [Table](TABLE.md#uic-table-51---drag-and-drop) rows, their open cell editors included, [Board](BOARD.md) cards and [ListView](LIST-ROW.md) and [Tree](TREE-REORDER.md) rows do this; a nested collection's own rows and the rows around them are held together.
+
+Implementation: `src/components/drag-handle/drag-handle.tsx`, `src/utils/pointer-drag.ts`
+Verification: `src/components/drag-handle/drag-handle.test.tsx`, `e2e/drag-handle.spec.ts`
+
 ## Hooks
 
 | Hook                 | Kind  | Values | Description                                 |

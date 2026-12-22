@@ -5,6 +5,7 @@ import { applyTableMove, type TableColumn } from '../../src/components/table/ind
 import { Table } from '../../src/components/table/table.js';
 import type { CollectionMove } from '../../src/core/index.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
+import { DragFieldCases } from './drag-field-cases.js';
 import { DragHandleHostCases } from './drag-handle-host-cases.js';
 
 interface Fruit {
@@ -87,6 +88,12 @@ mountLab(
       description="The table renders its rows without draggable and arms a row from its handle, so a press on the row's text never drags it. A press that ends or is cancelled before a drag starts disarms the row again."
     >
       <FruitTable />
+    </LabSection>
+    <LabSection
+      title="Fields in rows that drag from anywhere"
+      description="Drag across the text in a field to select it, or drag the edge of the Size column in the open detail: the row stays. A press anywhere else in a row or card drags it."
+    >
+      <DragFieldCases />
     </LabSection>
     <DragHandleHostCases />
   </>,

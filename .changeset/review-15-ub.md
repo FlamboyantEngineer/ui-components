@@ -13,3 +13,5 @@ A `Table` or `PivotTable` that virtualizes by itself with no `rowHeight` measure
 A `Tree` or `ListView` row or a `CardGrid` item drops an address that would run as script (`javascript:`), as every other link already did through React.
 
 `TransferList`, `TagGroup`, `FilterBar`, `ConditionBuilder` and `FileUpload` are disabled inside a disabled `Fieldset`, `Form` or `PropertyPanel`, by keyboard and mouse. `FilterBar` and `ConditionBuilder` publish `data-disabled` then.
+
+Dragging across the text of a field inside a `Table`, `Tree` or `ListView` row or a `Board` card that reorders selects the text, and dragging a column resizer resizes the column, instead of moving the row.

@@ -52,6 +52,24 @@ export function listenPointerRelease(options: {
 }
 
 /**
+ * Takes `draggable` off the elements between a press and `root` until the press ends, so a control
+ * in them, such as a text box, gets the press: a browser starts the native drag of a draggable
+ * ancestor rather than the control's text selection.
+ */
+export function holdElementDrag(target: Element, root: Element, pointerId: number): void {
+  const held: Element[] = [];
+  for (let node: Element | null = target; node; node = node === root ? null : node.parentElement) {
+    if (node.getAttribute('draggable') === 'true') held.push(node);
+  }
+  if (held.length === 0) return;
+  for (const element of held) element.removeAttribute('draggable');
+  const onRelease = () => {
+    for (const element of held) element.setAttribute('draggable', 'true');
+  };
+  listenPointerRelease({ element: root, pointerId, onRelease, onCancel: onRelease });
+}
+
+/**
  * Arms a native drag until the press or drag ends, sharing cleanup across handle-driven rows. A
  * native drag cancels its pointer stream as it starts, so a cancellation disarms only once the
  * task that cancelled has passed without the element's drag starting.
