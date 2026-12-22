@@ -65,6 +65,47 @@ function PdfViewerStageCover({ pdf }: Pick<PdfViewerStageProps, 'pdf'>) {
   return password ? <PdfViewerPassword request={password} /> : null;
 }
 
+/** The document's pages. Every prop of a page that a change does not reach stays the same. */
+function PdfViewerPages<V extends PdfViewport, C extends PdfTextContent>({
+  view,
+  scale,
+  pixelRatio,
+  pages,
+  search,
+  links,
+  renderOverlay,
+  onPageError,
+}: Pick<
+  PdfViewerStageProps<V, C>,
+  'scale' | 'pages' | 'search' | 'links' | 'renderOverlay' | 'onPageError'
+> & { view: LoadedPdf<V, C>; pixelRatio: number }) {
+  const { nearPages, keptPages, registerPage, revealElement } = pages;
+  return view.pages.map((_, pageIndex) => {
+    const isNear = nearPages?.has(pageIndex) ?? true;
+    const isKept = keptPages.has(pageIndex);
+    const ranges = isNear || isKept ? search.getPageRanges(pageIndex) : noRanges;
+    const hasCurrent = ranges.some((range) => range.isCurrent);
+    return (
+      <PdfViewerPage
+        key={pageIndex}
+        loaded={view}
+        pageIndex={pageIndex}
+        scale={scale}
+        pixelRatio={pixelRatio}
+        isNear={isNear}
+        isKept={isKept}
+        ranges={ranges}
+        revealKey={hasCurrent ? search.revealKey : 0}
+        registerPage={registerPage}
+        revealElement={revealElement}
+        linkService={links.linkService}
+        renderOverlay={renderOverlay}
+        onPageError={onPageError}
+      />
+    );
+  });
+}
+
 /**
  * The scrolling page column, with the sidebar beside it while open, covered by the loading overlay
  * or replaced by the error or the password prompt.
@@ -91,7 +132,6 @@ export function PdfViewerStage<V extends PdfViewport, C extends PdfTextContent>(
   const [column, setColumn] = useState<HTMLDivElement | null>(null);
   const columnRef = useMergedRefs(pagesRef, setColumn);
   const pixelRatio = useDevicePixelRatio(column);
-  const { nearPages, registerPage, revealElement } = pages;
   return (
     <PdfViewerFrame
       onKeyDown={onKeyDown}
@@ -123,29 +163,18 @@ export function PdfViewerStage<V extends PdfViewport, C extends PdfTextContent>(
         onClick={onPageClick}
       >
         <div {...hooks.slot('pages')} ref={columnRef} style={{ position: 'relative' }}>
-          {view?.pages.map((_, pageIndex) => {
-            // Every prop stays the same for a page the change does not reach, so it skips rendering.
-            const isNear = nearPages?.has(pageIndex) ?? true;
-            const ranges = isNear ? search.getPageRanges(pageIndex) : noRanges;
-            const hasCurrent = ranges.some((range) => range.isCurrent);
-            return (
-              <PdfViewerPage
-                key={pageIndex}
-                loaded={view}
-                pageIndex={pageIndex}
-                scale={scale}
-                pixelRatio={pixelRatio}
-                isNear={isNear}
-                ranges={ranges}
-                revealKey={hasCurrent ? search.revealKey : 0}
-                registerPage={registerPage}
-                revealElement={revealElement}
-                linkService={links.linkService}
-                renderOverlay={renderOverlay}
-                onPageError={onPageError}
-              />
-            );
-          })}
+          {view ? (
+            <PdfViewerPages
+              view={view}
+              scale={scale}
+              pixelRatio={pixelRatio}
+              pages={pages}
+              search={search}
+              links={links}
+              renderOverlay={renderOverlay}
+              onPageError={onPageError}
+            />
+          ) : null}
         </div>
         {/* Inside the scroller, so scrolling the document closes a menu left at the pointer. */}
         <ContextMenu controller={menu.controller} />

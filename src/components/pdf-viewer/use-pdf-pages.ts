@@ -25,6 +25,8 @@ export interface PagePixelRect {
 export interface PdfPagesController {
   /** Pages within a screen of the view, which render; `null` when every page renders. */
   nearPages: ReadonlySet<number> | null;
+  /** Pages further away that keep their text while they hold the focus or the selection. */
+  keptPages: ReadonlySet<number>;
   /** The page that fills most of the view, zero-based. */
   currentPage: number;
   /** Every page element, by page index. */
@@ -193,7 +195,7 @@ export function usePdfPages({
   document,
   pageCount,
 }: UsePdfPagesOptions): PdfPagesController {
-  const { elements, nearPages, registerPage } = useNearPages(scrollerRef);
+  const { elements, nearPages, keptPages, registerPage } = useNearPages(scrollerRef);
   const [position, setPosition] = useState({ document, currentPage: 0 });
   if (position.document !== document) setPosition({ document, currentPage: 0 });
   const setCurrentPage = useCallback(
@@ -249,6 +251,7 @@ export function usePdfPages({
   return {
     ...anchor,
     nearPages,
+    keptPages,
     currentPage: Math.min(position.currentPage, Math.max(0, pageCount - 1)),
     elements,
     registerPage,

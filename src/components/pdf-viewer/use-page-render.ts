@@ -25,6 +25,8 @@ interface UsePageRenderOptions<
   scale: number;
   /** Only pages near the view render; the others release their bitmap and layers. */
   isNear: boolean;
+  /** A page further away that keeps its text and links, for the reader's focus or selection. */
+  isKept?: boolean | undefined;
   canvas: HTMLCanvasElement | null;
   /** The canvas's size in device pixels: a new size clears the bitmap, which is drawn again. */
   pixels: CanvasPixels;
@@ -182,13 +184,14 @@ function usePageBitmap<V extends PdfViewport, C extends PdfTextContent>(
 
 /**
  * Draws a page into its canvas and builds its text and annotation layers while the page is near
- * the view, again at every scale and rotation and on a retry. Returns the text layer once it has
+ * the view, again at every scale and rotation and on a retry; a kept page keeps its layers. Returns the text layer once it has
  * rendered, and the failure of the bitmap's drawing until the page draws again.
  */
 export function usePageRender<V extends PdfViewport, C extends PdfTextContent>(
   options: UsePageRenderOptions<V, C>,
 ): PageRender {
   const { loaded, pageIndex, scale, isNear, layerRef, annotationLayerRef, linkService } = options;
+  const hasLayers = isNear || options.isKept === true;
   const [textLayer, setTextLayer] = useState<PdfTextLayer | null>(null);
   const [attempt, setAttempt] = useState(0);
   const failure = usePageBitmap(options, attempt);
@@ -198,7 +201,7 @@ export function usePageRender<V extends PdfViewport, C extends PdfTextContent>(
     const annotationLayer = annotationLayerRef.current;
     const page = loaded.pages[pageIndex];
     const viewport = loaded.getViewport(pageIndex, scale);
-    if (!isNear || !container || !annotationLayer || !page || !viewport) return undefined;
+    if (!hasLayers || !container || !annotationLayer || !page || !viewport) return undefined;
     const drawing = { loaded, page, pageIndex, viewport };
     const cancels = [
       buildTextLayer(drawing, container, setTextLayer),
@@ -208,7 +211,7 @@ export function usePageRender<V extends PdfViewport, C extends PdfTextContent>(
       for (const cancel of cancels) cancel?.();
       setTextLayer(null);
     };
-  }, [annotationLayerRef, attempt, isNear, layerRef, linkService, loaded, pageIndex, scale]);
+  }, [annotationLayerRef, attempt, hasLayers, layerRef, linkService, loaded, pageIndex, scale]);
   const retry = useMemo(() => () => setAttempt((count) => count + 1), []);
   return { textLayer, failure, retry };
 }
