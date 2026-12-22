@@ -1576,7 +1576,7 @@ Verification: `src/components/chat/chat-sources.test.tsx`, `e2e/chat-chat-source
 
 ### UIC-CHAT-36.2 - Source details
 
-Each item shall show the source's `title` in `ui-chat-sources__title`: a [Link](LINK.md) to `url`, opening in a new tab when the URL is absolute `http` or `https`, or plain text without a URL or with one that is not safe to open (`isSafeUrl`: relative or `http`, `https`, `mailto` or `tel`, as links from content are checked), since sources come from model output. Then its site in `ui-chat-sources__site`, `siteName` or else the host of an absolute URL without `www.`, and its `snippet` in a `<p>` (`ui-chat-sources__snippet`). A part the source lacks is not rendered.
+Each item shall show the source's `title` in `ui-chat-sources__title`: a [Link](LINK.md) to `url`, opening in a new tab when the URL names another site (absolute `http` or `https`, or `//host`), or plain text without a URL or with one that is not safe to open (`isSafeUrl`: relative or `http`, `https`, `mailto` or `tel`, as links from content are checked), since sources come from model output. Then its site in `ui-chat-sources__site`, `siteName` or else the host such a URL names, without `www.`, and its `snippet` in a `<p>` (`ui-chat-sources__snippet`). A part the source lacks is not rendered.
 
 Implementation: `src/components/chat/chat-source-summary.tsx`, `labs/reference/chat.css`
 Verification: `src/components/chat/chat-sources.test.tsx`, `e2e/chat-chat-sources.spec.ts`

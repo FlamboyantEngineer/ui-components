@@ -2,7 +2,7 @@
 
 import { createElement, type ReactNode, useMemo, useRef } from 'react';
 import { useMathRenderer } from '../../core/provider.js';
-import { isSafeUrl } from '../../utils/safe-url.js';
+import { isExternalUrl, isSafeUrl } from '../../utils/safe-url.js';
 import { useScrollOverflow } from '../../utils/use-scroll-overflow.js';
 import { Link } from '../link/link.js';
 import { Markdown, renderMarkdownInlines } from '../markdown/markdown.js';
@@ -18,8 +18,6 @@ import { tokenizeComment } from './comment-text-tokens.js';
 import { MentionChip } from './plain-comment-text.js';
 
 type MarkdownCommentTextProps = CommentTextProps & { format: 'markdown' | 'markdown-inline' };
-
-const externalUrl = /^https?:\/\//i;
 
 /** A code block that scrolls inside the comment can be scrolled by keyboard too. */
 function CommentCodeBlock({ text, language }: { text: string; language: string | null }) {
@@ -94,7 +92,7 @@ function createCommentRenderNode(
         if (!isSafeUrl(href)) return children;
         const title = node.title ? restore(node.title) : undefined;
         return (
-          <Link href={href} isExternal={externalUrl.test(href)} title={title}>
+          <Link href={href} isExternal={isExternalUrl(href)} title={title}>
             {children}
           </Link>
         );
