@@ -199,6 +199,22 @@ describe('SelectField list', () => {
     expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
   });
 
+  it('UIC-SELECT-FIELD-3.5 leaves the keys of a composed word in the filter to the input method', async () => {
+    const user = userEvent.setup();
+    const onCommit = vi.fn();
+    render(<SelectField label="Fruit" options={orchard} defaultValue="kiwi" onCommit={onCommit} />);
+    await user.click(trigger('Kiwi Fruit'));
+    const search = screen.getByRole('searchbox');
+    await user.type(search, 'man');
+    await waitFor(() => expect(search).toHaveAttribute('aria-activedescendant'));
+    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set keyCode on a keydown
+    fireEvent.keyDown(search, { key: 'Enter', keyCode: 229 });
+    expect(onCommit).not.toHaveBeenCalled();
+    expect(search).toBeInTheDocument();
+    await user.keyboard('{Enter}');
+    expect(onCommit).toHaveBeenCalledExactlyOnceWith('mango');
+  });
+
   it('UIC-SELECT-FIELD-3.6 opens the filter from a printable key without changing the value', async () => {
     const user = userEvent.setup();
     const onCommit = vi.fn();

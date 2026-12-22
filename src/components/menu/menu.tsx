@@ -32,6 +32,7 @@ import {
 import { toCollectionSelectionProps } from '../../utils/collection-selection.js';
 import { isFocused } from '../../utils/composed-focus.js';
 import { fromCollectionKey } from '../../utils/from-collection-key.js';
+import { leaveComposingEnter } from '../../utils/is-composing-key.js';
 import { isElement } from '../../utils/is-element.js';
 import { useItemSnapshot } from '../../utils/memoize-collection.js';
 import { useLatest } from '../../utils/use-latest.js';
@@ -153,7 +154,11 @@ function MenuFilter({
         aria-label={strings.search}
         autoFocus={isOpenedByTrigger}
       >
-        <Input className={hooks.slotClass('search-input')} placeholder={strings.search} />
+        <Input
+          className={hooks.slotClass('search-input')}
+          placeholder={strings.search}
+          onKeyDownCapture={leaveComposingEnter}
+        />
       </SearchField>
       {children}
     </Autocomplete>

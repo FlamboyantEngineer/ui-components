@@ -18,7 +18,7 @@ import {
   useIsHidden,
   Virtualizer,
 } from '../../primitives/index.js';
-import { isComposingKey } from '../../utils/is-composing-key.js';
+import { isComposingKey, leaveComposingEnter } from '../../utils/is-composing-key.js';
 import { DEFAULT_DROPDOWN_OFFSET, DEFAULT_OVERLAY_GUTTER } from '../../utils/overlay-defaults.js';
 import { toCollectionKey } from '../../utils/to-collection-key.js';
 import { Button } from '../button/button.js';
@@ -154,6 +154,7 @@ function SelectPopover(props: SelectListProps) {
                 {...hooks.slot('search-input')}
                 onFocus={moveCaretToEnd}
                 onKeyDownCapture={(event) => {
+                  leaveComposingEnter(event);
                   if (
                     event.key !== 'Escape' ||
                     event.defaultPrevented ||

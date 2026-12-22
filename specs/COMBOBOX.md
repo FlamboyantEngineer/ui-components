@@ -64,10 +64,10 @@ Verification: `src/components/combobox/combobox.test.tsx`, `src/components/combo
 
 ### UIC-COMBOBOX-2.4 - Keyboard and picking
 
-While the list is open, focus shall stay in the input: Arrow Down and Arrow Up move the highlighted option (the input's `aria-activedescendant`, `data-focused` on the option) and pass over disabled options; Enter or a press picks the option, writes its label to the input, calls `onChange` with its `id` (the value, with `defaultValue` and the controlled `value`, is the picked `id` or `null`) and closes the list; Escape closes the list. A disabled option cannot be picked. Numeric and text ids with the same spelling remain distinct in suggestions and chips, and callbacks retain each id's original type.
+While the list is open, focus shall stay in the input: Arrow Down and Arrow Up move the highlighted option (the input's `aria-activedescendant`, `data-focused` on the option) and pass over disabled options; Enter or a press picks the option, writes its label to the input, calls `onChange` with its `id` (the value, with `defaultValue` and the controlled `value`, is the picked `id` or `null`) and closes the list; Escape closes the list. An Enter that belongs to an input method composition (`isComposing`, or the key code 229 Enter that confirms a candidate) stays the input method's: it picks nothing and leaves the typed text and the list as they are. A disabled option cannot be picked. Numeric and text ids with the same spelling remain distinct in suggestions and chips, and callbacks retain each id's original type.
 
-Implementation: `src/components/combobox/combobox-suggestions.tsx`
-Verification: `src/components/combobox/combobox-suggestions.test.tsx`, `e2e/combobox.spec.ts`
+Implementation: `src/components/combobox/combobox-suggestions.tsx`, `src/components/combobox/combobox-frame.tsx`
+Verification: `src/components/combobox/combobox-suggestions.test.tsx`, `src/components/combobox/combobox-entry.test.tsx`, `e2e/combobox.spec.ts`
 
 ### UIC-COMBOBOX-2.5 - Custom values
 

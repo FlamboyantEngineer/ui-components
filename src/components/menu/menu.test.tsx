@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
@@ -520,6 +520,22 @@ describe('Menu', () => {
     expect(document.querySelector('.ui-menu__empty')).toHaveTextContent('No results');
     expect(screen.getByRole('menu')).toHaveAttribute('data-empty', 'true');
     expectHooksMatchSpec(document.body, 'MENU', { slots: ['search', 'search-input', 'empty'] });
+  });
+
+  it('UIC-MENU-5.1 leaves the Enter that confirms a composed word to the input method', async () => {
+    const user = userEvent.setup();
+    const onAction = vi.fn();
+    render(<MenuButton items={cityEntries} isFilterable aria-label="Cities" onAction={onAction} />);
+    await openMenu(user);
+    const search = screen.getByRole('searchbox', { name: 'Search' });
+    await user.keyboard('lim');
+    await waitFor(() => expect(search).toHaveAttribute('aria-activedescendant'));
+    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set keyCode on a keydown
+    fireEvent.keyDown(search, { key: 'Enter', keyCode: 229 });
+    expect(onAction).not.toHaveBeenCalled();
+    expect(search).toBeInTheDocument();
+    await user.keyboard('{Enter}');
+    expect(onAction).toHaveBeenCalledOnce();
   });
 
   it('UIC-MENU-5.2 ends the items with a loading row and asks for more as it comes into view', () => {
