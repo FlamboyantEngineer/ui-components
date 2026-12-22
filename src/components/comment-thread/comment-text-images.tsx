@@ -140,6 +140,20 @@ const isImageAtom = <Mention,>(part: CommentTextPart<Mention>): part is ImageAto
   typeof part === 'object' && part !== null && 'kind' in part && part.kind === 'image';
 
 /**
+ * The text without its last line break and the spaces and tabs around it, read back from the end
+ * so a long run of spaces costs its own length.
+ */
+function dropLineEnd(text: string): string {
+  const skipSpaces = (from: number) => {
+    let end = from;
+    while (text[end - 1] === ' ' || text[end - 1] === '\t') end -= 1;
+    return end;
+  };
+  const end = skipSpaces(text.length);
+  return text.slice(0, text[end - 1] === '\n' ? skipSpaces(end - 1) : end);
+}
+
+/**
  * The parts of a comment's text with each line of images only gathered into one row, and the
  * line breaks around a row dropped, since the row starts and ends a line of its own.
  */
@@ -170,8 +184,7 @@ export function renderCommentParts<Mention>(
     if (isImageAtom(part) && part.row !== null) {
       // Text before a row loses the line break the row starts on.
       const last = nodes.at(-1);
-      if (row.length === 0 && typeof last === 'string')
-        nodes[nodes.length - 1] = last.replace(/[ \t]*\n?[ \t]*$/, '');
+      if (row.length === 0 && typeof last === 'string') nodes[nodes.length - 1] = dropLineEnd(last);
       row.push(part);
       continue;
     }

@@ -105,4 +105,18 @@ describe('CommentText images', () => {
     expect(image).toHaveAttribute('data-size', 'medium');
     expect(screen.getByRole('button', { name: 'View image: Diagram' })).toBeInTheDocument();
   });
+
+  it.each(formats)(
+    'UIC-COMMENT-THREAD-3.6 shows a comment with a long run of spaces before an image at once (%s)',
+    (format) => {
+      const spaces = ' '.repeat(3000);
+      const started = performance.now();
+      const { container } = render(
+        <CommentText format={format} images={images} text={`a${spaces}x \t\n![Left](asset:1)`} />,
+      );
+      expect(performance.now() - started).toBeLessThan(1000);
+      expect(container.querySelector('.ui-comment-text__images')).toBeInTheDocument();
+      expect(container).toHaveTextContent(`a${spaces}x`, { normalizeWhitespace: false });
+    },
+  );
 });
