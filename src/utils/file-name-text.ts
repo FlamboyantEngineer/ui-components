@@ -12,5 +12,5 @@ const hiddenCharacters = /[\u0000-\u001F\u007F\u202A-\u202E\u2066-\u2069]/g;
  * or a callback gets stays as it was given.
  */
 export function fileNameText(name: string): string {
-  return name.replace(hiddenCharacters, '');
+  return name.replaceAll(hiddenCharacters, '');
 }

@@ -241,7 +241,11 @@ export function StateMachineSequence({
         {...hooks.slot('viewport')}
         ref={setViewport}
         onContextMenu={onBackgroundContextMenu}
-        style={{ position: 'relative', maxWidth: '100%', ...(isEmpty ? {} : containedWidth) }}
+        style={{
+          position: 'relative',
+          maxWidth: '100%',
+          contain: isEmpty ? undefined : containedWidth.contain,
+        }}
       >
         {isEmpty ? (
           <StateMachineSequenceEmpty props={props} />

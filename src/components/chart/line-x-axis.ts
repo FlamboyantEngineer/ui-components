@@ -121,7 +121,7 @@ function findClockPrecision(
   values: readonly LineChartX[],
   read: LineXReader,
 ): keyof typeof clockStyles {
-  const instants = new Set(values.filter(isText).map(read));
+  const instants = new Set(values.flatMap((value) => (isText(value) ? read(value) : [])));
   if (!sharesSpan(instants, 60_000)) return 'minute';
   return sharesSpan(instants, 1000) ? 'fraction' : 'second';
 }

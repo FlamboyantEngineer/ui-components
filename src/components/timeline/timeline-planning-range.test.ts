@@ -64,7 +64,7 @@ describe('timeline planning range', () => {
       expect(range.start <= '2026-03-02' && range.end >= '2026-03-10').toBe(true);
       const axis = createTimelineAxis(range, scale, base.week);
       const cells = resolveScaleCells(axis, timelineScales[scale].minor);
-      expect(cells.length).toBeLessThan(2_100);
+      expect(cells.length).toBeLessThan(2100);
     }
     const host = { start: '1500-01-01', end: '2500-01-01' };
     expect(resolveTimelineRange({ ...base, items, range: host, scale: 'day' })).toBe(host);

@@ -250,37 +250,39 @@ it('UIC-CHART-4.7 names small values and places with the digits that tell them a
   );
 });
 
+/** The names of a chart's points at two date-times. */
+function pointNames(first: string, second: string) {
+  const { unmount } = render(
+    <LineChart
+      label="Burst"
+      timeZone="UTC"
+      series={[
+        {
+          id: 'a',
+          label: 'A',
+          points: [
+            { x: first, y: 1 },
+            { x: second, y: 2 },
+          ],
+        },
+      ]}
+    />,
+  );
+  const shown = screen.getAllByRole('img').map((point) => point.getAttribute('aria-label'));
+  unmount();
+  return shown;
+}
+
 it('UIC-CHART-6.1 names date-times to the part that tells them apart', () => {
-  const names = (first: string, second: string) => {
-    const { unmount } = render(
-      <LineChart
-        label="Burst"
-        timeZone="UTC"
-        series={[
-          {
-            id: 'a',
-            label: 'A',
-            points: [
-              { x: first, y: 1 },
-              { x: second, y: 2 },
-            ],
-          },
-        ]}
-      />,
-    );
-    const shown = screen.getAllByRole('img').map((point) => point.getAttribute('aria-label'));
-    unmount();
-    return shown;
-  };
-  expect(names('2024-10-04T13:24:17Z', '2024-10-04T13:25:22Z')).toEqual([
+  expect(pointNames('2024-10-04T13:24:17Z', '2024-10-04T13:25:22Z')).toEqual([
     'A, Oct 4, 2024, 1:24 PM: 1',
     'A, Oct 4, 2024, 1:25 PM: 2',
   ]);
-  expect(names('2024-10-04T13:24:17Z', '2024-10-04T13:24:22Z')).toEqual([
+  expect(pointNames('2024-10-04T13:24:17Z', '2024-10-04T13:24:22Z')).toEqual([
     'A, Oct 4, 2024, 1:24:17 PM: 1',
     'A, Oct 4, 2024, 1:24:22 PM: 2',
   ]);
-  expect(names('2024-10-04T13:24:17.1Z', '2024-10-04T13:24:17.3Z')).toEqual([
+  expect(pointNames('2024-10-04T13:24:17.1Z', '2024-10-04T13:24:17.3Z')).toEqual([
     'A, Oct 4, 2024, 1:24:17.100 PM: 1',
     'A, Oct 4, 2024, 1:24:17.300 PM: 2',
   ]);

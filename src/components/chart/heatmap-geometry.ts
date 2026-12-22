@@ -81,7 +81,7 @@ export interface HeatmapGeometry {
 
 const dayLength = 86_400_000;
 /** The longest a span taken from the given days may be, in days: about twenty years. */
-const longestSpan = 7_305;
+const longestSpan = 7305;
 const gap = 2;
 const smallestCell = 8;
 

@@ -129,7 +129,7 @@ interface ScalePlan {
 
 const dayLength = 86_400_000;
 /** The most units of the scale an axis taken from the items spans, each a header cell and a gridline. */
-const longestSpan = 2_000;
+const longestSpan = 2000;
 const connectorGap = 8;
 const arrowSize = 4;
 
@@ -180,7 +180,7 @@ const toDayText = (day: number) => new Date(day * dayLength).toISOString().slice
  * year 1, a year 9999) would otherwise make the axis centuries long, all of it drawn.
  */
 function findItemDays(items: readonly TimelineItem[], scale: TimelineScale): TimelineRange | null {
-  const read = items.map(readTimelineItem).filter((item) => item !== null);
+  const read = items.flatMap((item) => readTimelineItem(item) ?? []);
   const longest = longestSpan * timelineScales[scale].minorDays;
   const starts = findDensestSpan(
     read.map((item) => toDayNumber(item.start)),

@@ -84,18 +84,19 @@ function ImageLink({ attributes }: { attributes: Readonly<Record<string, string>
   );
 }
 
+const childrenOf = (node: HtmlNode) => (node.type === 'text' ? undefined : node.children);
+const childrenOfDiv = (node: HtmlNode) =>
+  node.type !== 'text' && node.tag === 'div' ? node.children : undefined;
+
 /** The text of a task item's first paragraph, which names its checkbox. */
 function taskLabel(item: HtmlElementNode): string {
-  const inDivs = (node: HtmlNode) =>
-    node.type !== 'text' && node.tag === 'div' ? node.children : undefined;
-  for (const node of walkTree(item.children, inDivs)) {
+  for (const node of walkTree(item.children, childrenOfDiv)) {
     if (node.type !== 'text' && node.tag === 'p') return textOf(node);
   }
   return '';
 }
 
 function textOf(element: HtmlElementNode): string {
-  const childrenOf = (node: HtmlNode) => (node.type === 'text' ? undefined : node.children);
   let text = '';
   for (const node of walkTree(element.children, childrenOf)) {
     if (node.type === 'text') text += node.text;

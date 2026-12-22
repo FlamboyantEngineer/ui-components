@@ -40,6 +40,14 @@ describe('sampleRun', () => {
   });
 });
 
+const wave = (count: number): LineChartSeries[] => [
+  {
+    id: 'wave',
+    label: 'Wave',
+    points: Array.from({ length: count }, (_, x) => ({ x, y: Math.sin(x * 1.7) * 100 })),
+  },
+];
+
 describe('LineChart downsample', () => {
   const dense: LineChartSeries[] = [
     {
@@ -105,13 +113,6 @@ describe('LineChart downsample', () => {
 
   it('UIC-CHART-6.6 keeps focus and the tooltip on a value while samples arrive', async () => {
     const user = userEvent.setup();
-    const wave = (count: number): LineChartSeries[] => [
-      {
-        id: 'wave',
-        label: 'Wave',
-        points: Array.from({ length: count }, (_, x) => ({ x, y: Math.sin(x * 1.7) * 100 })),
-      },
-    ];
     const { rerender } = render(<LineChart aria-label="Live" series={wave(3000)} />);
     const start = screen.getAllByRole('img');
     start[Math.floor(start.length / 2)]?.focus();
