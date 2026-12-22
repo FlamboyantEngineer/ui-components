@@ -13,6 +13,7 @@ import {
   type MessageComposerMessage,
   RichMessageComposer,
 } from '../../src/components/message-composer/rich/index.js';
+import { FileDocumentGlyph } from '../../src/core/drawn-glyphs.js';
 import {
   AttachGlyph,
   AudioGlyph,
@@ -21,7 +22,6 @@ import {
   EditGlyph,
   EnvelopeGlyph,
   FilePdfGlyph,
-  FileTextGlyph,
   FolderGlyph,
   ImageGlyph,
   ListBulletGlyph,
@@ -123,7 +123,7 @@ export function createLabComposerMenu(plan: {
             items: [
               fileItem('report', 'Report.pdf', { icon: FilePdfGlyph, description: 'Edited today' }),
               fileItem('field-notes', 'Field notes.txt', {
-                icon: FileTextGlyph,
+                icon: FileDocumentGlyph,
                 description: 'Edited yesterday',
               }),
             ],

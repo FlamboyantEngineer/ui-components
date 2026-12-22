@@ -1,9 +1,5 @@
-import {
-  FileArchiveGlyph,
-  FilePdfGlyph,
-  FileTextGlyph,
-  type GlyphComponent,
-} from '../../core/glyphs.js';
+import { FileDocumentGlyph } from '../../core/drawn-glyphs.js';
+import { ArchiveBoxGlyph, FilePdfGlyph, type GlyphComponent } from '../../core/glyphs.js';
 import { getFileGlyph } from '../../utils/file-glyph.js';
 import { readOwn } from '../../utils/read-own.js';
 import { isSafeUrl } from '../../utils/safe-url.js';
@@ -89,8 +85,8 @@ const extensionKinds = {
 
 const kindGlyphs: Readonly<Partial<Record<AttachmentKind, GlyphComponent>>> = {
   pdf: FilePdfGlyph,
-  archive: FileArchiveGlyph,
-  text: FileTextGlyph,
+  archive: ArchiveBoxGlyph,
+  text: FileDocumentGlyph,
 };
 
 /** The schemes an attachment's thumbnail and download URLs may use, besides relative URLs. */

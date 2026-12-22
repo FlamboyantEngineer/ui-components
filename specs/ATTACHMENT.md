@@ -20,7 +20,7 @@ Verification: `src/components/attachment/attachment.test.tsx`, `src/components/a
 
 ### UIC-ATTACHMENT-1.3 - File chip
 
-Any other attachment, and an image without a URL to show, shall show as a chip (`data-display="chip"`): its type glyph (`ui-attachment__icon`, decorative: `file-pdf`, `file-archive` or `file-text` for those kinds, else the glyph of its media family from `getFileGlyph`: `file-image`, `file-video`, `file-audio` or `file`), its name (`ui-attachment__name`) and, when given, its size (`ui-attachment__size`, from [formatBytes](FORMAT-BYTES.md) in the `UiProvider` locale).
+Any other attachment, and an image without a URL to show, shall show as a chip (`data-display="chip"`): its type glyph (`ui-attachment__icon`, decorative: `file-pdf`, `archive-box` or `file-document` for those kinds, else the glyph of its media family from `getFileGlyph`: `file-image`, `film`, `file-audio` or `document`), its name (`ui-attachment__name`) and, when given, its size (`ui-attachment__size`, from [formatBytes](FORMAT-BYTES.md) in the `UiProvider` locale).
 
 Implementation: `src/components/attachment/attachment.tsx`, `src/components/attachment/attachment-parts.tsx`, `src/components/attachment/attachment-model.ts`, `src/core/glyphs.tsx`
 Verification: `src/components/attachment/attachment.test.tsx`, `src/components/attachment/attachment-model.test.ts`, `e2e/attachment.spec.ts`

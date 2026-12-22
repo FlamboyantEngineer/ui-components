@@ -347,7 +347,7 @@ describe('FileField', () => {
       <Attachments allowsMultiple defaultValue={[report, photo, song]} />,
     );
     const [first, second, third] = rows(container);
-    expect(first?.querySelector('[data-glyph="file"]')).not.toBeNull();
+    expect(first?.querySelector('[data-glyph="document"]')).not.toBeNull();
     expect(first?.querySelector('.ui-file-upload__file-size')).toHaveTextContent('2.0 KB');
     const link = within(htmlElement(first)).getByRole('link', { name: 'Download Report.pdf' });
     expect(link).toHaveClass('ui-file-field__download', 'ui-link');
@@ -386,7 +386,7 @@ describe('FileField', () => {
     expect(actions?.lastElementChild).toHaveAccessibleName('Open Report.pdf');
     expect(second?.querySelector('.ui-file-upload__file-media audio')).not.toBeNull();
     expect(third?.querySelector('.ui-file-upload__file-actions')).toBeNull();
-    expect(third?.querySelector('[data-glyph="file-video"]')).not.toBeNull();
+    expect(third?.querySelector('[data-glyph="film"]')).not.toBeNull();
   });
 
   it('UIC-FILE-FIELD-2.3 commits the value without a removed file and hands upload removals on', async () => {

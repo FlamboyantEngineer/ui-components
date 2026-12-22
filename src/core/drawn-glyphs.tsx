@@ -4,15 +4,12 @@
 // navigation (specs/PROVIDER.md, UIC-PROVIDER-2.1).
 
 import {
-  fileBadge3dModelPath,
-  fileBadgeAudioPath,
-  fileBadgeDataPath,
-  fileBadgeDocumentPath,
-  fileBadgeGerberPath,
+  document3dModelPath,
+  documentDataPath,
+  documentGerberPath,
   fileBadgeImagePath,
   fileBadgeMarkdownPath,
   fileBadgeSpreadsheetPath,
-  fileBadgeVideoPath,
 } from './file-glyph-paths.js';
 import {
   circuitBoardStrokes,
@@ -32,6 +29,7 @@ import {
   chatBubblePlusPath,
   chatBubbleXMarkPath,
   crossReferencePath,
+  documentTextPath,
   footnotePath,
   layoutAddBelowPath,
   layoutHalvesPath,
@@ -45,6 +43,7 @@ import {
   pageLandscapePath,
   pagePortraitPath,
   panPath,
+  speakerWavePath,
   subscriptPath,
   superscriptPath,
   symbolPath,
@@ -172,13 +171,9 @@ export const TableBorderTopGlyph = /* @__PURE__ */ createGlyph(
 export const MergeCellsGlyph = /* @__PURE__ */ createGlyph('merge-cells', tableMergePath);
 export const UnmergeCellsGlyph = /* @__PURE__ */ createGlyph('unmerge-cells', tableUnmergePath);
 export const FileImageGlyph = /* @__PURE__ */ createGlyph('file-image', fileBadgeImagePath);
-export const FileVideoGlyph = /* @__PURE__ */ createGlyph('file-video', fileBadgeVideoPath);
-export const FileAudioGlyph = /* @__PURE__ */ createGlyph('file-audio', fileBadgeAudioPath);
-export const FileDocumentGlyph = /* @__PURE__ */ createGlyph(
-  'file-document',
-  fileBadgeDocumentPath,
-);
-export const FileDataGlyph = /* @__PURE__ */ createGlyph('file-data', fileBadgeDataPath);
+export const FileAudioGlyph = /* @__PURE__ */ createGlyph('file-audio', speakerWavePath);
+export const FileDocumentGlyph = /* @__PURE__ */ createGlyph('file-document', documentTextPath);
+export const FileDataGlyph = /* @__PURE__ */ createGlyph('file-data', documentDataPath);
 export const FileSpreadsheetGlyph = /* @__PURE__ */ createGlyph(
   'file-spreadsheet',
   fileBadgeSpreadsheetPath,
@@ -200,8 +195,8 @@ export const FileFootprintLibraryGlyph = /* @__PURE__ */ createGlyph(
   'file-footprint-library',
   footprintLibraryStrokes,
 );
-export const FileGerberGlyph = /* @__PURE__ */ createGlyph('file-gerber', fileBadgeGerberPath);
-export const File3dModelGlyph = /* @__PURE__ */ createGlyph('file-3d-model', fileBadge3dModelPath);
+export const FileGerberGlyph = /* @__PURE__ */ createGlyph('file-gerber', documentGerberPath);
+export const File3dModelGlyph = /* @__PURE__ */ createGlyph('file-3d-model', document3dModelPath);
 export const TextAlignLeftGlyph = /* @__PURE__ */ createGlyph('text-align-left', textAlignLeftPath);
 export const TextAlignCenterGlyph = /* @__PURE__ */ createGlyph(
   'text-align-center',
