@@ -155,6 +155,29 @@ describe('CodeEditor languages', () => {
       'number:1',
     ]);
   });
+  it('UIC-CODE-EDITOR-12.1 keeps a long line of JSON plain, wherever it stands, and still checks and formats it', async () => {
+    const row = JSON.stringify(Array.from({ length: 1000 }, (_, id) => ({ id })));
+    expect(tokenize('json', row)).toEqual([]);
+    expect(tokenize('json', `{\n\n  "rows":\n${row}\n  , "count": 2\n}`)).toEqual([
+      'punctuation:{',
+      'key:"rows"',
+      'punctuation::',
+      'punctuation:,',
+      'key:"count"',
+      'punctuation::',
+      'number:2',
+      'punctuation:}',
+    ]);
+    const user = userEvent.setup();
+    const { container } = render(
+      <CodeEditor label="Rows" language="json" defaultValue={row} validationMode="change" />,
+    );
+    expect(container.querySelectorAll('.ui-code-editor__token')).toHaveLength(0);
+    const input = screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Rows' });
+    expect(input).not.toBeInvalid();
+    await user.click(screen.getByRole('button', { name: 'Format' }));
+    expect(input.value.split('\n').length).toBeGreaterThan(1000);
+  });
   it('UIC-CODE-EDITOR-12.1 accepts custom syntax rules, preserves flags and ignores empty matches', () => {
     const tokenize = createCodeTokenizer([
       { type: 'empty', pattern: /(?:)/g },

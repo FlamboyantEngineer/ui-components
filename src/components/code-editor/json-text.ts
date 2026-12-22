@@ -138,20 +138,6 @@ function findGrammarError(source: string): number | null {
 }
 
 /**
- * Splits JSON text into highlighting tokens that cover it exactly: object keys, strings, numbers,
- * literals (`true`, `false`, `null`), punctuation and characters JSON does not allow.
- */
-export function tokenizeJson(source: string): CodeToken[] {
-  const tokens: CodeToken[] = [];
-  for (let index = 0; index < source.length;) {
-    const token = readJsonToken(source, index);
-    tokens.push(token);
-    index += token.text.length;
-  }
-  return tokens;
-}
-
-/**
  * Where the text fails to parse, read from the parser's message when it says (`line 3 column 5`
  * or `position 12`); `null` when the message gives no place.
  */

@@ -1,6 +1,6 @@
 import type { CodeTokenizer } from './code-layers.js';
 import { type CodeScanStep, scanAll, tokensBetween } from './code-scan.js';
-import { readJsonToken, tokenizeJson } from './json-text.js';
+import { readJsonToken } from './json-text.js';
 
 export type CodeLanguage =
   | 'text'
@@ -214,6 +214,18 @@ function createScanStep(syntax: CodeSyntax, { wordStarts }: TokenizerOptions): C
     const end = skipTo ?? (isWord ? runEndOf(wordRun, source, offset) : offset + 1);
     return { text: source.slice(offset, end) };
   };
+/**
+ * Reads one JSON token for highlighting: a line too long to highlight stays plain, as in the other
+ * presets. White space ends after its last line break, so every line starts a token of its own.
+ */
+const readJsonStep: CodeScanStep = (source, offset) => {
+  const skipTo = longLineEnd(source, offset);
+  if (skipTo !== null) return { text: source.slice(offset, skipTo) };
+  const token = readJsonToken(source, offset);
+  const lineStart = token.type ? 0 : token.text.lastIndexOf('\n') + 1;
+  return lineStart === 0 ? token : { text: token.text.slice(0, lineStart) };
+};
+
 }
 
 /** The scan step behind each tokenizer that reads the source one token at a time. */
@@ -232,7 +244,7 @@ export function findScanStep(tokenizer: CodeTokenizer | undefined): CodeScanStep
  * token or to its line's end: the presets' and JSON's. After an edit, reading them again from the
  * line above it gives the same tokens as reading the whole source.
  */
-const localSteps = new WeakSet<CodeScanStep>([readJsonToken]);
+const localSteps = new WeakSet<CodeScanStep>([readJsonStep]);
 
 /** Whether tokenizing again around an edit gives what tokenizing the whole source gives. */
 export function readsLocally(tokenizer: CodeTokenizer | undefined): boolean {
@@ -248,7 +260,7 @@ function tokenizerFromStep(step: CodeScanStep): CodeTokenizer {
   return tokenizer;
 }
 
-scanSteps.set(tokenizeJson, readJsonToken);
+const tokenizeJson = tokenizerFromStep(readJsonStep);
 
 /** Ordered syntax rules preserve every source character, including unmatched text. */
 export function createCodeTokenizer(

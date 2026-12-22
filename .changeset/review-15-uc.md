@@ -35,3 +35,5 @@ A long `SelectField`, `Combobox` or `CommandPalette` list whose rows differ in h
 `CascaderField` renders only the options in view of a level of more than 100, and `ProblemList` draws a list of more than 100 problems in chunks near the view (`ui-problem-list__window` stands in for the rest).
 
 `RichTextEditor` pastes a table as one line per row with tabs between the cells, keeps the caret when the host changes another part of its value, undoes a paste apart from the typing around it, and lets an Escape it did not use close the dialog around it, as `InlineTextField` now does for an unchanged text.
+
+`CodeEditor` and `CodeBlock` keep a line of JSON over 5,000 characters plain, as every other language's, so typing in minified JSON no longer stalls.
