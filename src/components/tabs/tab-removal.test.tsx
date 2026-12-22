@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -93,6 +93,59 @@ function Pages({
     </Tabs>
   );
 }
+
+/** Pages whose panels hold a field, and a host button that closes the page being read. */
+function Forms({ names, shown }: { names: readonly string[]; shown?: string }) {
+  return (
+    <Tabs selectedKey={shown}>
+      <TabsList aria-label="Forms">
+        {names.map((name) => (
+          <TabsTrigger id={name} key={name}>
+            {name}
+          </TabsTrigger>
+        ))}
+      </TabsList>
+      {names.map((name) => (
+        <TabsContent id={name} key={name}>
+          <input aria-label={`${name} field`} />
+        </TabsContent>
+      ))}
+    </Tabs>
+  );
+}
+
+describe('a tab that closes while focus is in its panel', () => {
+  it('UIC-TABS-2.8 moves focus to the tab selected in its place', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<Forms names={['A', 'B', 'C']} />);
+    await user.click(tab('B'));
+    await user.click(screen.getByRole('textbox', { name: 'B field' }));
+    rerender(<Forms names={['A', 'C']} />);
+    await waitFor(() => expect(tab('C')).toHaveFocus());
+    expect(tab('C')).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('UIC-TABS-2.8 moves focus to the tab the host selects, and to the list once it is empty', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<Forms names={['A', 'B', 'C']} shown="B" />);
+    await user.click(screen.getByRole('textbox', { name: 'B field' }));
+    rerender(<Forms names={['A', 'C']} shown="A" />);
+    await waitFor(() => expect(tab('A')).toHaveFocus());
+    await user.click(screen.getByRole('textbox', { name: 'A field' }));
+    rerender(<Forms names={[]} />);
+    await waitFor(() => expect(screen.getByRole('tablist')).toHaveFocus());
+  });
+
+  it('UIC-TABS-2.8 leaves focus that was not in the panel where it is', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<Forms names={['A', 'B', 'C']} />);
+    await user.click(screen.getByRole('textbox', { name: 'A field' }));
+    act(() => screen.getByRole('textbox', { name: 'A field' }).blur());
+    rerender(<Forms names={['B', 'C']} />);
+    await waitFor(() => expect(tab('B')).toHaveAttribute('aria-selected', 'true'));
+    expect(document.body).toHaveFocus();
+  });
+});
 
 describe('Tab closing', () => {
   it('UIC-TABS-2.8 cancels link navigation on the close mark', async () => {

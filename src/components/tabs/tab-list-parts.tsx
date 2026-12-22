@@ -33,7 +33,7 @@ import {
 } from './tab-actions.js';
 import { tabsHooks as hooks } from './tab-hooks.js';
 import type { TabsListProps } from './tab-list.js';
-import { useLastTabFocus, useRemovedTabSuccessor } from './tab-selection.js';
+import { useClosedPanelFocus, useLastTabFocus, useRemovedTabSuccessor } from './tab-selection.js';
 import { useElementMutations } from './use-element-mutations.js';
 
 type Part = { id: string; key: Key; kind: 'tab' | 'action' };
@@ -231,6 +231,7 @@ export function TabListStateSync({
   const { stateRef } = useContext(TabsSharedContext);
   useRemovedTabSuccessor(state);
   useLastTabFocus(state, listRef);
+  useClosedPanelFocus(state, listRef);
   useLayoutEffect(() => {
     stateRef.current = state;
   });
