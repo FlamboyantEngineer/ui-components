@@ -14,8 +14,10 @@ import {
 } from '../../core/glyphs.js';
 import { UiProvider } from '../../core/provider.js';
 import { createMemoryStorage } from '../../core/storage.js';
+import { Button } from '../button/button.js';
 import { Disclosure } from '../disclosure/disclosure.js';
 import { ExpandToggle } from '../expand-toggle/expand-toggle.js';
+import { Popover, PopoverTrigger } from '../popover/popover.js';
 import { useShortcut } from '../shortcut/shortcut.js';
 import { NavigationRail, type NavigationRailProps } from './navigation-rail.js';
 import {
@@ -465,6 +467,31 @@ describe('NavigationRail', () => {
     await user.keyboard('{End}{ArrowDown}');
     expect(filter).toHaveFocus();
     expect(filter.selectionStart).toBe(4);
+  });
+
+  it('UIC-NAVIGATION-RAIL-1.5 leaves the keys of a popover opened from the rail to it', async () => {
+    const user = userEvent.setup();
+    render(
+      <NavigationRail aria-label="Main navigation">
+        <NavigationRailSection title="Pinned">
+          <NavigationRailItem label="Harvest plan" href="/plan" />
+          <li>
+            <PopoverTrigger>
+              <Button>Add</Button>
+              <Popover title="Add a page">
+                <button type="button">Blank</button>
+              </Popover>
+            </PopoverTrigger>
+          </li>
+        </NavigationRailSection>
+      </NavigationRail>,
+    );
+    await user.click(screen.getByRole('button', { name: 'Add' }));
+    const blank = await screen.findByRole('button', { name: 'Blank' });
+    act(() => blank.focus());
+    await user.keyboard('{ArrowDown}{ArrowUp}{Home}{End}');
+    expect(blank).toHaveFocus();
+    expect(screen.getByRole('dialog', { name: 'Add a page' })).toBeInTheDocument();
   });
 
   it('UIC-NAVIGATION-RAIL-1.5 leaves modified navigation keys to the host', async () => {
