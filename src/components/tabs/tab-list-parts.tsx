@@ -229,9 +229,9 @@ export function TabListStateSync({
   listRef: RefObject<HTMLElement | null>;
 }) {
   const { stateRef } = useContext(TabsSharedContext);
-  useRemovedTabSuccessor(state);
+  const chosenRef = useRemovedTabSuccessor(state);
   useLastTabFocus(state, listRef);
-  useClosedPanelFocus(state, listRef);
+  useClosedPanelFocus(state, listRef, chosenRef);
   useLayoutEffect(() => {
     stateRef.current = state;
   });

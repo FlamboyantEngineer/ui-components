@@ -59,6 +59,7 @@ describe('Combobox entry', () => {
 
     render(<Combobox aria-label="Fruit" defaultItems={fruit} />);
     await user.type(input(), 'ap');
+    await screen.findByRole('listbox');
     // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set keyCode on a keydown
     fireEvent.keyDown(input(), { key: 'Enter', keyCode: 229 });
     expect(input()).toHaveValue('ap');
