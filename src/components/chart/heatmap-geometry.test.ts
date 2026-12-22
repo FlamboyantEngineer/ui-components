@@ -66,6 +66,24 @@ describe('resolveHeatmapGeometry', () => {
     ]);
   });
 
+  it('UIC-CHART-11.1 leaves out a placeholder date far from the other days, unless the bounds hold it', () => {
+    const recent = [
+      { date: '2026-01-01', value: 1 },
+      { date: '2026-01-03', value: 2 },
+    ];
+    for (const date of ['0001-01-01', '1900-01-01', '9999-12-31']) {
+      const days = [{ date, value: 9 }, ...recent];
+      const drawn = resolveHeatmapGeometry(layout(days))?.cells.map((cell) => cell.key);
+      expect(drawn).toEqual(['2026-01-01', '2026-01-02', '2026-01-03']);
+    }
+    const early = [{ date: '1900-01-01', value: 9 }, ...recent];
+    expect(resolveHeatmapGeometry(layout(early, { end: '2026-01-04' }))?.cells).toHaveLength(4);
+    const late = [...recent, { date: '9999-12-31', value: 9 }];
+    expect(resolveHeatmapGeometry(layout(late, { start: '2025-12-31' }))?.cells).toHaveLength(4);
+    const decades = { start: '1990-01-01', end: '2026-01-03' };
+    expect(resolveHeatmapGeometry(layout(recent, decades))?.cells).toHaveLength(13_152);
+  });
+
   it('UIC-CHART-11.1 shrinks squares to fit, down to a floor, and mirrors columns right to left', () => {
     const days = [{ date: '2026-01-01', value: 1 }];
     const wide = resolveHeatmapGeometry(layout(days, { end: '2026-12-31' }));

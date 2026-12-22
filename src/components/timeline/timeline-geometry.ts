@@ -3,6 +3,7 @@
 
 import type { Key, Tone } from '../../core/props.js';
 import { clamp } from '../../utils/clamp.js';
+import { findDensestSpan } from '../../utils/find-densest-span.js';
 import { isPlanningDate, planningDateRange } from '../../utils/planning-dates.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import {
@@ -122,18 +123,22 @@ interface ScalePlan {
   major: TimeScaleUnit;
   /** The unit of the lower header row, the gridlines and a keyboard step. */
   minor: TimeScaleUnit;
+  /** About how many days that unit lasts. */
+  minorDays: number;
 }
 
 const dayLength = 86_400_000;
+/** The most units of the scale an axis taken from the items spans, each a header cell and a gridline. */
+const longestSpan = 2_000;
 const connectorGap = 8;
 const arrowSize = 4;
 
 /** The scale plans of the zoom levels. */
 export const timelineScales: Readonly<Record<TimelineScale, ScalePlan>> = {
-  day: { dayWidth: 32, major: 'month', minor: 'day' },
-  week: { dayWidth: 16, major: 'month', minor: 'week' },
-  month: { dayWidth: 4, major: 'year', minor: 'month' },
-  quarter: { dayWidth: 1.5, major: 'year', minor: 'quarter' },
+  day: { dayWidth: 32, major: 'month', minor: 'day', minorDays: 1 },
+  week: { dayWidth: 16, major: 'month', minor: 'week', minorDays: 7 },
+  month: { dayWidth: 4, major: 'year', minor: 'month', minorDays: 30 },
+  quarter: { dayWidth: 1.5, major: 'year', minor: 'quarter', minorDays: 91 },
 };
 
 /**
@@ -165,9 +170,35 @@ export function readTimelineProgress(item: TimelineItem): number | undefined {
   return clamp(progress, 0, 1);
 }
 
+/** A `YYYY-MM-DD` date as a count of days since 1970-01-01, and back. */
+const toDayNumber = (date: string) => Date.parse(date) / dayLength;
+const toDayText = (day: number) => new Date(day * dayLength).toISOString().slice(0, 10);
+
+/**
+ * The items' first to last day, `null` without a readable item. A span of more than `longestSpan`
+ * units of the scale is cut to the stretch in which the most items start: one placeholder date (a
+ * year 1, a year 9999) would otherwise make the axis centuries long, all of it drawn.
+ */
+function findItemDays(items: readonly TimelineItem[], scale: TimelineScale): TimelineRange | null {
+  const read = items.map(readTimelineItem).filter((item) => item !== null);
+  const longest = longestSpan * timelineScales[scale].minorDays;
+  const starts = findDensestSpan(
+    read.map((item) => toDayNumber(item.start)),
+    longest,
+  );
+  if (!starts) return null;
+  let last = starts.last;
+  for (const item of read) {
+    const start = toDayNumber(item.start);
+    if (start < starts.first || start > starts.last) continue;
+    last = Math.max(last, toDayNumber(item.end));
+  }
+  return { start: toDayText(starts.first), end: toDayText(Math.min(last, starts.first + longest)) };
+}
+
 /**
  * The caller's range when it is readable; otherwise the items' first to last day (today when there
- * are none), widened to whole units of the scale plus one unit on each side. `null` when there is
+ * are none, and at most `longestSpan` units of the scale), widened to whole units of the scale plus one unit on each side. `null` when there is
  * neither a range nor an item and today is unknown, before the clock may be read.
  */
 export function resolveTimelineRange(options: {
@@ -181,16 +212,9 @@ export function resolveTimelineRange(options: {
   if (range && isTimelineDate(range.start) && isTimelineDate(range.end)) {
     if (range.end >= range.start) return range;
   }
-  let low: string | undefined;
-  let high: string | undefined;
-  for (const item of items) {
-    const read = readTimelineItem(item);
-    if (!read) continue;
-    if (low === undefined || read.start < low) low = read.start;
-    if (high === undefined || read.end > high) high = read.end;
-  }
-  const from = low ?? today;
-  const to = high ?? today;
+  const days = findItemDays(items, scale);
+  const from = days?.start ?? today;
+  const to = days?.end ?? today;
   if (from === null || to === null) return null;
   const unit = timelineScales[scale].minor;
   const first = floorToTimeUnit(from, unit, week);
