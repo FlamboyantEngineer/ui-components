@@ -70,3 +70,10 @@ Home, End, Page Up and Page Down (alone, with Shift, or with Control or Meta) pr
 
 Implementation: `src/primitives/collections.ts`
 Verification: `test/collection-page-keys.test.tsx`, `e2e/collection-keys.spec.ts`
+
+### UIC-PRIMITIVES-3.2 - A removed screen is freed
+
+A page that loads the library's buttons or links shall not hold on to an element that left the page while its CSS transitions were running, nor to the screen it left with: about a second after a transition starts, the elements that are no longer in the page are taken off React Aria's page-wide list of running transitions. React Aria 3.53 forgets a removed element only when a single property was changing, since it listens for one `transitioncancel` per element; the primitives drop the sweep once a pinned React Aria hears them all.
+
+Implementation: `src/primitives/actions.ts`
+Verification: `e2e/transition-sweep.spec.ts`
