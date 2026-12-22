@@ -1,5 +1,5 @@
 ---
-'@flamboyantengineer/ui-components': patch
+'@flamboyantengineer/ui-components': minor
 ---
 
 Undo and redo in a text field, a masked field, an expression field and a code field leave the caret at the text they changed instead of moving it to the end.
@@ -11,3 +11,5 @@ A tag of a `TagGroup` may hold a select, a combobox, a people picker or color sw
 Backspace and Delete in a text field or on a control inside a removable tag act on that control instead of removing the tag.
 
 A delimiter typed inside a `TagsInput`'s text leaves the caret in front of the text that stays, not behind it.
+
+`TagGroup` takes `dependencies`, values that redraw the tags of `items` when they change. The date tags of a `MultiDateField`, a blank tag of a `TagsInput` and the counts of `RelationColumns` follow a change of language or locale at once.

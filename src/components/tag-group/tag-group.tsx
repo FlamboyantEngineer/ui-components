@@ -36,6 +36,8 @@ export interface TagGroupProps<T extends object>
   items?: Iterable<T> | undefined;
   /** The tags: `Tag` elements, or a function that renders the `Tag` of each of `items`. */
   children: ReactNode | ((item: T) => ReactElement);
+  /** Values that, when they change, redraw the tags drawn from `items`. */
+  dependencies?: readonly unknown[] | undefined;
   /** Lets the tags be removed; called with the keys to remove. */
   onRemove?: ((keys: Set<Key>) => void) | undefined;
   /** Scale. Defaults to `md`. */
@@ -74,6 +76,7 @@ const ToneContext = createContext<Tone>('neutral');
 export const TagGroup = memo(function TagGroup<T extends object>({
   children,
   items,
+  dependencies,
   size = 'md',
   tone = 'neutral',
   emptyState,
@@ -104,6 +107,7 @@ export const TagGroup = memo(function TagGroup<T extends object>({
           <TagList
             className={hooks.slotClass('list')}
             items={items}
+            dependencies={dependencies}
             renderEmptyState={
               emptyState !== undefined
                 ? () => <span {...hooks.slot('empty')}>{emptyState}</span>

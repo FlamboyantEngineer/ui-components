@@ -194,6 +194,7 @@ const TagsInputTags = memo(function TagsInputTags({
       className={hooks.slotClass('tags')}
       aria-label={label}
       items={items}
+      dependencies={[emptyValue]}
       onRemove={edit ? undefined : onRemove}
       disabledKeys={isDisabled ? tags.map((tag) => tag.key) : undefined}
     >

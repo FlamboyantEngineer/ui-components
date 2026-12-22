@@ -42,6 +42,15 @@ function Basket({ onRemove }: { onRemove?: (keys: Set<Key>) => void }) {
   );
 }
 
+/** Tags whose text depends on more than their items. */
+function Weighed({ unit }: { unit: string }) {
+  return (
+    <TagGroup aria-label="Basket" items={fruit} dependencies={[unit]}>
+      {(item) => <Tag id={item.id}>{`${item.name} ${unit}`}</Tag>}
+    </TagGroup>
+  );
+}
+
 function tag(name: string) {
   return screen.getByRole('row', { name });
 }
@@ -490,6 +499,14 @@ describe('TagGroup', () => {
     await user.click(screen.getByRole('button', { name: /Kind/ }));
     await user.click(await screen.findByRole('option', { name: 'Two' }));
     expect(onChange).toHaveBeenCalledWith('b');
+  });
+
+  it('UIC-TAG-GROUP-1.2 draws the tags of its items again when a dependency changes', () => {
+    const { rerender } = render(<Weighed unit="kg" />);
+    expect(tag('Apple kg')).toBeInTheDocument();
+    rerender(<Weighed unit="lb" />);
+    expect(tag('Apple lb')).toBeInTheDocument();
+    expect(screen.queryByRole('row', { name: 'Apple kg' })).not.toBeInTheDocument();
   });
 
   it('UIC-TAG-GROUP-2.3 leaves disabled tags out of focus and removal', () => {

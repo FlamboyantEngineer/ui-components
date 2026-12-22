@@ -562,6 +562,19 @@ describe('TagsInput', () => {
     expect(input.selectionStart).toBe(6);
   });
 
+  it('UIC-TAGS-INPUT-1.3 UIC-PROVIDER-3.3 names a blank tag in the language the page switches to', () => {
+    const field = <TagsInput label="Fruit" value={[' ']} onChange={() => {}} />;
+    const { rerender } = render(<UiProvider locale="en-US">{field}</UiProvider>);
+    expect(screen.getByRole('row', { name: 'Empty' })).toBeInTheDocument();
+    rerender(
+      <UiProvider locale="fr-FR" translation={fr}>
+        {field}
+      </UiProvider>,
+    );
+    expect(screen.queryByRole('row', { name: 'Empty' })).not.toBeInTheDocument();
+    expect(screen.getByRole('row', { name: 'Vide' })).toBeInTheDocument();
+  });
+
   it('UIC-TAGS-INPUT-4.1 mirrors the arrow keys in a right-to-left locale', async () => {
     const user = userEvent.setup();
     render(

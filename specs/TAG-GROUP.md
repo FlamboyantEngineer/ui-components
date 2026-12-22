@@ -13,7 +13,7 @@ Verification: `src/components/tag-group/tag-group.test.tsx`, `e2e/tag-group.spec
 
 ### UIC-TAG-GROUP-1.2 - Items or children
 
-The tags shall be the group's `Tag` children, or, with `items`, the `Tag` its render function returns for each item. A tag's `id` is its key in the group, also when a host component that forwards its props renders the `Tag` ([UIC-COMPOSITION-4.2](COMPOSITION.md#uic-composition-42---collection-items-behind-a-host-component)): selection, disabled keys and removal reach it by that `id`. Numeric and text keys with the same spelling stay distinct through selection, removal and reordering; callbacks retain the original key types. Rendering new items or children updates the tags, their content and their names.
+The tags shall be the group's `Tag` children, or, with `items`, the `Tag` its render function returns for each item. A tag's `id` is its key in the group, also when a host component that forwards its props renders the `Tag` ([UIC-COMPOSITION-4.2](COMPOSITION.md#uic-composition-42---collection-items-behind-a-host-component)): selection, disabled keys and removal reach it by that `id`. Numeric and text keys with the same spelling stay distinct through selection, removal and reordering; callbacks retain the original key types. Rendering new items or children updates the tags, their content and their names. The render function runs again for an item only when the item is another object, or when one of `dependencies` changes: a function whose text depends on something else, such as the page's locale, lists it there.
 
 Implementation: `src/components/tag-group/tag-group.tsx`
 Verification: `src/components/tag-group/tag-group.test.tsx`

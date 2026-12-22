@@ -50,6 +50,19 @@ describe('MultiDateField', () => {
     });
   });
 
+  it('UIC-MULTI-DATE-FIELD-1.1 UIC-PROVIDER-3.3 writes its tags in the language the page switches to', () => {
+    const value = ['2026-04-14'];
+    const page = (locale: string) => (
+      <UiProvider locale={locale}>
+        <MultiDateField label="Days" value={value} onChange={() => {}} />
+      </UiProvider>
+    );
+    const { rerender } = render(page('en-US'));
+    expect(screen.getByRole('row', { name: 'Apr 14, 2026' })).toBeInTheDocument();
+    rerender(page('fr-FR'));
+    expect(screen.getByRole('row', { name: '14 avr. 2026' })).toBeInTheDocument();
+  });
+
   it('UIC-MULTI-DATE-FIELD-1.3 toggles days in and out of the set and commits each change', async () => {
     const user = userEvent.setup();
     const onCommit = vi.fn();
