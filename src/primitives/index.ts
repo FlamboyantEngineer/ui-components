@@ -115,7 +115,7 @@ export {
   useProgressBar,
   VisuallyHidden,
 } from './content.js';
-export { FieldInputContext, SelectableCollectionContext } from './contexts.js';
+export { ClearPressResponder, FieldInputContext, SelectableCollectionContext } from './contexts.js';
 export { mergeProps, Provider, useObjectRef, useSlottedContext } from './core.js';
 export {
   type CalendarDate,
@@ -235,7 +235,6 @@ export {
   Autocomplete,
   type AutocompleteProps,
   AutocompleteStateContext,
-  ClearPressResponder,
   MenuContext,
   MenuItem,
   MenuLoadMoreItem,
