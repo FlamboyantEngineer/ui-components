@@ -730,7 +730,8 @@ describe('CardGrid', () => {
         for (const options of [{ virtualized: true }, { layout: 'waterfall' as const }, {}]) {
           rerender(grid(options));
           expect([isSelected('Lisbon'), isSelected('Oslo')]).toEqual([false, true]);
-          await waitFor(() => expect(screen.getByRole('row', { name: 'Oslo' })).toHaveFocus());
+          // The card's checkbox held focus, so it takes it again, not the card around it.
+          await waitFor(() => expect(toggle('Oslo')).toHaveFocus());
         }
         expect(onSelectionChange).toHaveBeenCalledTimes(notified);
 

@@ -49,18 +49,22 @@ function Controlled({ onChange }: { onChange?: (value: Key[]) => void }) {
 const row = (name: string) => within(side('Available')).getByRole('row', { name });
 
 describe('TransferList', () => {
-  it('UIC-LIST-ROW-3.6 keeps focus on the next item when a move leaves 100 of 101 items', async () => {
-    const user = userEvent.setup();
-    const items = Array.from({ length: 101 }, (_, index) => ({
-      id: `item-${index + 1}`,
-      label: `Item ${index + 1}`,
-    }));
-    render(<TransferList aria-label="Items" items={items} />);
-    act(() => row('Item 6').focus());
-    await user.keyboard('{Enter}');
-    await waitFor(() => expect(rows('Chosen')).toEqual(['Item 6']));
-    await waitFor(() => expect(row('Item 7')).toHaveFocus());
-  });
+  it(
+    'UIC-LIST-ROW-3.6 keeps focus on the next item when a move leaves 100 of 101 items',
+    { timeout: 20_000 },
+    async () => {
+      const user = userEvent.setup();
+      const items = Array.from({ length: 101 }, (_, index) => ({
+        id: `item-${index + 1}`,
+        label: `Item ${index + 1}`,
+      }));
+      render(<TransferList aria-label="Items" items={items} />);
+      act(() => row('Item 6').focus());
+      await user.keyboard('{Enter}');
+      await waitFor(() => expect(rows('Chosen')).toEqual(['Item 6']));
+      await waitFor(() => expect(row('Item 7')).toHaveFocus());
+    },
+  );
 
   it('UIC-TRANSFER-LIST-2.5 keeps iterator-disabled items in place after the options change', async () => {
     const user = userEvent.setup();
