@@ -72,6 +72,8 @@ test.describe('Settings Dialog lab', () => {
     await expect(narrow.getByRole('heading', { name: 'Notifications' })).toBeVisible();
     await narrow.getByRole('button', { name: 'Back' }).click();
     await expect(narrow.getByRole('row', { name: 'Notifications' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(narrow.getByRole('heading', { name: 'Notifications' })).toBeFocused();
   });
 
   test('UIC-SETTINGS-DIALOG-1.2 UIC-SETTINGS-DIALOG-2.1 UIC-SETTINGS-DIALOG-4.1 opens, searches and applies at once', async ({

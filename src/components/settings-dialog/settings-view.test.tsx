@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -159,5 +159,30 @@ describe('SettingsView', () => {
     await user.click(screen.getByRole('button', { name: 'Back' }));
     expect(viewRoot()).toHaveAttribute('data-pane', 'nav');
     await waitFor(() => expect(treeRow('About')).toHaveFocus());
+  });
+
+  it('UIC-SETTINGS-DIALOG-5.1 moves focus to the page heading when opening a page hides the tree', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <style>{'.ui-settings-view[data-pane="page"] nav { display: none; }'}</style>
+        <View />
+      </>,
+    );
+    await user.click(treeRow('Network'));
+    await user.click(screen.getByRole('button', { name: 'Back' }));
+    await waitFor(() => expect(treeRow('Network')).toHaveFocus());
+    await user.keyboard('{End}{Enter}');
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'About' })).toHaveFocus());
+  });
+
+  it('UIC-SETTINGS-DIALOG-5.1 leaves focus in a tree that stays beside the page', async () => {
+    const user = userEvent.setup();
+    render(<View />);
+    await user.click(treeRow('Network'));
+    await user.keyboard('{End}{Enter}');
+    expect(screen.getByRole('heading', { name: 'About' })).toBeInTheDocument();
+    await act(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+    expect(treeRow('About')).toHaveFocus();
   });
 });

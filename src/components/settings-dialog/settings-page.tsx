@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import { PropertyGroup, PropertyRow } from '../property-panel/property-panel.js';
 import { settingsViewHooks as hooks } from './settings-hooks.js';
 import { getSettingWords, groupPageSettings } from './settings-search.js';
@@ -16,6 +16,8 @@ export interface SettingsRowContext<V extends object> {
 
 interface SettingsPageProps<V extends object> extends SettingsRowContext<V> {
   section: SettingsSection<V>;
+  /** Receives the heading, which takes focus when the page replaces the tree. */
+  titleRef: Ref<HTMLHeadingElement>;
   /** The page header's leading content: the Back button of a narrow view. */
   back: ReactNode;
 }
@@ -68,6 +70,7 @@ function DefaultRows<V extends object>({
 /** A section's page: its header, then its default rows or the host's own layout. */
 export function SettingsPage<V extends object>({
   section,
+  titleRef,
   back,
   values,
   setValue,
@@ -82,7 +85,9 @@ export function SettingsPage<V extends object>({
     <>
       <div {...hooks.slot('page-header')}>
         {back}
-        <h2 {...hooks.slot('page-title')}>{section.label}</h2>
+        <h2 ref={titleRef} tabIndex={-1} {...hooks.slot('page-title')}>
+          {section.label}
+        </h2>
         {section.description ? (
           <p {...hooks.slot('page-description')}>{section.description}</p>
         ) : null}

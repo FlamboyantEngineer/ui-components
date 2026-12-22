@@ -1,12 +1,13 @@
 'use client';
 
-import { type ReactNode, useId, useReducer, useRef, useState } from 'react';
+import { type ReactNode, type RefObject, useId, useReducer, useRef, useState } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { AriaLabellingProps } from '../../core/events.js';
 import { ChevronLeftGlyph } from '../../core/glyphs.js';
 import type { BaseProps, Key, RefProps } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, viewStrings } from '../../core/strings/index.js';
+import { containsFocus, isFocusLost } from '../../utils/composed-focus.js';
 import { getOwnerWindow } from '../../utils/owner-window.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import { useLatest } from '../../utils/use-latest.js';
@@ -60,6 +61,20 @@ export interface SettingsViewProps<V extends object>
   emptyState?: ReactNode;
 }
 
+/**
+ * Focuses the heading of the page that opened when a narrow view hides the tree, and the row that
+ * held focus with it. A tree that stays beside the page keeps focus, as does content of the page
+ * that took it.
+ */
+function focusShownPage(nav: HTMLElement | null, titleRef: RefObject<HTMLElement | null>) {
+  const view = getOwnerWindow(nav);
+  // The tree is hidden once this render commits.
+  view.requestAnimationFrame(() => {
+    if (!nav || view.getComputedStyle(nav).display !== 'none') return;
+    if (containsFocus(nav) || isFocusLost(nav)) titleRef.current?.focus();
+  });
+}
+
 function useSettingsNavigation<V extends object>({
   sections,
   currentKey,
@@ -81,6 +96,8 @@ function useSettingsNavigation<V extends object>({
   );
   const [pane, setPane] = useState<SettingsViewPane>('nav');
   const treeRef = useRef<TreeHandle>(null);
+  const navRef = useRef<HTMLElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
   const path = current === undefined ? [] : findSectionPath(sections, current);
   const target = path.at(-1);
   const page = (target && findPageSection(target)) ?? findFirstPageSection(sections);
@@ -92,6 +109,7 @@ function useSettingsNavigation<V extends object>({
     setExpanded(new Set([...expanded, ...above.map((section) => section.id)]));
     setCurrent(next.id);
     setPane('page');
+    focusShownPage(navRef.current, titleRef);
   };
   const back = (node: Node | null) => {
     setPane('nav');
@@ -99,7 +117,7 @@ function useSettingsNavigation<V extends object>({
     if (page)
       getOwnerWindow(node).requestAnimationFrame(() => void treeRef.current?.focusKey(page.id));
   };
-  return { page, expanded, setExpanded, pane, open, back, treeRef };
+  return { page, expanded, setExpanded, pane, open, back, treeRef, navRef, titleRef };
 }
 
 function BackButton({ onPress }: { onPress: () => void }) {
@@ -175,6 +193,7 @@ interface SettingsPageAreaProps<V extends object> {
   groups: readonly SettingsResultGroup<V>[];
   page: SettingsSection<V> | undefined;
   context: SettingsRowContext<V>;
+  titleRef: RefObject<HTMLHeadingElement | null>;
   emptyState: ReactNode;
   onClear: () => void;
   onBack: () => void;
@@ -186,6 +205,7 @@ function SettingsPageArea<V extends object>({
   groups,
   page,
   context,
+  titleRef,
   emptyState,
   onClear,
   onBack,
@@ -204,7 +224,12 @@ function SettingsPageArea<V extends object>({
           onClear={onClear}
         />
       ) : page ? (
-        <SettingsPage {...context} section={page} back={<BackButton onPress={onBack} />} />
+        <SettingsPage
+          {...context}
+          section={page}
+          titleRef={titleRef}
+          back={<BackButton onPress={onBack} />}
+        />
       ) : null}
     </div>
   );
@@ -277,12 +302,14 @@ export function SettingsView<V extends object>({
             nav.open(key);
           }}
           handleRef={nav.treeRef}
+          navRef={nav.navRef}
         />
         <SettingsPageArea
           query={isSearching ? query : undefined}
           groups={search.groups}
           page={page}
           context={context}
+          titleRef={nav.titleRef}
           emptyState={emptyState}
           onClear={clear}
           onBack={() => nav.back(inputRef.current)}
