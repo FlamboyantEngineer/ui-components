@@ -14,7 +14,7 @@ import type {
 } from '../../core/props.js';
 import { ComboBox as AriaComboBox } from '../../primitives/index.js';
 import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
-import { type FieldValidationBehavior, useScopedDisabled } from '../field/field.js';
+import { type FieldValidationBehavior, useScopedLock } from '../field/field.js';
 import { useChipsLabel } from './combobox-chips.js';
 import { ComboboxInputs } from './combobox-frame.js';
 import { comboboxHooks as hooks } from './combobox-hooks.js';
@@ -307,7 +307,6 @@ export function ComboboxControl({
   size = 'md',
   className,
   allowsEmptyCollection = true,
-  isReadOnly,
   completesInline,
   inputRef,
   onChange,
@@ -317,7 +316,7 @@ export function ComboboxControl({
   onInputKeyDown,
   ...rest
 }: ComboboxControlProps) {
-  const isDisabled = useScopedDisabled(rest.isDisabled);
+  const { isDisabled, isReadOnly } = useScopedLock(rest);
   const aria = omitModelProps(rest);
   const isMultiple = aria.selectionMode === 'multiple';
   const modelOptions = { ...rest, ...toLoadingFlags(loadingState), isDisabled, isReadOnly };

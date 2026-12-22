@@ -156,6 +156,7 @@ function FindBarFind({
       <SearchField
         className={hooks.slotClass('query')}
         label={props.label ?? strings.find}
+        isReadOnly={false}
         placeholder={props.placeholder}
         size="sm"
         value={query}

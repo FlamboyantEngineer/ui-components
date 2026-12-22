@@ -39,7 +39,7 @@ import {
   resolveFieldValidation,
   toIssueList,
   toSpellCheckAttribute,
-  useScopedDisabled,
+  useScopedLock,
 } from '../field/field.js';
 
 /** Where a search box's label sits: on the input only, or drawn above the box. */
@@ -305,7 +305,7 @@ export function SearchField({
   const hasLabel = labelLayout === 'label-control';
   const hasMessage = hasLabel && validation.message !== undefined;
   const data = { size, labelLayout, pending: isPending, validation: validation.status };
-  const isDisabled = useScopedDisabled(rest.isDisabled);
+  const { isDisabled, isReadOnly } = useScopedLock(rest);
   const clear = () => {
     input.current?.focus();
     change('');
@@ -316,6 +316,7 @@ export function SearchField({
       {...rest}
       {...toBubblingKeyHandlers(rest)}
       isDisabled={isDisabled}
+      isReadOnly={isReadOnly}
       {...hooks.root({ className, props: rest, data })}
       aria-label={hasLabel ? undefined : label}
       aria-describedby={hasMessage ? messageId : undefined}

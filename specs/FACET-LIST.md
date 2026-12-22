@@ -69,3 +69,4 @@ Verification: `src/components/facet-list/facet-list.test.tsx`, `e2e/facet-list.s
 | `ui-facet-list__empty`        | slot  |        | What shows when the search matches no value.          |
 | `ui-facet-list__toggle`       | slot  |        | The show more or show less button (also `ui-button`). |
 | `data-expanded`               | state | `true` | Every value shows, past the limit.                    |
+| `data-readonly`               | state | `true` | A read-only container keeps the ticked values.        |

@@ -73,7 +73,12 @@ export function AssetPicker({
   if (chosenKey !== null && !choice) choose(null);
   return (
     <div {...rest} {...hooks.root({ className, props: rest })} ref={ref} role="group">
-      <SearchField {...hooks.slot('search')} label={strings.assetSearch} onChange={search.search} />
+      <SearchField
+        {...hooks.slot('search')}
+        label={strings.assetSearch}
+        isReadOnly={false}
+        onChange={search.search}
+      />
       <AssetResults search={search} chosenKey={chosenKey} onChoose={choose} />
       <div {...hooks.slot('actions')}>
         {onCancel ? <Button onPress={onCancel}>{strings.cancel}</Button> : null}

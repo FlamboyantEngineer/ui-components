@@ -33,6 +33,7 @@ import {
   PickerOptionRow,
   usePickerPopoverStyle,
   useScopedDisabled,
+  useScopedReadOnly,
 } from '../field/field.js';
 import { PopoverPresence } from '../popover/popover.js';
 import { selectFieldHooks as hooks } from './select-field-hooks.js';
@@ -48,6 +49,8 @@ export interface SelectProps
   label?: ReactNode;
   placeholder?: string | undefined;
   isDisabled?: boolean | undefined;
+  /** Keeps the value and the list closed. Defaults to the read-only container around it. */
+  isReadOnly?: boolean | undefined;
   isRequired?: boolean | undefined;
   isInvalid?: boolean | undefined;
   /** The form name the chosen id is submitted under. */
@@ -68,6 +71,7 @@ export function Select({
   form,
   placeholder,
   isDisabled,
+  isReadOnly: ownReadOnly,
   className,
   isOpen,
   defaultOpen,
@@ -75,23 +79,31 @@ export function Select({
   ...rest
 }: SelectProps) {
   const disabled = useScopedDisabled(isDisabled);
+  const isReadOnly = useScopedReadOnly(ownReadOnly);
+  const isLocked = disabled || isReadOnly;
   const strings = useText(fieldStrings);
   const [open, setOpen] = useControllableState(isOpen, defaultOpen ?? false, onOpenChange);
-  useCloseWhenLocked(open, disabled, () => setOpen(false));
+  useCloseWhenLocked(open, isLocked, () => setOpen(false));
   return (
     <AriaSelect
       {...rest}
       {...hooks.root({
         className: mergeClassNames(hooks.slotClass('select'), className),
         props: rest,
+        data: { readonly: isReadOnly },
       })}
       isDisabled={disabled}
-      isOpen={open && !disabled}
-      onOpenChange={setOpen}
+      isOpen={open && !isLocked}
+      onOpenChange={(next) => {
+        if (!isReadOnly) setOpen(next);
+      }}
       form={form}
       placeholder={placeholder ?? strings.selectPlaceholder}
       value={value === null ? null : toCollectionKey(value)}
-      onChange={(key) => onChange(key === null ? null : fromCollectionKey(key))}
+      onChange={(key) => {
+        // The trigger's arrow keys and typing pick without opening the list.
+        if (!isReadOnly) onChange(key === null ? null : fromCollectionKey(key));
+      }}
     >
       {isEmptyNode(label) ? null : (
         // A real label element: its popup, opened over a page made inert, keeps the name it reads

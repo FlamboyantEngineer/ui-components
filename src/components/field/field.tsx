@@ -314,6 +314,8 @@ export {
   useFieldScope,
   useRevealScope,
   useScopedDisabled,
+  useScopedLock,
+  useScopedReadOnly,
 } from './field-scope.js';
 export type {
   FieldAsyncValidate,

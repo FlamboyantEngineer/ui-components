@@ -102,6 +102,29 @@ function handleDialogKey(
   }
 }
 
+interface TreeSelectSearchProps {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+}
+
+/** The search that filters the tree, usable in a read-only container since it sets no value. */
+function TreeSelectSearch({ label, value, onChange }: TreeSelectSearchProps) {
+  const strings = useText(commonStrings, pickerStrings);
+  return (
+    <SearchField
+      {...hooks.slot('search')}
+      label={strings.filterLabel(label)}
+      isReadOnly={false}
+      placeholder={strings.filterLabel(label)}
+      size="sm"
+      value={value}
+      onChange={onChange}
+      autoFocus
+    />
+  );
+}
+
 /**
  * The dialog in a tree select field's popover: a search that filters the tree, keeping the matches'
  * ancestors as context, and the tree itself, opened at the chosen nodes. Down moves from the search
@@ -153,15 +176,7 @@ function TreeSelectDialog<T extends TreeItemData>({
         />
       )}
     >
-      <SearchField
-        {...hooks.slot('search')}
-        label={strings.filterLabel(label)}
-        placeholder={strings.filterLabel(label)}
-        size="sm"
-        value={filterText}
-        onChange={setFilterText}
-        autoFocus
-      />
+      <TreeSelectSearch label={label} value={filterText} onChange={setFilterText} />
       <Tree
         ref={treeRef}
         className={hooks.slotClass('tree')}

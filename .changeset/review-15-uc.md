@@ -36,6 +36,8 @@ A long `SelectField`, `Combobox` or `CommandPalette` list whose rows differ in h
 
 `RichTextEditor` pastes a table as one line per row with tabs between the cells, keeps the caret when the host changes another part of its value, undoes a paste apart from the typing around it, and lets an Escape it did not use close the dialog around it, as `InlineTextField` now does for an unchanged text.
 
+Inside a read-only `PropertyPanel` the plain controls (`Switch`, `Checkbox`, `SegmentedChoice`, `SearchField`, `Combobox`, `Select`, `FacetList`, `InlineEdit`, `ColorSwatchPicker` and `GridSizePicker`) now keep their value too and publish `data-readonly`; an explicit `isReadOnly={false}` keeps one usable. `Select` gains `isReadOnly`.
+
 `CodeEditor` and `CodeBlock` keep a line of JSON over 5,000 characters plain, as every other language's, so typing in minified JSON no longer stalls.
 
 `CodeEditor` pairs brackets and quotes typed with Option or AltGr, and its presets no longer color a keyword or digit inside a name with accented or other non-ASCII letters.

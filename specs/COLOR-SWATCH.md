@@ -103,6 +103,7 @@ Verification: `src/components/color-swatch/color-swatch-button.test.tsx`
 | `data-hovered`                   | state     | `true`                       | On an item: pointer over it (React Aria).                   |
 | `data-pressed`                   | state     | `true`                       | On an item: pressed (React Aria).                           |
 | `data-disabled`                  | state     | `true`                       | On an item: cannot be picked (React Aria).                  |
+| `data-readonly`                  | state     | `true`                       | On the picker: a read-only container keeps its color.       |
 | `data-selection-mode`            | state     | `single`                     | On an item: the picker's selection mode (React Aria).       |
 | `data-collection`                | state     |                              | React Aria's collection marker.                             |
 | `data-key`                       | state     |                              | On an item: its color as `#RRGGBBAA` (React Aria).          |
