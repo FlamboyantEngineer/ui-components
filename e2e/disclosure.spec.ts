@@ -67,7 +67,7 @@ test.describe('Disclosure lab', () => {
     const panel = cell.locator('.ui-disclosure__panel');
     /** Presses the trigger and hides the lab while the panel slides. */
     const pressAndHide = () =>
-      trigger.evaluate(async (button) => {
+      trigger.evaluate(async (button: HTMLElement) => {
         const root = document.getElementById('lab-root');
         const slide = button.closest('.ui-disclosure')?.querySelector('.ui-disclosure__panel');
         if (!root || !slide) throw new Error('lab not rendered');
@@ -94,7 +94,7 @@ test.describe('Disclosure lab', () => {
     const cell = matrixCell(page, 'indicator=start state=collapsed');
     const trigger = cell.getByRole('button', { name: 'Opening hours' });
     const panel = cell.locator('.ui-disclosure__panel');
-    await trigger.evaluate(async (button) => {
+    await trigger.evaluate(async (button: HTMLElement) => {
       const slide = button.closest('.ui-disclosure')?.querySelector('.ui-disclosure__panel');
       const started = new Promise((resolve) => {
         slide?.addEventListener('transitionstart', resolve, { once: true });

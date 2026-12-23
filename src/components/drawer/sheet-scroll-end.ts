@@ -1,6 +1,7 @@
 'use client';
 
 import { type RefObject, useEffect } from 'react';
+import { getOwnerWindow } from '../../utils/owner-window.js';
 
 /** How long the sheet's scroller rests before its scroll counts as ended. */
 const SCROLL_IDLE_MS = 150;
@@ -14,8 +15,10 @@ export function useSheetScrollEnd(overlayRef: RefObject<HTMLElement | null>): vo
   // Not a layout effect: this runs in the overlay's content, before the overlay's ref is attached.
   useEffect(() => {
     const scroller = overlayRef.current?.querySelector('[data-sheet-scroll]');
-    const view = scroller?.ownerDocument.defaultView;
-    if (!scroller || !view || 'onscrollend' in view) return undefined;
+    if (!scroller) return undefined;
+    const view = getOwnerWindow(scroller);
+    // Read as a property: the type declares the event in every browser.
+    if (Reflect.has(view, 'onscrollend')) return undefined;
     let timer: number | undefined;
     let frame = 0;
     const cancel = () => {

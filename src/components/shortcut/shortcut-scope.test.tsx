@@ -5,9 +5,10 @@ import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import type { CollectionSelectionProps } from '../../core/events.js';
 import { Button } from '../button/button.js';
 import { DropdownMenu } from '../dropdown-menu/dropdown-menu.js';
-import { ListView, ListViewItem, type ListViewProps } from '../list-row/list-row.js';
+import { ListView, ListViewItem } from '../list-row/list-row.js';
 import { Popover, PopoverTrigger } from '../popover/popover.js';
 import { SelectField } from '../select-field/select-field.js';
 import type { ShortcutChord, ShortcutSequence } from './shortcut-format.js';
@@ -41,7 +42,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-function showJobs(props: Pick<ListViewProps, 'selectionMode'> = {}) {
+function showJobs(props: Pick<CollectionSelectionProps, 'selectionMode'> = {}) {
   const ran = vi.fn();
   render(
     <>

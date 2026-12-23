@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { addFile, Panel, panelRoot as root } from '../../../test/dock-panel-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { EditGlyph, FolderGlyph, InfoGlyph, WarningGlyph } from '../../core/glyphs.js';
+import { isElement } from '../../utils/is-element.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { DockPanel, DockPanelPane } from './dock-panel.js';
 
@@ -67,6 +68,7 @@ describe('DockPanel structure', () => {
       listen.mock.contexts.filter(
         (element, index) =>
           listen.mock.calls[index]?.[0] === 'scroll' &&
+          isElement(element) &&
           element.matches('.ui-dock-panel__tab-list, .ui-dock-panel__launchers'),
       );
     const { rerender } = render(<Panel />);

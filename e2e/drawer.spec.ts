@@ -321,10 +321,13 @@ test.describe('Drawer lab', () => {
   }) => {
     await page.addInitScript(() => {
       Reflect.deleteProperty(window, 'onscrollend');
-      const stop = (event: Event) => {
-        if (event.isTrusted) event.stopImmediatePropagation();
-      };
-      window.addEventListener('scrollend', stop, true);
+      window.addEventListener(
+        'scrollend',
+        (event) => {
+          if (event.isTrusted) event.stopImmediatePropagation();
+        },
+        true,
+      );
     });
     await lab.open('drawer');
     for (const cell of ['side=start size=sm', 'side=end size=md', 'side=top size=md']) {

@@ -151,8 +151,8 @@ mountLab(
               <SelectField
                 label="Region"
                 options={[
-                  { value: 'north', label: 'North' },
-                  { value: 'south', label: 'South' },
+                  { id: 'north', label: 'North' },
+                  { id: 'south', label: 'South' },
                 ]}
               />
             </Column>

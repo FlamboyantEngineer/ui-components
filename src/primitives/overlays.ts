@@ -97,7 +97,7 @@ function useOutsideDismissal(props: PopoverProps): (element: Element) => boolean
 }
 
 /**
- * React Aria's `Popover`, adapted (UIC-PRIMITIVES-3.3, 3.4, 3.5 and 3.9): it stays inside a custom
+ * React Aria's `Popover`, adapted (UIC-PRIMITIVES-3.3, 3.4, 3.5 and 3.10): it stays inside a custom
  * boundary on a scrolled page, keeps its place under CSS `zoom`, takes no press once closed, and
  * leaves the page when its exit is cancelled.
  */
@@ -154,7 +154,7 @@ export function Modal({
 
 /**
  * React Aria's `Tooltip`, which keeps its place under CSS `zoom` and leaves the page when its exit
- * is cancelled (UIC-PRIMITIVES-3.5 and 3.9).
+ * is cancelled (UIC-PRIMITIVES-3.5 and 3.10).
  */
 export function Tooltip({
   ref,

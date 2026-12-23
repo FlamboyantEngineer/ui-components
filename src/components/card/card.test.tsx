@@ -646,7 +646,7 @@ describe('CardGrid', () => {
     );
     const row = (name: string) => screen.getByRole('row', { name });
     const selected = () =>
-      towns.map(({ id }) => id).filter((id) => row(id).getAttribute('aria-selected') === 'true');
+      towns.flatMap(({ id }) => (row(id).getAttribute('aria-selected') === 'true' ? [id] : []));
 
     it('UIC-CARD-5.3 UIC-COMPOSITION-4.1 rereads the same selected and disabled sets', () => {
       const selectedKeys = new Set(['Nairobi']);

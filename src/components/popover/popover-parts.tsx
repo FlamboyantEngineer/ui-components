@@ -18,9 +18,9 @@ export interface PopoverDescriptionProps extends BaseProps, RefProps<HTMLParagra
   children?: ReactNode;
 }
 
-export const PopoverDescriptionContext = createContext<((id: string | undefined) => void) | null>(
-  null,
-);
+export const PopoverDescriptionContext = createContext<
+  ((id: string | undefined) => void) | undefined
+>(undefined);
 
 /** Groups the popover's title, description and header actions. */
 export function PopoverHeader({ className, ...props }: PopoverHeaderProps) {

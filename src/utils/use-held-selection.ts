@@ -23,7 +23,7 @@ export function useHeldSelection({
   const isControlled = selectedKeys !== undefined;
   return {
     selectedKeys: isControlled ? selectedKeys : own,
-    onSelectionChange(keys: Selection) {
+    onSelectionChange: (keys: Selection) => {
       if (!isControlled) setOwn(keys);
       onSelectionChange?.(keys);
     },
