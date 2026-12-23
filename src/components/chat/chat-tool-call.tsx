@@ -19,7 +19,6 @@ import { useToolCallApproval } from './use-tool-call-approval.js';
 
 export type { ChatToolCallApproval, ChatToolCallDecision } from './tool-call-approval.js';
 export type { ChatToolCallKind, ChatToolCallStatus } from './tool-call-parts.js';
-export { toolCallKindGlyphs } from './tool-call-parts.js';
 
 /** A tool call as data: what a host stores for one call of a tool by an assistant. */
 export interface ChatToolCallData {
