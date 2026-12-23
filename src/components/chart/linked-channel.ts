@@ -166,9 +166,13 @@ export function drawBand(samples: readonly LinkedChartSample[], x: LinearScale, 
     lower = [];
   };
   for (const sample of samples) {
+    if (sample.lower === undefined || sample.upper === undefined) {
+      flush();
+      continue;
+    }
     const px = x.map(sample.x);
-    const top = y.map(sample.upper ?? Number.NaN);
-    const bottom = y.map(sample.lower ?? Number.NaN);
+    const top = y.map(sample.upper);
+    const bottom = y.map(sample.lower);
     if (![px, top, bottom].every(Number.isFinite) || top > bottom) {
       flush();
       continue;
