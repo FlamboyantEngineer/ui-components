@@ -19,7 +19,7 @@ interface FallbackImageProps extends ImageProps {
  * it, and an image that failed before its handler was attached (before hydration) is settled as
  * broken.
  */
-function SettledImage({
+export function SettledImage({
   src,
   onFail,
   ...props
