@@ -19,6 +19,7 @@ import { commonStrings, planningStrings } from '../../core/strings/index.js';
 import { parseIsoDate, useLocale } from '../../primitives/index.js';
 import { clamp } from '../../utils/clamp.js';
 import { isFocused } from '../../utils/focus-target.js';
+import { isShallowEqual } from '../../utils/is-shallow-equal.js';
 import { capturePointer } from '../../utils/pointer-drag.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import { useLatest } from '../../utils/use-latest.js';
@@ -125,6 +126,8 @@ interface DragState {
   y: number;
   hasMoved: boolean;
   shift: EventShift;
+  /** The event shows where `shift` puts it, so a move that lands there again changes nothing. */
+  hasPreview: boolean;
 }
 
 /** How far the pointer travels before a press becomes a drag, in pixels. */
@@ -217,7 +220,8 @@ export function useEventDrag(options: EventDragOptions) {
       const { clientX: x, clientY: y, currentTarget, pointerId } = press;
       // React Aria's press releases the capture during pointerdown, before this microtask runs.
       queueMicrotask(() => capturePointer({ currentTarget, pointerId }));
-      return { grid, origin, x, y, hasMoved: false, shift: { days: 0, minutes: 0 } };
+      const shift = { days: 0, minutes: 0 };
+      return { grid, origin, x, y, hasMoved: false, shift, hasPreview: false };
     },
     onMove: (move, state) => {
       if (
@@ -230,7 +234,10 @@ export function useEventDrag(options: EventDragOptions) {
       dragged.current = true;
       const place = readPlace(state.grid, move.clientX, move.clientY);
       if (!place) return;
-      state.shift = readShift(state.origin, place, state.shift);
+      const shift = readShift(state.origin, place, state.shift);
+      if (state.hasPreview && isShallowEqual(shift, state.shift)) return;
+      state.shift = shift;
+      state.hasPreview = true;
       context.preview({ event, next: change(state.shift) });
     },
     onEnd: (_release, state, isCancelled) => {
