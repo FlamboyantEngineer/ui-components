@@ -7,7 +7,6 @@ import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { Button } from '../button/button.js';
 import {
   Field,
-  type FieldControlProps,
   type FieldIssue,
   toEditorControlProps,
   useFieldControl,

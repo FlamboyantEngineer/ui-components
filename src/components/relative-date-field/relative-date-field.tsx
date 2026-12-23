@@ -32,6 +32,7 @@ import {
   formatRelativePreset,
   isReadableRelativeValue,
   isResolvablePreset,
+  readToday,
   type RelativeDateBounds,
   type RelativeDateComputedPreset,
   type RelativeDateFieldMode,
@@ -41,7 +42,6 @@ import {
   resolvePickedDate,
   resolveRelativePreset,
   resolveRelativeRange,
-  readToday,
 } from './relative-date.js';
 import { PresetCalendar } from './relative-date-calendar.js';
 import { relativeDateFieldHooks as hooks } from './relative-date-field-hooks.js';
