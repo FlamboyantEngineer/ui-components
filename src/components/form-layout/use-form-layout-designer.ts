@@ -1,6 +1,6 @@
 'use client';
 
-import { type RefObject, useRef, useState } from 'react';
+import { type RefObject, useRef } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import { useText } from '../../core/provider.js';
 import {
@@ -10,7 +10,7 @@ import {
   fieldStrings,
   richTextStrings,
 } from '../../core/strings/index.js';
-import { REANNOUNCE_MARK } from '../../utils/reannounce.js';
+import { useAnnouncement } from '../../utils/use-announcement.js';
 import { useFocusRequest } from '../../utils/use-focus-request.js';
 import {
   canPlaceFormLayoutNode,
@@ -140,12 +140,7 @@ function useFormLayoutEdits<D>({
     fieldStrings,
     richTextStrings,
   );
-  // Every other announcement carries the mark, so the same words in a row are read again.
-  const [announced, setAnnounced] = useState({ text: '', count: 0 });
-  const setAnnouncement = (text: string) =>
-    setAnnounced((previous) => ({ text, count: previous.count + 1 }));
-  const isMarked = announced.count > 0 && announced.count % 2 === 0;
-  const announcement = isMarked ? announced.text + REANNOUNCE_MARK : announced.text;
+  const [announcement, setAnnouncement] = useAnnouncement();
   const isEditable = !props.isReadOnly && !props.isDisabled;
   const labelOf = (node: FormLayoutNode<D>) => formLayoutNodeLabel(node, types);
   const containerName = (next: FormLayoutValue<D>, parentId: string | null) => {

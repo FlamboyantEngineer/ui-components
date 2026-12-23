@@ -224,6 +224,20 @@ describe('StepListEditor', { timeout: 15_000 }, () => {
     );
   });
 
+  it('UIC-STEP-LIST-EDITOR-2.3 announces a second step moved to the place the first one took', async () => {
+    const user = userEvent.setup();
+    render(<Controlled onValue={vi.fn<StepsHandler>()} />);
+    const status = screen.getByRole('status');
+    act(() => screen.getByRole('button', { name: 'Move step 1' }).focus());
+    await user.keyboard('{Alt>}{ArrowDown}{/Alt}');
+    expect(status).toHaveTextContent(/^Step moved to position 2 of 3$/);
+    act(() => screen.getByRole('button', { name: 'Move step 1' }).focus());
+    await user.keyboard('{Alt>}{ArrowDown}{/Alt}');
+    // The same words, read again because an invisible mark changes the region's text.
+    expect(status).toHaveTextContent('Step moved to position 2 of 3');
+    expect(status).not.toHaveTextContent(/of 3$/);
+  });
+
   it('UIC-STEP-LIST-EDITOR-2.3 UIC-STEP-LIST-EDITOR-4.1 moves the step with Alt+Arrow keys, keeping focus and announcing it', async () => {
     const user = userEvent.setup();
     const onValue = vi.fn<StepsHandler>();

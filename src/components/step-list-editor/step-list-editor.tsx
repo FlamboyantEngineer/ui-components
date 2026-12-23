@@ -1,6 +1,6 @@
 'use client';
 
-import { type RefObject, useMemo, useRef, useState } from 'react';
+import { type RefObject, useMemo, useRef } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { AriaLabellingProps } from '../../core/events.js';
 import { PlusGlyph } from '../../core/glyphs.js';
@@ -11,6 +11,7 @@ import { getComposedActiveElement } from '../../utils/focus-target.js';
 import { isHTMLElement } from '../../utils/is-element.js';
 import { formatOutlineNumber } from '../../utils/outline-number.js';
 import { getOwnerDocument } from '../../utils/owner-window.js';
+import { useAnnouncement } from '../../utils/use-announcement.js';
 import { useFocusRequest } from '../../utils/use-focus-request.js';
 import { useIdFactory } from '../../utils/use-id-factory.js';
 import { useLatest } from '../../utils/use-latest.js';
@@ -86,14 +87,14 @@ function useStepActions(options: {
     setSteps(insertStep(steps, index, step));
     focusStep(step.id, 'field');
   };
-  const [announcement, setAnnouncement] = useState('');
+  const [announcement, announce] = useAnnouncement();
   // Every move, by keys, menu or drop, says where the step now sits.
   const move = (move: StepMove | null, focus: () => void) => {
     if (!move) return;
     const next = moveStep(steps, move);
     setSteps(next);
     const position = next.findIndex((step) => step.id === move.key) + 1;
-    setAnnouncement(strings.stepMoved(position, next.length));
+    announce(strings.stepMoved(position, next.length));
     focus();
   };
   const run = (action: StepAction, id: string) => {
