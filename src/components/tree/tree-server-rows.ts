@@ -32,7 +32,7 @@ function takeTreeRows<T extends TreeItemData>(
 }
 
 /** Rows and how to reach their children. */
-export interface TreeShownRows<T> {
+interface TreeShownRows<T> {
   items: readonly T[];
   getChildren: (item: T) => readonly T[] | undefined;
 }
