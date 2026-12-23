@@ -34,6 +34,8 @@ export interface NestedOverlays {
    */
   holdsEscape: (isFromWithin: boolean) => boolean;
   closePressed: (target: Element) => void;
+  /** Whether an overlay other than a preview is open inside. */
+  hasOpenOverlay: () => boolean;
 }
 
 function createNestedOverlays(parent: NestedOverlays | null): NestedOverlays {
@@ -62,6 +64,7 @@ function createNestedOverlays(parent: NestedOverlays | null): NestedOverlays {
         overlay.close();
       }
     },
+    hasOpenOverlay: () => [...open].some((overlay) => !overlay.isCurrentPreview),
   };
 }
 

@@ -15,6 +15,7 @@ import type { AriaLabellingProps } from '../../core/events.js';
 import { measuredProperty } from '../../core/hooks.js';
 import type { BaseProps, Key, RefProps } from '../../core/props.js';
 import { useInteractOutside } from '../../primitives/index.js';
+import { NestedOverlaysContext, useNestedOverlays } from '../../utils/nested-overlays.js';
 import { useElementSize } from '../../utils/use-element-size.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
@@ -150,17 +151,22 @@ export function NavigationMenu({
     closeDelay,
   });
   const isOpen = panel !== null;
+  // A menu or list opened from the panel is drawn outside the menu, but is part of the panel.
+  const nested = useNestedOverlays();
 
   useInteractOutside({
     ref: rootRef,
     isDisabled: !isOpen,
-    onInteractOutside: () => state.setOpen(null, 'press'),
+    onInteractOutside: () => {
+      if (!nested.hasOpenOverlay()) state.setOpen(null, 'press');
+    },
   });
 
   // Focus moving to an element outside the menu closes it; focus dropped on nothing (a press on
   // a panel's text) leaves it open, and a press outside closes it on its own.
   const closeOnFocusLeave = (event: FocusEvent<HTMLElement>) => {
     const next = event.relatedTarget;
+    if (nested.hasOpenOverlay()) return;
     if (isOpen && next !== null && !event.currentTarget.contains(next)) {
       state.setOpen(null, 'press');
     }
@@ -175,7 +181,9 @@ export function NavigationMenu({
       onBlur={closeOnFocusLeave}
     >
       <NavigationMenuContext value={state}>
-        <ul {...hooks.slot('list')}>{children}</ul>
+        <NestedOverlaysContext value={nested}>
+          <ul {...hooks.slot('list')}>{children}</ul>
+        </NestedOverlaysContext>
       </NavigationMenuContext>
     </nav>
   );

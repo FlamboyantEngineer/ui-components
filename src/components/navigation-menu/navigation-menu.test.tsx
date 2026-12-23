@@ -5,6 +5,7 @@ import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { boxRect } from '../../../test/rects.js';
 import type { Key } from '../../core/props.js';
 import { UiProvider } from '../../core/provider.js';
+import { DropdownMenu } from '../dropdown-menu/dropdown-menu.js';
 import { NavigationMenu, type NavigationMenuProps } from './navigation-menu.js';
 import { NavigationMenuItem, NavigationMenuLink } from './navigation-menu-items.js';
 
@@ -325,5 +326,24 @@ describe('NavigationMenu', () => {
     expect(root?.style.getPropertyValue('--ui-navigation-menu-panel-height')).toBe('120px');
     await user.click(trigger('Fruit'));
     expect(root?.style.getPropertyValue('--ui-navigation-menu-panel-width')).toBe('');
+  });
+
+  it('UIC-NAVIGATION-MENU-2.4 keeps the panel open around a menu opened inside it', async () => {
+    const user = userEvent.setup();
+    render(
+      <NavigationMenu aria-label="Site" defaultOpenKey="fruit">
+        <NavigationMenuItem id="fruit" label="Fruit">
+          <DropdownMenu label="Sort" items={[{ id: 'name', label: 'By name' }]} />
+        </NavigationMenuItem>
+      </NavigationMenu>,
+    );
+    await user.click(screen.getByRole('button', { name: 'Sort' }));
+    expect(screen.getByRole('menu')).toHaveFocus();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Sort' })).toHaveFocus();
+    expect(trigger('Fruit')).toHaveAttribute('aria-expanded', 'true');
+    await user.keyboard('{Escape}');
+    expect(trigger('Fruit')).toHaveAttribute('aria-expanded', 'false');
   });
 });
