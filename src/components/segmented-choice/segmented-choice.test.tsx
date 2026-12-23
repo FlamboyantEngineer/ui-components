@@ -926,4 +926,57 @@ describe('SegmentedChoice', () => {
       content.mockRestore();
     }
   });
+
+  it('UIC-SEGMENTED-CHOICE-1.10 shows its labels again once shorter ones or a loaded font fit the same room', async () => {
+    let letterWidth = 20;
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return this.dataset.host === 'row' ? 120 : 0;
+    });
+    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return this.matches('.ui-segmented-choice') ? this.textContent.length * letterWidth : 0;
+    });
+    const fonts = new EventTarget();
+    Object.defineProperty(document, 'fonts', { configurable: true, value: fonts });
+    const choice = (first: string) => (
+      <div data-host="row">
+        <SegmentedChoice
+          aria-label="Tools"
+          options={[
+            { id: 'sort', label: first, icon: SortAscendingGlyph },
+            { id: 'fit', label: 'Fit', icon: FitPageGlyph },
+          ]}
+          value="sort"
+          iconOnly="auto"
+        />
+      </div>
+    );
+    try {
+      const { rerender } = render(choice('Ascending'));
+      const group = screen.getByRole('radiogroup', { name: 'Tools' });
+      expect(group).toHaveAttribute('data-icon-only', 'true');
+      rerender(choice('Up'));
+      expect(group).not.toHaveAttribute('data-icon-only');
+      expect(screen.getByRole('radio', { name: 'Up' })).toHaveTextContent('Up');
+      // Another label that is still too long stays an icon.
+      rerender(choice('Ascending'));
+      rerender(choice('Descending'));
+      expect(group).toHaveAttribute('data-icon-only', 'true');
+      letterWidth = 5;
+      act(() => {
+        fonts.dispatchEvent(new Event('loadingdone'));
+      });
+      expect(group).not.toHaveAttribute('data-icon-only');
+      letterWidth = 20;
+      act(() => {
+        fonts.dispatchEvent(new Event('loadingdone'));
+      });
+      expect(group).toHaveAttribute('data-icon-only', 'true');
+    } finally {
+      Reflect.deleteProperty(document, 'fonts');
+    }
+  });
 });
