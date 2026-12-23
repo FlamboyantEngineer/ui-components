@@ -483,11 +483,10 @@ describe('PivotTable', { timeout: 20_000 }, () => {
       value: 'boxes#2',
       direction: 'ascending',
     });
-    const ascending = counts();
-    expect(ascending).toEqual(ascending.toSorted());
+    expect(counts()).toEqual(['1', '1', '3']);
     await user.click(count);
     expect(count).toHaveAttribute('aria-sort', 'descending');
-    expect(counts()).toEqual(ascending.toReversed());
+    expect(counts()).toEqual(['3', '1', '1']);
     await user.click(count);
     expect(onSortChange).toHaveBeenLastCalledWith(null);
     // The first value over a field keeps the field as its name, so stored sorts still work.

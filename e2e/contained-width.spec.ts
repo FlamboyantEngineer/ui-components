@@ -13,6 +13,9 @@ const cases = [
   ['UIC-TABLE-7.3', 'table', '.ui-table[data-virtualized]'],
 ] as const;
 
+const readWidth = (locator: Locator) =>
+  locator.evaluate((element) => element.getBoundingClientRect().width);
+
 /** Two widths of a column no narrower than its content, as a flex item and a `1fr` track are. */
 async function expectNarrowsAgain(component: Locator, narrow = 420) {
   const setColumn = (width: number) =>
@@ -21,7 +24,7 @@ async function expectNarrowsAgain(component: Locator, narrow = 420) {
       if (column)
         column.style.cssText = `display: block; box-sizing: border-box; width: ${px}px; min-width: min-content; max-width: none;`;
     }, width);
-  const width = () => component.evaluate((element) => element.getBoundingClientRect().width);
+  const width = () => readWidth(component);
   await setColumn(1000);
   await expect.poll(width).toBeGreaterThan(900);
   await setColumn(narrow);
@@ -96,8 +99,6 @@ test('UIC-TREE-4.5 fills a popover that takes its width from its content', async
   const popover = page.getByRole('dialog');
   const tree = popover.getByRole('treegrid', { name: 'Shelves' });
   await expect(tree.getByRole('row', { name: 'Shelf 1', exact: true })).toBeVisible();
-  const width = (locator: Locator) =>
-    locator.evaluate((element) => element.getBoundingClientRect().width);
-  expect(await width(tree)).toBeGreaterThan(200);
-  expect(await width(tree)).toBeGreaterThan((await width(popover)) - 40);
+  expect(await readWidth(tree)).toBeGreaterThan(200);
+  expect(await readWidth(tree)).toBeGreaterThan((await readWidth(popover)) - 40);
 });

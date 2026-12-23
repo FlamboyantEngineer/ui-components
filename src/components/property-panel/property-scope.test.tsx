@@ -440,8 +440,8 @@ describe('PropertyScope', () => {
         </PropertyRow>
       </PropertyScope>,
     );
-    const marks = () => screen.getAllByRole('mark', { hidden: true });
-    expect(marks().map((mark) => mark.textContent)).toEqual(['Shadow', 'Blur']);
+    const marks = screen.getAllByRole('mark', { hidden: true });
+    expect(marks.map((mark) => mark.textContent)).toEqual(['Shadow', 'Blur']);
     expect(screen.getByText('Shadow color')).toBeVisible();
   });
 });
