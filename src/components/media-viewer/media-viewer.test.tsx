@@ -111,6 +111,25 @@ describe('MediaViewer', () => {
     expect(title()).toBe('Numeric image');
     expect(onSelectionChange.mock.calls).toEqual([['1'], [1]]);
   });
+  it('UIC-MEDIA-VIEWER-1.2 UIC-MEDIA-VIEWER-1.3 shows an item whose id is not a number', async () => {
+    const user = userEvent.setup();
+    const onSelectionChange = vi.fn();
+    const first = { id: Number.NaN, name: 'Unnumbered image', src: '/unnumbered.png' };
+    const second = { id: 'NaN', name: 'Text image', src: '/text.png' };
+    const { rerender } = render(
+      <Viewer items={[first, second]} onSelectionChange={onSelectionChange} />,
+    );
+    const image = loadImage(100, 100);
+    const thumb = screen.getByRole('button', { name: first.name });
+    expect(thumb).toHaveAttribute('aria-current', 'true');
+    rerender(<Viewer items={[second, first]} onSelectionChange={onSelectionChange} />);
+    expect(screen.getByRole('img', { name: first.name })).toBe(image);
+    await user.click(screen.getByRole('button', { name: second.name }));
+    await user.click(thumb);
+    expect(title()).toBe(first.name);
+    expect(onSelectionChange.mock.calls).toEqual([['NaN'], [Number.NaN]]);
+  });
+
   it("UIC-MEDIA-VIEWER-1.3 reports no selection change for the shown item's thumbnail", async () => {
     const user = userEvent.setup();
     const onSelectionChange = vi.fn();

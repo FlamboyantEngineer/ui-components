@@ -178,7 +178,7 @@ export function MediaThumbnails({
             className={hooks.slotClass('thumbnail')}
             variant="ghost"
             aria-label={fileNameText(item.name)}
-            aria-current={item.id === current || undefined}
+            aria-current={Object.is(item.id, current) || undefined}
             onPress={() => onSelect(item.id)}
           >
             {url ? (
