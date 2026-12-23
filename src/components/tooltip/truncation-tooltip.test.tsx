@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { createRef } from 'react';
+import { createRef, Profiler } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { elementOf, htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
@@ -65,6 +65,20 @@ describe('TruncationTooltip', () => {
     expect(text).not.toHaveAttribute('aria-label');
     expect(tooltip()).toBeNull();
     expectHooksMatchSpec(container, 'TOOLTIP');
+  });
+
+  it('UIC-TOOLTIP-3.1 draws once, whichever input the reader switches to', async () => {
+    const drawn = vi.fn();
+    render(
+      <Profiler id="text" onRender={drawn}>
+        <TruncationTooltip>{FULL_TEXT}</TruncationTooltip>
+      </Profiler>,
+    );
+    const before = drawn.mock.calls.length;
+    await user.keyboard('a');
+    await user.pointer({ keys: '[MouseLeft]', target: document.body });
+    await user.keyboard('a');
+    expect(drawn.mock.calls.length).toBe(before);
   });
 
   it('UIC-TOOLTIP-3.5 copies the text into the panel without ids, refs or reachable controls', async () => {

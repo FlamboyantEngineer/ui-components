@@ -222,7 +222,6 @@ export {
   useFocusable,
   useFocusManager,
   useFocusRing,
-  useFocusVisible,
   useFocusWithin,
 } from './focus.js';
 export { I18nProvider, useDateFormatter, useLocale, useNumberFormatter } from './i18n.js';
