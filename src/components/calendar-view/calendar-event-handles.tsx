@@ -16,10 +16,11 @@ import {
 } from 'react';
 import { useText } from '../../core/provider.js';
 import { commonStrings, planningStrings } from '../../core/strings/index.js';
-import { parseIsoDate, useLocale } from '../../primitives/index.js';
+import { useLocale } from '../../primitives/index.js';
 import { clamp } from '../../utils/clamp.js';
 import { isFocused } from '../../utils/focus-target.js';
 import { isShallowEqual } from '../../utils/is-shallow-equal.js';
+import { countDays } from '../../utils/planning-dates.js';
 import { capturePointer } from '../../utils/pointer-drag.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import { useLatest } from '../../utils/use-latest.js';
@@ -102,12 +103,6 @@ function readPlace(grid: Element, x: number, y: number): PointerPlace | null {
     return { day, minutes };
   }
   return null;
-}
-
-function countDays(from: string, to: string): number {
-  const start = parseIsoDate(from);
-  const end = parseIsoDate(to);
-  return start && end ? end.compare(start) : 0;
 }
 
 /** The shift from where a drag began to where the pointer is, timed minutes snapped. */

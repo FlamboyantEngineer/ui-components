@@ -4,7 +4,7 @@
 import type { Key, Tone } from '../../core/props.js';
 import { clamp } from '../../utils/clamp.js';
 import { findDensestSpan } from '../../utils/find-densest-span.js';
-import { isPlanningDate, planningDateRange } from '../../utils/planning-dates.js';
+import { countDays, isPlanningDate, planningDateRange } from '../../utils/planning-dates.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import {
   addTimeUnits,
@@ -146,10 +146,6 @@ export const timelineScales: Readonly<Record<TimelineScale, ScalePlan>> = {
  * around it and the day after it are real dates too.
  */
 const isTimelineDate = isPlanningDate;
-
-function countDays(from: string, to: string): number {
-  return Math.round((Date.parse(to) - Date.parse(from)) / dayLength);
-}
 
 /** An item's kind and days; `null` when its first day is not a date. */
 export function readTimelineItem(item: TimelineItem): ReadItem | null {

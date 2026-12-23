@@ -3,9 +3,10 @@
 // Now, today and the time zone, read so a server render and its hydration agree: neither reads the
 // device's clock or zone, and the first client render after hydration does.
 
-import { fromDate, getLocalTimeZone, toCalendarDate } from '../primitives/index.js';
+import { getLocalTimeZone } from '../primitives/index.js';
 import { untilMidnight } from '../utils/relative-time.js';
 import { useIsClient } from '../utils/use-is-client.js';
+import { toZoneDate } from '../utils/zone-time.js';
 import { useClockTick } from './clock-tick.js';
 import { useClock } from './provider.js';
 
@@ -49,5 +50,5 @@ export function useToday(timeZone?: string, getNow?: () => Date) {
   const zone = useTimeZone(timeZone);
   const now = useNow(getNow);
   useClockTick(now ? untilMidnight(now, zone) : null, now?.getTime() ?? 0);
-  return now ? toCalendarDate(fromDate(now, zone)).toString() : null;
+  return now ? toZoneDate(now, zone).toString() : null;
 }

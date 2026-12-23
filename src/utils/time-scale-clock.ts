@@ -2,6 +2,7 @@
 // (specs/SCALES.md, UIC-SCALES-2.3 and 2.4).
 
 import { fromDate } from '../primitives/index.js';
+import { findOffsetChange } from './zone-time.js';
 
 /** A sub-day tick step: a unit and how many of it. */
 interface ClockPlan {
@@ -41,15 +42,9 @@ function clockSpans([low, high]: TimeSpan, timeZone: string): ClockSpan[] {
     const end = Math.min(at + day, high);
     const next = offsetAt(end);
     if (next === offset) continue;
-    let left = at + 1;
-    let right = end;
-    while (left < right) {
-      const middle = left + Math.floor((right - left) / 2);
-      if (offsetAt(middle) === offset) left = middle + 1;
-      else right = middle;
-    }
-    spans.push({ start, end: left - 1, offset });
-    start = left;
+    const change = findOffsetChange(at, end, timeZone);
+    spans.push({ start, end: change - 1, offset });
+    start = change;
     offset = next;
   }
   spans.push({ start, end: high, offset });
