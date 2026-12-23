@@ -24,16 +24,16 @@ import { useFilledText } from './filled-text.js';
 import type { NumberControlConfig } from './number-field.js';
 import {
   addStep,
+  createModifiedPress,
   modifierStep,
   NumberAdornment,
   numberFieldHooks as hooks,
   NumberScrubber,
   type NumberSteps,
   NumberValue,
-  toModifiedPressProps,
 } from './number-field-parts.js';
 import { snapNumberValue } from './snap-number-value.js';
-import { findStep } from './step-values.js';
+import { findStep, toStepPressProps } from './step-values.js';
 
 /** How a text number control reads and writes its text. */
 export interface NumberTextCodec {
@@ -197,7 +197,7 @@ function TextNumberStepper({
       id={`${controlId}-${slot}`}
       isDisabled={state.isDisabled || state.isReadOnly || isPastEnd}
       excludeFromTabOrder
-      {...toModifiedPressProps(state, steps, onStep)}
+      {...toStepPressProps({ onModified: createModifiedPress(state, steps, onStep) })}
       onPress={() => onStep()}
     >
       <Glyph icon={icon ?? (direction === 1 ? PlusGlyph : MinusGlyph)} />

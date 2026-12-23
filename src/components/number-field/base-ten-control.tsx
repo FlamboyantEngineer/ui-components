@@ -26,6 +26,8 @@ import type {
 } from './number-field.js';
 import {
   addStep,
+  arrowDirections,
+  createModifiedPress,
   createModifierStepHandler,
   NumberAdornment,
   numberFieldHooks as hooks,
@@ -33,16 +35,10 @@ import {
   type NumberSteps,
   NumberValue,
   Stepper,
-  toModifiedPressProps,
 } from './number-field-parts.js';
 import { RefusedText } from './refused-grouping.js';
 import { snapNumberValue } from './snap-number-value.js';
-import {
-  findStep,
-  findStepValue,
-  toSortedStepValues,
-  toStepValuePressProps,
-} from './step-values.js';
+import { findStep, findStepValue, toSortedStepValues, toStepPressProps } from './step-values.js';
 import { useTextReading } from './text-reading.js';
 import { useTypedText } from './typed-text.js';
 
@@ -72,11 +68,6 @@ interface NumberEntryOptions {
 
 /** The number one plain step from the one the input shows, or `null` when none lies that way. */
 type FindNextNumber = (value: number | null, direction: 1 | -1) => number | null;
-
-const plainArrows = new Map<string, 1 | -1>([
-  ['ArrowUp', 1],
-  ['ArrowDown', -1],
-]);
 
 function hasModifierKey(event: KeyboardEvent): boolean {
   return event.shiftKey || event.altKey || event.ctrlKey || event.metaKey;
@@ -127,7 +118,7 @@ function useNumberEntry(state: FieldState<number | null>, options: NumberEntryOp
     onKeyDownCapture: (event: KeyboardEvent<HTMLInputElement>) => {
       if (event.key === 'Enter' || event.key === 'Tab') reading.start();
       else reading.stop();
-      const direction = plainArrows.get(event.key);
+      const direction = arrowDirections.get(event.key);
       if (!findNext || !direction || hasModifierKey(event)) return;
       if (isComposingKey(event.nativeEvent)) return;
       event.preventDefault();
@@ -150,7 +141,7 @@ function useNumberEntry(state: FieldState<number | null>, options: NumberEntryOp
         onTakeBack();
       };
       if (handleDraftUndo(event, { isEdited: written !== null, takeBack })) return;
-      modifiedStep(event, Number.isNaN(input.numberValue) ? null : input.numberValue);
+      modifiedStep(event, toDraft(input));
       if (event.key === 'Enter' && !isComposingKey(event.nativeEvent)) {
         finishUnchanged(input.numberValue);
       }
@@ -166,15 +157,14 @@ function useNumberEntry(state: FieldState<number | null>, options: NumberEntryOp
    * A step button's Shift or Alt press steps the number the input shows and commits it; where the
    * field steps itself (`findNext`), so does a plain press.
    */
-  const toStepperPress = (input: NumberInputState, direction: 1 | -1) => {
-    const modified = toModifiedPressProps(state, steps, (size) => {
-      state.setValue(addStep(toDraft(input), direction * size, steps));
-      state.commit();
+  const toStepperPress = (input: NumberInputState, direction: 1 | -1) =>
+    toStepPressProps({
+      onPlain: findNext ? () => stepToNext(input, direction) : undefined,
+      onModified: createModifiedPress(state, steps, (size) => {
+        state.setValue(addStep(toDraft(input), direction * size, steps));
+        state.commit();
+      }),
     });
-    return findNext
-      ? toStepValuePressProps(() => stepToNext(input, direction), modified)
-      : modified;
-  };
   /** Whether a step button has no number left to move to. */
   const isPastEnd = (input: NumberInputState, direction: 1 | -1) =>
     findNext !== undefined && findNext(toDraft(input), direction) === null;

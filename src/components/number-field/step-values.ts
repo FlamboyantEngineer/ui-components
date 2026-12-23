@@ -1,5 +1,5 @@
 import type { KeyboardEvent, MouseEvent, PointerEvent } from 'react';
-import { addStep, type NumberSteps, type StepperPressProps } from './number-field-parts.js';
+import { addStep, type NumberSteps } from './number-field-parts.js';
 import { snapNumberValue } from './snap-number-value.js';
 
 /** The preset values a number field steps through, and the range that bounds them. */
@@ -63,14 +63,13 @@ export function findStep(
   return (next - value) * direction > 0 ? next : null;
 }
 
+/** The modifier keys of an event, and the calls that take it from React Aria's press handling. */
 interface PressEventLike {
   shiftKey: boolean;
   altKey: boolean;
   preventDefault(): void;
   stopPropagation(): void;
 }
-
-const isModified = (event: PressEventLike) => event.shiftKey || event.altKey;
 
 const isPressKey = (event: KeyboardEvent<HTMLButtonElement>) =>
   event.key === 'Enter' || event.key === ' ';
@@ -81,37 +80,45 @@ const blockPress = (event: PressEventLike) => {
 };
 
 /**
- * Capture handlers that take a step button's plain press from React Aria, which would step by
- * `step`, and step to the next preset instead through `onStep`, once per press. Presses with Shift
- * or Alt go to `modified`, the larger and smaller steps' handlers (`toModifiedPressProps`).
+ * Capture handlers that take a step button's presses from React Aria, which would step by `step`:
+ * `onPlain` gets each plain press and `onModified` each press with Shift or Alt held, once per
+ * press. Presses of a kind without a callback pass through to React Aria.
  */
-export function toStepValuePressProps(onStep: () => void, modified: StepperPressProps) {
+export function toStepPressProps(callbacks: {
+  onPlain?: (() => void) | undefined;
+  onModified: (event: PressEventLike) => void;
+}) {
+  const callbackFor = (event: PressEventLike) =>
+    event.shiftKey || event.altKey ? callbacks.onModified : callbacks.onPlain;
   const take = (event: PressEventLike) => {
-    event.preventDefault();
-    event.stopPropagation();
-    onStep();
+    const callback = callbackFor(event);
+    if (!callback) return;
+    blockPress(event);
+    callback(event);
+  };
+  const block = (event: PressEventLike) => {
+    if (callbackFor(event)) blockPress(event);
   };
   return {
     onPointerDownCapture: (event: PointerEvent<HTMLButtonElement>) => {
-      if (isModified(event)) modified.onPointerDownCapture(event);
-      else if (event.button === 0) take(event);
+      if (event.button === 0) take(event);
     },
     // Keeps focus where it was, as React Aria's steppers do.
     onMouseDownCapture: (event: MouseEvent<HTMLButtonElement>) => {
-      if (event.button === 0) event.preventDefault();
+      if (event.button === 0 && callbackFor(event)) event.preventDefault();
     },
     onClickCapture: (event: MouseEvent<HTMLButtonElement>) => {
-      if (isModified(event)) modified.onClickCapture(event);
-      else if (event.detail === 0) take(event);
-      else blockPress(event);
+      if (event.detail === 0) take(event);
+      else block(event);
     },
     onKeyDownCapture: (event: KeyboardEvent<HTMLButtonElement>) => {
-      if (isModified(event)) modified.onKeyDownCapture(event);
-      else if (isPressKey(event)) take(event);
+      if (isPressKey(event)) take(event);
     },
     onKeyUpCapture: (event: KeyboardEvent<HTMLButtonElement>) => {
-      if (isModified(event)) modified.onKeyUpCapture(event);
-      else if (isPressKey(event)) blockPress(event);
+      if (isPressKey(event)) block(event);
     },
   };
 }
+
+/** The capture handlers a step button takes its presses with. */
+export type StepPressProps = ReturnType<typeof toStepPressProps>;
