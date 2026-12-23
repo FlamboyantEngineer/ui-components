@@ -20,6 +20,7 @@ import { commonStrings, contentStrings } from '../../core/strings/index.js';
 import { Table as AriaTable, useDragAndDrop } from '../../primitives/index.js';
 import { fromColumnKey } from '../../utils/from-collection-key.js';
 import { memoizeCollection } from '../../utils/memoize-collection.js';
+import { readSizeProp } from '../../utils/number-props.js';
 import { readOwn } from '../../utils/read-own.js';
 import { toColumnKey } from '../../utils/to-collection-key.js';
 import { useCollectionDragAndDrop } from '../../utils/use-collection-drag-and-drop.js';
@@ -185,7 +186,11 @@ function readRowHeight({
 }) {
   const measuresRows = measuresTableRows({ rowHeight, virtualized });
   const fixed = rowHeight === 'auto' ? undefined : rowHeight;
-  const height = (measuresRows ? estimatedRowHeight : fixed) ?? virtualRowHeights[size];
+  const height = readSizeProp(
+    measuresRows ? estimatedRowHeight : fixed,
+    virtualRowHeights[size],
+    measuresRows ? 'Table estimatedRowHeight' : 'Table rowHeight',
+  );
   return { height, measuresRows };
 }
 

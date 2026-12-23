@@ -6,8 +6,10 @@ import { GridSizePicker } from '../components/grid-size-picker/grid-size-picker.
 import { MultiDateField } from '../components/multi-date-field/multi-date-field.js';
 import { NumberField } from '../components/number-field/number-field.js';
 import { PinInput } from '../components/pin-input/pin-input.js';
+import { stubElementSize } from '../../test/element-size.js';
 import { RelationMatrix } from '../components/relation-matrix/relation-matrix.js';
 import { SplitView } from '../components/split-view/split-view.js';
+import { Table } from '../components/table/table.js';
 import { Tour } from '../components/tour/tour.js';
 import { TransferList } from '../components/transfer-list/transfer-list.js';
 import { Tree } from '../components/tree/tree.js';
@@ -19,6 +21,8 @@ const items = [
   { id: 'a', label: 'Alpha' },
   { id: 'b', label: 'Beta' },
 ];
+
+const itemColumns = [{ id: 'label', header: 'Label' }];
 
 /** A stored setting typed as the prop it feeds, which the type cannot keep in range. */
 function stored(value: number): DateTimeFieldVisibleMonths {
@@ -41,6 +45,25 @@ const cases = {
         getTextValue={(item) => item.label}
         virtualized
         rowHeight={value}
+      />
+    ),
+  ],
+  'Table rowHeight': [
+    'rowheader',
+    (value) => (
+      <Table aria-label="Items" rows={items} columns={itemColumns} virtualized rowHeight={value} />
+    ),
+  ],
+  'Table estimatedRowHeight': [
+    'rowheader',
+    (value) => (
+      <Table
+        aria-label="Items"
+        rows={items}
+        columns={itemColumns}
+        virtualized
+        rowHeight="auto"
+        estimatedRowHeight={value}
       />
     ),
   ],
@@ -85,6 +108,7 @@ describe('number props', () => {
   for (const [name, [role, draw]] of Object.entries(cases)) {
     it(`UIC-COMPOSITION-7.1 ${name} draws its control for odd values`, () => {
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      stubElementSize(600, 200);
       for (const value of oddValues) {
         const view = render(draw(value));
         expect(screen.getAllByRole(role).length, `${name} = ${String(value)}`).toBeGreaterThan(0);
