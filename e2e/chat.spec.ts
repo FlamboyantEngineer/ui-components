@@ -31,6 +31,20 @@ async function ask(page: Page, command: string | undefined, text: string) {
   return assistant;
 }
 
+/**
+ * Opens the open model menu's submenu item `name` with the keyboard and waits for the submenu. A
+ * pointer press races React Aria's hover timer and its pointer tracking toward the submenu, which
+ * the model picker lab's own tests cover; here only the choice matters. The key waits for the menu
+ * to take focus as it opens, so that this focus cannot arrive after the key and close the submenu.
+ */
+async function openSubmenu(page: Page, name: string) {
+  await expect(page.getByRole('menu')).toBeFocused();
+  await page.getByRole('menuitem', { name }).press('ArrowRight');
+  const submenu = page.getByRole('menu', { name });
+  await expect(submenu).toBeVisible();
+  return submenu;
+}
+
 /** Opens the "+" menu of the composer in `scope` and chooses Attach files. */
 async function attachFromMenu(page: Page, scope: Locator) {
   await scope.getByRole('button', { name: 'Add and more' }).click();
@@ -502,14 +516,14 @@ test.describe('Chat lab', () => {
     await expect(picker).toHaveAccessibleName('Model: Deep, Medium effort');
     // An assistant chat's picker opens the efforts and the More models from their own items.
     await picker.click();
-    await page.getByRole('menuitem', { name: 'Effort Medium' }).click();
-    await page.getByRole('menuitemradio', { name: /^High/ }).click();
+    const efforts = await openSubmenu(page, 'Effort Medium');
+    await efforts.getByRole('menuitemradio', { name: /^High/ }).click();
     await expect(picker).toHaveAccessibleName('Model: Deep, High effort');
     await ask(page, 'ferry', 'Ferry times?');
     await expect(lastReply(assistant)).toContainText('Sent to Deep, high effort.');
     await picker.click();
-    await page.getByRole('menuitem', { name: 'More models' }).click();
-    await page.getByRole('menuitemradio', { name: /^Classic/ }).click();
+    const more = await openSubmenu(page, 'More models');
+    await more.getByRole('menuitemradio', { name: /^Classic/ }).click();
     await expect(picker).toHaveAccessibleName('Model: Classic');
     await assistant.getByRole('button', { name: 'Retry' }).click();
     await expect(lastReply(assistant)).toContainText('Sent to Classic.');
