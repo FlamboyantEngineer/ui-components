@@ -250,6 +250,30 @@ describe('MediaViewer', () => {
     });
   });
 
+  it('UIC-MEDIA-VIEWER-1.3 draws only the thumbnails whose current mark changes', async () => {
+    const user = userEvent.setup();
+    const drawn: string[] = [];
+    // A thumbnail reads the name of its item each time it draws.
+    const counted = items.map((item) => ({
+      ...item,
+      get name() {
+        drawn.push(item.name);
+        return item.name;
+      },
+    }));
+    render(<Viewer items={counted} />);
+    const last = screen.getByRole('button', { name: 'Guide.pdf' });
+    drawn.length = 0;
+    await user.click(screen.getByRole('button', { name: 'Bridge.png' }));
+    expect(screen.getByRole('button', { name: 'Bridge.png' })).toHaveAttribute(
+      'aria-current',
+      'true',
+    );
+    expect(last).not.toHaveAttribute('aria-current');
+    expect(drawn).toContain('Bridge.png');
+    expect(drawn).not.toContain('Guide.pdf');
+  });
+
   it('UIC-MEDIA-VIEWER-1.3 shows the type glyph once a thumbnail fails', () => {
     render(<Viewer />);
     const strip = screen.getByRole('group', { name: 'Thumbnails' });

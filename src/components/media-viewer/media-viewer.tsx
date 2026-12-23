@@ -1,6 +1,6 @@
 'use client';
 
-import { type KeyboardEvent, type ReactNode, type RefObject, useRef } from 'react';
+import { type KeyboardEvent, type ReactNode, type RefObject, useCallback, useRef } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { OpenStateProps } from '../../core/events.js';
 import { mergeClassNames } from '../../core/hooks.js';
@@ -10,6 +10,7 @@ import { containsComposed } from '../../utils/composed-focus.js';
 import { fileNameText } from '../../utils/file-name-text.js';
 import { containsFocus, isFocused } from '../../utils/focus-target.js';
 import { isElement, isNode, nodeOf } from '../../utils/is-element.js';
+import { useLatest } from '../../utils/use-latest.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { useRetainedKey } from '../../utils/use-retained-key.js';
 import { Dialog } from '../dialog/dialog.js';
@@ -148,6 +149,8 @@ function MediaViewerDialog({
     if (key !== item.id) view.leave();
     setKey(key);
   };
+  const latestShow = useLatest(show);
+  const onSelect = useCallback((key: Key) => latestShow.current(key), [latestShow]);
   const move = (offset: 1 | -1) => {
     const target = items[index + offset];
     if (target) show(target.id);
@@ -182,7 +185,7 @@ function MediaViewerDialog({
         />
       }
       footerContent={
-        items.length > 1 && <MediaThumbnails items={items} current={item.id} onSelect={show} />
+        items.length > 1 && <MediaThumbnails items={items} current={item.id} onSelect={onSelect} />
       }
     >
       <MediaStage

@@ -1,6 +1,6 @@
 'use client';
 
-import { type ReactNode, type RefObject, useRef } from 'react';
+import { memo, type ReactNode, type RefObject, useRef } from 'react';
 import { DownloadGlyph, RotateGlyph } from '../../core/glyphs.js';
 import { createHooks } from '../../core/hooks.js';
 import type { Key } from '../../core/props.js';
@@ -151,6 +151,48 @@ export function MediaHeaderActions(props: MediaHeaderActionsProps) {
   );
 }
 
+interface MediaThumbnailProps {
+  item: MediaViewerItem;
+  isCurrent: boolean;
+  onSelect: (key: Key) => void;
+}
+
+/** One item's thumbnail, memoized so that a step draws only the two whose current mark changes. */
+const MediaThumbnail = memo(function MediaThumbnail({
+  item,
+  isCurrent,
+  onSelect,
+}: MediaThumbnailProps) {
+  const url = item.thumbnailUrl ?? (isImageItem(item) ? item.src : undefined);
+  const glyph = (
+    <Icon icon={getFileGlyph(item.type)} className={hooks.slotClass('thumbnail-icon')} />
+  );
+  return (
+    <Button
+      className={hooks.slotClass('thumbnail')}
+      variant="ghost"
+      aria-label={fileNameText(item.name)}
+      aria-current={isCurrent || undefined}
+      onPress={() => onSelect(item.id)}
+    >
+      {url ? (
+        // Thumbnails out of the strip's view wait until it scrolls them near; a failed one shows
+        // the type glyph.
+        <FallbackImage
+          {...hooks.slot('thumbnail-image')}
+          src={url}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          fallback={glyph}
+        />
+      ) : (
+        glyph
+      )}
+    </Button>
+  );
+});
+
 /** The thumbnail strip: one button per item, the current one marked, each showing that item. */
 export function MediaThumbnails({
   items,
@@ -159,6 +201,7 @@ export function MediaThumbnails({
 }: {
   items: readonly MediaViewerItem[];
   current: Key;
+  /** Kept between renders, so the thumbnails that stay as they are do not draw again. */
   onSelect: (key: Key) => void;
 }) {
   const strings = useText(commonStrings, contentStrings, mediaStrings);
@@ -167,37 +210,14 @@ export function MediaThumbnails({
   useScrollStripOverflow(stripRef);
   return (
     <div ref={stripRef} {...hooks.slot('thumbnails')} role="group" aria-label={strings.thumbnails}>
-      {items.map((item) => {
-        const url = item.thumbnailUrl ?? (isImageItem(item) ? item.src : undefined);
-        const glyph = (
-          <Icon icon={getFileGlyph(item.type)} className={hooks.slotClass('thumbnail-icon')} />
-        );
-        return (
-          <Button
-            key={toKeyIdentity(item.id)}
-            className={hooks.slotClass('thumbnail')}
-            variant="ghost"
-            aria-label={fileNameText(item.name)}
-            aria-current={item.id === current || undefined}
-            onPress={() => onSelect(item.id)}
-          >
-            {url ? (
-              // Thumbnails out of the strip's view wait until it scrolls them near; a failed one
-              // shows the type glyph.
-              <FallbackImage
-                {...hooks.slot('thumbnail-image')}
-                src={url}
-                alt=""
-                loading="lazy"
-                decoding="async"
-                fallback={glyph}
-              />
-            ) : (
-              glyph
-            )}
-          </Button>
-        );
-      })}
+      {items.map((item) => (
+        <MediaThumbnail
+          key={toKeyIdentity(item.id)}
+          item={item}
+          isCurrent={item.id === current}
+          onSelect={onSelect}
+        />
+      ))}
     </div>
   );
 }
