@@ -1,7 +1,7 @@
 'use client';
 
 import { type FocusEventHandler, type ReactNode, useMemo, useState } from 'react';
-import type { Key, Selection } from '../../core/props.js';
+import type { Key } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, contentStrings, planningStrings } from '../../core/strings/index.js';
 import { mergeProps } from '../../utils/merge-props.js';
@@ -37,12 +37,7 @@ export type TableGridOptions<T extends TableRow> = Omit<
 /** What the table renders from. */
 export interface TableGrid<T> {
   /** React Aria's table props, with the selected and expanded keys the table holds. */
-  ariaProps: TableAriaProps & {
-    selectedKeys: Selection;
-    onSelectionChange: (keys: Selection) => void;
-    expandedKeys: Set<Key>;
-    onExpandedChange: (keys: Set<Key>) => void;
-  };
+  ariaProps: TableAriaProps & ReturnType<typeof createTableAriaKeys>;
   view: TableRowsView<T>;
   /** Data rows on the current page, with pins and expanded descendants. */
   visibleRows: readonly T[];

@@ -1,5 +1,8 @@
 import type { Key } from '../../core/props.js';
-import { toCollectionSelectionProps } from '../../utils/collection-selection.js';
+import {
+  toCollectionExpansionProps,
+  toCollectionSelectionProps,
+} from '../../utils/collection-selection.js';
 import { fromCollectionKey } from '../../utils/from-collection-key.js';
 import { toCollectionKey } from '../../utils/to-collection-key.js';
 import type { TreeItemData, TreeProps } from './tree-props.js';
@@ -18,9 +21,10 @@ export function createTreeAriaKeys(options: TreeAriaKeysOptions) {
   const { selection, expansion, disabledKeys, onAction } = options;
   return {
     ...toCollectionSelectionProps({ ...selection, disabledKeys }),
-    expandedKeys: new Set([...expansion.expandedKeys].map(toCollectionKey)),
-    onExpandedChange: (keys: Set<Key>) =>
-      expansion.setExpandedKeys(new Set([...keys].map(fromCollectionKey))),
+    ...toCollectionExpansionProps({
+      expandedKeys: expansion.expandedKeys,
+      onExpandedChange: expansion.setExpandedKeys,
+    }),
     onAction: onAction
       ? (key: Key) => {
           const original = fromCollectionKey(key);

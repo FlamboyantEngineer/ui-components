@@ -11,7 +11,7 @@ import {
 import { useLocale } from '../../primitives/index.js';
 import { foldText } from '../../utils/fold-text.js';
 import { isHTMLElement } from '../../utils/is-element.js';
-import type { OutlineEntry } from './outline-tree.js';
+import { type OutlineEntry, readFragment } from './outline-tree.js';
 
 /** How long typed letters keep adding to one type-ahead search, in milliseconds. */
 const TYPE_AHEAD_PAUSE = 500;
@@ -24,11 +24,9 @@ interface OutlineKeyOptions {
   setExpanded: (entry: OutlineEntry, isExpanded: boolean) => void;
 }
 
-/** The heading id of an outline link: its fragment. */
+/** The heading id of an outline link, for a key or focus that lands on one. */
 function readLinkId(target: EventTarget | null): string | undefined {
-  if (!isHTMLElement(target, 'a')) return undefined;
-  const href = target.getAttribute('href');
-  return href?.startsWith('#') ? href.slice(1) : undefined;
+  return readFragment(isHTMLElement(target, 'a') ? target : null);
 }
 
 /** A key that types a letter: one character, no command modifier. */
