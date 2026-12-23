@@ -5,6 +5,7 @@
 // (specs/TREE.md, UIC-TREE-4.7).
 import { useLayoutEffect, useState, useSyncExternalStore } from 'react';
 import type { Key } from '../../core/props.js';
+import { createValueStore, type ValueStore } from '../../utils/value-store.js';
 import type { TreeLoads } from './use-tree-loads.js';
 import type { TreeRename } from './use-tree-rename.js';
 
@@ -22,34 +23,17 @@ interface TreeRowStates<T> {
 }
 
 /** The latest row states, which rows subscribe to and read through `useTreeRowState`. */
-export interface TreeRowStore<T> {
-  read: () => TreeRowStates<T>;
-  subscribe: (listener: () => void) => () => void;
-}
+export type TreeRowStore<T> = ValueStore<TreeRowStates<T>>;
 
 /**
  * One store for the tree's lifetime, given the latest row states after each commit; subscribed
  * rows whose answer changed render again before the browser paints.
  */
 export function useTreeRowStore<T>(states: TreeRowStates<T>): TreeRowStore<T> {
-  const [store] = useState(() => {
-    let current = states;
-    const listeners = new Set<() => void>();
-    return {
-      read: () => current,
-      subscribe: (listener: () => void) => {
-        listeners.add(listener);
-        return () => listeners.delete(listener);
-      },
-      write: (next: TreeRowStates<T>) => {
-        current = next;
-        for (const listener of listeners) listener();
-      },
-    };
-  });
+  const [store] = useState(() => createValueStore(states));
   const { currentKey, isIndeterminate, rename, loads, canMove } = states;
   useLayoutEffect(() => {
-    store.write({ currentKey, isIndeterminate, rename, loads, canMove });
+    store.set({ currentKey, isIndeterminate, rename, loads, canMove });
   }, [store, currentKey, isIndeterminate, rename, loads, canMove]);
   return store;
 }
@@ -62,7 +46,7 @@ export function useTreeRowState<T, A>(
   store: TreeRowStore<T>,
   select: (states: TreeRowStates<T>) => A,
 ): A {
-  const read = () => select(store.read());
+  const read = () => select(store.get());
   return useSyncExternalStore(store.subscribe, read, read);
 }
 

@@ -154,7 +154,7 @@ function TreeLoaderRow<T>(props: { itemKey: Key; isPending: boolean; store: Tree
       className={hooks.slotClass('loader')}
       style={getLevelStyle}
       isLoading={props.isPending || isLoading}
-      onLoadMore={canLoad ? () => store.read().loads?.load(itemKey) : undefined}
+      onLoadMore={canLoad ? () => store.get().loads?.load(itemKey) : undefined}
     >
       <EmptyState variant="loading" size="sm" description={strings.loading} />
     </TreeLoadMoreItem>
