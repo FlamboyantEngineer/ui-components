@@ -109,3 +109,13 @@ it('UIC-CHART-15.6 reads a channel as a cursor would, whatever the view', () => 
   expect(sampleLinkedChannel(gain, 10, 'log')?.y).toBeCloseTo(10);
   expect(sampleLinkedChannel(gain, -1, 'log')).toBeNull();
 });
+
+it('UIC-CHART-15.1 reads a fixed window of samples again after it rolls in place', () => {
+  const samples = [0, 1, 2, 3, 4].map((x) => ({ x, y: x * 10 }));
+  const channel = { id: 'v', label: 'Voltage', samples };
+  expect(sampleLinkedChannel(channel, 5)).toBeNull();
+  samples.shift();
+  samples.push({ x: 5, y: 50 });
+  expect(sampleLinkedChannel(channel, 5)).toMatchObject({ x: 5, y: 50 });
+  expect(sampleLinkedChannel(channel, 0)).toBeNull();
+});
