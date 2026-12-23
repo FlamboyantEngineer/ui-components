@@ -10,10 +10,10 @@ import {
   type ListMarker,
   readFence,
   readListMarker,
-  readSetextLevel,
   stripBlockquoteMarker,
   stripColumns,
   stripIndent,
+  toContinuationLine,
 } from './markdown-lines.js';
 import type { MarkdownListItem } from './markdown-nodes.js';
 import {
@@ -39,13 +39,9 @@ function isLazyLine(state: ParagraphState, line: string, next: string | undefine
   return !interruptsParagraph(line, next) && readListMarker(line) === null;
 }
 
-/**
- * A lazy line as its container's text. Its `===` only continues the paragraph, since a setext
- * underline cannot be lazy, so the first `=` is escaped to stay text at any depth.
- */
+/** A lazy line as its container's text; its `===` is text, since no setext underline is lazy. */
 function toLazyText(line: string): string {
-  const text = stripIndent(line);
-  return readSetextLevel(line) === null ? text : `\\${text}`;
+  return toContinuationLine(stripIndent(line));
 }
 
 export const readBlockquote: BlockReader = (lines, at, context) => {
