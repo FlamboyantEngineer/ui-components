@@ -5,3 +5,5 @@
 `SegmentedChoice`: with `iconOnly="auto"` a group that fell back to icons shows its labels again once shorter labels or a newly loaded font fit, and once there is room around a container that is only as wide as its content.
 
 `MessageComposer`: a compact composer in a box only as wide as its content shows its labels again once the row around that box has room for them.
+
+`CommentComposer`: an image in the text whose address does not load shows its description, as a posted comment does.
