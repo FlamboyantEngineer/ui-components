@@ -225,6 +225,8 @@ export function PropertyPanel({
       placeholder={searchPlaceholder}
       value={query}
       onChange={setQuery}
+      // A search changes only the view, so a read-only panel around this one leaves it usable.
+      isReadOnly={false}
       inputRef={inputRef}
     />
   ) : null;
