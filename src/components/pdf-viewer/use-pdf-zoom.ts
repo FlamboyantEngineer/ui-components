@@ -90,6 +90,7 @@ function useWheelZoom(
   percent: number,
   { setZoom, levels }: Pick<PdfZoomState, 'setZoom' | 'levels'>,
 ) {
+  const latest = useLatest({ percent, setZoom, levels });
   useEffect(() => {
     const scroller = scrollerRef.current;
     if (!scroller) return undefined;
@@ -102,15 +103,15 @@ function useWheelZoom(
       event.preventDefault();
       const { y } = toWheelPixels(event, { width: scroller.clientWidth, height: 400 });
       if (y === 0) return;
-      // A wheel that counts in lines or pages, as some mice do, steps once per event.
-      const direction = event.deltaMode === 0 ? count(y) : y < 0 ? 1 : -1;
+      const direction = count(y, event.deltaMode);
       if (direction === null) return;
-      const level = findNextZoomLevel(levels, percent, direction);
-      if (level !== undefined) setZoom(level);
+      const current = latest.current;
+      const level = findNextZoomLevel(current.levels, current.percent, direction);
+      if (level !== undefined) current.setZoom(level);
     };
     scroller.addEventListener('wheel', onWheel, { passive: false });
     return () => scroller.removeEventListener('wheel', onWheel);
-  }, [percent, scrollerRef, setZoom, levels]);
+  }, [scrollerRef, latest]);
 }
 
 interface ZoomReport {
