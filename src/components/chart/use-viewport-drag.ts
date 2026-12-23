@@ -18,6 +18,8 @@ export interface PlotGesture {
 
 interface ChartDrag {
   start: number;
+  /** Where the pointer was at the last pan. */
+  last: number;
   axis: LinearScale;
   markTarget: EventTarget | undefined;
   select: boolean;
@@ -63,6 +65,27 @@ function movePlotDrag(event: PointerEvent<HTMLDivElement>, plotDrag: ChartDrag['
   if (plotDrag && point) plotDrag.drag.move(point.y - plotDrag.y, event.altKey);
 }
 
+/** Whether two views show equal spans on the displayed scale, apart from rounding. */
+function hasEqualSpan(a: LinearScale, b: LinearScale): boolean {
+  const width = a.range[1] - a.range[0];
+  return Math.abs(a.map(b.domain[1]) - a.map(b.domain[0]) - width) <= width * 1e-6;
+}
+
+/**
+ * Pans from the view at the press, so a drag past an end of the capture and back returns to where
+ * it was. A zoom during the drag starts it again from the zoomed view.
+ */
+function panView(event: PointerEvent<HTMLDivElement>, drag: ChartDrag, view: NumericViewport) {
+  const { axis } = view;
+  if (!hasEqualSpan(drag.axis, axis)) {
+    drag.axis = axis;
+    drag.start = drag.last;
+  }
+  drag.last = event.clientX;
+  const pixels = (drag.start - event.clientX) / measureScale(event.currentTarget).x;
+  view.pan(pixels / Math.max(1, axis.range[1] - axis.range[0]), drag.axis);
+}
+
 type ActiveGesture = 'panning' | 'selecting' | 'move-mark' | 'move-y' | 'move-axis';
 
 function nameGesture(
@@ -90,7 +113,6 @@ export function useViewportDrag(
     setActive(undefined);
     setSelection(null);
   };
-  const axis = view.axis;
   const drag = usePointerDrag<HTMLDivElement, ChartDrag>({
     onStart: (event) => {
       const plotDrag = startPlotDrag(event, dragAt);
@@ -102,7 +124,8 @@ export function useViewportDrag(
       setActive({ gesture: nameGesture(Boolean(plotDrag), mark, select), markId: mark?.id });
       return {
         start: event.clientX,
-        axis,
+        last: event.clientX,
+        axis: view.axis,
         markTarget: mark ? event.target : undefined,
         select,
         plotDrag,
@@ -116,13 +139,7 @@ export function useViewportDrag(
         const start = readPointerX(event.currentTarget, state.start, view);
         const end = readPointerX(event.currentTarget, event.clientX, view);
         setSelection([Math.min(start, end), Math.max(start, end)]);
-      } else
-        view.pan(
-          (state.start - event.clientX) /
-            measureScale(event.currentTarget).x /
-            Math.max(1, axis.range[1] - axis.range[0]),
-          state.axis,
-        );
+      } else panView(event, state, view);
     },
     onEnd: (event, state, cancelled) => {
       finish(state);

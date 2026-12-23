@@ -6,7 +6,7 @@ import { toCanvasPoint } from '../../utils/canvas-viewport.js';
 import { type ElementScale, measureScale } from '../../utils/element-scale.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { usePointerDrag } from '../../utils/use-pointer-drag.js';
-import { type DiagramViewport, isRectOverlap, resolveNodeRect } from './diagram-model.js';
+import { isRectOverlap, resolveNodeRect } from './diagram-model.js';
 import type { DiagramRect } from './edge-route.js';
 import type { DiagramController } from './use-diagram-controller.js';
 
@@ -15,7 +15,9 @@ interface BackgroundStart {
   y: number;
   left: number;
   top: number;
-  origin: DiagramViewport;
+  /** The pointer at the last pan: each move pans by its own travel, so a zoom in between stays. */
+  lastX: number;
+  lastY: number;
   /** Viewport pixels per canvas pixel, so pan and marquee follow the pointer at any scale. */
   scale: ElementScale;
   mode: 'pan' | 'marquee';
@@ -66,7 +68,8 @@ export function useBackgroundPointer(controller: DiagramController, selectionMod
         left: box.left + viewport.clientLeft * scale.x,
         top: box.top + viewport.clientTop * scale.y,
         scale,
-        origin: view.viewport,
+        lastX: event.clientX,
+        lastY: event.clientY,
         mode: event.shiftKey && selectionMode === 'multiple' ? 'marquee' : 'pan',
         isMoved: false,
         rect: null,
@@ -81,11 +84,12 @@ export function useBackgroundPointer(controller: DiagramController, selectionMod
       if (!active.isMoved && Math.hypot(delta.x, delta.y) < dragThreshold) return;
       active.isMoved = true;
       if (active.mode === 'pan') {
-        view.setViewport({
-          ...active.origin,
-          x: active.origin.x + delta.x,
-          y: active.origin.y + delta.y,
+        view.panBy({
+          x: (event.clientX - active.lastX) / scale.x,
+          y: (event.clientY - active.lastY) / scale.y,
         });
+        active.lastX = event.clientX;
+        active.lastY = event.clientY;
         return;
       }
       const local = (x: number, y: number) => ({
