@@ -463,4 +463,64 @@ describe('NumberField units precision', () => {
       expect(input).toHaveAttribute('aria-valuenow', '500');
     },
   );
+
+  it.each([
+    ['the plain field', {}],
+    ['units', { units: lengths }],
+    ['a radix', { radix: 10 as const }],
+  ])(
+    'UIC-NUMBER-FIELD-1.3 UIC-NUMBER-FIELD-4.2 steps %s through every grid value',
+    async (_name, variant) => {
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      const field = (value: number, step: number, maxValue: number) => (
+        <NumberField
+          {...variant}
+          label="Length"
+          showStepper
+          minValue={0}
+          maxValue={maxValue}
+          step={step}
+          value={value}
+          onChange={onChange}
+        />
+      );
+      const input = () => screen.queryByRole('spinbutton') ?? screen.getByRole('textbox');
+      const { rerender } = render(field(13, 5, 100));
+      await user.click(input());
+      await user.keyboard('{ArrowUp}');
+      expect(onChange).toHaveBeenLastCalledWith(15);
+      rerender(field(12, 5, 100));
+      await user.keyboard('{ArrowDown}');
+      expect(onChange).toHaveBeenLastCalledWith(10);
+      onChange.mockClear();
+      // 9 is the last value the steps reach below 10.
+      rerender(field(9, 3, 10));
+      expect(screen.getByRole('button', { name: /Increase/ })).toBeDisabled();
+      expect(screen.getByRole('button', { name: /Decrease/ })).toBeEnabled();
+      await user.keyboard('{ArrowUp}');
+      expect(onChange).not.toHaveBeenCalled();
+    },
+  );
+
+  it('UIC-NUMBER-FIELD-2.1 keeps a precise value when a typed character is deleted again', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <NumberField
+        label="Length"
+        units={lengths}
+        defaultValue={1.23456}
+        formatOptions={{ maximumFractionDigits: 2 }}
+        onChange={onChange}
+      />,
+    );
+    const input = screen.getByRole('spinbutton', { name: 'Length' });
+    const shown = input.getAttribute('value');
+    await user.click(input);
+    await user.keyboard('{End}5{Backspace}');
+    expect(input).toHaveValue(shown);
+    await user.tab();
+    expect(onChange).not.toHaveBeenCalled();
+  });
 });

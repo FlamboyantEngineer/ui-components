@@ -32,6 +32,7 @@ import {
   toDecimalRules,
 } from './decimal-rules.js';
 import { DecimalValueStepper } from './decimal-value-stepper.js';
+import { useFilledText } from './filled-text.js';
 import type { NumberFieldCommitBehavior } from './number-field.js';
 import { numberFieldHooks } from './number-field-parts.js';
 
@@ -143,7 +144,7 @@ function useDecimalEntry({ state, rules, behavior, format, locale }: DecimalEntr
     const isEdited = draft !== null && draft.text !== formatted;
     if (handleDraftUndo(event, { isEdited, takeBack: () => setDraft(null) })) return;
     if (event.key === 'Enter') {
-      event.preventDefault();
+      // The key keeps its default, so a form around the field submits the decimal just taken.
       finish(true);
     } else if (event.key === 'Tab') finish(false);
     else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
@@ -245,6 +246,7 @@ function DecimalValueControl({
   ...text
 }: DecimalValueControlProps) {
   const [input, inputRef] = useForwardedRef<HTMLInputElement>(control.ref);
+  useFilledText(input, () => entry.finish(true));
   const stepper = (direction: 1 | -1) => (
     <DecimalValueStepper
       direction={direction}

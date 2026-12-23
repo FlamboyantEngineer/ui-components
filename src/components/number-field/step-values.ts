@@ -1,5 +1,6 @@
 import type { KeyboardEvent, MouseEvent, PointerEvent } from 'react';
-import type { StepperPressProps } from './number-field-parts.js';
+import { addStep, type NumberSteps, type StepperPressProps } from './number-field-parts.js';
+import { snapNumberValue } from './snap-number-value.js';
 
 /** The preset values a number field steps through, and the range that bounds them. */
 interface StepValueList {
@@ -42,6 +43,24 @@ export function findStepValue(
   return Math.abs(next - value) > tolerance
     ? next
     : (sorted[nextIndex(value + direction * tolerance)] ?? null);
+}
+
+/**
+ * The value one step up (`direction` 1) or down (-1), or `null` at the end of the range, as React
+ * Aria steps: a value off the step grid moves to the next grid value that way.
+ */
+export function findStep(
+  value: number | null,
+  direction: 1 | -1,
+  steps: NumberSteps,
+): number | null {
+  const { minValue, maxValue, step } = steps;
+  const bounds = { minValue, maxValue, step };
+  if (value === null) return snapNumberValue(addStep(null, direction, steps), bounds);
+  const snapped = snapNumberValue(value, bounds);
+  if ((snapped - value) * direction > 0) return snapped;
+  const next = snapNumberValue(addStep(value, direction * step, steps), bounds);
+  return (next - value) * direction > 0 ? next : null;
 }
 
 interface PressEventLike {

@@ -4,12 +4,14 @@ import { type ComponentProps, Fragment, type Ref, useRef } from 'react';
 import { Input, NumberField as AriaNumberField } from '../../primitives/index.js';
 import {
   type FieldControlProps,
+  FieldFormValue,
   type FieldIssue,
   type FieldState,
   handleDraftUndo,
   toAriaControlProps,
   useFieldFormOwner,
 } from '../field/field.js';
+import { FilledText } from './filled-text.js';
 import { numberFieldHooks as hooks } from './number-field-parts.js';
 import { RefusedText } from './refused-grouping.js';
 import { useTextReading } from './text-reading.js';
@@ -54,6 +56,7 @@ function Endpoint({
   reading,
   onChange,
   setDraftIssue,
+  name,
   ...field
 }: EndpointFieldProps & {
   value: number;
@@ -76,6 +79,13 @@ function Endpoint({
       {({ state: inputState }) => (
         <>
           <RefusedText inputState={inputState} text={refusal.refusedText} />
+          <FilledText
+            input={inputRef}
+            onFill={(filled) => {
+              refusal.read(filled);
+              inputState.commit(filled);
+            }}
+          />
           <Input
             {...hooks.slot('input')}
             ref={text.ref}
@@ -101,6 +111,8 @@ function Endpoint({
               handleDraftUndo(event, { isEdited: written !== null, takeBack });
             }}
           />
+          {/* React Aria's hidden input would submit the text being typed. */}
+          <FieldFormValue name={name} value={String(value)} isDisabled={field.isDisabled} />
         </>
       )}
     </AriaNumberField>

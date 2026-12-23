@@ -51,9 +51,8 @@ export function useRefusedGrouping(
     ? { severity: 'error', message: strings.numberUnreadable, validity: 'badInput' }
     : null;
   useLayoutEffect(() => setDraftIssue(issue));
-  const read = (target: EventTarget) => {
-    if (target !== input.current) return;
-    const text = input.current?.value ?? '';
+  /** Refuses the text, when it must be, as its typing ends. */
+  const read = (text: string) => {
     const isRefused = hasMalformedGrouping(text, locale);
     if (!isRefused) return;
     ending.current = text;
@@ -64,12 +63,15 @@ export function useRefusedGrouping(
     });
     setRefusal({ text, value });
   };
+  const readInput = (target: EventTarget) => {
+    if (target === input.current) read(input.current.value);
+  };
   /** Forgets the refusal, as the reader edits the text or takes it back. */
   const clear = () => setRefusal(null);
   const inputProps = {
-    onBlurCapture: (event: FocusEvent) => read(event.target),
+    onBlurCapture: (event: FocusEvent) => readInput(event.target),
     onKeyDownCapture: (event: KeyboardEvent) => {
-      if (event.key === 'Enter' || event.key === 'Tab') read(event.target);
+      if (event.key === 'Enter' || event.key === 'Tab') readInput(event.target);
     },
     onInput: clear,
   };
@@ -79,7 +81,7 @@ export function useRefusedGrouping(
     (value: number): void => {
       if (ending.current !== input.current?.value) commit(value);
     };
-  return { guard, clear, inputProps, refusedText: current?.text };
+  return { guard, clear, read, inputProps, refusedText: current?.text };
 }
 
 /**

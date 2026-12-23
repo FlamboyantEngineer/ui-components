@@ -17,7 +17,8 @@ import {
   toAriaControlProps,
   useFieldFormOwner,
 } from '../field/field.js';
-import { findFineStep, FineStepWheel, isFineStep } from './fine-steps.js';
+import { FilledText } from './filled-text.js';
+import { FineStepWheel, isFineStep } from './fine-steps.js';
 import type {
   NumberControlConfig,
   NumberEntryFieldProps,
@@ -36,7 +37,12 @@ import {
 } from './number-field-parts.js';
 import { RefusedText } from './refused-grouping.js';
 import { snapNumberValue } from './snap-number-value.js';
-import { findStepValue, toSortedStepValues, toStepValuePressProps } from './step-values.js';
+import {
+  findStep,
+  findStepValue,
+  toSortedStepValues,
+  toStepValuePressProps,
+} from './step-values.js';
 import { useTextReading } from './text-reading.js';
 import { useTypedText } from './typed-text.js';
 
@@ -49,7 +55,7 @@ interface BaseTenControlProps {
 /** What the input reads from React Aria's number field state: the parsed number and its commit. */
 interface NumberInputState {
   numberValue: number;
-  commit(): void;
+  commit(text?: string): void;
   setInputValue(text: string): void;
 }
 
@@ -203,7 +209,7 @@ function usePlainStep(
   const presets = useSortedPresets(stepValues, minValue, maxValue);
   if (presets) return (value, direction) => findStepValue(value, direction, presets);
   if (!isFineStep(steps.step)) return undefined;
-  return (value, direction) => findFineStep(value, direction, steps);
+  return (value, direction) => findStep(value, direction, steps);
 }
 
 /** The input, in the wrapper that sizes it to its text when the end affix sits right after it. */
@@ -274,6 +280,13 @@ export function BaseTenControl({ state, control, config, steps }: BaseTenControl
         <>
           <Group {...hooks.slot('group')} {...refusal.inputProps} {...entry.groupProps}>
             <RefusedText inputState={inputState} text={refusal.refusedText} />
+            <FilledText
+              input={inputRef}
+              onFill={(filled) => {
+                refusal.read(filled);
+                inputState.commit(filled);
+              }}
+            />
             {findNext && !stepValues?.length ? (
               <FineStepWheel
                 input={inputRef}
