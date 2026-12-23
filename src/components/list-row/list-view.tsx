@@ -229,16 +229,9 @@ function ListViewElement<T extends object>({
   const disabled = useKeySet(disabledKeys ?? noKeys);
   const drag = useListDragAndDrop(reorder, disabled);
   const selection = useHeldSelection({ selectedKeys, defaultSelectedKeys, onSelectionChange });
-  const {
-    isVirtualized: virtualized,
-    items: drawnItems,
-    onFocusCapture,
-  } = useListVirtualization({
-    items,
-    getSectionItems,
-    stickyHeaders,
-    virtualized: virtualizedProp,
-  });
+  const source = { items, getSectionItems, stickyHeaders, virtualized: virtualizedProp };
+  const drawn = useListVirtualization(source);
+  const virtualized = drawn.isVirtualized;
   const measuredRows = virtualized && virtualizedProp === undefined && rowHeight === undefined;
   // Turning virtualization on or off, or reordering on for the first time, mounts the list afresh;
   // the focused row and the reader's place carry over (UIC-LIST-ROW-3.6).
@@ -266,7 +259,7 @@ function ListViewElement<T extends object>({
       onPointerDownCapture={reorder?.dragTrigger === 'handle' ? armHandleDrag : yieldDragToControl}
       renderEmptyState={renderEmpty}
       // React Aria forwards no focus handler of the capture phase to the list's element.
-      render={(domProps) => <div {...domProps} onFocusCapture={onFocusCapture} />}
+      render={(domProps) => <div {...domProps} onFocusCapture={drawn.onFocusCapture} />}
       {...viewHooks.root({
         className,
         props: rest,
@@ -279,7 +272,7 @@ function ListViewElement<T extends object>({
         },
       })}
     >
-      <ListViewRows items={drawnItems} {...{ children, dependencies, onLoadMore, loadingState }} />
+      <ListViewRows items={drawn.items} {...{ children, dependencies, onLoadMore, loadingState }} />
     </GridList>
   );
   return (

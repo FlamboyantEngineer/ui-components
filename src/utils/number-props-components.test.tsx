@@ -1,12 +1,12 @@
 import { render, screen } from '@testing-library/react';
 import { type ReactElement, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { stubElementSize } from '../../test/element-size.js';
 import type { DateTimeFieldVisibleMonths } from '../components/date-time-field/calendar-grid.js';
 import { GridSizePicker } from '../components/grid-size-picker/grid-size-picker.js';
 import { MultiDateField } from '../components/multi-date-field/multi-date-field.js';
 import { NumberField } from '../components/number-field/number-field.js';
 import { PinInput } from '../components/pin-input/pin-input.js';
-import { stubElementSize } from '../../test/element-size.js';
 import { RelationMatrix } from '../components/relation-matrix/relation-matrix.js';
 import { SplitView } from '../components/split-view/split-view.js';
 import { Table } from '../components/table/table.js';

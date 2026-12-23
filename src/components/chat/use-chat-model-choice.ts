@@ -58,6 +58,16 @@ function findFirst<T extends { id: string }>(
   return undefined;
 }
 
+/** A model asked of the host that controls it, until the host commits it. */
+interface ModelRequest {
+  from: string;
+  to: string;
+  previous: string | undefined;
+  controlledEffort: string | undefined;
+  /** The setter of the storage the request was made under. */
+  owner: (update: (last: StoredChoice) => StoredChoice) => void;
+}
+
 /** The efforts a model takes, in the listed order: every listed effort unless it names its own. */
 function listModelEfforts(
   model: ChatModelOption | undefined,
@@ -127,13 +137,7 @@ export function useChatModelChoice(props: ChatModelPickerProps): ChatModelChoice
   };
   // A controlled model is only a request. Wait for the host to commit it and discard requests
   // superseded by another model, an explicit effort change or a new storage owner.
-  const requested = useRef<{
-    from: string;
-    to: string;
-    previous: string | undefined;
-    controlledEffort: string | undefined;
-    owner: typeof setStored;
-  } | null>(null);
+  const requested = useRef<ModelRequest | null>(null);
   useLayoutEffect(() => {
     const request = requested.current;
     if (!request) return;

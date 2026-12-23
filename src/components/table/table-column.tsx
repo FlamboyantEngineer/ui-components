@@ -121,15 +121,27 @@ interface DataColumnProps<T> {
   state: TableColumnHeaderState;
 }
 
-/** A table whose columns do not reorder has none of a header's drag and drop. */
-const noColumnDrag: Partial<ReturnType<typeof useColumnDrag>> = {};
+type ColumnDragState = ReturnType<typeof useColumnDrag>;
 
-/** One data column header; `drag` is what dragging the columns of its table adds to it. */
+/** What dragging the columns of a table adds to a header; a table whose columns stay has none. */
+interface ColumnDragParts {
+  contentRef?: ColumnDragState['ref'];
+  contentProps?: ColumnDragState['targetProps'];
+  labelProps?: ColumnDragState['sourceProps'] | undefined;
+  dropPosition?: ColumnDragState['dropPosition'];
+  isDragging?: boolean;
+}
+
+/** One data column header. */
 function DataColumnView<T>({
   column,
   state,
-  drag,
-}: DataColumnProps<T> & { drag: Partial<ReturnType<typeof useColumnDrag>> }) {
+  contentRef,
+  contentProps,
+  labelProps,
+  dropPosition,
+  isDragging = false,
+}: DataColumnProps<T> & ColumnDragParts) {
   const labelId = useId();
   const hasControls =
     column.allowsResizing === true || state.filter !== null || isValidElement(column.header);
@@ -153,17 +165,13 @@ function DataColumnView<T>({
         pinned: state.pin,
         sortPriority: state.sortPriority,
         filtered: state.isFiltered,
-        dropPosition: drag.dropPosition ?? undefined,
-        dragging: drag.isDragging ?? false,
+        dropPosition: dropPosition ?? undefined,
+        dragging: isDragging,
         allowsReordering: column.allowsReordering,
       })}
     >
-      <div ref={drag.ref} {...drag.targetProps} {...hooks.slot('column-content')}>
-        <span
-          id={labelId}
-          {...(column.allowsReordering ? drag.sourceProps : {})}
-          {...hooks.slot('column-label')}
-        >
+      <div ref={contentRef} {...contentProps} {...hooks.slot('column-content')}>
+        <span id={labelId} {...labelProps} {...hooks.slot('column-label')}>
           <TableColumnLabel>{column.header}</TableColumnLabel>
         </span>
         {column.allowsSorting ? (
@@ -187,15 +195,26 @@ function DataColumnView<T>({
 function ReorderableDataColumn<T>({
   column,
   state,
-  drag: shared,
+  drag,
 }: DataColumnProps<T> & { drag: TableColumnDrag }) {
-  const drag = useColumnDrag({
+  const isReorderable = column.allowsReordering === true;
+  const { ref, targetProps, sourceProps, dropPosition, isDragging } = useColumnDrag({
     id: column.id,
     textValue: getColumnText(column),
-    allowsReordering: column.allowsReordering === true,
-    drag: shared,
+    allowsReordering: isReorderable,
+    drag,
   });
-  return <DataColumnView column={column} state={state} drag={drag} />;
+  return (
+    <DataColumnView
+      column={column}
+      state={state}
+      contentRef={ref}
+      contentProps={targetProps}
+      labelProps={isReorderable ? sourceProps : undefined}
+      dropPosition={dropPosition}
+      isDragging={isDragging}
+    />
+  );
 }
 
 /**
@@ -208,6 +227,6 @@ export function DataColumn<T>({ column, state }: DataColumnProps<T>) {
   return state.drag ? (
     <ReorderableDataColumn column={column} state={state} drag={state.drag} />
   ) : (
-    <DataColumnView column={column} state={state} drag={noColumnDrag} />
+    <DataColumnView column={column} state={state} />
   );
 }

@@ -54,6 +54,12 @@ function TreeTextMatch({
   );
 }
 
+/** Draws the loading or empty notice of a tree without rows, when it has one. */
+function createEmptyRender(isLoading: boolean, emptyState: ReactNode) {
+  if (!isLoading && isEmptyNode(emptyState)) return undefined;
+  return () => <TreeEmptyState isLoading={isLoading} emptyState={emptyState} />;
+}
+
 /** The Tree itself, which `Tree` memoizes. */
 function TreeElement<T extends TreeItemData>(props: TreeProps<T>) {
   const isBoundary = useContext(PrimaryActionKeysContext);
@@ -78,7 +84,6 @@ function TreeElement<T extends TreeItemData>(props: TreeProps<T>) {
     disabledKeys,
     onAction: keys.onAction,
   });
-  const hasEmptyState = isLoading || !isEmptyNode(emptyState);
   const drag = useCollectionDragAndDrop(dragAndDrop, reordering !== null);
   const { dragAndDropHooks } = useDragAndDrop<T>(drag.options);
   // Turning virtualization on or off, or reordering on for the first time, mounts React Aria's
@@ -99,11 +104,7 @@ function TreeElement<T extends TreeItemData>(props: TreeProps<T>) {
       style={root.rowHeight === null ? undefined : containedListWidth}
       items={shown ? undefined : items}
       dependencies={model.dependencies}
-      renderEmptyState={
-        hasEmptyState
-          ? () => <TreeEmptyState isLoading={isLoading} emptyState={emptyState} />
-          : undefined
-      }
+      renderEmptyState={createEmptyRender(isLoading, emptyState)}
       dragAndDropHooks={dragAndDropHooks}
       render={(domProps) => (
         <div
