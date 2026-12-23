@@ -268,6 +268,7 @@ function ChatSession(input: ChatProps) {
         participants={participants}
         currentUserId={currentUserId}
         isAssistantChat={isAssistantChat}
+        textFormat={props.textFormat}
       />
       {isEmptyNode(props.disclaimer) ? null : (
         <div {...hooks.slot('disclaimer')}>{props.disclaimer}</div>

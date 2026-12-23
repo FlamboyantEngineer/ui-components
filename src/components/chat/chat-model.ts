@@ -61,7 +61,7 @@ export function toDisplayStatus(message: ChatMessageData): ChatMessageStatus {
   return status === 'streaming' && message.parts.some(isAwaitingReader) ? 'complete' : status;
 }
 
-/** The text a message says: its text parts, then its code, one block each. */
+/** The text a message says as it was written: its text parts and its code, one block each. */
 export function readMessageText(message: ChatMessageData): string {
   return message.parts
     .flatMap((part) => {

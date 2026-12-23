@@ -21,11 +21,10 @@ import {
   toMessageLook,
   toTimePlacement,
 } from './chat-message-display.js';
+import { readMessageExcerpt, readMessageWords } from './chat-message-words.js';
 import {
   type ChatThinkingUntil,
-  readMessageText,
   toDisplayStatus,
-  toExcerpt,
   toMessageAuthor,
   toMessageOrigin,
   toThinkingActivity,
@@ -106,7 +105,7 @@ function useQuote(
   const author = context.participants.get(quoted.authorId ?? '');
   const excerpt = quoted.isDeleted
     ? strings.chatMessageDeleted
-    : toExcerpt(readMessageText(quoted));
+    : readMessageExcerpt(quoted, context.parts.textFormat);
   return { authorName: author?.name ?? '', excerpt, messageId: quoted.id };
 }
 
@@ -140,7 +139,7 @@ function ThinkingLine({ message, context }: Pick<ChatMessageViewProps, 'message'
   );
 }
 
-function useAnnouncement(message: ChatMessageData) {
+function useAnnouncement(message: ChatMessageData, { parts }: ChatMessageContext) {
   const strings = useText(chatToolStrings);
   const pending = message.parts.find(isAwaitingReader);
   if (pending?.type === 'tool-call')
@@ -149,7 +148,7 @@ function useAnnouncement(message: ChatMessageData) {
   if (pending?.type === 'question') return undefined;
   if (message.status === 'streaming' || message.isDeleted) return undefined;
   return message.parts.some((part) => part.type === 'tool-call' || part.type === 'question')
-    ? readMessageText(message) || undefined
+    ? readMessageWords(message, parts.textFormat) || undefined
     : undefined;
 }
 
@@ -172,7 +171,7 @@ export const ChatMessageView = memo(function ChatMessageView({
   const participant = context.participants.get(message.authorId ?? '');
   const quote = useQuote(quoted, context);
   const { onRetry } = context;
-  const summary = useAnnouncement(message);
+  const summary = useAnnouncement(message, context);
   const id = message.id;
   const origin = toMessageOrigin(message, context.currentUserId);
   return (

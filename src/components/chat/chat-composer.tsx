@@ -33,6 +33,7 @@ import {
   toMessageText,
 } from './chat-model.js';
 import { ChatModelPicker, type ChatModelPickerProps } from './chat-model-picker.js';
+import type { ChatTextFormat } from './chat-part.js';
 import type { ChatMessageData } from './chat-parts.js';
 import { ChatProgressLine, useChatProgress } from './chat-progress.js';
 import { ChatQueue, useChatQueueActions } from './chat-queue.js';
@@ -147,6 +148,8 @@ export interface ChatComposerProps {
   participants: ChatParticipantIndex;
   currentUserId: string;
   isAssistantChat: boolean;
+  /** How the conversation's text parts are written, for the words of the quoted message. */
+  textFormat: ChatTextFormat | undefined;
 }
 
 function findEditTarget({
