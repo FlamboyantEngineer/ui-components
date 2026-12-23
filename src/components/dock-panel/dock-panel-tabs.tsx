@@ -1,9 +1,7 @@
 'use client';
 
 import { type Ref, type RefObject, useCallback, useLayoutEffect, useRef } from 'react';
-import { clamp } from '../../utils/clamp.js';
-import { getOwnerWindow } from '../../utils/owner-window.js';
-import { measureInScroller } from '../../utils/scroll-geometry.js';
+import { resolveRevealLeft } from '../../utils/scroll-geometry.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import { useResizeObserver } from '../../utils/use-resize-observer.js';
 import { scrollStripTo } from '../../utils/use-scroll-strip-overflow.js';
@@ -33,24 +31,10 @@ const edgeFadeSize = 26;
  */
 function revealSelectedTab(list: HTMLElement, fadeSize: number) {
   const tab = list.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
-  const range = list.scrollWidth - list.clientWidth;
-  if (!tab || range <= 0) return;
-  const box = measureInScroller(tab, list);
-  const position = list.scrollLeft;
-  const start = position + fadeSize;
-  const end = position + list.clientWidth - fadeSize;
-  const rtl = getOwnerWindow(list).getComputedStyle(list).direction === 'rtl';
-  const right = box.left + box.width;
-  const alignLeft = box.left - fadeSize;
-  const alignRight = right - list.clientWidth + fadeSize;
-  let target = position;
-  if (box.width > end - start) target = rtl ? alignRight : alignLeft;
-  else if (box.left < start) target = alignLeft;
-  else if (right > end) target = alignRight;
-  const [min, max] = rtl ? [-range, 0] : [0, range];
-  const next = clamp(target, min, max);
+  if (!tab) return;
+  const next = resolveRevealLeft(list, tab, { insets: { left: fadeSize, right: fadeSize } });
   // A reveal places the strip at once, whatever `scroll-behavior` the stylesheet gives it.
-  if (next !== position) scrollStripTo(list, next, 'instant');
+  if (next !== list.scrollLeft) scrollStripTo(list, next, 'instant');
 }
 
 /**

@@ -6,7 +6,7 @@ import { clamp } from '../../utils/clamp.js';
 import { isOverflowing } from '../../utils/is-overflowing.js';
 import { getOwnerWindow } from '../../utils/owner-window.js';
 import { prefersReducedMotion } from '../../utils/prefers-reduced-motion.js';
-import { measureInScroller } from '../../utils/scroll-geometry.js';
+import { clampScrollLeft, measureInScroller } from '../../utils/scroll-geometry.js';
 import { useLayoutChanges } from '../../utils/use-layout-changes.js';
 
 interface ListScrollOptions {
@@ -22,16 +22,13 @@ function centerTab(list: HTMLElement, tab: HTMLElement, orientation: Orientation
   if (!isOverflowing(list, orientation)) return;
   const tabBox = measureInScroller(tab, list);
   const vertical = orientation === 'vertical';
-  const range = vertical
-    ? list.scrollHeight - list.clientHeight
-    : list.scrollWidth - list.clientWidth;
-  const position = vertical ? list.scrollTop : list.scrollLeft;
-  const delta = vertical
-    ? tabBox.top + tabBox.height / 2 - (position + list.clientHeight / 2)
-    : tabBox.left + tabBox.width / 2 - (position + list.clientWidth / 2);
-  const rtl = !vertical && getOwnerWindow(list).getComputedStyle(list).direction === 'rtl';
-  const [min, max] = rtl ? [-range, 0] : [0, range];
-  const target = clamp(position + delta, min, max);
+  const target = vertical
+    ? clamp(
+        tabBox.top + (tabBox.height - list.clientHeight) / 2,
+        0,
+        list.scrollHeight - list.clientHeight,
+      )
+    : clampScrollLeft(list, tabBox.left + (tabBox.width - list.clientWidth) / 2);
   const behavior: ScrollBehavior = prefersReducedMotion() ? 'auto' : 'smooth';
   if (typeof list.scrollTo === 'function') {
     list.scrollTo(vertical ? { top: target, behavior } : { left: target, behavior });

@@ -306,6 +306,30 @@ test('UIC-TOOLBAR-ROW-1.4 reveals focused tools without optional paging buttons'
   ).toHaveCount(2);
 });
 
+test('UIC-TOOLBAR-ROW-1.4 reveals focused tools in a scaled row', async ({ page, lab }) => {
+  await lab.open('toolbar-row');
+  const demo = page.locator(cell('Scroll buttons', 'buttons=on'));
+  const strip = demo.locator('.ui-toolbar-row__strip');
+  for (const scale of [0.5, 2]) {
+    await demo.evaluate((node, factor) => {
+      node.style.transform = `scale(${factor})`;
+      node.style.transformOrigin = '0 0';
+    }, scale);
+    const tools = strip.getByRole('button');
+    const last = tools.last();
+    const first = tools.first();
+    for (const tool of [last, first]) {
+      await tool.focus();
+      await expect(async () => {
+        const viewport = await box(strip);
+        const shown = await box(tool);
+        expect(shown.x).toBeGreaterThanOrEqual(viewport.x - 1);
+        expect(shown.x + shown.width).toBeLessThanOrEqual(viewport.x + viewport.width + 1);
+      }).toPass({ timeout: 2000 });
+    }
+  }
+});
+
 test('UIC-TOOLBAR-ROW-1.4 keeps fitting center/end alignment and reveals both overflow ends from the keyboard', async ({
   page,
   lab,
