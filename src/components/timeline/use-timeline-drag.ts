@@ -1,6 +1,6 @@
 'use client';
 
-import { type PointerEvent, useLayoutEffect, useRef, useState } from 'react';
+import { type PointerEvent, useRef, useState } from 'react';
 import { measureScale } from '../../utils/element-scale.js';
 import { isElement } from '../../utils/is-element.js';
 import { usePointerDrag } from '../../utils/use-pointer-drag.js';
@@ -66,33 +66,6 @@ function resolveDraft({ origin, edge, days, bounds }: Drag): ItemDays | null {
 }
 
 /**
- * Shows a draft through `onDraft` and drops it when the item unmounts. The draft lives above this
- * item: when the item leaves the chart mid-drag (a switch to the table, a collapsed group, a removed
- * row), the pointer helper ends the gesture silently, so the item drops its own draft as it
- * unmounts and the chart comes back to the source dates.
- */
-function useOwnedDraft(onDraft: TimelineDragOptions['onDraft']) {
-  const owned = useRef<{ hasDraft: boolean; onDraft: TimelineDragOptions['onDraft'] }>({
-    hasDraft: false,
-    onDraft,
-  });
-  useLayoutEffect(() => {
-    owned.current.onDraft = onDraft;
-  });
-  useLayoutEffect(() => {
-    const current = owned.current;
-    return () => {
-      if (current.hasDraft) current.onDraft(null);
-      current.hasDraft = false;
-    };
-  }, []);
-  return (days: ItemDays | null) => {
-    owned.current.hasDraft = days !== null;
-    onDraft(days);
-  };
-}
-
-/**
  * Moves an item, or one end of a bar, by whole days under a captured pointer once the pointer has
  * travelled past the drag threshold. The days follow the pointer as a draft and are committed when
  * the pointer is released; a cancelled drag, or a press that never became one, commits nothing.
@@ -110,7 +83,6 @@ export function useTimelineDrag({
 }: TimelineDragOptions) {
   const moved = useRef(false);
   const [isDragging, setDragging] = useState(false);
-  const showDraft = useOwnedDraft(onDraft);
   const sourceDays = [source?.kind, source?.start, source?.end];
   const rangeDays = [bounds?.start, bounds?.end];
   const move = (event: PointerEvent<HTMLElement>, active: Drag) => {
@@ -130,15 +102,18 @@ export function useTimelineDrag({
     const change = resolveDraft(active);
     if (change?.start === active.change?.start && change?.end === active.change?.end) return;
     active.change = change;
-    showDraft(change);
+    onDraft(change);
   };
   const handlers = usePointerDrag<HTMLElement, Drag>({
     isDisabled: !canMove && !canResize,
     // The draft uses the original dates, geometry and bounds. Replacing any of them ends the drag.
     resetKey: [...sourceDays, ...rangeDays, dayWidth, isRtl, canMove, canResize].join('|'),
+    // An item that leaves the chart mid-drag (a switch to the table, a collapsed group, a removed row)
+    // drops its draft, so the chart comes back to the source dates.
+    cancelsOnUnmount: true,
     onCancel: () => {
       setDragging(false);
-      showDraft(null);
+      onDraft(null);
     },
     onStart: (event) => {
       const edge = readEdge(event.target, read.kind);
@@ -160,7 +135,7 @@ export function useTimelineDrag({
       if (!isCancelled) move(event, active);
       setDragging(false);
       if (!isCancelled && active.change) onCommit(active.change);
-      showDraft(null);
+      onDraft(null);
     },
   });
 

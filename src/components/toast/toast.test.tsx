@@ -222,6 +222,28 @@ describe('ToastQueue', () => {
     expect(titles()).toEqual([]);
   });
 
+  it.each([-3_600_000, 3_600_000])(
+    'UIC-TOAST-1.2 keeps the time that remained when the system clock is corrected by %d ms',
+    async (correction) => {
+      const user = useFakeClock();
+      const queue = createToastQueue();
+      render(<ToastRegion queue={queue} />);
+      act(() => {
+        queue.add({ title: 'Saved' });
+      });
+      await advance(1000);
+      vi.setSystemTime(Date.now() + correction);
+      const region = screen.getByRole('region');
+      await user.hover(region);
+      await advance(10_000);
+      await user.unhover(region);
+      await advance(3999);
+      expect(titles()).toEqual(['Saved']);
+      await advance(1);
+      expect(titles()).toEqual([]);
+    },
+  );
+
   it('UIC-TOAST-1.2 expires a due timer when focus leaves the region', async () => {
     vi.useFakeTimers();
     const queue = createToastQueue();
@@ -238,7 +260,7 @@ describe('ToastQueue', () => {
     });
     await advance(100);
     // An input task can run after the deadline but before the due timeout callback.
-    const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 150);
+    const clock = vi.spyOn(performance, 'now').mockReturnValue(performance.now() + 150);
     act(() => screen.getByRole('region').focus());
     clock.mockRestore();
     await advance(1000);

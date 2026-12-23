@@ -3,6 +3,7 @@
 import { memo } from 'react';
 import { useText } from '../../core/provider.js';
 import { analysisStrings } from '../../core/strings/index.js';
+import { AutoGrowBatch } from '../../utils/auto-grow-batch.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { Button } from '../button/button.js';
 import { TextField } from '../text-field/text-field.js';
@@ -131,25 +132,27 @@ export function MergeResultPane(props: MergeResultPaneProps) {
   const { label, blocks, generation, states, labels, current, baseId, paneRef, onResolve } = props;
   return (
     <MergePane side="result" label={label} paneRef={paneRef}>
-      <div {...hooks.slot('blocks')}>
-        {blocks.map((block) => {
-          const { conflict } = block;
-          if (conflict === null) return <CleanBlock key={block.index} block={block} />;
-          return (
-            <ConflictBlock
-              key={`${generation}:${block.index}`}
-              block={block}
-              conflict={conflict}
-              total={states.length}
-              state={requireDefined(states[conflict])}
-              labels={labels}
-              id={getConflictId(baseId, conflict)}
-              isCurrent={conflict === current}
-              onResolve={onResolve}
-            />
-          );
-        })}
-      </div>
+      <AutoGrowBatch>
+        <div {...hooks.slot('blocks')}>
+          {blocks.map((block) => {
+            const { conflict } = block;
+            if (conflict === null) return <CleanBlock key={block.index} block={block} />;
+            return (
+              <ConflictBlock
+                key={`${generation}:${block.index}`}
+                block={block}
+                conflict={conflict}
+                total={states.length}
+                state={requireDefined(states[conflict])}
+                labels={labels}
+                id={getConflictId(baseId, conflict)}
+                isCurrent={conflict === current}
+                onResolve={onResolve}
+              />
+            );
+          })}
+        </div>
+      </AutoGrowBatch>
     </MergePane>
   );
 }

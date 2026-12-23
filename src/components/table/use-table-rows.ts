@@ -5,6 +5,7 @@ import { useTimeZone } from '../../core/clock.js';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { Key } from '../../core/props.js';
 import { useLocale } from '../../primitives/index.js';
+import { isSameList } from '../../utils/is-same-list.js';
 import { readCountProp } from '../../utils/number-props.js';
 import { toCurrentPage, toPageCount } from '../../utils/page-range.js';
 import { useEqualValue } from '../../utils/use-equal-value.js';
@@ -115,14 +116,11 @@ function resolvePages(pagination: TablePagination | undefined, requested: number
   };
 }
 
-function isSameKeys(left: readonly Key[] | undefined, right: readonly Key[] | undefined): boolean {
-  const a = left ?? [];
-  const b = right ?? [];
-  return a.length === b.length && a.every((key, index) => Object.is(key, b[index]));
-}
-
 function isSamePinnedRows(left: TablePinnedRows | undefined, right: TablePinnedRows | undefined) {
-  return isSameKeys(left?.top, right?.top) && isSameKeys(left?.bottom, right?.bottom);
+  return (
+    isSameList(left?.top ?? [], right?.top ?? []) &&
+    isSameList(left?.bottom ?? [], right?.bottom ?? [])
+  );
 }
 
 /**

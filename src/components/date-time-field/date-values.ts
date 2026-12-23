@@ -67,6 +67,16 @@ export function toSingleMode(mode: DateTimeFieldMode): SingleDateMode {
   return mode === 'date-time-range' ? 'date-time' : mode;
 }
 
+/** A date-time text as epoch milliseconds, a floating one read in UTC; `undefined` when unreadable. */
+export function readDateTimeInstant(
+  text: string | undefined,
+  options: DateValueOptions,
+): number | undefined {
+  const value = parseIsoDateTime(text, options.timeZone, options.localZone);
+  if (!value) return undefined;
+  return ('timeZone' in value ? value.toDate() : value.toDate('UTC')).getTime();
+}
+
 /** A text as a moment on one scale per mode (milliseconds), or `null` when the mode cannot read it. */
 function toMoment(text: string, mode: SingleDateMode, options: DateValueOptions): number | null {
   if (mode === 'time') {
@@ -76,9 +86,7 @@ function toMoment(text: string, mode: SingleDateMode, options: DateValueOptions)
       : null;
   }
   if (mode === 'date') return parseIsoDate(text)?.toDate('UTC').getTime() ?? null;
-  const value = parseIsoDateTime(text, options.timeZone, options.localZone);
-  if (!value) return null;
-  return ('timeZone' in value ? value.toDate() : value.toDate('UTC')).getTime();
+  return readDateTimeInstant(text, options) ?? null;
 }
 
 /**

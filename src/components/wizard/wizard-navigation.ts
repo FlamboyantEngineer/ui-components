@@ -1,12 +1,20 @@
 'use client';
 
-import { type FormEvent, type RefObject, useEffect, useRef, useState } from 'react';
+import {
+  type FormEvent,
+  type RefObject,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { Key } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings } from '../../core/strings/index.js';
 import { getComposedActiveElement, isFocusLost } from '../../utils/composed-focus.js';
 import { toErrorMessage } from '../../utils/to-error-message.js';
+import { useFocusRecovery } from '../../utils/use-focus-recovery.js';
 import { useRetainedKey } from '../../utils/use-retained-key.js';
 import { useStableArray } from '../../utils/use-stable-array.js';
 import { useStateFor } from '../../utils/use-state-for.js';
@@ -31,6 +39,8 @@ export interface WizardNavigation {
   failure: { message: string | null } | null;
   /** The last step passed and `onFinish` succeeded: every step is settled and none is current. */
   isFinished: boolean;
+  /** The wizard's root, whose focus is kept when the shown step goes. */
+  rootRef: RefObject<HTMLDivElement | null>;
   /** The heading focus moves to after each move. */
   headingRef: RefObject<HTMLHeadingElement | null>;
   /** Runs the shown step's check, then moves to the next step or finishes. */
@@ -142,9 +152,18 @@ interface StepFocusRequest {
   workflow: readonly Key[];
 }
 
-/** Focus follows the requested step once it shows, unless a newer control holds focus. */
+/**
+ * Focus follows the requested step once it shows, unless a newer control holds focus. A step the
+ * host replaces with focus in it hands focus to the heading of the step shown instead.
+ */
 function useStepFocus(shownId: Key | null, workflow: readonly Key[]) {
+  const rootRef = useRef<HTMLDivElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const previousId = useRef(shownId);
+  useFocusRecovery(rootRef, () => (previousId.current === shownId ? null : headingRef.current));
+  useLayoutEffect(() => {
+    previousId.current = shownId;
+  }, [shownId]);
   const request = useRef<StepFocusRequest | null>(null);
   useEffect(() => {
     const asked = request.current;
@@ -162,7 +181,7 @@ function useStepFocus(shownId: Key | null, workflow: readonly Key[]) {
   const requestFocus = (id: Key, origin: Element | null) => {
     request.current = id === shownId ? null : { id, origin, workflow };
   };
-  return { headingRef, readFocusOrigin, requestFocus };
+  return { rootRef, headingRef, readFocusOrigin, requestFocus };
 }
 
 /**
@@ -194,7 +213,7 @@ export function useWizardNavigation(options: NavigationOptions): WizardNavigatio
   const [skipped, setSkipped] = useStateFor(workflow, noSkippedSteps);
   const [failure, setFailure] = useStepFailure(steps[index]?.id, workflow);
   const [isFinished, markFinished] = useFinished(steps[index]?.id, workflow);
-  const { headingRef, readFocusOrigin, requestFocus } = useStepFocus(shownId, workflow);
+  const { rootRef, headingRef, readFocusOrigin, requestFocus } = useStepFocus(shownId, workflow);
 
   const goTo = (id: Key, origin = readFocusOrigin()) => {
     setFailure(null);
@@ -245,5 +264,6 @@ export function useWizardNavigation(options: NavigationOptions): WizardNavigatio
     goTo(next.id);
   };
   const statuses = toStatuses(steps, { index, skipped, hasFailed: failure !== null, isFinished });
-  return { index, statuses, isPending, failure, isFinished, headingRef, submit, goTo, skip };
+  const refs = { rootRef, headingRef };
+  return { index, statuses, isPending, failure, isFinished, ...refs, submit, goTo, skip };
 }

@@ -173,10 +173,18 @@ function isPassing({ snapshot, timeout }: ToastRecord): boolean {
 }
 
 /**
- * Drops the oldest passing toasts beyond the number a queue holds, without an exit, as if they had
- * timed out; `records` is in the order added.
+ * Counts the message of `key` as the newest, then drops the passing toasts with the oldest messages
+ * beyond the number a queue holds, without an exit, as if they had timed out. `records` is in the
+ * order of the messages: the outcome of a long task is new, however long ago its toast was added.
  */
-function dropSurplus(records: ReadonlyMap<string, ToastRecord>, removeNow: (key: string) => void) {
+function takeMessage(
+  records: Map<string, ToastRecord>,
+  key: string,
+  removeNow: (key: string) => void,
+) {
+  const newest = records.get(key);
+  records.delete(key);
+  if (newest) records.set(key, newest);
   const passing = [...records].filter(([, record]) => isPassing(record));
   for (const [key, record] of passing.slice(0, Math.max(0, passing.length - maxPassingToasts))) {
     record.timer.pause();
@@ -355,7 +363,7 @@ export function createQueueOverStore(
     };
     lifecycles.set(queued, createLifecycle(record, remove, close));
     if (id !== undefined) keysById.set(id, key);
-    dropSurplus(records, removeNow);
+    takeMessage(records, key, removeNow);
     return key;
   }
 
@@ -370,7 +378,7 @@ export function createQueueOverStore(
     }
     const lifetime = timeout === undefined ? previous.lifetime : previous.lifetime + 1;
     setSnapshot(record, { ...previous, content, lifetime });
-    dropSurplus(records, removeNow);
+    takeMessage(records, key, removeNow);
   }
 
   function clear() {

@@ -8,12 +8,12 @@ import {
   parseIsoDate,
   startOfWeek,
   toCalendar,
-  toCalendarDate,
   toCalendarDateTime,
   toZoned,
 } from '../../primitives/index.js';
 import { getDateTimeFormat } from '../../utils/intl-format.js';
 import type { TimeScaleWeekday } from '../../utils/time-scale.js';
+import { toZoneDate } from '../../utils/zone-time.js';
 
 /** A shift of a day by whole days, weeks or months. */
 interface DayShift {
@@ -85,7 +85,7 @@ export function compareDays(first: string, second: string): number {
 
 /** The day an instant falls on in `timeZone`. */
 export function getDayOf(instant: number, timeZone: string): string {
-  return toCalendarDate(fromDate(new Date(instant), timeZone)).toString();
+  return toZoneDate(instant, timeZone).toString();
 }
 
 /** The epoch milliseconds a day starts at in `timeZone`. */

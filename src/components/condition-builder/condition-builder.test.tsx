@@ -551,3 +551,39 @@ describe('ConditionBuilder', () => {
     expect(ruleIds(lastTree(onValue))).toEqual(['title', expect.any(String)]);
   });
 });
+
+const heldBuilder = (value: ConditionGroup) => (
+  <ConditionBuilder fields={fields} value={value} onChange={() => {}} />
+);
+
+const firstControl = (container: HTMLElement) =>
+  requireDefined(within(container).getAllByRole('button')[0]);
+
+const nestedGroup = () => screen.getByRole('group', { name: 'Group' });
+
+const addRule = () => requireDefined(screen.getAllByRole('button', { name: 'Add rule' }).at(-1));
+
+describe('ConditionBuilder focus after a change by the host', () => {
+  const [title, either] = tree.rules.map((node) => requireDefined(node));
+  const genreOnly = { ...groupOf(either), rules: groupOf(either).rules.slice(1) };
+
+  it('UIC-CONDITION-BUILDER-3.3 focuses the rule that took the place of one the host removed', () => {
+    const { rerender } = render(heldBuilder(tree));
+    const nested = (name: string) => within(nestedGroup()).getByRole('group', { name });
+    act(() => within(nested('Rule 1')).getByRole('textbox').focus());
+    rerender(heldBuilder({ ...tree, rules: [requireDefined(title), genreOnly] }));
+    expect(firstControl(nested('Rule 1'))).toHaveFocus();
+    rerender(heldBuilder({ ...tree, rules: [requireDefined(title), { ...genreOnly, rules: [] }] }));
+    expect(within(nestedGroup()).getByRole('button', { name: 'Add rule' })).toHaveFocus();
+  });
+
+  it('UIC-CONDITION-BUILDER-3.3 looks beside the outermost group that went, then at the add button', () => {
+    const { rerender } = render(heldBuilder(tree));
+    const group = screen.getByRole('group', { name: 'Group' });
+    act(() => within(group).getByRole('textbox').focus());
+    rerender(heldBuilder({ ...tree, rules: [requireDefined(title)] }));
+    expect(firstControl(rule('Rule 1'))).toHaveFocus();
+    rerender(heldBuilder({ ...tree, rules: [] }));
+    expect(addRule()).toHaveFocus();
+  });
+});

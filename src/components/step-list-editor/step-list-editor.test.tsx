@@ -364,3 +364,21 @@ describe('StepListEditor', { timeout: 15_000 }, () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 });
+
+const heldEditor = (value: readonly StepListEditorStep[]) => (
+  <StepListEditor columns={columns} value={value} onChange={() => {}} />
+);
+
+describe('StepListEditor focus after a change by the host', () => {
+  it('UIC-STEP-LIST-EDITOR-4.3 focuses the step that took the place of one the host removed', () => {
+    const { rerender } = render(heldEditor(steps));
+    act(() => field(2, 'Action').focus());
+    rerender(heldEditor(steps.filter(({ id }) => id !== 'type')));
+    expect(field(2, 'Action')).toHaveValue('Press Save');
+    expect(field(2, 'Action')).toHaveFocus();
+    rerender(heldEditor(steps.slice(0, 1)));
+    expect(field(1, 'Action')).toHaveFocus();
+    rerender(heldEditor([]));
+    expect(screen.getByRole('button', { name: 'Add step' })).toHaveFocus();
+  });
+});

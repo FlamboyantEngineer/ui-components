@@ -145,6 +145,28 @@ describe('FileField', () => {
     expect(onCommit).toHaveBeenCalledExactlyOnceWith([report, photo]);
   });
 
+  it('UIC-FILE-FIELD-2.4 leaves the held files as they are while an upload reports progress', () => {
+    const value = [report, photo];
+    const renderFileActions = vi.fn(() => null);
+    const field = (progress: number) => (
+      <Attachments
+        allowsMultiple
+        value={value}
+        uploads={[{ id: 'up', name: 'Map.svg', progress }]}
+        renderFileActions={renderFileActions}
+      />
+    );
+    const { rerender } = render(field(20));
+    expect(renderFileActions).toHaveBeenCalled();
+    renderFileActions.mockClear();
+    rerender(field(60));
+    expect(screen.getByRole('progressbar', { name: 'Map.svg' })).toHaveAttribute(
+      'aria-valuenow',
+      '60',
+    );
+    expect(renderFileActions).not.toHaveBeenCalled();
+  });
+
   it('UIC-FILE-FIELD-1.6 preserves distinct numeric and text hidden inputs when reordered', () => {
     const value = [
       { id: 1, name: 'Numeric.txt' },

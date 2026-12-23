@@ -1,7 +1,9 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { useState } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { StrictMode, useState } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { boxRect } from '../../../test/rects.js';
+import { countCommits } from '../../../test/render-counts.js';
 import { UiProvider } from '../../core/provider.js';
 import { CalendarView, type CalendarViewEvent, type CalendarViewProps } from './calendar-view.js';
 
@@ -42,6 +44,18 @@ function Calendar({
 const button = (name: string) => screen.getByRole('button', { name });
 const eventButton = (title: string) =>
   screen.getByRole('button', { name: (name) => name.startsWith(`${title},`) });
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+const pointerAt = (x: number) => ({
+  pointerId: 1,
+  isPrimary: true,
+  button: 0,
+  clientX: x,
+  clientY: 50,
+});
 
 describe('CalendarView event drags', () => {
   it('UIC-CALENDAR-VIEW-6.1 offers edges and moves only where the mode and the host allow them', () => {
@@ -98,6 +112,61 @@ describe('CalendarView event drags', () => {
       expect.objectContaining({ start: '2026-03-26', end: '2026-03-26' }),
       expect.objectContaining({ end: '2026-03-27' }),
     );
+  });
+
+  it('UIC-CALENDAR-VIEW-6.2 draws the preview once per day the pointer reaches, not once per move', async () => {
+    // Days of 100 by 100 pixels in one row, in the order of the grid.
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: Element,
+    ) {
+      const index = Array.from<Element>(screen.queryAllByRole('gridcell')).indexOf(this);
+      return index < 0 ? boxRect({}) : boxRect({ left: index * 100, width: 100, height: 100 });
+    });
+    const onEventChange = vi.fn();
+    render(<Calendar onEventChange={onEventChange} />);
+    const days = screen.getAllByRole('gridcell');
+    const from = days.findIndex((day) => day.dataset.date === '2026-03-18') * 100;
+    const trip = eventButton('Trip');
+    // eslint-disable-next-line testing-library/prefer-user-event -- each move is counted by itself, at a place in the stubbed layout
+    fireEvent.pointerDown(trip, pointerAt(from + 10));
+    const first = await countCommits(() => {
+      // eslint-disable-next-line testing-library/prefer-user-event -- each move is counted by itself, at a place in the stubbed layout
+      fireEvent.pointerMove(trip, pointerAt(from + 30));
+    });
+    expect(first.commits).toBeGreaterThan(0);
+    const inside = await countCommits(() => {
+      for (let x = 31; x < 60; x += 1) {
+        // eslint-disable-next-line testing-library/prefer-user-event -- each move is counted by itself, at a place in the stubbed layout
+        fireEvent.pointerMove(trip, pointerAt(from + x));
+      }
+    });
+    expect(inside.commits).toBe(0);
+    const next = await countCommits(() => {
+      // eslint-disable-next-line testing-library/prefer-user-event -- each move is counted by itself, at a place in the stubbed layout
+      fireEvent.pointerMove(trip, pointerAt(from + 130));
+    });
+    expect(next.commits).toBeGreaterThan(0);
+    // eslint-disable-next-line testing-library/prefer-user-event -- each move is counted by itself, at a place in the stubbed layout
+    fireEvent.pointerUp(trip, pointerAt(from + 130));
+    expect(onEventChange).toHaveBeenCalledWith(
+      { ...events[1], start: '2026-03-19', end: '2026-03-20' },
+      events[1],
+    );
+  });
+
+  it('UIC-CALENDAR-VIEW-6.3 keeps focus on a stepped event in StrictMode', async () => {
+    const user = userEvent.setup();
+    render(
+      <StrictMode>
+        <Calendar onEventChange={() => {}} />
+      </StrictMode>,
+    );
+    eventButton('Trip').focus();
+    await user.keyboard('{ArrowRight}');
+    expect(eventButton('Trip')).toHaveFocus();
+    await user.keyboard('{ArrowRight}');
+    expect(eventButton('Trip')).toHaveFocus();
+    expect(screen.getByRole('gridcell', { name: /March 20/ })).toHaveAttribute('tabindex', '0');
   });
 
   it('UIC-CALENDAR-VIEW-6.3 keeps both offsets when a keyboard move crosses a repeated hour', async () => {

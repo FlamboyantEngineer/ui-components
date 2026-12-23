@@ -13,6 +13,7 @@ import { measureScale, toLocalPoint } from '../../utils/element-scale.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { isShallowEqual } from '../../utils/is-shallow-equal.js';
 import { autoUpdateOverlay } from '../../utils/overlay-auto-update.js';
+import { wrapIndex } from '../../utils/wrap-index.js';
 import { type InsertMenuItem, matchInsertItems } from './insert-items.js';
 import { useRichTextEditorContext } from './rich-text-context.js';
 import {
@@ -115,7 +116,7 @@ export function useSlashMenu(
     const count = matches.length;
     const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
     if (step !== undefined)
-      setActive({ query: range?.query ?? '', index: (activeIndex + step + count) % count });
+      setActive({ query: range?.query ?? '', index: wrapIndex(activeIndex + step, count) });
     else if ((event.key === 'Enter' || event.key === 'Tab') && !event.shiftKey) {
       const item = matches[activeIndex];
       if (!item || !choose(item)) return false;

@@ -3,12 +3,12 @@
 
 import {
   type CalendarDate,
-  fromDate,
   parseIsoDate,
   parseIsoDateTime,
   toCalendarDate,
 } from '../primitives/index.js';
 import { getDateFormatter, getRelativeTimeFormat } from './intl-format.js';
+import { toZoneDate } from './zone-time.js';
 
 /** Whether a value lies before, at or after now. */
 export type RelativeTimeRelation = 'past' | 'present' | 'future';
@@ -118,7 +118,7 @@ let lastDay: { time: number; zone: string; day: CalendarDate } | null = null;
 function toDay(moment: Date, zone: string): CalendarDate {
   const time = moment.getTime();
   if (lastDay?.time === time && lastDay.zone === zone) return lastDay.day;
-  const day = toCalendarDate(fromDate(moment, zone));
+  const day = toZoneDate(moment, zone);
   lastDay = { time, zone, day };
   return day;
 }

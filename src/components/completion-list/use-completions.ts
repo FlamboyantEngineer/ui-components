@@ -12,6 +12,7 @@ import {
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { callSettling, isThenable } from '../../utils/is-thenable.js';
 import { useLatest } from '../../utils/use-latest.js';
+import { wrapIndex } from '../../utils/wrap-index.js';
 import type { Completion } from './completion-match.js';
 import {
   closed,
@@ -96,10 +97,6 @@ interface CompletionSession {
 }
 
 const navigationKeys = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End']);
-
-function step(index: number, delta: number, count: number): number {
-  return (index + delta + count) % count;
-}
 
 function isExplicitRequest(event: KeyboardEvent<HTMLElement>): boolean {
   return event.ctrlKey && !event.metaKey && !event.altKey && event.key === ' ';
@@ -302,8 +299,8 @@ export function useCompletions(options: CompletionsOptions): CompletionsModel {
     }
     const option = state.options[state.activeIndex];
     const count = state.options.length;
-    if (key === 'ArrowDown') setActiveIndex(step(state.activeIndex, 1, count));
-    else if (key === 'ArrowUp') setActiveIndex(step(state.activeIndex, -1, count));
+    if (key === 'ArrowDown') setActiveIndex(wrapIndex(state.activeIndex + 1, count));
+    else if (key === 'ArrowUp') setActiveIndex(wrapIndex(state.activeIndex - 1, count));
     else if (isAccept && option) apply(option);
     else if (key === 'Escape') close();
     else return false;

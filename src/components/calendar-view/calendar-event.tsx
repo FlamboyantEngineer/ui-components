@@ -102,14 +102,19 @@ const eventHomeSelector = `${dayCellSelector}, [data-date][tabindex="-1"]`;
  */
 function useFocusHandoff() {
   const ref = useRef<HTMLElement>(null);
+  const handedTo = useRef<HTMLElement | null>(null);
   useLayoutEffect(() => {
     // The button and its tree, read before the button leaves it.
     const button = ref.current;
     const root = button?.getRootNode();
+    // StrictMode runs the cleanup of a button that stays, then this effect again.
+    const home = handedTo.current;
+    handedTo.current = null;
+    if (home && isFocused(home)) button?.focus();
     return () => {
-      if (button && isFocused(button, root)) {
-        button.closest<HTMLElement>(eventHomeSelector)?.focus();
-      }
+      if (!button || !isFocused(button, root)) return;
+      handedTo.current = button.closest<HTMLElement>(eventHomeSelector);
+      handedTo.current?.focus();
     };
   }, []);
   return ref;

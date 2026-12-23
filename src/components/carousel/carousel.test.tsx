@@ -769,6 +769,51 @@ describe('Carousel', () => {
       expect(onIndexChange).toHaveBeenLastCalledWith(0);
     });
 
+    it('UIC-CAROUSEL-2.3 takes a key press right after a touch swipe, which no click follows', async () => {
+      const user = userEvent.setup();
+      const onPress = vi.fn();
+      const { container } = render(
+        <Carousel aria-label="Cities" allowsSwiping>
+          <p>Lisbon</p>
+          <button type="button" onClick={onPress}>
+            Open Oslo
+          </button>
+        </Carousel>,
+      );
+      const viewport = htmlElement(container.querySelector('.ui-carousel__viewport'));
+      const touch = { pointerId: 1, pointerType: 'touch', isPrimary: true, button: 0 };
+      // A browser sends no click after a touch that moved, which user-event would add.
+      // eslint-disable-next-line testing-library/prefer-user-event -- see above
+      fireEvent.pointerDown(viewport, { ...touch, clientX: 200, clientY: 50 });
+      // eslint-disable-next-line testing-library/prefer-user-event -- see above
+      fireEvent.pointerMove(viewport, { ...touch, clientX: 80, clientY: 50 });
+      // eslint-disable-next-line testing-library/prefer-user-event -- see above
+      fireEvent.pointerUp(viewport, { ...touch, clientX: 80, clientY: 50 });
+      act(() => screen.getByRole('button', { name: 'Open Oslo' }).focus());
+      await user.keyboard('{Enter}');
+      expect(onPress).toHaveBeenCalledTimes(1);
+    });
+
+    it('UIC-CAROUSEL-2.3 takes the click that ends a mouse drag from the slide, and only that one', async () => {
+      const user = userEvent.setup();
+      const onClick = vi.fn();
+      render(
+        <Carousel aria-label="Cities" allowsSwiping>
+          <p onClick={onClick}>Lisbon</p>
+          <p>Oslo</p>
+        </Carousel>,
+      );
+      const slide = screen.getByText('Lisbon');
+      await user.pointer([
+        { keys: '[MouseLeft>]', target: slide, coords: { clientX: 200, clientY: 50 } },
+        { target: slide, coords: { clientX: 180, clientY: 50 } },
+        { keys: '[/MouseLeft]', target: slide, coords: { clientX: 180, clientY: 50 } },
+      ]);
+      expect(onClick).not.toHaveBeenCalled();
+      await user.click(slide);
+      expect(onClick).toHaveBeenCalledTimes(1);
+    });
+
     it('UIC-CAROUSEL-2.3 mirrors swipes right to left and leaves links and cancelled drags alone', async () => {
       const user = userEvent.setup();
       const onIndexChange = vi.fn();

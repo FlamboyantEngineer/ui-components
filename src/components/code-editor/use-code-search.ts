@@ -1,6 +1,7 @@
 'use client';
 
 import { type RefObject, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { wrapIndex } from '../../utils/wrap-index.js';
 import type { CodeEdit } from './code-editing.js';
 import { type CodeRange, findMatches } from './code-ranges.js';
 
@@ -88,7 +89,7 @@ export function useCodeSearch({ value, inputRef, applyEdit }: CodeSearchOptions)
     setQuery,
     setReplacement,
     step(delta) {
-      const next = matches[(current + delta + matches.length) % matches.length];
+      const next = matches[wrapIndex(current + delta, matches.length)];
       if (next) setAnchor(next.start);
     },
     replace() {

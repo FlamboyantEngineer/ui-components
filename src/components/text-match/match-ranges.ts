@@ -27,10 +27,10 @@ const startsWithCombiningMark = /^\p{M}/u;
 /**
  * A character as matching sees it: a Hangul syllable written as conjoining jamo (leading consonant,
  * vowel and optional trailing consonant, or a syllable and a trailing consonant), which composes
- * to one syllable; else one code point and the combining marks after it.
+ * to one syllable; else one code point. The combining marks after either belong to it.
  */
 const characterCluster =
-  /[\u1100-\u1112][\u1161-\u1175][\u11a8-\u11c2]?|[\uac00-\ud7a3][\u11a8-\u11c2]|\P{M}\p{M}*|\p{M}+/gsu;
+  /(?:[\u1100-\u1112][\u1161-\u1175][\u11a8-\u11c2]?|[\uac00-\ud7a3][\u11a8-\u11c2]|\P{M})\p{M}*|\p{M}+/gsu;
 /** Text whose clusters are single ASCII characters, which fold by case and separators alone. */
 const asciiText = /^[\0-\u007F]*$/;
 
@@ -78,30 +78,38 @@ export function foldMatchCase(text: string): string {
 }
 
 /**
+ * One character cluster composed, or without its accents, in its own case: a composed `é` and an `e`
+ * with a combining accent are the same, and without accents a dotless `ı` is an `i`, as `İ` is `I`.
+ */
+export function composeCluster(cluster: string, ignoreAccents: boolean): string {
+  if (cluster.length === 1 && cluster <= '\u007F') return cluster;
+  if (!ignoreAccents) return cluster.normalize('NFC');
+  const base = cluster.normalize('NFD').replaceAll(combiningMarks, '').normalize('NFC');
+  return base === 'ı' ? 'i' : base;
+}
+
+/**
  * One character cluster as matching sees it: composed or accent-free, lower case, separators as
- * spaces. A final sigma is a sigma, since a cluster lower-cased alone never ends a word; without
- * accents a dotless `ı` is an `i`, as `İ` already is.
+ * spaces. A final sigma is a sigma, since a cluster lower-cased alone never ends a word.
  */
 function foldCluster(cluster: string, ignoreAccents: boolean): string {
-  const base = ignoreAccents
-    ? cluster.normalize('NFD').replaceAll(combiningMarks, '')
-    : cluster.normalize('NFC');
+  const base = composeCluster(cluster, ignoreAccents);
   const folded = base.toLowerCase().normalize('NFC').replaceAll(separators, ' ');
-  if (folded === 'ς') return 'σ';
-  return ignoreAccents && folded === 'ı' ? 'i' : folded;
+  return folded === 'ς' ? 'σ' : folded;
 }
 
 /** Searchable text, and for each of its code units the range of the original it came from. */
-interface Searchable {
+export interface Searchable {
   text: string;
   starts: number[];
   ends: number[];
 }
 
-function toSearchable(text: string, ignoreAccents: boolean): Searchable {
+/** `text` folded one character cluster at a time by `fold`, with the way back to the original. */
+export function toSearchable(text: string, fold: (cluster: string) => string): Searchable {
   const searchable: Searchable = { text: '', starts: [], ends: [] };
   for (const { 0: cluster, index } of text.matchAll(characterCluster)) {
-    const folded = foldCluster(cluster, ignoreAccents);
+    const folded = fold(cluster);
     searchable.text += folded;
     for (let unit = 0; unit < folded.length; unit += 1) {
       searchable.starts.push(index);
@@ -225,7 +233,9 @@ export function findTermRanges(
 ): TextMatchRange[] {
   if (terms.length === 0) return [];
   // ASCII folding preserves UTF-16 offsets, so these matches need no offset maps.
-  const searchable = asciiText.test(text) ? null : toSearchable(text, ignoreAccents);
+  const searchable = asciiText.test(text)
+    ? null
+    : toSearchable(text, (cluster) => foldCluster(cluster, ignoreAccents));
   const haystack = searchable?.text ?? text.toLowerCase().replaceAll(separators, ' ');
   const rules = { matchWords, ignoreAccents };
   const ranges = foldTerms(terms, ignoreAccents).flatMap((term, index) =>

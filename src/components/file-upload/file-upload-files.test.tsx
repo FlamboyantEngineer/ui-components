@@ -53,6 +53,31 @@ describe('FileUpload rows', () => {
     expectHooksMatchSpec(container, 'FILE-UPLOAD', { slots: ['file-media'] });
   });
 
+  it('UIC-FILE-UPLOAD-3.1 draws only the file whose progress changed', () => {
+    const drawn: string[] = [];
+    const renderFileActions = (file: FileUploadItem) => {
+      drawn.push(file.name);
+      return null;
+    };
+    const upload = (files: FileUploadItem[]) => (
+      <FileUpload
+        label="Attach"
+        files={files}
+        onSelect={() => {}}
+        onRemove={() => {}}
+        renderFileActions={renderFileActions}
+      />
+    );
+    const { rerender } = render(upload(listed));
+    drawn.length = 0;
+    rerender(upload(listed.map((file) => (file.id === 'song' ? { ...file, progress: 40 } : file))));
+    expect(screen.getByRole('progressbar', { name: 'Song.ogg' })).toHaveAttribute(
+      'aria-valuenow',
+      '40',
+    );
+    expect(drawn).toEqual(['Song.ogg']);
+  });
+
   it('UIC-FILE-UPLOAD-3.8 renders the caller actions before the remove button', () => {
     const { container } = render(
       <FileUpload

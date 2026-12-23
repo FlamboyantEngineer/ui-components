@@ -31,6 +31,7 @@ import {
   untilMidnight,
 } from '../../utils/relative-time.js';
 import { warnInDevelopment } from '../../utils/warn-in-development.js';
+import { toZoneDate } from '../../utils/zone-time.js';
 import type { DateRangeValue, DateTimeFieldMode } from '../date-time-field/date-time-field.js';
 
 /**
@@ -96,7 +97,7 @@ export interface RelativeDateBounds {
 
 /** The calendar day of a moment in `timeZone`, the device's zone without one. */
 function toDay(moment: Date, timeZone: string | undefined): CalendarDate {
-  return toCalendarDate(fromDate(moment, timeZone ?? getLocalTimeZone()));
+  return toZoneDate(moment, timeZone ?? getLocalTimeZone());
 }
 
 /** A range is past once it ends before today, future while it starts after, present around it. */

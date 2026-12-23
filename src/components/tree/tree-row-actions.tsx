@@ -22,6 +22,7 @@ import {
   useContextMenuTarget,
   useMenuController,
 } from '../context-menu/context-menu.js';
+import { readItemMenuEntries } from '../menu/item-menu-entries.js';
 import { Menu, type MenuEntry } from '../menu/menu.js';
 import { renderTreePrimaryKeyRow } from './tree-primary-keys.js';
 import type { TreeItemData, TreeProps } from './tree-props.js';
@@ -56,12 +57,12 @@ function cancelTouchPress(node: HTMLElement, pointerId: number) {
 
 /** The owner's entries, then Expand all and Collapse all while the tree offers them (UIC-TREE-3.10). */
 function withExpansionEntries(
-  own: readonly MenuEntry[] | undefined,
+  own: readonly MenuEntry[],
   commands: { canExpand: boolean; canCollapse: boolean } | null,
   strings: { expandAll: string; collapseAll: string },
-): readonly MenuEntry[] | undefined {
+): readonly MenuEntry[] {
   if (!commands) return own;
-  const lead: readonly MenuEntry[] = own?.length
+  const lead: readonly MenuEntry[] = own.length
     ? [...own, { type: 'separator', id: treeExpansionKeys.separator }]
     : [];
   return [
@@ -110,9 +111,8 @@ function TreeMenuRow<T extends TreeItemData>({
   const targetRef = useRef<HTMLDivElement>(null);
   const strings = useText(commonStrings);
   const commands = useExpansionCommands(store);
-  const own = typeof itemMenu === 'function' ? itemMenu(item) : itemMenu;
-  const entries = withExpansionEntries(own, commands, strings);
-  const isDisabled = row['aria-disabled'] === true || !entries?.length;
+  const entries = withExpansionEntries(readItemMenuEntries(itemMenu, item), commands, strings);
+  const isDisabled = row['aria-disabled'] === true || entries.length === 0;
   useEffect(() => {
     if (isDisabled) controller.close();
   }, [isDisabled, controller]);

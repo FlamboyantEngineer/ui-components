@@ -11,7 +11,6 @@ import {
   type ComparedBlockRow,
   type DocumentBlock,
 } from '../../utils/compare-blocks.js';
-import { isEditableTarget } from '../../utils/is-editable-target.js';
 import { isSameDocument } from '../../utils/is-same-document.js';
 import { getElementByIdWithin } from '../../utils/owner-window.js';
 import { type ChunkWindow, useChunkWindow } from '../../utils/use-chunk-window.js';
@@ -19,7 +18,7 @@ import { useEqualValue } from '../../utils/use-equal-value.js';
 import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { useStateFor } from '../../utils/use-state-for.js';
-import { readCommandKey } from '../shortcut/shortcut.js';
+import { readChangeStep, readChangeSteps } from '../text-diff/text-diff.js';
 import {
   RedlineCompareColumns,
   RedlineCompareHeader,
@@ -87,7 +86,9 @@ function useRedlineNavigation(
     }),
     [comparison],
   );
-  const index = changes.findIndex((row) => row.key === current);
+  const { previous, next } = readChangeSteps(
+    current === null ? null : changes.findIndex((row) => row.key === current),
+  );
   const currentPosition = current === null ? undefined : positions.get(current);
   // Long comparisons draw a chunk of rows at a time (UIC-REDLINE-COMPARE-2.5).
   const window = useChunkWindow({
@@ -108,7 +109,7 @@ function useRedlineNavigation(
     [changes, positions, baseId, rootRef, setCurrent, reveal],
   );
   const move = (step: 1 | -1) => {
-    const target = changes[current === null ? (step === 1 ? 0 : -1) : index + step];
+    const target = changes[step === 1 ? next : previous];
     if (target) goTo(target.key);
   };
   return {
@@ -118,7 +119,7 @@ function useRedlineNavigation(
     rowId,
     goTo,
     move,
-    canMove: { previous: current !== null && index > 0, next: index < changes.length - 1 },
+    canMove: { previous: previous >= 0, next: next < changes.length },
   };
 }
 
@@ -247,11 +248,9 @@ export function RedlineCompare<B extends DocumentBlock>({
   const isSplit = layout === 'split';
   const canDecide = onResolve !== undefined || onDecisionsChange !== undefined;
   const onKeyDown = (event: KeyboardEvent) => {
-    if (event.altKey || event.ctrlKey || event.metaKey || isEditableTarget(event.target)) return;
-    const key = readCommandKey(event);
-    if (key === 'n') move(1);
-    else if (key === 'p') move(-1);
-    else return;
+    const step = readChangeStep(event);
+    if (step === null) return;
+    move(step);
     event.preventDefault();
   };
   const labelledBy = rest['aria-labelledby'];

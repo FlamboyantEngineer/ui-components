@@ -8,6 +8,7 @@ import type { Key } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { timelineStrings } from '../../core/strings/index.js';
 import { useItemContextMenu } from '../context-menu/context-menu.js';
+import { readItemMenuEntries } from '../menu/item-menu-entries.js';
 import type { MenuEntry } from '../menu/menu.js';
 import type { TimelineItem } from './timeline-geometry.js';
 
@@ -35,9 +36,8 @@ export function useItemMenu(
 ) {
   const strings = useText(timelineStrings);
   const { entries, onAction } = options;
-  const listed = typeof entries === 'function' ? entries(item) : (entries ?? []);
   const { targetProps, menu } = useItemContextMenu({
-    entries: listed,
+    entries: readItemMenuEntries(entries, item),
     getLabel: () => strings.timelineItemActions(item.label),
     own,
     onAction: (key) => onAction?.(key, item),

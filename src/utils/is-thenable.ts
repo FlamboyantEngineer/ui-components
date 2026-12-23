@@ -1,3 +1,5 @@
+import { toError } from './to-error-message.js';
+
 /** Whether a callback returned a promise, or any object with a `then`, to wait for. */
 export function isThenable<T>(value: T | PromiseLike<T>): value is PromiseLike<T> {
   return (
@@ -16,6 +18,6 @@ export function callSettling<T>(call: () => T | PromiseLike<T>): T | PromiseLike
   try {
     return call();
   } catch (error) {
-    return Promise.reject(error instanceof Error ? error : new Error(String(error)));
+    return Promise.reject(toError(error));
   }
 }

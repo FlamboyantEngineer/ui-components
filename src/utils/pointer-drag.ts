@@ -12,6 +12,18 @@ export function releasePointer(element: Element, pointerId: number): void {
   if (element.hasPointerCapture?.(pointerId)) element.releasePointerCapture(pointerId);
 }
 
+const cancelClick = (event: Event) => {
+  event.preventDefault();
+  event.stopPropagation();
+};
+
+/** Swallows the click that follows a drag, so ending one on a button does not press it. */
+export function swallowNextClick(element: Element): void {
+  element.addEventListener('click', cancelClick, { capture: true, once: true });
+  // The click, if any, follows the pointer release in the same task.
+  setTimeout(() => element.removeEventListener('click', cancelClick, { capture: true }));
+}
+
 /** The half of an item under a local point, in reading order along the collection's axis. */
 export function resolveDropPosition(options: {
   width: number;

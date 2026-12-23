@@ -190,8 +190,7 @@ function useFileCommand(
         {button}
       </FileTrigger>
     ),
-    receive: intake.receive,
-    readDrop: intake.readDrop,
+    readDrop: intake.receive,
     isDragAcceptable: intake.isDragAcceptable,
     acceptDirectory,
     commandRef: mergedRef,
