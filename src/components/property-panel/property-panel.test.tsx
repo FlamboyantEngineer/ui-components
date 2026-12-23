@@ -484,7 +484,8 @@ describe('PropertyPanel', () => {
     const search = screen.getByRole('searchbox');
     await user.type(search, 'wid');
     expect(search).toHaveValue('wid');
-    expect(screen.queryByText('Height')).not.toBeInTheDocument();
+    expect(screen.getByText('Width')).toBeVisible();
+    expect(screen.getByText('Height')).not.toBeVisible();
   });
 
   it('UIC-PROPERTY-PANEL-1.5 UIC-FIELD-10.2 keeps the value of every plain control of a read-only panel', async () => {
