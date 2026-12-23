@@ -9,7 +9,6 @@ import {
   type ReactElement,
   type ReactNode,
   use,
-  useMemo,
   useRef,
 } from 'react';
 import type { AriaLabellingProps, CollectionSelectionProps } from '../../core/events.js';
@@ -47,6 +46,7 @@ import type { RevealLayout } from '../../utils/use-collection-handle.js';
 import { useEmptyStateRender } from '../../utils/use-empty-state-render.js';
 import { useHeldSelection } from '../../utils/use-held-selection.js';
 import { useKeptCollectionAttributes } from '../../utils/use-kept-collection-attributes.js';
+import { useKeySet } from '../../utils/use-key-set.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { useRemountedCollection } from '../../utils/use-remounted-collection.js';
 import {
@@ -133,6 +133,8 @@ export interface ListViewSectionProps<T extends object>
 const viewHooks = createHooks('list-view', ['drop-indicator', 'loader']);
 const itemHooks = createHooks('list-view-item', ['drag-handle', 'checkbox', 'trailing']);
 const sectionHooks = createHooks('list-view-section', ['header']);
+
+const noKeys: readonly Key[] = [];
 
 /** What starts a row's pointer drag while the list reorders; `null` while it does not. */
 const ReorderingContext = createContext<DragTrigger | null>(null);
@@ -227,8 +229,7 @@ function ListViewElement<T extends object>({
   ref,
   ...rest
 }: ListViewProps<T>) {
-  // Read once per new iterable, which may be one-shot, and shared by the selection and drops.
-  const disabled = useMemo(() => new Set(disabledKeys ?? []), [disabledKeys]);
+  const disabled = useKeySet(disabledKeys ?? noKeys);
   const drag = useListDragAndDrop(reorder, disabled);
   const selection = useHeldSelection({ selectedKeys, defaultSelectedKeys, onSelectionChange });
   const { isVirtualized: virtualized, onFocusCapture } = useListVirtualization({

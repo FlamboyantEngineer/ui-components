@@ -31,4 +31,25 @@ describe('ListView memoization (UIC-LIST-ROW-3.7)', () => {
     expect(changed.drawn.ListRowContent).toBeGreaterThan(0);
     expect(screen.getByRole('row', { name: 'Apricot' })).toBeVisible();
   });
+
+  it('UIC-LIST-ROW-3.7 follows a disabledKeys Set the host changes in place', () => {
+    const disabledKeys = new Set(['apple']);
+    const list = () => (
+      <ListView
+        aria-label="Fruit"
+        items={fruit}
+        selectionMode="multiple"
+        disabledKeys={disabledKeys}
+      >
+        {renderRow}
+      </ListView>
+    );
+    const { rerender } = render(list());
+    expect(screen.getByRole('row', { name: 'Apple' })).toHaveAttribute('aria-disabled', 'true');
+    disabledKeys.add('banana');
+    disabledKeys.delete('apple');
+    rerender(list());
+    expect(screen.getByRole('row', { name: 'Apple' })).not.toHaveAttribute('aria-disabled');
+    expect(screen.getByRole('row', { name: 'Banana' })).toHaveAttribute('aria-disabled', 'true');
+  });
 });

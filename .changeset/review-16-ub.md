@@ -11,3 +11,5 @@ Lists, tables, trees and list boxes: selecting every row of a list with many sec
 `Table`, `TransferList`, `PropertyPanel` and `FacetList`: Enter in the filter box no longer submits the form around the component.
 
 `Table`: a `rowHeight` or `estimatedRowHeight` that is not a number above 0 takes the default height, instead of taking the page down or drawing no rows.
+
+`ListView`: a `disabledKeys` Set the host changes in place disables and enables its rows again.
