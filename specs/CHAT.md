@@ -1084,7 +1084,7 @@ Verification: `src/components/chat/chat-model-picker.test.tsx`
 
 With `effortDisplay="slider"`, while the current model takes an effort, the efforts shall be a slider (`ui-chat-model-picker__slider`, React Aria's `Slider`) in the menu's popover instead of menu items: above the menu when `effort` comes first in the order, below it otherwise. The slider is named by the provider string `chatEffort`. Its header (`__slider-header`, hidden from assistive technology, since the thumb reads the same) shows that name (`__slider-label`) and the current effort's label (`__slider-value`). Its track (`__slider-track`) has a step per effort the model takes, in order, a mark per step (`__slider-mark`, at its place along the line, hidden from assistive technology, with `data-in-range` up to the current step), a fill up to the current step (`__slider-fill`) and the thumb (`__slider-thumb`), whose input reports the current effort's label as `aria-valuetext`. Moving the thumb, by a drag, a press on the track or the arrow, Home and End keys, chooses the effort at its step as [UIC-CHAT-24.2](#uic-chat-242---effort) says, without closing the menu. The thumb is in the popover's tab order: Tab and Shift+Tab move between it and the menu, and Escape closes the popover. A model that takes one effort shows a disabled slider, and a disabled picker's slider chooses nothing.
 
-Implementation: `src/components/chat/chat-effort-slider.tsx`, `src/components/chat/chat-model-picker.tsx`
+Implementation: `src/components/chat/chat-effort-slider.tsx`, `src/utils/adapted-slider.tsx`, `src/components/chat/chat-model-picker.tsx`
 Verification: `src/components/chat/chat-model-picker.test.tsx`, `e2e/chat-chat-model-picker.spec.ts`
 
 ### UIC-CHAT-23.8 - Info text

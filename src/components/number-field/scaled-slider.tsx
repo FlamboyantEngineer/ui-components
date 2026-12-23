@@ -1,17 +1,7 @@
 'use client';
 
-import { type ReactNode, useRef } from 'react';
-import type { HookProps } from '../../core/hooks.js';
-import type { Orientation } from '../../core/props.js';
-import {
-  SliderOutputContext,
-  type SliderState,
-  SliderStateContext,
-  SliderTrackContext,
-  useNumberFormatter,
-  useSlider,
-  useSliderState,
-} from '../../primitives/index.js';
+import type { SliderState } from '../../primitives/index.js';
+import { AdaptedSlider, type AdaptedSliderProps } from '../../utils/adapted-slider.js';
 import { clamp } from '../../utils/clamp.js';
 import { type NumberSliderScale, toTrackPercent } from './slider-scale.js';
 import { type SliderGrid, snapToStep } from './slider-values.js';
@@ -60,58 +50,32 @@ function toScaledSliderState(
 }
 
 /** The props of a slider on a scale: React Aria's slider props, in values. */
-interface ScaledSliderProps<T extends number | number[]> {
-  /** The slot hooks of the slider's group. */
-  slot: HookProps;
+interface ScaledSliderProps<T extends number | number[]> extends Omit<
+  AdaptedSliderProps<T>,
+  'adapt'
+> {
   scale: NumberSliderScale;
-  id: string | undefined;
-  'aria-label': string;
-  'aria-describedby': string | undefined;
-  'aria-details'?: string | undefined;
-  value: T;
-  minValue: number;
-  maxValue: number;
-  step: number;
-  orientation?: Orientation | undefined;
-  formatOptions?: Intl.NumberFormatOptions | undefined;
-  isDisabled?: boolean | undefined;
-  onChange: (value: T) => void;
-  onChangeEnd: (value: T) => void;
-  /** The output, the track and its thumbs, React Aria's slider parts. */
-  children: ReactNode;
 }
 
 /**
- * React Aria's slider on a scale (UIC-NUMBER-FIELD-5.8): its state and group, with the thumbs,
- * fill, track presses and drags placed by the scale's positions. The parts inside are React Aria's
- * own, reading the scaled state, so they keep their behaviour, ARIA and render states.
+ * React Aria's slider on a scale (UIC-NUMBER-FIELD-5.8), with the thumbs, fill, track presses and
+ * drags placed by the scale's positions.
  */
 export function ScaledSlider<T extends number | number[]>({
   slot,
   scale,
-  children,
-  formatOptions,
   ...props
 }: ScaledSliderProps<T>) {
-  const trackRef = useRef<HTMLDivElement>(null);
-  const numberFormatter = useNumberFormatter(formatOptions);
-  const state = useSliderState({ ...props, numberFormatter });
-  const scaled = toScaledSliderState(state, scale, props);
-  const { groupProps, trackProps, outputProps } = useSlider(props, scaled, trackRef);
+  const { orientation = 'horizontal', isDisabled } = props;
   return (
-    <SliderStateContext value={scaled}>
-      <SliderTrackContext value={{ ...trackProps, ref: trackRef }}>
-        <SliderOutputContext value={outputProps}>
-          <div
-            {...groupProps}
-            {...slot}
-            data-orientation={scaled.orientation}
-            data-disabled={scaled.isDisabled || undefined}
-          >
-            {children}
-          </div>
-        </SliderOutputContext>
-      </SliderTrackContext>
-    </SliderStateContext>
+    <AdaptedSlider
+      {...props}
+      slot={{
+        ...slot,
+        'data-orientation': orientation,
+        'data-disabled': isDisabled ? 'true' : undefined,
+      }}
+      adapt={(state) => toScaledSliderState(state, scale, props)}
+    />
   );
 }
