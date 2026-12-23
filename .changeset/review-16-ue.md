@@ -8,6 +8,10 @@ Charts: the table view stays as it is while the pointer moves over the plot, a f
 
 `CodeEditor` stays quick with many problems, search matches or a long JSON text, does not draw again when it scrolls under an open completion list, and leaves Alt with a bracket key alone outside a Mac.
 
-`RichTextEditor` inserts from the slash menu by key only once the menu is on screen, and typing no longer draws every toolbar button again. In a shadow root, the rich message composer reads the caret before it handles a key.
+`RichTextEditor` inserts from the slash menu by key only once the menu is on screen, and typing no longer draws every toolbar button again.
+
+`MessageComposer` reads the caret before it handles a key also inside a shadow root.
+
+`QrCode` traces its modules again only for a new value or quiet zone.
 
 `PdfViewer` keeps the travel of a slow wheel or trackpad pinch while the host draws it again, so the pinch reaches the next zoom level.
