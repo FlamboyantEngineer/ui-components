@@ -3,7 +3,7 @@
 // Keeps keyboard focus in a list of removable items when the item whose remove button was pressed
 // leaves the list. Shared by File Upload's listed files and Chat Attachment List.
 
-import { useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useMemo, useRef } from 'react';
 import type { Key } from '../core/props.js';
 import {
   type FocusTarget,
@@ -13,6 +13,7 @@ import {
   resolveFocusTarget,
 } from './focus-target.js';
 import { toKeyIdentity } from './to-key-identity.js';
+import { useLatest } from './use-latest.js';
 
 /** What the items' remove buttons report to the list that owns them. */
 export interface RemovalFocus {
@@ -31,7 +32,11 @@ interface PendingRemoval {
 }
 
 /** The item the focus moves to when `removed` leaves the list: the next one, else the previous one. */
-export function findNeighbour(order: readonly string[], removed: string, listed: ReadonlySet<string>) {
+export function findNeighbour(
+  order: readonly string[],
+  removed: string,
+  listed: ReadonlySet<string>,
+): string | undefined {
   const at = order.indexOf(removed);
   const next = order.slice(at + 1).find((id) => listed.has(id));
   return next ?? order.slice(0, at).findLast((id) => listed.has(id));
@@ -48,7 +53,7 @@ function isFocusLeaving(buttons: ReadonlyMap<string, HTMLElement>, root: Node): 
  * After the item of a pressed remove button leaves `items`, and the focus left with it, focuses the
  * next item's remove button, else the previous one's, else `fallback`, so a keyboard or screen
  * reader user keeps their place. A list that unmounts with the removal sends the focus to
- * `fallback` too.
+ * `fallback` too. The result stays the same object, so memoized items can take it.
  */
 export function useRemovalFocus(
   items: readonly { id: Key }[],
@@ -60,6 +65,7 @@ export function useRemovalFocus(
   useLayoutEffect(() => {
     fallbackRef.current = fallback;
   });
+  const itemsRef = useLatest(items);
   useLayoutEffect(() => {
     const pending = removal.current;
     const listed = new Set(items.map((item) => toKeyIdentity(item.id)));
@@ -78,18 +84,21 @@ export function useRemovalFocus(
         resolveFocusTarget(fallbackRef.current)?.focus();
     };
   }, []);
-  return {
-    register(id, button) {
-      if (button) buttons.current.set(toKeyIdentity(id), button);
-      else buttons.current.delete(toKeyIdentity(id));
-    },
-    willRemove(id) {
-      const identity = toKeyIdentity(id);
-      removal.current = {
-        id: identity,
-        order: items.map((item) => toKeyIdentity(item.id)),
-        root: buttons.current.get(identity)?.getRootNode() ?? document,
-      };
-    },
-  };
+  return useMemo<RemovalFocus>(
+    () => ({
+      register(id, button) {
+        if (button) buttons.current.set(toKeyIdentity(id), button);
+        else buttons.current.delete(toKeyIdentity(id));
+      },
+      willRemove(id) {
+        const identity = toKeyIdentity(id);
+        removal.current = {
+          id: identity,
+          order: itemsRef.current.map((item) => toKeyIdentity(item.id)),
+          root: buttons.current.get(identity)?.getRootNode() ?? document,
+        };
+      },
+    }),
+    [itemsRef],
+  );
 }
