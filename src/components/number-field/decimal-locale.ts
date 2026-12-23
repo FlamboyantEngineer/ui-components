@@ -77,9 +77,9 @@ export function formatLocaleDecimal(
   const [whole = '0', fraction = ''] = value.split('.');
   const padded = fraction.padEnd(minimumFractionDigits, '0');
   const { decimal, digits } = getSymbols(locale);
-  // The exact integer text, so `-0` (the whole part of `-0.5`) keeps its sign.
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- `whole` is the integer digits of a decimal string, which Intl formats exactly as written
-  const integer = getNumberFormat(locale, { useGrouping }).format(whole as `${number}`);
+  // An integer of any length, exactly, and `-0` (the whole part of `-0.5`) with its sign.
+  const exact = whole === '-0' ? -0 : BigInt(whole);
+  const integer = getNumberFormat(locale, { useGrouping }).format(exact);
   const fractionText = Array.from(padded)
     .map((digit) => digits[Number(digit)] ?? digit)
     .join('');
