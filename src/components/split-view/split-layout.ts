@@ -56,14 +56,19 @@ interface PaneBounds {
 const defaultMinSize = 10;
 const defaultMaxSize = 90;
 
+/** A pane's bound, or its default when it is left out or not a finite number. */
+function readBound(value: number | undefined, fallback: number): number {
+  return value !== undefined && Number.isFinite(value) ? value : fallback;
+}
+
 function resolvePaneBounds(pane: SplitPaneSize | undefined): PaneBounds {
   const pixel = pane?.unit === 'pixel';
   return {
     pixel,
-    min: pane?.minSize ?? (pixel ? 0 : defaultMinSize),
-    max: pane?.maxSize ?? (pixel ? Number.POSITIVE_INFINITY : defaultMaxSize),
+    min: readBound(pane?.minSize, pixel ? 0 : defaultMinSize),
+    max: readBound(pane?.maxSize, pixel ? Number.POSITIVE_INFINITY : defaultMaxSize),
     isCollapsible: pane?.isCollapsible ?? false,
-    collapsedSize: pane?.collapsedSize ?? 0,
+    collapsedSize: readBound(pane?.collapsedSize, 0),
   };
 }
 
@@ -174,7 +179,7 @@ function fillCollapsed(
 /** A pane's size when none is given: an equal share of the percent panes, a pixel pane's smallest size. */
 function initialSize(panes: readonly SplitPaneSize[], index: number): number {
   const pane = panes[index];
-  if (pane?.unit === 'pixel') return pane.minSize ?? 0;
+  if (pane?.unit === 'pixel') return resolvePaneBounds(pane).min;
   return 100 / Math.max(1, panes.filter(({ unit }) => unit !== 'pixel').length);
 }
 

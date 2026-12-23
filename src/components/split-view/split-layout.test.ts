@@ -181,3 +181,24 @@ it('UIC-SPLIT-VIEW-2.2 UIC-COMPOSITION-7.1 reads a size that is not finite as th
   const pixel: SplitPaneSize[] = [{ unit: 'pixel', minSize: 120 }, {}];
   expect(normalizeSplitSizes(pixel, [Number.NaN, 100])).toEqual([120, 100]);
 });
+
+it.each([Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY])(
+  'UIC-SPLIT-VIEW-2.2 UIC-COMPOSITION-7.1 reads a bound of %s as the default bound',
+  (bound) => {
+    const panes: SplitPaneSize[] = [{ minSize: bound, maxSize: bound }, {}];
+    expect(normalizeSplitSizes(panes, [5, 95])).toEqual([10, 90]);
+    expect(resolveSplitSeparator(panes, [40, 60], { index: 0, available: 0 })).toMatchObject({
+      min: 10,
+      max: 90,
+    });
+    const pixel: SplitPaneSize[] = [{ unit: 'pixel', minSize: bound, maxSize: bound }, {}];
+    expect(resolveInitialSplitSizes(pixel)).toEqual([0, 100]);
+    expect(normalizeSplitSizes(pixel, [240, 100])).toEqual([240, 100]);
+    expect(resolveSplitSeparator(pixel, [240, 100], { index: 0, available: 60 })).toMatchObject({
+      min: 0,
+      max: 300,
+    });
+    const shut: SplitPaneSize[] = [{ isCollapsible: true, collapsedSize: bound }, {}];
+    expect(collapseSplitPane(shut, [40, 60], 0)).toEqual([0, 100]);
+  },
+);
