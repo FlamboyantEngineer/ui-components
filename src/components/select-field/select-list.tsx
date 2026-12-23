@@ -1,6 +1,6 @@
 'use client';
 
-import { type FocusEvent, type ReactNode, useContext, useMemo } from 'react';
+import { type FocusEvent, type ReactNode, useCallback, useContext, useMemo } from 'react';
 import type { BaseProps } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, fieldStrings } from '../../core/strings/index.js';
@@ -34,6 +34,8 @@ interface SelectListMore {
   isLoading: boolean;
   onLoadMore: () => void;
 }
+
+type OptionFilter = NonNullable<AutocompleteProps<object>['filter']>;
 
 export interface SelectListProps extends SelectOptionsDisplay {
   popoverProps?: BaseProps | undefined;
@@ -96,10 +98,11 @@ export function SelectList(props: SelectListProps) {
   );
 }
 
-/** Tests an option's label and plain-text description against the filter text. */
-function useOptionFilter(
-  items: readonly SelectFieldItem[],
-): NonNullable<AutocompleteProps<object>['filter']> {
+/**
+ * Tests an option's label and plain-text description against the filter text. React Aria filters
+ * the whole list again for a new function, so it stays the same one while the options do.
+ */
+function useOptionFilter(items: readonly SelectFieldItem[]): OptionFilter {
   const { contains } = useFilter({ sensitivity: 'base' });
   const descriptions = useMemo(
     () =>
@@ -108,12 +111,15 @@ function useOptionFilter(
       ),
     [items],
   );
-  return (text, query, node) => {
-    const description = descriptions.get(String(node.key));
-    return (
-      contains(text, query) || (typeof description === 'string' && contains(description, query))
-    );
-  };
+  return useCallback<OptionFilter>(
+    (text, query, node) => {
+      const description = descriptions.get(String(node.key));
+      return (
+        contains(text, query) || (typeof description === 'string' && contains(description, query))
+      );
+    },
+    [descriptions, contains],
+  );
 }
 
 function SelectPopover(props: SelectListProps) {

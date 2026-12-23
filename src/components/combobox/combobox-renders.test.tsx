@@ -54,10 +54,9 @@ describe('Combobox render cost', () => {
 
   it('UIC-COMBOBOX-4.1 draws no option again when the host of a closed combobox renders', async () => {
     const { rerender } = render(<Combobox aria-label="Item" defaultItems={many} />);
-    const hostRender = await countCommits(() => {
-      rerender(<Combobox aria-label="Item" defaultItems={many} size="sm" />);
-      return Promise.resolve();
-    });
+    const hostRender = await countCommits(() =>
+      rerender(<Combobox aria-label="Item" defaultItems={many} size="sm" />),
+    );
     expect(hostRender.drawn.Combobox).toBe(1);
     expect(hostRender.drawn.OptionRow).toBeUndefined();
     expect(hostRender.mounted.OptionRow).toBeUndefined();

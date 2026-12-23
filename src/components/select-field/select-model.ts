@@ -120,11 +120,19 @@ export function useSelectModel({ state, isMultiple, ...config }: SelectModelProp
       emptyLabel && !isMultiple ? { id: emptyKey, label: emptyLabel, isMissing: false } : null,
     [emptyLabel, isMultiple, emptyKey],
   );
-  const remoteListed = remote ? mergeSelectOptions(chosen, remote.results) : null;
-  // Without a remote search the listed items keep their identity, so the list is not rebuilt.
-  const localListed = useMemo(() => (empty ? [empty, ...options] : options), [empty, options]);
+  const results = remote?.results;
+  // The listed items and blocked keys keep their identity while what they are made of does, so a
+  // render that changes neither builds no row and no collection again.
+  const listed = useMemo(() => {
+    const items = results ? mergeSelectOptions(chosen, results) : options;
+    return empty ? [empty, ...items] : items;
+  }, [chosen, results, options, empty]);
   const removed = useMemo(() => resolveSelectOptions(diff.removed, byKey), [diff, byKey]);
-  const blockedKeys = isMultiple ? findBlockedKeys(keys, known, config.maxValues) : noBlockedKeys;
+  const { maxValues } = config;
+  const blockedKeys = useMemo(
+    () => (isMultiple ? findBlockedKeys(keys, known, maxValues) : noBlockedKeys),
+    [isMultiple, keys, known, maxValues],
+  );
   return {
     search: remote,
     /** The `options` with their groups flattened. */
@@ -137,8 +145,8 @@ export function useSelectModel({ state, isMultiple, ...config }: SelectModelProp
     removed,
     blockedKeys,
     /** A multiple select holds `maxValues` keys or more, whatever options are known. */
-    isFull: isMultiple && isAtSelectionLimit(keys.length, config.maxValues),
-    listed: remoteListed ? (empty ? [empty, ...remoteListed] : remoteListed) : localListed,
+    isFull: isMultiple && isAtSelectionLimit(keys.length, maxValues),
+    listed,
     /** A single select's chosen option, the empty option standing for no value. */
     single: isMultiple ? null : (chosen[0] ?? empty),
     /** The committed option a single select's edit replaced. */
