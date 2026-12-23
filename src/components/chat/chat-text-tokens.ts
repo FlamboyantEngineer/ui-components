@@ -4,6 +4,7 @@
 import { requireDefined } from '../../utils/require-defined.js';
 import { walkTree } from '../../utils/walk-tree.js';
 import type { MarkdownNode } from '../markdown/markdown.js';
+import { listMarkdownChildren } from '../markdown/markdown-words.js';
 import {
   parseStreamingMarkdown,
   type StreamingMarkdownParse,
@@ -115,13 +116,6 @@ function readLiteralText(node: MarkdownNode): string[] {
   }
 }
 
-function listNodeChildren(node: MarkdownNode): readonly MarkdownNode[] | undefined {
-  if ('children' in node) return node.children;
-  return node.type === 'table'
-    ? [...node.header.flat(), ...node.rows.flatMap((row) => row.flat())]
-    : undefined;
-}
-
 interface BlockScan<T> {
   parse: StreamingMarkdownParse;
   settled: ReadonlySet<T>;
@@ -142,10 +136,10 @@ function scanBlocks<T>(
     count > 0 && parse.settledBlocks[count - 1] === previous?.parse.settledBlocks.at(-1);
   const settled = new Set<T>(reused ? previous?.settled : undefined);
   const added = parse.settledBlocks.slice(reused ? count : 0);
-  for (const node of walkTree<MarkdownNode>(added, listNodeChildren)) inspect(node, settled);
+  for (const node of walkTree<MarkdownNode>(added, listMarkdownChildren)) inspect(node, settled);
   const all = new Set(settled);
   const tail = parse.document.children.slice(parse.settledBlocks.length);
-  for (const node of walkTree<MarkdownNode>(tail, listNodeChildren)) inspect(node, all);
+  for (const node of walkTree<MarkdownNode>(tail, listMarkdownChildren)) inspect(node, all);
   return { prefix: { parse, settled }, all };
 }
 

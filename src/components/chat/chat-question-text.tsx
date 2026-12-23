@@ -3,12 +3,11 @@
 // A question's text as Markdown: its title, the blocks after it, and its words.
 
 import type { ReactNode } from 'react';
-import { walkTree } from '../../utils/walk-tree.js';
 import {
   Markdown,
   type MarkdownDocument,
-  type MarkdownNode,
   parseMarkdown,
+  readMarkdownWords,
   renderMarkdownInlines,
 } from '../markdown/markdown.js';
 
@@ -25,26 +24,6 @@ interface QuestionText {
   words: string;
 }
 
-/** Inline nodes whose words run on into the text around them, with no space between. */
-const runningTypes: ReadonlySet<string> = new Set(['emphasis', 'strong', 'strikethrough', 'link']);
-
-const childNodes = (node: MarkdownNode) => ('children' in node ? node.children : undefined);
-
-/** The words of Markdown nodes: their text and code and image alt text, a space between blocks. */
-function readWords(nodes: readonly MarkdownNode[]): string {
-  const words: string[] = [];
-  for (const node of walkTree<MarkdownNode>(nodes, childNodes)) {
-    if (node.type === 'text' || node.type === 'inlineCode' || node.type === 'codeBlock') {
-      words.push(node.text);
-    } else if (node.type === 'image') {
-      words.push(node.alt);
-    } else if (!runningTypes.has(node.type)) {
-      words.push(' ');
-    }
-  }
-  return words.join('').replaceAll(/\s+/g, ' ').trim();
-}
-
 /**
  * Reads a question as Markdown: an opening paragraph or heading is its title and the blocks after
  * it its body; a question that opens with another block, such as a list, is all title. Raw HTML
@@ -57,13 +36,13 @@ export function readQuestionText(question: string): QuestionText {
     return {
       title: <Markdown source={document} />,
       body: null,
-      words: readWords(document.children),
+      words: readMarkdownWords(document.children),
     };
   }
   return {
     title: renderMarkdownInlines(first.children),
     body: rest.length > 0 ? { type: 'document', children: rest } : null,
-    words: readWords(first.children),
+    words: readMarkdownWords(first.children),
   };
 }
 

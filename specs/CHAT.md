@@ -1401,7 +1401,7 @@ Verification: `src/components/chat/chat-question.test.tsx`, `src/components/chat
 
 A question's `question` and an option's `description` shall be [Markdown](MARKDOWN.md): bold, italic, strikethrough, inline code, links, lists, quotes and code blocks render as `Markdown` renders them, and raw HTML stays text. The question's opening paragraph or heading is its title: its inline elements fill the `QuestionnaireTitle`, and its words, without their formatting, name the card (UIC-CHAT-31.1), its choices (UIC-CHAT-31.3, UIC-CHAT-31.4) and its free-text field (UIC-CHAT-31.5). The blocks after the title render as `Markdown` in a `QuestionnaireDescription` (`ui-chat-question__body`), which describes the question's fieldset. A question that opens with another block, such as a list, is all title. A description of one paragraph renders as inline elements; one of several blocks renders as `Markdown`. An answered card's summary and a dismissed card show each question's title. Option labels stay plain text.
 
-Implementation: `src/components/chat/chat-question-text.tsx`, `src/components/chat/chat-question-item.tsx`, `src/components/chat/chat-question-fields.tsx`, `src/components/chat/chat-question-summary.tsx`, `labs/reference/chat.css`
+Implementation: `src/components/markdown/markdown-words.ts`, `src/components/chat/chat-question-text.tsx`, `src/components/chat/chat-question-item.tsx`, `src/components/chat/chat-question-fields.tsx`, `src/components/chat/chat-question-summary.tsx`, `labs/reference/chat.css`
 Verification: `src/components/chat/chat-question-text.test.tsx`, `e2e/chat-chat-question.spec.ts`
 
 ## UIC-CHAT-32 - Answering
