@@ -4,17 +4,19 @@ import { type ClipboardEvent, type RefCallback, useCallback } from 'react';
 import { getNumberFormat } from '../../utils/intl-format.js';
 import { isComposingInput } from '../../utils/is-composing-key.js';
 import { writeTypedText } from './dot-decimal.js';
+import { readLocaleSigns } from './locale-signs.js';
 
 /** The decimal signs of a locale, in its own digits and in Latin ones, and its own zero. */
-function readDecimalSigns(locale: string) {
-  const signOf = (numberingSystem?: string) =>
-    getNumberFormat(locale, { numberingSystem })
-      .formatToParts(1.5)
-      .find((part) => part.type === 'decimal')?.value ?? '.';
-  return { own: signOf(), latin: signOf('latn'), zero: getNumberFormat(locale, {}).format(0) };
+interface DecimalSigns {
+  own: string;
+  latin: string;
+  zero: string;
 }
 
-type DecimalSigns = ReturnType<typeof readDecimalSigns>;
+function readDecimalSigns(locale: string): DecimalSigns {
+  const { decimal, digits } = readLocaleSigns(locale);
+  return { own: decimal, latin: readLocaleSigns(locale, 'latn').decimal, zero: digits[0] ?? '0' };
+}
 
 const exponentText = /^\s*([+-]?)(\d*)(\D?)(\d*)e([+-]?\d{1,3})\s*%?\s*$/i;
 
