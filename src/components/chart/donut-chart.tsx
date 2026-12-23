@@ -165,6 +165,24 @@ function DonutPlot({
   );
 }
 
+/** What the chart says of itself: its total and its largest shown segment, or that it has none. */
+function summarizeDonut(
+  { slices, total }: DonutGeometry,
+  { segments, formats }: { segments: readonly DonutChartSegment[]; formats: DonutFormats },
+  strings: TextOfModules<[typeof contentStrings, typeof dashboardStrings]>,
+): string {
+  const largest = slices.reduce<DonutGeometry['slices'][number] | undefined>(
+    (best, slice) => (!best || slice.value > best.value ? slice : best),
+    undefined,
+  );
+  if (!largest) return strings.noData;
+  return strings.donutSummary(
+    formats.value.format(total),
+    requireDefined(segments[largest.series]).label,
+    formats.share.format(largest.share),
+  );
+}
+
 /**
  * A donut chart of the parts of a whole, with the total in the middle. Each slice is a named,
  * focusable value with a tooltip; the legend shows and hides segments, and the values can be shown
@@ -218,24 +236,14 @@ export function DonutChart({
       }),
     [segments, hidden, diameter],
   );
-  const largest = geometry.slices.reduce<DonutGeometry['slices'][number] | undefined>(
-    (best, slice) => (!best || slice.value > best.value ? slice : best),
-    undefined,
-  );
-  const generated = largest
-    ? strings.donutSummary(
-        formats.value.format(geometry.total),
-        requireDefined(segments[largest.series]).label,
-        formats.share.format(largest.share),
-      )
-    : strings.noData;
+  const isEmpty = geometry.slices.length === 0;
   return (
     <Chart
       {...rest}
-      isEmpty={!largest}
+      isEmpty={isEmpty}
       className={mergeClassNames(donutChartHooks.className, className)}
       label={label}
-      summary={summary ?? generated}
+      summary={summary ?? summarizeDonut(geometry, { segments, formats }, strings)}
       showSummary={showSummary}
       table={table}
       legend={
@@ -244,7 +252,9 @@ export function DonutChart({
         ) : null
       }
     >
-      {largest ? (
+      {isEmpty ? (
+        <p {...chartHooks.slot('empty')}>{strings.noData}</p>
+      ) : (
         <DonutPlot
           geometry={geometry}
           diameter={diameter}
@@ -253,8 +263,6 @@ export function DonutChart({
           writeValue={writeValue}
           renderTooltip={renderTooltip}
         />
-      ) : (
-        <p {...chartHooks.slot('empty')}>{strings.noData}</p>
       )}
     </Chart>
   );

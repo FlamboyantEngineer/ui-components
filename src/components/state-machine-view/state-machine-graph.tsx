@@ -16,6 +16,7 @@ import type {
   StateMachineModelProps,
   StateMachineSequenceOptions,
   StateMachineState,
+  StateMachineTransition,
 } from './state-machine-model.js';
 import { hooks } from './state-machine-view-hooks.js';
 
@@ -34,6 +35,15 @@ const layerGap = 112;
 // typed identity: a transition `a` never collides with a state `a`, nor a state `1` with `'1'`.
 const stateNodeId = (key: Key) => `state:${toKeyIdentity(key)}`;
 const transitionEdgeId = (key: Key) => `transition:${toKeyIdentity(key)}`;
+
+function toTransitionEdge({ id, from, to, label }: StateMachineTransition): DiagramEdge {
+  return {
+    id: transitionEdgeId(id),
+    source: stateNodeId(from),
+    target: stateNodeId(to),
+    label,
+  };
+}
 
 /** The states as diagram nodes, placed by the layered layout unless they carry a position. */
 function useStateNodes(
@@ -122,16 +132,7 @@ export function StateMachineGraph({
     initial,
     current: currentKey,
   });
-  const edges = useMemo(
-    () =>
-      transitions.map(({ id, from, to, label }): DiagramEdge => ({
-        id: transitionEdgeId(id),
-        source: stateNodeId(from),
-        target: stateNodeId(to),
-        label,
-      })),
-    [transitions],
-  );
+  const edges = useMemo(() => transitions.map(toTransitionEdge), [transitions]);
   const renderNode = useCallback(
     (node: DiagramNode<StateMachineState>) => (
       <div
