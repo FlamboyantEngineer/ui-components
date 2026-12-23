@@ -62,7 +62,7 @@ Verification: `src/components/form/form.test.tsx`, `e2e/form.spec.ts`
 
 ### UIC-FORM-1.9 - Fields that come and go
 
-A form that stays on the page while fields inside it open and close shall keep nothing of the closed ones: `Form` owns its element's `reset` method, which React Aria's controls wrap while they are mounted, so a control that leaves takes its wrapper with it whatever order they leave in. `form.reset()` still runs one native reset, inside the wrappers of the controls there. A form with a control named `reset`, which hides the method, keeps the browser's behavior.
+A form that stays on the page while fields inside it open and close shall keep nothing of the closed ones: `Form` owns its element's `reset` method, which React Aria's controls wrap while they are mounted, so a control that leaves takes its wrapper with it whatever order they leave in. `form.reset()` still runs one native reset, inside the wrappers of the controls there. No control in a form may be named `reset` or have that id: a browser then gives the control for `form.reset`, which nothing can replace, and React Aria's controls throw as they mount, in a plain `<form>` too. `Form` leaves such a form's method alone and says so in a development warning that names the attribute to change.
 
 Implementation: `src/utils/own-form-reset.ts`, `src/components/form/form.tsx`
 Verification: `src/utils/own-form-reset.test.ts`, `src/components/form/form.test.tsx`

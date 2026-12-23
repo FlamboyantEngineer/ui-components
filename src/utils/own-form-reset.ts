@@ -15,7 +15,8 @@ type FormReset = () => void;
  * Give it to a form's ref: refs attach before any control's effect reads `reset`.
  */
 export function ownFormReset(form: HTMLFormElement | null): void {
-  // A form already set up, or one with a control named `reset`, which hides the method.
+  // A form already set up, or one with a control named `reset`, which hides the method and which
+  // `Form` warns about.
   if (!form || Object.hasOwn(form, 'reset') || form.elements.namedItem('reset')) return;
   const native = getOwnerWindow(form).HTMLFormElement.prototype;
   /** The functions filed, each under the read it wraps, the innermost first. */
