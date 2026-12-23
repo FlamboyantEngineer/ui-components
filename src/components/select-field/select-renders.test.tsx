@@ -40,7 +40,7 @@ describe('SelectField render cost', () => {
     const hostRender = await countCommits(() => rerender(field('sm')));
     expect(hostRender.drawn.SelectField).toBeGreaterThan(0);
     expect(hostRender.drawn.OptionRow).toBeUndefined();
-    expect(hostRender.mounted.OptionRow).toBeUndefined();
+    expect(hostRender.drawn.PickerItemRows).toBeUndefined();
   });
 
   it('UIC-SELECT-FIELD-7.3 draws no found option again when the host renders', async () => {
@@ -56,6 +56,6 @@ describe('SelectField render cost', () => {
     const hostRender = await countCommits(() => rerender(field('sm')));
     expect(hostRender.drawn.SelectField).toBeGreaterThan(0);
     expect(hostRender.drawn.OptionRow).toBeUndefined();
-    expect(hostRender.mounted.OptionRow).toBeUndefined();
+    expect(hostRender.drawn.PickerItemRows).toBeUndefined();
   });
 });
