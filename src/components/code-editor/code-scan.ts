@@ -5,6 +5,7 @@
 // reads the same text and so comes out the same. A scan may also stop part way, at a limit, and
 // go on later from where it stopped.
 
+import { measureCommonEnds } from '../../utils/measure-common-ends.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import type { CodeToken } from './code-layers.js';
 
@@ -53,35 +54,6 @@ export function lastAtOrBefore(starts: readonly number[], offset: number): numbe
     else high = middle - 1;
   }
   return low;
-}
-
-/** Characters compared at once while looking for where an edit starts and ends. */
-const block = 1024;
-
-/** Where `next` differs from `previous`: the shared start, and the shared end after it. */
-function findEdit(previous: string, next: string) {
-  const limit = Math.min(previous.length, next.length);
-  let start = 0;
-  // Whole blocks first, which the engine compares far faster than one character at a time.
-  while (
-    start + block <= limit &&
-    previous.slice(start, start + block) === next.slice(start, start + block)
-  )
-    start += block;
-  while (start < limit && previous.charCodeAt(start) === next.charCodeAt(start)) start += 1;
-  let end = 0;
-  while (
-    end + block <= limit - start &&
-    previous.slice(previous.length - end - block, previous.length - end) ===
-      next.slice(next.length - end - block, next.length - end)
-  )
-    end += block;
-  while (
-    end < limit - start &&
-    previous.charCodeAt(previous.length - 1 - end) === next.charCodeAt(next.length - 1 - end)
-  )
-    end += 1;
-  return { start, end };
 }
 
 /** The start of the line before the one that holds `offset`, so a step's look back stays read. */
@@ -135,12 +107,11 @@ export function rescan(
   { scan, source }: { scan: CodeScan; source: string },
   next: string,
 ): CodeRescan | null {
-  const edit = findEdit(source, next);
-  if (edit.start > scan.end || (edit.start === scan.end && scan.end < source.length)) return null;
+  const { prefix: start, suffix: end } = measureCommonEnds(source, next);
+  if (start > scan.end || (start === scan.end && scan.end < source.length)) return null;
   const delta = next.length - source.length;
-  const editEnd = next.length - edit.end;
-  const kept =
-    scan.starts.length === 0 ? 0 : lastAtOrBefore(scan.starts, lineAbove(source, edit.start));
+  const editEnd = next.length - end;
+  const kept = scan.starts.length === 0 ? 0 : lastAtOrBefore(scan.starts, lineAbove(source, start));
   const from = scan.starts[kept] ?? 0;
   const starts: number[] = [];
   const tokens: CodeToken[] = [];
@@ -169,7 +140,7 @@ export function rescan(
     scan.starts[index] = (scan.starts[index] ?? 0) + delta;
   // The old steps it met read on to the old end; else it read to the old end or the source's.
   scan.end = isMet ? oldEnd + delta : offset;
-  return { from, to: offset, edit };
+  return { from, to: offset, edit: { start, end } };
 }
 
 /**
