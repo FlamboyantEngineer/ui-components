@@ -10,12 +10,20 @@ import type { TreeItemData, TreeProps } from './tree-props.js';
 
 type VirtualizationProps<T extends TreeItemData> = Pick<
   TreeProps<T>,
-  'virtualized' | 'items' | 'getChildren' | 'wrap' | 'onRename'
+  'virtualized' | 'items' | 'getChildren' | 'wrap' | 'rowHeight' | 'onRename'
 >;
 
-/** Whether virtualizing changes nothing a reader sees. */
+/** Whether a tree that virtualizes measures its rows: by itself, with no row height set. */
+export function measuresTreeRows<T extends TreeItemData>({
+  virtualized,
+  rowHeight,
+}: Pick<TreeProps<T>, 'virtualized' | 'rowHeight'>): boolean {
+  return virtualized === undefined && !rowHeight;
+}
+
+/** Whether virtualizing changes nothing a reader sees: a fixed row height clips wrapped labels. */
 function canVirtualize<T extends TreeItemData>(props: VirtualizationProps<T>): boolean {
-  return props.wrap !== true && props.onRename === undefined;
+  return (props.wrap !== true || measuresTreeRows(props)) && props.onRename === undefined;
 }
 
 /** Whether the tree holds more than `limit` items, by the count it has or by reading them. */
@@ -29,9 +37,9 @@ function hasMoreRows<T extends TreeItemData>(
 
 /**
  * Whether the tree virtualizes: as `virtualized` says when it is set; otherwise when it holds more
- * than 100 items and virtualizing changes nothing a reader sees. A virtualized tree keeps a fixed
- * row height, so a tree whose labels wrap, or that renames in place with a draft and feedback in
- * the row, keeps drawing every row. `itemCount` is the count of an index the tree already holds,
+ * than 100 items and virtualizing changes nothing a reader sees. A tree that renames in place, with
+ * a draft and feedback in the row, or whose labels wrap at a fixed row height, keeps drawing every
+ * row. `itemCount` is the count of an index the tree already holds,
  * which spares a second walk of the hierarchy.
  */
 export function resolveTreeVirtualized<T extends TreeItemData>(

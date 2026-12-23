@@ -33,9 +33,10 @@ describe('Tree automatic virtualization (UIC-TREE-4.5)', () => {
     expect(getChildren.mock.calls.length).toBeLessThanOrEqual(10);
   });
 
-  it('UIC-TREE-4.5 keeps every row of a wrapping or renaming tree drawn', () => {
+  it('UIC-TREE-4.5 keeps every row of a renaming tree, or of a wrapping one with fixed rows, drawn', () => {
     const items = folders(20);
-    expect(resolveTreeVirtualized({ items, wrap: true })).toBe(false);
+    expect(resolveTreeVirtualized({ items, wrap: true })).toBe(true);
+    expect(resolveTreeVirtualized({ items, wrap: true, rowHeight: 28 })).toBe(false);
     expect(resolveTreeVirtualized({ items, onRename: () => undefined })).toBe(false);
   });
 

@@ -17,7 +17,7 @@ import type {
   TreeSize,
 } from './tree-props.js';
 import { useTreeHandle } from './tree-reveal.js';
-import { useTreeVirtualized } from './tree-virtualization.js';
+import { measuresTreeRows, useTreeVirtualized } from './tree-virtualization.js';
 import { useOwnerLoads, useRefreshOnExpand } from './use-tree-branches.js';
 import { useTreeExpansion } from './use-tree-expansion.js';
 import { useTreeFilter } from './use-tree-filter.js';
@@ -213,7 +213,7 @@ function useResolvedProps<T extends TreeItemData>(options: TreeProps<T>) {
   const virtualized = virtualizes && isClient;
   const serverRowCount =
     virtualizes && !isClient ? (props.serverRowCount ?? SERVER_ROW_COUNT) : undefined;
-  const measuredRows = virtualized && props.virtualized === undefined && !props.rowHeight;
+  const measuredRows = virtualized && measuresTreeRows(props);
   const { serverRowCount: _given, ...rest } = props;
   return {
     resolved: { ...rest, virtualized },

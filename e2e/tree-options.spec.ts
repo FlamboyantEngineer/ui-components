@@ -95,9 +95,38 @@ test.describe('Tree lab, options', () => {
         timeout: 500,
       });
     }).toPass();
+    expect(measured.every((height) => height === measured[0])).toBe(true);
+  });
+
+  test('UIC-TREE-4.5 gives wrapped labels their height while it draws only the rows in view', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('tree');
+    const root = page.locator('[data-lab-demo="auto-virtualized"]');
+    const tree = root.getByRole('treegrid', { name: 'Storage bins, 132 rows' });
+    const long = tree.getByRole('row', { name: /^Bin 1 slot 7,/ });
+    await long.scrollIntoViewIfNeeded();
+    const height = () => long.evaluate((row) => row.getBoundingClientRect().height);
+    /** The widest gap or overlap between a drawn row and the next one. */
+    const misfit = () =>
+      tree.getByRole('row').evaluateAll((rows) => {
+        const boxes = rows
+          .map((row) => row.getBoundingClientRect())
+          .filter((box) => box.height > 0)
+          .sort((a, b) => a.top - b.top);
+        const gaps = boxes.slice(1).map((box, at) => Math.abs(box.top - (boxes[at]?.bottom ?? 0)));
+        return Math.max(...gaps);
+      });
+    await expect.poll(height).toBeGreaterThan(0);
+    const single = await height();
     await root.getByRole('button', { name: 'Wrap labels' }).click();
-    await expect(tree).not.toHaveAttribute('data-virtualized');
-    await expect(tree.getByRole('row')).toHaveCount(132);
-    expect(await heights()).toEqual(measured);
+    await expect.poll(height).toBeGreaterThan(single * 1.4);
+    await expect.poll(misfit).toBeLessThan(1);
+    await expect(tree).toHaveAttribute('data-virtualized', 'true');
+    expect(await tree.getByRole('row').count()).toBeLessThan(132);
+    await root.getByRole('button', { name: 'Keep labels on one line' }).click();
+    await expect.poll(height).toBe(single);
+    await expect.poll(misfit).toBeLessThan(1);
   });
 });

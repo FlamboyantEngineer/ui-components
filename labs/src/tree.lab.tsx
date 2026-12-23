@@ -567,7 +567,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="Virtualizing by itself"
-      description="132 rows and no virtualized prop: above 100 rows the tree draws only the rows near the view and follows the page's scroll. Wrap the labels and every row is drawn again, since a virtualized row keeps its height."
+      description="132 rows and no virtualized prop: above 100 rows the tree draws only the rows near the view and follows the page's scroll. Wrap the labels and the long ones take the height they need."
     >
       <AutomaticVirtualizingTree />
     </LabSection>
