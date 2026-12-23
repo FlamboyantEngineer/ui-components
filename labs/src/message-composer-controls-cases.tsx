@@ -165,6 +165,27 @@ function ControlRows() {
   );
 }
 
+/** A composer in a box as wide as its content, such as an item of a toolbar row, inside a resizable one. */
+function ContentSizedComposer() {
+  const choices = useControlChoices();
+  return (
+    <div
+      data-lab-row="content-sized"
+      style={{ resize: 'horizontal', overflow: 'hidden', minWidth: 200, maxWidth: '100%' }}
+    >
+      <div style={{ width: 'fit-content', maxWidth: '100%' }}>
+        <MessageComposer
+          aria-label="Prompt in a content-sized box"
+          placeholder="As wide as its content"
+          startControls={choices.start}
+          endControls={choices.end}
+          data-lab-composer="controls-content-sized"
+        />
+      </div>
+    </div>
+  );
+}
+
 /** The send button first, beside a host's own control, then the attach and emoji buttons at the end. */
 function LeadingSend() {
   const [sent, setSent] = useState('nothing');
@@ -203,9 +224,10 @@ export function ComposerControlsSection() {
   return (
     <LabSection
       title="Controls"
-      description="Any controls, in any order, at the start or the end of the row below the text: the + menu, an approval select, a Plan toggle and the model picker, with Send last. When the row is too narrow for their labels (the medium and narrow rows, or drag the wide one's corner) the composer turns compact and each control shows its icon alone, named and hinted by its label. The host may place Send itself, here first, and its own controls can read whether the row is compact, as the files-in-context count does. Typing renders no control again until what they show changes: the render count beside it moves when the text first gives Send something to send, then holds."
+      description="Any controls, in any order, at the start or the end of the row below the text: the + menu, an approval select, a Plan toggle and the model picker, with Send last. When the row is too narrow for their labels (the medium and narrow rows, or drag the wide one's corner) the composer turns compact and each control shows its icon alone, named and hinted by its label. The last of these rows holds a composer only as wide as its content, which shows its labels again once the row around it has room. The host may place Send itself, here first, and its own controls can read whether the row is compact, as the files-in-context count does. Typing renders no control again until what they show changes: the render count beside it moves when the text first gives Send something to send, then holds."
     >
       <ControlRows />
+      <ContentSizedComposer />
       <LeadingSend />
     </LabSection>
   );
