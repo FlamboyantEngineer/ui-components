@@ -8,6 +8,7 @@ import type { Key } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings } from '../../core/strings/index.js';
 import { useLocale } from '../../primitives/index.js';
+import { toCollectionKey } from '../../utils/to-collection-key.js';
 import { Tabs, TabsContent, TabsList, type TabsSize, TabsTrigger } from '../tabs/tabs.js';
 import { useSplitTabsBodyDrop } from './split-tabs-drop.js';
 import { splitTabsHooks as hooks } from './split-tabs-hooks.js';
@@ -105,7 +106,10 @@ export function SplitTabsGroupView({ group, index, shared }: SplitTabsGroupViewP
           {selectedKey === undefined ? (
             <div {...hooks.slot('empty')}>{shared.emptyState}</div>
           ) : (
-            <TabsContent id={selectedKey}>{renderPanel(selectedKey)}</TabsContent>
+            // Each tab's panel is its own, so panels of one component share no state.
+            <TabsContent key={toCollectionKey(selectedKey)} id={selectedKey}>
+              {renderPanel(selectedKey)}
+            </TabsContent>
           )}
           {zone && <div aria-hidden {...hooks.slot('drop-indicator', { zone })} />}
         </div>
