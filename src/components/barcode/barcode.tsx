@@ -6,6 +6,7 @@ import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { presentationStrings } from '../../core/strings/index.js';
+import { traceModules } from '../../utils/trace-modules.js';
 import { type BarcodeFormat, encodeBarcode } from './encode-barcode.js';
 
 export interface BarcodeProps extends BaseProps, AriaLabellingProps, RefProps<HTMLDivElement> {
@@ -56,21 +57,6 @@ function readQuietZone(least: readonly [number, number], quietZone: number | und
   return { start: Math.max(least[0], asked), end: Math.max(least[1], asked) };
 }
 
-/** One path for the bars: a rectangle per run of dark modules, a unit tall, after the quiet zone. */
-function traceBars(modules: readonly boolean[], offset: number): string {
-  const parts: string[] = [];
-  let start = -1;
-  modules.forEach((dark, index) => {
-    if (dark && start < 0) start = index;
-    const isRunEnd = start >= 0 && (!dark || index === modules.length - 1);
-    if (!isRunEnd) return;
-    const end = dark ? index + 1 : index;
-    parts.push(`M${start + offset} 0h${end - start}v1h${start - end}z`);
-    start = -1;
-  });
-  return parts.join('');
-}
-
 /**
  * A linear barcode for `value`: an image of its bars between light quiet zones, with the
  * human-readable value under them on request. The host stylesheet colors the bars and the ground.
@@ -111,7 +97,10 @@ export function Barcode({
           aria-hidden="true"
           focusable="false"
         >
-          <path {...hooks.slot('bars')} d={traceBars(symbol.modules, zone.start)} />
+          <path
+            {...hooks.slot('bars')}
+            d={traceModules([symbol.modules], { x: zone.start, y: 0 })}
+          />
         </svg>
       ) : null}
       {symbol && showValue ? <span {...hooks.slot('value')}>{symbol.text}</span> : null}
