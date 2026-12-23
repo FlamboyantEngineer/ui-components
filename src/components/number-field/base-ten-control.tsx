@@ -3,15 +3,12 @@
 import {
   type InputHTMLAttributes,
   type KeyboardEvent,
-  type Ref,
   type RefAttributes,
-  type RefObject,
   useMemo,
   useRef,
 } from 'react';
-import { Group, Input, NumberField as AriaNumberField, useLocale } from '../../primitives/index.js';
+import { Group, Input, NumberField as AriaNumberField } from '../../primitives/index.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
-import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import {
   type FieldControlProps,
   FieldFormValue,
@@ -20,7 +17,6 @@ import {
   toAriaControlProps,
   useFieldFormOwner,
 } from '../field/field.js';
-import { useDotDecimal } from './dot-decimal.js';
 import { findFineStep, FineStepWheel, isFineStep } from './fine-steps.js';
 import type {
   NumberControlConfig,
@@ -38,11 +34,11 @@ import {
   Stepper,
   toModifiedPressProps,
 } from './number-field-parts.js';
-import { usePercentText } from './percent-text.js';
-import { RefusedText, useRefusedGrouping } from './refused-grouping.js';
+import { RefusedText } from './refused-grouping.js';
 import { snapNumberValue } from './snap-number-value.js';
 import { findStepValue, toSortedStepValues, toStepValuePressProps } from './step-values.js';
 import { useTextReading } from './text-reading.js';
+import { useTypedText } from './typed-text.js';
 
 interface BaseTenControlProps {
   state: FieldState<number | null>;
@@ -210,27 +206,6 @@ function usePlainStep(
   return (value, direction) => findFineStep(value, direction, steps);
 }
 
-/** The locale's own reading of the typed text, before React Aria parses it, and the input's ref. */
-function useTypedText(
-  state: FieldState<number | null>,
-  {
-    inputRef,
-    controlRef,
-    config,
-  }: {
-    inputRef: RefObject<HTMLInputElement | null>;
-    controlRef: Ref<HTMLInputElement>;
-    config: NumberControlConfig;
-  },
-) {
-  const { locale } = useLocale();
-  const percent = usePercentText(config.formatOptions, locale);
-  const ref = useMergedRefs(inputRef, controlRef, percent.ref);
-  useDotDecimal(inputRef, locale);
-  const refusal = useRefusedGrouping(inputRef, state, locale);
-  return { ref, paste: percent.paste, refusal };
-}
-
 /** The input, in the wrapper that sizes it to its text when the end affix sits right after it. */
 function NumberInput({
   isTight,
@@ -267,7 +242,11 @@ export function BaseTenControl({ state, control, config, steps }: BaseTenControl
   const bounds = { minValue: config.minValue, maxValue: config.maxValue, step: config.step };
   const findNext = usePlainStep(config, steps);
   const { inputRef, ...entry } = useNumberEntry(state, { commitBehavior, bounds, steps, findNext });
-  const text = useTypedText(state, { inputRef, controlRef: control.ref, config });
+  const text = useTypedText(state, {
+    inputRef,
+    controlRef: control.ref,
+    formatOptions: config.formatOptions,
+  });
   const { refusal } = text;
   const formOwner = useFieldFormOwner();
   const stepper = (inputState: NumberInputState, direction: 1 | -1) => (

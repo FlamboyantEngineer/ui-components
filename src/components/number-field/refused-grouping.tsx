@@ -19,6 +19,9 @@ interface Refusal {
   value: number | null;
 }
 
+/** The value the input shows, and where its refusal is reported. */
+export type RefusalOwner = Pick<FieldState<number | null>, 'value' | 'setDraftIssue'>;
+
 /** The part of React Aria's number field state that writes the input's text. */
 interface InputTextState {
   inputValue: string;
@@ -36,18 +39,17 @@ interface InputTextState {
  */
 export function useRefusedGrouping(
   input: RefObject<HTMLInputElement | null>,
-  state: FieldState<number | null>,
+  { value, setDraftIssue }: RefusalOwner,
   locale: string,
 ) {
   const strings = useText(fieldStrings);
   const [refusal, setRefusal] = useState<Refusal | null>(null);
-  const current = refusal && Object.is(refusal.value, state.value) ? refusal : null;
+  const current = refusal && Object.is(refusal.value, value) ? refusal : null;
   // Text read as typing ends, before React Aria parses it.
   const ending = useRef<string | null>(null);
   const issue: FieldIssue | null = current
     ? { severity: 'error', message: strings.numberUnreadable, validity: 'badInput' }
     : null;
-  const { setDraftIssue } = state;
   useLayoutEffect(() => setDraftIssue(issue));
   const read = (target: EventTarget) => {
     if (target !== input.current) return;
@@ -60,7 +62,7 @@ export function useRefusedGrouping(
     setTimeout(() => {
       ending.current = null;
     });
-    setRefusal({ text, value: state.value });
+    setRefusal({ text, value });
   };
   /** Forgets the refusal, as the reader edits the text or takes it back. */
   const clear = () => setRefusal(null);
