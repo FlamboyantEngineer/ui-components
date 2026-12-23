@@ -22,7 +22,7 @@ import { ToolbarRow } from '../toolbar-row/toolbar-row.js';
 import { ZoomControl } from '../zoom-control/zoom-control.js';
 import { PdfViewerSearch } from './pdf-viewer-search.js';
 import { pdfViewerHooks as hooks } from './styling-hooks.js';
-import type { PdfSearchControls, PdfSearchState } from './use-pdf-search.js';
+import type { PdfSearchControls } from './use-pdf-search.js';
 import type { PdfZoomState } from './use-pdf-zoom.js';
 
 /** The document commands of the toolbar's menu. */
@@ -39,7 +39,7 @@ interface PdfViewerToolbarProps {
   pageCount: number;
   currentPage: number;
   onPageChange(pageIndex: number): void;
-  search: PdfSearchState;
+  search: PdfSearchControls;
   /** The viewer's own find field. */
   findFieldRef: RefObject<HTMLInputElement | null>;
   sidebar: { isOpen: boolean; setOpen(isOpen: boolean): void };
@@ -69,26 +69,6 @@ const fitModes: readonly PdfFitMode[] = [
   { zoom: 'page-width', glyph: FitWidthGlyph, stringKey: 'fitWidth' },
   { zoom: 'page-fit', glyph: FitPageGlyph, stringKey: 'fitPage' },
 ];
-
-/** The find state a caller's controls receive, without the viewer's highlight bookkeeping. */
-function pickSearchControls(search: PdfSearchControls): PdfSearchControls {
-  const { query, setQuery, options, setOptions, isPending, total, current } = search;
-  const { findNext, findPrevious, results, status, selectResult } = search;
-  return {
-    query,
-    setQuery,
-    options,
-    setOptions,
-    isPending,
-    total,
-    current,
-    findNext,
-    findPrevious,
-    results,
-    status,
-    selectResult,
-  };
-}
 
 /** The menu of document commands: rotating the pages, printing them and saving the file. */
 function PdfViewerCommands({ isReady, commands }: { isReady: boolean; commands: PdfCommands }) {
@@ -235,7 +215,7 @@ export function PdfViewerToolbar({
         ))}
         <PdfViewerPageNav isReady={isReady} {...page} />
         {renderSearch ? (
-          renderSearch(pickSearchControls(search))
+          renderSearch(search)
         ) : (
           <PdfViewerSearch search={search} fieldRef={findFieldRef} />
         )}

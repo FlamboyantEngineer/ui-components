@@ -4,6 +4,7 @@
 
 import type { EditorState, Plugin, PluginView, Transaction } from 'prosemirror-state';
 import type { DirectEditorProps, EditorProps, EditorView } from 'prosemirror-view';
+import { toError } from '../../utils/to-error-message.js';
 import {
   createDomMembers,
   createHeadlessDom,
@@ -243,7 +244,7 @@ export function createRichTextHeadlessEngine(options: RichTextEngineOptions): Ri
       try {
         commit(engine, next, false);
       } catch (error) {
-        return Promise.reject(error instanceof Error ? error : new Error(String(error)));
+        return Promise.reject(toError(error));
       }
       return Promise.resolve();
     },

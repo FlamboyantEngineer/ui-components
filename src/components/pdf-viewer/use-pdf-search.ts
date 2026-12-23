@@ -73,7 +73,9 @@ export interface PdfSearchControls {
   findPrevious: () => void;
 }
 
-export interface PdfSearchState extends PdfSearchControls {
+export interface PdfSearchState {
+  /** What find controls read and do, the caller's or the viewer's own. */
+  controls: PdfSearchControls;
   /** A page's match ranges, the same array while they have not changed. */
   getPageRanges: (pageIndex: number) => readonly PdfMatchRange[];
   /** Changes whenever the current match should be brought into view. */
@@ -228,7 +230,7 @@ export function usePdfSearch(options: UsePdfSearchOptions): PdfSearchState {
     (pageIndex: number) => pageRanges(pageIndex, current),
     [pageRanges, current],
   );
-  return {
+  const controls: PdfSearchControls = {
     ...search,
     query,
     setQuery,
@@ -240,7 +242,6 @@ export function usePdfSearch(options: UsePdfSearchOptions): PdfSearchState {
     current,
     findNext: () => selectResult(current + 1),
     findPrevious: () => selectResult(current - 1),
-    getPageRanges,
-    revealKey,
   };
+  return { controls, getPageRanges, revealKey };
 }

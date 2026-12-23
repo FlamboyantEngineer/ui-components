@@ -7,10 +7,10 @@ import { contentStrings } from '../../core/strings/index.js';
 import { FindBar, FindBarLandmarkContext } from '../find-bar/find-bar.js';
 import type { PdfSearchOptions } from './pdf-search.js';
 import { pdfViewerHooks as hooks } from './styling-hooks.js';
-import type { PdfSearchState } from './use-pdf-search.js';
+import type { PdfSearchControls } from './use-pdf-search.js';
 
 interface PdfViewerSearchProps {
-  search: PdfSearchState;
+  search: PdfSearchControls;
   /** The find field's input, which Ctrl + F focuses. */
   fieldRef: RefObject<HTMLInputElement | null>;
 }
