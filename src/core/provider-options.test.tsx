@@ -23,9 +23,9 @@ interface Options {
   navigate?: UiNavigate | undefined;
 }
 
-/** Shows the time zone the components below the provider read days in. */
-function Zone() {
-  return <output aria-label="Zone">{useTimeZone()}</output>;
+/** Shows the time zone a component below the provider, given `timeZone` or none, reads days in. */
+function Zone({ label = 'Zone', timeZone }: { label?: string; timeZone?: string }) {
+  return <output aria-label={label}>{useTimeZone(timeZone)}</output>;
 }
 
 const getNow = () => new Date('2026-03-10T12:00:10Z');
@@ -83,6 +83,14 @@ function Host({ label, children }: { label: string; children: ReactNode }) {
     </UiProvider>
   );
 }
+
+/** Two readers of a zone that does not exist, under a provider that has one. */
+const givenZone = (label: string) => (
+  <UiProvider timeZone="Asia/Tokyo" getNow={getNow}>
+    <Zone label={label} timeZone="Venus/Base" />
+    <RelativeTime value={aMinuteBefore} timeZone="Venus/Base" />
+  </UiProvider>
+);
 
 describe('UiProvider options', () => {
   it('UIC-PROVIDER-3.3 UIC-PROVIDER-4.1 keeps the children while a locale comes and goes', async () => {
@@ -198,6 +206,17 @@ describe('UiProvider options', () => {
       expect(minuteAgo()).toBeInTheDocument();
       expect(warn).toHaveBeenCalledTimes(1);
       expect(warn).toHaveBeenCalledWith(expect.stringContaining('timeZone "Mars/Base"'));
+    });
+
+    it("UIC-PROVIDER-8.1 ignores an unknown time zone given to a component for the provider's", () => {
+      const warn = spyOnWarn();
+      const { rerender } = render(givenZone('Zone'));
+      expect(screen.getByRole('status', { name: 'Zone' })).toHaveTextContent('Asia/Tokyo');
+      expect(minuteAgo()).toBeInTheDocument();
+      rerender(givenZone('Zone again'));
+      expect(screen.getByRole('status', { name: 'Zone again' })).toHaveTextContent('Asia/Tokyo');
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('timeZone "Venus/Base"'));
     });
 
     it('UIC-PROVIDER-8.1 reads an empty time zone as none, also beside a clock', () => {

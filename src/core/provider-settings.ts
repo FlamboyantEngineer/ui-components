@@ -29,15 +29,19 @@ export function readLocale(locale: string | undefined): string | undefined {
   return undefined;
 }
 
+/** The zones refused so far, so a component given one does not have `Intl` throw on every render. */
+const refusedZones = new Set<string>();
+
 /**
  * The host's time zone, or `undefined` for none and for one that does not exist, which development
  * builds name once.
  */
 export function readTimeZone(timeZone: string | undefined): string | undefined {
-  if (!timeZone) return undefined;
+  if (!timeZone || refusedZones.has(timeZone)) return undefined;
   if (isTaken(() => getDateTimeFormat('en', { timeZone }))) return timeZone;
+  refusedZones.add(timeZone);
   warnInDevelopment(
-    `UiProvider ignores timeZone "${timeZone}": it is no IANA time zone, such as "Europe/Paris".`,
+    `Ignored timeZone "${timeZone}": it is no IANA time zone, such as "Europe/Paris".`,
   );
   return undefined;
 }
