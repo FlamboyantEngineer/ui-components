@@ -13,7 +13,7 @@ export interface LongRow {
 
 const words = 'a note long enough to wrap onto more lines in a panel this wide';
 
-const longRows: LongRow[] = Array.from({ length: 400 }, (_, index) => ({
+export const longRows: LongRow[] = Array.from({ length: 400 }, (_, index) => ({
   id: `item-${index + 1}`,
   name: `Item ${index + 1}`,
   note:
