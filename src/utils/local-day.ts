@@ -1,4 +1,5 @@
-import { fromDate, toCalendarDate } from '../primitives/index.js';
+import { fromDate, parseIsoDate, parseIsoDateTime, toCalendarDate } from '../primitives/index.js';
+import { isDate } from './is-date.js';
 
 /**
  * A date's day in local time as a four-digit `YYYY-MM-DD`, which compares as text in day order; an
@@ -29,4 +30,24 @@ export function toDayText(date: {
   toString: () => string;
 }): string | null {
   return date.era === 'AD' && date.year <= 9999 ? date.toString() : null;
+}
+
+/**
+ * A value's day as `YYYY-MM-DD`, in years 1 to 9999: a date's day in `timeZone`; a text's written
+ * day, spaces around it aside, unless it is a date and time with an offset or a zone, whose instant
+ * falls on its day in `timeZone` as a date's does. Invalid dates, years outside that range and
+ * other values have no day.
+ */
+export function readDay(
+  value: string | number | boolean | Date | null | undefined,
+  timeZone: string | undefined,
+): string | null {
+  if (isDate(value)) return toZonedDay(value, timeZone);
+  if (typeof value !== 'string') return null;
+  const text = value.trim();
+  const day = text.slice(0, 10);
+  if (!parseIsoDate(day)) return null;
+  if (text.length === 10) return day;
+  const instant = parseIsoDateTime(text, undefined, timeZone);
+  return instant ? toDayText(toCalendarDate(instant)) : day;
 }
