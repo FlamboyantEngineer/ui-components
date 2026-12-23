@@ -177,6 +177,7 @@ test.describe('Portal lab', () => {
     const button = page.getByRole('button', { name: 'Shadow menu' });
     await button.click();
     await expect(page.getByRole('menuitem', { name: 'Copy' })).toBeVisible();
+    // oxlint-disable-next-line playwright/no-force-option -- the open menu's layer covers the trigger for Playwright's check; the press on it must close the menu
     await button.click({ force: true });
     await expect(page.getByRole('menu')).toHaveCount(0);
     await button.click();

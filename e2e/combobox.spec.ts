@@ -421,6 +421,7 @@ test.describe('Combobox lab', () => {
       let before = await offset();
       await expect(async () => {
         await page.mouse.wheel(0, 300);
+        // oxlint-disable-next-line playwright/no-wait-for-timeout -- lets the wheel's scroll land, so the read tells a list that jumped back from one that moved on
         await page.waitForTimeout(50);
         const now = await offset();
         expect(now).toBeGreaterThanOrEqual(before);

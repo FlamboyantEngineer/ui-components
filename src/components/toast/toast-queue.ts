@@ -241,7 +241,6 @@ function startPromiseToast<T>({
   const key = queue.add({ ...pending, isPending: true }, { ...options, timeout: 0 });
   const settle = (content: ToastContent) =>
     queue.update(key, { ...content, isPending: false }, timeout === undefined ? {} : { timeout });
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- a promise's rejection reason can be any value; it is read into a message here.
   const fail = (cause: unknown) => {
     try {
       settle({ tone: 'danger', ...resolveContent(failure, cause) });

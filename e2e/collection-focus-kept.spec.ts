@@ -77,10 +77,13 @@ test.describe('Measured collections keep focus in view', () => {
     const list = panel.getByRole('grid');
     await expect(list).toHaveAttribute('data-measured-rows', 'true');
     await list.getByRole('row').first().click();
-    await page.waitForTimeout(100);
+    await expect
+      .poll(() => list.evaluate((element) => element.contains(document.activeElement)))
+      .toBe(true);
     await list.evaluate((element) => {
       element.scrollTop = 6000;
     });
+    // oxlint-disable-next-line playwright/no-wait-for-timeout -- proves the list stays where code scrolled it a moment later
     await page.waitForTimeout(300);
     expect(await list.evaluate((element) => element.scrollTop)).toBeGreaterThan(5000);
   });
@@ -97,8 +100,9 @@ test.describe('Measured collections keep focus in view', () => {
     await page.mouse.move(1520, 300);
     for (let turn = 0; turn < 6; turn += 1) {
       await page.mouse.wheel(0, 200);
-      await page.waitForTimeout(80);
     }
-    expect((await page.evaluate(() => window.scrollY)) - start).toBeGreaterThan(1000);
+    await expect
+      .poll(async () => (await page.evaluate(() => window.scrollY)) - start)
+      .toBeGreaterThan(1000);
   });
 });

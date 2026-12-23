@@ -643,7 +643,13 @@ test.describe('Tabs lab', () => {
     await handle.evaluate((element) => {
       element.querySelector<HTMLElement>('[role="tab"]:last-of-type')?.click();
     });
-    await page.waitForTimeout(100);
+    await expect
+      .poll(() =>
+        handle.evaluate((element) =>
+          element.querySelector('[role="tab"]:last-of-type')?.getAttribute('aria-selected'),
+        ),
+      )
+      .toBe('true');
     await handle.evaluate((element) => {
       element.style.display = '';
     });

@@ -1,6 +1,6 @@
 'use client';
 
-// Locale, formatting direction and client-side routing.
+// Locale and formatting direction.
 
 export { useDateFormatter, useNumberFormatter } from 'react-aria';
-export { I18nProvider, RouterProvider, useLocale } from 'react-aria-components';
+export { I18nProvider, useLocale } from 'react-aria-components';

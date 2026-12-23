@@ -48,8 +48,7 @@ function moveInto(holder: Element, element: HTMLElement) {
 }
 
 function createPlace(): ViewPlace {
-  // The place is made in render, on the client alone, before any slot exists.
-  // eslint-disable-next-line no-restricted-globals
+  // eslint-disable-next-line no-restricted-globals -- the place is made in render, on the client alone, before any slot exists to give its document
   const element = document.createElement('div');
   element.className = hooks.slotClass('view');
   let restore: (() => void) | null = null;

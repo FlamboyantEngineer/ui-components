@@ -57,7 +57,6 @@ function holdingSlot(area: HTMLTextAreaElement, measure: () => void) {
 function toHeight(area: HTMLTextAreaElement, content: number, box: LineBox): string {
   const view = area.ownerDocument.defaultView;
   const isMeasured = Number.parseFloat(view?.getComputedStyle(area).lineHeight ?? '') > 0;
-  // oxlint-disable-next-line typescript/no-unnecessary-condition -- older browsers and jsdom have no CSS.supports
   if (!isMeasured || view?.CSS?.supports?.('height', '1lh') !== true) {
     return `${content + box.frame}px`;
   }
