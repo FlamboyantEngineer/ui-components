@@ -27,3 +27,5 @@ Lists, tables, trees and list boxes: selecting every row of a list with many sec
 `Tree` and `ListView`: a long tree or list in a popover that takes its width from its content is 240 pixels wide, instead of shrinking to the title or showing no rows.
 
 `ListView` (and so `TransferList`): the first 20 rows of a long list are in the page the server renders.
+
+Reference stylesheet: a cell of a table with measured rows grows with content that grows inside it, instead of cutting it off.
