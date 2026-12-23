@@ -96,8 +96,9 @@ export function useBarChartModel(input: BarChartModelInput) {
     [references, geometry, format, direction],
   );
   const marks = useChartReferences(groups, geometry.plot);
+  const values = useMemo(() => geometry.bars.map((bar) => bar.value), [geometry]);
   const generated = useValueSummary({
-    values: geometry.bars.map((bar) => bar.value),
+    values,
     series: drawn.length,
     format,
     references: marks.described,

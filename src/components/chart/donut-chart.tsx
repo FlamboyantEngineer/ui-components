@@ -208,12 +208,16 @@ export function DonutChart({
     [segments, formats, writeValue, heading, strings],
   );
   const [hidden, setHidden] = useHiddenKeys({ hiddenKeys, defaultHiddenKeys, onHiddenKeysChange });
-  const geometry = resolveDonutGeometry({
-    values: segments
-      .map(({ value, id }, series) => ({ series, value, id }))
-      .filter(({ id }) => !hidden.has(id)),
-    diameter,
-  });
+  const geometry = useMemo(
+    () =>
+      resolveDonutGeometry({
+        values: segments
+          .map(({ value, id }, series) => ({ series, value, id }))
+          .filter(({ id }) => !hidden.has(id)),
+        diameter,
+      }),
+    [segments, hidden, diameter],
+  );
   const largest = geometry.slices.reduce<DonutGeometry['slices'][number] | undefined>(
     (best, slice) => (!best || slice.value > best.value ? slice : best),
     undefined,

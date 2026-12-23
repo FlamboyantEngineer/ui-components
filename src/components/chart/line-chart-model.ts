@@ -139,7 +139,7 @@ export function useLineChartModel(input: LineChartModelInput) {
     },
     lineSteps,
   );
-  const values = geometry.lines.flatMap((line) => line.values);
+  const values = useMemo(() => geometry.lines.flatMap((line) => line.values), [geometry]);
   const { references, xReferences } = options;
   const groups = useMemo(
     () => [

@@ -113,8 +113,9 @@ export function useScatterChartModel(input: ScatterChartModelInput) {
     { series: drawn, ...box, ...bounds, formatOptions, formatAxisValue },
     scatterSteps,
   );
+  const values = useMemo(() => geometry.marks.map((mark) => mark.value), [geometry]);
   const generated = useValueSummary({
-    values: geometry.marks.map((mark) => mark.value),
+    values,
     series: drawn.length,
     format,
   });
