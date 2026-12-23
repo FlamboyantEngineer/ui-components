@@ -3,10 +3,11 @@
 import { type ReactNode, type RefObject, useId, useReducer, useRef, useState } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { AriaLabellingProps } from '../../core/events.js';
-import { ChevronLeftGlyph } from '../../core/glyphs.js';
+import { ChevronLeftGlyph, ChevronRightGlyph } from '../../core/glyphs.js';
 import type { BaseProps, Key, RefProps } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, viewStrings } from '../../core/strings/index.js';
+import { useLocale } from '../../primitives/index.js';
 import { containsFocus, isFocusLost } from '../../utils/composed-focus.js';
 import { getOwnerWindow } from '../../utils/owner-window.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
@@ -120,12 +121,13 @@ function useSettingsNavigation<V extends object>({
 
 function BackButton({ onPress }: { onPress: () => void }) {
   const common = useText(commonStrings);
+  const isRtl = useLocale().direction === 'rtl';
   return (
     <Button
       className={hooks.slotClass('back')}
       variant="ghost"
       size="sm"
-      startIcon={ChevronLeftGlyph}
+      startIcon={isRtl ? ChevronRightGlyph : ChevronLeftGlyph}
       onPress={onPress}
     >
       {common.back}
