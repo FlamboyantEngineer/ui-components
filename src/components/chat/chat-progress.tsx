@@ -24,38 +24,48 @@ type ChatProgressAction = 'send' | 'queue' | 'steer' | 'save' | 'remove';
  */
 export const chatProgressDelay = composerSubmittingDelay;
 
-interface Waiting {
-  action: ChatProgressAction;
+interface Waiting<Action> {
+  action: Action;
   conversationId: string | undefined;
 }
 
-export interface ChatProgress {
-  /** The latest action the shown conversation still waits for. */
-  action: ChatProgressAction | undefined;
-  /** Waits with `action` for a host callback's result, when it is a promise, and returns it as is. */
-  track: <T>(action: ChatProgressAction, result: T) => T;
-}
-
 /**
- * The host's answers the chat waits for, each in the conversation it was given in, so switching
- * conversations neither shows another one's wait nor loses it.
+ * The actions whose host callback has not settled yet, each in the conversation it was started in,
+ * so switching conversations neither shows another one's wait nor loses it. `waiting` holds the
+ * shown conversation's, oldest first; `hold` waits with `action` for a callback's result, when it
+ * is a promise, and returns it as is.
  */
-export function useChatProgress(conversationId: string | undefined): ChatProgress {
-  const [waiting, setWaiting] = useState<readonly Waiting[]>([]);
+export function useWaitingActions<Action>(conversationId: string | undefined) {
+  const [entries, setEntries] = useState<readonly Waiting<Action>[]>([]);
   const latestConversation = useLatest(conversationId);
-  const track = useCallback(
-    <T,>(action: ChatProgressAction, result: T): T => {
+  const hold = useCallback(
+    <T,>(action: Action, result: T): T => {
       if (!isThenable(result)) return result;
       const entry = { action, conversationId: latestConversation.current };
-      setWaiting((list) => [...list, entry]);
-      const settle = () => setWaiting((list) => list.filter((item) => item !== entry));
+      setEntries((list) => [...list, entry]);
+      const settle = () => setEntries((list) => list.filter((item) => item !== entry));
       result.then(settle, settle);
       return result;
     },
     [latestConversation],
   );
-  const shown = waiting.findLast((entry) => entry.conversationId === conversationId);
-  return { action: shown?.action, track };
+  const waiting = entries.flatMap((entry) =>
+    entry.conversationId === conversationId ? [entry.action] : [],
+  );
+  return { waiting, hold };
+}
+
+export interface ChatProgress {
+  /** The latest action the shown conversation still waits for. */
+  action: ChatProgressAction | undefined;
+  /** Waits with `action` for a host callback's result (`useWaitingActions`). */
+  track: <T>(action: ChatProgressAction, result: T) => T;
+}
+
+/** The host's answers the chat waits for. */
+export function useChatProgress(conversationId: string | undefined): ChatProgress {
+  const { waiting, hold } = useWaitingActions<ChatProgressAction>(conversationId);
+  return { action: waiting.at(-1), track: hold };
 }
 
 interface ChatProgressLineProps {
