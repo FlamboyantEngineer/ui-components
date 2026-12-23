@@ -1,7 +1,9 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
 import { countCommits } from '../../../test/render-counts.js';
+import type { Selection } from '../../core/props.js';
 import { Table } from './table.js';
 import type { TableColumn } from './table-rows.js';
 
@@ -84,5 +86,50 @@ describe('Table memoization (UIC-TABLE-7.6)', () => {
     expect(screen.getByRole('textbox', { name: 'Note' })).toHaveValue('a');
     expect(typed.drawn).not.toHaveProperty('DataColumnView');
     expect(typed.drawn).not.toHaveProperty('TableDataCell');
+  });
+
+  it('UIC-TABLE-7.6 draws the rows once, and no header, when a row is selected', async () => {
+    const user = userEvent.setup();
+    const everything: TableColumn<Part>[] = [
+      {
+        id: 'name',
+        header: 'Name',
+        filter: { type: 'text' },
+        allowsSorting: true,
+        allowsResizing: true,
+        allowsReordering: true,
+        pin: 'start',
+        renderFooter: (rows) => rows.length,
+      },
+      { id: 'id', header: 'Id' },
+    ];
+    const reported: number[] = [];
+    function Host() {
+      const [selected, setSelected] = useState<Selection>(new Set());
+      return (
+        <Table
+          aria-label="Parts"
+          rows={parts}
+          columns={everything}
+          selectionMode="multiple"
+          selectedKeys={selected}
+          onSelectionChange={setSelected}
+          emptyState={<p>None</p>}
+          loadingMessage={<p>Loading</p>}
+          onLoadMore={() => reported.push(1)}
+          onRetry={() => {}}
+        />
+      );
+    }
+    render(<Host />);
+    const box = screen.getByRole('checkbox', { name: /Wheel/ });
+    await user.click(screen.getByRole('checkbox', { name: /Frame/ }));
+    const selected = await countCommits(() => user.click(box));
+    expect(box).toBeChecked();
+    expect(selected.drawn).not.toHaveProperty('TableHeaderElement');
+    expect(selected.drawn).not.toHaveProperty('DataColumnView');
+    expect(selected.drawn).not.toHaveProperty('TableBodyElement');
+    expect(selected.drawn).not.toHaveProperty('TableFooterElement');
+    expect(selected.drawn).not.toHaveProperty('TableDataRow');
   });
 });

@@ -1,6 +1,6 @@
 'use client';
 
-import { type JSX, type ReactNode, useContext } from 'react';
+import { type JSX, memo, type ReactNode, useContext } from 'react';
 import { useText } from '../../core/provider.js';
 import { commonStrings, contentStrings } from '../../core/strings/index.js';
 import {
@@ -132,8 +132,8 @@ function TableSummaryRow<T extends TableRow>({
   );
 }
 
-/** Summary cells and optional ordinary actions remain outside the table's selectable rows. */
-export function TableFooter<T extends TableRow>(props: TableFooterProps<T>) {
+/** The table footer, which `TableFooter` memoizes. */
+function TableFooterElement<T extends TableRow>(props: TableFooterProps<T>) {
   const strings = useText(commonStrings, contentStrings);
   const { structure, trailingContent } = props;
   return (
@@ -162,3 +162,10 @@ export function TableFooter<T extends TableRow>(props: TableFooterProps<T>) {
     </AriaTableFooter>
   );
 }
+
+/**
+ * Summary cells and optional ordinary actions remain outside the table's selectable rows. Memoized,
+ * as the header and the body are.
+ */
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- memo drops the generic parameter; the wrapped component keeps it
+export const TableFooter = memo(TableFooterElement) as typeof TableFooterElement;

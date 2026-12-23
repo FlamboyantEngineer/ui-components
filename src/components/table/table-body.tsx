@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { memo, type ReactNode } from 'react';
 import type { CallbackResult } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, contentStrings } from '../../core/strings/index.js';
@@ -84,8 +84,8 @@ function TableLoader({
   );
 }
 
-/** The table body: one row per item with its child rows, or one full-width notice row. */
-export function TableBody<T extends TableRow>(props: TableBodyProps<T>) {
+/** The table body, which `TableBody` memoizes. */
+function TableBodyElement<T extends TableRow>(props: TableBodyProps<T>) {
   const { status, nodes, model, onLoadMore, isLoadingMore, loadingMessage } = props;
   if (model.structure.columns.length === 0) {
     return <AriaTableBody {...hooks.slot('body')} />;
@@ -112,3 +112,10 @@ export function TableBody<T extends TableRow>(props: TableBodyProps<T>) {
     </AriaTableBody>
   );
 }
+
+/**
+ * The table body: one row per item with its child rows, or one full-width notice row. Memoized: a
+ * body drawn again gives React Aria a new collection, which draws every row again.
+ */
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- memo drops the generic parameter; the wrapped component keeps it
+export const TableBody = memo(TableBodyElement) as typeof TableBodyElement;

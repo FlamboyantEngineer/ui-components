@@ -1,10 +1,11 @@
 'use client';
 
-import { type FocusEventHandler, type ReactNode, useMemo } from 'react';
+import { type FocusEventHandler, type ReactNode, useMemo, useState } from 'react';
 import type { Key, Selection } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, contentStrings, planningStrings } from '../../core/strings/index.js';
 import { mergeProps } from '../../utils/merge-props.js';
+import { useLatest } from '../../utils/use-latest.js';
 import type { CollectionDragAndDropOptions } from '../../utils/use-reorder-drag-and-drop.js';
 import type { TableProps } from './table.js';
 import { createTableAriaKeys, createTableRowAction, useTableKeyIndex } from './table-aria-keys.js';
@@ -82,6 +83,7 @@ function useStatusMessage(props: StatusProps, status: TableStatus | null): React
   const strings = useText(commonStrings, contentStrings, planningStrings);
   if (status === 'error') return props.errorMessage;
   if (status === 'loading') return props.loadingMessage ?? strings.loading;
+  if (status === null) return null;
   return props.emptyState ?? strings.noResults;
 }
 
@@ -187,17 +189,27 @@ function mergeRootProps<T extends TableRow>(
   );
 }
 
-/** The current body and the caller's loading and retry controls. */
-function createBody<T extends TableRow>(
+/**
+ * The current body and the caller's loading and retry controls. The controls keep one identity each
+ * and call the caller's latest, and content that is not drawn is left out, so what a caller writes
+ * inline draws no row again (UIC-TABLE-7.6).
+ */
+function useBody<T extends TableRow>(
   options: TableGridOptions<T>,
   parts: Pick<TableBodyProps<T>, 'nodes' | 'model' | 'status' | 'message'>,
 ): TableBodyProps<T> {
+  const latest = useLatest(options);
+  const [controls] = useState(() => ({
+    onRetry: () => latest.current.onRetry?.(),
+    onLoadMore: () => latest.current.onLoadMore?.(),
+  }));
+  const isLoadingMore = options.loadingState === 'loadingMore';
   return {
     ...parts,
-    onRetry: options.onRetry,
-    onLoadMore: options.onLoadMore,
-    isLoadingMore: options.loadingState === 'loadingMore',
-    loadingMessage: options.loadingMessage,
+    onRetry: options.onRetry && controls.onRetry,
+    onLoadMore: options.onLoadMore && controls.onLoadMore,
+    isLoadingMore,
+    loadingMessage: isLoadingMore ? options.loadingMessage : undefined,
   };
 }
 
@@ -305,7 +317,7 @@ export function useTableGrid<T extends TableRow>(options: TableGridOptions<T>): 
     onPinOffsets: pinned.report,
     onRowAction: createTableRowAction(keyIndex, onRowAction),
     onFocusCapture: drawn.onFocusCapture,
-    body: createBody(options, { nodes: drawn.nodes, model, status, message }),
+    body: useBody(options, { nodes: drawn.nodes, model, status, message }),
     rootProps: mergeRootProps(columns, {
       reordering: activeReordering,
       sort: view.sort,

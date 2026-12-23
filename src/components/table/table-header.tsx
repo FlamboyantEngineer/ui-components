@@ -1,6 +1,6 @@
 'use client';
 
-import { type ReactNode, useCallback, useContext, useLayoutEffect, useRef } from 'react';
+import { memo, type ReactNode, useCallback, useContext, useLayoutEffect, useRef } from 'react';
 import { CheckGlyph, MinusGlyph } from '../../core/glyphs.js';
 import type { SortDescriptor } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
@@ -209,11 +209,8 @@ function getHeaderState<T>(
   };
 }
 
-/**
- * The header: an optional row of group headers, then the select-all checkbox, the data columns and
- * the actions column.
- */
-export function TableHeader<T>(props: TableHeaderProps<T>) {
+/** The header, which `TableHeader` memoizes. */
+function TableHeaderElement<T>(props: TableHeaderProps<T>) {
   const strings = useText(commonStrings, contentStrings);
   const headerRef = useScrollRegionHeaderRef();
   const { structure, model } = props;
@@ -263,3 +260,11 @@ export function TableHeader<T>(props: TableHeaderProps<T>) {
     </AriaTableHeader>
   );
 }
+
+/**
+ * The header: an optional row of group headers, then the select-all checkbox, the data columns and
+ * the actions column.
+ * Memoized: a header drawn again gives React Aria a new collection, which draws every row again.
+ */
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- memo drops the generic parameter; the wrapped component keeps it
+export const TableHeader = memo(TableHeaderElement) as typeof TableHeaderElement;
