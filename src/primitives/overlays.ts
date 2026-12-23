@@ -27,7 +27,7 @@ import {
 } from 'react-aria-components';
 import { containsComposed } from '../utils/composed-focus.js';
 import { isHTMLElement } from '../utils/is-element.js';
-import { useOpenerRecovery } from '../utils/opener-recovery.js';
+import { useOpenerGuard, useOpenerRecovery } from '../utils/opener-recovery.js';
 import { toScrolledBoundary } from '../utils/overlay-boundary.js';
 import { useMergedRefs } from '../utils/use-merged-refs.js';
 import { keepZoomedPlacement } from '../utils/zoomed-placement.js';
@@ -71,9 +71,11 @@ export {
 } from 'react-aria-components';
 export { useOverlayTriggerState } from 'react-stately';
 
-/** Notes the popover's opener while it is on the page, for focus as it leaves (UIC-PRIMITIVES-3.7). */
-function PopoverOpening() {
-  useOpenerRecovery(useUNSAFE_PortalContext().getContainer?.());
+/** Notes the popover's opener while it is on the page, for focus as it leaves (UIC-PRIMITIVES-3.7, 3.8). */
+function PopoverOpening({ isExiting }: { isExiting: boolean }) {
+  const container = useUNSAFE_PortalContext().getContainer?.();
+  useOpenerRecovery(container);
+  useOpenerGuard(container, isExiting);
   return null;
 }
 
@@ -118,7 +120,7 @@ export function Popover({
       return createElement(
         Fragment,
         null,
-        createElement(PopoverOpening),
+        createElement(PopoverOpening, { isExiting: state.isExiting }),
         render ? render(surface, state) : createElement('div', surface),
       );
     },

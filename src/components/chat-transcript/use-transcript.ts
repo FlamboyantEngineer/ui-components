@@ -24,6 +24,7 @@ import {
   focusMessage,
   noteOlder,
   rememberReplying,
+  resolveChange,
 } from './transcript-commit.js';
 import { findFocusHolder, restoreLostFocus } from './transcript-focus.js';
 import type { TranscriptOrder } from './transcript-heights.js';
@@ -170,8 +171,8 @@ function useCommit(
       return;
     }
     lastPass.current = { mountedItems: commit.mountedItems, settings: passSettings };
-    const change = isNewKeys ? commit.change : noChange;
     recordCommit(runtime, commit);
+    const change = isNewKeys ? resolveChange(runtime, settings, commit.change) : noChange;
     const focused = findFocusHolder(runtime);
     if (change.isReset) {
       resetConversation(runtime);

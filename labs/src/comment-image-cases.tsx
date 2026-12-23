@@ -99,12 +99,14 @@ export function CommentComposerImageCases() {
       </LabSection>
       <LabSection
         title="Images without a picker"
-        description="Without choose, the image button opens the file chooser directly. The draft starts with a stored image inside a sentence, and one the host no longer has."
+        description="Without choose, the image button opens the file chooser directly. The draft starts with a stored image inside a sentence, one the host no longer has, and one whose address does not load; both show their descriptions."
       >
         <ImageComposer
           id="images-upload-only"
           withChooser={false}
-          defaultValue={'See ![Valve symbol](asset:icon) here.\n![Lost scan](asset:gone)\n'}
+          defaultValue={
+            'See ![Valve symbol](asset:icon) here.\n![Lost scan](asset:gone) ![Damaged scan](asset:damaged)\n'
+          }
         />
       </LabSection>
     </>

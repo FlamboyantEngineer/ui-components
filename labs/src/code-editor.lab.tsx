@@ -19,7 +19,7 @@ import { languageExamples } from './code-languages.js';
 import { CompletingCell } from './table-control-cases.js';
 
 const keywords = new Set(['let', 'if', 'else', 'return', 'pick', 'and', 'or', 'not']);
-const parts = /(\/\/[^\n]*|"(?:\\.|[^"\\])*"?|\d+(?:\.\d+)?|[A-Za-z_][\w.]*|\s+|.)/g;
+const parts = /(\/\/[^\n]*|"(?:\\.|[^"\\])*"?|\d+(?:\.\d+)?|[\p{L}_][\p{L}\p{M}\p{N}_.]*|\s+|.)/gu;
 
 /** A small sample language: comments, strings, numbers, keywords and names. */
 function tokenize(source: string): CodeToken[] {
@@ -28,7 +28,7 @@ function tokenize(source: string): CodeToken[] {
     if (text.startsWith('"')) return { text, type: 'string' };
     if (/^\d/.test(text)) return { text, type: 'number' };
     if (keywords.has(text)) return { text, type: 'keyword' };
-    return { text, type: /^[A-Za-z_]/.test(text) ? 'name' : null };
+    return { text, type: /^[\p{L}_]/u.test(text) ? 'name' : null };
   });
 }
 

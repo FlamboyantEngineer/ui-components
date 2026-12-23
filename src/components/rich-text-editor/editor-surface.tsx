@@ -29,6 +29,7 @@ import type { RichTextEngineCommit } from './rich-text-engine.js';
 import { RichTextEngineHost, type RichTextStateUpdate } from './rich-text-engine-view.js';
 import { SurfaceScrollbars } from './surface-scrollbars.js';
 import { TaskItemView } from './task-item-view.js';
+import { useEarlyFocus } from './use-early-focus.js';
 
 /** The engine state behind an editor and the functions that apply its transactions. */
 interface SyncedEditor {
@@ -214,6 +215,7 @@ function DocumentContent({
   attributes,
 }: Pick<EditorSurfaceProps, 'control' | 'placeholder'> & { attributes: ContentAttributes }) {
   const { ref: contentRef, ...content } = control;
+  const onFocus = useEarlyFocus();
   return (
     <ProseMirrorDoc
       {...attributes}
@@ -235,6 +237,7 @@ function DocumentContent({
       aria-disabled={content.disabled || undefined}
       aria-placeholder={placeholder}
       tabIndex={content.disabled ? undefined : 0}
+      onFocus={onFocus}
     />
   );
 }

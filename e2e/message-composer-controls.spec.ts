@@ -52,6 +52,30 @@ test.describe('Message Composer controls', () => {
     await lab.expectAccessible('[data-lab-row="narrow"]');
   });
 
+  test('UIC-MESSAGE-COMPOSER-6.4 shows its labels again in a box only as wide as its content', async ({
+    page,
+    lab,
+  }) => {
+    await page.setViewportSize({ width: 1100, height: 900 });
+    await lab.open('message-composer');
+    const target = composer(page, 'controls-content-sized');
+    const row = page.locator('[data-lab-row="content-sized"]');
+    const resize = (width: string) =>
+      row.evaluate((element: HTMLElement, value) => {
+        element.style.width = value;
+      }, width);
+    await expect(target).not.toHaveAttribute('data-compact');
+    const width = (await target.boundingBox())?.width ?? 0;
+    await resize('220px');
+    await expect(target).toHaveAttribute('data-compact', 'true');
+    // More room, though not enough for the labels: they stay icons.
+    await resize(`${Math.floor(width) - 20}px`);
+    await expect(target).toHaveAttribute('data-compact', 'true');
+    await resize('900px');
+    await expect(target).not.toHaveAttribute('data-compact');
+    expect((await target.boundingBox())?.width).toBeCloseTo(width, 0);
+  });
+
   test('UIC-MESSAGE-COMPOSER-7.2 UIC-MESSAGE-COMPOSER-8.1 chooses an approval mode and the plan, then sends with them', async ({
     page,
     lab,

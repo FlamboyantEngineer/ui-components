@@ -21,6 +21,7 @@ import { FormatButtons, LinkButton } from './format-controls.js';
 import { getMarkItems } from './format-items.js';
 import { useRichTextEditorContext } from './rich-text-context.js';
 import { useRichTextController } from './rich-text-controller.js';
+import { useEditorFocus } from './use-editor-focus.js';
 import { useFocusReturn } from './use-focus-return.js';
 
 export interface SelectionToolbarProps
@@ -105,7 +106,7 @@ export function SelectionToolbar({ ref, className, children, ...rest }: Selectio
   const { surfaceRef } = useRichTextEditorContext('SelectionToolbar');
   const rowRef = useRef<HTMLDivElement>(null);
   const rowRefs = useMergedRefs(rowRef, returnFocusRef);
-  const [hasEditorFocus, setEditorFocus] = useState(false);
+  const hasEditorFocus = useEditorFocus((target) => isInsideToolbar(target, rowRef.current));
   const [hasOwnFocus, setOwnFocus] = useState(false);
   const [dismissed, setDismissed] = useState<string | null>(null);
   const canShow = (range: SelectionBox) =>
@@ -113,11 +114,6 @@ export function SelectionToolbar({ ref, className, children, ...rest }: Selectio
   const box = useSelectionBox(canShow);
   const isOpen = box !== null && box.isVisible && canShow(box);
 
-  useEditorEventListener('focus', () => (setEditorFocus(true), false));
-  useEditorEventListener('blur', (_view, event) => {
-    if (!isInsideToolbar(event.relatedTarget, rowRef.current)) setEditorFocus(false);
-    return false;
-  });
   useEditorEventListener('keydown', (_view, event) => {
     if (!isOpen || !event.altKey || event.key !== 'F10') return false;
     rowRef.current?.querySelector<HTMLElement>('button:not([disabled])')?.focus();

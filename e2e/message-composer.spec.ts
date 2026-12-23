@@ -648,13 +648,18 @@ test.describe('Message Composer lab', () => {
     page,
     lab,
   }) => {
+    // The composer turns disabled a second after the press: on a held clock, once the picker is open.
+    await page.clock.install();
     await lab.open('message-composer');
+    await page.clock.pauseAt(Date.now() + 60_000);
     const demo = page.locator('[data-lab-case="disabled-while-picking"]');
     await demo.getByRole('button', { name: 'Disable in a second' }).click();
     const emoji = demo.getByRole('button', { name: 'Insert emoji' });
     await emoji.click();
     await expect(page.getByRole('dialog', { name: 'Emoji picker' })).toBeVisible();
+    await page.clock.runFor(1000);
     await expect(emoji).toBeDisabled();
+    await page.clock.resume();
     await expect(page.getByRole('dialog', { name: 'Emoji picker' })).toHaveCount(0);
     await demo.getByRole('button', { name: 'Enable' }).click();
     await expect(emoji).toBeEnabled();

@@ -3,7 +3,6 @@
 import {
   useEditorEffect,
   useEditorEventCallback,
-  useEditorEventListener,
   useEditorState,
 } from '@handlewithcare/react-prosemirror';
 import type { Node as DocNode } from 'prosemirror-model';
@@ -12,6 +11,7 @@ import { isElement, isHTMLElement, isNode } from '../../utils/is-element.js';
 import { findBlockAtY } from './block-at-pointer.js';
 import { findTopBlocks } from './block-commands.js';
 import { useRichTextEditorContext } from './rich-text-context.js';
+import { useEditorFocus } from './use-editor-focus.js';
 
 /** The block a handle serves and where it sits, with the handle's own focus state. */
 interface BlockTarget {
@@ -37,7 +37,9 @@ export function useBlockTarget(isHeld: boolean): BlockTarget | null {
   const { surfaceRef } = useRichTextEditorContext('BlockHandle');
   const state = useEditorState();
   const [hovered, setHovered] = useState<Hovered | null>(null);
-  const [hasEditorFocus, setEditorFocus] = useState(false);
+  const hasEditorFocus = useEditorFocus(
+    (target) => isElement(target) && surfaceRef.current?.contains(target) === true,
+  );
   const [hasOwnFocus, setOwnFocus] = useState(false);
   const [top, setTop] = useState<number | null>(null);
   const isFocused = hasEditorFocus || hasOwnFocus || isHeld;
@@ -55,12 +57,6 @@ export function useBlockTarget(isHeld: boolean): BlockTarget | null {
       if (block === null) return null;
       return current?.pos === block && current.doc === doc ? current : { pos: block, doc };
     });
-  });
-  useEditorEventListener('focus', () => (setEditorFocus(true), false));
-  useEditorEventListener('blur', (_view, event) => {
-    const related = event.relatedTarget;
-    if (!(isElement(related) && surfaceRef.current?.contains(related))) setEditorFocus(false);
-    return false;
   });
   useEffect(() => {
     const surface = surfaceRef.current;

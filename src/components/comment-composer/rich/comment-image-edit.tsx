@@ -7,6 +7,7 @@
 import { type RefObject, useCallback, useRef, useState, useSyncExternalStore } from 'react';
 import { useText } from '../../../core/provider.js';
 import { commonStrings, contentStrings } from '../../../core/strings/index.js';
+import { FallbackImage } from '../../../utils/fallback-image.js';
 import { Button } from '../../button/button.js';
 import { DropdownMenu } from '../../dropdown-menu/dropdown-menu.js';
 import { InlineError } from '../../inline-error/inline-error.js';
@@ -70,14 +71,17 @@ type PendingUpload = ReturnType<typeof usePendingUpload>;
 /**
  * What the image shows: the upload's own preview while it is pending, else what the host resolves,
  * and its status: `uploading` or `failed`, `interrupted` for an upload this page no longer knows,
- * `missing` for a source the host does not keep.
+ * `missing` for a source the host does not keep or whose address, `brokenSrc`, did not load.
  */
-function readImageView(pending: PendingUpload, images: CommentImages, source: string) {
-  if (pending.id === null) {
-    const src = images.resolve(source) ?? null;
-    return { src, status: src ? undefined : ('missing' as const) };
-  }
-  return { src: pending.upload?.preview ?? null, status: pending.status ?? 'interrupted' };
+function readImageView(
+  pending: PendingUpload,
+  resolve: () => string | null | undefined,
+  brokenSrc: string | null,
+) {
+  const address = pending.id === null ? resolve() : pending.upload?.preview;
+  const src = address && address !== brokenSrc ? address : null;
+  if (pending.id === null) return { src, status: src ? undefined : ('missing' as const) };
+  return { src, status: pending.status ?? 'interrupted' };
 }
 
 /** An upload's progress while it runs, and its failure with Retry while the page knows it. */
@@ -213,16 +217,27 @@ function DescriptionEditor({
 }
 
 /** The picture itself: the host's address, the upload's own preview, or the alt text. */
-function ImagePicture({ src, alt }: { src: string | null; alt: string }) {
+function ImagePicture({
+  src,
+  alt,
+  onFail,
+}: {
+  src: string | null;
+  alt: string;
+  onFail: (src: string) => void;
+}) {
   const strings = useText(commonStrings, contentStrings);
-  if (!src) {
-    return <span className={hooks.slotClass('image-missing')}>{alt || strings.imageMissing}</span>;
-  }
+  const missing = (
+    <span className={hooks.slotClass('image-missing')}>{alt || strings.imageMissing}</span>
+  );
+  if (!src) return missing;
   return (
-    <img
+    <FallbackImage
       className={hooks.slotClass('image-picture')}
       src={src}
       alt={alt}
+      fallback={missing}
+      onFail={onFail}
       draggable={false}
       referrerPolicy="no-referrer"
       decoding="async"
@@ -250,7 +265,8 @@ export function CommentImageEdit({
     if (pending.id !== null) cancelImageUpload(pending.id);
     view.remove();
   };
-  const { src, status } = readImageView(pending, images, image.source);
+  const [brokenSrc, setBrokenSrc] = useState<string | null>(null);
+  const { src, status } = readImageView(pending, () => images.resolve(image.source), brokenSrc);
   return (
     <span
       ref={rootRef}
@@ -261,7 +277,7 @@ export function CommentImageEdit({
         selected: view.isSelected,
       })}
     >
-      <ImagePicture src={src} alt={image.alt} />
+      <ImagePicture src={src} alt={image.alt} onFail={setBrokenSrc} />
       <UploadStatus pending={pending} status={status} />
       {isEditable ? (
         <ImageMenu

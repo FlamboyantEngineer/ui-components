@@ -176,6 +176,41 @@ describe('CommentComposer images', () => {
     expect(within(box).queryByRole('img')).not.toBeInTheDocument();
   });
 
+  it('UIC-COMMENT-COMPOSER-3.5 shows an image whose address does not load as its alt text, until it has another address', async () => {
+    const { user, box, onSubmit, rerender } = renderComposer({
+      defaultValue: 'See ![Pump](asset:1) here',
+    });
+    await user.click(box);
+    const picture = within(box).getByRole('img', { name: 'Pump' });
+    fireEvent.error(picture);
+    const missing = within(box).getByText('Pump');
+    expect(missing).toHaveClass('ui-comment-composer__image-missing');
+    expect(missing.closest('.ui-comment-composer__image')).toHaveAttribute(
+      'data-status',
+      'missing',
+    );
+    expect(within(box).getByRole('button', { name: 'Image options' })).toBeInTheDocument();
+    const { images } = createHost({ resolve: () => 'https://cdn.test/moved.png' });
+    rerender(<CommentComposer onSubmit={onSubmit} images={images} />);
+    expect(within(box).getByRole('img', { name: 'Pump' })).toHaveAttribute(
+      'src',
+      'https://cdn.test/moved.png',
+    );
+  });
+
+  it('UIC-COMMENT-COMPOSER-3.5 keeps the progress of an upload whose preview does not draw', async () => {
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:shot');
+    const { user, box } = renderComposer();
+    await user.click(box);
+    await user.paste(dataTransfer({ files: [png('shot.png')] }));
+    const progress = await screen.findByRole('progressbar', { name: 'Uploading image' });
+    const picture = box.querySelector('.ui-comment-composer__image-picture');
+    if (!picture) throw new Error('The upload drew no preview.');
+    fireEvent.error(picture);
+    expect(within(box).getByText('Image unavailable')).toBeInTheDocument();
+    expect(progress).toBeInTheDocument();
+  });
+
   it('UIC-COMMENT-COMPOSER-2.6 UIC-COMMENT-COMPOSER-3.2 opens the image menu on the first press of a deferred composer', async () => {
     const choose = vi.fn(() => Promise.resolve([{ source: 'asset:7', alt: 'Diagram' }]));
     const { user, onSubmit } = renderComposer(

@@ -355,6 +355,21 @@ describe('ChatTranscript wheel at the end', () => {
   });
 });
 
+const onlyRows = (ids: readonly string[], conversationId?: string) => (
+  <ChatTranscript scrollMode="anchor" conversationId={conversationId}>
+    {ids.map((id, index) => (
+      <ChatMessage
+        key={id}
+        id={id}
+        origin={index === 0 ? 'sent' : 'received'}
+        author={{ name: index === 0 ? 'Ada' : 'Helper' }}
+      >
+        Message {id}
+      </ChatMessage>
+    ))}
+  </ChatTranscript>
+);
+
 describe('ChatTranscript sent message ids', () => {
   it('UIC-CHAT-TRANSCRIPT-1.5 keeps a sent message at the top when its temporary id is replaced', () => {
     const { rerender } = render(rows('f'));
@@ -392,4 +407,42 @@ describe('ChatTranscript sent message ids', () => {
     clock.finish();
     expect(offsetInViewport(article('n18'))).toBe(0);
   });
+
+  it('UIC-CHAT-TRANSCRIPT-1.5 keeps the only message, sent just now, in place when its id is replaced in a named conversation', () => {
+    layout.heights.set('temporary', 300);
+    layout.heights.set('stored', 300);
+    const { rerender } = render(onlyRows([], 'notes'));
+    rerender(onlyRows(['temporary'], 'notes'));
+    clock.finish();
+    expect(offsetInViewport(article('temporary'))).toBe(0);
+    rerender(onlyRows(['stored'], 'notes'));
+    expect(offsetInViewport(article('stored'))).toBe(0);
+    expect(clock.isWaiting()).toBe(false);
+  });
+
+  it('UIC-CHAT-TRANSCRIPT-1.5 UIC-CHAT-TRANSCRIPT-3.6 announces the reply that comes with the new id of the only message', () => {
+    const { rerender } = render(onlyRows([], 'notes'));
+    rerender(onlyRows(['temporary'], 'notes'));
+    clock.finish();
+    rerender(onlyRows(['stored', 'reply'], 'notes'));
+    expect(offsetInViewport(article('stored'))).toBe(0);
+    expect(spacer()).toHaveStyle({ height: '100px' });
+    expect(screen.getByRole('status')).toHaveTextContent('Helper');
+  });
+
+  it.each([
+    ['without a conversationId', undefined, undefined],
+    ['with another conversationId', 'notes', 'plans'],
+  ])(
+    'UIC-CHAT-TRANSCRIPT-1.5 UIC-CHAT-TRANSCRIPT-3.7 shows the end of another conversation %s',
+    (_, first, second) => {
+      layout.heights.set('stored', 300);
+      const { rerender } = render(onlyRows([], first));
+      rerender(onlyRows(['temporary'], first));
+      clock.finish();
+      rerender(onlyRows(['stored', 'reply'], second));
+      expect(distanceToBottom(getViewport())).toBe(0);
+      expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    },
+  );
 });

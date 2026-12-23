@@ -28,6 +28,7 @@ import { useForwardedRef } from '../../../utils/use-forwarded-ref.js';
 import { useLatest } from '../../../utils/use-latest.js';
 import { useResizeObserver } from '../../../utils/use-resize-observer.js';
 import { CompletionList, type CompletionListItem } from '../../completion-list/completion-list.js';
+import { useEarlyFocus } from '../../rich-text-editor/rich-text-editor.js';
 import { UserIdentity } from '../../user-identity/user-identity.js';
 import { VisuallyHidden } from '../../visually-hidden/visually-hidden.js';
 import { composerHooks as hooks } from '../composer-hooks.js';
@@ -246,6 +247,7 @@ export function RichComposerContent(editor: RichComposerEditorProps) {
   );
   // Before the completions, which read on mount whether the view holds focus.
   useAutoFocus(Boolean(editor.autoFocus), editor.field);
+  const noteEarlyFocus = useEarlyFocus();
   const completions = useRichCompletions({
     mentions: props.mentions,
     commands: props.commands,
@@ -282,7 +284,10 @@ export function RichComposerContent(editor: RichComposerEditorProps) {
   return (
     <>
       <ProseMirrorDoc
-        {...mergeProps(focus.focusProps, hover.hoverProps, handlers, { onKeyUp: props.onKeyUp })}
+        {...mergeProps(focus.focusProps, hover.hoverProps, handlers, {
+          onFocus: noteEarlyFocus,
+          onKeyUp: props.onKeyUp,
+        })}
         {...toComposerLabelling(props, strings.message)}
         {...(hasCompletions ? completions.contentAttributes : {})}
         {...hooks.slot('input', data)}
@@ -292,6 +297,8 @@ export function RichComposerContent(editor: RichComposerEditorProps) {
         aria-multiline="true"
         aria-placeholder={props.placeholder}
         aria-disabled={isEditable ? undefined : true}
+        // Before its view exists it is not editable yet, and a dialog can focus it only as a tab stop.
+        tabIndex={isEditable ? 0 : undefined}
       />
       {hasCompletions ? (
         <RichCompletionList
