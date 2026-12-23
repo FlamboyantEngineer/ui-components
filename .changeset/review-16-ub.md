@@ -29,3 +29,5 @@ Lists, tables, trees and list boxes: selecting every row of a list with many sec
 `ListView` (and so `TransferList`): the first 20 rows of a long list are in the page the server renders.
 
 Reference stylesheet: a cell of a table with measured rows grows with content that grows inside it, instead of cutting it off.
+
+`Table`: going from the mouse to the keyboard anywhere on the page no longer draws every table on it again; only a table whose columns reorder still draws its headers.

@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { countCommits } from '../../../test/render-counts.js';
 import { Table } from './table.js';
@@ -68,5 +69,20 @@ describe('Table memoization (UIC-TABLE-7.6)', () => {
     });
     expect(resized.drawn).not.toHaveProperty('TableDataRow');
     expect(resized.drawn).not.toHaveProperty('TableDataCell');
+  });
+
+  it('UIC-TABLE-7.6 draws no header or cell when the reader goes from pointer to keyboard', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        {element(parts)}
+        <input aria-label="Note" />
+      </>,
+    );
+    await user.click(screen.getByRole('textbox', { name: 'Note' }));
+    const typed = await countCommits(() => user.keyboard('a'));
+    expect(screen.getByRole('textbox', { name: 'Note' })).toHaveValue('a');
+    expect(typed.drawn).not.toHaveProperty('DataColumnView');
+    expect(typed.drawn).not.toHaveProperty('TableDataCell');
   });
 });
