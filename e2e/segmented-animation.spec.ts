@@ -94,6 +94,24 @@ for (const shape of ['linear', 'donut', 'pie']) {
   });
 }
 
+test('UIC-SEGMENTED-BAR-4.2 print shows the final drawing of a bar the reader has not scrolled to', async ({
+  page,
+  lab,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 300 });
+  await lab.open('segmented-bar');
+  for (const shape of ['linear', 'donut', 'pie']) {
+    const drawing = page.locator(
+      `[data-lab-animation="${shape}-animated"] [data-animation-state="waiting"]`,
+    );
+    const segment = drawing.locator('.ui-segmented-bar__segment').first();
+    await page.emulateMedia({ media: 'screen' });
+    await expect(segment).toHaveCSS('visibility', 'hidden');
+    await page.emulateMedia({ media: 'print' });
+    await expect(segment).toHaveCSS('visibility', 'visible');
+  }
+});
+
 test('UIC-SEGMENTED-BAR-4.1 UIC-SEGMENTED-BAR-4.2 reduced motion shows every shape immediately, including replay', async ({
   page,
   lab,
