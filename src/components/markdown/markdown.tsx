@@ -15,6 +15,7 @@ import { parseMarkdown } from './parse-markdown.js';
 import { parseStreamingMarkdown, type StreamingMarkdownParse } from './parse-streaming-markdown.js';
 
 export type { MarkdownBlock, MarkdownDocument, MarkdownNode } from './markdown-nodes.js';
+export { MarkdownCodeFrame } from './markdown-code-frame.js';
 export { parseMarkdown } from './parse-markdown.js';
 
 export interface MarkdownProps extends RefProps<HTMLDivElement>, BaseProps {

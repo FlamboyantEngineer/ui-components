@@ -1,11 +1,10 @@
 'use client';
 
-import { createElement, type ReactNode, useMemo, useRef } from 'react';
+import { createElement, type ReactNode, useMemo } from 'react';
 import { useMathRenderer } from '../../core/provider.js';
 import { isExternalUrl, isSafeUrl } from '../../utils/safe-url.js';
-import { useScrollOverflow } from '../../utils/use-scroll-overflow.js';
 import { Link } from '../link/link.js';
-import { Markdown, renderMarkdownInlines } from '../markdown/markdown.js';
+import { Markdown, MarkdownCodeFrame, renderMarkdownInlines } from '../markdown/markdown.js';
 import { markdownHooks } from '../markdown/markdown-hooks.js';
 import { parseMarkdownInlines } from '../markdown/markdown-inlines.js';
 import type { MarkdownRenderNode } from '../markdown/markdown-place.js';
@@ -19,22 +18,6 @@ import { tokenizeComment } from './comment-text-tokens.js';
 import { MentionChip } from './plain-comment-text.js';
 
 type MarkdownCommentTextProps = CommentTextProps & { format: 'markdown' | 'markdown-inline' };
-
-/** A code block that scrolls inside the comment can be scrolled by keyboard too. */
-function CommentCodeBlock({ text, language }: { text: string; language: string | null }) {
-  const ref = useRef<HTMLPreElement>(null);
-  const overflowing = useScrollOverflow(ref);
-  return (
-    <pre
-      {...markdownHooks.slot('code-block', { language })}
-      ref={ref}
-      tabIndex={overflowing ? 0 : undefined}
-      dir="ltr"
-    >
-      <code>{text}</code>
-    </pre>
-  );
-}
 
 /** Both Markdown modes use the same depth bound and the same rules for links and mentions. */
 function createCommentRenderNode(
@@ -85,7 +68,7 @@ function createCommentRenderNode(
         );
       case 'codeBlock': {
         const language = node.language ? restore(node.language) : null;
-        return <CommentCodeBlock text={restore(node.text)} language={language} />;
+        return <MarkdownCodeFrame language={language}>{restore(node.text)}</MarkdownCodeFrame>;
       }
       case 'link': {
         if (isInteractive) return children;

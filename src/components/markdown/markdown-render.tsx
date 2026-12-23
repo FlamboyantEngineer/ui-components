@@ -8,6 +8,7 @@ import { Link } from '../link/link.js';
 import { ProseTable } from '../prose-table/prose-table.js';
 import { Separator } from '../separator/separator.js';
 import { TextMatch } from '../text-match/text-match.js';
+import { MarkdownCodeFrame } from './markdown-code-frame.js';
 import { markdownHooks as hooks } from './markdown-hooks.js';
 import type {
   MarkdownBlock,
@@ -279,11 +280,9 @@ function renderBlock(
       return isTight ? children : <p>{children}</p>;
     case 'codeBlock':
       return (
-        <pre {...hooks.slot('code-block', { language: node.language })} dir="ltr">
-          <code>
-            <TextMatch>{node.text}</TextMatch>
-          </code>
-        </pre>
+        <MarkdownCodeFrame language={node.language}>
+          <TextMatch>{node.text}</TextMatch>
+        </MarkdownCodeFrame>
       );
     case 'blockquote':
       return <blockquote>{children}</blockquote>;
