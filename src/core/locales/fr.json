@@ -156,6 +156,8 @@
   "help": "Aide",
   "expand": "Développer",
   "collapse": "Réduire",
+  "expandAll": "Tout développer",
+  "collapseAll": "Tout réduire",
   "treeItemNew": "Nouveau",
   "details": "Détails",
   "search": "Rechercher",

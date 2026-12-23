@@ -5,6 +5,7 @@
 // (specs/TREE.md, UIC-TREE-4.7).
 import { useLayoutEffect, useState, useSyncExternalStore } from 'react';
 import type { Key } from '../../core/props.js';
+import type { TreeExpansionMenu } from './use-tree-expansion-menu.js';
 import type { TreeLoads } from './use-tree-loads.js';
 import type { TreeRename } from './use-tree-rename.js';
 
@@ -19,6 +20,8 @@ interface TreeRowStates<T> {
   loads: TreeLoads | null;
   /** Whether reordering may move a row, while the tree reorders. */
   canMove: ((key: Key) => boolean) | undefined;
+  /** Expand all and Collapse all, while the tree offers them. */
+  expansionMenu: TreeExpansionMenu | null;
 }
 
 /** The latest row states, which rows subscribe to and read through `useTreeRowState`. */
@@ -47,10 +50,10 @@ export function useTreeRowStore<T>(states: TreeRowStates<T>): TreeRowStore<T> {
       },
     };
   });
-  const { currentKey, isIndeterminate, rename, loads, canMove } = states;
+  const { currentKey, isIndeterminate, rename, loads, canMove, expansionMenu } = states;
   useLayoutEffect(() => {
-    store.write({ currentKey, isIndeterminate, rename, loads, canMove });
-  }, [store, currentKey, isIndeterminate, rename, loads, canMove]);
+    store.write({ currentKey, isIndeterminate, rename, loads, canMove, expansionMenu });
+  }, [store, currentKey, isIndeterminate, rename, loads, canMove, expansionMenu]);
   return store;
 }
 

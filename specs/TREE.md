@@ -138,7 +138,7 @@ Verification: `src/components/tree/tree-row-actions.test.tsx`, `e2e/tree-actions
 
 ### UIC-TREE-3.9 - Item context menus
 
-`itemMenu` shall supply [menu entries](MENU.md) for all rows or a function returning entries for the given item. A secondary click or long touch opens a [ContextMenu](CONTEXT-MENU.md) at the pointer. Shift+F10 or the Context Menu key opens it against the focused row. Focus enters the first available menu item and returns to the invoking row on Escape or a choice. Opening the menu preserves selection without activating the row. Disabled rows, nested controls and rows with no entries keep their own menus. Adding or removing a row's menu preserves row focus. Reusing a virtualized view for a different item discards the previous item's menu and pending touch.
+`itemMenu` shall supply [menu entries](MENU.md) for all rows or a function returning entries for the given item. A secondary click or long touch opens a [ContextMenu](CONTEXT-MENU.md) at the pointer. Shift+F10 or the Context Menu key opens it against the focused row. Focus enters the first available menu item and returns to the invoking row on Escape or a choice. Opening the menu preserves selection without activating the row. Disabled rows, nested controls and rows with no entries, neither the owner's nor the tree's own (UIC-TREE-3.10), keep their own menus. Adding or removing a row's menu preserves row focus. Reusing a virtualized view for a different item discards the previous item's menu and pending touch.
 
 When the host replaces top-level commands in the same menu array and renders again, the open menu shall reflect the [current entries](MENU.md#uic-menu-11---entries-as-children-or-data). A missing command can no longer be activated. If no enabled replacement remains after the focused command leaves, the menu closes and returns focus to the row.
 
@@ -146,6 +146,15 @@ Choosing an entry calls `onItemMenuAction(key, item, row)` with the entry key, t
 
 Implementation: `src/components/tree/tree-props.ts`, `src/components/tree/tree-row-actions.tsx`, `src/components/tree/tree-item.tsx`, `src/components/menu/menu.tsx`
 Verification: `src/components/tree/tree-row-actions.test.tsx`, `e2e/tree-actions.spec.ts`
+
+### UIC-TREE-3.10 - Expand all and Collapse all
+
+By default, while the tree has a branch, every enabled row's context menu shall end with two entries of the tree's own: Expand all and Collapse all (the provider's `expandAll` and `collapseAll` strings), after a separator when the owner's `itemMenu` gives the row entries, or alone when it gives none. Expand all expands every branch whose children are loaded, at every depth; a branch whose children are not loaded yet stays collapsed, so the command never loads children. Collapse all collapses every branch, loaded or not. An entry that would change nothing is disabled: Expand all while every loaded branch is expanded, Collapse all while no branch is. The change goes through the tree's expansion like any other: stored for an uncontrolled tree (and persisted with `persistKey`), reported through `onExpandedChange`, and, while `filterText` filters, kept as the filter's own expansion (UIC-TREE-6.1). The entries reach neither `onItemMenuAction` nor the owner's keys; their keys (`ui-tree-expand-all`, `ui-tree-collapse-all` and the separator's `ui-tree-expansion`) are reserved in `itemMenu`. `expansionMenu={false}` leaves the menu to `itemMenu` alone.
+
+The branches are counted from the index the tree already keeps of its items, so a tree reads each item's children once per change of its items (UIC-TREE-2.4), and a row renders again only when one of the two entries turns enabled or disabled.
+
+Implementation: `src/components/tree/tree-props.ts`, `src/components/tree/use-tree-expansion-menu.ts`, `src/components/tree/use-tree-branches.ts`, `src/components/tree/tree-row-actions.tsx`, `src/components/tree/tree-row-states.ts`, `src/core/strings/common.ts`
+Verification: `src/components/tree/tree-expansion-menu.test.tsx`, `e2e/tree-actions.spec.ts`
 
 ## UIC-TREE-4 - States and options
 

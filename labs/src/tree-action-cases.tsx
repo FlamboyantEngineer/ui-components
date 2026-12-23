@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { Button } from '../../src/components/button/button.js';
 import { Tree, type TreeHandle } from '../../src/components/tree/index.js';
+import type { Key } from '../../src/core/props.js';
 
 interface Entry {
   id: string;
@@ -47,6 +48,58 @@ export function RowActionsTree() {
       </p>
       <p>
         Double-click <output data-lab-output="double">{clicked}</output>
+      </p>
+    </div>
+  );
+}
+
+const library: Entry[] = [
+  {
+    id: 'reference',
+    name: 'Reference',
+    children: [
+      {
+        id: 'manuals',
+        name: 'Manuals',
+        children: [
+          { id: 'setup', name: 'Setup' },
+          { id: 'care', name: 'Care' },
+        ],
+      },
+      { id: 'glossary', name: 'Glossary' },
+    ],
+  },
+  {
+    id: 'stories',
+    name: 'Stories',
+    children: [
+      { id: 'short', name: 'Short stories', children: [{ id: 'harbor', name: 'Harbor' }] },
+      { id: 'poems', name: 'Poems' },
+    ],
+  },
+  { id: 'notes', name: 'Notes' },
+];
+
+/** Every row's context menu ends with Expand all and Collapse all, after the owner's entries. */
+export function ExpansionMenuTree() {
+  const [expanded, setExpanded] = useState<ReadonlySet<Key>>(new Set());
+  const [action, setAction] = useState('None');
+  return (
+    <div data-lab-demo="expansion-menu">
+      <Tree
+        aria-label="Library"
+        items={library}
+        getTextValue={name}
+        expandedKeys={expanded}
+        onExpandedChange={setExpanded}
+        itemMenu={(entry) => [{ id: 'open', label: `Open ${entry.name}` }]}
+        onItemMenuAction={(key, entry) => setAction(`${key} ${entry.name}`)}
+      />
+      <p>
+        Expanded <output data-lab-output="expanded">{[...expanded].join(', ') || 'None'}</output>
+      </p>
+      <p>
+        Action <output data-lab-output="action">{action}</output>
       </p>
     </div>
   );

@@ -156,6 +156,8 @@
   "help": "Ayuda",
   "expand": "Expandir",
   "collapse": "Contraer",
+  "expandAll": "Expandir todo",
+  "collapseAll": "Contraer todo",
   "treeItemNew": "Nuevo",
   "details": "Detalles",
   "search": "Buscar",

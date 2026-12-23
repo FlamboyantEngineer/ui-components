@@ -156,6 +156,8 @@
   "help": "ヘルプ",
   "expand": "展開",
   "collapse": "折りたたむ",
+  "expandAll": "すべて展開",
+  "collapseAll": "すべて折りたたむ",
   "treeItemNew": "新規",
   "details": "詳細",
   "search": "検索",

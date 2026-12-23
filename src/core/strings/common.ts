@@ -36,6 +36,10 @@ export interface CommonStrings {
   help: string;
   expand: string;
   collapse: string;
+  /** A tree's context menu command that expands every branch. */
+  expandAll: string;
+  /** A tree's context menu command that collapses every branch. */
+  collapseAll: string;
   /** Describes a tree row its owner marks as new. */
   treeItemNew: string;
   /** Names a card's expand and collapse control, with the card's title after it. */

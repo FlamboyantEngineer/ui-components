@@ -6,10 +6,12 @@ import { Tree } from './tree.js';
 const fruit = { id: 1, name: 'Fruit', children: [{ id: 2, name: 'Apple' }] };
 const vegetables = { id: '1', name: 'Vegetables' };
 const entries = [fruit, vegetables];
+// These tests read the owner's menu alone; tree-expansion-menu.test.tsx covers the tree's own entries.
 const base = {
   'aria-label': 'Food',
   items: entries,
   getTextValue: (item: { name: string }) => item.name,
+  expansionMenu: false,
 };
 const row = (name: string) => screen.getByRole('row', { name });
 
