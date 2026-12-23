@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import type { SelectionProps } from '../core/events.js';
 import type { Key, Selection } from '../core/props.js';
+import { materializeIterator } from './materialize-iterator.js';
 
 /**
  * A collection's selection, held here while uncontrolled. A collection that mounts React Aria's
@@ -14,7 +15,11 @@ export function useHeldSelection({
   defaultSelectedKeys,
   onSelectionChange,
 }: Pick<SelectionProps, 'selectedKeys' | 'defaultSelectedKeys' | 'onSelectionChange'>) {
-  const [own, setOwn] = useState<Iterable<Key> | 'all'>(() => defaultSelectedKeys ?? []);
+  const [own, setOwn] = useState<Iterable<Key> | 'all'>(() =>
+    defaultSelectedKeys === 'all'
+      ? 'all'
+      : Array.from(materializeIterator(defaultSelectedKeys ?? [])),
+  );
   const isControlled = selectedKeys !== undefined;
   return {
     selectedKeys: isControlled ? selectedKeys : own,
