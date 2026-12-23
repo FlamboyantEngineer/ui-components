@@ -1,7 +1,7 @@
 import { act, render } from '@testing-library/react';
 import { useRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { resizeEntry,ResizeObserverStub } from '../../test/observers.js';
+import { resizeEntry, ResizeObserverStub } from '../../test/observers.js';
 import { requireDefined } from './require-defined.js';
 import { useRoomGrowth } from './use-room-growth.js';
 
