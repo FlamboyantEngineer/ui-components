@@ -44,6 +44,7 @@ import {
 } from '../portal/portal.js';
 import { useSheetDeparture } from './sheet-departure.js';
 import { useSheetEntrance } from './sheet-entrance.js';
+import { useSheetScrollEnd } from './sheet-scroll-end.js';
 
 /** A pressable trigger and the `Drawer` it opens. */
 export interface DrawerTriggerProps extends OpenStateProps {
@@ -171,6 +172,7 @@ function DrawerOpening({
   children: ReactNode;
 }) {
   const { isEntering, isExiting, state } = sheet;
+  useSheetScrollEnd(overlayRef);
   useSheetDeparture({ overlayRef, isEntering, isExiting, close: state.close });
   const dialog = useSlottedContext(DialogContext);
   const opener = useOpener({ dialogRef: overlayRef, container: usePortalContainer() });

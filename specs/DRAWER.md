@@ -34,9 +34,9 @@ Verification: `src/components/drawer/drawer.test.tsx`, `e2e/drawer.spec.ts`, `sr
 
 ### UIC-DRAWER-1.5 - Entering and exiting
 
-The panel shall slide in from its edge when the drawer opens and out toward it when it closes. The overlay and backdrop publish `data-entering` while it slides in, the overlay, backdrop and panel publish `data-exiting` while it slides out, and the drawer stays mounted until it has left the viewport.
+The panel shall slide in from its edge when the drawer opens and out toward it when it closes. The overlay and backdrop publish `data-entering` while it slides in, the overlay, backdrop and panel publish `data-exiting` while it slides out, and the drawer stays mounted until it has left the viewport. In a browser without the `scrollend` event (Safari before 26.2), each slide ends once its scroll has rested for 150 milliseconds.
 
-Implementation: `src/components/drawer/drawer.tsx`
+Implementation: `src/components/drawer/drawer.tsx`, `src/components/drawer/sheet-scroll-end.ts`
 Verification: `src/components/drawer/drawer.test.tsx`, `e2e/drawer.spec.ts`
 
 ## UIC-DRAWER-2 - Dismissal
