@@ -164,6 +164,29 @@ test.describe('lab harness', () => {
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   });
 
+  test('UIC-LABS-4.1 shows the label of the chosen theme in forced colors', async ({
+    page,
+    lab,
+  }) => {
+    await page.emulateMedia({ forcedColors: 'active' });
+    await lab.open('provider', { stylesheet: 'reference', theme: 'light' });
+    const label = themeSegment(page, 'light').getByText('Light', { exact: true });
+    // Chromium paints a plate of the page's color behind forced text, which no computed style tells.
+    const png = (await label.screenshot()).toString('base64');
+    const colors = await page.evaluate(async (data) => {
+      const image = new Image();
+      image.src = `data:image/png;base64,${data}`;
+      await image.decode();
+      const context = new OffscreenCanvas(image.width, image.height).getContext('2d');
+      if (!context) throw new Error('No canvas to read the picture with');
+      context.drawImage(image, 0, 0);
+      const { data: pixels } = context.getImageData(0, 0, image.width, image.height);
+      return new Set(new Uint32Array(pixels.buffer)).size;
+    }, png);
+    // Text the color of what is behind it leaves the picture in one color.
+    expect(colors).toBeGreaterThan(1);
+  });
+
   test('UIC-LABS-2.3 leaves a setting at its default out of the query string', async ({ page }) => {
     await page.goto(formatLabUrl('index', { stylesheet: 'reference', theme: 'dark' }));
     await waitForLab(page);

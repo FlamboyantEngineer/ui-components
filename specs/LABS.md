@@ -257,10 +257,10 @@ Verification: `e2e/text-fit.spec.ts`
 
 ### UIC-LABS-4.1 - Lab bar
 
-The package shall export the lab toolbar from `@flamboyantengineer/ui-components/labs` (built to `dist/labs/`), so a library built on this one gives its own labs the same top bar: `LabBar` draws the page's `title`, an "All labs" link to `indexHref` that carries the current settings in its query string, preserving other parameters and its fragment (none when `indexHref` is null, as on the index itself), the stylesheet picker (UIC-LABS-2.1) and the theme switch (UIC-LABS-2.2). It starts from `defaultSettings` and reports every committed change through `onChange`. `LabSettings` holds the `stylesheet` (`LabStylesheet`: `none`, `reference`, `shadcn` or a `custom` URL), the `theme` and the `themeAttribute`. It forwards `ref` to its root `<div>`. The bar is lab tooling, not a styled component: it emits no hook classes, marks its parts with `data-lab-part` in the reserved lab namespace, and carries its styles only in the shadow root `mountLabBar` gives it (UIC-LABS-2.4).
+The package shall export the lab toolbar from `@flamboyantengineer/ui-components/labs` (built to `dist/labs/`), so a library built on this one gives its own labs the same top bar: `LabBar` draws the page's `title`, an "All labs" link to `indexHref` that carries the current settings in its query string, preserving other parameters and its fragment (none when `indexHref` is null, as on the index itself), the stylesheet picker (UIC-LABS-2.1) and the theme switch (UIC-LABS-2.2). It starts from `defaultSettings` and reports every committed change through `onChange`. `LabSettings` holds the `stylesheet` (`LabStylesheet`: `none`, `reference`, `shadcn` or a `custom` URL), the `theme` and the `themeAttribute`. It forwards `ref` to its root `<div>`. The bar is lab tooling, not a styled component: it emits no hook classes, marks its parts with `data-lab-part` in the reserved lab namespace, and carries its styles only in the shadow root `mountLabBar` gives it (UIC-LABS-2.4). Its styles use system colors, and in forced colors the chosen theme shows its label on the system's selection color.
 
-Implementation: `src/labs/index.ts`, `src/labs/lab-bar.tsx`, `package.json`, `scripts/check-package.mjs`, `scripts/check-public-types.mjs`
-Verification: `src/labs/lab-bar.test.tsx`, `test/package.test.ts`
+Implementation: `src/labs/index.ts`, `src/labs/lab-bar.tsx`, `src/labs/lab-bar-styles.ts`, `package.json`, `scripts/check-package.mjs`, `scripts/check-public-types.mjs`
+Verification: `src/labs/lab-bar.test.tsx`, `test/package.test.ts`, `e2e/lab-harness.spec.ts`
 
 ### UIC-LABS-4.2 - Mounting and first paint
 
