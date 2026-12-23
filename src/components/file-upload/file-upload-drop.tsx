@@ -34,7 +34,6 @@ export interface CommandProps {
   isDisabled: boolean;
   /** Wraps a button so pressing it opens the system file chooser. */
   withChooser: (button: ReactElement) => ReactElement;
-  receive: (files: readonly File[]) => void;
   readDrop: (read: Promise<File[]>) => void;
   /** Whether the files of the drag in progress would be accepted, as far as a drag can tell. */
   isDragAcceptable: boolean;
