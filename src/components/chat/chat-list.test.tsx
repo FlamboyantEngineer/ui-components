@@ -230,6 +230,21 @@ describe('ChatList', () => {
     expect(within(grid()).getAllByRole('row')).toHaveLength(3);
   });
 
+  it('UIC-CHAT-16.6 keeps the conversations that hold every word of the search, in any order', async () => {
+    const user = userEvent.setup();
+    const items = [
+      { id: 'a', title: 'Ana Lopez', lastMessage: 'The long loop' },
+      { id: 'b', title: 'Ana Reed', lastMessage: 'See you' },
+    ];
+    render(<ChatList conversations={items} showSearch />);
+    const search = screen.getByRole('searchbox');
+    await user.type(search, 'loop ana');
+    expect(within(grid()).getAllByRole('row')).toHaveLength(1);
+    expect(row(/^Ana Lopez/)).toBeVisible();
+    await user.type(search, ' reed');
+    expect(within(grid()).getByRole('row')).toHaveTextContent('No matching conversations');
+  });
+
   it('UIC-CHAT-16.2 UIC-CHAT-16.6 refreshes the search when a host replaces entries in place', async () => {
     const user = userEvent.setup();
     const items = [

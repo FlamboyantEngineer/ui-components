@@ -822,7 +822,7 @@ Verification: `src/components/chat/chat-list.test.tsx`, `e2e/chat-chat-list.spec
 
 ### UIC-CHAT-16.6 - Search
 
-Given `showSearch`, the list shall show a search field named and hinted by the provider string `searchConversations`; without it, the list has no search and filters nothing, whatever the field held when it went. Without `onSearchChange`, the list keeps the conversations whose title or last message contains the search text, ignoring case and accents, and marks the matching text ([Text Match](TEXT-MATCH.md)). With `onSearchChange`, it reports each change, shows `conversations` as given and still marks the matching text. Replacing entries in the same array refreshes the visible rows and their actions in both modes.
+Given `showSearch`, the list shall show a search field named and hinted by the provider string `searchConversations`; without it, the list has no search and filters nothing, whatever the field held when it went. Without `onSearchChange`, the list keeps the conversations whose title and last message together hold every word of the search text, in any order, ignoring case and accents, and marks the matching text ([Text Match](TEXT-MATCH.md)). With `onSearchChange`, it reports each change, shows `conversations` as given and still marks the matching text. Replacing entries in the same array refreshes the visible rows and their actions in both modes.
 
 Implementation: `src/components/chat/chat-list.tsx`, `src/components/chat/chat-list-row.tsx`, `src/components/chat/chat-list-parts.tsx`
 Verification: `src/components/chat/chat-list.test.tsx`, `e2e/chat-chat-list.spec.ts`

@@ -13,7 +13,7 @@ import type { AriaLabellingProps } from '../../core/events.js';
 import type { BaseProps, LoadingState, RefProps, Selection } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { chatListStrings, commonStrings, contentStrings } from '../../core/strings/index.js';
-import { GridList, useFilter } from '../../primitives/index.js';
+import { GridList } from '../../primitives/index.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { memoizeCollection, useItemSnapshot } from '../../utils/memoize-collection.js';
 import type { AttributionProps } from '../attribution/attribution.js';
@@ -23,6 +23,7 @@ import {
   useMenuControllerState,
 } from '../context-menu/context-menu.js';
 import type { LoadMoreProps } from '../load-more/load-more.js';
+import { splitMatchTerms, textMatchesTerms } from '../text-match/match-ranges.js';
 import { TextMatchProvider } from '../text-match/text-match.js';
 import { ListFooter, useListLoadMore } from './chat-list-load-more.js';
 import { type ChatListMenu, openRowMenu } from './chat-list-menu.js';
@@ -33,6 +34,7 @@ import {
   ListHeading,
 } from './chat-list-parts.js';
 import { type ChatConversation, ChatListRow, listHooks } from './chat-list-row.js';
+import { chatMatchOptions } from './chat-model.js';
 
 export interface ChatListProps
   extends
@@ -101,17 +103,16 @@ function useShownConversations(
   query: string,
   isHostSearch: boolean,
 ) {
-  const { contains } = useFilter({ sensitivity: 'base' });
   const conversations = useItemSnapshot(items);
   const text = query.trim();
   // Kept between renders: the list renders again as menus open and times move on.
   return useMemo(() => {
     if (isHostSearch || !text) return conversations;
-    return conversations.filter(
-      (conversation) =>
-        contains(conversation.title, text) || contains(conversation.lastMessage ?? '', text),
+    const terms = splitMatchTerms(text, chatMatchOptions);
+    return conversations.filter(({ title, lastMessage = '' }) =>
+      textMatchesTerms(`${title}\n${lastMessage}`, terms, chatMatchOptions),
     );
-  }, [conversations, text, isHostSearch, contains]);
+  }, [conversations, text, isHostSearch]);
 }
 
 /**
