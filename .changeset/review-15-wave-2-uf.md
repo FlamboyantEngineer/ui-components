@@ -17,3 +17,5 @@
 Reference styles: the focus ring of a settings page's heading no longer touches the Back button in a narrow view.
 
 `CodeEditor` and `CodeBlock`: the presets read XML and CSS names, Java annotations and apostrophes by Unicode words too, with accents typed as combining marks, so no part of such a word is colored.
+
+`createFilterMatcher` and `matchesFilterCondition` read a date text with spaces around it.
