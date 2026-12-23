@@ -7,7 +7,7 @@ import { useState } from 'react';
 import { measuredProperty } from '../../core/hooks.js';
 import { type ElementScale, measureScale } from '../../utils/element-scale.js';
 import type { OverlaySide } from '../../utils/overlay-position.js';
-import { capturePointer } from '../../utils/pointer-drag.js';
+import { capturePointer, swallowNextClick } from '../../utils/pointer-drag.js';
 import { usePointerDrag } from '../../utils/use-pointer-drag.js';
 
 interface ToastSwipeOptions {
@@ -54,18 +54,6 @@ function clearSelectionIn(element: HTMLElement) {
       return;
     }
   }
-}
-
-const cancelClick = (event: MouseEvent) => {
-  event.preventDefault();
-  event.stopPropagation();
-};
-
-/** Swallows the click that follows a swipe, so ending a swipe on a button does not press it. */
-function swallowNextClick(element: HTMLElement) {
-  element.addEventListener('click', cancelClick, { capture: true, once: true });
-  // The click, if any, follows the pointer release in the same task.
-  setTimeout(() => element.removeEventListener('click', cancelClick, { capture: true }));
 }
 
 /**

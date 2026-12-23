@@ -1,8 +1,8 @@
 'use client';
 
-import { type MouseEvent, type PointerEvent, useLayoutEffect, useRef } from 'react';
+import { type PointerEvent, useLayoutEffect, useRef } from 'react';
 import { isElement, nodeOf } from '../../utils/is-element.js';
-import { capturePointer, releasePointer } from '../../utils/pointer-drag.js';
+import { capturePointer, releasePointer, swallowNextClick } from '../../utils/pointer-drag.js';
 import { useStateFor } from '../../utils/use-state-for.js';
 
 /** The distance in pixels a pointer travels before the carousel reads its direction. */
@@ -73,14 +73,12 @@ function startsOwnGesture(target: EventTarget | null, viewport: Element): boolea
 /** The unfinished gesture and offset belong to the enabled viewport and expire when it leaves. */
 function useSwipeState(isEnabled: boolean) {
   const gestureRef = useRef<SwipeGesture | null>(null);
-  const suppressClickRef = useRef(false);
   const [offset, setOffset] = useStateFor<number | null>(isEnabled, null);
   useLayoutEffect(() => {
     if (!isEnabled) return;
     return () => {
       const gesture = gestureRef.current;
       gestureRef.current = null;
-      suppressClickRef.current = false;
       if (gesture) releasePointer(gesture.viewport, gesture.pointerId);
     };
   }, [isEnabled]);
@@ -90,7 +88,7 @@ function useSwipeState(isEnabled: boolean) {
     setOffset(null);
     if (gesture) releasePointer(gesture.viewport, gesture.pointerId);
   };
-  return { gestureRef, suppressClickRef, offset, setOffset, end };
+  return { gestureRef, offset, setOffset, end };
 }
 
 /**
@@ -102,12 +100,11 @@ function useSwipeState(isEnabled: boolean) {
  * content stays theirs. While dragging, the offset is measured for the stylesheet.
  */
 export function useCarouselSwipe({ isEnabled, direction, onStep }: CarouselSwipeOptions) {
-  const { gestureRef, suppressClickRef, offset, setOffset, end } = useSwipeState(isEnabled);
+  const { gestureRef, offset, setOffset, end } = useSwipeState(isEnabled);
   if (!isEnabled) {
     return { isEnabled, isSwiping: false, offset: null, handlers: {} };
   }
   const onPointerDown = (event: PointerEvent<HTMLElement>) => {
-    suppressClickRef.current = false;
     // React bubbles the presses of an overlay a slide opened here, from outside the viewport.
     if (!event.currentTarget.contains(nodeOf(event.target))) return;
     const previous = gestureRef.current;
@@ -153,15 +150,9 @@ export function useCarouselSwipe({ isEnabled, direction, onStep }: CarouselSwipe
     const isSwipe =
       gesture.axis === 'horizontal' && Math.abs(dx) >= findSwipeDistance(event.currentTarget);
     // A drag across the slides is no click on what it started over, whether or not it moved.
-    suppressClickRef.current = gesture.axis === 'horizontal';
+    if (gesture.axis === 'horizontal') swallowNextClick(event.currentTarget);
     end();
     if (isSwipe) onStep(findStep(dx, direction));
-  };
-  const onClickCapture = (event: MouseEvent<HTMLElement>) => {
-    if (!suppressClickRef.current) return;
-    suppressClickRef.current = false;
-    event.preventDefault();
-    event.stopPropagation();
   };
   return {
     isEnabled,
@@ -181,7 +172,6 @@ export function useCarouselSwipe({ isEnabled, direction, onStep }: CarouselSwipe
         if (event.target !== event.currentTarget || gesture?.pointerId !== event.pointerId) return;
         if (gesture.axis === 'horizontal') end();
       },
-      onClickCapture,
     },
   };
 }
