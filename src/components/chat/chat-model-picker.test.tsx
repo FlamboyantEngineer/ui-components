@@ -685,4 +685,17 @@ describe('ChatModelPicker', () => {
     expect(trigger()).toHaveAccessibleName('Model: Swift, Medium effort');
     expect(JSON.parse(storage.getItem('composer-model') ?? '')).toEqual({ effort: 'medium' });
   });
+
+  it('UIC-COMPOSITION-5.1 keeps the last controlled model and effort once the host lets go of them', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const picker = (choice: Partial<ChatModelPickerProps>) => (
+      <ChatModelPicker models={models} efforts={efforts} {...choice} />
+    );
+    const { rerender } = render(picker({ model: 'deep', effort: 'medium' }));
+    expect(trigger()).toHaveTextContent(/Deep.*Medium/);
+    rerender(picker({ effort: 'medium' }));
+    expect(trigger()).toHaveTextContent(/Deep.*Medium/);
+    rerender(picker({}));
+    expect(trigger()).toHaveTextContent(/Deep.*Medium/);
+  });
 });

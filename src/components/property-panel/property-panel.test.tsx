@@ -569,4 +569,21 @@ describe('PropertyPanel', () => {
     await user.click(screen.getByRole('switch', { name: 'Preview' }));
     expect(screen.getByRole('switch', { name: 'Preview' })).toBeChecked();
   });
+
+  it('UIC-COMPOSITION-5.1 UIC-PROPERTY-PANEL-1.4 keeps the expanded sections once the host lets go of them', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const panel = (expandedKeys?: string[]) => (
+      <PropertyPanel aria-label="Shape" expandedKeys={expandedKeys} onExpandedChange={vi.fn()}>
+        <PropertySection id="fill" title="Fill" defaultExpanded>
+          red
+        </PropertySection>
+        <PropertySection id="stroke" title="Stroke">
+          blue
+        </PropertySection>
+      </PropertyPanel>
+    );
+    const { rerender } = render(panel(['stroke']));
+    rerender(panel());
+    expect(triggers().map((trigger) => trigger.textContent)).toEqual(['Stroke']);
+  });
 });

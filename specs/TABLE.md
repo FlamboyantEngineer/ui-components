@@ -98,7 +98,7 @@ Verification: `src/components/table/table.test.tsx`, `src/components/table/table
 
 ### UIC-TABLE-2.6 - Sorting by several columns
 
-`sortDescriptors` (controlled) or `defaultSortDescriptors` shall turn on multiple sort, a list of sorted columns in priority order reported through `onSortDescriptorsChange`. A plain header press sorts by that column alone, stepping its direction from unsorted to ascending, descending and unsorted again; a press with Shift (pointer or Enter) keeps the other columns, adding the column last or stepping it in place, and removing it after descending. Each sorted header shows its direction glyph and `data-sort-priority` with its place from 1; React Aria's `aria-sort` and `data-sort-direction` mark the first column only, as ARIA allows one sorted header. The table orders its rows by each column in turn, a later column breaking the ties of the earlier ones, unless `sortDescriptors` is given, when the caller orders them; `sortTableRows` takes the list too.
+`sortDescriptors` (controlled) or `defaultSortDescriptors` shall turn on multiple sort (and a caller that lets go of `sortDescriptors` without giving `sortDescriptor` leaves it on, with the last list), a list of sorted columns in priority order reported through `onSortDescriptorsChange`. A plain header press sorts by that column alone, stepping its direction from unsorted to ascending, descending and unsorted again; a press with Shift (pointer or Enter) keeps the other columns, adding the column last or stepping it in place, and removing it after descending. Each sorted header shows its direction glyph and `data-sort-priority` with its place from 1; React Aria's `aria-sort` and `data-sort-direction` mark the first column only, as ARIA allows one sorted header. The table orders its rows by each column in turn, a later column breaking the ties of the earlier ones, unless `sortDescriptors` is given, when the caller orders them; `sortTableRows` takes the list too.
 
 Implementation: `src/components/table/use-table-sort.ts`, `src/components/table/table-sort.ts`, `src/components/table/table-header.tsx`, `src/components/table/table-column.tsx`
 Verification: `src/components/table/use-table-sort.test.tsx`, `src/components/table/table-sort.test.ts`, `e2e/table.spec.ts`
@@ -386,7 +386,7 @@ Verification: `src/components/table/use-column-layout.test.tsx`, `e2e/table.spec
 
 ### UIC-TABLE-8.2 - Column layout
 
-The order, the hidden columns and the resized widths shall form the column layout (`order`, a list of column ids, `hidden`, and `widths`, by column id). `columnLayout` controls it; otherwise the table owns it, starting from `defaultColumnLayout`, and `onColumnLayoutChange` receives the whole layout after each change. Columns the order does not list follow the listed ones in their declared order.
+The order, the hidden columns and the resized widths shall form the column layout (`order`, a list of column ids, `hidden`, and `widths`, by column id). `columnLayout` controls it; otherwise the table owns it, starting from `defaultColumnLayout` or, once the caller lets go of `columnLayout`, from the last one it gave (the stored layout with a `persistKey`), and `onColumnLayoutChange` receives the whole layout after each change. Columns the order does not list follow the listed ones in their declared order.
 
 Implementation: `src/components/table/use-column-layout.ts`, `src/components/table/table-columns.ts`
 Verification: `src/components/table/use-column-layout.test.tsx`

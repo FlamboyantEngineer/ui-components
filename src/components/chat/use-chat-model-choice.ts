@@ -1,6 +1,7 @@
 'use client';
 
 import { useLayoutEffect, useRef } from 'react';
+import { useControlledHandover } from '../../core/controllable-state.js';
 import { usePersistentState } from '../../core/provider.js';
 import { createJsonCodec } from '../../utils/json-codec.js';
 import type {
@@ -95,6 +96,14 @@ export function useChatModelChoice(props: ChatModelPickerProps): ChatModelChoice
     {},
     { codec: storedChoiceCodec },
   );
+  const keepReleased = (choice: 'model' | 'effort') =>
+    props.persistKey === undefined
+      ? (update: (own: string) => string) =>
+          setStored((last) => ({ ...last, [choice]: update(last[choice] ?? '') }))
+      : undefined;
+  // On release a storage key restores its own choice; without one the last controlled one stays.
+  useControlledHandover(props.model, keepReleased('model'));
+  useControlledHandover(props.effort, keepReleased('effort'));
   const model = resolveModel(models, props.model, [stored.model, props.defaultModel]);
   const modelEfforts = listModelEfforts(model, efforts);
   const held = props.effort ?? stored.effort ?? props.defaultEffort;

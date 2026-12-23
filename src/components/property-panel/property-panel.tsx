@@ -1,7 +1,7 @@
 'use client';
 
 import { type ReactNode, useCallback, useContext, useId, useMemo, useRef, useState } from 'react';
-import { useControllableState } from '../../core/controllable-state.js';
+import { useControllableState, useControlledHandover } from '../../core/controllable-state.js';
 import type { ExpansionProps } from '../../core/events.js';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, Key, NativeProps, RefProps } from '../../core/props.js';
@@ -95,6 +95,8 @@ function ManagedSections({ isManaged, children }: { isManaged: boolean; children
 /** The state the panel keeps while it manages its sections uncontrolled. */
 interface OwnExpansion {
   isManaged: boolean;
+  /** The keys are the ones the caller last gave, so the sections' own starting states do not count. */
+  isHandedOver: boolean;
   keys: Set<Key>;
   /** The sections whose starting state has been read, each once. */
   seen: ReadonlySet<Key>;
@@ -106,6 +108,7 @@ const startOwn = (
   isAccordion: boolean,
 ): OwnExpansion => ({
   isManaged,
+  isHandedOver: false,
   keys: new Set(limitExpandedKeys(keys, !isAccordion)),
   seen: new Set(),
 });
@@ -139,7 +142,18 @@ function PanelBody({ expansion, children }: { expansion: PanelExpansion; childre
   const isAccordion = allowsMultipleExpanded === false;
   const [own, setOwn] = useState(() => startOwn(isManaged, defaultExpandedKeys, isAccordion));
   if (own.isManaged !== isManaged) setOwn(startOwn(isManaged, defaultExpandedKeys, isAccordion));
-  const derivesStart = isManaged && expandedKeys === undefined && defaultExpandedKeys === undefined;
+  const shownKeys = useMemo(
+    () => expandedKeys && new Set(limitExpandedKeys(expandedKeys, !isAccordion)),
+    [expandedKeys, isAccordion],
+  );
+  useControlledHandover(shownKeys, (update) =>
+    setOwn((last) => ({ ...last, isHandedOver: true, keys: update(last.keys) })),
+  );
+  const derivesStart =
+    isManaged &&
+    expandedKeys === undefined &&
+    defaultExpandedKeys === undefined &&
+    !own.isHandedOver;
   const registerStart = useCallback(
     (key: Key, isExpanded: boolean) =>
       setOwn((last) => {
@@ -156,10 +170,6 @@ function PanelBody({ expansion, children }: { expansion: PanelExpansion; childre
         ? { register: registerStart, seen: own.seen, canOpen: !isAccordion || own.keys.size === 0 }
         : null,
     [derivesStart, registerStart, own.seen, own.keys, isAccordion],
-  );
-  const shownKeys = useMemo(
-    () => (expandedKeys === undefined ? undefined : limitExpandedKeys(expandedKeys, !isAccordion)),
-    [expandedKeys, isAccordion],
   );
   return (
     <DisclosureGroup

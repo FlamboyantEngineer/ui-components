@@ -9,7 +9,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { useControllableState } from '../../core/controllable-state.js';
+import { useControllableState, useControlledHandover } from '../../core/controllable-state.js';
 import { useLatest } from '../../utils/use-latest.js';
 import {
   createPageRanges,
@@ -131,6 +131,9 @@ function useCurrentMatch(options: UsePdfSearchOptions, matches: readonly PdfMatc
     setOwn({ matches, index: findMatchFrom(matches, pages.currentPage), moves: own.moves + 1 });
   }
   const total = matches.length;
+  useControlledHandover(matchIndex, (update) =>
+    setOwn((last) => ({ ...last, index: wrapIndex(update(last.index), total) })),
+  );
   const isControlled = matchIndex !== undefined;
   const current = isControlled ? wrapIndex(matchIndex, total) : own.index;
   const revealKey = useRevealKey(

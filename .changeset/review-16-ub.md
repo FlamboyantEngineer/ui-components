@@ -17,3 +17,5 @@ Lists, tables, trees and list boxes: selecting every row of a list with many sec
 `Table`: a page or page size that is not a number shows the page its pagination bar marks, not an empty table.
 
 `Outline`: `expandedKeys` given as an iterator keep their values across renders.
+
+`Table` (column layout, sort by several columns), `PropertyPanel` (expanded sections), `ChatModelPicker`, `useSelectMembership` and the PDF viewer's current match keep the last value the host gave when it stops controlling them, instead of going back to a default.

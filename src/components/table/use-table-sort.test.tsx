@@ -148,4 +148,21 @@ describe('Table sorting by several columns', { timeout: 15_000 }, () => {
     for (const weight of screen.getAllByRole('columnheader', { name: /^Weight/ }))
       expect(weight).toHaveAttribute('aria-sort', 'none');
   });
+
+  it('UIC-COMPOSITION-5.1 UIC-TABLE-2.6 keeps the last controlled sort by several columns once the host lets go of it', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const user = userEvent.setup();
+    const table = (sortDescriptors?: SortDescriptor[]) => (
+      <Table aria-label="Fruit" rows={fruit} columns={columns} sortDescriptors={sortDescriptors} />
+    );
+    const { rerender } = render(table([{ column: 'name', direction: 'descending' }]));
+    rerender(table());
+    expect(header('Name')).toHaveAttribute('aria-sort', 'descending');
+    expect(names()).toEqual(['Lemon', 'Cherry', 'Banana', 'Apple']);
+    await user.keyboard('{Shift>}');
+    await user.click(header('Color'));
+    await user.keyboard('{/Shift}');
+    expect(header('Name')).toHaveAttribute('data-sort-priority', '1');
+    expect(header('Color')).toHaveAttribute('data-sort-priority', '2');
+  });
 });
