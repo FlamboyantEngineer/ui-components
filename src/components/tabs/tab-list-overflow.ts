@@ -106,6 +106,8 @@ export function useCenterSelectedTab(
   useEffect(
     () => () => {
       frame.current?.();
+      // Effects that start again, as in Strict Mode or a view shown again, ask for a new frame.
+      frame.current = null;
     },
     [],
   );
