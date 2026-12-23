@@ -248,7 +248,11 @@ test('UIC-STATE-MACHINE-VIEW-4.3 UIC-STATE-MACHINE-VIEW-4.4 activates labels alo
   await expect(page.locator('[data-lab-output="sequence-action"]')).toHaveText('string:1');
   await label.click({ button: 'right' });
   await expect(page.locator('[data-lab-output="sequence-action"]')).toHaveText('Context string:1');
-  await label.focus();
+  // The pointer press dismisses the hint of the focused label, and focusing a focused element
+  // shows nothing: the keyboard leaves and comes back, which shows the hint to stay.
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Tab');
+  await expect(label).toBeFocused();
   await expect(page.getByRole('tooltip')).toHaveText('Details for Alternate');
   await page.keyboard.press('Escape');
   await expect(scope.locator('.ui-state-machine-view__route[data-selected]')).toHaveCount(1);
