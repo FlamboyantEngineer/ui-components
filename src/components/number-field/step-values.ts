@@ -1,3 +1,5 @@
+'use client';
+
 import type { KeyboardEvent, MouseEvent, PointerEvent } from 'react';
 import { addStep, type NumberSteps } from './number-field-parts.js';
 import { snapNumberValue } from './snap-number-value.js';

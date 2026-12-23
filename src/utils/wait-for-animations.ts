@@ -1,3 +1,5 @@
+'use client';
+
 import { flushSync } from 'react-dom';
 
 /** Whether an animation can finish on its own, given its current playback state and timing. */
