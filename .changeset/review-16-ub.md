@@ -33,3 +33,5 @@ Reference stylesheet: a cell of a table with measured rows grows with content th
 `Table`: going from the mouse to the keyboard anywhere on the page no longer draws every table on it again; only a table whose columns reorder still draws its headers.
 
 `Table`: selecting a row draws the rows once instead of twice.
+
+`ListView`: a selection or a focus move no longer draws the text of every row again.

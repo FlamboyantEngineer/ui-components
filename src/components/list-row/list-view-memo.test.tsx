@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { countCommits } from '../../../test/render-counts.js';
 import { ListView, ListViewItem } from './list-view.js';
@@ -51,5 +52,18 @@ describe('ListView memoization (UIC-LIST-ROW-3.7)', () => {
     rerender(list());
     expect(screen.getByRole('row', { name: 'Apple' })).not.toHaveAttribute('aria-disabled');
     expect(screen.getByRole('row', { name: 'Banana' })).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('UIC-LIST-ROW-3.7 draws no row text again on a selection or a focus move', async () => {
+    const user = userEvent.setup();
+    render(
+      <ListView aria-label="Fruit" items={fruit} selectionMode="multiple">
+        {renderRow}
+      </ListView>,
+    );
+    await user.click(screen.getByRole('row', { name: 'Banana' }));
+    const moved = await countCommits(() => user.keyboard('{ArrowUp} '));
+    expect(screen.getByRole('row', { name: 'Apple' })).toHaveAttribute('aria-selected', 'true');
+    expect(moved.drawn).not.toHaveProperty('ListRowContent');
   });
 });

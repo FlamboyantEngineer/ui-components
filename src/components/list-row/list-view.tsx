@@ -318,6 +318,14 @@ export function ListViewItem({
 }: ListViewItemProps) {
   const dragTrigger = use(ReorderingContext);
   const isReordering = dragTrigger !== null;
+  // Made here, not in the function React Aria calls on each focus move and selection: the same
+  // elements let React leave the text of every row alone.
+  const content = <ListRowContent title={title} meta={meta} icon={icon} leading={leading} />;
+  const trailingSlot = isEmptyNode(trailing) ? null : (
+    <div ref={keepControlFocusReturn} {...itemHooks.slot('trailing')}>
+      {trailing}
+    </div>
+  );
   return (
     <GridListItem
       {...rest}
@@ -335,12 +343,8 @@ export function ListViewItem({
           {selectionMode !== 'none' && selectionBehavior === 'toggle' ? (
             <Checkbox size="sm" slot="selection" className={itemHooks.slotClass('checkbox')} />
           ) : null}
-          <ListRowContent title={title} meta={meta} icon={icon} leading={leading} />
-          {isEmptyNode(trailing) ? null : (
-            <div ref={keepControlFocusReturn} {...itemHooks.slot('trailing')}>
-              {trailing}
-            </div>
-          )}
+          {content}
+          {trailingSlot}
         </>
       )}
     </GridListItem>

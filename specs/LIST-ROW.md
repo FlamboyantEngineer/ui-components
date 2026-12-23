@@ -196,7 +196,7 @@ Verification: `src/components/list-row/list-view.test.tsx`, `src/components/list
 
 ### UIC-LIST-ROW-3.7 - Unchanged props render nothing
 
-`ListView` shall be memoized: when its parent renders again with props that are each the same value as before (`items`, the row render function and callbacks keep their identity), no row renders again. An array or Set prop changed in place since the last render, such as a selected key array, counts as changed ([UIC-COMPOSITION-4.1](COMPOSITION.md#uic-composition-41---library-owned-keyed-siblings)). Rows passed as child elements are new elements on every parent render, so only a list built from `items` and a stable render function skips the render.
+`ListView` shall be memoized: when its parent renders again with props that are each the same value as before (`items`, the row render function and callbacks keep their identity), no row renders again. An array or Set prop changed in place since the last render, such as a selected key array, counts as changed ([UIC-COMPOSITION-4.1](COMPOSITION.md#uic-composition-41---library-owned-keyed-siblings)). Rows passed as child elements are new elements on every parent render, so only a list built from `items` and a stable render function skips the render. A selection or a focus move draws no row's text, icon or trailing content again.
 
 Implementation: `src/components/list-row/list-view.tsx`, `src/utils/memoize-collection.tsx`
 Verification: `src/components/list-row/list-view-memo.test.tsx`
