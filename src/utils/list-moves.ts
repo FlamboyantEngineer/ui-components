@@ -9,7 +9,7 @@ interface Landing<K extends Key> {
 }
 
 /** A move of one item beside another. */
-export interface ItemMoveBeside<K extends Key> extends Landing<K> {
+interface ItemMoveBeside<K extends Key> extends Landing<K> {
   key: K;
 }
 
