@@ -86,24 +86,32 @@ describe('Dialog focus targets', () => {
     expect(screen.getByRole('textbox', { name: 'Ready' })).toHaveFocus();
   });
 
-  it('UIC-DIALOG-3.4 focuses the chosen elements on open and on close, given as refs', async () => {
-    const user = userEvent.setup();
-    render(<Page refs />);
-    await user.click(screen.getByRole('button', { name: 'Open' }));
-    expect(await screen.findByRole('textbox', { name: 'City' })).toHaveFocus();
-    await user.keyboard('{Escape}');
-    await waitFor(() => expect(screen.getByRole('button', { name: 'After' })).toHaveFocus());
-  });
+  it.each([false, true])(
+    'UIC-DIALOG-3.4 focuses the chosen elements on open and on close, given as refs (Strict Mode %s)',
+    async (reactStrictMode) => {
+      const user = userEvent.setup();
+      render(<Page refs />, { reactStrictMode });
+      await user.click(screen.getByRole('button', { name: 'Open' }));
+      expect(await screen.findByRole('textbox', { name: 'City' })).toHaveFocus();
+      await user.keyboard('{Escape}');
+      await waitFor(() => expect(screen.getByRole('button', { name: 'After' })).toHaveFocus());
+    },
+  );
 
-  it('UIC-DIALOG-3.4 asks function targets when focus moves, and the floating dialog honours them', async () => {
-    const user = userEvent.setup();
-    render(<Page isNonModal initialFocus={byName('Street')} finalFocus={after} />);
-    await user.click(screen.getByRole('button', { name: 'Open' }));
-    expect(await screen.findByRole('textbox', { name: 'Street' })).toHaveFocus();
-    await user.click(screen.getByRole('button', { name: 'Save' }));
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(after()).toHaveFocus();
-  });
+  it.each([false, true])(
+    'UIC-DIALOG-3.4 UIC-DIALOG-8.1 asks function targets when focus moves, and the floating dialog honours them (Strict Mode %s)',
+    async (reactStrictMode) => {
+      const user = userEvent.setup();
+      render(<Page isNonModal initialFocus={byName('Street')} finalFocus={after} />, {
+        reactStrictMode,
+      });
+      await user.click(screen.getByRole('button', { name: 'Open' }));
+      expect(await screen.findByRole('textbox', { name: 'Street' })).toHaveFocus();
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(after()).toHaveFocus();
+    },
+  );
 
   it('UIC-DIALOG-3.4 falls back to the default focus when a target names no element', async () => {
     const user = userEvent.setup();
