@@ -297,6 +297,35 @@ describe('DashboardGrid', () => {
     expect(resize).toHaveFocus();
   });
 
+  it('UIC-DASHBOARD-GRID-2.3 never grows a tile below its minimum from a step that shrinks it', async () => {
+    const user = userEvent.setup();
+    const onLayoutChange = vi.fn();
+    render(
+      <DashboardGrid
+        defaultLayout={[{ id: 'tile', x: 0, y: 0, w: 1, h: 3 }]}
+        isEditing
+        onLayoutChange={onLayoutChange}
+      >
+        {() => (
+          <DashboardTile label="Tile" minColumnSpan={2} minRowSpan={2}>
+            Content
+          </DashboardTile>
+        )}
+      </DashboardGrid>,
+    );
+    const tile = screen.getByRole('group', { name: 'Tile' });
+    screen.getByRole('button', { name: 'Resize Tile' }).focus();
+    await user.keyboard('{ArrowLeft}');
+    expect(onLayoutChange).not.toHaveBeenCalled();
+    // Changing the height leaves the width as it is stored.
+    await user.keyboard('{ArrowUp}');
+    expect(tile.style.gridColumn).toBe('1 / span 1');
+    expect(tile.style.gridRow).toBe('1 / span 2');
+    await user.keyboard('{ArrowRight}');
+    expect(tile.style.gridColumn).toBe('1 / span 2');
+    expect(tile.style.gridRow).toBe('1 / span 2');
+  });
+
   it('UIC-DASHBOARD-GRID-2.2 previews a pointer drag and keeps it when it ends', async () => {
     const user = userEvent.setup();
     const onLayoutChange = vi.fn();
