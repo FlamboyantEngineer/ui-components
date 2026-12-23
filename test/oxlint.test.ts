@@ -200,6 +200,9 @@ describe('shared Oxlint configuration', () => {
   });
 });
 
+/** An Oxlint report on one file with this message. */
+const report = (message: string): Diagnostic => ({ filename: 'src/a.ts', message });
+
 describe('Oxlint baseline', () => {
   it('UIC-TOOLING-2.5 fails a new finding and a stale entry, and prunes without raising', () => {
     const counts = countFindings([
@@ -219,7 +222,6 @@ describe('Oxlint baseline', () => {
   });
 
   it('UIC-TOOLING-2.5 fails an unused oxlint-disable comment and leaves eslint-disable ones to ESLint', () => {
-    const report = (message: string): Diagnostic => ({ filename: 'src/a.ts', message });
     expect(
       unusedDirective(report('Unused oxlint-disable directive (no problems were reported).')),
     ).toBe('oxlint');
@@ -244,6 +246,7 @@ describe('Oxlint baseline', () => {
         '// oxlint-disable-next-line typescript/unbound-method -- a reason',
         '/* oxlint-disable import/no-namespace, typescript/unbound-method -- another */',
         "const hint = 'takes `// oxlint-disable-next-line <rule> -- <reason>`';",
+        "const sample = '// oxlint-disable-next-line import/no-namespace -- in a string';",
         '// eslint-disable-next-line no-console -- ESLint owns this one',
       ].join('\n'),
     ]);

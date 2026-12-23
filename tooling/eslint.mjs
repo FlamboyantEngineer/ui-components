@@ -9,7 +9,6 @@ import js from '@eslint/js';
 import simpleImportSort from 'eslint-plugin-simple-import-sort';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
-
 import directives from './lib/eslint-directives.mjs';
 
 /** Forbids `enum` (TS6); a repository that adds `no-restricted-syntax` selectors repeats it. */

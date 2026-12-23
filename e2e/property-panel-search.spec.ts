@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, familySelector, matrixCell, test } from './fixtures.js';
 import { requireDefined } from '../src/utils/require-defined.js';
+import { expect, familySelector, matrixCell, test } from './fixtures.js';
 
 function panel(page: Page): Locator {
   return matrixCell(page, 'layout=responsive width=wide');

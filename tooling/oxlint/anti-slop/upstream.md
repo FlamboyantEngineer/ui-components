@@ -34,3 +34,7 @@ The Cloudflare preset (`@cloudflare/oxlint-config` 0.2.0, through `@nkzw/oxlint-
 | `no-runtime-typeof`                         | omitted: components narrow their documented prop unions (`string \| ReactNode`) with `typeof` |
 | `no-shape-in-symbol-names`                  | omitted: `shape` is a public prop and hook name here (avatars, skeletons, segmented controls) |
 | Effect rules (`anti-slop-effect/*`)         | omitted: no repository uses Effect                                                            |
+
+## This repository's own rules
+
+`tooling/oxlint/local/` holds the anti-slop rules written here, not vendored: `anti-slop-local/no-namespace-spy-replacement` closes the gap `no-module-mocking` leaves, a `vi.spyOn` on a module namespace that replaces the export.

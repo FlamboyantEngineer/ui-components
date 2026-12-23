@@ -1,5 +1,5 @@
-import { cellSelector, expect, matrixCell, test } from './fixtures.js';
 import { requireDefined } from '../src/utils/require-defined.js';
+import { cellSelector, expect, matrixCell, test } from './fixtures.js';
 
 test.describe('User Identity lab', () => {
   test('UIC-USER-IDENTITY-1.3 sizes the avatar with the row', async ({ page, lab }) => {

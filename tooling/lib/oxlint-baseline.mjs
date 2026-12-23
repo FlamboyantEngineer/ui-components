@@ -38,8 +38,9 @@ export function unusedDirective(diagnostic) {
 export function countDisables(sources) {
   /** @type {Map<string, number>} */
   const counts = new Map();
+  // A comment start not inside a string: a quote before `//` marks a sample in a test.
   const directive =
-    /(?:\/\/|\/\*)\s*oxlint-disable(?:-next-line|-line)?\s+([^*\n]*?)(?:\s+--|\s*\*\/|$)/gm;
+    /(?:^|[^'"`\w])(?:\/\/|\/\*)\s*oxlint-disable(?:-next-line|-line)?\s+([^*\n]*?)(?:\s+--|\s*\*\/|$)/gm;
   for (const source of sources) {
     for (const [, rules = ''] of source.matchAll(directive)) {
       for (const rule of rules.split(',').map((name) => name.trim())) {

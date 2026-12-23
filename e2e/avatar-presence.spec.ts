@@ -1,5 +1,5 @@
-import { expect, matrix, matrixCell, test } from './fixtures.js';
 import { requireDefined } from '../src/utils/require-defined.js';
+import { expect, matrix, matrixCell, test } from './fixtures.js';
 
 test.describe('Avatar presence', () => {
   test('UIC-AVATAR-11.1 UIC-AVATAR-11.4 badges the status at every size', async ({ page, lab }) => {
