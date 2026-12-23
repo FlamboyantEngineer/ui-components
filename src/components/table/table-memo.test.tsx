@@ -85,7 +85,7 @@ describe('Table memoization (UIC-TABLE-7.6)', () => {
     await user.click(screen.getByRole('textbox', { name: 'Note' }));
     const typed = await countCommits(() => user.keyboard('a'));
     expect(screen.getByRole('textbox', { name: 'Note' })).toHaveValue('a');
-    expect(typed.drawn).not.toHaveProperty('DataColumnView');
+    expect(typed.drawn).not.toHaveProperty('DataColumn');
     expect(typed.drawn).not.toHaveProperty('TableDataCell');
   });
 
@@ -127,10 +127,10 @@ describe('Table memoization (UIC-TABLE-7.6)', () => {
     await user.click(screen.getByRole('checkbox', { name: /Frame/ }));
     const selected = await countCommits(() => user.click(box));
     expect(box).toBeChecked();
-    expect(selected.drawn).not.toHaveProperty('TableHeaderElement');
-    expect(selected.drawn).not.toHaveProperty('DataColumnView');
-    expect(selected.drawn).not.toHaveProperty('TableBodyElement');
-    expect(selected.drawn).not.toHaveProperty('TableFooterElement');
+    // One part each of the header, the footer and the body, which are drawn whenever those are.
+    expect(selected.drawn).not.toHaveProperty('DataColumn');
+    expect(selected.drawn).not.toHaveProperty('TableSummaryRow');
+    expect(selected.drawn).not.toHaveProperty('TableLoader');
     expect(selected.drawn).not.toHaveProperty('TableDataRow');
   });
 });
