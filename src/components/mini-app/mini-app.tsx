@@ -53,7 +53,7 @@ const hooks = createHooks('mini-app', ['frame', 'status']);
 const defaultReadyTimeout = 10_000;
 
 function readReadyTimeout(value: number | undefined): number {
-  return value !== undefined && Number.isFinite(value) && value >= 0 ? value : defaultReadyTimeout;
+  return value !== undefined && value >= 0 ? value : defaultReadyTimeout;
 }
 
 function MiniAppSession({

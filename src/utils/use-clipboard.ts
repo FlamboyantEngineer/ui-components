@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { type CopyOptions, copyText } from './clipboard.js';
 import { DEFAULT_COPY_TIMEOUT } from './copy-timeout.js';
+import { startTimer } from './start-timer.js';
 
 /** The outcome of the last copy, until `feedbackDuration` returns it to `idle`. */
 export type CopyStatus = 'idle' | 'copied' | 'failed';
@@ -35,12 +36,12 @@ export function useClipboard({
   fallback,
 }: ClipboardOptions = {}): ClipboardState {
   const [status, setStatus] = useState<CopyStatus>('idle');
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const timer = useRef<(() => void) | null>(null);
   // The latest requested copy; a newer copy, a reset or unmounting withdraws it.
   const request = useRef<AbortController | null>(null);
 
   const clearTimer = useCallback(() => {
-    if (timer.current !== null) clearTimeout(timer.current);
+    timer.current?.();
     timer.current = null;
   }, []);
 
@@ -71,10 +72,10 @@ export function useClipboard({
       if (current.signal.aborted) return copied;
       clearTimer();
       setStatus(copied ? 'copied' : 'failed');
-      timer.current = setTimeout(() => {
+      timer.current = startTimer(feedbackDuration, () => {
         timer.current = null;
         setStatus('idle');
-      }, feedbackDuration);
+      });
       return copied;
     },
     [clipboard, fallback, feedbackDuration, clearTimer],

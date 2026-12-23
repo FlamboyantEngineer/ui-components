@@ -173,6 +173,19 @@ describe('HoverCard', () => {
     unmount();
   });
 
+  it('UIC-HOVER-CARD-1.2 never opens on hover with an infinite delay, right after another card too', async () => {
+    const { unmount: unmountFirst } = render(<Preview />);
+    await hover(user, trigger());
+    await advance(600);
+    expect(card()).not.toBeNull();
+    unmountFirst();
+    const { unmount } = render(<Preview triggerProps={{ delay: Infinity }} />);
+    await hover(user, trigger());
+    await advance(60_000);
+    expect(card()).toBeNull();
+    unmount();
+  });
+
   it('UIC-HOVER-CARD-1.2 waits for the delay after an open trigger is removed', async () => {
     const { unmount: unmountFirst } = render(<Preview />);
     await hover(user, trigger());

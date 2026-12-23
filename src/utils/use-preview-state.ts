@@ -7,6 +7,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useOverlayTriggerState } from '../primitives/index.js';
+import { startTimer } from './start-timer.js';
 import { useLatest } from './use-latest.js';
 
 /** The shape of React Aria's `TooltipTriggerState`, which `usePreviewTrigger` drives. */
@@ -53,7 +54,8 @@ function coolDown(closeDelay: number) {
       cooldown = null;
       isWarm = false;
     },
-    Math.max(minCooldown, closeDelay),
+    // A card that never closes by itself leaves no moment to measure from.
+    closeDelay === Infinity ? minCooldown : Math.max(minCooldown, closeDelay),
   );
 }
 
@@ -74,17 +76,17 @@ export function usePreviewState({
     () => release(card, latestRef.current.closeDelay),
     [card, latestRef],
   );
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const timer = useRef<(() => void) | null>(null);
   useEffect(
     () => () => {
-      if (timer.current) clearTimeout(timer.current);
+      timer.current?.();
       releaseCard();
     },
     [releaseCard],
   );
   const { isOpen } = overlay;
   const cancel = useCallback(() => {
-    if (timer.current) clearTimeout(timer.current);
+    timer.current?.();
     timer.current = null;
   }, []);
   const hide = useCallback(
@@ -112,10 +114,10 @@ export function usePreviewState({
     const schedule = (wait: number, run: () => void) => {
       cancel();
       if (wait <= 0) return run();
-      timer.current = setTimeout(() => {
+      timer.current = startTimer(wait, () => {
         timer.current = null;
         run();
-      }, wait);
+      });
     };
     return {
       isOpen,
@@ -123,8 +125,9 @@ export function usePreviewState({
       isCurrent: () => Array.from(openCards.keys()).at(-1) === card,
       open(immediate) {
         if (isOpen) return cancel();
-        if (immediate || isWarm) return show(isWarm && !immediate);
-        schedule(latestRef.current.delay, () => show(false));
+        const wait = latestRef.current.delay;
+        if (immediate || (isWarm && wait !== Infinity)) return show(isWarm && !immediate);
+        schedule(wait, () => show(false));
       },
       close(immediate) {
         if (!isOpen) return cancel();

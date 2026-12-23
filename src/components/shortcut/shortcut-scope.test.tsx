@@ -316,6 +316,18 @@ describe('ShortcutScope and useShortcut', () => {
     expect(ran).toHaveBeenCalledTimes(2);
   });
 
+  it('UIC-SHORTCUT-4.3 awaits the next chord without end when sequenceTimeout is infinite', () => {
+    vi.useFakeTimers();
+    const ran = vi.fn();
+    render(<Action name="Inbox" shortcut={['G', 'I']} onPress={ran} sequenceTimeout={Infinity} />);
+    press({ key: 'g' });
+    act(() => {
+      vi.advanceTimersByTime(60_000);
+    });
+    press({ key: 'i' });
+    expect(ran).toHaveBeenCalledTimes(1);
+  });
+
   it('UIC-SHORTCUT-4.3 expires only the shortcuts whose own deadline has passed', () => {
     vi.useFakeTimers();
     const ran = vi.fn();
