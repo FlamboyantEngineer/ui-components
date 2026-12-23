@@ -2,7 +2,9 @@
 // virtualizes by itself above 100 rows and measures them.
 
 import { Board, type BoardColumn } from '../../src/components/board/board.js';
+import { Button } from '../../src/components/button/button.js';
 import { ListView, ListViewItem } from '../../src/components/list-row/list-row.js';
+import { Popover, PopoverTrigger } from '../../src/components/popover/popover.js';
 import type { TableColumn } from '../../src/components/table/index.js';
 import { Table } from '../../src/components/table/table.js';
 import { Tree } from '../../src/components/tree/tree.js';
@@ -27,6 +29,27 @@ export function LongPanelTree() {
     <LongCollectionPanel name="long-panel">
       {(rows) => <Tree aria-label="Items, long panel" items={rows} getTextValue={name} />}
     </LongCollectionPanel>
+  );
+}
+
+const popoverRows = Array.from({ length: 200 }, (_, index) => ({
+  id: `shelf-${index + 1}`,
+  name: `Shelf ${index + 1}`,
+}));
+
+/** A long tree in a popover, which takes its width from its content. */
+export function PopoverTree() {
+  return (
+    <div data-lab-demo="popover-tree">
+      <PopoverTrigger>
+        <Button size="sm">Open the shelves</Button>
+        <Popover title="Choose the shelf to put these boxes on">
+          <div style={{ height: 200 }}>
+            <Tree aria-label="Shelves" items={popoverRows} getTextValue={(shelf) => shelf.name} />
+          </div>
+        </Popover>
+      </PopoverTrigger>
+    </div>
   );
 }
 

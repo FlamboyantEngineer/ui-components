@@ -7,6 +7,7 @@ import {
   useDragAndDrop,
   Virtualizer,
 } from '../../primitives/index.js';
+import { containedWidth } from '../../utils/contained-width.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { keepMeasuredSizes } from '../../utils/measured-layout.js';
 import { memoizeCollection } from '../../utils/memoize-collection.js';
@@ -111,8 +112,7 @@ function TreeElement<T extends TreeItemData>(props: TreeProps<T>) {
     measuresRows: root.data.measuredRows,
     layoutRef: root.layoutRef,
   });
-  const described = useKeptCollectionAttributes<HTMLDivElement>(aria);
-  const ref = useMergedRefs(attachRef, described, root.ref);
+  const ref = useMergedRefs(attachRef, useKeptCollectionAttributes<HTMLDivElement>(aria), root.ref);
   const tree = (
     <AriaTree
       key={String(drag.hasHooks)}
@@ -120,6 +120,7 @@ function TreeElement<T extends TreeItemData>(props: TreeProps<T>) {
       {...ariaKeys}
       {...hooks.root({ className: root.className, props: aria, data: root.data })}
       ref={ref}
+      style={root.rowHeight === null ? undefined : containedWidth}
       items={shown ? undefined : items}
       dependencies={model.dependencies}
       renderEmptyState={

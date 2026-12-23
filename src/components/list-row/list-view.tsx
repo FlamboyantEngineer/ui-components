@@ -32,6 +32,7 @@ import {
   useDragAndDrop,
 } from '../../primitives/index.js';
 import { toCollectionSelectionProps } from '../../utils/collection-selection.js';
+import { containedWidth } from '../../utils/contained-width.js';
 import { createDropIndicator } from '../../utils/create-drop-indicator.js';
 import { fromCollectionKey } from '../../utils/from-collection-key.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
@@ -246,8 +247,7 @@ function ListViewElement<T extends object>({
     measuresRows: measuredRows,
     layoutRef,
   });
-  const keptRef = useKeptCollectionAttributes<HTMLDivElement>(rest);
-  const listRef = useMergedRefs(attachRef, keptRef, ref);
+  const listRef = useMergedRefs(attachRef, useKeptCollectionAttributes<HTMLDivElement>(rest), ref);
   // While any loading state is set, the loader stands in for the empty state (UIC-COLLECTIONS-1.2).
   const renderEmpty = useEmptyStateRender(loadingState === undefined ? emptyState : undefined);
   const list = (
@@ -256,6 +256,7 @@ function ListViewElement<T extends object>({
       {...rest}
       {...toCollectionSelectionProps({ ...selection, disabledKeys: disabled })}
       ref={listRef}
+      style={virtualized ? containedWidth : undefined}
       onAction={onAction && ((key) => onAction(fromCollectionKey(key)))}
       dragAndDropHooks={drag.dragAndDropHooks}
       // With handle drags only a press on a row's handle makes that row draggable; else a press in
