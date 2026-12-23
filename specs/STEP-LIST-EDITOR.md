@@ -103,6 +103,13 @@ The editors that add, remove and move their items (this editor, [Condition Build
 Implementation: `src/utils/use-focus-request.ts`, `src/components/condition-builder/condition-builder.tsx`, `src/components/board/board.tsx`
 Verification: `src/utils/use-focus-request.test.tsx`, `src/components/condition-builder/condition-builder.test.tsx`, `e2e/board.spec.ts`
 
+### UIC-STEP-LIST-EDITOR-4.3 - Focus when the host changes the steps
+
+When the host removes the step holding focus, focus shall move as after a deletion from the step's menu (UIC-STEP-LIST-EDITOR-2.1). Focus elsewhere stays there.
+
+Implementation: `src/components/step-list-editor/step-list-editor.tsx`, `src/utils/use-focus-recovery.ts`
+Verification: `src/components/step-list-editor/step-list-editor.test.tsx`
+
 ## Hooks
 
 | Hook                           | Kind  | Values            | Description                                                     |

@@ -1247,3 +1247,47 @@ describe('Timeline', () => {
     expect(item('Measure rooms')).toHaveFocus();
   });
 });
+
+const heldPlan = (shown: readonly TimelineItem[]) => (
+  <Timeline aria-label="Plan" rows={rows} items={shown} range={march} scale="day" />
+);
+
+const inBuild = (entry: TimelineItem | undefined) => ({
+  ...requireDefined(entry),
+  rowId: 'build',
+});
+
+const planBesideButton = (shown: readonly TimelineItem[]) => (
+  <>
+    {heldPlan(shown)}
+    <button type="button">Outside</button>
+  </>
+);
+
+describe('Timeline focus after a change by the host', () => {
+  const [measure, quote, walls] = items.map((entry) => requireDefined(entry));
+
+  it('UIC-TIMELINE-2.7 keeps focus on an item the host moves to another row', () => {
+    const { rerender } = render(heldPlan([requireDefined(quote), requireDefined(walls)]));
+    act(() => item('Get quotes').focus());
+    rerender(heldPlan([inBuild(quote), requireDefined(walls)]));
+    expect(item('Get quotes')).toHaveFocus();
+  });
+
+  it('UIC-TIMELINE-2.7 moves focus to the next item, else the one before, when its item goes', () => {
+    const { rerender } = render(heldPlan(items));
+    act(() => item('Get quotes').focus());
+    rerender(heldPlan(items.filter((entry) => entry !== quote)));
+    expect(item('Paint walls')).toHaveFocus();
+    rerender(heldPlan([requireDefined(measure)]));
+    expect(item('Measure rooms')).toHaveFocus();
+  });
+
+  it('UIC-TIMELINE-2.7 leaves focus elsewhere where it is', () => {
+    const { rerender } = render(planBesideButton(items));
+    act(() => item('Get quotes').focus());
+    act(() => item('Outside').focus());
+    rerender(planBesideButton(items.filter((entry) => entry !== quote)));
+    expect(item('Outside')).toHaveFocus();
+  });
+});

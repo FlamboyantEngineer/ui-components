@@ -812,3 +812,32 @@ describe('Wizard', () => {
     expect(screen.getByText('Trip booked')).toBeInTheDocument();
   });
 });
+
+const heldTrip = (steps: WizardStep[]) => (
+  <Wizard aria-label="Plan a trip" steps={steps} defaultCurrentKey="note" />
+);
+
+const tripBesideButton = (steps: WizardStep[]) => (
+  <>
+    {heldTrip(steps)}
+    <button type="button">Outside</button>
+  </>
+);
+
+describe('Wizard focus after a change by the host', () => {
+  it('UIC-WIZARD-3.1 moves focus to the shown heading when the host removes the step holding it', () => {
+    const { rerender } = render(heldTrip(tripSteps()));
+    act(() => screen.getByRole('textbox', { name: 'Note text' }).focus());
+    rerender(heldTrip(tripSteps().filter((step) => step.id !== 'note')));
+    expect(heading()).toHaveTextContent('City');
+    expect(heading()).toHaveFocus();
+  });
+
+  it('UIC-WIZARD-3.1 leaves focus outside the wizard where it is when a step goes', () => {
+    const { rerender } = render(tripBesideButton(tripSteps()));
+    act(() => screen.getByRole('textbox', { name: 'Note text' }).focus());
+    act(() => action('Outside').focus());
+    rerender(tripBesideButton(tripSteps().filter((step) => step.id !== 'note')));
+    expect(action('Outside')).toHaveFocus();
+  });
+});

@@ -31,7 +31,7 @@ interface PendingRemoval {
 }
 
 /** The item the focus moves to when `removed` leaves the list: the next one, else the previous one. */
-function findNeighbour(order: readonly string[], removed: string, listed: ReadonlySet<string>) {
+export function findNeighbour(order: readonly string[], removed: string, listed: ReadonlySet<string>) {
   const at = order.indexOf(removed);
   const next = order.slice(at + 1).find((id) => listed.has(id));
   return next ?? order.slice(0, at).findLast((id) => listed.has(id));

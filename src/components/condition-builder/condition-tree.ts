@@ -50,6 +50,16 @@ function editSiblings(group: ConditionGroup, id: string, edit: SiblingEdit): Con
   return changed ? { ...group, rules } : group;
 }
 
+/** The group that holds the node `id`, searched from `group` down. */
+export function findParentGroup(id: string, group: ConditionGroup): ConditionGroup | undefined {
+  return group.rules.some((node) => node.id === id)
+    ? group
+    : group.rules
+        .filter((node): node is ConditionGroup => node.type === 'group')
+        .map((node) => findParentGroup(id, node))
+        .find(Boolean);
+}
+
 /** The node `id` in the tree, or `undefined`. */
 export function findConditionNode(group: ConditionGroup, id: string): ConditionNode | undefined {
   if (group.id === id) return group;
