@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
+import { flushSync } from 'react-dom';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { elementOf, htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
@@ -440,6 +441,46 @@ describe('TabsList', () => {
       else expect(screen.getByRole('tablist', { name: 'Fruit' })).toHaveFocus();
     },
   );
+
+  it('UIC-TABS-2.1 UIC-TABS-2.8 gives the tab stop to a tab enabled while none could stand in', async () => {
+    const onSelectionChange = vi.fn();
+    const show = (isDisabled: boolean) => (
+      <Tabs selectedKey="missing" onSelectionChange={onSelectionChange}>
+        <TabsList aria-label="Fruit">
+          <TabsTrigger id="apple" isDisabled={isDisabled}>
+            Apple
+          </TabsTrigger>
+        </TabsList>
+      </Tabs>
+    );
+    const { rerender } = render(show(true));
+    rerender(show(false));
+    await waitFor(() => expect(screen.getByRole('tab')).toHaveAttribute('tabindex', '0'));
+    expect(onSelectionChange).not.toHaveBeenCalled();
+  });
+
+  it('UIC-TABS-2.8 leaves a selection the host changes right after its selected tab left', async () => {
+    const onSelectionChange = vi.fn();
+    const show = (names: readonly string[], selectedKey: string) => (
+      <Tabs selectedKey={selectedKey} onSelectionChange={onSelectionChange}>
+        <TabsList aria-label="Fruit">
+          {names.map((name) => (
+            <TabsTrigger key={name} id={name}>
+              {name}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </Tabs>
+    );
+    const { rerender } = render(show(['Apple', 'Banana', 'Cherry'], 'Apple'));
+    await act(async () => {
+      flushSync(() => rerender(show(['Banana', 'Cherry'], 'Apple')));
+      flushSync(() => rerender(show(['Banana', 'Cherry'], 'Cherry')));
+      await Promise.resolve();
+    });
+    expect(screen.getByRole('tab', { name: 'Cherry' })).toHaveAttribute('aria-selected', 'true');
+    expect(onSelectionChange).not.toHaveBeenCalled();
+  });
 
   it('UIC-TABS-2.8 removes tabs a caller drops from its list', async () => {
     render(<Editable />);
