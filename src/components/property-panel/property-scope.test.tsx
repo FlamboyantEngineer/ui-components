@@ -18,6 +18,7 @@ import {
   PropertyRow,
   PropertySection,
 } from '../property-panel/property-panel.js';
+import { TextMatch } from '../text-match/text-match.js';
 import { PropertyScope } from './property-scope.js';
 
 function Draft({ label }: { label: string }) {
@@ -421,5 +422,26 @@ describe('PropertyScope', () => {
     // A row that matches only inside the popover is no match of the panel.
     rerender(shadowPanel('blur'));
     expect(screen.getByText('No properties match “blur”', { exact: false })).toBeInTheDocument();
+  });
+
+  it('UIC-PROPERTY-PANEL-4.8 marks no text in a popover opened from a row', () => {
+    render(
+      <PropertyScope query="shadow">
+        <PropertyRow label="Shadow">
+          <PopoverTrigger isOpen>
+            <Button>Edit</Button>
+            <Popover title="Details">
+              <TextMatch>Shadow color</TextMatch>
+              <PropertyScope query="blur">
+                <PropertyRow label="Blur">2</PropertyRow>
+              </PropertyScope>
+            </Popover>
+          </PopoverTrigger>
+        </PropertyRow>
+      </PropertyScope>,
+    );
+    const marks = screen.getAllByRole('mark', { hidden: true });
+    expect(marks.map((mark) => mark.textContent)).toEqual(['Shadow', 'Blur']);
+    expect(screen.getByText('Shadow color')).toBeVisible();
   });
 });

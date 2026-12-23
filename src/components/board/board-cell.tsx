@@ -23,6 +23,7 @@ import {
   Virtualizer,
 } from '../../primitives/index.js';
 import { shouldVirtualize } from '../../utils/automatic-virtualization.js';
+import { containedWidth } from '../../utils/contained-width.js';
 import { createDropIndicator } from '../../utils/create-drop-indicator.js';
 import { createKeyIndex } from '../../utils/create-key-index.js';
 import { isElement } from '../../utils/is-element.js';
@@ -282,6 +283,8 @@ function BoardCards<T extends { id: Key }>({
       // The cell mounts afresh once, when the board first takes moves and brings drag hooks.
       key={String(dragAndDrop.hasHooks)}
       ref={listRef}
+      // Every cell lays its cards out at its own width, virtualized or not.
+      style={containedWidth}
       aria-labelledby={labelledBy}
       items={items}
       dependencies={[renderCard, getTextValue, keyShortcuts, options.onCardKeyDown, isCollapsed]}

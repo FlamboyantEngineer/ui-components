@@ -47,9 +47,10 @@ test.describe('Comment Composer images', () => {
     const section = page.locator('[data-lab-section="Images without a picker"]');
     const box = section.getByRole('textbox', { name: 'Comment' });
     await expect(box.getByRole('img', { name: 'Valve symbol' })).toBeVisible();
-    await expect(box.locator('.ui-comment-composer__image[data-status="missing"]')).toHaveText(
+    await expect(box.locator('.ui-comment-composer__image[data-status="missing"]')).toHaveText([
       'Lost scan',
-    );
+      'Damaged scan',
+    ]);
     await box.click();
     const [chooser] = await Promise.all([
       page.waitForEvent('filechooser'),
@@ -90,5 +91,18 @@ test.describe('Comment Composer images', () => {
     await expect(section.locator('[data-lab-output="images"] li')).toHaveText([
       /^Before\n!\[\]\(asset:upload-\d+\)\n?$/,
     ]);
+  });
+
+  test('UIC-COMMENT-COMPOSER-3.5 shows the description of an image that does not load', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('comment-composer');
+    const box = page
+      .locator('[data-lab-section="Images without a picker"]')
+      .getByRole('textbox', { name: 'Comment' });
+    const missing = box.locator('.ui-comment-composer__image[data-status="missing"]');
+    await expect(missing).toHaveText(['Lost scan', 'Damaged scan']);
+    await expect(box.getByRole('img', { name: 'Valve symbol' })).toBeVisible();
   });
 });

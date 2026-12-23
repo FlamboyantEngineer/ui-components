@@ -27,6 +27,8 @@ export interface TranscriptSettings {
   /** The transcript's root, which takes focus when no message is left to. */
   rootRef: RefObject<HTMLElement | null>;
   scrollMode: ChatTranscriptScrollMode;
+  /** The host names the conversation, so every change until another name belongs to it. */
+  isNamed: boolean;
   /** A reply is in progress, so a sent message that stops it is a steer. */
   isReplying: boolean;
   virtualized: boolean;

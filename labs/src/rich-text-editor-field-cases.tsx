@@ -1,12 +1,18 @@
 // Rich Text Editor field cases: a warning, a pending field and a check that waits, then each label
 // layout at each field size with the toolbar.
 
+import { useState } from 'react';
+import { Button } from '../../src/components/button/button.js';
+import { Dialog } from '../../src/components/dialog/dialog.js';
 import type { FieldIssues, FieldLabelLayout } from '../../src/components/field/field.js';
 import {
+  BlockHandle,
   FormatToolbar,
+  InsertMenu,
   type RichTextDocument,
   RichTextEditor,
   type RichTextNode,
+  SelectionToolbar,
 } from '../../src/components/rich-text-editor/index.js';
 import type { ControlSize } from '../../src/core/props.js';
 import { LabSection, StateMatrix } from './chrome/index.js';
@@ -71,6 +77,23 @@ function ValidationEditor({ state }: { state: (typeof validationStates)[number] 
   );
 }
 
+/** The dialog focuses the document as it opens, before the reader presses into it. */
+function DialogEditor() {
+  const [isOpen, setOpen] = useState(false);
+  return (
+    <>
+      <Button onPress={() => setOpen(true)}>Edit the note</Button>
+      <Dialog isOpen={isOpen} onOpenChange={setOpen} title="Edit the note">
+        <RichTextEditor label="Note" data-lab-editor="dialog">
+          <InsertMenu />
+          <SelectionToolbar />
+          <BlockHandle />
+        </RichTextEditor>
+      </Dialog>
+    </>
+  );
+}
+
 const layouts: readonly FieldLabelLayout[] = [
   'label-control',
   'control-label',
@@ -90,6 +113,12 @@ export function RichTextFieldSections() {
           axes={{ validation: validationStates }}
           render={({ validation }) => <ValidationEditor state={validation} />}
         />
+      </LabSection>
+      <LabSection
+        title="First field of a dialog"
+        description="The dialog focuses the empty note as it opens. Type a slash at once: the insert menu opens, and the block handle stands beside the line."
+      >
+        <DialogEditor />
       </LabSection>
       <LabSection
         title="Label layouts and sizes"

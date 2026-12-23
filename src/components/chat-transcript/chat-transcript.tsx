@@ -75,7 +75,8 @@ export interface ChatTranscriptProps
   virtualized?: boolean | undefined;
   /**
    * Names the conversation shown. Another one starts the transcript over, with its place, paging,
-   * read state and timers, even where the new messages reuse ids or dates.
+   * read state and timers, even where the new messages reuse ids or dates. While it stays the
+   * same, a first message that gets its stored id keeps its place.
    */
   conversationId?: string | undefined;
 }
@@ -162,7 +163,7 @@ function TranscriptView({
   items,
   renderAt,
   ...props
-}: Omit<ChatTranscriptProps, 'conversationId' | 'children'> & TranscriptRows) {
+}: Omit<ChatTranscriptProps, 'children'> & TranscriptRows) {
   const { ref, id, className, transcriptOverlay, isLoadingInitial } = props;
   const { scrollMode = 'follow', presentation = 'embedded', virtualized = false } = props;
   const { hasOlder = false, isLoadingOlder = false, isTranscriptInert: isInert = false } = props;
@@ -172,6 +173,7 @@ function TranscriptView({
     items: isLoadingInitial ? [] : items,
     renderAt,
     scrollMode,
+    isNamed: props.conversationId !== undefined,
     isReplying: Boolean(props.isReplying),
     onEscape: props.onEscape,
     onLoadOlder: isLoadingInitial ? undefined : props.onLoadOlder,
@@ -240,7 +242,6 @@ interface ChatSequenceTranscriptProps<M extends ChatGroupableMessage> extends Om
 
 /** Chat supplies an ordered sequence, so only the mounted rows need React elements. */
 export function ChatSequenceTranscript<M extends ChatGroupableMessage>({
-  conversationId,
   sequence,
   renderItem,
   ...props
@@ -251,7 +252,7 @@ export function ChatSequenceTranscript<M extends ChatGroupableMessage>({
   );
   return (
     <TranscriptView
-      key={viewKey(conversationId, props.isLoadingInitial)}
+      key={viewKey(props.conversationId, props.isLoadingInitial)}
       items={items}
       renderAt={(index) => renderItem(requireDefined(sequence[index]), index)}
       {...props}
@@ -265,11 +266,11 @@ export function ChatSequenceTranscript<M extends ChatGroupableMessage>({
  * announces new messages through its own live region, marks the unread and can virtualize a very
  * long history. A new `conversationId` starts it over.
  */
-export function ChatTranscript({ conversationId, children, ...props }: ChatTranscriptProps) {
+export function ChatTranscript({ children, ...props }: ChatTranscriptProps) {
   const items = useMemo(() => collectTranscriptItems(children), [children]);
   return (
     <TranscriptView
-      key={viewKey(conversationId, props.isLoadingInitial)}
+      key={viewKey(props.conversationId, props.isLoadingInitial)}
       items={items}
       {...props}
     />

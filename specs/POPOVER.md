@@ -62,7 +62,7 @@ When the popover opens, focus shall move to the element inside it that has `auto
 For a controlled non-modal popover inside a `PortalHost` in a `DockPanelPane`, Escape shall return focus to the opener. A nested overlay returns to its own opener first. An outside press or another dialog that took focus keeps it, and the selected tab takes focus when the opener is disabled or removed as the popover closes. When the opener itself can no longer take focus, the next control after it does, else the nearest before it ([UIC-PRIMITIVES-3.7](PRIMITIVES.md#uic-primitives-37---focus-after-an-opener-that-is-gone)).
 
 Implementation: `src/components/popover/popover.tsx`, `src/utils/use-focus-recovery.ts`
-Verification: `src/utils/opener-recovery.test.tsx`, `src/components/popover/popover.test.tsx`, `e2e/popover.spec.ts`
+Verification: `src/utils/opener-recovery.test.tsx`, `src/components/popover/popover.test.tsx`, `e2e/popover.spec.ts`, `e2e/popover-coverage.spec.ts`
 
 ### UIC-POPOVER-2.3 - Blocking the page
 

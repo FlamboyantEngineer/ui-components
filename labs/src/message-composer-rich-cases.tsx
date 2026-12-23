@@ -4,6 +4,7 @@ import {
   ChatMessage,
   ChatTranscript,
 } from '../../src/components/chat-transcript/chat-transcript.js';
+import { Dialog } from '../../src/components/dialog/dialog.js';
 import {
   MessageComposerAttachButton,
   MessageComposerEmojiButton,
@@ -185,6 +186,19 @@ function AssistantChat() {
   );
 }
 
+/** The dialog focuses the composer as it opens, before the reader presses into it. */
+function DialogComposer() {
+  const [isOpen, setOpen] = useState(false);
+  return (
+    <>
+      <Button onPress={() => setOpen(true)}>Write to the team</Button>
+      <Dialog isOpen={isOpen} onOpenChange={setOpen} title="Write to the team">
+        <RichMessageComposer aria-label="Message to the team" mentions={labPeople} />
+      </Dialog>
+    </>
+  );
+}
+
 /** The rich composer's state matrix and an assistant chat that uses it. */
 export function RichComposerSections() {
   return (
@@ -203,6 +217,12 @@ export function RichComposerSections() {
         description="Type / for a command or @ for a person: the arrows choose, Enter or Tab inserts a pill, Backspace removes it whole. Three backticks open a code block where Enter adds lines; Ctrl+Enter sends, or leave the block with the Down arrow. Ctrl+B and Ctrl+I wrap the selection in Markdown. Paste keeps spacing; drop, paste or attach files; Up recalls earlier prompts. Sending starts a reply you can stop."
       >
         <AssistantChat />
+      </LabSection>
+      <LabSection
+        title="First field of a dialog"
+        description="The dialog focuses the composer as it opens: type at once, or @ for a person."
+      >
+        <DialogComposer />
       </LabSection>
     </>
   );

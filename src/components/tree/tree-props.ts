@@ -155,8 +155,8 @@ export interface TreeProps<T extends TreeItemData>
   /** Opt-in reordering by drag and drop and Alt+Arrow keys. Turning it on or off keeps the rows mounted. */
   reorder?: TreeReorderOptions<T> | undefined;
   /**
-   * Renders only the rows in view. Unset, a tree with more than 100 items does so unless its labels
-   * wrap or it renames in place; `false` always draws every row.
+   * Renders only the rows in view. Unset, a tree with more than 100 items does so unless it
+   * renames in place, or its labels wrap at a set `rowHeight`; `false` always draws every row.
    */
   virtualized?: boolean | undefined;
   /**

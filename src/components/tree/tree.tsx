@@ -7,6 +7,7 @@ import {
   useDragAndDrop,
   Virtualizer,
 } from '../../primitives/index.js';
+import { containedWidth } from '../../utils/contained-width.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { keepMeasuredSizes } from '../../utils/measured-layout.js';
 import { memoizeCollection } from '../../utils/memoize-collection.js';
@@ -17,7 +18,7 @@ import { useKeptCollectionAttributes } from '../../utils/use-kept-collection-att
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { useRemountedCollection } from '../../utils/use-remounted-collection.js';
 import { armHandleDrag, yieldDragToControl } from '../drag-handle/drag-handle.js';
-import { TextMatchProvider } from '../text-match/text-match.js';
+import { FilterMatchProvider } from '../text-match/text-match.js';
 import { createTreeAriaKeys } from './tree-aria-keys.js';
 import { treeHooks as hooks } from './tree-hooks.js';
 import { TreeEmptyState } from './tree-item.js';
@@ -44,11 +45,26 @@ export type {
 export type { TreeLoads } from './use-tree-loads.js';
 export { useTreeLoads } from './use-tree-loads.js';
 
-/** A virtualized tree's row height, which its section heading rows take too, fixed or estimated. */
-const toLayoutOptions = (rowHeight: number, { measuredRows }: { measuredRows: boolean }) =>
-  measuredRows
+interface TreeVirtualizerProps {
+  layout: ListLayout<unknown>;
+  /** The height of a row, which section heading rows take too; `null` draws every row in flow. */
+  rowHeight: number | null;
+  /** Takes `rowHeight` as an estimate and each row's own height once it is drawn or changes. */
+  isMeasured: boolean;
+  children: ReactNode;
+}
+
+function TreeVirtualizer({ layout, rowHeight, isMeasured, children }: TreeVirtualizerProps) {
+  if (rowHeight === null) return children;
+  const layoutOptions = isMeasured
     ? { estimatedRowHeight: rowHeight, estimatedHeadingHeight: rowHeight }
     : { rowHeight, headingHeight: rowHeight };
+  return (
+    <Virtualizer layout={layout} layoutOptions={layoutOptions} shouldObserveItemSize={isMeasured}>
+      {children}
+    </Virtualizer>
+  );
+}
 
 /** The layout a virtualized tree draws with, handed to the tree's handle, which places rows by it. */
 function useRevealLayout(layoutRef: Ref<RevealLayout | null>, isVirtualized: boolean) {
@@ -70,9 +86,9 @@ function TreeTextMatch({
   children: ReactNode;
 }) {
   return (
-    <TextMatchProvider query={filterText} ignoreAccents isInherited={filterText === undefined}>
+    <FilterMatchProvider query={filterText} ignoreAccents isInherited={filterText === undefined}>
       {children}
-    </TextMatchProvider>
+    </FilterMatchProvider>
   );
 }
 
@@ -111,8 +127,7 @@ function TreeElement<T extends TreeItemData>(props: TreeProps<T>) {
     measuresRows: root.data.measuredRows,
     layoutRef: root.layoutRef,
   });
-  const described = useKeptCollectionAttributes<HTMLDivElement>(aria);
-  const ref = useMergedRefs(attachRef, described, root.ref);
+  const ref = useMergedRefs(attachRef, useKeptCollectionAttributes<HTMLDivElement>(aria), root.ref);
   const tree = (
     <AriaTree
       key={String(drag.hasHooks)}
@@ -120,6 +135,7 @@ function TreeElement<T extends TreeItemData>(props: TreeProps<T>) {
       {...ariaKeys}
       {...hooks.root({ className: root.className, props: aria, data: root.data })}
       ref={ref}
+      style={root.rowHeight === null ? undefined : containedWidth}
       items={shown ? undefined : items}
       dependencies={model.dependencies}
       renderEmptyState={
@@ -155,11 +171,10 @@ function TreeElement<T extends TreeItemData>(props: TreeProps<T>) {
   );
   // Always drawn, so a filter starting or ending keeps the tree mounted; without one it passes through.
   const matched = <TreeTextMatch filterText={props.filterText}>{tree}</TreeTextMatch>;
-  if (root.rowHeight === null) return matched;
   return (
-    <Virtualizer layout={layout} layoutOptions={toLayoutOptions(root.rowHeight, root.data)}>
+    <TreeVirtualizer layout={layout} rowHeight={root.rowHeight} isMeasured={root.data.measuredRows}>
       {matched}
-    </Virtualizer>
+    </TreeVirtualizer>
   );
 }
 

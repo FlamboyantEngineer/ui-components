@@ -27,6 +27,8 @@ interface Opening {
   neighbours: HTMLElement[];
 }
 
+const dialogSelector = '[role="dialog"], [role="alertdialog"]';
+
 /** How many controls to note on each side: enough to pass a removed row's other buttons. */
 const NEIGHBOUR_COUNT = 8;
 
@@ -53,7 +55,7 @@ function readOpening(container: Element | null | undefined): Opening | null {
   const opener = (isInMenu ? findControllingElement(focused) : null) ?? focused;
   if (!isFocusableElement(opener)) return null;
   // A dialog around the opener keeps the focus it lost: its page is out of reach.
-  const scope = opener.closest('[role="dialog"], [role="alertdialog"]') ?? getTreeRoot(opener);
+  const scope = opener.closest(dialogSelector) ?? getTreeRoot(opener);
   return {
     opener,
     neighbours: [...listNearest(opener, scope, true), ...listNearest(opener, scope, false)],
@@ -102,6 +104,49 @@ export function useOpenerRecovery(container: Element | null | undefined): void {
       frame.current = view.requestAnimationFrame(() => {
         frame.current = view.requestAnimationFrame(() => recoverFocus(opening));
       });
+    };
+  }, [opening]);
+}
+
+/**
+ * Hands the opener focus that the dialog around it takes for itself, until the returned function is
+ * called. Half a second after a dialog opens React Aria focuses it again when focus is on the page,
+ * as it is while an inner popover closes; focus is then on its way back to the popover's opener. A
+ * press in the dialog moves focus as the reader asked.
+ */
+function guardOpener({ opener }: Opening): () => void {
+  const dialog = opener.closest(dialogSelector);
+  let isPressed = false;
+  const onPress = () => {
+    isPressed = true;
+  };
+  const onFocus = () => {
+    if (!isPressed && !isUnusable(opener)) opener.focus();
+  };
+  // `focus` does not bubble, so only the dialog itself taking focus is heard, not a control in it.
+  dialog?.addEventListener('focus', onFocus);
+  dialog?.addEventListener('pointerdown', onPress, true);
+  return () => {
+    dialog?.removeEventListener('focus', onFocus);
+    dialog?.removeEventListener('pointerdown', onPress, true);
+  };
+}
+
+/**
+ * Keeps a dialog around the opener of a popover from taking the focus the popover gives back: while
+ * it fades out (`isExiting`) and until React Aria returned focus, in the frame after it left.
+ */
+export function useOpenerGuard(container: Element | null | undefined, isExiting: boolean): void {
+  const [opening] = useState(() => readOpening(container));
+  useLayoutEffect(
+    () => (opening && isExiting ? guardOpener(opening) : undefined),
+    [opening, isExiting],
+  );
+  useLayoutEffect(() => {
+    if (!opening) return undefined;
+    return () => {
+      const release = guardOpener(opening);
+      getOwnerWindow(opening.opener).requestAnimationFrame(release);
     };
   }, [opening]);
 }

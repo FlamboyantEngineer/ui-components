@@ -24,6 +24,16 @@ const metrics = (locator: Locator) =>
   });
 
 test.describe('Code Editor lab', () => {
+  test('UIC-CODE-EDITOR-12.1 colors no part of a word with accents', async ({ page, lab }) => {
+    await lab.open('code-editor');
+    const colored = page.locator('[data-lab-editor="accents"] [data-token]');
+    await expect(colored).toHaveText(['const', '"ripe"', 'if', '3']);
+    const editing = editor(page, 'editing');
+    await editing.getByRole('textbox', { name: 'Editable source' }).fill('ifé + é1 + if');
+    await expect(editing.locator('[data-token="keyword"]')).toHaveText(['if']);
+    await expect(editing.locator('[data-token="number"]')).toHaveCount(0);
+  });
+
   test('UIC-CODE-EDITOR-6.3 keeps outdented endpoints on their line and replaces a selection within one line', async ({
     page,
     lab,

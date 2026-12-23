@@ -59,6 +59,14 @@ beforeAll(() => {
 
 // Tabs and menus driven by userEvent are slow in jsdom on a busy machine.
 describe('SplitTabs views', { timeout: 15_000 }, () => {
+  it('UIC-SPLIT-TABS-1.5 keeps what each tab holds apart when their panels are the same component', async () => {
+    const user = userEvent.setup();
+    render(<Surface initial={oneView} renderPanel={() => <input aria-label="Note" />} />);
+    await user.type(screen.getByRole('textbox', { name: 'Note' }), 'First');
+    await user.click(tab('two'));
+    expect(screen.getByRole('textbox', { name: 'Note' })).toHaveValue('');
+  });
+
   it('UIC-SPLIT-TABS-1.5 keeps a panel as its view splits, splits again and folds back', async () => {
     const user = userEvent.setup();
     render(<Surface initial={{ ...oneView, tabs: ['one', 'two', 'three'] }} />);

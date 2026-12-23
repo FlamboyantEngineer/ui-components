@@ -208,8 +208,8 @@ Verification: `src/components/rich-text-editor/format-toolbar.test.tsx`, `src/co
 
 `SelectionToolbar` shall show a [Floating Toolbar](FLOATING-TOOLBAR.md) (`ui-selection-toolbar`, beside `ui-floating-toolbar`) above a selected text range while the document or the toolbar has focus and the editor is editable, following the selection as it changes and as the layout moves it without an edit (a scroll, a window resize, the content resizing, rewrapping or moving, such as when a sidebar opens or fonts load), measured at most once per animation frame and only while it may show (a range in a read-only, unfocused or dismissed editor is not followed); a caret or a selected node shows none, and neither does a range scrolled out of the window or the content, until it shows again. It holds its toolbar row (also `ui-selection-toolbar__row`, its toolbar strip named by `aria-label`, `aria-labelledby` or `selectionFormatting`) of the mark buttons and the link button, then its `children`.
 
-Implementation: `src/components/rich-text-editor/selection-toolbar.tsx`, `src/components/floating-toolbar/floating-toolbar.tsx`, `src/utils/overlay-auto-update.ts`
-Verification: `src/components/rich-text-editor/selection-toolbar.test.tsx`, `e2e/rich-text-editor.spec.ts`
+Implementation: `src/components/rich-text-editor/selection-toolbar.tsx`, `src/components/floating-toolbar/floating-toolbar.tsx`, `src/utils/overlay-auto-update.ts`, `src/components/rich-text-editor/use-editor-focus.ts`
+Verification: `src/components/rich-text-editor/selection-toolbar.test.tsx`, `e2e/rich-text-editor.spec.ts`, `src/components/rich-text-editor/editor-focus.test.tsx`
 
 ### UIC-RICH-TEXT-EDITOR-7.2 - Keyboard
 
@@ -222,12 +222,12 @@ Verification: `src/components/rich-text-editor/selection-toolbar.test.tsx`, `e2e
 
 ### UIC-RICH-TEXT-EDITOR-8.1 - Slash menu
 
-`InsertMenu` shall open a `CompletionList` (also `ui-insert-menu`, named by `aria-label`, `aria-labelledby` or `insertCommands`) against a caret marker (`ui-insert-menu__caret`) placed at the slash, while the focused, editable document has a `/` at the start of a text block or after white space followed by a query up to the caret (no space, not in code). It lists the built-in entries the schema supports (paragraph, headings 1 to 3, code block, bullet, numbered and task lists, quote, divider) then the caller's `items` (`InsertMenuItem`: `id`, `label`, `description`, `icon`, `keywords`, `command`), matched by label or keyword as completions match (best first). The list shows commands available at the current block after removing the query. It closes when none match or apply. Caret placement follows the open menu and makes no geometry reads while it is closed.
+`InsertMenu` shall open a `CompletionList` (also `ui-insert-menu`, named by `aria-label`, `aria-labelledby` or `insertCommands`) against a caret marker (`ui-insert-menu__caret`) placed at the slash, while the focused, editable document has a `/` at the start of a text block or after white space followed by a query up to the caret (no space, not in code). Like the selection toolbar and the block handle, it knows the focus of a document focused as it mounts, such as the first field of a dialog. It lists the built-in entries the schema supports (paragraph, headings 1 to 3, code block, bullet, numbered and task lists, quote, divider) then the caller's `items` (`InsertMenuItem`: `id`, `label`, `description`, `icon`, `keywords`, `command`), matched by label or keyword as completions match (best first). The list shows commands available at the current block after removing the query. It closes when none match or apply. Caret placement follows the open menu and makes no geometry reads while it is closed.
 
 Each entry shall use its best label or keyword score, stopping its keyword scan once a prefix match is found without building a keyword score array or depending on an argument limit. All matching entries are ordered by score, preserving input order for ties. Under an ancestor's axis-aligned `transform: scale()`, the caret marker is placed in the editor surface's own layout pixels, so the menu opens at the caret; rotated or skewed ancestors are not supported.
 
-Implementation: `src/components/rich-text-editor/insert-menu.tsx`, `src/components/rich-text-editor/use-slash-menu.ts`, `src/components/rich-text-editor/insert-items.ts`, `src/components/completion-list/completion-list.tsx`, `src/utils/element-scale.ts`
-Verification: `src/components/rich-text-editor/insert-items.test.ts`, `src/components/rich-text-editor/insert-menu.test.tsx`, `e2e/rich-text-editor.spec.ts`, `src/utils/element-scale.test.ts`
+Implementation: `src/components/rich-text-editor/insert-menu.tsx`, `src/components/rich-text-editor/use-slash-menu.ts`, `src/components/rich-text-editor/use-editor-focus.ts`, `src/components/rich-text-editor/insert-items.ts`, `src/components/completion-list/completion-list.tsx`, `src/utils/element-scale.ts`
+Verification: `src/components/rich-text-editor/insert-items.test.ts`, `src/components/rich-text-editor/insert-menu.test.tsx`, `e2e/rich-text-editor.spec.ts`, `src/utils/element-scale.test.ts`, `src/components/rich-text-editor/editor-focus.test.tsx`
 
 ### UIC-RICH-TEXT-EDITOR-8.2 - Keys and insertion
 
@@ -249,8 +249,8 @@ Verification: `src/components/rich-text-editor/insert-menu.test.tsx`, `e2e/rich-
 
 `BlockHandle` shall render `ui-block-handle`, absolutely placed in the surface at the top of the top-level block level with the pointer, or else of the first block the selection touches while the document or the handle has focus or its menu is open; it renders nothing otherwise or while the editor is not editable. The pointer picks a block over its text or anywhere in the surface's gutter beside it, entered directly from outside the editor without crossing the text; in a gap between blocks it picks the nearer one, and as the surface scrolls under a still pointer it picks the block now beside it. Over the handle itself the block stays, and hovering never selects, focuses or changes the document. It follows the block as the document changes.
 
-Implementation: `src/components/rich-text-editor/block-handle.tsx`, `src/components/rich-text-editor/use-block-target.ts`, `src/components/rich-text-editor/block-at-pointer.ts`
-Verification: `src/components/rich-text-editor/block-handle.test.tsx`, `e2e/rich-text-editor.spec.ts`
+Implementation: `src/components/rich-text-editor/block-handle.tsx`, `src/components/rich-text-editor/use-block-target.ts`, `src/components/rich-text-editor/block-at-pointer.ts`, `src/components/rich-text-editor/use-editor-focus.ts`
+Verification: `src/components/rich-text-editor/block-handle.test.tsx`, `e2e/rich-text-editor.spec.ts`, `src/components/rich-text-editor/editor-focus.test.tsx`
 
 ### UIC-RICH-TEXT-EDITOR-9.2 - Drag
 
@@ -397,10 +397,10 @@ Verification: `src/components/rich-text-editor/headless-engine.test.ts`
 
 ### UIC-RICH-TEXT-EDITOR-14.5 - Rendered engine
 
-`RichTextEngineHost` shall render the caller's `state` with the caller's React node and mark views and decorations, and commit through `onStateChange`, which takes a state or an update of the current one as a React state setter does. `RichTextEngineContent`, inside it, renders the document element (`ui-rich-text-engine-content`, also ProseMirror's `ProseMirror` class) with the caller's role, label, class, id and `data-*` attributes. Notifications fire once React shows a new state: `afterCommit` for each, `onMounted` for the first, `onSelectionChange` and `onUpdated` only for states a transaction committed, and `onUnmounted` when the host unmounts. `RichTextEditor` renders its document through the host.
+`RichTextEngineHost` shall render the caller's `state` with the caller's React node and mark views and decorations, and commit through `onStateChange`, which takes a state or an update of the current one as a React state setter does. `RichTextEngineContent`, inside it, renders the document element (`ui-rich-text-engine-content`, also ProseMirror's `ProseMirror` class) with the caller's role, label, class, id and `data-*` attributes. Focus the document takes before its view exists, as in a dialog that focuses it as it opens, stays on it once the view does, unless focus went elsewhere meanwhile; so it does in `RichTextEditor` and the rich composers. Notifications fire once React shows a new state: `afterCommit` for each, `onMounted` for the first, `onSelectionChange` and `onUpdated` only for states a transaction committed, and `onUnmounted` when the host unmounts. `RichTextEditor` renders its document through the host.
 
-Implementation: `src/components/rich-text-editor/rich-text-engine-view.tsx`, `src/components/rich-text-editor/editor-surface.tsx`
-Verification: `src/components/rich-text-editor/rich-text-engine-view.test.tsx`, `e2e/rich-text-editor.spec.ts`
+Implementation: `src/components/rich-text-editor/rich-text-engine-view.tsx`, `src/components/rich-text-editor/editor-surface.tsx`, `src/components/rich-text-editor/use-early-focus.ts`
+Verification: `src/components/rich-text-editor/rich-text-engine-view.test.tsx`, `e2e/rich-text-editor.spec.ts`, `e2e/rich-text-editor-field.spec.ts`
 
 ### UIC-RICH-TEXT-EDITOR-14.6 - Moving a state between engines
 

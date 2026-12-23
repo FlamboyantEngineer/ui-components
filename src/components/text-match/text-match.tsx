@@ -3,6 +3,7 @@
 import { createContext, type ReactNode, useContext, useEffect, useMemo } from 'react';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps } from '../../core/props.js';
+import { useFormBoundary } from '../../utils/form-boundary.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { findTermRanges, splitMatchTerms } from './match-ranges.js';
 
@@ -41,16 +42,20 @@ interface TextMatchContextValue {
   matchWords: boolean;
   ignoreAccents: boolean;
   registerText: TextMatchRegister | undefined;
+  /** The overlay body (or `null` for none) the marks stay in; `undefined` lets them into any. */
+  boundary?: object | null | undefined;
 }
 
 const noTerms: readonly string[] = Object.freeze([]);
 
-const TextMatchContext = createContext<TextMatchContextValue>({
+const noMatch: TextMatchContextValue = {
   terms: noTerms,
   matchWords: false,
   ignoreAccents: false,
   registerText: undefined,
-});
+};
+
+const TextMatchContext = createContext(noMatch);
 
 const hooks = createHooks('text-match');
 
@@ -68,23 +73,37 @@ function useStableRegister(registerText: TextMatchRegister | undefined) {
   );
 }
 
-/** Supplies the query that every `TextMatch` below it highlights. Renders no element. */
-export function TextMatchProvider({
+/** Supplies the query up to `boundary`, or everywhere below without one. */
+function TextMatchLevel({
   query = '',
   matchWords = false,
   ignoreAccents = false,
   registerText,
   isInherited = false,
+  boundary,
   children,
-}: TextMatchProviderProps) {
+}: TextMatchProviderProps & Pick<TextMatchContextValue, 'boundary'>) {
   const outer = useContext(TextMatchContext);
   const terms = useMemo(() => splitMatchTerms(query, { ignoreAccents }), [query, ignoreAccents]);
   const register = useStableRegister(registerText);
   const own = useMemo(
-    () => ({ terms, matchWords, ignoreAccents, registerText: register }),
-    [terms, matchWords, ignoreAccents, register],
+    () => ({ terms, matchWords, ignoreAccents, registerText: register, boundary }),
+    [terms, matchWords, ignoreAccents, register, boundary],
   );
   return <TextMatchContext value={isInherited ? outer : own}>{children}</TextMatchContext>;
+}
+
+/** Supplies the query that every `TextMatch` below it highlights. Renders no element. */
+export function TextMatchProvider(props: TextMatchProviderProps) {
+  return <TextMatchLevel {...props} />;
+}
+
+/**
+ * The query of a filtered collection, which marks its rows alone: the body of an overlay opened
+ * from a row, which the filter does not reach, shows its text plain.
+ */
+export function FilterMatchProvider(props: TextMatchProviderProps) {
+  return <TextMatchLevel {...props} boundary={useFormBoundary()} />;
 }
 
 /**
@@ -93,7 +112,10 @@ export function TextMatchProvider({
  * text, with no element of its own.
  */
 export function TextMatch({ children: text, className, ...rest }: TextMatchProps) {
-  const { terms, matchWords, ignoreAccents, registerText } = useContext(TextMatchContext);
+  const level = useContext(TextMatchContext);
+  const boundary = useFormBoundary();
+  const isInReach = level.boundary === undefined || level.boundary === boundary;
+  const { terms, matchWords, ignoreAccents, registerText } = isInReach ? level : noMatch;
   useEffect(() => registerText?.(text), [registerText, text]);
 
   if (terms.length === 0) return text;

@@ -24,6 +24,7 @@ import type { BaseProps, RefProps } from '../../core/props.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { isReactKeysPlugin } from './headless-engine.js';
 import type { RichTextEngineCommit, RichTextEngineEvents } from './rich-text-engine.js';
+import { useEarlyFocus } from './use-early-focus.js';
 
 /** What a React node view takes: the node, its position and the element its content goes in. */
 export type RichTextNodeViewProps = NodeViewComponentProps;
@@ -160,5 +161,13 @@ export function RichTextEngineHost(props: RichTextEngineHostProps) {
 /** The document of the enclosing `RichTextEngineHost`, with ProseMirror's `ProseMirror` class. */
 export function RichTextEngineContent(props: RichTextEngineContentProps) {
   const { ref, className, ...rest } = props;
-  return <ProseMirrorDoc {...rest} {...hooks.root({ className, props: rest })} ref={ref} />;
+  const onFocus = useEarlyFocus();
+  return (
+    <ProseMirrorDoc
+      {...rest}
+      {...hooks.root({ className, props: rest })}
+      ref={ref}
+      onFocus={onFocus}
+    />
+  );
 }

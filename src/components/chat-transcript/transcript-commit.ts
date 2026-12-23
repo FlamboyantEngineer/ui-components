@@ -3,6 +3,7 @@ import { isEditableTarget } from '../../utils/is-editable-target.js';
 import { isHTMLElement } from '../../utils/is-element.js';
 import { getOwnerDocument } from '../../utils/owner-window.js';
 import { readOffset } from './transcript-geometry.js';
+import type { TranscriptChange } from './transcript-items.js';
 import type { TranscriptMessageEntry } from './transcript-registry.js';
 import {
   isTranscriptMessage,
@@ -37,6 +38,26 @@ function isAfterStoppedReply(runtime: TranscriptRuntime, key: string): boolean {
     if (entry && entry.origin !== 'sent') return entry.status === 'cancelled';
   }
   return false;
+}
+
+/**
+ * Reads how the keys changed once the new messages registered. A conversation whose only message,
+ * the one the reader just sent, comes back under another id shares no key with the one before it.
+ * Only a host that names its conversation tells that apart from another one that starts with a sent
+ * message, so without a name every message is new and the conversation starts over.
+ */
+export function resolveChange(
+  runtime: TranscriptRuntime,
+  settings: TranscriptSettings,
+  change: TranscriptChange,
+): TranscriptChange {
+  const [only, ...others] = runtime.messageKeys;
+  if (!change.isReset || !settings.isNamed || only === undefined || others.length > 0)
+    return change;
+  const arrivals = (runtime.keys ?? []).filter((key) => isTranscriptMessage(runtime, key));
+  const first = runtime.registry.entry(arrivals[0] ?? '');
+  if (only !== runtime.sentKey || first?.origin !== 'sent') return change;
+  return { isReset: false, arrivals, older: [] };
 }
 
 /**

@@ -57,6 +57,23 @@ function OpenOnMount() {
   );
 }
 
+/** A popover whose button opens another; closing the inner one goes back to that button. */
+function NestedPopovers() {
+  return (
+    <PopoverTrigger>
+      <Button>Basket</Button>
+      <Popover title="Basket" data-lab-popover="outer">
+        <PopoverTrigger>
+          <Button size="sm">Options</Button>
+          <Popover title="Options" data-lab-popover="inner">
+            <p>Pears first, then plums.</p>
+          </Popover>
+        </PopoverTrigger>
+      </Popover>
+    </PopoverTrigger>
+  );
+}
+
 export function PopoverCoverageSections() {
   return (
     <>
@@ -71,6 +88,12 @@ export function PopoverCoverageSections() {
         description="defaultOpen on PopoverTrigger opens the popover as soon as the trigger mounts; onOpenChange is listed."
       >
         <OpenOnMount />
+      </LabSection>
+      <LabSection
+        title="Popover inside a popover"
+        description="Open Basket, then Options with Enter, and press Escape at once: focus returns to Options, however soon after the opening."
+      >
+        <NestedPopovers />
       </LabSection>
     </>
   );

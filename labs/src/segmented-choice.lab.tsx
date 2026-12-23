@@ -71,6 +71,42 @@ function CompactToggle() {
   );
 }
 
+/** The room around the group: a column that keeps its width, or a row item as wide as its content. */
+const foldingContainers = {
+  column: undefined,
+  'row item': { width: 'fit-content', maxWidth: '100%' },
+} as const;
+
+/** Labels while they fit: the checkboxes narrow the space around the group and shorten its labels. */
+function FoldingChoice({ container }: { container: keyof typeof foldingContainers }) {
+  const [isNarrow, setNarrow] = useState(false);
+  const [isShort, setShort] = useState(false);
+  return (
+    <div data-lab-demo={`folding ${container}`}>
+      <div style={{ width: isNarrow ? 170 : 400, maxWidth: '100%' }}>
+        <div style={foldingContainers[container]}>
+          <SegmentedChoice
+            aria-label={`Fit in a ${container}`}
+            iconOnly="auto"
+            sizing="content"
+            defaultValue="width"
+            options={[
+              { id: 'width', label: isShort ? 'Width' : 'Fit to width', icon: FitWidthGlyph },
+              { id: 'page', label: isShort ? 'Page' : 'Fit to page', icon: FitPageGlyph },
+            ]}
+          />
+        </div>
+      </div>
+      <Checkbox isSelected={isNarrow} onChange={setNarrow}>
+        Narrow
+      </Checkbox>
+      <Checkbox isSelected={isShort} onChange={setShort}>
+        Short labels
+      </Checkbox>
+    </div>
+  );
+}
+
 function InheritedSetting() {
   const inherited = 'week';
   const [explicit, setExplicit] = useState<string | null>(null);
@@ -383,6 +419,15 @@ mountLab(
       description="Focus a segment, then switch icons only on or off: the segment keeps its focus. Actual size has no icon and keeps its label."
     >
       <CompactToggle />
+    </LabSection>
+    <LabSection
+      title="Icons when narrow"
+      description="With iconOnly auto the labels show while they fit. Narrow the space and only the icons stay; give the room back, or shorten the labels, and they return, also where the group's own container is only as wide as its content."
+    >
+      <StateMatrix
+        axes={{ container: ['column', 'row item'] }}
+        render={({ container }) => <FoldingChoice container={container} />}
+      />
     </LabSection>
     <LabSection
       title="Multiple selection"

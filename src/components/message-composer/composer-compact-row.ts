@@ -4,6 +4,7 @@
 
 import { type RefObject, useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { useResizeObserver } from '../../utils/use-resize-observer.js';
+import { useRoomGrowth } from '../../utils/use-room-growth.js';
 
 /** What the row's controls say, and at what size: other words may fit where these did not. */
 function describeControls(row: HTMLElement): string {
@@ -17,7 +18,8 @@ function describeControls(row: HTMLElement): string {
 /**
  * Whether the row is compact: it becomes so when its content is wider than it, and stays so until it
  * is again as wide as the content was then, so dropping the labels cannot undo itself, or until its
- * controls say something else, which is measured with the labels before the browser paints.
+ * controls say something else or a box around it grows without it (a composer as wide as its
+ * content), which is measured with the labels before the browser paints.
  */
 export function useCompactRow(
   rowRef: RefObject<HTMLElement | null>,
@@ -41,6 +43,10 @@ export function useCompactRow(
   // The row and the groups, which resize with their controls and may outgrow a row that keeps its
   // width, report every change of size.
   useResizeObserver([rowRef, ...groupRefs], measure);
+  useRoomGrowth(() => rowRef.current, {
+    isActive: isCompact,
+    onGrow: () => setFullWidth(null),
+  });
   // Measured at mount, and at once when the labels come back.
   useLayoutEffect(() => {
     if (!isCompact) measure();

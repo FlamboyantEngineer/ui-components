@@ -183,6 +183,33 @@ test.describe('Segmented Choice lab', () => {
     await lab.expectAccessible();
   });
 
+  for (const container of ['column', 'row item']) {
+    test(`UIC-SEGMENTED-CHOICE-1.10 shows the labels again once they fit a ${container}`, async ({
+      page,
+      lab,
+    }) => {
+      await lab.open('segmented-choice');
+      const demo = page.locator(`[data-lab-demo="folding ${container}"]`);
+      const group = demo.getByRole('radiogroup', { name: `Fit in a ${container}` });
+      const narrow = demo.getByRole('checkbox', { name: 'Narrow' });
+      const short = demo.getByRole('checkbox', { name: 'Short labels' });
+      await expect(group).not.toHaveAttribute('data-icon-only');
+      await narrow.press('Space');
+      await expect(group).toHaveAttribute('data-icon-only', 'true');
+      await narrow.press('Space');
+      await expect(group).not.toHaveAttribute('data-icon-only');
+      await narrow.press('Space');
+      await expect(group).toHaveAttribute('data-icon-only', 'true');
+      // Shorter labels fit the narrow space.
+      await short.press('Space');
+      await expect(group).not.toHaveAttribute('data-icon-only');
+      await expect(group.getByRole('radio', { name: 'Page' })).toHaveText('Page');
+      await short.press('Space');
+      await expect(group).toHaveAttribute('data-icon-only', 'true');
+      await lab.expectAccessible(`[data-lab-demo="folding ${container}"]`);
+    });
+  }
+
   test('UIC-SEGMENTED-CHOICE-2.4 UIC-SEGMENTED-CHOICE-2.5 presses toggles independently and submits them', async ({
     page,
     lab,

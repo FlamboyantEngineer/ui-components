@@ -43,7 +43,7 @@ Verification: `src/components/dashboard-grid/dashboard-grid.test.tsx`, `e2e/dash
 
 ### UIC-DASHBOARD-GRID-2.3 - Resizing
 
-The resize handle shall change its tile's span from its bottom end corner in the same way, by pointer drag and arrow keys (the arrow toward the inline end, ArrowRight left to right and ArrowLeft right to left, and ArrowDown grow it), never below `minColumnSpan` columns or `minRowSpan` rows (1 by default) nor past the last column: a resize keeps the tile's start column, so at the last column it stops growing; the tile publishes `data-resizing` while a pointer drag lasts.
+The resize handle shall change its tile's span from its bottom end corner in the same way, by pointer drag and arrow keys (the arrow toward the inline end, ArrowRight left to right and ArrowLeft right to left, and ArrowDown grow it), never below `minColumnSpan` columns or `minRowSpan` rows (1 by default) nor past the last column: a resize keeps the tile's start column, so at the last column it stops growing. A tile stored smaller than its minimum keeps each span until that side is grown. The tile publishes `data-resizing` while a pointer drag lasts.
 
 Implementation: `src/components/dashboard-grid/dashboard-tile.tsx`, `src/components/dashboard-grid/use-tile-move.ts`
 Verification: `src/components/dashboard-grid/dashboard-grid.test.tsx`, `e2e/dashboard-grid.spec.ts`

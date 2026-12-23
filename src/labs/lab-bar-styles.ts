@@ -72,7 +72,12 @@ input[data-lab-part='attribute'] { width: 12ch; }
   color: FieldText;
 }
 .ui-segmented-choice__segment + .ui-segmented-choice__segment { border-inline-start: 1px solid GrayText; }
-.ui-segmented-choice__segment[data-selected] { background: Highlight; color: HighlightText; }
+.ui-segmented-choice__segment[data-selected] {
+  background: Highlight;
+  color: HighlightText;
+  /* Forced colors would put a plate of the page's color behind the label. */
+  forced-color-adjust: none;
+}
 .ui-segmented-choice__segment[data-focus-visible] { outline: 2px solid Highlight; outline-offset: -4px; }
 .ui-segmented-choice__segment[data-selected][data-focus-visible] { outline-color: HighlightText; }
 .ui-segmented-choice__indicator { display: none; }

@@ -162,6 +162,14 @@ describe('filter matching', () => {
     expect(onDay('9999-12-31', 'Asia/Tokyo')(new Date('9999-12-31T20:00:00Z'))).toBe(false);
   });
 
+  it('UIC-FILTER-BAR-3.1 reads a date text with spaces around it', () => {
+    for (const text of [' 2026-03-05', '2026-03-05 ', '\t2026-03-05T08:30:00\n']) {
+      expect(onDay('2026-03-05', 'Asia/Tokyo')(text)).toBe(true);
+    }
+    expect(onDay('2026-03-06', 'Asia/Tokyo')(' 2026-03-05T23:30:00Z ')).toBe(true);
+    expect(onDay('2026-03-05', 'Asia/Tokyo')('on 2026-03-05')).toBe(false);
+  });
+
   it('UIC-FILTER-BAR-3.2 reads days in the matcher time zone', () => {
     const matches = createFilterMatcher({
       conditions: [{ field: 'published', operator: 'equals', value: '2024-03-03' }],

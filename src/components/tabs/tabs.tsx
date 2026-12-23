@@ -173,18 +173,21 @@ export function Tabs({
   });
   return (
     <TabsSharedContext value={shared}>
-      <AriaTabs
-        // A stored key the list does not hold yet starts it again from that key.
-        key={restore}
-        {...rest}
-        selectedKey={toCollectionItemKey(selection.selectedKey)}
-        defaultSelectedKey={toCollectionItemKey(selection.defaultSelectedKey)}
-        onSelectionChange={(key) => selection.onSelectionChange?.(fromCollectionKey(key))}
-        disabledKeys={disabledKeys}
-        {...hooks.root({ className, props: rest, data: { size, layout } })}
-      >
-        <SteadyTabListState>{rest.children}</SteadyTabListState>
-      </AriaTabs>
+      {/* Tabs in an overlay a tab list opened start apart from that list's state. */}
+      <TabListStateContext value={null}>
+        <AriaTabs
+          // A stored key the list does not hold yet starts it again from that key.
+          key={restore}
+          {...rest}
+          selectedKey={toCollectionItemKey(selection.selectedKey)}
+          defaultSelectedKey={toCollectionItemKey(selection.defaultSelectedKey)}
+          onSelectionChange={(key) => selection.onSelectionChange?.(fromCollectionKey(key))}
+          disabledKeys={disabledKeys}
+          {...hooks.root({ className, props: rest, data: { size, layout } })}
+        >
+          <SteadyTabListState>{rest.children}</SteadyTabListState>
+        </AriaTabs>
+      </TabListStateContext>
     </TabsSharedContext>
   );
 }

@@ -76,6 +76,33 @@ test.describe('Settings Dialog lab', () => {
     await expect(narrow.getByRole('heading', { name: 'Notifications' })).toBeFocused();
   });
 
+  test('UIC-SETTINGS-DIALOG-5.1 keeps the focus ring of a narrow page’s heading off its neighbours', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('settings-dialog');
+    const narrow = view(page, 'state=page width=narrow');
+    await narrow.getByRole('row', { name: 'Account' }).focus();
+    await page.keyboard.press('Enter');
+    const heading = narrow.getByRole('heading', { name: 'Account' });
+    await expect(heading).toBeFocused();
+    const ring = await heading.evaluate((element) => {
+      const style = getComputedStyle(element);
+      const reach = Number.parseFloat(style.outlineWidth) + Number.parseFloat(style.outlineOffset);
+      const box = element.getBoundingClientRect();
+      return { reach, top: box.top - reach, bottom: box.bottom + reach };
+    });
+    expect(ring.reach).toBeGreaterThan(0);
+    const back = await narrow
+      .getByRole('button', { name: 'Back' })
+      .evaluate((element) => element.getBoundingClientRect().bottom);
+    const description = await narrow
+      .locator('.ui-settings-view__page-description')
+      .evaluate((element) => element.getBoundingClientRect().top);
+    expect(ring.top).toBeGreaterThan(back);
+    expect(ring.bottom).toBeLessThanOrEqual(description);
+  });
+
   test('UIC-SETTINGS-DIALOG-1.2 UIC-SETTINGS-DIALOG-2.1 UIC-SETTINGS-DIALOG-4.1 opens, searches and applies at once', async ({
     page,
     lab,

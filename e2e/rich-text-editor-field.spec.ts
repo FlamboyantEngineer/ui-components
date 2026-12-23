@@ -50,4 +50,20 @@ test.describe('Rich Text Editor field states, layouts and sizes', () => {
     ).toHaveCount(0);
     await lab.expectAccessible();
   });
+
+  test('UIC-RICH-TEXT-EDITOR-8.1 UIC-RICH-TEXT-EDITOR-9.1 UIC-RICH-TEXT-EDITOR-14.5 opens the slash menu of a document its dialog focused', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('rich-text-editor');
+    await page.getByRole('button', { name: 'Edit the note' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Edit the note' });
+    await expect(dialog.getByRole('textbox', { name: 'Note' })).toBeFocused();
+    await expect(dialog.locator('.ui-block-handle')).toBeVisible();
+    await page.keyboard.type('/quo');
+    await expect(page.getByRole('option', { name: 'Quote' })).toBeVisible();
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('Serve warm');
+    await expect(dialog.locator('blockquote')).toHaveText('Serve warm');
+  });
 });

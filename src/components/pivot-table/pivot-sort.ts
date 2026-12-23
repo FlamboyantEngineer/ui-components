@@ -2,7 +2,8 @@
 // column it sorts, both ways (specs/PIVOT-TABLE.md, UIC-PIVOT-TABLE-2.6).
 
 import type { SortDescriptor, SortDirection } from '../../core/props.js';
-import type { PivotKey, PivotLayout, PivotResult } from '../../utils/pivot.js';
+import type { PivotKey, PivotLayout, PivotResult, PivotValue } from '../../utils/pivot.js';
+import { requireDefined } from '../../utils/require-defined.js';
 import { getValueIds } from './pivot-columns.js';
 
 /** What a pivot sorts by: the row groups in key order, or a value's aggregates. */
@@ -10,7 +11,10 @@ export type PivotSortTarget =
   | { by: 'rows' }
   | {
       by: 'value';
-      /** The value's `id`, or its field when it has none. */
+      /**
+       * The value's `id`, or its field when it has none. Further values over one field without an
+       * `id` add their place among them (`boxes`, then `boxes#2`).
+       */
       value: string;
       /**
        * The column key path whose aggregates sort, outermost field first. Without column fields
@@ -25,14 +29,29 @@ export type PivotSort = PivotSortTarget & { direction: SortDirection };
 /** Each sortable table column's target, by the column's id. */
 type PivotSortTargets = ReadonlyMap<string, PivotSortTarget>;
 
+/**
+ * The name a sort gives each value: its `id`, else its field, numbered from the second value on so
+ * no two values share a name and none takes another value's `id`.
+ */
+function getSortNames(values: readonly PivotValue[]): string[] {
+  const taken = new Set(values.flatMap((value) => (value.id === undefined ? [] : [value.id])));
+  return values.map((value) => {
+    if (value.id !== undefined) return value.id;
+    let name = value.field;
+    for (let place = 2; taken.has(name); place += 1) name = `${value.field}#${place}`;
+    taken.add(name);
+    return name;
+  });
+}
+
 /** The sort targets of the columns a layout and its result draw. */
 export function getPivotSortTargets(layout: PivotLayout, result: PivotResult): PivotSortTargets {
   const ids = getValueIds(layout.values);
+  const names = getSortNames(layout.values);
   const hasColumnFields = layout.columns.length > 0;
   const targets = new Map<string, PivotSortTarget>([['row', { by: 'rows' }]]);
-  layout.values.forEach((value, index) => {
-    const id = ids[index];
-    const name = value.id ?? value.field;
+  ids.forEach((id, index) => {
+    const name = requireDefined(names[index]);
     for (const column of result.columns) {
       targets.set(
         `value:${column.key}:${id}`,

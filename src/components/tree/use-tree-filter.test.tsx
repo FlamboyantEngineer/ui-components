@@ -3,6 +3,9 @@ import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { requireDefined } from '../../utils/require-defined.js';
+import { Button } from '../button/button.js';
+import { Popover, PopoverTrigger } from '../popover/popover.js';
+import { TextMatch } from '../text-match/text-match.js';
 import { Tree } from './tree.js';
 import type { TreeProps } from './tree-props.js';
 import { useTreeFilter } from './use-tree-filter.js';
@@ -84,6 +87,24 @@ describe('Tree filtering', () => {
     rerender(<FoodTree filterText="  " />);
     expect(rowNames()).toEqual(['Fruit', 'Vegetables', 'Nuts']);
     expect(container.querySelector('mark')).toBeNull();
+  });
+
+  it('UIC-TREE-6.1 marks no text in a popover opened from a filtered row', () => {
+    render(
+      <FoodTree
+        filterText="nuts"
+        renderActions={() => (
+          <PopoverTrigger isOpen>
+            <Button>Details</Button>
+            <Popover title="About">
+              <TextMatch>Nuts are seeds</TextMatch>
+            </Popover>
+          </PopoverTrigger>
+        )}
+      />,
+    );
+    expect(screen.getAllByRole('mark', { hidden: true })).toHaveLength(1);
+    expect(screen.getByText('Nuts are seeds')).toBeVisible();
   });
 
   it('UIC-TREE-6.1 keeps a matching row whole and its own expansion apart from the reader’s', async () => {

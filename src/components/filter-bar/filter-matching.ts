@@ -41,16 +41,17 @@ function isList(value: FilterRecordValue): value is readonly (string | number)[]
 
 /**
  * A record value's day as `YYYY-MM-DD`, in years 1 to 9999: a date's day in `timeZone`; a text's
- * written day, unless it is a date and time with an offset or a zone, whose instant falls on its
+ * written day, spaces around it aside, unless it is a date and time with an offset or a zone, whose instant falls on its
  * day in `timeZone` as a date's does. Invalid dates and years outside that range have no day.
  */
 function toDay(value: Scalar, timeZone: string | undefined): string | null {
   if (isDate(value)) return toZonedDay(value, timeZone);
   if (typeof value !== 'string') return null;
-  const day = value.slice(0, 10);
+  const text = value.trim();
+  const day = text.slice(0, 10);
   if (!parseIsoDate(day)) return null;
-  if (value.length === 10) return day;
-  const instant = parseIsoDateTime(value, undefined, timeZone);
+  if (text.length === 10) return day;
+  const instant = parseIsoDateTime(text, undefined, timeZone);
   return instant ? toDayText(toCalendarDate(instant)) : day;
 }
 

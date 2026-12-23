@@ -456,6 +456,77 @@ describe('PivotTable', { timeout: 20_000 }, () => {
     expect(onSortChange).toHaveBeenLastCalledWith(null);
   });
 
+  it('UIC-PIVOT-TABLE-2.6 sorts two values over one field apart', async () => {
+    const user = userEvent.setup();
+    const onSortChange = vi.fn();
+    const { container } = render(
+      <PivotTable
+        aria-label="Sales"
+        records={sales}
+        fields={fields}
+        defaultLayout={{
+          rows: ['region'],
+          columns: [],
+          values: [{ field: 'boxes' }, { field: 'boxes', aggregate: 'count' }],
+        }}
+        onSortChange={onSortChange}
+      />,
+    );
+    const count = screen.getByRole('columnheader', { name: /Count of/ });
+    const sum = screen.getByRole('columnheader', { name: /Sum of/ });
+    const counts = () => rowTexts(container).map((row) => row[2]);
+    await user.click(count);
+    expect(count).toHaveAttribute('aria-sort', 'ascending');
+    expect(sum).toHaveAttribute('aria-sort', 'none');
+    expect(onSortChange).toHaveBeenLastCalledWith({
+      by: 'value',
+      value: 'boxes#2',
+      direction: 'ascending',
+    });
+    expect(counts()).toEqual(['1', '1', '3']);
+    await user.click(count);
+    expect(count).toHaveAttribute('aria-sort', 'descending');
+    expect(counts()).toEqual(['3', '1', '1']);
+    await user.click(count);
+    expect(onSortChange).toHaveBeenLastCalledWith(null);
+    // The first value over a field keeps the field as its name, so stored sorts still work.
+    await user.click(sum);
+    expect(sum).toHaveAttribute('aria-sort', 'ascending');
+    expect(onSortChange).toHaveBeenLastCalledWith({
+      by: 'value',
+      value: 'boxes',
+      direction: 'ascending',
+    });
+  });
+
+  it('UIC-PIVOT-TABLE-2.6 never names a value by another value’s id', () => {
+    render(
+      <PivotTable
+        aria-label="Sales"
+        records={sales}
+        fields={fields}
+        layout={{
+          rows: ['region'],
+          columns: [],
+          values: [
+            { field: 'boxes', label: 'First' },
+            { field: 'boxes', label: 'Second' },
+            { id: 'boxes#2', field: 'boxes', label: 'Third' },
+          ],
+        }}
+        sort={{ by: 'value', value: 'boxes#2', direction: 'ascending' }}
+      />,
+    );
+    expect(screen.getByRole('columnheader', { name: 'Third' })).toHaveAttribute(
+      'aria-sort',
+      'ascending',
+    );
+    expect(screen.getByRole('columnheader', { name: 'Second' })).toHaveAttribute(
+      'aria-sort',
+      'none',
+    );
+  });
+
   it('UIC-PIVOT-TABLE-2.6 keeps a sort whose column has not been drawn yet, while records load', () => {
     const onSortChange = vi.fn();
     const sort: PivotSort = {

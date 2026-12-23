@@ -52,6 +52,15 @@ interface MoveStart {
 }
 
 /**
+ * A span after a resize by `delta` cells. Growing reaches at least `minimum`; a span stored below
+ * it stays as it is until it grows, so a step never grows a side it shrinks or leaves alone.
+ */
+function resizeSpan(span: number, delta: number, minimum: number): number {
+  const least = delta > 0 ? minimum : Math.min(minimum, span);
+  return Math.max(least, span + delta);
+}
+
+/**
  * The tile an accumulated move of `cells` makes from `origin`. A resize keeps the tile's start, so
  * it never spans past the last column.
  */
@@ -67,8 +76,8 @@ function resolveMovedItem(
   if (kind === 'move') return { ...origin, x: origin.x + cells.x, y: origin.y + cells.y };
   return {
     ...origin,
-    w: Math.min(columns - origin.x, Math.max(minColumnSpan, origin.w + cells.x)),
-    h: Math.max(minRowSpan, origin.h + cells.y),
+    w: Math.min(columns - origin.x, resizeSpan(origin.w, cells.x, minColumnSpan)),
+    h: resizeSpan(origin.h, cells.y, minRowSpan),
   };
 }
 

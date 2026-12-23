@@ -127,6 +127,16 @@ const BINS: Shelf[] = Array.from({ length: 12 }, (_, bin) => ({
   })),
 }));
 
+/** The same bins, one slot of each with a label longer than a narrow tree is wide. */
+const LABELLED_BINS = BINS.map((bin) => ({
+  ...bin,
+  children: bin.children?.map((slot) =>
+    slot.id.endsWith('-7')
+      ? { ...slot, name: `${slot.name}, kept free for the parts of the next delivery` }
+      : slot,
+  ),
+}));
+
 /**
  * A virtualized tree whose rows are 44 pixels tall, set by `rowHeight`; the `lg` size fills that
  * height so each row's spacing matches the layout's.
@@ -150,7 +160,7 @@ export function TallRowsTree() {
 
 /**
  * The same 132 bins with no `virtualized` prop: the tree virtualizes by itself and follows the
- * page's scroll. Wrapping labels draws every row again, since a virtualized row keeps its height.
+ * page's scroll. It measures its rows, so wrapping the labels keeps it virtualized.
  */
 export function AutomaticVirtualizingTree() {
   const [wraps, setWraps] = useState(false);
@@ -167,14 +177,16 @@ export function AutomaticVirtualizingTree() {
       >
         Reveal bin 11 slot 5
       </Button>
-      <Tree
-        handleRef={handle}
-        aria-label="Storage bins, 132 rows"
-        items={BINS}
-        getTextValue={name}
-        defaultExpandedKeys={BINS.map((bin) => bin.id)}
-        wrap={wraps}
-      />
+      <div style={{ maxWidth: 320 }}>
+        <Tree
+          handleRef={handle}
+          aria-label="Storage bins, 132 rows"
+          items={LABELLED_BINS}
+          getTextValue={name}
+          defaultExpandedKeys={BINS.map((bin) => bin.id)}
+          wrap={wraps}
+        />
+      </div>
     </div>
   );
 }

@@ -1,17 +1,13 @@
 'use client';
 
-import {
-  useEditorEffect,
-  useEditorEventCallback,
-  useEditorEventListener,
-  useEditorState,
-} from '@handlewithcare/react-prosemirror';
+import { useEditorEventCallback, useEditorState } from '@handlewithcare/react-prosemirror';
 import type { EditorState } from 'prosemirror-state';
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { isThenable } from '../../../utils/is-thenable.js';
 import { useLatest } from '../../../utils/use-latest.js';
 import { useStateFor } from '../../../utils/use-state-for.js';
 import { getCompletionOptionId } from '../../completion-list/completion-list.js';
+import { useEditorFocus } from '../../rich-text-editor/rich-text-editor.js';
 import { replaceWithPill } from './composer-commands.js';
 import type { PlainField } from './composer-field.js';
 import { toTextOffset } from './composer-offsets.js';
@@ -154,17 +150,6 @@ function findActiveTrigger(
     return null;
   }
   return trigger;
-}
-
-function useEditorFocus() {
-  const [hasFocus, setFocus] = useState(false);
-  // A view focused before it heard focus, as one handed the focus as it mounts, has it already.
-  useEditorEffect((view) => {
-    if (view.hasFocus()) setFocus(true);
-  }, []);
-  useEditorEventListener('focus', () => (setFocus(true), false));
-  useEditorEventListener('blur', () => (setFocus(false), false));
-  return hasFocus;
 }
 
 /**
