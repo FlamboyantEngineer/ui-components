@@ -78,7 +78,7 @@ Verification: `src/components/board/board-icons.test.tsx`, `e2e/board.spec.ts`
 
 ### UIC-BOARD-1.11 - Unchanged props render nothing
 
-`Board` shall be memoized: when its parent renders again with props that are each the same value as before (`columns`, `items` and callbacks such as `renderCard`, `getColumn` and `getTextValue` keep their identity), no card renders again. An array or Set prop changed in place since the last render, such as a selected key array, counts as changed ([UIC-COMPOSITION-4.1](COMPOSITION.md#uic-composition-41---library-owned-keyed-siblings)).
+`Board` shall be memoized: when its parent renders again with props that are each the same value as before (`columns`, `items` and callbacks such as `renderCard`, `getColumn` and `getTextValue` keep their identity), no card renders again. A change inside the board, such as a moved card, a collapsed column or a drag, draws again only the cards it changes: a card's content is drawn from its item, whether its column is collapsed and `renderCard`, so content that depends on anything else needs a new `renderCard`. An array or Set prop changed in place since the last render, such as a selected key array, counts as changed ([UIC-COMPOSITION-4.1](COMPOSITION.md#uic-composition-41---library-owned-keyed-siblings)).
 
 Implementation: `src/components/board/board.tsx`, `src/utils/memoize-collection.tsx`
 Verification: `src/components/board/board.test.tsx`

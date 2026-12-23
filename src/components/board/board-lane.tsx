@@ -43,7 +43,8 @@ function BoardCells<T extends { id: Key }>({
       {model.columns.map((column, index) => (
         <BoardCell
           key={toKeyIdentity(column.id)}
-          address={{ column: column.id, lane }}
+          column={column.id}
+          lane={lane}
           items={model.getCellItems(column.id, lane)}
           isCollapsed={model.collapsedColumns.keys.has(column.id)}
           isOverLimit={model.isOverLimit(column)}

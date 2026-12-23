@@ -8,7 +8,7 @@ import {
   within,
 } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { createRef, type ReactNode, useState } from 'react';
+import { createRef, Profiler, type ReactNode, useState } from 'react';
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
@@ -17,6 +17,7 @@ import { SortNoneGlyph } from '../../core/glyphs.js';
 import type { Key } from '../../core/props.js';
 import { UiProvider } from '../../core/provider.js';
 import { createMemoryStorage } from '../../core/storage.js';
+import { requireDefined } from '../../utils/require-defined.js';
 import { Button } from '../button/button.js';
 import { Board, type BoardColumn, type BoardProps } from './board.js';
 import {
@@ -740,8 +741,66 @@ describe('Board memoization (UIC-BOARD-1.11)', () => {
     renderCard.mockClear();
     rerender(element(tasks));
     expect(renderCard).not.toHaveBeenCalled();
+    // A card that leaves takes only its own row; a card that changes draws only its own content.
     rerender(element(tasks.slice(1)));
-    expect(renderCard).toHaveBeenCalled();
     expect(screen.queryByRole('row', { name: 'Make soup' })).not.toBeInTheDocument();
+    expect(renderCard).not.toHaveBeenCalled();
+    const [second, ...others] = tasks.slice(1);
+    const renamed = { ...requireDefined(second), title: 'Renamed' };
+    rerender(element([renamed, ...others]));
+    expect(screen.getByRole('row', { name: 'Renamed' })).toHaveTextContent('Renamed');
+    expect(renderCard.mock.calls.every(([task]) => task === renamed)).toBe(true);
+    expect(renderCard).toHaveBeenCalled();
+  });
+
+  it('UIC-BOARD-1.11 draws only the moved card, and only the cards of a column that collapses', async () => {
+    const user = userEvent.setup();
+    const drawn: string[] = [];
+    const renderCard = (task: Task) => (
+      <Profiler id={task.id} onRender={(id) => drawn.push(id)}>
+        {task.title}
+      </Profiler>
+    );
+    const many = Array.from({ length: 20 }, (_, index) => ({
+      id: `task-${index}`,
+      title: `Task ${index}`,
+      column: String(requireDefined(columns[index % 3]).id),
+      lane: 'north',
+    }));
+    function Kitchen() {
+      const [items, setItems] = useState(many);
+      const [reorder] = useState(() => ({
+        onMove: (move: BoardMove) =>
+          setItems((current) =>
+            applyBoardMove(current, move, (task, cell) => ({
+              ...task,
+              column: String(cell.column),
+            })),
+          ),
+      }));
+      return (
+        <Board
+          aria-label="Kitchen"
+          columns={columns}
+          items={items}
+          getColumn={getColumn}
+          getTextValue={getTextValue}
+          renderCard={renderCard}
+          reorder={reorder}
+        />
+      );
+    }
+    render(<Kitchen />);
+    act(() => screen.getByRole('row', { name: 'Task 0' }).focus());
+    drawn.length = 0;
+    await user.keyboard('{Alt>}{ArrowRight}{/Alt}');
+    await waitFor(() => expect(screen.getByRole('row', { name: 'Task 0' })).toHaveFocus());
+    expect(screen.getByRole('grid', { name: 'Doing' })).toHaveTextContent('Task 0');
+    expect(drawn).toEqual(['task-0']);
+    drawn.length = 0;
+    await user.click(screen.getByRole('button', { name: 'Collapse Done' }));
+    const inDone = many.filter((task) => task.column === 'done').map((task) => task.id);
+    expect(new Set(drawn)).toEqual(new Set(inDone));
+    expect(drawn).toHaveLength(inDone.length);
   });
 });

@@ -1,8 +1,8 @@
 'use client';
 
 import {
-  type ComponentProps,
   type KeyboardEvent,
+  memo,
   type ReactNode,
   useLayoutEffect,
   useMemo,
@@ -26,21 +26,20 @@ import { shouldVirtualize } from '../../utils/automatic-virtualization.js';
 import { containedWidth } from '../../utils/contained-width.js';
 import { createDropIndicator } from '../../utils/create-drop-indicator.js';
 import { createKeyIndex } from '../../utils/create-key-index.js';
-import { isElement } from '../../utils/is-element.js';
 import { keepControlFocusReturn } from '../../utils/keep-control-focus-return.js';
 import { keepMeasuredSizes } from '../../utils/measured-layout.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { measureInScroller } from '../../utils/scroll-geometry.js';
-import { isTextControlKey } from '../../utils/text-control-keys.js';
 import { toCollectionKey } from '../../utils/to-collection-key.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import { useCollectionDragAndDrop } from '../../utils/use-collection-drag-and-drop.js';
 import { useFocusKeptInView } from '../../utils/use-focus-kept-in-view.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
-import { type CollectionDropTarget, isMoveChord } from '../../utils/use-reorder-drag-and-drop.js';
+import type { CollectionDropTarget } from '../../utils/use-reorder-drag-and-drop.js';
 import { Button } from '../button/button.js';
 import { armHandleDrag, DragHandle, yieldDragToControl } from '../drag-handle/drag-handle.js';
 import type { BoardCardState } from './board.js';
+import { BoardCardContent, createCardRow } from './board-card.js';
 import { type BoardEmptyState, useBoardEmptyState } from './board-empty.js';
 import { boardHooks as hooks } from './board-hooks.js';
 import type { BoardCellAddress } from './board-moves.js';
@@ -78,7 +77,10 @@ export interface BoardCellOptions<T> {
 }
 
 interface BoardCellProps<T> {
-  address: BoardCellAddress;
+  /** The cell's column. */
+  column: Key;
+  /** The cell's lane; `null` on a board without lanes. */
+  lane: Key | null;
   /** The cell's cards, in order. */
   items: readonly T[];
   isCollapsed: boolean;
@@ -209,51 +211,6 @@ function useCellDragAndDrop(
   return { dragAndDropHooks, hasHooks: collection.hasHooks };
 }
 
-/** Whether a keydown's target is in a nested collection's row, such as a board drawn in the card. */
-function isNestedKey(event: KeyboardEvent<HTMLElement>): boolean {
-  const { target, currentTarget } = event;
-  return !isElement(target) || target.closest('[role="row"]') !== currentTarget;
-}
-
-/**
- * Draws a card's row. React Aria's row capture, which moves focus between the card's controls, does
- * not take a text control's key, a key from a nested collection's row, or (while the board takes
- * card moves) a move chord. A text control's key stops at the row, so neither the board nor the
- * grid's navigation and typeahead take it, and its default editing goes ahead; Tab and Escape pass. A move chord reaches the board on
- * the way back up, after a widget in the card has had it and left it alone (not `preventDefault`).
- */
-function createCardRow(
-  key: Key,
-  {
-    keyShortcuts,
-    onCardKeyDown,
-    isHandleDrag,
-  }: Pick<BoardCellOptions<unknown>, 'keyShortcuts' | 'onCardKeyDown' | 'isHandleDrag'>,
-) {
-  return ({ draggable, ...domProps }: ComponentProps<'div'>) => (
-    <div
-      {...domProps}
-      // With handle drags the card is draggable only while its handle is pressed (armHandleDrag).
-      draggable={isHandleDrag ? undefined : draggable}
-      aria-keyshortcuts={keyShortcuts}
-      onKeyDownCapture={(event) => {
-        if (isTextControlKey(event) || isNestedKey(event)) return;
-        if (onCardKeyDown && isMoveChord(event) && event.key.startsWith('Arrow')) return;
-        domProps.onKeyDownCapture?.(event);
-      }}
-      onKeyDown={(event) => {
-        if (isTextControlKey(event)) {
-          event.stopPropagation();
-          return;
-        }
-        const isOwn = !event.defaultPrevented && !isNestedKey(event);
-        if (isOwn && onCardKeyDown?.(event, key)) return;
-        domProps.onKeyDown?.(event);
-      }}
-    />
-  );
-}
-
 /**
  * The cell's cards: a grid list of the caller's card content, virtualized on request. A collapsed
  * column's cell keeps its cards and draws no empty state.
@@ -264,7 +221,7 @@ function BoardCards<T extends { id: Key }>({
   isCollapsed,
   labelledBy,
   options,
-}: BoardCellProps<T>) {
+}: BoardCellProps<T> & { address: BoardCellAddress }) {
   const { renderCard, getTextValue, onAction, keyShortcuts, drag } = options;
   const virtualized = shouldVirtualize(items.length, options.virtualized);
   const keys = useMemo(() => createKeyIndex(items.map((item) => item.id)), [items]);
@@ -274,7 +231,6 @@ function BoardCards<T extends { id: Key }>({
   useFocusKeptInView(grid, virtualized, String(dragAndDrop.hasHooks));
   const [layout] = useState(createCardLayout);
   const renderEmptyState = useBoardEmptyState(options.emptyState, address);
-  const cardState = { isColumnCollapsed: isCollapsed };
   // React Aria names the list itself; its overlay scrollbars read that id from the element.
   const [listElement, setListElement] = useState<HTMLDivElement | null>(null);
   const listRef = useMergedRefs(grid, setListElement);
@@ -316,7 +272,11 @@ function BoardCards<T extends { id: Key }>({
                 ref={keepControlFocusReturn}
                 {...hooks.slot('card-content', { collapsed: isCollapsed })}
               >
-                {renderCard(item, cardState)}
+                <BoardCardContent
+                  item={item}
+                  isColumnCollapsed={isCollapsed}
+                  renderCard={renderCard}
+                />
               </div>
             </>
           )}
@@ -337,18 +297,15 @@ function BoardCards<T extends { id: Key }>({
   );
 }
 
-/**
- * One column of one lane: its cards, then the add-card button when the board takes new cards. A
- * collapsed column's cell keeps its cards mounted, drawn narrower, without the add-card button.
- */
-export function BoardCell<T extends { id: Key }>(props: BoardCellProps<T>) {
+function BoardCellElement<T extends { id: Key }>(props: BoardCellProps<T>) {
   const strings = useText(commonStrings, planningStrings);
-  const { address, isCollapsed, isOverLimit, labelledBy, options } = props;
+  const { column, lane, isCollapsed, isOverLimit, labelledBy, options } = props;
+  const address = useMemo(() => ({ column, lane }), [column, lane]);
   const { onAddCard } = options;
   const data = { collapsed: isCollapsed, overLimit: isOverLimit };
   return (
     <div {...hooks.slot('cell', data)}>
-      <BoardCards {...props} />
+      <BoardCards {...props} address={address} />
       {onAddCard && !isCollapsed ? (
         <Button
           variant="ghost"
@@ -364,3 +321,11 @@ export function BoardCell<T extends { id: Key }>(props: BoardCellProps<T>) {
     </div>
   );
 }
+
+/**
+ * One column of one lane: its cards, then the add-card button when the board takes new cards. A
+ * collapsed column's cell keeps its cards mounted, drawn narrower, without the add-card button. A
+ * cell whose cards and state stay the same is not drawn again (UIC-BOARD-1.11).
+ */
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- memo drops the generic signature; the wrapped component keeps it
+export const BoardCell = memo(BoardCellElement) as typeof BoardCellElement;
