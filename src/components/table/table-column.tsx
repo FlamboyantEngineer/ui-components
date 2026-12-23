@@ -14,7 +14,7 @@ import { Column, ColumnResizer } from '../../primitives/index.js';
 import { FreeControls } from '../../utils/free-controls.js';
 import { isInteractiveTarget } from '../../utils/is-interactive-target.js';
 import { keepTextControlKeys } from '../../utils/text-control-keys.js';
-import { toCollectionKey } from '../../utils/to-collection-key.js';
+import { toColumnKey } from '../../utils/to-collection-key.js';
 import { Icon } from '../icon/icon.js';
 import { getColumnBounds, type TableColumnWidths } from './column-sizing.js';
 import { TableColumnResizer } from './table-column-resizer.js';
@@ -146,7 +146,7 @@ export function DataColumn<T>({
   });
   return (
     <Column
-      id={toCollectionKey(column.id)}
+      id={toColumnKey(column.id)}
       textValue={getColumnText(column)}
       isRowHeader={state.isRowHeader}
       allowsSorting={column.allowsSorting}

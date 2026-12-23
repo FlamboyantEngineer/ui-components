@@ -12,7 +12,7 @@ Pointer ownership and drag lifecycle cleanup follow the shared [drag interaction
 
 Row keys retain their primitive type, including numeric `1` and text `"1"`. Collection identities encode whitespace, so keys `"a b"` and `"ab"` keep separate accessible names, selections, expansion, cell ranges, editors, row actions and moves. Callbacks report the caller's original keys; `data-key` is an opaque collection identity.
 
-Column ids containing whitespace shall likewise remain distinct in accessible names, sorting, widths and cell editing.
+Column ids containing whitespace shall likewise remain distinct in accessible names, sorting, widths and cell editing. A row may have the same id as a column: the two take separate collection keys.
 
 Implementation: `src/components/table/table.tsx`, `src/components/table/table-header.tsx`, `src/components/table/table-column.tsx`, `src/components/table/table-body.tsx`, `src/components/table/table-row.tsx`, `src/components/table/table-data-cell.tsx`
 Verification: `src/components/table/table.test.tsx`, `e2e/table.spec.ts`, `src/components/table/table-key-identity.test.tsx`

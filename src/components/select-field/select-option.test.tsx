@@ -157,4 +157,20 @@ describe('SelectField option groups and content', () => {
     await user.keyboard('k');
     expect(screen.getByRole('option', { name: /Kale/ })).toHaveFocus();
   });
+
+  it('UIC-SELECT-FIELD-7.1 draws a group holding an option with the same id', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <SelectField
+        label="Produce"
+        options={[{ id: 'fruit', label: 'Fruit', options: [{ id: 'fruit', label: 'Any fruit' }] }]}
+        onChange={onChange}
+      />,
+    );
+    await user.click(trigger());
+    const group = screen.getByRole('group', { name: 'Fruit' });
+    await user.click(within(group).getByRole('option', { name: 'Any fruit' }));
+    expect(onChange).toHaveBeenCalledWith('fruit');
+  });
 });

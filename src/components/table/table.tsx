@@ -18,10 +18,10 @@ import type {
 import { useText } from '../../core/provider.js';
 import { commonStrings, contentStrings } from '../../core/strings/index.js';
 import { Table as AriaTable, useDragAndDrop } from '../../primitives/index.js';
-import { fromCollectionKey } from '../../utils/from-collection-key.js';
+import { fromColumnKey } from '../../utils/from-collection-key.js';
 import { memoizeCollection } from '../../utils/memoize-collection.js';
 import { readOwn } from '../../utils/read-own.js';
-import { toCollectionKey } from '../../utils/to-collection-key.js';
+import { toColumnKey } from '../../utils/to-collection-key.js';
 import { useCollectionDragAndDrop } from '../../utils/use-collection-drag-and-drop.js';
 import { useKeptCollectionAttributes } from '../../utils/use-kept-collection-attributes.js';
 import { Pagination } from '../pagination/pagination.js';
@@ -268,15 +268,15 @@ function TableGridElement<T extends TableRow>({
               }),
             )
       }
-      treeColumn={structure.treeColumn === null ? undefined : toCollectionKey(structure.treeColumn)}
+      treeColumn={structure.treeColumn === null ? undefined : toColumnKey(structure.treeColumn)}
       sortDescriptor={
         view.sort.descriptors[0] && {
           ...view.sort.descriptors[0],
-          column: toCollectionKey(String(view.sort.descriptors[0].column)),
+          column: toColumnKey(String(view.sort.descriptors[0].column)),
         }
       }
       onSortChange={(descriptor) =>
-        view.sort.onSortChange({ ...descriptor, column: fromCollectionKey(descriptor.column) })
+        view.sort.onSortChange({ ...descriptor, column: fromColumnKey(descriptor.column) })
       }
       onRowAction={onRowAction}
       dragAndDropHooks={dragAndDropHooks}

@@ -11,7 +11,7 @@ import {
   TableHeader as AriaTableHeader,
   TableStateContext,
 } from '../../primitives/index.js';
-import { fromCollectionKey } from '../../utils/from-collection-key.js';
+import { fromColumnKey } from '../../utils/from-collection-key.js';
 import { readOwn } from '../../utils/read-own.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { useShallowStable } from '../../utils/use-shallow-stable.js';
@@ -100,7 +100,7 @@ function GridPinnedOffsetsProbe({
   const state = useContext(TableStateContext);
   const ref = useRef<HTMLSpanElement>(null);
   const keys = useShallowStable(
-    (state?.collection.columns ?? []).map((column) => String(fromCollectionKey(column.key))),
+    (state?.collection.columns ?? []).map((column) => String(fromColumnKey(column.key))),
   );
   const stablePins = useShallowStable(pins);
   const report = useLatest(onMeasure);

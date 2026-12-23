@@ -749,6 +749,20 @@ describe('ListView', () => {
       unmount();
     }
   });
+
+  it('UIC-LIST-ROW-3.4 draws a section holding a row with the same id', async () => {
+    const user = userEvent.setup();
+    const onAction = vi.fn();
+    render(
+      <ListView aria-label="Food" onAction={onAction}>
+        <ListViewSection id="fruit" title="Fruit">
+          <ListViewItem id="fruit" title="Any fruit" />
+        </ListViewSection>
+      </ListView>,
+    );
+    await user.click(screen.getByRole('row', { name: 'Any fruit' }));
+    expect(onAction).toHaveBeenCalledWith('fruit');
+  });
 });
 
 function grid() {

@@ -175,7 +175,7 @@ Verification: `src/components/list-row/list-view.test.tsx`, `e2e/list-row.spec.t
 
 ### UIC-LIST-ROW-3.4 - Sections and sticky headers
 
-`ListViewSection` shall render a React Aria `GridListSection` (`ui-list-view-section`, a `rowgroup` named by its header, keyed by its `id`) whose first row is a `GridListHeader` holding its `title` (`ui-list-view-section__header`), followed by its children or the rows a function in `children` draws from its `items`. Arrow keys move across sections from row to row, skipping headers. `stickyHeaders` shall publish `data-sticky-headers` on the list, from which the stylesheet keeps the header of the section in view at the top of the scrolling list; the reference sheet does so.
+`ListViewSection` shall render a React Aria `GridListSection` (`ui-list-view-section`, a `rowgroup` named by its header, keyed by its `id`, which a row may share) whose first row is a `GridListHeader` holding its `title` (`ui-list-view-section__header`), followed by its children or the rows a function in `children` draws from its `items`. Arrow keys move across sections from row to row, skipping headers. `stickyHeaders` shall publish `data-sticky-headers` on the list, from which the stylesheet keeps the header of the section in view at the top of the scrolling list; the reference sheet does so.
 
 Implementation: `src/components/list-row/list-view.tsx`, `labs/reference/list-row.css`
 Verification: `src/components/list-row/list-view.test.tsx`, `e2e/list-row.spec.ts`

@@ -199,7 +199,7 @@ Verification: `src/components/select-field/select-field.test.tsx`
 
 ### UIC-SELECT-FIELD-7.1 - Option groups
 
-`options` may hold groups, `{ id, label, options }`, among plain options. Each group shall render, in order, as a React Aria section (`ui-select-field__section`, `role="group"`) led by its `label` in a heading (`ui-select-field__section-header`) that names the group, and holding its options; a group without a `label` is a section without a heading, which the reference sheet sets apart from its neighbours with a rule. Grouped options take part like any other in the value order, the measured width, the arrow keys and the filter, which hides a section none of whose options match. Group ids must differ from option ids.
+`options` may hold groups, `{ id, label, options }`, among plain options. Each group shall render, in order, as a React Aria section (`ui-select-field__section`, `role="group"`) led by its `label` in a heading (`ui-select-field__section-header`) that names the group, and holding its options; a group without a `label` is a section without a heading, which the reference sheet sets apart from its neighbours with a rule. Grouped options take part like any other in the value order, the measured width, the arrow keys and the filter, which hides a section none of whose options match. A group and an option may share an `id`.
 
 Implementation: `src/components/select-field/select-option.tsx`, `src/components/select-field/select-options.ts`, `src/components/select-field/select-list.tsx`, `labs/reference/select-field.css`
 Verification: `src/components/select-field/select-option.test.tsx`, `src/components/select-field/select-options.test.ts`, `e2e/select-field.spec.ts`

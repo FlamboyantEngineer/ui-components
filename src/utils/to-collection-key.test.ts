@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { toCollectionItemKey, toCollectionKey } from './to-collection-key.js';
+import {
+  toCollectionItemKey,
+  toCollectionKey,
+  toColumnKey,
+  toSectionKey,
+} from './to-collection-key.js';
 
 describe('toCollectionKey', () => {
   it('UIC-COMPOSITION-4.1 keeps typed and whitespace-normalized collection keys distinct', () => {
@@ -13,5 +18,10 @@ describe('toCollectionKey', () => {
     expect(toCollectionItemKey('a b')).toBe(toCollectionKey('a b'));
     expect(toCollectionItemKey(0)).toBe(toCollectionKey(0));
     expect(toCollectionItemKey(undefined)).toBeUndefined();
+  });
+
+  it('UIC-COMPOSITION-4.1 keeps a section, a column and an item with one id apart', () => {
+    expect(new Set([toSectionKey('a'), toColumnKey('a'), toCollectionKey('a')]).size).toBe(3);
+    expect(toSectionKey(undefined)).toBeUndefined();
   });
 });

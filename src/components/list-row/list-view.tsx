@@ -41,7 +41,7 @@ import { keyCollectionChildren } from '../../utils/key-collection-children.js';
 import { memoizeCollection } from '../../utils/memoize-collection.js';
 import { dropScriptUrl } from '../../utils/safe-url.js';
 import { renderTextKeyRow } from '../../utils/text-control-keys.js';
-import { toCollectionItemKey } from '../../utils/to-collection-key.js';
+import { toCollectionItemKey, toSectionKey } from '../../utils/to-collection-key.js';
 import { useCollectionDragAndDrop } from '../../utils/use-collection-drag-and-drop.js';
 import type { RevealLayout } from '../../utils/use-collection-handle.js';
 import { useEmptyStateRender } from '../../utils/use-empty-state-render.js';
@@ -354,7 +354,7 @@ export function ListViewSection<T extends object>({
   return (
     <GridListSection
       {...rest}
-      id={toCollectionItemKey(id)}
+      id={toSectionKey(id)}
       {...sectionHooks.root({ className, props: rest })}
     >
       <GridListHeader className={sectionHooks.slotClass('header')}>{title}</GridListHeader>

@@ -1,5 +1,5 @@
 import type { Key } from '../core/props.js';
-import { toCollectionKey } from './to-collection-key.js';
+import { columnKeyPrefix, toCollectionKey } from './to-collection-key.js';
 
 /** Restores a typed collection key, leaving a primitive's generated IDs unchanged. */
 export function fromCollectionKey(key: Key): Key {
@@ -13,4 +13,10 @@ export function fromCollectionKey(key: Key): Key {
   } catch {
     return key;
   }
+}
+
+/** Restores a table column's id from its collection key, leaving the table's own columns' unchanged. */
+export function fromColumnKey(key: Key): Key {
+  if (typeof key !== 'string' || !key.startsWith(columnKeyPrefix)) return key;
+  return fromCollectionKey(key.slice(columnKeyPrefix.length));
 }

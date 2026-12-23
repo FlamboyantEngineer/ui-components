@@ -21,7 +21,7 @@ import { toCollectionSelectionProps } from '../../utils/collection-selection.js'
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { keyCollectionChildren } from '../../utils/key-collection-children.js';
 import { mergeSafeRel } from '../../utils/merge-safe-rel.js';
-import { toCollectionItemKey } from '../../utils/to-collection-key.js';
+import { toCollectionItemKey, toSectionKey } from '../../utils/to-collection-key.js';
 import type { IconSource } from '../icon/icon.js';
 import { Separator } from '../separator/separator.js';
 import type { ShortcutProps } from '../shortcut/shortcut.js';
@@ -295,7 +295,7 @@ export function MenuSection({
   return (
     <AriaMenuSection
       {...rest}
-      id={toCollectionItemKey(id)}
+      id={toSectionKey(id)}
       {...sectionHooks.root({ className, props: rest })}
       {...toCollectionSelectionProps({ selectedKeys, defaultSelectedKeys, onSelectionChange })}
     >

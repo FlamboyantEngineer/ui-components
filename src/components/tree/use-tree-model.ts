@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 import type { Key } from '../../core/props.js';
 import { useItemSnapshot } from '../../utils/memoize-collection.js';
 import { readSizeProp } from '../../utils/number-props.js';
-import { toCollectionKey } from '../../utils/to-collection-key.js';
+import { toSectionKey } from '../../utils/to-collection-key.js';
 import { readTreeChildren } from '../../utils/tree-reorder.js';
 import { useIsClient } from '../../utils/use-is-client.js';
 import { useKeySet } from '../../utils/use-key-set.js';
@@ -246,8 +246,7 @@ function groupSections<T extends TreeItemData>(
       loose.push(item);
       continue;
     }
-    // Item keys are URI-encoded, which never holds a colon.
-    const id = `section:${toCollectionKey(section.id)}`;
+    const id = toSectionKey(section.id);
     const group = sections.get(id) ?? { section, items: [] };
     group.items.push(item);
     sections.set(id, group);
