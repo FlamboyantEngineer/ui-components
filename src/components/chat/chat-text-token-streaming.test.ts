@@ -54,6 +54,32 @@ describe('writeTokenSource while a text streams', () => {
     );
     expect(Math.max(...perChunk)).toBeLessThan(paragraph.length * 8);
   });
+
+  it('UIC-CHAT-26.4 parses a growing block once per chunk until an entity could spell a marker', () => {
+    const token = { kind: 'mention', id: 'ana', label: 'Ana', start: 2, end: 6 } as const;
+    const list = `- @Ana\n${'- A finished item\n'.repeat(50)}`;
+    const readWork = (text: string) => {
+      const { parses } = writeTokenSource(text, [token]);
+      parsed.length = 0;
+      writeTokenSource(`${text} and more`, [token], parses);
+      return parsed.length / text.length;
+    };
+    expect(readWork(`${list}- Plain &amp; growing`)).toBeLessThan(1.2);
+    expect(readWork(`${list}- Growing &#8226;`)).toBeGreaterThan(1.8);
+  });
+});
+
+it('UIC-CHAT-26.4 changes marker when the first entity of a streamed text spells it', () => {
+  const token = { kind: 'mention', id: 'ana', label: 'Ana', start: 0, end: 4 } as const;
+  let text = '@Ana says\n\n- One item &';
+  let written = writeTokenSource(text, [token]);
+  expect(written.marker).toBe('\uFFF90\uFFFA');
+  for (const chunk of ['#xFF', 'F9;0&#xFFFA;', '0&#xFFFB;', '\n\nThe end.']) {
+    text += chunk;
+    written = writeTokenSource(text, [token], written.parses);
+    expect(written.source).toBe(writeTokenSource(text, [token]).source);
+  }
+  expect(written.marker).toBe('\uFFF91\uFFFA');
 });
 
 it('UIC-CHAT-26.4 keeps literal tokens and changes marker on split raw or decoded collisions', () => {

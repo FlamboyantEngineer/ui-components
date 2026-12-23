@@ -34,6 +34,7 @@ interface TokenSource {
 }
 
 const noTokens: ReadonlySet<number> = new Set();
+const noKeys: ReadonlySet<string> = new Set();
 
 function isWithin(token: ChatTextToken, length: number): boolean {
   const { start, end } = token;
@@ -174,7 +175,8 @@ interface TokenSourceParses {
   keys: ReadonlySet<string>;
   resume: number;
   marker: TokenMarker;
-  text: BlockScan<string>;
+  /** Absent until the text holds a numeric entity. */
+  text: BlockScan<string> | undefined;
   marked: BlockScan<number>;
 }
 
@@ -190,8 +192,11 @@ export function writeTokenSource(
   if (tokens.length === 0) return { source: text, marker: `${anchor}0${separator}`, parses: null };
   const base = previous && text.startsWith(previous.source) ? previous : undefined;
   const raw = scanSource(text, base);
-  const decoded = scanBlocks(text, base?.text, collectDecodedMarkers);
-  const marker = chooseMarker(raw.keys, decoded.all);
+  // Only a numeric entity gives an anchor the raw text does not hold, so other text needs no parse.
+  const decoded = text.includes('&#')
+    ? scanBlocks(text, base?.text, collectDecodedMarkers)
+    : undefined;
+  const marker = chooseMarker(raw.keys, decoded?.all ?? noKeys);
   if (base && marker !== base.marker) return writeTokenSource(text, tokens);
 
   const marked = writeTokenMarkers(text, tokens, { literal: noTokens, marker });
@@ -209,6 +214,6 @@ export function writeTokenSource(
   return {
     source,
     marker,
-    parses: { ...raw, marker, text: decoded.prefix, marked: literals.prefix },
+    parses: { ...raw, marker, text: decoded?.prefix, marked: literals.prefix },
   };
 }
