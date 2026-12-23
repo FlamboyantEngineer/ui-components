@@ -15,6 +15,8 @@ function RendererName() {
   return <span>{useMathRenderer() ? 'set' : 'unset'}</span>;
 }
 
+const refuse: MathRenderer = () => ({ ok: false, message: 'No fonts.' });
+
 describe('UiProvider renderMath', () => {
   it('UIC-PROVIDER-9.1 typesets Markdown comments and the Math Preview with the provider renderer', async () => {
     render(
@@ -71,7 +73,6 @@ describe('UiProvider renderMath', () => {
   );
 
   it('UIC-PROVIDER-9.1 typesets math the earlier renderer refused', async () => {
-    const refuse: MathRenderer = () => ({ ok: false, message: 'No fonts.' });
     const content = <CommentText format="markdown" text="Area $r$" />;
     const { rerender, container } = render(<UiProvider renderMath={refuse}>{content}</UiProvider>);
     await waitFor(() =>

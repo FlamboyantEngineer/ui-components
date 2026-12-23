@@ -53,6 +53,20 @@ const draw = (iconOnly: boolean, icon = true) => (
   />
 );
 
+const toolsRow = (first: string) => (
+  <div data-host="row">
+    <SegmentedChoice
+      aria-label="Tools"
+      options={[
+        { id: 'sort', label: first, icon: SortAscendingGlyph },
+        { id: 'fit', label: 'Fit', icon: FitPageGlyph },
+      ]}
+      value="sort"
+      iconOnly="auto"
+    />
+  </div>
+);
+
 describe('SegmentedChoice', () => {
   it('UIC-SEGMENTED-CHOICE-1.6 reads no layout when picked choices unmount', () => {
     const groups = Array.from({ length: 200 }, (_, index) => (
@@ -941,29 +955,16 @@ describe('SegmentedChoice', () => {
     });
     const fonts = new EventTarget();
     Object.defineProperty(document, 'fonts', { configurable: true, value: fonts });
-    const choice = (first: string) => (
-      <div data-host="row">
-        <SegmentedChoice
-          aria-label="Tools"
-          options={[
-            { id: 'sort', label: first, icon: SortAscendingGlyph },
-            { id: 'fit', label: 'Fit', icon: FitPageGlyph },
-          ]}
-          value="sort"
-          iconOnly="auto"
-        />
-      </div>
-    );
     try {
-      const { rerender } = render(choice('Ascending'));
+      const { rerender } = render(toolsRow('Ascending'));
       const group = screen.getByRole('radiogroup', { name: 'Tools' });
       expect(group).toHaveAttribute('data-icon-only', 'true');
-      rerender(choice('Up'));
+      rerender(toolsRow('Up'));
       expect(group).not.toHaveAttribute('data-icon-only');
       expect(screen.getByRole('radio', { name: 'Up' })).toHaveTextContent('Up');
       // Another label that is still too long stays an icon.
-      rerender(choice('Ascending'));
-      rerender(choice('Descending'));
+      rerender(toolsRow('Ascending'));
+      rerender(toolsRow('Descending'));
       expect(group).toHaveAttribute('data-icon-only', 'true');
       letterWidth = 5;
       act(() => {

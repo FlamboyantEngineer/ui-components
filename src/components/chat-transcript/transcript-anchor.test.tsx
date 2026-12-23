@@ -355,6 +355,21 @@ describe('ChatTranscript wheel at the end', () => {
   });
 });
 
+const onlyRows = (ids: readonly string[], conversationId?: string) => (
+  <ChatTranscript scrollMode="anchor" conversationId={conversationId}>
+    {ids.map((id, index) => (
+      <ChatMessage
+        key={id}
+        id={id}
+        origin={index === 0 ? 'sent' : 'received'}
+        author={{ name: index === 0 ? 'Ada' : 'Helper' }}
+      >
+        Message {id}
+      </ChatMessage>
+    ))}
+  </ChatTranscript>
+);
+
 describe('ChatTranscript sent message ids', () => {
   it('UIC-CHAT-TRANSCRIPT-1.5 keeps a sent message at the top when its temporary id is replaced', () => {
     const { rerender } = render(rows('f'));
@@ -392,21 +407,6 @@ describe('ChatTranscript sent message ids', () => {
     clock.finish();
     expect(offsetInViewport(article('n18'))).toBe(0);
   });
-
-  const onlyRows = (ids: readonly string[], conversationId?: string) => (
-    <ChatTranscript scrollMode="anchor" conversationId={conversationId}>
-      {ids.map((id, index) => (
-        <ChatMessage
-          key={id}
-          id={id}
-          origin={index === 0 ? 'sent' : 'received'}
-          author={{ name: index === 0 ? 'Ada' : 'Helper' }}
-        >
-          Message {id}
-        </ChatMessage>
-      ))}
-    </ChatTranscript>
-  );
 
   it('UIC-CHAT-TRANSCRIPT-1.5 keeps the only message, sent just now, in place when its id is replaced in a named conversation', () => {
     layout.heights.set('temporary', 300);

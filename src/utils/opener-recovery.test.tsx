@@ -121,40 +121,40 @@ describe('focus after an overlay whose opener cannot take it back', () => {
   });
 });
 
+/** Closes the inner popover on a held clock, so its focus return is still to come. */
+async function closeInner() {
+  vi.useFakeTimers();
+  const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+  render(
+    <PopoverTrigger>
+      <Button>Basket</Button>
+      <Popover title="Basket">
+        <PopoverTrigger>
+          <Button>Options</Button>
+          <Popover title="Options">Pears first.</Popover>
+        </PopoverTrigger>
+      </Popover>
+    </PopoverTrigger>,
+  );
+  await user.click(screen.getByRole('button', { name: 'Basket' }));
+  await user.click(screen.getByRole('button', { name: 'Options' }));
+  expect(screen.getByRole('dialog', { name: 'Options' })).toHaveFocus();
+  await user.keyboard('{Escape}');
+  expect(screen.queryByRole('dialog', { name: 'Options' })).not.toBeInTheDocument();
+  expect(document.body).toHaveFocus();
+  return { user, dialog: screen.getByRole('dialog', { name: 'Basket' }) };
+}
+
+function settle() {
+  act(() => {
+    vi.advanceTimersByTime(100);
+  });
+}
+
 describe('An inner popover closing in a dialog', () => {
   afterEach(() => {
     vi.useRealTimers();
   });
-
-  /** Closes the inner popover on a held clock, so its focus return is still to come. */
-  async function closeInner() {
-    vi.useFakeTimers();
-    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-    render(
-      <PopoverTrigger>
-        <Button>Basket</Button>
-        <Popover title="Basket">
-          <PopoverTrigger>
-            <Button>Options</Button>
-            <Popover title="Options">Pears first.</Popover>
-          </PopoverTrigger>
-        </Popover>
-      </PopoverTrigger>,
-    );
-    await user.click(screen.getByRole('button', { name: 'Basket' }));
-    await user.click(screen.getByRole('button', { name: 'Options' }));
-    expect(screen.getByRole('dialog', { name: 'Options' })).toHaveFocus();
-    await user.keyboard('{Escape}');
-    expect(screen.queryByRole('dialog', { name: 'Options' })).not.toBeInTheDocument();
-    expect(document.body).toHaveFocus();
-    return { user, dialog: screen.getByRole('dialog', { name: 'Basket' }) };
-  }
-
-  function settle() {
-    act(() => {
-      vi.advanceTimersByTime(100);
-    });
-  }
 
   it('UIC-PRIMITIVES-3.8 returns focus to its opener though the dialog takes it first', async () => {
     const { dialog } = await closeInner();
