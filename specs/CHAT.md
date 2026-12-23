@@ -1424,7 +1424,7 @@ Verification: `src/components/chat/chat-question-pending.test.tsx`, `e2e/chat-ch
 
 With `onDismiss`, a pending card shall end its actions with a ghost Dismiss [Button](BUTTON.md) (`ui-chat-question__dismiss`, the provider's `dismiss` string) that calls it, whether or not the card can be answered. A promise it returns is awaited as the answers are (UIC-CHAT-32.7, UIC-CHAT-32.8). Without `onDismiss` there is no Dismiss button.
 
-Implementation: `src/components/chat/chat-question-pending.tsx`, `src/components/chat/chat-question-request.ts`
+Implementation: `src/components/chat/chat-question-pending.tsx`, `src/components/chat/chat-card-request.ts`
 Verification: `src/components/chat/chat-question-pending.test.tsx`, `src/components/chat/chat-question-request.test.tsx`, `e2e/chat-chat-question.spec.ts`
 
 ### UIC-CHAT-32.4 - Enter in an answer field
@@ -1452,14 +1452,14 @@ Verification: `src/components/chat/chat-question-pending.test.tsx`
 
 `onSubmit` and `onDismiss` may return a promise. From the press (or Enter) until it settles, the card shall be submitting: the root publishes `data-submitting`, the button pressed is pending ([Button](BUTTON.md)'s `isPending`: it keeps focus and refuses presses), the other actions are unavailable, and the answers are read-only (a read-only radio or checkbox group publishes `data-readonly` and `aria-readonly`; a field that has focus keeps it). One request runs at a time: a second press or Enter sends nothing, including before the submitting state renders. When the promise resolves the card is no longer submitting and keeps the answers as given, staying pending until the host changes its `status`. A callback that returns no promise leaves no submitting state. The requests belong to the card's pending lifetime, which ends when the card leaves pending or changes `id`: a card pending again, even with the same `id`, starts unlocked and sends at once, and a request from an earlier lifetime that settles later changes nothing.
 
-Implementation: `src/components/chat/chat-question-request.ts`, `src/components/chat/chat-question.tsx`, `src/components/chat/chat-question-pending.tsx`, `src/components/chat/chat-question-choices.tsx`, `src/components/chat/chat-question-fields.tsx`, `labs/reference/chat.css`, `src/utils/use-retained-state.ts`
+Implementation: `src/components/chat/chat-card-request.ts`, `src/components/chat/chat-question.tsx`, `src/components/chat/chat-question-pending.tsx`, `src/components/chat/chat-question-choices.tsx`, `src/components/chat/chat-question-fields.tsx`, `labs/reference/chat.css`, `src/utils/use-retained-state.ts`
 Verification: `src/components/chat/chat-question-request.test.tsx`, `src/components/chat/chat-question-lifetime.test.tsx`, `e2e/chat-chat-question.spec.ts`, `src/components/chat/chat-retained-inputs.test.tsx`
 
 ### UIC-CHAT-32.8 - Refused requests
 
 When `onSubmit` or `onDismiss` throws or its promise rejects, the card shall keep every option chosen, every word typed (Other's included) and the question shown, and show why in an [Inline Error](INLINE-ERROR.md) (`ui-chat-question__error`, an assertive alert) before the actions: the error's message, else the provider's `questionSubmitFailed` string for answers or the common `actionFailed` string for a dismissal. The actions are available again, so the reader can retry; the message stays until the next request.
 
-Implementation: `src/components/chat/chat-question-request.ts`, `src/components/chat/chat-question-pending.tsx`, `src/core/strings/chat-question.ts`, `labs/reference/chat.css`
+Implementation: `src/components/chat/chat-card-request.ts`, `src/components/chat/chat-question-pending.tsx`, `src/core/strings/chat-question.ts`, `labs/reference/chat.css`
 Verification: `src/components/chat/chat-question-request.test.tsx`, `e2e/chat-chat-question.spec.ts`
 
 ### UIC-CHAT-32.9 - Read-only card
@@ -1473,7 +1473,7 @@ Verification: `src/components/chat/chat-question-request.test.tsx`, `e2e/chat-ch
 
 The reader's drafts, the question shown and the card's requests shall belong to the card's `id` while it is pending. A card that changes `id` starts afresh with no drafts, the first question and no request; a request that settles after the card changed `id`, left `pending` or unmounted changes nothing, so it never marks, fails or unlocks another card.
 
-Implementation: `src/components/chat/chat-question-request.ts`, `src/components/chat/chat-question.tsx`
+Implementation: `src/components/chat/chat-card-request.ts`, `src/components/chat/chat-question.tsx`
 Verification: `src/components/chat/chat-question-request.test.tsx`
 
 ## UIC-CHAT-33 - Several questions
@@ -1776,10 +1776,10 @@ Verification: `src/components/chat/tool-call-approval.test.tsx`, `src/components
 
 ### UIC-CHAT-42.3 - Keyboard shortcuts
 
-While the approval is pending and focus is anywhere in the card, Ctrl+Enter or Cmd+Enter shall call `onApprove`, or send the denial while the reason form is open, and Escape shall move focus to Deny, or cancel the open reason form. The card catches these keys before the focused control, so a focused button is not pressed by them; Escape with focus already on Deny (once Deny's tooltip, which keyboard focus opens, has closed on a first Escape), keys whose callback is missing and keys on a resolved approval go on to the page, so an enclosing transcript can take them. Approve publishes `Ctrl+Enter` and Deny `Escape` through the [Button](BUTTON.md)'s `shortcut` (`aria-keyshortcuts` and the tooltip's keys, [UIC-BUTTON-1.7](BUTTON.md#uic-button-17---keyboard-shortcut)) whenever they show, as a disabled command keeps its shortcut. A chord held down decides once: its repeated key presses do nothing. When a decision's callback returns a promise, the card takes no other decision until it settles, by button or by key, and its other actions are `aria-disabled` meanwhile.
+While the approval is pending and focus is anywhere in the card, Ctrl+Enter or Cmd+Enter shall call `onApprove`, or send the denial while the reason form is open, and Escape shall move focus to Deny, or cancel the open reason form. The card catches these keys before the focused control, so a focused button is not pressed by them; Escape with focus already on Deny (once Deny's tooltip, which keyboard focus opens, has closed on a first Escape), keys whose callback is missing and keys on a resolved approval go on to the page, so an enclosing transcript can take them. Approve publishes `Ctrl+Enter` and Deny `Escape` through the [Button](BUTTON.md)'s `shortcut` (`aria-keyshortcuts` and the tooltip's keys, [UIC-BUTTON-1.7](BUTTON.md#uic-button-17---keyboard-shortcut)) whenever they show, as a disabled command keeps its shortcut. A chord held down decides once: its repeated key presses do nothing. When a decision's callback returns a promise, the card takes no other decision until it settles, by button or by key, and its other actions are `aria-disabled` meanwhile; a card that leaves a virtualized transcript and comes back still waits, with the decision's button pending.
 
-Implementation: `src/components/chat/use-tool-call-approval.ts`, `src/components/chat/tool-call-approval.tsx`
-Verification: `src/components/chat/use-tool-call-approval.test.tsx`, `e2e/chat-chat-tool-call.spec.ts`
+Implementation: `src/components/chat/chat-card-request.ts`, `src/components/chat/use-tool-call-approval.ts`, `src/components/chat/tool-call-approval.tsx`
+Verification: `src/components/chat/use-tool-call-approval.test.tsx`, `src/components/chat/chat-retained-inputs.test.tsx`, `e2e/chat-chat-tool-call.spec.ts`
 
 ### UIC-CHAT-42.4 - Decision
 

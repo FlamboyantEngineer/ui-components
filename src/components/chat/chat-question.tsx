@@ -3,11 +3,13 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { BaseProps, CallbackResult, RefProps } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
-import { chatQuestionStrings } from '../../core/strings/index.js';
+import { chatQuestionStrings, commonStrings } from '../../core/strings/index.js';
 import { containsFocus, isFocusLost } from '../../utils/focus-target.js';
+import { toErrorMessage } from '../../utils/to-error-message.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { useRetainedStateReset } from '../../utils/use-retained-state.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
+import { useCardRequest } from './chat-card-request.js';
 import { usePartStateKey } from './chat-part-state.js';
 import {
   type ChatQuestionAnswer,
@@ -15,8 +17,7 @@ import {
   type ChatQuestionData,
   chatQuestionHooks as hooks,
 } from './chat-question-model.js';
-import { PendingQuestions } from './chat-question-pending.js';
-import { useQuestionRequest } from './chat-question-request.js';
+import { PendingQuestions, type QuestionRequestKind } from './chat-question-pending.js';
 import { QuestionDismissal, QuestionSummary } from './chat-question-summary.js';
 import { readQuestionText } from './chat-question-text.js';
 
@@ -103,6 +104,7 @@ export function ChatQuestion({
   ...rest
 }: ChatQuestionProps) {
   const stateKey = usePartStateKey(id);
+  const strings = useText(chatQuestionStrings, commonStrings);
   const { rootRef, settle } = useSettledFocus(status);
   const rootRefs = useMergedRefs(rootRef, ref);
   // The live region exists before its text arrives, so the text is announced: the empty region must
@@ -112,11 +114,24 @@ export function ChatQuestion({
   useLayoutEffect(() => setAnnounced(true), []);
   const { name, title } = useCardName(questions);
   const isPending = status === 'pending';
+  const requestKey = `question-request:${stateKey}`;
   useRetainedStateReset(
-    [`question-drafts:${stateKey}`, `question-step:${stateKey}`, `question-request:${stateKey}`],
+    [`question-drafts:${stateKey}`, `question-step:${stateKey}`, requestKey],
     !isPending,
   );
-  const request = useQuestionRequest(isPending ? stateKey : undefined);
+  const request = useCardRequest<QuestionRequestKind>(requestKey, isPending ? stateKey : undefined);
+  const send = (kind: QuestionRequestKind, action: () => CallbackResult) => {
+    try {
+      void request.run(kind, () => {
+        settle();
+        return action();
+      });
+    } catch {
+      // The card shows the failure itself.
+    }
+  };
+  const { failure } = request;
+  const failed = { submit: strings.questionSubmitFailed, dismiss: strings.actionFailed };
   const data = {
     status,
     stepped: questions.length > 1,
@@ -138,24 +153,10 @@ export function ChatQuestion({
           retainKey={stateKey}
           questions={questions}
           running={request.running}
-          failure={request.failure}
+          failure={failure && toErrorMessage(failure.reason, failed[failure.kind])}
           answeredMark={answeredMark}
-          onSubmit={
-            onSubmit &&
-            ((given) =>
-              request.run('submit', () => {
-                settle();
-                return onSubmit(given);
-              }))
-          }
-          onDismiss={
-            onDismiss &&
-            (() =>
-              request.run('dismiss', () => {
-                settle();
-                return onDismiss();
-              }))
-          }
+          onSubmit={onSubmit && ((given) => send('submit', () => onSubmit(given)))}
+          onDismiss={onDismiss && (() => send('dismiss', onDismiss))}
         />
       ) : null}
       {status === 'answered' ? <QuestionSummary questions={questions} answers={answers} /> : null}

@@ -1,6 +1,7 @@
 import { act, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { message, renderChat, type TestChatProps } from '../../../test/chat-fixtures.js';
+import { deferred } from '../../../test/deferred.js';
 import { installEditorDom } from '../../../test/rich-text-fixtures.js';
 
 installEditorDom();
@@ -13,6 +14,19 @@ const question = (status: 'pending' | 'dismissed') =>
         id: 'ask',
         status,
         questions: [{ id: 'note', question: 'Any notes?', selectionMode: 'none', options: [] }],
+      },
+    ],
+  });
+
+const approval = () =>
+  message('approval', 'ana', {
+    parts: [
+      {
+        type: 'tool-call',
+        id: 'apply',
+        name: 'apply_change',
+        status: 'approval-requested',
+        grouping: 'standalone',
       },
     ],
   });
@@ -59,19 +73,7 @@ describe('Conversation-owned interactive drafts', () => {
     const options: TestChatProps = {
       conversationId: 'first',
       onDeny: vi.fn(),
-      messages: [
-        message('approval', 'ana', {
-          parts: [
-            {
-              type: 'tool-call',
-              id: 'apply',
-              name: 'apply_change',
-              status: 'approval-requested',
-              grouping: 'standalone',
-            },
-          ],
-        }),
-      ],
+      messages: [approval()],
     };
     const { user, rerenderWith } = renderChat(options);
     await user.click(screen.getByRole('button', { name: 'Deny' }));
@@ -85,6 +87,33 @@ describe('Conversation-owned interactive drafts', () => {
     expect(screen.queryByRole('textbox', { name: /Reason/ })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Deny' }));
     expect(screen.getByRole('textbox', { name: /Reason/ })).toHaveValue('');
+  });
+
+  it('UIC-CHAT-1.5 UIC-CHAT-42.3 takes no second decision after its card leaves and comes back while the first is stored', async () => {
+    const storing = deferred();
+    const onApprove = vi.fn(() => storing.promise);
+    const onDeny = vi.fn();
+    const options: TestChatProps = {
+      conversationId: 'first',
+      onApprove,
+      onDeny,
+      messages: [approval()],
+    };
+    const { user, rerenderWith } = renderChat(options);
+    await user.click(screen.getByRole('button', { name: 'Approve' }));
+    rerenderWith({ ...options, messages: [] });
+    rerenderWith(options);
+    const approve = screen.getByRole('button', { name: /Approve/ });
+    expect(approve).toHaveAttribute('data-pending', 'true');
+    expect(screen.getByRole('button', { name: 'Deny' })).toHaveAttribute('aria-disabled', 'true');
+    await user.click(approve);
+    approve.focus();
+    await user.keyboard('{Control>}{Enter}{/Control}');
+    expect(onApprove).toHaveBeenCalledTimes(1);
+    await act(async () => storing.resolve());
+    await user.click(screen.getByRole('button', { name: 'Approve' }));
+    expect(onApprove).toHaveBeenCalledTimes(2);
+    expect(onDeny).not.toHaveBeenCalled();
   });
 
   it('UIC-CHAT-32.7 ignores an earlier request after settlement and virtual remount begin a new lifetime', async () => {
