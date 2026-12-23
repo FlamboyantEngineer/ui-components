@@ -15,11 +15,21 @@ class FakeObserver implements ResizeObserver {
   constructor(readonly callback: ResizeObserverCallback) {
     FakeObserver.instances.push(this);
   }
-  observe(): void {}
-  unobserve(): void {}
-  disconnect(): void {}
-  report(target: Element): void {
-    this.callback([resizeEntry(target)], this);
+  readonly targets = new Set<Element>();
+  observe(target: Element): void {
+    this.targets.add(target);
+  }
+  unobserve(target: Element): void {
+    this.targets.delete(target);
+  }
+  disconnect(): void {
+    this.targets.clear();
+  }
+  /** Tells every observer of the element, as a browser does, that its size changed. */
+  static report(target: Element): void {
+    for (const observer of FakeObserver.instances) {
+      if (observer.targets.has(target)) observer.callback([resizeEntry(target)], observer);
+    }
   }
 }
 
@@ -161,10 +171,10 @@ describe('OverflowList', () => {
     expect(shownItems()).toEqual(['Apple']);
     const root = screen.getByRole('group');
     rerender(<List room={200} />);
-    act(() => FakeObserver.instances.at(-1)?.report(root));
+    act(() => FakeObserver.report(root));
     expect(shownItems()).toEqual(fruit);
     rerender(<List room={160} />);
-    act(() => FakeObserver.instances.at(-1)?.report(root));
+    act(() => FakeObserver.report(root));
     expect(shownItems()).toEqual(['Apple', 'Banana']);
     expect(screen.getByRole('button')).toHaveTextContent('+2');
   });

@@ -93,6 +93,26 @@ test.describe('Overflow List lab', () => {
     await expect(row.locator('.ui-overflow-list__item')).toHaveCount(fruit.length);
   });
 
+  test('UIC-OVERFLOW-LIST-1.3 takes its items back in a flex item once the page widens', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('overflow-list');
+    const demo = page.locator('[data-lab-demo="flex-item"]');
+    const items = demo.locator('.ui-overflow-list__item');
+    const setWidth = (width: string) =>
+      demo.evaluate((element: HTMLElement, value) => {
+        element.style.width = value;
+      }, width);
+    await setWidth('900px');
+    await expect(items).toHaveText(fruit);
+    await setWidth('250px');
+    await expect(demo.locator('.ui-overflow-list')).toHaveAttribute('data-overflowing', 'true');
+    await setWidth('900px');
+    await expect(items).toHaveText(fruit);
+    await expect(demo.locator('.ui-overflow-list')).not.toHaveAttribute('data-overflowing');
+  });
+
   test('UIC-OVERFLOW-LIST-2.1 UIC-OVERFLOW-LIST-2.2 renders as a toolbar with arrow-key focus', async ({
     page,
     lab,
