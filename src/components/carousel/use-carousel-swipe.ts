@@ -1,7 +1,7 @@
 'use client';
 
 import { type MouseEvent, type PointerEvent, useLayoutEffect, useRef } from 'react';
-import { isElement, nodeOf } from '../../utils/is-element.js';
+import { isElement, isFromWithin } from '../../utils/is-element.js';
 import { capturePointer, releasePointer } from '../../utils/pointer-drag.js';
 import { useStateFor } from '../../utils/use-state-for.js';
 
@@ -109,7 +109,7 @@ export function useCarouselSwipe({ isEnabled, direction, onStep }: CarouselSwipe
   const onPointerDown = (event: PointerEvent<HTMLElement>) => {
     suppressClickRef.current = false;
     // React bubbles the presses of an overlay a slide opened here, from outside the viewport.
-    if (!event.currentTarget.contains(nodeOf(event.target))) return;
+    if (!isFromWithin(event)) return;
     const previous = gestureRef.current;
     if (previous !== null) end();
     if (isSecondPointer(previous, event)) return;

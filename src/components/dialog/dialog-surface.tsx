@@ -20,11 +20,10 @@ import {
   resolveFocusTarget,
 } from '../../utils/focus-target.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
-import { isElement, isHTMLElement } from '../../utils/is-element.js';
+import { isElement, isFromWithin, isHTMLElement } from '../../utils/is-element.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import {
   closePreviewOnEscape,
-  isFromWithin,
   type NestedOverlays,
   NestedOverlaysContext,
   useNestedOverlays,

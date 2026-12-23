@@ -14,7 +14,7 @@ import {
 } from 'react';
 import { isFocused } from '../../utils/focus-target.js';
 import { isContextMenuKey } from '../../utils/is-context-menu-key.js';
-import { isHTMLElement, nodeOf } from '../../utils/is-element.js';
+import { isFromWithin, isHTMLElement } from '../../utils/is-element.js';
 import { mergeRefs } from '../../utils/merge-props.js';
 import { LONG_PRESS_DELAY } from '../../utils/overlay-defaults.js';
 import type { MenuController } from './menu-controller.js';
@@ -89,7 +89,7 @@ function isTextInside(target: EventTarget, owner: Element): boolean {
 
 /** Whether an event reached the target from a portal it renders, such as its own open menu. */
 function isFromPortal(event: { target: EventTarget; currentTarget: Element }): boolean {
-  return !event.currentTarget.contains(nodeOf(event.target));
+  return !isFromWithin(event);
 }
 
 function hasMoved(press: PendingPress, event: PointerEvent) {
