@@ -2,7 +2,7 @@
 
 import { type KeyboardEvent, type RefObject, useLayoutEffect, useRef } from 'react';
 import { isComposingKey } from '../../utils/is-composing-key.js';
-import { readCommandKey } from '../shortcut/shortcut.js';
+import { getShortcutPlatform, readCommandKey } from '../shortcut/shortcut.js';
 import {
   breakLine,
   type CodeEdit,
@@ -55,11 +55,14 @@ function hasModifier(event: KeyboardEvent): boolean {
 
 /**
  * Whether modifiers make the press a shortcut rather than typing. Many layouts type brackets and
- * quotes with Alt (Option on a Mac, AltGr as Control+Alt on Windows), so those still pair.
+ * quotes with Option on a Mac or AltGr (Control+Alt on Windows), so those still pair; Alt alone
+ * types nothing elsewhere.
  */
 function isChord(event: KeyboardEvent): boolean {
   const isPairKey = brackets.has(event.key) || pairClosers.has(event.key);
-  return isPairKey && event.altKey && !event.metaKey ? false : hasModifier(event);
+  const canType = event.altKey && !event.metaKey;
+  if (isPairKey && canType && (event.ctrlKey || getShortcutPlatform() === 'mac')) return false;
+  return hasModifier(event);
 }
 
 /**
