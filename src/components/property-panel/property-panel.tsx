@@ -225,6 +225,8 @@ export function PropertyPanel({
       placeholder={searchPlaceholder}
       value={query}
       onChange={setQuery}
+      // The query is no value of a form around the panel: Enter must not submit that form.
+      onSubmit={() => {}}
       inputRef={inputRef}
     />
   ) : null;

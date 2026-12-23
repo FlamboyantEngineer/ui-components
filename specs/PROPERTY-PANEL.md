@@ -210,7 +210,7 @@ Verification: `src/components/property-panel/property-scope.test.tsx`
 
 ### UIC-PROPERTY-PANEL-5.1 - Panel and search box
 
-`PropertyPanel` with `isSearchable` shall keep any supplied `header` content and add a [Search Field](SEARCH-FIELD.md) (`ui-property-panel__search`) named by the provider string `filterLabel` from that label (`Filter <label>` in lower case), with the `searchPlaceholder` in it. A panel named through `aria-labelledby` uses the provider string `search` for the input. The shared reference stylesheet wraps header content and search at narrow widths. Typing filters the panel's children by the query as a `PropertyScope` does.
+`PropertyPanel` with `isSearchable` shall keep any supplied `header` content and add a [Search Field](SEARCH-FIELD.md) (`ui-property-panel__search`) named by the provider string `filterLabel` from that label (`Filter <label>` in lower case), with the `searchPlaceholder` in it. A panel named through `aria-labelledby` uses the provider string `search` for the input. The shared reference stylesheet wraps header content and search at narrow widths. Typing filters the panel's children by the query as a `PropertyScope` does, and Enter never submits a form around the panel.
 
 Implementation: `src/components/property-panel/property-panel.tsx`, `src/core/strings.ts`
 Verification: `src/components/property-panel/property-panel-search.test.tsx`, `e2e/property-panel-search.spec.ts`

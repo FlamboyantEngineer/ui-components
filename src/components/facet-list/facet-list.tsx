@@ -121,6 +121,8 @@ function FacetSearch({ label, query, onQueryChange }: FacetSearchProps) {
       className={hooks.slotClass('search')}
       value={query}
       onChange={onQueryChange}
+      // The query is no value of a form around the list: Enter must not submit that form.
+      onSubmit={() => {}}
     />
   );
 }
