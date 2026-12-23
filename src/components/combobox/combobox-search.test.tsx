@@ -112,6 +112,48 @@ describe('Combobox remote search', () => {
     expect(onChange).toHaveBeenLastCalledWith(['lisbon'], { reason: 'select' });
   });
 
+  it('UIC-COMBOBOX-3.1 keeps the typed text of a multiple combobox whose host rebuilds its value on each key', async () => {
+    const user = userEvent.setup();
+    function Host() {
+      const [picked, setPicked] = useState([{ id: 'oslo' }]);
+      const [, setQuery] = useState('');
+      return (
+        <Combobox
+          aria-label="Cities"
+          selectionMode="multiple"
+          items={cities}
+          value={picked.map((city) => city.id)}
+          onChange={(ids) => setPicked(ids.map((id) => ({ id: String(id) })))}
+          onInputChange={setQuery}
+        />
+      );
+    }
+    render(<Host />);
+    await user.type(input(), 'lis');
+    expect(input()).toHaveValue('lis');
+    await user.click(screen.getByRole('option', { name: 'Lisbon' }));
+    expect(input()).toHaveValue('');
+    await user.keyboard('{Escape}');
+    expect(screen.getAllByRole('row').map((chip) => chip.textContent)).toEqual(['Oslo', 'Lisbon']);
+  });
+
+  it('UIC-COMBOBOX-3.1 keeps the typed text of a multiple combobox when its host renders again', async () => {
+    const user = userEvent.setup();
+    const combobox = () => (
+      <Combobox
+        aria-label="Cities"
+        selectionMode="multiple"
+        defaultItems={cities}
+        value={['oslo']}
+      />
+    );
+    const { rerender } = render(combobox());
+    await user.type(input(), 'lis');
+    rerender(combobox());
+    expect(input()).toHaveValue('lis');
+    expect(optionLabels()).toEqual(['Lisbon']);
+  });
+
   it('UIC-COMBOBOX-5.1 searches only an open list, at once on opening and after a pause in typing', async () => {
     vi.useFakeTimers({
       toFake: ['setTimeout', 'clearTimeout', 'requestAnimationFrame', 'cancelAnimationFrame'],

@@ -562,6 +562,24 @@ describe('PeoplePicker', () => {
     });
   });
 
+  it('UIC-PEOPLE-PICKER-3.1 keeps the typed search while its host rebuilds the list of ids', async () => {
+    const user = userEvent.setup();
+    const reviewers = () => (
+      <PeoplePicker
+        label="Reviewers"
+        selectionMode="multiple"
+        knownPeople={directory}
+        loadItems={loadItems}
+        value={['ada']}
+        searchDelay={0}
+      />
+    );
+    const { rerender } = render(reviewers());
+    await user.type(input(), 'ben');
+    rerender(reviewers());
+    expect(input()).toHaveValue('ben');
+  });
+
   it('UIC-PEOPLE-PICKER-1.2 shows a person repeated in the value once', () => {
     render(
       <PeoplePicker

@@ -278,7 +278,7 @@ function useComboboxData({
   // the pick or moved elsewhere, makes a later pick of that option a new one.
   useLayoutEffect(() => {
     lastPick.current = null;
-  }, [aria.value]);
+  }, [values.value]);
   const reset = useHeldChange(reasons.probeRef, (next) => {
     // Leaving with Tab or a blur commits the highlighted option; when that is the pick just
     // reported and not taken (the host kept its value), the host has already heard it.
