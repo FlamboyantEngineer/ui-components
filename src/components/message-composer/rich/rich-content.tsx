@@ -28,7 +28,7 @@ import { useForwardedRef } from '../../../utils/use-forwarded-ref.js';
 import { useLatest } from '../../../utils/use-latest.js';
 import { useResizeObserver } from '../../../utils/use-resize-observer.js';
 import { CompletionList, type CompletionListItem } from '../../completion-list/completion-list.js';
-import { useEarlyFocus } from '../../rich-text-editor/rich-text-editor.js';
+import { takeDomSelection, useEarlyFocus } from '../../rich-text-editor/rich-text-editor.js';
 import { UserIdentity } from '../../user-identity/user-identity.js';
 import { VisuallyHidden } from '../../visually-hidden/visually-hidden.js';
 import { composerHooks as hooks } from '../composer-hooks.js';
@@ -39,7 +39,6 @@ import {
   insertPillAtSelection,
   insertPillsAtCaret,
   isInCode,
-  syncSelectionFromDom,
 } from './composer-commands.js';
 import { type MessageComposerRange, readTextSelection } from './composer-edits.js';
 import { type PlainField, takeFieldSelection } from './composer-field.js';
@@ -143,7 +142,7 @@ function useRichKeys(
 ) {
   useEditorEventListener('keydown', (view, event) => {
     if (isComposingKey(event) || view.composing) return false;
-    syncSelectionFromDom(view);
+    takeDomSelection(view);
     if (completions.handleKeyDown(event)) return stop(event);
     const isCommand = event.ctrlKey || event.metaKey;
     if (event.key === 'Enter' && !isCommand && isInCode(view.state)) return false;
