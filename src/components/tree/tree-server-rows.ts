@@ -1,10 +1,7 @@
-'use client';
-
 // The rows a tree that virtualizes draws on the server and while hydrating (specs/TREE.md, UIC-TREE-4.5).
 import { useMemo } from 'react';
 import type { Key } from '../../core/props.js';
 import type { TreeItemData } from './tree-props.js';
-import type { useTreeFilter } from './use-tree-filter.js';
 
 /**
  * The first `count` rows in reading order: top-level items and the children of expanded ones, each
@@ -34,12 +31,18 @@ function takeTreeRows<T extends TreeItemData>(
   return { items, getChildren };
 }
 
+/** Rows and how to reach their children. */
+export interface TreeShownRows<T> {
+  items: readonly T[];
+  getChildren: (item: T) => readonly T[] | undefined;
+}
+
 /** The filtered rows, or the first `serverRowCount` of them where the tree draws no more. */
 export function useServerRows<T extends TreeItemData>(
-  filtered: ReturnType<typeof useTreeFilter<T>>,
+  filtered: TreeShownRows<T>,
   expandedKeys: ReadonlySet<Key>,
   serverRowCount: number | undefined,
-) {
+): TreeShownRows<T> {
   return useMemo(
     () =>
       serverRowCount === undefined
