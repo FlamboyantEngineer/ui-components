@@ -168,14 +168,14 @@ Verification: `src/components/combobox/combobox-chips.test.tsx`
 
 Without `virtualized`, the list of suggestions renders virtualized by itself when it opens with more than 100 suggestions, and keeps the choice while it is open, so neither filtering nor suggestions that arrive swap the list under the reader or lose the highlighted option and the scroll offset (only a list that was empty, or that grows past 500 suggestions other than page by page, turns virtual while open); `virtualized={false}` keeps every option in the document and `virtualized` virtualizes any list. With `virtualized`, the listbox shall render inside a React Aria `Virtualizer` with a `ListLayout` ([UIC-COLLECTIONS-1.1](COLLECTIONS.md#uic-collections-11---virtualized-rendering)) that measures each row, drawing only the options in view of the listbox, positioned absolutely, while the keyboard reaches every option and each keeps its hooks, `aria-setsize` and `aria-posinset`. Filtering, sections, the add row and the loading row work the same. Opening and closing the list keeps every option's item, so neither draws an option again, and the options the caller knows (`knownOptions`, a people picker's `knownPeople`) join the list only while it is closed, without new items for the suggestions. The highlighted option stays in view while the rows around it are measured, however their heights differ, on opening and after each key, until the reader scrolls by hand.
 
-Implementation: `src/components/combobox/combobox-suggestions.tsx`, `src/components/combobox/combobox-state.ts`, `src/utils/use-open-list-virtualization.ts`, `src/utils/use-highlight-kept-in-view.ts`
+Implementation: `src/components/field/field-picker-list.tsx`, `src/components/combobox/combobox-suggestions.tsx`, `src/components/combobox/combobox-state.ts`, `src/utils/use-open-list-virtualization.ts`, `src/utils/use-highlight-kept-in-view.ts`
 Verification: `src/components/combobox/combobox-suggestions.test.tsx`, `src/components/combobox/combobox-renders.test.tsx`, `e2e/combobox.spec.ts`, `src/utils/use-open-list-virtualization.test.ts`, `src/utils/use-highlight-kept-in-view.test.tsx`
 
 ### UIC-COMBOBOX-4.2 - Loading more
 
 `onLoadMore` or `loadingState="loadingMore"` shall end the list with React Aria's `ListBoxLoadMoreItem` ([UIC-COLLECTIONS-1.2](COLLECTIONS.md#uic-collections-12---loading-more-inside-a-collection)), which calls `onLoadMore` when it scrolls into the list's view while it is not `loadingMore`; while it is, it draws a row (`ui-combobox__load-more`) reading the provider's `loading` string, alone in place of the empty state when no option is listed. `loadingState="loading"` still marks the field busy while the first suggestions load.
 
-Implementation: `src/components/combobox/combobox-suggestions.tsx`
+Implementation: `src/components/field/field-picker-list.tsx`, `src/components/combobox/combobox-suggestions.tsx`
 Verification: `src/components/combobox/combobox-suggestions.test.tsx`, `e2e/combobox.spec.ts`
 
 ### UIC-COMBOBOX-4.3 - Match highlighting

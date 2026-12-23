@@ -8,24 +8,19 @@ import {
   Autocomplete,
   type AutocompleteProps,
   Input,
-  ListBox,
-  ListBoxLoadMoreItem,
-  ListLayout,
   OverlayTriggerStateContext,
   Popover,
   SearchField,
   useFilter,
   useIsHidden,
-  Virtualizer,
 } from '../../primitives/index.js';
 import { isComposingKey, leaveComposingSearchKeys } from '../../utils/is-composing-key.js';
 import { DEFAULT_DROPDOWN_OFFSET, DEFAULT_OVERLAY_GUTTER } from '../../utils/overlay-defaults.js';
 import { toCollectionKey } from '../../utils/to-collection-key.js';
-import { useHighlightKeptInView } from '../../utils/use-highlight-kept-in-view.js';
 import { Button } from '../button/button.js';
 import {
   flattenPickerItems,
-  pickerListLayout,
+  PickerListBox,
   usePickerPopoverStyle,
   usePickerVirtualized,
 } from '../field/field.js';
@@ -71,35 +66,19 @@ function moveCaretToEnd(event: FocusEvent<HTMLInputElement>) {
 }
 
 function OptionList(props: SelectListProps & { isVirtualized: boolean }) {
-  const strings = useText(commonStrings, fieldStrings);
   const { items, more, emptyMessage, isMultiple, blockedKeys, renderOption } = props;
-  const display = { isMultiple, blockedKeys, renderOption };
-  const ref = useHighlightKeptInView(props.isVirtualized);
-  const list = (
-    <ListBox
-      ref={ref}
+  return (
+    <PickerListBox
       {...hooks.slot('listbox', { virtualized: props.isVirtualized })}
+      hooks={hooks}
+      isVirtualized={props.isVirtualized}
       // Bulk edits require a fresh press on the option, not the trigger's opening release.
       shouldSelectOnPressUp={!isMultiple}
-      renderEmptyState={() => <span {...hooks.slot('empty')}>{emptyMessage}</span>}
+      renderEmpty={() => emptyMessage}
+      loadMore={more}
     >
-      <SelectListItems items={items} display={display} />
-      {more ? (
-        <ListBoxLoadMoreItem
-          className={hooks.slotClass('load-more')}
-          isLoading={more.isLoading}
-          onLoadMore={more.onLoadMore}
-        >
-          {strings.loading}
-        </ListBoxLoadMoreItem>
-      ) : null}
-    </ListBox>
-  );
-  if (!props.isVirtualized) return list;
-  return (
-    <Virtualizer layout={ListLayout} layoutOptions={pickerListLayout}>
-      {list}
-    </Virtualizer>
+      <SelectListItems items={items} display={{ isMultiple, blockedKeys, renderOption }} />
+    </PickerListBox>
   );
 }
 

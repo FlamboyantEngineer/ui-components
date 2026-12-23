@@ -52,6 +52,17 @@ describe('Combobox render cost', () => {
     expect(opening.drawn.PickerOptionRow).toBeUndefined();
   });
 
+  it('UIC-COMBOBOX-4.1 draws no option again when the host of a closed combobox renders', async () => {
+    const { rerender } = render(<Combobox aria-label="Item" defaultItems={many} />);
+    const hostRender = await countCommits(() => {
+      rerender(<Combobox aria-label="Item" defaultItems={many} size="sm" />);
+      return Promise.resolve();
+    });
+    expect(hostRender.drawn.Combobox).toBe(1);
+    expect(hostRender.drawn.OptionRow).toBeUndefined();
+    expect(hostRender.mounted.OptionRow).toBeUndefined();
+  });
+
   it('UIC-COMBOBOX-4.1 opens a people picker of many known people without drawing them', async () => {
     stubListSize();
     const user = userEvent.setup();
