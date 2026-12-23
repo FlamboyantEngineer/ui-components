@@ -9,22 +9,12 @@ import {
   useSyncExternalStore,
 } from 'react';
 import { createValueStore } from '../../utils/value-store.js';
-import type { ChatMessageOrigin, ChatMessageStatus } from './chat-message.js';
-import type { TranscriptRegistry, TranscriptView } from './transcript-registry.js';
-
-/** What a message registers with the transcript it sits in. */
-interface TranscriptMessageRegistration {
-  /** The message's id, also its DOM id; the transcript otherwise knows it by its child's key. */
-  id?: string | undefined;
-  /** The author's display name, announced as "New message from …"; none for a notice. */
-  authorName?: string | undefined;
-  /** A plain-text summary to announce; defaults to the text of the message's content. */
-  summary?: string | undefined;
-  origin: ChatMessageOrigin;
-  status: ChatMessageStatus;
-  /** Why the message failed; the transcript announces it. */
-  error?: string | undefined;
-}
+import {
+  emptyView,
+  type TranscriptMessageEntry,
+  type TranscriptRegistry,
+  type TranscriptView,
+} from './transcript-registry.js';
 
 /** Props a message spreads on its `<article>` so the transcript can find, focus and mark it. */
 interface TranscriptMessageProps {
@@ -42,12 +32,7 @@ export const TranscriptContext = createContext<TranscriptRegistry | null>(null);
 /** The key of the transcript child a message renders inside. */
 export const TranscriptItemContext = createContext<string | null>(null);
 
-const detachedView = createValueStore<TranscriptView>({
-  tabStopKey: null,
-  highlightedKey: null,
-  positions: new Map(),
-  setSize: 0,
-});
+const detachedView = createValueStore(emptyView);
 
 /** One value read from the transcript's view store for this message. */
 function useViewValue<T>(
@@ -93,7 +78,7 @@ export function useTranscriptMessage({
   origin,
   status,
   error,
-}: TranscriptMessageRegistration): TranscriptMessageProps {
+}: TranscriptMessageEntry): TranscriptMessageProps {
   const registry = useContext(TranscriptContext);
   const key = useContext(TranscriptItemContext);
   const isInside = registry !== null && key !== null;
