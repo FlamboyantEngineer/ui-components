@@ -32,12 +32,20 @@ export type CodeSyntax = readonly CodeSyntaxRule[];
 // that is not closed ends at its line's end; a form that spans lines (template literals, triple
 // quotes, block comments, CDATA) runs to the end of the text when it is not closed.
 
+/** The letters, marks and digits a word is made of in every script: `\w` knows only ASCII ones. */
+const wordLetters = String.raw`\p{L}\p{M}\p{N}_`;
+
 /**
  * One of `words` standing alone. A word's edge is Unicode's, not the ASCII one of `\b`: a keyword or
  * digit inside a name such as `déclassé` or `é1` is part of the name.
  */
 function wholeWord(words: string, flags = ''): RegExp {
-  return new RegExp(`(?<![\\p{L}\\p{N}_$])(?:${words})(?![\\p{L}\\p{N}_$])`, `${flags}u`);
+  return new RegExp(`(?<![${wordLetters}$])(?:${words})(?![${wordLetters}$])`, `${flags}u`);
+}
+
+/** A word, which may hold `-` and `extra`, just before `sign`; read once, never shorter. */
+function wordBefore(extra: string, sign: string): RegExp {
+  return new RegExp(String.raw`(?=([${wordLetters}${extra}\-]+))\1(?=[ \t]*${sign})`, 'u');
 }
 
 /** A string in `quote` marks that ends at its line's end when it is not closed. */
@@ -83,7 +91,7 @@ const java: CodeSyntax = [
   comment,
   { type: 'string', pattern: /"""[\s\S]*?(?:"""|$)/ },
   { type: 'string', pattern: new RegExp(lineQuoted) },
-  { type: 'keyword', pattern: /@\w+/ },
+  { type: 'keyword', pattern: new RegExp(`@[${wordLetters}]+`, 'u') },
   {
     type: 'number',
     pattern: wholeWord(String.raw`(?:0[xb][\da-f_]+|\d[\d_]*(?:\.\d+)?(?:e[+-]?\d+)?)[dfl]?`, 'i'),
@@ -93,10 +101,16 @@ const java: CodeSyntax = [
 const xml: CodeSyntax = [
   { type: 'comment', pattern: /<!--[\s\S]*?(?:-->|$)/ },
   { type: 'string', pattern: /<!\[CDATA\[[\s\S]*?(?:\]\]>|$)/ },
-  { type: 'keyword', pattern: /<[?!/]?[\w:.-]*|\??\/?>/ },
+  { type: 'keyword', pattern: new RegExp(String.raw`<[?!\/]?[${wordLetters}:.\-]*|\??\/?>`, 'u') },
   // Quotes after a word character are apostrophes in text (`it's`), not attribute values.
-  { type: 'string', pattern: /(?<!\w)(?:"[^"\n]*(?:"|(?=\n)|$)|'[^'\n]*(?:'|(?=\n)|$))/ },
-  { type: 'key', pattern: /(?=([\w:.-]+))\1(?=[ \t]*=)/ },
+  {
+    type: 'string',
+    pattern: new RegExp(
+      String.raw`(?<![${wordLetters}])(?:"[^"\n]*(?:"|(?=\n)|$)|'[^'\n]*(?:'|(?=\n)|$))`,
+      'u',
+    ),
+  },
+  { type: 'key', pattern: wordBefore(':.', '=') },
 ];
 const presets: Record<Exclude<CodeLanguage, 'text' | 'json'>, CodeSyntax> = {
   javascript: js,
@@ -122,9 +136,10 @@ const presets: Record<Exclude<CodeLanguage, 'text' | 'json'>, CodeSyntax> = {
     {
       type: 'number',
       pattern:
-        /#[\da-f]{3,8}(?![\p{L}\p{N}_])|(?<![\p{L}\p{N}_])\d+(?:\.\d+)?(?:px|em|rem|vh|vw|s|ms|%)?/iu,
+        /#[\da-f]{3,8}(?![\p{L}\p{M}\p{N}_])|(?<![\p{L}\p{M}\p{N}_])\d+(?:\.\d+)?(?:px|em|rem|vh|vw|s|ms|%)?/iu,
     },
-    { type: 'keyword', pattern: /--?[\w-]+|(?=([\w-]+))\1(?=[ \t]*:)/ },
+    { type: 'keyword', pattern: new RegExp(String.raw`--?[${wordLetters}\-]+`, 'u') },
+    { type: 'keyword', pattern: wordBefore('', ':') },
   ],
   sql: [
     { type: 'comment', pattern: /--[^\n]*|\/\*[\s\S]*?(?:\*\/|$)/ },
@@ -158,7 +173,7 @@ const presets: Record<Exclude<CodeLanguage, 'text' | 'json'>, CodeSyntax> = {
     { type: 'keyword', pattern: /^(?:---|\.\.\.)$/m },
     { type: 'key', pattern: /[^\s#:'"[\]{},-][^\n#:]*(?=:(?:\s|$))/ },
     // A quote after a word character is an apostrophe in a plain value (`it's`).
-    { type: 'string', pattern: new RegExp(`(?<!\\w)(?:${lineQuoted})`) },
+    { type: 'string', pattern: new RegExp(`(?<![${wordLetters}])(?:${lineQuoted})`, 'u') },
     numeric,
     { type: 'keyword', pattern: wholeWord('true|false|null|yes|no|on|off', 'i') },
     { type: 'keyword', pattern: /~/ },
@@ -197,13 +212,12 @@ interface TokenizerOptions {
 /** Lines longer than this stay plain, so a pasted minified file cannot stall highlighting. */
 const maxHighlightedLine = 5000;
 
-const wordCharacter = /\w/;
-const wordRun = /\w+/y;
+const wordRun = new RegExp(`[${wordLetters}]+`, 'uy');
 
-/** The end of the run of `pattern` at `offset` in `source`. */
-function runEndOf(pattern: RegExp, source: string, offset: number): number {
-  pattern.lastIndex = offset;
-  return pattern.test(source) ? pattern.lastIndex : offset + 1;
+/** The end of the word that starts at `offset` in `source`, or of the one character there. */
+function wordEnd(source: string, offset: number): number {
+  wordRun.lastIndex = offset;
+  return wordRun.test(source) ? wordRun.lastIndex : offset + 1;
 }
 
 /** The end of the line at `offset` when it is too long to highlight, or null. */
@@ -244,8 +258,7 @@ function createScanStep(syntax: CodeSyntax, { wordStarts }: TokenizerOptions): C
     const skipTo = longLineEnd(source, offset);
     const match = skipTo === null ? matchAt(source, offset) : null;
     if (match) return match;
-    const isWord = wordStarts && wordCharacter.test(source[offset] ?? '');
-    const end = skipTo ?? (isWord ? runEndOf(wordRun, source, offset) : offset + 1);
+    const end = skipTo ?? (wordStarts ? wordEnd(source, offset) : offset + 1);
     return { text: source.slice(offset, end) };
   };
 }

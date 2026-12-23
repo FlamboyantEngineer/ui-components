@@ -198,6 +198,22 @@ describe('CodeEditor languages', () => {
       'keyword:~',
     ]);
   });
+  it('UIC-CODE-EDITOR-12.1 reads quotes, keys and accents typed as combining marks by whole words', () => {
+    expect(tokenize('yaml', "note: été'x\nnext: ré'y'")).toEqual(['key:note', 'key:next']);
+    expect(tokenize('xml', `<b né1="x">café's "ripe"</b>`)).toEqual([
+      'keyword:<b',
+      'key:né1',
+      'string:"x"',
+      'keyword:>',
+      'string:"ripe"',
+      'keyword:</b',
+      'keyword:>',
+    ]);
+    expect(tokenize('xml', '<été/>')).toEqual(['keyword:<été', 'keyword:/>']);
+    expect(tokenize('css', '--né1: 2px')).toEqual(['keyword:--né1', 'number:2px']);
+    expect(tokenize('java', '@Été class A')).toEqual(['keyword:@Été', 'keyword:class']);
+    expect(tokenize('javascript', 'e\u0301if + de\u0301class + if\u0301')).toEqual([]);
+  });
   it('UIC-CODE-EDITOR-12.1 accepts custom syntax rules, preserves flags and ignores empty matches', () => {
     const tokenize = createCodeTokenizer([
       { type: 'empty', pattern: /(?:)/g },

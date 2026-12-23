@@ -67,6 +67,18 @@ export const languageExamples = (
       ))}
     </LabSection>
     <LabSection
+      title="Names with accents"
+      description="A keyword, digit or quote inside a word with accents is part of the word: only const, if, the string and the 3 are colored."
+    >
+      <CodeEditor
+        label="Accented names"
+        language="javascript"
+        defaultValue={'const pâté1 = "ripe";\nif (ifé > déclassé + 3) épicé.if2();'}
+        data-lab-editor="accents"
+        size="sm"
+      />
+    </LabSection>
+    <LabSection
       title="Custom syntax"
       description="Ordered regular-expression rules describe another language; a custom tokenizer can provide more detailed parsing."
     >

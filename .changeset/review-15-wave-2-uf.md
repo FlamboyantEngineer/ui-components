@@ -15,3 +15,5 @@
 `RichTextEditor`, `RichMessageComposer` and `RichMessageField`: a document its dialog focuses as it opens keeps that focus instead of losing it to the page, and its slash menu, selection toolbar and block handle work at once, without focusing it again.
 
 Reference styles: the focus ring of a settings page's heading no longer touches the Back button in a narrow view.
+
+`CodeEditor` and `CodeBlock`: the presets read XML and CSS names, Java annotations and apostrophes by Unicode words too, with accents typed as combining marks, so no part of such a word is colored.

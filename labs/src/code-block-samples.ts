@@ -11,8 +11,12 @@ const tokenizeShell = resolveCodeTokenizer({
     { type: 'comment', pattern: /#[^\n]*/ },
     { type: 'string', pattern: /"(?:\\.|[^"\\])*"|'[^']*'/ },
     { type: 'literal', pattern: /\$\{?\w+\}?/ },
-    { type: 'keyword', pattern: /\b(?:if|then|else|fi|for|in|do|done|export|echo|cd|set)\b/ },
-    { type: 'number', pattern: /\b\d+\b/ },
+    {
+      type: 'keyword',
+      pattern:
+        /(?<![\p{L}\p{N}_])(?:if|then|else|fi|for|in|do|done|export|echo|cd|set)(?![\p{L}\p{N}_])/u,
+    },
+    { type: 'number', pattern: /(?<![\p{L}\p{N}_])\d+(?![\p{L}\p{N}_])/u },
   ],
 });
 

@@ -20,7 +20,7 @@ import { languageSamples, largeFile, tokenizeTypeScript } from './code-block-sam
 
 const keywords = new Set(['const', 'let', 'function', 'return', 'if', 'else', 'export', 'await']);
 const parts =
-  /(\/\/[^\n]*|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?|\d+(?:\.\d+)?|[A-Za-z_$][\w$]*|\s+|.)/g;
+  /(\/\/[^\n]*|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?|\d+(?:\.\d+)?|[\p{L}_$][\p{L}\p{M}\p{N}_$]*|\s+|.)/gu;
 
 /** A small script tokenizer: comments, strings, numbers, keywords and punctuation. */
 function tokenizeScript(source: string): CodeToken[] {
