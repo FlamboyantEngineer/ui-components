@@ -101,6 +101,11 @@ export interface TreeProps<T extends TreeItemData>
   itemMenu?: readonly MenuEntry[] | ((item: T) => readonly MenuEntry[]) | undefined;
   /** The chosen entry, its item and the row to anchor a further action to. */
   onItemMenuAction?: ((key: Key, item: T, row: HTMLDivElement) => void) | undefined;
+  /**
+   * Ends every row's context menu with Expand all and Collapse all while the tree has a branch.
+   * Defaults to true; `false` leaves only `itemMenu`.
+   */
+  expansionMenu?: boolean | undefined;
   /** Plain text for an item: its accessible name and the text typeahead matches. */
   getTextValue: (item: T) => string;
   /**

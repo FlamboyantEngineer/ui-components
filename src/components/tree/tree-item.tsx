@@ -30,6 +30,7 @@ import {
   useTreeRowState,
   useTreeRowStore,
 } from './tree-row-states.js';
+import type { TreeExpansionMenu } from './use-tree-expansion-menu.js';
 import type { TreeKeyDown } from './use-tree-key-down.js';
 import type { TreeLoads } from './use-tree-loads.js';
 import type { TreeRename } from './use-tree-rename.js';
@@ -70,11 +71,12 @@ export interface TreeRowOptions<T extends TreeItemData> extends Pick<
   loads: TreeLoads | null;
   /** Whether every row reserves the place of a dot or caret marking the current or selected row. */
   hasStateMark: boolean;
+  /** Expand all and Collapse all, while the tree offers them. */
+  expansionMenu: TreeExpansionMenu | null;
 }
 
 /** What a row element marks on top of React Aria's props. */
 interface RowElementOptions<T extends TreeItemData> extends TreeRowActions<T> {
-  store: TreeRowStore<T>;
   /** Only the drag handle starts a pointer drag: the row element is not `draggable` itself. */
   isHandleDrag: boolean;
   /** The row's description while the owner marks it as new. */
@@ -195,6 +197,13 @@ function useRowContentOptions<T extends TreeItemData>(
   });
 }
 
+/** The row states the rows subscribe to, out of the options. */
+function useRowStore<T extends TreeItemData>(options: TreeRowOptions<T>) {
+  const { currentKey, isIndeterminate, rename, loads, expansionMenu, reordering } = options;
+  const canMove = reordering?.isMovable;
+  return useTreeRowStore<T>({ currentKey, isIndeterminate, rename, loads, canMove, expansionMenu });
+}
+
 /** Actions shared by mounted rows, including keyboard shortcuts for moving one. */
 function useRowActions<T extends TreeItemData>({
   itemMenu,
@@ -219,12 +228,10 @@ export function useTreeItemRenderer<T extends TreeItemData>(
   options: TreeRowOptions<T>,
 ): (item: T) => ReactElement {
   const { getTextValue, getChildren, hasChildItems, isItemPending, getHref } = options;
-  const { reordering, registerRow, isItemNew } = options;
+  const { registerRow, isItemNew } = options;
   const actions = useRowActions(options);
   const newDescription = useText(commonStrings).treeItemNew;
-  const { currentKey, isIndeterminate, rename, loads } = options;
-  const canMove = reordering?.isMovable;
-  const store = useTreeRowStore<T>({ currentKey, isIndeterminate, rename, loads, canMove });
+  const store = useRowStore(options);
   const content = useRowContentOptions(options, store);
   return useCallback(
     function renderItem(item: T): ReactElement {

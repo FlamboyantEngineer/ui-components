@@ -19,6 +19,7 @@ import { LabHelperCalls } from './lab-helper-calls.js';
 import { HeadedPanelTree, LongPanelTree, PopoverTree } from './long-collection-cases.js';
 import { RowMenu } from './row-menu.js';
 import {
+  ExpansionMenuTree,
   RefreshTree,
   ReplacedBranchTree,
   RowActionsTree,
@@ -558,6 +559,12 @@ mountLab(
       description="Select a row, then press Enter or double-click to open it. Right-click, hold a touch, or use Shift+F10 or the Context Menu key for that row’s menu. Volume 2 is disabled."
     >
       <RowActionsTree />
+    </LabSection>
+    <LabSection
+      title="Expand all and Collapse all"
+      description="Every row’s context menu ends with Expand all and Collapse all, after the owner’s own entries. An entry that would change nothing is disabled; expansionMenu={false} turns them off."
+    >
+      <ExpansionMenuTree />
     </LabSection>
     <LabSection
       title="Virtualized with taller rows"

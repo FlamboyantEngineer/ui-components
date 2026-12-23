@@ -52,3 +52,26 @@ test('UIC-TREE-2.5 refreshes a loaded branch on expansion and by handle, retaini
   await expect(list(4)).toHaveAttribute('aria-selected', 'true');
   await lab.expectAccessible('[data-lab-demo="refresh-branches"]');
 });
+
+test('UIC-TREE-3.10 expands and collapses every branch from a row menu', async ({ page, lab }) => {
+  await lab.open('tree');
+  const area = page.locator('[data-lab-demo="expansion-menu"]');
+  const tree = area.getByRole('treegrid');
+  const expanded = area.locator('[data-lab-output="expanded"]');
+  const notes = tree.getByRole('row', { name: 'Notes' });
+  await notes.click({ button: 'right' });
+  const menu = page.getByRole('menu');
+  await expect(menu.getByRole('menuitem')).toHaveText(['Open Notes', 'Expand all', 'Collapse all']);
+  await expect(menu.getByRole('menuitem', { name: 'Collapse all' })).toBeDisabled();
+  await menu.getByRole('menuitem', { name: 'Expand all' }).press('Enter');
+  await expect(tree.getByRole('row', { name: 'Harbor' })).toBeVisible();
+  await expect(expanded).toHaveText('reference, manuals, stories, short');
+  await expect(notes).toBeFocused();
+  await notes.press('Shift+F10');
+  await expect(menu.getByRole('menuitem', { name: 'Expand all' })).toBeDisabled();
+  await menu.getByRole('menuitem', { name: 'Collapse all' }).press('Enter');
+  await expect(tree.getByRole('row')).toHaveCount(3);
+  await expect(expanded).toHaveText('None');
+  await expect(area.locator('[data-lab-output="action"]')).toHaveText('None');
+  await lab.expectAccessible('[data-lab-demo="expansion-menu"]');
+});

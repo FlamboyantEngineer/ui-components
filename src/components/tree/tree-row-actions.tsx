@@ -6,9 +6,10 @@ import {
   type MouseEvent,
   type PointerEvent,
   useEffect,
+  useMemo,
   useRef,
 } from 'react';
-import type { BaseProps } from '../../core/props.js';
+import type { BaseProps, Key } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings } from '../../core/strings/index.js';
 import { isElement } from '../../utils/is-element.js';
@@ -21,15 +22,18 @@ import {
   useContextMenuTarget,
   useMenuController,
 } from '../context-menu/context-menu.js';
-import { Menu } from '../menu/menu.js';
+import { Menu, type MenuEntry } from '../menu/menu.js';
 import { renderTreePrimaryKeyRow } from './tree-primary-keys.js';
 import type { TreeItemData, TreeProps } from './tree-props.js';
+import { type TreeRowStore, useTreeRowState } from './tree-row-states.js';
+import { treeExpansionKeys } from './use-tree-expansion-menu.js';
 
 export interface TreeRowActions<T extends TreeItemData> extends Pick<
   TreeProps<T>,
   'itemMenu' | 'onItemMenuAction' | 'onItemDoubleClick'
 > {
   item: T;
+  store: TreeRowStore<T>;
 }
 
 type RowProps = ComponentProps<'div'> & BaseProps;
@@ -50,6 +54,50 @@ function cancelTouchPress(node: HTMLElement, pointerId: number) {
   );
 }
 
+/** The owner's entries, then Expand all and Collapse all while the tree offers them (UIC-TREE-3.10). */
+function withExpansionEntries(
+  own: readonly MenuEntry[] | undefined,
+  commands: { canExpand: boolean; canCollapse: boolean } | null,
+  strings: { expandAll: string; collapseAll: string },
+): readonly MenuEntry[] | undefined {
+  if (!commands) return own;
+  const lead: readonly MenuEntry[] = own?.length
+    ? [...own, { type: 'separator', id: treeExpansionKeys.separator }]
+    : [];
+  return [
+    ...lead,
+    { id: treeExpansionKeys.expandAll, label: strings.expandAll, isDisabled: !commands.canExpand },
+    {
+      id: treeExpansionKeys.collapseAll,
+      label: strings.collapseAll,
+      isDisabled: !commands.canCollapse,
+    },
+  ];
+}
+
+/** Each answer is read on its own, so a row renders again only when one flips. */
+function useExpansionCommands<T>(store: TreeRowStore<T>) {
+  const isOffered = useTreeRowState(store, (states) => states.expansionMenu !== null);
+  const canExpand = useTreeRowState(store, (states) => states.expansionMenu?.canExpand ?? false);
+  const canCollapse = useTreeRowState(
+    store,
+    (states) => states.expansionMenu?.canCollapse ?? false,
+  );
+  return useMemo(
+    () => (isOffered ? { canExpand, canCollapse } : null),
+    [isOffered, canExpand, canCollapse],
+  );
+}
+
+/** Runs the tree's own entry, or tells that the key is the owner's. */
+function runExpansionEntry<T>(store: TreeRowStore<T>, key: Key): boolean {
+  const commands = store.read().expansionMenu;
+  if (key === treeExpansionKeys.expandAll) commands?.expandAll();
+  else if (key === treeExpansionKeys.collapseAll) commands?.collapseAll();
+  else return false;
+  return true;
+}
+
 function TreeMenuRow<T extends TreeItemData>({
   actions,
   row,
@@ -57,12 +105,14 @@ function TreeMenuRow<T extends TreeItemData>({
   actions: TreeRowActions<T>;
   row: RowProps;
 }) {
-  const { item, itemMenu, onItemMenuAction } = actions;
+  const { item, itemMenu, onItemMenuAction, store } = actions;
   const controller = useMenuController();
   const targetRef = useRef<HTMLDivElement>(null);
-  const entries = typeof itemMenu === 'function' ? itemMenu(item) : itemMenu;
-  const isDisabled = row['aria-disabled'] === true || !entries?.length;
   const strings = useText(commonStrings);
+  const commands = useExpansionCommands(store);
+  const own = typeof itemMenu === 'function' ? itemMenu(item) : itemMenu;
+  const entries = withExpansionEntries(own, commands, strings);
+  const isDisabled = row['aria-disabled'] === true || !entries?.length;
   useEffect(() => {
     if (isDisabled) controller.close();
   }, [isDisabled, controller]);
@@ -118,7 +168,7 @@ function TreeMenuRow<T extends TreeItemData>({
             items={entries}
             onAction={(key) => {
               const node = targetRef.current;
-              if (node) onItemMenuAction?.(key, item, node);
+              if (!runExpansionEntry(store, key) && node) onItemMenuAction?.(key, item, node);
             }}
           />
         </ContextMenu>
