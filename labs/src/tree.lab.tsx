@@ -585,7 +585,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="A long collection in a popover"
-      description="200 rows in a popover that takes its width from its content: the tree fills that width and scrolls in it."
+      description="200 rows in a popover that takes its width from its content: the tree asks for 240 pixels, with a short title and without one, and scrolls in them."
     >
       <PopoverTree />
     </LabSection>

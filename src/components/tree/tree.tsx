@@ -2,7 +2,7 @@
 
 import { type ReactNode, useContext } from 'react';
 import { Tree as AriaTree, useDragAndDrop } from '../../primitives/index.js';
-import { containedWidth } from '../../utils/contained-width.js';
+import { containedListWidth } from '../../utils/contained-width.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { MeasuredListVirtualizer } from '../../utils/measured-list-virtualizer.js';
 import { memoizeCollection } from '../../utils/memoize-collection.js';
@@ -96,7 +96,7 @@ function TreeElement<T extends TreeItemData>(props: TreeProps<T>) {
       {...ariaKeys}
       {...hooks.root({ className: root.className, props: aria, data: root.data })}
       ref={ref}
-      style={root.rowHeight === null ? undefined : containedWidth}
+      style={root.rowHeight === null ? undefined : containedListWidth}
       items={shown ? undefined : items}
       dependencies={model.dependencies}
       renderEmptyState={

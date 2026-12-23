@@ -31,7 +31,7 @@ import {
   useDragAndDrop,
 } from '../../primitives/index.js';
 import { toCollectionSelectionProps } from '../../utils/collection-selection.js';
-import { containedWidth } from '../../utils/contained-width.js';
+import { containedListWidth } from '../../utils/contained-width.js';
 import { createDropIndicator } from '../../utils/create-drop-indicator.js';
 import { fromCollectionKey } from '../../utils/from-collection-key.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
@@ -258,7 +258,7 @@ function ListViewElement<T extends object>({
       {...rest}
       {...toCollectionSelectionProps({ ...selection, disabledKeys: disabled })}
       ref={listRef}
-      style={virtualized ? containedWidth : undefined}
+      style={virtualized ? containedListWidth : undefined}
       onAction={onAction && ((key) => onAction(fromCollectionKey(key)))}
       dragAndDropHooks={drag.dragAndDropHooks}
       // With handle drags only a press on a row's handle makes that row draggable; else a press in

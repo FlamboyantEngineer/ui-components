@@ -21,7 +21,7 @@ import {
   selections,
 } from './list-view-cases.js';
 import { ListViewDataCases } from './list-view-data-cases.js';
-import { LongPanelList } from './long-collection-cases.js';
+import { LongPanelList, PopoverList } from './long-collection-cases.js';
 
 const kinds = ['link', 'action', 'static'] as const;
 const states = ['default', 'current', 'disabled', 'danger'] as const;
@@ -317,6 +317,12 @@ mountLab(
       description="No virtualized prop. Scroll down, then bring more rows, make the panel narrower, or hide and show it: the row at the top of the view stays there."
     >
       <LongPanelList />
+    </LabSection>
+    <LabSection
+      title="A long collection in a popover"
+      description="200 rows in a popover that takes its width from its content: the list asks for 240 pixels, with a short title and without one, and scrolls in them."
+    >
+      <PopoverList />
     </LabSection>
     <LabSection
       title="Fields in rows"

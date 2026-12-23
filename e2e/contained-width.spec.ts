@@ -90,15 +90,20 @@ for (const [demo, narrow] of [
   });
 }
 
-test('UIC-TREE-4.5 fills a popover that takes its width from its content', async ({
-  page,
-  lab,
-}) => {
-  await lab.open('tree');
-  await page.getByRole('button', { name: 'Open the shelves' }).click();
-  const popover = page.getByRole('dialog');
-  const tree = popover.getByRole('treegrid', { name: 'Shelves' });
-  await expect(tree.getByRole('row', { name: 'Shelf 1', exact: true })).toBeVisible();
-  expect(await readWidth(tree)).toBeGreaterThan(200);
-  expect(await readWidth(tree)).toBeGreaterThan((await readWidth(popover)) - 40);
-});
+for (const [id, name, role] of [
+  ['UIC-TREE-4.5', 'tree', 'treegrid'],
+  ['UIC-LIST-ROW-3.6', 'list-row', 'grid'],
+] as const) {
+  for (const opener of ['Open the shelves', 'Open without a title']) {
+    test(`${id} keeps a long ${name} readable in a popover that takes its width from its content (${opener})`, async ({
+      page,
+      lab,
+    }) => {
+      await lab.open(name);
+      await page.getByRole('button', { name: opener }).click();
+      const collection = page.getByRole('dialog').getByRole(role, { name: 'Shelves' });
+      await expect(collection.getByRole('row', { name: 'Shelf 1', exact: true })).toBeVisible();
+      await expect.poll(() => readWidth(collection)).toBeGreaterThanOrEqual(240);
+    });
+  }
+}
