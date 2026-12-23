@@ -467,6 +467,7 @@ describe('Combobox suggestions', () => {
     const { rerender } = render(combobox('old'));
     await user.click(screen.getByRole('combobox'));
     await user.keyboard('{ArrowDown}');
+    await screen.findByRole('listbox');
     const texts = () => screen.getAllByRole('option').map((option) => option.textContent);
     expect(texts()).toEqual(['old Apple', 'old Fig']);
     rerender(combobox('new'));
