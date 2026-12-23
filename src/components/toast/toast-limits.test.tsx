@@ -33,6 +33,35 @@ describe('ToastQueue limits and failures', () => {
     },
   );
 
+  it('UIC-TOAST-1.1 keeps the outcome of a long task until 20 newer passing messages came', async () => {
+    const queue = createToastQueue();
+    render(<ToastRegion queue={queue} />);
+    let fail: ((cause: Error) => void) | undefined;
+    const work = new Promise<void>((_resolve, reject) => {
+      fail = reject;
+    });
+    const addSaved = (first: number, last: number) =>
+      act(() => {
+        for (let i = first; i <= last; i += 1) queue.add({ title: `Saved ${i}` });
+      });
+    act(() => {
+      queue.promise(work, {
+        pending: { title: 'Uploading' },
+        success: { title: 'Uploaded' },
+        error: { title: 'Upload failed' },
+      });
+    });
+    addSaved(1, 20);
+    act(() => fail?.(new Error('Offline')));
+    expect(await screen.findByText('Upload failed')).toBeInTheDocument();
+    expect(titles()).toHaveLength(20);
+    expect(titles().slice(-2)).toEqual(['Saved 2', 'Upload failed']);
+    addSaved(21, 39);
+    expect(titles().slice(-2)).toEqual(['Saved 21', 'Upload failed']);
+    addSaved(40, 40);
+    expect(titles().at(-1)).toBe('Saved 21');
+  });
+
   it('UIC-TOAST-1.6 settles to the error content when the success function throws', async () => {
     const report = vi.fn();
     vi.stubGlobal('reportError', report);
