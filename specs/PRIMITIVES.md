@@ -112,3 +112,10 @@ When a popover surface or a dialog closes and the element focused at its opening
 
 Implementation: `src/utils/opener-recovery.ts`, `src/primitives/overlays.ts`, `src/components/dialog/dialog-surface.tsx`
 Verification: `src/utils/opener-recovery.test.tsx`
+
+### UIC-PRIMITIVES-3.8 - Focus back from an inner popover
+
+When a popover opened from a control inside a dialog (another popover's included) closes, focus shall return to that control even when the dialog takes focus for itself in between. React Aria focuses a dialog a second time half a second after it opened, for VoiceOver, when focus is on the page, as it is while the inner popover fades out; without this, a popover opened and closed quickly left focus on the dialog, at its start. The guard ends in the frame after the popover left the page, and a press in the dialog meanwhile keeps the focus it moved.
+
+Implementation: `src/utils/opener-recovery.ts`, `src/primitives/overlays.ts`
+Verification: `src/utils/opener-recovery.test.tsx`, `e2e/popover-coverage.spec.ts`

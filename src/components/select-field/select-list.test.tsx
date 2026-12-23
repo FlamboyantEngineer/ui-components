@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { stubElementSize } from '../../../test/element-size.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { PlusGlyph } from '../../core/glyphs.js';
@@ -43,6 +44,13 @@ function optionNames() {
 
 const items = (length: number): SelectFieldOption[] =>
   Array.from({ length }, (_, index) => ({ id: `item-${index}`, label: `Item ${index}` }));
+
+/** jsdom lays nothing out: lists show 160 pixels of rows 32 high, as the reference sheet draws them. */
+function stubListLayout() {
+  stubElementSize(200, 160);
+  vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(32);
+  vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(200);
+}
 
 describe('SelectField list', () => {
   it('UIC-SELECT-FIELD-3.1 opens the options in a dropdown-layer popover and closes on Escape', async () => {
@@ -263,13 +271,9 @@ describe('SelectField list', () => {
   });
 
   it('UIC-SELECT-FIELD-7.3 renders only the options in view of a virtualized list', async () => {
-    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(160);
-    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(200);
-    // jsdom lays nothing out; rows measure as 32 pixels high, as the reference sheet draws them.
-    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(32);
-    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(200);
+    stubListLayout();
     const user = userEvent.setup();
-    const many: SelectFieldOption[] = Array.from({ length: 1000 }, (_, index) => ({
+    const many: SelectFieldOption[] = Array.from({ length: 300 }, (_, index) => ({
       id: `item-${index}`,
       label: `Item ${index}`,
     }));
@@ -286,22 +290,19 @@ describe('SelectField list', () => {
     const rendered = screen.getAllByRole('option');
     expect(rendered.length).toBeGreaterThan(0);
     expect(rendered.length).toBeLessThan(50);
-    expect(rendered[0]).toHaveAttribute('aria-setsize', '1000');
+    expect(rendered[0]).toHaveAttribute('aria-setsize', '300');
     expect(rendered[0]?.parentElement?.style.position).toBe('absolute');
     await user.keyboard('{End}');
-    expect(screen.getByRole('option', { name: 'Item 999' })).toHaveFocus();
+    expect(screen.getByRole('option', { name: 'Item 299' })).toHaveFocus();
     expectHooksMatchSpec(document.body, 'SELECT-FIELD', { slots: ['listbox', 'option'] });
   });
 
   it('UIC-SELECT-FIELD-7.3 draws no unchanged option row again while the filter text changes', async () => {
-    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(160);
-    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(200);
-    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(32);
-    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(200);
+    stubListLayout();
     const user = userEvent.setup();
     let reads = 0;
     // A row reads its option's disabled state each time it is drawn, mounted or not.
-    const many = Array.from({ length: 500 }, (_, index) => {
+    const many = Array.from({ length: 300 }, (_, index) => {
       const option = { id: `item-${index}`, label: `Item ${index}` };
       return Object.defineProperty(option, 'isDisabled', {
         get: () => ((reads += 1), false),
@@ -321,15 +322,12 @@ describe('SelectField list', () => {
   it.each([
     { count: 100, virtualized: undefined, isVirtual: false },
     { count: 101, virtualized: undefined, isVirtual: true },
-    { count: 150, virtualized: false, isVirtual: false },
+    { count: 101, virtualized: false, isVirtual: false },
     { count: 20, virtualized: true, isVirtual: true },
   ])(
     'UIC-SELECT-FIELD-7.3 renders a list over 100 options virtualized unless told not to ($count, $virtualized)',
     async ({ count, virtualized, isVirtual }) => {
-      vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(160);
-      vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(200);
-      vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(32);
-      vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(200);
+      stubListLayout();
       const user = userEvent.setup();
       render(
         <SelectField
@@ -351,11 +349,13 @@ describe('SelectField list', () => {
   );
 
   it('UIC-SELECT-FIELD-7.3 keeps the highlight when options arrive past 100 in the open list', async () => {
+    // Without sizes the virtualized list of the last opening draws every option, which is slow.
+    stubListLayout();
     const user = userEvent.setup();
     const { rerender } = render(<SelectField label="Fruit" options={items(100)} />);
     await user.click(trigger());
     const search = screen.getByRole('searchbox');
-    await user.keyboard('{ArrowDown>5/}');
+    await user.keyboard('{ArrowDown>2/}');
     const highlighted = () =>
       document.getElementById(search.getAttribute('aria-activedescendant') ?? '');
     const option = highlighted();

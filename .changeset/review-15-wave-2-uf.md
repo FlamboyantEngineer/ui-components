@@ -19,3 +19,5 @@ Reference styles: the focus ring of a settings page's heading no longer touches 
 `CodeEditor` and `CodeBlock`: the presets read XML and CSS names, Java annotations and apostrophes by Unicode words too, with accents typed as combining marks, so no part of such a word is colored.
 
 `createFilterMatcher` and `matchesFilterCondition` read a date text with spaces around it.
+
+A popover, menu or select closed within half a second of the opening of the dialog around it returns focus to its own button, not to the dialog.
