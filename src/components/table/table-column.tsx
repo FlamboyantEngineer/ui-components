@@ -48,8 +48,8 @@ export interface TableColumnHeaderState {
   isFiltered: boolean;
   /** The filter button, for a filterable column. */
   filter: ReactNode;
-  /** Measures the drawn columns from inside the header; the first data column holds it. */
-  probe: ReactNode;
+  /** Measure the pinned columns and rows from inside the header; the first data column holds them. */
+  probes: ReactNode;
 }
 
 const sortGlyphs: Readonly<Record<SortDirection | 'none', GlyphComponent>> = {
@@ -178,7 +178,7 @@ function DataColumnView<T>({
       {column.allowsResizing ? (
         <ColumnResize column={column} state={state} columnLabelId={labelId} />
       ) : null}
-      {state.probe}
+      {state.probes}
     </Column>
   );
 }

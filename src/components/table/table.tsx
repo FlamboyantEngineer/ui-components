@@ -195,7 +195,7 @@ function readRowHeight({
 
 type TableGridElementOptions<T extends TableRow> = Pick<
   TableProps<T>,
-  'rows' | 'getChildRows' | 'columnGroups' | 'trailingContent'
+  'rows' | 'getChildRows' | 'columnGroups' | 'trailingContent' | 'stickyHeader'
 > & { rowHeight: number };
 
 function TableGridElement<T extends TableRow>({
@@ -292,7 +292,7 @@ function TableElement<T extends TableRow>({
     <TableGridElement
       grid={grid}
       drag={drag}
-      options={{ ...rest, rowHeight: height }}
+      options={{ ...rest, stickyHeader, rowHeight: height }}
       contentWidths={contentWidths}
     />
   );

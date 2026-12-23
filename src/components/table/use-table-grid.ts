@@ -56,6 +56,8 @@ export interface TableGrid<T> {
   pinOffsets: TablePinOffsets;
   /** Takes the pinned offsets the header measures. */
   onPinOffsets: (offsets: TablePinOffsets) => void;
+  /** Takes the offsets the header measures for pinned rows, or null while none sticks. */
+  onRowOffsets: ((offsets: TablePinOffsets) => void) | null;
   onRowAction: ((key: Key) => void) | undefined;
   body: TableBodyProps<T>;
   /** Tells the table where focus is, so that crossing the threshold waits (UIC-TABLE-7.3). */
@@ -288,11 +290,7 @@ export function useTableGrid<T extends TableRow>(options: TableGridOptions<T>): 
     isReorderable: activeReordering !== null,
     hideFixedHandles: reorderView.groupKeys !== undefined,
     pinOffsets: pinned.offsets,
-    rowPins: {
-      offsets: rowPins.offsets,
-      hasStickyEdges: options.stickyHeader === true,
-      report: rowPins.report,
-    },
+    rowOffsets: rowPins.offsets,
     editing,
   });
   return {
@@ -315,6 +313,7 @@ export function useTableGrid<T extends TableRow>(options: TableGridOptions<T>): 
     columnReorder,
     pinOffsets: pinned.offsets,
     onPinOffsets: pinned.report,
+    onRowOffsets: hasPinnedRows ? rowPins.report : null,
     onRowAction: createTableRowAction(keyIndex, onRowAction),
     onFocusCapture: drawn.onFocusCapture,
     body: useBody(options, { nodes: drawn.nodes, model, status, message }),

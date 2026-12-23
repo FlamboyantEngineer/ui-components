@@ -1,6 +1,6 @@
 'use client';
 
-import { memo, type ReactNode, useCallback, useContext, useLayoutEffect, useRef } from 'react';
+import { memo, type ReactNode, useContext, useLayoutEffect, useRef } from 'react';
 import { CheckGlyph, MinusGlyph } from '../../core/glyphs.js';
 import type { SortDescriptor } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
@@ -14,8 +14,7 @@ import {
 import { createRecord } from '../../utils/create-record.js';
 import { fromColumnKey } from '../../utils/from-collection-key.js';
 import { readOwn } from '../../utils/read-own.js';
-import { useLatest } from '../../utils/use-latest.js';
-import { useShallowStable } from '../../utils/use-shallow-stable.js';
+import { useResizeObserver } from '../../utils/use-resize-observer.js';
 import { Icon } from '../icon/icon.js';
 import { useScrollRegionHeaderRef } from '../scroll-region/scroll-region.js';
 import { getColumnSizing, resolveColumnWidth, type TableColumnWidths } from './column-sizing.js';
@@ -23,6 +22,7 @@ import { DataColumn, type TableColumnHeaderState } from './table-column.js';
 import type { TableColumnGroup } from './table-columns.js';
 import { createGroupedHeader, hasGroupRow } from './table-group-header.js';
 import { tableHooks as hooks } from './table-hooks.js';
+import { PinnedRowsProbe } from './table-pinned-rows-probe.js';
 import type { TableColumn, TableColumnPin } from './table-rows.js';
 import {
   actionsColumnId,
@@ -52,6 +52,10 @@ export interface TableHeaderModel<T> {
   widthsOwner: object;
   /** Takes the pinned offsets the header measures. */
   onPinOffsets: (offsets: TablePinOffsets) => void;
+  /** The header and the summary stay in view, so pinned rows stick beside them. */
+  hasStickyEdges: boolean;
+  /** Takes the offsets the header measures for pinned rows, or null while none sticks. */
+  onRowOffsets: ((offsets: TablePinOffsets) => void) | null;
   /** The sorted columns in priority order. */
   sort: readonly SortDescriptor[];
   /** Several columns can sort at once, so sorted headers show their priority. */
@@ -83,8 +87,7 @@ function collectPins<T>(structure: TableStructure<T>): Record<string, TableColum
 /**
  * Reports the pinned offsets of a static table, whose columns are CSS grid tracks: it measures the
  * drawn header cells after every render and whenever one of them resizes, so offsets follow the
- * container's CSS sizing as it changes. Its observer is rebuilt only when the columns or their pins
- * change, not on every render.
+ * container's CSS sizing as it changes.
  */
 function GridPinnedOffsetsProbe({
   pins,
@@ -95,37 +98,21 @@ function GridPinnedOffsetsProbe({
 }) {
   const state = useContext(TableStateContext);
   const ref = useRef<HTMLSpanElement>(null);
-  const keys = useShallowStable(
-    (state?.collection.columns ?? []).map((column) => String(fromColumnKey(column.key))),
-  );
-  const stablePins = useShallowStable(pins);
-  const report = useLatest(onMeasure);
-  const measure = useCallback(() => {
-    const row = ref.current?.closest('tr');
-    if (!row) return null;
-    const cells = [...row.cells];
-    report.current(
+  const findRow = () => ref.current?.closest('tr');
+  const measure = () => {
+    const row = findRow();
+    if (!row) return;
+    onMeasure(
       computePinOffsets(
-        keys.map((key, index) => ({
-          key,
-          width: cells[index]?.offsetWidth ?? 0,
-          pin: readOwn(stablePins, key),
-        })),
+        (state?.collection.columns ?? []).map((column, index) => {
+          const key = String(fromColumnKey(column.key));
+          return { key, width: row.cells[index]?.offsetWidth ?? 0, pin: readOwn(pins, key) };
+        }),
       ),
     );
-    return row;
-  }, [keys, stablePins, report]);
-  useLayoutEffect(() => {
-    measure();
-  });
-  useLayoutEffect(() => {
-    const row = ref.current?.closest('tr');
-    const view = row?.ownerDocument.defaultView;
-    if (!row || !view?.ResizeObserver) return undefined;
-    const observer = new view.ResizeObserver(measure);
-    for (const cell of row.cells) observer.observe(cell);
-    return () => observer.disconnect();
-  }, [measure]);
+  };
+  useLayoutEffect(measure);
+  useResizeObserver(() => [...(findRow()?.cells ?? [])], measure);
   return <span ref={ref} hidden />;
 }
 
@@ -201,7 +188,7 @@ function getHeaderState<T>(
     drag: model.columnDrag,
     isFiltered: model.isFiltered(column),
     filter: model.renderFilter(column),
-    probe: null,
+    probes: null,
   };
 }
 
@@ -214,10 +201,17 @@ function TableHeaderElement<T>(props: TableHeaderProps<T>) {
   const selectionPin = getColumnPin(structure, 'selection');
   const actionsPin = getColumnPin(structure, 'actions');
   const pins = collectPins(structure);
-  // A virtualized table pins nothing (`getColumnPin`), so only a static table has a probe.
-  const probe = Object.values(pins).some(Boolean) ? (
-    <GridPinnedOffsetsProbe pins={pins} onMeasure={model.onPinOffsets} />
-  ) : null;
+  // A virtualized table pins nothing (`getColumnPin`), so only a static table has probes.
+  const probes = (
+    <>
+      {Object.values(pins).some(Boolean) ? (
+        <GridPinnedOffsetsProbe pins={pins} onMeasure={model.onPinOffsets} />
+      ) : null}
+      {model.onRowOffsets ? (
+        <PinnedRowsProbe hasStickyEdges={model.hasStickyEdges} onMeasure={model.onRowOffsets} />
+      ) : null}
+    </>
+  );
   return (
     <AriaTableHeader
       ref={headerRef}
@@ -239,7 +233,7 @@ function TableHeaderElement<T>(props: TableHeaderProps<T>) {
         <DataColumn
           key={column.id}
           column={column}
-          state={{ ...getHeaderState(column, props), probe: index === 0 ? probe : null }}
+          state={{ ...getHeaderState(column, props), probes: index === 0 ? probes : null }}
         />
       ))}
       {structure.hasActions ? (

@@ -1,6 +1,6 @@
 'use client';
 
-import { type JSX, type ReactNode, useState } from 'react';
+import type { JSX, ReactNode } from 'react';
 import { measuredProperty, pickDataAttributes } from '../../core/hooks.js';
 import { Collection, Row } from '../../primitives/index.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
@@ -16,7 +16,6 @@ import { renderCellElement, renderRowElement, TableSpanningRow } from './table-s
 import { TableEdgeCell } from './table-structural-cell.js';
 import { countTableColumns, getRowHeaderColumns } from './table-structure.js';
 import type { TableNode } from './table-tree.js';
-import { usePinnedRowProbe } from './use-pinned-row-offsets.js';
 
 /** A row's caller attributes: `false` leaves an attribute out, unlike a root `data-*` prop. */
 function toRowAttributes(attributes: TableRowAttributes | undefined) {
@@ -69,11 +68,7 @@ export function TableDataRow<T extends TableRow>({
   const { structure, renderRowActions } = model;
   // A pinned row stays at its edge alone: its detail and child rows are not drawn.
   const detail = pin ? null : model.renderRowDetail?.(row);
-  const isStuck = pin !== undefined && !structure.isVirtualized;
-  const rowOffset = isStuck ? readOwn(model.rowPins.offsets, id) : undefined;
-  // The element arrives once React Aria draws the row, after the collection has been built.
-  const [rowElement, setRowElement] = useState<HTMLElement | null>(null);
-  usePinnedRowProbe(rowElement, { ...model.rowPins, isActive: isStuck });
+  const rowOffset = pin === undefined ? undefined : readOwn(model.rowOffsets, id);
   const edge = {
     slot: 'cell',
     structure,
@@ -84,7 +79,6 @@ export function TableDataRow<T extends TableRow>({
     <Row
       {...toRowAttributes(model.getRowAttributes?.(row))}
       id={id}
-      ref={isStuck ? setRowElement : undefined}
       textValue={getRowText(row, getRowHeaderColumns(structure.columns))}
       style={rowOffset === undefined ? undefined : measuredProperty('table-row-offset', rowOffset)}
       {...hooks.slot('row', { pinned: pin })}

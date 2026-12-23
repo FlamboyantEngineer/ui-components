@@ -727,9 +727,9 @@ Verification: `src/components/table/table-pinned-rows.test.tsx`, `e2e/table-data
 
 ### UIC-TABLE-18.4 - Sticking
 
-In a static table each pinned row shall publish the measured `--ui-table-row-offset`: its distance from its edge of the scroll area, the height of the header (top) or the summary (bottom) when `stickyHeader` keeps it in view, plus the heights of the rows pinned between it and that edge, measured again as any of them changes size; the rows are watched once while they stay pinned, not again on every render. The reference stylesheet makes pinned rows sticky at that offset, over the rows that scroll beneath them, with an opaque background; the scroll area's height must be bounded for them to stick. A virtualized table, which positions every row itself, draws pinned rows first and last but pins nothing, as with pinned columns (UIC-TABLE-8.6).
+In a static table each pinned row shall publish the measured `--ui-table-row-offset`: its distance from its edge of the scroll area, the height of the header (top) or the summary (bottom) when `stickyHeader` keeps it in view, plus the heights of the rows pinned between it and that edge, measured again as any of them changes size; one observer in the header measures all pinned rows together and watches each once while it stays pinned, not again on every render. The reference stylesheet makes pinned rows sticky at that offset, over the rows that scroll beneath them, with an opaque background; the scroll area's height must be bounded for them to stick. A virtualized table, which positions every row itself, draws pinned rows first and last but pins nothing, as with pinned columns (UIC-TABLE-8.6).
 
-Implementation: `src/components/table/use-pinned-row-offsets.ts`, `src/components/table/table-row.tsx`, `labs/reference/table.css`
+Implementation: `src/components/table/table-pinned-rows-probe.tsx`, `src/components/table/table-row.tsx`, `labs/reference/table.css`
 Verification: `src/components/table/table-pinned-rows.test.tsx`, `e2e/table-data.spec.ts`
 
 ## UIC-TABLE-19 - Revealing rows by id

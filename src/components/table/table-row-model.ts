@@ -28,14 +28,8 @@ export interface TableRowModel<T> {
   hideFixedHandles?: boolean;
   dragTrigger: DragTrigger;
   pinOffsets: TablePinOffsets;
-  /** Where a static table's pinned rows stick, and how a pinned row reports them. */
-  rowPins: {
-    /** Each pinned row's distance from its edge, by row collection key. */
-    offsets: TablePinOffsets;
-    /** The header and the summary stay in view, so pinned rows stick beside them. */
-    hasStickyEdges: boolean;
-    report: (offsets: TablePinOffsets) => void;
-  };
+  /** Each pinned row's distance from its edge in a static table, by row collection key. */
+  rowOffsets: TablePinOffsets;
   /**
    * Ending an edit, and the cell being edited in a store each cell subscribes to, so opening or
    * closing an editor renders those two cells and leaves the model, and every row, unchanged.

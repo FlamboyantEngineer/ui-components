@@ -17,6 +17,7 @@ interface HeaderModelOptions<T extends TableRow> {
   rows: readonly T[];
   getChildRows?: TableChildRows<T> | undefined;
   rowHeight: number;
+  stickyHeader?: boolean | undefined;
   /** The measured widths of the columns sized by their content. */
   contentWidths: Readonly<Record<string, number>>;
 }
@@ -80,6 +81,8 @@ export function useHeaderModel<T extends TableRow>(
     rowHeight: options.rowHeight,
     pinOffsets: grid.pinOffsets,
     onPinOffsets: grid.onPinOffsets,
+    hasStickyEdges: options.stickyHeader === true,
+    onRowOffsets: grid.onRowOffsets,
     sort: view.sort.descriptors,
     isMultipleSort: view.sort.isMultiple,
     columnDrag: grid.columnReorder.drag,
