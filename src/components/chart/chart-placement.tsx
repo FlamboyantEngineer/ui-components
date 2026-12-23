@@ -1,6 +1,6 @@
 'use client';
 
-import type { KeyboardEvent } from 'react';
+import type { KeyboardEvent, PointerEvent } from 'react';
 import type { Key } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, fieldStrings } from '../../core/strings/index.js';
@@ -13,7 +13,7 @@ import { linkedChartHooks as hooks } from './chart-hooks.js';
 import type { ChartReferenceLine } from './chart-references.js';
 import type { NumericViewport } from './chart-viewport.js';
 import { cursorSnapRadius, readCursorSample, snapCursorX } from './cursor-sampling.js';
-import type { DrawnChannel } from './linked-model.js';
+import { type DrawnChannel, writeReading } from './linked-model.js';
 import { cursorKey, cursorLabel, type useChartCursors } from './use-chart-cursors.js';
 import type { useChartDifferentials } from './use-chart-differentials.js';
 import type { useReadingSelection } from './use-reading-selection.js';
@@ -65,16 +65,15 @@ export function getChartMarks(
   ];
 }
 
-export function moveMarkByKey(
-  e: KeyboardEvent,
-  mark: {
-    kind?: 'cursor' | 'marker';
-    value: number;
-    move: (v: number) => void;
-    remove?: (() => void) | undefined;
-  },
-  axis: LinearScale,
-) {
+/** A mark as the keyboard moves it along its axis. */
+interface SliderMark {
+  kind?: 'cursor' | 'marker';
+  value: number;
+  move: (v: number) => void;
+  remove?: (() => void) | undefined;
+}
+
+function moveMarkByKey(e: KeyboardEvent, mark: SliderMark, axis: LinearScale) {
   if (isComposingKey(e.nativeEvent) || e.ctrlKey || e.altKey || e.metaKey) return;
   const low = Math.min(...axis.range),
     high = Math.max(...axis.range);
@@ -109,23 +108,44 @@ export function moveMarkByKey(
 }
 
 /** A slider percentage stays a valid ARIA decimal even when the data uses scientific notation. */
-export function markPercent(axis: LinearScale, value: number) {
+function markPercent(axis: LinearScale, value: number) {
   const [start, end] = axis.range;
   return Math.round((10_000 * (axis.map(value) - start)) / (end - start)) / 100;
 }
 
-/** The readings at a mark, named by channel when one plot draws several. */
 /** The cursors the difference row measures between, highlighted with it. */
 const pairKeys = new Set([cursorKey('A'), cursorKey('B')]);
 
+/** What every movable mark is and does as a slider: selecting its `row` and moving on the keys. */
+export function sliderMarkProps(
+  selection: ChartPlacement['selection'],
+  { row, axis, mark }: { row: string; axis: LinearScale; mark: SliderMark },
+) {
+  const select = () => selection.select(row);
+  return {
+    role: 'slider' as const,
+    tabIndex: 0,
+    'aria-details': selection.details(row),
+    'aria-valuenow': markPercent(axis, mark.value),
+    'aria-valuemin': 0,
+    'aria-valuemax': 100,
+    onFocus: select,
+    onPointerDown: (event: PointerEvent) => {
+      // The contextmenu event can round a fractional pointer position onto a nearby legend.
+      if (event.button === 2) capturePointer(event);
+      select();
+    },
+    onClick: select,
+    onKeyDown: (event: KeyboardEvent) => moveMarkByKey(event, mark, axis),
+  };
+}
+
+/** The readings at a mark, named by channel when one plot draws several. */
 function describeReadings(lanes: readonly DrawnChannel[], x: number) {
   return lanes.flatMap((lane) => {
-    const sample = readCursorSample(lane, x);
-    if (sample?.y === null || sample?.y === undefined) return [];
-    const value =
-      (sample.interpolated ? '≈ ' : '') +
-      lane.writeY(sample.y) +
-      (lane.channel.unit ? ' ' + lane.channel.unit : '');
+    const reading = writeReading(lane, x);
+    if (reading === null) return [];
+    const value = reading + (lane.channel.unit ? ' ' + lane.channel.unit : '');
     return [lanes.length > 1 ? lane.channel.label + ' ' + value : value];
   });
 }
@@ -174,7 +194,6 @@ export function MovableChartMarks({
         .filter((m) => m.x >= view.axis.domain[0] && m.x <= view.axis.domain[1])
         .map((m) => {
           const x = view.axis.map(m.x);
-          const position = markPercent(view.axis, m.x);
           return (
             <g
               key={m.id}
@@ -187,25 +206,16 @@ export function MovableChartMarks({
                 coordinate: m.x,
                 tone: m.tone,
               })}
-              role="slider"
+              {...sliderMarkProps(selection, {
+                row: m.id,
+                axis: view.axis,
+                mark: { ...m, value: m.x },
+              })}
               aria-label={m.label}
-              aria-details={selection.details(m.id)}
-              onFocus={() => selection.select(m.id)}
-              onPointerDown={(event) => {
-                // The contextmenu event can round a fractional pointer position onto a nearby legend.
-                if (event.button === 2) capturePointer(event);
-                selection.select(m.id);
-              }}
-              onClick={() => selection.select(m.id)}
-              tabIndex={0}
-              aria-valuenow={position}
-              aria-valuemin={0}
-              aria-valuemax={100}
               aria-valuetext={strings.itemList(
                 [view.writeX(m.x), ...describeReadings(lanes, m.x)],
                 'unit',
               )}
-              onKeyDown={(e) => moveMarkByKey(e, { ...m, value: m.x }, view.axis)}
             >
               <rect x={x - 8} y={0} width={16} height={bottom} fill="transparent" />
               <line x1={x} x2={x} y1={10} y2={bottom} />

@@ -22,7 +22,7 @@ import { placeLaneReferences } from './lane-references.js';
 import type { LinkedChartGetPlotActions } from './linked-actions.js';
 import { LinkedTraces, useLinkedLegend } from './linked-legend.js';
 import type { LinkedChartHighlight } from './linked-measurements.js';
-import type { DrawnChannel, LinkedChartAxis } from './linked-model.js';
+import { channelTitle, type DrawnChannel, type LinkedChartAxis } from './linked-model.js';
 import { ChannelPoints } from './linked-points.js';
 import { DifferentialBands, MeasurementHighlights } from './measurement-highlights.js';
 import { usePlacementMenu } from './placement-menu.js';
@@ -175,10 +175,7 @@ export function LinkedLane(settings: LaneProps) {
       aria-label={channel.label}
       aria-describedby={clip + '-x-label'}
     >
-      <span>
-        {channel.label}
-        {channel.unit ? ' (' + channel.unit + ')' : ''}
-      </span>
+      <span>{channelTitle(channel)}</span>
       <PlotWithLegend legend={layers.legend} placement={legendPlacement}>
         <ViewportSurface
           view={view}

@@ -5,6 +5,7 @@ import { findDensestSpan } from '../../utils/find-densest-span.js';
 import { createLinearScale, type LinearScale } from '../../utils/linear-scale.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { summarizeNumbers } from '../../utils/summarize-numbers.js';
+import { isFiniteNumber } from './chart-format.js';
 
 /** A day of the week, as the date fields name it. */
 export type HeatmapWeekday = 'sun' | 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat';
@@ -131,9 +132,6 @@ function findRange(input: HeatmapGeometryInput, byDay: Map<number, CalendarHeatm
   return count === 0 ? null : { first: start ?? min, last: end ?? max };
 }
 
-const isFiniteValue = (value: number | null): value is number =>
-  value !== null && Number.isFinite(value);
-
 /** The levels' bounds: the given ones, else zero (or a lower value) and the highest value. */
 export function resolveHeatmapScale(
   values: readonly number[],
@@ -205,7 +203,7 @@ export function resolveHeatmapGeometry(input: HeatmapGeometryInput): HeatmapGeom
   const values: number[] = [];
   for (let day = range.first; day <= range.last; day += 1) {
     const value = byDay.get(day)?.value ?? null;
-    if (isFiniteValue(value)) values.push(value);
+    if (isFiniteNumber(value)) values.push(value);
   }
   const scale = resolveHeatmapScale(values, input);
   const cells: HeatmapCell[] = [];
@@ -214,7 +212,7 @@ export function resolveHeatmapGeometry(input: HeatmapGeometryInput): HeatmapGeom
     const offset = day - firstWeek;
     const column = Math.floor(offset / 7);
     const given = byDay.get(day);
-    const value = given && isFiniteValue(given.value) ? given.value : null;
+    const value = given && isFiniteNumber(given.value) ? given.value : null;
     const state: HeatmapDayState = !given ? 'absent' : value === null ? 'missing' : 'value';
     const level = value === null ? { level: undefined, outlier: undefined } : toLevel(value, scale);
     const date = toDayText(day);

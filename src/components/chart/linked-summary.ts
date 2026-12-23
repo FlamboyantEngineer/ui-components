@@ -2,6 +2,7 @@ import type { TextOfModules } from '../../core/strings.js';
 import type { commonStrings, contentStrings, dashboardStrings } from '../../core/strings/index.js';
 import type { LinkedChartChannel } from './linked-channel.js';
 import type { LinkedLineChartProps } from './linked-line-chart.js';
+import { channelTitle } from './linked-model.js';
 
 const writeCell = (n: number | null | undefined) =>
   n === null || n === undefined || !Number.isFinite(n) ? '' : String(n);
@@ -20,7 +21,7 @@ export function toCaptureTable(
       strings.chartUpper,
     ],
     rows: channels.flatMap((c) => {
-      const name = c.label + (c.unit ? ' (' + c.unit + ')' : '');
+      const name = channelTitle(c);
       const rows = c.samples.map((p) => [
         name,
         String(p.x),

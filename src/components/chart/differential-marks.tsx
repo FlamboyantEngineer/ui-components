@@ -7,10 +7,9 @@ import {
   dashboardStrings,
   fieldStrings,
 } from '../../core/strings/index.js';
-import { capturePointer } from '../../utils/pointer-drag.js';
 import { differentialKey } from './chart-differentials.js';
 import { linkedChartHooks as hooks } from './chart-hooks.js';
-import { type ChartPlacement, markPercent, moveMarkByKey } from './chart-placement.js';
+import { type ChartPlacement, sliderMarkProps } from './chart-placement.js';
 import type { DrawnChannel } from './linked-model.js';
 
 export function getDifferentialMarks(placement: ChartPlacement, lane: DrawnChannel) {
@@ -72,7 +71,6 @@ export function DifferentialMarks({
     const label = mark.label + ' · ' + (mark.side === 'from' ? strings.chartFrom : strings.chartTo);
     const selected = placement.selection.current === mark.row;
     const nearRight = x > (left + right) / 2;
-    const select = () => placement.selection.select(mark.row);
     return (
       <g
         key={mark.id}
@@ -85,25 +83,13 @@ export function DifferentialMarks({
           'mark-id': mark.id,
           coordinate: mark.value,
         })}
-        role="slider"
-        tabIndex={0}
+        {...sliderMarkProps(placement.selection, { row: mark.row, axis: mark.scale, mark })}
         aria-label={label}
-        aria-details={placement.selection.details(mark.row)}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={markPercent(mark.scale, mark.value)}
         aria-valuetext={
           mark.scale.format(mark.value) +
           (horizontal && lane.channel.unit ? ' ' + lane.channel.unit : '')
         }
         aria-orientation={horizontal ? 'vertical' : 'horizontal'}
-        onFocus={select}
-        onPointerDown={(e) => {
-          if (e.button === 2) capturePointer(e);
-          select();
-        }}
-        onClick={select}
-        onKeyDown={(e) => moveMarkByKey(e, mark, mark.scale)}
       >
         <title>{label}</title>
         <line {...line} pointerEvents={mark.snapped ? 'none' : 'stroke'} />

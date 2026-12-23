@@ -7,11 +7,12 @@ import type { Key } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { contentStrings, dashboardStrings } from '../../core/strings/index.js';
 import type { ChartTable } from './chart.js';
-import { toDatum } from './chart-format.js';
+import { isFiniteNumber, toDatum } from './chart-format.js';
+import type { ChartBox } from './chart-layout.js';
 import { useValueSummary } from './chart-summary.js';
 import type { ScatterChartProps, ScatterChartSeries } from './scatter-chart.js';
 import {
-  createScatterYScale,
+  createScatterScale,
   isDrawnPoint,
   resolveScatterGeometry,
   type ScatterGeometryInput,
@@ -21,7 +22,8 @@ import type { ValueFormat } from './value-format.js';
 
 const scatterSteps = {
   margin: { top: 8, right: 24, bottom: 24 },
-  createValues: createScatterYScale,
+  createValues: (input: ScatterGeometryInput, plot: ChartBox) =>
+    createScatterScale(input, plot, 'y'),
   readLabels: readTickLabels,
   resolve: resolveScatterGeometry,
 };
@@ -57,10 +59,6 @@ export function createScatterWriters(options: {
   };
 }
 
-function isFinite(value: number | null): value is number {
-  return value !== null && Number.isFinite(value);
-}
-
 /** Every observation of every series, hidden ones included, one row each in the given order. */
 function toScatterTable(
   series: readonly ScatterChartSeries[],
@@ -73,9 +71,9 @@ function toScatterTable(
       entry.points.map((point) => [
         point.label ?? String(point.id),
         entry.label,
-        isFinite(point.x) ? writers.x(point.x) : '',
+        isFiniteNumber(point.x) ? writers.x(point.x) : '',
         // A y without a readable x keeps its row; its datum's `at` is then not a number.
-        isFinite(point.y)
+        isFiniteNumber(point.y)
           ? writers.y({ series: index, at: point.x ?? Number.NaN, value: point.y })
           : '',
       ]),
