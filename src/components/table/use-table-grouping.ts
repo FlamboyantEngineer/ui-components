@@ -49,10 +49,7 @@ export function useTableGrouping<T extends TableRow>(
   const nodes = useMemo(() => {
     const groupings = resolveGroupings(groupBy ?? [], columns, descriptors);
     if (groupings.length === 0) return view.nodes;
-    const reserved = Array.from(
-      walkTree(rows, (row) => getChildRows?.(row) ?? undefined),
-      (row) => row.id,
-    );
+    const reserved = Array.from(walkTree(rows, getChildRows), (row) => row.id);
     return groupTableNodes(view.nodes, groupings, { locale, reservedKeys: reserved, timeZone });
   }, [groupBy, columns, descriptors, view.nodes, rows, getChildRows, locale, timeZone]);
   const groupKeys = useMemo(() => listGroupKeys(nodes), [nodes]);

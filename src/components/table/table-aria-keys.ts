@@ -30,12 +30,7 @@ export function useTableKeyIndex<T extends TableRow>(
   return useMemo(
     () =>
       isEnabled
-        ? createKeyIndex(
-            Array.from(
-              walkTree(rows, (row) => getChildRows?.(row) ?? undefined),
-              (row) => row.id,
-            ),
-          )
+        ? createKeyIndex(Array.from(walkTree(rows, getChildRows), (row) => row.id))
         : new Map(),
     [rows, getChildRows, isEnabled],
   );
