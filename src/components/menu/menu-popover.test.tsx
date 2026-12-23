@@ -30,7 +30,8 @@ describe('MenuPopover and SubmenuTrigger', () => {
     },
   );
 
-  it('UIC-MENU-4.3 follows the pointer over its trigger only during a press', () => {
+  it('UIC-MENU-4.3 follows the pointer over its trigger only during a press', async () => {
+    const user = userEvent.setup();
     const listen = vi.spyOn(EventTarget.prototype, 'addEventListener');
     render(<MenuButton items={fruitEntries} aria-label="Fruit" />);
     const trigger = screen.getByRole('button', { name: 'Actions' });
@@ -42,9 +43,9 @@ describe('MenuPopover and SubmenuTrigger', () => {
     const active = () =>
       followers().filter((options) => typeof options !== 'object' || !options.signal?.aborted);
     expect(active()).toHaveLength(0);
-    fireEvent.pointerDown(trigger, { pointerId: 3, pointerType: 'mouse', button: 0 });
+    await user.pointer({ keys: '[MouseLeft>]', target: trigger });
     expect(active()).toHaveLength(1);
-    fireEvent.pointerUp(trigger, { pointerId: 3, pointerType: 'mouse', button: 0 });
+    await user.pointer({ keys: '[/MouseLeft]', target: trigger });
     expect(followers()).toHaveLength(1);
     expect(active()).toHaveLength(0);
     listen.mockRestore();

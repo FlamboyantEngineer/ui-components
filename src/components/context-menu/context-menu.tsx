@@ -155,9 +155,9 @@ export function ContextMenu({
       if (!open) controller.close();
     },
   });
-  const latestState = useLatest(state);
+  const stateRef = useLatest(state);
   // Empties the submenu stack too, which `setOpen(false)` does not.
-  const close = useCallback(() => latestState.current.close(), [latestState]);
+  const close = useCallback(() => stateRef.current.close(), [stateRef]);
   const anchorProps = useMenuAnchor({
     anchor,
     placement,
