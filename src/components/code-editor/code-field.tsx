@@ -5,12 +5,7 @@ import { useText } from '../../core/provider.js';
 import { contentStrings, fieldStrings, tableStrings } from '../../core/strings/index.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { Button } from '../button/button.js';
-import {
-  Field,
-  type FieldIssue,
-  toEditorControlProps,
-  useFieldControl,
-} from '../field/field.js';
+import { Field, type FieldIssue, toEditorControlProps, useFieldControl } from '../field/field.js';
 import { normalizeCodeSource } from './code-editing.js';
 import type { CodeEditorFieldProps } from './code-editor.js';
 import { codeEditorHooks as hooks } from './code-editor-hooks.js';
