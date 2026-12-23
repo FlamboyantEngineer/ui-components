@@ -9,7 +9,6 @@ import {
   type PointerEvent,
   type RefObject,
   useEffect,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -18,13 +17,13 @@ import { useText } from '../../core/provider.js';
 import { commonStrings, planningStrings } from '../../core/strings/index.js';
 import { useLocale } from '../../primitives/index.js';
 import { clamp } from '../../utils/clamp.js';
-import { isFocused } from '../../utils/focus-target.js';
 import { isShallowEqual } from '../../utils/is-shallow-equal.js';
 import { countDays } from '../../utils/planning-dates.js';
 import { capturePointer } from '../../utils/pointer-drag.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { usePointerDrag } from '../../utils/use-pointer-drag.js';
+import { useRefocusRequest } from '../../utils/use-refocus-request.js';
 import {
   type CalendarEventGesture,
   changeEvent,
@@ -125,6 +124,8 @@ interface DragState {
   hasPreview: boolean;
 }
 
+const noShift: EventShift = { days: 0, minutes: 0 };
+
 /** How far the pointer travels before a press becomes a drag, in pixels. */
 const dragThreshold = 4;
 
@@ -154,14 +155,12 @@ export function useRefocus(
   context: CalendarEventHandlesContext,
   target: { id: CalendarViewEvent['id']; gesture: CalendarEventGesture },
 ) {
-  const { refocus: refocusRef } = context;
   const identity = toKeyIdentity(target.id);
-  useLayoutEffect(() => {
-    const pending = refocusRef.current;
-    if (pending?.identity !== identity || pending.gesture !== target.gesture) return;
-    refocusRef.current = null;
-    if (ref.current && !isFocused(ref.current)) ref.current.focus();
-  });
+  useRefocusRequest(
+    ref,
+    context.refocus,
+    (pending) => pending.identity === identity && pending.gesture === target.gesture,
+  );
 }
 
 interface EventDragOptions {
@@ -215,8 +214,7 @@ export function useEventDrag(options: EventDragOptions) {
       const { clientX: x, clientY: y, currentTarget, pointerId } = press;
       // React Aria's press releases the capture during pointerdown, before this microtask runs.
       queueMicrotask(() => capturePointer({ currentTarget, pointerId }));
-      const shift = { days: 0, minutes: 0 };
-      return { grid, origin, x, y, hasMoved: false, shift, hasPreview: false };
+      return { grid, origin, x, y, hasMoved: false, shift: noShift, hasPreview: false };
     },
     onMove: (move, state) => {
       if (

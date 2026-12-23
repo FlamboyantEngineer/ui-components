@@ -7,6 +7,7 @@ import { useLatest } from '../../utils/use-latest.js';
 import { useShallowStable } from '../../utils/use-shallow-stable.js';
 import type { DashboardGridProps } from './dashboard-grid.js';
 import {
+  byPosition,
   type DashboardGridItem,
   dashboardLayoutCodec,
   fitColumns,
@@ -87,9 +88,6 @@ export function useShownLayout(
         : null,
     [committed, columns, shownColumns],
   );
-  const order = useMemo(
-    () => [...(reflowed ?? committed)].sort((a, b) => a.y - b.y || a.x - b.x),
-    [reflowed, committed],
-  );
+  const order = useMemo(() => [...(reflowed ?? committed)].sort(byPosition), [reflowed, committed]);
   return { shown: reflowed ?? preview ?? committed, order };
 }

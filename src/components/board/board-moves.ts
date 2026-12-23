@@ -3,6 +3,7 @@
 
 import type { Key } from '../../core/props.js';
 import { shouldVirtualize } from '../../utils/automatic-virtualization.js';
+import { isSameList } from '../../utils/is-same-list.js';
 import type { CollectionDropTarget } from '../../utils/use-reorder-drag-and-drop.js';
 
 /** Which side of its target a moved card or column lands on. */
@@ -106,11 +107,6 @@ export function isAnyCellVirtualized(
   return [...layout.cells.values()].some((lanes) =>
     [...lanes.values()].some((keys) => shouldVirtualize(keys.length, undefined)),
   );
-}
-
-/** Whether two lists hold the same items, by identity, in the same order. */
-function isSameList<T>(left: readonly T[], right: readonly T[]): boolean {
-  return left.length === right.length && left.every((item, index) => item === right[index]);
 }
 
 /**

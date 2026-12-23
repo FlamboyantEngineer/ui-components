@@ -6,6 +6,7 @@ import { useControllableState } from '../../core/controllable-state.js';
 import type { Key } from '../../core/props.js';
 import { useLocale } from '../../primitives/index.js';
 import { clamp } from '../../utils/clamp.js';
+import { isSameList } from '../../utils/is-same-list.js';
 import { useEqualValue } from '../../utils/use-equal-value.js';
 import { createRowMatcher, type TableFilter } from './table-filters.js';
 import type { TableColumn, TableRow } from './table-rows.js';
@@ -111,14 +112,11 @@ function resolvePages(pagination: TablePagination | undefined, requested: number
   };
 }
 
-function isSameKeys(left: readonly Key[] | undefined, right: readonly Key[] | undefined): boolean {
-  const a = left ?? [];
-  const b = right ?? [];
-  return a.length === b.length && a.every((key, index) => Object.is(key, b[index]));
-}
-
 function isSamePinnedRows(left: TablePinnedRows | undefined, right: TablePinnedRows | undefined) {
-  return isSameKeys(left?.top, right?.top) && isSameKeys(left?.bottom, right?.bottom);
+  return (
+    isSameList(left?.top ?? [], right?.top ?? []) &&
+    isSameList(left?.bottom ?? [], right?.bottom ?? [])
+  );
 }
 
 /**

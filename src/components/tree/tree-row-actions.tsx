@@ -21,6 +21,7 @@ import {
   useContextMenuTarget,
   useMenuController,
 } from '../context-menu/context-menu.js';
+import { readItemMenuEntries } from '../menu/item-menu-entries.js';
 import { Menu } from '../menu/menu.js';
 import { renderTreePrimaryKeyRow } from './tree-primary-keys.js';
 import type { TreeItemData, TreeProps } from './tree-props.js';
@@ -60,8 +61,8 @@ function TreeMenuRow<T extends TreeItemData>({
   const { item, itemMenu, onItemMenuAction } = actions;
   const controller = useMenuController();
   const targetRef = useRef<HTMLDivElement>(null);
-  const entries = typeof itemMenu === 'function' ? itemMenu(item) : itemMenu;
-  const isDisabled = row['aria-disabled'] === true || !entries?.length;
+  const entries = readItemMenuEntries(itemMenu, item);
+  const isDisabled = row['aria-disabled'] === true || entries.length === 0;
   const strings = useText(commonStrings);
   useEffect(() => {
     if (isDisabled) controller.close();

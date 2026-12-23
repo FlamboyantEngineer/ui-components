@@ -9,6 +9,7 @@ import type { Key } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { contentStrings, dashboardStrings, fieldStrings } from '../../core/strings/index.js';
 import { useLocale } from '../../primitives/index.js';
+import { clamp } from '../../utils/clamp.js';
 import { isFocusLost } from '../../utils/focus-target.js';
 import { isNode } from '../../utils/is-element.js';
 import { getOwnerWindow } from '../../utils/owner-window.js';
@@ -20,6 +21,7 @@ import {
   useMenuController,
   useMenuControllerState,
 } from '../context-menu/context-menu.js';
+import { type ItemMenuEntries, readItemMenuEntries } from '../menu/item-menu-entries.js';
 import { Menu, type MenuEntry } from '../menu/menu.js';
 import { type MenuActionIcons, resolveActionIcon } from '../menu/menu-action-icons.js';
 import type { DashboardGridItem } from './dashboard-layout.js';
@@ -37,9 +39,7 @@ export type DashboardTileMenuEntry = DashboardTileAction | MenuEntry;
 /** The tile menu options a grid hands its tiles. */
 export interface DashboardTileMenuOptions {
   /** The entries of a tile's menu, or a function of its layout item that returns them. */
-  entries:
-    | readonly DashboardTileMenuEntry[]
-    | ((item: DashboardGridItem) => readonly DashboardTileMenuEntry[]);
+  entries: ItemMenuEntries<DashboardGridItem, DashboardTileMenuEntry>;
   onAction: ((key: Key, item: DashboardGridItem) => void) | undefined;
   icons: DashboardTileMenuIcons | undefined;
 }
@@ -73,10 +73,6 @@ function focusAfterClose(element: HTMLElement | null) {
   );
 }
 
-function readEntries(menu: DashboardTileMenuOptions, item: DashboardGridItem) {
-  return typeof menu.entries === 'function' ? menu.entries(item) : menu.entries;
-}
-
 /**
  * A tile's context menu, on the tile: the built-in actions only in edit mode, and the host's
  * entries always. Move and Resize focus the tile's handle, where the arrow keys move or resize it;
@@ -95,7 +91,7 @@ export function useTileMenu(
   const { handles, ownRef, findFallback } = tile;
   const strings = useText(contentStrings, dashboardStrings, fieldStrings);
   const menu = grid?.menu;
-  const listed = !grid || !menu ? [] : readEntries(menu, grid.item);
+  const listed = grid ? readItemMenuEntries(menu?.entries, grid.item) : [];
   const names: Record<DashboardTileAction, string> = {
     move: strings.moveTile(label),
     resize: strings.resizeTile(label),
@@ -155,9 +151,11 @@ function cellAt(
 ) {
   const box = element.getBoundingClientRect();
   const across = isRtl ? box.right - point.x : point.x - box.left;
-  const column = step.column > 0 ? Math.floor(across / step.column) : 0;
-  const row = step.row > 0 ? Math.floor((point.y - box.top) / step.row) : 0;
-  return { x: Math.min(Math.max(column, 0), columns - 1), y: Math.max(row, 0) };
+  const down = point.y - box.top;
+  return {
+    x: clamp(Math.floor(across / step.column), 0, columns - 1),
+    y: Math.max(Math.floor(down / step.row), 0),
+  };
 }
 
 /**
