@@ -21,3 +21,5 @@ Lists, tables, trees and list boxes: selecting every row of a list with many sec
 `Table` (column layout, sort by several columns), `PropertyPanel` (expanded sections), `ChatModelPicker`, `useSelectMembership` and the PDF viewer's current match keep the last value the host gave when it stops controlling them, instead of going back to a default.
 
 `Table`: a date filter reads a text with a time and an offset on its day in the provider's time zone, and one with spaces around it on its written day, as `FilterBar` does.
+
+`ListView`: a row that grows by itself in a long list, such as one whose image loads, moves the rows below it instead of covering them.

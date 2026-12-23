@@ -37,7 +37,9 @@ import { fromCollectionKey } from '../../utils/from-collection-key.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { keepControlFocusReturn } from '../../utils/keep-control-focus-return.js';
 import { keyCollectionChildren } from '../../utils/key-collection-children.js';
+import { MeasuredListVirtualizer } from '../../utils/measured-list-virtualizer.js';
 import { memoizeCollection } from '../../utils/memoize-collection.js';
+import { readSizeProp } from '../../utils/number-props.js';
 import { dropScriptUrl } from '../../utils/safe-url.js';
 import { renderTextKeyRow } from '../../utils/text-control-keys.js';
 import { toCollectionItemKey, toSectionKey } from '../../utils/to-collection-key.js';
@@ -58,7 +60,6 @@ import { armHandleDrag, DragHandle, yieldDragToControl } from '../drag-handle/dr
 import { ListRowContent, type ListRowContentProps, type ListRowTone } from './list-row.js';
 import { useListVirtualization } from './list-view-count.js';
 import { ListViewLoader } from './list-view-loader.js';
-import { ListVirtualizer } from './list-virtualizer.js';
 
 /** Rows as children, or a function drawing a row or section from each of `items`. */
 export type ListViewChildren<T> = ReactNode | ((item: T) => ReactElement);
@@ -283,13 +284,13 @@ function ListViewElement<T extends object>({
   );
   return (
     <ReorderingContext value={reorder ? (reorder.dragTrigger ?? 'item') : null}>
-      {virtualized ? (
-        <ListVirtualizer layoutRef={layoutRef} rowHeight={rowHeight} measuresRows={measuredRows}>
-          {list}
-        </ListVirtualizer>
-      ) : (
-        list
-      )}
+      <MeasuredListVirtualizer
+        layoutRef={layoutRef}
+        height={virtualized ? readSizeProp(rowHeight, 48, 'ListView rowHeight') : null}
+        isMeasured={measuredRows}
+      >
+        {list}
+      </MeasuredListVirtualizer>
     </ReorderingContext>
   );
 }

@@ -344,6 +344,27 @@ test('UIC-LIST-ROW-3.1 UIC-LIST-ROW-3.2 UIC-LIST-ROW-3.5 leaves the caret and ar
   await lab.expectAccessible('[data-lab-section="Fields in rows"]');
 });
 
+test('UIC-LIST-ROW-3.6 moves the rows below one that grows by itself', async ({ page, lab }) => {
+  await lab.open('list-row');
+  const panel = page.locator('[data-lab-demo="long-panel"]');
+  await panel.getByRole('button', { name: 'Bring 300 more' }).click();
+  const list = panel.locator('.ui-list-view[data-measured-rows]');
+  const rows = list.getByRole('row');
+  await expect(rows.nth(1)).toBeVisible();
+  await rows.first().evaluate((row) => {
+    const added = document.createElement('div');
+    added.style.cssText = 'flex: none; width: 4px; height: 90px';
+    row.append(added);
+  });
+  await expect(async () => {
+    const [first, second] = await rows.evaluateAll((all) =>
+      all.slice(0, 2).map((row) => row.getBoundingClientRect().toJSON() as DOMRect),
+    );
+    expect(first?.height).toBeGreaterThanOrEqual(90);
+    expect(second?.top).toBeGreaterThanOrEqual((first?.bottom ?? Infinity) - 0.5);
+  }).toPass();
+});
+
 test('UIC-LIST-ROW-3.6 shows the empty list, then loads pages without repeating a request', async ({
   page,
   lab,
