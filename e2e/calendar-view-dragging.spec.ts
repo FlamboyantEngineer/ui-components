@@ -165,6 +165,7 @@ test.describe('Calendar View dragging', () => {
     );
     await expectGhost(eventNamed(page, 'Deadline'));
     // Several host renders pass while the pointer is held.
+    // oxlint-disable-next-line playwright/no-wait-for-timeout -- lets several host renders pass while the pointer is held
     await page.waitForTimeout(800);
     await expect(demo(page).locator('[data-preview]')).toHaveCount(1);
     await page.mouse.up();

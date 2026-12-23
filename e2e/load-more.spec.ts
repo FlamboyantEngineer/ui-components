@@ -149,6 +149,7 @@ test.describe('Load More lab', () => {
       .toBeGreaterThan(reach);
     const settled = await items.count();
     await expect(demo.locator('.ui-load-more')).not.toHaveAttribute('data-pending');
+    // oxlint-disable-next-line playwright/no-wait-for-timeout -- proves no further page loads once loading settled
     await page.waitForTimeout(600);
     await expect(items).toHaveCount(settled);
     await scroller.evaluate((node: HTMLElement) => {

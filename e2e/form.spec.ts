@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, matrixCell, test } from './fixtures.js';
+import { labelOf } from './label-of.js';
 
 function output(page: Page, name: string): Locator {
   return page.locator(`[data-lab-output="${name}"]`);
@@ -319,11 +320,11 @@ test.describe('Form lab', () => {
     const note = section.getByRole('textbox', { name: 'Note' });
     const sealed = section.getByRole('checkbox', { name: 'Sealed' });
     await note.fill('Pear');
-    await sealed.check({ force: true });
+    await labelOf(section, 'checkbox', { name: 'Sealed' }).click();
     await section.getByRole('button', { name: 'Reset nearby' }).click();
     await expect(note).toHaveValue('Pear');
     await expect(sealed).toBeChecked();
-    await section.getByRole('switch', { name: 'Add the named form' }).click({ force: true });
+    await labelOf(section, 'switch', { name: 'Add the named form' }).click();
     await section.getByRole('button', { name: 'Reset named' }).click();
     await expect(note).toHaveValue('Fig');
     await expect(sealed).not.toBeChecked();
@@ -340,7 +341,7 @@ test.describe('Form lab', () => {
     const output = host.locator('[data-lab-output="Shadow form"]');
     const reset = host.getByRole('button', { name: 'Reset' });
     await fruit.fill('Pear');
-    await host.getByRole('radio', { name: 'Week' }).click({ force: true });
+    await host.getByText('Week', { exact: true }).click();
     const keepEdits = host.getByRole('switch', { name: 'Keep shadow edits' });
     await host.getByText('Keep shadow edits').click();
     await expect(keepEdits).toBeChecked();

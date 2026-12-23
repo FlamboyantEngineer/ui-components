@@ -21,7 +21,7 @@ type EyeDropperConstructor = new () => EyeDropperInstance;
 
 // Whether to draw the button is decided in render, before there is an element, so support is read
 // from the script's own window.
-/* eslint-disable no-restricted-globals */
+/* eslint-disable no-restricted-globals -- support is read in render, before there is an element */
 function findEyeDropper(): EyeDropperConstructor | null {
   if (typeof window === 'undefined' || !('EyeDropper' in window)) return null;
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion, quality/no-chained-type-assertions -- a browser that has EyeDropper exposes the constructor this type describes

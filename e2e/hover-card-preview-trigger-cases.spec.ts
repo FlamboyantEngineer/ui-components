@@ -6,6 +6,7 @@ const output = (page: Page, name: string) =>
 
 test.describe('Preview Trigger lab timings, defaults, plain buttons and commands', () => {
   test('UIC-HOVER-CARD-4.3 opens and closes after the chosen delays', async ({ page, lab }) => {
+    await page.clock.install();
     await lab.open('hover-card');
     const demo = matrix(page, 'preview-trigger').locator('[data-lab-demo="timed-hover"]');
     await demo.getByRole('button', { name: 'Open after 0 ms' }).click();
@@ -15,7 +16,7 @@ test.describe('Preview Trigger lab timings, defaults, plain buttons and commands
     const card = page.getByRole('dialog', { name: 'Ada Moreau' });
     await expect(card).toBeVisible();
     await page.mouse.move(0, 0);
-    await page.waitForTimeout(500);
+    await page.clock.runFor(500);
     await expect(card).toBeVisible();
     await expect(card).toBeHidden();
     await expect(output(page, 'Timed card')).toHaveText('open, closed');

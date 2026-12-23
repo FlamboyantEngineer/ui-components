@@ -88,7 +88,6 @@ export function isFieldValueEqual(left: unknown, right: unknown): boolean {
   return toFieldValueKey(left) === toFieldValueKey(right);
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- tells objects from primitives and functions in values of any type.
 function isObjectValue(value: unknown): value is object {
   return typeof value === 'object' && value !== null;
 }

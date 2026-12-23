@@ -325,7 +325,7 @@ test('UIC-CHART-15.2 reports host-calculated peak and peak-to-peak over the inte
   const peak = table.getByRole('row', { name: /^Peak between cursors/ });
   const span = table.getByRole('row', { name: /^Peak-to-peak between cursors/ });
   const rise = table.getByRole('row', { name: /^Rise time/ });
-  const fixedRise = await rise.innerText();
+  const fixedRise = String(await rise.textContent());
   await expect(peak.getByRole('cell', { name: '5 V', exact: true })).toHaveCount(0);
   await table.getByRole('button', { name: /^Edit Cursor B / }).click();
   const time = table.getByRole('textbox', { name: 'Cursor B', exact: true });
@@ -334,7 +334,8 @@ test('UIC-CHART-15.2 reports host-calculated peak and peak-to-peak over the inte
   await expect(peak.getByRole('cell', { name: '5 V', exact: true })).toBeVisible();
   await expect(peak.getByRole('cell', { name: '42 mA', exact: true })).toBeVisible();
   await expect(span.getByRole('cell', { name: '10 V', exact: true })).toBeVisible();
-  expect(await rise.innerText()).toBe(fixedRise);
+  // The rise time ignores the cursors.
+  await expect(rise).toHaveText(fixedRise);
 });
 
 for (const width of [1200, 900, 375]) {

@@ -5,13 +5,16 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import cloudflare from '@cloudflare/oxlint-config';
-import { ESLint, type Linter } from 'eslint';
+import { ESLint, Linter } from 'eslint';
 import { afterEach, describe, expect, it } from 'vitest';
+import directives from '../tooling/lib/eslint-directives.mjs';
 import {
   compareBaseline,
+  countDisables,
   countFindings,
   type Diagnostic,
   ruleName,
+  unusedDirective,
 } from '../tooling/lib/oxlint-baseline.mjs';
 import { ESLINT_OWNED_RULES, REACT_HOOKS_RULES } from '../tooling/oxlint.mjs';
 
@@ -113,6 +116,58 @@ describe('shared Oxlint configuration', () => {
     ).toEqual([]);
   });
 
+  it('UIC-TOOLING-3.3 rejects module mocking through a spy on a namespace, and only that spy', () => {
+    const findings = lint({
+      'src/clock.ts': 'export function now(): number { return 1; }\n',
+      'src/clock.test.ts': [
+        "import { expect, it, vi } from 'vitest';",
+        "import * as clock from './clock.js';",
+        "it('replaces in a chain', () => { vi.spyOn(clock, 'now').mockReturnValue(2); expect(clock.now()).toBe(2); });",
+        "it('replaces later', () => { const spy = vi.spyOn(clock, 'now'); spy.mockImplementation(() => 3); expect(clock.now()).toBe(3); });",
+        "it('watches', () => { const spy = vi.spyOn(clock, 'now'); clock.now(); expect(spy).toHaveBeenCalledOnce(); spy.mockRestore(); });",
+        "it('replaces a global', () => { vi.spyOn(Math, 'random').mockReturnValue(0); expect(Math.random()).toBe(0); });",
+        '',
+      ].join('\n'),
+    });
+    expect(
+      findings.filter((finding) =>
+        finding.endsWith('anti-slop-local/no-namespace-spy-replacement'),
+      ),
+    ).toHaveLength(2);
+  });
+
+  it('UIC-TOOLING-3.3 rejects sleeps, forced presses, one-shot reads and errors thrown without a message', () => {
+    const findings = lint({
+      'src/value.test.ts': [
+        "import { expect, it } from 'vitest';",
+        "it('throws', () => { expect(() => JSON.parse('{')).toThrow(); });",
+        "it('names the error', () => { expect(() => JSON.parse('{')).toThrow('JSON'); });",
+        '',
+      ].join('\n'),
+      'e2e/page.spec.ts': [
+        "import { expect, test } from '@playwright/test';",
+        "test('waits', async ({ page }) => {",
+        '  await page.waitForTimeout(500);',
+        "  await page.getByRole('button').click({ force: true });",
+        "  expect(await page.getByRole('status').innerText()).toBe('Saved');",
+        "  await expect(page.getByRole('status')).toHaveText('Saved');",
+        '});',
+        '',
+      ].join('\n'),
+    });
+    expect(findings).toEqual(
+      expect.arrayContaining([
+        'src/value.test.ts vitest/require-to-throw-message',
+        'e2e/page.spec.ts playwright/no-wait-for-timeout',
+        'e2e/page.spec.ts playwright/no-force-option',
+        'e2e/page.spec.ts playwright/prefer-web-first-assertions',
+      ]),
+    );
+    expect(findings.filter((finding) => finding.endsWith('require-to-throw-message'))).toHaveLength(
+      1,
+    );
+  });
+
   it('UIC-TOOLING-3.3 leaves every rule ESLint enables to ESLint', async () => {
     const eslint = new ESLint({ cwd: repository });
     const files = [
@@ -145,6 +200,9 @@ describe('shared Oxlint configuration', () => {
   });
 });
 
+/** An Oxlint report on one file with this message. */
+const report = (message: string): Diagnostic => ({ filename: 'src/a.ts', message });
+
 describe('Oxlint baseline', () => {
   it('UIC-TOOLING-2.5 fails a new finding and a stale entry, and prunes without raising', () => {
     const counts = countFindings([
@@ -161,5 +219,70 @@ describe('Oxlint baseline', () => {
     expect(added).toEqual([{ file: 'src/a.ts', rule: 'unicorn/prefer-at', allowed: 1, found: 2 }]);
     expect(stale.map(({ file }) => file)).toEqual(['src/b.ts', 'src/gone.ts']);
     expect(pruned).toEqual({ 'src/a.ts': { 'unicorn/prefer-at': 1 }, 'src/b.ts': { eqeqeq: 1 } });
+  });
+
+  it('UIC-TOOLING-2.5 fails an unused oxlint-disable comment and leaves eslint-disable ones to ESLint', () => {
+    expect(
+      unusedDirective(report('Unused oxlint-disable directive (no problems were reported).')),
+    ).toBe('oxlint');
+    expect(
+      unusedDirective(
+        report(
+          'Unused oxlint-disable directive (no problems were reported from quality/no-reflect-get).',
+        ),
+      ),
+    ).toBe('oxlint');
+    expect(
+      unusedDirective(report('Unused eslint-disable directive (no problems were reported).')),
+    ).toBe('eslint');
+    expect(
+      unusedDirective({ ...report('Unexpected console statement.'), code: 'eslint(no-console)' }),
+    ).toBeNull();
+  });
+
+  it('UIC-TOOLING-2.5 counts disable comments by rule, once per named rule', () => {
+    const counts = countDisables([
+      [
+        '// oxlint-disable-next-line typescript/unbound-method -- a reason',
+        '/* oxlint-disable import/no-namespace, typescript/unbound-method -- another */',
+        "const hint = 'takes `// oxlint-disable-next-line <rule> -- <reason>`';",
+        "const sample = '// oxlint-disable-next-line import/no-namespace -- in a string';",
+        '// eslint-disable-next-line no-console -- ESLint owns this one',
+      ].join('\n'),
+    ]);
+    expect([...counts]).toEqual([
+      ['typescript/unbound-method', 2],
+      ['import/no-namespace', 1],
+    ]);
+  });
+});
+
+describe('ESLint disable comments', () => {
+  it('UIC-TOOLING-3.1 requires named rules and a reason on every disable comment', () => {
+    const linter = new Linter();
+    const messages = linter.verify(
+      [
+        '// eslint-disable-next-line no-console',
+        "console.log('a');",
+        '// eslint-disable-next-line no-console -- a script prints its report',
+        "console.log('b');",
+        '/* eslint-disable */',
+        '/* eslint-disable no-console -- the whole block prints */',
+        '/* eslint-enable no-console */',
+        '',
+      ].join('\n'),
+      {
+        plugins: { directives },
+        rules: { 'directives/require-reason': 'error', 'no-console': 'error' },
+      },
+    );
+    expect(
+      messages
+        .filter(({ ruleId }) => ruleId === 'directives/require-reason')
+        .map(({ line, message }) => [line, message]),
+    ).toEqual([
+      [1, 'Say why the rule does not fit here: `eslint-disable… <rule> -- <reason>`.'],
+      [1, 'Line 5: name the rules this comment disables; a comment never turns every rule off.'],
+    ]);
   });
 });

@@ -193,11 +193,13 @@ test.describe('Relative Time frozen clock', () => {
     await lab.open('relative-time');
     const demo = page.locator('[data-lab-demo="frozen-clock"]');
     await expect(demo.locator('.ui-relative-time')).toHaveText('In 1 minute');
+    // oxlint-disable-next-line playwright/no-wait-for-timeout -- lets the frozen clock's would-be wake times pass
     await page.waitForTimeout(500);
     const count = demo.getByRole('button', { name: 'Count clock reads' });
     await count.click();
     const first = Number(await demo.locator('[data-lab-output="reads"]').textContent());
     expect(first).toBeLessThan(10);
+    // oxlint-disable-next-line playwright/no-wait-for-timeout -- proves no wake reads the clock between the two presses
     await page.waitForTimeout(500);
     await count.click();
     // Only the press's own render reads the clock again; no wake did.

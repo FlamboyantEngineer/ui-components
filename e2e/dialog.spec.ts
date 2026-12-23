@@ -118,6 +118,7 @@ test.describe('Dialog lab', () => {
     await page.keyboard.press('Control+Enter');
     await expect(save).toHaveAttribute('data-pending', 'true');
     await page.keyboard.press('Control+Enter');
+    // oxlint-disable-next-line playwright/no-force-option -- proves a press on the pending save saves once
     await save.click({ force: true });
     await expect(matrix(page, 'modal-main').locator('[data-lab-output="saved"]')).toHaveText(
       'none',

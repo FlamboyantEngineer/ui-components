@@ -53,10 +53,10 @@ test.describe('Markdown lab', () => {
     await lab.open('markdown');
     const code = page.locator('[data-lab-tabs] .ui-markdown__code-block code');
     await expect(code).toHaveCount(2);
-    expect(await code.allTextContents()).toEqual([
-      'press:\n\tpress --batch 4',
-      'clean:\n\trm -f cider',
-    ]);
+    // Exact text, tabs included: a locator text assertion would fold the whitespace.
+    await expect
+      .poll(() => code.allTextContents())
+      .toEqual(['press:\n\tpress --batch 4', 'clean:\n\trm -f cider']);
   });
 
   test('UIC-MARKDOWN-2.3 draws links through Link, opening absolute URLs in a new tab', async ({

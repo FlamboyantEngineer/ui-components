@@ -137,6 +137,7 @@ test.describe('Tabs lab', () => {
       'aria-selected',
       'true',
     );
+    // oxlint-disable-next-line playwright/no-force-option -- proves a press on the disabled tab selects nothing
     await partly.getByRole('tab', { name: 'Search' }).click({ force: true });
     await expect(partly.getByRole('tab', { name: 'Help' })).toHaveAttribute(
       'aria-selected',
@@ -312,7 +313,7 @@ test.describe('Tabs lab', () => {
     await expect(field).toBeFocused();
     await expect(tab).toHaveAccessibleName('Costs');
     await expect(tab).toHaveAttribute('aria-selected', 'true');
-    expect(await tab.getAttribute('id')).toBe(id);
+    await expect(tab).toHaveAttribute('id', String(id));
     await expect(demo.getByRole('textbox', { name: 'Draft for Costs' })).toHaveValue(
       'Rent and travel',
     );

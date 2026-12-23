@@ -6,7 +6,7 @@ import { fireEvent } from '@testing-library/react';
  */
 export function pressComposingKeys(input: HTMLElement): void {
   // user-event cannot set isComposing or keyCode on a keydown.
-  /* eslint-disable testing-library/prefer-user-event */
+  /* eslint-disable testing-library/prefer-user-event -- user-event cannot set isComposing or keyCode on a keydown */
   fireEvent.compositionStart(input);
   fireEvent.keyDown(input, { key: 'Enter', isComposing: true });
   fireEvent.keyDown(input, { key: 'Escape', isComposing: true });

@@ -110,7 +110,7 @@ function preventUnload(event: BeforeUnloadEvent) {
  * leaving is the script's own page, so it listens on the script's window.
  */
 function useUnloadConfirmation(isActive: boolean) {
-  /* eslint-disable no-restricted-globals */
+  /* eslint-disable no-restricted-globals -- leaving is the script's own page */
   useEffect(() => {
     if (!isActive) return undefined;
     window.addEventListener('beforeunload', preventUnload);

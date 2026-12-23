@@ -157,6 +157,7 @@ test.describe('Toast lab', () => {
     page,
     lab,
   }) => {
+    await page.clock.install();
     await lab.open('toast');
     await page.locator('[data-lab-push="short"]').click();
     const toast = page.getByRole('alertdialog', { name: 'Copied' });
@@ -165,7 +166,7 @@ test.describe('Toast lab', () => {
 
     await page.locator('[data-lab-push="short"]').click();
     await page.getByRole('alertdialog', { name: 'Copied' }).hover();
-    await page.waitForTimeout(2500);
+    await page.clock.runFor(2500);
     await expect(page.getByRole('alertdialog', { name: 'Copied' })).toBeVisible();
     await page.mouse.move(0, 0);
     await expect(page.getByRole('alertdialog', { name: 'Copied' })).toHaveCount(0, {
@@ -177,15 +178,16 @@ test.describe('Toast lab', () => {
     page,
     lab,
   }) => {
+    await page.clock.install();
     await lab.open('toast');
     const demo = page.locator('[data-lab-demo="shown-again"]');
     const timed = demo.getByRole('alertdialog', { name: 'Export ready' });
     await demo.locator('[data-lab-push="timed"]').click();
     await expect(timed).toBeVisible();
-    await page.waitForTimeout(2000);
+    await page.clock.runFor(2000);
     await demo.locator('[data-lab-push="cover"]').click();
     await expect(timed).toHaveCount(0);
-    await page.waitForTimeout(3000);
+    await page.clock.runFor(3000);
     await demo.locator('[data-lab-action="uncover"]').click();
     await expect(timed).toBeVisible();
     // About two seconds remained; starting over would keep it for four.
@@ -193,10 +195,10 @@ test.describe('Toast lab', () => {
 
     await demo.locator('[data-lab-push="timed"]').click();
     await expect(timed).toBeVisible();
-    await page.waitForTimeout(2000);
+    await page.clock.runFor(2000);
     await demo.locator('[data-lab-action="toggle-list"]').click();
     await expect(timed).toHaveCount(0);
-    await page.waitForTimeout(3000);
+    await page.clock.runFor(3000);
     await demo.locator('[data-lab-action="toggle-list"]').click();
     await expect(timed).toBeVisible();
     await expect(timed).toHaveCount(0, { timeout: 3200 });
@@ -310,6 +312,7 @@ test.describe('Toast lab', () => {
     page,
     lab,
   }) => {
+    await page.clock.install();
     await lab.open('toast');
     await page.mouse.move(0, 0);
     const pushShort = page.locator('[data-lab-push="short"]');
@@ -322,7 +325,7 @@ test.describe('Toast lab', () => {
       await expect(region).toBeFocused({ timeout: 100 });
     }).toPass();
     await expect(region).toHaveAttribute('data-expanded', 'true');
-    await page.waitForTimeout(2000);
+    await page.clock.runFor(2000);
     await expect(region.getByRole('alertdialog', { name: 'Copied' })).toBeVisible();
 
     await region.getByRole('button', { name: 'Dismiss' }).focus();
@@ -399,6 +402,7 @@ test.describe('Toast stack pointer', () => {
       await expect
         .poll(async () => {
           const top = (await oldest.boundingBox())?.y ?? 0;
+          // oxlint-disable-next-line playwright/no-wait-for-timeout -- two reads apart in time tell a settled stack from a moving one
           await page.waitForTimeout(100);
           return top - ((await oldest.boundingBox())?.y ?? 0);
         })

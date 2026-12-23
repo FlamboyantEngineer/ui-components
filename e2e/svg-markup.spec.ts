@@ -100,6 +100,7 @@ test.describe('SVG Markup lab', () => {
     const fill = () => target.evaluate((element) => getComputedStyle(element).fill);
     await page.getByRole('button', { name: 'Page button 17' }).click();
     await page.getByRole('button', { name: 'Page button ñandú' }).click();
+    // oxlint-disable-next-line playwright/no-wait-for-timeout -- proves the presses outside the drawing leave its fill unchanged
     await page.waitForTimeout(100);
     expect(await fill()).toBe('rgb(37, 99, 235)');
     await drawing.locator('rect').first().click();

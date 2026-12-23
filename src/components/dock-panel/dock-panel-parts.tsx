@@ -191,7 +191,7 @@ interface PaneHolders {
 }
 
 function createPaneHost(): PaneHost {
-  // eslint-disable-next-line no-restricted-globals
+  // eslint-disable-next-line no-restricted-globals -- the pane host is created before it has an owner document
   const element = document.createElement('div');
   element.className = hooks.slotClass('panes');
   const holders: PaneHolders = {

@@ -59,7 +59,9 @@ test.describe('Button focus policies and events', () => {
     await expect(log.filter({ hasText: /^Logged: press \(/ })).toHaveCount(0);
 
     await demo.getByRole('button', { name: 'Clear log' }).click();
+    // oxlint-disable-next-line playwright/no-force-option -- proves a press on the disabled button logs nothing
     await demo.getByRole('button', { name: 'Disabled' }).click({ force: true });
+    // oxlint-disable-next-line playwright/no-force-option -- proves a press on the pending button logs nothing
     await demo.getByRole('button', { name: /^Pending/ }).click({ force: true });
     await expect(log.filter({ hasText: /: press \(/ })).toHaveCount(0);
     await lab.expectAccessible();

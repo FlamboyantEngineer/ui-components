@@ -166,7 +166,7 @@ export function usePortalTarget(): Element | null {
   const isClient = useIsClient();
   if (!isClient) return null;
   // Without a portal host, portals render into the script's own document.
-  // eslint-disable-next-line no-restricted-globals
+  // eslint-disable-next-line no-restricted-globals -- without a portal host, portals render into the script's own document
   return container === undefined ? document.body : container;
 }
 

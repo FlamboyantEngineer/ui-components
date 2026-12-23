@@ -423,12 +423,14 @@ test.describe('Scroll Region lab', () => {
     ] as const) {
       await page.mouse.wheel(x, y);
     }
+    // oxlint-disable-next-line playwright/no-wait-for-timeout -- proves the page does not scroll once the wheel events settle
     await page.waitForTimeout(200);
     expect(await page.evaluate(() => window.scrollY)).toBe(pageTop);
     await page.mouse.wheel(0, -5000);
     await expect(page.locator('[data-lab-output="start"]')).toHaveText('no');
     await page.mouse.wheel(0, -400);
     await page.mouse.wheel(-300, 0);
+    // oxlint-disable-next-line playwright/no-wait-for-timeout -- proves the page does not scroll once the wheel events settle
     await page.waitForTimeout(200);
     expect(await page.evaluate(() => window.scrollY)).toBe(pageTop);
   });

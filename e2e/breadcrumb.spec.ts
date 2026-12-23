@@ -115,6 +115,7 @@ test.describe('Breadcrumb lab', () => {
     }) => {
       const current = 'Tables, figures and captions for the printed edition';
       const seasonal = 'Seasonal recipes from the coast';
+      await page.clock.install();
       await lab.open('breadcrumb', { theme });
       const label = (name: string, text: string) =>
         page
@@ -123,7 +124,7 @@ test.describe('Breadcrumb lab', () => {
           .filter({ hasText: text });
 
       await label('Long trail, default, auto', current).hover();
-      await page.waitForTimeout(800);
+      await page.clock.runFor(800);
       await expect(page.getByRole('tooltip')).toHaveCount(0);
 
       await label('Long trail, default, 240px', current).hover();

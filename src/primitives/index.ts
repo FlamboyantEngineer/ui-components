@@ -218,6 +218,7 @@ export {
   FocusableContext,
   FocusScope,
   getInteractionModality,
+  setInteractionModality,
   useFocusable,
   useFocusManager,
   useFocusRing,

@@ -60,7 +60,7 @@ describe('preview Escape outside its trigger and card', () => {
     );
     act(() => pressComposingKeys(screen.getByRole('textbox', { name: 'Notes' })));
     // user-event cannot produce the Escape an input method reports with key code 229.
-    // eslint-disable-next-line testing-library/prefer-user-event
+    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set key code 229
     fireEvent.keyDown(screen.getByRole('textbox', { name: 'Notes' }), {
       key: 'Escape',
       keyCode: 229,

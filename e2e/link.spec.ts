@@ -149,6 +149,7 @@ test.describe('Link lab', () => {
     await expect(disabled).not.toHaveAttribute('href');
     await expect(disabled).not.toHaveAttribute('tabindex');
     const url = page.url();
+    // oxlint-disable-next-line playwright/no-force-option -- proves a press on the disabled link navigates nowhere
     await disabled.click({ force: true });
     expect(page.url()).toBe(url);
 
@@ -201,6 +202,7 @@ test.describe('Link lab', () => {
     const fig = demo.getByRole('link', { name: 'Fig roll' });
     await expect(fig).not.toHaveAttribute('href');
     await expect(fig.locator('[data-lab-output="link-state"]')).toHaveText(' [disabled]');
+    // oxlint-disable-next-line playwright/no-force-option -- proves a press on the disabled link logs nothing
     await fig.click({ force: true });
     await expect(log.filter({ hasText: /^Disabled: press$/ })).toHaveCount(0);
     await lab.expectAccessible();

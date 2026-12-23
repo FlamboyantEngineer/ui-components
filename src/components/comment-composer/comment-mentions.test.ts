@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { parseMentions, serializeMention } from './comment-mentions.js';
 
+const MENTION_BOUNDS =
+  'Mention names and ids must each be a nonblank line of up to 256 UTF-16 units.';
+
 describe('comment mention tokens', () => {
   it('UIC-COMMENT-COMPOSER-2.3 writes a person as @[Name](id)', () => {
     expect(serializeMention({ id: 'ana', name: 'Ana Lopez' })).toBe('@[Ana Lopez](ana)');
@@ -76,9 +79,15 @@ describe('comment mention tokens', () => {
         text: token,
       },
     ]);
-    for (const field of ['name', 'id', 'kind'] as const) {
-      expect(() => serializeMention({ ...candidate, [field]: candidate[field] + 'x' })).toThrow();
+    for (const field of ['name', 'id'] as const) {
+      expect(() => serializeMention({ ...candidate, [field]: candidate[field] + 'x' })).toThrow(
+        MENTION_BOUNDS,
+      );
     }
+    // A kind is up to 64 characters of lower-case words; one more fails its pattern.
+    expect(() => serializeMention({ ...candidate, kind: `${candidate.kind}x` })).toThrow(
+      `Mention kind "${candidate.kind}x" is not lower-case words.`,
+    );
   });
 
   it('UIC-COMMENT-COMPOSER-2.5 keeps blank names and ids literal and refuses to serialize them', () => {
@@ -87,7 +96,7 @@ describe('comment mention tokens', () => {
         { id: '7', name: part },
         { id: part, name: 'Ana' },
       ]) {
-        expect(() => serializeMention(candidate)).toThrow();
+        expect(() => serializeMention(candidate)).toThrow(MENTION_BOUNDS);
         const text = `@[${candidate.name}](${candidate.id})`;
         expect(parseMentions(text)).toEqual([{ kind: 'text', text }]);
       }
@@ -128,7 +137,7 @@ describe('comment mention tokens', () => {
       { name: 'A\nB', id: '7' },
       { name: 'A', id: 'a\rb' },
     ]) {
-      expect(() => serializeMention(candidate)).toThrow();
+      expect(() => serializeMention(candidate)).toThrow(MENTION_BOUNDS);
       const text = `@[${candidate.name}](${candidate.id})`;
       expect(parseMentions(text)).toEqual([{ kind: 'text', text }]);
     }

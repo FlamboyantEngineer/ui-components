@@ -129,6 +129,7 @@ test.describe('Table handle', () => {
       element.querySelector('[role="row"]')?.setAttribute('data-hovered', 'true');
       element.querySelector('[role="rowheader"]')?.append(document.createElement('span'));
     });
+    // oxlint-disable-next-line playwright/no-wait-for-timeout -- proves the hover and the new content do not scroll the table
     await page.waitForTimeout(100);
     expect(await scroller.evaluate((element) => element.scrollTop)).toBe(0);
   });

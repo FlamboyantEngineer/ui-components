@@ -69,8 +69,8 @@ test.describe('Expand Toggle lab', () => {
     const panel = demo.getByText('Lemon, orange and lime grow in warm climates.');
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
     await expect(panel).toBeHidden();
+    await expect(toggle).toHaveAttribute('aria-controls', /\S/);
     const controls = await toggle.getAttribute('aria-controls');
-    expect(controls).toBeTruthy();
     await toggle.focus();
     await page.keyboard.press('Enter');
     await expect(toggle).toHaveAttribute('aria-expanded', 'true');
@@ -89,6 +89,7 @@ test.describe('Expand Toggle lab', () => {
     const toggle = demo.getByRole('button', { name: 'Berry details' });
     const output = demo.locator('[data-lab-output]');
     await expect(toggle).toBeDisabled();
+    // oxlint-disable-next-line playwright/no-force-option -- proves a press on the disabled toggle expands nothing
     await toggle.click({ force: true });
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
     await expect(output).toHaveText('Reported 0 changes');

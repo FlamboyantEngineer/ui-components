@@ -212,7 +212,7 @@ function onTabKeyDown(event: KeyboardEvent) {
   const owner = getOwnerDocument(nodeOf(event.currentTarget));
   // The page's tab sequence is walked from the document's own focused element, a shadow host for
   // focus inside one, as the browser's sequential navigation does.
-  // eslint-disable-next-line no-restricted-syntax
+  // eslint-disable-next-line no-restricted-syntax -- tab order walks from the document's own focused element, as the browser does
   const active = owner.activeElement;
   if (!active || active === owner.body) return;
   const direction: TabDirection = event.shiftKey ? 'backward' : 'forward';

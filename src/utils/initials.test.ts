@@ -40,6 +40,8 @@ describe('getLeadingLetter', () => {
     expect(getLeadingLetter('éclair')).toBe('É');
     expect(getLeadingLetter('e\u0301clair')).toBe('E\u0301');
     expect(getLeadingLetter('ßtraße')).toBe('ß');
+    // A character that starts with a prepended sign is not a letter, even with a digit inside.
+    expect(getLeadingLetter('\u06001x')).toBe('X');
   });
 
   it('UIC-INITIALS-2.1 returns undefined for a name without a letter or a digit', () => {

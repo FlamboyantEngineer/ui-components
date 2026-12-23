@@ -18,6 +18,41 @@ export function ruleName(code) {
 }
 
 /**
+ * Oxlint reports a disable comment that suppresses nothing without a rule. It reads `eslint-disable`
+ * comments too, and ESLint owns those (it reports its own unused ones), so only the comments written
+ * as `oxlint-disable` count; the others are dropped.
+ * @param {Diagnostic} diagnostic
+ * @returns {'oxlint' | 'eslint' | null} which tool's directive went unused, or null for a finding
+ */
+export function unusedDirective(diagnostic) {
+  const [, tool] = /^Unused (oxlint|eslint)-disable directive/.exec(diagnostic.message) ?? [];
+  return tool === 'oxlint' || tool === 'eslint' ? tool : null;
+}
+
+/**
+ * Oxlint disable comments counted by rule, so a run can show how many lines each rule is turned off
+ * on. A comment that names several rules counts once for each.
+ * @param {string[]} sources
+ * @returns {Map<string, number>}
+ */
+export function countDisables(sources) {
+  /** @type {Map<string, number>} */
+  const counts = new Map();
+  // A comment start not inside a string: a quote before `//` marks a sample in a test.
+  const directive =
+    /(?:^|[^'"`\w])(?:\/\/|\/\*)\s*oxlint-disable(?:-next-line|-line)?\s+([^*\n]*?)(?:\s+--|\s*\*\/|$)/gm;
+  for (const source of sources) {
+    for (const [, rules = ''] of source.matchAll(directive)) {
+      for (const rule of rules.split(',').map((name) => name.trim())) {
+        // A rule name, not prose that quotes the syntax (`<rule>`).
+        if (/^[@\w][\w@/.-]*$/.test(rule)) counts.set(rule, (counts.get(rule) ?? 0) + 1);
+      }
+    }
+  }
+  return new Map([...counts].sort(([a, x], [b, y]) => y - x || a.localeCompare(b)));
+}
+
+/**
  * Findings counted by file and rule, each list in a stable order.
  * @param {Diagnostic[]} diagnostics
  * @returns {Baseline}

@@ -190,8 +190,14 @@ describe('library source lint rules', { timeout: 30_000 }, () => {
       .filter((path) => /\.tsx?$/.test(path));
     const open = files.filter((path) => {
       const text = readFileSync(path, 'utf8');
+      // A disable carries its reason after `--`; the enable that closes it needs none.
       const count = (word: string) =>
-        text.split(`/* eslint-${word} testing-library/prefer-user-event */`).length - 1;
+        text.match(
+          new RegExp(
+            String.raw`/\* eslint-${word} testing-library/prefer-user-event(?: -- [^*]*)? \*/`,
+            'g',
+          ),
+        )?.length ?? 0;
       return count('disable') !== count('enable');
     });
     expect(open).toEqual([]);

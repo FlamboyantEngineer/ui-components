@@ -9,6 +9,7 @@ test.describe('Button asynchronous actions', () => {
     const save = matrix(page, 'button-action-cases').locator('[data-lab-action="save"]');
     await save.click();
     await expect(save).toHaveAttribute('data-pending', 'true');
+    // oxlint-disable-next-line playwright/no-force-option -- proves a press on the pending button runs no second action
     await save.click({ force: true });
     await save.press('Enter');
     await matrix(page, 'button-action-cases').locator('[data-lab-action="finish"]').click();
@@ -26,6 +27,7 @@ test.describe('Button asynchronous actions', () => {
     await send.click();
     await expect(send).toHaveAttribute('data-pending', 'true');
     await expect(submits).toHaveText('1');
+    // oxlint-disable-next-line playwright/no-force-option -- proves a press on the pending button sends no second submit
     await send.click({ force: true });
     await send.press('Enter');
     await matrix(page, 'button-action-cases').locator('[data-lab-action="finish-send"]').click();

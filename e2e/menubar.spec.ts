@@ -326,6 +326,7 @@ test.describe('Menubar lab', () => {
       'true',
     );
     expect(await scroller.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
+    // oxlint-disable-next-line playwright/no-wait-for-timeout -- proves focus and the open menu stay put a moment later
     await page.waitForTimeout(300);
     await expect(item(page, /^Guide/)).toBeFocused();
     await expect(popovers(page)).toHaveCount(1);

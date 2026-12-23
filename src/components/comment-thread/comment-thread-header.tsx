@@ -76,7 +76,6 @@ function Quote({ quote, expansion }: Pick<CommentThreadHeaderProps, 'quote' | 'e
   if (isEmptyNode(quote)) return null;
   if (!expansion) return <blockquote {...hooks.slot('quote')}>{quote}</blockquote>;
   return (
-    // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- a pointer shortcut; the ExpandToggle beside it is the keyboard control
     <blockquote
       {...hooks.slot('quote', { toggles: true })}
       onClick={(event) => toggleFromQuote(event, expansion.toggle)}

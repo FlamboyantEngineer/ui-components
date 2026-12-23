@@ -31,12 +31,12 @@ describe('Dialog in a shadow root', () => {
     render(<Harness />);
     const trigger = inShadow('page').getByRole('button', { name: 'Open settings' });
     act(() => trigger.focus());
-    // eslint-disable-next-line testing-library/prefer-user-event
+    // eslint-disable-next-line testing-library/prefer-user-event -- React Aria presses need its shadow DOM flag, off in unit tests
     fireEvent.click(trigger);
     const done = await waitFor(() => inShadow('page').getByRole('button', { name: 'Done' }));
     act(() => done.focus());
     expect(deepActive()).toBe(done);
-    // eslint-disable-next-line testing-library/prefer-user-event
+    // eslint-disable-next-line testing-library/prefer-user-event -- React Aria presses need its shadow DOM flag, off in unit tests
     fireEvent.click(done);
     await act(async () => {
       await new Promise((resolve) => {
