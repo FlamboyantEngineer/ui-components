@@ -84,8 +84,14 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 2px;
+  /* The reach of the title's focus ring, below. */
+  gap: 4px;
   padding: 12px 0 8px;
+}
+
+/* Shown when narrow: with the gap, it leaves room for the title's focus ring under the button. */
+.ui-settings-view__back {
+  margin-bottom: 2px;
 }
 
 .ui-settings-view__page-title {
