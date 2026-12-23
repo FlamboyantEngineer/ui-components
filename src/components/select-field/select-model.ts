@@ -59,6 +59,7 @@ function isSeedKey(event: KeyboardEvent<HTMLElement>): boolean {
 const noBlockedKeys: ReadonlySet<Key> = new Set();
 
 const noKeys: readonly Key[] = [];
+const noOptions: readonly SelectFieldItem[] = [];
 const noDiff = {
   added: new Set(),
   removed: [],
@@ -109,7 +110,9 @@ export function useSelectModel({ state, isMultiple, ...config }: SelectModelProp
   const committedKeys = useStableArray(
     state.isDirty ? toChosenKeys(state.committedValue, known) : noKeys,
   );
-  const chosen = useMemo(() => resolveSelectOptions(keys, byKey), [keys, byKey]);
+  const resolved = useMemo(() => resolveSelectOptions(keys, byKey), [keys, byKey]);
+  // Kept while the options are the same ones, as a searched select's host often writes `options={[]}`.
+  const chosen = useStableArray(resolved);
   const diff = useMemo(
     () => (committedKeys === noKeys ? noDiff : diffSelectKeys(keys, committedKeys)),
     [keys, committedKeys],
@@ -121,12 +124,14 @@ export function useSelectModel({ state, isMultiple, ...config }: SelectModelProp
     [emptyLabel, isMultiple, emptyKey],
   );
   const results = remote?.results;
+  // A remote search lists its results alone, whatever `options` its host writes.
+  const local = results ? noOptions : options;
   // The listed items and blocked keys keep their identity while what they are made of does, so a
   // render that changes neither builds no row and no collection again.
   const listed = useMemo(() => {
-    const items = results ? mergeSelectOptions(chosen, results) : options;
+    const items = results ? mergeSelectOptions(chosen, results) : local;
     return empty ? [empty, ...items] : items;
-  }, [chosen, results, options, empty]);
+  }, [chosen, results, local, empty]);
   const removed = useMemo(() => resolveSelectOptions(diff.removed, byKey), [diff, byKey]);
   const { maxValues } = config;
   const blockedKeys = useMemo(
