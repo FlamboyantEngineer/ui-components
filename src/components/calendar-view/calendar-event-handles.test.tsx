@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { useState } from 'react';
+import { StrictMode, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { UiProvider } from '../../core/provider.js';
 import { CalendarView, type CalendarViewEvent, type CalendarViewProps } from './calendar-view.js';
@@ -98,6 +98,21 @@ describe('CalendarView event drags', () => {
       expect.objectContaining({ start: '2026-03-26', end: '2026-03-26' }),
       expect.objectContaining({ end: '2026-03-27' }),
     );
+  });
+
+  it('UIC-CALENDAR-VIEW-6.3 keeps focus on a stepped event in StrictMode', async () => {
+    const user = userEvent.setup();
+    render(
+      <StrictMode>
+        <Calendar onEventChange={() => {}} />
+      </StrictMode>,
+    );
+    eventButton('Trip').focus();
+    await user.keyboard('{ArrowRight}');
+    expect(eventButton('Trip')).toHaveFocus();
+    await user.keyboard('{ArrowRight}');
+    expect(eventButton('Trip')).toHaveFocus();
+    expect(screen.getByRole('gridcell', { name: /March 20/ })).toHaveAttribute('tabindex', '0');
   });
 
   it('UIC-CALENDAR-VIEW-6.3 keeps both offsets when a keyboard move crosses a repeated hour', async () => {
