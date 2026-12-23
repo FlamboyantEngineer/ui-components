@@ -554,3 +554,10 @@ test('UIC-DATE-TIME-FIELD-4.6 picks a minute in the second New York hour', async
     '"2026-11-01T01:15:00-05:00[America/New_York]"',
   );
 });
+
+test('UIC-FIELD-1.1 focuses the first segment by a press on the label', async ({ page, lab }) => {
+  await lab.open('date-time-field');
+  const date = cell(page, 'resting', 'date');
+  await date.locator('.ui-field__label').first().click();
+  await expect(date.getByRole('spinbutton').first()).toBeFocused();
+});

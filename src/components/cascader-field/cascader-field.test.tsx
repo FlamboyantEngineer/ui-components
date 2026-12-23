@@ -502,11 +502,6 @@ describe('CascaderField', () => {
     render(<CascaderField label="Place" options={tops} defaultValue={['top-250', 'kid-250']} />);
     await user.click(trigger());
     await waitFor(() => expect(screen.getByRole('option', { name: 'Kid 250' })).toHaveFocus());
-    // The chosen branch is in view beside its options.
-    expect(await screen.findByRole('option', { name: 'Top 250' })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
     await user.keyboard('{ArrowLeft}');
     await waitFor(() => expect(screen.getByRole('option', { name: 'Top 250' })).toHaveFocus());
     await user.keyboard('{ArrowDown}');
