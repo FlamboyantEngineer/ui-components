@@ -15,3 +15,5 @@ Lists, tables, trees and list boxes: selecting every row of a list with many sec
 `ListView`: a `disabledKeys` Set the host changes in place disables and enables its rows again.
 
 `Table`: a page or page size that is not a number shows the page its pagination bar marks, not an empty table.
+
+`Outline`: `expandedKeys` given as an iterator keep their values across renders.
