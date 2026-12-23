@@ -40,15 +40,11 @@ function useThrottledAnnouncement({ message, onAnnounce }: ActivityAnnouncerProp
     }
     const announce = () => {
       lastMessage.current = message;
-      lastTime.current = Date.now();
+      lastTime.current = performance.now();
       setAnnouncement((previous) => ({ id: previous.id + 1, text: message }));
       latestOnAnnounce.current?.();
     };
-    // A device clock set back meanwhile must not stretch the wait.
-    const wait = Math.min(
-      lastTime.current + announcementInterval - Date.now(),
-      announcementInterval,
-    );
+    const wait = lastTime.current + announcementInterval - performance.now();
     if (wait <= 0) {
       announce();
       return undefined;
