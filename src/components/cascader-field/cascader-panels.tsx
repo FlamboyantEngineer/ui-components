@@ -232,7 +232,7 @@ function CascaderPanel({
   useEffect(() => {
     if (!request || request === mounted.request || !hasOption(panel, request.key)) return;
     if (!panelRef.current || findOption(panelRef.current, request.key)) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- which options are drawn is known only once the list has rendered.
+    // Which options are drawn is known only once the list has rendered.
     setMounted({ request, count: mounted.count + 1 });
   }, [panel, request, mounted]);
   return (

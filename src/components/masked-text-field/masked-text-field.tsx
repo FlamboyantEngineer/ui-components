@@ -19,8 +19,8 @@ import { isComposingInput, isComposingKey } from '../../utils/is-composing-key.j
 import { useLatest } from '../../utils/use-latest.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { useAnnounce } from '../announcer/announcer.js';
-import { errorIssue } from '../field/field-issue.js';
 import type { FieldIssues } from '../field/field.js';
+import { errorIssue } from '../field/field-issue.js';
 import {
   SubmittingTextField,
   type TextFieldControlProps,

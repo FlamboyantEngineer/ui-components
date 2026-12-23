@@ -6,7 +6,6 @@ import { useText } from '../../core/provider.js';
 import type { TextOfModules } from '../../core/strings.js';
 import { contentStrings, fieldStrings, tableStrings } from '../../core/strings/index.js';
 import { useLocale, useNumberFormatter } from '../../primitives/index.js';
-import { errorIssue } from '../field/field-issue.js';
 import {
   Field,
   type FieldControlProps,
@@ -16,9 +15,10 @@ import {
   type FieldTextInputProps,
   useFieldControl,
 } from '../field/field.js';
+import { errorIssue } from '../field/field-issue.js';
 import { BaseTenControl } from './base-ten-control.js';
-import { DecimalValueField, type NumberDecimalFieldProps } from './decimal-value-field.js';
 import { toRangeIssue } from './decimal-rules.js';
+import { DecimalValueField, type NumberDecimalFieldProps } from './decimal-value-field.js';
 import { createQuantityCodec, createRadixCodec } from './number-codecs.js';
 import { numberFieldHooks as hooks, type NumberSteps } from './number-field-parts.js';
 import {

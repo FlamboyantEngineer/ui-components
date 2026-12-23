@@ -6,7 +6,6 @@ import { commonStrings, fieldStrings, tableStrings } from '../../core/strings/in
 import { Group, Input, TextField as AriaTextField, useLocale } from '../../primitives/index.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
-import { errorIssue } from '../field/field-issue.js';
 import {
   Field,
   type FieldControlProps,
@@ -19,6 +18,7 @@ import {
   toAriaControlProps,
   useFieldControl,
 } from '../field/field.js';
+import { errorIssue } from '../field/field-issue.js';
 import { type DecimalRoundingMode, toCanonicalDecimal } from './decimal.js';
 import {
   type DecimalFormatOptions,

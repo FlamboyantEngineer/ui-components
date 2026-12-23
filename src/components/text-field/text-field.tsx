@@ -14,7 +14,6 @@ import {
   type CompletionSource,
   ControlCompletionList,
 } from '../completion-list/completion-list.js';
-import { errorIssue } from '../field/field-issue.js';
 import {
   countCodePoints,
   Field,
@@ -27,6 +26,7 @@ import {
   useFieldControl,
   validateString,
 } from '../field/field.js';
+import { errorIssue } from '../field/field-issue.js';
 import {
   TextFieldControl,
   type TextFieldControlProps,

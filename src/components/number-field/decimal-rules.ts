@@ -5,8 +5,8 @@ import type { TextOfModules } from '../../core/strings.js';
 import type { fieldStrings } from '../../core/strings/index.js';
 import { normalizeCount } from '../../utils/count.js';
 import { warnInDevelopment } from '../../utils/warn-in-development.js';
-import { errorIssue } from '../field/field-issue.js';
 import type { FieldIssue } from '../field/field.js';
+import { errorIssue } from '../field/field-issue.js';
 import {
   addDecimals,
   clampDecimal,

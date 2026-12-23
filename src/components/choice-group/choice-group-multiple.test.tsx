@@ -399,6 +399,7 @@ it('UIC-CHOICE-GROUP-4.1 UIC-FIELD-3.10 leaves its boxes no native constraint of
       <button type="submit">Send</button>
     </form>,
   );
+  // eslint-disable-next-line jest-dom/prefer-required -- the native attribute, apart from aria-required
   expect(screen.getByRole('checkbox', { name: 'Monday' })).not.toHaveAttribute('required');
   await user.click(screen.getByRole('button', { name: 'Send' }));
   expect(onSubmit).toHaveBeenCalledTimes(1);

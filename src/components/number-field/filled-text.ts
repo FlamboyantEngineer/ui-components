@@ -24,15 +24,3 @@ export function useFilledText(
     return () => element.removeEventListener('change', onChange);
   }, [input, latest]);
 }
-
-/** `useFilledText` inside React Aria's number field, whose state is known only to its children. */
-export function FilledText({
-  input,
-  onFill,
-}: {
-  input: RefObject<HTMLInputElement | null>;
-  onFill: (text: string) => void;
-}) {
-  useFilledText(input, onFill);
-  return null;
-}

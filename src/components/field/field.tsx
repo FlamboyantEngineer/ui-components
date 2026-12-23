@@ -250,11 +250,9 @@ export function Field<T>({
   });
   const labelElement = hasLabel ? (
     <FieldLabel
-      ids={ids}
-      label={label}
+      {...{ ids, label, focusControl: behaviour.focusControl }}
       layout={labelLayout}
       isRequired={state.isRequired}
-      focusControl={behaviour.focusControl}
     />
   ) : null;
   const layout = { labelLayout, size, density, changeLayout, messageDisplay };

@@ -4,7 +4,6 @@ import { useText } from '../../core/provider.js';
 import type { TextOfModules } from '../../core/strings.js';
 import { fieldStrings, tableStrings } from '../../core/strings/index.js';
 import { readCountProp } from '../../utils/number-props.js';
-import { errorIssue } from '../field/field-issue.js';
 import {
   Field,
   type FieldInputProps,
@@ -12,6 +11,7 @@ import {
   type FieldTextInputProps,
   useFieldControl,
 } from '../field/field.js';
+import { errorIssue } from '../field/field-issue.js';
 import { PinInputCells, pinInputHooks as hooks } from './pin-input-cells.js';
 import { filterPinCharacters, isPinCodeComplete, type PinInputType } from './pin-value.js';
 

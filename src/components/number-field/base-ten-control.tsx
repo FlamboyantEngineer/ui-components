@@ -17,7 +17,6 @@ import {
   toAriaControlProps,
   useFieldFormOwner,
 } from '../field/field.js';
-import { FilledText } from './filled-text.js';
 import { FineStepWheel, isFineStep } from './fine-steps.js';
 import type {
   NumberControlConfig,
@@ -36,11 +35,10 @@ import {
   NumberValue,
   Stepper,
 } from './number-field-parts.js';
-import { RefusedText } from './refused-grouping.js';
 import { snapNumberValue } from './snap-number-value.js';
 import { findStep, findStepValue, toSortedStepValues, toStepPressProps } from './step-values.js';
 import { useTextReading } from './text-reading.js';
-import { useTypedText } from './typed-text.js';
+import { TypedTextSync, useTypedText } from './typed-text.js';
 
 interface BaseTenControlProps {
   state: FieldState<number | null>;
@@ -238,11 +236,8 @@ export function BaseTenControl({ state, control, config, steps }: BaseTenControl
   const bounds = { minValue: config.minValue, maxValue: config.maxValue, step: config.step };
   const findNext = usePlainStep(config, steps);
   const { inputRef, ...entry } = useNumberEntry(state, { commitBehavior, bounds, steps, findNext });
-  const text = useTypedText(state, {
-    inputRef,
-    controlRef: control.ref,
-    formatOptions: config.formatOptions,
-  });
+  const source = { inputRef, controlRef: control.ref, formatOptions: config.formatOptions };
+  const text = useTypedText(state, source);
   const { refusal } = text;
   const formOwner = useFieldFormOwner();
   const stepper = (inputState: NumberInputState, direction: 1 | -1) => (
@@ -269,14 +264,7 @@ export function BaseTenControl({ state, control, config, steps }: BaseTenControl
       {({ state: inputState }) => (
         <>
           <Group {...hooks.slot('group')} {...refusal.inputProps} {...entry.groupProps}>
-            <RefusedText inputState={inputState} text={refusal.refusedText} />
-            <FilledText
-              input={inputRef}
-              onFill={(filled) => {
-                refusal.read(filled);
-                inputState.commit(filled);
-              }}
-            />
+            <TypedTextSync inputRef={inputRef} inputState={inputState} refusal={refusal} />
             {findNext && !stepValues?.length ? (
               <FineStepWheel
                 input={inputRef}

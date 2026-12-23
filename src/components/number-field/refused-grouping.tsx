@@ -10,8 +10,8 @@ import {
 } from 'react';
 import { useText } from '../../core/provider.js';
 import { fieldStrings } from '../../core/strings/index.js';
-import { errorIssue } from '../field/field-issue.js';
 import type { FieldIssue, FieldState } from '../field/field.js';
+import { errorIssue } from '../field/field-issue.js';
 import { hasMalformedGrouping } from './number-grouping.js';
 
 /** Text the field refused and the value it kept, so a value set from elsewhere retires the text. */

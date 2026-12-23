@@ -11,11 +11,9 @@ import {
   toAriaControlProps,
   useFieldFormOwner,
 } from '../field/field.js';
-import { FilledText } from './filled-text.js';
 import { numberFieldHooks as hooks } from './number-field-parts.js';
-import { RefusedText } from './refused-grouping.js';
 import { useTextReading } from './text-reading.js';
-import { useTypedText } from './typed-text.js';
+import { TypedTextSync, useTypedText } from './typed-text.js';
 
 type EndpointValue = number | [number, number];
 
@@ -78,14 +76,7 @@ function Endpoint({
     >
       {({ state: inputState }) => (
         <>
-          <RefusedText inputState={inputState} text={refusal.refusedText} />
-          <FilledText
-            input={inputRef}
-            onFill={(filled) => {
-              refusal.read(filled);
-              inputState.commit(filled);
-            }}
-          />
+          <TypedTextSync inputRef={inputRef} inputState={inputState} refusal={refusal} />
           <Input
             {...hooks.slot('input')}
             ref={text.ref}
