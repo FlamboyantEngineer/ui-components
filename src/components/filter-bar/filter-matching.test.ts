@@ -48,6 +48,13 @@ describe('filter matching', () => {
     expect(test('title', 'equals', 'Cafe\u0301')('CAF\u00c9')).toBe(true);
   });
 
+  it('UIC-FILTER-BAR-3.1 folds a capital ẞ and every sigma, wherever it stands in a word', () => {
+    expect(test('title', 'equals', 'strasse')('STRAẞE')).toBe(true);
+    expect(test('title', 'contains', 'σ')('ΛΟΓΟΣ')).toBe(true);
+    expect(test('title', 'starts-with', 'λογος')('λογοσκοπία')).toBe(true);
+    expect(test('title', 'not-contains', 'ς')('ΣΕΙΡΑ')).toBe(false);
+  });
+
   it('UIC-FILTER-BAR-3.1 matches text without accents', () => {
     expect(test('title', 'contains', 'cafe')('Le Café du Coin')).toBe(true);
     expect(test('title', 'equals', 'CAFÉ')('cafe')).toBe(true);
