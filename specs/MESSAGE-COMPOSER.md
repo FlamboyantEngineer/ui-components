@@ -312,10 +312,10 @@ Verification: `src/components/message-composer/rich/composer-triggers.test.tsx`,
 
 ### UIC-MESSAGE-COMPOSER-4.14 - Field focus on mount
 
-`RichMessageField` with `autoFocus` shall focus its editable once, as soon as the editor's view exists, even when the view mounts its editable after the field's own mount effects (a field opened on demand, or inside a host that renders it a render late). Without `autoFocus` it leaves focus where it is.
+`RichMessageField` with `autoFocus` shall focus its editable once, as soon as the editor's view exists, even when the view mounts its editable after the field's own mount effects (a field opened on demand, or inside a host that renders it a render late). Without `autoFocus` it leaves focus where it is, and a rich composer or field focused before its view exists, as the first field of a dialog is, keeps that focus.
 
-Implementation: `src/components/message-composer/rich/rich-message-composer.tsx`, `src/components/message-composer/rich/rich-content.tsx`
-Verification: `src/components/message-composer/rich/rich-message-field.test.tsx`, `e2e/comment-composer.spec.ts`
+Implementation: `src/components/message-composer/rich/rich-message-composer.tsx`, `src/components/message-composer/rich/rich-content.tsx`, `src/components/rich-text-editor/use-early-focus.ts`
+Verification: `src/components/message-composer/rich/rich-message-field.test.tsx`, `e2e/comment-composer.spec.ts`, `e2e/message-composer-handle.spec.ts`
 
 ### UIC-MESSAGE-COMPOSER-4.15 - Images in the field
 

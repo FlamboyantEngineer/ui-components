@@ -21,6 +21,7 @@ import {
   previewSlash,
   type SlashRange,
 } from './slash-commands.js';
+import { useEditorFocus } from './use-editor-focus.js';
 
 /** The caret marker's place in the surface, in pixels. */
 interface CaretPlace {
@@ -71,7 +72,7 @@ export function useSlashMenu(
   const { isEditable } = useRichTextEditorContext('InsertMenu');
   const state = useEditorState();
   const range = isEditable ? findSlashRange(state) : null;
-  const [hasFocus, setFocus] = useState(false);
+  const hasFocus = useEditorFocus();
   const [dismissedAt, setDismissedAt] = useState<number | null>(null);
   const [active, setActive] = useState({ query: '', index: 0 });
   const [caret, setCaret] = useState<CaretPlace | null>(null);
@@ -83,8 +84,6 @@ export function useSlashMenu(
   const activeIndex =
     active.query === range?.query ? Math.max(0, Math.min(active.index, matches.length - 1)) : 0;
 
-  useEditorEventListener('focus', () => (setFocus(true), false));
-  useEditorEventListener('blur', () => (setFocus(false), false));
   const measure = useEditorEventCallback((view, position: number) => {
     const place = placeCaret(view, surfaceRef.current, position);
     setCaret((current) => (isShallowEqual(current, place) ? current : place));

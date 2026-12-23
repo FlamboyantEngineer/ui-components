@@ -954,9 +954,6 @@ describe('RichTextEditor', () => {
         </RichTextEditor>
       </Dialog>,
     );
-    // The dialog focused the document as it opened, before the menu listened for focus.
-    act(() => getContent().blur());
-    await user.click(getContent());
     await user.keyboard('/');
     expect(await screen.findByRole('listbox', { hidden: true })).toBeInTheDocument();
     await user.keyboard('{Escape}');

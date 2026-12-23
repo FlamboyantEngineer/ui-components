@@ -23,6 +23,8 @@ import { getDefaultRichTextSchema, type RichTextSchema } from './rich-text-schem
 export { domSelectionEvents } from './dom-selection-sync.js';
 export { decoratePlaceholder } from './editor-state.js';
 export { useEditable, useSyncedEditorState } from './editor-surface.js';
+export { useEarlyFocus } from './use-early-focus.js';
+export { useEditorFocus } from './use-editor-focus.js';
 
 export interface RichTextEditorProps extends FieldInputProps<RichTextDocument> {
   /** The node and mark types the document may hold. Defaults to the default schema. */

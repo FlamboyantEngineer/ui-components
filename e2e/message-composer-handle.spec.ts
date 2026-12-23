@@ -96,4 +96,16 @@ test.describe('Message Composer rows, length and handle', () => {
       'draft: Ask about the plum order @Ana Lopez  | value: Ask about the plum order @Ana Lopez  | selection: 36–36',
     );
   });
+
+  test('UIC-MESSAGE-COMPOSER-4.14 keeps the focus a dialog gives the composer as it opens', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('message-composer');
+    await page.getByRole('button', { name: 'Write to the team' }).click();
+    const input = page.getByRole('textbox', { name: 'Message to the team' });
+    await expect(input).toBeFocused();
+    await page.keyboard.type('@Jon');
+    await expect(page.getByRole('option', { name: /Jon Berg/ })).toBeVisible();
+  });
 });

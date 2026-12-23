@@ -11,3 +11,5 @@
 `ChatTranscript`: the first message of a conversation keeps its place when its temporary id is replaced, while `conversationId` stays the same.
 
 `UiProvider`: another `renderMath` typesets the math already on screen again, in `Chat`, `CommentText`, `MathPreview` and `MathField`, and the math shown stays until it answers.
+
+`RichTextEditor`, `RichMessageComposer` and `RichMessageField`: a document its dialog focuses as it opens keeps that focus instead of losing it to the page, and its slash menu, selection toolbar and block handle work at once, without focusing it again.
