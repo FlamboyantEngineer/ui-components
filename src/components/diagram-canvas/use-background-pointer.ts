@@ -6,7 +6,7 @@ import { toCanvasPoint } from '../../utils/canvas-viewport.js';
 import { type ElementScale, measureScale } from '../../utils/element-scale.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { usePointerDrag } from '../../utils/use-pointer-drag.js';
-import { isRectOverlap, resolveNodeRect } from './diagram-model.js';
+import { dragThreshold, isRectOverlap, resolveNodeRect } from './diagram-model.js';
 import type { DiagramRect } from './edge-route.js';
 import type { DiagramController } from './use-diagram-controller.js';
 
@@ -25,8 +25,6 @@ interface BackgroundStart {
   /** The marquee of the last move, in the viewport's pixels; React may not have drawn it yet. */
   rect: DiagramRect | null;
 }
-
-const dragThreshold = 3;
 
 function spanRect(a: { x: number; y: number }, b: { x: number; y: number }): DiagramRect {
   return {

@@ -44,12 +44,10 @@ function moveGesture(
     mark.move(readPointerX(event.currentTarget, event.clientX, view));
     return;
   }
-  const svg = event.currentTarget.querySelector('svg');
-  const bounds = svg?.getBoundingClientRect();
-  if (!svg || !bounds?.height) return;
-  const pixel = ((event.clientY - bounds.top) * svg.viewBox.baseVal.height) / bounds.height;
+  const point = readPlotPoint(event.currentTarget, event);
+  if (!point) return;
   const [bottom, top] = mark.scale.range;
-  mark.move(mark.scale.invert(clamp(pixel, top, bottom)));
+  mark.move(mark.scale.invert(clamp(point.y, top, bottom)));
 }
 
 /** A Ctrl+press (Cmd+press) that something in the plot, such as a y axis, takes for its own drag. */

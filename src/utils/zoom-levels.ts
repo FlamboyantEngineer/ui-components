@@ -57,3 +57,12 @@ export function findNextZoomLevel(
   const targets = resolveZoomLevels(sortZoomLevels(levels), value);
   return direction === 1 ? targets.next : targets.previous;
 }
+
+/** The zoom a key asks for: `+` or `=` zooms in, `-` out, with no modifier held. */
+export function toZoomStep(
+  event: Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | 'altKey'>,
+): 1 | -1 | null {
+  if (event.ctrlKey || event.metaKey || event.altKey) return null;
+  if (event.key === '+' || event.key === '=') return 1;
+  return event.key === '-' ? -1 : null;
+}

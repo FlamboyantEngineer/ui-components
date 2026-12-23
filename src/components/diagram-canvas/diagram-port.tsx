@@ -5,7 +5,7 @@ import { useText } from '../../core/provider.js';
 import { commonStrings, diagramStrings } from '../../core/strings/index.js';
 import { usePointerDrag } from '../../utils/use-pointer-drag.js';
 import { diagramHooks as hooks } from './diagram-hooks.js';
-import type { DiagramNode, DiagramPort } from './diagram-model.js';
+import { type DiagramNode, type DiagramPort, dragThreshold } from './diagram-model.js';
 import type { DiagramController, DiagramTarget } from './use-diagram-controller.js';
 
 interface DiagramPortViewProps {
@@ -18,8 +18,6 @@ interface DiagramPortViewProps {
   /** A connection is being drawn from this port. */
   isConnectSource: boolean;
 }
-
-const dragThreshold = 3;
 
 /** The port's place on its node, centred on the node's edge. */
 function placePort(port: DiagramPort): CSSProperties {

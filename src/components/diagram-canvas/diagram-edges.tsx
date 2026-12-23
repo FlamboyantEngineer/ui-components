@@ -8,6 +8,7 @@ import {
   type DiagramEdge,
   type DiagramNode,
   findDiagramBounds,
+  isToggleEvent,
   resolveNodeRect,
   spreadParallelEdges,
 } from './diagram-model.js';
@@ -204,7 +205,7 @@ function DiagramEdgesLayer(props: DiagramEdgesProps) {
     (id, event) => {
       if (event.button !== 0) return;
       event.stopPropagation();
-      controller.current.selection.select(id, event.shiftKey || event.metaKey || event.ctrlKey);
+      controller.current.selection.select(id, isToggleEvent(event));
     },
     [controller],
   );

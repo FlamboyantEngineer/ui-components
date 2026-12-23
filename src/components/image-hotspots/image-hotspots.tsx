@@ -13,6 +13,7 @@ import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import { useElementSize } from '../../utils/use-element-size.js';
 import { useImageLoading } from '../../utils/use-image-loading.js';
 import { useZoomViewport } from '../../utils/use-zoom-viewport.js';
+import { toZoomStep } from '../../utils/zoom-levels.js';
 import { Button } from '../button/button.js';
 import { defaultZoomLevels, findNextZoomLevel, ZoomControl } from '../zoom-control/index.js';
 import { clampHotspotRect, type HotspotRect } from './hotspot-layout.js';
@@ -71,13 +72,6 @@ const hooks = createHooks('image-hotspots', [
   'hotspot',
   'message',
 ]);
-
-/** The zoom a key asks for: `+` or `=` zooms in, `-` out, with no modifier held. */
-function toZoomStep(event: KeyboardEvent): 1 | -1 | null {
-  if (event.ctrlKey || event.metaKey || event.altKey) return null;
-  if (event.key === '+' || event.key === '=') return 1;
-  return event.key === '-' ? -1 : null;
-}
 
 /** Positions on the canvas in percent, so they follow the image at every drawn size. */
 function toPercentBox(rect: HotspotRect) {
