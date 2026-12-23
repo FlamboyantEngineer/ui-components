@@ -116,10 +116,10 @@ function useStripAttachment(
  * Lets the vertical wheel scroll a horizontal strip. An overflowing strip owns the wheel under the
  * pointer, at its bounds too, so the page never scrolls behind it; a strip that fits leaves it.
  */
-function useWheelScrolling(
+export function useWheelScrolling(
   stripRef: RefObject<HTMLElement | null>,
   horizontal: boolean,
-  onWheelScroll: (() => void) | undefined,
+  onWheelScroll?: (() => void) | undefined,
 ): void {
   const onWheelScrollRef = useRef(onWheelScroll);
   useEffect(() => {

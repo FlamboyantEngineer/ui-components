@@ -6,7 +6,7 @@ import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import { useResizeObserver } from '../../utils/use-resize-observer.js';
 import { scrollStripTo } from '../../utils/use-scroll-strip-overflow.js';
 import { TabsList, TabsTrigger } from '../tabs/tabs.js';
-import { DockPanelFades, useDockPanelFades } from './dock-panel-fades.js';
+import { DockPanelFades } from './dock-panel-fades.js';
 import { dockPanelHooks as hooks } from './dock-panel-hooks.js';
 import { dockPanelCountMax, type DockPanelLauncherPane } from './dock-panel-launchers.js';
 import type { DockPanelFocus } from './use-dock-panel-focus.js';
@@ -65,12 +65,11 @@ function useRevealSelectedTab(
  */
 export function DockPanelTabs({ label, panes, focus, isShown, showEdgeFades }: DockPanelTabsProps) {
   const listRef = useRef<HTMLDivElement>(null);
-  const edges = useDockPanelFades(listRef, 'horizontal', { wheel: false });
   useRevealSelectedTab(listRef, isShown, showEdgeFades ? edgeFadeSize : 0);
   return (
     <div {...hooks.slot('strip', { orientation: 'horizontal' })} hidden={!isShown}>
       <DockPanelTabList {...{ label, panes, focus }} listRef={listRef} />
-      {showEdgeFades ? <DockPanelFades edges={edges.overflow} orientation="horizontal" /> : null}
+      {showEdgeFades ? <DockPanelFades listRef={listRef} orientation="horizontal" /> : null}
     </div>
   );
 }

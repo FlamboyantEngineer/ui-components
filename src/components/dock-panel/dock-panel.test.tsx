@@ -61,6 +61,22 @@ describe('DockPanel structure', () => {
     expect(container.querySelectorAll('.ui-dock-panel__fade')).toHaveLength(2);
   });
 
+  it('UIC-DOCK-PANEL-2.5 follows the scrolling of its strips only while fades are drawn', () => {
+    const listen = vi.spyOn(HTMLElement.prototype, 'addEventListener');
+    const strips = () =>
+      listen.mock.contexts.filter(
+        (element, index) =>
+          listen.mock.calls[index]?.[0] === 'scroll' &&
+          element.matches('.ui-dock-panel__tab-list, .ui-dock-panel__launchers'),
+      );
+    const { rerender } = render(<Panel />);
+    // The tab list follows its own scrolling for its overflow, whatever the panel draws.
+    const own = strips().length;
+    rerender(<Panel showEdgeFades />);
+    expect(strips().length).toBeGreaterThan(own);
+    listen.mockRestore();
+  });
+
   it('UIC-DOCK-PANEL-1.1 reads panes inside fragments and leaves other elements out', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const isAdmin = true;
