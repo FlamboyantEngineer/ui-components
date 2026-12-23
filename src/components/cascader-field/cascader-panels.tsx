@@ -19,6 +19,8 @@ import { isElement } from '../../utils/is-element.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { toCollectionKey } from '../../utils/to-collection-key.js';
 import { useHighlightKeptInView } from '../../utils/use-highlight-kept-in-view.js';
+import { useLatest } from '../../utils/use-latest.js';
+import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { Button } from '../button/button.js';
 import { pickerListLayout, usePickerVirtualized } from '../field/field.js';
 import { Icon, toIconProps } from '../icon/icon.js';
@@ -30,6 +32,8 @@ import { type CascaderOption, isCascaderBranch } from './cascader-options.js';
 export interface CascaderPanelModel {
   /** 0 for the top-level options. */
   level: number;
+  /** Identifies the branch whose options the panel shows. */
+  branch: string;
   /** Names the panel's listbox: the field's label at the top, else the parent option's label. */
   label: string;
   /** The level's options; empty while they load or after they failed. */
@@ -55,6 +59,19 @@ interface CascaderPanelsProps {
   focus: CascaderFocusRequest | null;
   /** Called once the requested option has focus. */
   onFocused: () => void;
+}
+
+/** Whether a level offers the option, drawn or not. */
+function hasOption(panel: CascaderPanelModel | undefined, key: Key | null): boolean {
+  return key !== null && panel?.options.some((option) => option.id === key) === true;
+}
+
+/** The element of an option a level has drawn. */
+function findOption(panel: Element, key: Key | null): HTMLElement | undefined {
+  if (key === null) return undefined;
+  const wanted = toCollectionKey(key);
+  const options = panel.querySelectorAll<HTMLElement>('[role="option"]');
+  return [...options].find((option) => option.dataset.key === wanted);
 }
 
 function CascaderOptionRow({ id, option }: { id: string; option: CascaderOption }) {
@@ -97,6 +114,30 @@ function CascaderOptionRow({ id, option }: { id: string; option: CascaderOption 
 }
 
 /**
+ * Scrolls a virtualized level that opens beside the focused one to its active option, which only a
+ * level that takes focus does by itself. Returns the listbox's ref.
+ */
+function useActiveOptionRevealed(panel: CascaderPanelModel, isEnabled: boolean) {
+  const listRef = useRef<HTMLDivElement>(null);
+  const { options, activeKey } = panel;
+  const reveal = useLatest(() => {
+    const list = listRef.current;
+    const index = options.findIndex((option) => option.id === activeKey);
+    if (!list || index < 0) return;
+    const { estimatedRowSize } = pickerListLayout;
+    list.scrollTop = (index + 0.5) * estimatedRowSize - list.clientHeight / 2;
+  });
+  useEffect(() => {
+    const view = listRef.current?.ownerDocument.defaultView;
+    if (!isEnabled || !view) return undefined;
+    // The options are laid out after the list's first commit.
+    const frame = view.requestAnimationFrame(() => reveal.current());
+    return () => view.cancelAnimationFrame(frame);
+  }, [isEnabled, reveal]);
+  return listRef;
+}
+
+/**
  * A level's listbox, which renders only the options in view past 100. Drawn while its focus is requested, it focuses
  * its active or first option.
  */
@@ -113,14 +154,15 @@ function CascaderListBox({
   // React Aria reads autoFocus again until the items arrive, so it keeps its value from mounting.
   const [autoFocus] = useState<'first' | undefined>(isFocusRequested ? 'first' : undefined);
   const isVirtualized = usePickerVirtualized(undefined, { count: panel.options.length });
-  const ref = useHighlightKeptInView(isVirtualized);
+  const highlightRef = useHighlightKeptInView(isVirtualized);
+  const revealRef = useActiveOptionRevealed(panel, isVirtualized && autoFocus === undefined);
   const items = useMemo(
     () => panel.options.map((option) => ({ id: toCollectionKey(option.id), option })),
     [panel.options],
   );
   const list = (
     <ListBox
-      ref={ref}
+      ref={useMergedRefs(highlightRef, revealRef)}
       {...hooks.slot('listbox', { virtualized: isVirtualized })}
       aria-label={panel.label}
       autoFocus={autoFocus}
@@ -167,6 +209,48 @@ function CascaderStatus({ panel, onRetry }: { panel: CascaderPanelModel; onRetry
   );
 }
 
+/**
+ * One level: its listbox, or its status. A long level draws only the options in view, so a request
+ * for one of the others mounts the listbox afresh, which then scrolls to its active option and
+ * focuses it. Another branch's options are another list, long or short by its own count.
+ */
+function CascaderPanel({
+  panel,
+  request,
+  onActivate,
+  onRetry,
+}: {
+  panel: CascaderPanelModel;
+  /** The focus request for this level. */
+  request: CascaderFocusRequest | null;
+  onActivate: (level: number, option: CascaderOption) => void;
+  onRetry: () => void;
+}) {
+  const panelRef = useRef<HTMLDivElement>(null);
+  // The request the listbox mounted with, which it answers itself.
+  const [mounted, setMounted] = useState({ request, count: 0 });
+  useEffect(() => {
+    if (!request || request === mounted.request || !hasOption(panel, request.key)) return;
+    if (!panelRef.current || findOption(panelRef.current, request.key)) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- which options are drawn is known only once the list has rendered.
+    setMounted({ request, count: mounted.count + 1 });
+  }, [panel, request, mounted]);
+  return (
+    <div ref={panelRef} {...hooks.slot('panel', { level: panel.level, status: panel.status })}>
+      {panel.status === 'ready' ? (
+        <CascaderListBox
+          key={`${panel.branch} ${String(mounted.count)}`}
+          panel={panel}
+          isFocusRequested={request !== null}
+          onActivate={onActivate}
+        />
+      ) : (
+        <CascaderStatus panel={panel} onRetry={onRetry} />
+      )}
+    </div>
+  );
+}
+
 /** The option a key event came from, and the level it is on. */
 function readTarget(event: KeyboardEvent, panels: readonly CascaderPanelModel[]) {
   const element = isElement(event.target)
@@ -182,17 +266,21 @@ function readTarget(event: KeyboardEvent, panels: readonly CascaderPanelModel[])
  * Moves focus to the requested option of a level already drawn. A level drawn afresh, as it opens
  * or its options load, focuses its active or first enabled option itself when it mounts.
  */
-function useRequestedFocus(focus: CascaderFocusRequest | null, onFocused: () => void) {
+function useRequestedFocus({
+  panels: models,
+  focus,
+  onFocused,
+}: Pick<CascaderPanelsProps, 'panels' | 'focus' | 'onFocused'>) {
   const panelsRef = useRef<HTMLDivElement>(null);
   // oxlint-disable-next-line @nkzw/require-use-effect-arguments -- the requested option may render a commit later, so every commit retries until it is focused.
   useEffect(() => {
     if (!focus) return;
     const panel = panelsRef.current?.querySelector(`[data-level="${String(focus.level)}"]`);
-    const options = [...(panel?.querySelectorAll<HTMLElement>('[role="option"]') ?? [])];
-    const wanted = focus.key === null ? null : toCollectionKey(focus.key);
-    const target =
-      options.find((option) => option.dataset.key === wanted) ??
-      options.find((option) => option.getAttribute('aria-disabled') !== 'true');
+    // An option the level has but does not draw is on its way (`CascaderPanel`).
+    const fallback = hasOption(models[focus.level], focus.key)
+      ? undefined
+      : panel?.querySelector<HTMLElement>('[role="option"]:not([aria-disabled="true"])');
+    const target = (panel && findOption(panel, focus.key)) ?? fallback;
     if (target) {
       target.focus();
       onFocused();
@@ -217,7 +305,7 @@ function useRequestedFocus(focus: CascaderFocusRequest | null, onFocused: () => 
 export function CascaderPanels(props: CascaderPanelsProps) {
   const { panels, onActivate, onBack, onRetry } = props;
   const { direction } = useLocale();
-  const panelsRef = useRequestedFocus(props.focus, props.onFocused);
+  const panelsRef = useRequestedFocus(props);
   const forward = direction === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
   const backward = direction === 'rtl' ? 'ArrowRight' : 'ArrowLeft';
   const onKeyDown = (event: KeyboardEvent) => {
@@ -248,20 +336,13 @@ export function CascaderPanels(props: CascaderPanelsProps) {
       }}
     >
       {panels.map((panel) => (
-        <div
+        <CascaderPanel
           key={panel.level}
-          {...hooks.slot('panel', { level: panel.level, status: panel.status })}
-        >
-          {panel.status === 'ready' ? (
-            <CascaderListBox
-              panel={panel}
-              isFocusRequested={props.focus?.level === panel.level}
-              onActivate={onActivate}
-            />
-          ) : (
-            <CascaderStatus panel={panel} onRetry={() => onRetry(panel.level)} />
-          )}
-        </div>
+          panel={panel}
+          request={props.focus?.level === panel.level ? props.focus : null}
+          onActivate={onActivate}
+          onRetry={() => onRetry(panel.level)}
+        />
       ))}
     </div>
   );
