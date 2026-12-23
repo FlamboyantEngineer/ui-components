@@ -2,7 +2,7 @@
 
 // The popup list that `Combobox` and `SelectField` share: its listbox and its items.
 
-import { type JSX, memo, type ReactNode } from 'react';
+import { type ComponentProps, type JSX, memo, type ReactNode } from 'react';
 import type { ComponentHooks } from '../../core/hooks.js';
 import type { Key } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
@@ -12,7 +12,6 @@ import {
   Header,
   ListBox,
   ListBoxLoadMoreItem,
-  type ListBoxProps,
   ListBoxSection,
   ListLayout,
   Virtualizer,
@@ -93,9 +92,13 @@ function PickerItemRows<T extends PickerOption>({
  * holding its options. The whole list is skipped while its items and `dependencies` stay the same,
  * so a long closed list costs nothing when the field renders again.
  */
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- `memo` calls the component with the props it gets, and only its type loses the type parameter.
 export const PickerItems = memo(PickerItemRows, isSameList) as typeof PickerItemRows;
 
-interface PickerListBoxProps extends Omit<ListBoxProps<object>, 'renderEmptyState'> {
+interface PickerListBoxProps extends Omit<
+  ComponentProps<typeof ListBox>,
+  'ref' | 'renderEmptyState'
+> {
   /** The owning picker's hooks, which name the slots inside the listbox. */
   hooks: ComponentHooks<'empty' | 'load-more'>;
   /** Renders only the options in view. */

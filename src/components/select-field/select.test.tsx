@@ -116,7 +116,7 @@ it('UIC-SELECT-FIELD-15.1 blocks no form while it is read-only', async () => {
   const onSubmit = vi.fn((event: FormEvent<HTMLFormElement>) => event.preventDefault());
   const form = (isReadOnly: boolean) => (
     <form onSubmit={onSubmit}>
-      <Select aria-label="Size" isRequired isReadOnly={isReadOnly}>
+      <Select aria-label="Size" value={null} onChange={vi.fn()} isRequired isReadOnly={isReadOnly}>
         <SelectTrigger>
           <SelectValue />
         </SelectTrigger>

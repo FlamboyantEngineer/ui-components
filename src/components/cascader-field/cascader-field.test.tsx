@@ -66,6 +66,20 @@ const loadChildren: CascaderLoader = () => {
   throw new Error('No loader yet');
 };
 
+/** jsdom lays nothing out: a 160 pixel high level of 32 pixel rows, as the reference sheet draws. */
+function stubLevelSize() {
+  stubElementSize(200, 160);
+  vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(32);
+  vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(200);
+}
+
+function createParts(count: number): CascaderOption[] {
+  return Array.from({ length: count }, (_, index) => ({
+    id: `part-${index + 1}`,
+    label: `Part ${index + 1}`,
+  }));
+}
+
 describe('CascaderField', () => {
   it('UIC-CASCADER-FIELD-1.1 draws a trigger named by the label and the chosen path', async () => {
     const user = userEvent.setup();
@@ -484,13 +498,6 @@ describe('CascaderField', () => {
     expect(onChange).toHaveBeenCalledExactlyOnceWith(['store', 'part-3000']);
   });
 
-  /** jsdom lays nothing out: a 160 pixel high level of 32 pixel rows, as the reference sheet draws. */
-  function stubLevelSize() {
-    stubElementSize(200, 160);
-    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(32);
-    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(200);
-  }
-
   it('UIC-CASCADER-FIELD-2.2 UIC-CASCADER-FIELD-2.3 goes back to the chosen branch of a long level', async () => {
     stubLevelSize();
     const user = userEvent.setup();
@@ -511,17 +518,12 @@ describe('CascaderField', () => {
   it('UIC-CASCADER-FIELD-2.3 decides for each branch whether its level is long', async () => {
     stubLevelSize();
     const user = userEvent.setup();
-    const parts = (count: number): CascaderOption[] =>
-      Array.from({ length: count }, (_, index) => ({
-        id: `part-${index + 1}`,
-        label: `Part ${index + 1}`,
-      }));
     render(
       <CascaderField
         label="Place"
         options={[
-          { id: 'short', label: 'Short', children: parts(3) },
-          { id: 'long', label: 'Long', children: parts(400) },
+          { id: 'short', label: 'Short', children: createParts(3) },
+          { id: 'long', label: 'Long', children: createParts(400) },
         ]}
       />,
     );

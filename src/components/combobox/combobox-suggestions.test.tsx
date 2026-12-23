@@ -60,6 +60,10 @@ const pagedCities = (count: number) => (
   <Combobox aria-label="City" items={cities(count)} onLoadMore={vi.fn()} />
 );
 
+function optionTexts() {
+  return screen.getAllByRole('option').map((option) => option.textContent);
+}
+
 describe('Combobox suggestions', () => {
   it('UIC-COMBOBOX-2.1 draws an option description of zero and none for empty content', async () => {
     const user = userEvent.setup();
@@ -468,9 +472,8 @@ describe('Combobox suggestions', () => {
     await user.click(screen.getByRole('combobox'));
     await user.keyboard('{ArrowDown}');
     await screen.findByRole('listbox');
-    const texts = () => screen.getAllByRole('option').map((option) => option.textContent);
-    expect(texts()).toEqual(['old Apple', 'old Fig']);
+    expect(optionTexts()).toEqual(['old Apple', 'old Fig']);
     rerender(combobox('new'));
-    expect(texts()).toEqual(['new Apple', 'new Fig']);
+    expect(optionTexts()).toEqual(['new Apple', 'new Fig']);
   });
 });

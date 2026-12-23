@@ -484,7 +484,8 @@ describe('PropertyPanel', () => {
     const search = screen.getByRole('searchbox');
     await user.type(search, 'wid');
     expect(search).toHaveValue('wid');
-    expect(screen.getByText('Width')).toBeVisible();
+    // The match is marked inside the kept row's label.
+    expect(screen.getByText('Wid')).toBeVisible();
     expect(screen.getByText('Height')).not.toBeVisible();
   });
 

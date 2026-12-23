@@ -36,6 +36,20 @@ function input() {
   return screen.getByRole('combobox');
 }
 
+/** A picker of several people whose host writes its list of ids afresh on each render. */
+function Reviewers() {
+  return (
+    <PeoplePicker
+      label="Reviewers"
+      selectionMode="multiple"
+      knownPeople={directory}
+      loadItems={async () => []}
+      value={['ada']}
+      searchDelay={0}
+    />
+  );
+}
+
 function optionNames() {
   return screen
     .queryAllByRole('option')
@@ -564,19 +578,9 @@ describe('PeoplePicker', () => {
 
   it('UIC-PEOPLE-PICKER-3.1 keeps the typed search while its host rebuilds the list of ids', async () => {
     const user = userEvent.setup();
-    const reviewers = () => (
-      <PeoplePicker
-        label="Reviewers"
-        selectionMode="multiple"
-        knownPeople={directory}
-        loadItems={loadItems}
-        value={['ada']}
-        searchDelay={0}
-      />
-    );
-    const { rerender } = render(reviewers());
+    const { rerender } = render(<Reviewers />);
     await user.type(input(), 'ben');
-    rerender(reviewers());
+    rerender(<Reviewers />);
     expect(input()).toHaveValue('ben');
   });
 

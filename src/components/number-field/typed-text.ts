@@ -1,11 +1,17 @@
 'use client';
 
-import type { Ref, RefObject } from 'react';
+import type { Ref, RefCallback, RefObject } from 'react';
 import { useLocale } from '../../primitives/index.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { useDotDecimal } from './dot-decimal.js';
 import { usePercentText } from './percent-text.js';
 import { type RefusalOwner, useRefusedGrouping } from './refused-grouping.js';
+
+interface TypedText {
+  ref: RefCallback<HTMLInputElement>;
+  paste: ReturnType<typeof usePercentText>['paste'];
+  refusal: ReturnType<typeof useRefusedGrouping>;
+}
 
 /**
  * The locale's own reading of the text typed into an input of React Aria's number field, before
@@ -23,7 +29,7 @@ export function useTypedText(
     controlRef: Ref<HTMLInputElement> | undefined;
     formatOptions: Intl.NumberFormatOptions | undefined;
   },
-) {
+): TypedText {
   const { locale } = useLocale();
   const percent = usePercentText(formatOptions, locale);
   const ref = useMergedRefs(inputRef, controlRef, percent.ref);

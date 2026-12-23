@@ -21,6 +21,11 @@ function ClampedLength() {
   );
 }
 
+/** The spinbutton of the text variants, or the plain field's text box. */
+function numberInput() {
+  return screen.queryByRole('spinbutton') ?? screen.getByRole('textbox');
+}
+
 describe('NumberField units', () => {
   it('UIC-NUMBER-FIELD-3.4 commits a decimal comma with grouping disabled', async () => {
     const user = userEvent.setup();
@@ -485,9 +490,8 @@ describe('NumberField units precision', () => {
           onChange={onChange}
         />
       );
-      const input = () => screen.queryByRole('spinbutton') ?? screen.getByRole('textbox');
       const { rerender } = render(field(13, 5, 100));
-      await user.click(input());
+      await user.click(numberInput());
       await user.keyboard('{ArrowUp}');
       expect(onChange).toHaveBeenLastCalledWith(15);
       rerender(field(12, 5, 100));
