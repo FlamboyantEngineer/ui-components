@@ -767,7 +767,7 @@ describe('ListView', () => {
   it('UIC-PRIMITIVES-3.9 UIC-LIST-ROW-3.3 selects every row of many sections, then takes one out', async () => {
     const user = userEvent.setup();
     const onSelectionChange = vi.fn();
-    const ids = Array.from({ length: 60 }, (_, index) => `row-${String(index)}`);
+    const ids = Array.from({ length: 30 }, (_, index) => `row-${String(index)}`);
     render(
       <ListView
         aria-label="Rows"

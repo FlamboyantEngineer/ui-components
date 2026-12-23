@@ -168,16 +168,15 @@ describe('Table pagination', { timeout: 15_000 }, () => {
   });
 
   it.each([
-    ['page size', { pageSize: Number.NaN }, 'Item 1'],
-    ['page', { pageSize: 2, page: Number.NaN }, 'Item 1'],
-    ['fractional page', { pageSize: 2, page: 2.7 }, 'Item 3'],
+    ['page size', { pageSize: Number.NaN }, 'Item 1', '1'],
+    ['page', { pageSize: 2, page: Number.NaN }, 'Item 1', '1'],
+    ['fractional page', { pageSize: 2, page: 2.7 }, 'Item 3', '2'],
   ])(
     'UIC-TABLE-10.1 UIC-COMPOSITION-7.1 shows the page its bar marks for an odd %s',
-    (_, pagination, first) => {
+    (_, pagination, first, current) => {
       vi.spyOn(console, 'warn').mockImplementation(() => {});
       renderItems({ pagination });
       expect(names()[0]).toBe(first);
-      const current = String(Math.floor(pagination.page ?? 1) || 1);
       expect(pages().querySelector('[aria-current="page"]')).toHaveTextContent(current);
     },
   );

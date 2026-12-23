@@ -60,6 +60,8 @@ describe('ListView on the server', () => {
 
   it('UIC-LIST-ROW-3.6 hydrates the first rows, then virtualizes', async () => {
     stubElementSize(600, 200);
+    // The height each drawn row measures.
+    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(48);
     const container = document.createElement('div');
     container.innerHTML = renderToString(<Lines />);
     document.body.append(container);

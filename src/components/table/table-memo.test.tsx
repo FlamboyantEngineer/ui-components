@@ -1,7 +1,8 @@
 import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { IntersectionObserverStub } from '../../../test/observers.js';
 import { countCommits } from '../../../test/render-counts.js';
 import type { Selection } from '../../core/props.js';
 import { Table } from './table.js';
@@ -89,6 +90,7 @@ describe('Table memoization (UIC-TABLE-7.6)', () => {
   });
 
   it('UIC-TABLE-7.6 draws the rows once, and no header, when a row is selected', async () => {
+    vi.stubGlobal('IntersectionObserver', IntersectionObserverStub);
     const user = userEvent.setup();
     const everything: TableColumn<Part>[] = [
       {
@@ -103,7 +105,6 @@ describe('Table memoization (UIC-TABLE-7.6)', () => {
       },
       { id: 'id', header: 'Id' },
     ];
-    const reported: number[] = [];
     function Host() {
       const [selected, setSelected] = useState<Selection>(new Set());
       return (
@@ -116,7 +117,7 @@ describe('Table memoization (UIC-TABLE-7.6)', () => {
           onSelectionChange={setSelected}
           emptyState={<p>None</p>}
           loadingMessage={<p>Loading</p>}
-          onLoadMore={() => reported.push(1)}
+          onLoadMore={() => {}}
           onRetry={() => {}}
         />
       );

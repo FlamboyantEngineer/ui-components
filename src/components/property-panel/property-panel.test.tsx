@@ -584,6 +584,6 @@ describe('PropertyPanel', () => {
     );
     const { rerender } = render(panel(['stroke']));
     rerender(panel());
-    expect(triggers().map((trigger) => trigger.textContent)).toEqual(['Stroke']);
+    expect(triggers()).toEqual([screen.getByRole('button', { name: 'Stroke' })]);
   });
 });

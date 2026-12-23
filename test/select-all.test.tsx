@@ -2,7 +2,7 @@
 
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { useContext } from 'react';
+import { type ComponentProps, useContext } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import {
   GridList,
@@ -14,9 +14,13 @@ import {
 
 const sectionIds = Array.from({ length: 12 }, (_, index) => `section-${String(index)}`);
 
-function Probe({ onState }: { onState: (state: ListState<unknown> | null) => void }) {
+/** A row's element, which hands on the state of the list around it. */
+function ProbeRow({
+  onState,
+  ...props
+}: ComponentProps<'div'> & { onState: (state: ListState<unknown> | null) => void }) {
   onState(useContext(ListStateContext));
-  return 'Item';
+  return <div {...props} />;
 }
 
 describe('select all', () => {
@@ -27,12 +31,19 @@ describe('select all', () => {
       <GridList aria-label="Items" selectionMode="multiple" disabledKeys={['item-section-3']}>
         {sectionIds.map((id) => (
           <GridListSection key={id} id={id} aria-label={id}>
-            <GridListItem id={`item-${id}`} textValue={id}>
-              <Probe
-                onState={(next) => {
-                  state = next;
-                }}
-              />
+            <GridListItem
+              id={`item-${id}`}
+              textValue={id}
+              render={(props) => (
+                <ProbeRow
+                  {...props}
+                  onState={(next) => {
+                    state = next;
+                  }}
+                />
+              )}
+            >
+              {id}
             </GridListItem>
           </GridListSection>
         ))}
