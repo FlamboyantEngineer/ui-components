@@ -2,7 +2,7 @@
 
 // What a line chart draws and says: its geometry, references, table axis and summary.
 
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import type { Key } from '../../core/props.js';
 import { useLocale } from '../../primitives/index.js';
 import { toDatumFormatter } from './chart-format.js';
@@ -174,7 +174,7 @@ export const readLineValues = (series: readonly LineChartSeries[]) =>
 
 /** The shown series laid out, their values, the references placed and described, and the summary. */
 export function useLineChartModel(input: LineChartModelInput) {
-  const { element, series, hidden, box, timeZone, format, options } = input;
+  const { element, series, hidden, box, timeZone, format, options, categoryLabel } = input;
   const writeValue = useMemo(
     () => toDatumFormatter(options.formatValue, format),
     [options.formatValue, format],
@@ -217,12 +217,15 @@ export function useLineChartModel(input: LineChartModelInput) {
     format,
     references: marks.described,
   });
-  // Built only when the table view shows.
-  const table = () =>
-    toLineTable(series, {
-      xAxis: createTableAxis(series, { readX, timeZone, locale }),
-      writeValue,
-      categoryLabel: input.categoryLabel,
-    });
+  // Built only when the table view shows, and again only for new data or writing.
+  const table = useCallback(
+    () =>
+      toLineTable(series, {
+        xAxis: createTableAxis(series, { readX, timeZone, locale }),
+        writeValue,
+        categoryLabel,
+      }),
+    [series, readX, timeZone, locale, writeValue, categoryLabel],
+  );
   return { geometry, values, table, marks, generated, writeValue };
 }

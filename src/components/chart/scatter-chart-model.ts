@@ -2,7 +2,7 @@
 
 // What a scatter chart draws and says: its geometry, table and summary.
 
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import type { Key } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { contentStrings, dashboardStrings } from '../../core/strings/index.js';
@@ -158,12 +158,16 @@ export function useScatterChartModel(input: ScatterChartModelInput) {
     series: drawn.length,
     format,
   });
-  const table = () =>
-    toScatterTable(
-      series,
-      { point: strings.chartPoint, series: strings.chartSeries, ...axisNames },
-      writers,
-    );
+  // Built only when the table view shows, and again only for new data or writing.
+  const table = useCallback(
+    () =>
+      toScatterTable(
+        series,
+        { point: strings.chartPoint, series: strings.chartSeries, ...axisNames },
+        writers,
+      ),
+    [series, strings, axisNames, writers],
+  );
   const hasDrawn = drawn.some((entry) => entry.points.some(isDrawnPoint));
   return { geometry, generated, table, isEmpty: !hasDrawn };
 }

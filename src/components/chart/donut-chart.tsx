@@ -1,6 +1,6 @@
 'use client';
 
-import { type ReactNode, useMemo } from 'react';
+import { type ReactNode, useCallback, useMemo } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import { mergeClassNames } from '../../core/hooks.js';
 import type { BaseProps, Key, RefProps } from '../../core/props.js';
@@ -188,14 +188,25 @@ export function DonutChart({
   ...rest
 }: DonutChartProps) {
   const strings = useText(commonStrings, contentStrings, dashboardStrings);
-  const formats = {
-    value: useValueFormat(formatOptions, segments, readSegmentValues),
-    share: useNumberFormatter(shareFormat),
-  };
-  const writeValue = (series: number, value: number) =>
-    formatValue
-      ? formatValue(toSegmentDatum(segments, { series, value }))
-      : formats.value.format(value);
+  const format = useValueFormat(formatOptions, segments, readSegmentValues);
+  const share = useNumberFormatter(shareFormat);
+  const formats = useMemo(() => ({ value: format, share }), [format, share]);
+  const writeValue = useCallback(
+    (series: number, value: number) =>
+      formatValue ? formatValue(toSegmentDatum(segments, { series, value })) : format.format(value),
+    [formatValue, segments, format],
+  );
+  // Built only when the table view shows, and again only for new data or writing.
+  const heading = categoryLabel ?? strings.chartCategory;
+  const table = useCallback(
+    () =>
+      toDonutTable(segments, {
+        formats,
+        writeValue,
+        headings: [heading, strings.chartAmount, strings.chartShare],
+      }),
+    [segments, formats, writeValue, heading, strings],
+  );
   const [hidden, setHidden] = useHiddenKeys({ hiddenKeys, defaultHiddenKeys, onHiddenKeysChange });
   const geometry = resolveDonutGeometry({
     values: segments
@@ -222,11 +233,7 @@ export function DonutChart({
       label={label}
       summary={summary ?? generated}
       showSummary={showSummary}
-      table={toDonutTable(segments, {
-        formats,
-        writeValue,
-        headings: [categoryLabel ?? strings.chartCategory, strings.chartAmount, strings.chartShare],
-      })}
+      table={table}
       legend={
         showLegend ? (
           <ChartLegend items={segments} hiddenKeys={hidden} onHiddenKeysChange={setHidden} />

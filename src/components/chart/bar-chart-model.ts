@@ -2,7 +2,7 @@
 
 // What a bar chart draws and says: its geometry, references and summary.
 
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import type { Key } from '../../core/props.js';
 import { useLocale } from '../../primitives/index.js';
 import type { BarChartProps, BarChartSeries } from './bar-chart.js';
@@ -134,7 +134,8 @@ export const readBarValues = (series: BarChartProps['series']) =>
 
 /** The shown series laid out, the references placed and described, and the summary. */
 export function useBarChartModel(input: BarChartModelInput) {
-  const { element, series, hidden, format, layout, references } = input;
+  const { element, series, hidden, format, layout, references, categoryLabel } = input;
+  const { categories } = layout;
   const writeValue = useMemo(
     () => toDatumFormatter(input.formatValue, format),
     [input.formatValue, format],
@@ -159,11 +160,10 @@ export function useBarChartModel(input: BarChartModelInput) {
     format,
     references: marks.described,
   });
-  // Built only when the table view shows.
-  const table = () =>
-    toBarTable(
-      { categories: layout.categories, series, categoryLabel: input.categoryLabel },
-      writeValue,
-    );
+  // Built only when the table view shows, and again only for new data or writing.
+  const table = useCallback(
+    () => toBarTable({ categories, series, categoryLabel }, writeValue),
+    [categories, series, categoryLabel, writeValue],
+  );
   return { geometry, marks, generated, table, writeValue };
 }

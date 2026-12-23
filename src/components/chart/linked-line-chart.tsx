@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, contentStrings, dashboardStrings } from '../../core/strings/index.js';
@@ -264,7 +264,10 @@ export function LinkedLineChart(props: LinkedLineChartProps) {
   const placement = usePlacement(props, model);
   const visibility = useChannelVisibility();
   const axisLabel = xLabel ?? strings.chartXAxis;
-  const table = () => toCaptureTable(channels, axisLabel, strings);
+  const table = useCallback(
+    () => toCaptureTable(channels, axisLabel, strings),
+    [channels, axisLabel, strings],
+  );
   return (
     <ChartFrame
       followsWidth

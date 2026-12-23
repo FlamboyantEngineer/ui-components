@@ -2,7 +2,7 @@
 
 // What a calendar heatmap draws and says: its days, its legend, its summary and its table.
 
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import { useText } from '../../core/provider.js';
 import { contentStrings, dashboardStrings, planningStrings } from '../../core/strings/index.js';
 import { useLocale } from '../../primitives/index.js';
@@ -21,6 +21,8 @@ import { useLabelMargin } from './use-chart-box.js';
 import type { ValueFormat } from './value-format.js';
 
 const monthRoom = 18;
+
+const noCells: readonly HeatmapCell[] = [];
 
 /** A legend entry: a level, or the missing or absent days, with the text that names it. */
 interface HeatmapLegendItem {
@@ -125,7 +127,7 @@ export function useHeatmapModel(input: HeatmapModelInput) {
       direction,
     ],
   );
-  const cells = geometry?.cells ?? [];
+  const cells = geometry?.cells ?? noCells;
   const summary = summarizeNumbers(
     cells.flatMap((cell) => (cell.value === null ? [] : [cell.value])),
   );
@@ -138,15 +140,19 @@ export function useHeatmapModel(input: HeatmapModelInput) {
           low: format.format(summary.min),
           high: format.format(summary.max),
         });
-  const table = (): ChartTable => ({
-    columns: [strings.chartDate, strings.chartAmount],
-    rows: cells
-      .filter((cell) => cell.state !== 'absent')
-      .map((cell) => [
-        formats.day(cell.key),
-        cell.value === null ? strings.heatmapMissing : writeValue(cell.key, cell.value),
-      ]),
-  });
+  // Built only when the table view shows, and again only for new data or writing.
+  const table = useCallback(
+    (): ChartTable => ({
+      columns: [strings.chartDate, strings.chartAmount],
+      rows: cells
+        .filter((cell) => cell.state !== 'absent')
+        .map((cell) => [
+          formats.day(cell.key),
+          cell.value === null ? strings.heatmapMissing : writeValue(cell.key, cell.value),
+        ]),
+    }),
+    [strings, cells, formats, writeValue],
+  );
   return { geometry, generated, table, formats, isEmpty: summary.count === 0 };
 }
 
