@@ -119,3 +119,10 @@ When a popover opened from a control inside a dialog (another popover's included
 
 Implementation: `src/utils/opener-recovery.ts`, `src/primitives/overlays.ts`
 Verification: `src/utils/opener-recovery.test.tsx`, `e2e/popover-coverage.spec.ts`
+
+### UIC-PRIMITIVES-3.9 - Select all in long and sectioned collections
+
+Selecting every item of a multiple selection collection, and taking one item out again, shall cost one pass over its items, whatever its sections and its drag and drop: each item and section is visited once and the keys are kept until the collection or its selection changes. The selected keys are those of every item that is not disabled, items an autocomplete has filtered out included. React Stately 3.51 doubles the work with each further section and builds the keys again for every selected row of a collection that reorders, so 25 sections or 2,000 rows froze the page.
+
+Implementation: `src/primitives/collections.ts`
+Verification: `test/select-all.test.tsx`, `src/components/list-row/list-view.test.tsx`, `src/components/table/use-table-reorder.test.tsx`

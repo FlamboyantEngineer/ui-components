@@ -763,6 +763,32 @@ describe('ListView', () => {
     await user.click(screen.getByRole('row', { name: 'Any fruit' }));
     expect(onAction).toHaveBeenCalledWith('fruit');
   });
+
+  it('UIC-PRIMITIVES-3.9 UIC-LIST-ROW-3.3 selects every row of many sections, then takes one out', async () => {
+    const user = userEvent.setup();
+    const onSelectionChange = vi.fn();
+    const ids = Array.from({ length: 60 }, (_, index) => `row-${String(index)}`);
+    render(
+      <ListView
+        aria-label="Rows"
+        selectionMode="multiple"
+        disabledKeys={['row-1']}
+        onSelectionChange={onSelectionChange}
+      >
+        {ids.map((id) => (
+          <ListViewSection key={id} id={id} title={`Section of ${id}`}>
+            <ListViewItem id={id} title={id} />
+          </ListViewSection>
+        ))}
+      </ListView>,
+    );
+    const first = screen.getByRole('row', { name: 'row-0' });
+    await user.click(first);
+    await user.keyboard('{Control>}a{/Control}');
+    expect(onSelectionChange).toHaveBeenLastCalledWith('all');
+    await user.click(first);
+    expect(keysOf(requireDefined(onSelectionChange.mock.lastCall)[0])).toEqual(ids.slice(2));
+  });
 });
 
 function grid() {
