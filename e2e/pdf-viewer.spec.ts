@@ -465,8 +465,8 @@ test.describe('PDF Viewer lab', () => {
     const toggle = (name: string) =>
       accents.getByRole('button', { name, exact: true }).press('Enter');
     await expect(field).toHaveValue('café');
-    await expect(matches).toHaveText('1 of 3');
-    await expect(marks).toHaveCount(3);
+    await expect(matches).toHaveText('1 of 4');
+    await expect(marks).toHaveCount(4);
     await toggle('Any accent');
     await expect(matches).toHaveText('1 of 7');
     await toggle('Whole words');
@@ -478,7 +478,7 @@ test.describe('PDF Viewer lab', () => {
     await toggle('Whole words');
     await field.fill('Café');
     await toggle('Same case');
-    await expect(matches).toHaveText('1 of 2');
+    await expect(matches).toHaveText('1 of 3');
     await toggle('Any accent');
     await expect(matches).toHaveText('1 of 3');
     await expect(marks).toHaveCount(3);

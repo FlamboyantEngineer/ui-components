@@ -1,5 +1,6 @@
 import { escapeRegExp } from '../../utils/escape-regexp.js';
 import { requireDefined } from '../../utils/require-defined.js';
+import { composeCluster, type Searchable, toSearchable } from '../text-match/match-ranges.js';
 import { isTextItem, type PdfTextContent } from './pdf-engine.js';
 
 /** A page's searchable text: its runs joined, with a line break after each run that ends a line. */
@@ -37,63 +38,46 @@ export interface PdfMatchRange {
   isCurrent: boolean;
 }
 
-const combiningMarks = /\p{M}/gu;
 // A letter, mark, digit or underscore on either side of a match makes it part of a longer word.
 const wordBefore = String.raw`(?<![\p{L}\p{M}\p{N}_])`;
 const wordAfter = String.raw`(?![\p{L}\p{M}\p{N}_])`;
+// A mark that composes with no letter still belongs to the letter before it.
+const letterEnd = String.raw`(?!\p{M})`;
+const nonAscii = /[^\0-\u007F]/gu;
 
-/** Each page's text folded by `foldAccents`, kept while the page is, so a new query folds nothing. */
-const foldedTexts = new WeakMap<PdfPageText, string>();
+/** Text as the find compares it, with the way back to the original where folding moved offsets. */
+type FoldedText = Pick<Searchable, 'text'> & Partial<Searchable>;
+
+/** Each page's text folded with and without its accents, kept while the page is. */
+const foldedPages = new WeakMap<PdfPageText, Map<boolean, FoldedText>>();
 
 /**
- * Accented letters as their base letter, one character at a time, so an index in the result is the
- * same index in `text`. A letter whose base form has another length is kept.
+ * `text` composed or, ignoring accents, reduced to its base letters, in its own case. Composed text
+ * keeps its offsets, so most pages fold in one pass and need no way back.
  */
-function foldAccents(text: string): string {
-  let folded = '';
-  for (const character of text) {
-    const base = character.normalize('NFD').replaceAll(combiningMarks, '');
-    folded += base.length === character.length ? base : character;
+function foldText(text: string, ignoreAccents: boolean): FoldedText {
+  const fold = (cluster: string) => composeCluster(cluster, ignoreAccents);
+  if (text.normalize('NFC') === text) {
+    const folded = ignoreAccents ? text.replaceAll(nonAscii, fold) : text;
+    if (folded.length === text.length) return { text: folded };
   }
+  return toSearchable(text, fold);
+}
+
+function readFoldedPage(page: PdfPageText, ignoreAccents: boolean): FoldedText {
+  const known = foldedPages.get(page) ?? new Map<boolean, FoldedText>();
+  const folded = known.get(ignoreAccents) ?? foldText(page.text, ignoreAccents);
+  foldedPages.set(page, known.set(ignoreAccents, folded));
   return folded;
 }
 
-function readFoldedText(page: PdfPageText): string {
-  const cached = foldedTexts.get(page);
-  if (cached !== undefined) return cached;
-  const folded = foldAccents(page.text);
-  foldedTexts.set(page, folded);
-  return folded;
-}
-
-const trailingMarks = String.raw`\p{M}*`;
-
-/** A folded query character can match the original syllable or its decomposed letters. */
-function accentPattern(character: string): string {
-  if (character.charCodeAt(0) < 128) return escapeRegExp(character) + trailingMarks;
-  const base = character.normalize('NFD').replaceAll(combiningMarks, '');
-  const letters = Array.from(base)
-    .map((letter) => escapeRegExp(letter) + trailingMarks)
-    .join('');
-  // Page folding preserves characters such as Hangul whose decompositions would move offsets.
-  return base.length === character.length
-    ? letters
-    : `(?:${escapeRegExp(character)}${trailingMarks}|${letters})`;
-}
-
-/**
- * The query as a pattern: whitespace matches any whitespace; ignoring accents, any combining mark
- * may follow each character, so a decomposed accent in the page's text matches too.
- */
+/** The query as a pattern for folded text, in which whitespace matches any whitespace. */
 function createQueryPattern(query: string, options: PdfSearchOptions): RegExp | null {
-  const text = options.ignoreAccents
-    ? query.normalize('NFC').replaceAll(combiningMarks, '')
-    : query;
-  const words = text.trim().split(/\s+/).filter(Boolean);
+  const { text } = foldText(query, options.ignoreAccents ?? false);
+  const words = text.split(/\s+/).filter(Boolean);
   if (words.length === 0) return null;
-  const pattern = options.ignoreAccents ? accentPattern : escapeRegExp;
-  const body = words.map((word) => Array.from(word).map(pattern).join('')).join(String.raw`\s+`);
-  const source = options.wholeWords ? `${wordBefore}${body}${wordAfter}` : body;
+  const body = words.map(escapeRegExp).join(String.raw`\s+`);
+  const source = options.wholeWords ? `${wordBefore}${body}${wordAfter}` : `${body}${letterEnd}`;
   return new RegExp(source, options.matchCase ? 'gu' : 'giu');
 }
 
@@ -135,7 +119,8 @@ export function createPageText(content: PdfTextContent): PdfPageText {
 }
 
 /**
- * Every occurrence of `query` in page order, ignoring case unless `matchCase`. Whitespace in the
+ * Every occurrence of `query` in page order, ignoring case unless `matchCase`, whatever the
+ * composition of either text; a match covers whole letters with their marks. Whitespace in the
  * query matches any run of whitespace, including a line break, so a phrase is found across lines.
  */
 export function findTextMatches(
@@ -145,15 +130,13 @@ export function findTextMatches(
 ): PdfMatch[] {
   const pattern = createQueryPattern(query, options);
   if (!pattern) return [];
-  return pages.flatMap((page, pageIndex) =>
-    [...(options.ignoreAccents ? readFoldedText(page) : page.text).matchAll(pattern)].map(
-      (found) => ({
-        pageIndex,
-        start: found.index,
-        end: found.index + found[0].length,
-      }),
-    ),
-  );
+  return pages.flatMap((page, pageIndex) => {
+    const { text, starts, ends } = readFoldedPage(page, options.ignoreAccents ?? false);
+    return Array.from(text.matchAll(pattern), ({ 0: found, index }) => {
+      const end = index + found.length;
+      return { pageIndex, start: starts?.[index] ?? index, end: ends?.[end - 1] ?? end };
+    });
+  });
 }
 
 /** The first match on `pageIndex` or after it, wrapping to the first match. */
