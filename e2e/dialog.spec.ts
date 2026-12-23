@@ -32,6 +32,21 @@ async function topmostAt(page: Page, target: Locator, attribute: string) {
 }
 
 test.describe('Dialog lab', () => {
+  test('UIC-PRIMITIVES-3.9 leaves the page when its exit is cancelled', async ({ page, lab }) => {
+    await lab.open('dialog');
+    await page.addStyleTag({
+      content:
+        '@keyframes leave { to { opacity: 0 } } .ui-dialog[data-exiting], .ui-dialog__panel[data-exiting] { animation: leave 30s both; }',
+    });
+    await page.getByRole('button', { name: 'Open hidden focus case' }).click();
+    const overlay = page.locator('.ui-dialog');
+    await expect(page.getByRole('dialog', { name: 'Focus after hidden' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(overlay).toHaveAttribute('data-exiting', 'true');
+    await page.addStyleTag({ content: '* { animation: none !important; }' });
+    await expect(overlay).toHaveCount(0);
+  });
+
   for (const modifier of ['Control', 'Meta']) {
     test(`UIC-DIALOG-6.1 ${modifier}+Enter on focused Cancel saves once and refuses Cancel while disabled or pending`, async ({
       page,
