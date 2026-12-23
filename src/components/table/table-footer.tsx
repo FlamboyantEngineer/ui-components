@@ -9,19 +9,11 @@ import {
   TableFooter as AriaTableFooter,
   TableStateContext,
 } from '../../primitives/index.js';
-import { readOwn } from '../../utils/read-own.js';
 import { tableHooks as hooks } from './table-hooks.js';
 import type { TableRow } from './table-rows.js';
 import { renderCellElement, renderNamedRow } from './table-spanning-row.js';
-import {
-  actionsColumnId,
-  countTableColumns,
-  getCellWrap,
-  getColumnPin,
-  getPinStyle,
-  selectionColumnId,
-  type TableStructure,
-} from './table-structure.js';
+import { getColumnCellProps, TableEdgeCell } from './table-structural-cell.js';
+import { countTableColumns, type TableStructure } from './table-structure.js';
 import type { TablePinOffsets } from './use-pinned-offsets.js';
 
 interface TableFooterProps<T> {
@@ -86,8 +78,6 @@ function TableSummaryRow<T extends TableRow>({
   rowsAfter,
 }: Pick<TableFooterProps<T>, 'structure' | 'rows' | 'pinOffsets'> & { rowsAfter: number }) {
   const strings = useText(commonStrings, contentStrings);
-  const selectionPin = getColumnPin(structure, 'selection');
-  const actionsPin = getColumnPin(structure, 'actions');
   return (
     <Row
       id={footerRowId}
@@ -99,34 +89,18 @@ function TableSummaryRow<T extends TableRow>({
       render={createFooterRow(structure.isVirtualized, strings.summary, rowsAfter)}
     >
       {structure.hasSelection ? (
-        <Cell
-          style={getPinStyle(selectionPin, readOwn(pinOffsets, selectionColumnId))}
-          {...hooks.slot('footer-cell', { kind: 'selection', pinned: selectionPin })}
-        />
+        <TableEdgeCell kind="selection" slot="footer-cell" {...{ structure, pinOffsets }} />
       ) : null}
-      {structure.columns.map((column) => {
-        const pin = getColumnPin(structure, column);
-        return (
-          <Cell
-            key={column.id}
-            style={getPinStyle(pin, readOwn(pinOffsets, column.id))}
-            {...hooks.slot('footer-cell', {
-              kind: 'data',
-              align: column.align ?? 'start',
-              wrap: getCellWrap(structure, column),
-              column: column.id,
-              pinned: pin,
-            })}
-          >
-            {column.renderFooter?.(rows)}
-          </Cell>
-        );
-      })}
-      {structure.hasActions ? (
+      {structure.columns.map((column) => (
         <Cell
-          style={getPinStyle(actionsPin, readOwn(pinOffsets, actionsColumnId))}
-          {...hooks.slot('footer-cell', { kind: 'actions', pinned: actionsPin })}
-        />
+          key={column.id}
+          {...getColumnCellProps('footer-cell', { structure, column, pinOffsets })}
+        >
+          {column.renderFooter?.(rows)}
+        </Cell>
+      ))}
+      {structure.hasActions ? (
+        <TableEdgeCell kind="actions" slot="footer-cell" {...{ structure, pinOffsets }} />
       ) : null}
     </Row>
   );

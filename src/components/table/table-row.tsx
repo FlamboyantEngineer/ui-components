@@ -2,7 +2,7 @@
 
 import { type JSX, type ReactNode, useState } from 'react';
 import { measuredProperty, pickDataAttributes } from '../../core/hooks.js';
-import { Cell, Collection, Row } from '../../primitives/index.js';
+import { Collection, Row } from '../../primitives/index.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { readOwn } from '../../utils/read-own.js';
 import { toCollectionKey } from '../../utils/to-collection-key.js';
@@ -13,14 +13,8 @@ import { tableHooks as hooks } from './table-hooks.js';
 import type { TableRowModel } from './table-row-model.js';
 import { getRowText, type TableRow } from './table-rows.js';
 import { renderCellElement, TableSpanningRow } from './table-spanning-row.js';
-import {
-  actionsColumnId,
-  countTableColumns,
-  getColumnPin,
-  getPinStyle,
-  getRowHeaderColumns,
-  selectionColumnId,
-} from './table-structure.js';
+import { TableEdgeCell } from './table-structural-cell.js';
+import { countTableColumns, getRowHeaderColumns } from './table-structure.js';
 import type { TableNode } from './table-tree.js';
 import { usePinnedRowProbe } from './use-pinned-row-offsets.js';
 
@@ -81,8 +75,12 @@ export function TableDataRow<T extends TableRow>({
   // The element arrives once React Aria draws the row, after the collection has been built.
   const [rowElement, setRowElement] = useState<HTMLElement | null>(null);
   usePinnedRowProbe(rowElement, { ...model.rowPins, isActive: isStuck });
-  const selectionPin = getColumnPin(structure, 'selection');
-  const actionsPin = getColumnPin(structure, 'actions');
+  const edge = {
+    slot: 'cell',
+    structure,
+    pinOffsets: model.pinOffsets,
+    render: renderCellElement(structure.isVirtualized),
+  } as const;
   return (
     <Row
       {...toRowAttributes(model.getRowAttributes?.(row))}
@@ -94,13 +92,9 @@ export function TableDataRow<T extends TableRow>({
       render={model.dragTrigger === 'handle' ? createHandleRow(structure.isVirtualized) : undefined}
     >
       {structure.hasSelection ? (
-        <Cell
-          style={getPinStyle(selectionPin, readOwn(model.pinOffsets, selectionColumnId))}
-          render={renderCellElement(structure.isVirtualized)}
-          {...hooks.slot('cell', { kind: 'selection', pinned: selectionPin })}
-        >
+        <TableEdgeCell kind="selection" {...edge}>
           <TableCheckbox />
-        </Cell>
+        </TableEdgeCell>
       ) : null}
       {structure.columns.map((column, index) => (
         <TableDataCell
@@ -112,13 +106,9 @@ export function TableDataRow<T extends TableRow>({
         />
       ))}
       {structure.hasActions && renderRowActions ? (
-        <Cell
-          style={getPinStyle(actionsPin, readOwn(model.pinOffsets, actionsColumnId))}
-          render={renderCellElement(structure.isVirtualized)}
-          {...hooks.slot('cell', { kind: 'actions', pinned: actionsPin })}
-        >
+        <TableEdgeCell kind="actions" {...edge}>
           {renderRowActions(row)}
-        </Cell>
+        </TableEdgeCell>
       ) : null}
       {isEmptyNode(detail) ? null : (
         <TableDetailRow row={row} model={model}>
