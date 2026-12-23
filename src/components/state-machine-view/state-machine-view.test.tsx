@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { createRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { countCommits } from '../../../test/render-counts.js';
 import { fr } from '../../core/locales/index.js';
 import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -110,6 +111,27 @@ describe('StateMachineGraph', () => {
       slots: ['state', 'state-label', 'initial-marker'],
       callerAttributes: ['data-testid'],
     });
+  });
+
+  it('UIC-STATE-MACHINE-VIEW-1.1 draws no state or transition again while they stay the same', async () => {
+    const graph = (label: string, currentKey = 'paid') => (
+      <StateMachineGraph
+        aria-label={label}
+        states={states}
+        transitions={transitions}
+        currentKey={currentKey}
+      />
+    );
+    const { rerender } = render(graph('Orders'));
+    const counts = await countCommits(() => rerender(graph('Purchases')));
+    expect(screen.getByRole('group', { name: 'Purchases' })).toBeVisible();
+    expect(counts.drawn).toHaveProperty('StateMachineGraph', 1);
+    expect(Object.keys(counts.drawn).filter((name) => /Node|Edge/.test(name))).toEqual([]);
+    rerender(graph('Purchases', 'shipped'));
+    expect(state('Shipped').querySelector('.ui-state-machine-view__state')).toHaveAttribute(
+      'data-current',
+      'true',
+    );
   });
 
   it('UIC-STATE-MACHINE-VIEW-1.1 takes its name from the caller or the provider and opens on the outline', () => {
