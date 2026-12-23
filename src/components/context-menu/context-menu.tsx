@@ -10,7 +10,6 @@ import {
   useEffect,
   useMemo,
   useRef,
-  useState,
 } from 'react';
 import { DataSlotNames } from '../../core/data-slot-names.js';
 import type { BaseProps, Key, Placement, RefProps } from '../../core/props.js';
@@ -18,9 +17,10 @@ import { useText } from '../../core/provider.js';
 import { commonStrings } from '../../core/strings/index.js';
 import {
   MenuContext,
-  type RootMenuTriggerState,
   RootMenuTriggerStateContext,
+  useMenuTriggerState,
 } from '../../primitives/index.js';
+import { useLatest } from '../../utils/use-latest.js';
 import {
   Menu,
   type MenuEntry,
@@ -110,44 +110,8 @@ interface ItemContextMenu {
   menu: ReactNode;
 }
 
-/**
- * The root menu state React Aria reads for submenus and to close a whole menu tree, for a menu
- * whose open state lives elsewhere. `close` empties the submenu stack, then calls `onClose`.
- */
 /** Its menus' parts are named `context-menu-*` (UIC-CONTEXT-MENU-3.2). */
 const contextMenuSlotNames = prefixMenuDataSlots({ to: 'context-menu' });
-
-function useRootMenuState(isOpen: boolean, onClose: () => void): RootMenuTriggerState {
-  const [expandedKeysStack, setExpandedKeysStack] = useState<Key[]>([]);
-  const close = useCallback(() => {
-    setExpandedKeysStack([]);
-    onClose();
-  }, [onClose]);
-  return useMemo<RootMenuTriggerState>(
-    () => ({
-      isOpen,
-      focusStrategy: 'first',
-      point: null,
-      setPoint: () => {},
-      setOpen: (open) => {
-        if (!open) close();
-      },
-      open: () => {},
-      toggle: close,
-      close,
-      expandedKeysStack,
-      openSubmenu: (triggerKey, level) =>
-        setExpandedKeysStack((stack) =>
-          level > stack.length ? stack : [...stack.slice(0, level), triggerKey],
-        ),
-      closeSubmenu: (triggerKey, level) =>
-        setExpandedKeysStack((stack) =>
-          stack[level] === triggerKey ? stack.slice(0, level) : stack,
-        ),
-    }),
-    [isOpen, close, expandedKeysStack],
-  );
-}
 
 function useContextMenuTrigger({ isDisabled, opensInsideText, own }: ContextMenuTriggerOptions) {
   const controller = useMenuController();
@@ -184,17 +148,26 @@ export function ContextMenu({
   const label = ariaLabel ?? strings.contextMenu;
   const { isOpen, anchor, items } = useMenuControllerState(controller);
   const fallbackRef = useRef<HTMLSpanElement>(null);
-  const state = useRootMenuState(isOpen, controller.close);
+  // What React Aria reads for submenus and to close a whole menu tree.
+  const state = useMenuTriggerState({
+    isOpen,
+    onOpenChange: (open) => {
+      if (!open) controller.close();
+    },
+  });
+  const latestState = useLatest(state);
+  // Empties the submenu stack too, which `setOpen(false)` does not.
+  const close = useCallback(() => latestState.current.close(), [latestState]);
   const anchorProps = useMenuAnchor({
     anchor,
     placement,
     pointPlacement,
     owner: triggerRef ?? fallbackRef,
   });
-  useCloseOnSecondaryPress(isOpen, state.close, triggerRef ?? fallbackRef);
+  useCloseOnSecondaryPress(isOpen, close, triggerRef ?? fallbackRef);
   const menuDefaults = useMemo(
-    () => ({ onClose: state.close, autoFocus: 'first' as const, 'aria-label': label }),
-    [state.close, label],
+    () => ({ onClose: close, autoFocus: 'first' as const, 'aria-label': label }),
+    [close, label],
   );
   return (
     <>
@@ -207,7 +180,9 @@ export function ContextMenu({
           layer={layer}
           isNonModal={isNonModal}
           isOpen={isOpen}
-          onOpenChange={(open) => state.setOpen(open)}
+          onOpenChange={(open) => {
+            if (!open) close();
+          }}
           onContextMenu={(event) => event.preventDefault()}
         >
           <DataSlotNames names={contextMenuSlotNames}>
