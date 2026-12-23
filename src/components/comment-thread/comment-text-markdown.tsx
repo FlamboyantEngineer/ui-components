@@ -11,7 +11,7 @@ import { parseMarkdownInlines } from '../markdown/markdown-inlines.js';
 import type { MarkdownRenderNode } from '../markdown/markdown-place.js';
 import { parseMarkdownBlocks } from '../markdown/parse-markdown.js';
 import { splitCommentMath } from './comment-math.js';
-import { CommentMath } from './comment-math-text.js';
+import { MathText } from '../../utils/math-text.js';
 import type { CommentTextProps } from './comment-text.js';
 import { commentTextHooks as hooks } from './comment-text-hooks.js';
 import { CommentGalleryScope, CommentImage, renderCommentParts } from './comment-text-images.js';
@@ -53,7 +53,7 @@ function createCommentRenderNode(
           text: (text) => text,
           mention: (segment, key) =>
             segment.kind === 'math' ? (
-              <CommentMath key={key} atom={segment} renderer={renderMath} />
+              <MathText key={key} atom={segment} renderer={renderMath} hooks={hooks} />
             ) : (
               <MentionChip
                 key={key}

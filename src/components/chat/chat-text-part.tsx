@@ -14,7 +14,7 @@ import {
   type MessageReferenceResolver,
 } from '../message-composer/message-composer.js';
 import { TextMatch } from '../text-match/text-match.js';
-import { ChatMath } from './chat-math.js';
+import { MathText } from '../../utils/math-text.js';
 import type {
   ChatCodePart,
   ChatPart,
@@ -136,7 +136,7 @@ function createTokenOverride({
   const pill = (token: ChatTextToken, key: number, isInteractivePlace: boolean) => {
     const atom = readMathToken(token);
     return atom ? (
-      <ChatMath key={key} atom={atom} renderer={renderMath} />
+      <MathText key={key} atom={atom} renderer={renderMath} hooks={hooks} />
     ) : (
       <TokenPill
         key={key}
