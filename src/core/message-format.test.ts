@@ -50,7 +50,7 @@ describe('formatMessage', () => {
   it('UIC-PROVIDER-3.1 keeps apostrophes and tags as text and throws on a malformed message', () => {
     expect(formatMessage("It's <b>{name}</b>", { name: 'done' })).toBe("It's <b>done</b>");
     expect(formatMessage("'{name}' is literal")).toBe('{name} is literal');
-    expect(() => formatMessage('{count, plural, one {# file}')).toThrow();
+    expect(() => formatMessage('{count, plural, one {# file}')).toThrow('MISSING_OTHER_CLAUSE');
   });
 
   it('UIC-PROVIDER-3.6 reads undefined and null arguments as empty and throws on omitted ones', () => {

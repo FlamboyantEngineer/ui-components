@@ -143,7 +143,7 @@ it('UIC-LABS-1.4 leaves the version untagged when the release tree fails the pac
       stdio: ['pipe', 'pipe', 'pipe'],
       env: { ...process.env, FAIL_RELEASE_CHECK: '1' },
     }),
-  ).toThrow();
+  ).toThrow('npm run check:package');
   expect(git(['tag', '--list', 'v0.1.0']).trim()).toBe('');
 });
 
@@ -155,6 +155,6 @@ it('UIC-LABS-1.4 leaves the version untagged when packing fails', () => {
       cwd: fixture,
       stdio: ['pipe', 'pipe', 'pipe'],
     }),
-  ).toThrow();
+  ).toThrow('EISDIR');
   expect(git(['tag', '--list', 'v0.1.0']).trim()).toBe('');
 });

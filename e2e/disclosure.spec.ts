@@ -96,6 +96,7 @@ test.describe('Disclosure lab', () => {
     const trigger = cell.getByRole('button', { name: 'Opening hours' });
     await expect(trigger).toBeDisabled();
     await expect(cell.locator('.ui-disclosure')).toHaveAttribute('data-disabled', 'true');
+    // oxlint-disable-next-line playwright/no-force-option -- proves a press on the disabled trigger opens nothing
     await trigger.click({ force: true });
     await expect(trigger).toHaveAttribute('aria-expanded', 'false');
 

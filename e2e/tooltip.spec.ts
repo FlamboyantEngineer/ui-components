@@ -79,13 +79,14 @@ test.describe('Tooltip lab', () => {
     page,
     lab,
   }) => {
+    await page.clock.install();
     await lab.open('tooltip');
     const trigger = matrixCell(page, 'placement=bottom').getByRole('button');
     const hint = page.getByRole('tooltip', { name: 'Placed bottom' });
     await bringIntoView(page, trigger);
     await usePointer(page);
     // Scrolling closed the open hints; let React Aria's warm-up window after a close expire.
-    await page.waitForTimeout(1000);
+    await page.clock.runFor(1000);
     const box = await trigger.boundingBox();
     if (!box) throw new Error('trigger has no box');
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
@@ -370,6 +371,7 @@ test.describe('Anchored tooltip lab', () => {
     page,
     lab,
   }) => {
+    await page.clock.install();
     await lab.open('tooltip');
     const output = page.locator('[data-lab-output="locked-hint"]');
     const hint = page.getByRole('tooltip', { name: 'Saved drafts' });
@@ -384,7 +386,7 @@ test.describe('Anchored tooltip lab', () => {
     await page.keyboard.press('Enter');
     await expect(hint).toHaveCount(0);
     await expect(output).toHaveText(`${before + 1} close requests`);
-    await page.waitForTimeout(500);
+    await page.clock.runFor(500);
     await expect(output).toHaveText(`${before + 1} close requests`);
     await page.getByRole('button', { name: 'Unlock the drafts hint' }).click();
     await expect(hint).toBeVisible();

@@ -556,7 +556,7 @@ describe('FileUpload', () => {
     );
     act(() => remove.focus());
     // React Aria presses need its shadow DOM flag, off in unit tests (UIC-PORTAL-1.8).
-    // eslint-disable-next-line testing-library/prefer-user-event
+    // eslint-disable-next-line testing-library/prefer-user-event -- React Aria presses need its shadow DOM flag, off in unit tests
     fireEvent.click(remove);
     await waitFor(() =>
       expect(deepActive()).toBe(

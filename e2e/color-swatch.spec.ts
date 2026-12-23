@@ -102,6 +102,7 @@ test.describe('Color Swatch lab', () => {
     await expect(options.nth(5)).toBeFocused();
     await options.nth(0).click();
     await expect(page.locator('[data-lab-output="picked"]')).toHaveText('#cc3300');
+    // oxlint-disable-next-line playwright/no-force-option -- proves a press on the disabled swatch picks nothing
     await options.nth(6).click({ force: true });
     await expect(page.locator('[data-lab-output="picked"]')).toHaveText('#cc3300');
     const stacked = matrixCell(page, 'layout=stack size=md').locator('.ui-color-swatch-picker');

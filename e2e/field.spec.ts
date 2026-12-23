@@ -603,6 +603,7 @@ test.describe('Field lab', () => {
     page,
     lab,
   }) => {
+    await page.clock.install();
     await lab.open('field');
     const area = page.locator('[data-lab-help-menu]');
     const tooltip = page.locator('.ui-field__help-tooltip');
@@ -612,7 +613,7 @@ test.describe('Field lab', () => {
     await page.getByRole('menuitem', { name: 'Help' }).click();
     await expect(tooltip).toHaveText('Use the name on the label.');
     await expect(variety).toBeFocused();
-    await page.waitForTimeout(300);
+    await page.clock.runFor(300);
     await expect(tooltip).toBeVisible();
     const button = await area.getByRole('button', { name: 'Help for Variety' }).boundingBox();
     const tip = await tooltip.boundingBox();

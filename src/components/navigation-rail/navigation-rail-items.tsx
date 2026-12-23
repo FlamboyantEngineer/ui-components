@@ -234,7 +234,7 @@ export function NavigationRailGroup({
   useLayoutEffect(() => {
     if (holdsCurrent && !isControlled) setOpen(true);
     // Only the current page arriving opens the group, not each render while it stays.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only the current page arriving opens the group
   }, [holdsCurrent, isControlled]);
   const glyph = useExpandGlyph(isOpen && !rail.isCollapsed);
   const changeExpanded = (next: boolean) => {

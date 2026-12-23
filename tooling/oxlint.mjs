@@ -1,6 +1,6 @@
 // The Oxlint configuration every repository shares (specs/TOOLING.md, UIC-TOOLING-3.3): the
-// Cloudflare preset, the two vendored anti-slop rules it lacks, assertion and focus checks for unit
-// and browser tests, and no rule that ESLint already owns. A repository's oxlint.config.mjs exports
+// Cloudflare preset, the two vendored anti-slop rules it lacks and one of this repository's own,
+// assertion, focus and waiting checks for unit and browser tests, and no rule that ESLint already owns. A repository's oxlint.config.mjs exports
 // it, with its own file scopes:
 //
 //   import { createOxlintConfig } from '@flamboyantengineer/ui-components/tooling/oxlint';
@@ -166,7 +166,10 @@ const VITEST_RULES = {
   'vitest/valid-expect': ['error', { maxArgs: 2 }],
   'vitest/no-focused-tests': 'error',
   'vitest/require-awaited-expect-poll': 'error',
+  // A bare `toThrow()` passes for any error, a bug's `TypeError` included.
+  'vitest/require-to-throw-message': 'error',
   'anti-slop/no-module-mocking': 'error',
+  'anti-slop-local/no-namespace-spy-replacement': 'error',
 };
 
 const PLAYWRIGHT_RULES = {
@@ -174,6 +177,13 @@ const PLAYWRIGHT_RULES = {
   'playwright/valid-expect': 'error',
   'playwright/no-focused-test': 'error',
   'playwright/missing-playwright-await': 'error',
+  // A fixed sleep is either flake or wasted time: wait for the state instead. A test that proves
+  // nothing happens for a while disables it with the reason.
+  'playwright/no-wait-for-timeout': 'error',
+  // `force` skips the actionability checks a reader's press goes through.
+  'playwright/no-force-option': 'error',
+  // `expect(await locator.innerText())` reads once; a locator assertion retries until it holds.
+  'playwright/prefer-web-first-assertions': 'error',
 };
 
 /**
@@ -214,6 +224,7 @@ export function createOxlintConfig(options) {
     jsPlugins: [
       ...(cloudflare.jsPlugins ?? []),
       { name: 'anti-slop', specifier: import.meta.resolve('./oxlint/anti-slop/index.js') },
+      { name: 'anti-slop-local', specifier: import.meta.resolve('./oxlint/local/index.js') },
       { name: 'playwright', specifier: import.meta.resolve('eslint-plugin-playwright') },
     ],
     options: {

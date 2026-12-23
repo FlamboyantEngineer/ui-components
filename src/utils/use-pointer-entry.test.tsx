@@ -1,9 +1,8 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { DOMAttributes } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-// oxlint-disable-next-line import/no-namespace -- spies on one of the module's exports, which needs the module object
-import * as primitives from '../primitives/index.js';
+import { describe, expect, it, vi } from 'vitest';
+import { getInteractionModality, setInteractionModality } from '../primitives/index.js';
 import { usePointerEntry } from './use-pointer-entry.js';
 
 function Trigger({
@@ -20,31 +19,44 @@ function Trigger({
   );
 }
 
-afterEach(() => vi.restoreAllMocks());
+// React Aria reads the input modality from its document listeners, so every pointer move a test
+// makes sets it to `pointer`, as a real one does. A trigger that appears under a still pointer (a
+// layout change, a keyboard scroll) gets its pointer enter without any movement, which user-event
+// cannot produce: those tests dispatch the boundary and move events themselves (T9).
+
+/** A pointer enter with no movement, as a layout change under a still pointer sends. */
+function enterWithoutMovement(target: Element) {
+  // eslint-disable-next-line testing-library/prefer-user-event -- a pointer enter that layout causes, with no movement
+  fireEvent.pointerOver(target, { pointerType: 'mouse' });
+}
+
+/** A real pointer move over `target`, which React Aria counts as pointer input. */
+function moveOver(target: Element) {
+  // eslint-disable-next-line testing-library/prefer-user-event -- the move after an enter without movement, so no second enter
+  fireEvent.pointerMove(target, { pointerType: 'mouse' });
+}
 
 describe('initial pointer entry', () => {
-  it.each([null, 'keyboard', 'virtual'] as const)(
+  // Before any input the modality is unknown, which the hook treats as it treats these two; React
+  // Aria offers no way back to unknown, so only these are set (T12).
+  it.each(['keyboard', 'virtual'] as const)(
     'UIC-HOVER-CARD-1.2 UIC-TOOLTIP-1.2 continues a %s entry only on real pointer movement',
-    async (modality) => {
-      const user = userEvent.setup();
-      const getModality = vi.spyOn(primitives, 'getInteractionModality').mockReturnValue(modality);
+    (modality) => {
+      setInteractionModality(modality);
+      expect(getInteractionModality()).toBe(modality);
       const onPointerEnter = vi.fn();
       const onPointerMove = vi.fn();
-      const onPointerLeave = vi.fn();
-      render(<Trigger props={{ onPointerEnter, onPointerMove, onPointerLeave }} />);
+      render(<Trigger props={{ onPointerEnter, onPointerMove }} />);
       const trigger = screen.getByRole('button', { name: 'Preview' });
-      await user.pointer({ target: trigger, coords: { x: 20, y: 10 } });
+      enterWithoutMovement(trigger);
       expect(onPointerEnter).not.toHaveBeenCalled();
-      expect(onPointerMove).toHaveBeenCalledOnce();
-      getModality.mockReturnValue('pointer');
-      await user.pointer({ target: trigger, coords: { x: 21, y: 10 } });
+      moveOver(trigger);
+      expect(getInteractionModality()).toBe('pointer');
+      expect(onPointerEnter).toHaveBeenCalledOnce();
+      expect(onPointerEnter.mock.calls[0]?.[0]).toHaveProperty('type', 'pointermove');
+      moveOver(trigger);
       expect(onPointerEnter).toHaveBeenCalledOnce();
       expect(onPointerMove).toHaveBeenCalledTimes(2);
-      await user.pointer({ target: trigger, coords: { x: 22, y: 10 } });
-      expect(onPointerEnter).toHaveBeenCalledOnce();
-      expect(onPointerMove).toHaveBeenCalledTimes(3);
-      await user.unhover(trigger);
-      expect(onPointerLeave).toHaveBeenCalledOnce();
     },
   );
 
@@ -52,30 +64,27 @@ describe('initial pointer entry', () => {
     'UIC-HOVER-CARD-1.2 UIC-TOOLTIP-1.2 cancels a pending entry on %s',
     async (cancel) => {
       const user = userEvent.setup();
-      const getModality = vi.spyOn(primitives, 'getInteractionModality').mockReturnValue(null);
       const onPointerEnter = vi.fn();
       const props = { onPointerEnter };
       const { rerender, unmount } = render(<Trigger props={props} />);
       const trigger = screen.getByRole('button', { name: 'Preview' });
       await user.tab();
-      await user.pointer({ target: trigger, coords: { x: 20, y: 10 } });
+      expect(getInteractionModality()).toBe('keyboard');
+      enterWithoutMovement(trigger);
       expect(onPointerEnter).not.toHaveBeenCalled();
-      if (cancel === 'leave') await user.unhover(trigger);
+      // eslint-disable-next-line testing-library/prefer-user-event -- the pointer leaves the trigger it entered without movement
+      if (cancel === 'leave') fireEvent.pointerOut(trigger, { pointerType: 'mouse' });
       if (cancel === 'blur') await user.tab();
       if (cancel === 'disable') rerender(<Trigger props={props} isDisabled />);
       if (cancel === 'unmount') unmount();
-      getModality.mockReturnValue('pointer');
-      await user.pointer({
-        target: cancel === 'leave' || cancel === 'unmount' ? document.body : trigger,
-        coords: { x: 21, y: 10 },
-      });
+      moveOver(cancel === 'leave' || cancel === 'unmount' ? document.body : trigger);
       expect(onPointerEnter).not.toHaveBeenCalled();
     },
   );
 
   it('UIC-HOVER-CARD-1.2 leaves established pointer and touch entries to React Aria', async () => {
     const user = userEvent.setup();
-    const getModality = vi.spyOn(primitives, 'getInteractionModality').mockReturnValue('pointer');
+    setInteractionModality('pointer');
     const onPointerEnter = vi.fn();
     render(<Trigger props={{ onPointerEnter }} />);
     const trigger = screen.getByRole('button', { name: 'Preview' });
@@ -83,7 +92,7 @@ describe('initial pointer entry', () => {
     await user.pointer({ target: trigger, coords: { x: 21, y: 10 } });
     expect(onPointerEnter).toHaveBeenCalledOnce();
     await user.unhover(trigger);
-    getModality.mockReturnValue(null);
+    setInteractionModality('keyboard');
     await user.pointer({ keys: '[TouchA>]', target: trigger });
     expect(onPointerEnter).toHaveBeenCalledTimes(2);
     await user.pointer({ keys: '[/TouchA]' });

@@ -52,8 +52,9 @@ test('UIC-CHART-15.2 snaps dense readings and interpolates during a narrow, zoom
   await expect(row).not.toContainText('@');
   expect(Number(await b.getAttribute('data-coordinate'))).toBeCloseTo(1007.7, 0);
   await expect(b).toHaveAttribute('aria-valuetext', /≈/);
-  expect(await b.locator('circle').getAttribute('cx')).toBe(
-    await b.locator('line').getAttribute('x1'),
+  await expect(b.locator('circle')).toHaveAttribute(
+    'cx',
+    String(await b.locator('line').getAttribute('x1')),
   );
   await b.press('Home');
   await expect(row.getByRole('cell', { name: '-3.01', exact: true })).toBeVisible();

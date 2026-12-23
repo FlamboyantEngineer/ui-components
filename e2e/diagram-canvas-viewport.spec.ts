@@ -32,7 +32,7 @@ test('UIC-DIAGRAM-CANVAS-3.6 pans a host drawing with capture and keeps the view
       width: node.clientWidth,
       height: node.clientHeight,
     }));
-    expect(await view.innerText()).toBe(
+    await expect(view).toHaveText(
       `${Math.round((width - 360) / 2)}, ${Math.round((height - 160) / 2)}, 100`,
     );
   }).toPass();
@@ -80,8 +80,6 @@ test('UIC-DIAGRAM-CANVAS-3.6 reveals the right circle at the requested zoom', as
     // The right circle ends at (340,120). Keep its right and bottom edges 16px inside.
     const x = Math.min(80, width - 16 - 680);
     const y = height - 16 - 240;
-    expect(await demo.locator('[data-lab-output="drawing-view"]').innerText()).toBe(
-      `${x}, ${y}, 200`,
-    );
+    await expect(demo.locator('[data-lab-output="drawing-view"]')).toHaveText(`${x}, ${y}, 200`);
   }).toPass();
 });

@@ -7,9 +7,7 @@ import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { ChevronDownGlyph, PlusGlyph, SaveGlyph } from '../../core/glyphs.js';
 import { UiProvider } from '../../core/provider.js';
-import { Dialog, DialogTrigger, Popover } from '../../primitives/index.js';
-// oxlint-disable-next-line import/no-namespace -- reads every export of the module, which is the point
-import * as primitives from '../../primitives/index.js';
+import { Dialog, DialogTrigger, Popover, setInteractionModality } from '../../primitives/index.js';
 import { mergeProps } from '../../utils/merge-props.js';
 import { HoverCard, HoverCardTrigger } from '../hover-card/hover-card.js';
 import { Tooltip } from '../tooltip/tooltip.js';
@@ -252,26 +250,21 @@ describe('Button', () => {
   it('UIC-BUTTON-1.6 opens its disabled hint on the first physical hover while refusing activation', async () => {
     const user = userEvent.setup();
     const onPress = vi.fn();
-    const modality = vi
-      .spyOn(primitives, 'getInteractionModality')
-      .mockReturnValueOnce(null)
-      .mockReturnValue('pointer');
-    try {
-      render(
-        <Button isDisabled focusableWhenDisabled tooltip="Locked" onPress={onPress}>
-          Edit
-        </Button>,
-      );
-      const button = screen.getByRole('button', { name: 'Edit' });
-      await user.hover(button);
-      expect(await screen.findByRole('tooltip')).toHaveTextContent('Locked');
-      expect(button).toHaveAttribute('aria-disabled', 'true');
-      await user.click(button);
-      await user.keyboard('{Enter} ');
-      expect(onPress).not.toHaveBeenCalled();
-    } finally {
-      modality.mockRestore();
-    }
+    // Touch or a key before the first hover leaves React Aria's modality off `pointer`, so the
+    // hover's entry waits for the move that sets it.
+    setInteractionModality('keyboard');
+    render(
+      <Button isDisabled focusableWhenDisabled tooltip="Locked" onPress={onPress}>
+        Edit
+      </Button>,
+    );
+    const button = screen.getByRole('button', { name: 'Edit' });
+    await user.hover(button);
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Locked');
+    expect(button).toHaveAttribute('aria-disabled', 'true');
+    await user.click(button);
+    await user.keyboard('{Enter} ');
+    expect(onPress).not.toHaveBeenCalled();
   });
 
   it('UIC-BUTTON-1.7 shows its shortcut after the hint and publishes aria-keyshortcuts', async () => {

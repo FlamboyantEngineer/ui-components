@@ -486,6 +486,7 @@ test.describe('Code Editor lab', () => {
       await expect(list).toBeVisible();
       expect(await input.evaluate((node) => node.scrollTop)).toBeGreaterThan(0);
       // Still open a moment later, after the layers followed the text area's scroll.
+      // oxlint-disable-next-line playwright/no-wait-for-timeout -- proves the list stays open after the layers follow the scroll
       await page.waitForTimeout(200);
       await expect(list).toBeVisible();
       const caret = await box(scrolled.locator('.ui-code-editor__caret'));
@@ -969,13 +970,10 @@ test('UIC-CODE-EDITOR-1.10 types into thousands of lines within the typing budge
       true,
     );
   });
-  for (const letter of 'basket of pears') {
-    await page.keyboard.type(letter);
-    await page.waitForTimeout(50);
-  }
-  await page.waitForTimeout(100);
+  // A typist's pace: a key every 50 ms.
+  await page.keyboard.type('basket of pears', { delay: 50 });
+  await expect.poll(() => page.evaluate(() => window.labKeyTimes?.length)).toBe(15);
   const times = await page.evaluate(() => (window.labKeyTimes ?? []).toSorted((a, b) => a - b));
-  expect(times).toHaveLength(15);
   // About three times the median measured locally, so a slower runner still passes.
   expect(times[Math.floor(times.length / 2)]).toBeLessThan(75);
   await expect(input).toHaveValue(/basket of pears/);

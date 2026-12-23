@@ -222,6 +222,7 @@ test.describe('Segmented Choice lab', () => {
       element.addEventListener('reset', (event) => event.preventDefault(), { once: true });
       element.reset();
     });
+    // oxlint-disable-next-line playwright/no-wait-for-timeout -- proves a prevented reset leaves the choice unchanged
     await page.waitForTimeout(100);
     await expect(form.getByRole('radio', { name: 'Day' })).toBeChecked();
     await form.evaluate((element: HTMLFormElement) => element.reset());
@@ -413,7 +414,8 @@ test('UIC-SEGMENTED-CHOICE-1.3 shows every label and count in full in the equal 
     ).toBe(true);
     expect(new Set(before.map(({ width }) => width)).size, size).toBe(1);
     // Selecting another segment changes no width and cuts nothing.
-    await group.getByRole('radio', { name: /Émigré/ }).click({ force: true });
+    // The segment draws the choice; its radio input is visually hidden.
+    await group.locator('.ui-segmented-choice__segment', { hasText: 'Émigré' }).click();
     await expect(group.getByRole('radio', { name: /Émigré/ })).toBeChecked();
     expect(await measure(size)).toEqual(before);
   }

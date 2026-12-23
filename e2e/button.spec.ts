@@ -131,6 +131,7 @@ test.describe('Button lab', () => {
       await locked.focus();
       await page.keyboard.press(key);
     }
+    // oxlint-disable-next-line playwright/no-force-option -- proves a press on the locked button opens no menu
     await locked.click({ force: true });
     await expect(page.getByRole('menu')).toHaveCount(0);
     await commands.click();

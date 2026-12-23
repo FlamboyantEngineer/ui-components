@@ -95,6 +95,7 @@ test.describe('HTML Markup lab', () => {
     const done = tasks.getByRole('checkbox', { name: 'Wash the crates' });
     await expect(done).toBeChecked();
     await expect(tasks.getByRole('checkbox', { name: 'Label the pears' })).not.toBeChecked();
+    // oxlint-disable-next-line playwright/no-force-option -- proves a press on the read-only task checkbox leaves it checked
     await done.click({ force: true });
     await expect(done).toBeChecked();
     await lab.expectAccessible('.ui-html-markup');

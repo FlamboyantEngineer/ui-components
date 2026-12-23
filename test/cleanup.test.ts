@@ -114,7 +114,9 @@ it('stops before deleting branches or output when uncommitted work prevents swit
   mkdirSync(join(repo, 'test-results'));
   writeFileSync(join(repo, 'test-results/keep.txt'), 'report');
 
-  expect(() => runCleanup(repo, dir)).toThrow();
+  expect(() => runCleanup(repo, dir)).toThrow(
+    'Your local changes to the following files would be overwritten by checkout',
+  );
 
   expect(git(repo, 'branch', '--show-current')).toBe('working');
   expect(git(repo, 'branch', '--list', 'working')).not.toBe('');
