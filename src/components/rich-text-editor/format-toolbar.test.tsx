@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import type { FormEvent, ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { countCommits } from '../../../test/render-counts.js';
 import {
   getContent,
   installEditorDom,
@@ -26,6 +27,28 @@ function toolbar() {
 }
 
 describe('FormatToolbar', () => {
+  it('UIC-RICH-TEXT-EDITOR-6.1 draws again only the controls whose state a key changes', async () => {
+    const { user } = renderEditor({
+      defaultValue: note,
+      toolbar: <FormatToolbar />,
+      children: <ViewProbe />,
+    });
+    await user.click(getContent());
+    selectRange(5);
+    await user.keyboard('a');
+    const typing = await countCommits(() => user.keyboard('b'));
+    expect(getContent()).toHaveTextContent('Pickab pears');
+    expect(typing.drawn).toHaveProperty('FormatToolbar');
+    expect(typing.drawn).not.toHaveProperty('FormatButton');
+    expect(typing.drawn).not.toHaveProperty('BlockTypeField');
+    const marking = await countCommits(() => user.keyboard('{Control>}b{/Control}'));
+    expect(within(toolbar()).getByRole('button', { name: 'Bold' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(marking.drawn).toHaveProperty('FormatButton', 1);
+  });
+
   it('UIC-RICH-TEXT-EDITOR-6.1 UIC-RICH-TEXT-EDITOR-11.2 lists the history, block, mark, link and list commands', () => {
     const { container } = renderEditor({
       defaultValue: note,

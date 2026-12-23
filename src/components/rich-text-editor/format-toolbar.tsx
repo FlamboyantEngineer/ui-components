@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { type ReactNode, useMemo } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import { createHooks, mergeClassNames } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
@@ -30,6 +30,10 @@ export interface FormatToolbarProps
 
 const hooks = createHooks('format-toolbar', ['block-type', 'block-preview', 'link-editor']);
 
+function renderBlockPreview({ id, label }: { id: string; label: string }) {
+  return <span {...hooks.slot('block-preview', { block: id })}>{label}</span>;
+}
+
 /**
  * The formatting toolbar of the enclosing `RichTextEditor`, for its `toolbar` slot: undo and redo,
  * the block type, the marks, the link and the lists and quote, each reflecting the selection.
@@ -43,6 +47,9 @@ export function FormatToolbar({
   ...rest
 }: FormatToolbarProps) {
   const strings = useText(richTextStrings);
+  const history = useMemo(() => getHistoryItems(strings), [strings]);
+  const marks = useMemo(() => getMarkItems(strings), [strings]);
+  const wrappers = useMemo(() => getWrapItems(strings), [strings]);
   const controller = useRichTextController();
   const { ref: returnFocusRef, request: returnFocus } = useFocusReturn(controller);
   const rootRefs = useMergedRefs(returnFocusRef, ref);
@@ -58,22 +65,16 @@ export function FormatToolbar({
       space="xs"
       ref={rootRefs}
     >
-      <FormatButtons controller={controller} items={getHistoryItems(strings)} />
+      <FormatButtons controller={controller} items={history} />
       <ToolbarRowSeparator />
       <BlockTypeSelect
         controller={controller}
         className={hooks.slotClass('block-type')}
         onCommand={returnFocus}
-        renderPreview={
-          blockTypeLabels === 'preview'
-            ? ({ id, label }) => (
-                <span {...hooks.slot('block-preview', { block: id })}>{label}</span>
-              )
-            : undefined
-        }
+        renderPreview={blockTypeLabels === 'preview' ? renderBlockPreview : undefined}
       />
       <ToolbarRowSeparator />
-      <FormatButtons controller={controller} items={getMarkItems(strings)} />
+      <FormatButtons controller={controller} items={marks} />
       {controller.supports({ type: 'set-link', href: null }) ? (
         <LinkButton
           controller={controller}
@@ -82,7 +83,7 @@ export function FormatToolbar({
         />
       ) : null}
       <ToolbarRowSeparator />
-      <FormatButtons controller={controller} items={getWrapItems(strings)} />
+      <FormatButtons controller={controller} items={wrappers} />
       {children}
     </ToolbarRow>
   );
