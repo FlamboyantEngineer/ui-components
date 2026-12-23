@@ -249,7 +249,13 @@ export function Field<T>({
     hasHelp: !showHelpButton && !isEmptyNode(help),
   });
   const labelElement = hasLabel ? (
-    <FieldLabel ids={ids} label={label} layout={labelLayout} isRequired={state.isRequired} />
+    <FieldLabel
+      ids={ids}
+      label={label}
+      layout={labelLayout}
+      isRequired={state.isRequired}
+      focusControl={behaviour.focusControl}
+    />
   ) : null;
   const layout = { labelLayout, size, density, changeLayout, messageDisplay };
   const data = toFieldData({ ...layout, showRestoreButton }, state, behaviour.isFocused);
