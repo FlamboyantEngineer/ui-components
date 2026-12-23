@@ -1,6 +1,14 @@
 'use client';
 
-import { type KeyboardEvent, type ReactNode, useEffect, useId, useMemo, useState } from 'react';
+import {
+  type KeyboardEvent,
+  memo,
+  type ReactNode,
+  useEffect,
+  useId,
+  useMemo,
+  useState,
+} from 'react';
 import type { CallbackResult } from '../../core/props.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import type { AttachmentData } from '../attachment/attachment.js';
@@ -27,7 +35,6 @@ import type { ChatOutgoingMessage } from './chat-conversation.js';
 import { chatHooks as hooks } from './chat-hooks.js';
 import {
   type ChatParticipantIndex,
-  findLastOwnText,
   isOwnText,
   toComposerTokens,
   toMessageText,
@@ -143,8 +150,12 @@ export interface ChatComposerOptions
 export interface ChatComposerProps {
   options: ChatComposerOptions;
   state: ChatState;
-  messages: readonly ChatMessageData[];
-  byId: Pick<ReadonlyMap<string, ChatMessageData>, 'get'>;
+  /** The reader's message being edited, while the conversation holds it. */
+  edited: ChatMessageData | undefined;
+  /** The message being replied to, while the conversation holds it. */
+  replied: ChatMessageData | undefined;
+  /** The reader's last message, for Up to edit, between people with `onEdit`. */
+  lastOwnTextId: string | undefined;
   participants: ChatParticipantIndex;
   currentUserId: string;
   isAssistantChat: boolean;
@@ -155,15 +166,14 @@ export interface ChatComposerProps {
 function findEditTarget({
   state,
   options,
-  byId,
+  edited,
   currentUserId,
   isAssistantChat,
 }: ChatComposerProps) {
   const { editing } = state;
   if (!options.onSend || !editing) return undefined;
   if (editing.kind === 'queued') return options.queue?.find((entry) => entry.id === editing.id);
-  const message = byId.get(editing.id);
-  return !isAssistantChat && message && isOwnText(message, currentUserId) ? message : undefined;
+  return !isAssistantChat && edited && isOwnText(edited, currentUserId) ? edited : undefined;
 }
 
 /** A session starts from the target once. Polling may invalidate it, but cannot overwrite edits. */
@@ -190,10 +200,10 @@ function useEditValue(props: ChatComposerProps) {
 /** Drop stale targets before dispatch and forget them even if they return on the next poll. */
 function useLiveTargets(props: ChatComposerProps) {
   const editValue = useEditValue(props);
-  const { state, byId, options } = props;
+  const { state, replied, options } = props;
   const isEditGone = state.editing !== null && editValue === undefined;
-  const reply = state.replyingId === null ? undefined : byId.get(state.replyingId);
-  const isReplyGone = state.replyingId !== null && (!options.onSend || !reply || reply.isDeleted);
+  const isReplyGone =
+    state.replyingId !== null && (!options.onSend || !replied || replied.isDeleted);
   const { cancelEdit, cancelReply } = state;
   useEffect(() => {
     if (isEditGone) cancelEdit();
@@ -201,7 +211,7 @@ function useLiveTargets(props: ChatComposerProps) {
   useEffect(() => {
     if (isReplyGone) cancelReply();
   }, [isReplyGone, cancelReply]);
-  if (!isEditGone && !isReplyGone) return { editValue, props, reply };
+  if (!isEditGone && !isReplyGone) return { editValue, props, reply: replied };
   const live = {
     ...state,
     editing: isEditGone ? null : state.editing,
@@ -236,16 +246,14 @@ function useMentions({ participants, currentUserId }: ChatComposerProps) {
  * last message, between people with `onEdit`.
  */
 function toEditLast(
-  { options, state, messages, currentUserId, isAssistantChat }: ChatComposerProps,
+  { options, state, lastOwnTextId: id }: ChatComposerProps,
   actions: ReturnType<typeof useChatQueueActions>,
 ) {
   const queued = options.onQueueChange
     ? actions.available.findLast((entry) => !actions.busy.has(entry.id))
     : undefined;
   if (queued) return () => state.startEdit({ kind: 'queued', id: queued.id });
-  if (isAssistantChat || !options.onEdit) return undefined;
-  const last = findLastOwnText(messages, currentUserId);
-  return last ? () => state.startEdit({ kind: 'message', id: last.id }) : undefined;
+  return id === undefined ? undefined : () => state.startEdit({ kind: 'message', id });
 }
 
 /** The end controls: the model picker, when given, then the host's own. */
@@ -302,8 +310,11 @@ function useComposerActions(props: ChatComposerProps) {
   return { composerRef, progress, actions, files, sendOptions, submission, hint, reportDraft };
 }
 
-/** The queue, acceptance progress and rich editor for this conversation. */
-export function ChatComposer(given: ChatComposerProps) {
+/**
+ * The queue, acceptance progress and rich editor for this conversation. A streamed token changes
+ * none of its props, so it does not draw again.
+ */
+export const ChatComposer = memo(function ChatComposer(given: ChatComposerProps) {
   const { editValue, props, reply } = useLiveTargets(given);
   const { options, state, isAssistantChat } = props;
   const { setComposer, cancelEdit } = state;
@@ -378,4 +389,4 @@ export function ChatComposer(given: ChatComposerProps) {
       )}
     </div>
   );
-}
+});

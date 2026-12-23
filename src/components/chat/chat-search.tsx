@@ -1,9 +1,11 @@
 'use client';
 
-import { type RefObject, useEffect, useId, useMemo, useRef } from 'react';
+import { type RefObject, useCallback, useEffect, useId, useMemo, useRef } from 'react';
 import { SearchGlyph } from '../../core/glyphs.js';
 import { useText } from '../../core/provider.js';
 import { chatWidgetStrings, commonStrings, contentStrings } from '../../core/strings/index.js';
+import { useLatest } from '../../utils/use-latest.js';
+import { useShallowStable } from '../../utils/use-shallow-stable.js';
 import { useStateFor } from '../../utils/use-state-for.js';
 import { Button } from '../button/button.js';
 import { FindBar, FindBarLandmarkContext } from '../find-bar/find-bar.js';
@@ -16,6 +18,14 @@ interface OpenSearch {
   chosenId?: string;
 }
 
+/** The header button's side of the search: whether it is open, its bar and how to turn it. */
+export interface SearchToggle {
+  isOpen: boolean;
+  barId: string;
+  ref: RefObject<HTMLButtonElement | null>;
+  press: () => void;
+}
+
 /** The search within a conversation: its query, the matching messages and the current one. */
 interface ChatSearchModel {
   isOpen: boolean;
@@ -26,13 +36,13 @@ interface ChatSearchModel {
   currentIndex: number;
   /** The current match's message, for the transcript to highlight. */
   highlightedId: string | undefined;
-  toggle: () => void;
+  /** What the header's button reads, kept while the search stays open or closed. */
+  toggle: SearchToggle;
   close: () => void;
   setQuery: (query: string) => void;
   step: (by: 1 | -1) => void;
   barId: string;
   inputRef: RefObject<HTMLInputElement | null>;
-  toggleRef: RefObject<HTMLButtonElement | null>;
 }
 
 /** Moves focus to the current match's message, else back to the toggle, once the bar closes. */
@@ -82,6 +92,9 @@ export function useChatSearch({
     setSearch(null);
     focusAfterClose(isTranscriptInert ? undefined : highlightedId, toggleRef.current);
   };
+  const latestPress = useLatest(() => (isOpen ? close() : setSearch({ query: '' })));
+  const press = useCallback(() => latestPress.current(), [latestPress]);
+  const toggle = useShallowStable({ isOpen, barId, ref: toggleRef, press });
   return {
     isOpen,
     query,
@@ -90,8 +103,7 @@ export function useChatSearch({
     highlightedId,
     barId,
     inputRef,
-    toggleRef,
-    toggle: () => (isOpen ? close() : setSearch({ query: '' })),
+    toggle,
     close,
     setQuery: (next) => setSearch({ query: next }),
     step: (by) => {
@@ -103,19 +115,19 @@ export function useChatSearch({
 }
 
 /** The button in the header that opens and closes the search. */
-export function ChatSearchToggle({ search }: { search: ChatSearchModel }) {
+export function ChatSearchToggle({ toggle }: { toggle: SearchToggle }) {
   const strings = useText(chatWidgetStrings, commonStrings, contentStrings);
-  const { toggleRef, isOpen, barId, toggle } = search;
+  const { ref, isOpen, barId, press } = toggle;
   return (
     <Button
-      ref={toggleRef}
+      ref={ref}
       icon={SearchGlyph}
       label={strings.chatSearch}
       size="sm"
       aria-expanded={isOpen}
       aria-controls={isOpen ? barId : undefined}
       className={hooks.slotClass('search-toggle')}
-      onPress={toggle}
+      onPress={press}
     />
   );
 }
