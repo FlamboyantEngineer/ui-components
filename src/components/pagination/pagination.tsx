@@ -9,6 +9,7 @@ import { useText } from '../../core/provider.js';
 import { contentStrings } from '../../core/strings/index.js';
 import { useLocale, useNumberFormatter } from '../../primitives/index.js';
 import { clamp } from '../../utils/clamp.js';
+import { toCurrentPage, toPageCount } from '../../utils/page-range.js';
 import { Button } from '../button/button.js';
 
 export interface PaginationProps extends RefProps<HTMLElement>, BaseProps {
@@ -47,16 +48,6 @@ const maxEntries = 2 * edgePages + 2 * siblingPages + 3;
 
 function listPages(from: number, to: number): number[] {
   return Array.from({ length: Math.max(0, to - from + 1) }, (_, index) => from + index);
-}
-
-/** The number of pages to offer: at least one, and one for a count that is not finite. */
-function toPageCount(pageCount: number) {
-  return Number.isFinite(pageCount) ? Math.max(1, Math.floor(pageCount)) : 1;
-}
-
-/** The requested page as a whole page in range; an unreadable number starts at the first. */
-function toCurrentPage(page: number, count: number): number {
-  return Number.isNaN(page) ? 1 : clamp(Math.floor(page), 1, count);
 }
 
 /**
