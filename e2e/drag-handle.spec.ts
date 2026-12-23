@@ -230,7 +230,7 @@ test.describe('Drag Handle lab', () => {
     const grids = [
       root.getByRole('grid', { name: 'Plants, list' }),
       root.getByRole('treegrid', { name: 'Plants, tree' }),
-      root.getByRole('treegrid', { name: 'Plants, table' }),
+      root.getByRole('grid', { name: 'Plants, table' }),
       root.locator('.ui-board'),
     ];
     for (const grid of grids) {

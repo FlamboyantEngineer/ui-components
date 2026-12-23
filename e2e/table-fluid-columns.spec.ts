@@ -100,7 +100,10 @@ test.describe('Table fluid columns', () => {
       const fixed = await widths('Weighted columns');
       const [name = 0, kind = 0, size = 0, note = 0] = fixed;
       expect(Math.abs(kind - 2 * name)).toBeLessThan(1.5);
-      expect(Math.abs(size - 90)).toBeLessThan(1);
+      // The columns fill the host, less the table's borders.
+      expect(Math.abs(name + kind + size + note - host)).toBeLessThan(3);
+      // Size has the weight of Name, up to its cap.
+      expect(Math.abs(size - Math.min(90, name))).toBeLessThan(1);
       expect(Math.abs(note - Math.max(100, 2 * name))).toBeLessThan(1.5);
       await expect
         .poll(async () =>

@@ -57,11 +57,15 @@ export function DragFieldCases() {
         aria-label="Plants, table"
         rows={plants}
         columns={[
-          { id: 'name', header: 'Name', renderCell: name },
+          { id: 'name', header: 'Name', width: 80, renderCell: name },
           { id: 'note', header: 'Note', renderCell: note },
+          {
+            id: 'sizes',
+            header: 'Sizes',
+            width: 260,
+            renderCell: (plant) => (plant.id === 'Fern' ? <Details /> : null),
+          },
         ]}
-        defaultExpandedKeys={['Fern']}
-        renderRowDetail={(plant) => (plant.id === 'Fern' ? <Details /> : null)}
         reorder={reorder}
       />
       <Board

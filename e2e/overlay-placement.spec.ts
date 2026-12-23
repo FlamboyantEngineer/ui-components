@@ -77,8 +77,12 @@ test('UIC-PRIMITIVES-3.5 centres a tooltip and its arrow over the trigger on a z
   const trigger = matrixCell(page, 'placement=top').getByRole('button');
   await trigger.evaluate((node) => node.scrollIntoView({ block: 'center' }));
   await trigger.hover();
-  await expectCentredAbove(page.getByRole('tooltip', { name: 'Placed top' }), trigger);
+  const hint = page.getByRole('tooltip', { name: 'Placed top' });
+  await expectCentredAbove(hint, trigger);
 
+  // The pointer leaves, or the scrolling below brings another hint's trigger under it.
+  await page.mouse.move(0, 0);
+  await expect(hint).toHaveCount(0);
   const bar = page.getByRole('img', { name: 'Tue' });
   await bar.evaluate((node) => node.scrollIntoView({ block: 'center' }));
   await bar.focus();
