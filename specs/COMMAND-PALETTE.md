@@ -27,10 +27,10 @@ Verification: `src/components/command-palette/command-palette.test.tsx`, `src/co
 
 ### UIC-COMMAND-PALETTE-1.4 - Focus
 
-Opening shall move focus to the search field. While open, focus stays inside the dialog. Closing, by a command, Escape, a press outside or the shortcut, shall return focus to the element that was focused when it opened.
+Opening shall move focus to the search field. While open, focus stays inside the dialog. Closing, by a command, Escape, a press outside or the shortcut, shall return focus to the element that was focused when it opened. When a command disabled or removed that element, focus moves to the control next to it ([UIC-PRIMITIVES-3.7](PRIMITIVES.md#uic-primitives-37---focus-after-an-opener-that-is-gone)).
 
 Implementation: `src/components/command-palette/command-palette.tsx`
-Verification: `src/components/command-palette/command-palette.test.tsx`, `e2e/command-palette.spec.ts`
+Verification: `src/components/command-palette/command-palette.test.tsx`, `src/utils/opener-recovery.test.tsx`, `e2e/command-palette.spec.ts`
 
 ### UIC-COMMAND-PALETTE-1.5 - Size
 

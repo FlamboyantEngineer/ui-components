@@ -13,7 +13,7 @@ import { DataSlotNames } from '../../core/data-slot-names.js';
 import type { OpenStateProps } from '../../core/events.js';
 import { SearchGlyph } from '../../core/glyphs.js';
 import { splitDataAttributes } from '../../core/hooks.js';
-import { AvailableLoadingBoundary, useHoldFocusOnLeave } from '../../core/loading-boundary.js';
+import { AvailableLoadingBoundary } from '../../core/loading-boundary.js';
 import type { BaseProps, Key, RefProps } from '../../core/props.js';
 import { Glyph, useText } from '../../core/provider.js';
 import { commonStrings, contentStrings } from '../../core/strings/index.js';
@@ -29,13 +29,11 @@ import {
   useFilter,
   Virtualizer,
 } from '../../primitives/index.js';
-import { getDeepActiveElement } from '../../utils/focus-target.js';
 import { leaveComposingSearchKeys } from '../../utils/is-composing-key.js';
-import { isHTMLElement } from '../../utils/is-element.js';
-import { getOwnerDocument } from '../../utils/owner-window.js';
 import { useHighlightKeptInView } from '../../utils/use-highlight-kept-in-view.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { useOpenListVirtualization } from '../../utils/use-open-list-virtualization.js';
+import { useOpener } from '../../utils/use-opener.js';
 import { Menu, type MenuProps, type MenuSize, prefixMenuDataSlots } from '../menu/menu.js';
 import { useLayerZIndex, usePortalContainer, useStackedLayer } from '../portal/portal.js';
 import { isChordPress, type ShortcutChord, useShortcut } from '../shortcut/shortcut.js';
@@ -118,21 +116,6 @@ const commandSlotNames = prefixMenuDataSlots({
 });
 
 /**
- * Returns the dialog's ref. Closing while the content the palette was opened from loads, focus
- * waits on that content's boundary.
- */
-function useOpenerFocusHold() {
-  const dialogRef = useRef<HTMLElement>(null);
-  const container = usePortalContainer();
-  const [opener] = useState(() => getDeepActiveElement(getOwnerDocument(container)));
-  useHoldFocusOnLeave(
-    () => dialogRef.current,
-    () => (isHTMLElement(opener) ? opener : null),
-  );
-  return dialogRef;
-}
-
-/**
  * The dialog: a search field over a menu of commands (React Aria `Autocomplete`). Focus stays in
  * the field while the arrow keys move through the commands; each opening starts from
  * `defaultInputValue`.
@@ -175,7 +158,8 @@ function CommandPaletteDialog({
     onAction,
   });
   const hint = placeholder ?? strings.searchCommands;
-  const dialogRef = useOpenerFocusHold();
+  const dialogRef = useRef<HTMLElement>(null);
+  useOpener({ dialogRef, container: usePortalContainer() });
   const inputRef = usePageFocus(pages.pages.length);
   const menuContext = useMemo(() => ({ onClose: close }), [close]);
   const onKeyDownCapture = createDialogKeys({ isOpen, shortcut, close, pages });

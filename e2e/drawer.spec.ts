@@ -315,6 +315,25 @@ test.describe('Drawer lab', () => {
     await expect(page.locator('[data-lab-drawer="autofocus"][data-entering]')).toHaveCount(0);
   });
 
+  test('UIC-DRAWER-3.1 moves focus on from an opener its action disabled or removed', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('drawer');
+    const demo = page.locator('[data-lab-demo="opener-gone"]');
+    for (const [opener, name, next] of [
+      ['Archive the trip', 'Archive', 'Delete the draft'],
+      ['Delete the draft', 'Delete', 'Next trip'],
+    ] as const) {
+      await demo.getByRole('button', { name: opener }).click();
+      const dialog = page.getByRole('dialog', { name });
+      await expect(dialog).toBeFocused();
+      await dialog.getByRole('button', { name }).click();
+      await expect(dialog).toHaveCount(0);
+      await expect(demo.getByRole('button', { name: next })).toBeFocused();
+    }
+  });
+
   test('UIC-DRAWER-2.1 stays open on an Escape its content handled', async ({ page, lab }) => {
     await lab.open('drawer');
     await page.getByRole('button', { name: 'Search drawer' }).click();
