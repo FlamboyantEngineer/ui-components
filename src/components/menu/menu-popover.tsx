@@ -30,8 +30,9 @@ import {
 } from '../../utils/overlay-defaults.js';
 import { useFollowAnchor } from '../../utils/use-follow-anchor.js';
 import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
+import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { useScrollGuardedState } from '../../utils/use-scroll-guarded-state.js';
-import { PopoverPresence } from '../popover/popover.js';
+import { gutterTranslate, PopoverPresence, usePopoverGutter } from '../popover/popover.js';
 import { type PortalProps, triggerWidthProperty, useLayerZIndex } from '../portal/portal.js';
 import { MenuFlowContext } from './menu-context.js';
 import { MenuFlowScope, submenuPlacement } from './menu-flow.js';
@@ -72,6 +73,8 @@ export interface MenuOverlayProps extends MenuPopoverProps {
 }
 
 const hooks = createHooks('menu-popover');
+
+const matchedWidth = { ...triggerWidthProperty, width: 'var(--ui-trigger-width)' } as const;
 
 const noTrigger: RefObject<Element | null> = { current: null };
 
@@ -176,6 +179,10 @@ export function MenuOverlay({
   const isSubmenu = useSlottedContext(PopoverContext)?.trigger === 'SubmenuTrigger';
   const open = useMenuFollow(isSubmenu, nonModal, { ...rest, isOpen, onOpenChange });
   const parentFlow = useContext(MenuFlowContext);
+  const [surface, setSurface] = useState<HTMLElement | null>(null);
+  const surfaceRefs = useMergedRefs(surfaceRef, setSurface);
+  const gutter = usePopoverGutter(surface);
+  const width = matchTriggerWidth ? matchedWidth : undefined;
   return (
     <>
       <PopoverPresence
@@ -190,18 +197,18 @@ export function MenuOverlay({
           {...(boundaryElement ? { boundaryElement } : {})}
           placement={rest.placement ?? (isSubmenu ? submenuPlacement(parentFlow) : undefined)}
           shouldUpdatePosition={open.shouldUpdatePosition}
-          ref={surfaceRef}
+          ref={surfaceRefs}
           scrollRef={scrollRef}
           isNonModal={nonModal}
           {...hooks.root({ className, props: rest, data: { layer: resolved } })}
           offset={offset ?? (isSubmenu ? SUBMENU_OFFSET : DEFAULT_DROPDOWN_OFFSET)}
           crossOffset={crossOffset ?? (isSubmenu ? SUBMENU_CROSS_OFFSET : 0)}
           containerPadding={containerPadding}
-          style={
-            matchTriggerWidth
-              ? { ...triggerWidthProperty, width: 'var(--ui-trigger-width)', zIndex }
-              : { zIndex }
-          }
+          style={({ placement }) => ({
+            ...width,
+            zIndex,
+            translate: gutterTranslate(placement, gutter),
+          })}
         >
           {({ placement }) => (
             <MenuFlowScope surface={scrollRef} isSubmenu={isSubmenu} placement={placement}>
