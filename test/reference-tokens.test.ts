@@ -100,6 +100,43 @@ describe('reference token check', () => {
     expect(result.stderr).not.toContain('card.css:3');
   });
 
+  it('UIC-LABS-3.5 checks the declarations of a rule beside the rules nested in it', () => {
+    const result = check({
+      'card.css': `.ui-card {
+  color: #cdcdcd;
+  &:hover { background: #ababab; }
+  @media (width < 20rem) { font-size: 13px }
+  /* A comment before the last declaration, which ends without a semicolon. */
+  border-radius: 7px
+}
+.ui-card__paper { background: #fff /* token-exempt: paper */ }`,
+    });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('card.css:2: literal color in color');
+    expect(result.stderr).toContain('card.css:3: literal color in background');
+    expect(result.stderr).toContain('card.css:4: font-size "13px" is not a type token');
+    expect(result.stderr).toContain('card.css:6: border-radius "7px" is not a radius token');
+    expect(result.stderr).not.toContain('card.css:8:');
+  });
+
+  it('UIC-LABS-3.6 keeps the state of an outer rule in the rules nested in it', () => {
+    const result = check({
+      'card.css': `.ui-card:hover, .ui-card:focus {
+  @media (orientation: landscape) {
+    padding: 3rem;
+    display: block; /* layout-exempt: an overlay */
+  }
+}
+.ui-card[data-selected] {
+  & .ui-card__caption, & .ui-card__title { margin: 2rem; }
+}
+.ui-card:not(:hover) { & .ui-card__caption { margin: 1rem; } }`,
+    });
+    expect(result.stderr.match(/changes with a state/g)).toHaveLength(2);
+    expect(result.stderr).toContain('card.css:3: padding changes with a state');
+    expect(result.stderr).toContain('card.css:8: margin changes with a state');
+  });
+
   it('UIC-LABS-3.5 checks size, weight and family in font shorthands while preserving line height', () => {
     const type = `${base}:root { --ref-font: system-ui; --ref-mono: monospace; }`;
     const common = `.ui-card { color: var(--ref-text); background: var(--ref-canvas); border-radius: var(--ref-radius); border-color: var(--ref-accent); font-size: var(--ref-font-size-sm); font-family: var(--ref-font); }`;
