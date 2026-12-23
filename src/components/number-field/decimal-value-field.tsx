@@ -6,6 +6,7 @@ import { commonStrings, fieldStrings, tableStrings } from '../../core/strings/in
 import { Group, Input, TextField as AriaTextField, useLocale } from '../../primitives/index.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
+import { errorIssue } from '../field/field-issue.js';
 import {
   Field,
   type FieldControlProps,
@@ -111,9 +112,7 @@ function useDecimalEntry({ state, rules, behavior, format, locale }: DecimalEntr
   if (draft && (draft.value !== value || draft.formatted !== formatted)) setDraft(null);
   const parsed = draft ? parseLocaleDecimal(draft.text, locale) : { value };
   const issue: FieldIssue | null =
-    parsed === null
-      ? { severity: 'error', message: strings.decimalUnreadable, validity: 'badInput' }
-      : null;
+    parsed === null ? errorIssue(strings.decimalUnreadable, 'badInput') : null;
   const { setDraftIssue } = state;
   useLayoutEffect(() => setDraftIssue(issue));
   const finish = (commit: boolean) => {

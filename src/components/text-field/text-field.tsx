@@ -14,6 +14,7 @@ import {
   type CompletionSource,
   ControlCompletionList,
 } from '../completion-list/completion-list.js';
+import { errorIssue } from '../field/field-issue.js';
 import {
   countCodePoints,
   Field,
@@ -116,18 +117,10 @@ function checkTextType(
   const text = value.trim();
   if (text === '') return null;
   if (type === 'email' && !emailPattern.test(text)) {
-    return {
-      severity: 'error' as const,
-      message: strings.emailMismatch,
-      validity: 'typeMismatch' as const,
-    };
+    return errorIssue(strings.emailMismatch, 'typeMismatch');
   }
   if (type === 'url' && !isAbsoluteUrl(text)) {
-    return {
-      severity: 'error' as const,
-      message: strings.urlMismatch,
-      validity: 'typeMismatch' as const,
-    };
+    return errorIssue(strings.urlMismatch, 'typeMismatch');
   }
   return null;
 }

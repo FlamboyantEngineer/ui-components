@@ -10,6 +10,7 @@ import {
 } from 'react';
 import { useText } from '../../core/provider.js';
 import { fieldStrings } from '../../core/strings/index.js';
+import { errorIssue } from '../field/field-issue.js';
 import type { FieldIssue, FieldState } from '../field/field.js';
 import { hasMalformedGrouping } from './number-grouping.js';
 
@@ -48,7 +49,7 @@ export function useRefusedGrouping(
   // Text read as typing ends, before React Aria parses it.
   const ending = useRef<string | null>(null);
   const issue: FieldIssue | null = current
-    ? { severity: 'error', message: strings.numberUnreadable, validity: 'badInput' }
+    ? errorIssue(strings.numberUnreadable, 'badInput')
     : null;
   useLayoutEffect(() => setDraftIssue(issue));
   /** Refuses the text, when it must be, as its typing ends. */

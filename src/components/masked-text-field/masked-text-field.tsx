@@ -19,6 +19,7 @@ import { isComposingInput, isComposingKey } from '../../utils/is-composing-key.j
 import { useLatest } from '../../utils/use-latest.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { useAnnounce } from '../announcer/announcer.js';
+import { errorIssue } from '../field/field-issue.js';
 import type { FieldIssues } from '../field/field.js';
 import {
   SubmittingTextField,
@@ -268,7 +269,7 @@ export function MaskedTextField({
   const check = (text: string): FieldIssues => {
     const characters = toRaw(text);
     if (characters !== '' && !isMaskComplete(characters, mask)) {
-      return { severity: 'error', message: strings.maskIncomplete, validity: 'patternMismatch' };
+      return errorIssue(strings.maskIncomplete, 'patternMismatch');
     }
     return validate?.(characters);
   };

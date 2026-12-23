@@ -4,6 +4,7 @@ import { useText } from '../../core/provider.js';
 import type { TextOfModules } from '../../core/strings.js';
 import { fieldStrings, tableStrings } from '../../core/strings/index.js';
 import { readCountProp } from '../../utils/number-props.js';
+import { errorIssue } from '../field/field-issue.js';
 import {
   Field,
   type FieldInputProps,
@@ -58,13 +59,13 @@ function checkPinCode(
   const { length, type } = cells;
   if (value === '') return null;
   if (filterPinCharacters(value, type) !== value) {
-    return { severity: 'error', message: strings.patternMismatch, validity: 'patternMismatch' };
+    return errorIssue(strings.patternMismatch, 'patternMismatch');
   }
   if (value.length > length) {
-    return { severity: 'error', message: strings.tooLong(length), validity: 'tooLong' };
+    return errorIssue(strings.tooLong(length), 'tooLong');
   }
   if (value.length < length) {
-    return { severity: 'error', message: strings.tooShort(length), validity: 'tooShort' };
+    return errorIssue(strings.tooShort(length), 'tooShort');
   }
   return null;
 }
