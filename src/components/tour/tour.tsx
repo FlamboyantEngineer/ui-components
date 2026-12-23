@@ -1,6 +1,7 @@
 'use client';
 
 import { type ReactNode, useMemo, useState } from 'react';
+import { useControlledHandover } from '../../core/controllable-state.js';
 import type { OpenStateProps } from '../../core/events.js';
 import type { BaseProps, Placement, RefProps } from '../../core/props.js';
 import { usePersistentState } from '../../core/provider.js';
@@ -84,6 +85,7 @@ function useTourOpenState({
     codec: booleanCodec,
   });
   const [ownOpen, setOwnOpen] = useState(defaultOpen);
+  useControlledHandover(isOpen, setOwnOpen);
   const complete = () => {
     if (persistKey !== undefined) setCompleted(true);
     setOwnOpen(false);
@@ -103,6 +105,7 @@ function useTourStep({
   isOpen,
 }: Pick<TourProps, 'step' | 'defaultStep' | 'onStepChange'> & { isOpen: boolean }) {
   const [ownStep, setOwnStep] = useState(defaultStep);
+  useControlledHandover(step, setOwnStep);
   // Object.is, so a not-a-number default (read from storage) does not reset on every render.
   if (!isOpen && step === undefined && !Object.is(ownStep, defaultStep)) setOwnStep(defaultStep);
   return {

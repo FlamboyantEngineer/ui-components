@@ -111,6 +111,16 @@ function Name() {
   );
 }
 
+/** A panel of an open and a closed section, an accordion while it allows one open alone. */
+const twoSections = (allowsMultipleExpanded?: boolean) => (
+  <PropertyPanel aria-label="Shape" allowsMultipleExpanded={allowsMultipleExpanded}>
+    <PropertySection title="Fill">Red</PropertySection>
+    <PropertySection title="Stroke" defaultExpanded={false}>
+      Blue
+    </PropertySection>
+  </PropertyPanel>
+);
+
 describe('PropertyPanel', () => {
   it('UIC-PROPERTY-PANEL-1.1 is a named section with an optional header and a body', () => {
     const { container, rerender } = render(
@@ -242,6 +252,17 @@ describe('PropertyPanel', () => {
     );
     expect(group).toHaveAttribute('data-variant', 'segmented');
     expectHooksMatchSpec(container, 'PROPERTY-PANEL');
+  });
+
+  it('UIC-PROPERTY-PANEL-1.4 gives sections their own state back when the panel stops being an accordion', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(twoSections());
+    const fill = screen.getByRole('button', { name: 'Fill' });
+    rerender(twoSections(false));
+    await user.click(screen.getByRole('button', { name: 'Stroke' }));
+    expect(fill).toHaveAttribute('aria-expanded', 'false');
+    rerender(twoSections());
+    expect(fill).toHaveAttribute('aria-expanded', 'true');
   });
 
   it('UIC-PROPERTY-PANEL-1.4 opens one section at a time as an accordion', async () => {

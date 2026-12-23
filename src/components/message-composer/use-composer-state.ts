@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useControlledHandover } from '../../core/controllable-state.js';
 import { type PersistentStateCodec, useStorage } from '../../core/provider.js';
 import { useDraftStorage } from '../../utils/use-draft-storage.js';
 import {
@@ -92,6 +93,8 @@ function useDraft<T>(options: ComposerStateOptions<T>) {
     codec: format.codec,
     isEmpty: (draft) => format.toText(draft) === '',
   });
+  // On release a storage key restores its own saved draft. Plain state keeps the last prop.
+  useControlledHandover(value, options.persistKey === undefined ? setOwn : undefined);
   const isControlled = value !== undefined;
   const draft = isControlled ? value : own;
   const setDraft = (next: T) => {

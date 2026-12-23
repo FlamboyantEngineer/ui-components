@@ -9,6 +9,7 @@ import {
   useId,
   useState,
 } from 'react';
+import { useControllableState } from '../../core/controllable-state.js';
 import type { FocusEventProps, KeyboardEventProps } from '../../core/events.js';
 import { CloseGlyph, SearchGlyph } from '../../core/glyphs.js';
 import { createHooks } from '../../core/hooks.js';
@@ -173,12 +174,7 @@ function useQuery(
   { value, defaultValue, onChange }: Pick<SearchFieldProps, 'value' | 'defaultValue' | 'onChange'>,
   input: RefObject<HTMLInputElement | null>,
 ) {
-  const [own, setOwn] = useState(defaultValue ?? '');
-  const query = value ?? own;
-  const change = (next: string) => {
-    if (value === undefined) setOwn(next);
-    onChange?.(next);
-  };
+  const [query, change] = useControllableState(value, defaultValue ?? '', onChange);
   const [initial] = useState(query);
   const isResetting = useNativeReset(input, () => {
     if (query !== initial) change(initial);

@@ -218,10 +218,7 @@ function ListViewElement<T extends object>({
   onLoadMore,
   loadingState,
   emptyState,
-  selectedKeys,
-  defaultSelectedKeys,
   disabledKeys,
-  onSelectionChange,
   onAction,
   className,
   ref,
@@ -230,7 +227,7 @@ function ListViewElement<T extends object>({
   // Read once per new iterable, which may be one-shot, and shared by the selection and drops.
   const disabled = useMemo(() => new Set(disabledKeys ?? []), [disabledKeys]);
   const drag = useListDragAndDrop(reorder, disabled);
-  const selection = useHeldSelection({ selectedKeys, defaultSelectedKeys, onSelectionChange });
+  const selection = useHeldSelection(rest);
   const { isVirtualized: virtualized, onFocusCapture } = useListVirtualization({
     items,
     getSectionItems,

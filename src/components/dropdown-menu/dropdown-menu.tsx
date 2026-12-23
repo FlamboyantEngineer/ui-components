@@ -8,6 +8,7 @@ import type { BaseProps, Placement } from '../../core/props.js';
 import { Glyph, useText } from '../../core/provider.js';
 import { commonStrings } from '../../core/strings/index.js';
 import { OverlayTriggerStateContext } from '../../primitives/index.js';
+import { useHeldSelection } from '../../utils/use-held-selection.js';
 import { Button, type ButtonProps } from '../button/button.js';
 import type { IconSource } from '../icon/icon.js';
 import {
@@ -17,7 +18,6 @@ import {
   type MenuSize,
   MenuTrigger,
   type MenuTriggerProps,
-  useMenuSelection,
 } from '../menu/menu.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
 
@@ -235,7 +235,7 @@ export function DropdownMenu({
   ...trigger
 }: DropdownMenuProps) {
   // Held above the popover, which unmounts the menu on close, so reopening keeps the choice.
-  const selection = useMenuSelection({ selectedKeys, defaultSelectedKeys, onSelectionChange });
+  const selection = useHeldSelection({ selectedKeys, defaultSelectedKeys, onSelectionChange });
   // The trigger's id, made here: one React Aria hands down is dropped by a trigger that mounts
   // disabled, and the menu would then be labelled by an id no element has.
   const generatedId = useId();

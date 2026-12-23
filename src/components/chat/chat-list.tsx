@@ -9,6 +9,7 @@ import {
   useMemo,
   useState,
 } from 'react';
+import { useControllableState } from '../../core/controllable-state.js';
 import type { AriaLabellingProps } from '../../core/events.js';
 import type { BaseProps, LoadingState, RefProps, Selection } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
@@ -167,15 +168,14 @@ function useConversationSelection(
   selectedKey: ChatListProps['selectedKey'],
   onSelectionChange: ChatListProps['onSelectionChange'],
 ) {
-  const [ownSelection, setOwnSelection] = useState<string | null>(null);
-  const selected = selectedKey === undefined ? ownSelection : selectedKey;
+  const [selected, setSelected] = useControllableState<string | null>(selectedKey, null, (key) => {
+    if (key !== null) onSelectionChange?.(key);
+  });
   return {
     selectedKeys: selected === null ? [] : [selected],
     select: (keys: Selection) => {
       const [key] = keys === 'all' ? [] : [...keys];
-      if (key === undefined) return;
-      setOwnSelection(String(key));
-      onSelectionChange?.(String(key));
+      if (key !== undefined) setSelected(String(key));
     },
   };
 }

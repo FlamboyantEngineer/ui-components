@@ -1,9 +1,10 @@
 'use client';
 
 import { useCallback, useMemo } from 'react';
-import { usePersistentState, useStorage } from '../../core/provider.js';
+import { useStorage } from '../../core/provider.js';
 import { useElementSize } from '../../utils/use-element-size.js';
 import { useLatest } from '../../utils/use-latest.js';
+import { usePersistedValue } from '../../utils/use-persisted-value.js';
 import { useShallowStable } from '../../utils/use-shallow-stable.js';
 import type { DashboardGridProps } from './dashboard-grid.js';
 import {
@@ -24,12 +25,12 @@ export function useDashboardLayout(
   >,
   columns: number,
 ) {
-  const [own, setOwn] = usePersistentState<DashboardGridItem[]>(
-    props.layout === undefined ? props.persistKey : undefined,
-    () => [...(props.defaultLayout ?? [])],
-    { codec: dashboardLayoutCodec },
-  );
-  const source = props.layout ?? own;
+  const [source, setSource] = usePersistedValue<readonly DashboardGridItem[]>({
+    value: props.layout,
+    defaultValue: () => [...(props.defaultLayout ?? [])],
+    persistKey: props.persistKey,
+    codec: dashboardLayoutCodec,
+  });
   const { items, defaultLayout } = props;
   const layout = useMemo(() => {
     const fallback = defaultLayout ?? [];
@@ -49,10 +50,10 @@ export function useDashboardLayout(
   });
   const commit = useCallback(
     (next: DashboardGridItem[]) => {
-      if (latest.current.layout === undefined) setOwn(next);
+      setSource(next);
       latest.current.onLayoutChange?.(next);
     },
-    [latest, setOwn],
+    [latest, setSource],
   );
   return { layout, commit, owner };
 }
