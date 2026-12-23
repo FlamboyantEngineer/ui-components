@@ -9,7 +9,7 @@ import { useFormBoundary } from '../../utils/form-boundary.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { Button } from '../button/button.js';
 import { EmptyState } from '../empty-state/empty-state.js';
-import { splitMatchTerms, TextMatchProvider } from '../text-match/text-match.js';
+import { FilterMatchProvider, splitMatchTerms } from '../text-match/text-match.js';
 import {
   hasNoPropertyMatch,
   PropertyScopeContext,
@@ -99,9 +99,9 @@ export function ScopeLevel({
 
   return (
     <div {...rest} {...hooks.root({ className })}>
-      <TextMatchProvider query={isLifted ? '' : query} isInherited={isInherited}>
+      <FilterMatchProvider query={isLifted ? '' : query} isInherited={isInherited}>
         <PropertyScopeProvider value={isInherited ? parent : own}>{children}</PropertyScopeProvider>
-      </TextMatchProvider>
+      </FilterMatchProvider>
       {isInherited ? null : (
         <div {...hooks.slot('status')} role="status">
           {hasNoMatch ? (

@@ -201,7 +201,7 @@ Verification: `src/components/property-panel/property-section.test.tsx`
 
 ### UIC-PROPERTY-PANEL-4.8 - Overlays opened from a row
 
-The scope shall end at the body of a popover, menu, dialog or drawer opened from inside it, as a form does ([UIC-FORM](FORM.md)): the rows, cards and groups in that body show whatever the query, and they count neither as properties nor as matches of the panel. A `PropertyScope` or a panel with a query of its own inside the body filters as anywhere else.
+The scope shall end at the body of a popover, menu, dialog or drawer opened from inside it, as a form does ([UIC-FORM](FORM.md)): the rows, cards and groups in that body show whatever the query, they count neither as properties nor as matches of the panel, and no text there is marked. A `PropertyScope` or a panel with a query of its own inside the body filters as anywhere else.
 
 Implementation: `src/components/property-panel/scope-tally.ts`, `src/components/property-panel/property-scope.tsx`
 Verification: `src/components/property-panel/property-scope.test.tsx`
