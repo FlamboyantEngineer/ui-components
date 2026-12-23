@@ -59,7 +59,8 @@ describe('Combobox render cost', () => {
     );
     expect(hostRender.drawn.Combobox).toBe(1);
     expect(hostRender.drawn.OptionRow).toBeUndefined();
-    expect(hostRender.mounted.OptionRow).toBeUndefined();
+    // Nor does it build the collection of the 300 options again.
+    expect(hostRender.drawn.Collection).toBeUndefined();
   });
 
   it('UIC-COMBOBOX-4.1 opens a people picker of many known people without drawing them', async () => {
