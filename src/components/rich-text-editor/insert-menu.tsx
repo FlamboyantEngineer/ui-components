@@ -82,6 +82,7 @@ export function InsertMenu({ items, className, ...rest }: InsertMenuProps) {
         aria-label={label}
         isOpen={menu.isOpen}
         anchorRef={anchorRef}
+        onShownChange={menu.setShown}
         items={menu.matches}
         activeKey={activeItem?.id ?? null}
         onActiveKeyChange={(key) =>
