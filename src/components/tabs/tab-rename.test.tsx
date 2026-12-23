@@ -63,6 +63,34 @@ beforeAll(() => {
 
 // Fields driven by userEvent are slow in jsdom on a busy machine.
 describe('Tab renaming', { timeout: 15_000 }, () => {
+  it('UIC-TABS-3.1 follows a name the owner changes while the field is untouched', async () => {
+    const onRename = vi.fn();
+    const show = (name: string) => (
+      <Tabs>
+        <TabsList aria-label="Fruit" onRename={onRename}>
+          <TabsTrigger id="a">{name}</TabsTrigger>
+          <TabsTrigger id="b">Cherry</TabsTrigger>
+        </TabsList>
+      </Tabs>
+    );
+    const user = userEvent.setup();
+    const { rerender } = render(show('Apple'));
+    await user.dblClick(tab('Apple'));
+    rerender(show('Mango'));
+    const input = screen.getByRole<HTMLInputElement>('textbox', { name: 'Rename Mango' });
+    expect(input).toHaveValue('Mango');
+    expect([input.selectionStart, input.selectionEnd]).toEqual([0, 5]);
+    await user.keyboard('{Enter}');
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+    expect(onRename).not.toHaveBeenCalled();
+    await user.keyboard('{F2}');
+    await user.keyboard('Fig');
+    rerender(show('Plum'));
+    expect(field()).toHaveValue('Fig');
+    await user.keyboard('{Enter}');
+    expect(onRename).toHaveBeenCalledExactlyOnceWith('a', 'Fig');
+  });
+
   it('UIC-TABS-3.1 opens a name field over a double-clicked tab and renames it on Enter', async () => {
     const onRename = vi.fn();
     const { container } = render(<Renameable onRename={onRename} />);
