@@ -35,15 +35,13 @@ interface FacetOptionsQuery {
 interface FacetOptions {
   /** The options to draw, in order. */
   shown: readonly FacetListOption[];
-  /** How many options matching the search the fold hides. */
-  hiddenCount: number;
-  /** How many of them the next "show more" reveals. */
+  /** How many of the matching options the fold hides the next "show more" reveals. */
   nextCount: number;
   /** How many options match the search. */
   matchCount: number;
 }
 
-/** The options a facet list draws, and how many matching ones its fold hides. */
+/** The options a facet list draws, and how many more its next page holds. */
 export function listFacetOptions({
   options,
   query,
@@ -67,11 +65,9 @@ export function listFacetOptions({
   }
   const shownCount = (needle ? facetPageSize : limit) + pages * facetPageSize;
   const shown = ordered.length > shownCount ? ordered.slice(0, shownCount) : ordered;
-  const hiddenCount = ordered.length - shown.length;
   return {
     shown,
-    hiddenCount,
-    nextCount: Math.min(hiddenCount, facetPageSize),
+    nextCount: Math.min(ordered.length - shown.length, facetPageSize),
     matchCount: matches.length,
   };
 }

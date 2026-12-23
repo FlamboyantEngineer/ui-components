@@ -743,3 +743,25 @@ it('UIC-MENU-1.1 keeps focus on another control when replacing entries', async (
   expect(screen.getByRole('menuitem', { name: 'View' })).toBeInTheDocument();
   expect(button).toHaveFocus();
 });
+
+it('UIC-MENU-1.1 draws a section holding an item with the same id', async () => {
+  const user = userEvent.setup();
+  const onAction = vi.fn();
+  render(
+    <MenuButton
+      items={[
+        {
+          type: 'section',
+          id: 'edit',
+          title: 'Edit',
+          items: [{ id: 'edit', label: 'Edit text' }],
+        },
+      ]}
+      onAction={onAction}
+    />,
+  );
+  const menu = await openMenu(user);
+  expect(within(menu).getByRole('group', { name: 'Edit' })).toBeInTheDocument();
+  await user.click(within(menu).getByRole('menuitem', { name: 'Edit text' }));
+  expect(actionKeys(onAction)).toEqual(['edit']);
+});

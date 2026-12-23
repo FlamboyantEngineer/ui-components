@@ -1,8 +1,10 @@
 import { requireDefined } from './require-defined.js';
-export function* walkTree<T>(
-  items: readonly T[],
-  getChildren: (item: T) => readonly T[] | undefined,
-): Generator<T> {
+
+/** Reads an item's children; without one every item is a leaf. */
+type ChildrenReader<T> = ((item: T) => readonly T[] | null | undefined) | undefined;
+
+/** Every item of a tree in reading order, each before its children. */
+export function* walkTree<T>(items: readonly T[], getChildren: ChildrenReader<T>): Generator<T> {
   const levels = [items[Symbol.iterator]()];
   while (levels.length > 0) {
     const next = requireDefined(levels.at(-1)).next();
@@ -11,7 +13,7 @@ export function* walkTree<T>(
       continue;
     }
     yield next.value;
-    const children = getChildren(next.value);
+    const children = getChildren?.(next.value);
     if (children?.length) levels.push(children[Symbol.iterator]());
   }
 }
@@ -22,7 +24,7 @@ export function* walkTree<T>(
  */
 export function hasMoreItems<T>(
   items: readonly T[],
-  getChildren: (item: T) => readonly T[] | undefined,
+  getChildren: ChildrenReader<T>,
   limit: number,
 ): boolean {
   let count = 0;
@@ -32,7 +34,7 @@ export function hasMoreItems<T>(
     count += level.length;
     if (count > limit) return true;
     for (const item of level) {
-      const children = getChildren(item);
+      const children = getChildren?.(item);
       if (children?.length) pending.push(children);
     }
   }

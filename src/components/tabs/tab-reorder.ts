@@ -13,6 +13,7 @@ import {
 import type { Key, Orientation } from '../../core/props.js';
 import { isFocused } from '../../utils/focus-target.js';
 import { isElement } from '../../utils/is-element.js';
+import { isSamePlace, stepBeside } from '../../utils/list-moves.js';
 import { resolveDropPosition } from '../../utils/pointer-drag.js';
 import { useItemDrag } from '../../utils/use-item-drag.js';
 import { isMoveChord } from '../../utils/use-reorder-drag-and-drop.js';
@@ -85,18 +86,14 @@ const stepKeys: Readonly<Record<Orientation, Readonly<Record<string, -1 | 1>>>> 
 
 /** The move that places `key` beside `targetKey`, or `null` when the tab would stay where it is. */
 export function resolveTabMove(keys: readonly Key[], move: TabMove): TabMove | null {
-  const from = keys.indexOf(move.key);
-  const to = keys.indexOf(move.targetKey);
-  if (from < 0 || to < 0 || from === to) return null;
-  return to - from === (move.position === 'before' ? 1 : -1) ? null : move;
+  if (move.key === move.targetKey) return null;
+  if (!keys.includes(move.key) || !keys.includes(move.targetKey)) return null;
+  return isSamePlace(keys, move) ? null : move;
 }
 
 /** The move one tab toward the start (-1) or the end (1), or `null` at that end. */
 export function stepTabMove(keys: readonly Key[], key: Key, step: -1 | 1): TabMove | null {
-  const index = keys.indexOf(key);
-  const targetKey = index < 0 ? undefined : keys[index + step];
-  if (targetKey === undefined) return null;
-  return { key, targetKey, position: step < 0 ? 'before' : 'after' };
+  return stepBeside(keys, key, step);
 }
 
 /**

@@ -392,12 +392,16 @@
   align-items: center;
   height: 100%;
 }
-/* Measured rows take their content's height, at least a fixed row's (UIC-TABLE-7.5). */
+/*
+ * Measured rows take their content's height, at least a fixed row's (UIC-TABLE-7.5). A cell fills
+ * its row and still grows past it, so content that grows by itself has the row measured again.
+ */
 .ui-table[data-measured-rows] .ui-table__cell {
-  min-height: 40px;
+  height: auto;
+  min-height: max(40px, 100%);
 }
 .ui-table[data-measured-rows][data-size='sm'] .ui-table__cell {
-  min-height: 32px;
+  min-height: max(32px, 100%);
 }
 /*
  * Virtualized cells are flex boxes, not table cells: they centre their content in the row

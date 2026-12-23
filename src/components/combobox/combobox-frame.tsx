@@ -19,7 +19,7 @@ import {
   Group,
   Input,
 } from '../../primitives/index.js';
-import { fromCollectionKey } from '../../utils/from-collection-key.js';
+import { readKeyText } from '../../utils/from-collection-key.js';
 import { leaveComposingEnter } from '../../utils/is-composing-key.js';
 import { Button } from '../button/button.js';
 import { FieldFormValue } from '../field/field.js';
@@ -208,10 +208,6 @@ export function ComboboxInputs({
   if (!name || allowsCustomValue) return null;
   const value = state?.value ?? null;
   const submitted =
-    value === null
-      ? null
-      : typeof value === 'object'
-        ? value.map((key) => String(fromCollectionKey(key)))
-        : String(fromCollectionKey(value));
+    value === null ? null : typeof value === 'object' ? value.map(readKeyText) : readKeyText(value);
   return <FieldFormValue name={name} value={submitted} isDisabled={isDisabled} form={form} />;
 }

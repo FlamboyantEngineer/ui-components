@@ -1,7 +1,7 @@
 // The long collections of `LongCollectionPanel`: none sets `virtualized` or a row height, so each
 // virtualizes by itself above 100 rows and measures them.
 
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { Board, type BoardColumn } from '../../src/components/board/board.js';
 import { Button } from '../../src/components/button/button.js';
 import { ListView, ListViewItem } from '../../src/components/list-row/list-row.js';
@@ -68,19 +68,38 @@ const popoverRows = Array.from({ length: 200 }, (_, index) => ({
   name: `Shelf ${index + 1}`,
 }));
 
-/** A long tree in a popover, which takes its width from its content. */
-export function PopoverTree() {
+/** A long collection in popovers that take their width from their content: a short title, or none. */
+function PopoverCases({ children }: { children: ReactNode }) {
+  const content = <div style={{ height: 200 }}>{children}</div>;
   return (
-    <div data-lab-demo="popover-tree">
+    <div data-lab-demo="long-popover" style={{ display: 'flex', gap: 8 }}>
       <PopoverTrigger>
         <Button size="sm">Open the shelves</Button>
-        <Popover title="Choose the shelf to put these boxes on">
-          <div style={{ height: 200 }}>
-            <Tree aria-label="Shelves" items={popoverRows} getTextValue={(shelf) => shelf.name} />
-          </div>
-        </Popover>
+        <Popover title="Shelves">{content}</Popover>
+      </PopoverTrigger>
+      <PopoverTrigger>
+        <Button size="sm">Open without a title</Button>
+        <Popover aria-label="Shelves">{content}</Popover>
       </PopoverTrigger>
     </div>
+  );
+}
+
+export function PopoverTree() {
+  return (
+    <PopoverCases>
+      <Tree aria-label="Shelves" items={popoverRows} getTextValue={(shelf) => shelf.name} />
+    </PopoverCases>
+  );
+}
+
+export function PopoverList() {
+  return (
+    <PopoverCases>
+      <ListView aria-label="Shelves" items={popoverRows}>
+        {(shelf) => <ListViewItem title={shelf.name} />}
+      </ListView>
+    </PopoverCases>
   );
 }
 

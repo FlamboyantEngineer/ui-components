@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import type { Key } from '../../core/props.js';
 import { fromCollectionKey } from '../../utils/from-collection-key.js';
-import { toCollectionKey } from '../../utils/to-collection-key.js';
+import { toCollectionKey, toSectionKey } from '../../utils/to-collection-key.js';
 import { isPickerSection } from '../field/field-picker-items.js';
 import type { ComboboxItem } from './combobox-options.js';
 
@@ -35,7 +35,7 @@ export function encodeComboboxItems(items: Iterable<ComboboxItem>): ComboboxItem
     isPickerSection(item)
       ? {
           ...item,
-          id: `section-${toCollectionKey(item.id)}`,
+          id: toSectionKey(item.id),
           options: item.options.map((option) => ({ ...option, id: toCollectionKey(option.id) })),
         }
       : { ...item, id: toCollectionKey(item.id) },

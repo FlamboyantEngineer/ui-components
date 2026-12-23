@@ -103,17 +103,6 @@ function findEditableCell<T>(
   return { rowKey, columnId };
 }
 
-/** The cell's element, found again after a render. */
-function findCellElement(root: HTMLElement, cell: TableEditingCell): HTMLElement | undefined {
-  const row = [...root.querySelectorAll('.ui-table__body [role="row"]')].find(
-    (candidate) => candidate.getAttribute('data-key') === cell.rowKey,
-  );
-  return [...(row?.children ?? [])].find(
-    (candidate): candidate is HTMLElement =>
-      isHTMLElement(candidate) && candidate.dataset['column'] === cell.columnId,
-  );
-}
-
 /** Whether `editing` is the cell of `row` in the column `columnId`. */
 export function isEditingCell<T extends TableRow>(
   editing: TableEditingCell | null,
@@ -128,6 +117,14 @@ function findRowElement(root: HTMLElement, cell: TableEditingCell): HTMLElement 
   return [...root.querySelectorAll('.ui-table__body [role="row"]')].find(
     (candidate): candidate is HTMLElement =>
       isHTMLElement(candidate) && candidate.getAttribute('data-key') === cell.rowKey,
+  );
+}
+
+/** The cell's element, found again after a render. */
+function findCellElement(root: HTMLElement, cell: TableEditingCell): HTMLElement | undefined {
+  return [...(findRowElement(root, cell)?.children ?? [])].find(
+    (candidate): candidate is HTMLElement =>
+      isHTMLElement(candidate) && candidate.dataset['column'] === cell.columnId,
   );
 }
 

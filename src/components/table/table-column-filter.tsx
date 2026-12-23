@@ -2,7 +2,6 @@
 
 import { useRef } from 'react';
 import { FilterGlyph } from '../../core/glyphs.js';
-import type { NumberBounds } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, contentStrings } from '../../core/strings/index.js';
 import {
@@ -16,11 +15,16 @@ import { getOwnerWindow } from '../../utils/owner-window.js';
 import { walkTree } from '../../utils/walk-tree.js';
 import { Button } from '../button/button.js';
 import { Choice, ChoiceGroup } from '../choice-group/choice-group.js';
-import { type DateRangeValue, DateTimeField } from '../date-time-field/date-time-field.js';
+import { DateTimeField } from '../date-time-field/date-time-field.js';
 import { Dialog } from '../dialog/dialog.js';
 import { NumberField } from '../number-field/number-field.js';
 import { TextField } from '../text-field/text-field.js';
-import { listFilterOptions, type TableColumnFilterValue } from './table-filters.js';
+import {
+  isDateRange,
+  isNumberRange,
+  listFilterOptions,
+  type TableColumnFilterValue,
+} from './table-filters.js';
 import { tableHooks as hooks } from './table-hooks.js';
 import type { TableColumn, TableRow } from './table-rows.js';
 import type { TableChildRows } from './table-tree.js';
@@ -39,29 +43,15 @@ interface TableColumnFilterProps<T extends TableRow> {
   getChildRows?: TableChildRows<T>;
 }
 
-function isRange(
-  value: TableColumnFilterValue | undefined,
-): value is NumberBounds | DateRangeValue {
-  return typeof value === 'object' && !Array.isArray(value);
-}
-
 /** Whether a filter value is the ticked values of a `set` filter. */
 function isTextList(value: TableColumnFilterValue | undefined): value is readonly string[] {
   return Array.isArray(value);
 }
 
-function toRange(value: TableColumnFilterValue | undefined): NumberBounds {
-  return isRange(value) && !('start' in value) ? value : {};
-}
-
-function toDateRange(value: TableColumnFilterValue | undefined): DateRangeValue | null {
-  return isRange(value) && 'start' in value ? value : null;
-}
-
 /** Two bounds for a `number` filter; either may stay empty. */
 function NumberRangeFields<T extends TableRow>({ value, onChange }: TableColumnFilterProps<T>) {
   const strings = useText(commonStrings, contentStrings);
-  const range = toRange(value);
+  const range = isNumberRange(value) ? value : {};
   const min = range.min ?? null;
   const max = range.max ?? null;
   return (
@@ -91,7 +81,7 @@ function TableFilterField<T extends TableRow>(props: TableColumnFilterProps<T>) 
     case 'number':
       return <NumberRangeFields {...props} />;
     case 'date': {
-      const range = toDateRange(value);
+      const range = isDateRange(value) ? value : null;
       return (
         <DateTimeField
           mode="date-range"
@@ -105,7 +95,7 @@ function TableFilterField<T extends TableRow>(props: TableColumnFilterProps<T>) 
     case 'set': {
       const ticked = isTextList(value) ? [...value] : [];
       const options = listFilterOptions(
-        walkTree(props.rows, (row) => props.getChildRows?.(row) ?? undefined),
+        walkTree(props.rows, props.getChildRows),
         column,
         locale,
       ).map((option) => ({

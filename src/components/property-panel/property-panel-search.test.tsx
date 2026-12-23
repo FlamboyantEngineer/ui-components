@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { useState } from 'react';
+import { type FormEvent, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
@@ -198,4 +198,18 @@ it('UIC-PROPERTY-PANEL-5.4 keeps its rows mounted while search comes and goes', 
   await user.click(screen.getByRole('button', { name: 'Toggle search' }));
   expect(screen.getByRole('textbox', { name: 'Note' })).toHaveValue('kept');
   expect(onMount).toHaveBeenCalledTimes(1);
+});
+
+it('UIC-PROPERTY-PANEL-5.1 keeps Enter in the search box from submitting the form around the panel', async () => {
+  const user = userEvent.setup();
+  const onSubmit = vi.fn((event: FormEvent) => event.preventDefault());
+  render(
+    <form aria-label="Order" onSubmit={onSubmit}>
+      <Fruit />
+      <button type="submit">Send</button>
+    </form>,
+  );
+  await user.type(screen.getByRole('searchbox'), 'pea{Enter}');
+  expect(onSubmit).not.toHaveBeenCalled();
+  expect(rowOf('Apple')).toHaveAttribute('hidden');
 });

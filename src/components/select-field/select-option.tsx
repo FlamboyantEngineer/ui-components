@@ -7,7 +7,7 @@ import { Glyph, useText } from '../../core/provider.js';
 import { fieldStrings } from '../../core/strings/index.js';
 import { Collection, Header, ListBoxSection, Text } from '../../primitives/index.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
-import { toCollectionKey } from '../../utils/to-collection-key.js';
+import { toCollectionKey, toSectionKey } from '../../utils/to-collection-key.js';
 import { isPickerSection, PickerOptionRow } from '../field/field.js';
 import { selectFieldHooks as hooks } from './select-field-hooks.js';
 import type { SelectFieldItem, SelectFieldOption } from './select-options.js';
@@ -111,7 +111,7 @@ export const SelectListItems = memo(function SelectListItems({
     <Collection items={items} dependencies={toDisplayDependencies(display)}>
       {(item) =>
         isPickerSection(item) ? (
-          <ListBoxSection id={toCollectionKey(item.id)} {...hooks.slot('section')}>
+          <ListBoxSection id={toSectionKey(item.id)} {...hooks.slot('section')}>
             {isEmptyNode(item.label) ? null : (
               <Header {...hooks.slot('section-header')}>{item.label}</Header>
             )}

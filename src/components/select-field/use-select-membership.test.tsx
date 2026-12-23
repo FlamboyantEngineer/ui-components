@@ -206,4 +206,12 @@ describe('useSelectMembership', () => {
     await user.click(screen.getByRole('button', { name: 'Edit other records' }));
     expect(changesOf()).toEqual({ added: [], removed: ['apple'], retained: ['pear', 'kiwi'] });
   });
+
+  it('UIC-COMPOSITION-5.1 keeps the last controlled edits once the host lets go of them', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const edits: SelectMembershipEdits = { added: ['fig'], removed: ['apple'] };
+    const { rerender } = render(<Membership edits={edits} />);
+    rerender(<Membership />);
+    expect(changesOf()).toMatchObject(edits);
+  });
 });

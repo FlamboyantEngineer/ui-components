@@ -18,31 +18,31 @@ import type {
 import { useText } from '../../core/provider.js';
 import { commonStrings, contentStrings } from '../../core/strings/index.js';
 import { Table as AriaTable, useDragAndDrop } from '../../primitives/index.js';
-import { fromCollectionKey } from '../../utils/from-collection-key.js';
+import { fromColumnKey } from '../../utils/from-collection-key.js';
 import { memoizeCollection } from '../../utils/memoize-collection.js';
-import { readOwn } from '../../utils/read-own.js';
-import { toCollectionKey } from '../../utils/to-collection-key.js';
+import { readSizeProp } from '../../utils/number-props.js';
+import { toColumnKey } from '../../utils/to-collection-key.js';
 import { useCollectionDragAndDrop } from '../../utils/use-collection-drag-and-drop.js';
 import { useKeptCollectionAttributes } from '../../utils/use-kept-collection-attributes.js';
 import { Pagination } from '../pagination/pagination.js';
 import { TableBody } from './table-body.js';
-import { TableColumnFilter } from './table-column-filter.js';
-import { getColumnText, type TableColumnGroup, type TableColumnLayout } from './table-columns.js';
+import type { TableColumnGroup, TableColumnLayout } from './table-columns.js';
 import type { TableEditHistory } from './table-edit-history.js';
-import { isEmptyFilterValue, setColumnFilter, type TableFilter } from './table-filters.js';
+import type { TableFilter } from './table-filters.js';
 import { hasTableFooter, TableFooter } from './table-footer.js';
 import { readGridTracks } from './table-grid-tracks.js';
 import { hasGroupRow } from './table-group-header.js';
-import { selectionColumnWidth, TableHeader, type TableHeaderModel } from './table-header.js';
+import { selectionColumnWidth, TableHeader } from './table-header.js';
 import { tableHooks as hooks } from './table-hooks.js';
 import { type TableHandle, useTableHandle } from './table-reveal.js';
 import type { TableCellWrap, TableColumn, TableRow } from './table-rows.js';
 import { TableScroll } from './table-scroll.js';
-import { TableControls } from './table-toolbar.js';
+import { TableToolbar } from './table-toolbar.js';
 import type { TableChildRows } from './table-tree.js';
 import { measuresTableRows } from './table-virtualization.js';
 import type { TableCellEdit } from './use-cell-editing.js';
 import { useContentWidths } from './use-content-widths.js';
+import { useHeaderModel } from './use-header-model.js';
 import { useOrderedDropKeys } from './use-ordered-drop-keys.js';
 import type { TableGroupingProps } from './use-table-expansion.js';
 import { type TableGrid, useTableGrid } from './use-table-grid.js';
@@ -185,51 +185,18 @@ function readRowHeight({
 }) {
   const measuresRows = measuresTableRows({ rowHeight, virtualized });
   const fixed = rowHeight === 'auto' ? undefined : rowHeight;
-  const height = (measuresRows ? estimatedRowHeight : fixed) ?? virtualRowHeights[size];
+  const height = readSizeProp(
+    measuresRows ? estimatedRowHeight : fixed,
+    virtualRowHeights[size],
+    measuresRows ? 'Table estimatedRowHeight' : 'Table rowHeight',
+  );
   return { height, measuresRows };
 }
 
 type TableGridElementOptions<T extends TableRow> = Pick<
   TableProps<T>,
-  'rows' | 'getChildRows' | 'columnGroups' | 'trailingContent'
+  'rows' | 'getChildRows' | 'columnGroups' | 'trailingContent' | 'stickyHeader'
 > & { rowHeight: number };
-
-/** What the header row shows, from the grid and the table's own props. */
-function createHeaderModel<T extends TableRow>(
-  grid: TableGrid<T>,
-  options: TableGridElementOptions<T>,
-  contentWidths: Readonly<Record<string, number>>,
-): TableHeaderModel<T> {
-  const { view } = grid;
-  const values = view.filter.columns ?? {};
-  return {
-    widths: grid.widths.widths,
-    contentWidths,
-    onColumnResize: grid.widths.resizeColumn,
-    onColumnResizeEnd: grid.widths.endColumnResize,
-    onColumnResizeCancel: grid.widths.cancelColumnResize,
-    widthsOwner: grid.widths.owner,
-    groups: options.columnGroups ?? [],
-    rowHeight: options.rowHeight,
-    pinOffsets: grid.pinOffsets,
-    onPinOffsets: grid.onPinOffsets,
-    sort: view.sort.descriptors,
-    isMultipleSort: view.sort.isMultiple,
-    columnDrag: grid.columnReorder.drag,
-    isFiltered: (column) => !isEmptyFilterValue(readOwn(values, column.id)),
-    renderFilter: (column) =>
-      column.filter ? (
-        <TableColumnFilter
-          column={column}
-          label={getColumnText(column)}
-          value={readOwn(values, column.id)}
-          rows={options.rows}
-          getChildRows={options.getChildRows}
-          onChange={(value) => view.onFilterChange(setColumnFilter(view.filter, column.id, value))}
-        />
-      ) : null,
-  };
-}
 
 function TableGridElement<T extends TableRow>({
   grid,
@@ -243,7 +210,7 @@ function TableGridElement<T extends TableRow>({
   contentWidths: Readonly<Record<string, number>>;
 }) {
   const { ariaProps, view, onRowAction, body, structure } = grid;
-  const header = createHeaderModel(grid, options, contentWidths);
+  const header = useHeaderModel(grid, { ...options, contentWidths });
   const dragAndDropHooks = useOrderedDropKeys(useDragAndDrop<T>(drag.options).dragAndDropHooks);
   const gridRef = useKeptCollectionAttributes<HTMLTableElement>(ariaProps);
   return (
@@ -268,15 +235,15 @@ function TableGridElement<T extends TableRow>({
               }),
             )
       }
-      treeColumn={structure.treeColumn === null ? undefined : toCollectionKey(structure.treeColumn)}
+      treeColumn={structure.treeColumn === null ? undefined : toColumnKey(structure.treeColumn)}
       sortDescriptor={
         view.sort.descriptors[0] && {
           ...view.sort.descriptors[0],
-          column: toCollectionKey(String(view.sort.descriptors[0].column)),
+          column: toColumnKey(String(view.sort.descriptors[0].column)),
         }
       }
       onSortChange={(descriptor) =>
-        view.sort.onSortChange({ ...descriptor, column: fromCollectionKey(descriptor.column) })
+        view.sort.onSortChange({ ...descriptor, column: fromColumnKey(descriptor.column) })
       }
       onRowAction={onRowAction}
       dragAndDropHooks={dragAndDropHooks}
@@ -325,7 +292,7 @@ function TableElement<T extends TableRow>({
     <TableGridElement
       grid={grid}
       drag={drag}
-      options={{ ...rest, rowHeight: height }}
+      options={{ ...rest, stickyHeader, rowHeight: height }}
       contentWidths={contentWidths}
     />
   );
@@ -348,7 +315,7 @@ function TableElement<T extends TableRow>({
       ref={rootRef}
       aria-busy={grid.body.status === 'loading' || undefined}
     >
-      <TableControls
+      <TableToolbar
         grid={grid}
         columns={rest.columns}
         search={rest.isFilterable ? (filterLabel ?? strings.filterRows) : null}

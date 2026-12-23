@@ -3,13 +3,7 @@
 import { type RefObject, useLayoutEffect, useRef } from 'react';
 import { isHTMLElement } from '../../utils/is-element.js';
 import { isHiddenOrGone, useFocusRecovery } from '../../utils/use-focus-recovery.js';
-import type { OutlineEntry } from './outline-tree.js';
-
-/** The heading id of the entry an element of the outline belongs to: its row link's fragment. */
-function readHeadingId(element: Element): string | undefined {
-  const href = element.closest('li')?.querySelector('a')?.getAttribute('href');
-  return href?.startsWith('#') ? href.slice(1) : undefined;
-}
+import { type OutlineEntry, readFragment } from './outline-tree.js';
 
 /**
  * The headings to try, nearest first, when the entry of `id` is hidden or gone: itself, its
@@ -34,7 +28,7 @@ export function useOutlineFocusRecovery(
 ) {
   const previous = useRef(entries);
   useFocusRecovery(rootRef, (lost) => {
-    const id = readHeadingId(lost);
+    const id = readFragment(lost.closest('li')?.querySelector('a'));
     const links = [...(rootRef.current?.querySelectorAll('a') ?? [])];
     for (const candidate of id === undefined ? [] : listCandidates(previous.current, id)) {
       const link = links.find((element) => element.getAttribute('href') === `#${candidate}`);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { fromCollectionKey } from './from-collection-key.js';
-import { toCollectionKey } from './to-collection-key.js';
+import { fromCollectionKey, fromColumnKey } from './from-collection-key.js';
+import { toCollectionKey, toColumnKey } from './to-collection-key.js';
 
 describe('fromCollectionKey', () => {
   it('UIC-COMPOSITION-4.1 restores typed keys with whitespace, Unicode and encoded JSON text', () => {
@@ -36,5 +36,12 @@ describe('fromCollectionKey', () => {
       encodeURIComponent('{"key":"x"}'),
     ];
     for (const key of keys) expect(fromCollectionKey(key)).toBe(key);
+  });
+
+  it('UIC-COMPOSITION-4.1 restores a column id and leaves the keys of other columns unchanged', () => {
+    for (const key of [1, '1', 'a b', 'column:a']) {
+      expect(fromColumnKey(toColumnKey(key))).toBe(key);
+    }
+    expect(fromColumnKey('selection')).toBe('selection');
   });
 });

@@ -1,9 +1,7 @@
 // Tests records against filter conditions, so a host filters its own data the way the bar reads.
 
-import { parseIsoDate, parseIsoDateTime, toCalendarDate } from '../../primitives/index.js';
 import { foldText } from '../../utils/fold-text.js';
-import { isDate } from '../../utils/is-date.js';
-import { toDayText, toZonedDay } from '../../utils/local-day.js';
+import { readDay } from '../../utils/local-day.js';
 import {
   type FilterCondition,
   type FilterField,
@@ -37,22 +35,6 @@ function isEmptyRecordValue(value: FilterRecordValue): boolean {
 
 function isList(value: FilterRecordValue): value is readonly (string | number)[] {
   return Array.isArray(value);
-}
-
-/**
- * A record value's day as `YYYY-MM-DD`, in years 1 to 9999: a date's day in `timeZone`; a text's
- * written day, spaces around it aside, unless it is a date and time with an offset or a zone, whose instant falls on its
- * day in `timeZone` as a date's does. Invalid dates and years outside that range have no day.
- */
-function toDay(value: Scalar, timeZone: string | undefined): string | null {
-  if (isDate(value)) return toZonedDay(value, timeZone);
-  if (typeof value !== 'string') return null;
-  const text = value.trim();
-  const day = text.slice(0, 10);
-  if (!parseIsoDate(day)) return null;
-  if (text.length === 10) return day;
-  const instant = parseIsoDateTime(text, undefined, timeZone);
-  return instant ? toDayText(toCalendarDate(instant)) : day;
 }
 
 function testText(operator: FilterCondition['operator'], needle: string, value: Scalar): boolean {
@@ -95,7 +77,7 @@ function testNumber(condition: FilterCondition, scalar: Scalar): boolean {
 }
 
 function testDate(condition: FilterCondition, value: Scalar, timeZone?: string): boolean {
-  const day = toDay(value, timeZone);
+  const day = readDay(value, timeZone);
   const wanted: FilterValue = condition.value;
   if (day === null) return false;
   if (isDateRange(wanted)) return day >= wanted.start && day <= wanted.end;

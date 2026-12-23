@@ -9,7 +9,6 @@ import {
   type ReactElement,
   type ReactNode,
   use,
-  useMemo,
   useRef,
 } from 'react';
 import type { AriaLabellingProps, CollectionSelectionProps } from '../../core/events.js';
@@ -32,21 +31,24 @@ import {
   useDragAndDrop,
 } from '../../primitives/index.js';
 import { toCollectionSelectionProps } from '../../utils/collection-selection.js';
-import { containedWidth } from '../../utils/contained-width.js';
+import { containedListWidth } from '../../utils/contained-width.js';
 import { createDropIndicator } from '../../utils/create-drop-indicator.js';
-import { fromCollectionKey } from '../../utils/from-collection-key.js';
+import { fromCollectionKey, readKeyText } from '../../utils/from-collection-key.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { keepControlFocusReturn } from '../../utils/keep-control-focus-return.js';
 import { keyCollectionChildren } from '../../utils/key-collection-children.js';
+import { MeasuredListVirtualizer } from '../../utils/measured-list-virtualizer.js';
 import { memoizeCollection } from '../../utils/memoize-collection.js';
+import { readSizeProp } from '../../utils/number-props.js';
 import { dropScriptUrl } from '../../utils/safe-url.js';
 import { renderTextKeyRow } from '../../utils/text-control-keys.js';
-import { toCollectionItemKey } from '../../utils/to-collection-key.js';
+import { toCollectionItemKey, toSectionKey } from '../../utils/to-collection-key.js';
 import { useCollectionDragAndDrop } from '../../utils/use-collection-drag-and-drop.js';
 import type { RevealLayout } from '../../utils/use-collection-handle.js';
 import { useEmptyStateRender } from '../../utils/use-empty-state-render.js';
 import { useHeldSelection } from '../../utils/use-held-selection.js';
 import { useKeptCollectionAttributes } from '../../utils/use-kept-collection-attributes.js';
+import { useKeySet } from '../../utils/use-key-set.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { useRemountedCollection } from '../../utils/use-remounted-collection.js';
 import {
@@ -58,7 +60,6 @@ import { armHandleDrag, DragHandle, yieldDragToControl } from '../drag-handle/dr
 import { ListRowContent, type ListRowContentProps, type ListRowTone } from './list-row.js';
 import { useListVirtualization } from './list-view-count.js';
 import { ListViewLoader } from './list-view-loader.js';
-import { ListVirtualizer } from './list-virtualizer.js';
 
 /** Rows as children, or a function drawing a row or section from each of `items`. */
 export type ListViewChildren<T> = ReactNode | ((item: T) => ReactElement);
@@ -134,6 +135,8 @@ const viewHooks = createHooks('list-view', ['drop-indicator', 'loader']);
 const itemHooks = createHooks('list-view-item', ['drag-handle', 'checkbox', 'trailing']);
 const sectionHooks = createHooks('list-view-section', ['header']);
 
+const noKeys: readonly Key[] = [];
+
 /** What starts a row's pointer drag while the list reorders; `null` while it does not. */
 const ReorderingContext = createContext<DragTrigger | null>(null);
 
@@ -143,10 +146,6 @@ function renderHandleRow({ draggable: _draggable, ...props }: ComponentProps<'di
 }
 
 const renderDropIndicator = createDropIndicator(viewHooks.slotClass('drop-indicator'));
-
-function getKeyText(key: Key): string {
-  return String(fromCollectionKey(key));
-}
 
 /** The move a drop makes, of the dragged rows not disabled now, or null. */
 function resolveListMove(
@@ -171,7 +170,7 @@ function useListDragAndDrop(
   const options = useReorderDragAndDrop<CollectionMove>({
     resolveMove: (target, keys) => resolveListMove(target, keys, disabled),
     onMove: (move) => reorder?.onMove(move),
-    getTextValue: getKeyText,
+    getTextValue: readKeyText,
     renderDropIndicator,
   });
   const collection = useCollectionDragAndDrop(options, reorder !== undefined);
@@ -227,16 +226,12 @@ function ListViewElement<T extends object>({
   ref,
   ...rest
 }: ListViewProps<T>) {
-  // Read once per new iterable, which may be one-shot, and shared by the selection and drops.
-  const disabled = useMemo(() => new Set(disabledKeys ?? []), [disabledKeys]);
+  const disabled = useKeySet(disabledKeys ?? noKeys);
   const drag = useListDragAndDrop(reorder, disabled);
   const selection = useHeldSelection({ selectedKeys, defaultSelectedKeys, onSelectionChange });
-  const { isVirtualized: virtualized, onFocusCapture } = useListVirtualization({
-    items,
-    getSectionItems,
-    stickyHeaders,
-    virtualized: virtualizedProp,
-  });
+  const source = { items, getSectionItems, stickyHeaders, virtualized: virtualizedProp };
+  const drawn = useListVirtualization(source);
+  const virtualized = drawn.isVirtualized;
   const measuredRows = virtualized && virtualizedProp === undefined && rowHeight === undefined;
   // Turning virtualization on or off, or reordering on for the first time, mounts the list afresh;
   // the focused row and the reader's place carry over (UIC-LIST-ROW-3.6).
@@ -256,7 +251,7 @@ function ListViewElement<T extends object>({
       {...rest}
       {...toCollectionSelectionProps({ ...selection, disabledKeys: disabled })}
       ref={listRef}
-      style={virtualized ? containedWidth : undefined}
+      style={virtualized ? containedListWidth : undefined}
       onAction={onAction && ((key) => onAction(fromCollectionKey(key)))}
       dragAndDropHooks={drag.dragAndDropHooks}
       // With handle drags only a press on a row's handle makes that row draggable; else a press in
@@ -264,7 +259,7 @@ function ListViewElement<T extends object>({
       onPointerDownCapture={reorder?.dragTrigger === 'handle' ? armHandleDrag : yieldDragToControl}
       renderEmptyState={renderEmpty}
       // React Aria forwards no focus handler of the capture phase to the list's element.
-      render={(domProps) => <div {...domProps} onFocusCapture={onFocusCapture} />}
+      render={(domProps) => <div {...domProps} onFocusCapture={drawn.onFocusCapture} />}
       {...viewHooks.root({
         className,
         props: rest,
@@ -277,18 +272,18 @@ function ListViewElement<T extends object>({
         },
       })}
     >
-      <ListViewRows {...{ items, children, dependencies, onLoadMore, loadingState }} />
+      <ListViewRows items={drawn.items} {...{ children, dependencies, onLoadMore, loadingState }} />
     </GridList>
   );
   return (
     <ReorderingContext value={reorder ? (reorder.dragTrigger ?? 'item') : null}>
-      {virtualized ? (
-        <ListVirtualizer layoutRef={layoutRef} rowHeight={rowHeight} measuresRows={measuredRows}>
-          {list}
-        </ListVirtualizer>
-      ) : (
-        list
-      )}
+      <MeasuredListVirtualizer
+        layoutRef={layoutRef}
+        height={virtualized ? readSizeProp(rowHeight, 48, 'ListView rowHeight') : null}
+        isMeasured={measuredRows}
+      >
+        {list}
+      </MeasuredListVirtualizer>
     </ReorderingContext>
   );
 }
@@ -312,6 +307,14 @@ export function ListViewItem({
 }: ListViewItemProps) {
   const dragTrigger = use(ReorderingContext);
   const isReordering = dragTrigger !== null;
+  // Made here, not in the function React Aria calls on each focus move and selection: the same
+  // elements let React leave the text of every row alone.
+  const content = <ListRowContent title={title} meta={meta} icon={icon} leading={leading} />;
+  const trailingSlot = isEmptyNode(trailing) ? null : (
+    <div ref={keepControlFocusReturn} {...itemHooks.slot('trailing')}>
+      {trailing}
+    </div>
+  );
   return (
     <GridListItem
       {...rest}
@@ -329,12 +332,8 @@ export function ListViewItem({
           {selectionMode !== 'none' && selectionBehavior === 'toggle' ? (
             <Checkbox size="sm" slot="selection" className={itemHooks.slotClass('checkbox')} />
           ) : null}
-          <ListRowContent title={title} meta={meta} icon={icon} leading={leading} />
-          {isEmptyNode(trailing) ? null : (
-            <div ref={keepControlFocusReturn} {...itemHooks.slot('trailing')}>
-              {trailing}
-            </div>
-          )}
+          {content}
+          {trailingSlot}
         </>
       )}
     </GridListItem>
@@ -354,7 +353,7 @@ export function ListViewSection<T extends object>({
   return (
     <GridListSection
       {...rest}
-      id={toCollectionItemKey(id)}
+      id={toSectionKey(id)}
       {...sectionHooks.root({ className, props: rest })}
     >
       <GridListHeader className={sectionHooks.slotClass('header')}>{title}</GridListHeader>

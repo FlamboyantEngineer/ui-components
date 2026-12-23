@@ -52,15 +52,18 @@ export function renderCellElement(isVirtualized: boolean, elementId?: string) {
   );
 }
 
+type RowElementProps = JSX.IntrinsicElements['tr' | 'div'];
+
+/** A row's element: a `div` in a virtualized table, else a `tr`. */
+export function renderRowElement(isVirtualized: boolean, props: RowElementProps) {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- React Aria hands row props for the tr this branch renders
+  return isVirtualized ? <div {...props} /> : <tr {...(props as JSX.IntrinsicElements['tr'])} />;
+}
+
 /** A row element named by the element `labelId`. */
 export function renderLabelledRow(isVirtualized: boolean, labelId: string) {
-  return (props: JSX.IntrinsicElements['tr' | 'div']) =>
-    isVirtualized ? (
-      <div {...props} aria-labelledby={labelId} />
-    ) : (
-      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- React Aria hands row props for the tr this branch renders
-      <tr {...(props as JSX.IntrinsicElements['tr'])} aria-labelledby={labelId} />
-    );
+  return (props: RowElementProps) =>
+    renderRowElement(isVirtualized, { ...props, 'aria-labelledby': labelId });
 }
 
 /**
@@ -68,13 +71,8 @@ export function renderLabelledRow(isVirtualized: boolean, labelId: string) {
  * row by its row header cells, which may be empty in a structural row.
  */
 export function renderNamedRow(isVirtualized: boolean, name: string) {
-  return ({ 'aria-labelledby': _labelledBy, ...props }: JSX.IntrinsicElements['tr' | 'div']) =>
-    isVirtualized ? (
-      <div {...props} aria-label={name} />
-    ) : (
-      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- React Aria hands row props for the tr this branch renders
-      <tr {...(props as JSX.IntrinsicElements['tr'])} aria-label={name} />
-    );
+  return ({ 'aria-labelledby': _labelledBy, ...props }: RowElementProps) =>
+    renderRowElement(isVirtualized, { ...props, 'aria-label': name });
 }
 
 interface TableSpanningRowProps {

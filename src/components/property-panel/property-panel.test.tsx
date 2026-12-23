@@ -111,6 +111,17 @@ function Name() {
   );
 }
 
+const controlledPanel = (expandedKeys?: string[]) => (
+  <PropertyPanel aria-label="Shape" expandedKeys={expandedKeys} onExpandedChange={vi.fn()}>
+    <PropertySection id="fill" title="Fill" defaultExpanded>
+      red
+    </PropertySection>
+    <PropertySection id="stroke" title="Stroke">
+      blue
+    </PropertySection>
+  </PropertyPanel>
+);
+
 describe('PropertyPanel', () => {
   it('UIC-PROPERTY-PANEL-1.1 is a named section with an optional header and a body', () => {
     const { container, rerender } = render(
@@ -568,5 +579,12 @@ describe('PropertyPanel', () => {
     expect(screen.queryByRole('checkbox', { name: 'Red' })).not.toBeInTheDocument();
     await user.click(screen.getByRole('switch', { name: 'Preview' }));
     expect(screen.getByRole('switch', { name: 'Preview' })).toBeChecked();
+  });
+
+  it('UIC-COMPOSITION-5.1 UIC-PROPERTY-PANEL-1.4 keeps the expanded sections once the host lets go of them', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { rerender } = render(controlledPanel(['stroke']));
+    rerender(controlledPanel());
+    expect(triggers()).toEqual([screen.getByRole('button', { name: 'Stroke' })]);
   });
 });

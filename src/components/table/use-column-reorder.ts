@@ -1,10 +1,19 @@
 'use client';
 
-import { type KeyboardEvent, type RefObject, useId, useLayoutEffect, useRef } from 'react';
+import {
+  type KeyboardEvent,
+  type RefObject,
+  useCallback,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+} from 'react';
 import { useLocale } from '../../primitives/index.js';
 import { isFocused } from '../../utils/focus-target.js';
 import { isEditableTarget } from '../../utils/is-editable-target.js';
 import { isElement } from '../../utils/is-element.js';
+import { useLatest } from '../../utils/use-latest.js';
 import { isMoveChord } from '../../utils/use-reorder-drag-and-drop.js';
 import { stepColumnMove, type TableColumnMove } from './table-columns.js';
 import type { TableColumn } from './table-rows.js';
@@ -92,8 +101,13 @@ export function useColumnReorder<T>({
     event.stopPropagation();
   };
 
-  const drag = columns.some((column) => column.allowsReordering)
-    ? { dragType, dragging, isRtl, moveColumn }
-    : null;
+  // One object while nothing in it changes, so the header it is given to is not drawn again.
+  const latestMove = useLatest(moveColumn);
+  const moveLatest = useCallback((move: TableColumnMove) => latestMove.current(move), [latestMove]);
+  const hasDrag = columns.some((column) => column.allowsReordering);
+  const drag = useMemo(
+    () => (hasDrag ? { dragType, dragging, isRtl, moveColumn: moveLatest } : null),
+    [hasDrag, dragType, isRtl, moveLatest],
+  );
   return { drag, rootProps: { onKeyDownCapture } };
 }

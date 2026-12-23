@@ -4,11 +4,9 @@ import { type ReactNode, useId } from 'react';
 import type { Key } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, relationStrings } from '../../core/strings/index.js';
-import { useLocale } from '../../primitives/index.js';
-import { formatCount } from '../../utils/count.js';
+import { CountText } from '../../utils/count-text.js';
 import { EmptyState } from '../empty-state/empty-state.js';
 import { ListView, ListViewItem } from '../list-row/list-row.js';
-import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
 import { relationColumnsHooks as hooks } from './relation-columns-hooks.js';
 import type { RelationColumn, RelationDirection } from './relation-columns-model.js';
 
@@ -24,25 +22,6 @@ export interface RelationColumnContext<T> {
 interface RelationColumnViewProps<T> {
   column: RelationColumn<T>;
   context: RelationColumnContext<T>;
-}
-
-/** A count drawn as digits in the provider locale and read as text. */
-function Count({
-  count,
-  text,
-  slot,
-}: {
-  count: number;
-  text: string;
-  slot: 'column-count' | 'item-count';
-}) {
-  const { locale } = useLocale();
-  return (
-    <span {...hooks.slot(slot)}>
-      <span aria-hidden="true">{formatCount(count, locale)}</span>
-      <VisuallyHidden as="span">{text}</VisuallyHidden>
-    </span>
-  );
 }
 
 /** The column's title: what it lists, by the item it lists them for. */
@@ -80,10 +59,10 @@ export function RelationColumnView<T extends { id: Key }>({
         <span id={titleId} {...hooks.slot('column-title')}>
           {title}
         </span>{' '}
-        <Count
+        <CountText
           count={column.items.length}
           text={strings.itemCount(column.items.length)}
-          slot="column-count"
+          {...hooks.slot('column-count')}
         />
       </div>
       <ListView
@@ -118,10 +97,10 @@ export function RelationColumnView<T extends { id: Key }>({
               title={context.renderItem?.(item) ?? context.getTextValue(item)}
               meta={
                 isSide ? (
-                  <Count
+                  <CountText
                     count={further}
                     text={strings.relatedCount(further, direction)}
-                    slot="item-count"
+                    {...hooks.slot('item-count')}
                   />
                 ) : undefined
               }

@@ -3,12 +3,10 @@
 import type { RefObject } from 'react';
 import { useText } from '../../core/provider.js';
 import { relationStrings } from '../../core/strings/index.js';
-import { useLocale } from '../../primitives/index.js';
-import { formatCount } from '../../utils/count.js';
+import { CountText } from '../../utils/count-text.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import { TruncationTooltip } from '../tooltip/tooltip.js';
-import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
 import type { MatrixPosition } from './matrix-navigation.js';
 import type { MatrixColumnTracks } from './matrix-window.js';
 import type { RelationMatrixItem } from './relation-matrix.js';
@@ -39,13 +37,7 @@ export function RelationCount({
   slot: 'row-count' | 'column-count';
 }) {
   const strings = useText(relationStrings);
-  const { locale } = useLocale();
-  return (
-    <span {...hooks.slot(slot)}>
-      <span aria-hidden="true">{formatCount(count, locale)}</span>
-      <VisuallyHidden as="span">{strings.relationCount(count)}</VisuallyHidden>
-    </span>
-  );
+  return <CountText count={count} text={strings.relationCount(count)} {...hooks.slot(slot)} />;
 }
 
 /**
