@@ -276,7 +276,7 @@ export function Field<T>({
   return renderTarget({ state, label, onHelp, focusControl, children: root });
 }
 
-export { toAriaControlProps } from './aria-control-props.js';
+export { toAriaControlProps, toEditorControlProps } from './aria-control-props.js';
 export { commitOnLeave } from './field-commit.js';
 export type {
   FieldControl,

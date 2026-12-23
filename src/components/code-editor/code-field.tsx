@@ -9,7 +9,7 @@ import {
   Field,
   type FieldControlProps,
   type FieldIssue,
-  toAriaControlProps,
+  toEditorControlProps,
   useFieldControl,
 } from '../field/field.js';
 import { normalizeCodeSource } from './code-editing.js';
@@ -20,12 +20,6 @@ import { CodeSurface, type CodeSurfaceProps } from './code-surface.js';
 import { createJsonChecker } from './json-check.js';
 import { createJsonCompletion, describeJsonAt } from './json-complete.js';
 import { canFormatJson, formatJson } from './json-text.js';
-
-/** The field's control props the surface takes: all of them but the validation behaviour. */
-function toSurfaceControlProps(control: FieldControlProps) {
-  const { validationBehavior: _behavior, ...props } = toAriaControlProps(control);
-  return props;
-}
 
 interface CodeFormatProps {
   isFieldDisabled: boolean;
@@ -188,7 +182,7 @@ export function CodeField(props: CodeEditorFieldProps) {
         <CodeSurface
           {...(code.options as Partial<CodeSurfaceProps>)}
           language={language}
-          {...toSurfaceControlProps(control)}
+          {...toEditorControlProps(control)}
           ref={control.ref}
           value={value}
           // oxlint-disable-next-line typescript/unbound-method -- FieldState's members are closures from useFieldState, so they need no `this`.
