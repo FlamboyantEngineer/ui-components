@@ -102,6 +102,8 @@ export function useComposerActions(
     if (hasFailed) setFailed(false);
     if (settled.text !== draft) submission.setDraft(settled.text);
     submission.send(settled.text, true);
+    // Undo no longer reaches an image deleted from what was sent; the images it names are stored.
+    releaseUploads();
     kept.startVisit();
     onSent?.();
   };
