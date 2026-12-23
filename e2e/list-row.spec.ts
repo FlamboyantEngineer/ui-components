@@ -358,7 +358,10 @@ test('UIC-LIST-ROW-3.6 moves the rows below one that grows by itself', async ({ 
   });
   await expect(async () => {
     const [first, second] = await rows.evaluateAll((all) =>
-      all.slice(0, 2).map((row) => row.getBoundingClientRect().toJSON() as DOMRect),
+      all.slice(0, 2).map((row) => {
+        const { top, bottom, height } = row.getBoundingClientRect();
+        return { top, bottom, height };
+      }),
     );
     expect(first?.height).toBeGreaterThanOrEqual(90);
     expect(second?.top).toBeGreaterThanOrEqual((first?.bottom ?? Infinity) - 0.5);

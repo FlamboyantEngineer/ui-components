@@ -38,6 +38,10 @@ function renderCities(props: Partial<TableProps<City>> = {}, storage = createMem
   );
 }
 
+const controlledTable = (columnLayout?: TableProps<City>['columnLayout']) => (
+  <Table aria-label="Cities" rows={cities} columns={columns} columnLayout={columnLayout} />
+);
+
 // Full React Aria tables and menus driven by userEvent are slow in jsdom on a busy machine.
 describe('Table column layout', { timeout: 15_000 }, () => {
   it('UIC-TABLE-8.1 hides and shows hideable columns from the columns menu', async () => {
@@ -168,11 +172,8 @@ describe('Table column layout', { timeout: 15_000 }, () => {
 
   it('UIC-COMPOSITION-5.1 UIC-TABLE-8.2 keeps the last controlled layout once the host lets go of it', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const table = (columnLayout?: TableProps<City>['columnLayout']) => (
-      <Table aria-label="Cities" rows={cities} columns={columns} columnLayout={columnLayout} />
-    );
-    const { rerender } = render(table({ hidden: ['country'] }));
-    rerender(table());
+    const { rerender } = render(controlledTable({ hidden: ['country'] }));
+    rerender(controlledTable());
     expect(headers()).toEqual(['Name', 'People']);
   });
 

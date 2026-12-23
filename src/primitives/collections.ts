@@ -189,10 +189,13 @@ const selectAllKeys = new WeakMap<SelectionManager, Set<Key>>();
 function readSelectAllKeys(manager: SelectionManager): Set<Key> {
   const known = selectAllKeys.get(manager);
   if (known) return known;
-  const collection = manager['fullCollection'] ?? manager.collection;
+  // oxlint-disable-next-line typescript/no-unsafe-assignment -- React Stately's declaration drops a private field's type; it holds a collection or null
+  const full: SelectionManager['collection'] | null = manager['fullCollection'];
+  const collection = full ?? manager.collection;
   const keys = new Set<Key>();
   for (let key = collection.getFirstKey(); key !== null; key = collection.getKeyAfter(key)) {
     const isItem = collection.getItem(key)?.type === 'item';
+    // oxlint-disable-next-line typescript/no-unsafe-call -- React Stately's declaration drops a private method's type; it answers whether the key can be selected
     if (isItem && manager['canSelectItemIn'](key, collection)) keys.add(key);
   }
   selectAllKeys.set(manager, keys);
