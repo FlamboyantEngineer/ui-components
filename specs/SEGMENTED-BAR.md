@@ -84,9 +84,9 @@ Verification: `src/components/segmented-bar/segmented-bar.test.tsx`, `e2e/unifie
 
 ### UIC-SEGMENTED-BAR-4.1 - One sequence on first visibility
 
-`animated` shall opt in to one sequential fill for linear, donut and pie, false by default (`data-animated` on the root while enabled). The decorative track or ring shall publish `data-animation-state`: `waiting` until it first intersects the viewport, `running` while its CSS animations run, then `complete`. Ordinary rerenders, value updates and later viewport entries shall not replay it. Remounting the bar starts a new sequence. With no intersection observer or no CSS animations, the drawing shall complete immediately; cancellation also completes it. The component emits hooks and geometry only; the host stylesheet chooses the motion.
+`animated` shall opt in to one sequential fill for linear, donut and pie, false by default (`data-animated` on the root while enabled). The decorative track or ring shall publish `data-animation-state`: `waiting` until it first intersects the viewport, `running` while its CSS animations run, then `complete`; an endless or paused animation inside it, such as a host's pulse, is not waited for. Ordinary rerenders, value updates and later viewport entries shall not replay it. Remounting the bar starts a new sequence. With no intersection observer or no CSS animations, the drawing shall complete immediately; cancellation also completes it. The component emits hooks and geometry only; the host stylesheet chooses the motion.
 
-Implementation: `src/components/segmented-bar/segmented-bar.tsx`, `src/components/segmented-bar/segmented-track.tsx`, `src/components/segmented-bar/use-segmented-animation.ts`
+Implementation: `src/components/segmented-bar/segmented-bar.tsx`, `src/components/segmented-bar/segmented-track.tsx`, `src/components/segmented-bar/use-segmented-animation.ts`, `src/utils/wait-for-animations.ts`
 Verification: `src/components/segmented-bar/segmented-animation.test.tsx`, `e2e/segmented-animation.spec.ts`
 
 ### UIC-SEGMENTED-BAR-4.2 - Ordered proportional fill

@@ -1,9 +1,9 @@
 'use client';
 
 import { type RefObject, useLayoutEffect, useState } from 'react';
-import { flushSync } from 'react-dom';
 import { listAnimations } from './list-animations.js';
 import { getOwnerWindow } from './owner-window.js';
+import { waitForAnimations } from './wait-for-animations.js';
 
 export interface EnterExitOptions {
   /**
@@ -30,30 +30,6 @@ function resolvePhase(phase: EnterExitPhase, isOpen: boolean): EnterExitPhase {
   return phase === 'entering' || phase === 'open' ? 'exiting' : phase;
 }
 
-/** Whether an animation can finish on its own, given its current playback state and timing. */
-function isEnding(animation: Animation): boolean {
-  const endTime = animation.effect?.getComputedTiming().endTime;
-  return animation.playState !== 'paused' && Number.isFinite(Number(endTime ?? 0));
-}
-
-/** Calls `onEnd` once the element's finite, unpaused animations settle. */
-function waitForAnimations(element: Element | null, onEnd: () => void): () => void {
-  const animations = listAnimations(element).filter(isEnding);
-  if (animations.length === 0) {
-    onEnd();
-    return () => {};
-  }
-  let isCancelled = false;
-  const finish = () => {
-    // Commit at once, so the element never paints in its unanimated state after an exit.
-    if (!isCancelled) flushSync(onEnd);
-  };
-  void Promise.allSettled(animations.map((animation) => animation.finished)).then(finish);
-  return () => {
-    isCancelled = true;
-  };
-}
-
 /**
  * Keeps an element mounted through its exit and reports when it is entering or exiting, so a
  * stylesheet can animate `data-entering` and `data-exiting` as it does for React Aria overlays.
@@ -73,7 +49,7 @@ export function useEnterExit(
     if (current !== 'entering' && current !== 'exiting') return undefined;
     const next = current === 'entering' ? 'open' : 'closed';
     const settle = () =>
-      waitForAnimations(ref.current, () => {
+      waitForAnimations(listAnimations(ref.current), () => {
         setPhase((latest) => (latest === current ? next : latest));
       });
     if (current === 'exiting' || !readsEnterLater) return settle();
