@@ -808,9 +808,9 @@ Verification: `src/components/chat/chat-list.test.tsx`, `e2e/chat-chat-list.spec
 
 ### UIC-CHAT-16.4 - Selection
 
-One conversation shall be selected at a time (`aria-selected`, `data-selected`): a press, Enter or Space on a row selects it and calls `onSelectionChange` with its id, and pressing the selected row keeps it selected. `selectedKey` controls the selection (`null` for none); left out, the list keeps the reader's choice.
+One conversation shall be selected at a time (`aria-selected`, `data-selected`): a press, Enter or Space on a row selects it and calls `onSelectionChange` with its id, and pressing the selected row keeps it selected. `selectedKey` controls the selection (`null` for none); left out, the list keeps the reader's choice, and a list whose host stops passing `selectedKey` keeps the selection it showed ([UIC-COMPOSITION-5.1](COMPOSITION.md#uic-composition-51---controllable-values)).
 
-Implementation: `src/components/chat/chat-list.tsx`
+Implementation: `src/components/chat/chat-list.tsx`, `src/components/chat/use-conversation-selection.ts`
 Verification: `src/components/chat/chat-list.test.tsx`, `e2e/chat-chat-list.spec.ts`
 
 ### UIC-CHAT-16.5 - Keyboard

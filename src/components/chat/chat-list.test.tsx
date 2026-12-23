@@ -185,6 +185,21 @@ describe('ChatList', () => {
     expect(row(/^Travel helper/)).toHaveAttribute('aria-selected', 'false');
   });
 
+  it('UIC-CHAT-16.4 keeps the shown selection when the host stops controlling it', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<ChatList conversations={conversations} selectedKey="helper" />);
+    await user.click(row(/^Ana Lima/));
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    rerender(<ChatList conversations={conversations} />);
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining('controlled to uncontrolled'),
+    );
+    warn.mockRestore();
+    expect(row(/^Travel helper/)).toHaveAttribute('aria-selected', 'true');
+    await user.click(row(/^Ana Lima/));
+    expect(row(/^Ana Lima/)).toHaveAttribute('aria-selected', 'true');
+  });
+
   it('UIC-CHAT-16.5 UIC-CHAT-16.3 is one tab stop with arrow keys and typeahead', async () => {
     const user = userEvent.setup();
     render(

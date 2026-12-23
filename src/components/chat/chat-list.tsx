@@ -10,7 +10,7 @@ import {
   useState,
 } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
-import type { BaseProps, LoadingState, RefProps, Selection } from '../../core/props.js';
+import type { BaseProps, LoadingState, RefProps } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { chatListStrings, commonStrings, contentStrings } from '../../core/strings/index.js';
 import { GridList } from '../../primitives/index.js';
@@ -35,6 +35,7 @@ import {
 } from './chat-list-parts.js';
 import { type ChatConversation, ChatListRow, listHooks } from './chat-list-row.js';
 import { chatMatchOptions } from './chat-model.js';
+import { useConversationSelection } from './use-conversation-selection.js';
 
 export interface ChatListProps
   extends
@@ -50,8 +51,8 @@ export interface ChatListProps
   onSelectionChange?: ((id: string) => void) | undefined;
   /**
    * Called with the search text as it changes, for a host that searches itself and passes the
-   * matching `conversations`. Without it, the list keeps the conversations whose title or last
-   * message contains the text.
+   * matching `conversations`. Without it, the list keeps the conversations whose title and last
+   * message hold every word of the text.
    */
   onSearchChange?: ((query: string) => void) | undefined;
   /** Shows the search field above the rows. */
@@ -160,24 +161,6 @@ function useConversationMenu(
           {conversation ? renderContextMenu(conversation) : null}
         </ContextMenu>
       ) : null,
-  };
-}
-
-/** The one selected conversation, held by the caller (`selectedKey`) or by the list. */
-function useConversationSelection(
-  selectedKey: ChatListProps['selectedKey'],
-  onSelectionChange: ChatListProps['onSelectionChange'],
-) {
-  const [ownSelection, setOwnSelection] = useState<string | null>(null);
-  const selected = selectedKey === undefined ? ownSelection : selectedKey;
-  return {
-    selectedKeys: selected === null ? [] : [selected],
-    select: (keys: Selection) => {
-      const [key] = keys === 'all' ? [] : [...keys];
-      if (key === undefined) return;
-      setOwnSelection(String(key));
-      onSelectionChange?.(String(key));
-    },
   };
 }
 
