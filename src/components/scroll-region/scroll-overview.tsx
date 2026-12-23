@@ -11,6 +11,7 @@ import {
   resolveLayeredScrollOverviewSegments,
 } from '../../utils/scroll-overview.js';
 import { useEqualValue } from '../../utils/use-equal-value.js';
+import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import { useTargetElement } from '../../utils/use-target-element.js';
 import {
   isSameMetrics,
@@ -21,7 +22,10 @@ import {
   type ScrollOverviewSource,
   type ScrollOverviewSourceLayer,
 } from './scroll-overview-markers.js';
-import { pageToward, resolveThumb, useScrollTop, useThumbDrag } from './scroll-overview-thumb.js';
+import { resolvePagePosition, resolveThumb, useThumbDrag } from './thumb-drag.js';
+import type { ThumbScroll } from './thumb-keys.js';
+import { useScrollTop } from './use-scroll-top.js';
+import { useThumbWheel } from './use-thumb-wheel.js';
 
 export type {
   ScrollOverviewElementMarker,
@@ -88,6 +92,26 @@ function useOverviewMetrics(
   return container ? metrics : noMetrics;
 }
 
+/** The thumb's place on the track, as tall as the visible height, and its dragging. */
+function useOverviewThumb(
+  scrollRef: RefObject<HTMLElement | null>,
+  container: HTMLElement | null,
+  metrics: OverviewMetrics,
+) {
+  const value = useScrollTop(container, metrics);
+  const page = metrics.height;
+  const scroll: ThumbScroll = {
+    orientation: 'vertical',
+    viewport: scrollRef,
+    page,
+    max: page > 0 ? Math.max(0, metrics.scrollHeight - page) : 0,
+    rtl: false,
+    onScrolled: () => undefined,
+  };
+  const thumb = resolveThumb({ track: page, page, max: scroll.max, value });
+  return { scroll, thumb, drag: useThumbDrag(scroll, thumb.travel, { takesFocus: false }) };
+}
+
 /**
  * A custom vertical scrollbar for a scroll container whose native scrollbar the host hides: a
  * track as tall as the container's visible height, painted with where markers sit in its content,
@@ -120,9 +144,9 @@ export function ScrollOverview({
     [metrics],
   );
   const isInteractive = onMarkerActivate !== undefined;
-  const top = useScrollTop(container, metrics);
-  const thumb = resolveThumb(metrics.height, metrics.scrollHeight, top);
-  const drag = useThumbDrag(scrollRef, thumb);
+  const { scroll, thumb, drag } = useOverviewThumb(scrollRef, container, metrics);
+  const [root, setRoot] = useForwardedRef(ref);
+  useThumbWheel(root, { viewport: scrollRef, page: metrics.height, rtl: false });
   // A press on the track: onto the marker there, if markers are pressable, else a page that way.
   const onClick = (event: MouseEvent<HTMLDivElement>) => {
     const container = scrollRef.current;
@@ -133,16 +157,18 @@ export function ScrollOverview({
     if (marker) {
       container.scrollTo({ top: marker.top });
       onMarkerActivate?.(marker.source);
-    } else if (thumb) pageToward(container, thumb, y);
+    } else if (scroll.max > 0) {
+      container.scrollTo({ top: resolvePagePosition(scroll, y < thumb.offset) });
+    }
   };
   return (
     <div
       {...rest}
       {...hooks.root({
         className,
-        data: { empty: image === 'none', interactive: isInteractive, scrollable: thumb !== null },
+        data: { empty: image === 'none', interactive: isInteractive, scrollable: scroll.max > 0 },
       })}
-      ref={ref}
+      ref={setRoot}
       aria-hidden="true"
       style={{
         ...measuredProperty('scroll-overview-image', image),
@@ -153,14 +179,18 @@ export function ScrollOverview({
     >
       <div
         {...hooks.slot('thumb')}
-        hidden={thumb === null}
+        hidden={scroll.max === 0}
         style={{
           position: 'absolute',
-          top: thumb?.offset ?? 0,
-          height: thumb?.size ?? 0,
+          top: thumb.offset,
+          height: thumb.size,
           touchAction: 'none',
         }}
         {...drag}
+        onPointerDown={(event) => {
+          if (event.button === 0) event.stopPropagation();
+          drag.onPointerDown(event);
+        }}
       />
     </div>
   );
