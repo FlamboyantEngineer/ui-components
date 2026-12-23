@@ -262,6 +262,18 @@ describe('PdfViewer', () => {
     expect(onZoomChange).toHaveBeenLastCalledWith(100, 100);
   });
 
+  it('UIC-PDF-VIEWER-3.4 keeps the travel of a slow pinch while the host draws the viewer again', async () => {
+    const onZoomChange = vi.fn();
+    const source = new Uint8Array([37, 80, 68, 70]);
+    const props = { source, defaultZoom: 100, onZoomChange } as const;
+    const { engine, rerender } = await renderReady({ ...props, zoomLevels: [50, 100, 200] });
+    const scroller = screen.getByRole('document');
+    fireEvent.wheel(scroller, { deltaY: -30, ctrlKey: true });
+    rerender(<PdfViewer {...props} loadEngine={engine.loadEngine} zoomLevels={[50, 100, 200]} />);
+    fireEvent.wheel(scroller, { deltaY: -30, ctrlKey: true });
+    expect(onZoomChange).toHaveBeenLastCalledWith(200, 200);
+  });
+
   it('UIC-PDF-VIEWER-4.1 UIC-PDF-VIEWER-4.2 shows the page and goes to other pages', async () => {
     stubLayout();
     const { container } = await renderReady({ defaultZoom: 100 });

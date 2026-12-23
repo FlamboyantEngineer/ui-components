@@ -2,8 +2,7 @@
 
 import { type RefObject, useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import { useLatest } from './use-latest.js';
-import { createWheelStepCounter, isZoomWheel } from './use-wheel-steps.js';
-import { toWheelPixels } from './wheel-scroll.js';
+import { isZoomWheel, listenWheelSteps } from './use-wheel-steps.js';
 
 interface ZoomViewportOptions {
   /** The scrolling viewport, which takes the wheel. */
@@ -93,27 +92,21 @@ export function useZoomViewport({ viewportRef, zoom, onStep, isReady }: ZoomView
   useEffect(() => {
     const viewport = viewportRef.current;
     if (!viewport || !isEnabled) return undefined;
-    const count = createWheelStepCounter();
-    // React registers wheel listeners as passive, so only a native listener can prevent the
-    // browser's own scrolling and page zoom.
-    const onWheel = (event: WheelEvent) => {
-      const pixels = toWheelPixels(event, { width: viewport.clientWidth, height: 400 });
-      const isPinch = isZoomWheel(event);
-      if (!isPinch && Math.abs(pixels.y) <= Math.abs(pixels.x)) return;
-      event.preventDefault();
-      const { isReady: ready, onStep: step, zoom: current } = latest.current;
-      if (!ready || !step || pixels.y === 0) return;
-      const direction = count(pixels.y, event.deltaMode);
-      if (direction === null) return;
-      const canvas = canvasRef.current;
-      const target = step(direction);
-      anchor.current =
-        canvas && target !== undefined && target !== current
-          ? anchorAt(canvas, event, target)
-          : null;
-    };
-    viewport.addEventListener('wheel', onWheel, { passive: false });
-    return () => viewport.removeEventListener('wheel', onWheel);
+    return listenWheelSteps(viewport, {
+      readTravel: (event, pixels) => {
+        if (!isZoomWheel(event) && Math.abs(pixels.y) <= Math.abs(pixels.x)) return null;
+        return latest.current.isReady ? pixels.y : 0;
+      },
+      onStep: (direction, event) => {
+        const { onStep: step, zoom: current } = latest.current;
+        const canvas = canvasRef.current;
+        const target = step?.(direction);
+        anchor.current =
+          canvas && target !== undefined && target !== current
+            ? anchorAt(canvas, event, target)
+            : null;
+      },
+    });
   }, [viewportRef, isEnabled, latest]);
   useLayoutEffect(() => {
     const viewport = viewportRef.current;
