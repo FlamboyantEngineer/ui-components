@@ -1,6 +1,14 @@
 'use client';
 
-import { type KeyboardEvent, type RefObject, useMemo, useRef, useState } from 'react';
+import {
+  type KeyboardEvent,
+  memo,
+  type RefObject,
+  useCallback,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import { createHooks, measuredProperty, type MeasuredStyle } from '../../core/hooks.js';
 import type { BaseProps, Key, RefProps } from '../../core/props.js';
@@ -10,6 +18,7 @@ import { GridList, GridListHeader, GridListItem, GridListSection } from '../../p
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { isElement } from '../../utils/is-element.js';
 import { toCollectionKey } from '../../utils/to-collection-key.js';
+import { useLatest } from '../../utils/use-latest.js';
 import { useStoreValue } from '../../utils/use-store-value.js';
 import { createValueStore, type ValueStore } from '../../utils/value-store.js';
 import { SearchField } from '../search-field/search-field.js';
@@ -161,8 +170,11 @@ interface CharacterSectionsProps extends Pick<
   onActiveChange: (character: CharacterGridCharacter) => void;
 }
 
-/** The grid list: one section per category, headed by its label, one cell per character. */
-function CharacterSections({
+/**
+ * The grid list: one section per category, headed by its label, one cell per character. Every cell is
+ * drawn, so the list is skipped while its props stay the same.
+ */
+const CharacterSections = memo(function CharacterSections({
   sections,
   columns,
   gridRef,
@@ -207,7 +219,7 @@ function CharacterSections({
       ))}
     </GridList>
   );
-}
+});
 
 /** The first `limit` characters of the categories, in order; categories left empty are dropped. */
 function limitMatches(
@@ -282,6 +294,8 @@ export function CharacterGrid({
   );
   const { sections, byKey } = useSections(categories, query, recent);
   const { gridRef, moveToGrid } = useMoveToGrid();
+  const latestChoose = useLatest((key: Key) => choose(byKey.get(key)));
+  const chooseKey = useCallback((key: Key) => latestChoose.current(key), [latestChoose]);
   const labelledBy = rest['aria-labelledby'];
   const label = labelledBy ? undefined : (rest['aria-label'] ?? strings.characterGrid);
   return (
@@ -328,7 +342,7 @@ export function CharacterGrid({
           sections={sections}
           columns={columns}
           gridRef={gridRef}
-          onAction={(key) => choose(byKey.get(key))}
+          onAction={chooseKey}
           onActiveChange={active.set}
         />
       )}

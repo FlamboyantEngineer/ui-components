@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { countCommits } from '../../../test/render-counts.js';
 import { UiProvider } from '../../core/provider.js';
 import { createMemoryStorage, type UiStorage } from '../../core/storage.js';
 import { CharacterGrid, type CharacterGridCategory } from './character-grid.js';
@@ -489,6 +490,22 @@ describe('CharacterGrid', () => {
     expect(container.querySelector('.ui-character-grid__preview-name')).toHaveTextContent(
       'Ideograph 299',
     );
+  });
+
+  it('UIC-CHARACTER-GRID-2.5 draws no cell again when its host renders, and chooses through the latest onSelect', async () => {
+    const user = userEvent.setup();
+    const first = vi.fn();
+    const latest = vi.fn();
+    const { rerender } = render(<CharacterGrid categories={categories} onSelect={first} />);
+    const hostRender = await countCommits(() =>
+      rerender(<CharacterGrid categories={categories} onSelect={latest} className="again" />),
+    );
+    expect(hostRender.drawn.CharacterGrid).toBe(1);
+    expect(hostRender.drawn.CharacterSections).toBeUndefined();
+    expect(hostRender.drawn.GridListItem).toBeUndefined();
+    await user.click(cell('Euro sign'));
+    expect(first).not.toHaveBeenCalled();
+    expect(latest).toHaveBeenCalledWith({ char: '€', name: 'Euro sign' });
   });
 
   it('UIC-CHARACTER-GRID-1.5 shows the characters in the caller font and columns', async () => {
