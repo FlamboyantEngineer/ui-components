@@ -131,7 +131,7 @@ function readGrammarToken(stack: GrammarFrame[], token: PlacedJsonToken): boolea
 /** Where the tokens stop following JSON's grammar, or `null` when they follow it. */
 function findGrammarError(source: string): number | null {
   const stack: GrammarFrame[] = [{ kind: 'root', expects: 'value' }];
-  for (const token of placeJsonTokens(source)) {
+  for (const token of readPlacedJsonTokens(source)) {
     if (!readGrammarToken(stack, token)) return token.offset;
   }
   return stack.length === 1 && stack[0]?.expects === 'done' ? null : source.length;
