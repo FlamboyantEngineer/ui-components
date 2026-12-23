@@ -52,29 +52,31 @@ export interface DropdownMenuProps
   triggerLabel?: string | undefined;
 }
 
-type DropdownMenuMenuProps = Pick<
-  MenuProps,
-  | 'items'
-  | 'children'
-  | 'onAction'
-  | 'selectionMode'
-  | 'selectedKeys'
-  | 'defaultSelectedKeys'
-  | 'onSelectionChange'
-  | 'disabledKeys'
-  | 'disallowEmptySelection'
-  | 'shouldCloseOnSelect'
-  | 'isFilterable'
-  | 'emptyState'
-  | 'highlightMatches'
-  | 'virtualized'
-  | 'rowHeight'
-  | 'onLoadMore'
-  | 'loadingState'
-  | 'autoFocus'
-  | 'aria-label'
-  | 'aria-labelledby'
->;
+/** The props the menu takes; every other one goes to the trigger. */
+const menuPropNames = [
+  'items',
+  'children',
+  'onAction',
+  'selectionMode',
+  'selectedKeys',
+  'defaultSelectedKeys',
+  'onSelectionChange',
+  'disabledKeys',
+  'disallowEmptySelection',
+  'shouldCloseOnSelect',
+  'isFilterable',
+  'emptyState',
+  'highlightMatches',
+  'virtualized',
+  'rowHeight',
+  'onLoadMore',
+  'loadingState',
+  'autoFocus',
+  'aria-label',
+  'aria-labelledby',
+] as const satisfies readonly (keyof MenuProps)[];
+
+type DropdownMenuMenuProps = Pick<MenuProps, (typeof menuPropNames)[number]>;
 
 type DropdownMenuTriggerProps = Omit<
   DropdownMenuProps,
@@ -86,6 +88,18 @@ type DropdownMenuTriggerProps = Omit<
   | 'placement'
   | 'onPress'
 >;
+
+/** Splits the props into the menu's and the trigger's. */
+function splitMenuProps(
+  props: DropdownMenuMenuProps & DropdownMenuTriggerProps,
+): [DropdownMenuMenuProps, DropdownMenuTriggerProps] {
+  const names: ReadonlySet<string> = new Set(menuPropNames);
+  const entries = Object.entries(props);
+  const menu = Object.fromEntries(entries.filter(([name]) => names.has(name)));
+  const trigger = Object.fromEntries(entries.filter(([name]) => !names.has(name)));
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- together they hold every own key of props, each on the side that menuPropNames gives it.
+  return [menu, trigger as DropdownMenuTriggerProps];
+}
 
 interface DropdownMenuPartsProps {
   trigger: DropdownMenuTriggerProps & Required<Pick<DropdownMenuProps, 'size'>>;
@@ -210,55 +224,22 @@ export function DropdownMenu({
   onOpenChange,
   placement = 'bottom start',
   menuSize,
-  items,
-  children,
-  onAction,
-  selectionMode,
-  selectedKeys,
-  defaultSelectedKeys,
-  onSelectionChange,
-  disabledKeys,
-  disallowEmptySelection,
-  shouldCloseOnSelect,
-  isFilterable,
-  emptyState,
-  highlightMatches,
-  virtualized,
-  rowHeight,
-  onLoadMore,
-  loadingState,
-  autoFocus,
-  'aria-label': menuLabel,
-  'aria-labelledby': menuLabelledBy,
   size = 'md',
   onPress,
-  ...trigger
+  ...rest
 }: DropdownMenuProps) {
+  const [menuProps, trigger] = splitMenuProps(rest);
   // Held above the popover, which unmounts the menu on close, so reopening keeps the choice.
-  const selection = useMenuSelection({ selectedKeys, defaultSelectedKeys, onSelectionChange });
+  const selection = useMenuSelection(menuProps);
   // The trigger's id, made here: one React Aria hands down is dropped by a trigger that mounts
   // disabled, and the menu would then be labelled by an id no element has.
   const generatedId = useId();
   const triggerId = onPress ? `${generatedId}-toggle` : (trigger.id ?? generatedId);
-  const labelledBy = menuLabelledBy ?? (menuLabel === undefined ? triggerId : undefined);
+  const labelledBy =
+    menuProps['aria-labelledby'] ?? (menuProps['aria-label'] === undefined ? triggerId : undefined);
   const menu: MenuProps = {
-    items,
-    children,
-    onAction,
-    selectionMode,
+    ...menuProps,
     ...selection,
-    disabledKeys,
-    disallowEmptySelection,
-    shouldCloseOnSelect,
-    isFilterable,
-    emptyState,
-    highlightMatches,
-    virtualized,
-    rowHeight,
-    onLoadMore,
-    loadingState,
-    autoFocus,
-    'aria-label': menuLabel,
     'aria-labelledby': labelledBy,
     size: menuSize ?? (size === 'xs' ? 'sm' : size),
   };
