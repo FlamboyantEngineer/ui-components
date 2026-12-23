@@ -184,7 +184,10 @@ function OptionList(props: ComboboxSuggestionsProps & { filterText: string }) {
         loading.isLoading ? undefined : () => <span {...hooks.slot('empty')}>{renderEmpty()}</span>
       }
     >
-      <Collection items={items}>{renderItems(props)}</Collection>
+      {/* A cached row is drawn again when what draws it changes. */}
+      <Collection items={items} dependencies={[props.highlightMatches, props.renderOption]}>
+        {renderItems(props)}
+      </Collection>
       {canCreate ? (
         <CreateRow text={created} onCreate={onCreateOption} createdRef={props.createdRef} />
       ) : null}

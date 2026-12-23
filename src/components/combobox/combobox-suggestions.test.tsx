@@ -450,4 +450,26 @@ describe('Combobox suggestions', () => {
     await user.keyboard('{Enter}');
     expect(input()).toHaveValue('Apple');
   });
+
+  it('UIC-COMBOBOX-4.4 draws its options again with a new renderOption', async () => {
+    const user = userEvent.setup();
+    const items: ComboboxItem[] = [
+      { id: 'apple', label: 'Apple' },
+      { id: 'more', label: 'More', options: [{ id: 'fig', label: 'Fig' }] },
+    ];
+    const combobox = (word: string) => (
+      <Combobox
+        aria-label="Fruit"
+        items={items}
+        renderOption={(option) => `${word} ${option.label}`}
+      />
+    );
+    const { rerender } = render(combobox('old'));
+    await user.click(screen.getByRole('combobox'));
+    await user.keyboard('{ArrowDown}');
+    const texts = () => screen.getAllByRole('option').map((option) => option.textContent);
+    expect(texts()).toEqual(['old Apple', 'old Fig']);
+    rerender(combobox('new'));
+    expect(texts()).toEqual(['new Apple', 'new Fig']);
+  });
 });
