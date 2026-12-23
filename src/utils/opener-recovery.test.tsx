@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { type ReactNode, StrictMode, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Button } from '../components/button/button.js';
+import { CommandPalette } from '../components/command-palette/command-palette.js';
 import { Dialog } from '../components/dialog/dialog.js';
 import { DropdownMenu } from '../components/dropdown-menu/dropdown-menu.js';
 import { Popover, PopoverTrigger } from '../components/popover/popover.js';
@@ -51,6 +52,19 @@ function DialogPage({ outcome }: { outcome: Outcome }) {
           },
         }}
       />
+    </>
+  );
+}
+
+/** A button a command of the palette opened from it turns off or removes. */
+function PalettePage({ outcome }: { outcome: Outcome }) {
+  const [isDone, setDone] = useState(false);
+  return (
+    <>
+      <Button>Before</Button>
+      {isDone && outcome === 'removed' ? null : <Button isDisabled={isDone}>Opener</Button>}
+      <Button>After</Button>
+      <CommandPalette items={[{ id: 'do', label: 'Do it', onAction: () => setDone(true) }]} />
     </>
   );
 }
@@ -109,6 +123,18 @@ describe('focus after an overlay whose opener cannot take it back', () => {
       await user.keyboard('{Enter}');
       await waitFor(() => expect(screen.getByRole('button', { name: 'After' })).toHaveFocus());
       expect(screen.queryByRole('button', { name: 'Do it' })).not.toBeInTheDocument();
+    },
+  );
+
+  it.each(['disabled', 'removed'] as const)(
+    'UIC-PRIMITIVES-3.7 UIC-COMMAND-PALETTE-1.4 moves on from the focused button that a command %s',
+    async (outcome) => {
+      const user = userEvent.setup();
+      render(<PalettePage outcome={outcome} />);
+      await user.click(screen.getByRole('button', { name: 'Opener' }));
+      await user.keyboard('{Control>}k{/Control}');
+      await user.click(await screen.findByRole('menuitem', { name: 'Do it' }));
+      await waitFor(() => expect(screen.getByRole('button', { name: 'After' })).toHaveFocus());
     },
   );
 

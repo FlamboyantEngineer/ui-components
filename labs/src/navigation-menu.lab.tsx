@@ -1,10 +1,12 @@
 import { type ReactNode, useState } from 'react';
+import { DropdownMenu } from '../../src/components/dropdown-menu/index.js';
 import {
   NavigationMenu,
   NavigationMenuItem,
   NavigationMenuLink,
   type NavigationMenuProps,
 } from '../../src/components/navigation-menu/index.js';
+import { SelectField } from '../../src/components/select-field/index.js';
 import type { Key } from '../../src/core/props.js';
 import { UiProvider } from '../../src/core/provider.js';
 import { LabSection, mountLab } from './chrome/index.js';
@@ -130,6 +132,34 @@ mountLab(
           />
         </div>
       </UiProvider>
+    </LabSection>
+    <LabSection
+      title="Controls in a panel"
+      description="A menu and a select opened from a panel leave the panel open under them; closing them returns focus to their buttons in it."
+    >
+      <div data-lab-demo="controls">
+        <NavigationMenu aria-label="Site, with controls" openOnHover={false}>
+          <NavigationMenuItem id="orders" label="Orders">
+            <Column title="Boxes">
+              <DropdownMenu
+                label="More"
+                items={[
+                  { id: 'pause', label: 'Pause the box' },
+                  { id: 'skip', label: 'Skip a week' },
+                ]}
+              />
+              <SelectField
+                label="Region"
+                options={[
+                  { value: 'north', label: 'North' },
+                  { value: 'south', label: 'South' },
+                ]}
+              />
+            </Column>
+          </NavigationMenuItem>
+          <NavigationMenuLink href="/basket">Basket</NavigationMenuLink>
+        </NavigationMenu>
+      </div>
     </LabSection>
   </>,
 );

@@ -7,6 +7,7 @@ import { usePersistentState } from '../../core/provider.js';
 import { clamp } from '../../utils/clamp.js';
 import { booleanCodec } from '../../utils/json-codec.js';
 import { useFollowAnchor } from '../../utils/use-follow-anchor.js';
+import { useOpeningCount } from '../../utils/use-opening-count.js';
 import { PopoverPanel } from '../popover/popover.js';
 import { tourHooks as hooks } from './tour-hooks.js';
 import { TourPanel } from './tour-panel.js';
@@ -114,23 +115,13 @@ function useTourStep({
   };
 }
 
-/** A new number each time the tour opens, so each opening prepares its steps afresh. */
-function useOpening(isOpen: boolean) {
-  const [session, setSession] = useState(0);
-  const [wasOpen, setWasOpen] = useState(isOpen);
-  if (isOpen !== wasOpen) {
-    setWasOpen(isOpen);
-    if (isOpen) setSession(session + 1);
-  }
-  return session;
-}
-
 /**
  * Where the shown step stands: its preparation, then its wait for a target, then the element its
  * dialog is placed against (the target, or the spotlight at the centre while it has none).
  */
 function useStepPlace(step: TourStep | undefined, index: number, isOpen: boolean) {
-  const key = `${useOpening(isOpen)}:${index}:${step?.id ?? ''}`;
+  // Counted by opening, so each prepares its steps afresh.
+  const key = `${useOpeningCount(isOpen)}:${index}:${step?.id ?? ''}`;
   const preparation = useStepPreparation(step?.prepare, key, isOpen);
   const target = useTourTarget(step?.target, isOpen && preparation.status === 'ready', key);
   const isWaiting = useTargetWait(key, {

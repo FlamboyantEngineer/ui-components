@@ -133,6 +133,9 @@ describe('Meter', () => {
       'warning',
     ]);
     expect(toneAt(10, { high: 80 })).toBe('success');
+    // The default optimum stays the middle of a range whose ends add up to more than any number.
+    const vast = { value: 1.3e308, minValue: 1e308, maxValue: 1.6e308 };
+    expect(resolveMeterTone(vast, { low: 1.2e308, high: 1.4e308 })).toBe('success');
     expect(toneAt(90, { high: 80 })).toBe('warning');
   });
 

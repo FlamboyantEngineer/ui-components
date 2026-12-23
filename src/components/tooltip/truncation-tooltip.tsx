@@ -11,20 +11,16 @@ import {
   useRef,
   useState,
 } from 'react';
-import { flushSync } from 'react-dom';
 import { useControllableState } from '../../core/controllable-state.js';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, ContainerProps } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, contentStrings } from '../../core/strings/index.js';
-import { Button as AriaButton, useFocusVisible } from '../../primitives/index.js';
-import { isComposingKey } from '../../utils/is-composing-key.js';
+import { Button as AriaButton, getInteractionModality } from '../../primitives/index.js';
 import { isOverflowing } from '../../utils/is-overflowing.js';
 import { TOOLTIP_DELAY } from '../../utils/overlay-defaults.js';
-import { getOwnerDocument } from '../../utils/owner-window.js';
 import { tabbableSelector } from '../../utils/tabbable.js';
 import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
-import { useLatest } from '../../utils/use-latest.js';
 import { useLayoutChanges } from '../../utils/use-layout-changes.js';
 import { useResizeObserver } from '../../utils/use-resize-observer.js';
 import {
@@ -33,6 +29,7 @@ import {
   type TooltipPlacement,
   useManualTooltipState,
 } from './tooltip.js';
+import { useHintEscape } from './use-hint-escape.js';
 
 /** The pointer handlers the component owns on its text. */
 type TruncationPointerHandler = 'onPointerEnter' | 'onPointerLeave' | 'onPointerDown';
@@ -68,13 +65,11 @@ function isTruncated(element: Element): boolean {
  * focus and opens nothing, as React Aria's tooltips decide.
  */
 function useFocusReveal(ref: RefObject<HTMLElement | null>, { open, close }: ManualTooltipState) {
-  const { isFocusVisible } = useFocusVisible();
-  const isVisible = useLatest(isFocusVisible);
   useEffect(() => {
     const target = ref.current?.closest<HTMLElement>(tabbableSelector);
     if (!target) return;
     const onFocus = () => {
-      if (isVisible.current) open(true);
+      if (getInteractionModality() !== 'pointer') open(true);
     };
     const onBlur = () => close();
     target.addEventListener('focus', onFocus);
@@ -83,26 +78,7 @@ function useFocusReveal(ref: RefObject<HTMLElement | null>, { open, close }: Man
       target.removeEventListener('focus', onFocus);
       target.removeEventListener('blur', onBlur);
     };
-  }, [ref, open, close, isVisible]);
-}
-
-/**
- * Closes on Escape while the tooltip is open, without consuming the key, so a field, menu or dialog
- * around the text still applies its own Escape. An Escape that belongs to an input method's
- * composition, or that something already handled, is left alone.
- */
-function useEscapeToClose({ isOpen, close }: ManualTooltipState, ref: RefObject<Element | null>) {
-  useEffect(() => {
-    if (!isOpen) return;
-    const owner = getOwnerDocument(ref.current);
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || event.defaultPrevented || isComposingKey(event)) return;
-      // Closing synchronously takes React Aria's own Escape listener away before the key reaches it.
-      flushSync(close);
-    };
-    owner.addEventListener('keydown', onKeyDown, true);
-    return () => owner.removeEventListener('keydown', onKeyDown, true);
-  }, [isOpen, close, ref]);
+  }, [ref, open, close]);
 }
 
 /** A ref to no element, for text whose cut is never watched. */
@@ -208,7 +184,7 @@ export function TruncationTooltip({
   const [ref, setRef] = useForwardedRef(callerRef);
   const state = useManualTooltipState(() => ref.current !== null && isTruncated(ref.current));
   useFocusReveal(ref, state);
-  useEscapeToClose(state, ref);
+  useHintEscape({ isOpen: state.isOpen, close: state.close, ref });
   const pointerHandlers = createPointerHandlers(state, delay);
   const [expanded, setExpanded] = useControllableState(
     isExpanded,

@@ -1,8 +1,9 @@
 'use client';
 
-import { createContext, type ReactNode, useContext, useId, useLayoutEffect } from 'react';
+import { createContext, type ReactNode, useContext } from 'react';
 import type { BaseProps, RefProps } from '../../core/props.js';
 import { Heading } from '../../primitives/index.js';
+import { useReportedId } from '../../utils/use-reported-id.js';
 import { popoverHooks as hooks } from './popover-hooks.js';
 
 export interface PopoverHeaderProps extends BaseProps, RefProps<HTMLDivElement> {
@@ -33,12 +34,6 @@ export function PopoverTitle({ className, ...props }: PopoverTitleProps) {
 
 /** Describes the popover to assistive technology. */
 export function PopoverDescription({ className, id, ...props }: PopoverDescriptionProps) {
-  const generatedId = useId();
-  const descriptionId = id ?? generatedId;
-  const setDescriptionId = useContext(PopoverDescriptionContext);
-  useLayoutEffect(() => {
-    setDescriptionId?.(descriptionId);
-    return () => setDescriptionId?.(undefined);
-  }, [descriptionId, setDescriptionId]);
+  const descriptionId = useReportedId(id, useContext(PopoverDescriptionContext));
   return <p {...props} {...hooks.slot('description', undefined, className)} id={descriptionId} />;
 }

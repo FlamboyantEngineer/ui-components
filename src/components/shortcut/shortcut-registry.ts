@@ -5,6 +5,7 @@
 import { isTextEntryTarget } from '../../utils/is-editable-target.js';
 import { isElement } from '../../utils/is-element.js';
 import { isPageHolder } from '../../utils/page-holder.js';
+import { startTimer } from '../../utils/start-timer.js';
 import {
   formatAriaKeyShortcuts,
   type ShortcutChord,
@@ -34,8 +35,11 @@ interface ShortcutEntry {
 
 interface Registry {
   entries: Set<ShortcutEntry>;
-  /** A sequence under way: the shortcuts it may still complete and the next step they await. */
-  pending: { candidates: Map<ShortcutEntry, number>; step: number } | null;
+  /**
+   * A sequence under way: the shortcuts it may still complete, each with what cancels its wait, and
+   * the next step they await.
+   */
+  pending: { candidates: Map<ShortcutEntry, () => void>; step: number } | null;
   /** The word being typed in a collection, whose letters answer no shortcut. */
   word: TypedWord;
   owner: Document;
@@ -147,15 +151,14 @@ function rankEntries(registry: Registry, event: KeyboardEvent): ShortcutEntry[] 
 function removeCandidate(registry: Registry, entry: ShortcutEntry) {
   const pending = registry.pending;
   if (!pending) return;
-  registry.owner.defaultView?.clearTimeout(pending.candidates.get(entry));
+  pending.candidates.get(entry)?.();
   pending.candidates.delete(entry);
   if (pending.candidates.size === 0) registry.pending = null;
 }
 
 function clearPending(registry: Registry) {
   if (!registry.pending) return;
-  for (const timer of registry.pending.candidates.values())
-    registry.owner.defaultView?.clearTimeout(timer);
+  for (const cancel of registry.pending.candidates.values()) cancel();
   registry.pending = null;
 }
 
@@ -174,14 +177,13 @@ function advance(registry: Registry, event: KeyboardEvent, found: ShortcutEntry[
     leader.current.onPress(event);
     return;
   }
-  const candidates = new Map<ShortcutEntry, number>();
+  const candidates = new Map<ShortcutEntry, () => void>();
   for (const entry of found) {
     if (entry.current.steps.length <= step) continue;
-    const timer = registry.owner.defaultView?.setTimeout(
-      () => removeCandidate(registry, entry),
-      entry.current.sequenceTimeout,
+    const cancel = startTimer(entry.current.sequenceTimeout, () =>
+      removeCandidate(registry, entry),
     );
-    candidates.set(entry, timer ?? 0);
+    candidates.set(entry, cancel);
   }
   registry.pending = { candidates, step };
 }

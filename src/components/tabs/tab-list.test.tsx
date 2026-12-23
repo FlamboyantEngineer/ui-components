@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
+import { flushSync } from 'react-dom';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { elementOf, htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
@@ -158,6 +159,32 @@ describe('TabsList', () => {
     await user.click(await screen.findByRole('menuitem', { name: 'Grape' }));
     expect(screen.getByRole('tab', { name: 'Grape' })).toHaveAttribute('aria-selected', 'true');
   });
+
+  it.each([false, true])(
+    'UIC-TABS-2.4 brings each selected tab of an overflowing list into view (Strict Mode %s)',
+    async (reactStrictMode) => {
+      const user = userEvent.setup();
+      const scrollTo = vi.fn();
+      const width = (size: number) =>
+        function (this: HTMLElement) {
+          return this.getAttribute('role') === 'tablist' ? size : 0;
+        };
+      vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(width(500));
+      vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(width(200));
+      Object.defineProperty(HTMLElement.prototype, 'scrollTo', {
+        configurable: true,
+        value: scrollTo,
+      });
+      try {
+        render(<Fruit defaultSelectedKey="grape" />, { reactStrictMode });
+        await waitFor(() => expect(scrollTo).toHaveBeenCalledTimes(1));
+        await user.click(screen.getByRole('tab', { name: 'Cherry' }));
+        await waitFor(() => expect(scrollTo).toHaveBeenCalledTimes(2));
+      } finally {
+        delete (HTMLElement.prototype as { scrollTo?: unknown }).scrollTo;
+      }
+    },
+  );
 
   it('UIC-TABS-2.7 draws scroll buttons at the edges that hide tabs and pages the list', async () => {
     const scrollTo = vi.fn(function (this: HTMLElement, { left }: ScrollToOptions) {
@@ -440,6 +467,46 @@ describe('TabsList', () => {
       else expect(screen.getByRole('tablist', { name: 'Fruit' })).toHaveFocus();
     },
   );
+
+  it('UIC-TABS-2.1 UIC-TABS-2.8 gives the tab stop to a tab enabled while none could stand in', async () => {
+    const onSelectionChange = vi.fn();
+    const show = (isDisabled: boolean) => (
+      <Tabs selectedKey="missing" onSelectionChange={onSelectionChange}>
+        <TabsList aria-label="Fruit">
+          <TabsTrigger id="apple" isDisabled={isDisabled}>
+            Apple
+          </TabsTrigger>
+        </TabsList>
+      </Tabs>
+    );
+    const { rerender } = render(show(true));
+    rerender(show(false));
+    await waitFor(() => expect(screen.getByRole('tab')).toHaveAttribute('tabindex', '0'));
+    expect(onSelectionChange).not.toHaveBeenCalled();
+  });
+
+  it('UIC-TABS-2.8 leaves a selection the host changes right after its selected tab left', async () => {
+    const onSelectionChange = vi.fn();
+    const show = (names: readonly string[], selectedKey: string) => (
+      <Tabs selectedKey={selectedKey} onSelectionChange={onSelectionChange}>
+        <TabsList aria-label="Fruit">
+          {names.map((name) => (
+            <TabsTrigger key={name} id={name}>
+              {name}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </Tabs>
+    );
+    const { rerender } = render(show(['Apple', 'Banana', 'Cherry'], 'Apple'));
+    await act(async () => {
+      flushSync(() => rerender(show(['Banana', 'Cherry'], 'Apple')));
+      flushSync(() => rerender(show(['Banana', 'Cherry'], 'Cherry')));
+      await Promise.resolve();
+    });
+    expect(screen.getByRole('tab', { name: 'Cherry' })).toHaveAttribute('aria-selected', 'true');
+    expect(onSelectionChange).not.toHaveBeenCalled();
+  });
 
   it('UIC-TABS-2.8 removes tabs a caller drops from its list', async () => {
     render(<Editable />);

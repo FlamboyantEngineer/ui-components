@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useSyncExternalStore } from 'react';
+import { createValueStore } from '../../utils/value-store.js';
 import type { MenuEntry } from '../menu/menu.js';
 
 /** A viewport point, in CSS pixels from the top-left of the window (for example a pointer position). */
@@ -51,10 +52,10 @@ const closedSnapshot: MenuControllerSnapshot = Object.freeze({
 
 /** Creates a menu controller. Each controller drives one rendered menu. */
 export function createMenuController(): MenuController {
-  let snapshot = closedSnapshot;
-  const listeners = new Set<() => void>();
+  const store = createValueStore(closedSnapshot);
 
   const publish = (next: MenuControllerSnapshot) => {
+    const snapshot = store.get();
     if (
       next.isOpen === snapshot.isOpen &&
       next.anchor === snapshot.anchor &&
@@ -62,8 +63,7 @@ export function createMenuController(): MenuController {
     ) {
       return;
     }
-    snapshot = Object.freeze(next);
-    for (const listener of Array.from(listeners)) listener();
+    store.set(Object.freeze(next));
   };
 
   return {
@@ -71,24 +71,21 @@ export function createMenuController(): MenuController {
       publish({
         isOpen: true,
         anchor,
-        items: 'items' in options ? options.items : snapshot.items,
+        items: 'items' in options ? options.items : store.get().items,
       });
     },
     move(anchor) {
-      if (snapshot.isOpen) publish({ ...snapshot, anchor });
+      if (store.get().isOpen) publish({ ...store.get(), anchor });
     },
     setItems(items) {
-      publish({ ...snapshot, items });
+      publish({ ...store.get(), items });
     },
     close() {
-      if (snapshot.isOpen) publish({ ...snapshot, isOpen: false, anchor: null });
+      if (store.get().isOpen) publish({ ...store.get(), isOpen: false, anchor: null });
     },
-    isOpen: () => snapshot.isOpen,
-    getSnapshot: () => snapshot,
-    subscribe(listener) {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
+    isOpen: () => store.get().isOpen,
+    getSnapshot: store.get,
+    subscribe: store.subscribe,
   };
 }
 

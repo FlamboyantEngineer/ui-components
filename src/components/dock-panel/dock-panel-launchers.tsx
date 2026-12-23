@@ -14,10 +14,11 @@ import { commonStrings } from '../../core/strings/index.js';
 import { Button as AriaButton, Toolbar, useLocale } from '../../primitives/index.js';
 import { normalizeCount } from '../../utils/count.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
+import { useWheelScrolling } from '../../utils/use-scroll-strip-overflow.js';
 import { Badge } from '../badge/badge.js';
 import { Button } from '../button/button.js';
 import { Icon, toIconProps } from '../icon/icon.js';
-import { DockPanelFades, useDockPanelFades } from './dock-panel-fades.js';
+import { DockPanelFades } from './dock-panel-fades.js';
 import { dockPanelHooks as hooks } from './dock-panel-hooks.js';
 import type { DockPanelPaneProps } from './dock-panel-pane.js';
 import type { DockPanelFocus } from './use-dock-panel-focus.js';
@@ -201,7 +202,7 @@ export function DockPanelLaunchers({
   const orientation = position === 'bottom' ? 'horizontal' : 'vertical';
   const backKey = previousKey(orientation, useLocale().direction === 'rtl');
   const listRef = useRef<HTMLDivElement>(null);
-  const edges = useDockPanelFades(listRef, orientation);
+  useWheelScrolling(listRef, orientation === 'horizontal');
   return (
     // The toolbar forwards no key handlers, so its wrapper hears Home and End as they bubble.
     <div
@@ -229,7 +230,7 @@ export function DockPanelLaunchers({
           />
         ))}
       </Toolbar>
-      {showEdgeFades ? <DockPanelFades edges={edges.overflow} orientation={orientation} /> : null}
+      {showEdgeFades ? <DockPanelFades listRef={listRef} orientation={orientation} /> : null}
     </div>
   );
 }

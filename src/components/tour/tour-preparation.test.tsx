@@ -237,4 +237,18 @@ describe('Tour step preparation', () => {
       vi.useRealTimers();
     }
   });
+
+  it('UIC-TOUR-1.4 waits for a target without end when targetTimeout is infinite', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      render(<Page steps={[{ target: '#gone', title: 'Gone', targetTimeout: Infinity }]} />);
+      await screen.findByRole('dialog', { name: 'Gone' });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(60_000);
+      });
+      expect(root()).toHaveAttribute('data-status', 'pending');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

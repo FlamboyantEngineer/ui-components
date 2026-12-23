@@ -1,6 +1,13 @@
 'use client';
 
-import { cloneElement, type ComponentProps, isValidElement, type ReactNode, useState } from 'react';
+import {
+  cloneElement,
+  type ComponentProps,
+  isValidElement,
+  type ReactNode,
+  useContext,
+  useState,
+} from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { OpenStateProps } from '../../core/events.js';
 import { splitDataAttributes } from '../../core/hooks.js';
@@ -10,6 +17,7 @@ import {
   OverlayArrow,
   Tooltip as AriaTooltip,
   TooltipTrigger as AriaTooltipTrigger,
+  TooltipTriggerStateContext,
 } from '../../primitives/index.js';
 import { TOOLTIP_DELAY, TOOLTIP_OFFSET } from '../../utils/overlay-defaults.js';
 import { useCloseWhenLocked } from '../../utils/use-close-when-locked.js';
@@ -76,6 +84,21 @@ interface TriggerLabelProps {
   'aria-describedby'?: string | undefined;
 }
 
+/**
+ * Whether the hint was closed at once, for the next hint, and has not opened since. React Aria 3.53
+ * keeps such a hint waiting for an exit animation it never plays: a second close, as when the same
+ * Tab passes its trigger, then draws it again, unseen but exposed as a tooltip, for good. Drawing
+ * nothing until it opens again also clears that wait.
+ */
+function useSkippedExit(): boolean {
+  const state = useContext(TooltipTriggerStateContext);
+  const isOpen = state?.isOpen === true;
+  const [isSkipped, setSkipped] = useState(false);
+  const next = !isOpen && (isSkipped || state?.shouldSkipAnimation === true);
+  if (next !== isSkipped) setSkipped(next);
+  return next;
+}
+
 /** Renders a hint portalled from its `TooltipTrigger`. */
 export function TooltipContent({
   variant = 'default',
@@ -85,6 +108,7 @@ export function TooltipContent({
   ...rest
 }: TooltipContentProps) {
   const zIndex = useLayerZIndex('tooltip');
+  if (useSkippedExit()) return null;
   return (
     <TooltipScrollGuard>
       <AriaTooltip

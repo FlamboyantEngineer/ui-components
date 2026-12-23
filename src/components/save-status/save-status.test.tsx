@@ -126,6 +126,15 @@ describe('SaveStatus', () => {
     expect(label(container)).toHaveTextContent('Saved');
   });
 
+  it('UIC-SAVE-STATUS-1.4 keeps the saved label for an infinite delay', () => {
+    vi.useFakeTimers();
+    render(<SaveStatus phase="saved" hideSavedAfter={Infinity} />);
+    act(() => {
+      vi.advanceTimersByTime(60_000);
+    });
+    expect(screen.getByRole('status')).toHaveTextContent('Saved');
+  });
+
   it('UIC-SAVE-STATUS-1.4 publishes the exit while the stylesheet animates it', async () => {
     vi.useFakeTimers();
     let finish!: () => void;

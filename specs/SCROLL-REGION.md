@@ -47,7 +47,7 @@ Verification: `src/components/scroll-region/scroll-region.test.tsx`, `e2e/scroll
 
 Dragging a thumb shall keep the pointer through pointer capture and scroll the viewport in proportion to the travel; the wheel over a thumb scrolls the viewport, and not the page while the viewport can still scroll that way. At the viewport's edge the wheel scrolls the page, as a native scrollbar's does. A zoom gesture, the wheel with Ctrl or Meta held (as a trackpad pinch reports), is left to the browser and the page: it neither scrolls the viewport nor is cancelled or stopped. Under an ancestor's axis-aligned `transform: scale()`, thumb travel is measured in the track's own layout pixels, so the thumb stays under the pointer; rotated or skewed ancestors are not supported.
 
-Implementation: `src/components/scroll-region/overlay-scrollbars.tsx`, `src/components/scroll-region/use-thumb-wheel.ts`, `src/utils/element-scale.ts`
+Implementation: `src/components/scroll-region/overlay-scrollbars.tsx`, `src/components/scroll-region/thumb-drag.ts`, `src/components/scroll-region/use-thumb-wheel.ts`, `src/utils/element-scale.ts`
 Verification: `src/components/scroll-region/scroll-region.test.tsx`, `e2e/scroll-region.spec.ts`, `src/utils/element-scale.test.ts`
 
 ### UIC-SCROLL-REGION-2.5 - Header inset
@@ -183,9 +183,9 @@ Verification: `src/components/scroll-region/scroll-overview.test.tsx`, `e2e/scro
 
 ### UIC-SCROLL-REGION-5.4 - Thumb
 
-While the content overflows the container, the overview shall draw a `ui-scroll-overview__thumb` over the marks (the root publishes `data-scrollable`), as long as the visible share of the content, at least 24 pixels, and placed along the track as far as the container is scrolled; it follows the container's scrolling at most once a frame. While the content fits, the thumb is hidden with the native `hidden` attribute. Dragging the thumb with the primary button scrolls the container in proportion to the thumb's travel, under an ancestor `transform: scale()` too; the drag keeps the pointer captured until release and its click neither pages nor activates a marker. A press on the track beside the thumb pages the container one visible height toward the press, unless a marker is pressed (UIC-SCROLL-REGION-5.3). The thumb, like the track, is hidden from assistive technology and takes no focus: the container scrolls from the keyboard natively. The reference sheet draws the thumb translucent, so the marks under it show through.
+While the content overflows the container, the overview shall draw a `ui-scroll-overview__thumb` over the marks (the root publishes `data-scrollable`), as long as the visible share of the content, at least 24 pixels, and placed along the track as far as the container is scrolled; it follows the container's scrolling at most once a frame. While the content fits, the thumb is hidden with the native `hidden` attribute. Dragging the thumb with the primary button scrolls the container in proportion to the thumb's travel, under an ancestor `transform: scale()` too; the drag keeps the pointer captured until release and its click neither pages nor activates a marker. A press on the track beside the thumb pages the container one visible height toward the press, unless a marker is pressed (UIC-SCROLL-REGION-5.3). The wheel over the track or thumb scrolls the container; at its edge it scrolls the page. The thumb, like the track, is hidden from assistive technology and takes no focus: the container scrolls from the keyboard natively. The reference sheet draws the thumb translucent, so the marks under it show through.
 
-Implementation: `src/components/scroll-region/scroll-overview.tsx`, `src/components/scroll-region/scroll-overview-thumb.tsx`, `labs/reference/scroll-region.css`
+Implementation: `src/components/scroll-region/scroll-overview.tsx`, `src/components/scroll-region/thumb-drag.ts`, `src/components/scroll-region/use-scroll-top.ts`, `src/components/scroll-region/use-thumb-wheel.ts`, `labs/reference/scroll-region.css`
 Verification: `src/components/scroll-region/scroll-overview.test.tsx`, `e2e/scroll-region-scroll-overview.spec.ts`
 
 ## Hooks

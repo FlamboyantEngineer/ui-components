@@ -4,13 +4,10 @@
 
 import { useLayoutEffect, useState, useSyncExternalStore } from 'react';
 import { findOwnerDocument } from '../../utils/owner-window.js';
+import { createValueStore, type ValueStore } from '../../utils/value-store.js';
 import { usePortalContainer } from '../portal/portal.js';
 
-interface DialogStack {
-  readonly entries: object[];
-  readonly listeners: Set<() => void>;
-  readonly subscribe: (listener: () => void) => () => void;
-}
+type DialogStack = ValueStore<readonly object[]>;
 
 /** Each document's open blocking modals, lowest first. */
 const stacks = new WeakMap<Document, DialogStack>();
@@ -18,23 +15,10 @@ const stacks = new WeakMap<Document, DialogStack>();
 function getStack(owner: Document): DialogStack {
   let stack = stacks.get(owner);
   if (!stack) {
-    const listeners = new Set<() => void>();
-    stack = {
-      entries: [],
-      listeners,
-      subscribe: (listener) => {
-        listeners.add(listener);
-        return () => listeners.delete(listener);
-      },
-    };
+    stack = createValueStore<readonly object[]>([]);
     stacks.set(owner, stack);
   }
   return stack;
-}
-
-function change(stack: DialogStack, edit: () => void): void {
-  edit();
-  for (const listener of Array.from(stack.listeners)) listener();
 }
 
 const noStack = (): (() => void) => () => undefined;
@@ -51,13 +35,13 @@ export function useDialogStackIndex(isOpen: boolean): number | undefined {
   const [entry] = useState(() => ({}));
   const index = useSyncExternalStore(
     stack ? stack.subscribe : noStack,
-    () => (stack ? stack.entries.indexOf(entry) : -1),
+    () => (stack ? stack.get().indexOf(entry) : -1),
     () => -1,
   );
   useLayoutEffect(() => {
     if (!isOpen || !stack) return undefined;
-    change(stack, () => stack.entries.push(entry));
-    return () => change(stack, () => stack.entries.splice(stack.entries.indexOf(entry), 1));
+    stack.set([...stack.get(), entry]);
+    return () => stack.set(stack.get().filter((other) => other !== entry));
   }, [isOpen, stack, entry]);
   const [lastIndex, setLastIndex] = useState<number>();
   if (index >= 0 && index !== lastIndex) setLastIndex(index);

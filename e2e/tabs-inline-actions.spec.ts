@@ -311,3 +311,28 @@ test('UIC-TABS-3.11 a menu list that falls back to scrolling takes the wheel in 
     await expect(demo.getByRole('button', { name: 'Add item' })).toHaveCount(1);
   }
 });
+
+test('UIC-TABS-3.11 keeps the overflow menu under an enlarged ancestor', async ({ page, lab }) => {
+  await lab.open('tabs');
+  const demo = page.locator('[data-lab-demo="inline-action-menu"]');
+  await demo.evaluate((element) => {
+    element.style.width = '15rem';
+  });
+  const more = demo.locator('.ui-tabs__overflow');
+  await expect(more).toHaveCount(1);
+  const tabs = await demo.getByRole('tab').count();
+  await demo.evaluate((element) => {
+    element.style.transformOrigin = '0 0';
+    element.style.transform = 'scale(2)';
+    // Measured again: a transform alone resizes nothing.
+    element.style.width = '15.1rem';
+  });
+  await page.evaluate(
+    () =>
+      new Promise((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(resolve));
+      }),
+  );
+  await expect(more).toHaveCount(1);
+  await expect(demo.getByRole('tab')).toHaveCount(tabs);
+});

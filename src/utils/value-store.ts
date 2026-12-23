@@ -18,7 +18,8 @@ export function createValueStore<T>(initial: T): ValueStore<T> {
     set: (next) => {
       if (Object.is(next, value)) return;
       value = next;
-      for (const listener of listeners) listener();
+      // A copy: a listener may subscribe another while it runs.
+      for (const listener of Array.from(listeners)) listener();
     },
     subscribe: (listener) => {
       listeners.add(listener);

@@ -130,6 +130,37 @@ function Controlled() {
   );
 }
 
+/** Rows whose drawer archives them: the one row stays with its button disabled, the other leaves. */
+function Archivable() {
+  const [isArchived, setArchived] = useState(false);
+  const [isDeleted, setDeleted] = useState(false);
+  return (
+    <div data-lab-demo="opener-gone">
+      <DrawerTrigger>
+        <Button size="sm" isDisabled={isArchived}>
+          Archive the trip
+        </Button>
+        <Drawer title="Archive" data-lab-drawer="archive">
+          <Button size="sm" slot="close" onPress={() => setArchived(true)}>
+            Archive
+          </Button>
+        </Drawer>
+      </DrawerTrigger>
+      {isDeleted ? null : (
+        <DrawerTrigger>
+          <Button size="sm">Delete the draft</Button>
+          <Drawer title="Delete" data-lab-drawer="delete">
+            <Button size="sm" slot="close" onPress={() => setDeleted(true)}>
+              Delete
+            </Button>
+          </Drawer>
+        </DrawerTrigger>
+      )}
+      <Button size="sm">Next trip</Button>
+    </div>
+  );
+}
+
 mountLab(
   <>
     <LabSection
@@ -253,6 +284,12 @@ mountLab(
       description="The page opens the drawer; picking a city closes it through the body's close function."
     >
       <Controlled />
+    </LabSection>
+    <LabSection
+      title="An opener that is gone"
+      description="Archive disables the button that opened its drawer and Delete removes its own; focus then moves to the next button instead of the top of the page."
+    >
+      <Archivable />
     </LabSection>
     <DrawerCoverageSections />
   </>,

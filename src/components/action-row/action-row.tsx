@@ -5,8 +5,7 @@ import type { AriaLabellingProps, KeyboardEventProps } from '../../core/events.j
 import type { BaseProps, ControlSize, RefProps } from '../../core/props.js';
 import { type FocusTarget, useFocusReturn } from '../../utils/focus-target.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
-import { getOwnerWindow } from '../../utils/owner-window.js';
-import { measureInScroller } from '../../utils/scroll-geometry.js';
+import { resolveRevealLeft } from '../../utils/scroll-geometry.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import type { ActionRowAction } from './action-row-action.js';
 import { ActionRowActions } from './action-row-actions.js';
@@ -60,16 +59,8 @@ export function ActionRow(props: ActionRowProps) {
 function revealLeadFocus(event: FocusEvent<HTMLDivElement>) {
   const scroller = event.currentTarget;
   if (event.target === scroller || !scroller.contains(event.target)) return;
-  const box = measureInScroller(event.target, scroller);
-  const left = scroller.scrollLeft;
-  const right = left + scroller.clientWidth;
-  let delta = 0;
-  if (box.width > scroller.clientWidth) {
-    const rtl = getOwnerWindow(scroller).getComputedStyle(scroller).direction === 'rtl';
-    delta = rtl ? box.left - left : box.left + box.width - right;
-  } else if (box.left < left) delta = box.left - left;
-  else if (box.left + box.width > right) delta = box.left + box.width - right;
-  if (delta !== 0) scroller.scrollLeft += delta;
+  const next = resolveRevealLeft(scroller, event.target, { oversized: 'end' });
+  if (next !== scroller.scrollLeft) scroller.scrollLeft = next;
 }
 
 /** The row ActionRow draws, which hands focus to `finalFocus` when it leaves holding focus. */

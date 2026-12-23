@@ -1,15 +1,16 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { startTimer } from './start-timer.js';
 
-/** True once an active flag's delay elapses; an absent delay disables the timer. */
+/** True once an active flag's delay elapses; an absent or infinite delay never does. */
 export function useDelayedFlag(isActive: boolean, delay: number | undefined): boolean {
   const [isElapsed, setElapsed] = useState(false);
   useEffect(() => {
     if (!isActive || delay === undefined) return undefined;
-    const timer = setTimeout(() => setElapsed(true), delay);
+    const cancel = startTimer(delay, () => setElapsed(true));
     return () => {
-      clearTimeout(timer);
+      cancel();
       setElapsed(false);
     };
   }, [isActive, delay]);

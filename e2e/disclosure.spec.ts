@@ -57,6 +57,56 @@ test.describe('Disclosure lab', () => {
     expect((await panel.evaluate((node) => node.getBoundingClientRect().height)) ?? 1).toBe(0);
   });
 
+  test('UIC-DISCLOSURE-1.2 settles a panel whose slide is cancelled by a hidden page', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('disclosure');
+    const cell = matrixCell(page, 'indicator=start state=collapsed');
+    const trigger = cell.getByRole('button', { name: 'Opening hours' });
+    const panel = cell.locator('.ui-disclosure__panel');
+    /** Presses the trigger and hides the lab while the panel slides. */
+    const pressAndHide = () =>
+      trigger.evaluate(async (button) => {
+        const root = document.getElementById('lab-root');
+        const slide = button.closest('.ui-disclosure')?.querySelector('.ui-disclosure__panel');
+        if (!root || !slide) throw new Error('lab not rendered');
+        const cancelled = new Promise((resolve) => {
+          slide.addEventListener('transitioncancel', resolve, { once: true });
+        });
+        slide.addEventListener('transitionstart', () => (root.style.display = 'none'), {
+          once: true,
+        });
+        button.click();
+        await cancelled;
+        root.style.display = '';
+      });
+    await pressAndHide();
+    await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    await expect(panel).toHaveCSS('--disclosure-panel-height', 'auto');
+    await pressAndHide();
+    await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    await expect(panel).toHaveAttribute('hidden', 'until-found');
+  });
+
+  test('UIC-DISCLOSURE-1.2 follows a second press during the slide', async ({ page, lab }) => {
+    await lab.open('disclosure');
+    const cell = matrixCell(page, 'indicator=start state=collapsed');
+    const trigger = cell.getByRole('button', { name: 'Opening hours' });
+    const panel = cell.locator('.ui-disclosure__panel');
+    await trigger.evaluate(async (button) => {
+      const slide = button.closest('.ui-disclosure')?.querySelector('.ui-disclosure__panel');
+      const started = new Promise((resolve) => {
+        slide?.addEventListener('transitionstart', resolve, { once: true });
+      });
+      button.click();
+      await started;
+      button.click();
+    });
+    await expect(panel).toHaveAttribute('hidden', 'until-found');
+    await expect(panel).toHaveCSS('--disclosure-panel-height', '0px');
+  });
+
   test('UIC-DISCLOSURE-3.1 UIC-DISCLOSURE-4.2 moves through an accordion by keyboard', async ({
     page,
     lab,

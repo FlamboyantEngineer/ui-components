@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { startTimer } from '../../utils/start-timer.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { useStateFor } from '../../utils/use-state-for.js';
 
@@ -75,8 +76,7 @@ export function useTargetWait(
   const isWaiting = isReady && !hasTarget && timeout > 0 && !isExpired;
   useEffect(() => {
     if (!isWaiting) return undefined;
-    const timer = setTimeout(() => setExpired(true), timeout);
-    return () => clearTimeout(timer);
+    return startTimer(timeout, () => setExpired(true));
   }, [isWaiting, setExpired, timeout]);
   return isWaiting;
 }
