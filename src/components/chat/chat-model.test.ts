@@ -66,6 +66,7 @@ describe('chat model', () => {
     const long = toExcerpt('word '.repeat(60));
     expect(long).toHaveLength(140);
     expect(long.endsWith('…')).toBe(true);
+    expect(toExcerpt('x'.repeat(138) + '🍐'.repeat(5))).toBe(`${'x'.repeat(138)}…`);
   });
 
   it('UIC-CHAT-3.2 adds the trigger to sent tokens and takes it off for the composer', () => {
