@@ -76,6 +76,10 @@ it('UIC-CHART-16.1 retains zero-time events in the table on a positive logarithm
   expect(screen.getByRole('row', { name: 'Origin 0' })).toBeVisible();
 });
 
+/** Where the event named `label` stands across the plot. */
+const position = (label: string) =>
+  Number(screen.getByRole('img', { name: new RegExp(label) }).getAttribute('cx'));
+
 it('UIC-CHART-14.1 places nearby readings at distinct positions on a logarithmic plot', () => {
   const readings = ['Low', 'Center', 'High'].map((label, index) => ({
     id: label,
@@ -83,8 +87,6 @@ it('UIC-CHART-14.1 places nearby readings at distinct positions on a logarithmic
     start: 10_000_000 + index * 2 ** -29,
   }));
   render(<EventChart label="Frequencies" events={readings} xScale="log" />);
-  const position = (label: string) =>
-    Number(screen.getByRole('img', { name: new RegExp(label) }).getAttribute('cx'));
   expect(position('Low')).toBeLessThan(position('Center'));
   expect(position('Center')).toBeLessThan(position('High'));
 });

@@ -139,10 +139,11 @@ export function CodeBlockFooter({ className, ...rest }: CodeBlockFooterProps) {
   return <div {...rest} {...hooks.slot('footer', undefined, className)} />;
 }
 
-interface CodePaneProps extends ContainerProps<'pre'> {
+interface CodePaneProps extends RefProps<HTMLPreElement>, BaseProps {
   wrap: CodeEditorWrap;
   /** The lines that show a number; `null` without numbers. */
   numbered: NumberedLines | null;
+  children: ReactNode;
 }
 
 /** The preformatted code, which scrolls sideways or wraps, and joins the tab order while it overflows. */

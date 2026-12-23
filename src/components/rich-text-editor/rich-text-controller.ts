@@ -26,7 +26,7 @@ export interface RichTextController {
   /** Whether the command's effect holds at the selection, for a toggle's pressed state. */
   isActive(command: RichTextCommand): boolean;
   /** Runs the command at the selection; returns whether it ran. */
-  run(command: RichTextCommand): boolean;
+  run: (command: RichTextCommand) => boolean;
   /** Moves focus into the document, keeping its selection. */
   focus: () => void;
 }

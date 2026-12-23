@@ -74,6 +74,15 @@ const at = (name: string) => [
   Number.parseFloat(state(name).style.top),
 ];
 
+const graph = (label: string, currentKey = 'paid') => (
+  <StateMachineGraph
+    aria-label={label}
+    states={states}
+    transitions={transitions}
+    currentKey={currentKey}
+  />
+);
+
 describe('StateMachineGraph', () => {
   it('UIC-STATE-MACHINE-VIEW-1.3 forwards ref to its root', () => {
     const ref = createRef<HTMLDivElement>();
@@ -114,14 +123,6 @@ describe('StateMachineGraph', () => {
   });
 
   it('UIC-STATE-MACHINE-VIEW-1.1 draws no state or transition again while they stay the same', async () => {
-    const graph = (label: string, currentKey = 'paid') => (
-      <StateMachineGraph
-        aria-label={label}
-        states={states}
-        transitions={transitions}
-        currentKey={currentKey}
-      />
-    );
     const { rerender } = render(graph('Orders'));
     const counts = await countCommits(() => rerender(graph('Purchases')));
     expect(screen.getByRole('group', { name: 'Purchases' })).toBeVisible();
