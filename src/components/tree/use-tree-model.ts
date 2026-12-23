@@ -6,8 +6,8 @@ import { useItemSnapshot } from '../../utils/memoize-collection.js';
 import { readSizeProp } from '../../utils/number-props.js';
 import { toSectionKey } from '../../utils/to-collection-key.js';
 import { readTreeChildren } from '../../utils/tree-reorder.js';
-import { useIsClient } from '../../utils/use-is-client.js';
 import { useKeySet } from '../../utils/use-key-set.js';
+import { useServerLimit } from '../../utils/use-server-limit.js';
 import { useTreeItemRenderer } from './tree-item.js';
 import type {
   TreeItemData,
@@ -153,9 +153,6 @@ function splitTreeProps<T extends TreeItemData>(props: TreeProps<T>) {
   return { row, expansion, state, features, rename: { onRename, canRename }, root, aria };
 }
 
-/** The rows a tree that virtualizes draws on the server by default. */
-const SERVER_ROW_COUNT = 20;
-
 /**
  * The first `count` rows in reading order: top-level items and the children of expanded ones, each
  * expanded item's children cut where the count runs out. Collapsed items keep their children,
@@ -208,11 +205,9 @@ function useResolvedProps<T extends TreeItemData>(options: TreeProps<T>) {
   const { loads, itemCount, branchState } = useOwnerLoads(props);
   // The server knows no viewport, so a virtualizer would draw no row there: a tree that virtualizes
   // draws its first rows in flow on the server and while hydrating (UIC-TREE-4.5).
-  const isClient = useIsClient();
   const { isVirtualized: virtualizes, onFocusCapture } = useTreeVirtualized(props, itemCount);
-  const virtualized = virtualizes && isClient;
-  const serverRowCount =
-    virtualizes && !isClient ? (props.serverRowCount ?? SERVER_ROW_COUNT) : undefined;
+  const serverRowCount = useServerLimit(virtualizes, props.serverRowCount);
+  const virtualized = virtualizes && serverRowCount === undefined;
   const measuredRows = virtualized && measuresTreeRows(props);
   const { serverRowCount: _given, ...rest } = props;
   return {

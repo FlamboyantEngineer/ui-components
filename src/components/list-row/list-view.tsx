@@ -233,7 +233,11 @@ function ListViewElement<T extends object>({
   const disabled = useKeySet(disabledKeys ?? noKeys);
   const drag = useListDragAndDrop(reorder, disabled);
   const selection = useHeldSelection({ selectedKeys, defaultSelectedKeys, onSelectionChange });
-  const { isVirtualized: virtualized, onFocusCapture } = useListVirtualization({
+  const {
+    isVirtualized: virtualized,
+    items: drawnItems,
+    onFocusCapture,
+  } = useListVirtualization({
     items,
     getSectionItems,
     stickyHeaders,
@@ -279,7 +283,7 @@ function ListViewElement<T extends object>({
         },
       })}
     >
-      <ListViewRows {...{ items, children, dependencies, onLoadMore, loadingState }} />
+      <ListViewRows items={drawnItems} {...{ children, dependencies, onLoadMore, loadingState }} />
     </GridList>
   );
   return (

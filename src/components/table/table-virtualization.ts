@@ -5,7 +5,7 @@
 import { useMemo } from 'react';
 import { AUTOMATIC_VIRTUALIZATION_COUNT } from '../../utils/automatic-virtualization.js';
 import { HELD_ITEM_LIMIT, useHeldVirtualization } from '../../utils/use-held-virtualization.js';
-import { useIsClient } from '../../utils/use-is-client.js';
+import { useServerLimit } from '../../utils/use-server-limit.js';
 import { hasMoreItems } from '../../utils/walk-tree.js';
 import type { TableProps } from './table.js';
 import type { TableBodyNode } from './table-groups.js';
@@ -18,9 +18,6 @@ type VirtualizationProps<T extends TableRow> = Pick<
 >;
 
 const readChildren = <T>(node: TableNode<T>) => node.children;
-
-/** The rows a table that virtualizes draws on the server by default. */
-const SERVER_ROW_COUNT = 20;
 
 /**
  * The first `budget.left` nodes in reading order, nested ones counted, each kept whole where none of
@@ -64,13 +61,12 @@ export function useClientVirtualized<T extends TableRow>(
     isAutomatic: props.virtualized === undefined && canVirtualize(props),
     canDrawAll: () => !hasMoreItems(page, readChildren, HELD_ITEM_LIMIT),
   });
-  const isClient = useIsClient();
-  const limit = virtualizes && !isClient ? (props.serverRowCount ?? SERVER_ROW_COUNT) : undefined;
+  const limit = useServerLimit(virtualizes, props.serverRowCount);
   const nodes = useMemo(
     () => (limit === undefined ? body : takeNodes<T, TableBodyNode<T>>(body, { left: limit })),
     [body, limit],
   );
-  return { isVirtualized: virtualizes && isClient, onFocusCapture, nodes };
+  return { isVirtualized: virtualizes && limit === undefined, onFocusCapture, nodes };
 }
 
 /**
