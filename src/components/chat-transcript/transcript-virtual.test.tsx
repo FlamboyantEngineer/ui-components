@@ -338,6 +338,7 @@ describe('ChatTranscript virtualized', () => {
     expect(article('m1002')).toBeInTheDocument();
   });
 
+  // The bound is 500 messages, and mounting that many takes jsdom seconds on a busy runner.
   it('UIC-CHAT-TRANSCRIPT-1.6 bounds the messages a selection keeps, from where it began', () => {
     render(<LongHistory />);
     const viewport = getViewport();
@@ -357,5 +358,5 @@ describe('ChatTranscript virtualized', () => {
       document.getSelection()?.removeAllRanges();
       document.dispatchEvent(new Event('selectionchange'));
     });
-  });
+  }, 30_000);
 });
