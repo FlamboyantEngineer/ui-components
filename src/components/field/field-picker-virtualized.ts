@@ -1,18 +1,23 @@
 'use client';
 
-import { useState } from 'react';
-
-/** A picker list holding more options than this renders only the options in view by default. */
-const VIRTUAL_LIST_LENGTH = 100;
+import { useOpenListVirtualization } from '../../utils/use-open-list-virtualization.js';
 
 /**
- * Whether a picker list renders only the options in view: as `virtualized` says, else once it
- * holds more than 100 options. A list that became virtual stays so, so filtering never swaps the
- * list under the reader.
+ * Whether a picker list renders only the options in view: as `virtualized` says, else when it opens
+ * with more than 100 options. The choice holds while the list is open, so neither filtering nor
+ * options that arrive swap the list under the reader.
  */
-export function usePickerVirtualized(virtualized: boolean | undefined, count: number): boolean {
-  const isLong = count > VIRTUAL_LIST_LENGTH;
-  const [wasLong, setWasLong] = useState(isLong);
-  if (isLong && !wasLong) setWasLong(true);
-  return virtualized ?? (isLong || wasLong);
+export function usePickerVirtualized(
+  virtualized: boolean | undefined,
+  list: {
+    count: number;
+    /** The list shows. Defaults to `true`, for a list that mounts as it opens. */
+    isOpen?: boolean | undefined;
+    /** The list loads further pages. */
+    isPaged?: boolean | undefined;
+  },
+): boolean {
+  const { count, isOpen = true, isPaged } = list;
+  const isLong = useOpenListVirtualization(count, { view: isOpen ? 'open' : null, isPaged });
+  return virtualized ?? isLong;
 }

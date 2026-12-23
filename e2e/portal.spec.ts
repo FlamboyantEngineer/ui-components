@@ -133,6 +133,58 @@ test.describe('Portal lab', () => {
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);
   });
+
+  test('UIC-PORTAL-1.2 UIC-PORTAL-1.3 exposes the options of a combobox in a portal host, at every opening', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('portal');
+    const host = page.locator('[data-lab-demo="hosted-overlays"] .ui-portal-host');
+    const input = page.getByRole('combobox', { name: 'Hosted city' });
+    for (const text of ['Li', 'Lis']) {
+      await input.fill(text);
+      await expect(host.getByRole('option', { name: 'Lisbon' })).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('listbox')).toHaveCount(0);
+    }
+  });
+
+  for (const [name, role] of [
+    ['Frame menu', 'menu'],
+    ['Frame dialog', 'dialog'],
+    [/Frame city/, 'listbox'],
+  ] as const) {
+    test(`UIC-PORTAL-1.6 returns focus to its control in a frame when a ${role} closes`, async ({
+      page,
+      lab,
+    }) => {
+      await lab.open('portal');
+      const frame = page.frameLocator('iframe[title="Overlay frame"]');
+      const control = frame.getByRole('button', { name });
+      await control.click();
+      await expect(frame.getByRole(role)).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(frame.getByRole(role)).toHaveCount(0);
+      await expect(control).toBeFocused();
+    });
+  }
+
+  test('UIC-PORTAL-1.8 opens a menu in the page from a mouse press in a shadow root', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('portal');
+    const button = page.getByRole('button', { name: 'Shadow menu' });
+    await button.click();
+    await expect(page.getByRole('menuitem', { name: 'Copy' })).toBeVisible();
+    // oxlint-disable-next-line playwright/no-force-option -- the open menu's layer covers the trigger for Playwright's check; the press on it must close the menu
+    await button.click({ force: true });
+    await expect(page.getByRole('menu')).toHaveCount(0);
+    await button.click();
+    await page.getByRole('heading', { name: 'From a shadow root' }).click();
+    await expect(page.getByRole('menu')).toHaveCount(0);
+  });
+
   test('UIC-PORTAL-3.2 stays usable while a React Aria modal is open', async ({ page, lab }) => {
     await lab.open('portal');
     await page.getByRole('button', { name: 'Choose a color' }).click();

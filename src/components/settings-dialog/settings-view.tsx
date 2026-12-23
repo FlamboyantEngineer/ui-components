@@ -1,13 +1,16 @@
 'use client';
 
-import { type ReactNode, useId, useRef, useState } from 'react';
+import { type ReactNode, type RefObject, useId, useReducer, useRef, useState } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { AriaLabellingProps } from '../../core/events.js';
 import { ChevronLeftGlyph } from '../../core/glyphs.js';
 import type { BaseProps, Key, RefProps } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, viewStrings } from '../../core/strings/index.js';
+import { containsFocus, isFocusLost } from '../../utils/composed-focus.js';
 import { getOwnerWindow } from '../../utils/owner-window.js';
+import { toKeyIdentity } from '../../utils/to-key-identity.js';
+import { useLatest } from '../../utils/use-latest.js';
 import { Button } from '../button/button.js';
 import { SearchField } from '../search-field/search-field.js';
 import type { TreeHandle } from '../tree/tree.js';
@@ -24,6 +27,7 @@ import {
   pruneSections,
 } from './settings-tree.js';
 import type { SettingsSection } from './settings-types.js';
+import { useSettingsBranches } from './use-settings-branches.js';
 
 export type { SettingsResultGroup } from './settings-search.js';
 export type {
@@ -58,6 +62,20 @@ export interface SettingsViewProps<V extends object>
   emptyState?: ReactNode;
 }
 
+/**
+ * Focuses the heading of the page that opened when a narrow view hides the tree, and the row that
+ * held focus with it. A tree that stays beside the page keeps focus, as does content of the page
+ * that took it.
+ */
+function focusShownPage(nav: HTMLElement | null, titleRef: RefObject<HTMLElement | null>) {
+  const view = getOwnerWindow(nav);
+  // The tree is hidden once this render commits.
+  view.requestAnimationFrame(() => {
+    if (!nav || view.getComputedStyle(nav).display !== 'none') return;
+    if (containsFocus(nav) || isFocusLost(nav)) titleRef.current?.focus();
+  });
+}
+
 function useSettingsNavigation<V extends object>({
   sections,
   currentKey,
@@ -74,22 +92,22 @@ function useSettingsNavigation<V extends object>({
       if (key !== undefined) onCurrentKeyChange?.(key);
     },
   );
-  const [expanded, setExpanded] = useState<ReadonlySet<Key>>(
-    () => new Set(collectBranchKeys(sections)),
-  );
   const [pane, setPane] = useState<SettingsViewPane>('nav');
   const treeRef = useRef<TreeHandle>(null);
+  const navRef = useRef<HTMLElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
   const path = current === undefined ? [] : findSectionPath(sections, current);
   const target = path.at(-1);
   const page = (target && findPageSection(target)) ?? findFirstPageSection(sections);
+  const { expanded, setExpanded, reveal } = useSettingsBranches(sections, page?.id);
   const open = (key: Key) => {
     const opened = findSectionPath(sections, key).at(-1);
     const next = opened && findPageSection(opened);
     if (!next) return;
-    const above = findSectionPath(sections, next.id).slice(0, -1);
-    setExpanded(new Set([...expanded, ...above.map((section) => section.id)]));
+    reveal(next.id);
     setCurrent(next.id);
     setPane('page');
+    focusShownPage(navRef.current, titleRef);
   };
   const back = (node: Node | null) => {
     setPane('nav');
@@ -97,7 +115,7 @@ function useSettingsNavigation<V extends object>({
     if (page)
       getOwnerWindow(node).requestAnimationFrame(() => void treeRef.current?.focusKey(page.id));
   };
-  return { page, expanded, setExpanded, pane, open, back, treeRef };
+  return { page, expanded, setExpanded, pane, open, back, treeRef, navRef, titleRef };
 }
 
 function BackButton({ onPress }: { onPress: () => void }) {
@@ -115,15 +133,28 @@ function BackButton({ onPress }: { onPress: () => void }) {
   );
 }
 
-/** The values and writer every row's control gets, and the ids its label points to. */
+/**
+ * The values and writer every row's control gets, and the ids its label points to. The writer
+ * builds on the newest values: those of an earlier write in the same event, and the host's current
+ * ones for a control that writes long after it was drawn.
+ */
 function useRowContext<V extends object>(
   values: V,
   onValuesChange: SettingsViewProps<V>['onValuesChange'],
 ): SettingsRowContext<V> {
   const baseId = useId();
+  const latestRef = useLatest({ values, onValuesChange });
+  // Drawing again after a write hands `latestRef` back to the host's values, also when it refused.
+  const [, drawAgain] = useReducer((writes: number) => writes + 1, 0);
   return {
     values,
-    setValue: (key, value) => onValuesChange?.({ ...values, [key]: value }, key),
+    setValue: (key, value) => {
+      const { current } = latestRef;
+      const next = { ...current.values, [key]: value };
+      latestRef.current = { ...current, values: next };
+      drawAgain();
+      current.onValuesChange?.(next, key);
+    },
     getControlId: (setting) => `${baseId}-${setting.id}`,
   };
 }
@@ -160,6 +191,7 @@ interface SettingsPageAreaProps<V extends object> {
   groups: readonly SettingsResultGroup<V>[];
   page: SettingsSection<V> | undefined;
   context: SettingsRowContext<V>;
+  titleRef: RefObject<HTMLHeadingElement | null>;
   emptyState: ReactNode;
   onClear: () => void;
   onBack: () => void;
@@ -171,12 +203,16 @@ function SettingsPageArea<V extends object>({
   groups,
   page,
   context,
+  titleRef,
   emptyState,
   onClear,
   onBack,
 }: SettingsPageAreaProps<V>) {
+  // The page column scrolls, so each page (and the results) gets a column of its own: it starts at
+  // its top, and a page component two sections share keeps no state from one to the other.
+  const pageKey = query === undefined && page ? toKeyIdentity(page.id) : 'results';
   return (
-    <div {...hooks.slot('page')}>
+    <div key={pageKey} {...hooks.slot('page')}>
       {query !== undefined ? (
         <SettingsResults
           query={query}
@@ -186,7 +222,12 @@ function SettingsPageArea<V extends object>({
           onClear={onClear}
         />
       ) : page ? (
-        <SettingsPage {...context} section={page} back={<BackButton onPress={onBack} />} />
+        <SettingsPage
+          {...context}
+          section={page}
+          titleRef={titleRef}
+          back={<BackButton onPress={onBack} />}
+        />
       ) : null}
     </div>
   );
@@ -224,7 +265,6 @@ export function SettingsView<V extends object>({
     defaultCurrentKey,
     onCurrentKeyChange,
   });
-  const { page } = nav;
   const { isSearching, search, shown, state } = describeSearch(sections, query);
   const context = useRowContext(values, onValuesChange);
   const label = rest['aria-labelledby'] ? ariaLabel : (ariaLabel ?? strings.settings);
@@ -242,6 +282,7 @@ export function SettingsView<V extends object>({
         <SearchField
           className={hooks.slotClass('search')}
           label={strings.searchSettings}
+          isReadOnly={false}
           placeholder={common.search}
           value={query}
           onChange={setQuery}
@@ -251,20 +292,23 @@ export function SettingsView<V extends object>({
           label={label}
           labelledBy={rest['aria-labelledby']}
           sections={shown}
-          currentKey={isSearching ? undefined : page?.id}
+          currentKey={isSearching ? undefined : nav.page?.id}
           expandedKeys={isSearching ? new Set(collectBranchKeys(shown)) : nav.expanded}
-          onExpandedChange={nav.setExpanded}
+          // A search opens every branch it leaves, whatever the reader had closed.
+          onExpandedChange={isSearching ? undefined : nav.setExpanded}
           onAction={(key) => {
             if (isSearching) setQuery('');
             nav.open(key);
           }}
           handleRef={nav.treeRef}
+          navRef={nav.navRef}
         />
         <SettingsPageArea
           query={isSearching ? query : undefined}
           groups={search.groups}
-          page={page}
+          page={nav.page}
           context={context}
+          titleRef={nav.titleRef}
           emptyState={emptyState}
           onClear={clear}
           onBack={() => nav.back(inputRef.current)}

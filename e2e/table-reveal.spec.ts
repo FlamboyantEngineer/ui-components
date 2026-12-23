@@ -133,4 +133,18 @@ test.describe('Table handle', () => {
     await page.waitForTimeout(100);
     expect(await scroller.evaluate((element) => element.scrollTop)).toBe(0);
   });
+
+  test('UIC-TABLE-19.3 focuses an undrawn row of a table that follows the page’s scroll', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('table');
+    const section = page.locator('[data-lab="auto-virtualized"]');
+    const row = section.locator('[role="row"][data-key*="reading-250"]');
+    await section.scrollIntoViewIfNeeded();
+    await expect(row).toHaveCount(0);
+    await section.getByRole('button', { name: 'Focus reading 250' }).click();
+    await expect(row).toBeFocused();
+    await expect(row).toBeInViewport();
+  });
 });

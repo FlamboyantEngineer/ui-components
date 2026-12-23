@@ -34,9 +34,6 @@ export interface MathPreviewState {
   isTooLong: boolean;
 }
 
-/** The longest source the preview typesets, in characters. */
-export const DEFAULT_MATH_MAX_LENGTH = 10_000;
-
 /**
  * The preview of `source`: typeset by `renderer`, latest source wins. While a newer source is
  * typesetting, the last typeset math stays shown and marked stale, and an answer for an older

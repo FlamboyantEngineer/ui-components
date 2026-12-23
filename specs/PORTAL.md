@@ -15,14 +15,14 @@ Verification: `src/components/portal/portal.test.tsx`, `e2e/portal.spec.ts`
 
 ### UIC-PORTAL-1.2 - Choosing the container
 
-`PortalContainerProvider` shall make its `container` element the container of every portal below it; the nearest provider wins, and a provider without `container` keeps the outer one. A `container` of `null` means the container is not available yet: portals below render nothing until it is, and never fall back to the document body. The provider shall also point React Aria's portal provider at the same container, so every library overlay below renders there, whether it is a `Portal` or a React Aria overlay: popovers, menus, selects, dialogs, drawers, the command palette, tooltips and toasts. Overlays the library portals itself render through `Portal` (floating and retained dialogs, `TourSpotlight`) or, when they position themselves against their containing block, straight into the same container with the same wait for hydration and for a container that is not ready (`AnchoredTooltip`).
+`PortalContainerProvider` shall make its `container` element the container of every portal below it; the nearest provider wins, and a provider without `container` keeps the outer one. A `container` of `null` means the container is not available yet: portals below render nothing until it is, and never fall back to the document body. The provider shall also point React Aria's portal provider at the same container, so every library overlay below renders there, whether it is a `Portal` or a React Aria overlay: popovers, menus, selects, dialogs, drawers, the command palette, tooltips and toasts. Overlays the library portals itself render through `Portal` (floating and retained dialogs, `TourSpotlight`) or, when they position themselves against their containing block, straight into the same container with the same wait for hydration and for a container that is not ready (`AnchoredTooltip`). The provider keeps one empty, `hidden` element marked `data-react-aria-top-layer` in the container it is given, so that a combobox, which hides the page around its input and its list before the list is there, never hides the container itself and with it the list's options.
 
 Implementation: `src/components/portal/portal.tsx`
-Verification: `src/components/portal/portal.test.tsx`
+Verification: `src/components/portal/portal.test.tsx`, `e2e/portal.spec.ts`
 
 ### UIC-PORTAL-1.3 - Portal host
 
-`PortalHost` shall render its children followed by one container element carrying `ui-portal-host`, and make that element the container of every portal below it, so overlays stay in the host's part of the page (a themed preview, an embedded frame) and inherit what the stylesheet sets there. This holds for every library overlay (UIC-PORTAL-1.2). Removing the `PortalHost` removes its container and every portal in it. A `PortalHost` nested inside another is the container for the portals below it.
+`PortalHost` shall render its children followed by one container element carrying `ui-portal-host`, and make that element the container of every portal below it, so overlays stay in the host's part of the page (a themed preview, an embedded frame) and inherit what the stylesheet sets there. This holds for every library overlay (UIC-PORTAL-1.2), and the options of a combobox opened in the host are exposed to assistive technology as they are in the document body. Removing the `PortalHost` removes its container and every portal in it. A `PortalHost` nested inside another is the container for the portals below it.
 
 Implementation: `src/components/portal/portal.tsx`, `labs/reference/portal.css`
 Verification: `src/components/portal/portal.test.tsx`, `e2e/portal.spec.ts`
@@ -43,10 +43,10 @@ Verification: `src/components/portal/portal.test.tsx`, `e2e/portal.spec.ts`
 
 ### UIC-PORTAL-1.6 - Nodes of another window
 
-Components rendered into another window's document, a same-origin frame or a popup window a `PortalHost` sits in, shall treat that window's nodes as their own: event targets, focused elements and focus targets are recognised as nodes, elements, HTML elements and shadow roots by their node type and namespace, and events by their fields, never by the script window's constructors, so fields in the frame keep their keys, forms focus their first invalid control and cell editing, drags and focus rescue follow the target. Lint rejects `instanceof Node`, `Element`, `ShadowRoot`, an HTML or SVG element constructor or an event constructor in the library's source.
+Components rendered into another window's document, a same-origin frame or a popup window a `PortalHost` sits in, shall treat that window's nodes as their own: event targets, focused elements and focus targets are recognised as nodes, elements, HTML elements and shadow roots by their node type and namespace, and events by their fields, never by the script window's constructors, so fields in the frame keep their keys, forms focus their first invalid control and cell editing, drags and focus rescue follow the target. Lint rejects `instanceof Node`, `Element`, `ShadowRoot`, an HTML or SVG element constructor or an event constructor in the library's source. When a menu, select, dialog or popover opened there closes, focus returns to the control it was opened from in that document, as it does in the page ([UIC-PRIMITIVES-3.7](PRIMITIVES.md#uic-primitives-37---focus-after-an-opener-that-is-gone)).
 
-Implementation: `src/utils/is-element.ts`, `src/utils/focus-target.ts`, `eslint.config.js`
-Verification: `src/utils/is-element.test.ts`
+Implementation: `src/utils/is-element.ts`, `src/utils/focus-target.ts`, `eslint.config.js`, `src/utils/opener-recovery.ts`
+Verification: `src/utils/is-element.test.ts`, `src/utils/opener-recovery.test.tsx`, `e2e/portal.spec.ts`
 
 ### UIC-PORTAL-1.7 - Own document and window
 
@@ -57,10 +57,10 @@ Verification: `src/utils/owner-window.test.ts`, `src/components/problem-list/pro
 
 ### UIC-PORTAL-1.8 - Shadow roots
 
-`enableShadowRoots()` shall turn on support for rendering inside shadow roots, as web components hold the library, for the whole page: presses, focus moves, focus containment and outside-press checks follow events and focus across shadow boundaries, through React Aria's shadow DOM support. A host calls it once before rendering into a shadow root; it cannot be turned off, and without it presses on the library's buttons inside a shadow root may not register. Ids a component looks up inside itself are found in its own tree and never outside the component (UIC-PORTAL-1.7).
+`enableShadowRoots()` shall turn on support for rendering inside shadow roots, as web components hold the library, for the whole page: presses, focus moves, focus containment and outside-press checks follow events and focus across shadow boundaries, through React Aria's shadow DOM support. A host calls it once before rendering into a shadow root; it cannot be turned off, and without it presses on the library's buttons inside a shadow root may not register. Ids a component looks up inside itself are found in its own tree and never outside the component (UIC-PORTAL-1.7). Overlays may open in the page while their controls sit in the shadow root: a menu opened by a mouse press stays open when that press then focuses its button.
 
-Implementation: `src/components/portal/shadow-roots.ts`, `src/primitives/flags.ts`
-Verification: `e2e/merge-view.spec.ts`, `e2e/text-diff.spec.ts`, `e2e/redline-compare.spec.ts`, `e2e/annotation-layer.spec.ts`
+Implementation: `src/components/portal/shadow-roots.ts`, `src/primitives/flags.ts`, `src/primitives/overlays.ts`
+Verification: `e2e/merge-view.spec.ts`, `e2e/text-diff.spec.ts`, `e2e/redline-compare.spec.ts`, `e2e/annotation-layer.spec.ts`, `e2e/portal.spec.ts`
 
 ## UIC-PORTAL-2 - Layers
 

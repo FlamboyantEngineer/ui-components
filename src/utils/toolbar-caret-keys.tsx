@@ -80,23 +80,38 @@ function keepsArrow(event: ToolbarKeyEvent): boolean {
   return !isAtEdge(field, event.key) || hasFieldBeyond(field, event.key, event.currentTarget);
 }
 
+/** Tab pressed in a text control inside the toolbar, which the control may use itself. */
+function isFieldTab(event: ToolbarKeyEvent): boolean {
+  return (
+    event.key === 'Tab' && event.target !== event.currentTarget && isInTextControl(event.target)
+  );
+}
+
 /**
  * Draws a toolbar element whose arrow keys leave a text control's caret alone: React Aria moves
  * focus on an arrow before any control sees it, so from a text control it moves only when the
  * caret is at the end of the text in the arrow's direction, with no modifier and no composition.
+ * Tab from a text control leaves the row only once the control passed it on, so a completion can
+ * take it, and a composing Tab stays with the input method.
  * A closed picker never sees Left or Right: the row moves on, and the picker's value stays.
  */
 export function renderCaretKeyToolbar(props: ComponentProps<'div'>) {
-  const { onKeyDownCapture: move } = props;
+  const { onKeyDownCapture: move, onKeyDown } = props;
   return (
     <div
       {...props}
       onKeyDownCapture={(event) => {
+        if (isFieldTab(event)) return;
         if (isPickerSideArrow(event)) {
           move?.(event);
           event.preventDefault();
           event.stopPropagation();
         } else if (!isFieldArrow(event) || !keepsArrow(event)) move?.(event);
+      }}
+      onKeyDown={(event) => {
+        onKeyDown?.(event);
+        if (!isFieldTab(event) || event.defaultPrevented) return;
+        if (!isComposingKey(event.nativeEvent)) move?.(event);
       }}
     />
   );

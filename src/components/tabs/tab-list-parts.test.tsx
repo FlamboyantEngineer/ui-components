@@ -1,11 +1,15 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import type { Key } from '../../core/props.js';
 import { isElement } from '../../utils/is-element.js';
 import { Button } from '../button/button.js';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from './tabs.js';
+import { Dialog, DialogTrigger } from '../dialog/dialog.js';
+import { DropdownMenu } from '../dropdown-menu/dropdown-menu.js';
+import { Popover, PopoverTrigger } from '../popover/popover.js';
+import { Tabs, TabsContent, TabsList, type TabsListProps, TabsTrigger } from './tabs.js';
 
 describe('Tab action parts', () => {
   it('UIC-TABS-3.11 owns only actual tabs after late rendering and keeps ordinary actions separate', async () => {
@@ -173,4 +177,87 @@ it('UIC-TABS-3.11 draws fresh actions on a parent render without measuring or ob
   rerender(<Counted count={2} />);
   expect(screen.getByText('Added 2')).toBeInTheDocument();
   expect(listObservations()).toHaveLength(watching);
+});
+
+function Views({ overlay, ...list }: TabsListProps & { overlay: ReactNode }) {
+  return (
+    <Tabs>
+      <TabsList
+        aria-label="Views"
+        renderAfterTab={(key) => (key === 'a' ? overlay : null)}
+        {...list}
+      >
+        <TabsTrigger id="a">Alpha</TabsTrigger>
+        <TabsTrigger id="b">Beta</TabsTrigger>
+      </TabsList>
+      <TabsContent id="a">First page.</TabsContent>
+      <TabsContent id="b">Second page.</TabsContent>
+    </Tabs>
+  );
+}
+
+describe('Overlays opened from a tab list', () => {
+  const field = <input aria-label="Note" defaultValue="draft" />;
+
+  it.each([
+    [
+      'popover',
+      <PopoverTrigger key="popover">
+        <Button>Add</Button>
+        <Popover title="Add">{field}</Popover>
+      </PopoverTrigger>,
+    ],
+    [
+      'dialog',
+      <DialogTrigger key="dialog">
+        <Button>Add</Button>
+        <Dialog title="Add">{field}</Dialog>
+      </DialogTrigger>,
+    ],
+  ])('UIC-TABS-3.11 leaves the edit keys of a field in a %s to the field', async (_, overlay) => {
+    const user = userEvent.setup();
+    const onRemove = vi.fn();
+    render(<Views overlay={overlay} onRemove={onRemove} />);
+    await user.click(screen.getByRole('button', { name: 'Add' }));
+    const note = await screen.findByRole('textbox', { name: 'Note' });
+    await user.click(note);
+    await user.keyboard('{Backspace}{Home}{Delete}');
+    expect(note).toHaveValue('raf');
+    expect(onRemove).not.toHaveBeenCalled();
+  });
+
+  it('UIC-TABS-3.11 removes no tab for Delete in a menu opened from the list', async () => {
+    const user = userEvent.setup();
+    const onRemoveTabs = vi.fn();
+    const overlay = <DropdownMenu label="More" items={[{ id: 'sort', label: 'Sort' }]} />;
+    render(<Views overlay={overlay} onRemoveTabs={onRemoveTabs} />);
+    await user.click(screen.getByRole('button', { name: 'More' }));
+    await screen.findByRole('menuitem', { name: 'Sort' });
+    await user.keyboard('{ArrowDown}{Delete}');
+    expect(onRemoveTabs).not.toHaveBeenCalled();
+  });
+
+  it('UIC-TABS-3.11 keeps the keys of tabs in an overlay from the list that opened it', async () => {
+    const user = userEvent.setup();
+    const outer = { onRemove: vi.fn(), onRename: vi.fn(), reorder: { onMove: vi.fn() } };
+    const overlay = (
+      <PopoverTrigger>
+        <Button>Add</Button>
+        <Popover title="Add">
+          <div role="tablist" aria-label="Kinds">
+            <button type="button" role="tab">
+              Table
+            </button>
+          </div>
+        </Popover>
+      </PopoverTrigger>
+    );
+    render(<Views overlay={overlay} {...outer} />);
+    await user.click(screen.getByRole('button', { name: 'Add' }));
+    await user.click(await screen.findByRole('tab', { name: 'Table' }));
+    await user.keyboard('{Delete}{Alt>}{ArrowRight}{/Alt}{F2}');
+    expect(outer.onRemove).not.toHaveBeenCalled();
+    expect(outer.reorder.onMove).not.toHaveBeenCalled();
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+  });
 });

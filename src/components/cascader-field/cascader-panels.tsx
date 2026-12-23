@@ -1,17 +1,26 @@
 'use client';
 
-import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
+import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronRightGlyph } from '../../core/glyphs.js';
 import type { Key } from '../../core/props.js';
 import { Glyph, useText } from '../../core/provider.js';
 import { commonStrings, contentStrings, pickerStrings } from '../../core/strings/index.js';
-import { ListBox, ListBoxItem, Text, useLocale } from '../../primitives/index.js';
+import {
+  ListBox,
+  ListBoxItem,
+  ListLayout,
+  Text,
+  useLocale,
+  Virtualizer,
+} from '../../primitives/index.js';
 import { containsFocus } from '../../utils/composed-focus.js';
 import { fromCollectionKey } from '../../utils/from-collection-key.js';
 import { isElement } from '../../utils/is-element.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { toCollectionKey } from '../../utils/to-collection-key.js';
+import { useHighlightKeptInView } from '../../utils/use-highlight-kept-in-view.js';
 import { Button } from '../button/button.js';
+import { pickerListLayout, usePickerVirtualized } from '../field/field.js';
 import { Icon, toIconProps } from '../icon/icon.js';
 import { Shortcut } from '../shortcut/shortcut.js';
 import { cascaderFieldHooks as hooks } from './cascader-field-hooks.js';
@@ -87,7 +96,10 @@ function CascaderOptionRow({ id, option }: { id: string; option: CascaderOption 
   );
 }
 
-/** A level's listbox. Drawn while its focus is requested, it focuses its active or first option. */
+/**
+ * A level's listbox, which renders only the options in view past 100. Drawn while its focus is requested, it focuses
+ * its active or first option.
+ */
 function CascaderListBox({
   panel,
   isFocusRequested,
@@ -100,15 +112,22 @@ function CascaderListBox({
   const strings = useText(commonStrings, contentStrings, pickerStrings);
   // React Aria reads autoFocus again until the items arrive, so it keeps its value from mounting.
   const [autoFocus] = useState<'first' | undefined>(isFocusRequested ? 'first' : undefined);
-  return (
+  const isVirtualized = usePickerVirtualized(undefined, { count: panel.options.length });
+  const ref = useHighlightKeptInView(isVirtualized);
+  const items = useMemo(
+    () => panel.options.map((option) => ({ id: toCollectionKey(option.id), option })),
+    [panel.options],
+  );
+  const list = (
     <ListBox
-      {...hooks.slot('listbox')}
+      ref={ref}
+      {...hooks.slot('listbox', { virtualized: isVirtualized })}
       aria-label={panel.label}
       autoFocus={autoFocus}
       // Escape closes the panels instead of clearing a level's active option.
       escapeKeyBehavior="none"
       renderEmptyState={() => <span {...hooks.slot('status')}>{strings.noResults}</span>}
-      items={panel.options.map((option) => ({ id: toCollectionKey(option.id), option }))}
+      items={items}
       selectionMode="single"
       selectedKeys={panel.activeKey === null ? [] : [toCollectionKey(panel.activeKey)]}
       disabledKeys={panel.options
@@ -124,6 +143,12 @@ function CascaderListBox({
     >
       {(item) => <CascaderOptionRow id={item.id} option={item.option} />}
     </ListBox>
+  );
+  if (!isVirtualized) return list;
+  return (
+    <Virtualizer layout={ListLayout} layoutOptions={pickerListLayout}>
+      {list}
+    </Virtualizer>
   );
 }
 

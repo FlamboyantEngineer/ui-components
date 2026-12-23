@@ -11,6 +11,7 @@ import type { LinearScale, ScaleInterval } from '../../utils/linear-scale.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import { chartHooks as hooks } from './chart-hooks.js';
 import { type ChartBox, roundCoordinate } from './chart-layout.js';
+import type { ValueFormat } from './value-format.js';
 
 interface ChartReferenceBase {
   /** Keys the reference across updates. */
@@ -218,7 +219,7 @@ function mapUnclamped(
 /** A value axis for references: unclamped positions along the scale, values in the chart's format. */
 export function toValueReferenceAxis(
   scale: LinearScale,
-  format: Intl.NumberFormat,
+  format: ValueFormat,
   direction: 'x' | 'y',
 ): ReferenceAxis<number> {
   return {

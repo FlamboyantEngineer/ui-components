@@ -22,6 +22,7 @@ import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { DEFAULT_DROPDOWN_OFFSET, DEFAULT_OVERLAY_GUTTER } from '../../utils/overlay-defaults.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import { useFrameFlag } from '../../utils/use-frame-flag.js';
+import { useHighlightKeptInView } from '../../utils/use-highlight-kept-in-view.js';
 import { Button } from '../button/button.js';
 import {
   flattenPickerItems,
@@ -168,11 +169,16 @@ function OptionList(props: ComboboxSuggestionsProps & { filterText: string }) {
   const { items, onCreateOption, loading, inputText, renderEmpty } = props;
   const created = inputText.trim();
   const options = flattenPickerItems(items);
-  const isVirtualized = usePickerVirtualized(props.virtualized, options.length);
+  const isVirtualized = usePickerVirtualized(props.virtualized, {
+    count: options.length,
+    isPaged: loading.onLoadMore !== undefined,
+  });
   const canCreate =
     onCreateOption !== undefined && created !== '' && !hasOptionLabelled(options, created);
+  const ref = useHighlightKeptInView(isVirtualized);
   const list = (
     <ListBox<ComboboxItem>
+      ref={ref}
       {...hooks.slot('listbox')}
       renderEmptyState={
         loading.isLoading ? undefined : () => <span {...hooks.slot('empty')}>{renderEmpty()}</span>
@@ -257,6 +263,7 @@ export function ComboboxSuggestions(props: ComboboxSuggestionsProps) {
         isOpen={isShown}
         triggerRef={props.inputRef}
         onClose={() => state?.close()}
+        closesOnPress={false}
       />
       <Popover
         {...popover}

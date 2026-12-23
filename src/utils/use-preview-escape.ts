@@ -1,9 +1,10 @@
 'use client';
 
-import { type RefObject, useEffect } from 'react';
+import { type RefObject, useContext, useEffect } from 'react';
 import { useOverlayPresence } from '../core/overlay-presence.js';
 import { isComposingKey } from './is-composing-key.js';
 import { isElement } from './is-element.js';
+import { NestedOverlaysContext } from './nested-overlays.js';
 import { getOwnerDocument } from './owner-window.js';
 import type { PreviewState } from './use-preview-state.js';
 
@@ -15,13 +16,25 @@ interface PreviewEscapeRefs {
 /**
  * A preview does not take focus when hovered. An unhandled Escape from the page therefore never
  * reaches React Aria's trigger or popover. Let those owners and any interactive overlay go first,
- * then close the current preview without moving the page's focus.
+ * then close the current preview without moving the page's focus. The dialog, popover or drawer the
+ * trigger sits in closes it itself, before it closes on the same key.
  */
 export function usePreviewEscape(
   state: PreviewState,
   { triggerRef, popoverRef }: PreviewEscapeRefs,
 ) {
   const overlays = useOverlayPresence();
+  const enclosing = useContext(NestedOverlaysContext);
+  useEffect(() => {
+    if (!state.isOpen) return undefined;
+    return enclosing?.register({
+      token: state,
+      close: () => state.close(true),
+      isCurrentPreview: () => state.isCurrent(),
+      holdsEscape: false,
+      closesOnPress: () => false,
+    });
+  }, [state, enclosing]);
   useEffect(() => {
     if (!state.isOpen) return;
     const owner = getOwnerDocument(triggerRef.current);

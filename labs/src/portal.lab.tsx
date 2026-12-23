@@ -1,5 +1,6 @@
 import { type CSSProperties, type ReactNode, useRef, useState } from 'react';
 import { Button } from '../../src/components/button/button.js';
+import { ComboboxField } from '../../src/components/combobox/combobox.js';
 import { Dialog, DialogTrigger } from '../../src/components/dialog/dialog.js';
 import { Menu, MenuPopover, MenuTrigger } from '../../src/components/menu/menu.js';
 import { isLayerAbove, overlayLayers } from '../../src/components/portal/index.js';
@@ -7,6 +8,7 @@ import { Portal, PortalContainerProvider, PortalHost } from '../../src/component
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
 import { LabHelperCalls } from './lab-helper-calls.js';
 import { PortalLayerSections } from './portal-layer-cases.js';
+import { PortalWindowSections } from './portal-window-cases.js';
 
 // Lab-only presentation for the content placed in portals; the library draws none of it.
 const card: CSSProperties = {
@@ -91,6 +93,11 @@ function ChosenContainer() {
   );
 }
 
+const cities = [
+  { id: 'lisbon', label: 'Lisbon' },
+  { id: 'oslo', label: 'Oslo' },
+];
+
 /** Overlays built on React Aria and on `Portal` alike render into the host's container. */
 function HostedOverlays() {
   return (
@@ -114,6 +121,7 @@ function HostedOverlays() {
             <p>This dialog renders in the portal host.</p>
           </Dialog>
         </DialogTrigger>
+        <ComboboxField label="Hosted city" defaultItems={cities} />
       </PortalHost>
     </div>
   );
@@ -502,7 +510,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="Overlays in a host"
-      description="A menu and a dialog, React Aria overlays both, open into the portal host's container like every Portal below it."
+      description="A menu, a dialog and a combobox list, React Aria overlays all, open into the portal host's container like every Portal below it."
     >
       <HostedOverlays />
     </LabSection>
@@ -530,5 +538,6 @@ mountLab(
       />
     </LabSection>
     <PortalLayerSections />
+    <PortalWindowSections />
   </>,
 );

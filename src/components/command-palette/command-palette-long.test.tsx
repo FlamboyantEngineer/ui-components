@@ -47,6 +47,20 @@ describe('CommandPalette long lists', () => {
     expect(within(list()).getAllByRole('menuitem')).toHaveLength(300);
   });
 
+  it('UIC-COMMAND-PALETTE-2.9 keeps the menu and its highlight when commands arrive past 100', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<CommandPalette defaultOpen items={commands(100)} />);
+    const search = screen.getByRole('searchbox');
+    await user.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}');
+    const menu = list();
+    const highlighted = search.getAttribute('aria-activedescendant');
+    expect(highlighted).toBeTruthy();
+    rerender(<CommandPalette defaultOpen items={commands(101)} />);
+    expect(list()).toBe(menu);
+    expect(search).toHaveAttribute('aria-activedescendant', highlighted);
+    expect(document.getElementById(highlighted ?? '')).toBeInTheDocument();
+  });
+
   it('UIC-COMMAND-PALETTE-2.9 ranks the commands again only when the page or the text changes', async () => {
     const user = userEvent.setup();
     const items = commands(300);

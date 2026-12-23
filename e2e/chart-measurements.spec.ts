@@ -500,3 +500,59 @@ test('UIC-CHART-15.1 UIC-CHART-15.2 shows the time axis on both channels and hig
   await select(/^Peak-to-peak between cursors/);
   await expect(chart.locator('.ui-linked-line-chart__sample-ring')).toHaveCount(4);
 });
+
+test('UIC-CHART-14.1 selects the interval under the pointer in a zoomed page', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('chart');
+  await page.addStyleTag({ content: 'html { zoom: 1.5; }' });
+  const chart = page.getByRole('figure', { name: 'Captured signals' });
+  const plot = chart.getByRole('group', { name: 'Voltage', exact: true });
+  await plot.scrollIntoViewIfNeeded();
+  const box = await plot.boundingBox();
+  if (!box) throw new Error('Missing plot geometry');
+  const y = box.y + box.height / 2;
+  await page.keyboard.down('Shift');
+  await page.mouse.move(box.x + box.width * 0.4, y);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.6, y, { steps: 4 });
+  const selection = await plot.locator('.ui-chart__selection').boundingBox();
+  await page.mouse.up();
+  await page.keyboard.up('Shift');
+  expect(Math.abs((selection?.x ?? 0) - (box.x + box.width * 0.4))).toBeLessThan(2);
+  expect(Math.abs((selection?.width ?? 0) - box.width * 0.2)).toBeLessThan(2);
+});
+
+test('UIC-CHART-3.1 UIC-CHART-2.4 keeps axis labels and corner legends in place in right-to-left reading', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('chart');
+  const readPlaces = () =>
+    page.evaluate(() => ({
+      overlapping: [...document.querySelectorAll('[data-position="left"]')].flatMap((axis) => {
+        const line = axis.querySelector('.ui-chart-axis__line')?.getBoundingClientRect().left ?? 0;
+        return [...axis.querySelectorAll('.ui-chart-axis__label')].flatMap((label) =>
+          label.getBoundingClientRect().right > line ? [label.textContent] : [],
+        );
+      }),
+      corners: [
+        ...document.querySelectorAll('[data-placement$="end"], [data-placement$="start"]'),
+      ].flatMap((frame) => {
+        const legend = frame.querySelector(':scope > .ui-chart__legend');
+        if (!legend || getComputedStyle(legend).position !== 'absolute') return [];
+        const box = legend.getBoundingClientRect();
+        const plot = frame.getBoundingClientRect();
+        const isLeft = box.left - plot.left < plot.right - box.right;
+        return [isLeft === frame.matches('[data-placement$="start"]')];
+      }),
+    }));
+  expect((await readPlaces()).overlapping).toEqual([]);
+  await page.evaluate(() => document.documentElement.setAttribute('dir', 'rtl'));
+  await expect(page.locator('html')).toHaveCSS('direction', 'rtl');
+  const places = await readPlaces();
+  expect(places.overlapping).toEqual([]);
+  expect(places.corners.length).toBeGreaterThan(0);
+  expect(places.corners).not.toContain(false);
+});

@@ -1,6 +1,6 @@
 'use client';
 
-import { type ReactNode, useState } from 'react';
+import type { ReactNode } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { OpenStateProps } from '../../core/events.js';
 import type { CallbackResult, RefProps } from '../../core/props.js';
@@ -84,15 +84,14 @@ export function SettingsDialog<V extends object>({
   const strings = useText(viewStrings);
   const common = useText(commonStrings);
   const [open, setOpen] = useControllableState(isOpen, defaultOpen ?? false, onOpenChange);
-  const [isAsking, setAsking] = useState(false);
-  const draft = useSettingsDraft(values);
+  const draft = useSettingsDraft(values, open);
   const isSave = applyMode === 'save';
   const isDirty = isSave && draft.isDirty;
   const finish = () => {
     draft.reset();
     setOpen(false);
   };
-  const requestClose = () => (isDirty ? setAsking(true) : finish());
+  const requestClose = () => (isDirty ? draft.setAsking(true) : finish());
   return (
     <>
       <Dialog
@@ -107,7 +106,7 @@ export function SettingsDialog<V extends object>({
         showCloseButton={!isSave}
         isOutsideDismissDisabled={isDirty}
         shouldCloseOnEscape={() => {
-          if (isDirty) setAsking(true);
+          if (isDirty) draft.setAsking(true);
           return !isDirty;
         }}
         cancelAction={isSave ? null : undefined}
@@ -118,8 +117,8 @@ export function SettingsDialog<V extends object>({
                 label: common.save,
                 isDisabled: !isDirty,
                 onPress: async () => {
-                  await onSave?.(draft.shown);
-                  finish();
+                  // What the reader changed meanwhile, or in a later opening, is not saved yet.
+                  if (await draft.save(onSave)) finish();
                 },
               }
             : undefined
@@ -131,7 +130,11 @@ export function SettingsDialog<V extends object>({
           onValuesChange={isSave ? draft.change : onValuesChange}
         />
       </Dialog>
-      <DiscardConfirmation isOpen={isAsking} onOpenChange={setAsking} onDiscard={finish} />
+      <DiscardConfirmation
+        isOpen={draft.isAsking}
+        onOpenChange={draft.setAsking}
+        onDiscard={finish}
+      />
     </>
   );
 }

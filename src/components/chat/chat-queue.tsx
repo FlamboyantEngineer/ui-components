@@ -13,6 +13,7 @@ import type { ChatQueuedMessage, ChatQueueOperation } from './chat-controller.js
 import { chatHooks as hooks } from './chat-hooks.js';
 import type { ChatProgress } from './chat-progress.js';
 import { ChatQueueItem } from './chat-queue-item.js';
+import { applyQueueOperation } from './chat-queue-operations.js';
 import { useQueueReorder } from './chat-queue-reorder.js';
 import { whenAccepted } from './chat-submit.js';
 import type { ChatState } from './use-chat-state.js';
@@ -29,7 +30,7 @@ export type QueueRowAction = Exclude<ChatQueueOperation['type'], 'reorder'> | 's
 
 interface Waiting {
   conversationId: string | undefined;
-  action: { type: QueueRowAction; id: string } | { type: 'reorder' };
+  action: ChatQueueOperation | { type: 'steer'; id: string };
 }
 
 /** A queue action only holds its own row, or the reorder handles, in the conversation where it started. */
@@ -43,15 +44,16 @@ export function useChatQueueActions(
   const busy = new Map<string, QueueRowAction>();
   let isReordering = false;
   let steeringId: string | undefined;
+  // The queue once every waiting change is done, so the next change does not undo one of them.
+  let available = queue;
   for (const entry of waiting) {
     if (entry.conversationId !== conversationId) continue;
     const { action } = entry;
     if (action.type === 'reorder') isReordering = true;
     else busy.set(action.id, action.type);
     if (action.type === 'steer') steeringId = action.id;
+    else available = applyQueueOperation(available, action);
   }
-  // A change made while a removal waits must not put that message back in the queue.
-  const available = queue.filter((entry) => busy.get(entry.id) !== 'remove');
   const hold = (action: Waiting['action'], result: CallbackResult) => {
     if (!isThenable(result)) return result;
     const request = { conversationId, action };
@@ -62,19 +64,11 @@ export function useChatQueueActions(
   };
   const save =
     onQueueChange &&
-    ((operation: Extract<ChatQueueOperation, { type: 'edit' }>) => {
-      const { id, text, tokens, attachments } = operation;
-      const next = available.map((entry) => {
-        if (entry.id !== id) return entry;
-        const edited = { ...entry, text, tokens };
-        if (attachments.length || entry.attachments) edited.attachments = attachments;
-        return edited;
-      });
-      return hold(operation, onQueueChange(next, operation));
-    });
+    ((operation: Extract<ChatQueueOperation, { type: 'edit' }>) =>
+      hold(operation, onQueueChange(applyQueueOperation(available, operation), operation)));
   const remove = (id: string) => {
-    const next = available.filter((item) => item.id !== id);
     const operation = { type: 'remove', id } as const;
+    const next = applyQueueOperation(available, operation);
     const result = hold(operation, track('remove', onQueueChange?.(next, operation)));
     if (id !== editingId) return result;
     return whenAccepted(result, () => state.endEdit(conversationId, state.session));

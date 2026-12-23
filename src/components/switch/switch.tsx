@@ -7,7 +7,7 @@ import type { BaseProps, ControlSize, RefProps } from '../../core/props.js';
 import { FormContext, Switch as AriaSwitch, useSlottedContext } from '../../primitives/index.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { useInputRef, useResetHeldValue } from '../../utils/use-reset-held-value.js';
-import { type FieldValidationBehavior, useScopedDisabled } from '../field/field.js';
+import { type FieldValidationBehavior, useScopedLock } from '../field/field.js';
 
 export interface SwitchProps extends BaseProps, RefProps<HTMLLabelElement>, AriaLabellingProps {
   /** Whether the switch is on, controlled. */
@@ -29,7 +29,7 @@ export interface SwitchProps extends BaseProps, RefProps<HTMLLabelElement>, Aria
   isIndeterminate?: boolean | undefined;
   isRequired?: boolean | undefined;
   isInvalid?: boolean | undefined;
-  /** Keeps the state and reports no change. */
+  /** Keeps the state and reports no change. Defaults to the read-only container around it. */
   isReadOnly?: boolean | undefined;
   isDisabled?: boolean | undefined;
   /** `native` (the default) makes a required switch a native constraint; `aria` reports through ARIA only. */
@@ -61,7 +61,7 @@ export function Switch({
   className,
   ...rest
 }: SwitchProps) {
-  const isDisabled = useScopedDisabled(rest.isDisabled);
+  const { isDisabled, isReadOnly } = useScopedLock(rest);
   // React Aria's switch reports through ARIA unless told otherwise; like the checkbox, it follows
   // the form around it and is otherwise a native constraint.
   const formBehavior = useSlottedContext(FormContext)?.validationBehavior;
@@ -81,6 +81,7 @@ export function Switch({
       onChange={held.onChange}
       inputRef={input.setRef}
       isDisabled={isDisabled}
+      isReadOnly={isReadOnly}
       {...hooks.root({ className, props: rest, data: { size, indeterminate: isIndeterminate } })}
     >
       <span {...hooks.slot('track')} aria-hidden="true">

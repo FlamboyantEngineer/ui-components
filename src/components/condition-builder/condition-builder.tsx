@@ -12,6 +12,7 @@ import { useFocusRequest } from '../../utils/use-focus-request.js';
 import { useIdFactory } from '../../utils/use-id-factory.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
+import { useScopedDisabled } from '../field/field.js';
 import { createFilterCondition, type FilterField } from '../filter-bar/filter-bar.js';
 import {
   type ConditionBuilderActions,
@@ -208,16 +209,26 @@ export function ConditionBuilder({
     (id: string, part?: 'add') => `${baseId}-${part ?? 'node'}-${id}`,
     [baseId],
   );
+  const isDisabled = useScopedDisabled(false);
   const actions = useBuilderActions({ tree, setTree, fields, elementId, rootRef });
   const context = useMemo(
-    () => ({ fields, maxDepth, validate, actions, elementId, showActionButtons, menuIcons }),
-    [fields, maxDepth, validate, actions, elementId, showActionButtons, menuIcons],
+    () => ({
+      fields,
+      maxDepth,
+      validate,
+      actions,
+      elementId,
+      showActionButtons,
+      menuIcons,
+      isDisabled,
+    }),
+    [fields, maxDepth, validate, actions, elementId, showActionButtons, menuIcons, isDisabled],
   );
   return (
     <div
       {...rest}
       ref={rootRefs}
-      {...conditionBuilderHooks.root({ className, props: rest })}
+      {...conditionBuilderHooks.root({ className, props: rest, data: { disabled: isDisabled } })}
       role="group"
       aria-label={ariaLabel ?? (rest['aria-labelledby'] ? undefined : strings.conditions)}
     >

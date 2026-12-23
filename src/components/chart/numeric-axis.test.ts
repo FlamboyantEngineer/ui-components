@@ -14,3 +14,8 @@ it('UIC-CHART-14.1 maps equal frequency ratios to equal distances and zooms abou
   );
   expect(findAxisExtent([-5, 0, 1, 100], 'log')).toEqual([1, 100]);
 });
+
+it('UIC-CHART-14.1 marks small decades with exact powers of ten', () => {
+  const x = createNumericAxis({ kind: 'log', domain: [1e-6, 1e-3], range: [0, 300] });
+  expect(x.ticks().map((t) => t.value)).toEqual([1e-6, 1e-5, 1e-4, 1e-3]);
+});

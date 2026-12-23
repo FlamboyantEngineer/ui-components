@@ -9,7 +9,8 @@ const identity = (value: number) => value;
 
 /**
  * Scales `domain` by `factor` around `anchor`, which keeps its position on the axis. Zooming out
- * stops at the home domain, or at the current one where a host has set it wider.
+ * stops at the home domain, or at the current one where a host has set it wider. Only zooming in
+ * meets the deepest zoom: data that grew can leave the view narrower than that.
  */
 export function zoomAxisDomain(options: {
   domain: ScaleInterval;
@@ -28,7 +29,7 @@ export function zoomAxisDomain(options: {
   const high = toAxis(domain[1]);
   const span = (high - low) * factor;
   if (span >= ceiling - floor) return bounds;
-  if (!(span > (ceiling - floor) * deepest)) return domain;
+  if (span < high - low && !(span > (ceiling - floor) * deepest)) return domain;
   const at = clamp(toAxis(options.anchor), low, high);
   const start = clamp(at - ((at - low) * span) / (high - low), floor, ceiling - span);
   const next: ScaleInterval = [fromAxis(start), fromAxis(start + span)];

@@ -90,7 +90,7 @@ export function RelationColumnView<T extends { id: Key }>({
         aria-labelledby={titleId}
         className={hooks.slotClass('list')}
         items={column.items}
-        dependencies={[context.getRelated, context.getTextValue, context.renderItem]}
+        dependencies={[context.getRelated, context.getTextValue, context.renderItem, strings]}
         selectionMode={isSide ? 'single' : 'none'}
         selectionBehavior="replace"
         disallowEmptySelection

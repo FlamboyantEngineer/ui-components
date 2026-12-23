@@ -228,3 +228,33 @@ it('UIC-TREE-2.5 UIC-TREE-4.7 aborts a removed branch before its id is reused in
   await act(async () => live.resolve());
   expect(row('Fresh fruit')).not.toHaveAttribute('aria-busy');
 });
+
+it('UIC-TREE-2.5 refreshes a branch the reader expands under a filter, not one the filter opens', async () => {
+  const user = userEvent.setup();
+  const seeds = { id: 'seeds', name: 'Seeds', children: [{ id: 'chia', name: 'Chia' }] };
+  const load = request();
+  load.mockReturnValue(deferred().promise);
+  const tree = (filterText: string) => (
+    <Tree
+      {...base}
+      items={[fruit, nuts, seeds]}
+      defaultExpandedKeys={['fruit']}
+      filterText={filterText}
+      refreshOnExpand
+      onLoadChildren={load}
+    />
+  );
+  const { rerender } = render(tree(''));
+  await waitFor(() => expect(load).toHaveBeenCalledTimes(1));
+  for (const filterText of ['almonds', 'chia', 'apple', '', 'a']) {
+    rerender(tree(filterText));
+    await act(() => Promise.resolve());
+  }
+  expect(row('Almonds')).toBeInTheDocument();
+  expect(load).toHaveBeenCalledTimes(1);
+  expect(context(load, 0).signal.aborted).toBe(false);
+  await user.click(within(row('Nuts')).getByRole('button', { name: /Collapse/ }));
+  await user.click(within(row('Nuts')).getByRole('button', { name: /Expand/ }));
+  await waitFor(() => expect(load).toHaveBeenCalledTimes(2));
+  expect(load.mock.calls[1]?.[0]).toBe(nuts);
+});

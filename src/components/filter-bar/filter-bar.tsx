@@ -17,6 +17,7 @@ import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { assignOccurrenceKeys, toOccurrenceKey } from '../../utils/stable-keys.js';
 import { Button } from '../button/button.js';
 import { DropdownMenu } from '../dropdown-menu/dropdown-menu.js';
+import { useScopedDisabled } from '../field/field.js';
 import { filterBarHooks as hooks } from './filter-bar-hooks.js';
 import { FilterChip, UnavailableFilterChip } from './filter-chip.js';
 import { createFilterCondition, type FilterCondition, type FilterField } from './filter-model.js';
@@ -54,11 +55,12 @@ type FilterChipEntry = ReturnType<typeof listChips>[number];
 function FilterChipList(props: {
   chips: readonly FilterChipEntry[];
   openKey: string | null;
+  isDisabled: boolean;
   onOpenKeyChange: (key: string | null) => void;
   onChange: (index: number, condition: FilterCondition) => void;
   onRemove: (index: number) => void;
 }) {
-  const { chips, openKey, onOpenKeyChange, onChange, onRemove } = props;
+  const { chips, openKey, isDisabled, onOpenKeyChange, onChange, onRemove } = props;
   if (chips.length === 0) return null;
   return (
     <ul {...hooks.slot('list')}>
@@ -68,7 +70,8 @@ function FilterChipList(props: {
             key={key}
             field={field}
             condition={condition}
-            isOpen={openKey === key}
+            isOpen={openKey === key && !isDisabled}
+            isDisabled={isDisabled}
             onOpenChange={(isOpen) => onOpenKeyChange(isOpen ? key : null)}
             onChange={(next) => onChange(index, next)}
             onRemove={() => onRemove(index)}
@@ -77,6 +80,7 @@ function FilterChipList(props: {
           <UnavailableFilterChip
             key={key}
             fieldId={condition.field}
+            isDisabled={isDisabled}
             onRemove={() => onRemove(index)}
           />
         ),
@@ -102,6 +106,7 @@ export function FilterBar({
   ...rest
 }: FilterBarProps) {
   const strings = useText(commonStrings, contentStrings, queryStrings, tableStrings);
+  const isDisabled = useScopedDisabled(false);
   const [value, setValue] = useControllableState<readonly FilterCondition[]>(
     controlledValue,
     defaultValue,
@@ -116,12 +121,9 @@ export function FilterBar({
     setValue([...value, createFilterCondition(field)]);
     setOpenKey(toOccurrenceKey(field.id, occurrence));
   };
-  const remove = (index: number) => {
-    setValue(value.filter((_, at) => at !== index));
-    addRef.current?.focus();
-  };
-  const clear = () => {
-    setValue([]);
+  /** Sets what is left after a removal; focus goes to the add button, which stays. */
+  const keep = (next: readonly FilterCondition[]) => {
+    setValue(next);
     addRef.current?.focus();
   };
   const chips = listChips(value, fields);
@@ -131,7 +133,11 @@ export function FilterBar({
   return (
     <div
       {...rest}
-      {...hooks.root({ className, props: rest, data: { empty: value.length === 0 } })}
+      {...hooks.root({
+        className,
+        props: rest,
+        data: { empty: value.length === 0, disabled: isDisabled },
+      })}
       role="group"
       aria-label={ariaLabel ?? (rest['aria-labelledby'] ? undefined : strings.filters)}
     >
@@ -139,11 +145,12 @@ export function FilterBar({
       <FilterChipList
         chips={chips}
         openKey={openKey}
+        isDisabled={isDisabled}
         onOpenKeyChange={setOpenKey}
         onChange={(index, next) =>
           setValue(value.map((entry, at) => (at === index ? next : entry)))
         }
-        onRemove={remove}
+        onRemove={(index) => keep(value.filter((_, at) => at !== index))}
       />
       <DropdownMenu
         ref={addRef}
@@ -151,13 +158,20 @@ export function FilterBar({
         icon={PlusGlyph}
         variant="ghost"
         size="sm"
+        isDisabled={isDisabled}
         className={hooks.slotClass('add')}
         isFilterable={isFilterableLength(fields.length)}
         items={fields.map((field) => ({ id: field.id, label: field.label }))}
         onAction={add}
       />
       {value.length > 0 ? (
-        <Button variant="ghost" size="sm" className={hooks.slotClass('clear')} onPress={clear}>
+        <Button
+          variant="ghost"
+          size="sm"
+          isDisabled={isDisabled}
+          className={hooks.slotClass('clear')}
+          onPress={() => keep([])}
+        >
           {strings.clearAllFilters}
         </Button>
       ) : null}

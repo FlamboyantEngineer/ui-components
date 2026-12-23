@@ -106,7 +106,8 @@ export function readPendingImageId(source: string): string {
 /** Whether a character is whitespace or a control character, which no source holds. */
 const isBreak = (char: string) => char.charCodeAt(0) < 0x20 || /\s/.test(char);
 
-function isSource(source: string): boolean {
+/** Whether an image token can hold a source, so the reader reads back what was written. */
+export function isImageSource(source: string): boolean {
   return source.length > 0 && source.length <= maxSourceLength && !Array.from(source).some(isBreak);
 }
 
@@ -117,7 +118,7 @@ function isSource(source: string): boolean {
  * `Error` for a source the parser cannot read back.
  */
 export function serializeCommentImage({ source, alt, size }: CommentImageData): string {
-  if (!isSource(source))
+  if (!isImageSource(source))
     throw new Error(
       'An image source must be a nonblank run of up to 2048 UTF-16 units without spaces.',
     );
@@ -160,7 +161,7 @@ function readSource(text: string, start: number) {
   const limit = Math.min(text.length, start + 2 * maxSourceLength + 1);
   for (let at = start; at < limit; at += 1) {
     const char = text[at] ?? '';
-    if (char === ')') return isSource(value) ? { source: value, end: at + 1 } : null;
+    if (char === ')') return isImageSource(value) ? { source: value, end: at + 1 } : null;
     if (char === '(' || isBreak(char)) return null;
     if (char === '\\' && /[\\()]/.test(text[at + 1] ?? '')) {
       value += text[at + 1];

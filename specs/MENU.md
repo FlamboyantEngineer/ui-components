@@ -101,6 +101,13 @@ Verification: `src/components/menu/menu-item.test.tsx`, `e2e/menu.spec.ts`
 Implementation: `src/components/menu/menu-item.tsx`, `labs/reference/menu.css`
 Verification: `src/components/menu/menu-item.test.tsx`
 
+### UIC-MENU-2.10 - External links
+
+An item with `href` and `isExternal` shall open its destination in a new tab: the row carries `target="_blank"` and `rel="noopener noreferrer"`, its name ends its label with the hidden words "(opens in a new tab)" in the reader's language, and the external-link glyph stands in `ui-menu-item__trailing` unless the item has `trailing` content of its own. A disabled, pending or check item is no link and says nothing of the kind. Custom content says it itself.
+
+Implementation: `src/components/menu/menu-item.tsx`
+Verification: `src/components/menu/menu-item.test.tsx`, `src/components/message-composer/message-reference.test.tsx`
+
 ## UIC-MENU-3 - Sections, separators and selection
 
 ### UIC-MENU-3.1 - Sections
@@ -135,10 +142,10 @@ Verification: `src/components/menu/menu.test.tsx`, `e2e/menu.spec.ts`
 
 ### UIC-MENU-4.2 - Focus return
 
-Closing a menu opened from a trigger, by an action, Escape or a press outside, shall return focus to the trigger.
+Closing a menu opened from a trigger, by an action, Escape or a press outside, shall return focus to the trigger. When the action disabled or removed the trigger, focus moves to the next control after it, else the nearest before it ([UIC-PRIMITIVES-3.7](PRIMITIVES.md#uic-primitives-37---focus-after-an-opener-that-is-gone)).
 
 Implementation: `src/components/menu/menu.tsx`
-Verification: `src/components/menu/menu.test.tsx`, `e2e/menu.spec.ts`
+Verification: `src/utils/opener-recovery.test.tsx`, `src/components/menu/menu.test.tsx`, `e2e/menu.spec.ts`
 
 ### UIC-MENU-4.3 - Popover
 
@@ -183,7 +190,7 @@ Verification: `src/components/menu/menu-slot-names.test.tsx`
 
 ### UIC-MENU-5.1 - Filterable menu
 
-With `isFilterable`, the menu shall be led by a search field (`ui-menu__search`, its input `ui-menu__search-input`, named and hinted by the provider's `search` string), built on React Aria's `SearchField` and `Autocomplete`, which keeps only the items whose text contains the typed text, ignoring case and accents. Focus stays in the field: the first match is highlighted as the reader types (the field's `aria-activedescendant`), Arrow Down and Arrow Up move the highlight, Enter activates the highlighted item, and Escape clears the text, then closes the menu. A menu opened from a trigger focuses the field on open; a standalone menu leaves focus where it is. While nothing matches, the menu shows the provider's `noResults` string in `ui-menu__empty`, unless the caller's `emptyState` says otherwise.
+With `isFilterable`, the menu shall be led by a search field (`ui-menu__search`, its input `ui-menu__search-input`, named and hinted by the provider's `search` string), built on React Aria's `SearchField` and `Autocomplete`, which keeps only the items whose text contains the typed text, ignoring case and accents. Focus stays in the field: the first match is highlighted as the reader types (the field's `aria-activedescendant`), Arrow Down and Arrow Up move the highlight, Enter activates the highlighted item, and Escape clears the text, then closes the menu. An Enter that belongs to an input method composition (`isComposing`, or the key code 229 Enter that confirms a candidate) stays the input method's and activates nothing. A menu opened from a trigger focuses the field on open; a standalone menu leaves focus where it is. While nothing matches, the menu shows the provider's `noResults` string in `ui-menu__empty`, unless the caller's `emptyState` says otherwise.
 
 Implementation: `src/components/menu/menu.tsx`
 Verification: `src/components/menu/menu.test.tsx`, `e2e/menu.spec.ts`

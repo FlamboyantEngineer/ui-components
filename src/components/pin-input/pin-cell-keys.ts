@@ -4,6 +4,7 @@
 // the whole code, and the cell in the tab order.
 import { type FocusEvent, type KeyboardEvent, useState } from 'react';
 import { isComposingKey } from '../../utils/is-composing-key.js';
+import { readCommandKey } from '../shortcut/shortcut.js';
 
 /** What a cell's keys need: where it is, where focus may go and how to erase. */
 interface CellKeyContext {
@@ -59,7 +60,7 @@ function isClipboardChord(event: KeyboardEvent<HTMLInputElement>) {
   return (
     (event.ctrlKey || event.metaKey) &&
     !event.altKey &&
-    ['c', 'x', 'v'].includes(event.key.toLowerCase())
+    ['c', 'x', 'v'].includes(readCommandKey(event.nativeEvent))
   );
 }
 
@@ -77,7 +78,7 @@ function isTypedCharacter(event: KeyboardEvent<HTMLInputElement>) {
 function handleWholeSelectionKey(event: KeyboardEvent<HTMLInputElement>, cell: CellKeyContext) {
   const { whole } = cell;
   const isSelectAll =
-    (event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 'a';
+    (event.ctrlKey || event.metaKey) && !event.altKey && readCommandKey(event.nativeEvent) === 'a';
   if (isSelectAll) {
     event.preventDefault();
     if (cell.value !== '') whole.select();

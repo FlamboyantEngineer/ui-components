@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -12,6 +12,48 @@ function setup(element: React.ReactElement) {
 }
 
 describe('NumberField precision', () => {
+  it('UIC-NUMBER-FIELD-1.3 steps by a step written with an exponent', async () => {
+    const onChange = vi.fn();
+    const { user, input } = setup(
+      <NumberField
+        label="Amount"
+        defaultValue={0.0000003}
+        step={0.0000001}
+        onChange={onChange}
+        showStepper
+      />,
+    );
+    await user.click(input);
+    await user.keyboard('{ArrowUp}');
+    expect(input).toHaveValue('0.0000004');
+    await user.keyboard('{ArrowDown}{ArrowDown}');
+    expect(input).toHaveValue('0.0000002');
+    await user.click(screen.getByRole('button', { name: 'Increase Amount' }));
+    expect(input).toHaveValue('0.0000003');
+    expect(input).toHaveFocus();
+    fireEvent.wheel(input, { deltaY: -100 });
+    expect(input).toHaveValue('0.0000004');
+    expect(onChange.mock.calls).toEqual([[4e-7], [3e-7], [2e-7], [3e-7], [4e-7]]);
+  });
+
+  it('UIC-NUMBER-FIELD-1.3 moves a larger value by a very small step', async () => {
+    const { user, input } = setup(
+      <NumberField
+        label="Amount"
+        defaultValue={0.5}
+        step={0.0000001}
+        maxValue={0.5000001}
+        showStepper
+      />,
+    );
+    await user.click(input);
+    await user.keyboard('{ArrowUp}');
+    expect(input).toHaveValue('0.5000001');
+    expect(screen.getByRole('button', { name: 'Increase Amount' })).toBeDisabled();
+    await user.keyboard('{ArrowUp}');
+    expect(input).toHaveValue('0.5000001');
+  });
+
   it.each([
     ['plain', 1.23456, undefined, '1.23456'],
     ['tiny', 0.0000001, undefined, '0.0000001'],

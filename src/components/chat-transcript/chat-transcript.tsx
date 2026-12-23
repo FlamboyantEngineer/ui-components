@@ -31,6 +31,7 @@ import {
   TranscriptUnreadBar,
 } from './transcript-parts.js';
 import type { ChatTranscriptScrollMode } from './transcript-runtime.js';
+import { noteWheel } from './transcript-sync.js';
 import { type TranscriptModel, type TranscriptRows, useTranscript } from './use-transcript.js';
 
 export type { ChatTranscriptScrollMode } from './transcript-runtime.js';
@@ -165,7 +166,9 @@ function TranscriptView({
   const { ref, id, className, transcriptOverlay, isLoadingInitial } = props;
   const { scrollMode = 'follow', presentation = 'embedded', virtualized = false } = props;
   const { hasOlder = false, isLoadingOlder = false, isTranscriptInert: isInert = false } = props;
+  const [rootRef, setRoot] = useForwardedRef(ref);
   const model = useTranscript({
+    rootRef,
     items: isLoadingInitial ? [] : items,
     renderAt,
     scrollMode,
@@ -183,12 +186,18 @@ function TranscriptView({
   const isEmpty = model.items.length === 0;
   const { ui, runtime } = model;
   const { viewport } = runtime;
-  const [rootRef, setRoot] = useForwardedRef(ref);
   const holdFocus = useBlockedFocus({ rootRef, contentRef: viewport, isBlocked: isInert });
   const handoverRef = useFocusHandover<HTMLElement>(() => rootRef.current);
   const data = { presentation, empty: isEmpty, virtualized, inert: isInert };
   return (
-    <div ref={setRoot} {...hooks.root({ className, props, data })} id={id} tabIndex={-1}>
+    <div
+      ref={setRoot}
+      {...hooks.root({ className, props, data })}
+      id={id}
+      tabIndex={-1}
+      // Heard after the glide's own listener on the viewport, which this wheel may have stopped.
+      onWheel={(event) => noteWheel(runtime, event)}
+    >
       {!isInert && ui.isUnreadAbove && model.unreadCount > 0 ? (
         <TranscriptUnreadBar
           ref={handoverRef}

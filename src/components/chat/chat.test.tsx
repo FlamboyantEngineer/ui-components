@@ -96,7 +96,8 @@ const steps = (hotels: 'running' | 'failed'): ChatPart[] => [
   },
 ];
 
-const group = () => within(article('w1')).getByRole('button', { name: /^(Working…|Used tools)$/ });
+const group = () =>
+  within(article('w1')).getByRole('button', { name: /^(Working…|Used a tool, 1 step not done)$/ });
 
 const error = () => within(article('w1')).getByText('The hotel service timed out.');
 
@@ -237,7 +238,9 @@ describe('Chat', () => {
     const { user } = renderChat({
       ...assistantChat,
       messages: [awaiting],
-      onApprove: (id) => approvals.push(id),
+      onApprove: (id) => {
+        approvals.push(id);
+      },
     });
     expect(document.querySelector('.ui-chat-tool-call')).toHaveClass('ui-chat-tool-call');
     await user.click(screen.getByRole('button', { name: 'Approve' }));
@@ -258,9 +261,9 @@ describe('Chat', () => {
     expect(previous).toBeDefined();
     rerenderWith({ ...props, conversationId: 'west' });
     rerenderWith({ ...props, conversationId: 'east' });
-    previous?.();
+    void previous?.();
     expect(onApprove).not.toHaveBeenCalled();
-    renderTool.mock.lastCall?.[1].onApprove?.();
+    void renderTool.mock.lastCall?.[1].onApprove?.();
     expect(onApprove).toHaveBeenCalledWith({ messageId: 'r1', partId: 'book' });
   });
 
@@ -277,9 +280,9 @@ describe('Chat', () => {
     expect(previous).toBeDefined();
     act(() => result.current.resetConversation(result.current.messages));
     rerenderWith({ ...assistantChat, ...result.current.props, toolRenderers });
-    act(() => previous?.());
+    act(() => void previous?.());
     expect(send).not.toHaveBeenCalled();
-    act(() => renderTool.mock.lastCall?.[1].onApprove?.());
+    act(() => void renderTool.mock.lastCall?.[1].onApprove?.());
     expect(send).toHaveBeenCalledTimes(1);
   });
 
@@ -350,7 +353,7 @@ describe('Chat', () => {
     expect(group()).toHaveAccessibleName('Working…');
     expect(group()).toHaveAttribute('aria-expanded', 'true');
     rerenderWith({ ...assistantChat, messages: [final] });
-    expect(group()).toHaveAccessibleName('Used tools');
+    expect(group()).toHaveAccessibleName('Used a tool, 1 step not done');
     expect(group()).toHaveAttribute('aria-expanded', 'false');
     await user.click(group());
     expect(hotels()).toHaveAttribute('aria-expanded', 'false');

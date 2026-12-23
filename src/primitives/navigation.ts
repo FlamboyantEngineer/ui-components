@@ -1,6 +1,6 @@
 'use client';
 
-// Breadcrumbs, tabs and disclosures.
+// Breadcrumbs, tabs, disclosures and client-side routing.
 
 export { useDisclosure } from 'react-aria';
 export type { DisclosureState, TabListState } from 'react-aria-components';
@@ -12,6 +12,7 @@ export {
   DisclosureGroupStateContext,
   DisclosurePanel,
   DisclosureStateContext,
+  RouterProvider,
   Tab,
   TabList,
   TabListStateContext,

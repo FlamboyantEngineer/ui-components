@@ -6,7 +6,7 @@
  * console, posts the document's height whenever it changes, posts `ready` on the `load` event, and
  * posts `focus` with whether its focused element shows a focus ring as focus enters, moves and leaves.
  * The document does not scroll vertically until the host says its frame is capped (`scroll`).
- * `__STATE__` is replaced with the initial state's JSON.
+ * `__STATE__` is replaced with an expression that reads the initial state.
  */
 export const miniAppBridge = `(() => {
   const channel = new MessageChannel();
@@ -37,6 +37,16 @@ export const miniAppBridge = `(() => {
   };
   addEventListener('focusin', reportFocus);
   addEventListener('blur', reportFocus);
+  const root = document.documentElement;
+  let height;
+  // A browser runs no resize observer in a frame that is out of view, so the height is also read on
+  // the load event and after each reply, which may change the document.
+  const reportHeight = () => {
+    const next = Math.ceil(root.getBoundingClientRect().height);
+    if (next === height) return;
+    height = next;
+    send({ type: 'resize', height });
+  };
   port.onmessage = ({ data: reply }) => {
     if (reply && reply.type === 'scroll') {
       document.documentElement.style.overflowY = reply.enabled ? 'auto' : 'hidden';
@@ -47,13 +57,12 @@ export const miniAppBridge = `(() => {
     pending.delete(reply.id);
     if (reply.ok) call.resolve(reply.value);
     else call.reject(new Error(reply.message));
+    setTimeout(reportHeight);
   };
   addEventListener('load', () => {
+    reportHeight();
     send({ type: 'ready' });
-    const root = document.documentElement;
-    new ResizeObserver(() => {
-      send({ type: 'resize', height: Math.ceil(root.getBoundingClientRect().height) });
-    }).observe(root);
+    new ResizeObserver(reportHeight).observe(root);
   });
   const miniApp = Object.freeze({
     state: __STATE__,

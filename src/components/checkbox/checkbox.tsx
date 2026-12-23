@@ -9,7 +9,11 @@ import { Glyph } from '../../core/provider.js';
 import { Checkbox as AriaCheckbox } from '../../primitives/index.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { useInputRef, useResetHeldValue } from '../../utils/use-reset-held-value.js';
-import { type FieldValidationBehavior, useScopedDisabled } from '../field/field.js';
+import {
+  type FieldValidationBehavior,
+  useScopedDisabled,
+  useScopedReadOnly,
+} from '../field/field.js';
 
 export interface CheckboxProps extends BaseProps, RefProps<HTMLLabelElement>, AriaLabellingProps {
   /** Whether the box is ticked, controlled. */
@@ -28,7 +32,7 @@ export interface CheckboxProps extends BaseProps, RefProps<HTMLLabelElement>, Ar
   value?: string | undefined;
   isRequired?: boolean | undefined;
   isInvalid?: boolean | undefined;
-  /** Keeps the state and reports no change. */
+  /** Keeps the state and reports no change. Defaults to the read-only container around it. */
   isReadOnly?: boolean | undefined;
   isDisabled?: boolean | undefined;
   /** `native` (the default) makes a required box a native constraint; `aria` reports through ARIA only. */
@@ -56,6 +60,9 @@ const hooks = createHooks('checkbox', ['box', 'glyph', 'label'], {
  */
 export function Checkbox({ children, size = 'md', className, ...rest }: CheckboxProps) {
   const isDisabled = useScopedDisabled(rest.isDisabled);
+  const isScopeReadOnly = useScopedReadOnly(rest.isReadOnly);
+  // A selection checkbox picks a row, which is no value of the form or panel around the list.
+  const isReadOnly = rest.slot === undefined ? isScopeReadOnly : rest.isReadOnly;
   const input = useInputRef(rest.inputRef);
   const held = useResetHeldValue({
     value: rest.isSelected,
@@ -73,6 +80,7 @@ export function Checkbox({ children, size = 'md', className, ...rest }: Checkbox
       defaultSelected={undefined}
       inputRef={input.setRef}
       isDisabled={isDisabled}
+      isReadOnly={isReadOnly}
       {...hooks.root({ className, props: rest, data: { size } })}
     >
       {({ isSelected, isIndeterminate }) => (

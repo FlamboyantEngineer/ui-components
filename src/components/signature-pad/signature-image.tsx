@@ -7,8 +7,10 @@ import { commonStrings, contentStrings, fieldStrings } from '../../core/strings/
 import { useLocale } from '../../primitives/index.js';
 import { formatBytes } from '../../utils/format-bytes.js';
 import { joinIds } from '../../utils/join-ids.js';
+import { useEqualValue } from '../../utils/use-equal-value.js';
 import { Button } from '../button/button.js';
 import type { FieldControlProps } from '../field/field.js';
+import { isFieldValueEqual } from '../field/field-value.js';
 import {
   findImageFile,
   readClipboardImage,
@@ -26,7 +28,7 @@ interface ImageIntakeOptions {
   isActive: boolean;
   /** Whether the field takes changes; locking it drops a file still being read. */
   isEditable: boolean;
-  /** The field's value: a new one, from the host or from a taken image, drops a pending file. */
+  /** The field's value: a different one, from the host or from a taken image, drops a pending file. */
   value: unknown;
   /** Called with an image read from an upload or a paste, or `null` when it is deleted. */
   onImage: (image: ImageSignature | null) => void;
@@ -66,9 +68,11 @@ export function useImageIntake(options: ImageIntakeOptions): ImageIntake {
     setWasActive(isActive);
     if (!isActive) setMessage(null);
   }
+  // A host that rebuilds an equal value on each render replaces nothing.
+  const heldValue = useEqualValue(value, isFieldValueEqual);
   useEffect(() => {
     latest.current += 1;
-  }, [isActive, isEditable, value]);
+  }, [isActive, isEditable, heldValue]);
   useEffect(
     () => () => {
       latest.current += 1;

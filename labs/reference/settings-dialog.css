@@ -94,6 +94,13 @@
   font-weight: var(--ref-font-weight-strong);
 }
 
+/* In a narrow view the heading takes focus from the tree its page replaced. */
+.ui-settings-view__page-title:focus-visible {
+  border-radius: var(--ref-radius-sm);
+  outline: var(--ref-focus-ring);
+  outline-offset: 2px;
+}
+
 .ui-settings-view__page-description {
   margin: 0;
   color: var(--ref-muted);

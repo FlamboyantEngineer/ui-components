@@ -111,6 +111,13 @@
   outline: none;
 }
 
+/* A long level draws only the options in view of its listbox, which then scrolls itself. */
+.ui-cascader-field__listbox[data-virtualized] {
+  box-sizing: border-box;
+  max-height: 18rem;
+  overflow-y: auto;
+}
+
 .ui-cascader-field__option {
   display: flex;
   flex-wrap: wrap;

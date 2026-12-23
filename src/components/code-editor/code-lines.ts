@@ -3,6 +3,7 @@
 
 import { requireDefined } from '../../utils/require-defined.js';
 import type { CodeToken } from './code-layers.js';
+import { lastAtOrBefore } from './code-scan.js';
 import type { CodeDecorations } from './code-segments.js';
 
 /** A source line as the highlighted copy draws it, without its line break. */
@@ -186,7 +187,21 @@ export function decorateCodeLines(
 /** Token kinds whose text is not code, so their brackets pair with nothing. */
 const textTypes = new Set(['string', 'key', 'comment']);
 
-/** Whether the character at each offset is code: not in a string, key or comment token. */
+/** The offset each token of a line starts at, from the line's start. */
+function startsOfTokens(line: CodeLine): number[] {
+  let offset = 0;
+  return line.tokens.map(({ text }) => {
+    const start = offset;
+    offset += text.length;
+    return start;
+  });
+}
+
+/**
+ * Whether the character at each offset is code: not in a string, key or comment token. The line
+ * read last keeps its token offsets, so walking the brackets of one long line stays proportional
+ * to its length.
+ */
 export function createLineCodeMask(lines: readonly CodeLine[]): (offset: number) => boolean {
   const starts: number[] = [];
   let offset = 0;
@@ -194,6 +209,7 @@ export function createLineCodeMask(lines: readonly CodeLine[]): (offset: number)
     starts.push(offset);
     offset += line.text.length + 1;
   }
+  let read: { line: CodeLine; tokenStarts: number[] } | undefined;
   return (at) => {
     let low = 0;
     let high = starts.length - 1;
@@ -202,11 +218,13 @@ export function createLineCodeMask(lines: readonly CodeLine[]): (offset: number)
       if ((starts[middle] ?? 0) <= at) low = middle;
       else high = middle - 1;
     }
-    let from = starts[low] ?? 0;
-    for (const { text, type } of lines[low]?.tokens ?? []) {
-      if (at < from + text.length) return !(type && textTypes.has(type));
-      from += text.length;
-    }
-    return true;
+    const line = lines[low];
+    if (!line) return true;
+    if (read?.line !== line) read = { line, tokenStarts: startsOfTokens(line) };
+    const from = at - (starts[low] ?? 0);
+    // Past the line's text is its line break, which is code.
+    if (from >= line.text.length) return true;
+    const type = line.tokens[lastAtOrBefore(read.tokenStarts, from)]?.type;
+    return !(type && textTypes.has(type));
   };
 }

@@ -7,6 +7,7 @@ import { MultiDateField } from '../components/multi-date-field/multi-date-field.
 import { NumberField } from '../components/number-field/number-field.js';
 import { PinInput } from '../components/pin-input/pin-input.js';
 import { RelationMatrix } from '../components/relation-matrix/relation-matrix.js';
+import { SplitView } from '../components/split-view/split-view.js';
 import { Tour } from '../components/tour/tour.js';
 import { TransferList } from '../components/transfer-list/transfer-list.js';
 import { Tree } from '../components/tree/tree.js';
@@ -92,6 +93,15 @@ describe('number props', () => {
       warn.mockRestore();
     });
   }
+
+  it('UIC-COMPOSITION-7.1 UIC-SPLIT-VIEW-2.2 SplitView starts from equal shares for a size that is no number', () => {
+    render(
+      <SplitView panes={[{ id: 'first' }, { id: 'second' }]} defaultSizes={[Number.NaN, 50]}>
+        {[<p key="first">First</p>, <p key="second">Second</p>]}
+      </SplitView>,
+    );
+    expect(screen.getByRole('separator')).toHaveAttribute('aria-valuenow', '50');
+  });
 
   it('UIC-COMPOSITION-7.1 UIC-TOUR-2.4 Tour shows its first step for a defaultStep that is no number', () => {
     const steps = [{ target: '#missing', title: 'First', content: 'One' }];

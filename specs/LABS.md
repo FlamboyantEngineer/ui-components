@@ -212,7 +212,7 @@ Verification: `e2e/reduced-motion.spec.ts`
 
 ### UIC-LABS-3.10 - Forced colors and more contrast
 
-Under `forced-colors: active` the system drops every `box-shadow`, so a focus halo alone would vanish: every focused hook element (`:focus-visible` or `data-focus-visible`) of the reference stylesheet shall take a 2 pixel outline in the system `Highlight` color, inset so a scrolling list cannot clip it, and the halos stay as decoration in other modes. Under `prefers-contrast: more`, borders take `--ref-border-strong` in both themes.
+Under `forced-colors: active` the system drops every `box-shadow`, so a focus halo alone would vanish: every focused hook element (`:focus-visible` or `data-focus-visible`) of the reference stylesheet shall take a 2 pixel outline in the system `Highlight` color, inset so a scrolling list cannot clip it, and the halos stay as decoration in other modes. The system also replaces every `background-color`, so whatever a partial marks with a fill alone shall take a system color instead: a selected segment, pressed button, chosen day, time or period, checked switch, selected tag or timeline item and the current page of a pagination or navigation take `Highlight` with `HighlightText`; a selected card, comment thread, annotation marker or diagram node, which holds content of its own, takes a `Highlight` frame; a track is outlined in `CanvasText` with its fill in `Highlight`, and a separator or handle is drawn in `CanvasText`; and marks whose color carries data or a status (segmented bar parts, chart legend marks, status dots, color swatches) keep their own color. A selected element shall therefore paint differently from an unselected one of its kind. Under `prefers-contrast: more`, borders take `--ref-border-strong` in both themes.
 
 Implementation: `labs/reference/base.css`
 Verification: `e2e/forced-colors.spec.ts`
@@ -245,6 +245,13 @@ A selected or current item in the reference stylesheet (`data-selected` or `data
 
 Implementation: `labs/reference/card.css`, `labs/reference/timeline.css`, `labs/reference/merge-view.css`, `scripts/check-reference-tokens.mjs`
 Verification: `test/reference-tokens.test.ts`
+
+### UIC-LABS-3.14 - Text that outgrows its place
+
+A web address, a path or an id has no place to break, so the reference stylesheet shall break it inside the box: a toast, a banner, an empty state, a card's footer and a field's message and description let any word break (`overflow-wrap: anywhere`), and a popover, a hover card and a card, which hold content of any kind, break a word that does not fit a line (`overflow-wrap: break-word`), so the columns of a table inside them keep their words whole. A line whose type is sized in `rem` takes its height in `rem` too, so it grows with the font size the reader set in the browser: the event lines of the calendar view, the scale rows and bars of the timeline, and the lines of the text diff, the merge view and the code editor. The timeline's row height is a number the host gives ([UIC-TIMELINE-1.1](TIMELINE.md#uic-timeline-11---parts)).
+
+Implementation: `labs/reference/base.css`, `labs/reference/calendar-view.css`, `labs/reference/timeline.css`, `labs/reference/merge-view.css`, `labs/reference/text-diff.css`, `labs/reference/code-editor.css`
+Verification: `e2e/text-fit.spec.ts`
 
 ## UIC-LABS-4 - Lab shell for other libraries
 

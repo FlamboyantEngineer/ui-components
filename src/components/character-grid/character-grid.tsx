@@ -305,6 +305,7 @@ export function CharacterGrid({
       <SearchField
         className={hooks.slotClass('search')}
         label={strings.searchCharacters}
+        isReadOnly={false}
         placeholder={strings.searchCharacters}
         size="sm"
         value={query}

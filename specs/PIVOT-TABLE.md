@@ -80,7 +80,7 @@ Verification: `src/components/pivot-table/pivot-table-identity.test.tsx`
 
 ### UIC-PIVOT-TABLE-2.8 - Virtualized rows
 
-The table's status, size and presentation props, `loadingState`, `loadingMessage`, `errorMessage`, `onRetry`, `emptyState`, `size`, `stickyHeader`, `cellWrap`, `virtualized`, `rowHeight` (pixels or `'auto'`), `estimatedRowHeight` and `handleRef`, shall pass to the `Table` unchanged. `virtualized` and `rowHeight` shall pass to the `Table`, which then renders only the row groups in view ([UIC-TABLE-7.3](TABLE.md#uic-table-73---virtualization)) and publishes `data-virtualized` on the `ui-pivot-table__table`; expanding, sorting, totals and the column group row work as before. Without `virtualized`, the table virtualizes by itself above 100 row groups by the table's rule.
+The table's status, size and presentation props, `loadingState`, `loadingMessage`, `errorMessage`, `onRetry`, `emptyState`, `size`, `stickyHeader`, `cellWrap`, `virtualized`, `rowHeight` (pixels or `'auto'`), `estimatedRowHeight` and `handleRef`, shall pass to the `Table` unchanged. `virtualized` and `rowHeight` shall pass to the `Table`, which then renders only the row groups in view ([UIC-TABLE-7.3](TABLE.md#uic-table-73---virtualization)) and publishes `data-virtualized` on the `ui-pivot-table__table`; expanding, sorting, totals and the column group row work as before. Without `virtualized`, the table virtualizes by itself above 100 row groups by the table's rule, measuring its rows unless `rowHeight` is set.
 
 Implementation: `src/components/pivot-table/pivot-table.tsx`, `labs/reference/pivot-table.css`
 Verification: `src/components/pivot-table/pivot-table.test.tsx`, `e2e/pivot-table.spec.ts`

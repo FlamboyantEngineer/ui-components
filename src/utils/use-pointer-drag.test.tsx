@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import { createPortal } from 'react-dom';
 import { describe, expect, it, vi } from 'vitest';
 import { capturePointer } from './pointer-drag.js';
 import { requireDefined } from './require-defined.js';
@@ -262,5 +263,30 @@ describe('usePointerDrag', () => {
     expect(previous).not.toHaveBeenCalled();
     expect(onMove).toHaveBeenCalledExactlyOnceWith(15);
     expect(onEnd).toHaveBeenCalledExactlyOnceWith(false);
+  });
+
+  it('UIC-DRAG-INTERACTIONS-1.1 leaves a press in an overlay its content opened alone', async () => {
+    const user = userEvent.setup();
+    const onStart = vi.fn();
+    function Surface() {
+      const handlers = usePointerDrag<HTMLDivElement, true>({
+        onStart: () => {
+          onStart();
+          return true;
+        },
+        onMove: () => undefined,
+      });
+      return (
+        <div aria-label="Surface" role="group" {...handlers}>
+          <p>Inside</p>
+          {createPortal(<p>Overlay</p>, document.body)}
+        </div>
+      );
+    }
+    render(<Surface />);
+    await user.pointer({ keys: '[MouseLeft]', target: screen.getByText('Overlay') });
+    expect(onStart).not.toHaveBeenCalled();
+    await user.pointer({ keys: '[MouseLeft]', target: screen.getByText('Inside') });
+    expect(onStart).toHaveBeenCalledOnce();
   });
 });

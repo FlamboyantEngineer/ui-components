@@ -7,9 +7,9 @@ import { codeStrings, contentStrings } from '../../core/strings/index.js';
 import { isOverflowing } from '../../utils/is-overflowing.js';
 import { useResizeObserver } from '../../utils/use-resize-observer.js';
 import { renderKatexMath } from './katex-renderer.js';
+import { DEFAULT_MATH_MAX_LENGTH } from './math-markup.js';
 import { mathPreviewHooks as hooks } from './math-preview-hooks.js';
 import {
-  DEFAULT_MATH_MAX_LENGTH,
   type MathDisplay,
   type MathPreviewState,
   type MathRenderer,

@@ -6,6 +6,7 @@ import { useText } from '../../core/provider.js';
 import { commonStrings, mediaStrings } from '../../core/strings/index.js';
 import { useLocale } from '../../primitives/index.js';
 import { getFileGlyph } from '../../utils/file-glyph.js';
+import { fileNameText } from '../../utils/file-name-text.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { layoutMedia, type MediaSize } from '../../utils/layout-media.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
@@ -83,7 +84,7 @@ function MediaImage({
       key={request.id}
       {...hooks.slot('image')}
       src={item.src}
-      alt={item.alt ?? item.name}
+      alt={item.alt ?? fileNameText(item.name)}
       onLoad={(event) => {
         const { naturalWidth: width, naturalHeight: height } = event.currentTarget;
         // A response that decodes to nothing is no image.
@@ -135,7 +136,7 @@ function MediaImageError({ item, onRetry }: { item: MediaViewerItem; onRetry: ()
   return (
     <div {...hooks.slot('error')} role="alert">
       <Icon icon={getFileGlyph(item.type)} className={hooks.slotClass('fallback-icon')} />
-      {strings.imageLoadFailed(item.name)}
+      {strings.imageLoadFailed(fileNameText(item.name))}
       <Button className={hooks.slotClass('retry')} size="sm" onPress={onRetry}>
         {strings.retry}
       </Button>
@@ -183,7 +184,7 @@ export function MediaStage(props: MediaStageProps) {
         {...hooks.slot('viewport')}
         ref={viewportRef}
         role="group"
-        aria-label={strings.mediaStage(item.name)}
+        aria-label={strings.mediaStage(fileNameText(item.name))}
         tabIndex={0}
       >
         {isImage ? (

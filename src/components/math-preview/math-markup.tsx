@@ -4,6 +4,9 @@ import { createElement, type ReactNode } from 'react';
 import { isElement } from '../../utils/is-element.js';
 import { isMathElement, parseMathElement, readMathAttributes } from './math-sanitize.js';
 
+/** The longest source is typeset, in characters. */
+export const DEFAULT_MATH_MAX_LENGTH = 10_000;
+
 function toReact(node: Node, key: string): ReactNode {
   if (node.nodeType === 3) return node.textContent;
   if (!isElement(node)) return null;

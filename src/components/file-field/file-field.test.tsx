@@ -435,6 +435,23 @@ describe('FileField', () => {
     expect(root).toHaveAttribute('data-validation', 'valid');
   });
 
+  it('UIC-FILE-FIELD-3.2 shows and speaks a removed name without its direction overrides', () => {
+    const name = 'report_\u202Efdp.exe';
+    render(
+      <Attachments
+        value={[]}
+        committedValue={[{ id: 'a', name, downloadUrl: '/f' }]}
+        showRestoreButton
+      />,
+    );
+    expect(screen.getByText('report_fdp.exe').closest('bdi')).not.toBeNull();
+    expect(screen.getByRole('button', { name: 'Restore report_fdp.exe' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Download report_fdp.exe' })).toHaveAttribute(
+      'download',
+      name,
+    );
+  });
+
   it('UIC-FILE-FIELD-3.1 UIC-FILE-FIELD-3.2 marks added files and puts a removed one back', async () => {
     const user = userEvent.setup();
     const { container } = render(<Edited />);

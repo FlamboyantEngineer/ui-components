@@ -1,6 +1,8 @@
 'use client';
 
 import { type PointerEvent, useCallback, useEffect, useLayoutEffect, useRef } from 'react';
+import { containsComposed } from './composed-focus.js';
+import { nodeOf } from './is-element.js';
 import { capturePointer, releasePointer } from './pointer-drag.js';
 import { useLatest } from './use-latest.js';
 
@@ -69,6 +71,8 @@ function watchRelease(element: Element, pointerId: number, onRelease: () => void
  * release, cancellation, lost capture and unmount share the same capture cleanup. A gesture whose
  * release the element never saw (no capture, released outside) ends as abandoned when the document
  * sees the release, when a mouse move arrives with no button pressed, or when a new primary press starts.
+ * React bubbles a press in a dialog or popover to the element that rendered it, so a press outside
+ * the element's own DOM starts nothing.
  */
 export function usePointerDrag<E extends Element, T>(options: PointerDragOptions<E, T>) {
   const active = useRef<PointerDrag<E, T> | null>(null);
@@ -112,6 +116,7 @@ export function usePointerDrag<E extends Element, T>(options: PointerDragOptions
     onPointerDown: (event: PointerEvent<E>) => {
       const button = event.pointerType === 'mouse' ? (options.mouseButton ?? 0) : 0;
       if (isDisabled || event.button !== button || event.isPrimary === false) return;
+      if (!containsComposed(event.currentTarget, nodeOf(event.target))) return;
       // A primary press while a gesture is active means its release went unseen: it is stale.
       const stale = cancel();
       if (stale) options.onEnd?.(event, stale.state, true);

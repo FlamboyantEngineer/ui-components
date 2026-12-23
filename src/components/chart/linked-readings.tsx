@@ -71,7 +71,7 @@ function getPositions(
 }
 
 function sampleCell(lane: DrawnChannel, mark: ReadingPosition) {
-  const write = lane.channel.formatY ?? String;
+  const write = lane.writeY;
   if (mark.point) return mark.point.lane === lane ? write(mark.point.value.y) : '—';
   const sample = readCursorSample(lane, mark.x);
   return sample?.y === null || sample?.y === undefined
@@ -212,7 +212,7 @@ export function LinkedReadings(props: LinkedReadingsProps) {
   const totals = (measure: 'deltaY' | 'peakToPeak') =>
     readout.channels.map((reading, index) => {
       const value = reading[measure];
-      return value === null ? s.noData : (lanes[index]?.channel.formatY ?? String)(value);
+      return value === null ? s.noData : (lanes[index]?.writeY ?? String)(value);
     });
   const rows = positionRows(props, s);
   const pairs = placement.differentials.readings.map(({ differential: pair }) => ({

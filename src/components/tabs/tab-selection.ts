@@ -39,24 +39,27 @@ function isSameOrder(left: readonly Key[], right: readonly Key[]) {
  * It selects through the list's state, after the commit's effects: an uncontrolled list's React
  * Aria state picks its first tab in its own effect, which this choice then replaces. Only the
  * successor of a tab that left is reported (`reportsSelection`). It acts once for each change of
- * the tabs, so a host that keeps a removed key selected is not asked again.
+ * the tabs, so a host that keeps a removed key selected is not asked again. Returns the tab it chose
+ * at the last change of the tabs, or null when it chose none.
  */
-export function useRemovedTabSuccessor(state: TabListModel) {
+export function useRemovedTabSuccessor(state: TabListModel): RefObject<Key | null> {
   const { successorKey, fallbackKey } = useContext(TabsSharedContext);
   const previous = useRef<Key[]>([]);
+  const chosenRef = useRef<Key | null>(null);
   useLayoutEffect(() => {
     const order = Array.from(state.collection, (node) => node.key);
     const before = previous.current;
     previous.current = order;
     const selected = state.selectedKey;
-    if (selected === null || state.collection.getItem(selected) || isSameOrder(before, order)) {
-      return;
-    }
+    if (isSameOrder(before, order)) return;
+    chosenRef.current = null;
+    if (selected === null || state.collection.getItem(selected)) return;
     const isSelectable = (key: Key) =>
       state.collection.getItem(key) !== null && !state.selectionManager.isDisabled(key);
     const successor = findTabSuccessor(before, selected, isSelectable);
     const next = successor ?? order.find(isSelectable);
     if (next === undefined) return;
+    chosenRef.current = next;
     // The state reports synchronously, so the marks hold only while it selects.
     const mark = successor === null ? fallbackKey : successorKey;
     queueMicrotask(() => {
@@ -70,6 +73,7 @@ export function useRemovedTabSuccessor(state: TabListModel) {
       }
     });
   });
+  return chosenRef;
 }
 
 /**
@@ -105,6 +109,13 @@ function focusEmptyList(list: HTMLElement) {
   list.focus({ preventScroll: true });
 }
 
+/** Focuses the selected tab, else what stands in for a list without one. */
+function focusSelectedTab(list: HTMLElement, state: TabListModel) {
+  const target = state.selectedKey === null ? null : findTabElement(list, state.selectedKey);
+  if (!target || target.getAttribute('aria-disabled') === 'true') focusEmptyList(list);
+  else target.focus({ preventScroll: true });
+}
+
 /**
  * When a menu closes its own tab, the menu's focus scope cannot return to the trigger. Let
  * collection changes and successor selection commit first, then recover only lost focus.
@@ -126,9 +137,7 @@ function useTabMenuFocus(listRef: RefObject<HTMLElement | null>) {
         const state = stateRef.current;
         if (!list || !state || key === null || !isFocusLost(list) || controller.isOpen()) return;
         if (state.collection.getItem(key)) return;
-        const target = state.selectedKey === null ? null : findTabElement(list, state.selectedKey);
-        if (!target || target.getAttribute('aria-disabled') === 'true') focusEmptyList(list);
-        else target.focus({ preventScroll: true });
+        focusSelectedTab(list, state);
       });
     });
     return () => {
@@ -166,6 +175,45 @@ export function useLastTabFocus(state: TabListModel, listRef: RefObject<HTMLElem
     if (!lostLastTab || !wasFocused || !list || !isFocusLost(list)) return;
     focusEmptyList(list);
   });
+}
+
+/** How many frames the tab chosen in place of a closed one may take to become the selected one. */
+const settlingFrames = 10;
+
+/**
+ * Hands the focus a panel takes with it, as its closed tab leaves, to the tab selected in its place,
+ * else to the emptied list, once the selection has settled. React reports no blur for an element it
+ * removes, so the panel still counts as focused then; focus that sits anywhere else stays there.
+ * `chosenRef` is the tab `useRemovedTabSuccessor` chose.
+ */
+export function useClosedPanelFocus(
+  state: TabListModel,
+  listRef: RefObject<HTMLElement | null>,
+  chosenRef: RefObject<Key | null>,
+) {
+  const { focusedPanelKey: panelKey, stateRef } = useContext(TabsSharedContext);
+  const { collection } = state;
+  useLayoutEffect(() => {
+    const key = panelKey.current;
+    const list = listRef.current;
+    if (key === null || !list || collection.getItem(key) || !isFocusLost(list)) return undefined;
+    const view = getOwnerWindow(list);
+    let frame = 0;
+    // On a busy page a frame comes before the render that selects the chosen tab, or shows React
+    // Aria's own pick, the first tab. A host may also select another tab, or none.
+    const handOver = (framesLeft: number) => {
+      const current = stateRef.current;
+      const chosen = chosenRef.current;
+      if (framesLeft > 0 && chosen !== null && current?.selectedKey !== chosen) {
+        frame = view.requestAnimationFrame(() => handOver(framesLeft - 1));
+        return;
+      }
+      panelKey.current = null;
+      if (current && isFocusLost(list)) focusSelectedTab(list, current);
+    };
+    frame = view.requestAnimationFrame(() => handOver(settlingFrames));
+    return () => view.cancelAnimationFrame(frame);
+  }, [collection, listRef, panelKey, stateRef, chosenRef]);
 }
 
 /** The fields of the list state its tabs draw from. */

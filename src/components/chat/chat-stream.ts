@@ -243,13 +243,15 @@ const handlers = {
 /**
  * Folds one stream event into the assistant's reply and returns the new reply, leaving the given
  * one unchanged. Events about a part the reply does not hold (a result for an unknown tool call, a
- * step of an unknown plan) change nothing.
+ * step of an unknown plan), or of a type the library does not know, change nothing.
  */
 export function reduceChatStream(
   message: ChatMessageData,
   event: ChatStreamEvent,
   context: ChatStreamContext = {},
 ): ChatMessageData {
+  // A server can send events this version does not know.
+  if (!Object.hasOwn(handlers, event.type)) return message;
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- each handler is stored under the event type it handles, so it takes this event
   const handler = handlers[event.type] as Handler<ChatStreamEventType>;
   return handler(message, event, context);

@@ -27,7 +27,7 @@ Verification: `src/components/progress-bar/progress-bar.test.tsx`, `e2e/progress
 
 ### UIC-PROGRESS-BAR-1.4 - Value text
 
-The value text shall default to a locale-formatted percentage (`formatOptions` changes the format). `valueLabel`, plain text, replaces it, both visibly and as `aria-valuetext`, for counts such as `2/3` or explanations such as `About a minute left`; blank text, or a value that is not text, keeps the formatted value. Being plain text, it reads the same as it shows, and the `valueText` a `render` callback receives is always a string.
+The value text shall default to a locale-formatted percentage that reads 100% only once the work is complete, so 299 of 300 reads 99% (`formatOptions` changes the format and leaves the rounding to it). `valueLabel`, plain text, replaces it, both visibly and as `aria-valuetext`, for counts such as `2/3` or explanations such as `About a minute left`; blank text, or a value that is not text, keeps the formatted value. Being plain text, it reads the same as it shows, and the `valueText` a `render` callback receives is always a string.
 
 Implementation: `src/components/progress-bar/progress-bar.tsx`
 Verification: `src/components/progress-bar/progress-bar.test.tsx`, `src/components/progress-bar/progress-value-label.test.tsx`, `e2e/progress-bar.spec.ts`
@@ -96,7 +96,7 @@ Verification: `src/components/progress-bar/progress-segments.test.tsx`, `e2e/pro
 
 ### UIC-PROGRESS-BAR-4.2 - Value
 
-The bar's range shall be 0 to the number of units and its value the number of `complete` units. The current unit does not count as completed: one completed unit of seven is `aria-valuenow="1"` and 14%, with the second segment current. The visible value text is the provider's `segmentCount` string (`1/7 · 14%`), with counts and percentage formatted for the locale.
+The bar's range shall be 0 to the number of units and its value the number of `complete` units. The current unit does not count as completed: one completed unit of seven is `aria-valuenow="1"` and 14%, with the second segment current. The visible value text is the provider's `segmentCount` string (`1/7 · 14%`), with counts and percentage formatted for the locale, and 100% only when every unit is complete.
 
 Implementation: `src/components/progress-bar/progress-segments.tsx`, `src/core/strings/common.ts`
 Verification: `src/components/progress-bar/progress-segments.test.tsx`

@@ -8,7 +8,7 @@ Pointer ownership and drag lifecycle cleanup follow the shared [drag interaction
 
 ### UIC-SPLIT-TABS-1.1 - Views and splits
 
-A layout shall be a tree of `SplitTabsNode`s: a view (`{ type: 'group', id, tabs, selectedKey }`) holding the keys of its tabs in order, or a split (`{ type: 'split', id, orientation, children, sizes }`) of two or more nodes side by side (`horizontal`) or stacked (`vertical`), with each child's share in percent (equal shares by default). Ids are unique in the layout and a tab key belongs to one view. `SplitTabs` shall draw a view as a `ui-split-tabs__group` element holding a `Tabs` with `layout="fill"` whose list holds one `TabsTrigger` per key, labelled by `renderTab(key)`, and a `ui-split-tabs__body` element holding the selected tab's `TabsContent`, filled by `renderPanel(key)`. A view's selected tab is its `selectedKey` when it holds that key, else its first tab. A split is drawn as a resizable `SplitView` (`ui-split-tabs__split`, with `data-orientation`) with one percent pane per child, identified by the child's id; dragging a separator resizes the panes live and reports the new shares once the drag ends.
+A layout shall be a tree of `SplitTabsNode`s: a view (`{ type: 'group', id, tabs, selectedKey }`) holding the keys of its tabs in order, or a split (`{ type: 'split', id, orientation, children, sizes }`) of two or more nodes side by side (`horizontal`) or stacked (`vertical`), with each child's share in percent (equal shares by default). Ids are unique in the layout and a tab key belongs to one view. `SplitTabs` shall draw a view as a `ui-split-tabs__group` element holding a `Tabs` with `layout="fill"` whose list holds one `TabsTrigger` per key, labelled by `renderTab(key)`, and a `ui-split-tabs__body` element holding the selected tab's `TabsContent`, filled by `renderPanel(key)`. A view's selected tab is its `selectedKey` when it holds that key, else its first tab. A split is drawn as a resizable `SplitView` (`ui-split-tabs__split`, with `data-orientation`) with one percent pane per child, whose element id starts with an id of the surface's own, so surfaces whose layouts share ids give the page no element id twice. A pane may shrink to 10 percent, or to half an equal share in a split of more than five; dragging a separator resizes the panes live and reports the new shares once the drag ends.
 
 Implementation: `src/components/split-tabs/split-tabs.tsx`, `src/components/split-tabs/split-tabs-group.tsx`, `src/components/split-tabs/split-tabs-layout.ts`, `labs/reference/split-tabs.css`
 Verification: `src/components/split-tabs/split-tabs.test.tsx`, `e2e/split-tabs.spec.ts`
@@ -33,6 +33,13 @@ The package shall export the pure functions the surface uses, each returning a n
 
 Implementation: `src/components/split-tabs/split-tabs-layout.ts`
 Verification: `src/components/split-tabs/split-tabs-layout.test.ts`
+
+### UIC-SPLIT-TABS-1.5 - Views stay mounted
+
+A view shall stay mounted, with what its panel holds (typed text, focus, scroll positions), for as long as its id is in the layout: splitting it or another view, closing or folding its neighbours, and moving other tabs leave the panel of a tab that stays in its view as it was. Each view is drawn once, in a `ui-split-tabs__view` element of its own, which the tree of splits holds in a `ui-split-tabs__slot` element and which moves to the view's new slot when the tree changes, with `moveBefore` where the browser has it, so frames and media go on too. A tab that moves to another view mounts its panel there. Only hydrating a server-rendered page mounts the views once more.
+
+Implementation: `src/components/split-tabs/split-tabs-views.ts`, `src/components/split-tabs/split-tabs.tsx`, `labs/reference/split-tabs.css`
+Verification: `src/components/split-tabs/split-tabs-views.test.tsx`, `e2e/split-tabs.spec.ts`
 
 ## UIC-SPLIT-TABS-2 - Moving tabs
 
@@ -59,10 +66,10 @@ Verification: `src/components/split-tabs/split-tabs.test.tsx`, `e2e/split-tabs.s
 
 ### UIC-SPLIT-TABS-2.4 - Closing tabs
 
-With `onRemove`, tabs shall be closable as with `TabsList.onRemoveTabs` ([UIC-TABS-3.12](TABS.md#uic-tabs-312---closing-tabs-together)): their close mark, Delete, and the Close, Close others and Close all entries remove the tabs from the layout, closing views they empty, and then call `onRemove` with the removed keys. A view without tabs draws no tab list, as a list needs tabs, and shows `emptyState` in a `ui-split-tabs__empty` element; its body still takes dragged tabs.
+With `onRemove`, tabs shall be closable as with `TabsList.onRemoveTabs` ([UIC-TABS-3.12](TABS.md#uic-tabs-312---closing-tabs-together)): their close mark, Delete, and the Close, Close others and Close all entries remove the tabs from the layout, closing views they empty, and then call `onRemove` with the removed keys. A view without tabs draws no tab list, as a list needs tabs, and shows `emptyState` in a `ui-split-tabs__empty` element; its body still takes dragged tabs. When closing tabs empties a view and focus goes with it, focus moves to the selected tab of the view before it (after it, for the first view), or to the body of the empty view that stays, which takes focus (`tabindex="-1"`) while it has no tabs. Focus elsewhere stays there.
 
 Implementation: `src/components/split-tabs/split-tabs.tsx`, `src/components/split-tabs/split-tabs-group.tsx`
-Verification: `src/components/split-tabs/split-tabs.test.tsx`
+Verification: `src/components/split-tabs/split-tabs-views.test.tsx`, `src/components/split-tabs/split-tabs.test.tsx`
 
 ### UIC-SPLIT-TABS-2.5 - Selecting and sizing
 
@@ -77,6 +84,8 @@ Verification: `src/components/split-tabs/split-tabs.test.tsx`
 | ------------------------------- | --------- | ------------------------------------------ | ------------------------------------------------------ |
 | `ui-split-tabs`                 | root      |                                            | The surface's `<div>`.                                 |
 | `ui-split-tabs__split`          | slot      |                                            | A split of views, a resizable Split View.              |
+| `ui-split-tabs__slot`           | slot      |                                            | A view's place in the tree, holding its element.       |
+| `ui-split-tabs__view`           | slot      |                                            | A view's own element, which moves between slots.       |
 | `ui-split-tabs__group`          | slot      |                                            | A view: its tabs and its body.                         |
 | `ui-split-tabs__body`           | slot      |                                            | A view's panel area, which takes dragged tabs.         |
 | `ui-split-tabs__empty`          | slot      |                                            | The empty state of a view without tabs.                |

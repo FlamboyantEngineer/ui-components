@@ -12,6 +12,7 @@ import type { PressEvent } from '../../core/events.js';
 import type { Key } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { contentStrings, fieldStrings } from '../../core/strings/index.js';
+import { fileNameText } from '../../utils/file-name-text.js';
 import { getComposedActiveElement } from '../../utils/focus-target.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { isEditableTarget } from '../../utils/is-editable-target.js';
@@ -94,7 +95,7 @@ export function useFileReorder(source: FileReorderSource) {
       if (latest.current.isDisabled || !file) return;
       const position = moveFileUploadItem(files, fileMove).indexOf(file) + 1;
       onMove(fileMove);
-      setAnnouncement(text.fileMoved(file.name, position, files.length));
+      setAnnouncement(text.fileMoved(fileNameText(file.name), position, files.length));
     };
     return {
       dragType,

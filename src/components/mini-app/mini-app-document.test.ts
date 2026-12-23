@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   createMiniAppDocument,
   createMiniAppPolicy,
+  type MiniAppState,
   readAllowedOrigins,
 } from './mini-app-document.js';
 
@@ -10,6 +11,15 @@ const page = { title: 'Loan calculator', locale: { locale: 'en-US', direction: '
 /** The document a browser would parse from a mini-app's `srcdoc`. */
 function parse(markup: string): Document {
   return new DOMParser().parseFromString(markup, 'text/html');
+}
+
+/** The state as the frame's script reads it: a string literal the bridge hands to JSON.parse. */
+function readState(bridge: string) {
+  const literal = /state: JSON\.parse\((".*")\),/.exec(bridge)?.[1];
+  if (!literal) throw new Error('The bridge parses no state.');
+  const json: string = JSON.parse(literal);
+  const state: MiniAppState = JSON.parse(json);
+  return state;
 }
 
 describe('createMiniAppDocument', () => {
@@ -84,11 +94,16 @@ describe('createMiniAppDocument', () => {
     );
     const bridge = document.querySelector('script')?.textContent ?? '';
     expect(document.querySelector('b')).toBeNull();
-    expect(bridge).toContain(
-      `state: ${JSON.stringify(state).replaceAll('<', String.raw`\u003c`)},`,
-    );
+    expect(readState(bridge)).toEqual(state);
     const empty = parse(createMiniAppDocument({ ...page, source: { html: '' } }));
-    expect(empty.querySelector('script')?.textContent).toContain('state: null,');
+    expect(readState(empty.querySelector('script')?.textContent ?? '')).toBeNull();
+  });
+
+  it('UIC-MINI-APP-2.3 writes a state whose keys the frame reads back, `__proto__` included', () => {
+    const initialState = JSON.parse('{"__proto__":{"a":1},"b":2}');
+    const document = parse(createMiniAppDocument({ ...page, source: { html: '' }, initialState }));
+    const state = readState(document.querySelector('script')?.textContent ?? '');
+    expect(JSON.stringify(state)).toBe('{"__proto__":{"a":1},"b":2}');
   });
 });
 

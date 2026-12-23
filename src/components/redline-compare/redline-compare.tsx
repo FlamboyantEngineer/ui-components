@@ -19,6 +19,7 @@ import { useEqualValue } from '../../utils/use-equal-value.js';
 import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { useStateFor } from '../../utils/use-state-for.js';
+import { readCommandKey } from '../shortcut/shortcut.js';
 import {
   RedlineCompareColumns,
   RedlineCompareHeader,
@@ -247,7 +248,7 @@ export function RedlineCompare<B extends DocumentBlock>({
   const canDecide = onResolve !== undefined || onDecisionsChange !== undefined;
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.altKey || event.ctrlKey || event.metaKey || isEditableTarget(event.target)) return;
-    const key = event.key.toLowerCase();
+    const key = readCommandKey(event);
     if (key === 'n') move(1);
     else if (key === 'p') move(-1);
     else return;

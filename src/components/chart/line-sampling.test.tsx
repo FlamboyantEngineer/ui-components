@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
+import { stubElementSize } from '../../../test/element-size.js';
 import { LineChart, type LineChartSeries } from './line-chart.js';
 import { sampleRun } from './line-sampling.js';
 
@@ -39,6 +40,14 @@ describe('sampleRun', () => {
   });
 });
 
+const wave = (count: number): LineChartSeries[] => [
+  {
+    id: 'wave',
+    label: 'Wave',
+    points: Array.from({ length: count }, (_, x) => ({ x, y: Math.sin(x * 1.7) * 100 })),
+  },
+];
+
 describe('LineChart downsample', () => {
   const dense: LineChartSeries[] = [
     {
@@ -72,8 +81,13 @@ describe('LineChart downsample', () => {
       await user.tab();
       await user.keyboard('{ArrowRight}');
       expect(points[1]).toHaveFocus();
+      // The table lists every value and draws the rows in view (UIC-CHART-1.3).
+      stubElementSize(600, 200);
       await user.click(screen.getByRole('button', { name: 'Show as table' }));
-      expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(3001);
+      const table = screen.getByRole('grid', { name: 'Dense' });
+      expect(table).toHaveAttribute('aria-rowcount', '3001');
+      expect(within(table).getAllByRole('row').length).toBeLessThan(60);
+      expect(within(table).getByRole('rowheader', { name: '0' })).toBeInTheDocument();
     },
   );
 
@@ -95,5 +109,23 @@ describe('LineChart downsample', () => {
     ).toHaveLength(40);
     expect(drawn.length).toBeLessThan(2999);
     expect(screen.getByRole('img', { name: 'Dense, 700: 999' })).toBeInTheDocument();
+  });
+
+  it('UIC-CHART-6.6 keeps focus and the tooltip on a value while samples arrive', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<LineChart aria-label="Live" series={wave(3000)} />);
+    const start = screen.getAllByRole('img');
+    start[Math.floor(start.length / 2)]?.focus();
+    // Some of these lengths leave the focused value out of its column's extremes.
+    for (let count = 3001; count < 3120; count += 17) {
+      const name = document.activeElement?.getAttribute('aria-label');
+      rerender(<LineChart aria-label="Live" series={wave(count)} />);
+      expect(document.activeElement).toHaveAttribute('aria-label', name);
+      expect(screen.getByRole('tooltip')).toBeVisible();
+    }
+    const before = Number(document.activeElement?.getAttribute('cx'));
+    await user.keyboard('{ArrowRight}');
+    expect(Number(document.activeElement?.getAttribute('cx'))).toBeGreaterThanOrEqual(before);
+    expect(document.activeElement).toHaveAttribute('role', 'img');
   });
 });

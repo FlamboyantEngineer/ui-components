@@ -3,20 +3,29 @@
 // The comment composer's text box with mentions, on the rich composer's editor and its trigger
 // completions (specs/COMMENT-COMPOSER.md, UIC-COMMENT-COMPOSER-2).
 
-import { useCallback, useContext, useLayoutEffect, useMemo, useRef } from 'react';
+import { useCallback, useContext, useEffect, useMemo, useRef } from 'react';
 import { useText } from '../../../core/provider.js';
 import type { TextOfModules } from '../../../core/strings.js';
 import { commonStrings, contentStrings } from '../../../core/strings/index.js';
+import { attachPastedFiles } from '../../../utils/use-file-drop.js';
 import { Avatar } from '../../avatar/avatar.js';
 import type { MessageComposerMessage } from '../../message-composer/composer-message.js';
-import type { ComposerImageView } from '../../message-composer/rich/composer-images.js';
+import {
+  type ComposerImageView,
+  rewriteImages,
+} from '../../message-composer/rich/composer-images.js';
 import type { RichEditorHandle } from '../../message-composer/rich/rich-editor.js';
 import {
   type MessageComposerTrigger,
   RichMessageField,
 } from '../../message-composer/rich/rich-message-composer.js';
-import { attachPastedFiles } from '../../message-composer/use-file-drop.js';
-import { type CommentImages, type CommentSegment, splitCommentImages } from '../comment-images.js';
+import { subscribeImageUploads } from '../comment-image-uploads.js';
+import {
+  type CommentImages,
+  type CommentSegment,
+  holdsPendingImage,
+  splitCommentImages,
+} from '../comment-images.js';
 import {
   canMentionAt,
   type CommentImageInsert,
@@ -28,7 +37,7 @@ import {
 } from '../comment-mentions.js';
 import { StandInContext } from '../deferred-mentions.js';
 import { CommentImageEdit } from './comment-image-edit.js';
-import { sortImageFiles, toPills } from './comment-image-insert.js';
+import { sortImageFiles, toPills, toStoredPill } from './comment-image-insert.js';
 
 /** The trigger id the mention tokens carry in the editor. */
 const mentionTrigger = 'mention';
@@ -147,8 +156,8 @@ function useImageIntake(field: CommentMentionFieldProps, images: CommentImages |
     },
     [images, onImagesRefused],
   );
-  useLayoutEffect(() => {
-    if (!imageInsertRef) return undefined;
+  const onReady = useCallback(() => {
+    if (!imageInsertRef) return () => undefined;
     imageInsertRef.current = images
       ? (inserts) => {
           const files = inserts.flatMap((insert) => ('file' in insert ? [insert.file] : []));
@@ -163,6 +172,15 @@ function useImageIntake(field: CommentMentionFieldProps, images: CommentImages |
       imageInsertRef.current = null;
     };
   }, [imageInsertRef, images, take]);
+  const holdsUpload = images !== undefined && holdsPendingImage(field.value);
+  useEffect(() => {
+    if (!holdsUpload) return undefined;
+    const settle = () => editorRef.current?.withView((view) => rewriteImages(view, toStoredPill));
+    // An image stored before it came into the text, as one Undo brings back, settles once this
+    // effect has run: the editor does not take an edit during React's own commit.
+    queueMicrotask(settle);
+    return subscribeImageUploads(settle);
+  }, [holdsUpload, field.value]);
   const pasteFiles = useCallback(
     (event: ClipboardEvent) =>
       attachPastedFiles(event, (files) => {
@@ -180,7 +198,7 @@ function useImageIntake(field: CommentMentionFieldProps, images: CommentImages |
     },
     [images, take],
   );
-  return images ? { editorRef, pasteFiles, dropFiles } : { editorRef };
+  return images ? { editorRef, onReady, pasteFiles, dropFiles } : { editorRef };
 }
 
 /**
@@ -234,6 +252,7 @@ export function CommentMentionField({
       field={{
         readMessage,
         standInRef,
+        onReady: intake.onReady,
         pasteFiles: intake.pasteFiles,
         dropFiles: intake.dropFiles,
         canTrigger:

@@ -24,7 +24,7 @@ import {
   Text,
 } from '../../primitives/index.js';
 import { toBubblingKeyHandlers } from '../../utils/bubbling-keys.js';
-import { leaveComposingEnter } from '../../utils/is-composing-key.js';
+import { leaveComposingSearchKeys } from '../../utils/is-composing-key.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import { useNativeReset } from '../../utils/use-native-reset.js';
@@ -39,7 +39,7 @@ import {
   resolveFieldValidation,
   toIssueList,
   toSpellCheckAttribute,
-  useScopedDisabled,
+  useScopedLock,
 } from '../field/field.js';
 
 /** Where a search box's label sits: on the input only, or drawn above the box. */
@@ -156,7 +156,7 @@ function SearchBox({
         {...hooks.slot('input')}
         ref={inputRef}
         placeholder={placeholder}
-        onKeyDownCapture={leaveComposingEnter}
+        onKeyDownCapture={leaveComposingSearchKeys}
       />
       {isPending ? <ButtonSpinner className={hooks.slotClass('spinner')} /> : null}
       {onClear ? <ClearButton label={clearLabel} text={clearText} onPress={onClear} /> : null}
@@ -305,7 +305,7 @@ export function SearchField({
   const hasLabel = labelLayout === 'label-control';
   const hasMessage = hasLabel && validation.message !== undefined;
   const data = { size, labelLayout, pending: isPending, validation: validation.status };
-  const isDisabled = useScopedDisabled(rest.isDisabled);
+  const { isDisabled, isReadOnly } = useScopedLock(rest);
   const clear = () => {
     input.current?.focus();
     change('');
@@ -316,6 +316,7 @@ export function SearchField({
       {...rest}
       {...toBubblingKeyHandlers(rest)}
       isDisabled={isDisabled}
+      isReadOnly={isReadOnly}
       {...hooks.root({ className, props: rest, data })}
       aria-label={hasLabel ? undefined : label}
       aria-describedby={hasMessage ? messageId : undefined}

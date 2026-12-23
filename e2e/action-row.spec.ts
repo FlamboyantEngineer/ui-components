@@ -312,3 +312,18 @@ test('UIC-ACTION-ROW-2.1 keeps a lead-only row and drops a row with neither acti
   await expect(row.getByRole('button', { name: 'Edit' })).toBeVisible();
   await lab.expectAccessible();
 });
+
+test('UIC-ACTION-ROW-2.5 UIC-OVERFLOW-LIST-1.3 takes its actions back beside a scrolling lead when the row widens', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('composition-workflows');
+  const row = page.locator('.ui-action-row[data-lead-overflow="scroll"][data-overflow="menu"]');
+  await expect(row.getByRole('button', { name: 'Refresh' })).toBeVisible();
+  const shown = await row.locator('.ui-action-row__action').count();
+  const narrow = await page.addStyleTag({ content: '#lab-root { width: 40px !important; }' });
+  await expect(row.locator('.ui-action-row__overflow')).toBeVisible();
+  await narrow.evaluate((style) => style.parentNode?.removeChild(style));
+  await expect(row.locator('.ui-action-row__action')).toHaveCount(shown);
+  await expect(row.locator('.ui-action-row__overflow')).toHaveCount(0);
+});

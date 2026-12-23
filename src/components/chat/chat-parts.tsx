@@ -20,6 +20,7 @@ import {
   type ChatStepPart,
   type ChatStepsItem,
   type ChatToolGroup,
+  countUndone,
   describeToolGroup,
   findRunningKind,
   groupChatParts,
@@ -65,9 +66,9 @@ export interface ChatRequestTarget {
 
 /** A tool call's approval callbacks, bound to the call; each is absent when the host gave none. */
 export interface ChatToolCallHandlers {
-  onApprove?: (() => void) | undefined;
-  onDeny?: ((reason?: string) => void) | undefined;
-  onAlwaysAllow?: (() => void) | undefined;
+  onApprove?: (() => CallbackResult) | undefined;
+  onDeny?: ((reason?: string) => CallbackResult) | undefined;
+  onAlwaysAllow?: (() => CallbackResult) | undefined;
 }
 
 /** Draws the calls of one tool in place of the default card's body, or of the whole card. */
@@ -138,11 +139,11 @@ export interface ChatPartsProps extends RefProps<HTMLDivElement>, BaseProps {
    */
   toolGroupLabels?: ((group: ChatToolGroup) => ChatToolGroupLabels | undefined) | undefined;
   /** Approves a tool call; shows Approve while an approval waits. */
-  onApprove?: ((target: ChatRequestTarget) => void) | undefined;
+  onApprove?: ((target: ChatRequestTarget) => CallbackResult) | undefined;
   /** Denies a tool call, with the reader's reason when they gave one; shows Deny. */
-  onDeny?: ((target: ChatRequestTarget, reason?: string) => void) | undefined;
+  onDeny?: ((target: ChatRequestTarget, reason?: string) => CallbackResult) | undefined;
   /** Always allows a tool call's tool; shows Always allow. */
-  onAlwaysAllow?: ((target: ChatRequestTarget) => void) | undefined;
+  onAlwaysAllow?: ((target: ChatRequestTarget) => CallbackResult) | undefined;
   /** Receives the reader's answers to a question part; a promise is awaited. Without it, read-only. */
   onAnswerQuestion?:
     ((target: ChatRequestTarget, answers: ChatQuestionAnswer[]) => CallbackResult) | undefined;
@@ -195,6 +196,7 @@ function StepsView({ item, isRunning, context }: StepsViewProps) {
       completeLabel={labels?.complete}
       glyphKind={labels && (labels.glyphKind ?? (otherKind ? undefined : onlyKind))}
       actions={summarizeSteps(item.steps)}
+      undoneCount={countUndone(item.steps)}
       runningKind={findRunningKind(item.steps)}
       animatesGlyph={context.animatedToolGlyphs}
       isExpanded={readOwn(expansion.expanded.groups, item.id) ?? (isCallingReader || undefined)}

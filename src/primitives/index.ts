@@ -115,6 +115,7 @@ export {
   useProgressBar,
   VisuallyHidden,
 } from './content.js';
+export { ClearPressResponder, FieldInputContext, SelectableCollectionContext } from './contexts.js';
 export { mergeProps, Provider, useObjectRef, useSlottedContext } from './core.js';
 export {
   type CalendarDate,
@@ -224,13 +225,7 @@ export {
   useFocusVisible,
   useFocusWithin,
 } from './focus.js';
-export {
-  I18nProvider,
-  RouterProvider,
-  useDateFormatter,
-  useLocale,
-  useNumberFormatter,
-} from './i18n.js';
+export { I18nProvider, useDateFormatter, useLocale, useNumberFormatter } from './i18n.js';
 export {
   Autocomplete,
   type AutocompleteProps,
@@ -257,6 +252,7 @@ export {
   DisclosurePanel,
   type DisclosureState,
   DisclosureStateContext,
+  RouterProvider,
   Tab,
   TabList,
   type TabListState,

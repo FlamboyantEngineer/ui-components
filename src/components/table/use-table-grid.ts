@@ -1,6 +1,6 @@
 'use client';
 
-import { type ReactNode, useMemo } from 'react';
+import { type FocusEventHandler, type ReactNode, useMemo } from 'react';
 import type { Key, Selection } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, contentStrings, planningStrings } from '../../core/strings/index.js';
@@ -57,6 +57,8 @@ export interface TableGrid<T> {
   onPinOffsets: (offsets: TablePinOffsets) => void;
   onRowAction: ((key: Key) => void) | undefined;
   body: TableBodyProps<T>;
+  /** Tells the table where focus is, so that crossing the threshold waits (UIC-TABLE-7.3). */
+  onFocusCapture: FocusEventHandler;
   /** Handlers for the table root from every feature in use. */
   rootProps: object;
 }
@@ -247,7 +249,8 @@ export function useTableGrid<T extends TableRow>(options: TableGridOptions<T>): 
   const reordering = useTableReorder({ ...reorderView, topLevelRows, isRowDisabled });
   const body = useBodyNodes(grouped, view);
   const { isGrouped } = grouped;
-  const { isVirtualized, drawnNodes } = useClientVirtualized(options, view.nodes, body.nodes);
+  const drawn = useClientVirtualized(options, view.nodes, body.nodes);
+  const { isVirtualized } = drawn;
   const structure = useStructure(options, layout.visibleColumns, { isGrouped, isVirtualized });
   const visibleRows = useVisibleRows<T>(body);
   const { editing, historyProps } = useEditingParts(
@@ -301,7 +304,8 @@ export function useTableGrid<T extends TableRow>(options: TableGridOptions<T>): 
     pinOffsets: pinned.offsets,
     onPinOffsets: pinned.report,
     onRowAction: createTableRowAction(keyIndex, onRowAction),
-    body: createBody(options, { nodes: drawnNodes, model, status, message }),
+    onFocusCapture: drawn.onFocusCapture,
+    body: createBody(options, { nodes: drawn.nodes, model, status, message }),
     rootProps: mergeRootProps(columns, {
       reordering: activeReordering,
       sort: view.sort,

@@ -11,7 +11,10 @@ import {
 import { createPortal } from 'react-dom';
 import { createHooks, measuredProperty } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { UNSAFE_PortalProvider as AriaPortalProvider } from '../../primitives/index.js';
+import {
+  ClearPressResponder,
+  UNSAFE_PortalProvider as AriaPortalProvider,
+} from '../../primitives/index.js';
 import { omitUndefined } from '../../utils/omit-undefined.js';
 import { useIsClient } from '../../utils/use-is-client.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
@@ -64,6 +67,13 @@ const hostHooks = createHooks('portal-host');
 const hooks = createHooks('portal');
 
 /**
+ * A node of the container that React Aria never hides. A combobox hides the page around its input
+ * and its list before the list is in the page; a container with nothing visible in it would be
+ * hidden as a whole, and the list with it, while one with this node is hidden child by child.
+ */
+const visibleMarker = <span hidden data-react-aria-top-layer="true" />;
+
+/**
  * Chooses the container and layer z-indexes for every `Portal` below it, and points React Aria's
  * own overlays (popovers, menus, dialogs, tooltips, toasts) at the same container, so every
  * library overlay below renders there.
@@ -74,6 +84,7 @@ export function PortalContainerProvider({
   children,
 }: PortalContainerProviderProps) {
   const parent = useContext(PortalContext);
+  const isClient = useIsClient();
   const value = useMemo<PortalContextValue>(
     () => ({
       container: container === undefined ? parent.container : container,
@@ -89,6 +100,7 @@ export function PortalContainerProvider({
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- React Aria types the container as HTMLElement but renders into any element; checking would read a realm's HTMLElement (see above).
     <AriaPortalProvider getContainer={() => container as HTMLElement | null}>
       {provided}
+      {container && isClient ? createPortal(visibleMarker, container) : null}
     </AriaPortalProvider>
   );
 }
@@ -195,7 +207,8 @@ export function Portal({
       style={{ position: 'absolute', top: 0, left: 0, zIndex: zIndex[layer] }}
     >
       {keepsTabOrder ? tabOrder.startGuard : null}
-      {children}
+      {/* A trigger around the portal hands its press to its own button, never to the content here. */}
+      <ClearPressResponder>{children}</ClearPressResponder>
       {keepsTabOrder ? tabOrder.endGuard : null}
     </div>
   );

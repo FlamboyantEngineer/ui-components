@@ -108,10 +108,10 @@ Verification: `src/components/state-machine-view/sequence-presentation.test.tsx`
 
 ### UIC-STATE-MACHINE-VIEW-4.5 - Measurement and horizontal scrolling
 
-One horizontal viewport contains the forward routes, state row and reverse routes; its scrollbar is below all content. The viewport hook supplies horizontal overflow containment in the host stylesheet, as in ScrollRegion; the reference stylesheet contains overflow within the host width. States, paths and labels share content coordinates, so scrolling preserves attachments. A ResizeObserver measures viewport-only width changes and intrinsic state content (`ui-state-machine-view__state-content`, with its adornment, label and count) and transition label changes; content commits and font/content resize trigger remeasurement. Observers disconnect on unmount and ignore stale notifications. SSR uses deterministic fallback geometry and no browser globals during render; hydration measures after commit. The caller never calculates paths, lane positions or measurements.
+One horizontal viewport contains the forward routes, state row and reverse routes; its scrollbar is below all content. The viewport hook supplies horizontal overflow containment in the host stylesheet, as in ScrollRegion; the reference stylesheet contains overflow within the host width. States, paths and labels share content coordinates, so scrolling preserves attachments. A ResizeObserver measures viewport-only width changes and intrinsic state content (`ui-state-machine-view__state-content`, with its adornment, label and count) and transition label changes; content commits and font/content resize trigger remeasurement. Observers disconnect on unmount and ignore stale notifications. SSR uses deterministic fallback geometry and no browser globals during render; hydration measures after commit. The caller never calculates paths, lane positions or measurements. The drawing asks for no width of its own (UIC-CHART-4.6), so the view narrows again with the column it is in.
 
 Implementation: `src/components/state-machine-view/use-sequence-measurements.ts`, `src/components/state-machine-view/state-machine-sequence.tsx`
-Verification: `src/components/state-machine-view/sequence-presentation.test.tsx`, `e2e/state-machine-view-sequence.spec.ts`
+Verification: `src/components/state-machine-view/sequence-presentation.test.tsx`, `e2e/state-machine-view-sequence.spec.ts`, `e2e/contained-width.spec.ts`
 
 ### UIC-STATE-MACHINE-VIEW-4.6 - Sequence sizes
 

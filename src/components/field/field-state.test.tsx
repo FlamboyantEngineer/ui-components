@@ -281,6 +281,80 @@ describe('useFieldState', () => {
     expect(fixed.current.committedValue).toBe('Apple');
   });
 
+  describe.each([
+    ['a transition', (apply: () => void) => startTransition(apply)],
+    ['a microtask', (apply: () => void) => queueMicrotask(() => act(apply))],
+  ])('with a caller that applies the change in %s', (_name, later) => {
+    function renderLate(options: { accept?: (next: string) => string; onCommit: () => void }) {
+      const accept = options.accept ?? ((next: string) => next);
+      return renderHook(
+        ({ isDisabled }: { isDisabled: boolean }) => {
+          const [value, setValue] = useState('a');
+          const field = useFieldState({
+            value,
+            onChange: (next) => later(() => setValue(accept(next))),
+            onCommit: options.onCommit,
+            isDisabled,
+          });
+          return { field, setValue };
+        },
+        { initialProps: { isDisabled: false } },
+      );
+    }
+
+    it('UIC-FIELD-2.2 commits the value once it renders', async () => {
+      const onCommit = vi.fn();
+      const { result } = renderLate({ onCommit, accept: (next) => next.toUpperCase() });
+      await act(async () => {
+        result.current.field.setValue('b');
+        result.current.field.commit();
+        await Promise.resolve();
+      });
+      expect(result.current.field.value).toBe('B');
+      expect(onCommit).toHaveBeenCalledExactlyOnceWith('B');
+      expect(result.current.field.isDirty).toBe(false);
+    });
+
+    it('UIC-FIELD-2.2 commits the last of two quick edits', async () => {
+      const onCommit = vi.fn();
+      const { result } = renderLate({ onCommit });
+      await act(async () => {
+        result.current.field.setValue('b');
+        result.current.field.commit();
+        result.current.field.setValue('c');
+        result.current.field.commit();
+        await Promise.resolve();
+      });
+      expect(onCommit).toHaveBeenLastCalledWith('c');
+      expect(result.current.field.committedValue).toBe('c');
+    });
+
+    it('UIC-FIELD-2.2 stops waiting once the field is locked or another edit starts', async () => {
+      const onCommit = vi.fn();
+      const { result, rerender } = renderLate({ onCommit, accept: () => 'a' });
+      const edit = () =>
+        act(async () => {
+          result.current.field.setValue('b');
+          result.current.field.commit();
+          await Promise.resolve();
+        });
+      await edit();
+      rerender({ isDisabled: true });
+      rerender({ isDisabled: false });
+      act(() => result.current.setValue('host'));
+      expect(onCommit).not.toHaveBeenCalled();
+      await edit();
+      expect(result.current.field.value).toBe('a');
+      onCommit.mockClear();
+      await act(async () => {
+        result.current.field.setValue('typing');
+        await Promise.resolve();
+      });
+      act(() => result.current.setValue('host'));
+      expect(onCommit).not.toHaveBeenCalled();
+    });
+  });
+
   it('UIC-FIELD-2.3 compares values by structure', () => {
     const committedValue = { name: 'Ada', tags: ['a', 'b'] };
     const { result, rerender } = renderField({

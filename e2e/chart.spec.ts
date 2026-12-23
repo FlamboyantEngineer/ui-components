@@ -330,7 +330,7 @@ test('UIC-CHART-4.7 writes units per series, compact axis labels and a custom to
   await expect(page.getByRole('tooltip')).toHaveCount(0);
 });
 
-test('UIC-CHART-6.6 UIC-CHART-1.5 downsamples a dense series by itself and keeps the drawing across frame renders', async ({
+test('UIC-CHART-1.3 UIC-CHART-6.6 UIC-CHART-1.5 downsamples a dense series by itself and keeps the drawing across frame renders', async ({
   page,
   lab,
 }) => {
@@ -348,7 +348,13 @@ test('UIC-CHART-6.6 UIC-CHART-1.5 downsamples a dense series by itself and keeps
   await demo.getByText('Draw every value').click();
   await expect(points).toHaveCount(19_600);
   await demo.getByRole('button', { name: 'Show as table' }).click();
-  await expect(demo.getByRole('row')).toHaveCount(20_001);
+  // The table lists every value and draws the rows in its own view.
+  const table = demo.getByRole('grid', { name: 'Load over a day' });
+  await expect(table).toHaveAttribute('aria-rowcount', '20001');
+  await expect(table.getByRole('rowheader', { name: '0', exact: true })).toBeVisible();
+  expect(await table.getByRole('row').count()).toBeLessThan(100);
+  await demo.locator('.ui-table__scroll').evaluate((area) => area.scrollTo(0, area.scrollHeight));
+  await expect(table.getByRole('rowheader', { name: '19,999' })).toBeVisible();
 });
 
 test('UIC-CHART-10.1 UIC-CHART-10.2 draws observations that keep their identity and focus as they move', async ({

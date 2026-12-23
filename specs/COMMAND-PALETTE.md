@@ -13,10 +13,10 @@ Verification: `src/components/command-palette/command-palette.test.tsx`, `src/co
 
 ### UIC-COMMAND-PALETTE-1.2 - Layering
 
-The overlay shall cover the viewport (fixed position, zero inset) and carry the z-index of the `modal` overlay layer ([UIC-PORTAL-2.2](PORTAL.md#uic-portal-22---stacking)) as a functional inline style, with `data-layer="modal"`. While open, the page beneath is hidden from assistive technology and unreachable by focus.
+The overlay shall cover the viewport (fixed position, zero inset) and carry the z-index of the `modal` overlay layer ([UIC-PORTAL-2.2](PORTAL.md#uic-portal-22---stacking)) as a functional inline style, with `data-layer="modal"`. While open, the page beneath is hidden from assistive technology and unreachable by focus. Opened from inside an overlay on a higher layer, such as a popover, it takes that layer's z-index and paints above it.
 
 Implementation: `src/components/command-palette/command-palette.tsx`
-Verification: `src/components/command-palette/command-palette.test.tsx`, `e2e/command-palette.spec.ts`
+Verification: `src/components/command-palette/command-palette.test.tsx`, `e2e/command-palette.spec.ts`, `src/components/dialog/dialog-layers.test.tsx`
 
 ### UIC-COMMAND-PALETTE-1.3 - Document shortcut
 
@@ -99,10 +99,10 @@ Verification: `src/components/command-palette/command-palette-entries.test.ts`, 
 
 ### UIC-COMMAND-PALETTE-2.9 - Long lists
 
-On a page of more than 100 commands of `items` (counted before the typed text narrows them, so the list does not switch while the reader types), the palette shall render only the commands in view of its list (React Aria `Virtualizer` with a list layout whose rows, section headings and separators measure themselves), publish `data-virtualized` on `ui-command-palette__dialog`, and keep scrolling the panel as without it (the list draws the commands in view of the window as the panel scrolls); the arrow keys, Home, End and the search reach every command, and each row keeps its hooks and name; a narrowed list draws every match that fits in view. On a page of 100 or fewer every command renders. `virtualized={false}` always renders every command; `virtualized` always virtualizes, commands given as `children` too. An arrow key draws again only the commands in the document. The palette ranks its commands again only when its `items`, the page, the typed text, the `filter` or the locale change, not for a highlight move or a parent's render; each command's texts are split into words once. A parent's render with equal props, and a key that narrows the list, draw again only the rows in view, however many commands the page holds: each command keeps its menu entry and its drawn row (UIC-MENU-1.1), and the palette hands its menu the same action and empty state.
+On a page that opens with more than 100 commands of `items` (counted before the typed text narrows them, and held while the page is open, so the list does not switch, losing its highlight and place, while the reader types or as commands arrive; only an empty page, or one that grows past 500 commands, switches), the palette shall render only the commands in view of its list (React Aria `Virtualizer` with a list layout whose rows, section headings and separators measure themselves), publish `data-virtualized` on `ui-command-palette__dialog`, and keep scrolling the panel as without it (the list draws the commands in view of the window as the panel scrolls); the arrow keys, Home, End and the search reach every command, and each row keeps its hooks and name; a narrowed list draws every match that fits in view. On a page of 100 or fewer every command renders. `virtualized={false}` always renders every command; `virtualized` always virtualizes, commands given as `children` too. An arrow key draws again only the commands in the document. The palette ranks its commands again only when its `items`, the page, the typed text, the `filter` or the locale change, not for a highlight move or a parent's render; each command's texts are split into words once. A parent's render with equal props, and a key that narrows the list, draw again only the rows in view, however many commands the page holds: each command keeps its menu entry and its drawn row (UIC-MENU-1.1), and the palette hands its menu the same action and empty state. The highlighted command stays in view while the rows around it are measured, however their heights differ, on opening and after each key, until the reader scrolls by hand.
 
-Implementation: `src/components/command-palette/command-palette.tsx`, `src/components/command-palette/command-palette-entries.ts`, `src/components/command-palette/command-palette-pages.tsx`
-Verification: `src/components/command-palette/command-palette.test.tsx`, `e2e/command-palette.spec.ts`
+Implementation: `src/components/command-palette/command-palette.tsx`, `src/components/command-palette/command-palette-entries.ts`, `src/components/command-palette/command-palette-pages.tsx`, `src/utils/use-open-list-virtualization.ts`, `src/utils/use-highlight-kept-in-view.ts`
+Verification: `src/components/command-palette/command-palette.test.tsx`, `e2e/command-palette.spec.ts`, `src/components/command-palette/command-palette-long.test.tsx`
 
 ## UIC-COMMAND-PALETTE-3 - Accessibility and hooks
 

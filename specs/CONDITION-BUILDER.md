@@ -48,7 +48,7 @@ Verification: `src/components/condition-builder/condition-builder.test.tsx`, `e2
 
 ### UIC-CONDITION-BUILDER-1.7 - Hooks and caller attributes
 
-The builder shall carry the hooks below, append the caller's `className`, and forward `id`, caller `data-*` attributes and the ARIA labelling attributes to its root.
+The builder shall carry the hooks below, append the caller's `className`, and forward `id`, caller `data-*` attributes and the ARIA labelling attributes to its root. Inside a disabled fieldset, form or property panel ([UIC-FIELD-10.2](FIELD.md#uic-field-102---shared-disabled-state)) the root shall publish `data-disabled` and every field, button and menu of the builder is disabled, its Alt+Arrow keys and context menus included.
 
 Implementation: `src/components/condition-builder/condition-builder.tsx`, `src/components/condition-builder/condition-context.ts`
 Verification: `src/components/condition-builder/condition-builder.test.tsx`
@@ -112,6 +112,7 @@ Verification: `src/components/condition-builder/condition-builder.test.tsx`, `e2
 | `ui-condition-builder__group-actions` | slot  |             | Holds a group's add buttons.                                  |
 | `ui-condition-builder__add-rule`      | slot  |             | The add-rule button (also `ui-button`).                       |
 | `ui-condition-builder__add-group`     | slot  |             | The add-group button (also `ui-button`).                      |
+| `data-disabled`                       | state | `true`      | On the root: a disabled container disables the builder.       |
 | `data-depth`                          | state |             | On a group: its level, 1 at the root.                         |
 | `data-combinator`                     | state | `and`, `or` | On a group: how its rules combine.                            |
 | `data-incomplete`                     | state | `true`      | On a rule: it is missing its value.                           |

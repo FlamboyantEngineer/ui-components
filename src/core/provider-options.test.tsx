@@ -2,7 +2,9 @@ import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { type ReactNode, useEffect } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { RelativeTime } from '../components/relative-time/relative-time.js';
 import { I18nProvider, Link, useLocale as useAriaLocale } from '../primitives/index.js';
+import { useTimeZone } from './clock.js';
 import { CloseGlyph, PauseGlyph } from './glyphs.js';
 import {
   type UiNavigate,
@@ -20,6 +22,16 @@ interface Options {
   locale?: string | undefined;
   navigate?: UiNavigate | undefined;
 }
+
+/** Shows the time zone the components below the provider read days in. */
+function Zone() {
+  return <output aria-label="Zone">{useTimeZone()}</output>;
+}
+
+const getNow = () => new Date('2026-03-10T12:00:10Z');
+const aMinuteBefore = '2026-03-10T11:59:10Z';
+const spyOnWarn = () => vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+const minuteAgo = () => screen.getByText(/1 min/);
 
 /** A draft field that counts its mounts and shows React Aria's locale. */
 function Draft({ onMount }: { onMount: () => void }) {
@@ -137,6 +149,71 @@ describe('UiProvider options', () => {
     expect(screen.getByRole('status', { name: 'No provider' })).toHaveTextContent('fr-FR');
     expect(screen.getByRole('status', { name: 'Host locale' })).toHaveTextContent('fr-FR');
     expect(screen.getByRole('status', { name: 'Own locale' })).toHaveTextContent('de-DE');
+  });
+
+  describe('settings Intl does not take', () => {
+    it('UIC-PROVIDER-4.1 reads a locale written with an underscore', () => {
+      const warn = spyOnWarn();
+      render(
+        <UiProvider locale="de_DE">
+          <Locale name="Own locale" />
+          <Count />
+        </UiProvider>,
+      );
+      expect(screen.getByRole('status', { name: 'Own locale' })).toHaveTextContent('de-DE');
+      expect(screen.getByRole('status', { name: 'Count' })).toHaveTextContent('1.234,5');
+      expect(warn).not.toHaveBeenCalled();
+    });
+
+    it.each(['C', 'en-US@posix', ''])(
+      'UIC-PROVIDER-4.1 falls back to the outer locale for %j, naming the prop once',
+      (locale) => {
+        const warn = spyOnWarn();
+        const page = (
+          <UiProvider locale="fr-FR">
+            <UiProvider locale={locale}>
+              <Locale name="Own locale" />
+            </UiProvider>
+          </UiProvider>
+        );
+        const { rerender } = render(page);
+        rerender(page);
+        expect(screen.getByRole('status', { name: 'Own locale' })).toHaveTextContent('fr-FR');
+        const messages = warn.mock.calls.map(([message]) => String(message));
+        expect(messages).toEqual(locale ? [expect.stringContaining(`locale "${locale}"`)] : []);
+      },
+    );
+
+    it('UIC-PROVIDER-8.1 falls back to the outer time zone for one that does not exist', () => {
+      const warn = spyOnWarn();
+      render(
+        <UiProvider timeZone="Asia/Tokyo">
+          <UiProvider timeZone="Mars/Base" getNow={getNow}>
+            <Zone />
+            <RelativeTime value={aMinuteBefore} />
+          </UiProvider>
+        </UiProvider>,
+      );
+      expect(screen.getByRole('status', { name: 'Zone' })).toHaveTextContent('Asia/Tokyo');
+      expect(minuteAgo()).toBeInTheDocument();
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('timeZone "Mars/Base"'));
+    });
+
+    it('UIC-PROVIDER-8.1 reads an empty time zone as none, also beside a clock', () => {
+      const warn = spyOnWarn();
+      render(
+        <UiProvider timeZone="Asia/Tokyo">
+          <UiProvider timeZone="" getNow={getNow}>
+            <Zone />
+            <RelativeTime value={aMinuteBefore} />
+          </UiProvider>
+        </UiProvider>,
+      );
+      expect(screen.getByRole('status', { name: 'Zone' })).toHaveTextContent('Asia/Tokyo');
+      expect(minuteAgo()).toBeInTheDocument();
+      expect(warn).not.toHaveBeenCalled();
+    });
   });
 
   it('UIC-PROVIDER-3.3 republishes nothing for inline messages and icons that hold the same entries', () => {

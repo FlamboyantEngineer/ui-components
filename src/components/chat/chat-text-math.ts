@@ -21,10 +21,6 @@ export function readMathToken(token: ChatTextToken): ChatMathAtom | null {
   return mathTokens.get(token) ?? null;
 }
 
-function isSameMath(a: ChatTextToken, b: ChatTextToken): boolean {
-  return a.start === b.start && a.end === b.end && a.label === b.label;
-}
-
 /**
  * The text's tokens, in order, with a token for each math span between them. A math token equal to
  * one of `previous` is that token, so a streamed text keeps the math it already showed.
@@ -35,6 +31,9 @@ export function withMathTokens(
   previous: readonly ChatTextToken[] = [],
 ): readonly ChatTextToken[] {
   const listed = listTextTokens(text, tokens);
+  const kept = new Map(
+    previous.flatMap((token) => (mathTokens.has(token) ? [[token.start, token] as const] : [])),
+  );
   const out: ChatTextToken[] = [];
   let at = 0;
   for (const piece of splitTextTokens(text, listed)) {
@@ -58,9 +57,9 @@ export function withMathTokens(
         id: 'math',
         label: part.raw,
       };
-      const kept = previous.find((token) => mathTokens.has(token) && isSameMath(token, made));
-      const token = kept ?? made;
-      if (!kept)
+      const earlier = kept.get(at);
+      const token = earlier?.label === part.raw ? earlier : made;
+      if (token === made)
         mathTokens.set(made, { source: part.source, display: part.display, raw: part.raw });
       out.push(token);
       at = token.end;

@@ -2,6 +2,7 @@
 
 .ui-popover {
   box-sizing: border-box;
+  width: max-content;
   max-width: min(320px, calc(100vw - 24px));
   border: 1px solid var(--ref-border);
   border-radius: var(--ref-radius-lg);

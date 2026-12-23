@@ -1,7 +1,11 @@
 import { Fragment, Slice } from 'prosemirror-model';
 import { describe, expect, it, vi } from 'vitest';
 import type { MessageComposerMessage } from '../composer-message.js';
-import { parseComposerMessage, serializeComposerDocument } from './composer-markdown.js';
+import {
+  parseComposerMessage,
+  serializeComposerDocument,
+  serializeComposerSlice,
+} from './composer-markdown.js';
 import { composerSchema } from './composer-schema.js';
 
 const message: MessageComposerMessage = {
@@ -196,5 +200,20 @@ describe('rich composer Markdown', () => {
       [15, 22, 'b2'],
       [23, 29, 'a1'],
     ]);
+  });
+
+  it('UIC-MESSAGE-COMPOSER-4.7 copies part of a code block as its text, without fences', () => {
+    const doc = parseComposerMessage({ text: 'Run\n```\none\ntwo\n```\nthen', tokens: [] });
+    // The code block starts at 5: its text runs from 6 to 13.
+    const copy = (from: number, to: number) =>
+      serializeComposerSlice(doc.slice(from, to, true), {
+        startsBlock: doc.resolve(from).parentOffset === 0,
+        endsBlock: doc.resolve(to).parentOffset === doc.resolve(to).parent.content.size,
+      });
+    expect(copy(6, 13)).toBe('one\ntwo');
+    expect(copy(7, 9)).toBe('ne');
+    expect(copy(1, 9)).toBe('Run\none');
+    expect(copy(10, 19)).toBe('two\nthen');
+    expect(copy(1, 13)).toBe('Run\n```\none\ntwo\n```');
   });
 });

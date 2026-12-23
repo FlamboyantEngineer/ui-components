@@ -40,6 +40,8 @@ export interface ScrollGlide {
   isRunning(): boolean;
   /** Stops the glide where it is. */
   cancel(): void;
+  /** Moves the glide's start along with content that moved by `delta` pixels under the view. */
+  shift(delta: number): void;
 }
 
 interface GlideSteps {
@@ -49,6 +51,8 @@ interface GlideSteps {
   step(top: number): boolean;
   /** Runs once the glide reached its target. */
   done(): void;
+  /** Runs when the reader's own input stopped the glide where it is. */
+  interrupted(): void;
 }
 
 /**
@@ -57,7 +61,7 @@ interface GlideSteps {
  */
 export function startGlide(viewport: HTMLElement, steps: GlideSteps): ScrollGlide {
   const view = viewport.ownerDocument.defaultView;
-  const from = viewport.scrollTop;
+  let from = viewport.scrollTop;
   const first = steps.target();
   let frame = 0;
   let running = true;
@@ -65,7 +69,11 @@ export function startGlide(viewport: HTMLElement, steps: GlideSteps): ScrollGlid
     running = false;
     if (frame !== 0) view?.cancelAnimationFrame(frame);
     frame = 0;
-    for (const type of readerInputs) viewport.removeEventListener(type, stop);
+    for (const type of readerInputs) viewport.removeEventListener(type, interrupt);
+  };
+  const interrupt = () => {
+    stop();
+    steps.interrupted();
   };
   if (
     first === null ||
@@ -77,11 +85,11 @@ export function startGlide(viewport: HTMLElement, steps: GlideSteps): ScrollGlid
   ) {
     running = false;
     steps.done();
-    return { isRunning: () => false, cancel: stop };
+    return { isRunning: () => false, cancel: stop, shift() {} };
   }
   // A browser animates a wheel or a drag over several frames, and each write of the glide would
   // cut it short: the reader's own input stops the glide before it moves the view.
-  for (const type of readerInputs) viewport.addEventListener(type, stop, { passive: true });
+  for (const type of readerInputs) viewport.addEventListener(type, interrupt, { passive: true });
   const duration = resolveGlideDuration(first - from);
   let start: number | null = null;
   const tick = (now: number) => {
@@ -102,5 +110,11 @@ export function startGlide(viewport: HTMLElement, steps: GlideSteps): ScrollGlid
     frame = view.requestAnimationFrame(tick);
   };
   frame = view.requestAnimationFrame(tick);
-  return { isRunning: () => running, cancel: stop };
+  return {
+    isRunning: () => running,
+    cancel: stop,
+    shift(delta) {
+      from += delta;
+    },
+  };
 }

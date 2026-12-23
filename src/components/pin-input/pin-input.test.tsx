@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { useState } from 'react';
+import { startTransition, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { elementOf, htmlElement } from '../../../test/elements.js';
 import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
@@ -777,6 +777,24 @@ describe('PinInput', () => {
     expect(focusedIndex()).toBe(0);
   });
 
+  it('UIC-PIN-INPUT-2.9 selects and cuts the code on a layout without Latin letters', async () => {
+    const user = userEvent.setup({
+      keyboardMap: [
+        { code: 'ControlLeft', key: 'Control' },
+        { code: 'KeyA', key: 'ф' },
+        { code: 'KeyC', key: 'с' },
+        { code: 'Delete', key: 'Delete' },
+      ],
+    });
+    render(<PinInput label="Code" length={4} defaultValue="1234" />);
+    await user.click(htmlElement(cells()[2]));
+    await user.keyboard('{Control>}[KeyA][KeyC]{/Control}');
+    // The copy chord keeps the selection, as it does on a Latin layout.
+    for (const cell of cells()) expect(cell).toHaveAttribute('data-selected', 'true');
+    await user.keyboard('{Delete}');
+    expect(values()).toEqual(['', '', '', '']);
+  });
+
   it('UIC-PIN-INPUT-2.9 copies, cuts, types over and pastes over the whole selected code', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
@@ -904,5 +922,61 @@ describe('PinInput', () => {
     expect(values()).toEqual(['1', '2', '3', '9']);
     await chooseFieldMenuItem(user, htmlElement(cells()[0]), 'Clear');
     expect(values()).toEqual(['', '', '', '']);
+  });
+
+  it.each([
+    ['a transition', (apply: () => void) => startTransition(apply)],
+    ['a microtask', (apply: () => void) => queueMicrotask(() => act(apply))],
+  ])(
+    'UIC-PIN-INPUT-2.1 UIC-PIN-INPUT-2.5 moves on and completes when the caller applies changes in %s',
+    async (_name, later) => {
+      const user = userEvent.setup();
+      const onComplete = vi.fn();
+      const onCommit = vi.fn();
+      function LateCode() {
+        const [value, setValue] = useState('');
+        return (
+          <PinInput
+            label="Code"
+            length={4}
+            value={value}
+            onChange={(next) => later(() => setValue(next))}
+            onComplete={onComplete}
+            onCommit={onCommit}
+          />
+        );
+      }
+      render(<LateCode />);
+      await user.click(htmlElement(cells()[0]));
+      await user.keyboard('1234');
+      expect(values()).toEqual(['1', '2', '3', '4']);
+      expect(focusedIndex()).toBe(3);
+      expect(onComplete).toHaveBeenCalledExactlyOnceWith('1234');
+      expect(onCommit).toHaveBeenCalledExactlyOnceWith('1234');
+    },
+  );
+
+  it('UIC-PIN-INPUT-2.1 leaves focus alone when a refused digit is set after focus left the cells', async () => {
+    const user = userEvent.setup();
+    const onComplete = vi.fn();
+    function Refusing() {
+      const [value, setValue] = useState('123');
+      return (
+        <>
+          <PinInput label="Code" length={4} value={value} onComplete={onComplete} />
+          <button type="button" onClick={() => setValue('9876')}>
+            Fill
+          </button>
+        </>
+      );
+    }
+    render(<Refusing />);
+    await user.click(htmlElement(cells()[3]));
+    await user.keyboard('4');
+    const fill = screen.getByRole('button', { name: 'Fill' });
+    await user.click(fill);
+    expect(values()).toEqual(['9', '8', '7', '6']);
+    expect(fill).toHaveFocus();
+    expect(onComplete).not.toHaveBeenCalled();
   });
 });

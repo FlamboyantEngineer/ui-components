@@ -54,6 +54,15 @@ function hasModifier(event: KeyboardEvent): boolean {
 }
 
 /**
+ * Whether modifiers make the press a shortcut rather than typing. Many layouts type brackets and
+ * quotes with Alt (Option on a Mac, AltGr as Control+Alt on Windows), so those still pair.
+ */
+function isChord(event: KeyboardEvent): boolean {
+  const isPairKey = brackets.has(event.key) || pairClosers.has(event.key);
+  return isPairKey && event.altKey && !event.metaKey ? false : hasModifier(event);
+}
+
+/**
  * The editing keys of a code editor: Tab and Shift+Tab indentation (left by Escape then Tab or
  * Shift+Tab), Enter keeping the indentation, bracket and quote pairs, and the shortcuts for search
  * and problems. Returns a handler that reports whether it used the key.
@@ -117,7 +126,7 @@ export function useCodeKeys(options: CodeKeysOptions) {
       return false;
     }
     const isTab = event.key === 'Tab';
-    if (isLocked || hasModifier(event) || (isTab && (leaving || !options.indentWithTab))) {
+    if (isLocked || isChord(event) || (isTab && (leaving || !options.indentWithTab))) {
       return false;
     }
     const selection = { start: input.selectionStart, end: input.selectionEnd };

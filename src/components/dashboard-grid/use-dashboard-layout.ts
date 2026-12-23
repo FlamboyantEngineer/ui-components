@@ -1,9 +1,10 @@
 'use client';
 
 import { useCallback, useMemo } from 'react';
-import { usePersistentState } from '../../core/provider.js';
+import { usePersistentState, useStorage } from '../../core/provider.js';
 import { useElementSize } from '../../utils/use-element-size.js';
 import { useLatest } from '../../utils/use-latest.js';
+import { useShallowStable } from '../../utils/use-shallow-stable.js';
 import type { DashboardGridProps } from './dashboard-grid.js';
 import {
   type DashboardGridItem,
@@ -37,8 +38,15 @@ export function useDashboardLayout(
       : normalizeDashboardLayout(source, columns);
   }, [source, items, defaultLayout, columns]);
   const latest = useLatest(props);
-  // Who the layout belongs to: a gesture started under one owner never writes to another.
-  const owner = props.layout === undefined ? `own:${props.persistKey ?? ''}` : 'controlled';
+  // Who the layout belongs to: a gesture started under one owner never writes to another. The key
+  // and the storage adapter matter only to a layout the grid keeps itself.
+  const isControlled = props.layout !== undefined;
+  const storage = useStorage();
+  const owner = useShallowStable({
+    isControlled,
+    persistKey: isControlled ? undefined : props.persistKey,
+    storage: isControlled ? undefined : storage,
+  });
   const commit = useCallback(
     (next: DashboardGridItem[]) => {
       if (latest.current.layout === undefined) setOwn(next);

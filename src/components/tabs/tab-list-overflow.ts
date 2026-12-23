@@ -95,6 +95,8 @@ export function useCenterSelectedTab(
       const list = listRef.current;
       const tab = list?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
       if (!list || !tab) return;
+      // A hidden list has no size to center in; the commit that finds it overflowing once shown does.
+      if ((orientation === 'vertical' ? list.clientHeight : list.clientWidth) === 0) return;
       centeredKey.current = latestKey.current;
       centerTab(list, tab, orientation);
     });

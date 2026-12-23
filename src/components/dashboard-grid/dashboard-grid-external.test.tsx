@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { UiProvider } from '../../core/provider.js';
-import { createMemoryStorage } from '../../core/storage.js';
+import { createMemoryStorage, type UiStorage } from '../../core/storage.js';
 import { DashboardGrid, type DashboardGridItem } from './dashboard-grid.js';
 import { DashboardTile } from './dashboard-tile.js';
 
@@ -237,6 +237,41 @@ describe('DashboardGrid layout changes during a gesture', () => {
     expect(onLayoutChange).not.toHaveBeenCalled();
     expect(JSON.parse(storage.getItem('second') ?? '[]')).toEqual([tileA, companion]);
     expect(storage.getItem('first')).toBeNull();
+  });
+
+  it('UIC-DASHBOARD-GRID-2.7 never writes a gesture to a storage adapter that arrives during it', async () => {
+    const user = userEvent.setup();
+    const onLayoutChange = vi.fn();
+    const companion = { id: 'z', x: 6, y: 0, w: 3, h: 1 };
+    const anonymous = createMemoryStorage();
+    const signedIn = createMemoryStorage({ board: JSON.stringify([tileA, companion]) });
+    const saved = (storage: UiStorage) => (
+      <UiProvider storage={storage}>
+        <DashboardGrid
+          aria-label="Saved"
+          defaultLayout={start}
+          persistKey="board"
+          onLayoutChange={onLayoutChange}
+          isEditing
+        >
+          {(item) => <DashboardTile label={`Tile ${item.id}`}>{item.id}</DashboardTile>}
+        </DashboardGrid>
+      </UiProvider>
+    );
+    const { rerender } = render(saved(anonymous));
+    await dragDown(user, 'Move');
+    rerender(saved(signedIn));
+    await user.pointer({ coords: { pageX: 0, pageY: 160 } });
+    await user.pointer({ keys: '[/MouseLeft]' });
+    expectNothingMoving();
+    expect(onLayoutChange).not.toHaveBeenCalled();
+    expect(JSON.parse(signedIn.getItem('board') ?? '[]')).toEqual([tileA, companion]);
+    expect(anonymous.getItem('board')).toBeNull();
+    // The new layout's own gestures are kept there.
+    await dragDown(user, 'Move');
+    await user.pointer({ keys: '[/MouseLeft]' });
+    expect(onLayoutChange).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(signedIn.getItem('board') ?? '[]')).toContainEqual({ ...tileA, y: 1 });
   });
 
   it.each([

@@ -499,35 +499,53 @@
   min-width: 0;
 }
 
-/* The appearance row: its label, then three icon buttons in a bordered group. */
-.ui-dock-panel-user-appearance {
+/* The appearance row: its label, then the three modes as icon items joined in one bordered row. */
+.ui-menu-section.ui-dock-panel-user-appearance {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  gap: 0;
   padding: 6px 8px;
-  color: var(--ref-muted);
-  font-size: var(--ref-font-size-sm);
 }
 
-.ui-dock-panel-user-appearance__modes {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 2px;
-  border: 1px solid var(--ref-border);
-  border-radius: var(--ref-radius);
-}
-
-.ui-button.ui-dock-panel-user-appearance__mode {
-  width: 24px;
-  min-width: 24px;
-  height: 24px;
-  min-height: 24px;
+.ui-dock-panel-user-appearance > .ui-menu-section__header {
+  flex: 1 1 auto;
+  min-width: 0;
   padding: 0;
+  font-size: var(--ref-font-size-sm);
+  font-weight: 400;
 }
 
-.ui-button.ui-dock-panel-user-appearance__mode[aria-pressed='true'] {
+.ui-menu .ui-menu-section > .ui-menu-item.ui-dock-panel-user-appearance__mode {
+  flex: none;
+  justify-content: center;
+  width: 28px;
+  min-height: 28px;
+  padding: 0;
+  border: 1px solid var(--ref-border);
+  border-inline-width: 0;
+  border-radius: 0;
+}
+
+.ui-menu .ui-menu-section > .ui-dock-panel-user-appearance__mode[data-mode='light'] {
+  border-inline-start-width: 1px;
+  border-start-start-radius: var(--ref-radius);
+  border-end-start-radius: var(--ref-radius);
+}
+
+.ui-menu .ui-menu-section > .ui-dock-panel-user-appearance__mode[data-mode='system'] {
+  border-inline-end-width: 1px;
+  border-start-end-radius: var(--ref-radius);
+  border-end-end-radius: var(--ref-radius);
+}
+
+/* The chosen mode wears a ring inside its cell; keyboard focus draws the cell's own ring. */
+.ui-dock-panel-user-appearance__mode > span {
+  display: flex;
+  padding: 3px;
+  border-radius: var(--ref-radius-sm);
+}
+
+.ui-dock-panel-user-appearance__mode[data-selected] > span {
   box-shadow: inset 0 0 0 1px currentColor;
 }
 

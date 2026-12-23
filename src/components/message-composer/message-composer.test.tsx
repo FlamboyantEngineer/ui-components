@@ -151,9 +151,9 @@ describe('MessageComposer', () => {
     });
     await user.type(area, '{Shift>}{Enter}{/Shift}there');
     expect(onChange).toHaveBeenLastCalledWith('Hi\nthere');
-    expect(area.style.height).toBe('40px');
+    expect(area.style.height).toBe('2lh');
     await user.type(area, '{Shift>}{Enter}{Enter}{Enter}{/Shift}');
-    expect(area.style.height).toBe('60px');
+    expect(area.style.height).toBe('3lh');
     expectHooksMatchSpec(container, 'MESSAGE-COMPOSER', { slots: ['input', 'footer', 'action'] });
   });
 
@@ -177,7 +177,7 @@ describe('MessageComposer', () => {
     });
     await user.type(area, 'a');
     expect(held.at(-1)).toBe('48px important');
-    expect(area.style.height).toBe('20px');
+    expect(area.style.height).toBe('1lh');
     expect(slot.style.minHeight).toBe('12px');
     expect(slot.style.getPropertyPriority('min-height')).toBe('');
   });
@@ -557,4 +557,15 @@ it('UIC-MESSAGE-COMPOSER-1.2 preserves typed text without an ordinary submit han
   await user.keyboard('{Control>}{Enter}{/Control}');
   expect(onSubmitNow).toHaveBeenCalledExactlyOnceWith('Draft');
   expect(input()).toHaveValue('');
+});
+
+it('UIC-MESSAGE-COMPOSER-1.2 sends once while its chord is held down', () => {
+  const onSubmit = vi.fn();
+  render(<MessageComposer value="Hello" onSubmit={onSubmit} />);
+  // eslint-disable-next-line testing-library/prefer-user-event -- user-event sets no repeat flag
+  expect(fireEvent.keyDown(input(), { key: 'Enter', repeat: true })).toBe(false);
+  expect(onSubmit).not.toHaveBeenCalled();
+  // eslint-disable-next-line testing-library/prefer-user-event -- the press that is not a repeat
+  fireEvent.keyDown(input(), { key: 'Enter' });
+  expect(onSubmit).toHaveBeenCalledTimes(1);
 });

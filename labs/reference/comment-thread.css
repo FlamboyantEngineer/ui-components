@@ -335,6 +335,8 @@
 }
 
 .ui-comment-text__image[data-missing] {
+  /* An image that takes the comment's full width keeps it with its frame. */
+  box-sizing: border-box;
   padding: 0 6px;
   border: 1px dashed var(--ref-border);
   border-radius: var(--ref-radius-sm);

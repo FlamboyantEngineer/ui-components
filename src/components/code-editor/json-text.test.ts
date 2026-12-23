@@ -1,13 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import {
-  canFormatJson,
-  findJsonError,
-  formatJson,
-  locateJsonError,
-  tokenizeJson,
-} from './json-text.js';
+import { requireDefined } from '../../utils/require-defined.js';
+import { resolveCodeTokenizer } from './code-languages.js';
+import { canFormatJson, findJsonError, formatJson, locateJsonError } from './json-text.js';
 
-describe('tokenizeJson', () => {
+const tokenizeJson = requireDefined(resolveCodeTokenizer({ language: 'json' }));
+
+describe('JSON tokens', () => {
   it('UIC-CODE-EDITOR-8.2 types keys, strings, numbers, literals, punctuation and invalid characters', () => {
     const source = '{"name": "Fig", "ripe": true, "weight": -1.5e2, "tags": [null], x}';
     const tokens = tokenizeJson(source);

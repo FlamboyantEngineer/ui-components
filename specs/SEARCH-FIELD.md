@@ -27,9 +27,9 @@ Verification: `src/components/search-field/search-field.test.tsx`, `e2e/search-f
 
 ### UIC-SEARCH-FIELD-1.4 - Keyboard
 
-Escape in a box holding text shall empty the query and stop there; in an empty box it goes on to the enclosing surface. Enter shall call `onSubmit` with the query. An Enter that belongs to an input method composition (`isComposing`, or the key code 229 Enter that confirms a candidate) stays the input method's: it submits nothing and goes no further than the input, so a form or picker around the field does not act on it either. Each change of the query is published once through `onChange`.
+Escape in a box holding text shall empty the query and stop there; in an empty box it goes on to the enclosing surface. Enter shall call `onSubmit` with the query. An Enter that belongs to an input method composition (`isComposing`, or the key code 229 Enter that confirms a candidate) stays the input method's: it submits nothing and goes no further than the input, so a form or picker around the field does not act on it either. An Escape that belongs to a composition cancels only the composition: the browser's own clearing of a search input is prevented, so the query typed before it stays. The search inputs of [Select Field](SELECT-FIELD.md), [Menu](MENU.md), [Command Palette](COMMAND-PALETTE.md), [Emoji Picker](EMOJI-PICKER.md) and [Chat](CHAT.md)'s history keep both rules. Each change of the query is published once through `onChange`.
 
-Implementation: `src/components/search-field/search-field.tsx`
+Implementation: `src/components/search-field/search-field.tsx`, `src/utils/is-composing-key.ts`
 Verification: `src/components/search-field/search-field.test.tsx`, `e2e/search-field.spec.ts`
 
 ### UIC-SEARCH-FIELD-1.5 - Hooks and caller attributes

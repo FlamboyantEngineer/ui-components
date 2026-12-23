@@ -9,6 +9,9 @@ import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { toCollectionKey } from '../../utils/to-collection-key.js';
 import { Button } from '../button/button.js';
+import { ColorSwatchPicker, ColorSwatchPickerItem } from '../color-swatch/color-swatch-picker.js';
+import { Popover, PopoverTrigger } from '../popover/popover.js';
+import { SelectField } from '../select-field/select-field.js';
 import { UserIdentity } from '../user-identity/user-identity.js';
 import { Tag, TagGroup, type TagProps } from './tag-group.js';
 
@@ -35,6 +38,15 @@ function Basket({ onRemove }: { onRemove?: (keys: Set<Key>) => void }) {
       }}
     >
       {(item) => <Tag id={item.id}>{item.name}</Tag>}
+    </TagGroup>
+  );
+}
+
+/** Tags whose text depends on more than their items. */
+function Weighed({ unit }: { unit: string }) {
+  return (
+    <TagGroup aria-label="Basket" items={fruit} dependencies={[unit]}>
+      {(item) => <Tag id={item.id}>{`${item.name} ${unit}`}</Tag>}
     </TagGroup>
   );
 }
@@ -433,6 +445,68 @@ describe('TagGroup', () => {
     expect(screen.getAllByRole('row')).toHaveLength(3);
     expect(tag('Apple')).toHaveFocus();
     expectHooksMatchSpec(container, 'TAG-GROUP');
+  });
+
+  it('UIC-TAG-GROUP-2.2 leaves Delete and Backspace to a control inside a tag', async () => {
+    const user = userEvent.setup();
+    const onRemove = vi.fn();
+    render(
+      <TagGroup aria-label="Labels" onRemove={onRemove}>
+        <Tag id="1" textValue="Draft">
+          <input aria-label="Label" defaultValue="words" />
+          <Button>Color</Button>
+        </Tag>
+      </TagGroup>,
+    );
+    const input = screen.getByRole('textbox', { name: 'Label' });
+    await user.type(input, '{Backspace}');
+    expect(input).toHaveValue('word');
+    act(() => screen.getByRole('button', { name: 'Color' }).focus());
+    await user.keyboard('{Delete}{Backspace}');
+    expect(onRemove).not.toHaveBeenCalled();
+    act(() => screen.getByRole('button', { name: /^Remove/ }).focus());
+    await user.keyboard('{Delete}');
+    expect(onRemove).toHaveBeenCalledTimes(1);
+  });
+
+  it('UIC-TAG-GROUP-1.1 holds a list, a grid or a select of its own inside a tag', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <TagGroup aria-label="Filters">
+        <Tag id="1" textValue="Kind">
+          <PopoverTrigger>
+            <Button>Edit</Button>
+            <Popover aria-label="Edit filter">
+              <SelectField
+                label="Kind"
+                options={[
+                  { id: 'a', label: 'One' },
+                  { id: 'b', label: 'Two' },
+                ]}
+                onChange={onChange}
+              />
+              <ColorSwatchPicker aria-label="Color">
+                <ColorSwatchPickerItem color="#ff0000" />
+              </ColorSwatchPicker>
+            </Popover>
+          </PopoverTrigger>
+        </Tag>
+      </TagGroup>,
+    );
+    await user.click(screen.getByRole('button', { name: 'Edit' }));
+    expect(await screen.findByRole('listbox', { name: 'Color' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Kind/ }));
+    await user.click(await screen.findByRole('option', { name: 'Two' }));
+    expect(onChange).toHaveBeenCalledWith('b');
+  });
+
+  it('UIC-TAG-GROUP-1.2 draws the tags of its items again when a dependency changes', () => {
+    const { rerender } = render(<Weighed unit="kg" />);
+    expect(tag('Apple kg')).toBeInTheDocument();
+    rerender(<Weighed unit="lb" />);
+    expect(tag('Apple lb')).toBeInTheDocument();
+    expect(screen.queryByRole('row', { name: 'Apple kg' })).not.toBeInTheDocument();
   });
 
   it('UIC-TAG-GROUP-2.3 leaves disabled tags out of focus and removal', () => {

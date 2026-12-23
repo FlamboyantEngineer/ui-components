@@ -5,6 +5,7 @@ import {
   resolveMessageKey,
   type TranscriptRuntime,
 } from './transcript-runtime.js';
+import type { TranscriptSelection } from './transcript-selection.js';
 
 /** A render's children: their keys in order, each one's index, and the keys known to be parts. */
 export interface TranscriptKeys extends TranscriptOrder {
@@ -21,6 +22,22 @@ function findPartBefore(
   const previous = index === undefined ? undefined : keys[index - 1];
   const isPart = previous !== undefined && !isTranscriptMessage(runtime, previous, parts);
   return isPart ? previous : undefined;
+}
+
+/** The most messages a selection keeps mounted. */
+const selectionLimit = 500;
+
+/** The children from a selection's first message to its last, counted from where it began. */
+function listSelected(
+  selection: TranscriptSelection | null,
+  { keys, indexOf }: TranscriptOrder,
+): readonly string[] {
+  const first = selection === null ? undefined : indexOf.get(selection.first);
+  const last = selection === null ? undefined : indexOf.get(selection.last);
+  if (first === undefined || last === undefined) return [];
+  return selection?.isForward
+    ? keys.slice(first, Math.min(last + 1, first + selectionLimit))
+    : keys.slice(Math.max(first, last + 1 - selectionLimit), last + 1);
 }
 
 /** The children a virtualized transcript keeps mounted wherever its window is. */
@@ -41,6 +58,7 @@ export function collectForced(
     ...children.keys.slice(-2),
     ...runtime.streaming,
     ...arrivals,
+    ...listSelected(runtime.selection, children),
   ];
 }
 

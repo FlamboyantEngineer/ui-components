@@ -9,6 +9,29 @@ export const defaultUrlSchemes: readonly string[] = Object.freeze([
 ]);
 
 const schemePattern = /^([a-z][a-z0-9+.-]*):/i;
+const externalPattern = /^(?:https?:|\/\/)/i;
+
+/** The address without the control characters and whitespace a browser ignores. */
+function readAddress(url: string): string {
+  return Array.from(url)
+    .filter((char) => char > ' ' && char !== '\u007f')
+    .join('');
+}
+
+/** The scheme a browser reads in `url`: control characters and whitespace are ignored first. */
+function readScheme(url: string): string | undefined {
+  return schemePattern.exec(readAddress(url))?.[1]?.toLowerCase();
+}
+
+/**
+ * The address of a collection row, dropped when it runs as script (`javascript:`, `vbscript:`).
+ * React blocks such an address on an `<a>` it draws, but React Aria follows a row's address through
+ * a link React never sees. Every other scheme stays, an app's own included.
+ */
+export function dropScriptUrl(href: string | undefined): string | undefined {
+  const scheme = href === undefined ? undefined : readScheme(href);
+  return scheme === 'javascript' || scheme === 'vbscript' ? undefined : href;
+}
 
 /**
  * Whether a URL from authored content is safe to render: relative (a path, `?query`, `#fragment`,
@@ -16,11 +39,27 @@ const schemePattern = /^([a-z][a-z0-9+.-]*):/i;
  * browser ignores them, so `java\tscript:` reads as `javascript:`.
  */
 export function isSafeUrl(url: string, schemes: readonly string[] = defaultUrlSchemes): boolean {
-  const compact = Array.from(url)
-    .filter((char) => char > ' ' && char !== '\u007f')
-    .join('');
-  const scheme = schemePattern.exec(compact)?.[1]?.toLowerCase();
+  const scheme = readScheme(url);
   return scheme === undefined || schemes.some((allowed) => allowed.toLowerCase() === scheme);
+}
+
+/**
+ * Whether a link leaves for a site it names itself: an `http:` or `https:` address, or `//host`,
+ * also written with backslashes, which a browser reads as slashes.
+ */
+export function isExternalUrl(url: string): boolean {
+  return externalPattern.test(readAddress(url).replaceAll('\\', '/'));
+}
+
+/** The host an external address names, or undefined for any other address. */
+export function readExternalHost(url: string): string | undefined {
+  if (!isExternalUrl(url)) return undefined;
+  try {
+    // The base gives `//host` a scheme; it never names the host itself.
+    return new URL(readAddress(url), 'https://localhost').hostname;
+  } catch {
+    return undefined;
+  }
 }
 
 /**

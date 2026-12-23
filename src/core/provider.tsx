@@ -26,6 +26,7 @@ import {
   type MessageValues,
 } from './message-format.js';
 import { OverlayPresenceScope } from './overlay-presence.js';
+import { readLocale, readTimeZone } from './provider-settings.js';
 import { createMemoryStorage, type UiStorage } from './storage.js';
 import {
   type AnyStringModule,
@@ -88,7 +89,10 @@ export interface UiProviderProps {
    * written inline recompiles nothing while they stay the same.
    */
   messages?: Partial<UiMessages> | undefined;
-  /** BCP 47 locale for numbers in the text, and for formatting, collation and direction. */
+  /**
+   * BCP 47 locale for numbers in the text, and for formatting, collation and direction. `en_US` is
+   * read as `en-US`; one that is no locale is ignored, with a warning in development.
+   */
   locale?: string | undefined;
   /** Renders library links. Defaults to a plain anchor. */
   renderLink?: UiLinkRenderer | undefined;
@@ -105,7 +109,8 @@ export interface UiProviderProps {
   getNow?: (() => Date) | undefined;
   /**
    * The IANA time zone days and times are read in, such as `Europe/Paris`. Defaults to the
-   * browser's; server renders and hydration use UTC until it is given.
+   * browser's; server renders and hydration use UTC until it is given. An empty one counts as none,
+   * and one that does not exist is ignored, with a warning in development.
    */
   timeZone?: string | undefined;
   /**
@@ -223,7 +228,8 @@ function useProviderText(
   // The locale React Aria uses below: this provider's, else the outer one's (a parent provider's,
   // a host's I18nProvider or the browser's), so the text formats as the components do.
   const outerLocale = useAriaLocale().locale;
-  const resolvedLocale = locale ?? outerLocale;
+  const ownLocale = useMemo(() => readLocale(locale), [locale]);
+  const resolvedLocale = ownLocale ?? outerLocale;
   const language = translation?.language ?? parentText.locales.language;
   const inheritedCatalog = parentText.catalog;
   const catalog = useMemo(
@@ -258,7 +264,7 @@ export function UiProvider({
   useHref,
   storage,
   getNow,
-  timeZone,
+  timeZone: timeZoneProp,
   renderMath,
   children,
 }: UiProviderProps) {
@@ -286,6 +292,7 @@ export function UiProvider({
         : parentRouter,
     [navigate, useHref, parentRouter],
   );
+  const timeZone = useMemo(() => readTimeZone(timeZoneProp), [timeZoneProp]);
   const clock = useMemo(
     () =>
       getNow || timeZone

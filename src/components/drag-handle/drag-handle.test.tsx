@@ -4,7 +4,12 @@ import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { boxRect } from '../../../test/rects.js';
 import { GridList, GridListItem, useDragAndDrop } from '../../primitives/index.js';
-import { armHandleDrag, DragHandle, keepHandleCellDraggable } from './drag-handle.js';
+import {
+  armHandleDrag,
+  DragHandle,
+  keepHandleCellDraggable,
+  yieldDragToControl,
+} from './drag-handle.js';
 
 const FRUIT = [
   { id: 'apple', name: 'Apple' },
@@ -196,5 +201,37 @@ describe('DragHandle', { timeout: 15_000 }, () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('UIC-DRAG-HANDLE-2.3 takes draggable off the row while a text control in it is pressed', async () => {
+    const user = userEvent.setup();
+    render(
+      <div onPointerDownCapture={yieldDragToControl}>
+        <div role="row" aria-label="Fern" draggable>
+          <span>Fern</span>
+          <input aria-label="Note" />
+          <div className="ui-table__resizer">edge</div>
+        </div>
+      </div>,
+    );
+    const row = screen.getByRole('row', { name: 'Fern' });
+    for (const control of [
+      screen.getByRole('textbox', { name: 'Note' }),
+      screen.getByText('edge'),
+    ]) {
+      await user.pointer({ keys: '[MouseLeft>]', target: control });
+      expect(row).not.toHaveAttribute('draggable');
+      await user.pointer({ keys: '[/MouseLeft]' });
+      expect(row).toHaveAttribute('draggable', 'true');
+      await user.pointer({ keys: '[MouseLeft>]', target: control });
+      fireEvent.pointerCancel(document.body, { pointerId: 1 });
+      expect(row).toHaveAttribute('draggable', 'true');
+      await user.pointer({ keys: '[/MouseLeft]' });
+      await user.pointer({ keys: '[MouseRight>]', target: control });
+      expect(row).toHaveAttribute('draggable', 'true');
+      await user.pointer({ keys: '[/MouseRight]' });
+    }
+    await user.pointer({ keys: '[MouseLeft>]', target: screen.getByText('Fern') });
+    expect(row).toHaveAttribute('draggable', 'true');
   });
 });

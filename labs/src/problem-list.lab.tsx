@@ -28,6 +28,13 @@ const byContent: Record<(typeof contents)[number], ProblemListItem[]> = {
   mixed: [...errors, ...warnings, { id: 'links', message: 'Two links are broken.' }],
 };
 
+const manyRows: ProblemListItem[] = Array.from({ length: 3000 }, (_, index) => ({
+  id: `row-${index + 1}`,
+  label: `Row ${index + 1}`,
+  message: index % 4 === 0 ? 'The amount is unusually high.' : 'Add an amount.',
+  severity: index % 4 === 0 ? 'warning' : 'error',
+}));
+
 /** A form whose problem list fills on the first submit and empties as the fields are fixed. */
 function EventForm() {
   const [sent, setSent] = useState('nothing');
@@ -130,6 +137,20 @@ mountLab(
       description="Problems a caller gives, each moving focus to the section it is about."
     >
       <DocumentChecks />
+    </LabSection>
+    <LabSection
+      title="Long list"
+      description="3,000 problems in a box that scrolls: those near the view are drawn, the rest stand in as their text."
+    >
+      <div
+        style={{ width: 380, height: 260, overflow: 'auto' }}
+        tabIndex={0}
+        role="group"
+        aria-label="Import checks box"
+        data-lab-demo="long"
+      >
+        <ProblemList title="Import checks" problems={manyRows} onAction={() => {}} />
+      </div>
     </LabSection>
   </>,
 );

@@ -48,6 +48,20 @@ test.describe('Settings Dialog lab', () => {
     expect(control.x).toBeGreaterThan(label.x + label.width);
   });
 
+  test('UIC-SETTINGS-DIALOG-1.2 shows another section from its top', async ({ page, lab }) => {
+    await lab.open('settings-dialog');
+    const wide = view(page, 'state=page width=wide');
+    // Long pages: the lab's own fit the view.
+    await page.addStyleTag({ content: '.ui-settings-view__page-body { min-height: 1500px; }' });
+    const area = wide.locator('.ui-settings-view__page');
+    await area.evaluate((node) => {
+      node.scrollTop = 700;
+    });
+    await wide.getByRole('row', { name: 'Privacy' }).click();
+    await expect(wide.getByRole('heading', { name: 'Privacy' })).toBeVisible();
+    await expect(area).toHaveJSProperty('scrollTop', 0);
+  });
+
   test('UIC-SETTINGS-DIALOG-5.1 shows one part at a time when narrow', async ({ page, lab }) => {
     await lab.open('settings-dialog');
     const narrow = view(page, 'state=page width=narrow');
@@ -58,6 +72,8 @@ test.describe('Settings Dialog lab', () => {
     await expect(narrow.getByRole('heading', { name: 'Notifications' })).toBeVisible();
     await narrow.getByRole('button', { name: 'Back' }).click();
     await expect(narrow.getByRole('row', { name: 'Notifications' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(narrow.getByRole('heading', { name: 'Notifications' })).toBeFocused();
   });
 
   test('UIC-SETTINGS-DIALOG-1.2 UIC-SETTINGS-DIALOG-2.1 UIC-SETTINGS-DIALOG-4.1 opens, searches and applies at once', async ({

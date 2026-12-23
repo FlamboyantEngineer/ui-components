@@ -73,7 +73,7 @@
 .ui-merge-view__table {
   min-width: 100%;
   border-collapse: collapse;
-  font: var(--ref-font-size-sm)/20px var(--ref-mono);
+  font: var(--ref-font-size-sm)/1.25rem var(--ref-mono);
 }
 
 .ui-merge-view__chunk[data-current] .ui-merge-view__line > td,
@@ -83,7 +83,7 @@
 
 .ui-merge-view__line > td,
 .ui-merge-view__filler > td {
-  height: 20px;
+  height: 1.25rem;
   padding: 0;
   vertical-align: top;
 }
@@ -153,7 +153,7 @@
 .ui-merge-view__text {
   margin: 0;
   padding: 0 12px;
-  font: var(--ref-font-size-sm)/20px var(--ref-mono);
+  font: var(--ref-font-size-sm)/1.25rem var(--ref-mono);
   white-space: pre;
 }
 
@@ -213,7 +213,7 @@
 }
 
 .ui-merge-view__editor textarea {
-  font: var(--ref-font-size-sm)/20px var(--ref-mono);
+  font: var(--ref-font-size-sm)/1.25rem var(--ref-mono);
 }
 
 /* Fields here reserve no message line or restore place, so they stay as tall as their control. */

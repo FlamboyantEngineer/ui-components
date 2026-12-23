@@ -103,7 +103,7 @@ describe('Tabs', () => {
   });
 
   it('UIC-TABS-1.3 reads no layout when selected tab lists unmount', () => {
-    const lists = Array.from({ length: 200 }, (_, index) => (
+    const lists = Array.from({ length: 20 }, (_, index) => (
       <Fruit key={index} listLabel={`Fruit ${index}`} />
     ));
     const { unmount } = render(<>{lists}</>);

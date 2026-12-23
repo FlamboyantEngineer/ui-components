@@ -2,6 +2,8 @@
 
 import {
   type KeyboardEvent,
+  type PointerEvent,
+  type ReactNode,
   type RefObject,
   useContext,
   useLayoutEffect,
@@ -18,8 +20,16 @@ import {
   resolveFocusTarget,
 } from '../../utils/focus-target.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
-import { isHTMLElement } from '../../utils/is-element.js';
+import { isElement, isHTMLElement } from '../../utils/is-element.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
+import {
+  closePreviewOnEscape,
+  isFromWithin,
+  type NestedOverlays,
+  NestedOverlaysContext,
+  useNestedOverlays,
+} from '../../utils/nested-overlays.js';
+import { useOpenerRecovery } from '../../utils/opener-recovery.js';
 import { getOwnerDocument } from '../../utils/owner-window.js';
 import {
   preventPrimaryActionButtonDefault,
@@ -72,21 +82,34 @@ interface EscapeOptions {
   isFloating: boolean;
   shouldCloseOnEscape: DialogProps['shouldCloseOnEscape'];
   close: () => void;
+  nested: NestedOverlays;
 }
 
 /**
  * Escape that would close the dialog: the caller may refuse it; a floating dialog closes itself,
  * and a blocking one leaves it to React Aria's overlay above. An Escape the content already
- * handled, or a refused one, stops here.
+ * handled, or a refused one, stops here. A preview open inside takes it first, and a list or menu open
+ * over a floating dialog, which React Aria's overlays know nothing of, has it for itself.
  */
 function handleEscape(event: KeyboardEvent<HTMLElement>, options: EscapeOptions) {
-  if (stopConsumedEscape(event)) return;
+  if (stopConsumedEscape(event) || closePreviewOnEscape(event, options.nested)) return;
   if (!options.canEscape || isComposingKey(event.nativeEvent)) return;
+  if (options.isFloating && options.nested.holdsEscape(isFromWithin(event))) return;
   const isRefused = options.shouldCloseOnEscape?.() === false;
   if (!isRefused && !options.isFloating) return;
   event.stopPropagation();
   event.preventDefault();
   if (!isRefused) options.close();
+}
+
+/**
+ * A press in a floating dialog closes the lists and menus opened from it. The dialog is a top layer,
+ * where React Aria's outside presses do not count.
+ */
+function createFloatingPress(nested: NestedOverlays) {
+  return (event: PointerEvent<HTMLElement>) => {
+    if (isFromWithin(event) && isElement(event.target)) nested.closePressed(event.target);
+  };
 }
 
 /** Runs the primary action on Control+Enter when it can run. */
@@ -148,6 +171,7 @@ function DialogOpening({
     finalFocus,
     fallback: () => (opener?.isConnected ? opener : successor),
   });
+  useOpenerRecovery(container);
   useExitComplete(onExitComplete);
   return null;
 }
@@ -158,14 +182,17 @@ function toDialogKeyDown({
   isFloating,
   shouldCloseOnEscape,
   actionState,
+  nested,
   onCallerKeyDown,
 }: Pick<DialogSurfaceProps, 'canEscape' | 'isFloating' | 'shouldCloseOnEscape'> & {
   actionState: DialogActions;
+  nested: NestedOverlays;
   onCallerKeyDown: DialogSurfaceProps['onKeyDown'];
 }) {
   return (event: KeyboardEvent<HTMLElement>) => {
     if (event.key === 'Escape') {
-      handleEscape(event, { canEscape, isFloating, shouldCloseOnEscape, close: actionState.close });
+      const { close } = actionState;
+      handleEscape(event, { canEscape, isFloating, shouldCloseOnEscape, close, nested });
       return;
     }
     handlePrimaryShortcut(event, actionState);
@@ -198,6 +225,20 @@ function DialogContents({
   );
 }
 
+/**
+ * The dialog as a place of its own to work: menus and popups inside stay usable while the page
+ * beneath loads, know the dialog they are in, and leave its primary action's keys to it.
+ */
+function DialogScope({ nested, children }: { nested: NestedOverlays; children: ReactNode }) {
+  return (
+    <PrimaryActionKeysContext value={true}>
+      <NestedOverlaysContext value={nested}>
+        <AvailableLoadingBoundary>{children}</AvailableLoadingBoundary>
+      </NestedOverlaysContext>
+    </PrimaryActionKeysContext>
+  );
+}
+
 /** The dialog element: header, body and footer, with its focus, Escape and shortcut handling. */
 export function DialogSurface({
   title,
@@ -225,46 +266,48 @@ export function DialogSurface({
   const [descriptionId, setDescriptionId] = useState<string>();
   const dialogRef = useRef<HTMLElement>(null);
   const isShown = useContext(DialogShownContext);
+  const nested = useNestedOverlays();
+  const onPress = isFloating ? createFloatingPress(nested) : undefined;
   const onKeyDown = toDialogKeyDown({
     canEscape,
     isFloating,
     shouldCloseOnEscape,
     actionState,
+    nested,
     onCallerKeyDown,
   });
   return (
     <>
-      {/* Its own place to work: menus and popups inside stay usable while the page beneath loads. */}
-      <PrimaryActionKeysContext value={true}>
-        <AvailableLoadingBoundary>
-          <Dialog
-            ref={dialogRef}
-            id={id}
-            role={role}
-            {...hooks.slot('dialog')}
-            aria-label={ariaLabel}
-            aria-describedby={descriptionId ?? ariaDescribedby}
-            // React Aria's Dialog forwards no keyboard handlers, so the listener goes on its element.
-            render={(props) => <section {...props} onKeyDown={onKeyDown} />}
+      <DialogScope nested={nested}>
+        <Dialog
+          ref={dialogRef}
+          id={id}
+          role={role}
+          {...hooks.slot('dialog')}
+          aria-label={ariaLabel}
+          aria-describedby={descriptionId ?? ariaDescribedby}
+          // React Aria's Dialog forwards no keyboard handlers, so the listener goes on its element.
+          render={(props) => (
+            <section {...props} onKeyDown={onKeyDown} onPointerDownCapture={onPress} />
+          )}
+        >
+          <DialogPartContext
+            value={{ close: actionState.close, isDismissDisabled, setDescriptionId }}
           >
-            <DialogPartContext
-              value={{ close: actionState.close, isDismissDisabled, setDescriptionId }}
-            >
-              <DialogContents
-                {...{ title, description, headerActions, showCloseButton, children }}
-                renderProps={toRenderProps(actionState)}
+            <DialogContents
+              {...{ title, description, headerActions, showCloseButton, children }}
+              renderProps={toRenderProps(actionState)}
+            />
+            <BuiltInFooter {...footer} {...{ actionState, isDismissDisabled }} />
+            {initialFocus === 'dialog' || !isShown ? null : (
+              <InitialFocus
+                dialogRef={dialogRef}
+                target={initialFocus === 'first' ? undefined : initialFocus}
               />
-              <BuiltInFooter {...footer} {...{ actionState, isDismissDisabled }} />
-              {initialFocus === 'dialog' || !isShown ? null : (
-                <InitialFocus
-                  dialogRef={dialogRef}
-                  target={initialFocus === 'first' ? undefined : initialFocus}
-                />
-              )}
-            </DialogPartContext>
-          </Dialog>
-        </AvailableLoadingBoundary>
-      </PrimaryActionKeysContext>
+            )}
+          </DialogPartContext>
+        </Dialog>
+      </DialogScope>
       {isShown ? (
         <DialogOpening
           {...{ finalFocus, onExitComplete, dialogRef }}

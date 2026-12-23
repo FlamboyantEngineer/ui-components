@@ -131,9 +131,9 @@ Verification: `src/components/shortcut/shortcut-scope.test.tsx`, `e2e/shortcut.s
 
 ### UIC-SHORTCUT-4.2 - Modals and handled presses
 
-A press from inside a modal overlay (a blocking or anchored `Dialog`, a `Drawer`, the `CommandPalette` or a modal `Tour` that is not leaving, or any `aria-modal` element; a non-modal `Dialog` or `Tour` does not hold the page) shall answer only the shortcuts of scopes within that overlay; document-wide shortcuts and scopes outside it stay silent. A press whose default something already prevented answers no shortcut.
+A press from inside a modal overlay (a blocking or anchored `Dialog`, a `Drawer`, the `CommandPalette`, a modal `Tour` that is not leaving, a menu, the list of an open select, a modal `Popover` or field popup, or any `aria-modal` element; a non-modal `Dialog`, `Popover` or `Tour` does not hold the page) shall answer only the shortcuts of scopes within that overlay; document-wide shortcuts and scopes outside it stay silent. A press whose default something already prevented answers no shortcut.
 
-Implementation: `src/components/shortcut/shortcut-registry.ts`
+Implementation: `src/components/shortcut/shortcut-registry.ts`, `src/utils/page-holder.ts`, `src/components/popover/popover.tsx`
 Verification: `src/components/shortcut/shortcut-scope.test.tsx`
 
 ### UIC-SHORTCUT-4.3 - Sequences
@@ -145,9 +145,9 @@ Verification: `src/components/shortcut/shortcut-scope.test.tsx`, `e2e/shortcut.s
 
 ### UIC-SHORTCUT-4.4 - Exclusions
 
-Chords shall match as [UIC-SHORTCUT-1.8](#uic-shortcut-18---matching-key-presses) says, so AltGr typing a character never matches, and no shortcut answers a key of a text composition (including key code 229). Unless allowed, a shortcut does not answer a press from a field that takes text or from editable content (`allowsEditable`); a checkbox, radio, file, color or button input takes no text, so a press there answers, a repeated key (`allowsRepeat`), or a chord the browser keeps (`allowsReserved`): `Ctrl+L`, `Ctrl+N`, `Ctrl+Q`, `Ctrl+R`, `Ctrl+T`, `Ctrl+W`, `Ctrl+Shift+N`, `Ctrl+Shift+T`, `Ctrl+Shift+W`, `Ctrl+Tab`, `Ctrl+Shift+Tab`, `F5`, `F11` and `F12`.
+Chords shall match as [UIC-SHORTCUT-1.8](#uic-shortcut-18---matching-key-presses) says, so AltGr typing a character never matches, and no shortcut answers a key of a text composition (including key code 229). No shortcut answers a letter of a word the reader types to find an item of a list, tree, table or menu: once a letter found an item, each letter that follows it there within a second belongs to the word, whether or not it finds one; another key, or a second without a letter, ends it. A letter that starts no word answers. Unless allowed, a shortcut does not answer a press from a field that takes text or from editable content (`allowsEditable`); a checkbox, radio, file, color or button input takes no text, so a press there answers, a repeated key (`allowsRepeat`), or a chord the browser keeps (`allowsReserved`): `Ctrl+L`, `Ctrl+N`, `Ctrl+Q`, `Ctrl+R`, `Ctrl+T`, `Ctrl+W`, `Ctrl+Shift+N`, `Ctrl+Shift+T`, `Ctrl+Shift+W`, `Ctrl+Tab`, `Ctrl+Shift+Tab`, `F5`, `F11` and `F12`.
 
-Implementation: `src/components/shortcut/shortcut-registry.ts`
+Implementation: `src/components/shortcut/shortcut-registry.ts`, `src/components/shortcut/typed-word.ts`
 Verification: `src/components/shortcut/shortcut-scope.test.tsx`
 
 ### UIC-SHORTCUT-4.5 - Registration

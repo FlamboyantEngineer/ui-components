@@ -10,7 +10,7 @@ import {
   type KeyboardEvent as AriaKeyboardEvent,
   SearchField,
 } from '../../primitives/index.js';
-import { isComposingKey, leaveComposingEnter } from '../../utils/is-composing-key.js';
+import { isComposingKey, leaveComposingSearchKeys } from '../../utils/is-composing-key.js';
 import { useStoreValue } from '../../utils/use-store-value.js';
 import { getEmojiLabel } from './emoji-catalog.js';
 import { EmojiContent } from './emoji-grid.js';
@@ -55,7 +55,7 @@ export function EmojiPickerSearch({ className, ...rest }: EmojiPickerSearchProps
       <Input
         className={hooks.slotClass('search-input')}
         placeholder={strings.searchEmoji}
-        onKeyDownCapture={leaveComposingEnter}
+        onKeyDownCapture={leaveComposingSearchKeys}
       />
       <AriaButton className={hooks.slotClass('search-clear')}>
         <Glyph icon={CloseGlyph} />

@@ -7,6 +7,7 @@ import {
   type JSX,
   type ReactNode,
   type RefObject,
+  type SyntheticEvent,
   useContext,
   useLayoutEffect,
   useMemo,
@@ -32,7 +33,7 @@ import {
 } from './tab-actions.js';
 import { tabsHooks as hooks } from './tab-hooks.js';
 import type { TabsListProps } from './tab-list.js';
-import { useLastTabFocus, useRemovedTabSuccessor } from './tab-selection.js';
+import { useClosedPanelFocus, useLastTabFocus, useRemovedTabSuccessor } from './tab-selection.js';
 import { useElementMutations } from './use-element-mutations.js';
 
 type Part = { id: string; key: Key; kind: 'tab' | 'action' };
@@ -180,8 +181,12 @@ interface TabListPartsProps extends BaseProps {
   children: ReactNode;
 }
 
-const isAction = (target: EventTarget) =>
-  isElement(target) && Boolean(target.closest('.ui-tabs__action'));
+/**
+ * Whether an event is for the list: not from an ordinary part, nor from an overlay such a part
+ * opened, whose events React bubbles here from outside the list.
+ */
+const isListEvent = ({ target, currentTarget }: SyntheticEvent) =>
+  isElement(target) && currentTarget.contains(target) && !target.closest('.ui-tabs__action');
 
 /** Leave ordinary parts to their own keys and let browser Tab order visit their controls. */
 export function withTabActionEvents(
@@ -190,14 +195,14 @@ export function withTabActionEvents(
   return {
     ...props,
     onFocus: (event) => {
-      if (!isAction(event.target)) props.onFocus?.(event);
+      if (isListEvent(event)) props.onFocus?.(event);
     },
     onKeyDown: (event) => {
-      if (event.key === 'Tab' || isAction(event.target)) return;
+      if (event.key === 'Tab' || !isListEvent(event)) return;
       props.onKeyDown?.(event);
     },
     onKeyDownCapture: (event) => {
-      if (event.key === 'Tab' || isAction(event.target)) return;
+      if (event.key === 'Tab' || !isListEvent(event)) return;
       props.onKeyDownCapture?.(event);
     },
   };
@@ -224,8 +229,9 @@ export function TabListStateSync({
   listRef: RefObject<HTMLElement | null>;
 }) {
   const { stateRef } = useContext(TabsSharedContext);
-  useRemovedTabSuccessor(state);
+  const chosenRef = useRemovedTabSuccessor(state);
   useLastTabFocus(state, listRef);
+  useClosedPanelFocus(state, listRef, chosenRef);
   useLayoutEffect(() => {
     stateRef.current = state;
   });

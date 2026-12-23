@@ -191,15 +191,25 @@ export function Tabs({
 
 /** The content shown for the tab with the same `id`. */
 export function TabsContent({ className, id, render, ...rest }: TabsContentProps) {
+  const { focusedPanelKey } = useContext(TabsSharedContext);
+  const key = toCollectionItemKey(id);
   return (
     <AriaTabPanel
       {...rest}
-      id={toCollectionItemKey(id)}
+      id={key}
       {...hooks.slot('panel', undefined, className)}
       render={(props, state) => {
         // Inert keeps focus out but a mounted panel still occupies space until hidden.
         const hidden = state.isInert && !state.isExiting;
-        return renderElement('div', { ...props, hidden }, { render, state });
+        const focus = {
+          onFocusCapture: () => {
+            focusedPanelKey.current = key ?? null;
+          },
+          onBlurCapture: () => {
+            focusedPanelKey.current = null;
+          },
+        };
+        return renderElement('div', { ...props, ...focus, hidden }, { render, state });
       }}
     />
   );

@@ -1,7 +1,7 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useRef, useState } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { FolderGlyph } from '../../core/glyphs.js';
 import { Button } from '../button/button.js';
@@ -118,6 +118,10 @@ function PanelPicker({ onExit }: { onExit?: 'remove' | 'disable' | 'dialog' }) {
 }
 
 describe('Popover', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('UIC-POPOVER-1.6 publishes its placement width and optionally sizes to it', async () => {
     const user = userEvent.setup();
     const { rerender } = render(<Page />);
@@ -133,11 +137,16 @@ describe('Popover', () => {
   });
 
   it('UIC-POPOVER-2.2 returns from each nested popover to its own opener inside a docked portal', async () => {
-    const user = userEvent.setup();
+    vi.useFakeTimers();
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     render(<PanelPicker />);
     const trigger = screen.getByRole('button', { name: 'Folders' });
     await user.click(trigger);
     const options = await screen.findByRole('button', { name: 'Options' });
+    // React Aria focuses a dialog again half a second after it opens, for VoiceOver.
+    act(() => {
+      vi.advanceTimersByTime(500);
+    });
     await user.click(options);
     const nested = await screen.findByRole('dialog', { name: 'Options' });
     await waitFor(() => expect(nested).toHaveFocus());

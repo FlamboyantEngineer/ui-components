@@ -14,6 +14,7 @@ import {
   TreeLoadMoreItem,
   type TreeLoadMoreItemRenderProps,
 } from '../../primitives/index.js';
+import { dropScriptUrl } from '../../utils/safe-url.js';
 import { keepTextControlKeys } from '../../utils/text-control-keys.js';
 import { toCollectionKey } from '../../utils/to-collection-key.js';
 import { useShallowStable } from '../../utils/use-shallow-stable.js';
@@ -229,7 +230,7 @@ export function useTreeItemRenderer<T extends TreeItemData>(
     function renderItem(item: T): ReactElement {
       const children = getChildren(item) ?? [];
       const isLazy = children.length === 0 && (hasChildItems?.(item) ?? false);
-      const href = getHref?.(item);
+      const href = dropScriptUrl(getHref?.(item));
       const isNew = isItemNew?.(item) ?? false;
       const rowElement = {
         item,

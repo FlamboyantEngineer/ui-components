@@ -17,6 +17,18 @@ import {
 } from './field-states.js';
 import { LabOutput } from './lab-output.js';
 
+const parts: CascaderOption[] = [
+  {
+    id: 'store',
+    label: 'Store',
+    children: Array.from({ length: 3000 }, (_, index) => ({
+      id: `part-${index + 1}`,
+      label: `Part ${index + 1}`,
+      description: index % 3 === 0 ? undefined : `Shelf ${(index % 40) + 1}`,
+    })),
+  },
+];
+
 const places: CascaderOption[] = [
   {
     id: 'north',
@@ -240,6 +252,17 @@ mountLab(
       description="The host opens the panels; each opening starts at the chosen path."
     >
       <OwnedOpen />
+    </LabSection>
+    <LabSection
+      title="Long level"
+      description="3,000 parts in one level, some with a second line: only those in view render, and it opens at the chosen one."
+    >
+      <CascaderField
+        label="Part"
+        options={parts}
+        defaultValue={['store', 'part-2000']}
+        data-lab-field="long"
+      />
     </LabSection>
     <LabSection title="Form value" description="A named field submits its leaf's id.">
       <FormValue />

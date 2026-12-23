@@ -407,6 +407,17 @@ describe('ListView', () => {
     expect(onAction).toHaveBeenCalledWith('banana');
   });
 
+  it('UIC-LIST-ROW-3.1 drops a row address that would run as script', () => {
+    render(
+      <ListView aria-label="Links">
+        <ListViewItem id="safe" title="Safe" href="/safe" />
+        <ListViewItem id="script" title="Script" href={' java\nscript:void(0)'} />
+      </ListView>,
+    );
+    expect(screen.getByRole('row', { name: 'Safe' })).toHaveAttribute('data-href', '/safe');
+    expect(screen.getByRole('row', { name: 'Script' })).not.toHaveAttribute('data-href');
+  });
+
   it('UIC-LIST-ROW-3.1 follows a row href through the provider', async () => {
     const navigate = vi.fn();
     const { container } = render(

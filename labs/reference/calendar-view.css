@@ -130,7 +130,7 @@
 .ui-calendar-view__spacer {
   flex: none;
   box-sizing: border-box;
-  height: 20px;
+  height: 1.25rem;
 }
 
 .ui-calendar-view__event {
@@ -275,7 +275,7 @@
   flex: none;
   box-sizing: border-box;
   width: 100%;
-  height: 20px;
+  height: 1.25rem;
 }
 
 .ui-calendar-view__event-frame > .ui-calendar-view__event {

@@ -71,13 +71,14 @@ Verification: `src/components/grid-size-picker/grid-size-picker.test.tsx`
 
 ## Hooks
 
-| Hook                           | Kind  | Values | Description                                  |
-| ------------------------------ | ----- | ------ | -------------------------------------------- |
-| `ui-grid-size-picker`          | root  |        | The picker's `<div>`.                        |
-| `ui-grid-size-picker__grid`    | slot  |        | The grid (`role="grid"`).                    |
-| `ui-grid-size-picker__row`     | slot  |        | One row of cells (`role="row"`).             |
-| `ui-grid-size-picker__cell`    | slot  |        | One cell (`role="gridcell"`).                |
-| `ui-grid-size-picker__readout` | slot  |        | The previewed size as text, such as `3 × 4`. |
-| `data-disabled`                | state | `true` | On the root: the picker is disabled.         |
-| `data-in-range`                | state | `true` | On a cell: within the previewed size.        |
-| `data-active`                  | state | `true` | On a cell: at the previewed size.            |
+| Hook                           | Kind  | Values | Description                                                |
+| ------------------------------ | ----- | ------ | ---------------------------------------------------------- |
+| `ui-grid-size-picker`          | root  |        | The picker's `<div>`.                                      |
+| `ui-grid-size-picker__grid`    | slot  |        | The grid (`role="grid"`).                                  |
+| `ui-grid-size-picker__row`     | slot  |        | One row of cells (`role="row"`).                           |
+| `ui-grid-size-picker__cell`    | slot  |        | One cell (`role="gridcell"`).                              |
+| `ui-grid-size-picker__readout` | slot  |        | The previewed size as text, such as `3 × 4`.               |
+| `data-disabled`                | state | `true` | On the root: the picker is disabled.                       |
+| `data-readonly`                | state | `true` | On the root: a read-only container keeps it from choosing. |
+| `data-in-range`                | state | `true` | On a cell: within the previewed size.                      |
+| `data-active`                  | state | `true` | On a cell: at the previewed size.                          |

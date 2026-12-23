@@ -1,8 +1,18 @@
 'use client';
 
-import { useCallback, useLayoutEffect, useReducer, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useLatest } from '../../utils/use-latest.js';
 import type { FieldAsyncValidate } from './field-async.js';
+import {
+  fieldReset,
+  type FieldResetContract,
+  type LatestSnapshot,
+  toLeaveCommit,
+  useCommit,
+  useReset,
+  useSetValue,
+  type ValueEquality,
+} from './field-commit.js';
 import {
   canStepFieldHistory,
   createFieldHistory,
@@ -170,33 +180,6 @@ export interface FieldState<T> {
   setDraftIssue: (issue: FieldIssue | null) => void;
 }
 
-/**
- * Holds a field's changes while a native form reset goes through its listeners, so a building block
- * that resets itself (as React Aria's controls do) changes nothing until the reset is known not to
- * be cancelled (UIC-FIELD-2.6). The form binding reads it, with the field's value equality, from the
- * state under this key.
- */
-export const fieldReset = Symbol('fieldReset');
-
-/** Whether the field's changes are held; `setValue` ignores changes while they are. */
-interface FieldChangeHold {
-  isHeld: boolean;
-}
-
-/** What a native reset needs from the field: its change hold, its value equality and the reset. */
-export interface FieldResetContract<T> {
-  hold: FieldChangeHold;
-  isEqual: (left: T, right: T) => boolean;
-  /**
-   * Puts `initial` back as the form's act, not an edit: whatever the lock, without marking the
-   * value changed; the field forgets that it was touched, changed or revealed and its draft issue,
-   * and `initial` becomes the committed value (UIC-FIELD-2.6).
-   */
-  reset: (initial: T) => void;
-}
-
-type ValueEquality<T> = (left: T, right: T) => boolean;
-
 /** Whether a menu action has something to do: the field is editable and the target differs. */
 function canApply<T>(
   value: T,
@@ -237,108 +220,6 @@ function useShownHistory<T>(
 }
 
 /**
- * The committed render's value, committed value, options and lock. Actions in one event update it so
- * they see each other; a render that has not committed (a suspended transition) never replaces it.
- */
-interface LatestSnapshot<T> {
-  value: T;
-  committedValue: T;
-  options: FieldStateOptions<T>;
-  isLocked: boolean;
-  isEqual: ValueEquality<T>;
-  /** A controlled value changed in this event: the value to commit is the one the caller renders. */
-  isUnsettled?: boolean;
-}
-
-/**
- * Sets the value being edited, unless the field is locked or a native reset holds its changes. The
- * hold is the same object for the field's whole life.
- */
-function useSetValue<T>(
-  latestRef: { current: LatestSnapshot<T> },
-  { setDraft, markChanged }: { setDraft: (value: T) => void; markChanged: () => void },
-) {
-  const [hold] = useState<FieldChangeHold>(() => ({ isHeld: false }));
-  const setValue = useCallback(
-    (next: T) => {
-      const current = latestRef.current;
-      if (current.isLocked || hold.isHeld) return;
-      current.value = next;
-      current.isUnsettled = current.options.value !== undefined;
-      markChanged();
-      if (current.options.value === undefined) setDraft(next);
-      current.options.onChange?.(next);
-    },
-    [latestRef, hold, setDraft, markChanged],
-  );
-  return { setValue, hold };
-}
-
-/**
- * Commits the value: right away, or, after a controlled value changed in the same event, once the
- * caller's value has rendered (a caller may change what it was given, or ignore it), so the
- * committed value is always one the field shows.
- */
-function useCommit<T>(
-  latestRef: { current: LatestSnapshot<T> },
-  setCommitted: (value: T) => void,
-): () => void {
-  const pending = useRef(false);
-  const [, rerender] = useReducer((count: number) => count + 1, 0);
-  const commit = useCallback(() => {
-    const current = latestRef.current;
-    if (current.isLocked || current.options.tracksChanges === false) return;
-    if (current.isUnsettled) {
-      pending.current = true;
-      rerender();
-      return;
-    }
-    if (current.isEqual(current.value, current.committedValue)) return;
-    current.committedValue = current.value;
-    if (current.options.committedValue === undefined) setCommitted(current.value);
-    current.options.onCommit?.(current.value);
-  }, [latestRef, setCommitted]);
-  useLayoutEffect(() => {
-    if (!pending.current) return;
-    pending.current = false;
-    commit();
-  });
-  return commit;
-}
-
-/**
- * The native reset (`FieldResetContract.reset`): `onChange` when the value changes, `onCommit` once
- * when the committed value changes, and the reveal flags and draft issue cleared.
- */
-function useReset<T>(
-  latestRef: { current: LatestSnapshot<T> },
-  setters: {
-    setDraft: (value: T) => void;
-    setCommitted: (value: T) => void;
-    forget: () => void;
-  },
-) {
-  const { setDraft, setCommitted, forget } = setters;
-  return useCallback(
-    (initial: T) => {
-      const current = latestRef.current;
-      forget();
-      if (!current.isEqual(current.value, initial)) {
-        current.value = initial;
-        if (current.options.value === undefined) setDraft(initial);
-        current.options.onChange?.(initial);
-      }
-      if (current.options.tracksChanges === false) return;
-      if (current.isEqual(current.committedValue, initial)) return;
-      current.committedValue = initial;
-      if (current.options.committedValue === undefined) setCommitted(initial);
-      current.options.onCommit?.(initial);
-    },
-    [latestRef, setDraft, setCommitted, forget],
-  );
-}
-
-/**
  * The controller every field is built on: it holds or relays the value, knows the committed value,
  * validates, tracks dirty state and keeps a per-field undo history of every value the field shows.
  * A read-only or disabled field refuses every change.
@@ -364,14 +245,14 @@ export function useFieldState<T>(
   const hasOwnHistory = Boolean(contract.hasOwnHistory);
   const [history, setHistory] = useShownHistory(value, options, { isEqual, hasOwnHistory });
 
-  const { setValue, hold } = useSetValue(latestRef, { setDraft, markChanged });
-  const commit = useCommit(latestRef, setCommitted);
+  const { edit, commit, commitUnreported } = useCommit(latestRef, setCommitted);
+  const { setValue, hold } = useSetValue(latestRef, { edit, setDraft, markChanged });
   const { reset: forgetReveal } = reveal;
   const forget = useCallback(() => {
     forgetReveal();
     setDraftIssue(null);
   }, [forgetReveal, setDraftIssue]);
-  const reset = useReset(latestRef, { setDraft, setCommitted, forget });
+  const reset = useReset(latestRef, { edit, setDraft, setCommitted, forget });
 
   const lock = { isLocked, isEqual };
   const apply = (target: T | undefined) => {
@@ -422,6 +303,7 @@ export function useFieldState<T>(
     touch: reveal.touch,
     revealValidation: reveal.revealValidation,
     setDraftIssue,
+    ...toLeaveCommit(commitUnreported),
     [fieldReset]: { hold, isEqual, reset } satisfies FieldResetContract<T>,
   };
   return state;

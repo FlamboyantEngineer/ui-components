@@ -18,6 +18,7 @@ import {
   toDayNumber,
 } from './heatmap-geometry.js';
 import { useLabelMargin } from './use-chart-box.js';
+import type { ValueFormat } from './value-format.js';
 
 const monthRoom = 18;
 
@@ -48,7 +49,7 @@ function useDayFormats() {
 export type HeatmapDayFormats = ReturnType<typeof useDayFormats>;
 
 /** The legend: each level by the values it spans, then the missing and absent days drawn. */
-export function useHeatmapLegendItems(geometry: HeatmapGeometry, format: Intl.NumberFormat) {
+export function useHeatmapLegendItems(geometry: HeatmapGeometry, format: ValueFormat) {
   const strings = useText(contentStrings, dashboardStrings, planningStrings);
   const { axis, levels } = geometry.scale;
   const items: HeatmapLegendItem[] = [
@@ -73,7 +74,7 @@ export function useHeatmapLegendItems(geometry: HeatmapGeometry, format: Intl.Nu
 
 interface HeatmapModelInput extends Omit<HeatmapGeometryInput, 'margin' | 'locale' | 'isRtl'> {
   element: Element | null;
-  format: Intl.NumberFormat;
+  format: ValueFormat;
   /** Writes a day's value in its name, its tooltip and the table. */
   writeValue: HeatmapValueWriter;
 }

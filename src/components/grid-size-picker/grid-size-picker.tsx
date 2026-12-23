@@ -12,7 +12,7 @@ import { isComposingKey } from '../../utils/is-composing-key.js';
 import { mergeProps } from '../../utils/merge-props.js';
 import { readCountProp } from '../../utils/number-props.js';
 import { getOwnerDocument } from '../../utils/owner-window.js';
-import { useScopedDisabled } from '../field/field.js';
+import { useScopedDisabled, useScopedReadOnly } from '../field/field.js';
 import { getShownGridSize, type GridSize, moveGridSize } from './grid-size.js';
 
 export type { GridSize } from './grid-size.js';
@@ -197,6 +197,7 @@ export function GridSizePicker({
 }: GridSizePickerProps) {
   const strings = useText(contentStrings, pickerStrings);
   const isDisabled = useScopedDisabled(ownDisabled);
+  const isReadOnly = useScopedReadOnly(undefined);
   const max = normalizeBounds(maxRows, maxColumns, 10);
   const { preview, focused, setPreview, focusCell, move, focusRef, gridProps } = useGridPreview(
     max,
@@ -215,7 +216,9 @@ export function GridSizePicker({
     preview,
     focused,
     isDisabled,
-    onSelect,
+    onSelect: (size: GridSize) => {
+      if (!isReadOnly) onSelect(size);
+    },
     focusRef,
     onPreview: setPreview,
     onFocusCell: focusCell,
@@ -223,7 +226,11 @@ export function GridSizePicker({
   return (
     <div
       ref={ref}
-      {...hooks.root({ className, props: rest, data: { disabled: isDisabled } })}
+      {...hooks.root({
+        className,
+        props: rest,
+        data: { disabled: isDisabled, readonly: isReadOnly },
+      })}
       id={id}
     >
       <div
@@ -237,6 +244,7 @@ export function GridSizePicker({
         aria-describedby={rest['aria-describedby']}
         aria-details={rest['aria-details']}
         aria-disabled={isDisabled || undefined}
+        aria-readonly={isReadOnly || undefined}
         onKeyDown={onKeyDown}
       >
         {Array.from({ length: shown.rows }, (_, row) => (

@@ -2,9 +2,10 @@
 
 import { type ReactNode, type RefObject, useRef } from 'react';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
+import { useFileDrop } from '../../utils/use-file-drop.js';
+import { useCompactRow } from './composer-compact-row.js';
 import {
   ComposerControlsContext,
-  useCompactRow,
   useComposerControls,
   useControlRegistry,
 } from './composer-controls.js';
@@ -14,7 +15,6 @@ import { ComposerMenuButton } from './composer-menu.js';
 import type { MessageComposerToken } from './composer-message.js';
 import { ComposerSendControl } from './composer-tools.js';
 import type { MessageComposerSharedProps } from './message-composer.js';
-import { useFileDrop } from './use-file-drop.js';
 
 /** What the frame needs from the composer's input, plain or rich. */
 export interface ComposerFrameModel {

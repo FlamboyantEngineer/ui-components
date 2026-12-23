@@ -21,6 +21,7 @@ import {
 import type { Key } from '../../src/core/props.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
 import { ComposedCombobox } from './combobox-composed.js';
+import { LongDescribed, PagesPastHundred } from './combobox-long-cases.js';
 import { NarrowRows } from './combobox-narrow-cases.js';
 import { ChangeReasons } from './combobox-reason-cases.js';
 import { LabForm, MountOnDemand } from './lab-form.js';
@@ -684,6 +685,18 @@ mountLab(
       description="5000 cities, virtualized by themselves above 100: only the options in view render."
     >
       <Combobox aria-label="Any city" defaultItems={manyCities} />
+    </LabSection>
+    <LabSection
+      title="Long list with descriptions"
+      description="300 places, some with a second line; End shows the last one."
+    >
+      <LongDescribed />
+    </LabSection>
+    <LabSection
+      title="Pages past 100"
+      description="Fifty places a page, 200 in all: the list keeps its place as each page arrives."
+    >
+      <PagesPastHundred />
     </LabSection>
     <LabSection
       title="Loading more"

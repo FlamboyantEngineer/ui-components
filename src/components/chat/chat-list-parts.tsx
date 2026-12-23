@@ -101,6 +101,7 @@ export function ListHeader({
       {showSearch ? (
         <SearchField
           label={strings.searchConversations}
+          isReadOnly={false}
           placeholder={strings.searchConversations}
           size="sm"
           value={query}

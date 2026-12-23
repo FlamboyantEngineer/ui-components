@@ -96,8 +96,31 @@ function ZeroDemo() {
   );
 }
 
+/** The page's first badge, on a screen the reader can close. */
+function ClosedScreenDemo() {
+  const [isOpen, setOpen] = useState(true);
+  return (
+    <div data-lab-demo="closed-screen">
+      <Button variant="secondary" onPress={() => setOpen((open) => !open)}>
+        {isOpen ? 'Close screen' : 'Open screen'}
+      </Button>
+      {isOpen ? (
+        <p data-lab-screen>
+          Harvest plan <Badge tone="info">Draft</Badge>
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 mountLab(
   <>
+    <LabSection
+      title="Closing a screen"
+      description="Badges share one observer for the page; a closed screen leaves nothing behind in it."
+    >
+      <ClosedScreenDemo />
+    </LabSection>
     <BadgeStatusLightCases />
     <LabSection
       title="Variants, tones and sizes"

@@ -7,6 +7,7 @@ import { useText } from '../../core/provider.js';
 import { fieldStrings, mediaStrings } from '../../core/strings/index.js';
 import { useLocale } from '../../primitives/index.js';
 import { getFileGlyph } from '../../utils/file-glyph.js';
+import { fileNameText } from '../../utils/file-name-text.js';
 import { formatBytes } from '../../utils/format-bytes.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
@@ -39,7 +40,7 @@ function FileDownloadLink({ item, href }: { item: FileFieldItem; href: string })
       // A browser ignores `download` for a file on another origin and navigates to it instead; a
       // new tab keeps the page. A file on the page's own origin still downloads.
       target="_blank"
-      aria-label={strings.downloadFile(item.name)}
+      aria-label={strings.downloadFile(fileNameText(item.name))}
       isStandalone
     >
       <Icon icon={DownloadGlyph} />
@@ -80,16 +81,17 @@ function RemovedFile({
   onRestore: () => void;
 }) {
   const { locale } = useLocale();
+  const name = fileNameText(item.name);
   return (
     <div {...hooks.slot('removed')}>
       <Icon icon={getFileGlyph(item.type)} className={hooks.slotClass('removed-icon')} />
       <FieldPreviousValue
         className={hooks.slotClass('removed-name')}
-        restoreLabel={item.name}
+        restoreLabel={name}
         isDisabled={isDisabled}
         onRestore={onRestore}
       >
-        {item.name}
+        <bdi>{name}</bdi>
       </FieldPreviousValue>
       {item.size === undefined ? null : (
         <span {...hooks.slot('removed-size')}>{formatBytes(item.size, locale)}</span>

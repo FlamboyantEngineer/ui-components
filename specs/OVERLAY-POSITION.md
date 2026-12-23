@@ -60,6 +60,13 @@ The result shall report `availableWidth` and `availableHeight`, the room the ove
 Implementation: `src/utils/overlay-position.ts`, `src/utils/overlay-axis.ts`, `src/utils/overlay-geometry.ts`
 Verification: `src/utils/overlay-position.test.ts`, `src/utils/overlay-geometry.test.ts`
 
+### UIC-OVERLAY-POSITION-1.9 - Width of an overlay
+
+An overlay is positioned in the document, where a box without a width shrinks to what is left between its place and the edge of the page's first screenful: a word wide on a page scrolled sideways. A host stylesheet shall therefore give every overlay a width beside its `max-width`, `width: max-content` for one that is as wide as its content, as the reference stylesheet gives popovers, hover cards, preview cards and tooltips.
+
+Implementation: `labs/reference/popover.css`, `labs/reference/hover-card.css`, `labs/reference/tooltip.css`
+Verification: `e2e/popover.spec.ts`
+
 ## UIC-OVERLAY-POSITION-2 - Submenus
 
 ### UIC-OVERLAY-POSITION-2.1 - Submenu side

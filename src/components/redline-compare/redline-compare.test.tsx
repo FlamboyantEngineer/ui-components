@@ -265,6 +265,22 @@ describe('RedlineCompare', () => {
     expect(rows[1]).toHaveFocus();
   });
 
+  it('UIC-REDLINE-COMPARE-3.1 reads the N and P keys of a layout without Latin letters', async () => {
+    const user = userEvent.setup({
+      keyboardMap: [
+        { code: 'KeyN', key: 'т' },
+        { code: 'KeyP', key: 'з' },
+      ],
+    });
+    const { container } = render(<RedlineCompare oldBlocks={before} newBlocks={after} />);
+    const rows = rowsOf(container);
+    await user.click(screen.getByRole('button', { name: 'Next change' }));
+    await user.keyboard('[KeyN]');
+    expect(rows[3]).toHaveFocus();
+    await user.keyboard('[KeyP]');
+    expect(rows[1]).toHaveFocus();
+  });
+
   it('UIC-REDLINE-COMPARE-3.1 counts changes and steps between them', async () => {
     const user = userEvent.setup();
     const { container, rerender } = render(<RedlineCompare oldBlocks={before} newBlocks={after} />);

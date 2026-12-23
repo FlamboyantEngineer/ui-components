@@ -1,4 +1,5 @@
 import { getDeepActiveElement } from '../../utils/composed-focus.js';
+import { isNode } from '../../utils/is-element.js';
 import { isShallowEqual } from '../../utils/is-shallow-equal.js';
 import { findLastVisible, isAtBottom, readOffset, readOffsetBox } from './transcript-geometry.js';
 import {
@@ -13,6 +14,12 @@ import {
 const readDelay = 500;
 /** How long scrolling must pause after Page Up or Page Down before focus follows. */
 const pageSettleDelay = 150;
+
+/** A wheel event, as far as the transcript reads it. */
+interface WheelInput {
+  deltaY: number;
+  target: EventTarget;
+}
 
 /** Whether at least half of an element, or of the view when the element is taller, is in view. */
 function isMostlyVisible(
@@ -138,6 +145,11 @@ export function syncWithScroll(runtime: TranscriptRuntime, settings: TranscriptS
     runtime.timers.delete('read');
     runtime.readKey = runtime.reportedKey;
   }
+}
+
+/** Tells the scroll keeper of a wheel over the messages, not over what a host lays on them. */
+export function noteWheel(runtime: TranscriptRuntime, { deltaY, target }: WheelInput) {
+  if (isNode(target) && runtime.viewport.current?.contains(target)) runtime.keeper.wheeled(deltaY);
 }
 
 export function cancelPaging(runtime: TranscriptRuntime) {

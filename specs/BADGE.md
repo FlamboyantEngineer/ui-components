@@ -69,7 +69,7 @@ Verification: `src/components/badge/badge.test.tsx`, `e2e/badge.spec.ts`
 
 ### UIC-BADGE-1.10 - Measuring only a cut label
 
-A label badge whose label fits shall cost no measuring: it renders once on mount, reads no layout and measures no text, and one `ResizeObserver` shared by every badge of the window watches its label. The observer's callback runs after layout, and a label resizes when its text, its font or its room changes, so it is the moment a label can become cut. Once the label is cut, by more than a pixel, the badge measures as [UIC-BADGE-1.9](#uic-badge-19---collapsing-to-a-dot) says, from then on; the change happens before paint, so a badge too narrow for its letter is first drawn as its dot. `overflow="truncate"` and `overflow="wrap"` watch nothing.
+A label badge whose label fits shall cost no measuring: it renders once on mount, reads no layout and measures no text, and one `ResizeObserver` shared by every badge of the window watches its label. The observer's callback runs after layout, and a label resizes when its text, its font or its room changes, so it is the moment a label can become cut. Once the label is cut, by more than a pixel, the badge measures as [UIC-BADGE-1.9](#uic-badge-19---collapsing-to-a-dot) says, from then on; the change happens before paint, so a badge too narrow for its letter is first drawn as its dot. The shared observer keeps no label once its badge is gone, nor the screen the label was on. `overflow="truncate"` and `overflow="wrap"` watch nothing.
 
 Implementation: `src/components/badge/badge.tsx`, `src/components/badge/badge-collapse.ts`
 Verification: `src/components/badge/badge-collapse.test.tsx`, `e2e/badge.spec.ts`

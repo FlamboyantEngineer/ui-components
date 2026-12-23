@@ -1,9 +1,10 @@
 // The x axis of a line chart: ISO 8601 dates on a time scale, or numbers on a linear one.
 
-import { getDateTimeFormat, getNumberFormat } from '../../utils/intl-format.js';
+import { getDateTimeFormat } from '../../utils/intl-format.js';
 import { createLinearScale, type ScaleTick } from '../../utils/linear-scale.js';
 import { readTimeInstant } from '../../utils/read-time-instant.js';
 import { createTimeScale } from '../../utils/time-scale.js';
+import { getValueFormat } from './value-format.js';
 
 /** Where a value sits along a line chart's x axis: an ISO 8601 date or date-time, or a number. */
 export type LineChartX = string | number;
@@ -88,6 +89,43 @@ export function createLineXReader(
     typeof value === 'number' ? value : (instants.get(value) ?? readText(value, timeZone));
 }
 
+const clockStyles = {
+  minute: { dateStyle: 'medium', timeStyle: 'short' },
+  second: { dateStyle: 'medium', timeStyle: 'medium' },
+  // The styles take no fraction, so its parts are named one by one.
+  fraction: {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+    second: '2-digit',
+    fractionalSecondDigits: 3,
+  },
+} as const satisfies Record<string, Intl.DateTimeFormatOptions>;
+
+/** Whether two different instants fall in the same span of `length` milliseconds. */
+function sharesSpan(instants: Iterable<number>, length: number): boolean {
+  const spans = new Map<number, number>();
+  for (const at of instants) {
+    const span = Math.floor(at / length);
+    const known = spans.get(span);
+    if (known !== undefined && known !== at) return true;
+    spans.set(span, at);
+  }
+  return false;
+}
+
+/** The part of a clock time that tells the axis's instants apart: minutes unless some share one. */
+function findClockPrecision(
+  values: readonly LineChartX[],
+  read: LineXReader,
+): keyof typeof clockStyles {
+  const instants = new Set(values.flatMap((value) => (isText(value) ? read(value) : [])));
+  if (!sharesSpan(instants, 60_000)) return 'minute';
+  return sharesSpan(instants, 1000) ? 'fraction' : 'second';
+}
+
 function createTimeAxis(options: LineXAxisOptions): LineXAxis {
   const { range, timeZone, locale, tickCount } = options;
   const readAny =
@@ -97,8 +135,7 @@ function createTimeAxis(options: LineXAxisOptions): LineXAxis {
   const scale = createTimeScale({ domain: extent ?? ['', ''], range, timeZone, locale });
   const date = getDateTimeFormat(locale, { dateStyle: 'medium', timeZone });
   const dateTime = getDateTimeFormat(locale, {
-    dateStyle: 'medium',
-    timeStyle: 'short',
+    ...clockStyles[findClockPrecision(options.values, read)],
     timeZone,
   });
   return {
@@ -126,7 +163,7 @@ function createNumberAxis(options: LineXAxisOptions): LineXAxis {
     tickCount: options.tickCount,
     locale: options.locale,
   });
-  const labels = getNumberFormat(options.locale);
+  const labels = getValueFormat(options.locale, undefined, extent ? extent[1] - extent[0] : 0);
   return {
     read,
     map: (value) => scale.map(read(value)),

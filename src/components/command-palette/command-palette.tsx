@@ -30,12 +30,14 @@ import {
   Virtualizer,
 } from '../../primitives/index.js';
 import { getDeepActiveElement } from '../../utils/focus-target.js';
-import { isComposingKey } from '../../utils/is-composing-key.js';
+import { leaveComposingSearchKeys } from '../../utils/is-composing-key.js';
 import { isHTMLElement } from '../../utils/is-element.js';
 import { getOwnerDocument } from '../../utils/owner-window.js';
+import { useHighlightKeptInView } from '../../utils/use-highlight-kept-in-view.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
+import { useOpenListVirtualization } from '../../utils/use-open-list-virtualization.js';
 import { Menu, type MenuProps, type MenuSize, prefixMenuDataSlots } from '../menu/menu.js';
-import { useLayerZIndex, usePortalContainer } from '../portal/portal.js';
+import { useLayerZIndex, usePortalContainer, useStackedLayer } from '../portal/portal.js';
 import { isChordPress, type ShortcutChord, useShortcut } from '../shortcut/shortcut.js';
 import type { CommandPaletteEntry, CommandPaletteFilter } from './command-palette-entries.js';
 import { useReturnFocusOnClose } from './command-palette-focus.js';
@@ -96,9 +98,6 @@ export interface CommandPaletteProps
    */
   virtualized?: boolean | undefined;
 }
-
-/** Above this many commands on a page, a palette virtualizes its list unless told otherwise. */
-const virtualizeAbove = 100;
 
 /** A row's height before it is measured, in pixels; rows and headings then measure themselves. */
 const estimatedRowHeight = 32;
@@ -180,9 +179,10 @@ function CommandPaletteDialog({
   const inputRef = usePageFocus(pages.pages.length);
   const menuContext = useMemo(() => ({ onClose: close }), [close]);
   const onKeyDownCapture = createDialogKeys({ isOpen, shortcut, close, pages });
-  // Decided by the page, not the matches: a list that switched while the reader types would mount
-  // a new menu under the field.
-  const isVirtualized = virtualized ?? pages.commandCount > virtualizeAbove;
+  // Decided by the page as it opens, not the matches: a list that switched while the reader types
+  // or as commands arrive would mount a new menu under the field.
+  const isLong = useOpenListVirtualization(pages.commandCount, { view: pages.path });
+  const isVirtualized = virtualized ?? isLong;
   return (
     <Dialog
       ref={dialogRef}
@@ -232,9 +232,11 @@ function CommandList({
   const strings = useText(commonStrings, contentStrings);
   const empty = emptyState === undefined ? strings.noResults : emptyState;
   const emptyElement = useMemo(() => <span {...hooks.slot('empty')}>{empty}</span>, [empty]);
+  const ref = useHighlightKeptInView(isVirtualized);
   const list = (
     <Menu
       {...menu}
+      ref={ref}
       aria-label={pages.pages.at(-1)?.label}
       items={pages.menuItems}
       onAction={pages.onAction}
@@ -282,10 +284,8 @@ function createDialogKeys(options: {
 }) {
   const { isOpen, shortcut, close, pages } = options;
   return (event: KeyboardEvent<HTMLElement>) => {
-    if (event.key === 'Enter' && isComposingKey(event.nativeEvent)) {
-      event.stopPropagation();
-      return;
-    }
+    leaveComposingSearchKeys(event);
+    if (event.isPropagationStopped()) return;
     pages.onKeyDownCapture(event);
     if (event.isPropagationStopped()) return;
     if (!isOpen || !shortcut || !isChordPress(event.nativeEvent, shortcut)) return;
@@ -335,7 +335,7 @@ export function CommandPalette({
 }: CommandPaletteProps) {
   const [open, setOpen] = useControllableState(isOpen, defaultOpen ?? false, onOpenChange);
   const opening = useOpening(open);
-  const zIndex = useLayerZIndex('modal');
+  const zIndex = useLayerZIndex(useStackedLayer('modal'));
   const [, dialogProps] = splitDataAttributes(rest);
   const changeOpen = (next: boolean) => {
     if (next !== open) setOpen(next);

@@ -93,4 +93,61 @@ describe('ChatParts math', () => {
     expect((await screen.findByText('e2')).localName).toBe('mi');
     expect(screen.getByText('e1')).toBe(first);
   });
+
+  it('UIC-CHAT-26.6 keeps typeset math when renderMath is a new function each render', async () => {
+    let calls = 0;
+    const counted = (): MathRenderer => (source, options) => {
+      calls += 1;
+      return renderMath(source, options);
+    };
+    const { container, rerender } = render(
+      <ChatParts renderMath={counted()} parts={text('Then $kept$')} />,
+    );
+    const first = await screen.findByText('kept');
+    rerender(<ChatParts renderMath={counted()} parts={text('Then $kept$')} />);
+    expect(screen.getByText('kept')).toBe(first);
+    expect(container.querySelector('.ui-chat-parts__math-source')).toBeNull();
+    expect(calls).toBe(1);
+  });
+
+  it('UIC-CHAT-26.6 draws math it typeset before at once when it mounts again', async () => {
+    const { unmount } = render(<ChatParts renderMath={renderMath} parts={text('Then $kept$')} />);
+    await screen.findByText('kept');
+    unmount();
+    const { container } = render(<ChatParts renderMath={renderMath} parts={text('Then $kept$')} />);
+    expect(screen.getByText('kept').localName).toBe('mi');
+    expect(container.querySelector('.ui-chat-parts__math-source')).toBeNull();
+  });
+
+  it('UIC-CHAT-26.6 leaves math longer than 10,000 characters as written', async () => {
+    const asked: number[] = [];
+    const counted: MathRenderer = (source, options) => {
+      asked.push(source.length);
+      return renderMath(source, options);
+    };
+    const long = 'x'.repeat(10_001);
+    const { container } = render(
+      <ChatParts renderMath={counted} parts={text(`$${long}$ and $y$`)} />,
+    );
+    await screen.findByText('y');
+    const slot = container.querySelector('.ui-chat-parts__math');
+    expect(slot).toHaveAttribute('data-status', 'invalid');
+    expect(slot).toHaveAttribute('title', expect.stringMatching(/^Longer than 10,?000 /));
+    expect(slot).toHaveTextContent(`$${long}$`);
+    expect(asked).toEqual([1]);
+  });
+
+  it('UIC-CHAT-26.6 keeps the blocks around stray dollars', () => {
+    render(
+      <ChatParts
+        renderMath={renderMath}
+        parts={text('- item $a\n- item b$ done\n\n| Now | Then |\n|---|---|\n| $5 | 6$ |')}
+      />,
+    );
+    expect(screen.getAllByRole('listitem').map((item) => item.textContent.trim())).toEqual([
+      'item $a',
+      'item b$ done',
+    ]);
+    expect(screen.getAllByRole('cell').map((cell) => cell.textContent)).toEqual(['$5', '6$']);
+  });
 });

@@ -210,4 +210,40 @@ describe('Chat presets', () => {
     expect(within(article('r2')).getByRole('button', { name: 'Inspected' })).toBeInTheDocument();
     expect(article('r2').querySelectorAll('.ui-chat-steps')).toHaveLength(1);
   });
+
+  it('UIC-CHAT-1.11 leaves out a finished message that held only assistant work', () => {
+    const work = [{ type: 'tool-call', id: 'look', name: 'look_up', status: 'succeeded' }] as const;
+    renderChat({
+      ...chat,
+      preset: 'standard',
+      messages: [
+        message('q1', 'sam', { text: 'Lunch?' }),
+        message('done', 'helper', { parts: work }),
+        message('failed', 'helper', { parts: work, status: 'error', error: 'No answer.' }),
+        message('running', 'helper', { parts: work, status: 'streaming' }),
+      ],
+    });
+    const shown = [...document.querySelectorAll('.ui-chat-message')];
+    expect(shown.map((element) => element.getAttribute('data-message-id') ?? element.id)).toEqual([
+      'q1',
+      'failed',
+      'running',
+    ]);
+    expect(article('failed')).toHaveTextContent('No answer.');
+    expect(article('running')).toBeInTheDocument();
+  });
+
+  it('UIC-CHAT-1.11 tells a host command with the id settings from the built-in one', async () => {
+    const { user } = renderChat({
+      ...chat,
+      preset: 'assistant',
+      onOpenSettings: vi.fn(),
+      commands: [{ id: 'settings', label: 'preferences', description: 'Your preferences' }],
+    });
+    await user.click(screen.getByRole('textbox', { name: 'Message' }));
+    await user.keyboard('/');
+    const own = await screen.findByRole('option', { name: /preferences/ });
+    const builtIn = screen.getByRole('option', { name: /\/?settings/ });
+    expect(own.id).not.toBe(builtIn.id);
+  });
 });

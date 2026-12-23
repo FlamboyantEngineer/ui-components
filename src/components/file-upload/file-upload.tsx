@@ -12,10 +12,12 @@ import {
   fieldStrings,
 } from '../../core/strings/index.js';
 import { FileTrigger, useLocale } from '../../primitives/index.js';
+import { fileNameText } from '../../utils/file-name-text.js';
 import { formatBytes } from '../../utils/format-bytes.js';
 import { mergeRefs } from '../../utils/merge-props.js';
 import { toErrorMessage } from '../../utils/to-error-message.js';
 import { useRemovalFocus } from '../../utils/use-removal-focus.js';
+import { useScopedDisabled } from '../field/field.js';
 import { InlineError } from '../inline-error/inline-error.js';
 import { formatMetaLine } from '../meta-line/meta-line-text.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
@@ -133,7 +135,7 @@ function rejectionMessage(
     const names = rejections.flatMap((entry) => {
       if (!(entry.reason === reason)) return [];
       const { file } = entry;
-      return [file.name];
+      return [fileNameText(file.name)];
     });
     if (names.length === 0) return '';
     return named && key !== null
@@ -141,7 +143,9 @@ function rejectionMessage(
       : strings[countString](names.length);
   });
   const reasons = rejections.flatMap(({ file, reason, message }) =>
-    reason === 'invalid' ? [strings.rejectedFileReason(file.name, message ?? '')] : [],
+    reason === 'invalid'
+      ? [strings.rejectedFileReason(fileNameText(file.name), message ?? '')]
+      : [],
   );
   return [...counts, ...reasons].filter(Boolean).join(' ');
 }
@@ -250,7 +254,9 @@ function toFilesNaming(props: FileUploadControlProps, fallback: string) {
 }
 
 /** Shares the upload control with FileField, whose displayed rows also reflect committed changes. */
-export function FileUploadControl({ listIdentity, renderAfter, ...props }: FileUploadControlProps) {
+export function FileUploadControl({ listIdentity, renderAfter, ...given }: FileUploadControlProps) {
+  const isDisabled = useScopedDisabled(given.isDisabled);
+  const props = { ...given, isDisabled };
   const { ref } = props;
   const { variant = 'button', files = noFiles, className, id, isReadOnly } = props;
   const strings = useText(attachmentStrings, commonStrings, contentStrings, fieldStrings);
@@ -263,7 +269,7 @@ export function FileUploadControl({ listIdentity, renderAfter, ...props }: FileU
   const reordering = useUploadReorder(props, files);
   const data = {
     variant,
-    disabled: props.isDisabled,
+    disabled: isDisabled,
     readonly: isReadOnly,
     required: props.isRequired,
     invalid: form.isInvalid,
@@ -292,7 +298,7 @@ export function FileUploadControl({ listIdentity, renderAfter, ...props }: FileU
             files={files}
             locale={locale}
             onRemove={isReadOnly ? undefined : props.onRemove}
-            isDisabled={props.isDisabled ?? false}
+            isDisabled={isDisabled}
             removalFocus={removalFocus}
             reorder={reordering.reorder}
             renderFileActions={props.renderFileActions}

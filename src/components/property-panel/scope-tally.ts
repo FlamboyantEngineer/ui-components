@@ -5,6 +5,7 @@
 // value; each level sums the reports of the parts inside it.
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { type Bounded, useWithinBoundary } from '../../utils/form-boundary.js';
 import { isShallowEqual } from '../../utils/is-shallow-equal.js';
 import { textMatchesTerms } from '../text-match/text-match.js';
 
@@ -27,7 +28,7 @@ interface PropertyTally {
 export type PropertyScopeFilter = (text: string, query: string) => boolean;
 
 /** What one level of a property panel hands to the parts inside it. */
-interface PropertyScopeValue {
+export interface PropertyScopeValue {
   /** The query's normalized terms, which the default matching needs every one of. */
   terms: readonly string[];
   /**
@@ -60,7 +61,10 @@ interface PropertyScopeLevel {
   hasNoMatch: boolean;
 }
 
-export const PropertyScopeContext = createContext<PropertyScopeValue>({
+/** The level around the caller, with the form boundary it sits in (UIC-PROPERTY-PANEL-4.8). */
+export const PropertyScopeContext = createContext<Bounded<PropertyScopeValue> | null>(null);
+
+const noScope: PropertyScopeValue = {
   terms: [],
   isFiltering: false,
   query: '',
@@ -68,7 +72,15 @@ export const PropertyScopeContext = createContext<PropertyScopeValue>({
   path: '',
   report: () => () => undefined,
   reveal: () => undefined,
-});
+};
+
+/**
+ * The enclosing level. The body of an overlay opened from inside a level is outside it, as it is
+ * outside the forms around it: React renders it there, but the reader sees a surface of its own.
+ */
+export function usePropertyScope(): PropertyScopeValue {
+  return useWithinBoundary(useContext(PropertyScopeContext)) ?? noScope;
+}
 
 function sumTallies(tallies: Iterable<PropertyTally>): PropertyTally {
   const total: PropertyTally = { count: 0, matches: 0, isOverridden: false, isPending: false };
@@ -135,7 +147,7 @@ export function useReportPropertyTally(scope: PropertyScopeValue, tally: Propert
 
 /** One level of the scope: a section, group or card that adds `text` to the path. */
 export function usePropertyScopeLevel(text: string | undefined): PropertyScopeLevel {
-  const parent = useContext(PropertyScopeContext);
+  const parent = usePropertyScope();
   const { report, total } = usePropertyTallies();
   const value = useMemo(
     () => ({ ...parent, path: joinScopeText([parent.path, text]), report }),

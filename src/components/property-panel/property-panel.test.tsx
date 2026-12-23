@@ -6,7 +6,23 @@ import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import type { Key } from '../../core/props.js';
+import { Checkbox } from '../checkbox/checkbox.js';
+import { ColorSwatchPicker, ColorSwatchPickerItem } from '../color-swatch/color-swatch-picker.js';
+import { Combobox } from '../combobox/combobox.js';
+import { FacetList } from '../facet-list/facet-list.js';
 import { Field, Fieldset, useFieldState } from '../field/field.js';
+import { GridSizePicker } from '../grid-size-picker/grid-size-picker.js';
+import { InlineEdit } from '../inline-edit/inline-edit.js';
+import { SearchField } from '../search-field/search-field.js';
+import { SegmentedChoice } from '../segmented-choice/segmented-choice.js';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '../select-field/select.js';
+import { Switch } from '../switch/switch.js';
 import {
   PropertyCard,
   PropertyGroup,
@@ -453,5 +469,104 @@ describe('PropertyPanel', () => {
       </Fieldset>,
     );
     expect(screen.getByRole('textbox', { name: 'Name' })).toBeDisabled();
+  });
+
+  it('UIC-PROPERTY-PANEL-1.5 UIC-FIELD-10.2 keeps the value of every plain control of a read-only panel', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const { container } = render(
+      <PropertyPanel aria-label="Shape" isReadOnly>
+        <PropertyRow label="Snapping">
+          <Switch onChange={onChange}>Snap</Switch>
+        </PropertyRow>
+        <Checkbox onChange={onChange}>Lock</Checkbox>
+        <SegmentedChoice
+          aria-label="Side"
+          options={[
+            { id: 'left', label: 'Left' },
+            { id: 'right', label: 'Right' },
+          ]}
+          defaultValue="left"
+          onChange={onChange}
+        />
+        <SearchField label="Find" defaultValue="pear" onChange={onChange} />
+        <Combobox
+          aria-label="Fruit"
+          defaultItems={[{ id: 'plum', label: 'Plum' }]}
+          onInputChange={onChange}
+          onChange={onChange}
+        />
+        <FacetList
+          label="Colors"
+          isFilterable
+          options={[
+            { value: 'red', label: 'Red' },
+            { value: 'blue', label: 'Blue' },
+          ]}
+          onChange={onChange}
+        />
+        <Select aria-label="Size" value="s" onChange={onChange}>
+          <SelectTrigger>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem id="s" label="Small" />
+            <SelectItem id="m" label="Medium" />
+          </SelectContent>
+        </Select>
+        <InlineEdit label="Caption" value="A pear" onSave={onChange} />
+        <ColorSwatchPicker aria-label="Swatches" onChange={onChange}>
+          <ColorSwatchPickerItem color="#ff0000" colorName="Red" />
+        </ColorSwatchPicker>
+        <GridSizePicker aria-label="Table size" onSelect={onChange} />
+        <Switch isReadOnly={false}>Preview</Switch>
+      </PropertyPanel>,
+    );
+
+    await user.click(screen.getByRole('switch', { name: 'Snap' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Lock' }));
+    await user.click(screen.getByRole('radio', { name: 'Left' }));
+    await user.keyboard('{ArrowRight}');
+    await user.type(screen.getByRole('searchbox', { name: 'Find' }), 'x{Escape}');
+    await user.type(screen.getByRole('combobox', { name: 'Fruit' }), 'pl{Enter}');
+    await user.click(screen.getByRole('checkbox', { name: 'Red' }));
+    await user.click(screen.getByRole('button', { name: /Size/ }));
+    expect(screen.queryByRole('option', { name: 'Medium' })).not.toBeInTheDocument();
+    await user.keyboard('{ArrowRight}m');
+    await user.click(screen.getByRole('button', { name: /Caption/ }));
+    expect(screen.queryByRole('textbox', { name: 'Caption' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('option', { name: 'Red' }));
+    await user.click(screen.getByRole('gridcell', { name: /2.*3/ }));
+
+    expect(onChange).not.toHaveBeenCalled();
+    expect(screen.getByRole('switch', { name: 'Snap' })).not.toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Left' })).toBeChecked();
+    expect(screen.getByRole('radiogroup', { name: 'Side' })).toHaveAttribute(
+      'aria-readonly',
+      'true',
+    );
+    expect(screen.getByRole('searchbox', { name: 'Find' })).toHaveValue('pear');
+    const locked = [
+      'switch',
+      'checkbox',
+      'segmented-choice',
+      'search-field',
+      'combobox',
+      'facet-list',
+      'select-field__select',
+      'inline-edit',
+      'color-swatch-picker',
+      'grid-size-picker',
+    ];
+    for (const name of locked) {
+      expect(container.querySelector(`.ui-${name}`), name).toHaveAttribute('data-readonly', 'true');
+    }
+
+    const search = screen.getByRole('searchbox', { name: /Colors/ });
+    await user.type(search, 'bl');
+    expect(search).toHaveValue('bl');
+    expect(screen.queryByRole('checkbox', { name: 'Red' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('switch', { name: 'Preview' }));
+    expect(screen.getByRole('switch', { name: 'Preview' })).toBeChecked();
   });
 });

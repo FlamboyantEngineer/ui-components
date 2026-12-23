@@ -85,10 +85,8 @@ function PersonMenu({ verified }: { verified: boolean }) {
           File a Bug Report
         </MenuItem>
       </MenuSection>
-      <MenuSection
-        id="account"
-        title={<DockPanelUserAppearance value={appearance} onChange={setAppearance} />}
-      >
+      <DockPanelUserAppearance value={appearance} onChange={setAppearance} />
+      <MenuSection id="account" aria-label="Account">
         <MenuItem id="settings" icon={SettingsGlyph}>
           Settings
         </MenuItem>

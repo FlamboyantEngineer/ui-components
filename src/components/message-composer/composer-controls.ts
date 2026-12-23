@@ -3,18 +3,9 @@
 // The composer's bottom row of controls: what the controls read from the composer, and when the row
 // is too narrow for their labels (specs/MESSAGE-COMPOSER.md, UIC-MESSAGE-COMPOSER-6).
 
-import {
-  createContext,
-  type RefObject,
-  useCallback,
-  useContext,
-  useLayoutEffect,
-  useMemo,
-  useState,
-} from 'react';
+import { createContext, type RefObject, useCallback, useContext, useMemo, useState } from 'react';
 import { useGeneration } from '../../utils/use-generation.js';
 import { useLatest } from '../../utils/use-latest.js';
-import { useResizeObserver } from '../../utils/use-resize-observer.js';
 import { useShallowStable } from '../../utils/use-shallow-stable.js';
 import type { ShortcutChord } from '../shortcut/shortcut.js';
 import type { ComposerFrameModel } from './composer-frame.js';
@@ -150,31 +141,6 @@ export function useComposerControlsValue(control: string): ComposerControlsValue
 export function useMessageComposerControls(): MessageComposerControls {
   const value = useContext(ComposerControlsContext);
   return value ? { isCompact: value.isCompact, isDisabled: value.isDisabled } : outside;
-}
-
-/**
- * Whether the row is compact: it becomes so when its content is wider than it, and stays so until it
- * is again as wide as the content was then, so dropping the labels cannot undo itself.
- */
-export function useCompactRow(
-  rowRef: RefObject<HTMLElement | null>,
-  groupRefs: readonly RefObject<HTMLElement | null>[],
-): boolean {
-  // The content's width when the row became compact; null while it is not.
-  const [fullWidth, setFullWidth] = useState<number | null>(null);
-  const measure = useCallback(() => {
-    const row = rowRef.current;
-    if (!row) return;
-    setFullWidth((width) => {
-      if (width === null) return row.scrollWidth > row.clientWidth ? row.scrollWidth : null;
-      return row.clientWidth >= width ? null : width;
-    });
-  }, [rowRef]);
-  // The row and the groups, which resize with their controls and may outgrow a row that keeps its
-  // width, report every change of size; the first measure is at mount.
-  useResizeObserver([rowRef, ...groupRefs], measure);
-  useLayoutEffect(measure, [measure]);
-  return fullWidth !== null;
 }
 
 /** Counts the controls of a kind the host placed: the composer adds its own while there is none. */

@@ -182,6 +182,19 @@ describe('SearchField', () => {
     expect(onSubmit).toHaveBeenCalledWith('plum');
   });
 
+  it('UIC-SEARCH-FIELD-1.4 keeps the browser from clearing the box on a composing Escape', async () => {
+    const user = userEvent.setup();
+    render(<SearchField label="Pantry" defaultValue="kyoto " />);
+    const box = screen.getByRole('searchbox', { name: 'Pantry' });
+    await user.click(box);
+    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set isComposing on a keydown
+    const isUnhandled = fireEvent.keyDown(box, { key: 'Escape', isComposing: true });
+    expect(isUnhandled).toBe(false);
+    expect(box).toHaveValue('kyoto ');
+    await user.keyboard('{Escape}');
+    expect(box).toHaveValue('');
+  });
+
   it('UIC-SEARCH-FIELD-1.4 clears on Escape and submits on Enter', async () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn();

@@ -11,7 +11,7 @@ import {
   timelineStrings,
 } from '../../core/strings/index.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
-import { Chart, type ChartProps } from './chart.js';
+import { ChartFrame, type ChartProps } from './chart.js';
 import { ChartAxis } from './chart-axis.js';
 import { eventChartHooks as hooks } from './chart-hooks.js';
 import { ChartMarks, type ChartMarkShape, ChartPlot, useChartPoints } from './chart-points.js';
@@ -213,7 +213,8 @@ export function EventChart({
     ]),
   });
   return (
-    <Chart
+    <ChartFrame
+      followsWidth
       {...rest}
       {...hooks.root({ className, data: { 'x-scale': xScale } })}
       ref={frameRef}
@@ -236,6 +237,6 @@ export function EventChart({
       ) : (
         strings.noData
       )}
-    </Chart>
+    </ChartFrame>
   );
 }

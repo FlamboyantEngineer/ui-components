@@ -110,6 +110,7 @@ export function DifferentialMarks({
         <rect x={x - 9} y={y - 9} width={18} height={18} fill="transparent" />
         {selected && (
           <text
+            direction="ltr"
             aria-hidden="true"
             pointerEvents="none"
             textAnchor={nearRight ? 'end' : 'start'}

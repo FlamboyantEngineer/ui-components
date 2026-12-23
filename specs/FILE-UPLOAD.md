@@ -27,7 +27,7 @@ Verification: `src/components/file-upload/file-upload.test.tsx`, `e2e/file-uploa
 
 ### UIC-FILE-UPLOAD-1.4 - Disabled
 
-`isDisabled` shall disable the buttons (the listed files' remove buttons included) and the drop zone, which refuses drops, abandon offers still waiting for the owner's check (UIC-FILE-UPLOAD-2.7), and publish `data-disabled` on the root.
+`isDisabled`, or a disabled fieldset, form or property panel around the upload ([UIC-FIELD-10.2](FIELD.md#uic-field-102---shared-disabled-state)), shall disable the buttons (the listed files' remove buttons included) and the drop zone, which refuses drops, abandon offers still waiting for the owner's check (UIC-FILE-UPLOAD-2.7), and publish `data-disabled` on the root.
 
 Implementation: `src/components/file-upload/file-upload.tsx`
 Verification: `src/components/file-upload/file-upload.test.tsx`, `e2e/file-upload.spec.ts`
@@ -117,7 +117,7 @@ Verification: `src/components/file-upload/file-rules.test.ts`, `src/components/f
 
 ### UIC-FILE-UPLOAD-3.1 - File list
 
-`files` shall render as a list (`ui-file-upload__files`) named by what it holds, never by the command: `filesLabel`, by default the provider string `attachmentList` (`Attachments`), and in a `FileField` its field's label (`aria-labelledby`), one `ui-file-upload__file` per file with its name (`ui-file-upload__file-name`), its size when given (`ui-file-upload__file-size`, `formatBytes` in the `UiProvider` locale) and `data-status`: `error` with an error, `uploading` while `progress` is below 100, `complete` at 100, `selected` without progress. Numeric and text file ids remain distinct when rows are reordered, preserving each file row's state.
+`files` shall render as a list (`ui-file-upload__files`) named by what it holds, never by the command: `filesLabel`, by default the provider string `attachmentList` (`Attachments`), and in a `FileField` its field's label (`aria-labelledby`), one `ui-file-upload__file` per file with its name (`ui-file-upload__file-name`), its size when given (`ui-file-upload__file-size`, `formatBytes` in the `UiProvider` locale) and `data-status`: `error` with an error, `uploading` while `progress` is below 100, `complete` at 100, `selected` without progress. Numeric and text file ids remain distinct when rows are reordered, preserving each file row's state. The name shows in a `bdi`, and it shows and is spoken without control characters and characters that turn the direction of text (U+202A to U+202E, U+2066 to U+2069), so it cannot hide its real extension; refusal messages and announcements write names the same way, and the callbacks keep them as given.
 
 Implementation: `src/components/file-upload/file-upload-files.tsx`
 Verification: `src/components/file-upload/file-upload.test.tsx`, `e2e/file-upload.spec.ts`

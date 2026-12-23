@@ -2,7 +2,7 @@
 
 import { createElement, type ReactNode, useMemo, useRef } from 'react';
 import { useMathRenderer } from '../../core/provider.js';
-import { isSafeUrl } from '../../utils/safe-url.js';
+import { isExternalUrl, isSafeUrl } from '../../utils/safe-url.js';
 import { useScrollOverflow } from '../../utils/use-scroll-overflow.js';
 import { Link } from '../link/link.js';
 import { Markdown, renderMarkdownInlines } from '../markdown/markdown.js';
@@ -10,6 +10,7 @@ import { markdownHooks } from '../markdown/markdown-hooks.js';
 import { parseMarkdownInlines } from '../markdown/markdown-inlines.js';
 import type { MarkdownRenderNode } from '../markdown/markdown-place.js';
 import { parseMarkdownBlocks } from '../markdown/parse-markdown.js';
+import { splitCommentMath } from './comment-math.js';
 import { CommentMath } from './comment-math-text.js';
 import type { CommentTextProps } from './comment-text.js';
 import { commentTextHooks as hooks } from './comment-text-hooks.js';
@@ -18,8 +19,6 @@ import { tokenizeComment } from './comment-text-tokens.js';
 import { MentionChip } from './plain-comment-text.js';
 
 type MarkdownCommentTextProps = CommentTextProps & { format: 'markdown' | 'markdown-inline' };
-
-const externalUrl = /^https?:\/\//i;
 
 /** A code block that scrolls inside the comment can be scrolled by keyboard too. */
 function CommentCodeBlock({ text, language }: { text: string; language: string | null }) {
@@ -94,7 +93,7 @@ function createCommentRenderNode(
         if (!isSafeUrl(href)) return children;
         const title = node.title ? restore(node.title) : undefined;
         return (
-          <Link href={href} isExternal={externalUrl.test(href)} title={title}>
+          <Link href={href} isExternal={isExternalUrl(href)} title={title}>
             {children}
           </Link>
         );
@@ -127,7 +126,10 @@ export function MarkdownCommentText({
   const renderMath = renderMathProp ?? providerRenderMath;
   const readsImages = images !== undefined;
   const parsed = useMemo(() => {
-    const tokens = tokenizeComment(text, parse, { readsImages, readsMath: math });
+    const tokens = tokenizeComment(text, parse, {
+      readsImages,
+      splitMath: math ? splitCommentMath : undefined,
+    });
     if (format === 'markdown-inline') {
       return { tokens, inlines: parseMarkdownInlines(tokens.source, new Map(), tokens) };
     }

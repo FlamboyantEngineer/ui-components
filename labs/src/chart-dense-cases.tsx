@@ -46,7 +46,7 @@ export function ChartDenseCases() {
   return (
     <LabSection
       title="Dense series"
-      description="20 000 values, more than twice the plot's width, so the chart downsamples by itself: it draws each pixel column's first, lowest, highest and last value, so the spike and the gap stay while a few thousand points draw. Draw every value passes downsample={false}. Show summary renders the frame again without redrawing the plot, and the table, built only when shown, lists every value."
+      description="20 000 values, more than twice the plot's width, so the chart downsamples by itself: it draws each pixel column's first, lowest, highest and last value, so the spike and the gap stay while a few thousand points draw. Draw every value passes downsample={false}. Show summary renders the frame again without redrawing the plot, and the table, built only when shown, lists every value and draws the rows in view."
     >
       <DenseSeries />
     </LabSection>

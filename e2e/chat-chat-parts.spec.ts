@@ -186,7 +186,9 @@ test.describe('Chat Parts lab', () => {
     await expect(failedRow.locator('.ui-chat-tool-call__error')).toBeVisible();
     const run = demo(page, 'failed-run');
     const next = run.getByRole('button', { name: 'Next event' });
-    const group = run.getByRole('button', { name: /^(Working…|Ran searches, fetched a page)$/ });
+    const group = run.getByRole('button', {
+      name: /^(Working…|Ran a search, fetched a page, 1 step not done)$/,
+    });
     const hotels = run.getByRole('button', { name: /^Search hotels in Porto Failed/ });
     const error = run.getByText('did not answer within 10 seconds');
     await next.click();
@@ -195,7 +197,7 @@ test.describe('Chat Parts lab', () => {
     await expect(hotels).toHaveAttribute('aria-expanded', 'false');
     await expect(error).toBeHidden();
     await next.click();
-    await expect(group).toHaveAccessibleName('Ran searches, fetched a page');
+    await expect(group).toHaveAccessibleName('Ran a search, fetched a page, 1 step not done');
     await expect(group).toHaveAttribute('aria-expanded', 'false');
     await next.click();
     await expect(next).toBeDisabled();
@@ -217,7 +219,9 @@ test.describe('Chat Parts lab', () => {
     await lab.open('chat-parts');
     const run = demo(page, 'failed-run');
     const next = run.getByRole('button', { name: 'Next event' });
-    const group = run.getByRole('button', { name: /^(Working…|Ran searches, fetched a page)$/ });
+    const group = run.getByRole('button', {
+      name: /^(Working…|Ran a search, fetched a page, 1 step not done)$/,
+    });
     await next.click();
     await expect(group).toHaveAccessibleName('Working…');
     await group.click();
@@ -227,7 +231,7 @@ test.describe('Chat Parts lab', () => {
     await next.click();
     await next.click();
     await expect(next).toBeDisabled();
-    await expect(group).toHaveAccessibleName('Ran searches, fetched a page');
+    await expect(group).toHaveAccessibleName('Ran a search, fetched a page, 1 step not done');
     await expect(group).toHaveAttribute('aria-expanded', 'false');
     await expect(run.locator('.ui-chat-steps__panel')).toBeHidden();
   });

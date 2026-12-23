@@ -182,6 +182,7 @@ export function MenuOverlay({
         isOpen={isOpen}
         triggerRef={rest.triggerRef}
         onClose={() => onOpenChange?.(false)}
+        closesOnPress={rest.shouldCloseOnInteractOutside}
       />
       <OverlayTriggerStateContext value={open.state}>
         <AriaPopover

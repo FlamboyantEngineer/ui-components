@@ -134,9 +134,16 @@ function renderListKeys(
 
 const indicatorSelector = `.${hooks.slotClass('indicator')}`;
 
-/** Whether a key went to a tab, rather than to a field inside one. */
+/**
+ * Whether a key went to a tab of the list, rather than to a field inside one or into an overlay
+ * opened from the list, whose keys React bubbles here.
+ */
 function isTabKey(event: KeyboardEvent<HTMLElement>) {
-  return isElement(event.target) && event.target.getAttribute('role') === 'tab';
+  return (
+    isElement(event.target) &&
+    event.target.getAttribute('role') === 'tab' &&
+    event.currentTarget.contains(event.target)
+  );
 }
 
 /**
@@ -153,8 +160,9 @@ function useListKeys({ state, listRef, actions: { removal, rename, reorder } }: 
   const handlers: ListKeyHandlers = {};
   if (removal) {
     handlers.onKeyDown = (event) => {
+      if (!isTabKey(event) || (event.key !== 'Delete' && event.key !== 'Backspace')) return;
       const key = focusedKey();
-      if ((event.key !== 'Delete' && event.key !== 'Backspace') || key === null) return;
+      if (key === null) return;
       // A chord, such as Alt+Backspace or Shift+Delete, is the browser's or the system's.
       if (!isFreeEditKey(event.nativeEvent) || event.shiftKey) return;
       if (!removal.canRemove(key)) return;
@@ -164,9 +172,10 @@ function useListKeys({ state, listRef, actions: { removal, rename, reorder } }: 
   }
   if (rename || onReorderKey) {
     handlers.onKeyDownCapture = (event) => {
+      if (!isTabKey(event)) return;
       onReorderKey?.(event);
       const key = focusedKey();
-      if (!rename || event.key !== 'F2' || !isTabKey(event) || key === null) return;
+      if (!rename || event.key !== 'F2' || key === null) return;
       event.preventDefault();
       rename.start(key);
     };

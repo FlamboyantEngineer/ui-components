@@ -4,6 +4,7 @@ import { ProseMirror } from '@handlewithcare/react-prosemirror';
 import type { EditorState } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
 import { type RefObject, useCallback, useMemo } from 'react';
+import { attachPastedFiles } from '../../../utils/use-file-drop.js';
 import { useLatest } from '../../../utils/use-latest.js';
 import {
   decoratePlaceholder,
@@ -15,7 +16,6 @@ import { composerHooks as hooks } from '../composer-hooks.js';
 import type { ComposerKeys } from '../composer-keys.js';
 import { isSameMessage, type MessageComposerMessage } from '../composer-message.js';
 import type { ComposerState } from '../use-composer-state.js';
-import { attachPastedFiles } from '../use-file-drop.js';
 import { createComposerPlugins, createComposerState, pastePlainText } from './composer-commands.js';
 import { replaceShownMessage } from './composer-edits.js';
 import { createFieldPlugin, type PlainField } from './composer-field.js';

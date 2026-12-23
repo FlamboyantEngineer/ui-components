@@ -231,6 +231,23 @@ describe('SearchPane', () => {
     expect(queryBox()).toHaveProperty('selectionEnd', 4);
   });
 
+  it('UIC-SEARCH-PANE-1.4 takes Ctrl+F on a layout without Latin letters', async () => {
+    const user = userEvent.setup({
+      keyboardMap: [
+        { code: 'ControlLeft', key: 'Control' },
+        { code: 'KeyF', key: 'а' },
+      ],
+    });
+    const browserFind = vi.fn((event: KeyboardEvent) => event.defaultPrevented);
+    document.addEventListener('keydown', browserFind);
+    render(pane());
+    await user.click(htmlElement(within(list()).getAllByRole('option')[0]));
+    await user.keyboard('{Control>}[KeyF]{/Control}');
+    expect(browserFind).toHaveLastReturnedWith(true);
+    await waitFor(() => expect(queryBox()).toHaveFocus());
+    document.removeEventListener('keydown', browserFind);
+  });
+
   it('UIC-SEARCH-PANE-1.4 UIC-SEARCH-PANE-3.1 takes Ctrl+F and Ctrl+H inside the pane, Ctrl+H only to replace', async () => {
     const user = userEvent.setup();
     const outside = vi.fn((event: KeyboardEvent) => event.defaultPrevented);

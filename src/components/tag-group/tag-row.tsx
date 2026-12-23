@@ -6,6 +6,7 @@
 import {
   createContext,
   type FocusEvent,
+  type KeyboardEvent,
   type ReactNode,
   type Ref,
   type RefObject,
@@ -21,6 +22,7 @@ import {
   CollectionRendererContext,
   createLeafComponent,
   DefaultCollectionRenderer,
+  FieldInputContext,
   getInteractionModality,
   ItemNode,
   type ListState,
@@ -28,6 +30,7 @@ import {
   mergeProps,
   type Node as CollectionNode,
   Provider,
+  SelectableCollectionContext,
   SelectionIndicatorContext,
   useDescription,
   useFocusable,
@@ -37,8 +40,10 @@ import {
   useKeyboard,
   useObjectRef,
 } from '../../primitives/index.js';
+import { isElement } from '../../utils/is-element.js';
 import { getOwnerWindow } from '../../utils/owner-window.js';
 import { requireDefined } from '../../utils/require-defined.js';
+import { tagGroupHooks } from './tag-group-hooks.js';
 
 /** What a tag row tells its content. */
 interface TagRowState {
@@ -75,7 +80,17 @@ function usesKeys(row: Element): boolean {
   return modality === 'keyboard';
 }
 
-/** Delete and Backspace remove the focused tag, or every selected tag when it is selected. */
+/** Whether a key pressed at `target` is the tag's: on its row or its remove button, no other control. */
+function isTagKey(row: Element, target: EventTarget): boolean {
+  if (target === row) return true;
+  const button = isElement(target) ? target.closest(`.${tagGroupHooks.slotClass('remove')}`) : null;
+  return button?.closest('[role="row"]') === row;
+}
+
+/**
+ * Delete and Backspace on the tag or its remove button remove the focused tag, or every selected tag when it
+ * is selected.
+ */
 function useRemoveKeys(state: ListState<unknown>, itemKey: Key, isDisabled: boolean) {
   const onRemove = useContext(TagRemoveContext);
   const remove = () => {
@@ -87,7 +102,10 @@ function useRemoveKeys(state: ListState<unknown>, itemKey: Key, isDisabled: bool
     shortcuts: { Delete: remove, Backspace: remove },
     allowRepeats: true,
   });
-  return { keyboardProps: onRemove ? keyboardProps : {}, allowsRemoving: onRemove !== null };
+  const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    if (onRemove && isTagKey(event.currentTarget, event.target)) keyboardProps.onKeyDown?.(event);
+  };
+  return { onKeyDown, allowsRemoving: onRemove !== null };
 }
 
 /**
@@ -143,7 +161,7 @@ function useTagRow(
     ...states
   } = useGridListItem({ node: item }, state, ref);
   const isDisabled = state.disabledKeys.has(item.key) || props.isDisabled === true;
-  const { keyboardProps, allowsRemoving } = useRemoveKeys(state, item.key, isDisabled);
+  const { onKeyDown, allowsRemoving } = useRemoveKeys(state, item.key, isDisabled);
   const describedBy = useRemoveDescription(allowsRemoving);
   const { focusableProps } = useFocusable({ isDisabled }, ref);
   const { hoverProps, isHovered } = useHover({
@@ -159,7 +177,7 @@ function useTagRow(
         rowProps,
         { tabIndex },
         describedBy,
-        keyboardProps,
+        { onKeyDown },
         focusProps,
         hoverProps,
       ),
@@ -193,6 +211,10 @@ export const TagRow = createLeafComponent(
             values={[
               [ButtonContext, null],
               [CollectionRendererContext, DefaultCollectionRenderer],
+              // A list, grid or text field inside the tag is its own, not a part of this group.
+              [ListStateContext, null],
+              [SelectableCollectionContext, null],
+              [FieldInputContext, null],
               [SelectionIndicatorContext, { isSelected: row.isSelected }],
             ]}
           >

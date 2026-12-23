@@ -41,9 +41,10 @@ Verification: `src/components/announcer/announcer.test.tsx`
 
 ## Hooks
 
-| Hook                      | Kind | Values | Description                                                         |
-| ------------------------- | ---- | ------ | ------------------------------------------------------------------- |
-| `ui-announcer`            | root |        | The hidden element holding the regions (also `ui-visually-hidden`). |
-| `ui-announcer__polite`    | slot |        | The polite live region (`role="status"`).                           |
-| `ui-announcer__assertive` | slot |        | The assertive live region (`role="alert"`).                         |
-| `ui-announcer__message`   | slot |        | One announcement in a region, atomic.                               |
+| Hook                      | Kind      | Values | Description                                                                             |
+| ------------------------- | --------- | ------ | --------------------------------------------------------------------------------------- |
+| `ui-announcer`            | root      |        | The hidden element holding the regions (also `ui-visually-hidden`).                     |
+| `ui-announcer__polite`    | slot      |        | The polite live region (`role="status"`).                                               |
+| `ui-announcer__assertive` | slot      |        | The assertive live region (`role="alert"`).                                             |
+| `ui-announcer__message`   | slot      |        | One announcement in a region, atomic.                                                   |
+| `data-live-announcer`     | attribute | `true` | Set by a component whose announcer stays readable while a modal overlay hides the page. |

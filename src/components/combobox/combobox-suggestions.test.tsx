@@ -56,6 +56,10 @@ function Destinations() {
 const cities = (length: number): ComboboxOption[] =>
   Array.from({ length }, (_, index) => ({ id: index, label: `City ${index}` }));
 
+const pagedCities = (count: number) => (
+  <Combobox aria-label="City" items={cities(count)} onLoadMore={vi.fn()} />
+);
+
 describe('Combobox suggestions', () => {
   it('UIC-COMBOBOX-2.1 draws an option description of zero and none for empty content', async () => {
     const user = userEvent.setup();
@@ -323,30 +327,44 @@ describe('Combobox suggestions', () => {
     );
   });
 
-  it('UIC-COMBOBOX-4.1 renders over 100 suggestions virtualized unless told not to', async () => {
-    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(200);
-    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(160);
-    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(32);
-    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(200);
+  it('UIC-COMBOBOX-4.1 keeps the list and its highlight as pages bring it past 100 options', async () => {
+    recordIntersections();
     const user = userEvent.setup();
-    const cases = [
-      { items: cities(100), virtualized: undefined, isVirtual: false },
-      { items: cities(150), virtualized: undefined, isVirtual: true },
-      { items: cities(150), virtualized: false, isVirtual: false },
-    ];
-    for (const { items, virtualized, isVirtual } of cases) {
-      const { unmount } = render(
-        <Combobox aria-label="City" defaultItems={items} virtualized={virtualized} />,
-      );
-      await user.click(input());
-      await user.keyboard('{ArrowDown}');
-      const options = await screen.findAllByRole('option');
-      expect(options.length < items.length, `${items.length} suggestions`).toBe(isVirtual);
-      // A virtual list announces the whole count; a full one has every option in the page.
-      if (isVirtual) expect(options[0]).toHaveAttribute('aria-setsize', String(items.length));
-      unmount();
+    const { rerender } = render(pagedCities(50));
+    await user.click(input());
+    await user.keyboard('{ArrowDown}{ArrowDown}');
+    const list = await screen.findByRole('listbox');
+    const highlighted = input().getAttribute('aria-activedescendant');
+    expect(highlighted).toBeTruthy();
+    for (const count of [100, 150]) {
+      rerender(pagedCities(count));
+      expect(screen.getByRole('listbox')).toBe(list);
+      expect(document.getElementById(highlighted ?? '')).toBeInTheDocument();
+      expect(input()).toHaveAttribute('aria-activedescendant', highlighted);
     }
   });
+
+  it.each([
+    { count: 100, virtualized: undefined, isVirtual: false },
+    { count: 150, virtualized: undefined, isVirtual: true },
+    { count: 150, virtualized: false, isVirtual: false },
+  ])(
+    'UIC-COMBOBOX-4.1 renders over 100 suggestions virtualized unless told not to ($count, $virtualized)',
+    async ({ count, virtualized, isVirtual }) => {
+      vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(200);
+      vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(160);
+      vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(32);
+      vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(200);
+      const user = userEvent.setup();
+      render(<Combobox aria-label="City" defaultItems={cities(count)} virtualized={virtualized} />);
+      await user.click(input());
+      await user.keyboard('{ArrowDown}');
+      const options = within(await screen.findByRole('listbox')).getAllByRole('option');
+      expect(options.length < count).toBe(isVirtual);
+      // A virtual list announces the whole count; a full one has every option in the page.
+      if (isVirtual) expect(options[0]).toHaveAttribute('aria-setsize', String(count));
+    },
+  );
 
   it('UIC-COMBOBOX-4.2 ends the list with a loading row that asks for more in view', async () => {
     const intersections = recordIntersections();

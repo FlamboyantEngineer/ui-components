@@ -118,7 +118,7 @@ Verification: `src/components/html-markup/html-markup-images.test.tsx`
 
 ### UIC-HTML-MARKUP-2.8 - Task lists
 
-A kept `<li data-type="taskItem">` shall render as a `ui-html-markup__task` list item, with its kept attributes, that leads with a small read-only [Checkbox](CHECKBOX.md) selected when `data-checked` is `true` and named by the text of the item's first paragraph, then the item's content, as Markdown draws task items; the editor's own `<label><input></label>` is not kept.
+A kept `<li data-type="taskItem">` shall render as a `ui-html-markup__task` list item, with its kept attributes, that leads with a small read-only [Checkbox](CHECKBOX.md) selected when `data-checked` is `true` and named by the text of the item's first paragraph (however many nodes it holds), then the item's content, as Markdown draws task items; the editor's own `<label><input></label>` is not kept.
 
 Implementation: `src/components/html-markup/html-markup.tsx`
 Verification: `src/components/html-markup/html-markup.test.tsx`

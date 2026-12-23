@@ -208,6 +208,27 @@ test.describe('Mini App lab', () => {
     await lab.expectAccessible('[data-lab-demo="projectile"]');
   });
 
+  test('UIC-MINI-APP-4.1 gives a mini-app below the fold its height before the reader scrolls to it', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('mini-app');
+    const root = page.locator('[data-lab-demo="projectile"] .ui-mini-app');
+    const frame = root.locator('iframe');
+    await expect(root).toHaveAttribute('data-status', 'ready');
+    await expect(frame).not.toBeInViewport();
+    await expect(async () => {
+      const inner = await frame.evaluate((element) => element.clientHeight);
+      const content = await frame
+        .contentFrame()
+        .locator('html')
+        .evaluate((html) => html.getBoundingClientRect().height);
+      expect(content).toBeGreaterThan(200);
+      expect(Math.abs(inner - content)).toBeLessThan(1.5);
+    }).toPass({ timeout: 5000 });
+    await expect(frame).not.toBeInViewport();
+  });
+
   test('UIC-MINI-APP-4.1 sizes every ready frame to its content without a scrollbar', async ({
     page,
     lab,

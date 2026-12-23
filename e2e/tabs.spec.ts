@@ -604,4 +604,64 @@ test.describe('Tabs lab', () => {
       'Times: Morning, Midday, Evening',
     );
   });
+
+  for (const [name, style] of [
+    ['scaled down', 'transform: scale(0.7)'],
+    ['zoomed in', 'zoom: 1.5'],
+  ] as const) {
+    test(`UIC-TABS-3.1 lays the name field over its tab when ${name}`, async ({ page, lab }) => {
+      await lab.open('tabs');
+      const demo = page.locator('[data-lab-demo="meals"]');
+      await demo.evaluate((element, css) => {
+        element.style.cssText += `;${css}`;
+      }, style);
+      const tab = demo.getByRole('tab').nth(1);
+      await tab.dblclick();
+      const field = await demo.locator('.ui-tabs__rename').boundingBox();
+      const box = await tab.boundingBox();
+      if (!field || !box) throw new Error('No name field over a tab');
+      for (const side of ['x', 'y', 'height'] as const) {
+        expect(Math.abs(field[side] - box[side]), side).toBeLessThanOrEqual(1.5);
+      }
+      // A short tab's field is wider than the tab, so a name fits.
+      expect(field.width).toBeGreaterThanOrEqual(box.width - 1.5);
+    });
+  }
+
+  test('UIC-TABS-2.4 centers the selected tab of a list that was hidden when it is shown', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('tabs');
+    const list = page.locator('.ui-tabs__list[data-overflowing]').first();
+    await expect(list).toBeVisible();
+    const handle = await list.elementHandle();
+    if (!handle) throw new Error('No overflowing list');
+    await handle.evaluate((element) => {
+      element.style.display = 'none';
+    });
+    await handle.evaluate((element) => {
+      element.querySelector<HTMLElement>('[role="tab"]:last-of-type')?.click();
+    });
+    await expect
+      .poll(() =>
+        handle.evaluate((element) =>
+          element.querySelector('[role="tab"]:last-of-type')?.getAttribute('aria-selected'),
+        ),
+      )
+      .toBe('true');
+    await handle.evaluate((element) => {
+      element.style.display = '';
+    });
+    await expect
+      .poll(() =>
+        handle.evaluate((element) => {
+          const tab = element.querySelector('[role="tab"][aria-selected="true"]');
+          const box = tab?.getBoundingClientRect();
+          const view = element.getBoundingClientRect();
+          return box ? box.left >= view.left - 1 && box.right <= view.right + 1 : false;
+        }),
+      )
+      .toBe(true);
+  });
 });

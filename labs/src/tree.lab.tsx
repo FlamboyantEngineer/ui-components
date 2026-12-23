@@ -16,6 +16,7 @@ import {
 } from '../../src/utils/index.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
 import { LabHelperCalls } from './lab-helper-calls.js';
+import { LongPanelTree } from './long-collection-cases.js';
 import { RowMenu } from './row-menu.js';
 import {
   RefreshTree,
@@ -569,6 +570,12 @@ mountLab(
       description="132 rows and no virtualized prop: above 100 rows the tree draws only the rows near the view and follows the page's scroll. Wrap the labels and every row is drawn again, since a virtualized row keeps its height."
     >
       <AutomaticVirtualizingTree />
+    </LabSection>
+    <LabSection
+      title="A long collection in a panel"
+      description="No virtualized prop. Scroll down, then bring more rows, make the panel narrower, or hide and show it: the row at the top of the view stays there."
+    >
+      <LongPanelTree />
     </LabSection>
     <LabSection
       title="Changing presentation"

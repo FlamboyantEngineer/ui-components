@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import {
@@ -7,6 +7,7 @@ import {
   renderPendingToolCall,
   toolCallBase,
 } from '../../../test/chat-tool-call-fixtures.js';
+import { deferred } from '../../../test/deferred.js';
 import { ChatToolCall } from './chat-tool-call.js';
 
 describe('ChatToolCall approval keys', () => {
@@ -76,5 +77,37 @@ describe('ChatToolCall approval keys', () => {
     );
     await user.keyboard('{Control>}{Enter}{/Control}');
     expect(onApprove).not.toHaveBeenCalled();
+  });
+
+  it('UIC-CHAT-42.3 takes one decision while the host stores it', async () => {
+    const user = userEvent.setup();
+    const storing = deferred();
+    const onApprove = vi.fn(() => storing.promise);
+    const { onDeny, onAlwaysAllow } = renderPendingToolCall({ onApprove });
+    await user.click(screen.getByRole('button', { name: 'Approve' }));
+    await user.keyboard('{Control>}{Enter}{/Control}');
+    const always = screen.getByRole('button', { name: 'Always allow in this conversation' });
+    expect(always).toHaveAttribute('aria-disabled', 'true');
+    await user.click(always);
+    await user.click(screen.getByRole('button', { name: 'Deny' }));
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+    expect(onApprove).toHaveBeenCalledTimes(1);
+    expect(onAlwaysAllow).not.toHaveBeenCalled();
+    expect(onDeny).not.toHaveBeenCalled();
+    await act(async () => storing.resolve());
+    expect(always).not.toHaveAttribute('aria-disabled', 'true');
+    await user.click(always);
+    expect(onAlwaysAllow).toHaveBeenCalledTimes(1);
+  });
+
+  it('UIC-CHAT-42.3 approves once while the shortcut is held down', () => {
+    const { onApprove } = renderPendingToolCall();
+    const approve = screen.getByRole('button', { name: 'Approve' });
+    const press = { key: 'Enter', ctrlKey: true };
+    // eslint-disable-next-line testing-library/prefer-user-event -- user-event sets no repeat flag
+    fireEvent.keyDown(approve, press);
+    // eslint-disable-next-line testing-library/prefer-user-event -- user-event sets no repeat flag
+    expect(fireEvent.keyDown(approve, { ...press, repeat: true })).toBe(false);
+    expect(onApprove).toHaveBeenCalledTimes(1);
   });
 });

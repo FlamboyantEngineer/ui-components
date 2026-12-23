@@ -7,6 +7,7 @@ import { UiLink } from '../../core/provider.js';
 import { mapTreeToDepth } from '../../utils/map-tree.js';
 import { type MarkupImagePolicy, maxMarkupDepth } from '../../utils/markup.js';
 import { untrustedImageProps } from '../../utils/safe-url.js';
+import { walkTree } from '../../utils/walk-tree.js';
 import { Checkbox } from '../checkbox/checkbox.js';
 import { TextMatch } from '../text-match/text-match.js';
 import {
@@ -83,25 +84,24 @@ function ImageLink({ attributes }: { attributes: Readonly<Record<string, string>
   );
 }
 
+const childrenOf = (node: HtmlNode) => (node.type === 'text' ? undefined : node.children);
+const childrenOfDiv = (node: HtmlNode) =>
+  node.type !== 'text' && node.tag === 'div' ? node.children : undefined;
+
 /** The text of a task item's first paragraph, which names its checkbox. */
 function taskLabel(item: HtmlElementNode): string {
-  const nodes = [...item.children];
-  for (let node = nodes.shift(); node; node = nodes.shift()) {
-    if (node.type === 'text') continue;
-    if (node.tag === 'p') return textOf(node);
-    if (node.tag === 'div') nodes.unshift(...node.children);
+  for (const node of walkTree(item.children, childrenOfDiv)) {
+    if (node.type !== 'text' && node.tag === 'p') return textOf(node);
   }
   return '';
 }
 
 function textOf(element: HtmlElementNode): string {
-  const parts: string[] = [];
-  const nodes: HtmlNode[] = [...element.children];
-  for (let node = nodes.shift(); node; node = nodes.shift()) {
-    if (node.type === 'text') parts.push(node.text);
-    else nodes.unshift(...node.children);
+  let text = '';
+  for (const node of walkTree(element.children, childrenOf)) {
+    if (node.type === 'text') text += node.text;
   }
-  return parts.join('').trim();
+  return text.trim();
 }
 
 const isTaskItem = (element: HtmlElementNode) =>

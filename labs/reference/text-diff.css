@@ -64,12 +64,12 @@
 .ui-text-diff__table {
   min-width: 100%;
   border-collapse: collapse;
-  font: var(--ref-font-size-sm)/20px var(--ref-mono);
+  font: var(--ref-font-size-sm)/1.25rem var(--ref-mono);
 }
 
 .ui-text-diff__line > td,
 .ui-text-diff__filler > td {
-  height: 20px;
+  height: 1.25rem;
   padding: 0;
   vertical-align: top;
 }

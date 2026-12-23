@@ -6,6 +6,7 @@ import { htmlElement } from '../../../test/elements.js';
 import { installEditorDom } from '../../../test/rich-text-fixtures.js';
 import { UiProvider } from '../../core/provider.js';
 import { createMemoryStorage } from '../../core/storage.js';
+import { requireDefined } from '../../utils/require-defined.js';
 import { MessageComposerMenuButton } from '../message-composer/index.js';
 
 installEditorDom();
@@ -152,5 +153,29 @@ describe('Chat sending options', () => {
       'aria-keyshortcuts',
       'Control+Enter',
     );
+  });
+
+  it('UIC-CHAT-3.14 sends by the reader choice made in another chat on the page', async () => {
+    const user = userEvent.setup();
+    const sendB = vi.fn();
+    render(
+      <UiProvider storage={createMemoryStorage()}>
+        <section aria-label="A">
+          <TestChat showSendOptions conversationId="a" onSend={vi.fn()} />
+        </section>
+        <section aria-label="B">
+          <TestChat showSendOptions conversationId="b" onSend={sendB} />
+        </section>
+      </UiProvider>,
+    );
+    const [a, b] = ['A', 'B'].map((name) => within(screen.getByRole('region', { name })));
+    await user.click(requireDefined(a).getByRole('button', { name: 'Add and more' }));
+    await user.click(screen.getByRole('menuitemcheckbox', { name: /^Send with/ }));
+    await user.keyboard('{Escape}');
+    await user.click(requireDefined(b).getByRole('textbox', { name: 'Message' }));
+    await user.keyboard('Hello{Enter}');
+    expect(sendB).not.toHaveBeenCalled();
+    await user.keyboard('{Control>}{Enter}{/Control}');
+    expect(sendB).toHaveBeenCalledTimes(1);
   });
 });

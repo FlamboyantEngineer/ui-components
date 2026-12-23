@@ -273,4 +273,123 @@ describe('ChatTranscript anchor mode', () => {
     rerender(<Chat extra={1} mode="follow" />);
     expect(viewport.scrollTop).toBe(150);
   });
+
+  it('UIC-CHAT-TRANSCRIPT-1.5 holds the place where a press stops the glide while the reply grows', () => {
+    const { rerender } = render(<Chat />);
+    const viewport = getViewport();
+    rerender(<Chat extra={1} />);
+    clock.advance(96);
+    const stopped = viewport.scrollTop;
+    expect(stopped).toBeGreaterThan(100);
+    // eslint-disable-next-line testing-library/prefer-user-event -- the press must land mid-glide, and user-event waits between its events
+    fireEvent.pointerDown(viewport);
+    clock.finish();
+    rerender(<Chat extra={2} streaming />);
+    layout.heights.set('m8', 300);
+    resizeContent();
+    expect(viewport.scrollTop).toBe(stopped);
+    expect(screen.getByRole('button', { name: /new message|Jump to latest/ })).toBeInTheDocument();
+  });
+});
+
+const rows = (last: string, extra: readonly string[] = []) => (
+  <ChatTranscript scrollMode="anchor">
+    {['a', 'b', 'c', 'd', 'e', 'f', last, ...extra].map((id) => (
+      <ChatMessage key={id} id={id} origin={id === last ? 'sent' : 'received'}>
+        Message {id}
+      </ChatMessage>
+    ))}
+  </ChatTranscript>
+);
+
+const ids = (from: number, to: number) =>
+  Array.from({ length: to - from }, (_, index) => `n${from + index}`);
+
+const rowsOf = (all: readonly string[], sent?: string) => (
+  <ChatTranscript scrollMode="anchor">
+    {all.map((id) => (
+      <ChatMessage key={id} id={id} origin={id === sent ? 'sent' : 'received'}>
+        Message {id}
+      </ChatMessage>
+    ))}
+  </ChatTranscript>
+);
+
+describe('ChatTranscript stopped glide', () => {
+  it.each([['the wheel that stops the glide'], ['a wheel after the press that stops it']])(
+    'UIC-CHAT-TRANSCRIPT-1.2 UIC-CHAT-TRANSCRIPT-1.5 follows the reply again after scrolling down at the end: %s',
+    (how) => {
+      const { rerender } = render(<Chat />);
+      const viewport = getViewport();
+      rerender(<Chat extra={1} />);
+      clock.advance(208);
+      // eslint-disable-next-line testing-library/prefer-user-event -- the press must land mid-glide, and user-event waits between its events
+      if (how.includes('press')) fireEvent.pointerDown(viewport);
+      else expect(clock.isWaiting()).toBe(true);
+      fireEvent.wheel(viewport, { deltaY: 100 });
+      expect(distanceToBottom(viewport)).toBe(0);
+      clock.finish();
+      rerender(<Chat extra={2} streaming />);
+      layout.heights.set('m8', 300);
+      resizeContent();
+      expect(distanceToBottom(viewport)).toBe(0);
+    },
+  );
+});
+
+describe('ChatTranscript wheel at the end', () => {
+  it('UIC-CHAT-TRANSCRIPT-1.2 keeps following when a wheel down at the end only rounds the view up a pixel', () => {
+    const { rerender } = render(<Chat mode="follow" extra={1} />);
+    const viewport = getViewport();
+    const end = viewport.scrollTop;
+    // Chromium moves the view to its own fractional end, which reads a pixel higher.
+    fireEvent.wheel(viewport, { deltaY: 100 });
+    scrollViewport(viewport, end - 1);
+    rerender(<Chat mode="follow" extra={2} />);
+    expect(distanceToBottom(viewport)).toBe(0);
+    // The same pixel without that wheel is the reader's own step up.
+    scrollViewport(viewport, viewport.scrollTop - 1);
+    layout.heights.set('m8', 100);
+    resizeContent();
+    expect(distanceToBottom(viewport)).toBe(51);
+  });
+});
+
+describe('ChatTranscript sent message ids', () => {
+  it('UIC-CHAT-TRANSCRIPT-1.5 keeps a sent message at the top when its temporary id is replaced', () => {
+    const { rerender } = render(rows('f'));
+    rerender(rows('temporary'));
+    clock.finish();
+    expect(offsetInViewport(article('temporary'))).toBe(0);
+    rerender(rows('stored', ['reply']));
+    expect(offsetInViewport(article('stored'))).toBe(0);
+    expect(clock.isWaiting()).toBe(false);
+    expect(spacer()).toHaveStyle({ height: '100px' });
+  });
+
+  it('UIC-CHAT-TRANSCRIPT-1.5 leaves a reader who scrolled away in place when a sent message’s id is replaced', () => {
+    const { rerender } = render(rows('f'));
+    const viewport = getViewport();
+    rerender(rows('temporary'));
+    clock.finish();
+    scrollViewport(viewport, 40);
+    rerender(rows('stored'));
+    clock.finish();
+    expect(viewport.scrollTop).toBe(40);
+  });
+
+  it('UIC-CHAT-TRANSCRIPT-1.5 glides on from where it is when older messages load above', () => {
+    const { rerender } = render(rowsOf(ids(10, 18)));
+    rerender(rowsOf(ids(10, 19), 'n18'));
+    clock.advance(160);
+    const offset = offsetInViewport(article('n18'));
+    expect(offset).toBeGreaterThan(0);
+    rerender(rowsOf(ids(0, 19), 'n18'));
+    expect(offsetInViewport(article('n18'))).toBe(offset);
+    clock.advance(16);
+    expect(offsetInViewport(article('n18'))).toBeLessThan(offset);
+    expect(offsetInViewport(article('n18'))).toBeGreaterThan(0);
+    clock.finish();
+    expect(offsetInViewport(article('n18'))).toBe(0);
+  });
 });

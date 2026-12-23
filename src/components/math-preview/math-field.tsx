@@ -16,14 +16,10 @@ import {
 } from '../field/field.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
 import { renderKatexMath } from './katex-renderer.js';
+import { DEFAULT_MATH_MAX_LENGTH } from './math-markup.js';
 import { MathPreviewContent } from './math-preview.js';
 import { mathFieldHooks as hooks, mathPreviewHooks } from './math-preview-hooks.js';
-import {
-  DEFAULT_MATH_MAX_LENGTH,
-  type MathDisplay,
-  type MathRenderer,
-  useMathRender,
-} from './math-render.js';
+import { type MathDisplay, type MathRenderer, useMathRender } from './math-render.js';
 
 export interface MathFieldProps
   extends FieldInputProps<string>, Pick<FieldTextInputProps, 'placeholder'> {

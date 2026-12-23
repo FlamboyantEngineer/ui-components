@@ -19,7 +19,7 @@ import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import { useIndicatorRelease } from '../../utils/use-indicator-release.js';
 import { useNativeReset } from '../../utils/use-native-reset.js';
 import type { BadgeCountVariant } from '../badge/badge.js';
-import { FieldFormValue, useScopedDisabled } from '../field/field.js';
+import { FieldFormValue, useScopedLock } from '../field/field.js';
 import type { IconSource } from '../icon/icon.js';
 import {
   type ChoiceSelection,
@@ -82,7 +82,7 @@ interface SegmentedChoiceOptions<M extends SegmentedChoiceSelectionMode, K exten
   isInherited?: boolean | undefined;
   /** Single selection: picking the selected segment of an explicit value clears it to `null`. */
   isClearable?: boolean | undefined;
-  /** Segments stay focusable but picking does nothing. */
+  /** Segments stay focusable but picking does nothing. Defaults to the read-only container around them. */
   isReadOnly?: boolean | undefined;
   /** Marks the group invalid. */
   isInvalid?: boolean | undefined;
@@ -270,7 +270,6 @@ export function SegmentedChoice<
   onChange,
   isInherited = false,
   isClearable = false,
-  isReadOnly = false,
   isInvalid = false,
   variant = 'default',
   spacing = 'joined',
@@ -287,6 +286,7 @@ export function SegmentedChoice<
   ref,
   ...rest
 }: SegmentedChoiceProps<M, K>) {
+  const { isDisabled, isReadOnly } = useScopedLock(rest);
   const selection = useChoiceSelection<M, K>({
     options,
     selectionMode,
@@ -300,7 +300,6 @@ export function SegmentedChoice<
   const [group, setGroup] = useForwardedRef(ref);
   useIndicatorRelease(group, indicatorSelector);
   useNativeReset(group, selection.reset);
-  const isDisabled = useScopedDisabled(rest.isDisabled);
   const showsIcons = useSegmentIcons(group, iconOnly, options);
   const tabStop = findTabStop(selection, options);
 

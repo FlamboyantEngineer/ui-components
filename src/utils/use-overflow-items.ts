@@ -185,12 +185,30 @@ function useLateChildren(
   }, [elements, measured, remeasure]);
 }
 
-/** Asks for a new measurement when the container's box or a rendered element's size changes. */
+/**
+ * Whether the box around a container became wider since it was last seen. A container as wide as
+ * what it shows never reports that room itself.
+ */
+function useParentGrowth() {
+  const width = useRef<number | null>(null);
+  return useCallback((parent: Element): boolean => {
+    const next = parent.clientWidth;
+    const previous = width.current ?? next;
+    width.current = next;
+    return next > previous;
+  }, []);
+}
+
+/**
+ * Asks for a new measurement when the container's box or a rendered element's size changes, or when
+ * the box around it grows while items are hidden.
+ */
 function useOverflowObserver(
   elements: Pick<OverflowElements, 'container' | 'itemContainer'>,
   measured: RefObject<MeasureCache>,
-  remeasure: () => void,
+  { hasHidden, remeasure }: { hasHidden: boolean; remeasure: () => void },
 ): void {
+  const hasParentGrown = useParentGrowth();
   useResizeObserver(
     () => {
       const element = elements.container.current;
@@ -200,18 +218,20 @@ function useOverflowObserver(
         element: child,
         box: 'border-box' as const,
       }));
-      return [element, ...children];
+      return [element, element.parentElement, ...children];
     },
     (entries) => {
       const container = elements.container.current;
       const scale = measureScale(container).x;
-      const changed = entries.some(({ target }) => {
+      const parent = container?.parentElement;
+      const changes = entries.map(({ target }) => {
         if (target === container) return !isSameRoom(container, measured.current.room);
+        if (target === parent) return hasParentGrown(target) && hasHidden;
         const known = measured.current.observed.get(target);
         const size = measureLayoutWidth(target, scale);
         return known === undefined || Math.abs(known - size) > tolerance;
       });
-      if (changed) remeasure();
+      if (changes.includes(true)) remeasure();
     },
   );
 }
@@ -291,7 +311,8 @@ export function useOverflowItems<T>({
     generation,
     visibleCount: items.length,
   });
-  useOverflowObserver(elements, cache, remeasure);
+  const hasHidden = state.visibleCount < items.length;
+  useOverflowObserver(elements, cache, { hasHidden, remeasure });
   useLateChildren(elements, cache, remeasure);
 
   const isStale = isStaleState(state, { items, getKey, collapseFrom, orderKey, generation });

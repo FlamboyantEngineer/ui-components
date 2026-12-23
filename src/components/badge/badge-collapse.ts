@@ -81,6 +81,22 @@ interface CutWatch {
 const cutWatches = new WeakMap<Window, CutWatch>();
 
 /**
+ * Makes a window's shared observer. Its callback lives as long as the window, so it is made here,
+ * where no label is in scope: a label in scope would be kept, with the whole screen it was in.
+ */
+function createCutWatch(view: ReturnType<typeof getOwnerWindow>): CutWatch {
+  const onCut = new Map<Element, () => void>();
+  const observer = new view.ResizeObserver((entries) => {
+    const cut = entries
+      .filter((entry) => isOverflowing(entry.target, 'horizontal'))
+      .map((entry) => onCut.get(entry.target));
+    // Before paint, so a badge too narrow for its letter never draws its cut label first.
+    if (cut.length > 0) flushSync(() => cut.forEach((call) => call?.()));
+  });
+  return { observer, onCut };
+}
+
+/**
  * Calls `onCut` once the label's text no longer fits its box. One observer serves every badge of
  * the window, and its callback runs after layout, so a label that fits costs no measuring at all:
  * no layout read of its own, no canvas and no render. A label resizes when its text, its font or
@@ -88,25 +104,13 @@ const cutWatches = new WeakMap<Window, CutWatch>();
  */
 function watchForCut(label: HTMLElement, onCut: () => void): () => void {
   const view = getOwnerWindow(label);
-  let watch = cutWatches.get(view);
-  if (!watch) {
-    const callbacks = new Map<Element, () => void>();
-    const observer = new view.ResizeObserver((entries) => {
-      const cut = entries
-        .filter((entry) => isOverflowing(entry.target, 'horizontal'))
-        .map((entry) => callbacks.get(entry.target));
-      // Before paint, so a badge too narrow for its letter never draws its cut label first.
-      if (cut.length > 0) flushSync(() => cut.forEach((call) => call?.()));
-    });
-    watch = { observer, onCut: callbacks };
-    cutWatches.set(view, watch);
-  }
-  const { observer, onCut: callbacks } = watch;
-  callbacks.set(label, onCut);
-  observer.observe(label);
+  const watch = cutWatches.get(view) ?? createCutWatch(view);
+  cutWatches.set(view, watch);
+  watch.onCut.set(label, onCut);
+  watch.observer.observe(label);
   return () => {
-    callbacks.delete(label);
-    observer.unobserve(label);
+    watch.onCut.delete(label);
+    watch.observer.unobserve(label);
   };
 }
 

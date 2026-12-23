@@ -13,9 +13,10 @@ interface SettingsNavProps<V extends object> {
   sections: readonly SettingsSection<V>[];
   currentKey: Key | undefined;
   expandedKeys: ReadonlySet<Key>;
-  onExpandedChange: (keys: Set<Key>) => void;
+  onExpandedChange: ((keys: Set<Key>) => void) | undefined;
   onAction: (key: Key) => void;
   handleRef: Ref<TreeHandle>;
+  navRef: Ref<HTMLElement>;
 }
 
 const getLabel = <V extends object>(section: SettingsSection<V>) => section.label;
@@ -38,10 +39,11 @@ export function SettingsNav<V extends object>({
   onExpandedChange,
   onAction,
   handleRef,
+  navRef,
 }: SettingsNavProps<V>) {
   const hasCategories = sections.some((section) => section.category !== undefined);
   return (
-    <nav {...hooks.slot('nav')} aria-label={label} aria-labelledby={labelledBy}>
+    <nav ref={navRef} {...hooks.slot('nav')} aria-label={label} aria-labelledby={labelledBy}>
       {sections.length === 0 ? null : (
         <Tree
           className={hooks.slotClass('tree')}

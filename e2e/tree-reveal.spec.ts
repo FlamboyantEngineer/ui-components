@@ -28,4 +28,17 @@ test.describe('Tree handle', () => {
     await expect(result).toHaveText('not found (filtered)');
     await lab.expectAccessible();
   });
+
+  test('UIC-TREE-9.3 reveals an undrawn row of a tree that follows the page’s scroll', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('tree');
+    const section = page.locator('[data-lab-demo="auto-virtualized"]');
+    const row = section.getByRole('row', { name: 'Bin 11 slot 5', exact: true });
+    await section.scrollIntoViewIfNeeded();
+    await expect(row).toHaveCount(0);
+    await section.getByRole('button', { name: 'Reveal bin 11 slot 5' }).click();
+    await expect(row).toBeInViewport();
+  });
 });

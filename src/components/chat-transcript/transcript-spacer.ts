@@ -1,5 +1,5 @@
 import { readOffset, readViewportPadding, resolveTopAlignment } from './transcript-geometry.js';
-import type { ScrollKeeperSources } from './transcript-scroll.js';
+import type { ScrollKeeperSources } from './transcript-position.js';
 
 /** Sets the spacer after the feed to `height` pixels, unless it is within a pixel of it. */
 export function resizeSpacer(sources: ScrollKeeperSources, height: number) {

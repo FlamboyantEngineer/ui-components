@@ -3,6 +3,7 @@ import { requireDefined } from '../../utils/require-defined.js';
 import type { LinkedChartChannel } from './linked-channel.js';
 import {
   drawChannel,
+  getCaptureDomain,
   getYAxisKey,
   orderChannels,
   prepareChannels,
@@ -175,4 +176,65 @@ it('UIC-CHART-15.7 keeps incompatible axes independent even with the same name',
     [10, 100],
     [2, 6],
   ]);
+});
+
+it('UIC-CHART-15.1 reads and draws an unchanged channel once while another streams', () => {
+  let reads = 0;
+  const counted = {
+    ...channel,
+    id: 'still',
+    samples: Array.from({ length: 1000 }, (_, x) => ({
+      get x() {
+        reads += 1;
+        return x;
+      },
+      y: x % 7,
+    })),
+  };
+  const x = createNumericAxis({ kind: 'linear', domain: [100, 200], range: [0, 300] });
+  const update = (length: number) => {
+    const streaming = { id: 'live', label: 'Live', samples: samples.slice(0, length) };
+    const channels = [counted, streaming];
+    const ordered = orderChannels(channels);
+    getCaptureDomain(channels, 'linear');
+    return prepareChannels(ordered, { height: 120, layout: 'stacked' }).channels.map((entry) =>
+      drawChannel(entry, x),
+    );
+  };
+  const [before] = update(10);
+  reads = 0;
+  const [after] = update(11);
+  expect(reads).toBe(0);
+  expect(after?.line).toBe(before?.line);
+  expect(after?.measurements).toBe(before?.measurements);
+});
+
+it('UIC-CHART-15.1 cuts a trace that runs far past a deeply zoomed plot', () => {
+  const wide = {
+    id: 'wide',
+    label: 'Wide',
+    samples: [
+      { x: 0, y: 0, lower: -1, upper: 1 },
+      { x: 1, y: 10, lower: 9, upper: 11 },
+    ],
+    reference: [
+      { x: 0, y: 0 },
+      { x: 1, y: 10 },
+    ],
+    yRange: [4.999, 5.001] as const,
+  };
+  const x = createNumericAxis({ kind: 'linear', domain: [0.4999, 0.5001], range: [0, 200] });
+  const lane = drawChannel(prepareChannel(wide, 120), x);
+  for (const path of [lane.line.path, lane.reference, lane.band]) {
+    const numbers = path.match(/-?[\d.]+/g)?.map(Number) ?? [];
+    expect(numbers.length).toBeGreaterThanOrEqual(4);
+    expect(Math.max(...numbers.map(Math.abs))).toBeLessThan(300);
+  }
+  // The cut line still crosses the middle of the plot, where x is 0.5 and y is 5.
+  const [fromX = 0, fromY = 0, toX = 0, toY = 0] = (lane.reference.match(/-?[\d.]+/g) ?? []).map(
+    Number,
+  );
+  const [bottom, top] = lane.y.range;
+  const middle = fromY + ((100 - fromX) / (toX - fromX)) * (toY - fromY);
+  expect(middle).toBeCloseTo((bottom + top) / 2, 0);
 });

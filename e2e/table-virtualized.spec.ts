@@ -277,4 +277,35 @@ test.describe('Virtualized measured rows', () => {
     await expect(grid.getByRole('row')).toHaveCount(302);
     expect((await box(table)).height).toBe(height);
   });
+
+  test('UIC-TABLE-7.3 UIC-TABLE-9.2 gives details, tall cells and trailing content their height when it virtualizes by itself', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('table');
+    const root = section(page, 'auto-details');
+    const grid = root.getByRole('treegrid', { name: 'Readings with details' });
+    await expect(root.locator('.ui-table')).toHaveAttribute('data-measured-rows', 'true');
+    await root.scrollIntoViewIfNeeded();
+    const reading = (index: number) =>
+      grid.getByRole('row', { name: new RegExp(`\\bReading ${index}\\b`) });
+    await grid.getByRole('button', { name: 'Expand Reading 1', exact: true }).click();
+    const detail = grid.locator('.ui-table__detail-cell').first();
+    await expect(detail).toContainText('Details of Reading 1');
+    await expect(async () => {
+      const [details, second] = [await box(detail), await box(reading(2))];
+      expect(details.height).toBeGreaterThan(159);
+      expect(second.y).toBeGreaterThan(details.y + details.height - 1.5);
+    }).toPass();
+    const [tall, after] = [await box(reading(3)), await box(reading(4))];
+    expect(tall.height).toBeGreaterThan(48);
+    expect(after.y).toBeGreaterThan(tall.y + tall.height - 1.5);
+    const trailing = grid.getByText('End of the readings');
+    await expect(async () => {
+      await scrollTo(root, 'end');
+      const [end, view] = [await box(trailing), await box(root.locator('.ui-table__scroll'))];
+      expect(end.height).toBe(120);
+      expect(end.y + end.height).toBeLessThan(view.y + view.height + 1);
+    }).toPass();
+  });
 });

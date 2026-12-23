@@ -85,7 +85,9 @@ export function ChatHeaderButtons({
 }
 
 /** The built-in command's name, typed after `/`. */
-const settingsCommandId = 'settings';
+const settingsCommandLabel = 'settings';
+/** Its id, prefixed so a host's own command never has it. */
+const settingsCommandId = 'ui-chat:settings';
 
 /**
  * The composer's commands with `/settings` appended while the chat offers AI settings, which runs
@@ -99,11 +101,11 @@ export function useChatCommands(
   const latest = useLatest(onOpenSettings);
   const hasSettings = onOpenSettings !== undefined;
   return useMemo(() => {
-    const isTaken = commands?.some((command) => command.label === settingsCommandId);
+    const isTaken = commands?.some((command) => command.label === settingsCommandLabel);
     if (!hasSettings || isTaken) return commands;
     const settings: MessageComposerCommand = {
       id: settingsCommandId,
-      label: settingsCommandId,
+      label: settingsCommandLabel,
       description: strings.chatSettingsCommand,
       onRun: () => latest.current?.(),
     };

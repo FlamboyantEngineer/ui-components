@@ -209,7 +209,8 @@ export function ToastRegion({
   const stack = useToastStack({ swipeDirection, swipeThreshold }, isPaused);
   const zIndex = useLayerZIndex('toast');
   return (
-    <Announcer>
+    // React Aria's own mark, so an open modal does not hide the announcer with the page around it.
+    <Announcer data-live-announcer="true">
       <ToastRegionAnnouncer>
         <ToastStackProvider value={stack}>
           <AriaToastRegion

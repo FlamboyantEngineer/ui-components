@@ -1,12 +1,15 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import type { KeyboardEvent } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import type { KeyboardEvent, ReactNode } from 'react';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { pressComposingKeys } from '../../test/composition.js';
+import { IntersectionObserverStub } from '../../test/observers.js';
 import { Button } from '../components/button/button.js';
 import { Dialog } from '../components/dialog/dialog.js';
+import { Drawer, DrawerTrigger } from '../components/drawer/drawer.js';
 import { HoverCard, HoverCardTrigger } from '../components/hover-card/hover-card.js';
 import { Popover, PopoverTrigger } from '../components/popover/popover.js';
+import { UiProvider } from '../core/provider.js';
 
 function Preview({ name = 'Preview' }: { name?: string }) {
   return (
@@ -18,6 +21,14 @@ function Preview({ name = 'Preview' }: { name?: string }) {
 }
 
 describe('preview Escape outside its trigger and card', () => {
+  beforeAll(() => {
+    Element.prototype.scrollTo = () => {};
+  });
+  afterAll(() => {
+    // @ts-expect-error -- jsdom has no scrollTo; the stub goes away with the suite.
+    delete Element.prototype.scrollTo;
+  });
+
   it('UIC-HOVER-CARD-1.3 closes without taking focus from the page', async () => {
     const user = userEvent.setup();
     render(<Preview />);
@@ -116,6 +127,90 @@ describe('preview Escape outside its trigger and card', () => {
       expect(document.querySelector('.ui-hover-card')).toBeInTheDocument();
     });
   }
+
+  it.each<[string, (card: ReactNode, onOpenChange: (isOpen: boolean) => void) => ReactNode]>([
+    [
+      'dialog',
+      (card, onOpenChange) => (
+        <Dialog defaultOpen title="Outer" onOpenChange={onOpenChange}>
+          {card}
+        </Dialog>
+      ),
+    ],
+    [
+      'kept dialog',
+      (card, onOpenChange) => (
+        <Dialog defaultOpen title="Outer" keepMounted onOpenChange={onOpenChange}>
+          {card}
+        </Dialog>
+      ),
+    ],
+    [
+      'non-modal dialog',
+      (card, onOpenChange) => (
+        <Dialog defaultOpen title="Outer" isNonModal onOpenChange={onOpenChange}>
+          {card}
+        </Dialog>
+      ),
+    ],
+    [
+      'popover',
+      (card, onOpenChange) => (
+        <PopoverTrigger defaultOpen onOpenChange={onOpenChange}>
+          <Button>Options</Button>
+          <Popover title="Outer">{card}</Popover>
+        </PopoverTrigger>
+      ),
+    ],
+    [
+      'drawer',
+      (card, onOpenChange) => (
+        <DrawerTrigger defaultOpen onOpenChange={onOpenChange}>
+          <Button>Options</Button>
+          <Drawer title="Outer">{card}</Drawer>
+        </DrawerTrigger>
+      ),
+    ],
+  ])(
+    'UIC-HOVER-CARD-1.3 closes a preview inside a %s first, and the overlay on the next Escape',
+    async (_name, draw) => {
+      vi.stubGlobal('IntersectionObserver', IntersectionObserverStub);
+      vi.stubGlobal('matchMedia', () => ({ matches: false }));
+      const user = userEvent.setup();
+      const onOpenChange = vi.fn();
+      render(
+        <UiProvider>
+          {draw(
+            <>
+              <input aria-label="First" />
+              <Preview />
+            </>,
+            onOpenChange,
+          )}
+        </UiProvider>,
+      );
+      // jsdom scrolls nothing, so the drawer's sheet hears that it has slid in from here.
+      await act(async () => {
+        document.querySelector('[data-sheet-scroll]')?.dispatchEvent(new Event('scrollend'));
+        await new Promise((resolve) => {
+          setTimeout(resolve, 60);
+        });
+      });
+      const field = screen.getByRole('textbox', { name: 'First', hidden: true });
+      act(() => field.focus());
+      await user.keyboard('{Escape}');
+      await waitFor(() =>
+        expect(
+          screen.queryByRole('dialog', { name: 'About Preview', hidden: true }),
+        ).not.toBeInTheDocument(),
+      );
+      expect(onOpenChange).not.toHaveBeenCalled();
+      expect(field).toHaveFocus();
+      await user.keyboard('{Escape}');
+      await waitFor(() => expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false));
+      vi.unstubAllGlobals();
+    },
+  );
 
   it('UIC-HOVER-CARD-1.3 UIC-POPOVER-2.1 leaves Escape to an interactive popover', async () => {
     const user = userEvent.setup();

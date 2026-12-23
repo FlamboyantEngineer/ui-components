@@ -1,6 +1,6 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { cloneElement, createRef } from 'react';
+import { cloneElement, createRef, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
@@ -11,6 +11,8 @@ import {
   scrollViewport,
   uninstallTranscriptLayout,
 } from '../../../test/transcript-layout-fixtures.js';
+import { AlertDialog } from '../dialog/dialog.js';
+import { TextField } from '../text-field/text-field.js';
 import { ChatMessage, ChatTranscript } from './chat-transcript.js';
 
 beforeEach(() => {
@@ -323,4 +325,108 @@ describe('ChatTranscript keyboard', () => {
     expect(ref.current).toBe(screen.getByRole('article'));
     expect(ref.current).toHaveAttribute('tabindex', '0');
   });
+});
+
+const thread = (ids: readonly string[]) => (
+  <ChatTranscript aria-label="Team">
+    {ids.map((id) => (
+      <ChatMessage key={id} id={id} author={ana} actions={<button type="button">Copy {id}</button>}>
+        {id}
+      </ChatMessage>
+    ))}
+  </ChatTranscript>
+);
+
+const composed = (ids: readonly string[]) => (
+  <>
+    {thread(ids)}
+    <input aria-label="Composer" />
+  </>
+);
+
+function DeleteButton({ onDelete }: { onDelete: () => void }) {
+  const [isOpen, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)}>
+        Remove
+      </button>
+      <AlertDialog
+        isOpen={isOpen}
+        onOpenChange={setOpen}
+        title="Remove the message?"
+        primaryAction={{ label: 'Confirm', onPress: onDelete }}
+      />
+    </>
+  );
+}
+
+function Deletable() {
+  const [ids, setIds] = useState(['one', 'two', 'three']);
+  return (
+    <ChatTranscript>
+      {ids.map((id) => (
+        <ChatMessage key={id} id={id} author={ana}>
+          {id}
+          {id === 'two' ? (
+            <DeleteButton onDelete={() => setIds((all) => all.filter((at) => at !== id))} />
+          ) : null}
+        </ChatMessage>
+      ))}
+    </ChatTranscript>
+  );
+}
+
+describe('ChatTranscript focus after a removal', () => {
+  it('UIC-CHAT-TRANSCRIPT-3.1 moves focus to a neighbour when the focused message is removed', async () => {
+    const user = userEvent.setup();
+    const { container, rerender } = render(thread(['one', 'two', 'three']));
+    act(() => message('two').focus());
+    rerender(thread(['one', 'three']));
+    expect(message('three')).toHaveFocus();
+    await user.click(screen.getByRole('button', { name: 'Copy three' }));
+    rerender(thread(['one']));
+    expect(message('one')).toHaveFocus();
+    rerender(thread([]));
+    expect(container.querySelector('.ui-chat-transcript')).toHaveFocus();
+  });
+
+  it('UIC-CHAT-TRANSCRIPT-3.1 leaves focus the reader took elsewhere where it is', () => {
+    const { rerender } = render(composed(['one', 'two']));
+    act(() => message('two').focus());
+    act(() => screen.getByRole('textbox', { name: 'Composer' }).focus());
+    rerender(composed(['one']));
+    expect(screen.getByRole('textbox', { name: 'Composer' })).toHaveFocus();
+  });
+
+  it('UIC-CHAT-TRANSCRIPT-3.1 moves focus to a neighbour when a dialog opened from the message removes it', async () => {
+    const user = userEvent.setup();
+    render(<Deletable />);
+    await user.click(screen.getByRole('button', { name: 'Remove' }));
+    await user.click(await screen.findByRole('button', { name: 'Confirm' }));
+    await waitFor(() => expect(message('three')).toHaveFocus());
+  });
+});
+
+it('UIC-CHAT-TRANSCRIPT-3.3 lets a field in a message use Tab before moving on', async () => {
+  const user = userEvent.setup();
+  render(
+    <ChatTranscript>
+      <ChatMessage id="form" author={ana} actions={<button type="button">Copy</button>}>
+        <TextField label="Name" completions={[{ label: 'alpha' }, { label: 'alpine' }]} />
+      </ChatMessage>
+    </ChatTranscript>,
+  );
+  const field = screen.getByLabelText('Name');
+  await user.click(field);
+  await user.keyboard('al');
+  expect(await screen.findByRole('option', { name: 'alpha' })).toBeInTheDocument();
+  await user.tab();
+  expect(field).toHaveValue('alpha');
+  expect(field).toHaveFocus();
+  // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot send a composing Tab
+  fireEvent.keyDown(field, { key: 'Tab', keyCode: 229, isComposing: true });
+  expect(field).toHaveFocus();
+  await user.tab();
+  expect(screen.getByRole('button', { name: 'Copy' })).toHaveFocus();
 });

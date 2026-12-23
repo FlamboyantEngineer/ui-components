@@ -18,6 +18,7 @@ import { resolvePlotBox } from './chart-layout.js';
 import { toReferenceGroup, toValueReferenceAxis, useChartReferences } from './chart-references.js';
 import { useValueSummary } from './chart-summary.js';
 import { useLabelMargin } from './use-chart-box.js';
+import type { ValueFormat } from './value-format.js';
 
 const barMargin = { top: 8, right: 16, bottom: 24 };
 
@@ -96,7 +97,7 @@ interface BarChartModelInput {
   element: Element | null;
   series: readonly BarChartSeries[];
   hidden: ReadonlySet<Key>;
-  format: Intl.NumberFormat;
+  format: ValueFormat;
   layout: Omit<BarGeometryInput, 'series' | 'margin' | 'locale'>;
   references: BarChartProps['references'];
   formatValue: BarChartProps['formatValue'];
@@ -126,6 +127,10 @@ function toBarTable(
     ]),
   };
 }
+
+/** Every value of a bar chart's series, for their number format. */
+export const readBarValues = (series: BarChartProps['series']) =>
+  series.flatMap((entry) => entry.values);
 
 /** The shown series laid out, the references placed and described, and the summary. */
 export function useBarChartModel(input: BarChartModelInput) {

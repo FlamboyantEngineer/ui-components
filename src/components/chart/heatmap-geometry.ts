@@ -1,7 +1,9 @@
 // The days of a calendar heatmap: a week per column, a weekday per row (specs/CHART.md).
 
 import { parseIsoDate, startOfWeek } from '../../primitives/index.js';
+import { findDensestSpan } from '../../utils/find-densest-span.js';
 import { createLinearScale, type LinearScale } from '../../utils/linear-scale.js';
+import { requireDefined } from '../../utils/require-defined.js';
 import { summarizeNumbers } from '../../utils/summarize-numbers.js';
 
 /** A day of the week, as the date fields name it. */
@@ -51,7 +53,7 @@ interface HeatmapScale {
 
 export interface HeatmapGeometryInput {
   days: readonly CalendarHeatmapDay[];
-  /** The first and last days drawn; default to the first and last given days. */
+  /** The first and last days drawn; default to the first and last given days, within twenty years. */
   start?: string | undefined;
   end?: string | undefined;
   locale: string;
@@ -78,6 +80,8 @@ export interface HeatmapGeometry {
 }
 
 const dayLength = 86_400_000;
+/** The longest a span taken from the given days may be, in days: about twenty years. */
+const longestSpan = 7305;
 const gap = 2;
 const smallestCell = 8;
 
@@ -102,14 +106,29 @@ function indexDays(days: readonly CalendarHeatmapDay[]): Map<number, CalendarHea
   return byDay;
 }
 
-/** The days drawn: the given bounds, else the first and last given days. */
+/** A given bound as a day count: `undefined` when not given, `null` when it is not a day. */
+function readBound(text: string | undefined): number | null | undefined {
+  return text === undefined ? undefined : toDayNumber(text);
+}
+
+/**
+ * The days drawn: the given bounds, else the first and last given days that keep the drawing within
+ * `longestSpan`, so one placeholder date cannot stretch it over centuries.
+ */
 function findRange(input: HeatmapGeometryInput, byDay: Map<number, CalendarHeatmapDay>) {
-  const given = summarizeNumbers(byDay.keys());
-  const first = input.start === undefined ? given.min : toDayNumber(input.start);
-  const last = input.end === undefined ? given.max : toDayNumber(input.end);
-  if (first === null || last === null || !Number.isFinite(first) || !Number.isFinite(last))
-    return null;
-  return first <= last ? { first, last } : null;
+  const start = readBound(input.start);
+  const end = readBound(input.end);
+  if (start === null || end === null) return null;
+  if (start !== undefined && end !== undefined) {
+    return start <= end ? { first: start, last: end } : null;
+  }
+  if (start === undefined && end === undefined) return findDensestSpan(byDay.keys(), longestSpan);
+  const least = start ?? requireDefined(end) - longestSpan;
+  const most = end ?? least + longestSpan;
+  const { count, min, max } = summarizeNumbers(
+    [...byDay.keys()].filter((day) => day >= least && day <= most),
+  );
+  return count === 0 ? null : { first: start ?? min, last: end ?? max };
 }
 
 const isFiniteValue = (value: number | null): value is number =>

@@ -27,6 +27,7 @@ import {
   usePlotPointer,
 } from './use-plot-pointer.js';
 import { type PlotGesture, readPointerX, useViewportDrag } from './use-viewport-drag.js';
+import { getReadingFormat } from './value-format.js';
 
 export function useChartViewport(
   options: ChartViewportProps,
@@ -81,7 +82,8 @@ export function useChartViewport(
   return {
     axis,
     canPan,
-    writeX: formatX ?? String,
+    /** Writes an x coordinate or a distance along x. */
+    writeX: formatX ?? getReadingFormat(locale),
     zoom,
     pan,
     change,

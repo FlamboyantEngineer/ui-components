@@ -4,11 +4,12 @@ import { useEffect, useMemo, useState } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, contentStrings, dashboardStrings } from '../../core/strings/index.js';
+import { useLocale } from '../../primitives/index.js';
 import type { ScaleInterval } from '../../utils/linear-scale.js';
 import { useElementSize } from '../../utils/use-element-size.js';
 import { useIdFactory } from '../../utils/use-id-factory.js';
 import { useLatest } from '../../utils/use-latest.js';
-import { Chart, type ChartProps } from './chart.js';
+import { ChartFrame, type ChartProps } from './chart.js';
 import { linkedChartHooks as hooks } from './chart-hooks.js';
 import type { ChartPlacement } from './chart-placement.js';
 import type { ChartReferenceLine } from './chart-references.js';
@@ -144,12 +145,13 @@ function useLinkedModel(props: LinkedLineChartProps) {
   const [surface, setSurface] = useState<HTMLDivElement | null>(null);
   const surfaceSize = useElementSize(layout === 'overlay' ? surface : null);
   const width = surfaceSize && surfaceSize.width > 0 ? Math.floor(surfaceSize.width) : frameWidth;
+  const { locale } = useLocale();
   const { ranges, actions: yAxes } = useYRanges(props);
   // Ordering and extents depend on the data alone; a y zoom step only builds the axes again.
   const ordered = useMemo(() => orderChannels(channels), [channels]);
   const prepared = useMemo(
-    () => prepareChannels(ordered, { height, layout, ranges }),
-    [ordered, height, layout, ranges],
+    () => prepareChannels(ordered, { height, layout, locale, ranges }),
+    [ordered, height, layout, locale, ranges],
   );
   const { extent, hasData } = useMemo(() => getCaptureDomain(channels, xScale), [channels, xScale]);
   const labels = useMemo(
@@ -178,7 +180,7 @@ function CaptureView({
 }) {
   const { view, lanes, extent } = model;
   const strings = useText(commonStrings, contentStrings, dashboardStrings);
-  const { xLabel = strings.chartXAxis, formatX = String, xReferences = noMarkers } = props;
+  const { xLabel = strings.chartXAxis, xReferences = noMarkers } = props;
   const readout = readCursors(lanes, placement.pair);
   const extra = measurementRows(props.measurements, lanes, {
     differentials: placement.differentials.readings,
@@ -206,7 +208,7 @@ function CaptureView({
           lanes={lanes}
           placement={placement}
           references={xReferences}
-          formatX={formatX}
+          formatX={view.writeX}
           xLabel={xLabel}
           extent={extent}
           xUnits={props.xUnits}
@@ -264,7 +266,8 @@ export function LinkedLineChart(props: LinkedLineChartProps) {
   const axisLabel = xLabel ?? strings.chartXAxis;
   const table = () => toCaptureTable(channels, axisLabel, strings);
   return (
-    <Chart
+    <ChartFrame
+      followsWidth
       {...frame}
       {...hooks.root({
         className: props.className,
@@ -273,13 +276,13 @@ export function LinkedLineChart(props: LinkedLineChartProps) {
       ref={frameRef}
       isEmpty={!hasData}
       table={table}
-      summary={chartSummary(props, strings)}
+      summary={chartSummary({ ...props, formatX: model.view.writeX }, strings)}
     >
       {hasData ? (
         <CaptureView props={props} model={model} placement={placement} visibility={visibility} />
       ) : (
         strings.noData
       )}
-    </Chart>
+    </ChartFrame>
   );
 }

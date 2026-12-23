@@ -34,7 +34,7 @@ Verification: `src/components/property-panel/property-panel.test.tsx`, `e2e/prop
 
 ### UIC-PROPERTY-PANEL-1.5 - Disabled and read-only panel
 
-`isDisabled` shall disable every library field inside the panel through the field scope, as a disabled [Fieldset](FIELD.md#uic-field-102---shared-disabled-state) does, and publish `data-disabled` on the panel; `isReadOnly` shall make every field inside read-only (its control is read-only and its state refuses changes) and publish `data-readonly`. Section and card triggers stay usable, so the reader can still browse a locked panel. A panel inside a disabled form or fieldset stays disabled.
+`isDisabled` shall disable every library field inside the panel through the field scope, as a disabled [Fieldset](FIELD.md#uic-field-102---shared-disabled-state) does, and publish `data-disabled` on the panel; `isReadOnly` shall make every field inside read-only (its control is read-only and its state refuses changes), as it does the controls without a field around them ([UIC-FIELD-10.2](FIELD.md#uic-field-102---shared-disabled-state): `Switch`, `Checkbox`, `SegmentedChoice`, `SearchField`, `Combobox`, `Select`, `FacetList`, `InlineEdit`, `ColorSwatchPicker`, `GridSizePicker`), and publish `data-readonly`. Section and card triggers stay usable, so the reader can still browse a locked panel. A panel inside a disabled form or fieldset stays disabled.
 
 Implementation: `src/components/property-panel/property-panel.tsx`, `src/components/field/field-scope.ts`, `src/components/field/field-state.ts`
 Verification: `src/components/property-panel/property-panel.test.tsx`, `e2e/property-panel.spec.ts`
@@ -198,6 +198,13 @@ When a field in a row the query hides is about to take focus ([UIC-PROPERTY-PANE
 
 Implementation: `src/components/property-panel/property-scope.tsx`, `src/components/property-panel/scope-tally.ts`, `src/components/property-panel/property-row.tsx`
 Verification: `src/components/property-panel/property-section.test.tsx`
+
+### UIC-PROPERTY-PANEL-4.8 - Overlays opened from a row
+
+The scope shall end at the body of a popover, menu, dialog or drawer opened from inside it, as a form does ([UIC-FORM](FORM.md)): the rows, cards and groups in that body show whatever the query, and they count neither as properties nor as matches of the panel. A `PropertyScope` or a panel with a query of its own inside the body filters as anywhere else.
+
+Implementation: `src/components/property-panel/scope-tally.ts`, `src/components/property-panel/property-scope.tsx`
+Verification: `src/components/property-panel/property-scope.test.tsx`
 
 ## UIC-PROPERTY-PANEL-5 - Contract
 

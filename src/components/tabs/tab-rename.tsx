@@ -24,6 +24,7 @@ import { isComposingKey } from '../../utils/is-composing-key.js';
 import { isHTMLElement } from '../../utils/is-element.js';
 import { isShallowEqual } from '../../utils/is-shallow-equal.js';
 import { getOwnerWindow } from '../../utils/owner-window.js';
+import { measureInScroller } from '../../utils/scroll-geometry.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import {
   findTabElement,
@@ -108,14 +109,8 @@ function useTabBox(
       const tab = findTabElement(list, tabKey);
       const parent = ref.current?.offsetParent;
       if (!tab || !isHTMLElement(parent)) return;
-      const tabBox = tab.getBoundingClientRect();
-      const parentBox = parent.getBoundingClientRect();
-      const next = {
-        left: tabBox.left - parentBox.left - parent.clientLeft + parent.scrollLeft,
-        top: tabBox.top - parentBox.top - parent.clientTop + parent.scrollTop,
-        width: tabBox.width,
-        height: tabBox.height,
-      };
+      // In the parent's own pixels, which the inline style counts under any ancestor scale.
+      const next = { ...measureInScroller(tab, parent) };
       setBox((current) => (current && isShallowEqual(current, next) ? current : next));
     };
     measure();

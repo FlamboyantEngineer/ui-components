@@ -2,6 +2,7 @@
 
 .ui-hover-card {
   box-sizing: border-box;
+  width: max-content;
   max-width: min(300px, calc(100vw - 24px));
   padding: 12px;
   border: 1px solid var(--ref-border);
@@ -119,6 +120,7 @@
 
 .ui-preview-trigger__popover {
   box-sizing: border-box;
+  width: max-content;
   max-inline-size: min(28rem, calc(100vw - 2rem));
   padding: 12px;
   border: 1px solid var(--ref-border);

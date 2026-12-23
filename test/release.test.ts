@@ -135,6 +135,7 @@ it('UIC-LABS-1.4 refuses to release with untracked files, which the build would 
   expect(git(['status', '--porcelain', '--untracked-files=all']).trim()).toBe('?? src/extra.ts');
 });
 
+// As above, each of these runs a whole release of npm and git processes.
 it('UIC-LABS-1.4 leaves the version untagged when the release tree fails the package check', () => {
   const { fixture, git } = createReleaseFixture();
   expect(() =>
@@ -145,7 +146,7 @@ it('UIC-LABS-1.4 leaves the version untagged when the release tree fails the pac
     }),
   ).toThrow('npm run check:package');
   expect(git(['tag', '--list', 'v0.1.0']).trim()).toBe('');
-});
+}, 30_000);
 
 it('UIC-LABS-1.4 leaves the version untagged when packing fails', () => {
   const { fixture, git } = createReleaseFixture();
@@ -157,4 +158,4 @@ it('UIC-LABS-1.4 leaves the version untagged when packing fails', () => {
     }),
   ).toThrow('EISDIR');
   expect(git(['tag', '--list', 'v0.1.0']).trim()).toBe('');
-});
+}, 30_000);

@@ -218,7 +218,7 @@ describe('MiniApp', () => {
     const { rerender } = renderMiniApp({ initialState: { amount: 1200 }, onStateChange });
     const frame = frameOf();
     const document = frame.getAttribute('srcdoc') ?? '';
-    expect(document).toContain('state: {"amount":1200},');
+    expect(document).toContain(String.raw`state: JSON.parse("{\"amount\":1200}"),`);
     const { send } = connect(frame);
     send({ type: 'state', value: { amount: 1500 } });
     await waitFor(() => expect(onStateChange).toHaveBeenCalledWith({ amount: 1500 }));
@@ -436,7 +436,7 @@ describe('MiniApp', () => {
     expect(second).not.toBe(first);
     expect(rootOf(second)).toHaveAttribute('data-status', 'loading');
     expect(second).toHaveAttribute('srcdoc', expect.stringContaining('<p>Version 2</p>'));
-    expect(second).toHaveAttribute('srcdoc', expect.stringContaining('state: 2,'));
+    expect(second).toHaveAttribute('srcdoc', expect.stringContaining('state: JSON.parse("2"),'));
     await closed;
   });
 

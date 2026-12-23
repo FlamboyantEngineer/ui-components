@@ -9,12 +9,15 @@ import {
   useRef,
   useState,
 } from 'react';
+import { type DrawnPages, settleDrawnPages, undrawnPages, watchReader } from './kept-pages.js';
 
 export interface NearPages {
   /** Every registered page element, by page index. */
   elements: RefObject<Map<number, HTMLElement>>;
   /** Pages within a screen of the view; `null` when the platform cannot tell, so every page renders. */
   nearPages: ReadonlySet<number> | null;
+  /** Pages past that distance that keep their text while they hold the focus or the selection. */
+  keptPages: ReadonlySet<number>;
   registerPage: (pageIndex: number, element: HTMLElement | null) => void;
 }
 
@@ -22,7 +25,7 @@ interface PageObservation {
   elements: RefObject<Map<number, HTMLElement>>;
   indexes: RefObject<WeakMap<Element, number>>;
   observer: RefObject<IntersectionObserver | null>;
-  setNearPages: Dispatch<SetStateAction<ReadonlySet<number> | null>>;
+  setDrawnPages: Dispatch<SetStateAction<DrawnPages>>;
 }
 
 /** The near pages after a batch of intersection changes. */
@@ -46,11 +49,11 @@ function updateNearPages(
 /** Observes pages within one scroller height, rebuilding the observer when that height changes. */
 function observeNearPages(
   root: HTMLElement | null,
-  { elements, indexes, observer, setNearPages }: PageObservation,
+  { elements, indexes, observer, setDrawnPages }: PageObservation,
 ) {
   const Observer = root?.ownerDocument.defaultView?.IntersectionObserver;
   if (!root || typeof Observer !== 'function') {
-    setNearPages(null);
+    setDrawnPages((previous) => settleDrawnPages(previous, null, elements.current));
     return undefined;
   }
   const view = root.ownerDocument.defaultView;
@@ -63,40 +66,51 @@ function observeNearPages(
     const created = new Observer(
       (entries) => {
         if (observer.current !== created) return;
-        setNearPages((previous) =>
-          observer.current === created
-            ? updateNearPages(previous, entries, indexes.current)
-            : previous,
-        );
+        setDrawnPages((previous) => {
+          if (observer.current !== created) return previous;
+          const near = updateNearPages(previous.near, entries, indexes.current);
+          return settleDrawnPages(previous, near, elements.current);
+        });
       },
       { root, rootMargin: `${height}px 0px` },
     );
     observer.current = created;
     for (const element of elements.current.values()) created.observe(element);
   };
-  setNearPages(new Set());
+  setDrawnPages(undrawnPages);
   observe();
   const resize = view?.ResizeObserver ? new view.ResizeObserver(observe) : null;
   resize?.observe(root);
   view?.addEventListener('resize', observe);
+  const unwatchReader = watchReader(root.ownerDocument, () =>
+    setDrawnPages((previous) =>
+      previous.kept.size === 0
+        ? previous
+        : settleDrawnPages(previous, previous.near, elements.current),
+    ),
+  );
   return () => {
     isActive = false;
     observer.current?.disconnect();
     observer.current = null;
     resize?.disconnect();
+    unwatchReader();
     view?.removeEventListener('resize', observe);
   };
 }
 
-/** Tracks which pages are near the view with an `IntersectionObserver` rooted at the scroller. */
+/**
+ * Tracks which pages are near the view with an `IntersectionObserver` rooted at the scroller, and
+ * which pages that left it still hold the reader's focus or selection.
+ */
 export function useNearPages(scrollerRef: RefObject<HTMLElement | null>): NearPages {
   const elements = useRef(new Map<number, HTMLElement>());
   const indexes = useRef(new WeakMap<Element, number>());
   const observer = useRef<IntersectionObserver | null>(null);
-  const [nearPages, setNearPages] = useState<ReadonlySet<number> | null>(() => new Set());
+  const [drawnPages, setDrawnPages] = useState(undrawnPages);
 
   useEffect(
-    () => observeNearPages(scrollerRef.current, { elements, indexes, observer, setNearPages }),
+    () => observeNearPages(scrollerRef.current, { elements, indexes, observer, setDrawnPages }),
     [scrollerRef],
   );
 
@@ -106,11 +120,13 @@ export function useNearPages(scrollerRef: RefObject<HTMLElement | null>): NearPa
     if (previous) {
       observer.current?.unobserve(previous);
       indexes.current.delete(previous);
-      setNearPages((current) => {
-        if (!current?.has(pageIndex)) return current;
-        const next = new Set(current);
-        next.delete(pageIndex);
-        return next;
+      setDrawnPages((current) => {
+        if (!current.near?.has(pageIndex) && !current.kept.has(pageIndex)) return current;
+        const near = current.near && new Set(current.near);
+        const kept = new Set(current.kept);
+        near?.delete(pageIndex);
+        kept.delete(pageIndex);
+        return { near, kept };
       });
     }
     if (element) {
@@ -122,5 +138,5 @@ export function useNearPages(scrollerRef: RefObject<HTMLElement | null>): NearPa
     }
   }, []);
 
-  return { elements, nearPages, registerPage };
+  return { elements, nearPages: drawnPages.near, keptPages: drawnPages.kept, registerPage };
 }

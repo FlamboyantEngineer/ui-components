@@ -3,6 +3,7 @@
 // A tool call's approval: the request with its buttons and deny reason form, then the decision.
 
 import { type FocusEvent, useId, useLayoutEffect, useRef, useState } from 'react';
+import type { CallbackResult } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import {
   chatToolStrings,
@@ -40,9 +41,9 @@ interface ToolCallApprovalProps {
   /** The call waits for a decision that has not been made. */
   isPending: boolean;
   state: ToolCallApprovalState;
-  onApprove?: (() => void) | undefined;
-  onDeny?: ((reason?: string) => void) | undefined;
-  onAlwaysAllow?: (() => void) | undefined;
+  onApprove?: (() => CallbackResult) | undefined;
+  onDeny?: ((reason?: string) => CallbackResult) | undefined;
+  onAlwaysAllow?: (() => CallbackResult) | undefined;
   /** Where focus goes when the approval leaves while it holds focus. */
   getFallbackFocus: () => HTMLElement | null;
 }
@@ -85,7 +86,8 @@ function useFocusRescue(getFallbackFocus: () => HTMLElement | null) {
 }
 
 /**
- * Approve, Deny and Always allow, each for its callback; `aria-disabled` once resolved. The
+ * Approve, Deny and Always allow, each for its callback; `aria-disabled` once resolved, and beside
+ * a decision the host is storing. The
  * shortcuts stay published on resolved buttons, as on any disabled command, which keeps each
  * button's tooltip wrapper and so the focused element itself.
  */
@@ -98,11 +100,12 @@ function ApprovalActions({
   onAlwaysAllow,
 }: ActionsProps) {
   const strings = useText(chatToolStrings, commonStrings, contentStrings, reviewStrings);
-  const { denyRef, openDenyForm } = state;
+  const { deciding, denyRef, openDenyForm } = state;
+  // The pressed button stays: it shows the wait itself.
+  const isBlocked = (action: typeof deciding) => deciding !== undefined && deciding !== action;
   const common = {
     size: 'sm',
     className: hooks.slotClass('action'),
-    isDisabled: !isPending,
     focusableWhenDisabled: true,
   } as const;
   return (
@@ -113,7 +116,8 @@ function ApprovalActions({
           variant="primary"
           data-action="approve"
           shortcut="Ctrl+Enter"
-          onPress={onApprove}
+          isDisabled={!isPending || isBlocked('approve')}
+          onPress={state.approve}
         >
           {strings.approve}
         </Button>
@@ -124,13 +128,19 @@ function ApprovalActions({
           ref={denyRef}
           data-action="deny"
           shortcut="Escape"
+          isDisabled={!isPending || deciding !== undefined}
           onPress={openDenyForm}
         >
           {strings.toolCallDeny}
         </Button>
       ) : null}
       {onAlwaysAllow ? (
-        <Button {...common} data-action="always" onPress={onAlwaysAllow}>
+        <Button
+          {...common}
+          data-action="always"
+          isDisabled={!isPending || isBlocked('always')}
+          onPress={state.alwaysAllow}
+        >
           {strings.toolCallAlwaysAllow(approval?.scopeLabel)}
         </Button>
       ) : null}

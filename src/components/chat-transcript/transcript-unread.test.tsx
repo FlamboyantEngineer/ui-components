@@ -255,4 +255,15 @@ describe('ChatTranscript unread', () => {
     expect(onRead).toHaveBeenLastCalledWith('m12');
     expect(onRead).toHaveBeenCalledTimes(3);
   });
+
+  it('UIC-CHAT-TRANSCRIPT-4.4 stops counting new messages the host takes out again', () => {
+    const { rerender } = render(<Thread count={10} />);
+    scrollViewport(getViewport(), 0);
+    rerender(<Thread count={13} />);
+    expect(screen.getByRole('button', { name: '3 new messages' })).toBeInTheDocument();
+    rerender(<Thread count={11} />);
+    expect(screen.getByRole('button', { name: '1 new message' })).toBeInTheDocument();
+    rerender(<Thread count={10} />);
+    expect(screen.getByRole('button', { name: 'Jump to latest' })).toBeInTheDocument();
+  });
 });

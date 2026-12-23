@@ -28,3 +28,13 @@ export function isComposingInput(event: Event): boolean {
 export function leaveComposingEnter(event: ReactKeyboardEvent) {
   if (event.key === 'Enter' && isComposingKey(event.nativeEvent)) event.stopPropagation();
 }
+
+/**
+ * `leaveComposingEnter` for a search input (`type="search"`), which browsers empty on Escape even
+ * while an input method composes in it: a composing Escape also loses that default, so it cancels
+ * the composition and keeps the text before it.
+ */
+export function leaveComposingSearchKeys(event: ReactKeyboardEvent) {
+  leaveComposingEnter(event);
+  if (event.key === 'Escape' && isComposingKey(event.nativeEvent)) event.preventDefault();
+}

@@ -65,6 +65,21 @@ function withoutAssistantParts(message: ChatMessageData): ChatMessageData {
   return stripped;
 }
 
+/** Whether a message without its assistant parts still has something to show. */
+function hasContent(message: ChatMessageData): boolean {
+  const { parts, status, error, reactions, statusText, isDeleted } = message;
+  if (parts.length > 0 || status === 'streaming' || status === 'error') return true;
+  return Boolean(error ?? statusText ?? isDeleted) || (reactions?.length ?? 0) > 0;
+}
+
+/** The messages of a standard chat: a message that held only an assistant's work leaves too. */
+function toStandardMessages(messages: readonly ChatMessageData[]): ChatMessageData[] {
+  return messages.flatMap((message) => {
+    const stripped = withoutAssistantParts(message);
+    return stripped === message || hasContent(stripped) ? [stripped] : [];
+  });
+}
+
 /** The props of an assistant chat: each of the preset's defaults where the host left it unset. */
 function toAssistantProps(props: ChatProps): ChatProps {
   const { composer } = props;
@@ -103,7 +118,7 @@ interface ChatPresetResult {
 export function useChatPreset(props: ChatProps): ChatPresetResult {
   const { preset, messages, participants, composer } = props;
   const standardMessages = useMemo(
-    () => (preset === 'standard' ? messages.map(withoutAssistantParts) : messages),
+    () => (preset === 'standard' ? toStandardMessages(messages) : messages),
     [preset, messages],
   );
   const hasAssistantParticipant = useMemo(() => hasAssistant(participants), [participants]);

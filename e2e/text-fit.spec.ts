@@ -1,0 +1,63 @@
+// Text that does not fit where it was drawn: long addresses, and a larger font size in the browser.
+
+import { expect, test } from './fixtures.js';
+
+const address =
+  'https://files.example.com/reports/2026/november/quarterly-summary-final-version-2-approved-by-everyone.pdf';
+
+const texts = [
+  ['toast', '.ui-toast'],
+  ['banner', '.ui-banner'],
+  ['empty-state', '.ui-empty-state'],
+  ['card', '.ui-card'],
+  ['text-field', '.ui-field__description'],
+  ['text-field', '.ui-field__message:not(:empty)'],
+] as const;
+
+for (const [name, selector] of texts) {
+  test(`UIC-LABS-3.14 breaks a long address inside ${selector}`, async ({ page, lab }) => {
+    await lab.open(name);
+    const box = page.locator(`#lab-root ${selector}`).first();
+    await expect(box).toBeVisible();
+    // How far each text of the box runs past it, with the address in its place.
+    const overflow = await box.evaluate((element, text) => {
+      if (element instanceof HTMLElement) element.style.maxWidth = '320px';
+      const range = document.createRange();
+      const past: number[] = [];
+      const nodes = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+      for (let node = nodes.nextNode(); node; node = nodes.nextNode()) {
+        const before = node.textContent ?? '';
+        if (before.trim().length < 4 || node.parentElement?.closest('button, a, svg')) continue;
+        node.textContent = text;
+        range.selectNodeContents(node);
+        const end = element.getBoundingClientRect().right;
+        past.push(Math.round(range.getBoundingClientRect().right - end));
+        node.textContent = before;
+      }
+      return past;
+    }, address);
+    expect(overflow.length).toBeGreaterThan(0);
+    expect(Math.max(...overflow)).toBeLessThanOrEqual(0);
+  });
+}
+
+const lines = [
+  ['calendar-view', '.ui-calendar-view__event'],
+  ['timeline', '.ui-timeline__scale-row'],
+  ['timeline', '.ui-timeline__item[data-kind="bar"]'],
+  ['merge-view', '.ui-merge-view__line'],
+  ['text-diff', '.ui-text-diff__line'],
+  ['code-editor', '.ui-code-editor__line'],
+] as const;
+
+for (const [name, selector] of lines) {
+  test(`UIC-LABS-3.14 grows ${selector} with the browser's font size`, async ({ page, lab }) => {
+    await lab.open(name);
+    const line = page.locator(`#lab-root ${selector}`).first();
+    await expect(line).toBeAttached();
+    const height = () => line.evaluate((element) => element.getBoundingClientRect().height);
+    const before = await height();
+    await page.addStyleTag({ content: 'html { font-size: 32px !important; }' });
+    await expect.poll(height).toBeGreaterThan(before * 1.8);
+  });
+}

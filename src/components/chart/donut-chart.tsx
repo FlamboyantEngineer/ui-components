@@ -16,6 +16,7 @@ import { type ChartHiddenKeysProps, ChartLegend, useHiddenKeys } from './chart-l
 import { ChartMarks, type ChartMarkShape, ChartPlot, useChartPoints } from './chart-points.js';
 import { type DonutGeometry, resolveDonutGeometry } from './donut-geometry.js';
 import { type DonutFormats, toDonutTable } from './donut-table.js';
+import { useValueFormat } from './use-value-format.js';
 
 /** One part of a donut chart's whole. */
 export interface DonutChartSegment extends ChartSeries {
@@ -50,6 +51,8 @@ export interface DonutChartProps
   showLegend?: boolean | undefined;
 }
 
+const readSegmentValues = (segments: DonutChartProps['segments']) =>
+  segments.map((segment) => segment.value);
 const shareFormat: Intl.NumberFormatOptions = { style: 'percent', maximumFractionDigits: 1 };
 
 /** A segment's datum: the segment is its series, and `at` is the segment's id. */
@@ -186,7 +189,7 @@ export function DonutChart({
 }: DonutChartProps) {
   const strings = useText(commonStrings, contentStrings, dashboardStrings);
   const formats = {
-    value: useNumberFormatter(formatOptions),
+    value: useValueFormat(formatOptions, segments, readSegmentValues),
     share: useNumberFormatter(shareFormat),
   };
   const writeValue = (series: number, value: number) =>
