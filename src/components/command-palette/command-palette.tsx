@@ -1,13 +1,6 @@
 'use client';
 
-import {
-  type KeyboardEvent,
-  type ReactElement,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import { type KeyboardEvent, type ReactElement, useLayoutEffect, useMemo, useRef } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import { DataSlotNames } from '../../core/data-slot-names.js';
 import type { OpenStateProps } from '../../core/events.js';
@@ -33,6 +26,7 @@ import { leaveComposingSearchKeys } from '../../utils/is-composing-key.js';
 import { useHighlightKeptInView } from '../../utils/use-highlight-kept-in-view.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { useOpenListVirtualization } from '../../utils/use-open-list-virtualization.js';
+import { useOpeningCount } from '../../utils/use-opening-count.js';
 import { useOpener } from '../../utils/use-opener.js';
 import { Menu, type MenuProps, type MenuSize, prefixMenuDataSlots } from '../menu/menu.js';
 import { useLayerZIndex, usePortalContainer, useStackedLayer } from '../portal/portal.js';
@@ -292,16 +286,6 @@ function usePageFocus(depth: number) {
 }
 
 /**
- * Counts the palette's openings. A dialog keyed by the count starts afresh at each opening, even
- * when the overlay was still leaving and kept the previous dialog mounted.
- */
-function useOpening(isOpen: boolean) {
-  const [opening, setOpening] = useState({ isOpen, count: 0 });
-  if (opening.isOpen !== isOpen) setOpening({ isOpen, count: opening.count + (isOpen ? 1 : 0) });
-  return opening.count;
-}
-
-/**
  * A command palette: a modal dialog holding a search field and the commands it narrows (React Aria
  * `ModalOverlay`, `Dialog`, `Autocomplete` and the library `Menu`). A document-wide chord opens it;
  * running a command, Escape on an empty field or a press outside closes it, and focus returns to
@@ -318,7 +302,9 @@ export function CommandPalette({
   ...rest
 }: CommandPaletteProps) {
   const [open, setOpen] = useControllableState(isOpen, defaultOpen ?? false, onOpenChange);
-  const opening = useOpening(open);
+  // A dialog keyed by the count starts afresh at each opening, even when the overlay was still
+  // leaving and kept the previous dialog mounted.
+  const opening = useOpeningCount(open);
   const zIndex = useLayerZIndex(useStackedLayer('modal'));
   const [, dialogProps] = splitDataAttributes(rest);
   const changeOpen = (next: boolean) => {
