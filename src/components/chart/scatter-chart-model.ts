@@ -6,23 +6,25 @@ import { useCallback, useMemo } from 'react';
 import type { Key } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { contentStrings, dashboardStrings } from '../../core/strings/index.js';
-import { useLocale } from '../../primitives/index.js';
 import type { ChartTable } from './chart.js';
 import { toDatum } from './chart-format.js';
-import { resolvePlotBox } from './chart-layout.js';
 import { useValueSummary } from './chart-summary.js';
 import type { ScatterChartProps, ScatterChartSeries } from './scatter-chart.js';
 import {
   createScatterYScale,
   isDrawnPoint,
   resolveScatterGeometry,
-  type ScatterGeometry,
   type ScatterGeometryInput,
 } from './scatter-geometry.js';
-import { useLabelMargin } from './use-chart-box.js';
+import { readTickLabels, useMeasuredGeometry } from './use-chart-box.js';
 import type { ValueFormat } from './value-format.js';
 
-const scatterMargin = { top: 8, right: 24, bottom: 24 };
+const scatterSteps = {
+  margin: { top: 8, right: 24, bottom: 24 },
+  createValues: createScatterYScale,
+  readLabels: readTickLabels,
+  resolve: resolveScatterGeometry,
+};
 
 type Bounds = Pick<ScatterGeometryInput, 'minX' | 'maxX' | 'minY' | 'maxY'>;
 
@@ -53,46 +55,6 @@ export function createScatterWriters(options: {
     x: formatAxisValue ? (value) => formatAxisValue(value, 'x') : (value) => formatX.format(value),
     y: (mark) => (formatValue ? formatValue(toDatum(series, mark)) : format.format(mark.value)),
   };
-}
-
-/** The observations laid out with room on the left for the widest y label, kept while unchanged. */
-function useScatterGeometry(
-  element: Element | null,
-  input: Omit<ScatterGeometryInput, 'margin' | 'locale'>,
-): ScatterGeometry {
-  const { locale } = useLocale();
-  const { series, width, height, minX, maxX, minY, maxY, formatOptions, formatAxisValue } = input;
-  const yScale = useMemo(() => {
-    const margin = { ...scatterMargin, left: 0 };
-    const unmeasured = { series, width, height, margin, minY, maxY, locale, formatOptions };
-    return createScatterYScale(
-      { ...unmeasured, formatAxisValue },
-      resolvePlotBox(width, height, margin),
-    );
-  }, [series, width, height, minY, maxY, locale, formatOptions, formatAxisValue]);
-  const labels = useMemo(() => yScale.ticks().map((tick) => tick.label), [yScale]);
-  const left = useLabelMargin(element, labels);
-  return useMemo(() => {
-    const margin = { ...scatterMargin, left };
-    const bounds = { minX, maxX, minY, maxY };
-    return resolveScatterGeometry(
-      { series, width, height, margin, ...bounds, locale, formatOptions, formatAxisValue },
-      yScale,
-    );
-  }, [
-    yScale,
-    left,
-    series,
-    width,
-    height,
-    minX,
-    maxX,
-    minY,
-    maxY,
-    locale,
-    formatOptions,
-    formatAxisValue,
-  ]);
 }
 
 function isFinite(value: number | null): value is number {
@@ -146,13 +108,11 @@ export function useScatterChartModel(input: ScatterChartModelInput) {
         .filter((entry) => !hidden.has(entry.id)),
     [series, hidden],
   );
-  const geometry = useScatterGeometry(element, {
-    series: drawn,
-    ...box,
-    ...bounds,
-    formatOptions,
-    formatAxisValue,
-  });
+  const geometry = useMeasuredGeometry(
+    element,
+    { series: drawn, ...box, ...bounds, formatOptions, formatAxisValue },
+    scatterSteps,
+  );
   const generated = useValueSummary({
     values: geometry.marks.map((mark) => mark.value),
     series: drawn.length,
