@@ -198,7 +198,8 @@ function NativeSelect({
   const flat = flattenPickerItems(options);
   const chosen = findOption(flat, state.value);
   const previous = state.isDirty ? findOption(flat, state.committedValue) : null;
-  const isRequired = state.isRequired && state.validationBehavior === 'native';
+  // A `<select>` has no read-only state, so its `required` would block the form for good.
+  const isRequired = state.isRequired && !state.isReadOnly && state.validationBehavior === 'native';
   const showsPlaceholder = emptyLabel !== undefined || !chosen;
   // A required select treats its first direct option as the placeholder when its value is empty.
   const hasPlaceholder = showsPlaceholder || (isRequired && flat[0]?.id === '');
