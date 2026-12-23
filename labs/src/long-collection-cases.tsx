@@ -1,6 +1,7 @@
 // The long collections of `LongCollectionPanel`: none sets `virtualized` or a row height, so each
 // virtualizes by itself above 100 rows and measures them.
 
+import { useState } from 'react';
 import { Board, type BoardColumn } from '../../src/components/board/board.js';
 import { Button } from '../../src/components/button/button.js';
 import { ListView, ListViewItem } from '../../src/components/list-row/list-row.js';
@@ -8,7 +9,7 @@ import { Popover, PopoverTrigger } from '../../src/components/popover/popover.js
 import type { TableColumn } from '../../src/components/table/index.js';
 import { Table } from '../../src/components/table/table.js';
 import { Tree } from '../../src/components/tree/tree.js';
-import { LongCollectionPanel, type LongRow } from './long-collection-panel.js';
+import { LongCollectionPanel, type LongRow, longRows } from './long-collection-panel.js';
 
 const name = (row: LongRow) => row.name;
 
@@ -29,6 +30,36 @@ export function LongPanelTree() {
     <LongCollectionPanel name="long-panel">
       {(rows) => <Tree aria-label="Items, long panel" items={rows} getTextValue={name} />}
     </LongCollectionPanel>
+  );
+}
+
+/**
+ * A tree under a heading that stays in view: the heading is outside the box the tree scrolls in,
+ * which the tree fills whether it draws every row or virtualizes.
+ */
+export function HeadedPanelTree() {
+  const [count, setCount] = useState(60);
+  return (
+    <div data-lab-demo="headed-panel" style={{ display: 'grid', gap: 8 }}>
+      <div>
+        <Button size="sm" onPress={() => setCount(count === 60 ? 400 : 60)}>
+          {count === 60 ? 'Bring 340 more' : 'Keep 60'}
+        </Button>
+      </div>
+      <div
+        data-lab-panel
+        style={{ display: 'flex', flexDirection: 'column', width: 400, height: 240 }}
+      >
+        <p style={{ margin: 0, padding: '6px 8px', fontWeight: 600 }}>Items on this shelf</p>
+        <div style={{ flex: 1, minHeight: 0 }}>
+          <Tree
+            aria-label="Items under a heading"
+            items={longRows.slice(0, count)}
+            getTextValue={name}
+          />
+        </div>
+      </div>
+    </div>
   );
 }
 

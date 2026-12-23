@@ -67,6 +67,60 @@ test.describe('Tree lab, options', () => {
     await lab.expectAccessible('[data-lab-tree="tall-rows"]');
   });
 
+  test('UIC-TREE-4.5 scrolls a tree in the height its container bounds, drawn in full and virtualized', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('tree');
+    const panel = page.locator('[data-lab-demo="long-panel"]');
+    await panel.scrollIntoViewIfNeeded();
+    const tree = panel.getByRole('treegrid');
+    const readBox = () =>
+      tree.evaluate((element) => ({
+        height: element.clientHeight,
+        scrolls: element.scrollHeight > element.clientHeight,
+      }));
+    await expect(tree).not.toHaveAttribute('data-virtualized');
+    expect(await readBox()).toEqual({ height: 320, scrolls: true });
+    await tree.evaluate((element) => {
+      element.scrollTop = element.scrollHeight;
+    });
+    await expect(tree.getByRole('row', { name: 'Item 100' })).toBeInViewport();
+
+    await panel.getByRole('button', { name: 'Bring 300 more' }).click();
+    await expect(tree).toHaveAttribute('data-virtualized', 'true');
+    expect(await readBox()).toEqual({ height: 320, scrolls: true });
+  });
+
+  test('UIC-TREE-4.5 keeps a heading outside the tree in view while the tree scrolls', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('tree');
+    const demo = page.locator('[data-lab-demo="headed-panel"]');
+    await demo.scrollIntoViewIfNeeded();
+    const tree = demo.getByRole('treegrid');
+    const expectHeadingStays = async (last: string) => {
+      // The length of a measured tree settles as its rows are drawn, so the end is reached in steps.
+      await expect(async () => {
+        await tree.evaluate((element) => {
+          element.scrollTop = element.scrollHeight;
+        });
+        await expect(tree.getByRole('row', { name: last })).toBeInViewport({ timeout: 500 });
+      }).toPass();
+      await expect(demo.getByText('Items on this shelf')).toBeInViewport();
+      const frame = demo.locator('[data-lab-panel]');
+      await expect
+        .poll(() => frame.evaluate((element) => element.scrollHeight - element.clientHeight))
+        .toBe(0);
+    };
+    await expect(tree).not.toHaveAttribute('data-virtualized');
+    await expectHeadingStays('Item 60');
+    await demo.getByRole('button', { name: 'Bring 340 more' }).click();
+    await expect(tree).toHaveAttribute('data-virtualized', 'true');
+    await expectHeadingStays('Item 400');
+  });
+
   test('UIC-TREE-4.5 virtualizes a tree of more than 100 rows by itself at its drawn heights', async ({
     page,
     lab,

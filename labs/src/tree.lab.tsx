@@ -16,7 +16,7 @@ import {
 } from '../../src/utils/index.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
 import { LabHelperCalls } from './lab-helper-calls.js';
-import { LongPanelTree, PopoverTree } from './long-collection-cases.js';
+import { HeadedPanelTree, LongPanelTree, PopoverTree } from './long-collection-cases.js';
 import { RowMenu } from './row-menu.js';
 import {
   RefreshTree,
@@ -573,9 +573,15 @@ mountLab(
     </LabSection>
     <LabSection
       title="A long collection in a panel"
-      description="No virtualized prop. Scroll down, then bring more rows, make the panel narrower, or hide and show it: the row at the top of the view stays there."
+      description="No virtualized prop. The tree scrolls in the panel's height with 100 rows drawn in full and with 400 virtualized. Scroll down, then bring more rows, make the panel narrower, or hide and show it: the row at the top of the view stays there."
     >
       <LongPanelTree />
+    </LabSection>
+    <LabSection
+      title="Under a heading in a panel"
+      description="The heading is outside the box the tree fills, so it stays in view while the tree scrolls, with 60 rows drawn in full and with 400 virtualized."
+    >
+      <HeadedPanelTree />
     </LabSection>
     <LabSection
       title="A long collection in a popover"
