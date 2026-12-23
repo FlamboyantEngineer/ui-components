@@ -52,6 +52,48 @@ function streamPrefixes(source: string): Array<{ prefix: string; parse: Streamin
 }
 
 describe('parseStreamingMarkdown', () => {
+  it('UIC-MARKDOWN-1.11 UIC-MARKDOWN-2.13 resolves reference labels with default Unicode caseless matching', () => {
+    const beginning = '[STRASSE] [ẞ] [ς] [ı] [İ] [I]\n\nMore text\n\n';
+    const definitions = ['[Straße]: /street', '[ss]: /double', '[σ]: /sigma', '[i]: /letter'];
+    const source = beginning + definitions.join('\n');
+    const whole = parseMarkdown(source);
+    expect(whole.children[0]).toMatchObject({
+      children: [
+        { type: 'link', href: '/street' },
+        { type: 'text', text: ' ' },
+        { type: 'link', href: '/double' },
+        { type: 'text', text: ' ' },
+        { type: 'link', href: '/sigma' },
+        { type: 'text', text: ' [ı] [İ] ' },
+        { type: 'link', href: '/letter' },
+      ],
+    });
+    const previous = parseStreamingMarkdown(beginning, null);
+    expect(parseStreamingMarkdown(source, previous).document).toEqual(whole);
+  });
+
+  it('UIC-MARKDOWN-1.11 UIC-MARKDOWN-1.13 UIC-MARKDOWN-2.13 resolves 999-character Unicode labels across streamed blocks', () => {
+    const label = '🍐'.repeat(999);
+    const paragraph = `[${label}] [details][${label}]`;
+    const beginning = `${paragraph}\n\nNext block\n\n`;
+    const source = `${beginning}[${label}]: /notes`;
+    const whole = parseMarkdown(source);
+    expect(whole.children[0]).toMatchObject({
+      children: [
+        { type: 'link', href: '/notes' },
+        { type: 'text' },
+        { type: 'link', href: '/notes' },
+      ],
+    });
+    expect(
+      parseStreamingMarkdown(source, parseStreamingMarkdown(beginning, null)).document,
+    ).toEqual(whole);
+    const overlong = label + '🍐';
+    expect(parseMarkdown(`[${overlong}]\n\n[${overlong}]: /notes`).children[0]).toMatchObject({
+      children: [{ type: 'text' }],
+    });
+  });
+
   it('UIC-MARKDOWN-2.13 equals a whole parse of the prepared source at every chunk', () => {
     for (const { prefix, parse } of streamPrefixes(reply)) {
       expect(parse.document).toEqual(parseMarkdown(prefix));

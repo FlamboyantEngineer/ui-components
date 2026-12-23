@@ -42,7 +42,10 @@ export function unescapeMarkdown(text: string): string {
 
 /** A label's lookup key: trimmed, inner whitespace collapsed, case folded. */
 export function normalizeLabel(label: string): string {
-  return label.trim().replaceAll(/\s+/g, ' ').toLowerCase();
+  const lower = label.trim().replaceAll(/\s+/g, ' ').toLowerCase();
+  // Upper case after lower case also joins the sharp S with `ss` and the two small sigmas. A
+  // dotless i keeps its own key: its capital is that of the dotted one.
+  return lower.replaceAll(/[^ı]+/gu, (run) => run.toUpperCase());
 }
 
 /** Index just past the run of `char` that starts at `at`. */
@@ -186,22 +189,40 @@ export function readLinkTarget(text: string, at: number): LinkTarget | null {
   };
 }
 
+/** CommonMark's longest link label, in characters (code points). */
+const maxLabelLength = 999;
+
+/** Whether the label `text[start, end)` is within CommonMark's limit. */
+export function fitsLinkLabel(text: string, start: number, end: number): boolean {
+  const units = end - start;
+  if (units <= maxLabelLength) return true;
+  return units <= maxLabelLength * 2 && [...text.slice(start, end)].length <= maxLabelLength;
+}
+
 /** A link label `[label]` opening at `at`: its raw text and end. */
 export function readLinkLabel(text: string, at: number): { label: string; end: number } | null {
   const close = findUnescaped(text, at + 1, { char: ']', stop: '[' });
-  if (close === -1 || close - at > 1000) return null;
+  if (close === -1 || !fitsLinkLabel(text, at + 1, close)) return null;
   return { label: text.slice(at + 1, close), end: close + 1 };
 }
 
-function classify(char: string | undefined): CharClass {
-  if (char === undefined || /\s/.test(char)) return 'space';
+/** The whole code point at `index`, or the one whose second half sits there; empty outside. */
+export function readCharacterAt(text: string, index: number): string {
+  const isTrail = /[\udc00-\udfff]/.test(text.charAt(index));
+  const start = isTrail && /[\ud800-\udbff]/.test(text.charAt(index - 1)) ? index - 1 : index;
+  const point = text.codePointAt(start);
+  return point === undefined ? '' : String.fromCodePoint(point);
+}
+
+function classify(char: string): CharClass {
+  if (char === '' || /\s/.test(char)) return 'space';
   return /[\p{P}\p{S}]/u.test(char) ? 'punctuation' : 'other';
 }
 
 /** Whether the delimiter run `text[start, end)` may open or close emphasis. */
 export function readFlanking(text: string, start: number, end: number): DelimiterFlanking {
-  const before = classify(text[start - 1]);
-  const after = classify(text[end]);
+  const before = classify(readCharacterAt(text, start - 1));
+  const after = classify(readCharacterAt(text, end));
   const left = after !== 'space' && (after !== 'punctuation' || before !== 'other');
   const right = before !== 'space' && (before !== 'punctuation' || after !== 'other');
   if (text[start] !== '_') return { canOpen: left, canClose: right };
