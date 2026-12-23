@@ -33,7 +33,7 @@ import {
 import { toCollectionSelectionProps } from '../../utils/collection-selection.js';
 import { containedListWidth } from '../../utils/contained-width.js';
 import { createDropIndicator } from '../../utils/create-drop-indicator.js';
-import { fromCollectionKey } from '../../utils/from-collection-key.js';
+import { fromCollectionKey, readKeyText } from '../../utils/from-collection-key.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { keepControlFocusReturn } from '../../utils/keep-control-focus-return.js';
 import { keyCollectionChildren } from '../../utils/key-collection-children.js';
@@ -147,10 +147,6 @@ function renderHandleRow({ draggable: _draggable, ...props }: ComponentProps<'di
 
 const renderDropIndicator = createDropIndicator(viewHooks.slotClass('drop-indicator'));
 
-function getKeyText(key: Key): string {
-  return String(fromCollectionKey(key));
-}
-
 /** The move a drop makes, of the dragged rows not disabled now, or null. */
 function resolveListMove(
   target: CollectionDropTarget,
@@ -174,7 +170,7 @@ function useListDragAndDrop(
   const options = useReorderDragAndDrop<CollectionMove>({
     resolveMove: (target, keys) => resolveListMove(target, keys, disabled),
     onMove: (move) => reorder?.onMove(move),
-    getTextValue: getKeyText,
+    getTextValue: readKeyText,
     renderDropIndicator,
   });
   const collection = useCollectionDragAndDrop(options, reorder !== undefined);

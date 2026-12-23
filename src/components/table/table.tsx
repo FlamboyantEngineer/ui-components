@@ -37,7 +37,7 @@ import { tableHooks as hooks } from './table-hooks.js';
 import { type TableHandle, useTableHandle } from './table-reveal.js';
 import type { TableCellWrap, TableColumn, TableRow } from './table-rows.js';
 import { TableScroll } from './table-scroll.js';
-import { TableControls } from './table-toolbar.js';
+import { TableToolbar } from './table-toolbar.js';
 import type { TableChildRows } from './table-tree.js';
 import { measuresTableRows } from './table-virtualization.js';
 import type { TableCellEdit } from './use-cell-editing.js';
@@ -315,7 +315,7 @@ function TableElement<T extends TableRow>({
       ref={rootRef}
       aria-busy={grid.body.status === 'loading' || undefined}
     >
-      <TableControls
+      <TableToolbar
         grid={grid}
         columns={rest.columns}
         search={rest.isFilterable ? (filterLabel ?? strings.filterRows) : null}

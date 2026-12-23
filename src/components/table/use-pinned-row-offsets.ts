@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useLayoutEffect } from 'react';
+import { createRecord } from '../../utils/create-record.js';
 import { useLatest } from '../../utils/use-latest.js';
 import type { TablePinOffsets } from './use-pinned-offsets.js';
 
@@ -28,9 +29,7 @@ function listPinnedRows(grid: HTMLElement): HTMLElement[] {
  * height, then the heights of the rows pinned between it and that edge.
  */
 function measureRowOffsets(grid: HTMLElement, hasStickyEdges: boolean): TablePinOffsets {
-  // No prototype: a row key such as `__proto__` is a key like any other.
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Object.create(null) is an empty record with no inherited keys; entries are only read after they are set.
-  const offsets = Object.create(null) as Record<string, number>;
+  const offsets = createRecord<number>();
   const rows = listPinnedRows(grid);
   const stack = (pinned: readonly HTMLElement[], start: number) => {
     let offset = start;

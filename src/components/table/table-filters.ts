@@ -45,11 +45,11 @@ type CellTest = (value: TableCellValue) => boolean;
 /** Folded row texts by the columns array they were read from, then by row. */
 const foldedRowTexts = new WeakMap<readonly object[], WeakMap<object, string>>();
 
-function isNumberRange(value: TableColumnFilterValue): value is NumberBounds {
+export function isNumberRange(value: TableColumnFilterValue | undefined): value is NumberBounds {
   return typeof value === 'object' && !Array.isArray(value) && !('start' in value);
 }
 
-function isDateRange(value: TableColumnFilterValue): value is DateRangeValue {
+export function isDateRange(value: TableColumnFilterValue | undefined): value is DateRangeValue {
   return typeof value === 'object' && !Array.isArray(value) && 'start' in value;
 }
 

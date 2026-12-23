@@ -1,4 +1,5 @@
 import { IntlMessageFormat, MissingValueError } from 'intl-messageformat';
+import { createRecord } from '../utils/create-record.js';
 import { getListFormat, getNumberFormat, getPluralRules } from '../utils/intl-format.js';
 import { createLruCache } from '../utils/lru-cache.js';
 
@@ -142,11 +143,10 @@ export function formatMessage(
   locale: string | MessageLocales = DEFAULT_LOCALE,
 ): string {
   const locales = toLocales(locale);
+  const { formatter, numericNames, aliases } = getFormat(message, locales);
   // Without a prototype, so only the caller's own entries are arguments: `{toString}` with no such
   // value fails, and an own `__proto__` value is stored rather than setting the prototype.
-  const { formatter, numericNames, aliases } = getFormat(message, locales);
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Object.create(null) is an empty record with no inherited keys; entries are only read after they are set.
-  const args = Object.create(null) as Record<string, string | number>;
+  const args = createRecord<string | number>();
   for (const [name, value] of Object.entries(values)) {
     if (aliases.has(name)) continue;
     const numericName = numericNames.get(name);

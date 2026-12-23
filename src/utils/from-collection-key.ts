@@ -15,6 +15,11 @@ export function fromCollectionKey(key: Key): Key {
   }
 }
 
+/** A collection key's own key as text. */
+export function readKeyText(key: Key): string {
+  return String(fromCollectionKey(key));
+}
+
 /** Restores a table column's id from its collection key, leaving the table's own columns' unchanged. */
 export function fromColumnKey(key: Key): Key {
   if (typeof key !== 'string' || !key.startsWith(columnKeyPrefix)) return key;

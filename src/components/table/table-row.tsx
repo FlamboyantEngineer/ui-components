@@ -12,7 +12,7 @@ import { TableCheckbox } from './table-header.js';
 import { tableHooks as hooks } from './table-hooks.js';
 import type { TableRowModel } from './table-row-model.js';
 import { getRowText, type TableRow } from './table-rows.js';
-import { renderCellElement, TableSpanningRow } from './table-spanning-row.js';
+import { renderCellElement, renderRowElement, TableSpanningRow } from './table-spanning-row.js';
 import { TableEdgeCell } from './table-structural-cell.js';
 import { countTableColumns, getRowHeaderColumns } from './table-structure.js';
 import type { TableNode } from './table-tree.js';
@@ -30,8 +30,7 @@ const detailRowPrefix = 'ui-table-detail:';
 /** A row element without React Aria's `draggable`, so only its handle starts a pointer drag. */
 function createHandleRow(isVirtualized: boolean) {
   return ({ draggable: _draggable, ...props }: JSX.IntrinsicElements['tr' | 'div']) =>
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- React Aria hands row props for the tr this branch renders
-    isVirtualized ? <div {...props} /> : <tr {...(props as JSX.IntrinsicElements['tr'])} />;
+    renderRowElement(isVirtualized, props);
 }
 
 /** A full-width row under its parent, holding the parent's detail content. */
