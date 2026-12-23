@@ -91,7 +91,7 @@ function useExpansionCommands<T>(store: TreeRowStore<T>) {
 
 /** Runs the tree's own entry, or tells that the key is the owner's. */
 function runExpansionEntry<T>(store: TreeRowStore<T>, key: Key): boolean {
-  const commands = store.read().expansionMenu;
+  const commands = store.get().expansionMenu;
   if (key === treeExpansionKeys.expandAll) commands?.expandAll();
   else if (key === treeExpansionKeys.collapseAll) commands?.collapseAll();
   else return false;
