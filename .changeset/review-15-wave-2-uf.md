@@ -7,3 +7,5 @@
 `MessageComposer`: a compact composer in a box only as wide as its content shows its labels again once the row around that box has room for them.
 
 `CommentComposer`: an image in the text whose address does not load shows its description, as a posted comment does.
+
+`ChatTranscript`: the first message of a conversation keeps its place when its temporary id is replaced, while `conversationId` stays the same.
