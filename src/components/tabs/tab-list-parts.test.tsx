@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -259,5 +259,33 @@ describe('Overlays opened from a tab list', () => {
     expect(outer.onRemove).not.toHaveBeenCalled();
     expect(outer.reorder.onMove).not.toHaveBeenCalled();
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+  });
+
+  it('UIC-TABS-3.11 draws the tabs of a list nested in a popover it opened', async () => {
+    const user = userEvent.setup();
+    const outer = vi.fn();
+    const overlay = (
+      <PopoverTrigger>
+        <Button>Add</Button>
+        <Popover title="Add">
+          <Tabs>
+            <TabsList aria-label="Kinds">
+              <TabsTrigger id="table">Table</TabsTrigger>
+              <TabsTrigger id="chart">Chart</TabsTrigger>
+            </TabsList>
+            <TabsContent id="table">Rows and columns.</TabsContent>
+            <TabsContent id="chart">Bars and lines.</TabsContent>
+          </Tabs>
+        </Popover>
+      </PopoverTrigger>
+    );
+    render(<Views overlay={overlay} onRemove={outer} />);
+    await user.click(screen.getByRole('button', { name: 'Add' }));
+    const dialog = within(await screen.findByRole('dialog'));
+    expect(dialog.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Table', 'Chart']);
+    await user.click(dialog.getByRole('tab', { name: 'Chart' }));
+    expect(dialog.getByRole('tabpanel', { name: 'Chart' })).toHaveTextContent('Bars and lines.');
+    await user.keyboard('{Delete}');
+    expect(outer).not.toHaveBeenCalled();
   });
 });
