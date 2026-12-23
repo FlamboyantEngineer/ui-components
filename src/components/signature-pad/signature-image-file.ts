@@ -1,6 +1,7 @@
 // Reads an uploaded or pasted file as an image signature: checks its type and size, reads it as a
 // `data:` URL and decodes it for its natural size (specs/SIGNATURE-PAD.md, UIC-SIGNATURE-PAD-4).
 
+import { readDataUrl } from '../../utils/data-url.js';
 import { getOwnerDocument } from '../../utils/owner-window.js';
 import type { ImageSignature } from './signature-path.js';
 
@@ -11,15 +12,6 @@ export const signatureImageTypes = ['image/png', 'image/jpeg', 'image/webp', 'im
 export type SignatureImageProblem = 'type' | 'size' | 'unreadable';
 
 type SignatureImageResult = { image: ImageSignature } | { problem: SignatureImageProblem };
-
-function readDataUrl(file: Blob): Promise<string | null> {
-  return new Promise((resolve) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : null);
-    reader.onerror = () => resolve(null);
-    reader.readAsDataURL(file);
-  });
-}
 
 /** The natural size of the image at `src`, decoded in `owner`'s document, or `null` if it fails. */
 function measureImage(src: string, owner: Node): Promise<{ width: number; height: number } | null> {
@@ -46,7 +38,7 @@ export async function readSignatureImage(
 ): Promise<SignatureImageResult> {
   if (!(signatureImageTypes as readonly string[]).includes(file.type)) return { problem: 'type' };
   if (file.size > maxSize) return { problem: 'size' };
-  const src = await readDataUrl(file);
+  const src = await readDataUrl(file).catch(() => null);
   const size = src ? await measureImage(src, owner) : null;
   if (!src || !size) return { problem: 'unreadable' };
   return { image: { kind: 'image', src, type: file.type, ...size } };

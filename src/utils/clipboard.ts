@@ -2,6 +2,8 @@
 // for pages where that API is missing (insecure origins, older browsers) or refuses.
 
 import { getDeepActiveElement, isFocused } from './composed-focus.js';
+import { readDataUrl } from './data-url.js';
+import { escapeAttribute } from './escape-attribute.js';
 import { isHTMLElement } from './is-element.js';
 import { getOwnerDocument } from './owner-window.js';
 
@@ -201,18 +203,6 @@ export interface ImageCopyOptions extends CopyOptions {
   /** More attributes for the HTML image, such as `data-*` ones that say what it shows. */
   attributes?: Record<string, string> | undefined;
 }
-
-function readDataUrl(blob: Blob): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(reader.error ?? new Error('The image could not be read.'));
-    reader.readAsDataURL(blob);
-  });
-}
-
-const escapeAttribute = (value: string) =>
-  value.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');
 
 /** The image as an HTML `<img>` shown at `size`. */
 async function imageHtml(
