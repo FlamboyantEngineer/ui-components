@@ -2,6 +2,7 @@
 
 import { type ReactNode, useEffect, useState } from 'react';
 import type { MathRenderer } from '../../core/math-renderer.js';
+import { useMathRenderer } from '../../core/provider.js';
 import { useGeneration } from '../../utils/use-generation.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { renderMathMarkup } from './math-markup.js';
@@ -35,9 +36,18 @@ export interface MathPreviewState {
 }
 
 /**
+ * The renderer when it is the provider's, else `null`. The provider's is a service compared by its
+ * identity, so another one typesets the math on screen again; a component's own may be written
+ * inline, new with each render, so its identity says nothing (UIC-PROVIDER-9.1).
+ */
+export function useProviderRenderer(renderer: MathRenderer): MathRenderer | null {
+  return useMathRenderer() === renderer ? renderer : null;
+}
+
+/**
  * The preview of `source`: typeset by `renderer`, latest source wins. While a newer source is
- * typesetting, the last typeset math stays shown and marked stale, and an answer for an older
- * source, or one after unmounting, is dropped.
+ * typesetting, or the same source with another renderer of the provider, the last typeset math stays
+ * shown and marked stale, and an answer for an older request, or one after unmounting, is dropped.
  */
 export function useMathRender(options: {
   source: string;
@@ -49,7 +59,9 @@ export function useMathRender(options: {
   const rendererRef = useLatest(options.renderer);
   const isEmpty = source.trim() === '';
   const isTooLong = source.length > maxLength;
-  const generation = useGeneration(isTooLong || isEmpty ? null : `${display}\n${source}`);
+  const sourceCount = useGeneration(isTooLong || isEmpty ? null : `${display}\n${source}`);
+  // Both counts only grow, so their sum is new for another source and for another renderer.
+  const generation = sourceCount + useGeneration(useProviderRenderer(options.renderer));
   const [typeset, setTypeset] = useState<Typeset | null>(null);
   useEffect(() => {
     if (isEmpty || isTooLong) return undefined;
