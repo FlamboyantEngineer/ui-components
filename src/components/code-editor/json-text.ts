@@ -164,8 +164,8 @@ export function findJsonError(source: string): { location: JsonErrorLocation | n
   }
 }
 
-const openers = new Set(['{', '[']);
-const closers = new Set(['}', ']']);
+export const jsonOpeners = new Set(['{', '[']);
+export const jsonClosers = new Set(['}', ']']);
 
 /**
  * Share the spacing rules between the button and the formatter. Looking at two consecutive
@@ -176,8 +176,8 @@ function* layoutJson(source: string, indent: number) {
   let depth = 0;
   let previous = '';
   for (const { text, offset } of readPlacedJsonTokens(source)) {
-    const opens = openers.has(previous);
-    const closes = closers.has(text);
+    const opens = jsonOpeners.has(previous);
+    const closes = jsonClosers.has(text);
     if (opens && !closes) depth += 1;
     if (closes && !opens) depth -= 1;
     const lineBreak = opens !== closes || previous === ',';
@@ -213,6 +213,15 @@ export function parseJsonString(text: string): string {
   const value: unknown = JSON.parse(text);
   if (typeof value !== 'string') throw new SyntaxError('Expected a JSON string');
   return value;
+}
+
+/** A key's text without its quotes, also while it is still being typed. */
+export function unquoteJsonKey(text: string): string {
+  try {
+    return parseJsonString(text);
+  } catch {
+    return text.replaceAll(/^"|"$/g, '');
+  }
 }
 
 /** The value of an already validated scalar token, keeping numeric precision. */
