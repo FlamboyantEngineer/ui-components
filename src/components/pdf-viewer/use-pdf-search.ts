@@ -11,6 +11,7 @@ import {
 } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import { useLatest } from '../../utils/use-latest.js';
+import { wrapIndex } from '../../utils/wrap-index.js';
 import {
   createPageRanges,
   findMatchFrom,
@@ -98,11 +99,6 @@ function resolveSearchOptions(options: PdfSearchOptions): Required<PdfSearchOpti
     ignoreAccents: options.ignoreAccents ?? false,
     wholeWords: options.wholeWords ?? false,
   };
-}
-
-function wrapIndex(index: number, total: number): number {
-  if (total === 0 || !Number.isFinite(index)) return 0;
-  return ((Math.trunc(index) % total) + total) % total;
 }
 
 /** Both signs of zero name the same counter, as do repeated unreadable values. */

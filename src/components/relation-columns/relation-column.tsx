@@ -6,6 +6,7 @@ import { useText } from '../../core/provider.js';
 import { commonStrings, relationStrings } from '../../core/strings/index.js';
 import { useLocale } from '../../primitives/index.js';
 import { formatCount } from '../../utils/count.js';
+import { readSingleKey } from '../../utils/read-single-key.js';
 import { EmptyState } from '../empty-state/empty-state.js';
 import { ListView, ListViewItem } from '../list-row/list-row.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
@@ -96,7 +97,7 @@ export function RelationColumnView<T extends { id: Key }>({
         disallowEmptySelection
         selectedKeys={column.selectedKey === null ? [] : [column.selectedKey]}
         onSelectionChange={(keys) => {
-          const [key] = keys === 'all' ? [] : [...keys];
+          const key = readSingleKey(keys);
           if (key !== undefined) context.onSelect(column, key);
         }}
         onAction={isSide ? context.onAction : undefined}

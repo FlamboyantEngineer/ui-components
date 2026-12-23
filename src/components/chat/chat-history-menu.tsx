@@ -16,6 +16,7 @@ import {
 } from '../../primitives/index.js';
 import { leaveComposingSearchKeys } from '../../utils/is-composing-key.js';
 import { DEFAULT_DROPDOWN_OFFSET } from '../../utils/overlay-defaults.js';
+import { readSingleKey } from '../../utils/read-single-key.js';
 import { readTimeInstant } from '../../utils/read-time-instant.js';
 import { Button } from '../button/button.js';
 import { Popover, PopoverTrigger } from '../popover/popover.js';
@@ -104,7 +105,7 @@ function ChatHistoryList({ conversations, currentId, getNow, onSelect }: ChatHis
         selectedKeys={selectedKeys}
         // Choosing the current conversation deselects it; it still reports that conversation.
         onSelectionChange={(keys) => {
-          const [key] = keys === 'all' ? [] : keys;
+          const key = readSingleKey(keys);
           const id = key === undefined ? currentId : String(key);
           if (id !== undefined) onSelect(id);
         }}

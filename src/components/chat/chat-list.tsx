@@ -16,6 +16,7 @@ import { chatListStrings, commonStrings, contentStrings } from '../../core/strin
 import { GridList, useFilter } from '../../primitives/index.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { memoizeCollection, useItemSnapshot } from '../../utils/memoize-collection.js';
+import { readSingleKey } from '../../utils/read-single-key.js';
 import type { AttributionProps } from '../attribution/attribution.js';
 import {
   ContextMenu,
@@ -172,7 +173,7 @@ function useConversationSelection(
   return {
     selectedKeys: selected === null ? [] : [selected],
     select: (keys: Selection) => {
-      const [key] = keys === 'all' ? [] : [...keys];
+      const key = readSingleKey(keys);
       if (key === undefined) return;
       setOwnSelection(String(key));
       onSelectionChange?.(String(key));

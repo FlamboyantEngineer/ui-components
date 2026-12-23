@@ -4,6 +4,7 @@ import { memo, type RefObject, useCallback, useEffect, useState } from 'react';
 import { useText } from '../../core/provider.js';
 import { contentStrings } from '../../core/strings/index.js';
 import { ListBox, ListBoxItem, type Selection } from '../../primitives/index.js';
+import { readSingleKey } from '../../utils/read-single-key.js';
 import { useDevicePixelRatio } from '../../utils/use-device-pixel-ratio.js';
 import { useElementSize } from '../../utils/use-element-size.js';
 import { capCanvasPixels, drawPage } from './page-bitmap.js';
@@ -35,8 +36,7 @@ interface PdfThumbnailProps<V extends PdfViewport, C extends PdfTextContent> {
 const noSize = { width: 0, height: 0 };
 
 function readSelectedPage(keys: Selection): number | null {
-  if (keys === 'all') return null;
-  const [key] = keys;
+  const key = readSingleKey(keys);
   return typeof key === 'number' ? key : null;
 }
 

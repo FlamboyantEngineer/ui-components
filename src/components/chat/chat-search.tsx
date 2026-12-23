@@ -5,6 +5,7 @@ import { SearchGlyph } from '../../core/glyphs.js';
 import { useText } from '../../core/provider.js';
 import { chatWidgetStrings, commonStrings, contentStrings } from '../../core/strings/index.js';
 import { useStateFor } from '../../utils/use-state-for.js';
+import { wrapIndex } from '../../utils/wrap-index.js';
 import { Button } from '../button/button.js';
 import { FindBar, FindBarLandmarkContext } from '../find-bar/find-bar.js';
 import type { ChatProps } from './chat.js';
@@ -96,7 +97,7 @@ export function useChatSearch({
     setQuery: (next) => setSearch({ query: next }),
     step: (by) => {
       if (matches.length === 0) return;
-      const next = (currentIndex + by + matches.length) % matches.length;
+      const next = wrapIndex(currentIndex + by, matches.length);
       setSearch({ query, chosenId: matches[next] });
     },
   };
