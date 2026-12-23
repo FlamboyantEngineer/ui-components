@@ -92,7 +92,7 @@ test.describe('Tree lab, options', () => {
     expect(await readBox()).toEqual({ height: 320, scrolls: true });
   });
 
-  test('UIC-TREE-4.5 keeps a heading outside the tree in view while the tree scrolls', async ({
+  test('UIC-TREE-4.5 keeps a heading in view while a tree with checkboxes alone scrolls', async ({
     page,
     lab,
   }) => {
@@ -115,6 +115,7 @@ test.describe('Tree lab, options', () => {
         .toBe(0);
     };
     await expect(tree).not.toHaveAttribute('data-virtualized');
+    await expect(tree.getByRole('checkbox')).toHaveCount(60);
     await expectHeadingStays('Item 60');
     await demo.getByRole('button', { name: 'Bring 340 more' }).click();
     await expect(tree).toHaveAttribute('data-virtualized', 'true');

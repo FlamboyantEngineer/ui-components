@@ -35,7 +35,8 @@ export function LongPanelTree() {
 
 /**
  * A tree under a heading that stays in view: the heading is outside the box the tree scrolls in,
- * which the tree fills whether it draws every row or virtualizes.
+ * which the tree fills whether it draws every row or virtualizes. The panel would scroll what stuck
+ * out of the tree, such as its rows' hidden checkbox inputs.
  */
 export function HeadedPanelTree() {
   const [count, setCount] = useState(60);
@@ -48,7 +49,14 @@ export function HeadedPanelTree() {
       </div>
       <div
         data-lab-panel
-        style={{ display: 'flex', flexDirection: 'column', width: 400, height: 240 }}
+        style={{
+          position: 'relative',
+          display: 'flex',
+          flexDirection: 'column',
+          width: 400,
+          height: 240,
+          overflow: 'auto',
+        }}
       >
         <p style={{ margin: 0, padding: '6px 8px', fontWeight: 600 }}>Items on this shelf</p>
         <div style={{ flex: 1, minHeight: 0 }}>
@@ -56,6 +64,8 @@ export function HeadedPanelTree() {
             aria-label="Items under a heading"
             items={longRows.slice(0, count)}
             getTextValue={name}
+            selectionMode="multiple"
+            checkboxSelection
           />
         </div>
       </div>
