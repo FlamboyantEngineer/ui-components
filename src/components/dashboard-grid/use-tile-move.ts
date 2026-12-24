@@ -85,12 +85,12 @@ function resolveMovedItem(
 }
 
 /** The cells each arrow key moves by, before the reading direction turns them. */
-const arrowCells: Readonly<Record<string, Cells>> = {
-  ArrowLeft: { x: -1, y: 0 },
-  ArrowRight: { x: 1, y: 0 },
-  ArrowUp: { x: 0, y: -1 },
-  ArrowDown: { x: 0, y: 1 },
-};
+const arrowCells: ReadonlyMap<string, Cells> = new Map([
+  ['ArrowLeft', { x: -1, y: 0 }],
+  ['ArrowRight', { x: 1, y: 0 }],
+  ['ArrowUp', { x: 0, y: -1 }],
+  ['ArrowDown', { x: 0, y: 1 }],
+]);
 
 /**
  * Pointer drags and arrow keys that move or resize a tile by whole cells. A pointer move snaps to
@@ -138,7 +138,7 @@ export function useTileMove(options: TileMoveOptions): DOMAttributes<HTMLButtonE
   return {
     ...pointer,
     onKeyDown: (event) => {
-      const arrow = arrowCells[event.key];
+      const arrow = arrowCells.get(event.key);
       // Only plain arrows move or resize; modified, composing and already handled keys pass by.
       if (!arrow || !isFreeEditKey(event.nativeEvent) || event.shiftKey) return;
       event.preventDefault();

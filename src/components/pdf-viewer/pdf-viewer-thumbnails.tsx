@@ -29,7 +29,7 @@ import { useDevicePixelRatio } from '../../utils/use-device-pixel-ratio.js';
 import { useElementSize } from '../../utils/use-element-size.js';
 import { capCanvasPixels, drawPage } from './page-bitmap.js';
 import { toPageRotation } from './page-geometry.js';
-import type { PdfTextContent, PdfViewport } from './pdf-engine.js';
+import type { PdfPage, PdfTextContent, PdfViewport } from './pdf-engine.js';
 import { pdfViewerHooks as hooks } from './styling-hooks.js';
 import { type NearPages, useNearPages } from './use-near-pages.js';
 import { useReleaseFarPage } from './use-page-render.js';
@@ -87,7 +87,9 @@ function readSelectedPage(keys: Selection): number | null {
 }
 
 /** Has the engine release a page whose thumbnail leaves the list while its page is still near. */
-function useReleaseRemovedPage(page: { cleanup?: (() => unknown) | undefined } | undefined): void {
+function useReleaseRemovedPage<V extends PdfViewport, C extends PdfTextContent>(
+  page: PdfPage<V, C> | undefined,
+): void {
   useEffect(() => () => void page?.cleanup?.(), [page]);
 }
 
