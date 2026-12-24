@@ -119,7 +119,7 @@ function useStripAttachment(
 export function useWheelScrolling(
   stripRef: RefObject<HTMLElement | null>,
   horizontal: boolean,
-  onWheelScroll?: (() => void) | undefined,
+  onWheelScroll?: () => void,
 ): void {
   const onWheelScrollRef = useRef(onWheelScroll);
   useEffect(() => {

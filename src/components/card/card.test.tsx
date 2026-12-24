@@ -29,6 +29,18 @@ const cities = [
   { id: 'nairobi', name: 'Nairobi' },
 ];
 
+function drawTown({ id }: { id: string }) {
+  return (
+    <CardGridItem textValue={id}>
+      <Card title={id} role="group" />
+    </CardGridItem>
+  );
+}
+
+function row(name: string) {
+  return screen.getByRole('row', { name });
+}
+
 describe('Card', () => {
   it('UIC-CARD-1.1 renders a section with header, body and footer parts', () => {
     const { container } = render(
@@ -634,17 +646,11 @@ describe('CardGrid', () => {
       'selectedKeys' | 'disabledKeys' | 'virtualized' | 'onSelectionChange'
     >;
     const towns = ['Lisbon', 'Nairobi', 'Oslo', 'Quito'].map((id) => ({ id }));
-    const drawTown = ({ id }: { id: string }) => (
-      <CardGridItem textValue={id}>
-        <Card title={id} role="group" />
-      </CardGridItem>
-    );
     const grid = (props: KeysGridProps) => (
       <CardGrid aria-label="Cities" items={towns} selectionMode="multiple" {...props}>
         {drawTown}
       </CardGrid>
     );
-    const row = (name: string) => screen.getByRole('row', { name });
     const selected = () =>
       towns.flatMap(({ id }) => (row(id).getAttribute('aria-selected') === 'true' ? [id] : []));
 

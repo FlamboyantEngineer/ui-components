@@ -19,6 +19,33 @@ function scaledScroller(scale: number) {
   return scroller;
 }
 
+/** What reveals an item at `left`, `width` wide, in a strip scrolled to 200 of 800, 200 in view. */
+function reveal(
+  { left, width, rtl = false }: { left: number; width: number; rtl?: boolean },
+  options?: Parameters<typeof resolveRevealLeft>[2],
+) {
+  return [0.5, 1, 2].map((scale) => {
+    const strip = scaledScroller(scale);
+    Object.defineProperty(strip, 'scrollWidth', { value: 1000 });
+    strip.style.direction = rtl ? 'rtl' : 'ltr';
+    strip.scrollLeft = rtl ? -200 : 200;
+    const item = document.createElement('button');
+    item.getBoundingClientRect = () =>
+      boxRect({
+        top: 0,
+        left: 20 + (2 + left - strip.scrollLeft) * scale,
+        width: width * scale,
+        height: 10,
+      });
+    return resolveRevealLeft(strip, item, options);
+  });
+}
+
+/** The same answer at each of the three scales. */
+function every(left: number) {
+  return [left, left, left];
+}
+
 describe('scroll geometry', () => {
   it('UIC-SCROLL-REGION-4.5 reads a fractional box as unscaled, as offset sizes round', () => {
     const scroller = scaledScroller(1);
@@ -51,31 +78,8 @@ describe('scroll geometry', () => {
     }
   });
 
-  /** What reveals an item at `left`, `width` wide, in a strip scrolled to 200 of 800, 200 in view. */
-  function reveal(
-    { left, width, rtl = false }: { left: number; width: number; rtl?: boolean },
-    options?: Parameters<typeof resolveRevealLeft>[2],
-  ) {
-    return [0.5, 1, 2].map((scale) => {
-      const strip = scaledScroller(scale);
-      Object.defineProperty(strip, 'scrollWidth', { value: 1000 });
-      strip.style.direction = rtl ? 'rtl' : 'ltr';
-      strip.scrollLeft = rtl ? -200 : 200;
-      const item = document.createElement('button');
-      item.getBoundingClientRect = () =>
-        boxRect({
-          top: 0,
-          left: 20 + (2 + left - strip.scrollLeft) * scale,
-          width: width * scale,
-          height: 10,
-        });
-      return resolveRevealLeft(strip, item, options);
-    });
-  }
-
   it('UIC-TOOLBAR-ROW-1.4 UIC-DOCK-PANEL-2.5 reveals an item clear of the insets under any scale', () => {
     const insets = { left: 20, right: 30 };
-    const every = (left: number) => [left, left, left];
     // In view already, hidden under each inset, and at either end of the range.
     expect(reveal({ left: 230, width: 50 }, { insets })).toEqual(every(200));
     expect(reveal({ left: 210, width: 50 }, { insets })).toEqual(every(190));

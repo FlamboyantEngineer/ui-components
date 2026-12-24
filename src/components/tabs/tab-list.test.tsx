@@ -89,6 +89,13 @@ function Editable() {
   );
 }
 
+/** A width getter that gives the tab list `size` and every other element nothing. */
+function listWidth(size: number) {
+  return function (this: HTMLElement) {
+    return this.getAttribute('role') === 'tablist' ? size : 0;
+  };
+}
+
 describe('TabsList', () => {
   it('UIC-TABS-2.6 UIC-OVERFLOW-LIST-1.7 collapses the tabs that do not fit into a menu after the list', async () => {
     stubBar(160);
@@ -165,12 +172,8 @@ describe('TabsList', () => {
     async (reactStrictMode) => {
       const user = userEvent.setup();
       const scrollTo = vi.fn();
-      const width = (size: number) =>
-        function (this: HTMLElement) {
-          return this.getAttribute('role') === 'tablist' ? size : 0;
-        };
-      vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(width(500));
-      vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(width(200));
+      vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(listWidth(500));
+      vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(listWidth(200));
       Object.defineProperty(HTMLElement.prototype, 'scrollTo', {
         configurable: true,
         value: scrollTo,

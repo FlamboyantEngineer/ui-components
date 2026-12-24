@@ -221,7 +221,7 @@ function useCancelledSlide(panelRef: RefObject<HTMLElement | null>, isExpanded: 
       if (event.target !== panel || listAnimations(panel).length > 0) return;
       if (isExpanded) {
         for (const size of ['--disclosure-panel-width', '--disclosure-panel-height'])
-          // eslint-disable-next-line ui/no-static-inline-style -- React Aria's measured properties, given the value it ends the slide with.
+          // React Aria's measured properties, given the value it ends the slide with.
           panel.style.setProperty(size, 'auto');
       } else {
         panel.setAttribute('hidden', 'until-found');
