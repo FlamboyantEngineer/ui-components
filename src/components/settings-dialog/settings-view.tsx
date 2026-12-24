@@ -1,6 +1,14 @@
 'use client';
 
-import { type ReactNode, type RefObject, useId, useReducer, useRef, useState } from 'react';
+import {
+  type ReactNode,
+  type RefObject,
+  useContext,
+  useId,
+  useReducer,
+  useRef,
+  useState,
+} from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { AriaLabellingProps } from '../../core/events.js';
 import { ChevronLeftGlyph, ChevronRightGlyph } from '../../core/glyphs.js';
@@ -18,6 +26,7 @@ import type { TreeHandle } from '../tree/tree.js';
 import { settingsViewHooks as hooks } from './settings-hooks.js';
 import { SettingsNav } from './settings-nav.js';
 import { SettingsPage, type SettingsRowContext } from './settings-page.js';
+import { SettingsRefusalContext, useRefusalNavigation } from './settings-refusal.js';
 import { SettingsResults } from './settings-results.js';
 import { searchSettings, type SettingsResultGroup } from './settings-search.js';
 import {
@@ -210,6 +219,8 @@ function SettingsPageArea<V extends object>({
   onClear,
   onBack,
 }: SettingsPageAreaProps<V>) {
+  // A refused Save's message, shown on the page of the section it names.
+  const refusal = useContext(SettingsRefusalContext);
   // The page column scrolls, so each page (and the results) gets a column of its own: it starts at
   // its top, and a page component two sections share keeps no state from one to the other.
   const pageKey = query === undefined && page ? toKeyIdentity(page.id) : 'results';
@@ -229,6 +240,7 @@ function SettingsPageArea<V extends object>({
           section={page}
           titleRef={titleRef}
           back={<BackButton onPress={onBack} />}
+          refusal={refusal?.section === page.id ? refusal.message : undefined}
         />
       ) : null}
     </div>
@@ -269,6 +281,7 @@ export function SettingsView<V extends object>({
   });
   const { isSearching, search, shown, state } = describeSearch(sections, query);
   const context = useRowContext(values, onValuesChange);
+  useRefusalNavigation(nav.open, setQuery);
   const label = rest['aria-labelledby'] ? ariaLabel : (ariaLabel ?? strings.settings);
   return (
     <section

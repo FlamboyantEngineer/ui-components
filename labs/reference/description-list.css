@@ -71,6 +71,11 @@
   color: var(--ref-muted);
 }
 
+/* A truncated value keeps one line; its Truncation Tooltip cuts it with an ellipsis. */
+.ui-description-list__row[data-truncate] > .ui-description-list__value {
+  overflow-wrap: normal;
+}
+
 .ui-description-list[data-layout='stacked'] {
   grid-template-columns: repeat(var(--ref-description-list-columns), minmax(0, 1fr));
   gap: 12px;

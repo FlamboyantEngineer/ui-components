@@ -1,6 +1,7 @@
 'use client';
 
 import type { ReactNode, Ref } from 'react';
+import { InlineError } from '../inline-error/inline-error.js';
 import { PropertyGroup, PropertyRow } from '../property-panel/property-panel.js';
 import { settingsViewHooks as hooks } from './settings-hooks.js';
 import { getSettingWords, groupPageSettings } from './settings-search.js';
@@ -20,6 +21,8 @@ interface SettingsPageProps<V extends object> extends SettingsRowContext<V> {
   titleRef: Ref<HTMLHeadingElement>;
   /** The page header's leading content: the Back button of a narrow view. */
   back: ReactNode;
+  /** Why a Save was refused, when it names this page's section. */
+  refusal: string | undefined;
 }
 
 /** One setting as a property row: its label and description beside the host's control. */
@@ -72,6 +75,7 @@ export function SettingsPage<V extends object>({
   section,
   titleRef,
   back,
+  refusal,
   values,
   setValue,
   getControlId,
@@ -92,6 +96,9 @@ export function SettingsPage<V extends object>({
           <p {...hooks.slot('page-description')}>{section.description}</p>
         ) : null}
       </div>
+      {refusal === undefined ? null : (
+        <InlineError className={hooks.slotClass('page-error')}>{refusal}</InlineError>
+      )}
       <div {...hooks.slot('page-body')}>
         {section.renderPage ? (
           section.renderPage({ section, values, setValue, renderSetting })

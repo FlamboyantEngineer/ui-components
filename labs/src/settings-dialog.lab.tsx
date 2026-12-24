@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Button } from '../../src/components/button/index.js';
 import {
+  createSettingsError,
   SettingsDialog,
   type SettingsDialogProps,
   SettingsView,
@@ -71,6 +72,11 @@ function DialogCase({
         values={values}
         onValuesChange={setValues}
         onSave={(next) => {
+          if (next.mentions && !next.emailDigest)
+            throw createSettingsError(
+              'notifications',
+              'Mentions are sent in the email digest. Turn the digest on first.',
+            );
           setValues(next);
           setSaves((count) => count + 1);
         }}
@@ -91,7 +97,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="Save mode"
-      description="Controls edit a draft. Save hands it to the host; closing with changes asks first."
+      description="Controls edit a draft. Save hands it to the host, which refuses mentions without the email digest on the Notifications page; closing with changes asks first."
     >
       <DialogCase applyMode="save" />
     </LabSection>

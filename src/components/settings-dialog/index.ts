@@ -1,5 +1,7 @@
 export type { SettingsApplyMode, SettingsDialogProps } from './settings-dialog.js';
 export { SettingsDialog } from './settings-dialog.js';
+export type { SettingsError } from './settings-error.js';
+export { createSettingsError } from './settings-error.js';
 export type {
   SettingRenderProps,
   SettingsItem,

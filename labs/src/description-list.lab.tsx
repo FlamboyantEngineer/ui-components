@@ -35,6 +35,9 @@ function Facts({
       <DescriptionRow label="Website">
         <a href="#lisbon">example.com/lisbon</a>
       </DescriptionRow>
+      <DescriptionRow label="Address" truncate data-lab-row="Address">
+        Rua Augusta 24, third floor, 1100-053 Lisbon, Portugal
+      </DescriptionRow>
     </DescriptionList>
   );
 }
@@ -100,7 +103,7 @@ mountLab(
   <>
     <LabSection
       title="Layouts and columns"
-      description="Inline and stacked rows in one or two columns, with a second definition, zero, rich and long values."
+      description="Inline and stacked rows in one or two columns, with a second definition, zero, rich and long values. The address is truncated: rest the pointer on it for the whole value."
     >
       <StateMatrix
         axes={{ layout: ['inline', 'stacked'], columns: ['1', '2'] }}

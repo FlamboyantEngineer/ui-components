@@ -73,6 +73,13 @@ With `applyMode="save"` the dialog shall keep a draft of the values, starting fr
 Implementation: `src/components/settings-dialog/settings-dialog.tsx`, `src/components/settings-dialog/use-settings-draft.ts`
 Verification: `src/components/settings-dialog/settings-dialog.test.tsx`, `e2e/settings-dialog.spec.ts`
 
+### UIC-SETTINGS-DIALOG-4.3 - Refused Save
+
+In `save` mode, an `onSave` that throws or rejects with the error `createSettingsError(section, message)` makes (a `SettingsError`) shall refuse the Save without the footer error of UIC-SETTINGS-DIALOG-4.2: the dialog stays open with its draft, the values stay as they were, and the view leaves any search and opens `section`'s page, whose heading takes focus, with `message` in an [Inline Error](INLINE-ERROR.md) (`ui-settings-view__page-error`, role `alert`) under its header. The message stays until the reader changes a setting or the dialog closes; another rejection keeps the footer error.
+
+Implementation: `src/components/settings-dialog/settings-dialog.tsx`, `src/components/settings-dialog/settings-refusal.ts`, `src/components/settings-dialog/settings-view.tsx`, `src/components/settings-dialog/settings-page.tsx`
+Verification: `src/components/settings-dialog/settings-dialog.test.tsx`
+
 ## UIC-SETTINGS-DIALOG-5 - Layout and hooks
 
 ### UIC-SETTINGS-DIALOG-5.1 - Narrow views
@@ -103,6 +110,7 @@ Verification: `src/components/settings-dialog/settings-view.test.tsx`, `src/comp
 | `ui-settings-view__back`             | slot      |                                 | The Back button of a narrow view.                        |
 | `ui-settings-view__page-title`       | slot      |                                 | The page heading.                                        |
 | `ui-settings-view__page-description` | slot      |                                 | The section's description.                               |
+| `ui-settings-view__page-error`       | slot      |                                 | A refused Save's message on its section's page.          |
 | `ui-settings-view__page-body`        | slot      |                                 | The default rows or the custom page.                     |
 | `ui-settings-view__results`          | slot      |                                 | The search results: a group around a property scope.     |
 | `ui-settings-view__empty`            | slot      |                                 | The notice of a query nothing matches.                   |

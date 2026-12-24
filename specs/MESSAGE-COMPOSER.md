@@ -324,6 +324,13 @@ A token of kind `image` shall stand for an image written in the text, its `id` t
 Implementation: `src/components/message-composer/rich/composer-schema.ts`, `src/components/message-composer/rich/composer-pill.tsx`, `src/components/message-composer/rich/composer-images.ts`, `src/components/message-composer/rich/rich-content.tsx`, `src/components/message-composer/rich/composer-field.ts`, `src/components/message-composer/rich/composer-markdown.ts`, `src/components/message-composer/composer-message.ts`
 Verification: `src/components/comment-composer/rich/comment-composer-images.test.tsx`
 
+### UIC-MESSAGE-COMPOSER-4.16 - Triggers that insert references
+
+A host trigger ([UIC-MESSAGE-COMPOSER-4.13](#uic-message-composer-413---host-triggers)) with `insertsReferences` shall insert its chosen entry as a record reference ([UIC-MESSAGE-COMPOSER-4.9](#uic-message-composer-49---record-references)) instead of a `trigger` token: `kind` `reference`, the entry's `id`, its raw `text` (the trigger character and the label by default) as `label`, and `recordType` when it has one, over the same range in the message's text. Its pill is a reference chip that `getReference` resolves, and a transcript that resolves references ([UIC-CHAT-3.10](CHAT.md#uic-chat-310---record-references)) resolves the sent token. The token carries no `trigger`. Without `insertsReferences` the entry stays a `trigger` token.
+
+Implementation: `src/components/message-composer/rich/composer-triggers.ts`, `src/components/message-composer/rich/rich-vocabularies.ts`
+Verification: `src/components/message-composer/rich/composer-triggers.test.tsx`, `src/components/chat/chat-composer.test.tsx`
+
 ## UIC-MESSAGE-COMPOSER-5 - Menu
 
 ### UIC-MESSAGE-COMPOSER-5.1 - Menu button
