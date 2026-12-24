@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { UiProvider } from '../../core/provider.js';
 import { createMemoryStorage, type UiStorage } from '../../core/storage.js';
+import { Dialog } from '../dialog/dialog.js';
 import { DashboardGrid, type DashboardGridItem } from './dashboard-grid.js';
 import { DashboardTile } from './dashboard-tile.js';
 
@@ -48,7 +49,7 @@ function expectNothingMoving() {
 /** Cancels a pointer as the browser does; jsdom's events carry no pointer ID of their own. */
 function cancelPointer(pointerId: number) {
   act(() => {
-    window.dispatchEvent(Object.assign(new MouseEvent('pointercancel'), { pointerId }));
+    document.dispatchEvent(Object.assign(new MouseEvent('pointercancel'), { pointerId }));
   });
 }
 
@@ -273,6 +274,33 @@ describe('DashboardGrid layout changes during a gesture', () => {
     expect(onLayoutChange).toHaveBeenCalledTimes(1);
     expect(JSON.parse(signedIn.getItem('board') ?? '[]')).toContainEqual({ ...tileA, y: 1 });
   });
+
+  it.each(['Move', 'Resize'] as const)(
+    'UIC-DASHBOARD-GRID-2.2 UIC-DASHBOARD-GRID-2.3 abandons a drag of the %s handle on Escape and keeps the dialog around it open',
+    async (kind) => {
+      const user = userEvent.setup();
+      const onLayoutChange = vi.fn();
+      const onOpenChange = vi.fn();
+      render(
+        <Dialog title="Layout" isOpen onOpenChange={onOpenChange}>
+          {grid(start, { onLayoutChange })}
+        </Dialog>,
+      );
+      const tile = screen.getByRole('group', { name: 'Tile a' });
+      await dragDown(user, kind);
+      expect(tile).toHaveAttribute(kind === 'Move' ? 'data-moving' : 'data-resizing', 'true');
+      await user.keyboard('{Escape}');
+      expect(tile).not.toHaveAttribute('data-moving');
+      expect(tile).not.toHaveAttribute('data-resizing');
+      expect(tile).toHaveStyle({ gridRow: '1 / span 1' });
+      expect(onOpenChange).not.toHaveBeenCalled();
+      await user.pointer({ keys: '[/MouseLeft]' });
+      expect(onLayoutChange).not.toHaveBeenCalled();
+      expect(screen.queryByText(/moved|resized/i)).not.toBeInTheDocument();
+      await user.keyboard('{Escape}');
+      expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
+    },
+  );
 
   it.each([
     ['mouse', 'MouseLeft'],
