@@ -156,4 +156,20 @@ describe('HtmlMarkup', () => {
     expect(screen.getByRole('img', { name: 'A pear' })).toBeInTheDocument();
     expect(screen.getByRole('group')).toHaveTextContent('More');
   });
+
+  it('UIC-HTML-MARKUP-2.3 draws its content again only for new markup, images or renderElement', () => {
+    const renderElement = vi.fn<NonNullable<HtmlMarkupProps['renderElement']>>(() => undefined);
+    const markup = '<p>One</p><p>Two</p>';
+    const { rerender } = render(<HtmlMarkup markup={markup} renderElement={renderElement} />);
+    expect(renderElement).toHaveBeenCalledTimes(2);
+    rerender(<HtmlMarkup markup={markup} renderElement={renderElement} className="again" />);
+    expect(renderElement).toHaveBeenCalledTimes(2);
+    rerender(<HtmlMarkup markup={markup} images="link" renderElement={renderElement} />);
+    expect(renderElement).toHaveBeenCalledTimes(4);
+    rerender(<HtmlMarkup markup="<p>Three</p>" images="link" renderElement={renderElement} />);
+    expect(renderElement).toHaveBeenCalledTimes(5);
+    expect(screen.getByRole('paragraph')).toHaveTextContent('Three');
+    rerender(<HtmlMarkup markup="<p>Three</p>" images="link" renderElement={() => 'Four'} />);
+    expect(screen.getByText('Four')).toBeInTheDocument();
+  });
 });

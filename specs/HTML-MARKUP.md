@@ -83,7 +83,7 @@ Verification: `src/components/html-markup/html-markup.test.tsx`, `e2e/html-marku
 
 ### UIC-HTML-MARKUP-2.3 - Element overrides
 
-`renderElement(element, children)` shall be called for every kept element with the sanitized element and its rendered children; a return value other than `undefined` replaces the element, `null` hiding it.
+`renderElement(element, children)` shall be called for every kept element with the sanitized element and its rendered children; a return value other than `undefined` replaces the element, `null` hiding it. The drawn content is kept while `markup`, `policy`, `images` and `renderElement` stay the same, so a parent's render neither reads the markup nor calls `renderElement` again: a `renderElement` that draws from something else is a new function when that changes (`useCallback`), or draws a component that reads it.
 
 Implementation: `src/components/html-markup/html-markup.tsx`
 Verification: `src/components/html-markup/html-markup.test.tsx`, `e2e/html-markup.spec.ts`
