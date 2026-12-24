@@ -148,6 +148,12 @@
   outline: none;
 }
 
+/* The layout that places a long document's thumbnails brings its own space around them. */
+.ui-pdf-viewer__thumbnails[data-virtualized] {
+  display: block;
+  padding: 0;
+}
+
 /* Its content width sizes the page drawn in it. */
 .ui-pdf-viewer__thumbnail {
   display: flex;

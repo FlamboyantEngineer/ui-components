@@ -8,7 +8,6 @@ import {
   type KeyboardEvent,
   type PointerEvent,
   type RefObject,
-  useEffect,
   useMemo,
   useRef,
   useState,
@@ -129,26 +128,6 @@ const noShift: EventShift = { days: 0, minutes: 0 };
 /** How far the pointer travels before a press becomes a drag, in pixels. */
 const dragThreshold = 4;
 
-/** Escape abandons a drag in progress, wherever focus is. */
-function useEscapeCancel(
-  isDragging: boolean,
-  cancel: () => void,
-  owner: RefObject<Element | null>,
-) {
-  useEffect(() => {
-    const document = owner.current?.ownerDocument;
-    if (!isDragging || !document) return undefined;
-    const onKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
-      event.preventDefault();
-      event.stopPropagation();
-      cancel();
-    };
-    document.addEventListener('keydown', onKeyDown, true);
-    return () => document.removeEventListener('keydown', onKeyDown, true);
-  }, [isDragging, cancel, owner]);
-}
-
 /** Gives focus back to an event or edge drawn again after its keyboard step changed the event. */
 export function useRefocus(
   ref: RefObject<HTMLElement | null>,
@@ -169,8 +148,6 @@ interface EventDragOptions {
   placement: EventPlacement;
   context: CalendarEventHandlesContext;
   isDisabled: boolean;
-  /** The dragged element, for Escape while dragging. */
-  ownerRef: RefObject<Element | null>;
 }
 
 /**
@@ -181,10 +158,9 @@ interface EventDragOptions {
  * drag, so its release does not also count as a click; a key or virtual press is always a click.
  */
 export function useEventDrag(options: EventDragOptions) {
-  const { placed, gesture, placement, context, isDisabled, ownerRef } = options;
+  const { placed, gesture, placement, context, isDisabled } = options;
   const isRtl = useLocale().direction === 'rtl';
   const { event } = placed;
-  const [cancelCount, setCancelCount] = useState(0);
   const [isDragging, setDragging] = useState(false);
   const dragged = useRef(false);
   // What a drag depends on, so a host that re-renders with an equal copy of the event keeps it.
@@ -193,7 +169,6 @@ export function useEventDrag(options: EventDragOptions) {
     event.start,
     event.end ?? null,
     event.isReadOnly ?? false,
-    cancelCount,
   ]);
   const change = (shift: EventShift) =>
     changeEvent(
@@ -206,6 +181,7 @@ export function useEventDrag(options: EventDragOptions) {
     resetKey,
     // An event or edge that leaves mid-drag, as when it stops being editable, clears its preview.
     cancelsOnUnmount: true,
+    cancelsOnEscape: isDragging,
     onStart: (press: PointerEvent<HTMLElement>) => {
       dragged.current = false;
       const grid = press.currentTarget.closest('[role="grid"]');
@@ -247,7 +223,6 @@ export function useEventDrag(options: EventDragOptions) {
       context.preview(null);
     },
   });
-  useEscapeCancel(isDragging, () => setCancelCount((count) => count + 1), ownerRef);
   return {
     pointer,
     isDragging,
@@ -291,7 +266,6 @@ export function EventEdge({ placed, edge, placement, context, isTabbable }: Even
     placement,
     context,
     isDisabled: false,
-    ownerRef: ref,
   });
   useRefocus(ref, context, { id: event.id, gesture: edge });
   return (

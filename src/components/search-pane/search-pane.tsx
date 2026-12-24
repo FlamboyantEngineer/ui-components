@@ -37,7 +37,6 @@ type SearchPaneBarProps = Pick<
   | 'replacement'
   | 'defaultReplacement'
   | 'onReplacementChange'
-  | 'emptyNavigation'
 >;
 
 export interface SearchPaneProps
@@ -202,7 +201,6 @@ export function SearchPane(props: SearchPaneProps) {
             isPending={state === 'pending'}
             onNext={() => step(1)}
             onPrevious={() => step(-1)}
-            emptyNavigation={props.emptyNavigation}
             options={props.options}
             selectedOptions={props.selectedOptions}
             defaultSelectedOptions={props.defaultSelectedOptions}

@@ -1,5 +1,6 @@
 // Which offered files a file upload accepts: by type, size, count and the caller's own check.
 
+import { isAcceptedType } from '../../utils/is-accepted-type.js';
 import { isThenable } from '../../utils/is-thenable.js';
 import { requireDefined } from '../../utils/require-defined.js';
 
@@ -56,23 +57,9 @@ export interface DraggedItem {
   type: string;
 }
 
-function matchesType(file: { name?: string; type: string }, entry: string): boolean {
-  const type = entry.trim().toLowerCase();
-  if (!type) return false;
-  if (type.startsWith('.')) return file.name?.toLowerCase().endsWith(type) ?? false;
-  if (type.endsWith('/*')) return file.type.toLowerCase().startsWith(type.slice(0, -1));
-  return file.type.toLowerCase() === type;
-}
-
-/** Whether a file's extension or MIME type is among the accepted types; any type without a list. */
-function isFileTypeAccepted(file: File, acceptedFileTypes?: readonly string[]): boolean {
-  if (!acceptedFileTypes || acceptedFileTypes.length === 0) return true;
-  return acceptedFileTypes.some((entry) => matchesType(file, entry));
-}
-
 function checkFileRules(file: File, rules: FileRules): FileRejectionReason | null {
-  const { acceptedFileTypes, maxSize, minSize } = rules;
-  if (!isFileTypeAccepted(file, acceptedFileTypes)) return 'type';
+  const { acceptedFileTypes = [], maxSize, minSize } = rules;
+  if (acceptedFileTypes.length > 0 && !isAcceptedType(file, acceptedFileTypes)) return 'type';
   if (maxSize !== undefined && maxSize > 0 && file.size > maxSize) return 'size';
   if (minSize !== undefined && file.size < minSize) return 'min-size';
   return null;
@@ -174,5 +161,5 @@ export function canAcceptDrag(
   if (rules.maxFiles !== undefined && held + files.length > rules.maxFiles) return false;
   const types = rules.acceptedFileTypes ?? [];
   if (types.length === 0 || types.some((entry) => entry.trim().startsWith('.'))) return true;
-  return files.every(({ type }) => !type || types.some((entry) => matchesType({ type }, entry)));
+  return files.every(({ type }) => !type || isAcceptedType({ type }, types));
 }

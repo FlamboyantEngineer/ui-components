@@ -51,6 +51,7 @@ function TileHandle({
     minColumnSpan,
     minRowSpan,
     measureStep: grid.measureStep,
+    isDragging: grid.moving === kind,
     onStart: grid.begin,
     onPreview: (next, origin, session) => grid.preview({ session, origin, next, kind }),
     onAbandon: grid.abandon,

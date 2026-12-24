@@ -1,6 +1,7 @@
 // Putting images into a comment draft: files start uploading and stand in the text as pending
 // images, images the host already stores go in with their source (UIC-COMMENT-COMPOSER-3.2).
 
+import { isAcceptedType } from '../../../utils/is-accepted-type.js';
 import { warnInDevelopment } from '../../../utils/warn-in-development.js';
 import type { PillAttributes } from '../../message-composer/rich/composer-schema.js';
 import { readStoredImage, startImageUpload } from '../comment-image-uploads.js';
@@ -14,28 +15,14 @@ import {
 } from '../comment-images.js';
 import type { CommentImageInsert } from '../comment-mentions.js';
 
-/** Whether a file is of a type `accept` lists: media types, `type/*` families or extensions. */
-function acceptsFile(file: File, accept: string): boolean {
-  const type = file.type.toLowerCase();
-  const name = file.name.toLowerCase();
-  return accept
-    .split(',')
-    .map((entry) => entry.trim().toLowerCase())
-    .some((entry) => {
-      if (entry === '') return false;
-      if (entry.startsWith('.')) return name.endsWith(entry);
-      if (entry.endsWith('/*')) return type.startsWith(entry.slice(0, -1));
-      return type === entry;
-    });
-}
-
 /** The files among `files` an upload takes, and those it refuses by type or size. */
 export function sortImageFiles(images: CommentImages, files: readonly File[]) {
   const taken: File[] = [];
   const refused: File[] = [];
+  const types = images.accept.split(',');
   for (const file of files) {
     const fits = images.maxBytes === undefined || file.size <= images.maxBytes;
-    if (acceptsFile(file, images.accept) && fits) taken.push(file);
+    if (isAcceptedType(file, types) && fits) taken.push(file);
     else refused.push(file);
   }
   return { taken, refused };

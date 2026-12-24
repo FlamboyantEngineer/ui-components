@@ -246,17 +246,6 @@ describe('FindBar', () => {
     },
   );
 
-  it('UIC-FIND-BAR-1.3 leaves out the arrows without a match when its empty navigation is hidden', () => {
-    const { rerender } = render(<FindBar matchCount={0} emptyNavigation="hidden" />);
-    expect(screen.queryByRole('button', { name: 'Previous match' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Next match' })).not.toBeInTheDocument();
-    expect(status()).toHaveTextContent('No results');
-    rerender(<FindBar emptyNavigation="hidden" />);
-    expect(screen.queryByRole('button', { name: 'Next match' })).not.toBeInTheDocument();
-    rerender(<FindBar matchCount={2} emptyNavigation="hidden" />);
-    expect(screen.getByRole('button', { name: 'Next match' })).toBeEnabled();
-  });
-
   it('UIC-FIND-BAR-1.5 holds the replacement and its buttons in one part', () => {
     const { container } = render(
       <FindBar matchCount={1} onReplace={() => undefined} onReplaceAll={() => undefined} />,

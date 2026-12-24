@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import { useToday } from '../../core/clock.js';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { AriaLabellingProps, ExpansionProps, SelectionProps } from '../../core/events.js';
@@ -26,7 +26,7 @@ import { timelineHooks as hooks } from './timeline-hooks.js';
 import type { TimelineItemMenu } from './timeline-item-menu.js';
 import type { TimelineRowColumnEntry } from './timeline-row-columns.js';
 import { collectGroupKeys, type TimelineRow } from './timeline-rows.js';
-import { TimelineTable } from './timeline-table.js';
+import type { TimelineTableProps } from './timeline-table.js';
 import { useTimelineChart } from './use-timeline-chart.js';
 
 export type {
@@ -46,6 +46,30 @@ export type {
   TimelineRowContext,
 } from './timeline-row-columns.js';
 export type { TimelineRow } from './timeline-rows.js';
+
+// Loaded when a timeline first shows its table view, so a chart does not download the table.
+const LazyTimelineTable = lazy(async () => ({
+  default: (await import('./timeline-table.js')).TimelineTable,
+}));
+
+/** The table view, empty until it has loaded, with the timeline's selection. */
+function TimelineTable({
+  selection,
+  ...props
+}: Omit<TimelineTableProps, 'selectionMode' | 'selectedKeys' | 'onSelectionChange'> & {
+  selection: ReturnType<typeof useItemSelection>;
+}) {
+  return (
+    <Suspense>
+      <LazyTimelineTable
+        {...props}
+        selectionMode={selection.selectionMode}
+        selectedKeys={selection.selected}
+        onSelectionChange={selection.replace}
+      />
+    </Suspense>
+  );
+}
 
 /** `chart` draws the items on the time scale; `table` lists them in a table. */
 export type TimelineView = 'chart' | 'table';
@@ -254,7 +278,7 @@ function useChartActions(
 /**
  * A Gantt-style timeline: rows of bars and milestones on a zoomable time scale, with progress,
  * dependency connectors, a today marker and collapsible row groups. Items move and resize by pointer
- * and keyboard, and the same items read as a table in the table view.
+ * and keyboard, and the same items read as a table in the table view, which loads when first shown.
  */
 export function Timeline({
   rows,
@@ -285,6 +309,7 @@ export function Timeline({
   const selection = useItemSelection(rest, items);
   const expansion = useRowExpansion({ expandedKeys, defaultExpandedKeys, onExpandedChange }, rows);
   const [draft, setDraft] = useState<ItemDays | null>(null);
+  const [isTableDrawn, setTableDrawn] = useState(false);
   const day = useToday(timeZone, getNow);
   const named = rest['aria-label'] !== undefined || rest['aria-labelledby'] !== undefined;
   const edits = { onItemChange, canChangeItem, itemMenu, onItemMenuAction, onDraft: setDraft };
@@ -310,17 +335,16 @@ export function Timeline({
       aria-label={named ? undefined : strings.timeline}
       {...elementProps}
       {...hooks.root({ className, props: elementProps, data: { scale, view } })}
-      aria-busy={(view === 'chart' && !chart) || undefined}
+      aria-busy={!(view === 'table' ? isTableDrawn : chart) || undefined}
     >
       {view === 'table' ? (
         <TimelineTable
+          onDrawn={setTableDrawn}
           label={rest['aria-label'] ?? (named ? undefined : strings.timeline)}
           labelledBy={rest['aria-labelledby']}
           rows={rows}
           items={items}
-          selectionMode={selection.selectionMode}
-          selectedKeys={selection.selected}
-          onSelectionChange={selection.replace}
+          selection={selection}
         />
       ) : chart ? (
         <TimelineChart

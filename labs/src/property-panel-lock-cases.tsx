@@ -102,7 +102,6 @@ function LockedComposites({ lock }: { lock: (typeof locks)[number] }) {
           <InlineTextField aria-label={`Caption ${lock}`} value="A pear" onCommit={report} />
           <FileUpload
             label="Attach"
-            filesLabel={`Files ${lock}`}
             files={[{ id: 'notes', name: 'notes.txt' }]}
             onSelect={report}
             onRemove={report}

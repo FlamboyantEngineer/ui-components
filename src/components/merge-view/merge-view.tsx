@@ -14,7 +14,6 @@ import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import { useSyncedScroll } from '../../utils/use-synced-scroll.js';
 import { ChangeNavigation, readChangeSteps } from '../text-diff/text-diff.js';
 import type { MergeBlock, MergeConflictResolution, MergeSide } from './merge-blocks.js';
-import type { MergeViewResult } from './merge-result.js';
 import { mergeViewHooks as hooks } from './merge-view-hooks.js';
 import { getConflictId, type MergeLabels, MergeResultPane } from './merge-view-result.js';
 import { MergeSidePane } from './merge-view-sides.js';
@@ -40,12 +39,11 @@ export interface MergeViewProps extends BaseProps, AriaLabellingProps, RefProps<
   showBase?: boolean | undefined;
   /** Each conflict's resolution in order, controlled; a missing one is unresolved. */
   resolutions?: readonly MergeConflictResolution[] | undefined;
-  /** The resolutions the view starts with when it holds them itself (until a text changes). */
-  defaultResolutions?: readonly MergeConflictResolution[] | undefined;
-  /** Called with every conflict's resolution after each take action or edit of a result. */
+  /**
+   * Called with every conflict's resolution after each take action or edit of a result;
+   * `getMergeViewResult` reads the merged text for them.
+   */
   onResolutionsChange?: ((resolutions: MergeConflictResolution[]) => void) | undefined;
-  /** Called with the result after each take action or edit of a conflict's result. */
-  onChange?: ((result: MergeViewResult) => void) | undefined;
 }
 
 const sideOrder: readonly MergeSide[] = ['ours', 'base', 'theirs'];
@@ -168,9 +166,7 @@ export function MergeView({
   theirsLabel,
   showBase = true,
   resolutions,
-  defaultResolutions,
   onResolutionsChange,
-  onChange,
   className,
   ref,
   ...rest
@@ -180,16 +176,7 @@ export function MergeView({
   const [rootRef, setRootRef] = useForwardedRef(ref);
   const paneRef = usePanes();
   const labels = useMergeLabels(oursLabel, baseLabel, theirsLabel);
-  const merge = useMergeState({
-    base,
-    ours,
-    theirs,
-    markers: labels,
-    resolutions,
-    defaultResolutions,
-    onResolutionsChange,
-    onChange,
-  });
+  const merge = useMergeState({ base, ours, theirs, resolutions, onResolutionsChange });
   const { blocks, current } = merge;
   const rows = useMergeRows(blocks, current);
   const moveTo = (conflict: number) => {

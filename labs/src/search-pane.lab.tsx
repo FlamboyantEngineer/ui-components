@@ -167,7 +167,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="Search and replace in a document"
-      description="Type to search; Enter and Shift+Enter step through every match and wrap, a row chosen by pointer, Enter or Space becomes current, and the document marks it. Pick the replace mode: read-only (no replace controls), hidable (the chevron shows the replacement with Replace and Replace all on its line) or always shown; matches in the locked section cannot be replaced. Hide arrows without results leaves out Previous and Next while nothing matches, and Narrow panel shows the find row wrap with the count and its arrows together; with no count the arrows sit snug against the query. Escape closes the pane and focus returns to the document, where Ctrl+F or Cmd+F (and Ctrl+H or Cmd+H while editable) opens it again."
+      description="Type to search; Enter and Shift+Enter step through every match and wrap, a row chosen by pointer, Enter or Space becomes current, and the document marks it. Pick the replace mode: read-only (no replace controls), hidable (the chevron shows the replacement with Replace and Replace all on its line) or always shown; matches in the locked section cannot be replaced. Narrow panel shows the find row wrap with the count and its arrows together; with no count the arrows sit snug against the query. Escape closes the pane and focus returns to the document, where Ctrl+F or Cmd+F (and Ctrl+H or Cmd+H while editable) opens it again."
     >
       <SearchDocument name="document" />
     </LabSection>

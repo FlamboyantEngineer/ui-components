@@ -171,7 +171,6 @@ export {
   useDrag,
   useDragAndDrop,
   useDrop,
-  useMove,
 } from './drag-and-drop.js';
 export {
   Checkbox,

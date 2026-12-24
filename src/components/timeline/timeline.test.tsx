@@ -1,12 +1,13 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import type { Key } from '../../core/props.js';
 import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
+import { Dialog } from '../dialog/dialog.js';
 import { Timeline, type TimelineItem, type TimelineProps, type TimelineRow } from './timeline.js';
 
 const rows: TimelineRow[] = [
@@ -141,6 +142,9 @@ const later = (shown: TimelineRow[]) => (
   </UiProvider>
 );
 
+// The table view loads its table when first shown; loaded here, no test waits for the module.
+beforeAll(() => import('./timeline-table.js'));
+
 describe('Timeline', () => {
   it('UIC-TIMELINE-2.4 UIC-COMPOSITION-4.1 keeps a controlled selection iterator and reads updated expansion', () => {
     const selectedKeys = ['measure'].values();
@@ -262,7 +266,7 @@ describe('Timeline', () => {
     expect(cells.map((cell) => cell.textContent)).toEqual(['Feb', 'Mar', 'Apr']);
   });
 
-  it('UIC-TIMELINE-3.2 skips chart dependencies while showing the table', () => {
+  it('UIC-TIMELINE-3.2 skips chart dependencies while showing the table', async () => {
     const readPredecessor = vi.fn(() => 'measure');
     const dependencies = [
       {
@@ -273,7 +277,7 @@ describe('Timeline', () => {
       },
     ];
     renderTimeline({ view: 'table', dependencies });
-    expect(screen.getByRole('grid', { name: 'Kitchen plan' })).toBeVisible();
+    expect(await screen.findByRole('grid', { name: 'Kitchen plan' })).toBeVisible();
     expect(readPredecessor).not.toHaveBeenCalled();
   });
 
@@ -782,6 +786,33 @@ describe('Timeline', () => {
     expect(onItemChange).not.toHaveBeenCalled();
   });
 
+  it('UIC-TIMELINE-2.1 abandons a drag on Escape and keeps the dialog around it open', async () => {
+    const user = userEvent.setup();
+    const onItemChange = vi.fn();
+    const onOpenChange = vi.fn();
+    render(
+      <Dialog title="Plan" isOpen onOpenChange={onOpenChange}>
+        <OwnedTimeline onItemChange={onItemChange} />
+      </Dialog>,
+    );
+    const bar = item('Measure rooms');
+    capturePointer(bar);
+    const start = bar.style.left;
+    await user.pointer([
+      { keys: '[MouseLeft>]', target: bar, coords: { clientX: 100 } },
+      { coords: { clientX: 180 } },
+    ]);
+    expect(bar).toHaveAttribute('data-dragging', 'true');
+    await user.keyboard('{Escape}');
+    expect(bar).not.toHaveAttribute('data-dragging');
+    expect(bar.style.left).toBe(start);
+    expect(onOpenChange).not.toHaveBeenCalled();
+    await user.pointer({ keys: '[/MouseLeft]' });
+    expect(onItemChange).not.toHaveBeenCalled();
+    await user.keyboard('{Escape}');
+    expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
+  });
+
   it('UIC-TIMELINE-2.1 neither moves nor keeps from selecting an item when a click jitters under the threshold', async () => {
     const user = userEvent.setup();
     const onItemChange = vi.fn();
@@ -1039,7 +1070,7 @@ describe('Timeline', () => {
     rerender(plan(items));
     expect(item('Measure rooms')).toHaveAttribute('aria-pressed', 'false');
     rerender(plan(items, undefined, 'table'));
-    const table = screen.getByRole('grid', { name: 'Plan' });
+    const table = await screen.findByRole('grid', { name: 'Plan' });
     expect(within(table).getAllByRole('row', { selected: true })).toHaveLength(1);
     unmount();
     const view = render(plan([], 'all'));
@@ -1086,7 +1117,7 @@ describe('Timeline', () => {
     });
     expect(container.querySelector('.ui-timeline')).toHaveAttribute('data-view', 'table');
     expect(container.querySelector('.ui-timeline__viewport')).toBeNull();
-    const table = screen.getByRole('grid', { name: 'Kitchen plan' });
+    const table = await screen.findByRole('grid', { name: 'Kitchen plan' });
     expect(table.closest('.ui-timeline__table')).not.toBeNull();
     expect(
       within(table)
@@ -1105,7 +1136,7 @@ describe('Timeline', () => {
     expect(onSelectionChange).toHaveBeenLastCalledWith(new Set(['quote']));
   });
 
-  it('UIC-TIMELINE-1.5 UIC-TIMELINE-3.1 reads progress alike in the chart and the table', () => {
+  it('UIC-TIMELINE-1.5 UIC-TIMELINE-3.1 reads progress alike in the chart and the table', async () => {
     const values: [string, number | undefined, string][] = [
       ['None', undefined, ''],
       ['Not a number', Number.NaN, ''],
@@ -1153,7 +1184,7 @@ describe('Timeline', () => {
         />
       </UiProvider>,
     );
-    const table = screen.getByRole('grid', { name: 'Kitchen plan' });
+    const table = await screen.findByRole('grid', { name: 'Kitchen plan' });
     const progressOf = (label: string) => {
       const header = within(table).getByRole('rowheader', { name: label });
       return requireDefined(header.closest('[role="row"]')?.lastElementChild).textContent;
@@ -1162,7 +1193,7 @@ describe('Timeline', () => {
     expect(progressOf('Mark')).toBe('');
   });
 
-  it('UIC-TIMELINE-1.2 leaves out items outside the range and cuts bars at its ends', () => {
+  it('UIC-TIMELINE-1.2 leaves out items outside the range and cuts bars at its ends', async () => {
     const edges: TimelineItem[] = [
       { id: 'in', rowId: 'build', label: 'Inside', start: '2026-03-03', end: '2026-03-04' },
       { id: 'out', rowId: 'build', label: 'Outside', start: '2026-05-01', end: '2026-05-05' },
@@ -1186,7 +1217,7 @@ describe('Timeline', () => {
         <Timeline aria-label="Kitchen plan" rows={rows} items={edges} range={march} view="table" />
       </UiProvider>,
     );
-    const table = screen.getByRole('grid', { name: 'Kitchen plan' });
+    const table = await screen.findByRole('grid', { name: 'Kitchen plan' });
     expect(within(table).getByRole('rowheader', { name: 'Outside' })).toBeInTheDocument();
   });
 

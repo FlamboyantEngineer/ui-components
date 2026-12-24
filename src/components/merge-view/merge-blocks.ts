@@ -76,6 +76,11 @@ export function createMergeBlocks(chunks: readonly MergeChunk[]): MergeBlock[] {
   });
 }
 
+/** How many conflicts the blocks hold. */
+export function countConflicts(blocks: readonly MergeBlock[]): number {
+  return blocks.filter((block) => block.conflict !== null).length;
+}
+
 /** The lines a clean chunk merges to: the side that changed, or the base when none did. */
 export function getCleanLines(chunk: MergeChunk): readonly string[] {
   return chunk.kind === 'theirs' ? chunk.theirs : chunk.ours;
@@ -119,7 +124,7 @@ export function getConflictText(
 }
 
 /** The three texts a merge view merges. */
-export interface MergeTexts {
+interface MergeTexts {
   base: string;
   ours: string;
   theirs: string;

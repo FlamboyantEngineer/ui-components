@@ -72,7 +72,7 @@ export function Select({
   isDisabled,
   isReadOnly: ownReadOnly,
   className,
-  isOpen,
+  isOpen: ownOpen,
   defaultOpen,
   onOpenChange,
   ...rest
@@ -80,7 +80,10 @@ export function Select({
   const disabled = useScopedDisabled(isDisabled);
   const isReadOnly = useScopedReadOnly(ownReadOnly);
   const strings = useText(fieldStrings);
-  const list = useLockedOpenState({ isOpen, defaultOpen, onOpenChange }, disabled || isReadOnly);
+  const { isOpen, changeOpen } = useLockedOpenState(
+    { isOpen: ownOpen, defaultOpen, onOpenChange },
+    disabled || isReadOnly,
+  );
   return (
     <AriaSelect
       {...rest}
@@ -92,8 +95,8 @@ export function Select({
       isDisabled={disabled}
       // The browser cannot tell that the reader cannot correct a read-only select.
       validationBehavior={isReadOnly ? 'aria' : undefined}
-      isOpen={list.isOpen}
-      onOpenChange={list.changeOpen}
+      isOpen={isOpen}
+      onOpenChange={changeOpen}
       form={form}
       placeholder={placeholder ?? strings.selectPlaceholder}
       value={value === null ? null : toCollectionKey(value)}

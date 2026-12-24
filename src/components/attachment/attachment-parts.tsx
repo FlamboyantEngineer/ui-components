@@ -1,18 +1,16 @@
 'use client';
 
 import { type RefObject, useContext, useState } from 'react';
-import { CloseGlyph, DownloadGlyph, type GlyphComponent } from '../../core/glyphs.js';
+import { CloseGlyph, type GlyphComponent } from '../../core/glyphs.js';
 import { createHooks } from '../../core/hooks.js';
 import { useText } from '../../core/provider.js';
 import { attachmentStrings, commonStrings, mediaStrings } from '../../core/strings/index.js';
+import { useLocale } from '../../primitives/index.js';
 import { SettledImage } from '../../utils/fallback-image.js';
-import { fileNameText } from '../../utils/file-name-text.js';
 import { formatBytes } from '../../utils/format-bytes.js';
-import { getOwnerWindow } from '../../utils/owner-window.js';
 import { untrustedImageProps } from '../../utils/safe-url.js';
 import { Button } from '../button/button.js';
 import { Icon } from '../icon/icon.js';
-import { Link } from '../link/link.js';
 import { ProgressBar } from '../progress-bar/progress-bar.js';
 import { AttachmentRemovalContext } from './attachment-context.js';
 
@@ -122,11 +120,11 @@ interface AttachmentChipProps {
   glyph: GlyphComponent;
   name: string;
   size: number | undefined;
-  locale: string;
 }
 
 /** A file attachment's chip: its type glyph (decorative), its name and its size. */
-export function AttachmentChip({ glyph, name, size, locale }: AttachmentChipProps) {
+export function AttachmentChip({ glyph, name, size }: AttachmentChipProps) {
+  const { locale } = useLocale();
   return (
     <>
       <Icon icon={glyph} className={hooks.slotClass('icon')} />
@@ -147,72 +145,6 @@ export function AttachmentProgress({ name, progress }: { name: string; progress?
       value={progress === undefined ? undefined : progress * 100}
       isIndeterminate={progress === undefined}
     />
-  );
-}
-
-/** Whether `href` is a URL of `page`'s own origin, `blob:` or `data:`, which `download` saves. */
-function isDownloadableFrom(href: string, page: Location): boolean {
-  try {
-    const url = new URL(href, page.href);
-    return url.protocol === 'blob:' || url.protocol === 'data:' || url.origin === page.origin;
-  } catch {
-    return true;
-  }
-}
-
-/**
- * Whether the page the control is in can download `href` under a name. Browsers ignore `download`
- * for any other origin and follow the link. The first render, as on the server, counts every URL as
- * downloadable; the control corrects it from its own page's address once it is in the page.
- */
-function useIsDownloadable(href: string) {
-  const [element, setElement] = useState<HTMLAnchorElement | HTMLSpanElement | null>(null);
-  const isDownloadable = element
-    ? isDownloadableFrom(href, getOwnerWindow(element).location)
-    : true;
-  return { isDownloadable, ref: setElement };
-}
-
-/**
- * Downloads the file under its name: a link, or a button that hands the download to the host. A
- * file on another origin, which browsers follow instead of downloading, opens in a new tab, marked
- * as the library's links mark one, so it never replaces the application.
- */
-export function AttachmentDownload({
-  href,
-  name,
-  onDownload,
-}: {
-  href: string;
-  name: string;
-  onDownload?: (() => void) | undefined;
-}) {
-  const strings = useText(attachmentStrings, commonStrings, mediaStrings);
-  const label = strings.downloadFile(fileNameText(name));
-  const { isDownloadable, ref } = useIsDownloadable(href);
-  if (onDownload) {
-    return (
-      <Button
-        className={hooks.slotClass('download')}
-        icon={DownloadGlyph}
-        label={label}
-        size="sm"
-        onPress={onDownload}
-      />
-    );
-  }
-  return (
-    <Link
-      ref={ref}
-      className={hooks.slotClass('download')}
-      href={href}
-      download={name}
-      target={isDownloadable ? undefined : '_blank'}
-      aria-label={label}
-      isStandalone
-    >
-      <Icon icon={DownloadGlyph} />
-    </Link>
   );
 }
 

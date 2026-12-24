@@ -1,9 +1,9 @@
 'use client';
 
-import { type PointerEvent, useLayoutEffect, useRef } from 'react';
-import { isElement, isFromWithin } from '../../utils/is-element.js';
-import { capturePointer, releasePointer, swallowNextClick } from '../../utils/pointer-drag.js';
-import { useStateFor } from '../../utils/use-state-for.js';
+import { type PointerEvent, useState } from 'react';
+import { isElement } from '../../utils/is-element.js';
+import { capturePointer, swallowNextClick } from '../../utils/pointer-drag.js';
+import { usePointerDrag } from '../../utils/use-pointer-drag.js';
 
 /** The distance in pixels a pointer travels before the carousel reads its direction. */
 const swipeSlop = 10;
@@ -17,15 +17,6 @@ interface CarouselSwipeOptions {
   direction: 'ltr' | 'rtl';
   /** Moves one step in reading order. */
   onStep: (delta: -1 | 1) => void;
-}
-
-interface SwipeGesture {
-  viewport: HTMLElement;
-  pointerId: number;
-  x: number;
-  y: number;
-  /** Read once the pointer passes the slop: across the slides, or along the page. */
-  axis: 'horizontal' | 'vertical' | null;
 }
 
 /** Content a swipe never starts on: controls, editable text and anything draggable of its own. */
@@ -46,15 +37,6 @@ const ownGestureSelector = [
   '[data-carousel-no-swipe]',
 ].join(',');
 
-/**
- * Whether a press comes while another pointer's drag is under way: a pinch or a stray touch, so
- * neither is a swipe. The same pointer pressing again was released where the viewport never saw it
- * (outside, before the swipe took the capture), so its press starts afresh.
- */
-function isSecondPointer(previous: SwipeGesture | null, press: PointerEvent): boolean {
-  return previous !== null && previous.pointerId !== press.pointerId;
-}
-
 /** The travel that makes a swipe: the fixed distance, or a fifth of a narrower viewport. */
 function findSwipeDistance(viewport: HTMLElement): number {
   return Math.min(swipeDistance, viewport.clientWidth / 5 || swipeDistance);
@@ -70,108 +52,72 @@ function startsOwnGesture(target: EventTarget | null, viewport: Element): boolea
   return owner !== null && viewport.contains(owner);
 }
 
-/** The unfinished gesture and offset belong to the enabled viewport and expire when it leaves. */
-function useSwipeState(isEnabled: boolean) {
-  const gestureRef = useRef<SwipeGesture | null>(null);
-  const [offset, setOffset] = useStateFor<number | null>(isEnabled, null);
-  useLayoutEffect(() => {
-    if (!isEnabled) return;
-    return () => {
-      const gesture = gestureRef.current;
-      gestureRef.current = null;
-      if (gesture) releasePointer(gesture.viewport, gesture.pointerId);
-    };
-  }, [isEnabled]);
-  const end = () => {
-    const gesture = gestureRef.current;
-    gestureRef.current = null;
-    setOffset(null);
-    if (gesture) releasePointer(gesture.viewport, gesture.pointerId);
-  };
-  return { gestureRef, offset, setOffset, end };
+/** Where a press started, and which way it went once past the slop. */
+interface SwipeStart {
+  x: number;
+  y: number;
+  axis: 'horizontal' | 'vertical' | null;
 }
 
 /**
  * Swipe navigation for a carousel's viewport: a touch, pen or mouse drag that travels mostly across
  * the slides and far enough moves one step, a leftward drag moving on in left-to-right reading.
  * Drags along the page stay the page's scroll, a second finger (a pinch) and a cancelled or lost
- * pointer abandon the drag, as does a release the viewport never saw (the pointer moving with no
- * button held, or pressing again), and a drag that starts on a control, editable text or draggable
- * content stays theirs. While dragging, the offset is measured for the stylesheet.
+ * pointer abandon the drag, and a drag that starts on a control, editable text or draggable content
+ * stays theirs. While dragging, the offset is measured for the stylesheet.
  */
 export function useCarouselSwipe({ isEnabled, direction, onStep }: CarouselSwipeOptions) {
-  const { gestureRef, offset, setOffset, end } = useSwipeState(isEnabled);
-  if (!isEnabled) {
-    return { isEnabled, isSwiping: false, offset: null, handlers: {} };
-  }
-  const onPointerDown = (event: PointerEvent<HTMLElement>) => {
-    // React bubbles the presses of an overlay a slide opened here, from outside the viewport.
-    if (!isFromWithin(event)) return;
-    const previous = gestureRef.current;
-    if (previous !== null) end();
-    if (isSecondPointer(previous, event)) return;
-    if (!event.isPrimary || event.button !== 0) return;
-    if (startsOwnGesture(event.target, event.currentTarget)) return;
-    gestureRef.current = {
-      viewport: event.currentTarget,
-      pointerId: event.pointerId,
-      x: event.clientX,
-      y: event.clientY,
-      axis: null,
-    };
-  };
-  const onPointerMove = (event: PointerEvent<HTMLElement>) => {
-    const gesture = gestureRef.current;
-    if (gesture?.pointerId !== event.pointerId) return;
-    // A mouse or pen that moves with no button held was released where the viewport never saw it.
-    if (event.pointerType !== 'touch' && event.buttons === 0) {
-      end();
-      return;
-    }
-    const dx = event.clientX - gesture.x;
-    const dy = event.clientY - gesture.y;
-    if (gesture.axis === null) {
-      if (Math.hypot(dx, dy) < swipeSlop) return;
-      gesture.axis = Math.abs(dx) > Math.abs(dy) ? 'horizontal' : 'vertical';
-      if (gesture.axis === 'vertical') {
-        end();
-        return;
+  const [offset, setOffset] = useState<number | null>(null);
+  const [abandoned, setAbandoned] = useState(0);
+  const abandon = () => setAbandoned((count) => count + 1);
+  const drag = usePointerDrag<HTMLElement, SwipeStart>({
+    capture: false,
+    isDisabled: !isEnabled,
+    resetKey: abandoned,
+    onStart: (event) =>
+      startsOwnGesture(event.target, event.currentTarget)
+        ? null
+        : { x: event.clientX, y: event.clientY, axis: null },
+    onMove: (event, start) => {
+      const dx = event.clientX - start.x;
+      const dy = event.clientY - start.y;
+      if (start.axis === null) {
+        if (Math.hypot(dx, dy) < swipeSlop) return;
+        start.axis = Math.abs(dx) > Math.abs(dy) ? 'horizontal' : 'vertical';
+        if (start.axis === 'horizontal') capturePointer(event);
+        else abandon();
       }
-      capturePointer(event);
-    }
-    // A horizontal drag is the carousel's, not a text selection.
-    event.preventDefault();
-    setOffset(dx);
-  };
-  const onPointerUp = (event: PointerEvent<HTMLElement>) => {
-    const gesture = gestureRef.current;
-    if (gesture?.pointerId !== event.pointerId) return;
-    const dx = event.clientX - gesture.x;
-    const isSwipe =
-      gesture.axis === 'horizontal' && Math.abs(dx) >= findSwipeDistance(event.currentTarget);
-    // A drag across the slides is no click on what it started over, whether or not it moved.
-    if (gesture.axis === 'horizontal') swallowNextClick(event.currentTarget);
-    end();
-    if (isSwipe) onStep(findStep(dx, direction));
+      if (start.axis === 'vertical') return;
+      // A horizontal drag is the carousel's, not a text selection.
+      event.preventDefault();
+      setOffset(dx);
+    },
+    onEnd: (event, start, isCancelled) => {
+      setOffset(null);
+      if (isCancelled || start.axis !== 'horizontal') return;
+      // A drag across the slides is no click on what it started over, whether or not it moved.
+      swallowNextClick(event.currentTarget);
+      const dx = event.clientX - start.x;
+      if (Math.abs(dx) >= findSwipeDistance(event.currentTarget)) onStep(findStep(dx, direction));
+    },
+    onCancel: () => setOffset(null),
+  });
+  const handlers = {
+    ...drag,
+    onPointerDown: (event: PointerEvent<HTMLElement>) => {
+      if (event.isPrimary === false) abandon();
+      drag.onPointerDown(event);
+    },
+    // A touch's implicit capture on what it started over passes to the viewport; only the
+    // viewport's own loss of the capture abandons the swipe.
+    onLostPointerCapture: (event: PointerEvent<HTMLElement>) => {
+      if (event.target === event.currentTarget) drag.onLostPointerCapture(event);
+    },
   };
   return {
     isEnabled,
-    isSwiping: offset !== null,
-    offset,
-    handlers: {
-      onPointerDown,
-      onPointerMove,
-      onPointerUp,
-      onPointerCancel: (event: PointerEvent<HTMLElement>) => {
-        if (gestureRef.current?.pointerId === event.pointerId) end();
-      },
-      // A touch's implicit capture on what it started over passes to the viewport; only the
-      // viewport's own loss of the capture abandons the swipe.
-      onLostPointerCapture: (event: PointerEvent<HTMLElement>) => {
-        const gesture = gestureRef.current;
-        if (event.target !== event.currentTarget || gesture?.pointerId !== event.pointerId) return;
-        if (gesture.axis === 'horizontal') end();
-      },
-    },
+    isSwiping: isEnabled && offset !== null,
+    offset: isEnabled ? offset : null,
+    handlers: isEnabled ? handlers : {},
   };
 }

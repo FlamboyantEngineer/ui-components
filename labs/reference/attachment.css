@@ -68,6 +68,10 @@
   border-radius: var(--ref-radius-sm);
 }
 
+.ui-attachment__download .ui-link__external-icon {
+  display: none;
+}
+
 .ui-attachment__remove {
   grid-column: 4;
   grid-row: 1 / span 2;

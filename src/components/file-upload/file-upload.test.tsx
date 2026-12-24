@@ -206,6 +206,13 @@ describe('FileUpload', () => {
     expect(container.querySelector('.ui-file-upload__description')).toHaveTextContent(hint);
   });
 
+  it('UIC-FILE-UPLOAD-1.2 names no kind when any file is accepted', () => {
+    const { container } = render(
+      <FileUpload label="Attach" acceptedFileTypes={['.pdf', '*/*']} onSelect={() => {}} />,
+    );
+    expect(container.querySelector('.ui-file-upload__description')).toBeNull();
+  });
+
   it('UIC-FILE-UPLOAD-1.2 names the accepted families in the locale', () => {
     const { container } = render(
       <UiProvider locale="fr-FR">
@@ -480,13 +487,6 @@ describe('FileUpload', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'report_fdp.exe is not an accepted type.',
     );
-  });
-
-  it('UIC-FILE-UPLOAD-3.1 names the files list by filesLabel', () => {
-    render(
-      <FileUpload label="Add files" filesLabel="Evidence" files={items} onSelect={() => {}} />,
-    );
-    expect(screen.getByRole('list', { name: 'Evidence' })).toBeInTheDocument();
   });
 
   it('UIC-FILE-UPLOAD-3.1 lists the files with their size and upload status', () => {
