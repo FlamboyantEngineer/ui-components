@@ -105,7 +105,7 @@ Verification: `src/components/avatar/avatar-badge.test.tsx`, `e2e/avatar.spec.ts
 
 ### UIC-AVATAR-11.1 - Avatar and status
 
-`Avatar` shall draw an `Avatar` in the `ui-avatar__surface` slot, passing it `name`, `src`, `imageProps`, `initials`, `colorKey`, `colorIndex`, `colorCount`, `kind` and `shape` ([AVATAR.md](AVATAR.md)). A `status`, a `PresenceStatus` (`active`, `away`, `busy` or `idle`, the vocabulary [Status Light](BADGE.md) and [User Identity](USER-IDENTITY.md) share), shall be published in `data-status` on the root, together with a decorative `ui-avatar__indicator` element the stylesheet can draw as a badge. Without a status neither renders.
+`Avatar` shall draw an `Avatar` in the `ui-avatar__surface` slot, passing it `name`, `src`, `imageProps`, `initials`, `colorKey`, `colorIndex`, `colorCount`, `kind` and `shape` ([AVATAR.md](AVATAR.md)). A `status`, a `PresenceStatus` (`active`, `away`, `busy` or `idle`, the vocabulary [Badge](BADGE.md) and [User Identity](USER-IDENTITY.md) share), shall be published in `data-status` on the root, together with a decorative `ui-avatar__indicator` element the stylesheet can draw as a badge. Without a status neither renders.
 
 Implementation: `src/components/avatar/avatar.tsx`
 Verification: `src/components/avatar/avatar-presence.test.tsx`, `e2e/avatar-presence.spec.ts`
