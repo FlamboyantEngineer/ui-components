@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactElement, ReactNode } from 'react';
+import { memo, type ReactElement, type ReactNode } from 'react';
 import type { GlyphComponent } from '../../core/glyphs.js';
 import { useText } from '../../core/provider.js';
 import type { TextOfModules } from '../../core/strings.js';
@@ -19,8 +19,12 @@ import { errorIssue } from '../field/field-issue.js';
 import { BaseTenControl } from './base-ten-control.js';
 import { toRangeIssue } from './decimal-rules.js';
 import { DecimalValueField, type NumberDecimalFieldProps } from './decimal-value-field.js';
-import { createQuantityCodec, createRadixCodec } from './number-codecs.js';
-import { numberFieldHooks as hooks, type NumberSteps } from './number-field-parts.js';
+import { createNumberCodec, createQuantityText, createRadixText } from './number-codecs.js';
+import {
+  numberFieldHooks as hooks,
+  NumberScrubber,
+  type NumberSteps,
+} from './number-field-parts.js';
 import {
   NumberRangeField,
   type NumberRangeFieldProps,
@@ -193,23 +197,23 @@ function NumberControl({ state, control, steps, config, radix, units }: NumberCo
   if (radix === 10 && !units) {
     return <BaseTenControl state={state} control={control} steps={steps} config={config} />;
   }
-  const codec =
+  const text =
     radix === 10 && units
-      ? createQuantityCodec({
+      ? createQuantityText({
           units,
           locale,
           formatOptions: config.formatOptions,
           format: (value) => formatter.format(value),
           strings,
         })
-      : createRadixCodec(radix);
+      : createRadixText(radix);
   return (
     <TextNumberControl
       state={state}
       control={control}
-      codec={codec}
-      steps={steps}
+      codec={createNumberCodec(text, { ...config, steps })}
       config={config}
+      scrubber={config.showScrubber ? <NumberScrubber state={state} steps={steps} /> : null}
     />
   );
 }
@@ -303,17 +307,13 @@ function NumberEntryField({
 
 export type { NumberFieldRadix } from './radix-number.js';
 
-/**
- * A field for ordinary numbers or exact decimal strings. Ordinary numbers also support a range
- * (a start and an end), drawn as inputs or as a slider with a thumb per value.
- */
-export function NumberField(props: NumberDecimalFieldProps): ReactElement;
-export function NumberField(props: NumberRangeFieldProps): ReactElement;
-export function NumberField(props: NumberSliderFieldProps): ReactElement;
-export function NumberField(props: NumberEntryFieldProps): ReactElement;
+function NumberFieldContent(props: NumberDecimalFieldProps): ReactElement;
+function NumberFieldContent(props: NumberRangeFieldProps): ReactElement;
+function NumberFieldContent(props: NumberSliderFieldProps): ReactElement;
+function NumberFieldContent(props: NumberEntryFieldProps): ReactElement;
 // Last, so `ComponentProps<typeof NumberField>` holds every mode and a wrapper can forward any.
-export function NumberField(props: NumberFieldProps): ReactElement;
-export function NumberField(props: NumberFieldProps): ReactElement {
+function NumberFieldContent(props: NumberFieldProps): ReactElement;
+function NumberFieldContent(props: NumberFieldProps): ReactElement {
   // A quantity's compact notation would not read back, so it is written in standard notation.
   const given =
     props.valueType !== 'decimal' && !props.range && props.display !== 'slider' && props.units
@@ -328,6 +328,13 @@ export function NumberField(props: NumberFieldProps): ReactElement {
   const { valueType: _valueType, range: _range, display: _display, ...entry } = props;
   return <NumberEntryField {...entry} formatOptions={formatOptions} />;
 }
+
+/**
+ * A field for ordinary numbers or exact decimal strings. Ordinary numbers also support a range
+ * (a start and an end), drawn as inputs or as a slider with a thumb per value.
+ */
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- memo hides the overloads; the wrapped component keeps them
+export const NumberField = memo(NumberFieldContent) as typeof NumberFieldContent;
 
 export type { NumberDecimalFieldProps } from './decimal-value-field.js';
 export type {

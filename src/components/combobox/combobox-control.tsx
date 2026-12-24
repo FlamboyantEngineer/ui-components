@@ -35,7 +35,7 @@ import {
   useComboboxCollection,
   useComboboxModel,
   useInlineCompletionState,
-  usePickedOptions,
+  useNamedOptions,
 } from './combobox-state.js';
 import type { ComboboxOptionRenderer } from './combobox-suggestions.js';
 import { decodeComboboxValue, useComboboxValues } from './combobox-values.js';
@@ -254,7 +254,7 @@ function pickListProps(props: ComboboxListProps) {
 /**
  * The input element, the reasons the combobox reports, its model and collection, the encoded
  * value for React Aria, and the value change React Aria reports, held through a native reset, to `onChange` with its reason; each
- * reported value is remembered with the options it picked.
+ * reported value is remembered with its options.
  */
 function useComboboxData({
   inputRef,
@@ -271,7 +271,10 @@ function useComboboxData({
   const [input, setInput] = useForwardedRef(inputRef);
   const reasons = useComboboxReasons(input);
   const model = useComboboxModel(modelOptions, reasons);
-  const { picked, remember } = usePickedOptions(model.flatOptions);
+  const { options: remembered, remember } = useNamedOptions(model.flatOptions, {
+    ...aria,
+    isSearchScoped: modelOptions.isSearchScoped,
+  });
   // The last option a single combobox reported as picked.
   const lastPick = useRef<ComboboxStateValue>(null);
   // The memory lasts as long as the refusal it describes: a value the host sets, whether it took
@@ -285,12 +288,12 @@ function useComboboxData({
     const isRepeat = !isMultiple && next !== null && next === lastPick.current;
     if (isRepeat && reasons.marksRef.current.isLeaving && !aria.allowsCustomValue) return;
     const value = decodeComboboxValue(next);
-    if (!modelOptions.isSearchScoped) remember(value);
+    remember(value);
     const reason = reasons.readChange(next, !isMultiple);
     lastPick.current = reason === 'select' ? next : null;
     onChange?.(value, { reason });
   });
-  const collection = useComboboxCollection(model, modelOptions.knownOptions, picked);
+  const collection = useComboboxCollection(model, modelOptions.knownOptions, remembered);
   return { input, setInput, reasons, model, reset, values, ...collection };
 }
 
@@ -333,9 +336,7 @@ export function ComboboxControl({
       placeholder,
       isLoading: model.isLoading,
       isEditable: !isDisabled && !isReadOnly,
-      chips: isMultiple
-        ? { label: naming, options: model.flatOptions, known, isSearchScoped: rest.isSearchScoped }
-        : null,
+      chips: isMultiple ? { label: naming, options: model.flatOptions, known } : null,
       completion: inline.field,
       input: { ref: input, setRef: setInput },
       onKeyDown: onInputKeyDown,

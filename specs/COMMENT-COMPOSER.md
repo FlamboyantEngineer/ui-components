@@ -51,10 +51,10 @@ Verification: `src/components/comment-composer/comment-composer.test.tsx`, `src/
 
 ### UIC-COMMENT-COMPOSER-1.6 - Disabled
 
-With `isDisabled`, the root shall carry `data-disabled`, the text box and the submit button shall be disabled and there is no cancel button, so nothing is typed, submitted or cancelled; Escape leaves the draft as it is.
+With `isDisabled`, or inside a disabled or read-only fieldset, form or property panel ([UIC-FIELD-10.2](FIELD.md#uic-field-102---shared-disabled-state)), the root shall carry `data-disabled`, the text box and the submit button shall be disabled and there is no cancel button, so nothing is typed, submitted or cancelled; Escape leaves the draft as it is.
 
 Implementation: `src/components/comment-composer/comment-composer.tsx`
-Verification: `src/components/comment-composer/comment-composer.test.tsx`, `e2e/comment-composer.spec.ts`
+Verification: `src/components/comment-composer/comment-composer.test.tsx`, `e2e/comment-composer.spec.ts`, `src/components/field/field-scope.test.tsx`
 
 ### UIC-COMMENT-COMPOSER-1.7 - Accessibility, hooks and caller attributes
 

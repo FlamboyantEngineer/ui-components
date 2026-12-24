@@ -36,9 +36,9 @@ Verification: `src/components/filter-bar/filter-bar.test.tsx`, `src/components/f
 
 ### UIC-FILTER-BAR-2.2 - Editor
 
-Pressing a chip's button shall open a [Popover](POPOVER.md) titled with the field's label (`ui-filter-bar__editor`, while the chip publishes `data-open`) holding a select of the field's operators (`ui-filter-bar__operator`, left out when the field offers one operator) and the value control the operator takes (`ui-filter-bar__value`): a text field, a number field, two number fields for a range, a date field, a date range field, a multiple select of the options for `choice` with its chips inside its frame (UIC-SELECT-FIELD-4.4), as a people picker draws them, a multiple [People Picker](PEOPLE-PICKER.md) of the options for `person`, searching their names for the typed text ignoring case and composition as [Text Match](TEXT-MATCH.md) normalizes text, which knows the chosen people from the options (UIC-PEOPLE-PICKER-3.5) so their chips read their names before any search, segmented true and false for `boolean`, and nothing for `empty` and `not-empty`. Each edit reports a new value at once, and the chip follows it. In the reference sheet a range's two fields share the editor's width in equal columns and stay inside it. When a controlled host removes the open chip's condition, its editor is gone for good: a condition of the same field added later in the same place does not open its editor.
+The editor, with its date, number and people fields, is downloaded apart from the bar, once a pointer or focus reaches the bar or a filter is opened: the popover opens when the editor is there, with focus in it, and after a failed download it opens with the provider string `searchFailed` and a button that tries again. Pressing a chip's button shall open a [Popover](POPOVER.md) titled with the field's label (`ui-filter-bar__editor`, while the chip publishes `data-open`) holding a select of the field's operators (`ui-filter-bar__operator`, left out when the field offers one operator) and the value control the operator takes (`ui-filter-bar__value`): a text field, a number field, two number fields for a range, a date field, a date range field, a multiple select of the options for `choice` with its chips inside its frame (UIC-SELECT-FIELD-4.4), as a people picker draws them, a multiple [People Picker](PEOPLE-PICKER.md) of the options for `person`, searching their names for the typed text ignoring case and composition as [Text Match](TEXT-MATCH.md) normalizes text, which knows the chosen people from the options (UIC-PEOPLE-PICKER-3.5) so their chips read their names before any search, segmented true and false for `boolean`, and nothing for `empty` and `not-empty`. Each edit reports a new value at once, and the chip follows it. In the reference sheet a range's two fields share the editor's width in equal columns and stay inside it. When a controlled host removes the open chip's condition, its editor is gone for good: a condition of the same field added later in the same place does not open its editor.
 
-Implementation: `src/components/filter-bar/filter-chip.tsx`, `src/components/filter-bar/filter-editor.tsx`, `src/components/filter-bar/filter-bar.tsx`
+Implementation: `src/components/filter-bar/filter-chip.tsx`, `src/components/filter-bar/filter-editor.tsx`, `src/components/filter-bar/filter-bar.tsx`, `src/components/filter-bar/use-filter-editor.ts`
 Verification: `src/components/filter-bar/filter-bar.test.tsx`, `src/components/filter-bar/filter-editor.test.tsx`, `e2e/filter-bar.spec.ts`
 
 ### UIC-FILTER-BAR-2.3 - Adding
@@ -64,10 +64,10 @@ Verification: `src/components/filter-bar/filter-bar.test.tsx`, `e2e/filter-bar.s
 
 ### UIC-FILTER-BAR-2.6 - Hooks and caller attributes
 
-The bar shall carry the hooks below, publish `data-empty` while it holds no condition and `data-disabled` inside a disabled fieldset, form or property panel, which disables every button of the bar ([UIC-FIELD-10.2](FIELD.md#uic-field-102---shared-disabled-state)), append the caller's `className`, and forward `id`, caller `data-*` attributes and the ARIA labelling attributes to its root.
+The bar shall carry the hooks below, publish `data-empty` while it holds no condition and `data-disabled` inside a disabled fieldset, form or property panel, which disables every button of the bar ([UIC-FIELD-10.2](FIELD.md#uic-field-102---shared-disabled-state)), append the caller's `className`, and forward `id`, caller `data-*` attributes and the ARIA labelling attributes to its root. With `isReadOnly`, or inside a read-only property panel, the root shall publish `data-readonly`, the chips draw no remove button and stay focusable without opening their editor, and the add and clear buttons are disabled; `isReadOnly={false}` keeps a bar that only changes what is shown usable in a read-only container.
 
 Implementation: `src/components/filter-bar/filter-bar.tsx`, `src/components/filter-bar/filter-bar-hooks.ts`
-Verification: `src/components/filter-bar/filter-bar.test.tsx`
+Verification: `src/components/filter-bar/filter-bar.test.tsx`, `src/components/field/field-scope.test.tsx`
 
 ## UIC-FILTER-BAR-3 - Matching
 
@@ -114,6 +114,7 @@ Verification: `src/components/filter-bar/filter-bar.test.tsx`, `e2e/filter-bar.s
 | `ui-filter-bar__clear`         | slot  |        | The clear button (also `ui-button`).                                   |
 | `data-empty`                   | state | `true` | On the root: no condition.                                             |
 | `data-disabled`                | state | `true` | On the root: a disabled container disables the bar.                    |
+| `data-readonly`                | state | `true` | On the root: the filters can be read, not changed.                     |
 | `data-field`                   | state |        | On a chip: its field's id.                                             |
 | `data-incomplete`              | state | `true` | On a chip: its condition is missing its value.                         |
 | `data-unavailable`             | state | `true` | On a chip: the host no longer lists its condition's field.             |

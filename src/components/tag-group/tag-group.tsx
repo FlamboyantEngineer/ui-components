@@ -25,7 +25,7 @@ import { keyCollectionChildren } from '../../utils/key-collection-children.js';
 import { toCollectionItemKey } from '../../utils/to-collection-key.js';
 import { useHeldSelection } from '../../utils/use-held-selection.js';
 import { useLatest } from '../../utils/use-latest.js';
-import { useScopedDisabled } from '../field/field.js';
+import { useScopedDisabled, useScopedReadOnly } from '../field/field.js';
 import { Icon } from '../icon/icon.js';
 import { tagGroupHooks } from './tag-group-hooks.js';
 import { TagRemoveContext, TagRow } from './tag-row.js';
@@ -48,6 +48,11 @@ export interface TagGroupProps<T extends object>
   tone?: Tone | undefined;
   /** Shown in the list while it holds no tag. */
   emptyState?: ReactNode;
+  /**
+   * Shows the tags without letting the reader remove or pick them. Defaults to the read-only panel,
+   * fieldset or form around it; `false` keeps it usable there.
+   */
+  isReadOnly?: boolean | undefined;
 }
 
 // A tag's `id` is its collection key, which may also be a number.
@@ -65,6 +70,9 @@ export interface TagProps extends Omit<BaseProps, 'id'>, RefProps<HTMLDivElement
   /** The tag's tone. Defaults to the group's. */
   tone?: Tone | undefined;
 }
+
+/** A read-only group's answer to a pick: the selection stays as it is. */
+function keepSelection() {}
 
 const ToneContext = createContext<Tone>('neutral');
 
@@ -87,10 +95,13 @@ export const TagGroup = memo(function TagGroup<T extends object>({
   defaultSelectedKeys,
   disabledKeys,
   onSelectionChange,
-  onRemove,
+  onRemove: ownRemove,
+  isReadOnly: ownReadOnly,
   ...rest
 }: TagGroupProps<T>) {
   const hooks = useDataSlotHooks(tagGroupHooks);
+  const isReadOnly = useScopedReadOnly(ownReadOnly);
+  const onRemove = isReadOnly ? undefined : ownRemove;
   const remove = useStableRemove(onRemove);
   const selection = useHeldSelection({
     selectionMode: rest.selectionMode,
@@ -101,8 +112,12 @@ export const TagGroup = memo(function TagGroup<T extends object>({
   return (
     <AriaTagGroup
       {...rest}
-      {...hooks.root({ className, props: rest, data: { size } })}
-      {...toCollectionSelectionProps({ ...selection, disabledKeys })}
+      {...hooks.root({ className, props: rest, data: { size, readonly: isReadOnly } })}
+      {...toCollectionSelectionProps({
+        ...selection,
+        disabledKeys,
+        onSelectionChange: isReadOnly ? keepSelection : selection.onSelectionChange,
+      })}
       onRemove={onRemove && ((keys) => onRemove(fromCollectionSelection(keys)))}
     >
       <TagRemoveContext value={remove}>

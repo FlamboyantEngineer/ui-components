@@ -29,8 +29,8 @@ interface ConditionBuilderContextValue {
   /** Rules and nested groups show their menu buttons, not only their context menus. */
   showActionButtons: boolean;
   menuIcons: ConditionMenuIcons | undefined;
-  /** A disabled fieldset, form or panel around the builder disables it. */
-  isDisabled: boolean;
+  /** The builder is disabled or read-only: its buttons and menus are off. */
+  isLocked: boolean;
 }
 
 /** The actions of a rule's or a group's menu. */

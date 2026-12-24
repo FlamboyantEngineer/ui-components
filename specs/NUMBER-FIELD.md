@@ -22,10 +22,10 @@ Verification: `src/components/number-field/number-field.test.tsx`, `src/componen
 
 ### UIC-NUMBER-FIELD-1.3 - Steppers
 
-With `showStepper`, `NumberField` shall draw a decrement and an increment button (`ui-number-field__decrement` with the `minus` glyph and `ui-number-field__increment` with the `plus` glyph) around the input, inside a group (`ui-number-field__group`). They are named from the field label (`Decrease <label>`, `Increase <label>`), stay out of the tab order, keep focus in the input when pressed with a pointer, and are disabled when the value cannot move further. Arrow Up and Arrow Down step the value from the keyboard, by `step` (1 by default), and so does the wheel over the focused input. A step below 0.000001 steps exactly too, one step a press (a held button does not repeat it). `showStepper` publishes `data-show-stepper` on the root. Without it, the default, the field is the input alone; the keys still step.
+With `showStepper`, `NumberField` shall draw a decrement and an increment button (`ui-number-field__decrement` with the `minus` glyph and `ui-number-field__increment` with the `plus` glyph) around the input, inside a group (`ui-number-field__group`). They are named from the field label (`Decrease <label>`, `Increase <label>`), stay out of the tab order, keep focus in the input when pressed with a pointer, and are disabled when the value cannot move further. Arrow Up and Arrow Down step the value from the keyboard, by `step` (1 by default), and so does the wheel over the focused input. In every variant with an input (plain, `stepValues`, `units`, `radix`, `valueType="decimal"` and the inputs of a range or slider) those two keys are the only ones that step: Home and End move the caret, Page Up and Page Down stay the page's, and an arrow with Ctrl or Command does nothing in the field. The thumbs of a slider keep the keys of UIC-NUMBER-FIELD-5. A step below 0.000001 steps exactly too, one step a press (a held button does not repeat it). `showStepper` publishes `data-show-stepper` on the root. Without it, the default, the field is the input alone; the keys still step.
 
-Implementation: `src/components/number-field/number-field.tsx`, `src/components/number-field/base-ten-control.tsx`, `src/components/number-field/fine-steps.tsx`, `labs/reference/number-field.css`
-Verification: `src/components/number-field/number-field.test.tsx`, `src/components/number-field/number-field-precision.test.tsx`, `e2e/number-field.spec.ts`
+Implementation: `src/components/number-field/number-field.tsx`, `src/components/number-field/base-ten-control.tsx`, `src/components/number-field/fine-steps.tsx`, `src/components/number-field/number-field-parts.tsx`, `src/components/number-field/number-endpoints.tsx`, `labs/reference/number-field.css`
+Verification: `src/components/number-field/number-field.test.tsx`, `src/components/number-field/number-field-keys.test.tsx`, `src/components/number-field/number-field-precision.test.tsx`, `e2e/number-field.spec.ts`
 
 ### UIC-NUMBER-FIELD-1.4 - Accessibility
 
@@ -82,10 +82,10 @@ Verification: `src/components/number-field/number-field.test.tsx`, `e2e/number-f
 
 ### UIC-NUMBER-FIELD-3.2 - Modifier steps
 
-With `largeStep`, Shift with Arrow Up or Arrow Down shall step the value by `largeStep`; with `smallStep`, Alt with the arrows steps it by `smallStep`. A modified step starts from the number the input shows, parsed in the locale as the plain arrows read it, even while that text is not yet committed; text that is empty or not yet a number steps as an empty value. Each step keeps the value within `minValue` and `maxValue`, rounds it to the precision of the value and the step, prevents the key's default and commits. Scientific notation retains its decimal precision; values finer than the platform's fixed-decimal limit retain their arithmetic result instead of throwing. An empty value steps up to the minimum and down to the maximum (zero without one), as the plain arrow keys do. A read-only or disabled field refuses the steps, and without the matching prop a modified arrow does nothing. A modified arrow that belongs to an input method composition (`isComposing`, or key code 229) is the input method's: it neither steps nor commits, and neither does Enter. The decrement and increment buttons follow the same rules: pressed with Shift or Alt, by pointer or by Enter or Space, a button steps once by `largeStep` or `smallStep` (Shift wins when both are held), from the number the input shows, and commits; React Aria's own step and press-and-hold repeat are left out of that press, so the step is never applied twice. Without the matching prop, or while read-only or disabled, a modified press does nothing; a plain press keeps stepping by `step`. This holds in every base.
+With `largeStep`, Shift with Arrow Up or Arrow Down shall step the value by `largeStep`; with `smallStep`, Alt with the arrows steps it by `smallStep`. A modified step starts from the number the input shows, parsed in the locale as the plain arrows read it, even while that text is not yet committed; text that is empty or not yet a number steps as an empty value. Each step keeps the value within `minValue` and `maxValue`, rounds it to the precision of the value and the step, prevents the key's default and commits. Scientific notation retains its decimal precision; values finer than the platform's fixed-decimal limit retain their arithmetic result instead of throwing. An empty value steps up to the minimum and down to the maximum (zero without one), as the plain arrow keys do. A read-only or disabled field refuses the steps, and without the matching prop a modified arrow does nothing; neither does one with Ctrl or Command, also beside Shift or Alt. A modified arrow that belongs to an input method composition (`isComposing`, or key code 229) is the input method's: it neither steps nor commits, and neither does Enter. The decrement and increment buttons follow the same rules: pressed with Shift or Alt, by pointer or by Enter or Space, a button steps once by `largeStep` or `smallStep` (Shift wins when both are held), from the number the input shows, and commits; React Aria's own step and press-and-hold repeat are left out of that press, so the step is never applied twice. Without the matching prop, or while read-only or disabled, a modified press does nothing; a plain press keeps stepping by `step`. This holds in every base.
 
 Implementation: `src/components/number-field/number-field.tsx`, `src/components/number-field/number-field-parts.tsx`
-Verification: `src/components/number-field/number-field.test.tsx`, `e2e/number-field.spec.ts`
+Verification: `src/components/number-field/number-field-keys.test.tsx`, `src/components/number-field/number-field.test.tsx`, `e2e/number-field.spec.ts`
 
 ### UIC-NUMBER-FIELD-3.3 - Scrub handle
 
@@ -276,7 +276,7 @@ Both modes hide step buttons by default and share the same styling hooks and lab
 
 `NumberField valueType="decimal"` shall render a `Field` around a text field element (`ui-number-field__box`) holding a group (`ui-number-field__group`) with a decrement button, the input (`ui-number-field__input`) and an increment button. Its root is the field's root, which carries `ui-number-field` beside `ui-field`. The value is a decimal string or `null` for an empty field, which a field given no value, committed value or default starts with and Clear sets. The value, default, committed value, `onChange` and `onCommit` all take and give `string | null`.
 
-Implementation: `src/components/number-field/decimal-value-field.tsx`
+Implementation: `src/components/number-field/decimal-value-field.tsx`, `src/components/number-field/text-number-control.tsx`
 Verification: `src/components/number-field/decimal-value-field.test.tsx`, `src/components/number-field/number-field-props.test.tsx`, `e2e/number-field-exact.spec.ts`
 
 ### UIC-NUMBER-FIELD-9.2 - Canonical decimals
@@ -297,14 +297,14 @@ Verification: `src/components/number-field/decimal-locale.test.ts`, `src/compone
 
 Typing shall change the input's text only: the draft stays apart from the value, which changes when Enter, Tab or focus leaving the field reads the draft, and Enter and leaving the field commit (UIC-FIELD-1.11). A draft that spells a decimal becomes the value, rounded and snapped (UIC-NUMBER-FIELD-10); a draft that spells none stays in the input and reports `decimalUnreadable` (validity `badInput`) until the reader corrects it, and the value keeps its last decimal. Leaving a field the reader did not edit changes nothing. An Enter that belongs to an input method composition is the input method's. A new controlled value, a restore, undo or the field menu replaces the draft with the value’s text. After a readable edit or step, the field shows the accepted value. When an owner declines or delays the change, the visible text, ARIA value and submitted value keep reflecting the current prop.
 
-Implementation: `src/components/number-field/decimal-value-field.tsx`
+Implementation: `src/components/number-field/decimal-value-field.tsx`, `src/components/number-field/text-number-control.tsx`
 Verification: `src/components/number-field/decimal-value-field.test.tsx`, `e2e/number-field-exact.spec.ts`
 
 ### UIC-NUMBER-FIELD-9.5 - Form value
 
 With `name`, the field shall submit its value through a hidden input as the value text (canonical whenever the field set it), and an empty value as an empty string; the visible input has no name. A disabled field submits nothing. A native form reset puts back the value the field had when it mounted, as for every field.
 
-Implementation: `src/components/number-field/decimal-value-field.tsx`
+Implementation: `src/components/number-field/decimal-value-field.tsx`, `src/components/number-field/text-number-control.tsx`
 Verification: `src/components/number-field/decimal-value-field.test.tsx`
 
 ## UIC-NUMBER-FIELD-10 - Exact rules
@@ -339,10 +339,10 @@ Verification: `src/components/number-field/decimal-value-field.test.tsx`
 
 ### UIC-NUMBER-FIELD-10.5 - Stepping
 
-Arrow Up and Arrow Down, and the increment and decrement buttons, shall step the decimal the input shows (the draft's, or the value while the draft spells none) to the next reachable grid point in that direction (by `1` without a `step`) and commit. A value at the last reachable point stays there. An empty field starts at the first reachable point from `minValue`, or at the reachable point nearest zero when no minimum was given. The buttons are named by the provider strings `numberIncrease` and `numberDecrease` followed by the field's label, stay out of the tab order, keep focus in the input and are disabled when no reachable step lies in their direction from the shown draft or value. For example, with a step of 3 from 0 and a maximum of 10, Increase is disabled at 9. An arrow that cannot move sends no change or commit. The buttons are drawn only with `showStepper` (`data-show-stepper` on the root); without it, the default, the arrows still step.
+Arrow Up and Arrow Down, and the increment and decrement buttons, shall step the decimal the input shows (the draft's, or the value while the draft spells none) to the next reachable grid point in that direction (by `1` without a `step`) and commit. A value at the last reachable point stays there. An empty field starts at the first reachable point from `minValue`, or at the reachable point nearest zero when no minimum was given. The buttons are named by the provider strings `numberIncrease` and `numberDecrease` followed by the field's label, stay out of the tab order, keep focus in the input and are disabled when no reachable step lies in their direction from the shown draft or value. For example, with a step of 3 from 0 and a maximum of 10, Increase is disabled at 9. An arrow that cannot move sends no change or commit, and an arrow with Shift, Alt, Ctrl or Command does nothing: a decimal field has no modifier steps. The buttons are drawn only with `showStepper` (`data-show-stepper` on the root); without it, the default, the arrows still step.
 
-Implementation: `src/components/number-field/decimal-value-field.tsx`, `src/components/number-field/decimal-value-stepper.tsx`
-Verification: `src/components/number-field/decimal-value-field.test.tsx`, `e2e/number-field-exact.spec.ts`
+Implementation: `src/components/number-field/decimal-value-field.tsx`, `src/components/number-field/text-number-control.tsx`
+Verification: `src/components/number-field/number-field-keys.test.tsx`, `src/components/number-field/decimal-value-field.test.tsx`, `e2e/number-field-exact.spec.ts`
 
 ## UIC-NUMBER-FIELD-11 - Accessibility and states
 

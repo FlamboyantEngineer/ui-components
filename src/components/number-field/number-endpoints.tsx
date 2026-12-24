@@ -11,7 +11,7 @@ import {
   toAriaControlProps,
   useFieldFormOwner,
 } from '../field/field.js';
-import { numberFieldHooks as hooks } from './number-field-parts.js';
+import { keepTextKeys, numberFieldHooks as hooks } from './number-field-parts.js';
 import { useTextReading } from './text-reading.js';
 import { TypedTextSync, useTypedText } from './typed-text.js';
 
@@ -92,6 +92,7 @@ function Endpoint({
               refusal.inputProps.onKeyDownCapture(event);
               if (event.key === 'Enter') reading.start();
               else reading.stop();
+              keepTextKeys(event);
             }}
             onKeyDown={(event) => {
               const written = reading.getReplaced();

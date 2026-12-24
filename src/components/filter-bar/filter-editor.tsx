@@ -11,7 +11,7 @@ import {
   type PeoplePickerLoader,
   type PeoplePickerPerson,
 } from '../people-picker/people-picker.js';
-import { SelectField } from '../select-field/select-field.js';
+import { SelectListField } from '../select-field/select-field.js';
 import { TextField } from '../text-field/text-field.js';
 import { normalizeMatchText } from '../text-match/match-ranges.js';
 import {
@@ -187,7 +187,7 @@ function ChoiceValue({ field, condition, labelLayout, slotClass, setValue }: Val
   }));
   const value = [...readList(condition.value)];
   return (
-    <SelectField
+    <SelectListField
       label={strings.filterValue}
       labelLayout={labelLayout}
       className={slotClass('value')}
@@ -213,7 +213,7 @@ export function FilterConditionFields(props: FilterConditionFieldsProps) {
   return (
     <>
       {operators.length > 1 ? (
-        <SelectField
+        <SelectListField
           label={strings.filterCondition}
           labelLayout={labelLayout}
           className={slotClass('operator')}

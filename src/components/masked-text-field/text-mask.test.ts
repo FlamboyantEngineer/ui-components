@@ -39,6 +39,14 @@ describe('text masks', () => {
     expect(isNumericMask(reference)).toBe(false);
   });
 
+  it('UIC-MASKED-TEXT-FIELD-1.1 keeps a letter whose upper case is more than one letter', () => {
+    const mask = parseTextMask('A-9');
+    expect(maskText('ß1', mask)).toBe('ß-1');
+    expect(unmaskText('ß-1', mask)).toBe('ß1');
+    expect(maskText('ﬃ', mask)).toBe('ﬃ');
+    expect(maskText('é1', mask)).toBe('É-1');
+  });
+
   it.each([/^\d$/g, /^\d$/y])(
     'UIC-MASKED-TEXT-FIELD-1.1 checks each character independently with %s',
     (pattern) => {

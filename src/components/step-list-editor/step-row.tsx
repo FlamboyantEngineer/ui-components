@@ -39,6 +39,8 @@ interface StepRowProps {
   /** The committed version of the step, while the editor marks changes; `null` when it is new. */
   committed: StepListEditorStep | null | undefined;
   isReadOnly: boolean;
+  /** Draws the handle and the menu disabled; the fields follow their own scope. */
+  isDisabled: boolean;
   reorder: RowReorder<string>;
   onChange: (step: StepListEditorStep) => void;
   onAction: (action: StepAction, id: string) => void;
@@ -62,9 +64,11 @@ export const stepListEditorHooks = createHooks('step-list-editor', [
 
 const hooks = stepListEditorHooks;
 
-type StepMenuProps = Pick<StepRowProps, 'index' | 'count' | 'number' | 'onAction'> & { id: string };
+type StepMenuProps = Pick<
+  StepRowProps,
+  'index' | 'count' | 'number' | 'isDisabled' | 'onAction'
+> & { id: string };
 
-/** A step's menu: insert above or below, duplicate, move up or down, and delete. */
 /**
  * How a step's field tracks changes: against the committed step's text, or, without one (no
  * committed list, or a new step, marked as a whole), not at all, as a plain input.
@@ -75,7 +79,18 @@ function toFieldTracking(committed: StepListEditorStep | null | undefined, colum
     : { tracksChanges: false as const };
 }
 
-function StepMenu({ id, index, count, number, onAction }: StepMenuProps) {
+/** Whether a step differs from the committed one; never without a committed list. */
+function isRowDirty({ step, committed, columns }: StepRowProps): boolean {
+  if (committed === undefined) return false;
+  return isStepDirty(
+    step,
+    committed ?? undefined,
+    columns.map(({ id }) => id),
+  );
+}
+
+/** A step's menu: insert above or below, duplicate, move up or down, and delete. */
+function StepMenu({ id, index, count, number, isDisabled, onAction }: StepMenuProps) {
   const strings = useText(commonStrings, contentStrings, editingStrings);
   const disabledKeys: Key[] = [];
   if (index === 0) disabledKeys.push('up');
@@ -87,6 +102,7 @@ function StepMenu({ id, index, count, number, onAction }: StepMenuProps) {
       variant="ghost"
       size="sm"
       placement="bottom end"
+      isDisabled={isDisabled}
       className={hooks.slotClass('actions')}
       items={[
         { id: 'insert-above', label: strings.insertStepAbove },
@@ -110,10 +126,11 @@ function StepMenu({ id, index, count, number, onAction }: StepMenuProps) {
  * again only when its own props change, so typing in one step leaves the others alone.
  */
 export const StepRow = memo(function StepRow(props: StepRowProps) {
-  const { step, number, columns, committed, isReadOnly, onChange, onStep } = props;
+  const { step, number, columns, committed, isReadOnly, isDisabled, onChange, onStep } = props;
+  const isLocked = isReadOnly || isDisabled;
   const strings = useText(commonStrings, contentStrings, editingStrings);
   const label = strings.stepLabel(number);
-  const reorder = isReadOnly ? null : props.reorder;
+  const reorder = isLocked ? null : props.reorder;
   const row = useRowDrag({ key: step.id, textValue: label, reorder });
   const { ref, props: rowProps, handleProps, isDragging, dropPosition } = row;
   const onKeyDownCapture = (event: KeyboardEvent<HTMLLIElement>) => {
@@ -122,21 +139,14 @@ export const StepRow = memo(function StepRow(props: StepRowProps) {
     // Captured before the menu button, which would open its menu on Alt+ArrowDown.
     event.preventDefault();
     event.stopPropagation();
-    if (!isReadOnly) onStep(step.id, delta);
+    if (!isLocked) onStep(step.id, delta);
   };
-  const isDirty =
-    committed !== undefined &&
-    isStepDirty(
-      step,
-      committed ?? undefined,
-      columns.map(({ id }) => id),
-    );
   return (
     <li
       ref={ref}
       {...rowProps}
       {...hooks.slot('step', {
-        dirty: isDirty,
+        dirty: isRowDirty(props),
         dragging: isDragging,
         dropTarget: dropPosition !== null,
         position: dropPosition,
@@ -149,6 +159,7 @@ export const StepRow = memo(function StepRow(props: StepRowProps) {
           icon={DragHandleGlyph}
           size="sm"
           label={strings.moveStep(number)}
+          isDisabled={isDisabled}
           className={hooks.slotClass('handle')}
           {...handleProps}
         />
@@ -183,6 +194,7 @@ export const StepRow = memo(function StepRow(props: StepRowProps) {
           index={props.index}
           count={props.count}
           number={number}
+          isDisabled={isDisabled}
           onAction={props.onAction}
         />
       )}

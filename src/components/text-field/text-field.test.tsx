@@ -163,6 +163,25 @@ describe('TextField', () => {
     expect(onCommit).toHaveBeenCalledWith('One\nTwo');
   });
 
+  it('UIC-FIELD-2.2 UIC-TEXT-FIELD-2.2 keeps a value that loads later through Escape and leaving', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const onCommit = vi.fn();
+    const field = (value: string) => (
+      <TextField label="Name" value={value} onChange={onChange} onCommit={onCommit} />
+    );
+    const { rerender } = render(field(''));
+    rerender(field('Loaded'));
+    const input = screen.getByRole('textbox', { name: 'Name' });
+    expect(input.closest('.ui-field')).not.toHaveAttribute('data-dirty');
+    await user.tab();
+    expect(input).toHaveFocus();
+    await user.keyboard('{Escape}');
+    await user.tab();
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onCommit).not.toHaveBeenCalled();
+  });
+
   it('UIC-TEXT-FIELD-2.2 reverts an edit on Escape without letting the key out', async () => {
     const user = userEvent.setup();
     const outer = vi.fn<(key: string) => void>();

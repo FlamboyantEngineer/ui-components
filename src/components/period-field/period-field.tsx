@@ -19,6 +19,7 @@ import {
   FieldValueTrigger,
   useFieldControl,
 } from '../field/field.js';
+import { dateBoundIssue, errorIssue } from '../field/field-issue.js';
 import { PopoverPanel } from '../popover/popover.js';
 import { periodFieldHooks as hooks } from './period-field-hooks.js';
 import { PeriodPicker, usePeriodFormats } from './period-picker.js';
@@ -54,15 +55,12 @@ function checkPeriod(
   if (value === null) return null;
   const { strings, formats } = messages;
   const index = readPeriod(value, options.granularity);
-  if (index === null)
-    return { severity: 'error', message: strings.dateUnreadable, validity: 'badInput' };
+  if (index === null) return errorIssue(strings.dateUnreadable, 'badInput');
   if (options.min !== null && index < options.min) {
-    const message = strings.dateTooEarly(formats.full(options.min));
-    return { severity: 'error', message, validity: 'rangeUnderflow' };
+    return dateBoundIssue('min', formats.full(options.min), strings);
   }
   if (options.max !== null && index > options.max) {
-    const message = strings.dateTooLate(formats.full(options.max));
-    return { severity: 'error', message, validity: 'rangeOverflow' };
+    return dateBoundIssue('max', formats.full(options.max), strings);
   }
   return null;
 }

@@ -965,6 +965,24 @@ describe('PinInput', () => {
     },
   );
 
+  it('UIC-PIN-INPUT-2.5 completes no code the caller sets after refusing an edit', () => {
+    const onComplete = vi.fn();
+    const onCommit = vi.fn();
+    const code = (value: string) => (
+      <PinInput label="Code" length={4} value={value} onComplete={onComplete} onCommit={onCommit} />
+    );
+    const { rerender } = render(code('123'));
+    const last = htmlElement(cells()[3]);
+    act(() => last.focus());
+    // eslint-disable-next-line testing-library/prefer-user-event -- the edit must be the only event before the caller's own value.
+    fireEvent.change(last, { target: { value: '4' } });
+    expect(values()).toEqual(['1', '2', '3', '']);
+    rerender(code('9876'));
+    expect(values()).toEqual(['9', '8', '7', '6']);
+    expect(onComplete).not.toHaveBeenCalled();
+    expect(onCommit).not.toHaveBeenCalled();
+  });
+
   it('UIC-PIN-INPUT-2.1 leaves focus alone when a refused digit is set after focus left the cells', async () => {
     const user = userEvent.setup();
     const onComplete = vi.fn();

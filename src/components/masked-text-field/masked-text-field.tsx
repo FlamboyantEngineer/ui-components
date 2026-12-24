@@ -3,6 +3,7 @@
 import {
   type CompositionEvent,
   type KeyboardEvent,
+  memo,
   type RefObject,
   useEffect,
   useLayoutEffect,
@@ -217,14 +218,7 @@ function useComposition({
   };
 }
 
-/**
- * A text field with a fixed token mask (`(999) 999-9999`, `AAA-9999`). Its value is the raw
- * characters the slots hold, never the separators; the input shows them formatted, with each
- * literal written once a slot after it is filled. Typing, pasting, dropping and autofill keep only
- * the characters each slot accepts, the caret stays after the same accepted characters, and
- * Backspace and Delete next to a separator remove the nearest character past it.
- */
-export function MaskedTextField({
+function MaskedTextFieldContent({
   mask: pattern,
   tokens,
   formValue = 'raw',
@@ -299,5 +293,15 @@ export function MaskedTextField({
     />
   );
 }
+
+/**
+ * A text field with a fixed token mask (`(999) 999-9999`, `AAA-9999`). Its value is the raw
+ * characters the slots hold, never the separators; the input shows them formatted, with each
+ * literal written once a slot after it is filled. Typing, pasting, dropping and autofill keep only
+ * the characters each slot accepts, the caret stays after the same accepted characters, and
+ * Backspace and Delete next to a separator remove the nearest character past it.
+ */
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- memo hides the call signature; the wrapped component keeps it
+export const MaskedTextField = memo(MaskedTextFieldContent) as typeof MaskedTextFieldContent;
 
 export type { MaskToken } from './text-mask.js';

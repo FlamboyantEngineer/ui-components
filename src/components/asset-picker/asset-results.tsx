@@ -5,9 +5,9 @@ import { useText } from '../../core/provider.js';
 import { commonStrings, fieldStrings, mediaStrings } from '../../core/strings/index.js';
 import { readSingleKey } from '../../utils/read-single-key.js';
 import type { RemoteSearch } from '../../utils/use-remote-search.js';
-import { Button } from '../button/button.js';
 import { CardGrid, CardGridItem } from '../card/card.js';
 import { EmptyState } from '../empty-state/empty-state.js';
+import { PickerLoadFailed } from '../field/field.js';
 import { Image } from '../image/image.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
 import { assetPickerHooks as hooks } from './asset-picker-hooks.js';
@@ -66,10 +66,7 @@ export function AssetResults({ search, chosenKey, onChoose }: AssetResultsProps)
       </CardGrid>
       {search.hasFailedMore ? (
         <div {...hooks.slot('load-failed')}>
-          <span role="status">{strings.searchFailed}</span>
-          <Button size="sm" variant="ghost" onPress={search.loadMore}>
-            {strings.retry}
-          </Button>
+          <PickerLoadFailed onRetry={search.loadMore} />
         </div>
       ) : null}
     </>

@@ -7,6 +7,7 @@ import { useFocusRequest } from '../../utils/use-focus-request.js';
 import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import { useStateFor } from '../../utils/use-state-for.js';
 import { Button } from '../button/button.js';
+import { useScopedLock } from '../field/field.js';
 import { InlineError } from '../inline-error/inline-error.js';
 import { commentComposerHooks as hooks } from './comment-composer-hooks.js';
 import { AddImageButton, type ImageQueue, type InsertImages } from './comment-composer-images.js';
@@ -208,7 +209,7 @@ export function CommentComposer({
   placeholder,
   submitLabel,
   persistKey,
-  isDisabled = false,
+  isDisabled: ownDisabled,
   autoFocus,
   minRows = 2,
   actionsOnFocus,
@@ -220,22 +221,20 @@ export function CommentComposer({
   ...rest
 }: CommentComposerProps) {
   const strings = useText(commonStrings, contentStrings, tableStrings);
+  // A read-only container takes no comment either, so its lock is the composer's disabled state.
+  const { isLocked: isDisabled } = useScopedLock({ isDisabled: ownDisabled });
   const actions = useComposerActions(
     { value, defaultValue, onChange, persistKey },
     { onSubmit, onSubmitError, onCancel, isDisabled, actionsOnFocus },
   );
-  const { draft, isFocused, focusHandlers, imageQueue } = actions;
+  const { draft, isFocused, isPending, focusHandlers, imageQueue } = actions;
   const { rootRef, setRootRef, focusTextBox, cancel } = useComposerFocus(ref, {
     cancelDraft: actions.cancel,
     actionsOnFocus,
   });
   const field = { mentions, images, deferMentions, draft, isFocused, rootRef };
   const box = useComposerBox(field, imageQueue);
-  const data = {
-    disabled: isDisabled,
-    pending: actions.isPending,
-    deferred: box.phase === 'deferred',
-  };
+  const data = { disabled: isDisabled, pending: isPending, deferred: box.phase === 'deferred' };
   const fieldLabel = label ?? strings.addComment;
   return (
     <div

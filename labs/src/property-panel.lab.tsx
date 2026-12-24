@@ -25,6 +25,7 @@ import {
 import type { Key } from '../../src/core/props.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
 import { PropertyPanelHostCases } from './property-panel-host-cases.js';
+import { PropertyPanelLockCases } from './property-panel-lock-cases.js';
 import { PropertyPanelScopeSections } from './property-panel-scope.js';
 import { PropertyPanelSearchSections } from './property-panel-search.js';
 import { TextSetting } from './property-text-setting.js';
@@ -409,6 +410,7 @@ mountLab(
         )}
       />
     </LabSection>
+    <PropertyPanelLockCases />
     <PropertyPanelHostCases />
     <PropertyPanelSearchSections />
     <PropertyPanelScopeSections />

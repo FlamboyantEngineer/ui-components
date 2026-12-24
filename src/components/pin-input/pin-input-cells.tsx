@@ -6,6 +6,7 @@ import {
   useEffect,
   useLayoutEffect,
   useMemo,
+  useReducer,
   useRef,
   useState,
 } from 'react';
@@ -110,19 +111,30 @@ function useCellWriter(
   options: { slots: CellSlots; cells: PinCodeShape; onComplete: PinInputCellsProps['onComplete'] },
 ) {
   const { slots, cells, onComplete } = options;
-  const pendingFocus = useRef<{ index: number; from: string; isWhole: boolean } | null>(null);
+  const pendingFocus = useRef<{
+    index: number;
+    from: string;
+    next: string;
+    isWhole: boolean;
+    /** The cells rendered since the edit and still showed the old value. */
+    isLate: boolean;
+  } | null>(null);
+  const [, rerender] = useReducer((count: number) => count + 1, 0);
   const fullCode = useRef<{ value: string; isFinished: boolean } | null>(null);
   useLayoutEffect(() => {
     const pending = pendingFocus.current;
     if (!pending) return;
     const isInside = containsFocus(slots.read('group'));
     if (pending.from === state.value) {
-      if (!isInside) pendingFocus.current = null;
+      if (isInside) pending.isLate = true;
+      else pendingFocus.current = null;
       return;
     }
     pendingFocus.current = null;
     if (isInside) slots.readAll('cell')[pending.index]?.focus();
-    if (!isPinCodeComplete(state.value, cells)) return;
+    // A late code that differs from what was typed is the caller's own (UIC-FIELD-2.2).
+    const isAnswer = !pending.isLate || state.value === pending.next;
+    if (!isAnswer || !isPinCodeComplete(state.value, cells)) return;
     const isFinished = pending.isWhole || !isPinCodeComplete(pending.from, cells);
     fullCode.current = { value: state.value, isFinished };
   });
@@ -141,8 +153,10 @@ function useCellWriter(
       slots.readAll('cell')[focusIndex]?.focus();
       return;
     }
-    pendingFocus.current = { index: focusIndex, from: state.value, isWhole };
+    pendingFocus.current = { index: focusIndex, from: state.value, next, isWhole, isLate: false };
     state.setValue(next);
+    // A caller that ignores the edit renders nothing, and the edit is then late from here on.
+    rerender();
   };
 }
 

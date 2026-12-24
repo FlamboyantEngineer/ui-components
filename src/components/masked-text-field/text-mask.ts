@@ -4,6 +4,15 @@
 
 import { toAsciiDigit } from '../../utils/ascii-digits.js';
 
+/**
+ * A letter in upper case, or as it is when its upper case is more than one letter (`ß`, `ﬃ`): a
+ * slot holds one character.
+ */
+function toSlotUpperCase(character: string): string {
+  const upper = character.toLocaleUpperCase();
+  return Array.from(upper).length === 1 ? upper : character;
+}
+
 /** What one slot of a mask takes. */
 export interface MaskToken {
   /** Tests one character. */
@@ -13,13 +22,13 @@ export interface MaskToken {
 }
 
 /**
- * The tokens a mask pattern reads: `9` a digit, `a` a letter, `A` a letter written in upper case,
- * and `*` a letter or a digit. Every other character is a literal; `\` makes the next one literal.
+ * The tokens a mask pattern reads: `9` a digit, `a` a letter, `A` a letter written in upper case
+ * where that is one letter, and `*` a letter or a digit. Every other character is a literal; `\` makes the next one literal.
  */
 export const defaultMaskTokens = {
   '9': { pattern: /^\d$/ },
   a: { pattern: /^\p{L}$/u },
-  A: { pattern: /^\p{L}$/u, transform: (character) => character.toLocaleUpperCase() },
+  A: { pattern: /^\p{L}$/u, transform: toSlotUpperCase },
   '*': { pattern: /^[\p{L}\d]$/u },
 } satisfies Readonly<Record<string, MaskToken>>;
 

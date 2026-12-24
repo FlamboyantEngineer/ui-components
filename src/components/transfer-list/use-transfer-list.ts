@@ -25,6 +25,8 @@ interface TransferListOptions {
   onChange: ((value: Key[]) => void) | undefined;
   disabledKeys: Iterable<Key> | undefined;
   isDisabled: boolean;
+  /** The rows stay enabled for reading, but none is picked or moved. */
+  isReadOnly?: boolean | undefined;
   /** Called with the number of items a move across took and the side they left. */
   onTransferred?: ((count: number, from: TransferListSide) => void) | undefined;
 }
@@ -101,7 +103,7 @@ function useSideItems(items: readonly TransferListItem[], chosen: readonly Key[]
  * selection, and the moves between and within the sides.
  */
 export function useTransferList(options: TransferListOptions) {
-  const { items, disabledKeys, isDisabled } = options;
+  const { items, disabledKeys, isDisabled, isReadOnly } = options;
   const [given, setChosen] = useControllableState<readonly Key[]>(
     options.value,
     options.defaultValue ?? [],
@@ -117,8 +119,8 @@ export function useTransferList(options: TransferListOptions) {
   // A stable set, so the sides' lists keep their rows across unrelated renders.
   const disabled = useKeySet(disabledKeys ?? []);
   const blocked = useMemo<ReadonlySet<Key>>(
-    () => (isDisabled ? new Set(items.map((item) => item.id)) : disabled),
-    [isDisabled, items, disabled],
+    () => (isDisabled || isReadOnly ? new Set(items.map((item) => item.id)) : disabled),
+    [isDisabled, isReadOnly, items, disabled],
   );
   const { availableItems, chosenItems } = useSideItems(items, chosen);
   const sides: PerSide<TransferSide> = {
@@ -164,7 +166,8 @@ export function useTransferList(options: TransferListOptions) {
   });
   return {
     sides,
-    blocked,
+    /** The keys whose rows are drawn disabled; a read-only list's rows are not. */
+    disabled: isDisabled ? blocked : disabled,
     transfer,
     /** Moves the actioned row, or the whole selection when it holds the row. */
     act: (from: TransferListSide, key: Key) =>
