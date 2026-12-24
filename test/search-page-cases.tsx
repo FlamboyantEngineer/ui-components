@@ -81,14 +81,17 @@ export function itPagesSearches({
     await open(user);
     await search(user, 'alpha');
     await answer('alpha first', searchPage(['alpha first'], 'a2'));
+    // The end of the list is watched once its page is drawn, which can be after the answer settles.
+    await waitFor(() => expect(optionLabels()).toEqual(['alpha first']));
     act(() => intersections.reachEnd());
     await search(user, 'blue');
     await answer('blue first', searchPage(['blue first'], 'b2'));
+    await waitFor(() => expect(optionLabels()).toEqual(['blue first']));
     act(() => intersections.reachEnd());
     await waitFor(() => expect([...pending.keys()]).toContain('blue b2'));
     await answer('alpha a2', searchPage(['alpha second']));
     await answer('blue b2', searchPage(['blue second']));
-    expect(optionLabels()).toEqual(['blue first', 'blue second']);
+    await waitFor(() => expect(optionLabels()).toEqual(['blue first', 'blue second']));
   });
 
   it(`${id} says a failed next page and asks for it again on Retry`, async () => {
