@@ -1,11 +1,12 @@
 'use client';
 
+import { useMemo } from 'react';
 import { useText } from '../../core/provider.js';
 import { commonStrings, contentStrings } from '../../core/strings/index.js';
 import { useLocale } from '../../primitives/index.js';
 import { walkTree } from '../../utils/walk-tree.js';
-import { Choice, ChoiceGroup } from '../choice-group/choice-group.js';
 import { DateTimeField } from '../date-time-field/date-time-field.js';
+import { FacetList } from '../facet-list/facet-list.js';
 import { NumberField } from '../number-field/number-field.js';
 import { TextField } from '../text-field/text-field.js';
 import {
@@ -30,6 +31,8 @@ export interface TableColumnFilterProps<T extends TableRow> {
   /** The nested rows under a row, whose values a `set` filter lists too. */
   getChildRows?: TableChildRows<T>;
 }
+
+const noTicks: readonly string[] = [];
 
 /** Whether a filter value is the ticked values of a `set` filter. */
 function isTextList(value: TableColumnFilterValue | undefined): value is readonly string[] {
@@ -60,10 +63,36 @@ function NumberRangeFields<T extends TableRow>({ value, onChange }: TableColumnF
   );
 }
 
+/** How many values a `set` filter lists before "show more"; above it the list has a search too. */
+const setFilterLimit = 10;
+
+/** The values of a `set` filter, a long list of them folded with the ticked ones first. */
+function SetFilterField<T extends TableRow>(props: TableColumnFilterProps<T>) {
+  const { locale } = useLocale();
+  const { column, label, value, onChange, rows, getChildRows } = props;
+  const options = useMemo(
+    () =>
+      listFilterOptions(walkTree(rows, getChildRows), column, locale).map((option) => ({
+        value: option,
+        label: option,
+      })),
+    [rows, getChildRows, column, locale],
+  );
+  return (
+    <FacetList
+      label={label}
+      options={options}
+      limit={setFilterLimit}
+      selectedFirst={options.length > setFilterLimit}
+      value={isTextList(value) ? value : noTicks}
+      onChange={onChange}
+    />
+  );
+}
+
 /** The field a column's filter type edits its value with. */
 export function TableFilterField<T extends TableRow>(props: TableColumnFilterProps<T>) {
   const strings = useText(commonStrings, contentStrings);
-  const { locale } = useLocale();
   const { column, label, value, onChange } = props;
   switch (column.filter?.type) {
     case 'number':
@@ -80,32 +109,8 @@ export function TableFilterField<T extends TableRow>(props: TableColumnFilterPro
         />
       );
     }
-    case 'set': {
-      const ticked = isTextList(value) ? [...value] : [];
-      const options = listFilterOptions(
-        walkTree(props.rows, props.getChildRows),
-        column,
-        locale,
-      ).map((option) => ({
-        value: option,
-        label: option,
-      }));
-      return (
-        <ChoiceGroup
-          selectionMode="multiple"
-          label={label}
-          value={ticked}
-          tracksChanges={false}
-          onChange={(next) => onChange(next.map(String))}
-        >
-          {options.map((option) => (
-            <Choice key={option.value} value={option.value}>
-              {option.label}
-            </Choice>
-          ))}
-        </ChoiceGroup>
-      );
-    }
+    case 'set':
+      return <SetFilterField {...props} />;
     default: {
       const text = typeof value === 'string' ? value : '';
       return (

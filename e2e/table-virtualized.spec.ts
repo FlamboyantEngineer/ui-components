@@ -66,6 +66,26 @@ test.describe('Virtualized table layout', () => {
     expect(total.width).toBeCloseTo(name.width, 0);
   });
 
+  test('UIC-TABLE-2.8 opens a filter of 2,000 values folded, with focus in its search', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('table');
+    const root = section(page, 'virtualized-groups');
+    const button = root.getByRole('button', { name: 'Filter name' });
+    await button.click();
+    const dialog = page.getByRole('dialog', { name: 'Filter name' });
+    const search = dialog.getByRole('searchbox', { name: 'Filter name' });
+    await expect(search).toBeFocused();
+    await expect(dialog.getByRole('checkbox')).toHaveCount(10);
+    await search.fill('2000');
+    await dialog.getByText('Reading 2000', { exact: true }).click();
+    await expect(root.locator('.ui-table__body [role="row"]')).toHaveCount(1);
+    await lab.expectAccessible('[role="dialog"]');
+    await page.keyboard.press('Escape');
+    await expect(button).toBeFocused();
+  });
+
   test('UIC-TABLE-12.1 UIC-TABLE-4.1 moves the summary cells with a resized column', async ({
     page,
     lab,
