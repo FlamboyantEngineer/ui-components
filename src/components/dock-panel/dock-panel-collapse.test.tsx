@@ -1,7 +1,7 @@
 import { act, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   Frame,
   Panel,
@@ -18,12 +18,6 @@ import type { DockPanelHandle } from './index.js';
 
 beforeEach(() => {
   stubFrames();
-  Element.prototype.scrollTo = () => {};
-});
-
-afterEach(() => {
-  // @ts-expect-error -- jsdom has no scrollTo; React Aria's sheet calls it.
-  delete Element.prototype.scrollTo;
 });
 
 describe('DockPanel forced collapse', () => {

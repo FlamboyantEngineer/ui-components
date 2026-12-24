@@ -323,35 +323,23 @@ describe('SearchPane', () => {
 
   it('UIC-SEARCH-PANE-2.2 scrolls the current row into view as the current result changes', async () => {
     const user = userEvent.setup();
-    const original = Element.prototype.scrollIntoView;
-    const scrollIntoView = vi.fn();
-    Element.prototype.scrollIntoView = scrollIntoView;
-    try {
-      render(pane());
-      await user.click(queryBox());
-      await user.keyboard('{Enter}{Enter}');
-      expect(scrollIntoView).toHaveBeenLastCalledWith({ block: 'nearest' });
-      expect(scrollIntoView.mock.contexts.at(-1)).toHaveTextContent('Step 2');
-    } finally {
-      Element.prototype.scrollIntoView = original;
-    }
+    const scrollIntoView = vi.spyOn(Element.prototype, 'scrollIntoView');
+    render(pane());
+    await user.click(queryBox());
+    await user.keyboard('{Enter}{Enter}');
+    expect(scrollIntoView).toHaveBeenLastCalledWith({ block: 'nearest' });
+    expect(scrollIntoView.mock.contexts.at(-1)).toHaveTextContent('Step 2');
   });
 
   it('UIC-SEARCH-PANE-2.2 scrolls the current row into view when the list mounts, and once only', () => {
-    const original = Element.prototype.scrollIntoView;
-    const scrollIntoView = vi.fn();
-    Element.prototype.scrollIntoView = scrollIntoView;
-    try {
-      const results = makeResults(30);
-      const { rerender } = render(pane({ results, currentKey: 'r25', maxMountedResults: 10 }));
-      expect(scrollIntoView).toHaveBeenCalledTimes(1);
-      expect(scrollIntoView.mock.contexts[0]).toHaveTextContent('Section 25');
-      // A host render with fresh but equal results does not scroll again.
-      rerender(pane({ results: makeResults(30), currentKey: 'r25', maxMountedResults: 10 }));
-      expect(scrollIntoView).toHaveBeenCalledTimes(1);
-    } finally {
-      Element.prototype.scrollIntoView = original;
-    }
+    const scrollIntoView = vi.spyOn(Element.prototype, 'scrollIntoView');
+    const results = makeResults(30);
+    const { rerender } = render(pane({ results, currentKey: 'r25', maxMountedResults: 10 }));
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    expect(scrollIntoView.mock.contexts[0]).toHaveTextContent('Section 25');
+    // A host render with fresh but equal results does not scroll again.
+    rerender(pane({ results: makeResults(30), currentKey: 'r25', maxMountedResults: 10 }));
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
   });
 
   it('UIC-SEARCH-PANE-2.3 moves focus to the first row of a turned page', async () => {

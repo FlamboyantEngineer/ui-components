@@ -1,7 +1,7 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
@@ -57,15 +57,6 @@ async function open(name = 'Filters') {
 function reportVisible(intersectionRatio: number) {
   act(() => observers.at(-1)?.([{ intersectionRatio }]));
 }
-
-beforeAll(() => {
-  Element.prototype.scrollTo = () => {};
-});
-
-afterAll(() => {
-  // @ts-expect-error -- jsdom has no scrollTo; the stub goes away with the suite.
-  delete Element.prototype.scrollTo;
-});
 
 beforeEach(() => {
   observers = [];

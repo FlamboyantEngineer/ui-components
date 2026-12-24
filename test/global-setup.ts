@@ -11,8 +11,8 @@ declare module 'vitest' {
   }
 }
 
-// A default export is what Vitest loads.
-export default function setup(project: TestProject): void {
+/** Vitest calls the export named `setup`. */
+export function setup(project: TestProject): void {
   // Vitest runs from the repository root.
   const provideSpecHooks = () =>
     project.provide('specHooks', readSpecHooks(join(process.cwd(), 'specs')));

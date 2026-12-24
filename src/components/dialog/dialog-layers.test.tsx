@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { IntersectionObserverStub } from '../../../test/observers.js';
 import { Button } from '../button/button.js';
@@ -26,13 +26,6 @@ const overlays: Array<[string, ReactNode]> = [
 ];
 
 describe('overlays opened from an overlay on a higher layer', () => {
-  beforeAll(() => {
-    Element.prototype.scrollTo = () => {};
-  });
-  afterAll(() => {
-    // @ts-expect-error -- jsdom has no scrollTo; the stub goes away with the suite.
-    delete Element.prototype.scrollTo;
-  });
   beforeEach(() => {
     vi.stubGlobal('IntersectionObserver', IntersectionObserverStub);
     vi.stubGlobal('matchMedia', () => ({ matches: false }));

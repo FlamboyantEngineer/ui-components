@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useRef } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 import { ResizeObserverStub } from '../../test/observers.js';
 import { boxRect } from '../../test/rects.js';
 import { isElement } from './is-element.js';
@@ -18,17 +18,14 @@ class FakeObserver extends ResizeObserverStub {
   }
 }
 
-const scrollIntoView = vi.fn();
-const original = Element.prototype.scrollIntoView;
+let scrollIntoView: Mock<Element['scrollIntoView']>;
 
 beforeEach(() => {
   vi.stubGlobal('ResizeObserver', FakeObserver);
-  Element.prototype.scrollIntoView = scrollIntoView;
+  scrollIntoView = vi.spyOn(Element.prototype, 'scrollIntoView');
 });
 
 afterEach(() => {
-  Element.prototype.scrollIntoView = original;
-  scrollIntoView.mockClear();
   FakeObserver.latest = null;
 });
 

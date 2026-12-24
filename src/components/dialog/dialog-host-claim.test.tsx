@@ -1,7 +1,7 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { type ReactNode, Suspense, use, useState } from 'react';
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { deferred } from '../../../test/deferred.js';
 import { IntersectionObserverStub } from '../../../test/observers.js';
 import { Button } from '../button/button.js';
@@ -43,15 +43,6 @@ function Pair() {
 }
 
 describe('DialogHost entry claimed by one dialog', () => {
-  beforeAll(() => {
-    Element.prototype.scrollTo = () => {};
-  });
-
-  afterAll(() => {
-    // @ts-expect-error -- jsdom has no scrollTo; the stub goes away with the suite.
-    delete Element.prototype.scrollTo;
-  });
-
   beforeEach(() => {
     vi.stubGlobal('IntersectionObserver', IntersectionObserverStub);
     vi.stubGlobal('matchMedia', () => ({ matches: false }));

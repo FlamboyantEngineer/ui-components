@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { ReactNode } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Key } from '../../core/props.js';
 import { Button } from '../button/button.js';
 import { CommandPalette } from '../command-palette/command-palette.js';
@@ -245,11 +245,6 @@ describe('Dialogs opened from loading content are their own loading boundary', (
       },
     );
     vi.stubGlobal('matchMedia', () => ({ matches: false }));
-    Element.prototype.scrollTo = () => {};
-  });
-  afterEach(() => {
-    // @ts-expect-error -- jsdom has no scrollTo; the stub goes away with the suite.
-    delete Element.prototype.scrollTo;
   });
 
   it.each<DialogKind>(['modal', 'drawer'])(

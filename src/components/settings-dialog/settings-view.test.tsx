@@ -1,7 +1,7 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { testSections, type TestValues, testValues } from '../../../test/settings-fixtures.js';
@@ -22,16 +22,6 @@ function viewRoot() {
 function treeRow(name: string) {
   return screen.getByRole('row', { name });
 }
-
-const original = Element.prototype.scrollIntoView;
-
-beforeEach(() => {
-  Element.prototype.scrollIntoView = vi.fn();
-});
-
-afterEach(() => {
-  Element.prototype.scrollIntoView = original;
-});
 
 describe('SettingsView', () => {
   it('UIC-SETTINGS-DIALOG-1.1 UIC-SETTINGS-DIALOG-5.2 draws the search box, the section tree and the page', () => {

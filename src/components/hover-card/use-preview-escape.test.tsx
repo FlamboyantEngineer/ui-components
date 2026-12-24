@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { KeyboardEvent, ReactNode } from 'react';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { pressComposingKeys } from '../../../test/composition.js';
 import { IntersectionObserverStub } from '../../../test/observers.js';
 import { UiProvider } from '../../core/provider.js';
@@ -21,14 +21,6 @@ function Preview({ name = 'Preview' }: { name?: string }) {
 }
 
 describe('preview Escape outside its trigger and card', () => {
-  beforeAll(() => {
-    Element.prototype.scrollTo = () => {};
-  });
-  afterAll(() => {
-    // @ts-expect-error -- jsdom has no scrollTo; the stub goes away with the suite.
-    delete Element.prototype.scrollTo;
-  });
-
   it('UIC-HOVER-CARD-1.3 closes without taking focus from the page', async () => {
     const user = userEvent.setup();
     render(<Preview />);

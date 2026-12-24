@@ -10,6 +10,7 @@ import {
 import { userEvent } from '@testing-library/user-event';
 import { createRef, Profiler, type ReactNode, useState } from 'react';
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
+import { createDataTransfer } from '../../../test/data-transfer.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { expectRowMenuReturnsFocus, RowMenuButton } from '../../../test/menu-fixtures.js';
@@ -703,13 +704,7 @@ describe('Board', () => {
     expect(header).not.toHaveAttribute('data-dragging');
     await user.pointer({ keys: '[/MouseLeft]' });
     await user.pointer({ keys: '[MouseLeft>]', target: screen.getByText('To do') });
-    const dataTransfer = {
-      clearData: () => {},
-      setData: () => {},
-      setDragImage: () => {},
-      items: { add: () => {} },
-    };
-    const allowed = createEvent.dragStart(header, { dataTransfer });
+    const allowed = createEvent.dragStart(header, { dataTransfer: createDataTransfer() });
     fireEvent(header, allowed);
     expect(allowed.defaultPrevented).toBe(false);
     await user.pointer({ keys: '[/MouseLeft]' });

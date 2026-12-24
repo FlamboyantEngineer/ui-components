@@ -1114,13 +1114,6 @@ describe('root refs', () => {
       addEventListener() {},
       removeEventListener() {},
     }));
-    // Nor scrollTo, which a drawer's snap points call.
-    Element.prototype.scrollTo = () => {};
-    return () => {
-      vi.unstubAllGlobals();
-      // @ts-expect-error -- jsdom has no scrollTo; the stub goes away with the test.
-      delete Element.prototype.scrollTo;
-    };
   });
 
   it.each(Object.entries({ ...cases, ...fieldCases, ...inputCases, ...panelCases, ...restCases }))(

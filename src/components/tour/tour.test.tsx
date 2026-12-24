@@ -179,14 +179,11 @@ describe('Tour', () => {
     vi.restoreAllMocks();
   });
   it('UIC-TOUR-1.2 scrolls a target that appears after its step shows into view', async () => {
-    const scrolled = vi.fn();
-    HTMLElement.prototype.scrollIntoView = function (this: HTMLElement) {
-      scrolled(this.textContent);
-    };
+    const scrollIntoView = vi.spyOn(Element.prototype, 'scrollIntoView');
     const { rerender } = render(
       <Tour steps={[{ target: '#late', title: 'Late', targetTimeout: 1000 }]} defaultOpen />,
     );
-    expect(scrolled).not.toHaveBeenCalled();
+    expect(scrollIntoView).not.toHaveBeenCalled();
     rerender(
       <>
         <button id="late" type="button">
@@ -195,9 +192,9 @@ describe('Tour', () => {
         <Tour steps={[{ target: '#late', title: 'Late', targetTimeout: 1000 }]} defaultOpen />
       </>,
     );
-    await waitFor(() => expect(scrolled).toHaveBeenCalledWith('Export'));
-    // @ts-expect-error -- jsdom has no scrollIntoView; the test's own goes again.
-    delete HTMLElement.prototype.scrollIntoView;
+    await waitFor(() =>
+      expect(scrollIntoView.mock.contexts).toContain(document.querySelector('#late')),
+    );
   });
 
   it('UIC-TOUR-1.2 scrolls a shared target into view again for each step', async () => {

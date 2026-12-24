@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef, useRef, useState } from 'react';
-import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
+import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { boxRect } from '../../../test/rects.js';
@@ -26,12 +26,7 @@ const toggle = (name: string) => screen.getByRole('button', { name: `Sections in
 let scrollIntoView: Mock<Element['scrollIntoView']>;
 
 beforeEach(() => {
-  scrollIntoView = vi.fn<Element['scrollIntoView']>();
-  Element.prototype.scrollIntoView = scrollIntoView;
-});
-
-afterEach(() => {
-  Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
+  scrollIntoView = vi.spyOn(Element.prototype, 'scrollIntoView');
 });
 
 const currentName = () =>
