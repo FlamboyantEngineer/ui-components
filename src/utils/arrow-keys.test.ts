@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { readInlineKeys, stepIndex } from './arrow-keys.js';
 
+const from = (index: number) => (key: string) => stepIndex(key, { index, count: 3 });
+
 describe('arrow keys along a list', () => {
   it('UIC-BREADCRUMB-2.2 mirrors forward and backward in a right-to-left page', () => {
     expect(readInlineKeys(false)).toEqual({ forward: 'ArrowRight', backward: 'ArrowLeft' });
@@ -8,7 +10,6 @@ describe('arrow keys along a list', () => {
   });
 
   it('UIC-BREADCRUMB-2.2 steps without wrapping, and to either end', () => {
-    const from = (index: number) => (key: string) => stepIndex(key, { index, count: 3 });
     expect(['ArrowDown', 'ArrowUp', 'Home', 'End'].map(from(1))).toEqual([2, 0, 0, 2]);
     expect(from(2)('ArrowDown')).toBe(2);
     expect(from(0)('ArrowUp')).toBe(0);

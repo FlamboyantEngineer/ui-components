@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+// oxlint-disable-next-line import/no-namespace -- looks for names the module must not export
 import * as utils from './index.js';
 
 describe('withdrawn helpers of /utils', () => {

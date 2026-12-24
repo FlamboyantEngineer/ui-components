@@ -5,6 +5,8 @@ const letters = ['a', 'b', 'c', 'd'];
 const place = (keys: string[], targetKey: string, position: 'before' | 'after') =>
   placeBeside(letters, { keys, targetKey, position }, (letter) => letter);
 
+const drop = (key: string, targetKey: string) => dropBeside(letters, { key, targetKey });
+
 describe('list moves', () => {
   it('places the moved items together, in their order, beside the target', () => {
     expect(place(['d', 'a'], 'c', 'before')).toEqual(['b', 'a', 'd', 'c']);
@@ -26,7 +28,6 @@ describe('list moves', () => {
   });
 
   it('drops an item in the place of another, on the side it comes from', () => {
-    const drop = (key: string, targetKey: string) => dropBeside(letters, { key, targetKey });
     expect(drop('a', 'c')).toEqual({ key: 'a', targetKey: 'c', position: 'after' });
     expect(drop('c', 'a')).toEqual({ key: 'c', targetKey: 'a', position: 'before' });
     expect(drop('b', 'b')).toBeNull();
