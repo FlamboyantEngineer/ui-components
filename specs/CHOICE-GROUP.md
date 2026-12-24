@@ -64,10 +64,10 @@ Verification: `src/components/choice-group/choice-group.test.tsx`, `e2e/choice-g
 
 ### UIC-CHOICE-GROUP-2.3 - Disabled and read-only
 
-A radio's `isDisabled` shall disable its input natively and take it out of the arrow keys' path. A disabled group (`isDisabled`, or a disabled `Fieldset` around it) disables every radio. A read-only group keeps its radios focusable and its selection shown but refuses every pick, and its group carries `aria-readonly="true"`.
+A radio's `isDisabled` shall disable its input natively and take it out of the arrow keys' path. A disabled group (`isDisabled`, or a disabled `Fieldset` around it) disables every radio. A read-only group keeps its radios focusable and its selection shown but refuses every pick, and its group carries `aria-readonly="true"`. The reference stylesheets edge each read-only radio in dashes, selected or not: the fill of a selected one keeps a pixel inside the dashes, which have its color and would not show on it.
 
-Implementation: `src/components/choice-group/choice-group.tsx`, `src/components/choice-group/choice-box.tsx`, `src/components/choice-group/choice.tsx`, `src/components/field/field-state.ts`
-Verification: `src/components/choice-group/choice-group.test.tsx`
+Implementation: `src/components/choice-group/choice-group.tsx`, `src/components/choice-group/choice-box.tsx`, `src/components/choice-group/choice.tsx`, `src/components/field/field-state.ts`, `labs/reference/choice-group.css`, `labs/shadcn/choice-group.css`
+Verification: `src/components/choice-group/choice-group.test.tsx`, `e2e/choice-group.spec.ts`
 
 ## UIC-CHOICE-GROUP-3 - Field behaviour
 

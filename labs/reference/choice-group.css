@@ -86,8 +86,28 @@
   cursor: default;
 }
 
-.ui-choice__button[data-readonly]:not([data-selected]) .ui-choice__indicator {
+.ui-choice__button[data-readonly] .ui-choice__indicator {
   border-style: dashed;
+}
+
+/*
+ * A selected radio's thick border is its fill, so dashes would break it up. While read-only, the
+ * indicator's own border is the dashed edge and a part a pixel inside it draws the fill. The edge
+ * and that pixel are taken half from the fill and half from the dot.
+ */
+.ui-choice__button[data-readonly][data-selected] .ui-choice__indicator {
+  position: relative;
+  border: 1px dashed var(--ref-accent);
+  background: none;
+}
+
+.ui-choice__button[data-readonly][data-selected] .ui-choice__indicator::before {
+  position: absolute;
+  inset: 1px;
+  border: calc(var(--ref-choice-group-size) * 0.3 - 1px) solid var(--ref-accent);
+  border-radius: 50%;
+  background: var(--ref-on-fill);
+  content: '';
 }
 
 /* A disabled radio dims its button only; its description, which may say why, stays readable. */

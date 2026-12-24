@@ -195,7 +195,10 @@ mountLab(
     </LabSection>
     {multipleChoices}
     <div data-lab-family="single">
-      <LabSection title="Layouts and states" description="Every label layout against every state.">
+      <LabSection
+        title="Layouts and states"
+        description="Every label layout against every state. A read-only radio has a dashed edge, selected or not."
+      >
         <StateMatrix
           axes={{ state: fieldStates, layout: fieldLayouts }}
           render={({ state, layout }) => <Sample state={state} layout={layout} />}
