@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { userEvent } from '@testing-library/user-event';
 import type { FormEvent } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { deferred } from '../../../test/deferred.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { EditGlyph } from '../../core/glyphs.js';
 import { fromCollectionKey } from '../../utils/from-collection-key.js';
@@ -238,12 +239,10 @@ describe('SelectField search', () => {
       },
     );
     const user = userEvent.setup();
-    let releasePage!: () => void;
+    const page = deferred();
     const loadItems = vi.fn<SelectFieldLoader>(async (query, _signal, cursor) => {
       if (cursor === undefined) return { items: catalogue.slice(0, 2), cursor: 'page-2' };
-      await new Promise<void>((resolve) => {
-        releasePage = resolve;
-      });
+      await page.promise;
       return { items: catalogue.slice(2) };
     });
     render(
@@ -266,7 +265,7 @@ describe('SelectField search', () => {
     const more = await screen.findByText('Loading');
     expect(more).toHaveClass('ui-select-field__load-more');
     expectHooksMatchSpec(document.body, 'SELECT-FIELD', { slots: ['load-more'] });
-    act(() => releasePage());
+    act(() => page.resolve());
     await waitFor(() => expect(optionKeys()).toEqual(['r1', 'r2', 'b1']));
     expect(screen.queryByText('Loading')).not.toBeInTheDocument();
     act(() => observers.at(-1)?.([{ isIntersecting: true }]));

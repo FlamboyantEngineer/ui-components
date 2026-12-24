@@ -83,11 +83,8 @@ it('UIC-INPUT-GROUP-2.1 leaves bare Enter as a newline with a coarse pointer', a
 
 it('UIC-INPUT-GROUP-2.2 sends once while a promise is pending and keeps later edits', async () => {
   const user = userEvent.setup();
-  let accept!: () => void;
-  const submission = new Promise<void>((resolve) => {
-    accept = resolve;
-  });
-  const onSubmit = vi.fn(() => submission);
+  const submission = deferred();
+  const onSubmit = vi.fn(() => submission.promise);
   render(<Prompt onSubmit={onSubmit} initialValue="First" />);
   await user.click(sendButton());
   await user.type(textarea(), ' and second{Enter}');
@@ -95,7 +92,7 @@ it('UIC-INPUT-GROUP-2.2 sends once while a promise is pending and keeps later ed
   const form = screen.getByRole('form', { name: 'Prompt', busy: true });
   expect(onSubmit).toHaveBeenCalledTimes(1);
   expect(onSubmit).toHaveBeenCalledWith('First');
-  await act(async () => accept());
+  await act(async () => submission.resolve());
   expect(textarea()).toHaveValue('First and second');
   expect(form).toHaveAttribute('aria-busy', 'false');
   expect(sendButton()).toBeEnabled();

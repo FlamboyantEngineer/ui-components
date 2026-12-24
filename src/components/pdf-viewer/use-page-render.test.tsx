@@ -1,6 +1,7 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { deferred } from '../../../test/deferred.js';
 import { htmlElement } from '../../../test/elements.js';
 import {
   createEngine,
@@ -104,11 +105,11 @@ describe('PdfViewer page failures', () => {
     const onPageError = vi.fn();
     const engine = createEngine();
     engine.render.mockImplementation(() => {
-      let reject!: (cause: Error) => void;
-      const promise = new Promise<void>((_, fail) => {
-        reject = fail;
-      });
-      return { promise, cancel: vi.fn(() => reject(new Error('Rendering cancelled'))) };
+      const drawing = deferred();
+      return {
+        promise: drawing.promise,
+        cancel: vi.fn(() => drawing.reject(new Error('Rendering cancelled'))),
+      };
     });
     const view = renderViewer({ onPageError, defaultZoom: 100 }, engine);
     await waitFor(() => expect(engine.render).toHaveBeenCalled());

@@ -2,6 +2,7 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import { type UserEvent, userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { deferred } from '../../../test/deferred.js';
 import { elementOf } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import type { Key } from '../../core/props.js';
@@ -302,12 +303,10 @@ describe('Combobox remote search', () => {
       },
     );
     const user = userEvent.setup();
-    let releasePage!: () => void;
+    const page = deferred();
     const loadItems = vi.fn<ComboboxLoader>(async (_query, _signal, cursor) => {
       if (cursor === undefined) return { items: cities.slice(0, 2), cursor: 'page-2' };
-      await new Promise<void>((resolve) => {
-        releasePage = resolve;
-      });
+      await page.promise;
       return { items: cities.slice(2, 3) };
     });
     render(<Combobox aria-label="City" loadItems={loadItems} searchDelay={0} />);
@@ -319,7 +318,7 @@ describe('Combobox remote search', () => {
       expect(loadItems).toHaveBeenLastCalledWith('a', expect.any(AbortSignal), 'page-2'),
     );
     expect(await screen.findByText('Loading')).toHaveClass('ui-combobox__load-more');
-    act(() => releasePage());
+    act(() => page.resolve());
     await waitFor(() => expect(optionLabels()).toEqual(['Paris', 'Lima', 'Oslo']));
     expect(screen.queryByText('Loading')).not.toBeInTheDocument();
     act(() => observers.at(-1)?.([{ isIntersecting: true }]));

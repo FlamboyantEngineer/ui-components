@@ -2,6 +2,7 @@ import { act, screen, within } from '@testing-library/react';
 import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { article, renderChat, type TestChatProps } from '../../../test/chat-fixtures.js';
+import { deferred } from '../../../test/deferred.js';
 import { installEditorDom } from '../../../test/rich-text-fixtures.js';
 import type { ChatComposerHandle } from './chat.js';
 
@@ -83,21 +84,18 @@ describe('Immediate replies', () => {
   });
 
   it('UIC-CHAT-3.7 keeps a later draft and quote while delivery settles, including across conversations', async () => {
-    let accept!: () => void;
-    const pending = new Promise<void>((resolve) => {
-      accept = resolve;
-    });
+    const pending = deferred();
     const options: TestChatProps = {
       conversationId: 'immediate-draft-first',
       isPending: true,
       onQueueChange: vi.fn(),
-      onSendNow: () => pending,
+      onSendNow: () => pending.promise,
     };
     const { user, container, rerenderWith } = renderChat(options);
     await user.hover(article('m1'));
     await user.click(within(article('m1')).getByRole('button', { name: 'Reply' }));
     await user.keyboard('First{Control>}{Enter}{/Control} then more');
-    await act(async () => accept());
+    await act(async () => pending.resolve());
     expect(box()).toHaveTextContent('First then more');
     expect(container.querySelector('.ui-chat__banner')).not.toBeNull();
     rerenderWith({ ...options, conversationId: 'immediate-draft-second' });
@@ -105,11 +103,8 @@ describe('Immediate replies', () => {
   });
 
   it('UIC-CHAT-3.7 preserves a new conversation draft when a quoted immediate acceptance arrives late', async () => {
-    let accept!: () => void;
-    const pending = new Promise<void>((resolve) => {
-      accept = resolve;
-    });
-    const onSendNow = vi.fn(() => pending);
+    const pending = deferred();
+    const onSendNow = vi.fn(() => pending.promise);
     const options: TestChatProps = {
       conversationId: 'immediate-switch-first',
       isPending: true,
@@ -123,7 +118,7 @@ describe('Immediate replies', () => {
     rerenderWith({ ...options, conversationId: 'immediate-switch-second' });
     await user.click(box());
     await user.keyboard('Another draft');
-    await act(async () => accept());
+    await act(async () => pending.resolve());
     expect(onSendNow).toHaveBeenCalledExactlyOnceWith({ text: 'First', tokens: [], replyTo: 'm1' });
     expect(box()).toHaveTextContent('Another draft');
     expect(container.querySelector('.ui-chat__banner')).toBeNull();

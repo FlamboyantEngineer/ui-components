@@ -2,6 +2,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { deferred } from '../../../test/deferred.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
@@ -364,10 +365,7 @@ describe('LoadingOverlay presence', () => {
     expect(cover()).not.toHaveAttribute('data-entering');
     expectHooksMatchSpec(container, 'LOADING-OVERLAY');
 
-    let finish!: () => void;
-    const exit = new Promise<void>((resolve) => {
-      finish = resolve;
-    });
+    const exit = deferred();
     let animations: Array<{ finished: Promise<void> }> = [];
     Object.defineProperty(Element.prototype, 'getAnimations', {
       configurable: true,
@@ -379,15 +377,15 @@ describe('LoadingOverlay presence', () => {
       </LoadingRegion>,
     );
     expect(cover()).not.toHaveAttribute('data-exiting');
-    animations = [{ finished: exit }];
+    animations = [{ finished: exit.promise }];
     rerender(<LoadingRegion label="Loading">Content</LoadingRegion>);
     const region = container.querySelector('.ui-loading-region');
     expect(region?.querySelector('.ui-loading-region__content')).not.toHaveAttribute('aria-busy');
     expect(region?.querySelector('.ui-loading-region__content')).not.toHaveAttribute('inert');
     expect(cover()).toHaveAttribute('data-exiting', 'true');
     await act(async () => {
-      finish();
-      await exit;
+      exit.resolve();
+      await exit.promise;
     });
     expect(cover()).toBeNull();
   });

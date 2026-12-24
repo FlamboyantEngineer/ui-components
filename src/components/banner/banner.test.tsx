@@ -2,6 +2,7 @@ import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { deferred } from '../../../test/deferred.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { namesOf } from '../../../test/records.js';
@@ -215,14 +216,11 @@ describe('Banner', () => {
     expect(container.firstElementChild).toHaveAttribute('data-entering', 'true');
     expectHooksMatchSpec(container, 'BANNER');
 
-    let finishFade!: () => void;
-    const fade = new Promise<void>((resolve) => {
-      finishFade = resolve;
-    });
+    const fade = deferred();
     Object.defineProperty(Element.prototype, 'getAnimations', {
       configurable: true,
       value(this: Element) {
-        return this.hasAttribute('data-exiting') ? [{ finished: fade }] : [];
+        return this.hasAttribute('data-exiting') ? [{ finished: fade.promise }] : [];
       },
     });
     try {
@@ -232,7 +230,7 @@ describe('Banner', () => {
       rerender(<Notice isOpen={false} />);
       expect(screen.getByRole('status').closest('.ui-banner')).toBe(root);
       expect(root).toHaveAttribute('data-exiting', 'true');
-      await act(async () => finishFade());
+      await act(async () => fade.resolve());
       expect(screen.queryByRole('status')).not.toBeInTheDocument();
     } finally {
       delete (Element.prototype as Partial<Element>).getAnimations;

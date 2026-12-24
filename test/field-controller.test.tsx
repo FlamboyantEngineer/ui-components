@@ -2,6 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { type BookingValues, ControllerForm } from '../labs/src/field-controller-cases.js';
+import { deferred } from './deferred.js';
 import { htmlElement } from './elements.js';
 
 const saved: BookingValues = {
@@ -87,19 +88,11 @@ describe('React Hook Form owning library fields', () => {
   });
 
   it('UIC-FIELD-12.4 keeps the fields disabled until the defaults load', async () => {
-    let resolve!: (values: BookingValues) => void;
-    render(
-      <ControllerForm
-        loadDefaults={() =>
-          new Promise((done) => {
-            resolve = done;
-          })
-        }
-      />,
-    );
+    const defaults = deferred<BookingValues>();
+    render(<ControllerForm loadDefaults={() => defaults.promise} />);
     expect(screen.getByRole('textbox', { name: 'Title' })).toBeDisabled();
     expect(output('loading')).toHaveTextContent('true');
-    resolve(saved);
+    defaults.resolve(saved);
     await waitFor(() => expect(screen.getByRole('textbox', { name: 'Title' })).toBeEnabled());
     expect(screen.getByRole('textbox', { name: 'Title' })).toHaveValue('Quarterly review');
   });

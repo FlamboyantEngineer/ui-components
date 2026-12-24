@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { Activity, StrictMode, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { pressComposingKeys } from '../../../test/composition.js';
+import { deferred } from '../../../test/deferred.js';
 import { elementOf, htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { deepActive, inShadow, ShadowHost } from '../../../test/shadow-fixtures.js';
@@ -10,16 +11,6 @@ import type { CallbackResult } from '../../core/props.js';
 import { isEmptyValue } from '../../utils/is-empty-value.js';
 import { NumberField } from '../number-field/number-field.js';
 import { InlineEdit, type InlineEditProps } from './inline-edit.js';
-
-function deferred() {
-  let resolve!: () => void;
-  let reject!: (cause: unknown) => void;
-  const promise = new Promise<void>((done, fail) => {
-    resolve = done;
-    reject = fail;
-  });
-  return { promise, resolve, reject };
-}
 
 /** An inline edit whose saved value follows its saves. */
 function Saved(props: Omit<InlineEditProps, 'value' | 'onSave'> & { initial?: string }) {

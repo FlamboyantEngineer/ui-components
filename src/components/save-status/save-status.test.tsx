@@ -2,6 +2,7 @@ import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { AnimationStub } from '../../../test/animations.js';
+import { deferred } from '../../../test/deferred.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
@@ -133,14 +134,13 @@ describe('SaveStatus', () => {
 
   it('UIC-SAVE-STATUS-1.4 publishes the exit while the stylesheet animates it', async () => {
     vi.useFakeTimers();
-    let finish!: () => void;
-    const finished = new Promise<void>((resolve) => {
-      finish = resolve;
-    });
+    const finished = deferred();
     const getAnimations = vi.spyOn(Element.prototype, 'getAnimations').mockImplementation(function (
       this: Element,
     ) {
-      return this.classList.contains('ui-save-status') ? [new AnimationStub({ finished })] : [];
+      return this.classList.contains('ui-save-status')
+        ? [new AnimationStub({ finished: finished.promise })]
+        : [];
     });
     const { container } = render(<SaveStatus phase="saved" hideSavedAfter={500} />);
     expect(root(container)).toHaveAttribute('data-entering', 'true');
@@ -151,8 +151,8 @@ describe('SaveStatus', () => {
     });
     expect(getAnimations).toHaveBeenCalledTimes(1);
     await act(async () => {
-      finish();
-      await finished;
+      finished.resolve();
+      await finished.promise;
     });
     expect(root(container)).not.toHaveAttribute('data-entering');
     getAnimations.mockReturnValue([new AnimationStub({ finished: new Promise(() => {}) })]);

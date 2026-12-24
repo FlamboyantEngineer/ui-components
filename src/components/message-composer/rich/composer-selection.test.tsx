@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { createRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { pastedText } from '../../../../test/data-transfer.js';
+import { deferred } from '../../../../test/deferred.js';
 import { installEditorDom } from '../../../../test/rich-text-fixtures.js';
 import { requireDefined } from '../../../utils/require-defined.js';
 import type { MessageComposerMessage } from '../composer-message.js';
@@ -183,13 +184,8 @@ describe('RichMessageComposer paste', () => {
   });
 
   it('UIC-MESSAGE-COMPOSER-4.12 pastes plain text at once and replaces it with a later answer, as its own undo step', async () => {
-    let resolve!: (fragment: MessageComposerMessage | null) => void;
-    const onPaste = vi.fn(
-      () =>
-        new Promise<MessageComposerMessage | null>((settle) => {
-          resolve = settle;
-        }),
-    );
+    const answer = deferred<MessageComposerMessage | null>();
+    const onPaste = vi.fn(() => answer.promise);
     const { user, call, handle } = renderComposer({
       onPaste,
       defaultValue: { text: 'See ', tokens: [] },
@@ -200,7 +196,7 @@ describe('RichMessageComposer paste', () => {
     // Typing on while the answer is on its way stays.
     await user.keyboard(' now');
     await act(async () => {
-      resolve({
+      answer.resolve({
         text: 'Doc',
         tokens: [{ kind: 'reference', id: 'd', label: 'Doc', start: 0, end: 3 }],
       });

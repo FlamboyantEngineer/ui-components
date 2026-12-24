@@ -180,13 +180,8 @@ describe('AssetPicker', () => {
 
   it('UIC-ASSET-PICKER-1.4 searches again for a new search key', async () => {
     const user = userEvent.setup();
-    let resolveFirst!: (items: AssetPickerItem[]) => void;
-    const first = vi.fn(
-      () =>
-        new Promise<AssetPickerItem[]>((resolve) => {
-          resolveFirst = resolve;
-        }),
-    );
+    const firstItems = deferred<AssetPickerItem[]>();
+    const first = vi.fn(() => firstItems.promise);
     const onSelect = vi.fn();
     const { rerender } = render(
       <AssetPicker
@@ -208,7 +203,7 @@ describe('AssetPicker', () => {
         searchDelay={0}
       />,
     );
-    resolveFirst([]);
+    firstItems.resolve([]);
     expect(await within(grid()).findByRole('row', { name: 'Loaf' })).toBeVisible();
     expect(second).toHaveBeenCalledWith('', expect.any(AbortSignal));
     await user.type(screen.getByRole('searchbox', { name: 'Search images' }), 'rol');

@@ -2,6 +2,7 @@ import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { deferred } from '../../../../test/deferred.js';
 import { htmlElement } from '../../../../test/elements.js';
 import { installEditorDom } from '../../../../test/rich-text-fixtures.js';
 import type { CallbackResult } from '../../../core/props.js';
@@ -170,13 +171,10 @@ describe('RichMessageComposer handle', () => {
       'draft',
       JSON.stringify({ text: '@Ana Lopez ', tokens: [{ ...ana, start: 0, end: 10 }] }),
     );
-    let accept!: () => void;
+    const submission = deferred();
     const user = userEvent.setup();
     const handle = createRef<MessageComposerHandle>();
-    const onSubmit = () =>
-      new Promise<void>((resolve) => {
-        accept = resolve;
-      });
+    const onSubmit = () => submission.promise;
     const { rerender } = render(
       <UiProvider storage={storage}>
         <RichMessageComposer handleRef={handle} persistKey="draft" onSubmit={onSubmit} />
@@ -190,7 +188,7 @@ describe('RichMessageComposer handle', () => {
       result = handle.current?.insertToken(ana);
     });
     expect(result).toBe('submitting');
-    await act(async () => accept());
+    await act(async () => submission.resolve());
     expect(handle.current?.getDraft()).toEqual({ text: '', tokens: [] });
     rerender(
       <UiProvider storage={storage}>

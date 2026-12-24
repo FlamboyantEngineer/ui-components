@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { deferred } from '../../../test/deferred.js';
 import { stubElementSize } from '../../../test/element-size.js';
 import { elementOf, htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
@@ -85,17 +86,14 @@ describe('EmojiPicker', { timeout: 15_000 }, () => {
   beforeEach(() => stubElementSize(304, 4000));
 
   it('UIC-EMOJI-PICKER-1.1 shows the loading state until the emoji load, and a failure', async () => {
-    let resolve!: (emoji: readonly NativeEmoji[]) => void;
-    const pending = new Promise<readonly NativeEmoji[]>((done) => {
-      resolve = done;
-    });
-    const loadEmoji = () => pending;
+    const pending = deferred<readonly NativeEmoji[]>();
+    const loadEmoji = () => pending.promise;
     const { container, unmount } = render(<EmojiPicker loadEmoji={loadEmoji} />);
     const root = htmlElement(container.querySelector('.ui-emoji-picker'));
     expect(root).toHaveAttribute('data-loading', 'true');
     expect(screen.getByRole('status')).toHaveTextContent('Loading');
     expectHooksMatchSpec(container, 'EMOJI-PICKER', { slots: ['message', 'search'] });
-    await act(async () => resolve(fixture));
+    await act(async () => pending.resolve(fixture));
     expect(root).not.toHaveAttribute('data-loading');
     expect(screen.getByRole('grid')).toBeInTheDocument();
     unmount();
@@ -479,11 +477,8 @@ describe('EmojiPicker', { timeout: 15_000 }, () => {
   it('UIC-EMOJI-PICKER-2.1 chooses nothing on Enter while the emoji load or failed to', async () => {
     const onSelect = vi.fn();
     const onRecentEmojiChange = vi.fn();
-    let finish!: (data: NativeEmoji[]) => void;
-    const pending = () =>
-      new Promise<NativeEmoji[]>((resolve) => {
-        finish = resolve;
-      });
+    const emojiData = deferred<NativeEmoji[]>();
+    const pending = () => emojiData.promise;
     const props = { customEmoji: [parrot], onSelect, onRecentEmojiChange };
     const { unmount } = render(<EmojiPicker {...props} loadEmoji={pending} />);
     const search = screen.getByRole('searchbox');
@@ -494,7 +489,7 @@ describe('EmojiPicker', { timeout: 15_000 }, () => {
     expect(screen.getByRole('status')).toHaveTextContent('Loading');
     expect(onSelect).not.toHaveBeenCalled();
     expect(onRecentEmojiChange).not.toHaveBeenCalled();
-    await act(async () => finish(fixture));
+    await act(async () => emojiData.resolve(fixture));
     await screen.findByRole('row', { name: ':party_parrot:' });
     await userEvent.click(search);
     await userEvent.keyboard('{Enter}');

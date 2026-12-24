@@ -2,6 +2,7 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { type Ref, useEffect, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { deferred } from '../../../test/deferred.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { Button } from '../button/button.js';
 import { Dialog, type DialogProps, DialogTrigger } from './dialog.js';
@@ -117,10 +118,7 @@ describe('Dialog retention', () => {
 
   it('UIC-DIALOG-9.3 keeps focus in the leaving dialog until its exit ends, then returns it', async () => {
     const user = userEvent.setup();
-    let finish!: () => void;
-    const exit = new Promise<void>((resolve) => {
-      finish = resolve;
-    });
+    const exit = deferred();
     let animations: Array<{ finished: Promise<void> }> = [];
     Object.defineProperty(Element.prototype, 'getAnimations', {
       configurable: true,
@@ -132,7 +130,7 @@ describe('Dialog retention', () => {
       await user.click(opener);
       const note = screen.getByRole('textbox', { name: 'Note' });
       await waitFor(() => expect(note).toHaveFocus());
-      animations = [{ finished: exit }];
+      animations = [{ finished: exit.promise }];
       await user.keyboard('{Escape}');
       await waitFor(() => expect(overlay()).toHaveAttribute('data-exiting', 'true'));
       // Through the exit, focus stays in the dialog, never on the body.
@@ -141,8 +139,8 @@ describe('Dialog retention', () => {
       expect(overlay()?.contains(document.activeElement)).toBe(true);
       animations = [];
       await act(async () => {
-        finish();
-        await exit;
+        exit.resolve();
+        await exit.promise;
       });
       await waitFor(() => expect(opener).toHaveFocus());
       expect(overlay()).toHaveAttribute('inert');

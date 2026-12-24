@@ -339,11 +339,8 @@ describe('Wizard', () => {
   });
 
   it('UIC-WIZARD-2.2 keeps Next pending while an asynchronous check runs', async () => {
-    let settle!: (value: boolean) => void;
-    const validate = () =>
-      new Promise<boolean>((resolve) => {
-        settle = resolve;
-      });
+    const check = deferred<boolean>();
+    const validate = () => check.promise;
     const onCurrentKeyChange = vi.fn();
     const { container } = render(
       <Wizard
@@ -360,7 +357,7 @@ describe('Wizard', () => {
     expect(screen.getByRole('button', { name: 'City Completed Where to' })).toBeDisabled();
     expectHooksMatchSpec(container, 'WIZARD');
     await userEvent.click(action('Next'));
-    await act(async () => settle(true));
+    await act(async () => check.resolve(true));
     expect(onCurrentKeyChange).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('heading', { name: 'Summary' })).toBeInTheDocument();
     expect(container.querySelector('.ui-wizard')).not.toHaveAttribute('data-pending');
@@ -368,11 +365,8 @@ describe('Wizard', () => {
 
   it('UIC-WIZARD-2.2 refuses edits of the step while its check runs', async () => {
     const user = userEvent.setup();
-    let settle!: (value: boolean | string) => void;
-    const validate = () =>
-      new Promise<boolean | string>((resolve) => {
-        settle = resolve;
-      });
+    const check = deferred<boolean | string>();
+    const validate = () => check.promise;
     render(<Wizard steps={tripSteps({ city: { validate } })} />);
     const city = screen.getByRole('textbox', { name: 'City name' });
     await user.type(city, 'Lisbon{Enter}');
@@ -380,42 +374,32 @@ describe('Wizard', () => {
     expect(city).toHaveValue('Lisbon');
     expect(city).toHaveFocus();
     expect(city).toHaveAttribute('readonly');
-    await act(async () => settle('Pick another city.'));
+    await act(async () => check.resolve('Pick another city.'));
     await user.keyboard('!');
     expect(city).toHaveValue('Lisbon!');
   });
 
   it('UIC-WIZARD-2.2 finishes once the last step passes', async () => {
-    let settle!: () => void;
-    const onFinish = vi.fn(
-      () =>
-        new Promise<void>((resolve) => {
-          settle = resolve;
-        }),
-    );
+    const finishing = deferred();
+    const onFinish = vi.fn(() => finishing.promise);
     renderWizard({ defaultCurrentKey: 'summary', onFinish });
     await userEvent.click(action('Finish'));
     expect(onFinish).toHaveBeenCalledTimes(1);
     expect(action('Finish')).toHaveAttribute('data-pending', 'true');
-    await act(async () => settle());
+    await act(async () => finishing.resolve());
     expect(action('Finish')).not.toHaveAttribute('data-pending');
   });
 
   it('UIC-WIZARD-2.7 settles every step and disables Finish once the finish succeeds', async () => {
-    let settle!: () => void;
-    const onFinish = vi.fn(
-      () =>
-        new Promise<void>((resolve) => {
-          settle = resolve;
-        }),
-    );
+    const finishing = deferred();
+    const onFinish = vi.fn(() => finishing.promise);
     const { container } = render(<Wizard steps={tripSteps()} onFinish={onFinish} />);
     await passCity();
     await userEvent.click(action('Skip'));
     await userEvent.click(action('Finish'));
     expect(statuses()).toEqual(['complete', 'skipped', 'current']);
     expect(container.firstElementChild).not.toHaveAttribute('data-finished');
-    await act(async () => settle());
+    await act(async () => finishing.resolve());
     expect(statuses()).toEqual(['complete', 'skipped', 'complete']);
     expect(document.querySelector('[aria-current]')).toBeNull();
     expect(container.firstElementChild).toHaveAttribute('data-finished', 'true');
@@ -464,18 +448,13 @@ describe('Wizard', () => {
   });
 
   it('UIC-WIZARD-2.7 does not finish from a finish the wizard left', async () => {
-    let settle!: () => void;
-    const onFinish = vi.fn(
-      () =>
-        new Promise<void>((resolve) => {
-          settle = resolve;
-        }),
-    );
+    const finishing = deferred();
+    const onFinish = vi.fn(() => finishing.promise);
     const props = { 'aria-label': 'Plan a trip', steps: tripSteps(), onFinish };
     const { container, rerender } = render(<Wizard {...props} currentKey="summary" />);
     await userEvent.click(action('Finish'));
     rerender(<Wizard {...props} currentKey="note" />);
-    await act(async () => settle());
+    await act(async () => finishing.resolve());
     expect(container.firstElementChild).not.toHaveAttribute('data-finished');
     expect(statuses()).toEqual(['complete', 'current', 'upcoming']);
   });
@@ -496,13 +475,11 @@ describe('Wizard', () => {
   });
 
   it('UIC-WIZARD-2.6 never finishes from a check the wizard left by unmounting', async () => {
-    let settle!: (value: boolean) => void;
+    const check = deferred<boolean>();
     let signal: AbortSignal | undefined;
     const validate = (next: AbortSignal) => {
       signal = next;
-      return new Promise<boolean>((resolve) => {
-        settle = resolve;
-      });
+      return check.promise;
     };
     const onFinish = vi.fn();
     const { unmount } = renderWizard({
@@ -514,7 +491,7 @@ describe('Wizard', () => {
     expect(signal?.aborted).toBe(false);
     unmount();
     expect(signal?.aborted).toBe(true);
-    await act(async () => settle(true));
+    await act(async () => check.resolve(true));
     expect(onFinish).not.toHaveBeenCalled();
   });
 
@@ -544,11 +521,8 @@ describe('Wizard', () => {
   });
 
   it('UIC-WIZARD-2.6 keeps a check running when equal steps are given again', async () => {
-    let pass!: (result: boolean) => void;
-    const validate = () =>
-      new Promise<boolean>((resolve) => {
-        pass = resolve;
-      });
+    const check = deferred<boolean>();
+    const validate = () => check.promise;
     const onFinish = vi.fn();
     const { rerender } = render(
       <Wizard
@@ -566,16 +540,13 @@ describe('Wizard', () => {
       />,
     );
     expect(action('Finish')).toHaveAttribute('data-pending');
-    await act(async () => pass(true));
+    await act(async () => check.resolve(true));
     expect(onFinish).toHaveBeenCalledTimes(1);
   });
 
   it('UIC-WIZARD-2.6 ignores a late refusal or error from a check whose workflow was replaced', async () => {
-    let refuse!: (error: Error) => void;
-    const validate = () =>
-      new Promise<boolean>((_, reject) => {
-        refuse = reject;
-      });
+    const check = deferred<boolean>();
+    const validate = () => check.promise;
     const onFinish = vi.fn();
     const { rerender } = render(
       <Wizard
@@ -591,7 +562,7 @@ describe('Wizard', () => {
     ];
     rerender(<Wizard steps={replaced} defaultCurrentKey="summary" onFinish={onFinish} />);
     expect(action('Finish')).not.toHaveAttribute('data-pending');
-    await act(async () => refuse(new Error('Too late.')));
+    await act(async () => check.reject(new Error('Too late.')));
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(statuses()).toEqual(['complete', 'current']);
     await userEvent.click(action('Finish'));
@@ -599,27 +570,19 @@ describe('Wizard', () => {
   });
 
   it('UIC-WIZARD-2.6 lets a started finish run while ignoring its outcome after the wizard leaves it', async () => {
-    let fail!: (error: Error) => void;
-    const onFinish = vi.fn(
-      () =>
-        new Promise<void>((_, reject) => {
-          fail = reject;
-        }),
-    );
+    const finishing = deferred();
+    const onFinish = vi.fn(() => finishing.promise);
     const { unmount } = renderWizard({ defaultCurrentKey: 'summary', onFinish });
     await userEvent.click(action('Finish'));
     expect(onFinish).toHaveBeenCalledTimes(1);
     unmount();
-    await act(async () => fail(new Error('The booking failed.')));
+    await act(async () => finishing.reject(new Error('The booking failed.')));
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('UIC-WIZARD-2.6 finishes a passed check through the workflow it checked, not a replacement', async () => {
-    let settleA!: (value: boolean) => void;
-    const validateA = () =>
-      new Promise<boolean>((resolve) => {
-        settleA = resolve;
-      });
+    const checkA = deferred<boolean>();
+    const validateA = () => checkA.promise;
     const validateB = vi.fn(() => false);
     const onFinishA = vi.fn();
     const onFinishB = vi.fn();
@@ -628,7 +591,7 @@ describe('Wizard', () => {
     );
     await userEvent.click(action('Finish'));
     rerender(<Wizard steps={record(validateB, 'Record B')} onFinish={onFinishB} />);
-    await act(async () => settleA(true));
+    await act(async () => checkA.resolve(true));
     expect(onFinishB).not.toHaveBeenCalled();
     expect(validateB).not.toHaveBeenCalled();
     expect(onFinishA).toHaveBeenCalledTimes(1);
@@ -669,11 +632,8 @@ describe('Wizard', () => {
   });
 
   it('UIC-WIZARD-2.6 keeps a check running through ordinary rerenders with new steps and callbacks', async () => {
-    let settle!: (value: boolean) => void;
-    const validate = () =>
-      new Promise<boolean>((resolve) => {
-        settle = resolve;
-      });
+    const check = deferred<boolean>();
+    const validate = () => check.promise;
     const finishes: number[] = [];
     const view = (round: number) => (
       <Wizard
@@ -686,7 +646,7 @@ describe('Wizard', () => {
     await userEvent.click(action('Finish'));
     rerender(view(2));
     expect(action('Finish')).toHaveAttribute('data-pending', 'true');
-    await act(async () => settle(true));
+    await act(async () => check.resolve(true));
     expect(finishes).toEqual([1]);
   });
 

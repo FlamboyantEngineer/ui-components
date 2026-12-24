@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { deferred } from '../../test/deferred.js';
 import { createFrameRealm } from '../../test/frame-realm.js';
 import { type ClipboardWriter, copyImage, copyRichText, copyText } from './clipboard.js';
 import {
@@ -282,18 +283,15 @@ describe('copyImage', () => {
         writes.push(requireDefined(items[0]).values);
       }),
     };
-    let finish!: (blob: Blob) => void;
-    const image = new Promise<Blob>((resolve) => {
-      finish = resolve;
-    });
-    const copied = copyImage(image, {
+    const image = deferred<Blob>();
+    const copied = copyImage(image.promise, {
       clipboard,
       ClipboardItem: Item,
       size: { width: 24.4, height: 32 },
       alt: 'a "b" <c>',
     });
     expect(clipboard.write).toHaveBeenCalledTimes(1);
-    finish(new Blob(['png'], { type: 'image/png' }));
+    image.resolve(new Blob(['png'], { type: 'image/png' }));
     await expect(copied).resolves.toBe(true);
     const formats = writes[0] ?? {};
     expect(Object.keys(formats)).toEqual(['image/png', 'text/html']);

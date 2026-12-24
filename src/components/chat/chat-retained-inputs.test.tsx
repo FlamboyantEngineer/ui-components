@@ -33,11 +33,8 @@ const approval = () =>
 
 describe('Conversation-owned interactive drafts', () => {
   it('UIC-CHAT-1.5 UIC-CHAT-32.7 retains an in-flight answer and its failure across removal and remount', async () => {
-    let reject!: (error: Error) => void;
-    const response = new Promise<void>((_resolve, fail) => {
-      reject = fail;
-    });
-    const onAnswerQuestion = vi.fn(() => response);
+    const response = deferred();
+    const onAnswerQuestion = vi.fn(() => response.promise);
     const options: TestChatProps = {
       conversationId: 'first',
       onAnswerQuestion,
@@ -64,7 +61,7 @@ describe('Conversation-owned interactive drafts', () => {
     expect(screen.getByRole('textbox', { name: /Any notes/ })).toHaveValue('Keep this answer');
     expect(screen.getByRole('button', { name: /Submit/ })).toHaveAttribute('aria-disabled', 'true');
     expect(onAnswerQuestion).toHaveBeenCalledTimes(1);
-    await act(async () => reject(new Error('Try again')));
+    await act(async () => response.reject(new Error('Try again')));
     expect(screen.getByRole('alert')).toHaveTextContent('Try again');
     expect(screen.getByRole('textbox', { name: /Any notes/ })).toHaveValue('Keep this answer');
   });
@@ -117,15 +114,12 @@ describe('Conversation-owned interactive drafts', () => {
   });
 
   it('UIC-CHAT-32.7 ignores an earlier request after settlement and virtual remount begin a new lifetime', async () => {
-    let rejectOld!: (error: Error) => void;
-    let acceptNew!: () => void;
-    const oldRequest = new Promise<void>((_resolve, reject) => {
-      rejectOld = reject;
-    });
-    const newRequest = new Promise<void>((resolve) => {
-      acceptNew = resolve;
-    });
-    const onAnswerQuestion = vi.fn().mockReturnValueOnce(oldRequest).mockReturnValue(newRequest);
+    const oldRequest = deferred();
+    const newRequest = deferred();
+    const onAnswerQuestion = vi
+      .fn()
+      .mockReturnValueOnce(oldRequest.promise)
+      .mockReturnValue(newRequest.promise);
     const options = {
       conversationId: 'first',
       onAnswerQuestion,
@@ -139,11 +133,11 @@ describe('Conversation-owned interactive drafts', () => {
     rerenderWith(options);
     await user.type(screen.getByRole('textbox', { name: /Any notes/ }), 'New answer');
     await user.click(screen.getByRole('button', { name: 'Submit' }));
-    await act(async () => rejectOld(new Error('Earlier failure')));
+    await act(async () => oldRequest.reject(new Error('Earlier failure')));
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Submit/ })).toHaveAttribute('aria-disabled', 'true');
     expect(screen.getByRole('textbox', { name: /Any notes/ })).toHaveValue('New answer');
-    await act(async () => acceptNew());
+    await act(async () => newRequest.resolve());
     expect(screen.getByRole('button', { name: 'Submit' })).not.toHaveAttribute('aria-disabled');
     expect(onAnswerQuestion).toHaveBeenCalledTimes(2);
   });

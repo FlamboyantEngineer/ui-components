@@ -6,20 +6,11 @@ import {
   featuresQuestion,
   nameQuestion,
 } from '../../../test/chat-question-fixtures.js';
+import { deferred } from '../../../test/deferred.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { ChatQuestion } from './chat-question.js';
 
 const three = [databaseQuestion, featuresQuestion, nameQuestion];
-
-function deferred() {
-  let resolve!: () => void;
-  let reject!: (cause: unknown) => void;
-  const promise = new Promise<void>((done, fail) => {
-    resolve = done;
-    reject = fail;
-  });
-  return { promise, resolve, reject };
-}
 
 function card(name: string) {
   return screen.getByRole('group', { name });

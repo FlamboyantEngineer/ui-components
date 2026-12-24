@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { deferred } from '../../../test/deferred.js';
 import { elementOf } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { inShadow, ShadowHost, shadowRootOf } from '../../../test/shadow-fixtures.js';
@@ -781,14 +782,8 @@ describe('SegmentedChoice', () => {
 
   it('UIC-SEGMENTED-CHOICE-2.6 UIC-SEGMENTED-CHOICE-2.7 drops a pending change on a reset and reports a controlled reset', async () => {
     const user = userEvent.setup();
-    let settle!: () => void;
-    const onChange = vi.fn((next: string | null) =>
-      next === 'week'
-        ? new Promise<void>((resolve) => {
-            settle = resolve;
-          })
-        : undefined,
-    );
+    const change = deferred();
+    const onChange = vi.fn((next: string | null) => (next === 'week' ? change.promise : undefined));
     function Controlled() {
       const [view, setView] = useState<string | null>('day');
       return (
@@ -823,7 +818,7 @@ describe('SegmentedChoice', () => {
     await waitFor(() => expect(view).not.toHaveAttribute('data-pending'));
     // The pending change never took effect, so the reset has nothing to report.
     expect(onChange).toHaveBeenCalledExactlyOnceWith('week');
-    await act(async () => settle());
+    await act(async () => change.resolve());
     expect(within(view).getByRole('radio', { name: 'Day' })).toBeChecked();
     expect(within(shown).getByRole('radio', { name: 'Day' })).toBeChecked();
     expect(new FormData(form).getAll('view')).toEqual(['day']);

@@ -148,13 +148,8 @@ describe('LoadMore', () => {
   });
 
   it('UIC-LOAD-MORE-1.4 stays pending while a returned request runs and reports failures', async () => {
-    let settle!: () => void;
-    const request = vi.fn(
-      () =>
-        new Promise<void>((resolve) => {
-          settle = resolve;
-        }),
-    );
+    const page = deferred();
+    const request = vi.fn(() => page.promise);
     const { rerender } = render(<LoadMore onLoadMore={request} pendingLabel="Fetching" />);
     const button = screen.getByRole('button');
     await userEvent.click(button);
@@ -162,7 +157,7 @@ describe('LoadMore', () => {
     expect(screen.getByRole('progressbar', { name: 'Fetching' })).toBeInTheDocument();
     await userEvent.click(button);
     expect(request).toHaveBeenCalledTimes(1);
-    settle();
+    page.resolve();
     await waitFor(() => expect(button).not.toHaveAttribute('data-pending'));
 
     const failure = new Error('offline');

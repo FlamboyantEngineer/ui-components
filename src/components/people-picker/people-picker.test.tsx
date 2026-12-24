@@ -333,13 +333,9 @@ describe('PeoplePicker', () => {
 
   it('UIC-PEOPLE-PICKER-3.1 keeps a searched person known after later results leave them out', async () => {
     const user = userEvent.setup();
-    let release!: (people: PeoplePickerPerson[]) => void;
+    const found = deferred<PeoplePickerPerson[]>();
     const loadItems = vi.fn<PeoplePickerLoader>((query) =>
-      query === 'ad'
-        ? Promise.resolve(findPeople(query))
-        : new Promise((resolve) => {
-            release = resolve;
-          }),
+      query === 'ad' ? Promise.resolve(findPeople(query)) : found.promise,
     );
     render(
       <PeoplePicker
@@ -354,7 +350,7 @@ describe('PeoplePicker', () => {
     await user.click(await screen.findByRole('option', { name: /Ada Moreno/ }));
     await setText(user, 'zz');
     await waitFor(() => expect(loadItems).toHaveBeenCalledTimes(2));
-    act(() => release([]));
+    act(() => found.resolve([]));
     expect(await screen.findByText('No results')).toBeInTheDocument();
     await user.keyboard('{Escape}');
     const chips = screen.getByRole('grid', { name: 'Reviewers selected values' });

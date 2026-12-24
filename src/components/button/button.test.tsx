@@ -4,6 +4,7 @@ import { type Ref, useContext } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
+import { deferred } from '../../../test/deferred.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { ChevronDownGlyph, PlusGlyph, SaveGlyph } from '../../core/glyphs.js';
 import { UiProvider } from '../../core/provider.js';
@@ -877,11 +878,8 @@ describe('Button', () => {
   it('UIC-BUTTON-3.1 keeps synchronous commands synchronous and awaits icon commands', async () => {
     const user = userEvent.setup();
     const sync = vi.fn();
-    let finish!: () => void;
-    const promise = new Promise<void>((resolve) => {
-      finish = resolve;
-    });
-    const run = vi.fn(() => promise);
+    const saving = deferred();
+    const run = vi.fn(() => saving.promise);
     render(
       <>
         <Button onPress={sync}>Apply</Button>
@@ -900,8 +898,8 @@ describe('Button', () => {
     expect(save).toHaveAttribute('data-content', 'icon');
     expect(save).toHaveAttribute('data-pending', 'true');
     await act(async () => {
-      finish();
-      await promise;
+      saving.resolve();
+      await saving.promise;
     });
     expect(save).not.toHaveAttribute('data-pending');
   });

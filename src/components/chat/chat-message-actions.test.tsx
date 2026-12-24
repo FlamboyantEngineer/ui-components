@@ -1,6 +1,7 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { deferred } from '../../../test/deferred.js';
 import { stubElementSize } from '../../../test/element-size.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
@@ -128,14 +129,9 @@ describe('ChatMessageActions', () => {
 
   it('UIC-CHAT-18.3 announces only the latest of two quick copies', async () => {
     const user = userEvent.setup();
-    let settleFirst!: () => void;
+    const firstCopy = deferred();
     vi.spyOn(navigator.clipboard, 'writeText')
-      .mockImplementationOnce(
-        () =>
-          new Promise<void>((resolve) => {
-            settleFirst = resolve;
-          }),
-      )
+      .mockImplementationOnce(() => firstCopy.promise)
       .mockResolvedValueOnce(undefined);
     render(<ChatMessageActions copyText="Lisbon in May" />);
     const copy = screen.getByRole('button', { name: 'Copy' });
@@ -144,7 +140,7 @@ describe('ChatMessageActions', () => {
     const status = screen.getByRole('status');
     await waitFor(() => expect(status).toHaveTextContent('Copied'));
     const announced = status.textContent ?? '';
-    await act(async () => settleFirst());
+    await act(async () => firstCopy.resolve());
     // The superseded copy leaves the live region as the latest copy set it.
     expect(status).toHaveTextContent(new RegExp(`^${announced}$`));
   });
