@@ -170,6 +170,24 @@ function CountedRow({ items, first, onMount }: CountedRowProps) {
   );
 }
 
+const switchedItems = ['first', 'second'] as const;
+
+/** A row that shows every item, unmeasured, while it does not collapse. */
+function SwitchedRow({ isCollapsing, first }: { isCollapsing: boolean; first: string }) {
+  const { containerRef, visibleItems, hiddenItems } = useOverflowItems({
+    items: isCollapsing ? switchedItems : [],
+  });
+  const shown = isCollapsing ? visibleItems : switchedItems;
+  return (
+    <div ref={isCollapsing ? containerRef : undefined} role="group" aria-label="Row">
+      {shown.map((item) => (
+        <span key={item}>{item === 'first' ? first : 'Bb'}</span>
+      ))}
+      {hiddenItems.length > 0 ? <button type="button">+{hiddenItems.length}</button> : null}
+    </div>
+  );
+}
+
 describe('useOverflowItems without measuring hidden items again', () => {
   const letters = ['Aa', 'Bb', 'Cc', 'Dd', 'Ee', 'Ff'];
 
@@ -260,5 +278,14 @@ describe('useOverflowItems without measuring hidden items again', () => {
     expect(rowText()).toEqual(['Longest', '+3']);
     rerender(['Aa', 'Bb', 'Cc', 'Longest'], 'Aa');
     expect(rowText()).toEqual(['Aa', 'Bb', 'Cc', '+1']);
+  });
+
+  it('UIC-OVERFLOW-LIST-1.3 measures afresh a row that did not collapse for a while', () => {
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(100);
+    const { rerender } = render(<SwitchedRow isCollapsing first="A very long label" />);
+    expect(rowText()).toEqual(['+2']);
+    rerender(<SwitchedRow isCollapsing={false} first="Aa" />);
+    rerender(<SwitchedRow isCollapsing first="Aa" />);
+    expect(rowText()).toEqual(['Aa', 'Bb']);
   });
 });

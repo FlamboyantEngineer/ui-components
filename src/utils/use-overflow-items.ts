@@ -230,9 +230,13 @@ export function useOverflowItems<T>(options: OverflowItemsOptions<T>): OverflowI
 
   const measure = useLatest((isCommit: boolean) => {
     const element = elements.container.current;
-    if (!element) return;
     const measured = cache.current;
     const { known } = state;
+    if (!element) {
+      // The row shows another way for now, where its items can change size: it returns unmeasured.
+      if (known) setState({ known: null, isStale: false });
+      return;
+    }
     const next = measureCommit({
       element,
       itemContainer: elements.itemContainer.current,

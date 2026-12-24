@@ -532,11 +532,13 @@ test.describe('Menu lab', () => {
     await lab.open('menu');
     const area = section(page, 'Virtualized and loading more');
     await area.getByRole('button', { name: 'Tall rows' }).click();
-    const first = item(page, /^Paris 1$/);
+    const first = item(page, /^Paris 1 Opens/);
     await expect(first).toBeVisible();
     await expect(async () => {
       const boxes = await Promise.all(
-        [/^Paris 1$/, /^Lima 2$/, /^Oslo 3$/].map((name) => item(page, name).boundingBox()),
+        [/^Paris 1 Opens/, /^Lima 2$/, /^Oslo 3 Opens/].map((name) =>
+          item(page, name).boundingBox(),
+        ),
       );
       const [tall, short, next] = boxes;
       if (!tall || !short || !next) throw new Error('A row is not drawn');
