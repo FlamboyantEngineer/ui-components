@@ -2,12 +2,11 @@
 
 import {
   type CalendarDate,
-  fromDate,
   getLocalTimeZone,
   parseIsoDate,
   startOfWeek,
-  toCalendarDate,
   toZoned,
+  toZoneDate,
 } from '../primitives/index.js';
 import { getDateTimeFormat } from './intl-format.js';
 import { createLinearScale, type ScaleInterval, type ScaleTick } from './linear-scale.js';
@@ -190,9 +189,6 @@ export function addTimeUnits(date: string, unit: TimeScaleUnit, count: number): 
     : '';
 }
 
-/** The calendar day an instant falls on in a time zone. */
-const toDay = (at: number, timeZone: string) => toCalendarDate(fromDate(new Date(at), timeZone));
-
 /** Writes a tick's label in the scale's locale and time zone, and places it with `map`. */
 function createTickWriter({
   locale,
@@ -222,7 +218,7 @@ function createTickWriter({
   const toDatedTicks = ({ instants, unit }: ClockTicks) =>
     toClockTicks({ instants, unit }).map((tick, index) => {
       const at = instants[index] ?? Number.NaN;
-      const isDayStart = readTimeInstant(toDay(at, timeZone).toString(), timeZone) === at;
+      const isDayStart = readTimeInstant(toZoneDate(at, timeZone).toString(), timeZone) === at;
       if (isDayStart) return { ...tick, label: format(tick.value, 'day') };
       if (index > 0) return tick;
       const dated = { timeZone, ...labelFormats.day, ...labelFormats[unit] };
@@ -261,8 +257,8 @@ export function createTimeScale(options: TimeScaleOptions): TimeScale {
   const ticks = (tickOptions: TimeTickOptions = {}) => {
     if (!isReadable) return [];
     const [low, high] = [Math.min(start, end), Math.max(start, end)];
-    const lowDate = toDay(low, timeZone);
-    const highDate = toDay(high, timeZone);
+    const lowDate = toZoneDate(low, timeZone);
+    const highDate = toZoneDate(high, timeZone);
     const firstYear = lowDate.year + (instantOf(lowDate.set({ month: 1, day: 1 })) < low ? 1 : 0);
     const firstTick = (plan: TickPlan) => {
       if (plan.unit === 'year') {

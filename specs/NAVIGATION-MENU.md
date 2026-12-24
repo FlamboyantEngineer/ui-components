@@ -50,7 +50,7 @@ Verification: `src/components/navigation-menu/navigation-menu.test.tsx`, `e2e/na
 
 ### UIC-NAVIGATION-MENU-2.4 - Dismissal
 
-Escape, with focus in an item's trigger or panel, shall close the open panel and move focus to its trigger. A press outside the menu, focus moving to an element outside the menu, and a press on a `NavigationMenuLink` shall close the open panel. Focus that lands on nothing, as after a press on a panel's text, leaves it open.
+Escape, with focus in an item's trigger or panel, shall close the open panel and move focus to its trigger. A press outside the menu, focus moving to an element outside the menu, and a press on a `NavigationMenuLink` shall close the open panel. A menu, list or popover opened from the panel counts as inside it while it is open: focus moving into it, and the press or Escape that closes it, leave the panel open. Focus that lands on nothing, as after a press on a panel's text, leaves it open.
 
 Implementation: `src/components/navigation-menu/navigation-menu.tsx`, `src/components/navigation-menu/navigation-menu-items.tsx`
 Verification: `src/components/navigation-menu/navigation-menu.test.tsx`, `e2e/navigation-menu.spec.ts`

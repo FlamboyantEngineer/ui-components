@@ -5,7 +5,7 @@ import { clamp } from '../../utils/clamp.js';
 import type { LinearScale, ScaleTick } from '../../utils/linear-scale.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { withAxisFormat } from './chart-format.js';
-import { toPlaceIdentity, toValueIdentity } from './chart-identity.js';
+import { readPlaceIdentity, toPlaceIdentity, toValueIdentity } from './chart-identity.js';
 import {
   type ChartBox,
   type ChartMargin,
@@ -221,8 +221,13 @@ function layOutSeries(
     }),
   );
   const findValue = (key: string) => {
+    // Compared as numbers: writing an identity for each value would cost far more.
+    const at = readPlaceIdentity(key, entry.id);
+    if (!at) return undefined;
     for (const run of runs) {
-      const value = run.find((candidate) => toKey(candidate) === key);
+      const value = run.find(
+        ({ position, repeat }) => position === at.place && repeat === at.repeat,
+      );
       if (value) return { ...value, key };
     }
     return undefined;

@@ -50,7 +50,7 @@ export function useImageRequest(
     natural: null,
     status: 'loading',
   });
-  if (attempt.key !== key || attempt.source !== source || attempt.isOpen !== isOpen) {
+  if (!Object.is(attempt.key, key) || attempt.source !== source || attempt.isOpen !== isOpen) {
     setAttempt(
       isOpen
         ? {
@@ -59,7 +59,7 @@ export function useImageRequest(
             isOpen,
             id: attempt.id + 1,
             status: 'loading',
-            natural: attempt.isOpen && key === attempt.key ? attempt.natural : null,
+            natural: attempt.isOpen && Object.is(key, attempt.key) ? attempt.natural : null,
           }
         : { ...attempt, key, source, isOpen },
     );

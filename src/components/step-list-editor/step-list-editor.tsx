@@ -1,6 +1,6 @@
 'use client';
 
-import { type RefObject, useMemo, useRef, useState } from 'react';
+import { type RefObject, useLayoutEffect, useMemo, useRef } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { AriaLabellingProps } from '../../core/events.js';
 import { PlusGlyph } from '../../core/glyphs.js';
@@ -11,10 +11,13 @@ import { getComposedActiveElement } from '../../utils/focus-target.js';
 import { isHTMLElement } from '../../utils/is-element.js';
 import { formatOutlineNumber } from '../../utils/outline-number.js';
 import { getOwnerDocument } from '../../utils/owner-window.js';
+import { useAnnouncement } from '../../utils/use-announcement.js';
+import { isGone, useFocusRecovery } from '../../utils/use-focus-recovery.js';
 import { useFocusRequest } from '../../utils/use-focus-request.js';
 import { useIdFactory } from '../../utils/use-id-factory.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
+import { findNeighbour } from '../../utils/use-removal-focus.js';
 import { Button } from '../button/button.js';
 import { EmptyState } from '../empty-state/empty-state.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
@@ -68,6 +71,34 @@ function findFocusPart(step: HTMLElement | undefined, part: StepFocusPart): HTML
   return step?.querySelector<HTMLElement>(selector) ?? null;
 }
 
+function findAddButton(root: HTMLElement | null): HTMLElement | null {
+  return root?.querySelector<HTMLElement>(`.${hooks.slotClass('add')}`) ?? null;
+}
+
+/**
+ * When the host removes the step holding focus, focus moves to the first field of the step that took
+ * its place, else of the step before it, else to the add button, as after a deletion.
+ */
+function useStepFocusRecovery(
+  root: RefObject<HTMLDivElement | null>,
+  steps: readonly StepListEditorStep[],
+) {
+  const previous = useRef(steps);
+  const recover = (lost: Element) => {
+    const id = lost.closest(`.${hooks.slotClass('step')}`)?.getAttribute('data-key');
+    if (id === null || id === undefined) return null;
+    const listed = new Set(steps.map((step) => step.id));
+    const order = previous.current.map((step) => step.id);
+    const next = listed.has(id) ? id : findNeighbour(order, id, listed);
+    if (next === undefined) return findAddButton(root.current);
+    return findFocusPart(findStepElement(root.current, next), 'field');
+  };
+  useFocusRecovery(root, recover, { isUnavailable: isGone });
+  useLayoutEffect(() => {
+    previous.current = steps;
+  }, [steps]);
+}
+
 /** The edits a step's menu, its keys and its drag make, each followed by a focus move. */
 function useStepActions(options: {
   steps: readonly StepListEditorStep[];
@@ -86,14 +117,14 @@ function useStepActions(options: {
     setSteps(insertStep(steps, index, step));
     focusStep(step.id, 'field');
   };
-  const [announcement, setAnnouncement] = useState('');
+  const [announcement, announce] = useAnnouncement();
   // Every move, by keys, menu or drop, says where the step now sits.
   const move = (move: StepMove | null, focus: () => void) => {
     if (!move) return;
     const next = moveStep(steps, move);
     setSteps(next);
     const position = next.findIndex((step) => step.id === move.key) + 1;
-    setAnnouncement(strings.stepMoved(position, next.length));
+    announce(strings.stepMoved(position, next.length));
     focus();
   };
   const run = (action: StepAction, id: string) => {
@@ -107,7 +138,7 @@ function useStepActions(options: {
       setSteps(removeStep(steps, id));
       const next = steps[index + 1] ?? steps[index - 1];
       if (next) focusStep(next.id, 'field');
-      else requestFocus(() => root.current?.querySelector(`.${hooks.slotClass('add')}`));
+      else requestFocus(() => findAddButton(root.current));
     } else {
       move(resolveStepMove(steps, id, action === 'up' ? -1 : 1), () => focusStep(id, 'actions'));
     }
@@ -190,6 +221,7 @@ export function StepListEditor({
   const root = useRef<HTMLDivElement>(null);
   const rootRefs = useMergedRefs(root, ref);
   const actions = useStepActions({ steps, setSteps, root });
+  useStepFocusRecovery(root, steps);
   const drag = useStepDrag({ steps, onMove: actions.move });
   const handlers = useStepRowHandlers({ steps, setSteps, actions });
   const { committedById, isDirty } = useStepsDirty(steps, { committedValue, columns });

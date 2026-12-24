@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
+import { useControlledHandover } from '../../core/controllable-state.js';
 import { usePersistentState } from '../../core/provider.js';
 import { useEqualValue } from '../../utils/use-equal-value.js';
 import type { TableColumnWidths } from './column-sizing.js';
@@ -55,6 +56,8 @@ export function useColumnLayout<T>(options: ColumnLayoutOptions<T>): ColumnLayou
       codec: storedColumnsCodec,
     },
   );
+  // On release a storage key restores the stored layout; without one the last controlled one stays.
+  useControlledHandover(columnLayout, persistKey === undefined ? setStored : undefined);
   const layout = useMemo(
     () => columnLayout ?? readColumnLayout(stored, columns),
     [columnLayout, stored, columns],

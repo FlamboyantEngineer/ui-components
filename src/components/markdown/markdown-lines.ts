@@ -30,7 +30,8 @@ const fenceOpen = /^([ \t\0]{0,3})(`{3,}|~{3,})([^\n]*)$/;
 const fenceClose = /^[ \t\0]{0,3}(`{3,}|~{3,})[ \t\0]*$/;
 const atxHeading = /^[ \t\0]{0,3}(#{1,6})(?=[ \t]|$)(.*)$/;
 const thematicBreak = /^[ \t\0]{0,3}([-*_])(?:[ \t\0]*\1){2,}[ \t\0]*$/;
-const setextUnderline = /^[ \t\0]{0,3}(=+|-+)[ \t\0]*$/;
+// A NUL right after the run marks a line that only continues a paragraph (see toContinuationLine).
+const setextUnderline = /^[ \t\0]{0,3}(=+|-+)(?!\0)[ \t\0]*$/;
 const blockquoteMarker = /^[ \t\0]{0,3}>/;
 const listMarker = /^([ \t\0]{0,3})(?:([-+*])|(\d{1,9})([.)]))(?=[ \t]|$)/;
 const dividerCell = /^:?-+:?$/;
@@ -56,7 +57,19 @@ export function toBlockLine(line: string): string {
  */
 export function decodeBlockText(text: string): string {
   if (!text.includes('\u0000')) return text;
-  return text.replaceAll(/\t\0+/g, '\t').replaceAll('\u0000', ' ');
+  return text
+    .replaceAll(/([=-])\0/g, '$1')
+    .replaceAll(/\t\0+/g, '\t')
+    .replaceAll('\u0000', ' ');
+}
+
+/**
+ * A line of `=` or `-` that only continues the paragraph above it, marked so that no reader takes
+ * it for a setext underline at any depth: a NUL after its run, where an encoded tab never leaves
+ * one. `decodeBlockText` takes the mark out again.
+ */
+export function toContinuationLine(line: string): string {
+  return readSetextLevel(line) === null ? line : line.replace(/[=-]+/, '$&\0');
 }
 
 export function isBlank(line: string): boolean {

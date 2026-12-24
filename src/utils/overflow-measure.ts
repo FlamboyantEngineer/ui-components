@@ -37,17 +37,17 @@ interface RenderedLayout {
 /** Sub-pixel slack, so rounding never hides an item that fits. */
 export const tolerance = 0.5;
 
-function readPixels(value: string | undefined): number {
+export function readPixels(value: string | undefined): number {
   const pixels = Number.parseFloat(value ?? '');
   return Number.isFinite(pixels) ? pixels : 0;
 }
 
-function getStyle(element: Element): CSSStyleDeclaration | undefined {
+export function getStyle(element: Element): CSSStyleDeclaration | undefined {
   return element.ownerDocument.defaultView?.getComputedStyle(element);
 }
 
 /** The inline space an element's box adds around its content: margins, borders and padding. */
-function measureInlineChrome(style: CSSStyleDeclaration | undefined): number {
+export function measureInlineChrome(style: CSSStyleDeclaration | undefined): number {
   if (!style) return 0;
   return [
     style.marginLeft,
@@ -65,6 +65,16 @@ function measureInlineChrome(style: CSSStyleDeclaration | undefined): number {
  */
 export function measureLayoutWidth(element: Element, scale: number): number {
   return element.getBoundingClientRect().width / scale;
+}
+
+function measureInlineMargins(element: Element): number {
+  const style = getStyle(element);
+  return style ? readPixels(style.marginLeft) + readPixels(style.marginRight) : 0;
+}
+
+/** An element's width with its inline margins, in layout pixels (see `measureLayoutWidth`). */
+export function measureOuterWidth(element: Element, scale: number): number {
+  return measureLayoutWidth(element, scale) + measureInlineMargins(element);
 }
 
 /** The container's content box. */
@@ -204,9 +214,7 @@ interface CommitMeasurement<T> {
 function recordSize(measured: MeasureCache, element: Element, scale: number): number {
   const width = measureLayoutWidth(element, scale);
   measured.observed.set(element, width);
-  const style = getStyle(element);
-  const margins = style ? readPixels(style.marginLeft) + readPixels(style.marginRight) : 0;
-  return width + margins;
+  return width + measureInlineMargins(element);
 }
 
 /** Measures what this commit rendered and returns the visible count it leads to. */

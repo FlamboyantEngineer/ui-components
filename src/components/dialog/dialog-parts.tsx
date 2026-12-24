@@ -1,10 +1,11 @@
 'use client';
 
-import { createContext, type ReactNode, useContext, useId, useLayoutEffect } from 'react';
+import { createContext, type ReactNode, useContext } from 'react';
 import { useDataSlotHooks } from '../../core/data-slot-names.js';
 import { dialogTitleLevel, HeadingLevelContext } from '../../core/heading-level.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
 import { Heading } from '../../primitives/index.js';
+import { useReportedId } from '../../utils/use-reported-id.js';
 import { Button, type ButtonProps } from '../button/button.js';
 import { dialogHooks } from './dialog-hooks.js';
 
@@ -59,13 +60,8 @@ export function DialogDescription({
   ...props
 }: DialogPartProps<HTMLParagraphElement>) {
   const hooks = useDataSlotHooks(dialogHooks);
-  const generatedId = useId();
-  const descriptionId = id ?? generatedId;
   const setDescriptionId = useContext(DialogPartContext)?.setDescriptionId;
-  useLayoutEffect(() => {
-    setDescriptionId?.(descriptionId);
-    return () => setDescriptionId?.(undefined);
-  }, [descriptionId, setDescriptionId]);
+  const descriptionId = useReportedId(id, setDescriptionId);
   return (
     <p {...props} {...hooks.slot('description', undefined, className)} id={descriptionId}>
       {children}

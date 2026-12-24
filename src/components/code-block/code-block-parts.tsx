@@ -4,16 +4,7 @@
 // actions, the code as lines that may be added, removed or highlighted, and a footer
 // (specs/CODE-BLOCK.md, UIC-CODE-BLOCK-6).
 
-import {
-  Children,
-  createContext,
-  type CSSProperties,
-  type ReactNode,
-  useContext,
-  useId,
-  useRef,
-} from 'react';
-import { measuredProperty } from '../../core/hooks.js';
+import { Children, createContext, type ReactNode, useContext, useId, useRef } from 'react';
 import type { BaseProps, ContainerProps, RefProps } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { codeStrings } from '../../core/strings/index.js';
@@ -22,7 +13,13 @@ import { useScrollOverflow } from '../../utils/use-scroll-overflow.js';
 import type { CodeEditorWrap } from '../code-editor/code-editor.js';
 import { CopyButton } from '../copy-button/copy-button.js';
 import type { CodeBlockSize, CodeBlockVariant } from './code-block.js';
-import { codeBlockHooks as hooks } from './code-block-content.js';
+import {
+  codeBlockHooks as hooks,
+  LineNumber,
+  type NumberedLines,
+  readFirstLineNumber,
+  readGutterStyle,
+} from './code-block-content.js';
 
 /** How a composed line stands out: `added` and `removed` mark a change, `highlighted` draws the eye. */
 export type CodeBlockLineVariant = 'default' | 'added' | 'removed' | 'highlighted';
@@ -142,57 +139,60 @@ export function CodeBlockFooter({ className, ...rest }: CodeBlockFooterProps) {
   return <div {...rest} {...hooks.slot('footer', undefined, className)} />;
 }
 
-/**
- * The preformatted code, which scrolls sideways or wraps, and joins the tab order while it
- * overflows. Its `CodeBlockLine` children each learn their place, and their number with
- * `lineNumbers`.
- */
-export function CodeBlockContent({
-  ref,
-  wrap = 'off',
-  lineNumbers = false,
-  firstLineNumber,
-  className,
-  children,
-  ...rest
-}: CodeBlockContentProps) {
+interface CodePaneProps extends RefProps<HTMLPreElement>, BaseProps {
+  wrap: CodeEditorWrap;
+  /** The lines that show a number; `null` without numbers. */
+  numbered: NumberedLines | null;
+  children: ReactNode;
+}
+
+/** The preformatted code, which scrolls sideways or wraps, and joins the tab order while it overflows. */
+export function CodePane({ ref, wrap, numbered, className, children, ...rest }: CodePaneProps) {
   const codeRef = useRef<HTMLPreElement>(null);
   const refs = useMergedRefs(codeRef, ref);
   const isOverflowing = useScrollOverflow(codeRef);
-  const lines = Children.toArray(children);
-  const first =
-    firstLineNumber !== undefined && Number.isInteger(firstLineNumber) && firstLineNumber > 0
-      ? firstLineNumber
-      : 1;
-  const style: CSSProperties | undefined = lineNumbers
-    ? measuredProperty(
-        'code-block-line-number-digits',
-        String(String(first + lines.length - 1).length),
-      )
-    : undefined;
+  const lineNumbers = numbered !== null;
   return (
     <pre
       {...rest}
       {...hooks.slot('code', { overflowing: isOverflowing, wrap, lineNumbers }, className)}
       dir="ltr"
       ref={refs}
-      style={style}
+      style={readGutterStyle(numbered)}
       tabIndex={isOverflowing ? 0 : undefined}
     >
-      <code>
-        {lines.map((line, index) => (
-          <LinePlaceContext
-            key={index}
-            value={{
-              number: lineNumbers ? first + index : null,
-              isLast: index === lines.length - 1,
-            }}
-          >
-            {line}
-          </LinePlaceContext>
-        ))}
-      </code>
+      <code>{children}</code>
     </pre>
+  );
+}
+
+/**
+ * The code of a composed block. Its `CodeBlockLine` children each learn their place, and their
+ * number with `lineNumbers`.
+ */
+export function CodeBlockContent({
+  wrap = 'off',
+  lineNumbers = false,
+  firstLineNumber,
+  children,
+  ...rest
+}: CodeBlockContentProps) {
+  const lines = Children.toArray(children);
+  const first = readFirstLineNumber(firstLineNumber);
+  return (
+    <CodePane {...rest} wrap={wrap} numbered={lineNumbers ? { first, count: lines.length } : null}>
+      {lines.map((line, index) => (
+        <LinePlaceContext
+          key={index}
+          value={{
+            number: lineNumbers ? first + index : null,
+            isLast: index === lines.length - 1,
+          }}
+        >
+          {line}
+        </LinePlaceContext>
+      ))}
+    </CodePane>
   );
 }
 
@@ -211,9 +211,7 @@ export function CodeBlockLine({
   const Change = variant === 'added' || variant === 'removed' ? changeElements[variant] : null;
   return (
     <span {...rest} {...hooks.slot('line', { variant }, className)}>
-      {number === null ? null : (
-        <span {...hooks.slot('line-number')} data-line-number={number} aria-hidden="true" />
-      )}
+      <LineNumber number={number} />
       {Change === null ? children : <Change>{children}</Change>}
       {isLast ? null : '\n'}
     </span>

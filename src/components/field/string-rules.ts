@@ -1,6 +1,7 @@
 import type { TextOfModules } from '../../core/strings.js';
 import type { contentStrings, fieldStrings } from '../../core/strings/index.js';
-import type { FieldIssue, FieldValidity } from './field-state.js';
+import { errorIssue } from './field-issue.js';
+import type { FieldIssue } from './field-state.js';
 
 /** Rules for a text value. An empty text passes them all; a required field reports it instead. */
 export interface StringRules {
@@ -44,10 +45,6 @@ function matchesWhole(pattern: RegExp, text: string): boolean {
   return whole.test(text);
 }
 
-function error(message: string, validity: FieldValidity): FieldIssue {
-  return { severity: 'error', message, validity };
-}
-
 /** A text's length in code points, so a single emoji counts once. */
 export function countCodePoints(text: string): number {
   return Array.from(text).length;
@@ -70,14 +67,14 @@ export function validateString(
   if (minLength !== undefined || maxLength !== undefined) {
     const length = (rules.getLength ?? countCodePoints)(text);
     if (minLength !== undefined && length < minLength) {
-      return error(messages.tooShort(minLength), 'tooShort');
+      return errorIssue(messages.tooShort(minLength), 'tooShort');
     }
     if (maxLength !== undefined && length > maxLength) {
-      return error(messages.tooLong(maxLength), 'tooLong');
+      return errorIssue(messages.tooLong(maxLength), 'tooLong');
     }
   }
   if (rules.pattern && !matchesWhole(rules.pattern, text)) {
-    return error(messages.patternMismatch, 'patternMismatch');
+    return errorIssue(messages.patternMismatch, 'patternMismatch');
   }
   return null;
 }

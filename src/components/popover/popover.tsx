@@ -47,7 +47,7 @@ import { popoverHooks as hooks } from './popover-hooks.js';
 import { PopoverDescriptionContext, PopoverHeader, PopoverTitle } from './popover-parts.js';
 import { PopoverPresence } from './popover-presence.js';
 import { usePopoverAnchor } from './use-popover-anchor.js';
-import { usePopoverGutter } from './use-popover-gutter.js';
+import { gutterTranslate, usePopoverGutter } from './use-popover-gutter.js';
 
 /** A pressable trigger and the `Popover` it opens. */
 export interface PopoverTriggerProps extends OpenStateProps {
@@ -241,7 +241,7 @@ export function PopoverPanel({
           style={({ placement }) => ({
             ...style,
             zIndex,
-            translate: placement === 'left' && gutter > 0 ? `${gutter}px 0` : style?.translate,
+            translate: gutterTranslate(placement, gutter) ?? style?.translate,
           })}
           ref={panelRefs}
           {...(render ? { render } : {})}
@@ -346,3 +346,4 @@ export type {
 } from './popover-parts.js';
 export { PopoverDescription, PopoverHeader, PopoverTitle } from './popover-parts.js';
 export { PopoverPresence } from './popover-presence.js';
+export { gutterTranslate, usePopoverGutter } from './use-popover-gutter.js';

@@ -38,5 +38,4 @@ export {
   TextArea,
   TextField,
 } from 'react-aria-components';
-export type { SliderState } from 'react-stately';
 export { useSelectState, useSliderState } from 'react-stately';

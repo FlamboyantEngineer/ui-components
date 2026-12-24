@@ -245,6 +245,7 @@ export function ControlCompletionList({
 export type { Completion } from './completion-match.js';
 export { matchCompletions, scoreCompletion } from './completion-match.js';
 export { getCompletionOptionId } from './completion-option-id.js';
+export { isSameSource } from './completion-state.js';
 export type { CompletionInputAttributes, TextCompletions } from './text-completions.js';
 export { toCompletionInputAttributes, useTextCompletions } from './text-completions.js';
 export type { CompletionTrigger } from './trigger-completions.js';

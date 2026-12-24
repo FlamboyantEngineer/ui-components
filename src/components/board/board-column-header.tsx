@@ -13,7 +13,7 @@ import type { Key } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, planningStrings } from '../../core/strings/index.js';
 import { useLocale } from '../../primitives/index.js';
-import { formatCount } from '../../utils/count.js';
+import { CountText } from '../../utils/count-text.js';
 import { isElement } from '../../utils/is-element.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import { useItemDrag } from '../../utils/use-item-drag.js';
@@ -109,20 +109,16 @@ function ColumnHeaderLabel({
   isCollapsed,
 }: Pick<BoardColumnHeaderProps, 'title' | 'titleId' | 'count' | 'limit' | 'isCollapsed'>) {
   const strings = useText(commonStrings, planningStrings);
-  const { locale } = useLocale();
   const label = (
     <>
       <span id={titleId} {...hooks.slot('column-title')}>
         {title}
       </span>
-      <span {...hooks.slot('column-count')}>
-        <span aria-hidden="true">
-          {limit === undefined
-            ? formatCount(count, locale)
-            : strings.cardCountOfLimit(count, limit)}
-        </span>
-        <VisuallyHidden as="span">{strings.cardCount(count, limit)}</VisuallyHidden>
-      </span>
+      <CountText
+        count={limit === undefined ? count : strings.cardCountOfLimit(count, limit)}
+        text={strings.cardCount(count, limit)}
+        {...hooks.slot('column-count')}
+      />
     </>
   );
   return isCollapsed ? <VisuallyHidden as="span">{label}</VisuallyHidden> : label;

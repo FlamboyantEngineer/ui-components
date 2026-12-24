@@ -6,6 +6,7 @@ import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { presentationStrings } from '../../core/strings/index.js';
+import { traceModules } from '../../utils/trace-modules.js';
 import { encodeQr, type QrErrorCorrection } from './encode-qr.js';
 
 export interface QrCodeProps extends BaseProps, AriaLabellingProps, RefProps<HTMLDivElement> {
@@ -28,23 +29,6 @@ function wholeOrDefault(value: number | undefined, fallback: number): number {
   return value !== undefined && Number.isFinite(value) && value >= 0 ? Math.trunc(value) : fallback;
 }
 
-/** One path for the dark modules: a rectangle per horizontal run, offset by the quiet zone. */
-function tracePath(modules: ReadonlyArray<readonly boolean[]>, offset: number): string {
-  const parts: string[] = [];
-  modules.forEach((row, y) => {
-    let start = -1;
-    row.forEach((dark, x) => {
-      if (dark && start < 0) start = x;
-      const isRunEnd = start >= 0 && (!dark || x === row.length - 1);
-      if (!isRunEnd) return;
-      const end = dark ? x + 1 : x;
-      parts.push(`M${start + offset} ${y + offset}h${end - start}v1h${start - end}z`);
-      start = -1;
-    });
-  });
-  return parts.join('');
-}
-
 /**
  * A QR code for `value`: an image of its dark modules with a quiet zone around them, in the same
  * shape as `Barcode` (a root holding the drawn symbol). The host stylesheet colors the modules and
@@ -63,6 +47,10 @@ export function QrCode({
   const strings = useText(presentationStrings);
   const symbol = useMemo(() => encodeQr(value, { errorCorrection }), [value, errorCorrection]);
   const margin = wholeOrDefault(quietZone, defaultQuietZone);
+  const path = useMemo(
+    () => (symbol ? traceModules(symbol.modules, { x: margin, y: margin }) : undefined),
+    [symbol, margin],
+  );
   const scale =
     moduleSize !== undefined && Number.isFinite(moduleSize) && moduleSize > 0
       ? moduleSize
@@ -89,7 +77,7 @@ export function QrCode({
           aria-hidden="true"
           focusable="false"
         >
-          <path {...hooks.slot('modules')} d={tracePath(symbol.modules, margin)} />
+          <path {...hooks.slot('modules')} d={path} />
         </svg>
       ) : null}
     </div>

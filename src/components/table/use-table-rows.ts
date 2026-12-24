@@ -5,7 +5,9 @@ import { useTimeZone } from '../../core/clock.js';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { Key } from '../../core/props.js';
 import { useLocale } from '../../primitives/index.js';
-import { clamp } from '../../utils/clamp.js';
+import { isSameList } from '../../utils/is-same-list.js';
+import { readCountProp } from '../../utils/number-props.js';
+import { toCurrentPage, toPageCount } from '../../utils/page-range.js';
 import { useEqualValue } from '../../utils/use-equal-value.js';
 import { createRowMatcher, type TableFilter } from './table-filters.js';
 import type { TableColumn, TableRow } from './table-rows.js';
@@ -96,11 +98,14 @@ export interface TableRowsView<T> {
   pages: TablePages | null;
 }
 
+/** The page sizes a table takes: 1 for one that is no number. */
+const pageSizes = { min: 1, max: Number.POSITIVE_INFINITY, fallback: 1 };
+
 /** The current page of `total` top-level rows, and the range of them it shows when the table cuts. */
 function resolvePages(pagination: TablePagination | undefined, requested: number, total: number) {
-  const size = Math.max(1, Math.floor(pagination?.pageSize ?? 1));
-  const pageCount = Math.max(1, Math.ceil((pagination?.rowCount ?? total) / size));
-  const page = clamp(requested, 1, pageCount);
+  const size = readCountProp(pagination?.pageSize, pageSizes, 'Table pageSize');
+  const pageCount = toPageCount(Math.ceil((pagination?.rowCount ?? total) / size));
+  const page = toCurrentPage(requested, pageCount);
   // Rows paged by the caller arrive as the current page.
   const isCut = pagination !== undefined && pagination.rowCount === undefined;
   return {
@@ -111,14 +116,11 @@ function resolvePages(pagination: TablePagination | undefined, requested: number
   };
 }
 
-function isSameKeys(left: readonly Key[] | undefined, right: readonly Key[] | undefined): boolean {
-  const a = left ?? [];
-  const b = right ?? [];
-  return a.length === b.length && a.every((key, index) => Object.is(key, b[index]));
-}
-
 function isSamePinnedRows(left: TablePinnedRows | undefined, right: TablePinnedRows | undefined) {
-  return isSameKeys(left?.top, right?.top) && isSameKeys(left?.bottom, right?.bottom);
+  return (
+    isSameList(left?.top ?? [], right?.top ?? []) &&
+    isSameList(left?.bottom ?? [], right?.bottom ?? [])
+  );
 }
 
 /**

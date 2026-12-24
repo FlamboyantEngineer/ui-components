@@ -40,6 +40,7 @@
 .ui-cascader-field[data-readonly] .ui-cascader-field__trigger {
   border-style: dashed;
   background: var(--ref-field-fill-inactive);
+  cursor: default;
 }
 
 .ui-cascader-field[data-dirty] .ui-cascader-field__trigger {

@@ -14,7 +14,7 @@ import {
 } from 'react';
 import { isFocused } from '../../utils/focus-target.js';
 import { isContextMenuKey } from '../../utils/is-context-menu-key.js';
-import { isHTMLElement, nodeOf } from '../../utils/is-element.js';
+import { isFromWithin, isHTMLElement } from '../../utils/is-element.js';
 import { mergeRefs } from '../../utils/merge-props.js';
 import { LONG_PRESS_DELAY } from '../../utils/overlay-defaults.js';
 import type { MenuController } from './menu-controller.js';
@@ -89,7 +89,7 @@ function isTextInside(target: EventTarget, owner: Element): boolean {
 
 /** Whether an event reached the target from a portal it renders, such as its own open menu. */
 function isFromPortal(event: { target: EventTarget; currentTarget: Element }): boolean {
-  return !event.currentTarget.contains(nodeOf(event.target));
+  return !isFromWithin(event);
 }
 
 function hasMoved(press: PendingPress, event: PointerEvent) {
@@ -137,7 +137,7 @@ function useLongPress(options: ContextMenuTargetOptions, suppressUntil: RefObjec
         // A handler that prevented the press's default, or a nested target, keeps it.
         if (nativeEvent.defaultPrevented || pressOwners.get(nativeEvent) !== currentTarget) return;
         // The platform may still send its own contextmenu event for this press.
-        suppressUntil.current = Date.now() + 1000;
+        suppressUntil.current = performance.now() + 1000;
         openAt(controller, currentTarget, { x, y });
       }, LONG_PRESS_DELAY);
       pending.current = { timer, pointerId, x, y };
@@ -170,6 +170,7 @@ export function useContextMenuTarget(
 ): ContextMenuTargetProps & { ref: RefCallback<HTMLElement> } {
   const { controller, opensInsideText = false, own, targetRef } = options;
   const accepts = options.accepts ?? (() => true);
+  // By the monotonic clock, so a corrected system clock cannot stretch the wait.
   const suppressUntil = useRef(0);
   const { cancel, ...pointerHandlers } = useLongPress(options, suppressUntil);
   const ownRef = own.ref;
@@ -185,7 +186,7 @@ export function useContextMenuTarget(
         cancel();
         return;
       }
-      const isSuppressed = Date.now() < suppressUntil.current;
+      const isSuppressed = performance.now() < suppressUntil.current;
       const keepsTextMenu = !opensInsideText && isTextInside(event.target, event.currentTarget);
       if (!isSuppressed && keepsTextMenu) return;
       event.preventDefault();
@@ -207,7 +208,7 @@ export function useContextMenuTarget(
       setTimeout(() => {
         if (nativeEvent.defaultPrevented || keyOwners.get(nativeEvent) !== currentTarget) return;
         if (controller.isOpen()) return;
-        suppressUntil.current = Date.now() + 600;
+        suppressUntil.current = performance.now() + 600;
         controller.open(currentTarget);
       });
     },
@@ -220,7 +221,7 @@ export function useContextMenuTarget(
       event.preventDefault();
       event.stopPropagation();
       // The browser may follow the key with its own contextmenu event.
-      suppressUntil.current = Date.now() + 600;
+      suppressUntil.current = performance.now() + 600;
       controller.open(event.currentTarget);
     },
   };

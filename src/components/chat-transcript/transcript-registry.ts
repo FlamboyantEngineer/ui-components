@@ -61,7 +61,8 @@ export interface TranscriptRegistry {
   forgetUnmounted(): void;
 }
 
-const emptyView: TranscriptView = {
+/** The view before a transcript fills it, and outside one. */
+export const emptyView: TranscriptView = {
   tabStopKey: null,
   highlightedKey: null,
   positions: new Map(),

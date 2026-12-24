@@ -60,7 +60,10 @@ export function cutAtMarks(
   { block, start }: { block: DocumentBlock; start: number },
 ): MarkedRun[] {
   const end = start + text.length;
-  const marks = (block.marks ?? []).filter((mark) => mark.end > mark.start);
+  // Only the marks over this text: every cut below reads them all.
+  const marks = (block.marks ?? []).filter(
+    (mark) => mark.end > mark.start && mark.end > start && mark.start < end,
+  );
   const cuts = new Set([start, end]);
   for (const mark of marks) {
     if (mark.start > start && mark.start < end) cuts.add(mark.start);

@@ -3,11 +3,12 @@ import {
   type ChatEngineContext,
   type ChatQueuedMessage,
   type ChatSettled,
+  findMessage,
   patchState,
   updateMessage,
 } from './chat-controller-state.js';
 import type { ChatMessageData } from './chat-parts.js';
-import { createOutgoingMessage, isAwaitingReader } from './chat-reply.js';
+import { createOutgoingMessage, isAwaitingReader, takesAnswers } from './chat-reply.js';
 import { hasCurrentResponse } from './chat-requests.js';
 import { startRun } from './chat-run.js';
 import { cancelUnfinishedCalls, endChatReply } from './chat-stream-parts.js';
@@ -69,11 +70,6 @@ export function restartReply(engine: ChatEngineContext, failed: ChatMessageData)
   });
 }
 
-/** The message `id` of the conversation as it stands. */
-export function findMessage(engine: ChatEngineContext, id: string | undefined) {
-  return id === undefined ? undefined : engine.store.get().messages.findLast((m) => m.id === id);
-}
-
 /** Sends the first queued message, or waits while the reader edits it. */
 export function sendNextQueued(engine: ChatEngineContext) {
   const { queue } = engine.store.get();
@@ -86,8 +82,7 @@ export function sendNextQueued(engine: ChatEngineContext) {
 
 function continuationReply(engine: ChatEngineContext, id: string, targets: ReadonlySet<string>) {
   const reply = findMessage(engine, id);
-  if (!reply || reply.isDeleted || reply.status === 'error' || reply.status === 'cancelled')
-    return undefined;
+  if (!reply || !takesAnswers(reply)) return undefined;
   if (reply.parts.some(isAwaitingReader) || hasCurrentResponse(reply, targets)) return reply;
   return undefined;
 }

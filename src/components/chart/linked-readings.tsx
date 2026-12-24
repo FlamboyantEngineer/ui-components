@@ -18,11 +18,15 @@ import { type ChartPlacement, getChartMarks } from './chart-placement.js';
 import { ChartPositionEdit } from './chart-position-edit.js';
 import type { ChartReferenceLine } from './chart-references.js';
 import { CursorRowMenu } from './cursor-row-menu.js';
-import { readCursorSample } from './cursor-sampling.js';
 import { differentialRows } from './differential-readings.js';
 import type { LinkedChartPoint } from './linked-channel.js';
 import { type measurementRows, readingRow } from './linked-measurements.js';
-import type { DrawnChannel, LinkedChartReadout } from './linked-model.js';
+import {
+  channelTitle,
+  type DrawnChannel,
+  type LinkedChartReadout,
+  writeReading,
+} from './linked-model.js';
 import { pointKey } from './linked-points.js';
 
 interface ReadingPosition {
@@ -71,12 +75,8 @@ function getPositions(
 }
 
 function sampleCell(lane: DrawnChannel, mark: ReadingPosition) {
-  const write = lane.writeY;
-  if (mark.point) return mark.point.lane === lane ? write(mark.point.value.y) : '—';
-  const sample = readCursorSample(lane, mark.x);
-  return sample?.y === null || sample?.y === undefined
-    ? null
-    : (sample.interpolated ? '≈ ' : '') + write(sample.y);
+  if (mark.point) return mark.point.lane === lane ? lane.writeY(mark.point.value.y) : '—';
+  return writeReading(lane, mark.x);
 }
 
 function positionName(
@@ -158,7 +158,7 @@ function columns(
     ...lanes.map(({ channel }) => ({
       id: 'channel:' + toKeyIdentity(channel.id),
       align: 'end' as const,
-      content: channel.label + (channel.unit ? ' (' + channel.unit + ')' : ''),
+      content: channelTitle(channel),
     })),
   ];
 }

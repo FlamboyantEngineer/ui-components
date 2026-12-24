@@ -12,7 +12,8 @@ import type { ChatProps } from './chat.js';
 import { ChatHistoryMenu } from './chat-history-menu.js';
 import { chatHooks as hooks } from './chat-hooks.js';
 
-type HeaderButtonProps = Pick<
+/** What the header's own buttons read. */
+export type HeaderButtonOptions = Pick<
   ChatProps,
   | 'onOpenSettings'
   | 'onOpenHistory'
@@ -21,7 +22,9 @@ type HeaderButtonProps = Pick<
   | 'onHistorySelect'
   | 'conversationId'
   | 'getNow'
-> & {
+>;
+
+type HeaderButtonProps = HeaderButtonOptions & {
   /** The header, which the history menu aligns with. */
   headerRef: RefObject<HTMLDivElement | null>;
 };

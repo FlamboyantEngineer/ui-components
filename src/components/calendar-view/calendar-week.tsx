@@ -13,7 +13,13 @@ import {
   CalendarEventLanes,
   toEventKey,
 } from './calendar-event.js';
-import { layoutDay, layoutWeek, type PlacedEvent, type WeekSegment } from './calendar-layout.js';
+import {
+  layoutDay,
+  layoutWeek,
+  type PlacedEvent,
+  readBarFocus,
+  type WeekSegment,
+} from './calendar-layout.js';
 import { areCalendarPropsEqual } from './calendar-memo.js';
 import { calendarViewHooks as hooks } from './calendar-view-hooks.js';
 import type { CalendarGrid } from './use-calendar-grid.js';
@@ -140,14 +146,6 @@ const WeekDay = memo(function WeekDay({
     </CalendarDayCell>
   );
 }, areCalendarPropsEqual);
-
-/** The focused column when a bar that starts in `column` covers it, else -1. */
-function readBarFocus(segments: readonly WeekSegment[], focusedColumn: number) {
-  const covers = segments.some(
-    (segment) => segment.column <= focusedColumn && focusedColumn < segment.column + segment.span,
-  );
-  return covers ? focusedColumn : -1;
-}
 
 /**
  * The week or day view: day headers, then the days on show (the focused day's week, or the focused

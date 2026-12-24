@@ -2,6 +2,7 @@
 // table divider. Quoted tokens show their text in prose and keep their backslash in code.
 import {
   type CommentImageSegment,
+  type CommentSegment,
   isImageLine,
   parseCommentImages,
   readCommentImage,
@@ -21,7 +22,7 @@ import type { CommentTextProps } from './comment-text.js';
 export type ImageAtom = CommentImageSegment & { index: number; row: number | null };
 
 /** Math found in a comment's text (UIC-COMMENT-THREAD-3.7). */
-export type CommentMathAtom = Extract<CommentMathPart, { kind: 'math' }>;
+type CommentMathAtom = Extract<CommentMathPart, { kind: 'math' }>;
 
 type Atom =
   | Extract<CommentTextSegment, { kind: 'mention' }>
@@ -50,6 +51,25 @@ function findImageRows(text: string): Map<number, number> {
     start += line.length + 1;
   }
   return rows;
+}
+
+/**
+ * The parts of a plain comment as it renders: its text as written, its mentions, and its images
+ * with their place among the text's images and lines. `segments` join back into `text`.
+ */
+export function readPlainParts(text: string, segments: readonly CommentSegment[]) {
+  const rows = findImageRows(text);
+  let offset = 0;
+  let index = 0;
+  return segments.map((segment) => {
+    const at = offset;
+    offset += segment.text.length;
+    if (segment.kind === 'text') return segment.text;
+    if (segment.kind === 'mention') return segment;
+    const atom: ImageAtom = { ...segment, index, row: rows.get(at) ?? null };
+    index += 1;
+    return atom;
+  });
 }
 
 /** How the text's images are read: off, or with the text's lines of images only. */

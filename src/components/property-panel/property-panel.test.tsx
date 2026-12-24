@@ -111,6 +111,27 @@ function Name() {
   );
 }
 
+const controlledPanel = (expandedKeys?: string[]) => (
+  <PropertyPanel aria-label="Shape" expandedKeys={expandedKeys} onExpandedChange={vi.fn()}>
+    <PropertySection id="fill" title="Fill" defaultExpanded>
+      red
+    </PropertySection>
+    <PropertySection id="stroke" title="Stroke">
+      blue
+    </PropertySection>
+  </PropertyPanel>
+);
+
+/** A panel of an open and a closed section, an accordion while it allows one open alone. */
+const twoSections = (allowsMultipleExpanded?: boolean) => (
+  <PropertyPanel aria-label="Shape" allowsMultipleExpanded={allowsMultipleExpanded}>
+    <PropertySection title="Fill">Red</PropertySection>
+    <PropertySection title="Stroke" defaultExpanded={false}>
+      Blue
+    </PropertySection>
+  </PropertyPanel>
+);
+
 describe('PropertyPanel', () => {
   it('UIC-PROPERTY-PANEL-1.1 is a named section with an optional header and a body', () => {
     const { container, rerender } = render(
@@ -242,6 +263,17 @@ describe('PropertyPanel', () => {
     );
     expect(group).toHaveAttribute('data-variant', 'segmented');
     expectHooksMatchSpec(container, 'PROPERTY-PANEL');
+  });
+
+  it('UIC-PROPERTY-PANEL-1.4 gives sections their own state back when the panel stops being an accordion', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(twoSections());
+    const fill = screen.getByRole('button', { name: 'Fill' });
+    rerender(twoSections(false));
+    await user.click(screen.getByRole('button', { name: 'Stroke' }));
+    expect(fill).toHaveAttribute('aria-expanded', 'false');
+    rerender(twoSections());
+    expect(fill).toHaveAttribute('aria-expanded', 'true');
   });
 
   it('UIC-PROPERTY-PANEL-1.4 opens one section at a time as an accordion', async () => {
@@ -471,6 +503,24 @@ describe('PropertyPanel', () => {
     expect(screen.getByRole('textbox', { name: 'Name' })).toBeDisabled();
   });
 
+  it('UIC-FIELD-10.2 keeps the search of a panel inside a read-only panel usable', async () => {
+    const user = userEvent.setup();
+    render(
+      <PropertyPanel aria-label="Page" isReadOnly>
+        <PropertyPanel aria-label="Shape" isSearchable>
+          <PropertyRow label="Width">4</PropertyRow>
+          <PropertyRow label="Height">3</PropertyRow>
+        </PropertyPanel>
+      </PropertyPanel>,
+    );
+    const search = screen.getByRole('searchbox');
+    await user.type(search, 'wid');
+    expect(search).toHaveValue('wid');
+    // The match is marked inside the kept row's label.
+    expect(screen.getByText('Wid')).toBeVisible();
+    expect(screen.getByText('Height')).not.toBeVisible();
+  });
+
   it('UIC-PROPERTY-PANEL-1.5 UIC-FIELD-10.2 keeps the value of every plain control of a read-only panel', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
@@ -568,5 +618,12 @@ describe('PropertyPanel', () => {
     expect(screen.queryByRole('checkbox', { name: 'Red' })).not.toBeInTheDocument();
     await user.click(screen.getByRole('switch', { name: 'Preview' }));
     expect(screen.getByRole('switch', { name: 'Preview' })).toBeChecked();
+  });
+
+  it('UIC-COMPOSITION-5.1 UIC-PROPERTY-PANEL-1.4 keeps the expanded sections once the host lets go of them', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { rerender } = render(controlledPanel(['stroke']));
+    rerender(controlledPanel());
+    expect(triggers()).toEqual([screen.getByRole('button', { name: 'Stroke' })]);
   });
 });

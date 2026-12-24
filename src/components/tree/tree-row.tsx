@@ -96,7 +96,7 @@ function TreeLoadError<T>({ store, itemKey }: { store: TreeRowStore<T>; itemKey:
     <InlineError
       ref={ref}
       className={hooks.slotClass('load-error')}
-      onRetry={() => store.read().loads?.load(itemKey, 'retry')}
+      onRetry={() => store.get().loads?.load(itemKey, 'retry')}
     >
       {error}
     </InlineError>

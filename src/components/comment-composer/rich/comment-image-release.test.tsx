@@ -88,6 +88,19 @@ describe('Comment image uploads that end', () => {
     expect(live.size).toBe(0);
   });
 
+  it('UIC-COMMENT-COMPOSER-3.3 aborts the upload of a deleted image once the comment is sent', async () => {
+    const onSubmit = vi.fn();
+    const { user, signals, box, paste } = renderUploading({ onSubmit });
+    await paste();
+    await user.keyboard('{Control>}a{/Control}{Backspace}');
+    await user.type(box, 'hi');
+    expect(signals[0]?.aborted).toBe(false);
+    await user.click(screen.getByRole('button', { name: 'Comment' }));
+    expect(onSubmit).toHaveBeenCalledExactlyOnceWith('hi');
+    expect(signals[0]?.aborted).toBe(true);
+    expect(live.size).toBe(0);
+  });
+
   it('UIC-COMMENT-COMPOSER-3.3 keeps the upload a draft still names when its composer unmounts', async () => {
     const onChange = vi.fn<(text: string) => void>();
     const { signals, answer, paste, images, unmount } = renderUploading({ onChange });

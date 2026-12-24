@@ -3,6 +3,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useText } from '../../core/provider.js';
 import { commonStrings, contentStrings } from '../../core/strings/index.js';
+import { isThenable } from '../../utils/is-thenable.js';
 import { toErrorMessage } from '../../utils/to-error-message.js';
 
 interface TreeRenameRequest {
@@ -55,12 +56,7 @@ export function useTreeRenameRequest(onInterrupt: () => void): TreeRenameRequest
         };
         try {
           const result = action();
-          if (
-            result !== null &&
-            typeof result === 'object' &&
-            'then' in result &&
-            typeof result.then === 'function'
-          ) {
+          if (isThenable(result)) {
             setPending(true);
             Promise.resolve(result).then(
               () => settle(),

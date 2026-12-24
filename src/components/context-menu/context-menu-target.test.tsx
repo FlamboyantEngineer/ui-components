@@ -114,9 +114,9 @@ describe('ContextMenuTrigger', () => {
   });
 
   it('UIC-CONTEXT-MENU-1.2 opens below the focused target from the Context Menu key or Shift+F10', async () => {
-    // The key's own contextmenu event is ignored for a short time after the key; a stopped wall
+    // The key's own contextmenu event is ignored for a short time after the key; a stopped
     // clock keeps that window open however slowly the test runs.
-    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.useFakeTimers({ toFake: ['performance'] });
     const user = userEvent.setup();
     render(
       <ContextMenuTrigger>
@@ -137,6 +137,28 @@ describe('ContextMenuTrigger', () => {
     // The browser's own contextmenu event for the same key opens nothing more.
     expect(fireEvent.contextMenu(target, { clientX: 300, clientY: 300 })).toBe(false);
     expect(popover()?.style.left).not.toBe('300px');
+  });
+
+  it('UIC-CONTEXT-MENU-1.2 opens at a right click after the system clock is set back', async () => {
+    const user = setupOnFakeClock();
+    render(
+      <ContextMenuTrigger>
+        <button type="button">Report.pdf</button>
+        <FileMenu />
+      </ContextMenuTrigger>,
+    );
+    const target = screen.getByRole('button', { name: 'Report.pdf' });
+    act(() => target.focus());
+    await user.keyboard('{ContextMenu}');
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    vi.setSystemTime(Date.now() - 3_600_000);
+    await rightClick(user, target);
+    expect(screen.getByRole('menu')).toBeInTheDocument();
   });
 
   it('UIC-CONTEXT-MENU-1.2 opens from the keys a control inside stopped, the innermost target only', async () => {

@@ -46,10 +46,8 @@ interface TreeReorderSource<T extends TreeItemData> {
   getTextValue: (item: T) => string;
 }
 
-/** A reorderable tree's drag and drop options and keyboard moves. */
+/** A reorderable tree's movable rows and keyboard moves. */
 export interface TreeReorder {
-  /** The options the tree hands to `useDragAndDrop`. */
-  dragAndDrop: CollectionDragAndDropOptions;
   /** Whether the visible row `key` can be moved. */
   isMovable: (key: Key) => boolean;
   /** The `aria-keyshortcuts` value of a movable row. */
@@ -152,9 +150,8 @@ export function useTreeReorder<T extends TreeItemData>(
   const keyShortcuts = source.reorder?.canMoveInto ? parentShortcuts : siblingShortcuts;
   const isHandleDrag = source.reorder?.dragTrigger === 'handle';
   const reordering = useMemo(
-    () =>
-      hasReorder ? { dragAndDrop, isMovable, keyShortcuts, isHandleDrag, moveByKeyboard } : null,
-    [hasReorder, dragAndDrop, isMovable, keyShortcuts, isHandleDrag, moveByKeyboard],
+    () => (hasReorder ? { isMovable, keyShortcuts, isHandleDrag, moveByKeyboard } : null),
+    [hasReorder, isMovable, keyShortcuts, isHandleDrag, moveByKeyboard],
   );
   return { reordering, dragAndDrop };
 }

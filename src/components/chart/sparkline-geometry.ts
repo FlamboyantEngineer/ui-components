@@ -3,6 +3,7 @@
 import { createLinearScale, type LinearScale } from '../../utils/linear-scale.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { summarizeNumbers } from '../../utils/summarize-numbers.js';
+import { roundCoordinate } from './chart-layout.js';
 
 /** A value the sparkline can mark. */
 export type SparklineMarker = 'min' | 'max' | 'last';
@@ -38,8 +39,6 @@ export interface SparklineGeometry {
 
 /** Space kept inside the box so markers on the edges stay whole, in pixels. */
 const inset = 3;
-
-const round = (value: number) => Math.round(value * 100) / 100;
 
 /** Consecutive finite points, split where a value is missing. */
 function splitRuns(points: ReadonlyArray<SparklinePoint | null>): SparklinePoint[][] {
@@ -89,7 +88,7 @@ function findBaseline(y: LinearScale): number {
   const [lowEdge, highEdge] = low <= high ? [bottom, top] : [top, bottom];
   if (0 < Math.min(low, high)) return lowEdge;
   if (0 > Math.max(low, high)) return highEdge;
-  return round(y.map(0));
+  return roundCoordinate(y.map(0));
 }
 
 /**
@@ -114,7 +113,7 @@ export function resolveSparklineGeometry(input: SparklineGeometryInput): Sparkli
   });
   const points = values.map((value, index) =>
     Number.isFinite(value)
-      ? { index, value, x: round(x.map(index)), y: round(y.map(value)) }
+      ? { index, value, x: roundCoordinate(x.map(index)), y: roundCoordinate(y.map(value)) }
       : null,
   );
   const runs = splitRuns(points);

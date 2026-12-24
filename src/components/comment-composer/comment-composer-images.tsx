@@ -58,7 +58,7 @@ export function useStoredImages(
 
 /**
  * Lets go of the uploads a draft no longer names (UIC-COMMENT-COMPOSER-3.3). A deleted image can
- * come back with Undo, so its upload lasts until the draft is cleared (`releaseUploads`), belongs to
+ * come back with Undo, so its upload lasts until the draft is sent or cancelled (`releaseUploads`), belongs to
  * another owner, or the composer goes. An upload the draft still names outlives the composer.
  */
 export function useUploadRelease(draft: string, owner: DraftOwnerKey) {

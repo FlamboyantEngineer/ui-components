@@ -87,6 +87,10 @@ function loadOlderNearTop(runtime: TranscriptRuntime, settings: TranscriptSettin
   settings.onLoadOlder();
 }
 
+/** Whether the page itself is out of sight, in a background tab or a minimized window. */
+const isPageHidden = (runtime: TranscriptRuntime) =>
+  runtime.viewport.current?.ownerDocument.visibilityState === 'hidden';
+
 /** Notes a message the reader has seen; `onRead` hears of the newest once it settles. */
 export function noteSeen(runtime: TranscriptRuntime, settings: TranscriptSettings, key: string) {
   const index = runtime.indexOf.get(key);
@@ -94,6 +98,7 @@ export function noteSeen(runtime: TranscriptRuntime, settings: TranscriptSetting
   if (
     settings.isInert ||
     !settings.onRead ||
+    isPageHidden(runtime) ||
     index === undefined ||
     (newest !== undefined && index <= newest)
   )
@@ -138,7 +143,7 @@ export function syncWithScroll(runtime: TranscriptRuntime, settings: TranscriptS
   if (settings.isInert) {
     // An obscured message cannot finish a read delay, nor can a page key take back focus.
     cancelPendingReports(runtime);
-  } else if (settings.onRead) {
+  } else if (settings.onRead && !isPageHidden(runtime)) {
     noteNewestInView(runtime, settings);
   } else if (runtime.timers.has('read')) {
     clearTimeout(runtime.timers.get('read'));

@@ -151,19 +151,6 @@ function isWithinAny<T>(index: RowIndex<T>, key: Key | null, ancestors: Readonly
   return false;
 }
 
-/** Whether the row `key`, or one of its ancestors, is `ancestor`. */
-function isWithin<T>(index: RowIndex<T>, key: Key | null, ancestor: Key): boolean {
-  return isWithinAny(index, key, new Set([ancestor]));
-}
-
-/** Whether a placement among the row's own siblings leaves it where it is. */
-function isSameSlot<T>(rows: readonly TreeMoveRow<T>[], placement: Placement<T>): boolean {
-  const { source, target, position } = placement;
-  if (position === 'inside') return true;
-  const offset = findPlace(rows, target) - findPlace(rows, source);
-  return offset === (position === 'before' ? 1 : -1);
-}
-
 /** Whether the owner lets the row leave its siblings for `parentKey`'s children. */
 function canEnter<T>(
   index: RowIndex<T>,
@@ -257,25 +244,6 @@ export function readTreeChildren<T>(item: T): readonly T[] | undefined {
   return (item as TreeMoveItem<T>).children;
 }
 
-/** One row's step, or `null` when it is not allowed or changes nothing (see `resolveTreeMove`). */
-function resolveStep<T>(
-  rows: readonly TreeMoveRow<T>[],
-  move: TreeStep,
-  rules: TreeMoveRules<T>,
-): TreeStep | null {
-  const index = indexRows(rows);
-  const source = index.get(move.key);
-  const target = index.get(move.targetKey);
-  if (!source?.isMovable || !target || source === target) return null;
-  if (isWithin(index, target.parentKey, source.key) || isClosed(target, move.position)) return null;
-  const parentKey = move.position === 'inside' ? target.key : target.parentKey;
-  const isAllowed =
-    parentKey === source.parentKey
-      ? !isSameSlot(rows, { source, target, position: move.position })
-      : canEnter(index, { source, parentKey }, rules);
-  return isAllowed ? move : null;
-}
-
 /**
  * `move`, or `null` when it is not allowed or changes nothing. Only the moved rows must be movable;
  * a disabled target takes nothing inside. A row never lands inside or beside its own descendants,
@@ -288,14 +256,21 @@ export function resolveTreeMove<T>(
   move: TreeMove,
   rules: TreeMoveRules<T> = {},
 ): TreeMove | null {
+  const index = indexRows(rows);
   const { keys, targetKey, position } = move;
-  const [key] = keys;
-  if (key === undefined) return null;
-  if (keys.length === 1) {
-    const step = resolveStep(rows, { key, targetKey, position }, rules);
-    return step ? move : null;
-  }
-  return resolveSeveral(rows, move, rules);
+  const dragged = new Set(keys);
+  const moved = findOutermostRows(rows, dragged);
+  const target = index.get(targetKey);
+  const [source] = moved;
+  if (!source || !target || isWithinAny(index, target.key, dragged)) return null;
+  if (isClosed(target, position)) return null;
+  const parentKey = position === 'inside' ? target.key : target.parentKey;
+  const canGo = (row: TreeMoveRow<T>) =>
+    row.isMovable &&
+    (row.parentKey === parentKey || canEnter(index, { source: row, parentKey }, rules));
+  if (!moved.every(canGo)) return null;
+  if (isSameArrangement(rows, { moved, first: { source, target, position } })) return null;
+  return { keys: moved.map((row) => row.key), targetKey, position };
 }
 
 /**
@@ -323,41 +298,22 @@ function findOutermostRows<T>(rows: readonly TreeMoveRow<T>[], keys: ReadonlySet
   return found.sort((a, b) => (order.get(a.key) ?? 0) - (order.get(b.key) ?? 0));
 }
 
-/** Whether the rows already sit together in this order at the spot a drop of them names. */
+/**
+ * Whether the rows already sit where a drop of them names: together in this order beside the
+ * target, or all inside it.
+ */
 function isSameArrangement<T>(
   rows: readonly TreeMoveRow<T>[],
   { moved, first }: { moved: readonly TreeMoveRow<T>[]; first: Placement<T> },
 ): boolean {
-  if (first.position === 'inside' || first.target.parentKey !== first.source.parentKey)
-    return false;
+  if (first.position === 'inside') return moved.every((row) => row.parentKey === first.target.key);
+  if (first.target.parentKey !== first.source.parentKey) return false;
   const siblings = findSiblings(rows, first.source);
   const start = findPlace(rows, first.source);
   const isRun = moved.every((row, offset) => siblings[start + offset] === row);
   const after = siblings[start + moved.length];
   const before = siblings[start - 1];
   return isRun && (first.position === 'before' ? after : before) === first.target;
-}
-
-/** A move of several rows (see `resolveTreeMove`), carrying their outermost rows in order. */
-function resolveSeveral<T>(
-  rows: readonly TreeMoveRow<T>[],
-  { keys, targetKey, position }: TreeMove,
-  rules: TreeMoveRules<T>,
-): TreeMove | null {
-  const index = indexRows(rows);
-  const dragged = new Set(keys);
-  const moved = findOutermostRows(rows, dragged);
-  const target = index.get(targetKey);
-  const [source] = moved;
-  if (!source || !target || isWithinAny(index, target.key, dragged)) return null;
-  if (isClosed(target, position)) return null;
-  const parentKey = position === 'inside' ? target.key : target.parentKey;
-  const canGo = (row: TreeMoveRow<T>) =>
-    row.isMovable &&
-    (row.parentKey === parentKey || canEnter(index, { source: row, parentKey }, rules));
-  if (!moved.every(canGo)) return null;
-  if (isSameArrangement(rows, { moved, first: { source, target, position } })) return null;
-  return { keys: moved.map((row) => row.key), targetKey, position };
 }
 
 /**

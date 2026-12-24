@@ -32,6 +32,7 @@ import {
   formatRelativePreset,
   isReadableRelativeValue,
   isResolvablePreset,
+  readToday,
   type RelativeDateBounds,
   type RelativeDateComputedPreset,
   type RelativeDateFieldMode,
@@ -41,7 +42,6 @@ import {
   resolvePickedDate,
   resolveRelativePreset,
   resolveRelativeRange,
-  toZonedDay,
 } from './relative-date.js';
 import { PresetCalendar } from './relative-date-calendar.js';
 import { relativeDateFieldHooks as hooks } from './relative-date-field-hooks.js';
@@ -333,7 +333,7 @@ export function RelativeDateField<K extends RelativeDateFieldMode = 'date'>(
                   kind={kind}
                   value={readable}
                   bounds={bounds}
-                  today={now ? toZonedDay(now, timeZone) : undefined}
+                  today={now ? readToday(now, timeZone) : undefined}
                   onPick={pickDate}
                 />
               ) : null

@@ -319,3 +319,11 @@ export function layoutAgenda(
     return emptyDays === 'show' || day.events.length > 0 ? [day] : [];
   });
 }
+
+/** The focused column when one of the bars `starting` in a column covers it, else -1. */
+export function readBarFocus(starting: readonly WeekSegment[], focusedColumn: number): number {
+  const covers = starting.some(
+    (segment) => segment.column <= focusedColumn && focusedColumn < segment.column + segment.span,
+  );
+  return covers ? focusedColumn : -1;
+}

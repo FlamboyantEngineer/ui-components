@@ -4,7 +4,11 @@ import { createRef } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { elementOf } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
-import { IntersectionObserverStub } from '../../../test/observers.js';
+import {
+  IntersectionObserverStub,
+  resizeEntry,
+  ResizeObserverStub,
+} from '../../../test/observers.js';
 import { boxRect } from '../../../test/rects.js';
 import { countCommits } from '../../../test/render-counts.js';
 import { en } from '../../core/locales/index.js';
@@ -44,6 +48,9 @@ const drawsLine = () =>
   vi.mocked(formatMessage).mock.calls.some(([message]) => message === en.messages.mergeViewLine);
 
 // Full field and button trees driven by userEvent are slow in jsdom on a busy machine.
+const recipe = (word: string) =>
+  ['one', 'two', 'three'].flatMap((step) => [step, `${word} ${step}`]).join('\n');
+
 describe('MergeView', { timeout: 15_000 }, () => {
   it('UIC-MERGE-VIEW-1.1 draws our side, the base, their side and the result as named panes', () => {
     const { container, rerender } = render(
@@ -548,5 +555,32 @@ describe('MergeView', { timeout: 15_000 }, () => {
     const cells = [...container.querySelectorAll('.ui-merge-view__content, .ui-merge-view__text')];
     expect(cells.length).toBeGreaterThan(0);
     for (const cell of cells) expect(cell).toHaveAttribute('dir', 'auto');
+  });
+
+  it('UIC-MERGE-VIEW-2.4 measures the conflict editors together, once each when they mount', () => {
+    vi.stubGlobal(
+      'ResizeObserver',
+      class extends ResizeObserverStub {
+        override observe(target: Element): void {
+          this.callback([resizeEntry(target, { width: 300, height: 20 })], this);
+        }
+      },
+    );
+    const measured: string[][] = [];
+    vi.spyOn(HTMLTextAreaElement.prototype, 'scrollHeight', 'get').mockImplementation(() => {
+      const editors = screen.getAllByRole<HTMLTextAreaElement>('textbox');
+      measured.push(editors.map((editor) => editor.style.height));
+      return 20;
+    });
+    render(<MergeView base={recipe('stir')} ours={recipe('fold')} theirs={recipe('beat')} />);
+    const editors = screen.getAllByRole<HTMLTextAreaElement>('textbox');
+    expect(editors).toHaveLength(3);
+    // Every editor is emptied before the first is measured, so the page is laid out once for all.
+    expect(measured).toEqual(editors.map(() => ['0px', '0px', '0px']));
+    for (const editor of editors) expect(editor.style.height).not.toBe('0px');
+    measured.length = 0;
+    // eslint-disable-next-line testing-library/prefer-user-event -- one change of the text, so one measurement
+    fireEvent.change(requireDefined(editors[1]), { target: { value: 'whisk two' } });
+    expect(measured).toHaveLength(1);
   });
 });

@@ -59,6 +59,11 @@ export function toDatum<At>(
   };
 }
 
+/** Whether a value a host may leave out is there and finite. */
+export function isFiniteNumber(value: number | null): value is number {
+  return value !== null && Number.isFinite(value);
+}
+
 /** The writer of each value: the caller's, or the number format. */
 export function toDatumFormatter<At>(
   formatValue: ChartFormatProps<At>['formatValue'],

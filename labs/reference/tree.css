@@ -5,6 +5,8 @@
 .ui-tree {
   display: flex;
   flex-direction: column;
+  position: relative;
+  box-sizing: border-box;
   min-width: 0;
   max-height: 100%;
   overflow: auto;

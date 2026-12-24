@@ -47,41 +47,46 @@ export interface NumberFieldMark {
   label?: ReactNode;
 }
 
+/** The track props a slider display adds, for a number or a range. */
+export interface NumberTrackProps<T> {
+  /** The track's axis. Defaults to `horizontal`. */
+  orientation?: Orientation | undefined;
+  /** Marks along the track, each with an optional label. */
+  marks?: readonly NumberFieldMark[] | undefined;
+  /** Where the slider shows the value. Defaults to `output`. */
+  valueLabel?: NumberFieldValueLabel | undefined;
+  /** Called with the value when a drag or a key press that moves a thumb ends. */
+  onChangeEnd?: ((value: T) => void) | undefined;
+  /** The id of an element with details about the slider. */
+  'aria-details'?: string | undefined;
+}
+
 /**
  * The props the slider display of a number and of a range share: the field's props (a slider
- * always holds a value, so it is never required and never cleared) and the range, step,
- * orientation and format.
+ * always holds a value, so it is never required and never cleared), the track's and the range,
+ * step, format and scale.
  */
-export interface SliderFieldProps<T> extends Omit<FieldInputProps<T>, 'isRequired' | 'emptyValue'> {
+export interface SliderFieldProps<T>
+  extends Omit<FieldInputProps<T>, 'isRequired' | 'emptyValue'>, NumberTrackProps<T> {
   /** The lowest value. Defaults to 0. */
   minValue?: number | undefined;
   /** The highest value. Defaults to 100. */
   maxValue?: number | undefined;
   /** The step between values. Defaults to 1. */
   step?: number | undefined;
-  /** The track's axis. Defaults to `horizontal`. */
-  orientation?: Orientation | undefined;
   /** How the value is formatted in the locale, in the output and each thumb's value text. */
   formatOptions?: Intl.NumberFormatOptions | undefined;
-  /** The id of an element with details about the slider. */
-  'aria-details'?: string | undefined;
-  /** Called with the value when a drag or a key press that moves a thumb ends. */
-  onChangeEnd?: ((value: T) => void) | undefined;
-  /** Marks along the track, each with an optional label. */
-  marks?: readonly NumberFieldMark[] | undefined;
-  /** Where the value shows. Defaults to `output`. */
-  valueLabel?: NumberFieldValueLabel | undefined;
   /** How values lie along the track. Defaults to `linear`. */
   scale?: NumberSliderScaleOption | undefined;
 }
 
-type SliderValue = number | [number, number];
+export type SliderValue = number | [number, number];
 
 /**
  * The bounds and step a slider lays its values on (UIC-COMPOSITION-7.1): a bound that is not a finite
  * number reads as its default (0 and 100), and a step that is not finite and above 0 reads as 1.
  */
-export function readSliderGrid(props: {
+function readSliderGrid(props: {
   minValue?: number | undefined;
   maxValue?: number | undefined;
   step?: number | undefined;
@@ -108,7 +113,8 @@ function readBound(value: number | undefined, fallback: number, name: string): n
  */
 export function useSliderField<T extends SliderValue, P extends SliderFieldProps<T>>(
   props: P,
-  initialValue: T,
+  /** The value the field starts from without one, on the grid the props give. */
+  toInitialValue: (grid: SliderGrid) => T,
   errorSources?: readonly FieldErrorSource<T>[],
 ) {
   const grid = readSliderGrid(props);
@@ -121,7 +127,7 @@ export function useSliderField<T extends SliderValue, P extends SliderFieldProps
     committedValue: normalize(props.committedValue),
   };
   const control = useFieldControl<T, P>(own, {
-    initialValue: normalizeSliderValue(initialValue, grid),
+    initialValue: normalizeSliderValue(toInitialValue(grid), grid),
     errorSources,
   });
   // The value the owner or the field holds, before it is snapped.
@@ -148,14 +154,7 @@ export function useSliderField<T extends SliderValue, P extends SliderFieldProps
 /** The props `SliderControl` passes on to the slider and its thumbs. */
 export type SliderOwnProps<T> = Pick<
   SliderFieldProps<T>,
-  | 'onChangeEnd'
-  | 'minValue'
-  | 'maxValue'
-  | 'step'
-  | 'orientation'
-  | 'formatOptions'
-  | 'aria-details'
-  | 'scale'
+  'onChangeEnd' | 'orientation' | 'formatOptions' | 'aria-details' | 'scale'
 >;
 
 interface SliderControlProps<T extends SliderValue> {
@@ -163,6 +162,8 @@ interface SliderControlProps<T extends SliderValue> {
   control: FieldControlProps;
   /** The field label. It names the group, and each thumb with the thumb's own name before it. */
   label: string;
+  /** The bounds and step the values lie on. */
+  grid: SliderGrid;
   rest: SliderOwnProps<T>;
   marks: readonly NumberFieldMark[];
   valueLabel: NumberFieldValueLabel;
@@ -306,6 +307,7 @@ export function SliderControl<T extends SliderValue>({
   state,
   control,
   label,
+  grid,
   rest,
   marks,
   valueLabel,
@@ -319,7 +321,6 @@ export function SliderControl<T extends SliderValue>({
   // The value set during this interaction; the field state's value is the last render's.
   const valueRef = useLatest(state.value);
   const isLocked = state.isReadOnly || state.isDisabled;
-  const grid = readSliderGrid(aria);
   const scale = resolveSliderScale(scaleOption, grid);
   const values = toValues(state.value);
   const bounds: TrackBounds = {

@@ -1,6 +1,5 @@
 import type { NumberBounds } from '../../core/props.js';
-import { isDate } from '../../utils/is-date.js';
-import { toZonedDay } from '../../utils/local-day.js';
+import { readDay } from '../../utils/local-day.js';
 import type { DateRangeValue } from '../date-time-field/date-time-field.js';
 import {
   createFoldedTermsTest,
@@ -43,29 +42,19 @@ type FilterColumn<T> = Pick<TableColumn<T>, 'id' | 'getValue' | 'filter'>;
 
 type CellTest = (value: TableCellValue) => boolean;
 
-const isoDay = /^\d{4}-\d{2}-\d{2}/;
 /** Folded row texts by the columns array they were read from, then by row. */
 const foldedRowTexts = new WeakMap<readonly object[], WeakMap<object, string>>();
 
-function isNumberRange(value: TableColumnFilterValue): value is NumberBounds {
+export function isNumberRange(value: TableColumnFilterValue | undefined): value is NumberBounds {
   return typeof value === 'object' && !Array.isArray(value) && !('start' in value);
 }
 
-function isDateRange(value: TableColumnFilterValue): value is DateRangeValue {
+export function isDateRange(value: TableColumnFilterValue | undefined): value is DateRangeValue {
   return typeof value === 'object' && !Array.isArray(value) && 'start' in value;
 }
 
 function isBound(value: number | null | undefined): value is number {
   return typeof value === 'number' && Number.isFinite(value);
-}
-
-/**
- * A cell's day as `YYYY-MM-DD`: a date's in local time (years 1 to 9999), or that of a text
- * starting with one.
- */
-function toDay(value: TableCellValue, timeZone: string | undefined): string | null {
-  if (isDate(value)) return toZonedDay(value, timeZone);
-  return typeof value === 'string' && isoDay.test(value) ? value.slice(0, 10) : null;
 }
 
 /** Collection filters match text without case or accents, as every filter in the library does. */
@@ -84,7 +73,7 @@ function testNumber({ min, max }: NumberBounds): CellTest {
 
 function testDate({ start, end }: DateRangeValue, timeZone: string | undefined): CellTest {
   return (value) => {
-    const day = toDay(value, timeZone);
+    const day = readDay(value, timeZone);
     return day !== null && day >= start && day <= end;
   };
 }

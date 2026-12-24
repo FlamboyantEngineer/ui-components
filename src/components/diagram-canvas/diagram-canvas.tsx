@@ -14,6 +14,7 @@ import {
 import { isEditableTarget } from '../../utils/is-editable-target.js';
 import { mergeProps, mergeRefs } from '../../utils/merge-props.js';
 import { useLatest } from '../../utils/use-latest.js';
+import { toZoomStep } from '../../utils/zoom-levels.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
 import { DiagramEdges } from './diagram-edges.js';
 import { diagramHooks as hooks } from './diagram-hooks.js';
@@ -198,8 +199,8 @@ function DiagramViewportArea<T>({
     const [selected] = controller.selection.selected;
     // A pressed edge leaves focus on the viewport: its keys remove the selection, edges included.
     const isRemoval = (event.key === 'Delete' || event.key === 'Backspace') && controller.isEditing;
-    if (event.key === '+' || event.key === '=') stepZoom(1);
-    else if (event.key === '-') stepZoom(-1);
+    const zoomStep = toZoomStep(event);
+    if (zoomStep) stepZoom(zoomStep);
     else if (isRemoval && event.target === event.currentTarget && selected !== undefined)
       controller.moves.remove(selected);
     else return;

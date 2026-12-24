@@ -9,6 +9,7 @@ import { Checkbox } from '../checkbox/checkbox.js';
 import { ColorSwatchPicker, ColorSwatchPickerItem } from '../color-swatch/color-swatch-picker.js';
 import { Combobox } from '../combobox/combobox.js';
 import { ConditionBuilder } from '../condition-builder/condition-builder.js';
+import { DropdownMenu } from '../dropdown-menu/dropdown-menu.js';
 import { FileUpload } from '../file-upload/file-upload.js';
 import { FilterBar, type FilterCondition, type FilterField } from '../filter-bar/filter-bar.js';
 import { GridSizePicker } from '../grid-size-picker/grid-size-picker.js';
@@ -188,5 +189,25 @@ describe('Fieldset', () => {
     expect(screen.getByRole('textbox', { name: 'Postcode' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Look up' })).toBeDisabled();
     expectHooksMatchSpec(container, 'FIELD');
+  });
+
+  it('UIC-FIELD-10.2 opens no menu of a disabled group by a pointer press', async () => {
+    const user = userEvent.setup();
+    const onPointerDownCapture = vi.fn();
+    const group = (isDisabled: boolean) => (
+      <Fieldset legend="Steps" isDisabled={isDisabled} onPointerDownCapture={onPointerDownCapture}>
+        <DropdownMenu label="Actions" items={[{ id: 'delete', label: 'Delete' }]} />
+      </Fieldset>
+    );
+    const { rerender } = render(group(true));
+    const trigger = screen.getByRole('button', { name: 'Actions' });
+    // A browser sends pointerdown, but no click, to a button its fieldset disables.
+    await user.pointer({ keys: '[MouseLeft>]', target: trigger });
+    expect(onPointerDownCapture).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    await user.pointer({ keys: '[/MouseLeft]', target: trigger });
+    rerender(group(false));
+    await user.pointer({ keys: '[MouseLeft]', target: trigger });
+    expect(await screen.findByRole('menu')).toBeInTheDocument();
   });
 });

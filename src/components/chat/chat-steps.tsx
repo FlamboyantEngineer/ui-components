@@ -9,7 +9,7 @@ import { chatActivityStrings } from '../../core/strings/index.js';
 import { useLocale } from '../../primitives/index.js';
 import { ActivityDisclosure, type ActivityExpansionProps } from './activity-disclosure.js';
 import { toWholeSeconds } from './chat-activity.js';
-import { type ChatToolCallKind, toolCallKindGlyphs } from './chat-tool-call.js';
+import type { ChatToolCallKind } from './chat-tool-call.js';
 import {
   AnimatedKindGlyph,
   RunningKindGlyph,
@@ -114,11 +114,7 @@ export function StepsDisclosure({
       );
   const leadKind = glyphKind ?? actions[0]?.kind;
   // A run without `glyphKind` keeps its still glyph.
-  const animatedLead = useAnimatedKind(
-    glyphKind,
-    toolCallKindGlyphs[glyphKind ?? 'other'],
-    animatesGlyph && isRunning,
-  );
+  const animatedLead = useAnimatedKind(glyphKind, animatesGlyph && isRunning);
   return (
     <ActivityDisclosure
       {...rest}
@@ -130,7 +126,6 @@ export function StepsDisclosure({
         runningKind ? (
           <RunningKindGlyph
             kind={runningKind}
-            kindGlyph={toolCallKindGlyphs[runningKind]}
             animates={animatesGlyph}
             spinnerSize="sm"
             className={hooks.slotClass('spinner')}
@@ -142,11 +137,7 @@ export function StepsDisclosure({
         animatedLead ? (
           <AnimatedKindGlyph kind={animatedLead} className={hooks.slotClass('glyph')} />
         ) : leadKind ? (
-          <StillKindGlyph
-            kind={leadKind}
-            kindGlyph={toolCallKindGlyphs[leadKind]}
-            className={hooks.slotClass('glyph')}
-          />
+          <StillKindGlyph kind={leadKind} className={hooks.slotClass('glyph')} />
         ) : null
       }
       data={{ running: isRunning }}

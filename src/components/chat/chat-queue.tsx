@@ -1,17 +1,15 @@
 'use client';
 
-import { useEffect, useId, useState } from 'react';
-import type { CallbackResult } from '../../core/props.js';
+import { useEffect, useId } from 'react';
 import { useText } from '../../core/provider.js';
 import { chatWidgetStrings, commonStrings, contentStrings } from '../../core/strings/index.js';
-import { isThenable } from '../../utils/is-thenable.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { useRemovalFocus } from '../../utils/use-removal-focus.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
 import type { ChatComposerOptions, ChatComposerProps } from './chat-composer.js';
 import type { ChatQueuedMessage, ChatQueueOperation } from './chat-controller.js';
 import { chatHooks as hooks } from './chat-hooks.js';
-import type { ChatProgress } from './chat-progress.js';
+import { type ChatProgress, useWaitingActions } from './chat-progress.js';
 import { ChatQueueItem } from './chat-queue-item.js';
 import { applyQueueOperation } from './chat-queue-operations.js';
 import { useQueueReorder } from './chat-queue-reorder.js';
@@ -28,10 +26,7 @@ interface ChatQueueProps {
 
 export type QueueRowAction = Exclude<ChatQueueOperation['type'], 'reorder'> | 'steer';
 
-interface Waiting {
-  conversationId: string | undefined;
-  action: ChatQueueOperation | { type: 'steer'; id: string };
-}
+type WaitingAction = ChatQueueOperation | { type: 'steer'; id: string };
 
 /** A queue action only holds its own row, or the reorder handles, in the conversation where it started. */
 export function useChatQueueActions(
@@ -40,28 +35,18 @@ export function useChatQueueActions(
 ) {
   const editingId = state.editing?.kind === 'queued' ? state.editing.id : undefined;
   const { conversationId, queue = noQueue, onQueueChange, onSteer, onSendError } = options;
-  const [waiting, setWaiting] = useState<readonly Waiting[]>([]);
+  const { waiting, hold } = useWaitingActions<WaitingAction>(conversationId);
   const busy = new Map<string, QueueRowAction>();
   let isReordering = false;
   let steeringId: string | undefined;
   // The queue once every waiting change is done, so the next change does not undo one of them.
   let available = queue;
-  for (const entry of waiting) {
-    if (entry.conversationId !== conversationId) continue;
-    const { action } = entry;
+  for (const action of waiting) {
     if (action.type === 'reorder') isReordering = true;
     else busy.set(action.id, action.type);
     if (action.type === 'steer') steeringId = action.id;
     else available = applyQueueOperation(available, action);
   }
-  const hold = (action: Waiting['action'], result: CallbackResult) => {
-    if (!isThenable(result)) return result;
-    const request = { conversationId, action };
-    setWaiting((list) => [...list, request]);
-    const settle = () => setWaiting((list) => list.filter((item) => item !== request));
-    result.then(settle, settle);
-    return result;
-  };
   const save =
     onQueueChange &&
     ((operation: Extract<ChatQueueOperation, { type: 'edit' }>) =>

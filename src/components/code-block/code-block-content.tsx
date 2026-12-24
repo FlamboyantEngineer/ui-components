@@ -3,8 +3,8 @@
 // The preformatted content of a code block: highlighted tokens, or terminal lines whose commands
 // follow a prompt, each line numbered on request (specs/CODE-BLOCK.md).
 
-import { memo, type ReactNode, useMemo, useState } from 'react';
-import { createHooks } from '../../core/hooks.js';
+import { type CSSProperties, memo, type ReactNode, useMemo, useState } from 'react';
+import { createHooks, measuredProperty } from '../../core/hooks.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { type ChunkWindow, useChunkWindow } from '../../utils/use-chunk-window.js';
 import type { CodeToken, CodeTokenizer } from '../code-editor/code-editor.js';
@@ -126,13 +126,16 @@ interface LineProps {
   children: ReactNode;
 }
 
-/** One line; its number is an empty decoration, so it never reaches the text, a selection or Copy. */
+/** A line's number: an empty decoration, so it never reaches the text, a selection or Copy. */
+export function LineNumber({ number }: { number: number | null }) {
+  if (number === null) return null;
+  return <span {...hooks.slot('line-number')} data-line-number={number} aria-hidden="true" />;
+}
+
 function Line({ number, kind, lineBreak, children }: LineProps) {
   return (
     <span {...hooks.slot('line', { kind })}>
-      {number === null ? null : (
-        <span {...hooks.slot('line-number')} data-line-number={number} aria-hidden="true" />
-      )}
+      <LineNumber number={number} />
       {children}
       {lineBreak}
     </span>
@@ -143,6 +146,18 @@ function Line({ number, kind, lineBreak, children }: LineProps) {
 export interface NumberedLines {
   readonly count: number;
   readonly first: number;
+}
+
+/** The number the first line shows: a whole number from 1. */
+export function readFirstLineNumber(value: number | undefined): number {
+  return value !== undefined && Number.isInteger(value) && value > 0 ? value : 1;
+}
+
+/** The digit count of the highest line number, from which the stylesheet sizes the gutter. */
+export function readGutterStyle(numbered: NumberedLines | null): CSSProperties | undefined {
+  if (numbered === null) return undefined;
+  const highest = numbered.first + numbered.count - 1;
+  return measuredProperty('code-block-line-number-digits', String(String(highest).length));
 }
 
 /** The number of the line at `index`, or none past the numbered lines or without numbers. */
@@ -185,7 +200,7 @@ const CodeLine = memo(function CodeLine({ line, number, lineBreak }: CodeLinePro
 });
 
 /** How many lines a code text holds: one more than its line breaks. */
-function countLines(code: string): number {
+export function countLines(code: string): number {
   let count = 1;
   for (let at = code.indexOf('\n'); at !== -1; at = code.indexOf('\n', at + 1)) count += 1;
   return count;

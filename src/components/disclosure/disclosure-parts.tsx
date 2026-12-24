@@ -1,7 +1,7 @@
 'use client';
 
 // The parts a disclosure is composed of: a header, the title that toggles it, and its panel.
-import { type ReactNode, type Ref, useContext } from 'react';
+import { type ReactNode, type Ref, type RefObject, useContext, useEffect, useRef } from 'react';
 import type { AriaLabellingProps, PressEventProps } from '../../core/events.js';
 import { ChevronDownGlyph, ChevronUpGlyph, type GlyphComponent } from '../../core/glyphs.js';
 import { mergeClassNames } from '../../core/hooks.js';
@@ -18,7 +18,9 @@ import {
 } from '../../primitives/index.js';
 import { isElement } from '../../utils/is-element.js';
 import { isFreeEditKey } from '../../utils/is-free-edit-key.js';
+import { listAnimations } from '../../utils/list-animations.js';
 import type { ElementRender } from '../../utils/render-element.js';
+import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { useExpandGlyph } from '../expand-toggle/expand-toggle.js';
 import { HeadingLevelContext } from '../section-header/section-header.js';
 import {
@@ -206,15 +208,47 @@ export function DisclosureContentScope({ children }: { children: ReactNode }) {
 }
 
 /**
+ * Ends the panel's slide when it is cancelled, as when a view around it is hidden meanwhile. React
+ * Aria drops that last step, so an opened panel would keep a fixed height and cut later content off,
+ * and a closed one would keep its controls in the tab order. A slide another press replaced is
+ * cancelled too, but the new one still runs then.
+ */
+function useCancelledSlide(panelRef: RefObject<HTMLElement | null>, isExpanded: boolean) {
+  useEffect(() => {
+    const panel = panelRef.current;
+    if (!panel) return undefined;
+    const settle = (event: Event) => {
+      if (event.target !== panel || listAnimations(panel).length > 0) return;
+      if (isExpanded) {
+        for (const size of ['--disclosure-panel-width', '--disclosure-panel-height'])
+          // React Aria's measured properties, given the value it ends the slide with.
+          panel.style.setProperty(size, 'auto');
+      } else {
+        panel.setAttribute('hidden', 'until-found');
+      }
+    };
+    panel.addEventListener('transitioncancel', settle);
+    panel.addEventListener('animationcancel', settle);
+    return () => {
+      panel.removeEventListener('transitioncancel', settle);
+      panel.removeEventListener('animationcancel', settle);
+    };
+  }, [panelRef, isExpanded]);
+}
+
+/**
  * The content a disclosure shows and hides. It stays mounted while collapsed, headings inside take
  * the levels below the disclosure's title, and the disclosures and expand toggles inside are its
  * content's own (`DisclosureContentScope`).
  */
-export function DisclosurePanel({ className, children, ...rest }: DisclosurePanelProps) {
+export function DisclosurePanel({ ref, className, children, ...rest }: DisclosurePanelProps) {
   const { level, hasHeading } = useContext(DisclosurePartsContext);
   const parentLevel = useContext(HeadingLevelContext);
+  const panelRef = useRef<HTMLDivElement>(null);
+  useCancelledSlide(panelRef, useContext(DisclosureStateContext)?.isExpanded ?? false);
+  const panelRefs = useMergedRefs(panelRef, ref);
   return (
-    <AriaDisclosurePanel {...rest} {...hooks.slot('panel', undefined, className)}>
+    <AriaDisclosurePanel {...rest} ref={panelRefs} {...hooks.slot('panel', undefined, className)}>
       <HeadingLevelContext value={hasHeading ? level : parentLevel}>
         <DisclosureContentScope>{children}</DisclosureContentScope>
       </HeadingLevelContext>

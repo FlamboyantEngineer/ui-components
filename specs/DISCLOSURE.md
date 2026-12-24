@@ -13,7 +13,7 @@ Verification: `src/components/disclosure/disclosure.test.tsx`, `e2e/disclosure.s
 
 ### UIC-DISCLOSURE-1.2 - Expanding and collapsing
 
-Pressing the trigger shall toggle the panel. The root publishes `data-expanded` while the panel shows. A collapsed panel stays mounted with `hidden="until-found"`, so its content keeps its state. The building block sets `--disclosure-panel-height` and `--disclosure-panel-width` on the panel (the measured size while it opens or closes, `auto` once open, `0px` once closed), so the stylesheet can animate the panel's size; React Aria waits for those animations before hiding the panel.
+Pressing the trigger shall toggle the panel. The root publishes `data-expanded` while the panel shows. A collapsed panel stays mounted with `hidden="until-found"`, so its content keeps its state. The building block sets `--disclosure-panel-height` and `--disclosure-panel-width` on the panel (the measured size while it opens or closes, `auto` once open, `0px` once closed), so the stylesheet can animate the panel's size; React Aria waits for those animations before hiding the panel. A slide that is cancelled, as when a view around the panel is hidden meanwhile, ends the same way: the open panel is `auto`, the closed one `hidden`.
 
 Implementation: `src/components/disclosure/disclosure.tsx`, `src/components/disclosure/disclosure-parts.tsx`, `labs/reference/disclosure.css`
 Verification: `src/components/disclosure/disclosure.test.tsx`, `e2e/disclosure.spec.ts`

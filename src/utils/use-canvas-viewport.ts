@@ -6,6 +6,7 @@ import { measureScale } from './element-scale.js';
 import { isInteractiveTarget } from './is-interactive-target.js';
 import { type CanvasView, type CanvasViewOptions, useCanvasView } from './use-canvas-view.js';
 import { usePointerDrag } from './use-pointer-drag.js';
+import { toZoomStep } from './zoom-levels.js';
 
 export interface CanvasViewportOptions extends Omit<CanvasViewOptions, 'element'> {
   /** Mouse button for drag panning, primary (0, the default) or middle (1). */
@@ -39,9 +40,9 @@ function handleKey(view: CanvasView, event: KeyboardEvent<HTMLElement>) {
   if (event.defaultPrevented || event.target !== event.currentTarget) return;
   if (event.ctrlKey || event.metaKey || event.altKey) return;
   const delta = arrowPan.get(event.key);
+  const zoomStep = toZoomStep(event);
   if (delta) view.panBy(delta);
-  else if (event.key === '+' || event.key === '=') view.stepZoom(1);
-  else if (event.key === '-') view.stepZoom(-1);
+  else if (zoomStep) view.stepZoom(zoomStep);
   else if (event.key === '0') view.zoomTo(100);
   else if (event.key === 'Home') view.fit();
   else return;

@@ -8,11 +8,10 @@ import {
   useCallback,
   useContext,
   useMemo,
-  useState,
 } from 'react';
 import { useDataSlotHooks } from '../../core/data-slot-names.js';
 import type { AriaLabellingProps, SelectionProps } from '../../core/events.js';
-import type { BaseProps, Key, LoadingState, RefProps, Selection } from '../../core/props.js';
+import type { BaseProps, Key, LoadingState, RefProps } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import {
   Autocomplete,
@@ -35,6 +34,7 @@ import { fromCollectionKey } from '../../utils/from-collection-key.js';
 import { leaveComposingSearchKeys } from '../../utils/is-composing-key.js';
 import { isElement } from '../../utils/is-element.js';
 import { useItemSnapshot } from '../../utils/memoize-collection.js';
+import { useHeldSelection } from '../../utils/use-held-selection.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { TextMatchProvider } from '../text-match/text-match.js';
@@ -178,30 +178,6 @@ function AutocompleteMatches({ isOn, children }: { isOn: boolean; children: Reac
   );
 }
 
-/**
- * The selection a menu without `selectedKeys` holds itself, above the React Aria menu, so turning
- * filtering or virtualization on or off, which mounts the list again, keeps it. A menu in a popover
- * holds it above the popover the same way, so closing and reopening the menu keeps it.
- */
-export function useMenuSelection({
-  selectedKeys,
-  defaultSelectedKeys,
-  onSelectionChange,
-}: Pick<MenuProps, 'selectedKeys' | 'defaultSelectedKeys' | 'onSelectionChange'>) {
-  // Never undefined, so the React Aria menu stays controlled from its first selection on.
-  const [own, setOwn] = useState<MenuProps['defaultSelectedKeys']>(
-    () => defaultSelectedKeys ?? new Set(),
-  );
-  const isControlled = selectedKeys !== undefined;
-  return {
-    selectedKeys: isControlled ? selectedKeys : own,
-    onSelectionChange: (keys: Selection) => {
-      if (!isControlled) setOwn(keys);
-      onSelectionChange?.(keys);
-    },
-  };
-}
-
 /** While loading, the loading row stands alone; a filtered menu with no match says so. */
 function useEmptyState({ emptyState, loadingState, isFilterable }: MenuProps) {
   const strings = useText(commonStrings);
@@ -291,7 +267,12 @@ export function Menu(props: MenuProps) {
   const action = onAction ?? inheritedAction;
   const trigger = useSlottedContext(MenuContext);
   const renderEmptyState = useEmptyState(props);
-  const selection = useMenuSelection({ selectedKeys, defaultSelectedKeys, onSelectionChange });
+  const selection = useHeldSelection({
+    selectionMode: rest.selectionMode,
+    selectedKeys,
+    defaultSelectedKeys,
+    onSelectionChange,
+  });
   const labelling = useContext(MenuContext);
   const items = useItemSnapshot(suppliedItems ?? noItems);
   // Equal parts give React the same elements, so a render of the menu draws no item again.

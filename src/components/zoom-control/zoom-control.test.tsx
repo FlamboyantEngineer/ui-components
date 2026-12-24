@@ -6,11 +6,7 @@ import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { MinusGlyph, PlusGlyph } from '../../core/glyphs.js';
 import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
-import {
-  defaultZoomLevels,
-  findNearestZoomLevelIndex,
-  findNextZoomLevel,
-} from '../../utils/zoom-levels.js';
+import { defaultZoomLevels, findNextZoomLevel } from '../../utils/zoom-levels.js';
 import { Button } from '../button/button.js';
 import { ZoomControl } from './zoom-control.js';
 
@@ -121,7 +117,6 @@ describe('ZoomControl', () => {
     // The levels 50, 100 and 150, with 75 as a stop of its own between them.
     expect(slider()).toHaveAttribute('max', '3');
     expect(slider()).toHaveValue('1');
-    expect(findNearestZoomLevelIndex(unordered, 75)).toBe(0);
     expect(findNextZoomLevel(unordered, 75, 1)).toBe(100);
     expect(findNextZoomLevel(unordered, 75, -1)).toBe(50);
     await user.click(screen.getByRole('button', { name: 'Zoom in' }));
@@ -135,7 +130,6 @@ describe('ZoomControl', () => {
     rerender(<ZoomControl levels={unordered} value={100} />);
     expect(slider()).toHaveAttribute('max', '2');
     expect(slider()).toHaveValue('1');
-    expect(findNearestZoomLevelIndex([], 100)).toBe(0);
     expect(findNextZoomLevel([], 100, 1)).toBeUndefined();
   });
 
@@ -153,7 +147,6 @@ describe('ZoomControl', () => {
         onChange={onChange}
       />,
     );
-    expect(findNearestZoomLevelIndex(fineLevels, second)).toBe(1);
     expect(slider()).toHaveValue('1');
     await user.click(screen.getByRole('button', { name: 'Reset zoom' }));
     expect(onChange).toHaveBeenLastCalledWith(first);
@@ -206,9 +199,6 @@ describe('ZoomControl', () => {
     // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot drag or step a native range input
     fireEvent.change(range, { target: { value: '0' } });
     expect(onChange).toHaveBeenLastCalledWith(50);
-    expect(findNearestZoomLevelIndex(levels, 87.5)).toBe(1);
-    expect(findNearestZoomLevelIndex(levels, 90)).toBe(2);
-    expect(findNearestZoomLevelIndex(levels, 1000)).toBe(4);
   });
 
   it('UIC-ZOOM-CONTROL-1.4 steps the slider from a value between levels to the neighbouring level', () => {

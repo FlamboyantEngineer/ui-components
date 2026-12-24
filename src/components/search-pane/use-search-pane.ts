@@ -11,7 +11,7 @@ import {
 import { useControllableState } from '../../core/controllable-state.js';
 import type { Key } from '../../core/props.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
-import { isNode } from '../../utils/is-element.js';
+import { isFromWithin } from '../../utils/is-element.js';
 import { useFocusRequest } from '../../utils/use-focus-request.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { readCommandKey } from '../shortcut/shortcut.js';
@@ -153,7 +153,7 @@ export function useSearchPane(options: SearchPaneModelOptions) {
   };
   const onKeyDownCapture = (event: KeyboardEvent<HTMLDivElement>) => {
     if (isComposingKey(event.nativeEvent)) return;
-    if (!isNode(event.target) || !event.currentTarget.contains(event.target)) return;
+    if (!isFromWithin(event)) return;
     const key = readCommandKey(event.nativeEvent);
     const isCommand = (event.ctrlKey || event.metaKey) && !event.altKey;
     if (isCommand && (key === 'f' || (key === 'h' && isReplaceMode))) {

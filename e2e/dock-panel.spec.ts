@@ -574,6 +574,47 @@ test.describe('Dock Panel lab', () => {
     await expect(panel.getByRole('textbox', { name: 'Link draft' })).toHaveValue('Kept');
   });
 
+  test('UIC-DOCK-PANEL-2.3 keeps the scroll position and frames of a pane as it moves', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('dock-panel');
+    const panel = page.getByRole('region', { name: 'Helper', exact: true });
+    const launcher = panel.getByRole('button', { name: 'History' });
+    const pane = page.locator('.ui-dock-panel__content', { hasText: 'Change 60' });
+    const scrollTop = () => pane.evaluate((node) => node.scrollTop);
+    const dialog = page.getByRole('dialog', { name: 'History' });
+    await launcher.click();
+    await expect(dialog).toBeFocused();
+    await pane.evaluate(async (node) => {
+      const frame = document.createElement('iframe');
+      frame.title = 'Preview';
+      frame.srcdoc = '<p>Preview</p>';
+      const loaded = new Promise((resolve) => {
+        frame.addEventListener('load', resolve, { once: true });
+      });
+      frame.addEventListener('load', () => {
+        frame.dataset.loads = String(Number(frame.dataset.loads ?? 0) + 1);
+      });
+      node.append(frame);
+      await loaded;
+      node.scrollTop = 900;
+    });
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(launcher).toBeFocused();
+    await launcher.click();
+    await expect(dialog).toBeFocused();
+    expect(await scrollTop()).toBe(900);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await page.getByRole('button', { name: 'Widen the frame' }).click();
+    await panel.getByRole('tab', { name: 'History' }).click();
+    await expect(pane).toBeVisible();
+    expect(await scrollTop()).toBe(900);
+    await expect(pane.locator('iframe')).toHaveAttribute('data-loads', '1');
+  });
+
   test('UIC-DOCK-PANEL-3.6 stays collapsed while the layout has no room, and expands again with it', async ({
     page,
     lab,

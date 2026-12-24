@@ -6,14 +6,18 @@ import {
   renderHook,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react';
 import { type UserEvent, userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { stubElementSize } from '../../../test/element-size.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { boxRect } from '../../../test/rects.js';
+import { keysOf } from '../../../test/selection.js';
 import type { CollectionMove } from '../../core/props.js';
+import { requireDefined } from '../../utils/require-defined.js';
 import { toCollectionKey } from '../../utils/to-collection-key.js';
 import { Table } from './table.js';
 import { applyTableMove } from './table-rows.js';
@@ -436,5 +440,33 @@ describe('Table reordering', { timeout: 15_000 }, () => {
     expect(preview).toHaveAttribute('data-count', '1');
     expect(preview).toHaveTextContent('Text');
     fireEvent(row('Text'), createEvent.dragEnd(row('Text'), { dataTransfer }));
+  });
+
+  it('UIC-PRIMITIVES-3.9 UIC-TABLE-5.1 selects every row of a reordering table, then takes one out', async () => {
+    const user = userEvent.setup();
+    const onSelectionChange = vi.fn();
+    stubElementSize(600, 200);
+    const rows = Array.from({ length: 5000 }, (_, index) => ({
+      id: `line-${String(index)}`,
+      name: `Line ${String(index)}`,
+    }));
+    render(
+      <Table
+        aria-label="Lines"
+        rows={rows}
+        columns={[{ id: 'name', header: 'Name' }]}
+        rowHeight={40}
+        reorder={{ onMove: vi.fn() }}
+        selectionMode="multiple"
+        onSelectionChange={onSelectionChange}
+      />,
+    );
+    await user.click(screen.getByRole('checkbox', { name: 'Select All' }));
+    expect(onSelectionChange).toHaveBeenLastCalledWith('all');
+    const row = screen.getByRole('row', { name: 'Line 1' });
+    await user.click(within(row).getByRole('checkbox'));
+    const keys = keysOf(requireDefined(onSelectionChange.mock.lastCall)[0]);
+    expect(keys).toHaveLength(4999);
+    expect(keys).not.toContain('line-1');
   });
 });

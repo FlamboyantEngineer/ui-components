@@ -4,6 +4,7 @@
 import { requireDefined } from '../../utils/require-defined.js';
 import { walkTree } from '../../utils/walk-tree.js';
 import type { MarkdownNode } from '../markdown/markdown.js';
+import { listMarkdownChildren } from '../markdown/markdown-words.js';
 import {
   parseStreamingMarkdown,
   type StreamingMarkdownParse,
@@ -33,6 +34,7 @@ interface TokenSource {
 }
 
 const noTokens: ReadonlySet<number> = new Set();
+const noKeys: ReadonlySet<string> = new Set();
 
 function isWithin(token: ChatTextToken, length: number): boolean {
   const { start, end } = token;
@@ -115,13 +117,6 @@ function readLiteralText(node: MarkdownNode): string[] {
   }
 }
 
-function listNodeChildren(node: MarkdownNode): readonly MarkdownNode[] | undefined {
-  if ('children' in node) return node.children;
-  return node.type === 'table'
-    ? [...node.header.flat(), ...node.rows.flatMap((row) => row.flat())]
-    : undefined;
-}
-
 interface BlockScan<T> {
   parse: StreamingMarkdownParse;
   settled: ReadonlySet<T>;
@@ -142,10 +137,10 @@ function scanBlocks<T>(
     count > 0 && parse.settledBlocks[count - 1] === previous?.parse.settledBlocks.at(-1);
   const settled = new Set<T>(reused ? previous?.settled : undefined);
   const added = parse.settledBlocks.slice(reused ? count : 0);
-  for (const node of walkTree<MarkdownNode>(added, listNodeChildren)) inspect(node, settled);
+  for (const node of walkTree<MarkdownNode>(added, listMarkdownChildren)) inspect(node, settled);
   const all = new Set(settled);
   const tail = parse.document.children.slice(parse.settledBlocks.length);
-  for (const node of walkTree<MarkdownNode>(tail, listNodeChildren)) inspect(node, all);
+  for (const node of walkTree<MarkdownNode>(tail, listMarkdownChildren)) inspect(node, all);
   return { prefix: { parse, settled }, all };
 }
 
@@ -180,7 +175,8 @@ interface TokenSourceParses {
   keys: ReadonlySet<string>;
   resume: number;
   marker: TokenMarker;
-  text: BlockScan<string>;
+  /** Absent until the text holds a numeric entity. */
+  text: BlockScan<string> | undefined;
   marked: BlockScan<number>;
 }
 
@@ -196,8 +192,11 @@ export function writeTokenSource(
   if (tokens.length === 0) return { source: text, marker: `${anchor}0${separator}`, parses: null };
   const base = previous && text.startsWith(previous.source) ? previous : undefined;
   const raw = scanSource(text, base);
-  const decoded = scanBlocks(text, base?.text, collectDecodedMarkers);
-  const marker = chooseMarker(raw.keys, decoded.all);
+  // Only a numeric entity gives an anchor the raw text does not hold, so other text needs no parse.
+  const decoded = text.includes('&#')
+    ? scanBlocks(text, base?.text, collectDecodedMarkers)
+    : undefined;
+  const marker = chooseMarker(raw.keys, decoded?.all ?? noKeys);
   if (base && marker !== base.marker) return writeTokenSource(text, tokens);
 
   const marked = writeTokenMarkers(text, tokens, { literal: noTokens, marker });
@@ -215,6 +214,6 @@ export function writeTokenSource(
   return {
     source,
     marker,
-    parses: { ...raw, marker, text: decoded.prefix, marked: literals.prefix },
+    parses: { ...raw, marker, text: decoded?.prefix, marked: literals.prefix },
   };
 }

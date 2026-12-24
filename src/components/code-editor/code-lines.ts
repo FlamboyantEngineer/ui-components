@@ -1,6 +1,7 @@
 // The highlighted copy line by line: each line keeps its key and its token list while its text and
 // tokens stay, so an edit draws again only the lines it changed.
 
+import { isShallowEqual } from '../../utils/is-shallow-equal.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import type { CodeToken } from './code-layers.js';
 import { lastAtOrBefore } from './code-scan.js';
@@ -91,28 +92,8 @@ export function updateCodeLines(
 
 type Ranged = { start: number; end: number };
 
-/** The parts of `ranges` on the line from `from` to `to`, counted from `from`. */
-function clip<T extends Ranged>(ranges: readonly T[], from: number, to: number): T[] {
-  const clipped: T[] = [];
-  for (const range of ranges) {
-    if (range.end <= from || range.start >= to) continue;
-    clipped.push({
-      ...range,
-      start: Math.max(range.start, from) - from,
-      end: Math.min(range.end, to) - from,
-    });
-  }
-  return clipped;
-}
-
 function sameRanges(a: readonly Ranged[], b: readonly Ranged[]): boolean {
-  return (
-    a.length === b.length &&
-    a.every((range, index) => {
-      const other = new Map(Object.entries(b[index] ?? {}));
-      return Object.entries(range).every(([name, value]) => other.get(name) === value);
-    })
-  );
+  return a.length === b.length && a.every((range, index) => isShallowEqual(range, b[index]));
 }
 
 function sameDecorations(a: CodeLineDecorations, b: CodeLineDecorations): boolean {
@@ -124,29 +105,33 @@ function sameDecorations(a: CodeLineDecorations, b: CodeLineDecorations): boolea
   );
 }
 
-/** The line index of every offset some decoration starts or ends at, for the lines to visit. */
-function touchedLines(decorations: CodeDecorations, starts: readonly number[]): Set<number> {
-  const lineOf = (offset: number) => {
-    let low = 0;
-    let high = starts.length - 1;
-    while (low < high) {
-      const middle = (low + high + 1) >> 1;
-      if ((starts[middle] ?? 0) <= offset) low = middle;
-      else high = middle - 1;
+/**
+ * The parts of `ranges` by line index, counted from the line's start, in one pass over the ranges.
+ * A range that covers only a line's break touches the line and adds no part.
+ */
+function bucketRanges<T extends Ranged>(
+  ranges: readonly T[],
+  lines: readonly CodeLine[],
+  starts: readonly number[],
+): Map<number, T[]> {
+  const buckets = new Map<number, T[]>();
+  for (const range of ranges) {
+    const last = Math.max(range.start, range.end - 1);
+    for (let index = lastAtOrBefore(starts, range.start); index < lines.length; index += 1) {
+      const from = starts[index] ?? 0;
+      if (from > last) break;
+      const to = from + (lines[index]?.text.length ?? 0);
+      const parts = buckets.get(index) ?? [];
+      buckets.set(index, parts);
+      if (range.end <= from || range.start >= to) continue;
+      parts.push({
+        ...range,
+        start: Math.max(range.start, from) - from,
+        end: Math.min(range.end, to) - from,
+      });
     }
-    return low;
-  };
-  const lines = new Set<number>();
-  for (const { start, end } of [
-    ...decorations.marks,
-    ...decorations.matches,
-    ...decorations.brackets,
-  ]) {
-    for (let line = lineOf(start), last = lineOf(Math.max(start, end - 1)); line <= last; line++)
-      lines.add(line);
   }
-  if (decorations.caret !== null) lines.add(lineOf(decorations.caret));
-  return lines;
+  return buckets;
 }
 
 /**
@@ -165,18 +150,22 @@ export function decorateCodeLines(
     starts.push(offset);
     offset += line.text.length + 1;
   }
+  const marks = bucketRanges(decorations.marks, lines, starts);
+  const matches = bucketRanges(decorations.matches, lines, starts);
+  const brackets = bucketRanges(decorations.brackets, lines, starts);
+  const { caret } = decorations;
+  const caretLine = caret === null ? [] : [lastAtOrBefore(starts, caret)];
+  const touched = new Set([...marks.keys(), ...matches.keys(), ...brackets.keys(), ...caretLine]);
   const decorated = new Map<number, CodeLineDecorations>();
-  for (const index of touchedLines(decorations, starts)) {
+  for (const index of touched) {
     const line = lines[index];
-    const from = starts[index] ?? 0;
     if (!line) continue;
-    const to = from + line.text.length;
-    const { caret } = decorations;
+    const at = caret === null ? -1 : caret - (starts[index] ?? 0);
     const own: CodeLineDecorations = {
-      marks: clip(decorations.marks, from, to),
-      matches: clip(decorations.matches, from, to),
-      brackets: clip(decorations.brackets, from, to),
-      caret: caret !== null && caret >= from && caret <= to ? caret - from : null,
+      marks: marks.get(index) ?? [],
+      matches: matches.get(index) ?? [],
+      brackets: brackets.get(index) ?? [],
+      caret: at >= 0 && at <= line.text.length ? at : null,
     };
     const old = previous.get(line.key);
     decorated.set(line.key, old && sameDecorations(old, own) ? old : own);

@@ -23,3 +23,8 @@ export function toPlanningDate(text: string | null | undefined): string | null {
   if (day < planningDateRange.start) return planningDateRange.start;
   return day > planningDateRange.end ? planningDateRange.end : day;
 }
+
+/** The days from one `YYYY-MM-DD` date to another, negative when `to` is earlier. */
+export function countDays(from: string, to: string): number {
+  return Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
+}

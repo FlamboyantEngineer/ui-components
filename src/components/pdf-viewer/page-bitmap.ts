@@ -1,5 +1,6 @@
 // Draws page bitmaps: on the viewer's canvases and on the canvases a print lays out.
 
+import { toError } from '../../utils/to-error-message.js';
 import type { PdfPage, PdfRenderTask, PdfTextContent, PdfViewport } from './pdf-engine.js';
 import type { LoadedPdf } from './use-pdf-document.js';
 
@@ -52,7 +53,7 @@ export function drawPage<V extends PdfViewport, C extends PdfTextContent>(
   let isCancelled = false;
   // oxlint-disable-next-line anti-slop/no-unknown-parameters -- a promise's rejection reason can be any value; it is read into an Error here.
   task.promise.catch((error: unknown) => {
-    if (!isCancelled) onFailure(error instanceof Error ? error : new Error(String(error)));
+    if (!isCancelled) onFailure(toError(error));
   });
   return () => {
     isCancelled = true;

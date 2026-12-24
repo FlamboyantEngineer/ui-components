@@ -454,12 +454,17 @@ function Narrow() {
                 Link draft <input />
               </label>
             </DockPanelPane>
+            <DockPanelPane id="history" label="History" icon={CalendarGlyph}>
+              {Array.from({ length: 60 }, (_, index) => (
+                <p key={index}>Change {index + 1}</p>
+              ))}
+            </DockPanelPane>
           </DockPanel>
         }
       >
         <p>
-          Below 600 pixels the panel keeps only its launchers. The drafts survive opening and
-          closing the drawer and widening the frame.
+          Below 600 pixels the panel keeps only its launchers. The drafts and the scroll position
+          survive opening and closing the drawer and widening the frame.
         </p>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
           <Button size="sm" onPress={() => handleRef.current?.openPane('links')}>

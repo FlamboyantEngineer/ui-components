@@ -3,13 +3,11 @@
 import type { Key } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, contentStrings, planningStrings } from '../../core/strings/index.js';
-import { useLocale } from '../../primitives/index.js';
-import { formatCount } from '../../utils/count.js';
+import { CountText } from '../../utils/count-text.js';
 import { joinIds } from '../../utils/join-ids.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import { ExpandToggle } from '../expand-toggle/expand-toggle.js';
 import { hasIcon, Icon, toIconProps } from '../icon/icon.js';
-import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
 import type { BoardLane } from './board.js';
 import { BoardCell, type BoardCellOptions } from './board-cell.js';
 import { boardHooks as hooks } from './board-hooks.js';
@@ -43,7 +41,8 @@ function BoardCells<T extends { id: Key }>({
       {model.columns.map((column, index) => (
         <BoardCell
           key={toKeyIdentity(column.id)}
-          address={{ column: column.id, lane }}
+          column={column.id}
+          lane={lane}
           items={model.getCellItems(column.id, lane)}
           isCollapsed={model.collapsedColumns.keys.has(column.id)}
           isOverLimit={model.isOverLimit(column)}
@@ -66,7 +65,6 @@ function BoardLaneGroup<T extends { id: Key }>({
   options,
 }: BoardLaneGroupProps<T>) {
   const strings = useText(commonStrings, contentStrings, planningStrings);
-  const { locale } = useLocale();
   const titleId = model.laneTitleId(index);
   const isCollapsed = model.collapsedLanes.keys.has(lane.id);
   const count = model.countLane(lane.id);
@@ -85,10 +83,7 @@ function BoardLaneGroup<T extends { id: Key }>({
         <span id={titleId} {...hooks.slot('lane-title')}>
           {lane.title}
         </span>
-        <span {...hooks.slot('lane-count')}>
-          <span aria-hidden="true">{formatCount(count, locale)}</span>
-          <VisuallyHidden as="span">{strings.cardCount(count)}</VisuallyHidden>
-        </span>
+        <CountText count={count} text={strings.cardCount(count)} {...hooks.slot('lane-count')} />
       </div>
       {isCollapsed ? null : (
         <BoardCells model={model} lane={lane.id} laneTitleId={titleId} options={options} />

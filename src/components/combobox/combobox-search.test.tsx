@@ -52,6 +52,29 @@ function createDeferredLoader() {
 
 afterEach(() => vi.useRealTimers());
 
+/** Holds the picked cities as objects, so each render builds the list of ids afresh. */
+function CitiesHost() {
+  const [picked, setPicked] = useState([{ id: 'oslo' }]);
+  const [, setQuery] = useState('');
+  return (
+    <Combobox
+      aria-label="Cities"
+      selectionMode="multiple"
+      items={cities}
+      value={picked.map((city) => city.id)}
+      onChange={(ids) => setPicked(ids.map((id) => ({ id: String(id) })))}
+      onInputChange={setQuery}
+    />
+  );
+}
+
+/** A controlled selection written inline, a new list on each render. */
+function OsloCombobox() {
+  return (
+    <Combobox aria-label="Cities" selectionMode="multiple" defaultItems={cities} value={['oslo']} />
+  );
+}
+
 describe('Combobox remote search', () => {
   it('UIC-COMBOBOX-5.1 UIC-COMBOBOX-5.6 searches the initially open text after Strict Mode replays effects', async () => {
     const { calls, loadItems } = createDeferredLoader();
@@ -110,6 +133,26 @@ describe('Combobox remote search', () => {
     await user.click(await screen.findByRole('option', { name: 'Lisbon' }));
     expect(loadItems).toHaveBeenLastCalledWith('lis', expect.any(AbortSignal));
     expect(onChange).toHaveBeenLastCalledWith(['lisbon'], { reason: 'select' });
+  });
+
+  it('UIC-COMBOBOX-3.1 keeps the typed text of a multiple combobox whose host rebuilds its value on each key', async () => {
+    const user = userEvent.setup();
+    render(<CitiesHost />);
+    await user.type(input(), 'lis');
+    expect(input()).toHaveValue('lis');
+    await user.click(screen.getByRole('option', { name: 'Lisbon' }));
+    expect(input()).toHaveValue('');
+    await user.keyboard('{Escape}');
+    expect(screen.getAllByRole('row').map((chip) => chip.textContent)).toEqual(['Oslo', 'Lisbon']);
+  });
+
+  it('UIC-COMBOBOX-3.1 keeps the typed text of a multiple combobox when its host renders again', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<OsloCombobox />);
+    await user.type(input(), 'lis');
+    rerender(<OsloCombobox />);
+    expect(input()).toHaveValue('lis');
+    expect(optionLabels()).toEqual(['Lisbon']);
   });
 
   it('UIC-COMBOBOX-5.1 searches only an open list, at once on opening and after a pause in typing', async () => {

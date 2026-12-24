@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useControlledHandover } from '../../core/controllable-state.js';
 import type { Key } from '../../core/props.js';
 import {
   applySelectMembershipValue,
@@ -41,6 +42,9 @@ export function useSelectMembership(options: SelectMembershipOptions) {
   const { baseline, onEditsChange, resetKey } = options;
   const initial = options.defaultEdits ?? noEdits;
   const [own, setOwn] = useState({ resetKey, edits: initial });
+  useControlledHandover(options.edits, (update) =>
+    setOwn((last) => ({ ...last, edits: update(last.edits) })),
+  );
   if (!Object.is(own.resetKey, resetKey)) setOwn({ resetKey, edits: initial });
   const edits = options.edits ?? (Object.is(own.resetKey, resetKey) ? own.edits : initial);
   const setEdits = (next: SelectMembershipEdits) => {

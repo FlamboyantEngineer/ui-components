@@ -1,6 +1,6 @@
 'use client';
 
-import { type ReactNode, useMemo } from 'react';
+import { type ReactNode, useCallback, useMemo } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import { mergeClassNames } from '../../core/hooks.js';
 import type { BaseProps, Key, RefProps } from '../../core/props.js';
@@ -165,6 +165,24 @@ function DonutPlot({
   );
 }
 
+/** What the chart says of itself: its total and its largest shown segment, or that it has none. */
+function summarizeDonut(
+  { slices, total }: DonutGeometry,
+  { segments, formats }: { segments: readonly DonutChartSegment[]; formats: DonutFormats },
+  strings: TextOfModules<[typeof contentStrings, typeof dashboardStrings]>,
+): string {
+  const largest = slices.reduce<DonutGeometry['slices'][number] | undefined>(
+    (best, slice) => (!best || slice.value > best.value ? slice : best),
+    undefined,
+  );
+  if (!largest) return strings.noData;
+  return strings.donutSummary(
+    formats.value.format(total),
+    requireDefined(segments[largest.series]).label,
+    formats.share.format(largest.share),
+  );
+}
+
 /**
  * A donut chart of the parts of a whole, with the total in the middle. Each slice is a named,
  * focusable value with a tooltip; the legend shows and hides segments, and the values can be shown
@@ -188,52 +206,55 @@ export function DonutChart({
   ...rest
 }: DonutChartProps) {
   const strings = useText(commonStrings, contentStrings, dashboardStrings);
-  const formats = {
-    value: useValueFormat(formatOptions, segments, readSegmentValues),
-    share: useNumberFormatter(shareFormat),
-  };
-  const writeValue = (series: number, value: number) =>
-    formatValue
-      ? formatValue(toSegmentDatum(segments, { series, value }))
-      : formats.value.format(value);
-  const [hidden, setHidden] = useHiddenKeys({ hiddenKeys, defaultHiddenKeys, onHiddenKeysChange });
-  const geometry = resolveDonutGeometry({
-    values: segments
-      .map(({ value, id }, series) => ({ series, value, id }))
-      .filter(({ id }) => !hidden.has(id)),
-    diameter,
-  });
-  const largest = geometry.slices.reduce<DonutGeometry['slices'][number] | undefined>(
-    (best, slice) => (!best || slice.value > best.value ? slice : best),
-    undefined,
+  const format = useValueFormat(formatOptions, segments, readSegmentValues);
+  const share = useNumberFormatter(shareFormat);
+  const formats = useMemo(() => ({ value: format, share }), [format, share]);
+  const writeValue = useCallback(
+    (series: number, value: number) =>
+      formatValue ? formatValue(toSegmentDatum(segments, { series, value })) : format.format(value),
+    [formatValue, segments, format],
   );
-  const generated = largest
-    ? strings.donutSummary(
-        formats.value.format(geometry.total),
-        requireDefined(segments[largest.series]).label,
-        formats.share.format(largest.share),
-      )
-    : strings.noData;
+  // Built only when the table view shows, and again only for new data or writing.
+  const heading = categoryLabel ?? strings.chartCategory;
+  const table = useCallback(
+    () =>
+      toDonutTable(segments, {
+        formats,
+        writeValue,
+        headings: [heading, strings.chartAmount, strings.chartShare],
+      }),
+    [segments, formats, writeValue, heading, strings],
+  );
+  const [hidden, setHidden] = useHiddenKeys({ hiddenKeys, defaultHiddenKeys, onHiddenKeysChange });
+  const geometry = useMemo(
+    () =>
+      resolveDonutGeometry({
+        values: segments
+          .map(({ value, id }, series) => ({ series, value, id }))
+          .filter(({ id }) => !hidden.has(id)),
+        diameter,
+      }),
+    [segments, hidden, diameter],
+  );
+  const isEmpty = geometry.slices.length === 0;
   return (
     <Chart
       {...rest}
-      isEmpty={!largest}
+      isEmpty={isEmpty}
       className={mergeClassNames(donutChartHooks.className, className)}
       label={label}
-      summary={summary ?? generated}
+      summary={summary ?? summarizeDonut(geometry, { segments, formats }, strings)}
       showSummary={showSummary}
-      table={toDonutTable(segments, {
-        formats,
-        writeValue,
-        headings: [categoryLabel ?? strings.chartCategory, strings.chartAmount, strings.chartShare],
-      })}
+      table={table}
       legend={
         showLegend ? (
           <ChartLegend items={segments} hiddenKeys={hidden} onHiddenKeysChange={setHidden} />
         ) : null
       }
     >
-      {largest ? (
+      {isEmpty ? (
+        <p {...chartHooks.slot('empty')}>{strings.noData}</p>
+      ) : (
         <DonutPlot
           geometry={geometry}
           diameter={diameter}
@@ -242,8 +263,6 @@ export function DonutChart({
           writeValue={writeValue}
           renderTooltip={renderTooltip}
         />
-      ) : (
-        <p {...chartHooks.slot('empty')}>{strings.noData}</p>
       )}
     </Chart>
   );

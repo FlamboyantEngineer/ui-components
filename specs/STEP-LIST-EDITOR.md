@@ -59,9 +59,9 @@ Verification: `src/components/step-list-editor/step-list-editor.test.tsx`, `e2e/
 
 ### UIC-STEP-LIST-EDITOR-2.3 - Moving with Alt+Arrow keys
 
-Alt+ArrowUp and Alt+ArrowDown pressed with focus anywhere in a step except in a text control (with no other modifier) shall move the step one place up or down, doing nothing at either end, without opening its menu; focus stays on the element that had it once the step has moved, and a visually hidden `role="status"` region announces the provider string `stepMoved` with the step's new position and the number of steps. Keys from the step's open menu, and keys an input method composes (`isComposing`, or key code 229), do not move it. In a step's text field the chord stays with the field, whose caret it moves (Option+Arrow moves by paragraph on macOS), and the step does not move.
+Alt+ArrowUp and Alt+ArrowDown pressed with focus anywhere in a step except in a text control (with no other modifier) shall move the step one place up or down, doing nothing at either end, without opening its menu; focus stays on the element that had it once the step has moved, and a visually hidden `role="status"` region announces the provider string `stepMoved` with the step's new position and the number of steps, also when the same words come twice in a row. Keys from the step's open menu, and keys an input method composes (`isComposing`, or key code 229), do not move it. In a step's text field the chord stays with the field, whose caret it moves (Option+Arrow moves by paragraph on macOS), and the step does not move.
 
-Implementation: `src/components/step-list-editor/step-row.tsx`, `src/components/step-list-editor/step-list-editor.tsx`, `src/utils/use-focus-request.ts`
+Implementation: `src/components/step-list-editor/step-row.tsx`, `src/components/step-list-editor/step-list-editor.tsx`, `src/utils/use-focus-request.ts`, `src/utils/use-announcement.ts`
 Verification: `src/components/step-list-editor/step-list-editor.test.tsx`, `e2e/step-list-editor.spec.ts`
 
 ### UIC-STEP-LIST-EDITOR-2.4 - Drag and drop
@@ -102,6 +102,13 @@ The editors that add, remove and move their items (this editor, [Condition Build
 
 Implementation: `src/utils/use-focus-request.ts`, `src/components/condition-builder/condition-builder.tsx`, `src/components/board/board.tsx`
 Verification: `src/utils/use-focus-request.test.tsx`, `src/components/condition-builder/condition-builder.test.tsx`, `e2e/board.spec.ts`
+
+### UIC-STEP-LIST-EDITOR-4.3 - Focus when the host changes the steps
+
+When the host removes the step holding focus, focus shall move as after a deletion from the step's menu (UIC-STEP-LIST-EDITOR-2.1). Focus elsewhere stays there.
+
+Implementation: `src/components/step-list-editor/step-list-editor.tsx`, `src/utils/use-focus-recovery.ts`
+Verification: `src/components/step-list-editor/step-list-editor.test.tsx`
 
 ## Hooks
 

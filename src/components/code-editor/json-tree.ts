@@ -4,11 +4,14 @@
 import { requireDefined } from '../../utils/require-defined.js';
 import type { JsonDecimal } from './json-decimal.js';
 import {
+  jsonClosers,
+  jsonOpeners,
   parseJsonScalar,
   parseJsonString,
   type PlacedJsonToken,
   placeJsonTokens,
   readPlacedJsonTokens,
+  unquoteJsonKey,
 } from './json-text.js';
 
 /** A JSON value and where its text is. */
@@ -117,15 +120,6 @@ export function parseJsonTree(source: string): JsonNode | null {
   return readTree(placeJsonTokens(source));
 }
 
-/** A key's text without its quotes, also while it is still being typed. */
-function unquote(text: string): string {
-  try {
-    return parseJsonString(text);
-  } catch {
-    return text.slice(1).replace(/"$/, '');
-  }
-}
-
 function open(stack: Frame[], token: PlacedJsonToken): false {
   const isObject = token.text === '{';
   stack.push({
@@ -137,29 +131,25 @@ function open(stack: Frame[], token: PlacedJsonToken): false {
   return false;
 }
 
-const openers = new Set(['{', '[']);
-
-const closers = new Set(['}', ']']);
-
 /** Moves a container past a token inside it: a key, a colon, a comma or a value. */
 function step(frame: Frame, { text, type }: PlacedJsonToken) {
   if (frame.expects === 'key' && (type === 'key' || type === 'string')) {
-    frame.step = unquote(text);
+    frame.step = unquoteJsonKey(text);
     frame.expects = 'colon';
   } else if (text === ':') frame.expects = 'value';
   else if (text === ',') {
     frame.expects = frame.kind === 'object' ? 'key' : 'value';
     if (frame.kind === 'array') frame.step = Number(frame.step) + 1;
-  } else if (scalarKinds.has(type) || closers.has(text)) frame.expects = 'comma';
+  } else if (scalarKinds.has(type) || jsonClosers.has(text)) frame.expects = 'comma';
 }
 
 /** Moves the reader past one token; returns whether a whole root value has been read. */
 function advance(stack: Frame[], token: PlacedJsonToken): boolean {
   const { text, type } = token;
-  if (openers.has(text)) return open(stack, token);
-  if (closers.has(text)) stack.pop();
+  if (jsonOpeners.has(text)) return open(stack, token);
+  if (jsonClosers.has(text)) stack.pop();
   const frame = stack.at(-1);
-  if (!frame) return closers.has(text) || scalarKinds.has(type);
+  if (!frame) return jsonClosers.has(text) || scalarKinds.has(type);
   step(frame, token);
   return false;
 }
@@ -170,9 +160,9 @@ function collectKeys(tokens: Iterable<PlacedJsonToken>, start: number): string[]
   let depth = 0;
   for (const token of tokens) {
     if (token.offset <= start) continue;
-    if (openers.has(token.text)) depth += 1;
-    else if (closers.has(token.text)) depth -= 1;
-    else if (depth === 0 && token.type === 'key') keys.push(unquote(token.text));
+    if (jsonOpeners.has(token.text)) depth += 1;
+    else if (jsonClosers.has(token.text)) depth -= 1;
+    else if (depth === 0 && token.type === 'key') keys.push(unquoteJsonKey(token.text));
     if (depth < 0) break;
   }
   return keys;

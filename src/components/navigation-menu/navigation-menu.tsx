@@ -15,6 +15,8 @@ import type { AriaLabellingProps } from '../../core/events.js';
 import { measuredProperty } from '../../core/hooks.js';
 import type { BaseProps, Key, RefProps } from '../../core/props.js';
 import { useInteractOutside } from '../../primitives/index.js';
+import { NestedOverlaysContext, useNestedOverlays } from '../../utils/nested-overlays.js';
+import { startTimer } from '../../utils/start-timer.js';
 import { useElementSize } from '../../utils/use-element-size.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
@@ -66,12 +68,12 @@ function useMenuState(
   { panelRef, openOnHover, openDelay, closeDelay }: MenuStateOptions,
 ): NavigationMenuState {
   const hovered = useRef<Key | null>(null);
-  const timer = useRef<{ key: Key; handle: ReturnType<typeof setTimeout> } | null>(null);
+  const timer = useRef<{ key: Key; cancel: () => void } | null>(null);
   const latestSetKey = useLatest(setOpenKey);
   const cancelHover = useCallback((key?: Key) => {
     const pending = timer.current;
     if (!pending || (key !== undefined && key !== pending.key)) return;
-    clearTimeout(pending.handle);
+    pending.cancel();
     timer.current = null;
   }, []);
   useLayoutEffect(() => {
@@ -99,7 +101,7 @@ function useMenuState(
         if (openKey === key) return;
         if (openKey !== null && getOpenReason() === 'press') return;
         if (openKey !== null) setOpen(key, 'hover');
-        else timer.current = { key, handle: setTimeout(() => setOpen(key, 'hover'), openDelay) };
+        else timer.current = { key, cancel: startTimer(openDelay, () => setOpen(key, 'hover')) };
       },
       hoverEnd: () => {
         cancelHover();
@@ -111,7 +113,7 @@ function useMenuState(
         }
         timer.current = {
           key: openKey,
-          handle: setTimeout(() => setOpen(null, 'hover'), closeDelay),
+          cancel: startTimer(closeDelay, () => setOpen(null, 'hover')),
         };
       },
       panelRef,
@@ -150,17 +152,22 @@ export function NavigationMenu({
     closeDelay,
   });
   const isOpen = panel !== null;
+  // A menu or list opened from the panel is drawn outside the menu, but is part of the panel.
+  const nested = useNestedOverlays();
 
   useInteractOutside({
     ref: rootRef,
     isDisabled: !isOpen,
-    onInteractOutside: () => state.setOpen(null, 'press'),
+    onInteractOutside: () => {
+      if (!nested.hasOpenOverlay()) state.setOpen(null, 'press');
+    },
   });
 
   // Focus moving to an element outside the menu closes it; focus dropped on nothing (a press on
   // a panel's text) leaves it open, and a press outside closes it on its own.
   const closeOnFocusLeave = (event: FocusEvent<HTMLElement>) => {
     const next = event.relatedTarget;
+    if (nested.hasOpenOverlay()) return;
     if (isOpen && next !== null && !event.currentTarget.contains(next)) {
       state.setOpen(null, 'press');
     }
@@ -175,7 +182,9 @@ export function NavigationMenu({
       onBlur={closeOnFocusLeave}
     >
       <NavigationMenuContext value={state}>
-        <ul {...hooks.slot('list')}>{children}</ul>
+        <NestedOverlaysContext value={nested}>
+          <ul {...hooks.slot('list')}>{children}</ul>
+        </NestedOverlaysContext>
       </NavigationMenuContext>
     </nav>
   );

@@ -20,6 +20,7 @@ import {
   GridListItem as AriaGridListItem,
   type GridListItemProps,
   type GridListProps,
+  type Key,
   ListBox as AriaListBox,
   type ListBoxProps,
   Menu as AriaMenu,
@@ -33,6 +34,7 @@ import {
   Tree as AriaTree,
   type TreeProps,
 } from 'react-aria-components';
+import { SelectionManager } from 'react-stately/private/selection/SelectionManager';
 import { containsComposed, getDeepActiveElement } from '../utils/composed-focus.js';
 import { isTextEntryTarget } from '../utils/is-editable-target.js';
 import { isHTMLElement } from '../utils/is-element.js';
@@ -173,6 +175,47 @@ function useCollectionRef<T extends HTMLElement>(ref: Ref<T> | undefined): RefCa
     [ref],
   );
 }
+
+// Reading every key a "select all" stands for. React Stately 3.51 has two faults in it: it walks a
+// section's items in a nested call that runs on into every later section, so each further section
+// doubles the work (25 sections took minutes), and it builds the whole set anew for each selected
+// row a reordering collection asks about, so a table of 2,000 rows froze for 17 seconds
+// (UIC-PRIMITIVES-3.9). Here the keys are read in one pass, since `getKeyAfter` already goes through
+// sections, and once for each manager, which React Aria makes anew whenever its collection or its
+// selection changes. It has no public seam for either, so its prototype is patched; drop this when
+// a pinned version mends both.
+const selectAllKeys = new WeakMap<SelectionManager, Set<Key>>();
+
+function readSelectAllKeys(manager: SelectionManager): Set<Key> {
+  const known = selectAllKeys.get(manager);
+  if (known) return known;
+  // oxlint-disable-next-line typescript/no-unsafe-assignment -- React Stately's declaration drops a private field's type; it holds a collection or null
+  const full: SelectionManager['collection'] | null = manager['fullCollection'];
+  const collection = full ?? manager.collection;
+  const keys = new Set<Key>();
+  for (let key = collection.getFirstKey(); key !== null; key = collection.getKeyAfter(key)) {
+    const isItem = collection.getItem(key)?.type === 'item';
+    // oxlint-disable-next-line typescript/no-unsafe-call -- React Stately's declaration drops a private method's type; it answers whether the key can be selected
+    if (isItem && manager['canSelectItemIn'](key, collection)) keys.add(key);
+  }
+  selectAllKeys.set(manager, keys);
+  return keys;
+}
+
+Object.defineProperties(SelectionManager.prototype, {
+  getSelectAllKeys: {
+    configurable: true,
+    value(this: SelectionManager) {
+      return [...readSelectAllKeys(this)];
+    },
+  },
+  selectedKeys: {
+    configurable: true,
+    get(this: SelectionManager) {
+      return this.rawSelection === 'all' ? readSelectAllKeys(this) : this.rawSelection;
+    },
+  },
+});
 
 export function GridList<T>({
   ref,

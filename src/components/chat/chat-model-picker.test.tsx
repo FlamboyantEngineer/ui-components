@@ -123,6 +123,10 @@ const picker = (pickerModels: ChatModelOption[]) => (
   <MessageComposer endControls={<ChatModelPicker models={pickerModels} efforts={efforts} />} />
 );
 
+const controlledPicker = (choice: Partial<ChatModelPickerProps>) => (
+  <ChatModelPicker models={models} efforts={efforts} {...choice} />
+);
+
 describe('ChatModelPicker', () => {
   it('UIC-CHAT-22.1 ships from the package root without ProseMirror', () => {
     const root = readFileSync(join(process.cwd(), 'src/index.ts'), 'utf8');
@@ -684,5 +688,15 @@ describe('ChatModelPicker', () => {
     await choose(user, /^Medium/);
     expect(trigger()).toHaveAccessibleName('Model: Swift, Medium effort');
     expect(JSON.parse(storage.getItem('composer-model') ?? '')).toEqual({ effort: 'medium' });
+  });
+
+  it('UIC-COMPOSITION-5.1 keeps the last controlled model and effort once the host lets go of them', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { rerender } = render(controlledPicker({ model: 'deep', effort: 'medium' }));
+    expect(trigger()).toHaveTextContent(/Deep.*Medium/);
+    rerender(controlledPicker({ effort: 'medium' }));
+    expect(trigger()).toHaveTextContent(/Deep.*Medium/);
+    rerender(controlledPicker({}));
+    expect(trigger()).toHaveTextContent(/Deep.*Medium/);
   });
 });

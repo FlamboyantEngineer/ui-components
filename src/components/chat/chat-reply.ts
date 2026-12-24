@@ -49,15 +49,19 @@ function takesResponse(part: ChatPart, id: string, response: ChatReaderResponse)
   return part.id === id && isAwaitingReader(part) && fitsResponse(part, response);
 }
 
+/** Whether a reply still takes the reader's answers: it is not deleted, stopped or failed. */
+export function takesAnswers({ isDeleted, status }: ChatMessageData): boolean {
+  return !isDeleted && status !== 'cancelled' && status !== 'error';
+}
+
 /** Only the targeted message may accept a matching response. */
 export function findAwaitingMessage(
   messages: readonly ChatMessageData[],
   { messageId, partId }: ChatRequestTarget,
   response: ChatReaderResponse,
 ): ChatMessageData | undefined {
-  const message = messages.find((entry) => entry.id === messageId);
-  if (!message || message.isDeleted || message.status === 'cancelled' || message.status === 'error')
-    return undefined;
+  const message = messages.findLast((entry) => entry.id === messageId);
+  if (!message || !takesAnswers(message)) return undefined;
   return message.parts.some((part) => takesResponse(part, partId, response)) ? message : undefined;
 }
 

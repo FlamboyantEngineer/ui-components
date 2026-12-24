@@ -157,6 +157,8 @@ export const TransferPane = memo(function TransferPane({
         size="sm"
         value={filterText}
         onChange={onFilterTextChange}
+        // The filter is no value of a form around the list: Enter must not submit that form.
+        onSubmit={() => {}}
         isReadOnly={false}
         isDisabled={isDisabled}
       />

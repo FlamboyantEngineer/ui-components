@@ -105,6 +105,27 @@ describe('SegmentedBar entry animation', () => {
     },
   );
 
+  it('UIC-SEGMENTED-BAR-4.1 completes while an animation inside it runs endlessly', async () => {
+    const entry = deferred();
+    const pulse = new AnimationStub({ finished: deferred().promise });
+    pulse.effect = {
+      getComputedTiming: () => ({ endTime: Number.POSITIVE_INFINITY }),
+      getTiming: () => ({}),
+      updateTiming() {},
+    };
+    vi.spyOn(Element.prototype, 'getAnimations').mockReturnValue([
+      new AnimationStub({ finished: entry.promise }),
+      pulse,
+    ]);
+    render(<SegmentedBar label="Parts" segments={segments} animated />);
+    const bar = screen.getByRole('group', { name: 'Parts' });
+    const drawing = requireDefined(bar.querySelector('[data-animation-state]'));
+    act(() => latestObserver().report(true));
+    expect(drawing).toHaveAttribute('data-animation-state', 'running');
+    await act(async () => entry.resolve());
+    expect(drawing).toHaveAttribute('data-animation-state', 'complete');
+  });
+
   it('UIC-SEGMENTED-BAR-4.2 exposes ordered geometry, skipping zero shares', () => {
     render(<SegmentedBar label="Parts" segments={segments} total={8} />);
     const bar = screen.getByRole('group', { name: 'Parts' });

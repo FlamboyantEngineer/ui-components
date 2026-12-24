@@ -143,6 +143,23 @@ test.describe('Popover lab', () => {
     await expect(panel).toHaveCount(0, { timeout: 10_000 });
   });
 
+  test('UIC-PRIMITIVES-3.10 UIC-POPOVER-1.5 leaves the page when its exit is cancelled', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('popover');
+    await page.addStyleTag({
+      content: '.ui-popover[data-exiting] { animation-duration: 30s !important; }',
+    });
+    const panel = page.locator('.ui-popover[data-lab-popover="bottom-arrow"]');
+    await matrixCell(page, 'placement=bottom arrow=arrow').locator('button').click();
+    await expect(panel).not.toHaveAttribute('data-entering');
+    await page.keyboard.press('Escape');
+    await expect(panel).toHaveAttribute('data-exiting', 'true');
+    await page.addStyleTag({ content: '* { animation: none !important; }' });
+    await expect(panel).toHaveCount(0);
+  });
+
   test('UIC-POPOVER-3.1 UIC-POPOVER-1.3 names a popover without a title and applies position options', async ({
     page,
     lab,

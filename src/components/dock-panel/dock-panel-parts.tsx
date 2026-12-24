@@ -5,8 +5,8 @@ import {
   type ReactElement,
   type ReactNode,
   type RefObject,
+  useLayoutEffect,
   useState,
-  useSyncExternalStore,
 } from 'react';
 import { createPortal } from 'react-dom';
 import type { Key } from '../../core/props.js';
@@ -15,7 +15,9 @@ import { commonStrings, contentStrings } from '../../core/strings/index.js';
 import { flattenChildren } from '../../utils/flatten-children.js';
 import { containsComposed, getComposedActiveElement, isFocused } from '../../utils/focus-target.js';
 import { isHTMLElement } from '../../utils/is-element.js';
+import { moveInto, readScrollPositions } from '../../utils/move-element.js';
 import { useElementSize } from '../../utils/use-element-size.js';
+import { useIsClient } from '../../utils/use-is-client.js';
 import { warnInDevelopment } from '../../utils/warn-in-development.js';
 import { Drawer } from '../drawer/drawer.js';
 import { ResizeHandle } from '../split-view/split-view.js';
@@ -64,6 +66,8 @@ interface PaneHost {
   bodyRef: (node: HTMLElement | null) => void;
   /** Holds the panes while the drawer is open. */
   drawerRef: (node: HTMLElement | null) => void;
+  /** Puts back the scroll positions the last move lost, once the holder shows. */
+  restoreScroll: () => void;
 }
 
 interface DockPanelPanesProps {
@@ -84,8 +88,6 @@ interface DockPanelDrawerProps {
   /** Receives the element that holds the panes in the drawer. */
   holderRef: ((node: HTMLElement | null) => void) | undefined;
 }
-
-const subscribeToNothing = () => () => undefined;
 
 /** Arrow keys step 5 % of this many pixels (10), Shift+arrows 1 % (2). */
 const keyboardExtent = 200;
@@ -198,6 +200,12 @@ function createPaneHost(): PaneHost {
     body: null,
     drawer: null,
   };
+  // A hidden holder takes no scroll position, so the ones read before the move wait until it shows.
+  let restore: (() => void) | null = null;
+  const restoreScroll = () => {
+    restore?.();
+    restore = null;
+  };
   const place = () => {
     const holder = holders.drawer ?? holders.body;
     if (!holder || element.parentNode === holder) return;
@@ -205,10 +213,18 @@ function createPaneHost(): PaneHost {
     // holder may still be hidden while React commits, so focus that does not take is retried once
     // the commit has shown it.
     const active = getComposedActiveElement(element);
-    holder.append(element);
+    restore ??= readScrollPositions(element);
+    moveInto(holder, element);
+    if (holder === holders.drawer) restoreScroll();
     if (!isHTMLElement(active) || !containsComposed(element, active)) return;
     active.focus({ preventScroll: true });
-    if (!isFocused(active)) queueMicrotask(() => active.focus({ preventScroll: true }));
+    queueMicrotask(() => {
+      if (!isFocused(active)) active.focus({ preventScroll: true });
+      // An element moved in place stays focused in a hidden holder, where the closing drawer would
+      // take it for the reader's choice and not return focus to its opener.
+      else if (typeof active.checkVisibility === 'function' && !active.checkVisibility())
+        active.blur();
+    });
   };
   return {
     element,
@@ -220,6 +236,7 @@ function createPaneHost(): PaneHost {
       holders.drawer = node;
       place();
     },
+    restoreScroll,
   };
 }
 
@@ -229,14 +246,10 @@ function createPaneHost(): PaneHost {
  * hydrating, when the panes render in place in the body.
  */
 function usePaneHost(): PaneHost | null {
-  const isHydrated = useSyncExternalStore(
-    subscribeToNothing,
-    () => true,
-    () => false,
-  );
+  const isClient = useIsClient();
   // eslint-disable-next-line no-restricted-globals -- see createPaneHost
   const [host] = useState(() => (typeof document === 'undefined' ? null : createPaneHost()));
-  return isHydrated ? host : null;
+  return isClient ? host : null;
 }
 
 /**
@@ -253,6 +266,9 @@ export function DockPanelPanes({
 }: DockPanelPanesProps) {
   const host = usePaneHost();
   const selected = panes.find((pane) => pane.launcher.id === open.selectedKey);
+  useLayoutEffect(() => {
+    if (isShown) host?.restoreScroll();
+  }, [host, isShown]);
   const elements = (
     <DockPanelPaneContext value>{panes.map((entry) => entry.element)}</DockPanelPaneContext>
   );

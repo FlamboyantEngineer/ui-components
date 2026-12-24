@@ -4,10 +4,10 @@ import type {
 } from '../../utils/canvas-viewport.js';
 import { isShallowEqual } from '../../utils/is-shallow-equal.js';
 import { requireDefined } from '../../utils/require-defined.js';
+import { centreOf } from './diagram-model.js';
 import {
   add,
   type Anchor,
-  center,
   findRightHand,
   length,
   normalize,
@@ -128,7 +128,7 @@ function routeBezier([from, to]: [Anchor, Anchor], offset: number): DiagramRoute
  * on the box reach higher and wider by their offset, from the same two points.
  */
 function routeLoop(rect: DiagramRect, offset: number): DiagramRoute {
-  const middle = center(rect);
+  const middle = centreOf(rect);
   const spread = Math.min(rect.width / 4, 16);
   const from = { x: middle.x - spread, y: rect.y };
   const to = { x: middle.x + spread, y: rect.y };

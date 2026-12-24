@@ -3,6 +3,7 @@
 import type { Key } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, fieldStrings, mediaStrings } from '../../core/strings/index.js';
+import { readSingleKey } from '../../utils/read-single-key.js';
 import type { RemoteSearch } from '../../utils/use-remote-search.js';
 import { Button } from '../button/button.js';
 import { CardGrid, CardGridItem } from '../card/card.js';
@@ -44,8 +45,7 @@ export function AssetResults({ search, chosenKey, onChoose }: AssetResultsProps)
         disallowEmptySelection
         selectedKeys={chosenKey === null ? [] : [chosenKey]}
         onSelectionChange={(keys: 'all' | Set<Key>) => {
-          if (keys === 'all') return;
-          const [key] = keys;
+          const key = readSingleKey(keys);
           if (key !== undefined) onChoose(key);
         }}
         onLoadMore={search.hasMore ? search.loadMore : undefined}

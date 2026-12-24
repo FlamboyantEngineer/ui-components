@@ -20,7 +20,7 @@ interface ModelParts<T> {
   isReorderable: boolean;
   hideFixedHandles: boolean;
   pinOffsets: TablePinOffsets;
-  rowPins: TableRowModel<T>['rowPins'];
+  rowOffsets: TablePinOffsets;
   editing: CellEditing<T>;
 }
 
@@ -31,7 +31,7 @@ export function useRowModel<T extends TableRow>(
 ): TableRowModel<T> {
   const { renderRowActions, renderRowDetail, getRowAttributes, reorder, renderGroupLabel } =
     options;
-  const { structure, status, reordering, isReorderable, pinOffsets, rowPins } = parts;
+  const { structure, status, reordering, isReorderable, pinOffsets, rowOffsets } = parts;
   const { editing, commit, cancel, release, dismiss, attach } = parts.editing;
   // The store starts with the first render's cell, so a server render and hydration agree.
   const [cell] = useState(() => createValueStore(editing));
@@ -50,7 +50,7 @@ export function useRowModel<T extends TableRow>(
     hideFixedHandles: parts.hideFixedHandles,
     dragTrigger: reorder?.dragTrigger ?? 'item',
     pinOffsets,
-    rowPins: useShallowStable(rowPins),
+    rowOffsets,
     editing: editingModel,
   });
 }

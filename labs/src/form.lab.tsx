@@ -7,6 +7,7 @@ import { ColorField } from '../../src/components/color-field/color-field.js';
 import { Combobox } from '../../src/components/combobox/combobox.js';
 import { DateTimeField } from '../../src/components/date-time-field/date-time-field.js';
 import { Dialog, DialogTrigger } from '../../src/components/dialog/dialog.js';
+import { DropdownMenu } from '../../src/components/dropdown-menu/dropdown-menu.js';
 import { Fieldset, type FieldValidationMode } from '../../src/components/field/field.js';
 import { Form } from '../../src/components/form/form.js';
 import { NumberField } from '../../src/components/number-field/number-field.js';
@@ -166,6 +167,7 @@ function Delivery() {
           ]}
         />
         <Switch>Leave at the door</Switch>
+        <DropdownMenu label="Address actions" items={[{ id: 'swap', label: 'Swap address' }]} />
       </Fieldset>
       <Button type="submit">Continue</Button>
       <LabOutput name="Delivery">{submitted}</LabOutput>

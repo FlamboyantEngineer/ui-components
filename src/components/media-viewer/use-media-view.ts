@@ -29,7 +29,7 @@ interface MediaView {
 export function useMediaView({ itemKey, zoom, defaultZoom, onZoomChange }: MediaViewOptions) {
   const fresh = { key: itemKey, zoom: defaultZoom, rotation: 0 };
   const [ownView, setView] = useState<MediaView>(fresh);
-  const view = ownView.key === itemKey ? ownView : fresh;
+  const view = Object.is(ownView.key, itemKey) ? ownView : fresh;
   // Moving to another item shows it afresh, so coming back to one shows it at the start again.
   if (view !== ownView) setView(view);
   const shownZoom = zoom ?? view.zoom;

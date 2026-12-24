@@ -1,6 +1,7 @@
 'use client';
 
 import { useLayoutEffect, useState } from 'react';
+import { useControlledHandover } from '../../core/controllable-state.js';
 import type { CallbackResult } from '../../core/props.js';
 import { isShallowEqual } from '../../utils/is-shallow-equal.js';
 import { isThenable } from '../../utils/is-thenable.js';
@@ -39,6 +40,7 @@ export function usePendingChange<T>(
   onChange?: PendingChangeHandler<T>,
 ): PendingChange<T> {
   const [own, setOwn] = useState(defaultValue);
+  useControlledHandover(value, setOwn);
   const [initial] = useState(() => value ?? defaultValue);
   const [pending, setPending] = useState<{
     value: T;

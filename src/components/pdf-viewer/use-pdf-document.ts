@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { isUrl } from '../../utils/is-url.js';
+import { toError } from '../../utils/to-error-message.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { mapBounded } from './map-bounded.js';
 import { toPageRotation } from './page-geometry.js';
@@ -149,10 +150,6 @@ async function loadPdf<V extends PdfViewport, C extends PdfTextContent>(
     getTextContent: createTextCache(pages),
     getViewport: createViewportCache(pages, 0),
   };
-}
-
-function toError(cause: unknown): Error {
-  return cause instanceof Error ? cause : new Error(String(cause));
 }
 
 /** A URL object as its text, so a new `URL` for the same address is the same document. */

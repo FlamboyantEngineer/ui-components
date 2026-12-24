@@ -60,6 +60,10 @@ const pagedCities = (count: number) => (
   <Combobox aria-label="City" items={cities(count)} onLoadMore={vi.fn()} />
 );
 
+function optionTexts() {
+  return screen.getAllByRole('option').map((option) => option.textContent);
+}
+
 describe('Combobox suggestions', () => {
   it('UIC-COMBOBOX-2.1 draws an option description of zero and none for empty content', async () => {
     const user = userEvent.setup();
@@ -449,5 +453,27 @@ describe('Combobox suggestions', () => {
     expect(document.querySelector('.ui-combobox__option-label')).toBeNull();
     await user.keyboard('{Enter}');
     expect(input()).toHaveValue('Apple');
+  });
+
+  it('UIC-COMBOBOX-4.4 draws its options again with a new renderOption', async () => {
+    const user = userEvent.setup();
+    const items: ComboboxItem[] = [
+      { id: 'apple', label: 'Apple' },
+      { id: 'more', label: 'More', options: [{ id: 'fig', label: 'Fig' }] },
+    ];
+    const combobox = (word: string) => (
+      <Combobox
+        aria-label="Fruit"
+        items={items}
+        renderOption={(option) => `${word} ${option.label}`}
+      />
+    );
+    const { rerender } = render(combobox('old'));
+    await user.click(screen.getByRole('combobox'));
+    await user.keyboard('{ArrowDown}');
+    await screen.findByRole('listbox');
+    expect(optionTexts()).toEqual(['old Apple', 'old Fig']);
+    rerender(combobox('new'));
+    expect(optionTexts()).toEqual(['new Apple', 'new Fig']);
   });
 });

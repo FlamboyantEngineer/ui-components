@@ -17,6 +17,24 @@ export const maxMarkupDepth = 256;
  */
 export type MarkupImagePolicy = 'show' | 'link';
 
+/** The HTML elements that have no content, and so no closing tag. */
+export const voidElements: ReadonlySet<string> = new Set([
+  'area',
+  'base',
+  'br',
+  'col',
+  'embed',
+  'hr',
+  'img',
+  'input',
+  'link',
+  'meta',
+  'param',
+  'source',
+  'track',
+  'wbr',
+]);
+
 interface MarkupTextToken {
   readonly type: 'text';
   readonly text: string;

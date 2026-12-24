@@ -1,6 +1,6 @@
 'use client';
 
-import { type ReactNode, useMemo } from 'react';
+import { type ReactNode, useCallback, useMemo } from 'react';
 import type { Key } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import type { TextOfModules } from '../../core/strings.js';
@@ -69,7 +69,6 @@ interface EventPlotProps {
 
 const eventTrack = { height: 80, axisY: 46, centerY: 25, radius: 5 };
 
-/** An event's time, or its start and end, as the axis writes them. */
 /** An event's start and end as the chart writes them. */
 function writeEvent(event: EventChartItem, formatX: EventPlotProps['formatX']) {
   return {
@@ -204,14 +203,17 @@ export function EventChart({
     extent,
     [24, Math.max(25, width - 36)],
   );
-  const table = () => ({
-    columns: [strings.chartPoint, strings.timelineStartColumn, strings.timelineEndColumn],
-    rows: valid.map((e) => [
-      e.label,
-      formatEventValue(e.start, formatX),
-      e.end === undefined ? '' : formatEventValue(e.end, formatX),
-    ]),
-  });
+  const table = useCallback(
+    () => ({
+      columns: [strings.chartPoint, strings.timelineStartColumn, strings.timelineEndColumn],
+      rows: valid.map((e) => [
+        e.label,
+        formatEventValue(e.start, formatX),
+        e.end === undefined ? '' : formatEventValue(e.end, formatX),
+      ]),
+    }),
+    [strings, valid, formatX],
+  );
   return (
     <ChartFrame
       followsWidth

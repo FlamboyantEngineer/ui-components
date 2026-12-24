@@ -19,6 +19,7 @@ import {
   WaterfallLayout,
 } from '../../primitives/index.js';
 import { keepControlFocusReturn } from '../../utils/keep-control-focus-return.js';
+import { materializeIterator } from '../../utils/materialize-iterator.js';
 import { memoizeCollection } from '../../utils/memoize-collection.js';
 import { dropScriptUrl } from '../../utils/safe-url.js';
 import { renderTextKeyRow } from '../../utils/text-control-keys.js';
@@ -26,6 +27,7 @@ import { useCarriedFocus } from '../../utils/use-carried-focus.js';
 import { useEmptyStateRender } from '../../utils/use-empty-state-render.js';
 import { useHeldSelection } from '../../utils/use-held-selection.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
+import { isSameArray } from '../../utils/use-stable-array.js';
 import { Checkbox } from '../checkbox/checkbox.js';
 import { EmptyState } from '../empty-state/empty-state.js';
 import { CardSelectionContext, useCardSelectionSlot } from './card-selection.js';
@@ -113,6 +115,27 @@ function toVirtualLayout(layout: CardGridLayout, { width, height }: CardGridItem
     : ({ layout: GridLayout, layoutOptions: { minItemSize } } as const);
 }
 
+/** Each caller key set's values when last read, and what React Aria was given for them. */
+const keySnapshots = new WeakMap<
+  Iterable<Key>,
+  { values: readonly Key[]; snapshot: Iterable<Key> }
+>();
+
+/**
+ * The caller's keys as React Aria can cache them by identity: a set changed in place gives a new
+ * object. An unchanged set stays itself, since React Aria's own event sets carry the anchor of a
+ * Shift+click range.
+ */
+function readGridKeys(keys: Iterable<Key> | 'all' | undefined) {
+  if (keys === undefined || typeof keys === 'string') return keys;
+  const values = Array.from(materializeIterator(keys));
+  const held = keySnapshots.get(keys);
+  if (held && isSameArray(held.values, values)) return held.snapshot;
+  const snapshot = !held && keys instanceof Set ? keys : values;
+  keySnapshots.set(keys, { values, snapshot });
+  return snapshot;
+}
+
 /** The cards: children, or the cards drawn from `items`, and the loading item when loading more. */
 function CardGridCards<T extends object>(
   props: Pick<
@@ -163,20 +186,28 @@ function CardGridElement<T extends object>({
   selectedKeys,
   defaultSelectedKeys,
   onSelectionChange,
+  disabledKeys,
   className,
   ref,
   ...rest
 }: CardGridProps<T>) {
   // While any loading state is set, the loader stands in for the empty state (UIC-COLLECTIONS-1.2).
   const renderEmpty = useEmptyStateRender(loadingState === undefined ? emptyState : undefined);
-  const selection = useHeldSelection({ selectedKeys, defaultSelectedKeys, onSelectionChange });
+  const selection = useHeldSelection({
+    selectionMode: rest.selectionMode,
+    selectedKeys,
+    defaultSelectedKeys,
+    onSelectionChange,
+  });
   const isVirtual = virtualized || layout !== 'grid';
   const carriedRef = useCarriedFocus<HTMLDivElement>(isVirtual ? layout : 'plain');
   const gridRef = useMergedRefs(carriedRef, ref);
   const grid = (
     <GridList
       {...rest}
-      {...selection}
+      onSelectionChange={selection.onSelectionChange}
+      selectedKeys={readGridKeys(selection.selectedKeys)}
+      disabledKeys={readGridKeys(disabledKeys)}
       ref={gridRef}
       layout="grid"
       renderEmptyState={renderEmpty}

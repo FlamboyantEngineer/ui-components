@@ -7,7 +7,7 @@ import type {
   OverlayPositionProps,
 } from '../../core/events.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { usePersistentState, useText } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
 import { commonStrings, contentStrings } from '../../core/strings/index.js';
 import {
   DialogContext,
@@ -19,6 +19,7 @@ import { containsFocus } from '../../utils/composed-focus.js';
 import { createListCodec } from '../../utils/json-codec.js';
 import { useLockedOpenState } from '../../utils/use-locked-open-state.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
+import { usePersistedValue } from '../../utils/use-persisted-value.js';
 import { PopoverPanel } from '../popover/popover.js';
 import { EmojiPickerBody } from './emoji-picker-body.js';
 import { EmojiPickerContext, EmojiPickerDismissContext } from './emoji-picker-context.js';
@@ -101,14 +102,16 @@ function useRecentEmoji({
   onRecentEmojiChange,
   persistKey,
 }: Pick<EmojiPickerProps, 'recentEmoji' | 'onRecentEmojiChange' | 'persistKey'>) {
-  const [kept, setKept] = usePersistentState<readonly string[]>(persistKey, () => [], {
+  const [recent, setRecent] = usePersistedValue<readonly string[]>({
+    value: recentEmoji,
+    defaultValue: () => [],
+    persistKey,
     codec: emojiKeysCodec,
   });
-  if (recentEmoji !== undefined) return { recentEmoji, onRecentEmojiChange };
   return {
-    recentEmoji: kept,
+    recentEmoji: recent,
     onRecentEmojiChange: (next: string[]) => {
-      setKept(next);
+      setRecent(next);
       onRecentEmojiChange?.(next);
     },
   };

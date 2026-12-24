@@ -1,18 +1,17 @@
-/* Tree Compare */
+/*
+ * Tree Compare: the toolbar and the column labels stay, and the rows scroll in the height the
+ * container bounds.
+ */
 
 .ui-tree-compare {
   display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  max-height: 100%;
   gap: 8px;
   min-width: 440px;
   font-size: var(--ref-font-size-md);
   --ref-tree-compare-marker: 24px;
   --ref-tree-compare-actions: 28px;
-}
-
-/* A windowed comparison fills the height its container bounds and scrolls its rows. */
-.ui-tree-compare:has(> .ui-tree[data-virtualized]) {
-  grid-template-rows: auto auto minmax(0, 1fr);
-  max-height: 100%;
 }
 
 /* Two trees side by side indent less than one tree. */

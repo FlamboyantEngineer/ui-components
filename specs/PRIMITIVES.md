@@ -108,10 +108,10 @@ Verification: `src/components/dialog/dialog-control-shortcuts.test.tsx`
 
 ### UIC-PRIMITIVES-3.7 - Focus after an opener that is gone
 
-When a popover surface or a dialog closes and the element focused at its opening cannot take focus back, because what the reader did in it disabled, removed or hid that element, focus shall move to the next control after it that can take focus, else to the nearest before it, inside the dialog around it when there is one. An opener inside a menu is stood for by the control that opened the menu. An opener in another document (a same-origin frame or a popup window), which React Aria does not see, gets focus back. Focus that moved elsewhere meanwhile, or a dialog's `finalFocus`, keeps its place. The neighbours are noted at the opening, at most 8 on each side, and used two frames after the surface left, once React Aria's own return had its turn.
+When a popover surface, a dialog, a drawer or the command palette closes and the element focused at its opening cannot take focus back, because what the reader did in it disabled, removed or hid that element (itself or a box around it), focus shall move to the next control after it that can take focus, else to the nearest before it, inside the dialog around it when there is one. An opener inside a menu is stood for by the control that opened the menu. An opener in another document (a same-origin frame or a popup window), which React Aria does not see, gets focus back. Focus that moved elsewhere meanwhile, or a dialog's `finalFocus`, keeps its place. The neighbours are noted at the opening, at most 8 on each side, and used two frames after the surface left, once React Aria's own return had its turn.
 
-Implementation: `src/utils/opener-recovery.ts`, `src/primitives/overlays.ts`, `src/components/dialog/dialog-surface.tsx`
-Verification: `src/utils/opener-recovery.test.tsx`
+Implementation: `src/utils/opener-recovery.ts`, `src/utils/use-opener.ts`, `src/primitives/overlays.ts`, `src/components/dialog/dialog-surface.tsx`, `src/components/drawer/drawer.tsx`, `src/components/command-palette/command-palette.tsx`
+Verification: `src/utils/opener-recovery.test.tsx`, `e2e/drawer.spec.ts`
 
 ### UIC-PRIMITIVES-3.8 - Focus back from an inner popover
 
@@ -119,3 +119,17 @@ When a popover opened from a control inside a dialog (another popover's included
 
 Implementation: `src/utils/opener-recovery.ts`, `src/primitives/overlays.ts`
 Verification: `src/utils/opener-recovery.test.tsx`, `e2e/popover-coverage.spec.ts`
+
+### UIC-PRIMITIVES-3.9 - Select all in long and sectioned collections
+
+Selecting every item of a multiple selection collection, and taking one item out again, shall cost one pass over its items, whatever its sections and its drag and drop: each item and section is visited once and the keys are kept until the collection or its selection changes. The selected keys are those of every item that is not disabled, items an autocomplete has filtered out included. React Stately 3.51 doubles the work with each further section and builds the keys again for every selected row of a collection that reorders, so 25 sections or 2,000 rows froze the page.
+
+Implementation: `src/primitives/collections.ts`
+Verification: `test/select-all.test.tsx`, `src/components/list-row/list-view.test.tsx`, `src/components/table/use-table-reorder.test.tsx`
+
+### UIC-PRIMITIVES-3.10 - An exit that is cancelled
+
+A popover surface, tooltip or modal shall leave the page when an animation of its exit is cancelled, because its rule stopped applying (a theme or reduced motion set as it closes) or the element was hidden, as it does when the animation ends. React Aria 3.53 drops the end of the exit then, which left the closed overlay drawn on the page and, for a modal, over it; the primitives make a cancelled animation count as ended until React Aria does.
+
+Implementation: `src/utils/settle-animations.ts`, `src/primitives/overlays.ts`
+Verification: `e2e/popover.spec.ts`, `e2e/dialog.spec.ts`

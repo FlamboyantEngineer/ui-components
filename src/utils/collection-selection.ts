@@ -74,3 +74,18 @@ export function toCollectionSelectionProps({
       onSelectionChange && ((keys: Selection) => onSelectionChange(fromCollectionSelection(keys))),
   };
 }
+
+/** Adapts the expanded keys an owner holds at a collection boundary. */
+export function toCollectionExpansionProps({
+  expandedKeys,
+  onExpandedChange,
+}: {
+  expandedKeys: ReadonlySet<Key>;
+  onExpandedChange: (keys: Set<Key>) => void;
+}) {
+  return {
+    expandedKeys: new Set(Array.from(expandedKeys, toCollectionKey)),
+    onExpandedChange: (keys: Set<Key>) =>
+      onExpandedChange(new Set(Array.from(keys, fromCollectionKey))),
+  };
+}

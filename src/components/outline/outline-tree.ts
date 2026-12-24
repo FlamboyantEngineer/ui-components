@@ -51,3 +51,9 @@ export function nestOutlineHeadings(headings: readonly OutlineHeading[]): Outlin
 export function flattenOutline(entries: readonly OutlineEntry[]): OutlineEntry[] {
   return entries.flatMap((entry) => [entry, ...flattenOutline(entry.children)]);
 }
+
+/** The heading id an outline link leads to: its fragment. */
+export function readFragment(link: Element | null | undefined): string | undefined {
+  const href = link?.getAttribute('href');
+  return href?.startsWith('#') ? href.slice(1) : undefined;
+}

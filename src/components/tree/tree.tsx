@@ -1,19 +1,13 @@
 'use client';
 
-import { type ReactNode, type Ref, useContext, useImperativeHandle, useState } from 'react';
-import {
-  ListLayout,
-  Tree as AriaTree,
-  useDragAndDrop,
-  Virtualizer,
-} from '../../primitives/index.js';
-import { containedWidth } from '../../utils/contained-width.js';
+import { type ReactNode, useContext } from 'react';
+import { Tree as AriaTree, useDragAndDrop } from '../../primitives/index.js';
+import { containedListWidth } from '../../utils/contained-width.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
-import { keepMeasuredSizes } from '../../utils/measured-layout.js';
+import { MeasuredListVirtualizer } from '../../utils/measured-list-virtualizer.js';
 import { memoizeCollection } from '../../utils/memoize-collection.js';
 import { PrimaryActionKeysContext } from '../../utils/primary-action-keys.js';
 import { useCollectionDragAndDrop } from '../../utils/use-collection-drag-and-drop.js';
-import type { RevealLayout } from '../../utils/use-collection-handle.js';
 import { useKeptCollectionAttributes } from '../../utils/use-kept-collection-attributes.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { useRemountedCollection } from '../../utils/use-remounted-collection.js';
@@ -45,38 +39,6 @@ export type {
 export type { TreeLoads } from './use-tree-loads.js';
 export { useTreeLoads } from './use-tree-loads.js';
 
-interface TreeVirtualizerProps {
-  layout: ListLayout<unknown>;
-  /** The height of a row, which section heading rows take too; `null` draws every row in flow. */
-  rowHeight: number | null;
-  /** Takes `rowHeight` as an estimate and each row's own height once it is drawn or changes. */
-  isMeasured: boolean;
-  children: ReactNode;
-}
-
-function TreeVirtualizer({ layout, rowHeight, isMeasured, children }: TreeVirtualizerProps) {
-  if (rowHeight === null) return children;
-  const layoutOptions = isMeasured
-    ? { estimatedRowHeight: rowHeight, estimatedHeadingHeight: rowHeight }
-    : { rowHeight, headingHeight: rowHeight };
-  return (
-    <Virtualizer layout={layout} layoutOptions={layoutOptions} shouldObserveItemSize={isMeasured}>
-      {children}
-    </Virtualizer>
-  );
-}
-
-/** The layout a virtualized tree draws with, handed to the tree's handle, which places rows by it. */
-function useRevealLayout(layoutRef: Ref<RevealLayout | null>, isVirtualized: boolean) {
-  const [layout] = useState(() => keepMeasuredSizes(new ListLayout()));
-  useImperativeHandle<RevealLayout | null, RevealLayout | null>(
-    layoutRef,
-    () => (isVirtualized ? layout : null),
-    [layout, isVirtualized],
-  );
-  return layout;
-}
-
 /** Marks the filter's terms in the rows, accents ignored as the filter ignores them. */
 function TreeTextMatch({
   filterText,
@@ -90,6 +52,12 @@ function TreeTextMatch({
       {children}
     </FilterMatchProvider>
   );
+}
+
+/** Draws the loading or empty notice of a tree without rows, when it has one. */
+function createEmptyRender(isLoading: boolean, emptyState: ReactNode) {
+  if (!isLoading && isEmptyNode(emptyState)) return undefined;
+  return () => <TreeEmptyState isLoading={isLoading} emptyState={emptyState} />;
 }
 
 /** The Tree itself, which `Tree` memoizes. */
@@ -109,7 +77,6 @@ function TreeElement<T extends TreeItemData>(props: TreeProps<T>) {
     ...model
   } = useTreeModel(props);
   const children = useTreeChildren(shown, model.renderItem, model.dependencies);
-  const layout = useRevealLayout(root.layoutRef, root.rowHeight !== null);
   const { isLoading, emptyState, disabledKeys } = state;
   const ariaKeys = createTreeAriaKeys({
     selection: selection.props,
@@ -117,7 +84,6 @@ function TreeElement<T extends TreeItemData>(props: TreeProps<T>) {
     disabledKeys,
     onAction: keys.onAction,
   });
-  const hasEmptyState = isLoading || !isEmptyNode(emptyState);
   const drag = useCollectionDragAndDrop(dragAndDrop, reordering !== null);
   const { dragAndDropHooks } = useDragAndDrop<T>(drag.options);
   // Turning virtualization on or off, or reordering on for the first time, mounts React Aria's
@@ -135,14 +101,10 @@ function TreeElement<T extends TreeItemData>(props: TreeProps<T>) {
       {...ariaKeys}
       {...hooks.root({ className: root.className, props: aria, data: root.data })}
       ref={ref}
-      style={root.rowHeight === null ? undefined : containedWidth}
+      style={root.rowHeight === null ? undefined : containedListWidth}
       items={shown ? undefined : items}
       dependencies={model.dependencies}
-      renderEmptyState={
-        hasEmptyState
-          ? () => <TreeEmptyState isLoading={isLoading} emptyState={emptyState} />
-          : undefined
-      }
+      renderEmptyState={createEmptyRender(isLoading, emptyState)}
       dragAndDropHooks={dragAndDropHooks}
       render={(domProps) => (
         <div
@@ -172,9 +134,13 @@ function TreeElement<T extends TreeItemData>(props: TreeProps<T>) {
   // Always drawn, so a filter starting or ending keeps the tree mounted; without one it passes through.
   const matched = <TreeTextMatch filterText={props.filterText}>{tree}</TreeTextMatch>;
   return (
-    <TreeVirtualizer layout={layout} rowHeight={root.rowHeight} isMeasured={root.data.measuredRows}>
+    <MeasuredListVirtualizer
+      layoutRef={root.layoutRef}
+      height={root.rowHeight}
+      isMeasured={root.data.measuredRows}
+    >
       {matched}
-    </TreeVirtualizer>
+    </MeasuredListVirtualizer>
   );
 }
 

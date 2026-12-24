@@ -1,18 +1,19 @@
 'use client';
 
-import { Fragment, type Ref } from 'react';
-import { Input, NumberField as AriaNumberField, useLocale } from '../../primitives/index.js';
-import { useMergedRefs } from '../../utils/use-merged-refs.js';
+import { type ComponentProps, Fragment, type Ref, useRef } from 'react';
+import { Input, NumberField as AriaNumberField } from '../../primitives/index.js';
 import {
   type FieldControlProps,
+  FieldFormValue,
+  type FieldIssue,
   type FieldState,
   handleDraftUndo,
   toAriaControlProps,
   useFieldFormOwner,
 } from '../field/field.js';
 import { numberFieldHooks as hooks } from './number-field-parts.js';
-import { usePercentText } from './percent-text.js';
 import { useTextReading } from './text-reading.js';
+import { TypedTextSync, useTypedText } from './typed-text.js';
 
 type EndpointValue = number | [number, number];
 
@@ -37,39 +38,85 @@ function toList(value: EndpointValue): number[] {
   return Array.isArray(value) ? value : [value];
 }
 
-/** One endpoint's input: its reading of the typed text, and the undo of text not finished. */
-function EndpointInput({
-  formatOptions,
-  inputState,
+/** What each endpoint takes from its field: the props of its number field that both ends share. */
+type EndpointFieldProps = Omit<
+  ComponentProps<typeof AriaNumberField>,
+  'onChange' | 'value' | 'children'
+>;
+
+/**
+ * One end: its number field and input, its reading of the typed text (`useTypedText`), and the undo
+ * of text not finished.
+ */
+function Endpoint({
+  value,
   controlRef,
   reading,
-}: {
-  formatOptions: Intl.NumberFormatOptions | undefined;
-  inputState: { commit(text?: string): void; setInputValue(text: string): void };
-  reading: ReturnType<typeof useTextReading>;
+  onChange,
+  setDraftIssue,
+  name,
+  ...field
+}: EndpointFieldProps & {
+  value: number;
   controlRef: Ref<HTMLInputElement> | undefined;
+  reading: ReturnType<typeof useTextReading>;
+  onChange: (typed: number) => void;
+  setDraftIssue: (issue: FieldIssue | null) => void;
 }) {
-  const { locale } = useLocale();
-  const percent = usePercentText(formatOptions, locale);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const { formatOptions } = field;
+  const text = useTypedText({ value, setDraftIssue }, { inputRef, controlRef, formatOptions });
+  const { refusal } = text;
   return (
-    <Input
-      {...hooks.slot('input')}
-      ref={useMergedRefs(controlRef, percent.ref)}
-      onPasteCapture={(event) => percent.paste(event, inputState)}
-      onBlurCapture={reading.start}
-      onFocus={reading.visit}
-      onWheelCapture={reading.stop}
-      onKeyDownCapture={(event) => {
-        if (event.key === 'Enter') reading.start();
-        else reading.stop();
-      }}
-      onKeyDown={(event) => {
-        const written = reading.getReplaced();
-        const takeBack = () => inputState.setInputValue(written ?? '');
-        handleDraftUndo(event, { isEdited: written !== null, takeBack });
-      }}
-    />
+    <AriaNumberField
+      {...field}
+      {...hooks.slot('endpoint')}
+      value={value}
+      onChange={refusal.guard(onChange)}
+    >
+      {({ state: inputState }) => (
+        <>
+          <TypedTextSync inputRef={inputRef} inputState={inputState} refusal={refusal} />
+          <Input
+            {...hooks.slot('input')}
+            ref={text.ref}
+            onPasteCapture={(event) => text.paste(event, inputState)}
+            onInput={refusal.inputProps.onInput}
+            onBlurCapture={(event) => {
+              refusal.inputProps.onBlurCapture(event);
+              reading.start();
+            }}
+            onFocus={reading.visit}
+            onWheelCapture={reading.stop}
+            onKeyDownCapture={(event) => {
+              refusal.inputProps.onKeyDownCapture(event);
+              if (event.key === 'Enter') reading.start();
+              else reading.stop();
+            }}
+            onKeyDown={(event) => {
+              const written = reading.getReplaced();
+              const takeBack = () => {
+                inputState.setInputValue(written ?? '');
+                refusal.clear();
+              };
+              handleDraftUndo(event, { isEdited: written !== null, takeBack });
+            }}
+          />
+          {/* React Aria's hidden input would submit the text being typed. */}
+          <FieldFormValue name={name} value={String(value)} isDisabled={field.isDisabled} />
+        </>
+      )}
+    </AriaNumberField>
   );
+}
+
+/** Reports the ends' draft issues to their one field, which holds a single issue: the first. */
+function useEndIssues(setDraftIssue: (issue: FieldIssue | null) => void) {
+  const issuesRef = useRef<(FieldIssue | null)[]>([]);
+  return (index: number, issue: FieldIssue | null) => {
+    issuesRef.current[index] = issue;
+    setDraftIssue(issuesRef.current.find((entry) => entry !== null) ?? null);
+  };
 }
 
 /**
@@ -94,6 +141,7 @@ export function NumberEndpoints<T extends EndpointValue>({
   const form = useFieldFormOwner();
   const isLocked = state.isReadOnly || state.isDisabled;
   const reading = useTextReading(state.value);
+  const reportIssue = useEndIssues(state.setDraftIssue);
   const change = (index: number, typed: number) => {
     // Unedited text read back on Enter or blur stands for the value (UIC-NUMBER-FIELD-2.1).
     if (isLocked || Number.isNaN(typed) || reading.isUnedited()) return;
@@ -112,8 +160,7 @@ export function NumberEndpoints<T extends EndpointValue>({
               –
             </span>
           ) : null}
-          <AriaNumberField
-            {...hooks.slot('endpoint')}
+          <Endpoint
             id={ownsControl && index === 0 ? field.id : undefined}
             aria-label={[endLabels[index], label].filter(Boolean).join(' ')}
             aria-describedby={field['aria-describedby']}
@@ -129,16 +176,10 @@ export function NumberEndpoints<T extends EndpointValue>({
             formatOptions={formatOptions}
             value={value}
             onChange={(typed) => change(index, typed)}
-          >
-            {({ state: inputState }) => (
-              <EndpointInput
-                formatOptions={formatOptions}
-                inputState={inputState}
-                controlRef={ownsControl && index === 0 ? control.ref : undefined}
-                reading={reading}
-              />
-            )}
-          </AriaNumberField>
+            controlRef={ownsControl && index === 0 ? control.ref : undefined}
+            reading={reading}
+            setDraftIssue={(issue) => reportIssue(index, issue)}
+          />
         </Fragment>
       ))}
     </div>

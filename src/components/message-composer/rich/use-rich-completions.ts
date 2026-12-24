@@ -6,6 +6,7 @@ import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { isThenable } from '../../../utils/is-thenable.js';
 import { useLatest } from '../../../utils/use-latest.js';
 import { useStateFor } from '../../../utils/use-state-for.js';
+import { wrapIndex } from '../../../utils/wrap-index.js';
 import { getCompletionOptionId } from '../../completion-list/completion-list.js';
 import { useEditorFocus } from '../../rich-text-editor/rich-text-editor.js';
 import { replaceWithPill } from './composer-commands.js';
@@ -213,7 +214,7 @@ export function useRichCompletions(options: RichCompletionsOptions) {
     if (!shownRef.current || !activeItem) return !isField && isAccept;
     const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
     const count = matches.length;
-    if (step !== undefined) setActive({ query, index: (activeIndex + step + count) % count });
+    if (step !== undefined) setActive({ query, index: wrapIndex(activeIndex + step, count) });
     else if (isAccept) choose(activeItem);
     else return false;
     return true;

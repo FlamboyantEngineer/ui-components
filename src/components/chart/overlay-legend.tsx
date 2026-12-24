@@ -8,7 +8,7 @@ import { chartHooks, linkedChartHooks as hooks } from './chart-hooks.js';
 import { ChartLegend } from './chart-legend.js';
 import type { LinkedChartChannel } from './linked-channel.js';
 import { legendItems, type useChannelVisibility } from './linked-legend.js';
-import type { DrawnChannel } from './linked-model.js';
+import { channelTitle, type DrawnChannel } from './linked-model.js';
 
 type Visibility = ReturnType<typeof useChannelVisibility>;
 
@@ -34,7 +34,7 @@ export function OverlayLegend({
       {lanes.map(({ channel }, series) => {
         const own = visibility(channel);
         const items = legendItems(channel, {
-          measured: channel.label + (channel.unit ? ' (' + channel.unit + ')' : ''),
+          measured: channelTitle(channel),
           reference: s.chartComparison,
           envelope: s.chartBand,
           baseline: s.chartBaseline,

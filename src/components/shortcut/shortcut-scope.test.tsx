@@ -5,6 +5,7 @@ import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import type { CollectionSelectionProps } from '../../core/events.js';
 import { Button } from '../button/button.js';
 import { DropdownMenu } from '../dropdown-menu/dropdown-menu.js';
 import { ListView, ListViewItem } from '../list-row/list-row.js';
@@ -41,12 +42,12 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-function showJobs() {
+function showJobs(props: Pick<CollectionSelectionProps, 'selectionMode'> = {}) {
   const ran = vi.fn();
   render(
     <>
       <Action name="Delete" shortcut="D" onPress={ran} />
-      <ListView aria-label="Tasks">
+      <ListView aria-label="Tasks" {...props}>
         <ListViewItem id="apples" title="Apples" />
         <ListViewItem id="job" title="Job" />
       </ListView>
@@ -281,6 +282,15 @@ describe('ShortcutScope and useShortcut', () => {
       await user.keyboard('j{ArrowUp}d');
       expect(ran).toHaveBeenCalledTimes(4);
     });
+
+    it('UIC-SHORTCUT-4.4 answers a letter right after Space selected the row', async () => {
+      const user = userEvent.setup();
+      const ran = showJobs({ selectionMode: 'multiple' });
+      await user.keyboard(' ');
+      expect(screen.getByRole('row', { name: 'Apples' })).toHaveAttribute('aria-selected', 'true');
+      await user.keyboard('d');
+      expect(ran).toHaveBeenCalledOnce();
+    });
   });
 
   it('UIC-SHORTCUT-4.3 runs a sequence, and expires or cancels it predictably', () => {
@@ -305,6 +315,18 @@ describe('ShortcutScope and useShortcut', () => {
     press({ key: 'g' });
     press({ key: 'i' });
     expect(ran).toHaveBeenCalledTimes(2);
+  });
+
+  it('UIC-SHORTCUT-4.3 awaits the next chord without end when sequenceTimeout is infinite', () => {
+    vi.useFakeTimers();
+    const ran = vi.fn();
+    render(<Action name="Inbox" shortcut={['G', 'I']} onPress={ran} sequenceTimeout={Infinity} />);
+    press({ key: 'g' });
+    act(() => {
+      vi.advanceTimersByTime(60_000);
+    });
+    press({ key: 'i' });
+    expect(ran).toHaveBeenCalledTimes(1);
   });
 
   it('UIC-SHORTCUT-4.3 expires only the shortcuts whose own deadline has passed', () => {

@@ -1,6 +1,9 @@
 const maximumDelay = 2 ** 31 - 1;
 
-/** A toast counts only its running time. Zero remaining is due. Null has no lifetime. */
+/**
+ * A toast counts only its running time. Zero remaining is due. Null has no lifetime. It reads the
+ * monotonic clock, which a correction of the system clock leaves alone.
+ */
 export function createToastTimer(timeout: number, onExpire: () => void) {
   let remaining = timeout > 0 ? timeout : null;
   let deadline = 0;
@@ -10,18 +13,18 @@ export function createToastTimer(timeout: number, onExpire: () => void) {
     if (handle === undefined) return;
     clearTimeout(handle);
     handle = undefined;
-    remaining = Math.max(0, deadline - Date.now());
+    remaining = Math.max(0, deadline - performance.now());
   }
 
   function resume() {
     if (handle !== undefined || remaining === null) return;
     const delay = Math.min(remaining, maximumDelay);
     const needsAnotherTimeout = delay < remaining;
-    deadline = Date.now() + remaining;
+    deadline = performance.now() + remaining;
     handle = setTimeout(() => {
       handle = undefined;
       if (needsAnotherTimeout) {
-        remaining = Math.max(0, deadline - Date.now());
+        remaining = Math.max(0, deadline - performance.now());
         resume();
         return;
       }

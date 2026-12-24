@@ -1,7 +1,7 @@
 // Ranges of the source a code editor marks: diagnostics, matching brackets and search matches.
 
 import { escapeRegExp } from '../../utils/escape-regexp.js';
-import type { CodeDiagnostic, CodeToken } from './code-layers.js';
+import type { CodeDiagnostic } from './code-layers.js';
 import { findLineStarts } from './find-line-starts.js';
 
 /** A run of the source, as text offsets. */
@@ -26,9 +26,6 @@ const pairs = new Map<string, string>([
 ]);
 
 const opening = new Set(['(', '[', '{']);
-
-/** Token types whose text is not code, so their brackets do not count. */
-const textTypes = new Set(['string', 'key', 'comment']);
 
 const word = /[\w$]+/y;
 
@@ -98,26 +95,6 @@ export function toTextLines(
   }));
 }
 
-/** Whether each offset is code: not inside a string, key or comment token. */
-export function createCodeMask(tokens: readonly CodeToken[]): (offset: number) => boolean {
-  const skipped: CodeRange[] = [];
-  let offset = 0;
-  for (const { text, type } of tokens) {
-    if (type && textTypes.has(type)) skipped.push({ start: offset, end: offset + text.length });
-    offset += text.length;
-  }
-  return (at) => {
-    let low = 0;
-    let high = skipped.length;
-    while (low < high) {
-      const middle = (low + high) >>> 1;
-      if ((skipped[middle]?.end ?? 0) <= at) low = middle + 1;
-      else high = middle;
-    }
-    return at < (skipped[low]?.start ?? Infinity);
-  };
-}
-
 function scanForPartner(value: string, from: number, isCode: (offset: number) => boolean) {
   const forward = opening.has(value[from] ?? '');
   const stack: string[] = [];
@@ -135,7 +112,7 @@ function scanForPartner(value: string, from: number, isCode: (offset: number) =>
 }
 
 /**
- * Finds a bracket touching the caret and its partner. The mask of what is code (`createCodeMask`)
+ * Finds a bracket touching the caret and its partner. The mask of what is code (`createLineCodeMask`)
  * is read only at a bracket and reused until the source or its tokens change.
  */
 export function createBracketMatcher(

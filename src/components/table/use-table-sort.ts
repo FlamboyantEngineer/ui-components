@@ -1,6 +1,6 @@
 'use client';
 
-import { type KeyboardEvent, type PointerEvent, useEffect, useMemo, useRef } from 'react';
+import { type KeyboardEvent, type PointerEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { SortDescriptor } from '../../core/props.js';
 import { nextSortDescriptor, nextSortDescriptors, toSortDescriptors } from './table-sort.js';
@@ -49,6 +49,22 @@ function useStaleSortRemoval(isStale: boolean, discard: () => void) {
 }
 
 /**
+ * Whether several columns can sort: while a sort list is given, and after the caller lets go of a
+ * controlled one without giving a single sort, so the list it left stays the table's sort.
+ */
+function useIsMultipleSort({
+  sortDescriptor,
+  sortDescriptors,
+  defaultSortDescriptors,
+}: TableSortOptions): boolean {
+  const isListControlled = sortDescriptors !== undefined;
+  const [wasListControlled, setWasListControlled] = useState(isListControlled);
+  const keepsList = isListControlled || (wasListControlled && sortDescriptor === undefined);
+  if (keepsList !== wasListControlled) setWasListControlled(keepsList);
+  return keepsList || defaultSortDescriptors !== undefined;
+}
+
+/**
  * A table's sort: one column cycling through ascending, descending and unsorted, or, with a sort
  * list, several columns where a plain press sorts by one column and Shift adds or cycles a column.
  * `onChange` runs after every change, so the table can return to its first page. A sort on a
@@ -59,8 +75,7 @@ export function useTableSort(
   columnIds: ReadonlySet<string>,
   onChange: () => void,
 ): TableSortState {
-  const isMultiple =
-    options.sortDescriptors !== undefined || options.defaultSortDescriptors !== undefined;
+  const isMultiple = useIsMultipleSort(options);
   const [single, setSingle] = useControllableState(
     options.sortDescriptor,
     options.defaultSortDescriptor ?? null,

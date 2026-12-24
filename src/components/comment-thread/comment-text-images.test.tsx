@@ -75,6 +75,21 @@ describe('CommentText images', () => {
     expect(container.querySelector('img')).toBeNull();
   });
 
+  it.each([undefined, images])(
+    'UIC-COMMENT-THREAD-3.2 UIC-COMMENT-THREAD-3.3 UIC-COMMENT-THREAD-3.6 shows quoted tokens of a plain comment as written, with images or not',
+    (given) => {
+      const text = [
+        'use `@[Ana](1)` here',
+        'use `![cat](asset:1)` here',
+        String.raw`use \@[Ana](1) and \![cat](asset:1) here`,
+      ].join('\n');
+      const { container } = render(<CommentText format="plain" images={given} text={text} />);
+      expect(container).toHaveTextContent(text.replaceAll('\n', ' '));
+      expect(container.querySelector('.ui-comment-text__mention')).toBeNull();
+      expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    },
+  );
+
   it('UIC-COMMENT-THREAD-3.6 opens the viewer on the pressed image, paging through the others', async () => {
     const user = userEvent.setup();
     render(

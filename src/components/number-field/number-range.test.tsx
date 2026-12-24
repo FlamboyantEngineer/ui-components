@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { UiProvider } from '../../core/provider.js';
 import { Form } from '../form/form.js';
 import { NumberField } from './number-field.js';
 
@@ -177,5 +178,72 @@ describe('NumberField range inputs', () => {
     expect(thumb).toHaveAttribute('name', 'volume');
     expect(typed.compareDocumentPosition(thumb) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expectHooksMatchSpec(container, 'NUMBER-FIELD', { slots: ['endpoints', 'endpoint'] });
+  });
+
+  it.each([
+    ['fr-FR', '0.25', 0.25],
+    ['nb-NO', '0.25', 0.25],
+    ['de-DE', '1,5', 1.5],
+    ['de-DE', '1.5', null],
+    ['en-US', '1,5', null],
+  ])(
+    'UIC-NUMBER-FIELD-1.2 UIC-NUMBER-FIELD-8.5 reads in %s the end typed as %s as the plain field does',
+    async (locale, typed, value) => {
+      const user = userEvent.setup();
+      const onRange = vi.fn();
+      const onSlider = vi.fn();
+      render(
+        <UiProvider locale={locale}>
+          <NumberField range label="Range" step={0.01} maxValue={90} onChange={onRange} />
+          <NumberField
+            display="slider"
+            valueLabel="input"
+            label="Slider"
+            step={0.01}
+            maxValue={90}
+            onChange={onSlider}
+          />
+        </UiProvider>,
+      );
+      const [, end, slider] = screen.getAllByRole('textbox');
+      for (const input of [end, slider]) {
+        if (!input) throw new Error('An input is missing.');
+        await user.clear(input);
+        await user.type(input, typed);
+        await user.tab();
+        if (value === null) {
+          expect(input).toHaveValue(typed);
+          expect(input).toBeInvalid();
+        }
+      }
+      if (value === null) {
+        expect(onRange).not.toHaveBeenCalled();
+        expect(onSlider).not.toHaveBeenCalled();
+      } else {
+        expect(onRange).toHaveBeenLastCalledWith([0, value]);
+        expect(onSlider).toHaveBeenLastCalledWith(value);
+      }
+    },
+  );
+
+  it('UIC-NUMBER-FIELD-1.2 UIC-NUMBER-FIELD-8.5 reports a refused end until its text is edited or taken back', async () => {
+    const user = userEvent.setup();
+    render(<NumberField range label="Price" step={0.1} maxValue={20} defaultValue={[2, 6]} />);
+    const start = screen.getByRole('textbox', { name: 'Minimum Price' });
+    const end = screen.getByRole('textbox', { name: 'Maximum Price' });
+    await user.clear(end);
+    await user.type(end, '1,5{Enter}');
+    expect(await screen.findByText('Enter a number.')).toBeInTheDocument();
+    await user.click(start);
+    expect(end).toHaveValue('1,5');
+    expect(screen.getByText('Enter a number.')).toBeInTheDocument();
+    await user.clear(start);
+    await user.type(start, '1{Enter}');
+    expect(start).toHaveValue('1');
+    expect(screen.getByText('Enter a number.')).toBeInTheDocument();
+    await user.click(end);
+    await user.type(end, '{Backspace}{Backspace}2{Enter}');
+    expect(screen.queryByText('Enter a number.')).not.toBeInTheDocument();
+    expect(end).toHaveValue('12');
   });
 });

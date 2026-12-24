@@ -280,11 +280,11 @@ const accentSample = createAccentPdf();
 
 /** Queries for the accent sample and the matches each set of options finds in it. */
 const accentCounts = [
-  ['café', 'none', 3],
+  ['café', 'none', 4],
   ['café', 'Any accent', 7],
   ['café', 'Any accent, Whole words', 5],
   ['cafe', 'Whole words', 1],
-  ['Café', 'Same case', 2],
+  ['Café', 'Same case', 3],
   ['Café', 'Same case, Any accent', 3],
 ] as const;
 

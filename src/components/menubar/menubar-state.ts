@@ -19,6 +19,7 @@ import { isFocusLost } from '../../utils/focus-target.js';
 import { isTextEntryTarget } from '../../utils/is-editable-target.js';
 import { isHTMLElement } from '../../utils/is-element.js';
 import { getOwnerDocument, getOwnerWindow } from '../../utils/owner-window.js';
+import { wrapIndex } from '../../utils/wrap-index.js';
 import type { MenuSize } from '../menu/menu.js';
 import { type MenubarKeyAction, type MenubarKeyPlace, resolveMenubarKey } from './menubar-keys.js';
 
@@ -104,7 +105,7 @@ function findPlace(target: Element, isTrigger: boolean): MenubarKeyPlace | null 
 function resolveIndex(to: 'previous' | 'next' | 'first' | 'last', from: number, count: number) {
   if (to === 'first') return 0;
   if (to === 'last') return count - 1;
-  return (from + (to === 'next' ? 1 : -1) + count) % count;
+  return wrapIndex(from + (to === 'next' ? 1 : -1), count);
 }
 
 function hasModifier(event: KeyboardEvent<HTMLElement>): boolean {

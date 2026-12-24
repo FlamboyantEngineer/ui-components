@@ -1,8 +1,10 @@
 // Where an element sits in a scrolling element, in the scroller's own CSS pixels: the pixels its
 // scrollTop, clientHeight and scrollHeight count, whatever scale an ancestor transform draws it at.
 
+import { clamp } from './clamp.js';
 import { measureScale } from './element-scale.js';
 import { isShadowRoot } from './is-element.js';
+import { getOwnerWindow } from './owner-window.js';
 
 /** A box in a scroller's content, in the scroller's own CSS pixels. */
 interface ScrollerBox {
@@ -28,6 +30,41 @@ export function measureInScroller(element: Element, scroller: HTMLElement): Scro
     width: box.width / scale.x,
     height: box.height / scale.y,
   };
+}
+
+function isRightToLeft(strip: HTMLElement): boolean {
+  return getOwnerWindow(strip).getComputedStyle(strip).direction === 'rtl';
+}
+
+/** `left` kept within what `strip` can scroll to; right-to-left strips count down from 0. */
+export function clampScrollLeft(strip: HTMLElement, left: number): number {
+  const range = Math.max(0, strip.scrollWidth - strip.clientWidth);
+  return isRightToLeft(strip) ? clamp(left, -range, 0) : clamp(left, 0, range);
+}
+
+interface RevealOptions {
+  /** How much of each side of the strip is covered, in the strip's own pixels. Defaults to none. */
+  insets?: { left: number; right: number } | undefined;
+  /** The side of an item wider than the room that shows. Defaults to its inline start. */
+  oversized?: 'start' | 'end' | undefined;
+}
+
+/** The `scrollLeft` that shows `item` clear of what covers `strip`, moving the strip the least. */
+export function resolveRevealLeft(
+  strip: HTMLElement,
+  item: Element,
+  { insets = { left: 0, right: 0 }, oversized = 'start' }: RevealOptions = {},
+): number {
+  const box = measureInScroller(item, strip);
+  const position = strip.scrollLeft;
+  const alignLeft = box.left - insets.left;
+  const alignRight = box.left + box.width - strip.clientWidth + insets.right;
+  let target = position;
+  if (box.width > strip.clientWidth - insets.left - insets.right)
+    target = (oversized === 'start') === isRightToLeft(strip) ? alignRight : alignLeft;
+  else if (alignLeft < position) target = alignLeft;
+  else if (alignRight > position) target = alignRight;
+  return clampScrollLeft(strip, target);
 }
 
 /** The element holding a node, across a shadow root's boundary to its host. */

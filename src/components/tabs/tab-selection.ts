@@ -39,11 +39,11 @@ function isSameOrder(left: readonly Key[], right: readonly Key[]) {
  * It selects through the list's state, after the commit's effects: an uncontrolled list's React
  * Aria state picks its first tab in its own effect, which this choice then replaces. Only the
  * successor of a tab that left is reported (`reportsSelection`). It acts once for each change of
- * the tabs, so a host that keeps a removed key selected is not asked again. Returns the tab it chose
+ * the tabs, or when a tab is enabled while none could stand in, so a host that keeps a removed key selected is not asked again. Returns the tab it chose
  * at the last change of the tabs, or null when it chose none.
  */
 export function useRemovedTabSuccessor(state: TabListModel): RefObject<Key | null> {
-  const { successorKey, fallbackKey } = useContext(TabsSharedContext);
+  const { successorKey, fallbackKey, isControlled, stateRef } = useContext(TabsSharedContext);
   const previous = useRef<Key[]>([]);
   const chosenRef = useRef<Key | null>(null);
   useLayoutEffect(() => {
@@ -51,9 +51,11 @@ export function useRemovedTabSuccessor(state: TabListModel): RefObject<Key | nul
     const before = previous.current;
     previous.current = order;
     const selected = state.selectedKey;
-    if (isSameOrder(before, order)) return;
+    const isMissing = selected !== null && !state.collection.getItem(selected);
+    // With every tab disabled none could stand in, so a tab enabled later is asked too.
+    if (isSameOrder(before, order) && !(isMissing && chosenRef.current === null)) return;
     chosenRef.current = null;
-    if (selected === null || state.collection.getItem(selected)) return;
+    if (selected === null || !isMissing) return;
     const isSelectable = (key: Key) =>
       state.collection.getItem(key) !== null && !state.selectionManager.isDisabled(key);
     const successor = findTabSuccessor(before, selected, isSelectable);
@@ -63,6 +65,8 @@ export function useRemovedTabSuccessor(state: TabListModel): RefObject<Key | nul
     // The state reports synchronously, so the marks hold only while it selects.
     const mark = successor === null ? fallbackKey : successorKey;
     queueMicrotask(() => {
+      // The host selected another tab meanwhile.
+      if (isControlled && stateRef.current?.selectedKey !== selected) return;
       mark.current = next;
       state.setSelectedKey(next);
       mark.current = null;

@@ -189,6 +189,30 @@ describe('Table pinned rows', { timeout: 15_000 }, () => {
     }
   });
 
+  it('UIC-TABLE-18.4 measures all pinned rows together, not once for each of them', () => {
+    let reads = 0;
+    const heights = vi
+      .spyOn(HTMLElement.prototype, 'offsetHeight', 'get')
+      .mockImplementation(function measure(this: HTMLElement) {
+        if (this.matches('.ui-table__row[data-pinned]')) reads += 1;
+        return 40;
+      });
+    try {
+      const many = Array.from({ length: 20 }, (_, index) => ({
+        id: `m${index}`,
+        name: `Item ${index}`,
+        kind: 'Fruit',
+        count: index,
+      }));
+      renderPinned({ rows: many, pinnedRows: { top: many.map((item) => item.id) } });
+      expect(row('Item 19').style.getPropertyValue('--ui-table-row-offset')).toBe('760px');
+      // Drawn, then drawn again with the offsets: a few readings of each row, whatever their number.
+      expect(reads).toBeLessThanOrEqual(many.length * 4);
+    } finally {
+      heights.mockRestore();
+    }
+  });
+
   it('UIC-TABLE-18.4 orders pinned rows in a virtualized table without offsets', () => {
     const sizes = { clientWidth: 600, clientHeight: 400 };
     for (const [name, value] of Object.entries(sizes)) {

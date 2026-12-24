@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { addFile, Panel, panelRoot as root } from '../../../test/dock-panel-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { EditGlyph, FolderGlyph, InfoGlyph, WarningGlyph } from '../../core/glyphs.js';
+import { isElement } from '../../utils/is-element.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { DockPanel, DockPanelPane } from './dock-panel.js';
 
@@ -59,6 +60,23 @@ describe('DockPanel structure', () => {
     expect(container.querySelector('.ui-dock-panel__fade')).toBeNull();
     rerender(<Panel showEdgeFades />);
     expect(container.querySelectorAll('.ui-dock-panel__fade')).toHaveLength(2);
+  });
+
+  it('UIC-DOCK-PANEL-2.5 follows the scrolling of its strips only while fades are drawn', () => {
+    const listen = vi.spyOn(HTMLElement.prototype, 'addEventListener');
+    const strips = () =>
+      listen.mock.contexts.filter(
+        (element, index) =>
+          listen.mock.calls[index]?.[0] === 'scroll' &&
+          isElement(element) &&
+          element.matches('.ui-dock-panel__tab-list, .ui-dock-panel__launchers'),
+      );
+    const { rerender } = render(<Panel />);
+    // The tab list follows its own scrolling for its overflow, whatever the panel draws.
+    const own = strips().length;
+    rerender(<Panel showEdgeFades />);
+    expect(strips().length).toBeGreaterThan(own);
+    listen.mockRestore();
   });
 
   it('UIC-DOCK-PANEL-1.1 reads panes inside fragments and leaves other elements out', () => {

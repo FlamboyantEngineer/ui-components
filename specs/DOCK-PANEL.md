@@ -84,7 +84,7 @@ Verification: `src/components/dock-panel/dock-panel.test.tsx`, `e2e/dock-panel.s
 
 Every pane shall stay mounted for as long as the panel is: through switching panes, collapsing and expanding, opening and closing the drawer, and crossing `overlayBelow` either way, as many times as it happens. The panes are never rendered twice; the one `ui-dock-panel__panes` element moves between the body and the drawer. Each pane other than the selected one is `hidden` and `inert` (`data-inert`), and every pane is hidden while the body is, so its content keeps its state (form values, scroll position, loaded data) without taking focus or reaching assistive technology. Only hydrating a server-rendered page mounts the panes once more, as they move from the body into the portal.
 
-Implementation: `src/components/dock-panel/dock-panel-parts.tsx`, `src/components/dock-panel/dock-panel-pane.tsx`
+Implementation: `src/components/dock-panel/dock-panel-parts.tsx`, `src/components/dock-panel/dock-panel-pane.tsx`, `src/utils/move-element.ts`
 Verification: `src/components/dock-panel/dock-panel.test.tsx`, `e2e/dock-panel.spec.ts`
 
 ### UIC-DOCK-PANEL-2.4 - Keyboard and focus

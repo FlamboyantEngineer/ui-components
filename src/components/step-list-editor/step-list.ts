@@ -1,5 +1,6 @@
 // The pure edits a step list editor makes to its steps, and its dirty marks.
 
+import { placeBeside, stepBeside } from '../../utils/list-moves.js';
 import { readOwn } from '../../utils/read-own.js';
 
 /** One step: its key and its text per column, keyed by column id. */
@@ -43,12 +44,7 @@ export function moveStep(
   steps: readonly StepListEditorStep[],
   { key, targetKey, position }: StepMove,
 ): readonly StepListEditorStep[] {
-  const step = steps.find((candidate) => candidate.id === key);
-  if (!step || key === targetKey) return steps;
-  const rest = removeStep(steps, key);
-  const target = rest.findIndex((candidate) => candidate.id === targetKey);
-  if (target === -1) return steps;
-  return insertStep(rest, position === 'before' ? target : target + 1, step);
+  return placeBeside(steps, { keys: [key], targetKey, position }, (step) => step.id);
 }
 
 /** The move of a step one place up (-1) or down (1), or null at either end. */
@@ -57,10 +53,11 @@ export function resolveStepMove(
   id: string,
   delta: -1 | 1,
 ): StepMove | null {
-  const index = steps.findIndex((step) => step.id === id);
-  const target = index === -1 ? undefined : steps[index + delta];
-  if (!target) return null;
-  return { key: id, targetKey: target.id, position: delta === 1 ? 'after' : 'before' };
+  return stepBeside(
+    steps.map((step) => step.id),
+    id,
+    delta,
+  );
 }
 
 /**

@@ -3,25 +3,30 @@ import { userEvent } from '@testing-library/user-event';
 import { type ReactNode, StrictMode, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Button } from '../components/button/button.js';
+import { CommandPalette } from '../components/command-palette/command-palette.js';
 import { Dialog } from '../components/dialog/dialog.js';
 import { DropdownMenu } from '../components/dropdown-menu/dropdown-menu.js';
 import { Popover, PopoverTrigger } from '../components/popover/popover.js';
 
-type Outcome = 'disabled' | 'removed';
+type Outcome = 'disabled' | 'removed' | 'hidden';
 
-/** An opener between two buttons, which what the reader does in its overlay turns off or removes. */
+/** An opener between two buttons, which what the reader does in its overlay turns off, removes or hides. */
 function Page({
   outcome,
   children,
 }: {
   outcome: Outcome;
-  children: (isDone: boolean, finish: () => void) => ReactNode;
+  children: (isDisabled: boolean, finish: () => void) => ReactNode;
 }) {
   const [isDone, setDone] = useState(false);
   return (
     <StrictMode>
       <Button>Before</Button>
-      {isDone && outcome === 'removed' ? null : children(isDone, () => setDone(true))}
+      {isDone && outcome === 'removed' ? null : (
+        <div hidden={isDone && outcome === 'hidden'}>
+          {children(isDone && outcome === 'disabled', () => setDone(true))}
+        </div>
+      )}
       <Button>After</Button>
     </StrictMode>
   );
@@ -34,9 +39,11 @@ function DialogPage({ outcome }: { outcome: Outcome }) {
     <>
       <Button>Before</Button>
       {isDone && outcome === 'removed' ? null : (
-        <Button isDisabled={isDone} onPress={() => setOpen(true)}>
-          Opener
-        </Button>
+        <div hidden={isDone && outcome === 'hidden'}>
+          <Button isDisabled={isDone && outcome === 'disabled'} onPress={() => setOpen(true)}>
+            Opener
+          </Button>
+        </div>
       )}
       <Button>After</Button>
       <Dialog
@@ -55,13 +62,26 @@ function DialogPage({ outcome }: { outcome: Outcome }) {
   );
 }
 
+/** A button a command of the palette opened from it turns off or removes. */
+function PalettePage({ outcome }: { outcome: Outcome }) {
+  const [isDone, setDone] = useState(false);
+  return (
+    <>
+      <Button>Before</Button>
+      {isDone && outcome === 'removed' ? null : <Button isDisabled={isDone}>Opener</Button>}
+      <Button>After</Button>
+      <CommandPalette items={[{ id: 'do', label: 'Do it', onAction: () => setDone(true) }]} />
+    </>
+  );
+}
+
 const overlays = {
   dialog: (outcome: Outcome) => <DialogPage outcome={outcome} />,
   popover: (outcome: Outcome) => (
     <Page outcome={outcome}>
-      {(isDone, finish) => (
+      {(isDisabled, finish) => (
         <PopoverTrigger>
-          <Button isDisabled={isDone}>Opener</Button>
+          <Button isDisabled={isDisabled}>Opener</Button>
           <Popover title="Archive">
             {({ close }) => (
               <Button
@@ -80,10 +100,10 @@ const overlays = {
   ),
   menu: (outcome: Outcome) => (
     <Page outcome={outcome}>
-      {(isDone, finish) => (
+      {(isDisabled, finish) => (
         <DropdownMenu
           label="Opener"
-          isDisabled={isDone}
+          isDisabled={isDisabled}
           items={[{ id: 'do', label: 'Do it', onAction: finish }]}
         />
       )}
@@ -92,7 +112,7 @@ const overlays = {
 };
 
 const cases = (['dialog', 'popover', 'menu'] as const).flatMap((overlay) =>
-  (['disabled', 'removed'] as const).map((outcome) => [overlay, outcome] as const),
+  (['disabled', 'removed', 'hidden'] as const).map((outcome) => [overlay, outcome] as const),
 );
 
 describe('focus after an overlay whose opener cannot take it back', () => {
@@ -109,6 +129,18 @@ describe('focus after an overlay whose opener cannot take it back', () => {
       await user.keyboard('{Enter}');
       await waitFor(() => expect(screen.getByRole('button', { name: 'After' })).toHaveFocus());
       expect(screen.queryByRole('button', { name: 'Do it' })).not.toBeInTheDocument();
+    },
+  );
+
+  it.each(['disabled', 'removed'] as const)(
+    'UIC-PRIMITIVES-3.7 UIC-COMMAND-PALETTE-1.4 moves on from the focused button that a command %s',
+    async (outcome) => {
+      const user = userEvent.setup();
+      render(<PalettePage outcome={outcome} />);
+      await user.click(screen.getByRole('button', { name: 'Opener' }));
+      await user.keyboard('{Control>}k{/Control}');
+      await user.click(await screen.findByRole('menuitem', { name: 'Do it' }));
+      await waitFor(() => expect(screen.getByRole('button', { name: 'After' })).toHaveFocus());
     },
   );
 

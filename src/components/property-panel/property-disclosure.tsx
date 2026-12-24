@@ -4,10 +4,11 @@
 
 import { createContext, useContext, useId, useLayoutEffect } from 'react';
 import type { Key } from '../../core/props.js';
-import { usePersistentState, useText } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
 import { commonStrings } from '../../core/strings/index.js';
 import { DisclosureGroupStateContext } from '../../primitives/index.js';
 import { booleanCodec } from '../../utils/json-codec.js';
+import { usePersistedValue } from '../../utils/use-persisted-value.js';
 
 /**
  * While the panel manages its sections without starting keys, each section tells it once, as it
@@ -42,6 +43,8 @@ interface ScopedExpansionOptions {
   /** Whether the part is expanded while a query is active. */
   isExpandedWhileFiltering: boolean;
   isExpanded?: boolean | undefined;
+  /** The state a group around the part gives it, over its own, which returns once the group goes. */
+  groupExpanded?: boolean | undefined;
   defaultExpanded: boolean;
   onExpandedChange?: ((isExpanded: boolean) => void) | undefined;
   /** Remembers an uncontrolled state through the provider storage under this key. */
@@ -69,29 +72,29 @@ export function useScopedExpansion({
   isFiltering,
   isExpandedWhileFiltering,
   isExpanded,
+  groupExpanded,
   defaultExpanded,
   onExpandedChange,
   persistKey,
 }: ScopedExpansionOptions): RevealableExpansion {
-  const [ownExpanded, setOwnExpanded] = usePersistentState(
-    isExpanded === undefined ? persistKey : undefined,
-    defaultExpanded,
-    { codec: booleanCodec },
-  );
-  const change = (next: boolean) => {
-    setOwnExpanded(next);
-    onExpandedChange?.(next);
-  };
+  const [ownExpanded, change] = usePersistedValue({
+    value: isExpanded,
+    defaultValue: defaultExpanded,
+    onChange: onExpandedChange,
+    persistKey,
+    codec: booleanCodec,
+  });
+  const isOpen = groupExpanded ?? ownExpanded;
   return {
     expansion: {
-      isExpanded: isFiltering ? isExpandedWhileFiltering : (isExpanded ?? ownExpanded),
+      isExpanded: isFiltering ? isExpandedWhileFiltering : isOpen,
       onExpandedChange(next) {
         if (!isFiltering) change(next);
       },
     },
     // The open state the part returns to once a query lifts.
     reveal: () => {
-      if (!(isExpanded ?? ownExpanded)) change(true);
+      if (!isOpen) change(true);
     },
   };
 }
@@ -103,7 +106,6 @@ export function useScopedExpansion({
  */
 export function useSectionExpansion({
   id,
-  isExpanded,
   onExpandedChange,
   persistKey,
   ...options
@@ -118,12 +120,12 @@ export function useSectionExpansion({
     register?.(key, defaultExpanded);
   }, [register, key, defaultExpanded]);
   const startsOwn = start !== null && !start.seen.has(key);
-  const groupExpanded = startsOwn
+  const isOpenInGroup = startsOwn
     ? defaultExpanded && start.canOpen
     : Boolean(group?.expandedKeys.has(key));
   return useScopedExpansion({
     ...options,
-    isExpanded: group ? groupExpanded : isExpanded,
+    groupExpanded: group ? isOpenInGroup : undefined,
     onExpandedChange(next) {
       group?.toggleKey(key);
       onExpandedChange?.(next);

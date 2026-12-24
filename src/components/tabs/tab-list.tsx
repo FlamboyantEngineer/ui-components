@@ -10,7 +10,7 @@ import {
   TabsContext,
   useSlottedContext,
 } from '../../primitives/index.js';
-import { isElement } from '../../utils/is-element.js';
+import { isFromWithin } from '../../utils/is-element.js';
 import { isFreeEditKey } from '../../utils/is-free-edit-key.js';
 import { mergeProps } from '../../utils/merge-props.js';
 import type { ElementRender } from '../../utils/render-element.js';
@@ -139,11 +139,7 @@ const indicatorSelector = `.${hooks.slotClass('indicator')}`;
  * opened from the list, whose keys React bubbles here.
  */
 function isTabKey(event: KeyboardEvent<HTMLElement>) {
-  return (
-    isElement(event.target) &&
-    event.target.getAttribute('role') === 'tab' &&
-    event.currentTarget.contains(event.target)
-  );
+  return isFromWithin(event) && event.target.getAttribute('role') === 'tab';
 }
 
 /**

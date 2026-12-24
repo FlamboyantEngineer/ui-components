@@ -1,13 +1,14 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import type { Orientation } from '../../core/props.js';
+import type { ControlSize } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { fieldStrings, tableStrings } from '../../core/strings/index.js';
 import {
   Field,
   type FieldControlProps,
   type FieldErrorSource,
+  type FieldLayoutProps,
   type FieldState,
 } from '../field/field.js';
 import { NumberEndpoints } from './number-endpoints.js';
@@ -15,14 +16,16 @@ import { numberFieldHooks as hooks } from './number-field-parts.js';
 import {
   type NumberFieldMark,
   type NumberFieldValueLabel,
-  readSliderGrid,
   SliderControl,
   type SliderFieldProps,
   type SliderOwnProps,
+  type SliderValue,
   useSliderField,
 } from './number-slider-parts.js';
 import { normalizeSliderValue, type SliderGrid } from './slider-values.js';
 import { keepThumbsApart } from './thumb-spacing.js';
+
+export type { NumberTrackProps } from './number-slider-parts.js';
 
 /** The start and the end of a range. */
 export type NumberRange = [number, number];
@@ -30,25 +33,8 @@ export type NumberRange = [number, number];
 /** How a number field draws its value: a number input, or a track with a thumb per value. */
 export type NumberFieldDisplay = 'field' | 'slider';
 
-/** The track props a slider display adds, for a number or a range. */
-export interface NumberTrackProps<T> {
-  /** The track's axis. Defaults to `horizontal`. */
-  orientation?: Orientation | undefined;
-  /** Marks along the track, each with an optional label. */
-  marks?: readonly NumberFieldMark[] | undefined;
-  /** Where the slider shows the value. Defaults to `output`. */
-  valueLabel?: NumberFieldValueLabel | undefined;
-  /** Called with the value when a drag or a key press that moves a thumb ends. */
-  onChangeEnd?: ((value: T) => void) | undefined;
-  /** The id of an element with details about the slider. */
-  'aria-details'?: string | undefined;
-}
-
 /** The props of a range number field (`range`). */
-export interface NumberRangeFieldProps
-  extends
-    Omit<SliderFieldProps<NumberRange>, 'name' | keyof NumberTrackProps<NumberRange>>,
-    NumberTrackProps<NumberRange> {
+export interface NumberRangeFieldProps extends Omit<SliderFieldProps<NumberRange>, 'name'> {
   valueType?: 'number' | undefined;
   /** Holds a range, a start and an end, instead of a number. */
   range: true;
@@ -63,7 +49,7 @@ export interface NumberRangeFieldProps
 }
 
 /** What a slider display's field passes on to its control. */
-interface SliderDisplay<T extends number | NumberRange> {
+interface SliderDisplay<T extends SliderValue> {
   state: FieldState<T>;
   control: FieldControlProps;
   label: string;
@@ -81,9 +67,8 @@ interface SliderDisplay<T extends number | NumberRange> {
  * A slider, with a number input per thumb before its track for `valueLabel="input"`: the inputs
  * then edit the value and the thumbs submit it.
  */
-function SliderWithInputs<T extends number | NumberRange>(display: SliderDisplay<T>): ReactNode {
+function SliderWithInputs<T extends SliderValue>(display: SliderDisplay<T>): ReactNode {
   const { state, control, label, grid, rest, marks, valueLabel, endLabels, names } = display;
-  const { formatOptions, minValue: _min, maxValue: _max, step: _step, ...slider } = rest;
   return (
     <>
       {valueLabel === 'input' ? (
@@ -95,7 +80,7 @@ function SliderWithInputs<T extends number | NumberRange>(display: SliderDisplay
           endLabels={endLabels}
           names={[]}
           rules={grid}
-          formatOptions={formatOptions}
+          formatOptions={rest.formatOptions}
           normalize={display.normalize}
         />
       ) : null}
@@ -103,7 +88,8 @@ function SliderWithInputs<T extends number | NumberRange>(display: SliderDisplay
         state={state}
         control={control}
         label={label}
-        rest={{ ...slider, ...grid, formatOptions }}
+        grid={grid}
+        rest={rest}
         marks={marks}
         valueLabel={valueLabel}
         fillOffset={display.fillOffset}
@@ -112,6 +98,30 @@ function SliderWithInputs<T extends number | NumberRange>(display: SliderDisplay
         normalize={display.normalize}
       />
     </>
+  );
+}
+
+/** The field of a slider display around its slider and inputs; a range says so to the stylesheet. */
+function SliderField<T extends SliderValue>({
+  field,
+  size,
+  isRange,
+  ...display
+}: Omit<SliderDisplay<T>, 'control' | 'label'> & {
+  field: FieldLayoutProps;
+  size: ControlSize;
+  isRange?: boolean | undefined;
+}) {
+  const data = { display: 'slider', range: isRange, valueLabel: display.valueLabel };
+  return (
+    <Field
+      {...field}
+      {...hooks.root({ className: field.className, data })}
+      size={size}
+      state={display.state}
+    >
+      {(control) => <SliderWithInputs {...display} control={control} label={field.label} />}
+    </Field>
   );
 }
 
@@ -141,10 +151,9 @@ export function NumberRangeField({
   ...props
 }: NumberRangeFieldProps) {
   const strings = useText(fieldStrings, tableStrings);
-  const { minValue, maxValue } = readSliderGrid(props);
   const { state, field, rest, grid } = useSliderField(
     props,
-    [minValue, maxValue] as NumberRange,
+    ({ minValue, maxValue }): NumberRange => [minValue, maxValue],
     toEndErrorSources(props),
   );
   const { startName, endName, ...own } = rest;
@@ -152,55 +161,50 @@ export function NumberRangeField({
   // Spacing can leave the grid by binary noise (`0.3 - 0.1`), so its result is snapped.
   const normalize = (next: NumberRange, previous: NumberRange) =>
     normalizeSliderValue(keepThumbsApart(next, previous, bounds), grid);
-  const endLabels = [strings.rangeMinimum, strings.rangeMaximum];
-  const isSlider = display === 'slider';
-  const data = {
-    display: isSlider ? 'slider' : undefined,
-    range: true,
-    valueLabel: isSlider ? valueLabel : undefined,
+  const ends = {
+    endLabels: [strings.rangeMinimum, strings.rangeMaximum],
+    names: [startName, endName],
+    normalize,
   };
+  if (display === 'slider') {
+    return (
+      <SliderField
+        {...ends}
+        field={field}
+        size={size}
+        isRange
+        state={state}
+        grid={grid}
+        rest={own}
+        marks={marks}
+        valueLabel={valueLabel}
+      />
+    );
+  }
   return (
     <Field
       {...field}
-      {...hooks.root({ className: field.className, data })}
+      {...hooks.root({ className: field.className, data: { range: true } })}
       size={size}
       state={state}
     >
-      {(control) =>
-        display === 'slider' ? (
-          <SliderWithInputs
-            state={state}
-            control={control}
-            label={field.label}
-            grid={grid}
-            rest={own}
-            marks={marks}
-            valueLabel={valueLabel}
-            endLabels={endLabels}
-            names={[startName, endName]}
-            normalize={normalize}
-          />
-        ) : (
-          <NumberEndpoints
-            state={state}
-            control={control}
-            ownsControl
-            label={field.label}
-            endLabels={endLabels}
-            names={[startName, endName]}
-            rules={grid}
-            formatOptions={own.formatOptions}
-            normalize={normalize}
-          />
-        )
-      }
+      {(control) => (
+        <NumberEndpoints
+          {...ends}
+          state={state}
+          control={control}
+          ownsControl
+          label={field.label}
+          rules={grid}
+          formatOptions={own.formatOptions}
+        />
+      )}
     </Field>
   );
 }
 
 /** The props of a single number's slider display. */
-export interface NumberSliderFieldProps
-  extends Omit<SliderFieldProps<number>, keyof NumberTrackProps<number>>, NumberTrackProps<number> {
+export interface NumberSliderFieldProps extends SliderFieldProps<number> {
   valueType?: 'number' | undefined;
   /** Holds a range with `true` (`NumberRangeFieldProps`); a single number otherwise. */
   range?: false | undefined;
@@ -225,31 +229,21 @@ export function NumberSliderField({
   fillOffset,
   ...props
 }: NumberSliderFieldProps) {
-  const { state, field, rest, grid } = useSliderField(props, props.minValue ?? 0);
+  const { state, field, rest, grid } = useSliderField(props, () => props.minValue ?? 0);
   const { name, ...own } = rest;
-  const data = { display: 'slider', valueLabel };
   return (
-    <Field
-      {...field}
-      {...hooks.root({ className: field.className, data })}
+    <SliderField
+      field={field}
       size={size}
       state={state}
-    >
-      {(control) => (
-        <SliderWithInputs
-          state={state}
-          control={control}
-          label={field.label}
-          grid={grid}
-          rest={own}
-          marks={marks}
-          valueLabel={valueLabel}
-          fillOffset={fillOffset}
-          endLabels={[undefined]}
-          names={[name]}
-          normalize={(next) => normalizeSliderValue(next, grid)}
-        />
-      )}
-    </Field>
+      grid={grid}
+      rest={own}
+      marks={marks}
+      valueLabel={valueLabel}
+      fillOffset={fillOffset}
+      endLabels={[undefined]}
+      names={[name]}
+      normalize={(next) => normalizeSliderValue(next, grid)}
+    />
   );
 }

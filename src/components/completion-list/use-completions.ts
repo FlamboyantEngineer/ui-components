@@ -12,6 +12,7 @@ import {
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { callSettling, isThenable } from '../../utils/is-thenable.js';
 import { useLatest } from '../../utils/use-latest.js';
+import { wrapIndex } from '../../utils/wrap-index.js';
 import type { Completion } from './completion-match.js';
 import {
   closed,
@@ -65,8 +66,6 @@ export interface CompletionsModel {
   apply(option: Completion): void;
   /** Looks the completions up for the caret after it moved. */
   track: (reason: CompletionReason) => void;
-  /** Renders again so the list follows the caret, as after the control scrolled. */
-  reposition(): void;
   close(): void;
   /** Handles Ctrl+Space and, while the list is open, its keys; returns whether the key was used. */
   handleKeyDown(event: KeyboardEvent<HTMLElement>): boolean;
@@ -96,10 +95,6 @@ interface CompletionSession {
 }
 
 const navigationKeys = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End']);
-
-function step(index: number, delta: number, count: number): number {
-  return (index + delta + count) % count;
-}
 
 function isExplicitRequest(event: KeyboardEvent<HTMLElement>): boolean {
   return event.ctrlKey && !event.metaKey && !event.altKey && event.key === ' ';
@@ -214,7 +209,7 @@ function askSource(
       closeCompletions(session);
       return 'none';
     }
-    const next = toState(answer, lookup, 0);
+    const next = toState(answer, lookup);
     session.setState((state) => keepActiveChoice(state, next));
     return next.isOpen ? 'options' : 'none';
   };
@@ -302,8 +297,8 @@ export function useCompletions(options: CompletionsOptions): CompletionsModel {
     }
     const option = state.options[state.activeIndex];
     const count = state.options.length;
-    if (key === 'ArrowDown') setActiveIndex(step(state.activeIndex, 1, count));
-    else if (key === 'ArrowUp') setActiveIndex(step(state.activeIndex, -1, count));
+    if (key === 'ArrowDown') setActiveIndex(wrapIndex(state.activeIndex + 1, count));
+    else if (key === 'ArrowUp') setActiveIndex(wrapIndex(state.activeIndex - 1, count));
     else if (isAccept && option) apply(option);
     else if (key === 'Escape') close();
     else return false;
@@ -333,7 +328,6 @@ export function useCompletions(options: CompletionsOptions): CompletionsModel {
     setShown: (shown) => markShown(session, shown),
     apply,
     track,
-    reposition: () => setState((current) => ({ ...current, revision: current.revision + 1 })),
     close,
     handleKeyDown,
     revealOnTab: (event) => revealCompletions(session, event),

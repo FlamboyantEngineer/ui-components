@@ -1,6 +1,7 @@
 import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { chooseFieldMenuItem, TextField } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { namesOf } from '../../../test/records.js';
@@ -8,6 +9,11 @@ import { fr, ja } from '../../core/locales/index.js';
 import type { ControlSize } from '../../core/props.js';
 import { UiProvider } from '../../core/provider.js';
 import { Input } from '../../primitives/index.js';
+import { BooleanField } from '../boolean-field/boolean-field.js';
+import { Choice, ChoiceGroup } from '../choice-group/choice-group.js';
+import { DateTimeField } from '../date-time-field/date-time-field.js';
+import { NumberField } from '../number-field/number-field.js';
+import { RatingField } from '../rating-field/rating-field.js';
 import { TextMatchProvider } from '../text-match/text-match.js';
 import { Field, type FieldLabelLayout, FieldPreviousValue, useFieldState } from './field.js';
 import { FieldMenus } from './menus/index.js';
@@ -477,5 +483,42 @@ describe('Field', () => {
     expect(input).toHaveValue('Fig');
     expect(input).toHaveFocus();
     act(() => input.blur());
+  });
+
+  it.each([
+    ['a date', <DateTimeField key="date" label="Start" />],
+    ['a slider', <NumberField key="slider" label="Start" display="slider" />],
+    ['a range slider', <NumberField key="range" label="Start" display="slider" range />],
+    ['a rating', <RatingField key="rating" label="Start" />],
+    ['a segmented boolean', <BooleanField key="boolean" label="Start" variant="segmented" />],
+    [
+      'a choice group',
+      <ChoiceGroup key="choice" label="Start">
+        <Choice value="a">A</Choice>
+        <Choice value="b">B</Choice>
+      </ChoiceGroup>,
+    ],
+    ['a text', <TextField key="text" label="Start" />],
+  ])(
+    'UIC-FIELD-1.1 focuses the control of %s field by a press on its label',
+    async (_name, field) => {
+      const user = userEvent.setup();
+      const { container } = render(field);
+      const label = screen.getByText('Start', { selector: 'label, label *' });
+      await user.click(label);
+      const focused = document.activeElement;
+      expect(focused).not.toBe(document.body);
+      expect(root(container)).toContainElement(htmlElement(focused));
+      // A press on the label only focuses: it picks nothing.
+      expect(root(container)).not.toHaveAttribute('data-changed');
+      expect(container.querySelector(':checked')).toBeNull();
+    },
+  );
+
+  it('UIC-FIELD-1.1 leaves focus alone when the label of a disabled group is pressed', async () => {
+    const user = userEvent.setup();
+    render(<RatingField label="Start" isDisabled />);
+    await user.click(screen.getByText('Start', { selector: 'label, label *' }));
+    expect(document.body).toHaveFocus();
   });
 });

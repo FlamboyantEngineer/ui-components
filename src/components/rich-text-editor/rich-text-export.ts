@@ -1,6 +1,7 @@
 // Plain text and HTML from a document, without a browser document, so a server can render them.
 
 import type { DOMOutputSpec, Mark, Node } from 'prosemirror-model';
+import { voidElements } from '../../utils/markup.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { getEngineSchema } from './engine-schema.js';
 import type { RichTextNode } from './rich-text-document.js';
@@ -11,22 +12,6 @@ export interface RichTextExportOptions {
   schema?: RichTextSchema | undefined;
 }
 
-const voidElements = new Set([
-  'area',
-  'base',
-  'br',
-  'col',
-  'embed',
-  'hr',
-  'img',
-  'input',
-  'link',
-  'meta',
-  'param',
-  'source',
-  'track',
-  'wbr',
-]);
 const tagName = /^[a-z][a-z0-9-]*$/i;
 const attributeName = /^[a-z_:][a-z0-9_.:-]*$/i;
 

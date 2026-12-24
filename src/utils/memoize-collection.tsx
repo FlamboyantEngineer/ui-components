@@ -1,6 +1,7 @@
 'use client';
 
 import { type ComponentType, memo, type ReactNode, useLayoutEffect, useState } from 'react';
+import { isSameList } from './is-same-list.js';
 
 /** What each array or Set prop held when a props object last rendered or was compared. */
 const contentsByProps = new WeakMap<object, ReadonlyMap<string, readonly unknown[]>>();
@@ -13,14 +14,6 @@ function readContents(props: object): ReadonlyMap<string, readonly unknown[]> {
       contents.set(name, [...(value as Iterable<unknown>)]);
   }
   return contents;
-}
-
-function isSameList(before: readonly unknown[] | undefined, now: readonly unknown[]): boolean {
-  return (
-    before !== undefined &&
-    before.length === now.length &&
-    before.every((value, index) => Object.is(value, now[index]))
-  );
 }
 
 /**

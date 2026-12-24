@@ -443,4 +443,15 @@ describe('Form', () => {
     expect(depths).toHaveLength(2);
     expect(depths[1]).toBe(depths[0]);
   });
+
+  it.each([
+    ['name', <input key="reset" name="reset" />],
+    ['id', <input key="reset" id="reset" />],
+  ])('UIC-FORM-1.9 warns of a control whose %s hides the reset method', (attribute, control) => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    render(<Form aria-label="Order">{control}</Form>);
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining(`A control with the ${attribute} "reset" hides`),
+    );
+  });
 });

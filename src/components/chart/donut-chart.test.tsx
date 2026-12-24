@@ -105,4 +105,27 @@ describe('DonutChart', () => {
         .map((row) => row.textContent),
     ).toEqual(['FruitValueShare', 'Apples60 kg50%', 'Pears30 kg25%', 'Plums30 kg25%']);
   });
+
+  it('UIC-CHART-7.1 lays its slices out once while its segments and size stay', () => {
+    let reads = 0;
+    const segments = [
+      {
+        id: 'a',
+        label: 'Apples',
+        get value() {
+          reads += 1;
+          return 4;
+        },
+      },
+      { id: 'b', label: 'Pears', value: 12 },
+    ];
+    const { rerender } = render(<DonutChart aria-label="Harvest" segments={segments} />);
+    expect(screen.getByRole('img', { name: /Apples/ })).toHaveAccessibleName(/25%/);
+    reads = 0;
+    rerender(<DonutChart aria-label="Crates" segments={segments} />);
+    expect(screen.getByRole('figure', { name: 'Crates' })).toBeVisible();
+    expect(reads).toBe(0);
+    rerender(<DonutChart aria-label="Crates" segments={[{ id: 'b', label: 'Pears', value: 9 }]} />);
+    expect(screen.getByRole('img', { name: /Pears/ })).toHaveAccessibleName(/100%/);
+  });
 });

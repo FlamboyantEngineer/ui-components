@@ -28,6 +28,10 @@ const columns: TableColumn<Fruit>[] = [
 const names = () => screen.getAllByRole('rowheader').map((cell) => cell.textContent);
 const header = (name: string) => screen.getByRole('columnheader', { name: new RegExp(`^${name}`) });
 
+const sortedTable = (sortDescriptors?: SortDescriptor[]) => (
+  <Table aria-label="Fruit" rows={fruit} columns={columns} sortDescriptors={sortDescriptors} />
+);
+
 // Full React Aria tables driven by userEvent are slow in jsdom on a busy machine.
 describe('Table sorting by several columns', { timeout: 15_000 }, () => {
   it('UIC-TABLE-2.6 adds columns with Shift, shows their priority and orders the rows', async () => {
@@ -147,5 +151,19 @@ describe('Table sorting by several columns', { timeout: 15_000 }, () => {
     rerender(tables(columns));
     for (const weight of screen.getAllByRole('columnheader', { name: /^Weight/ }))
       expect(weight).toHaveAttribute('aria-sort', 'none');
+  });
+
+  it('UIC-COMPOSITION-5.1 UIC-TABLE-2.6 keeps the last controlled sort by several columns once the host lets go of it', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const user = userEvent.setup();
+    const { rerender } = render(sortedTable([{ column: 'name', direction: 'descending' }]));
+    rerender(sortedTable());
+    expect(header('Name')).toHaveAttribute('aria-sort', 'descending');
+    expect(names()).toEqual(['Lemon', 'Cherry', 'Banana', 'Apple']);
+    await user.keyboard('{Shift>}');
+    await user.click(header('Color'));
+    await user.keyboard('{/Shift}');
+    expect(header('Name')).toHaveAttribute('data-sort-priority', '1');
+    expect(header('Color')).toHaveAttribute('data-sort-priority', '2');
   });
 });

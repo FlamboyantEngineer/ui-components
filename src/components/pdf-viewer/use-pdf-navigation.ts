@@ -9,6 +9,7 @@ import type { PdfTarget } from './pdf-destination.js';
 import type { PdfTextContent, PdfViewport } from './pdf-engine.js';
 import type { LoadedPdf } from './use-pdf-document.js';
 import type { PagePixelRect, PdfPagesController } from './use-pdf-pages.js';
+import type { PdfSearchState } from './use-pdf-search.js';
 
 interface UsePdfNavigationOptions {
   /** The page the caller wants the reader on, zero-based; `undefined` leaves the viewer in charge. */
@@ -27,7 +28,7 @@ interface UsePdfNavigationOptions {
   scrollerRef: RefObject<HTMLElement | null>;
   pages: Pick<PdfPagesController, 'currentPage' | 'elements' | 'scrollToPage'>;
   /** Find: each new `revealKey` while it has matches brings one into view. */
-  search?: { total: number; revealKey: number } | undefined;
+  search?: Pick<PdfSearchState, 'controls' | 'revealKey'> | undefined;
 }
 
 interface UsePageViewportsOptions<
@@ -132,7 +133,7 @@ function useRevealRequests(
   search: UsePdfNavigationOptions['search'],
   startRequest: () => number,
 ): void {
-  const revealKey = search && search.total > 0 ? search.revealKey : null;
+  const revealKey = search && search.controls.total > 0 ? search.revealKey : null;
   useEffect(() => {
     if (revealKey !== null) startRequest();
   }, [revealKey, startRequest]);

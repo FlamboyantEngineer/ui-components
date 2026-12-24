@@ -32,6 +32,21 @@ describe('useShallowStable', () => {
     expect(result.current).not.toBe(first);
   });
 
+  it('keeps an absent value absent, and starts again from the next object', () => {
+    const { result, rerender } = renderHook<
+      ProbeOptions | undefined,
+      { value: ProbeOptions | undefined }
+    >(({ value }) => useShallowStable(value), { initialProps: { value: undefined } });
+    expect(result.current).toBeUndefined();
+    rerender({ value: { size: 'md' } });
+    const first = result.current;
+    expect(first).toEqual({ size: 'md' });
+    rerender({ value: { size: 'md' } });
+    expect(result.current).toBe(first);
+    rerender({ value: undefined });
+    expect(result.current).toBeUndefined();
+  });
+
   it('returns a new object when a field is added or removed', () => {
     const { result, rerender } = renderHook<ProbeOptions, ProbeProps>(
       ({ value }) => useShallowStable(value),

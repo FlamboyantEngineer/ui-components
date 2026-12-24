@@ -10,7 +10,7 @@ import { commonStrings } from '../../core/strings/index.js';
 import { FocusScope, useFocusManager, useLocale } from '../../primitives/index.js';
 import { clamp } from '../../utils/clamp.js';
 import { isEditableTarget } from '../../utils/is-editable-target.js';
-import { isHTMLElement, nodeOf } from '../../utils/is-element.js';
+import { isFromWithin, isHTMLElement } from '../../utils/is-element.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { isFreeEditKey } from '../../utils/is-free-edit-key.js';
 import { booleanCodec, numberCodec } from '../../utils/json-codec.js';
@@ -83,7 +83,7 @@ function RailBody({ id, children }: RailBodyProps) {
         // A field a host places in a section keeps its caret keys, and an overlay opened from the
         // rail, whose keys React bubbles here, keeps all of its own.
         if (isEditableTarget(event.target)) return;
-        if (!event.currentTarget.contains(nodeOf(event.target))) return;
+        if (!isFromWithin(event)) return;
         event.preventDefault();
         focusManager[move]({ accept: (node) => node.matches(linkSelector) });
       }}

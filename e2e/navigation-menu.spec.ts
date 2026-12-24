@@ -52,6 +52,37 @@ test.describe('Navigation Menu lab', () => {
     await expect(fruit).toHaveAttribute('aria-expanded', 'false');
   });
 
+  test('UIC-NAVIGATION-MENU-2.4 keeps a panel open under the menu and select opened from it', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('navigation-menu');
+    const nav = page.locator('[data-lab-demo="controls"]').getByRole('navigation');
+    const orders = nav.locator('.ui-navigation-menu__trigger');
+    await orders.click();
+    const more = nav.locator('.ui-navigation-menu__panel').getByRole('button', { name: 'More' });
+    const region = nav.getByRole('button', { name: /Region/, includeHidden: true });
+    for (const [control, role] of [
+      [more, 'menu'],
+      [region, 'listbox'],
+    ] as const) {
+      await control.click();
+      const overlay = page.getByRole(role);
+      await expect(overlay).toBeVisible();
+      await expect(orders).toHaveAttribute('aria-expanded', 'true');
+      await expect
+        .poll(() => overlay.evaluate((node) => node.contains(document.activeElement)))
+        .toBe(true);
+      await page.keyboard.press('Escape');
+      await expect(overlay).toHaveCount(0);
+      await expect(control).toBeFocused();
+      await expect(orders).toHaveAttribute('aria-expanded', 'true');
+    }
+    await page.keyboard.press('Escape');
+    await expect(orders).toHaveAttribute('aria-expanded', 'false');
+    await expect(orders).toBeFocused();
+  });
+
   test('UIC-NAVIGATION-MENU-3.1 sizes the shared box from the open panel', async ({
     page,
     lab,

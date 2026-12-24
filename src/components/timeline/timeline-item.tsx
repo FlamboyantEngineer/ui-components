@@ -20,6 +20,7 @@ import {
 import { timelineHooks as hooks } from './timeline-hooks.js';
 import { type TimelineItemMenuOptions, useItemMenu } from './timeline-item-menu.js';
 import type { ItemPredecessors, PlacedItem } from './timeline-layout.js';
+import { type RegisterTimelineItem, useItemRegistration } from './use-item-focus.js';
 import { useTimelineDrag } from './use-timeline-drag.js';
 
 interface TimelineItemButtonProps {
@@ -38,6 +39,8 @@ interface TimelineItemButtonProps {
   onCommit: (item: TimelineItem, days: ItemDays) => void;
   /** The host's range, which keys and drags keep the item in, if it gives one. */
   bounds: TimelineRange | undefined;
+  /** Records the item's button, so focus can return to it or move to it. */
+  register: RegisterTimelineItem;
 }
 
 /** The text that describes an item: its days, progress, predecessors and how to move it. */
@@ -126,6 +129,7 @@ export const TimelineItemButton = memo(function TimelineItemButton({
   onDraft,
   onCommit,
   bounds,
+  register,
 }: TimelineItemButtonProps) {
   const descriptionId = useId();
   const { item, read, source, left, right } = placed;
@@ -143,7 +147,8 @@ export const TimelineItemButton = memo(function TimelineItemButton({
   const progress = readTimelineProgress(placed.item);
   const isBar = read.kind === 'bar';
   const onKeyDown = useItemKeys({ ...edit, item, scale, onCommit });
-  const itemMenu = useItemMenu(item, menu, { onKeyDown });
+  const ref = useItemRegistration(register, item.id);
+  const itemMenu = useItemMenu(item, menu, { onKeyDown, ref });
   return (
     <>
       <button

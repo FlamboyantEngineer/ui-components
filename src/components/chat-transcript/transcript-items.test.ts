@@ -29,6 +29,13 @@ describe('transcript items', () => {
     ).toEqual(['first', 'k2', '#2', '#3', 'third', 'k2#5']);
   });
 
+  it('UIC-CHAT-TRANSCRIPT-3.7 gives a repeated key none that another child holds', () => {
+    const supplied = ['a', 'a#2', 'a', 'a#3', 'a', 'a#4'];
+    const keys = keysOf(supplied.map((key) => createElement('article', { key })));
+    expect(new Set(keys).size).toBe(keys.length);
+    expect(keys.slice(0, 2)).toEqual(['a', 'a#2']);
+  });
+
   it('UIC-CHAT-TRANSCRIPT-3.6 tells arrivals from older history and from another conversation', () => {
     expect(diffTranscriptKeys(null, ['a'])).toEqual({ isReset: true, arrivals: [], older: [] });
     expect(diffTranscriptKeys([], ['a', 'b'])).toEqual({

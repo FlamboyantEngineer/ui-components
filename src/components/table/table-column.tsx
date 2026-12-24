@@ -14,7 +14,7 @@ import { Column, ColumnResizer } from '../../primitives/index.js';
 import { FreeControls } from '../../utils/free-controls.js';
 import { isInteractiveTarget } from '../../utils/is-interactive-target.js';
 import { keepTextControlKeys } from '../../utils/text-control-keys.js';
-import { toCollectionKey } from '../../utils/to-collection-key.js';
+import { toColumnKey } from '../../utils/to-collection-key.js';
 import { Icon } from '../icon/icon.js';
 import { getColumnBounds, type TableColumnWidths } from './column-sizing.js';
 import { TableColumnResizer } from './table-column-resizer.js';
@@ -48,8 +48,8 @@ export interface TableColumnHeaderState {
   isFiltered: boolean;
   /** The filter button, for a filterable column. */
   filter: ReactNode;
-  /** Measures the drawn columns from inside the header; the first data column holds it. */
-  probe: ReactNode;
+  /** Measure the pinned columns and rows from inside the header; the first data column holds them. */
+  probes: ReactNode;
 }
 
 const sortGlyphs: Readonly<Record<SortDirection | 'none', GlyphComponent>> = {
@@ -116,37 +116,38 @@ function ColumnResize<T>({
   );
 }
 
-/**
- * One data column header: its content (the label, which drags a reorderable column, the sort glyph
- * and the filter button), which takes another column dropped on it, and the resizer, with its pin,
- * sort, filter and drop states.
- */
-export function DataColumn<T>({
-  column,
-  state,
-}: {
+interface DataColumnProps<T> {
   column: TableColumn<T>;
   state: TableColumnHeaderState;
-}) {
+}
+
+type ColumnDragState = ReturnType<typeof useColumnDrag>;
+
+/** What dragging the columns of a table adds to a header; a table whose columns stay has none. */
+interface ColumnDragParts {
+  contentRef?: ColumnDragState['ref'];
+  contentProps?: ColumnDragState['targetProps'];
+  labelProps?: ColumnDragState['sourceProps'] | undefined;
+  dropPosition?: ColumnDragState['dropPosition'];
+  isDragging?: boolean;
+}
+
+/** One data column header. */
+function DataColumnView<T>({
+  column,
+  state,
+  contentRef,
+  contentProps,
+  labelProps,
+  dropPosition,
+  isDragging = false,
+}: DataColumnProps<T> & ColumnDragParts) {
   const labelId = useId();
   const hasControls =
     column.allowsResizing === true || state.filter !== null || isValidElement(column.header);
-  const isReorderable = column.allowsReordering === true;
-  const {
-    ref: dragRef,
-    targetProps,
-    sourceProps,
-    dropPosition,
-    isDragging,
-  } = useColumnDrag({
-    id: column.id,
-    textValue: getColumnText(column),
-    allowsReordering: isReorderable,
-    drag: state.drag,
-  });
   return (
     <Column
-      id={toCollectionKey(column.id)}
+      id={toColumnKey(column.id)}
       textValue={getColumnText(column)}
       isRowHeader={state.isRowHeader}
       allowsSorting={column.allowsSorting}
@@ -169,8 +170,8 @@ export function DataColumn<T>({
         allowsReordering: column.allowsReordering,
       })}
     >
-      <div ref={dragRef} {...targetProps} {...hooks.slot('column-content')}>
-        <span id={labelId} {...(isReorderable ? sourceProps : {})} {...hooks.slot('column-label')}>
+      <div ref={contentRef} {...contentProps} {...hooks.slot('column-content')}>
+        <span id={labelId} {...labelProps} {...hooks.slot('column-label')}>
           <TableColumnLabel>{column.header}</TableColumnLabel>
         </span>
         {column.allowsSorting ? (
@@ -185,7 +186,47 @@ export function DataColumn<T>({
       {column.allowsResizing ? (
         <ColumnResize column={column} state={state} columnLabelId={labelId} />
       ) : null}
-      {state.probe}
+      {state.probes}
     </Column>
+  );
+}
+
+/** A header of a table whose columns reorder: it takes the others and may drag itself. */
+function ReorderableDataColumn<T>({
+  column,
+  state,
+  drag,
+}: DataColumnProps<T> & { drag: TableColumnDrag }) {
+  const isReorderable = column.allowsReordering === true;
+  const { ref, targetProps, sourceProps, dropPosition, isDragging } = useColumnDrag({
+    id: column.id,
+    textValue: getColumnText(column),
+    allowsReordering: isReorderable,
+    drag,
+  });
+  return (
+    <DataColumnView
+      column={column}
+      state={state}
+      contentRef={ref}
+      contentProps={targetProps}
+      labelProps={isReorderable ? sourceProps : undefined}
+      dropPosition={dropPosition}
+      isDragging={isDragging}
+    />
+  );
+}
+
+/**
+ * One data column header: its content (the label, which drags a reorderable column, the sort glyph
+ * and the filter button), which takes another column dropped on it, and the resizer, with its pin,
+ * sort, filter and drop states. Dragging draws the header again whenever the reader changes between
+ * pointer and keyboard, and with it every row, so only a table whose columns reorder takes it on.
+ */
+export function DataColumn<T>({ column, state }: DataColumnProps<T>) {
+  return state.drag ? (
+    <ReorderableDataColumn column={column} state={state} drag={state.drag} />
+  ) : (
+    <DataColumnView column={column} state={state} />
   );
 }

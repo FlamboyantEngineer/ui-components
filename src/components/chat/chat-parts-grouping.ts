@@ -110,15 +110,6 @@ export function isStepActive(step: ChatStepPart): boolean {
   return step.status === 'pending' || step.status === 'running';
 }
 
-/** A tool call that waits for the reader's approval. */
-export function isAwaitingApproval(step: ChatStepPart): boolean {
-  return (
-    step.type === 'tool-call' &&
-    step.status === 'approval-requested' &&
-    step.approval?.decision === undefined
-  );
-}
-
 /** What a host reads of an automatic group of tool calls to label it. */
 export interface ChatToolGroup {
   /** The kinds of the group's tool calls, each once, in the order they first appear. */

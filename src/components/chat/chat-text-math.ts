@@ -7,7 +7,7 @@ import type { ChatTextToken } from './chat-part.js';
 import { listTextTokens, splitTextTokens } from './chat-text-tokens.js';
 
 /** Math a token stands for: its LaTeX source, whether it is display math, and the text as written. */
-export interface ChatMathAtom {
+interface ChatMathAtom {
   source: string;
   display: boolean;
   raw: string;

@@ -13,8 +13,7 @@ import { useControllableState } from '../../core/controllable-state.js';
 import { getOwnerWindow } from '../../utils/owner-window.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { useResizeObserver } from '../../utils/use-resize-observer.js';
-import { createWheelStepCounter, isZoomWheel } from '../../utils/use-wheel-steps.js';
-import { toWheelPixels } from '../../utils/wheel-scroll.js';
+import { isZoomWheel, listenWheelSteps } from '../../utils/use-wheel-steps.js';
 import { findNextZoomLevel } from '../zoom-control/zoom-control.js';
 import {
   findLargestPage,
@@ -90,27 +89,20 @@ function useWheelZoom(
   percent: number,
   { setZoom, levels }: Pick<PdfZoomState, 'setZoom' | 'levels'>,
 ) {
+  // Read at the step, so drawing the viewer again keeps the travel a pinch has added up so far.
+  const latest = useLatest({ percent, setZoom, levels });
   useEffect(() => {
     const scroller = scrollerRef.current;
     if (!scroller) return undefined;
-    // React registers wheel listeners as passive, so only a native listener can prevent the
-    // browser's own zoom.
-    // A trackpad pinch sends many small deltas: they add up to whole steps, one level each.
-    const count = createWheelStepCounter();
-    const onWheel = (event: WheelEvent) => {
-      if (!isZoomWheel(event)) return;
-      event.preventDefault();
-      const { y } = toWheelPixels(event, { width: scroller.clientWidth, height: 400 });
-      if (y === 0) return;
-      // A wheel that counts in lines or pages, as some mice do, steps once per event.
-      const direction = event.deltaMode === 0 ? count(y) : y < 0 ? 1 : -1;
-      if (direction === null) return;
-      const level = findNextZoomLevel(levels, percent, direction);
-      if (level !== undefined) setZoom(level);
-    };
-    scroller.addEventListener('wheel', onWheel, { passive: false });
-    return () => scroller.removeEventListener('wheel', onWheel);
-  }, [percent, scrollerRef, setZoom, levels]);
+    return listenWheelSteps(scroller, {
+      readTravel: (event, pixels) => (isZoomWheel(event) ? pixels.y : null),
+      onStep: (direction) => {
+        const { percent: current, setZoom: set, levels: ladder } = latest.current;
+        const level = findNextZoomLevel(ladder, current, direction);
+        if (level !== undefined) set(level);
+      },
+    });
+  }, [scrollerRef, latest]);
 }
 
 interface ZoomReport {

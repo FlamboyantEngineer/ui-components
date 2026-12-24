@@ -1,10 +1,11 @@
 'use client';
 
-import { type RefObject, useCallback, useContext, useState } from 'react';
+import { type RefObject, useContext, useState } from 'react';
 import { CloseGlyph, DownloadGlyph, type GlyphComponent } from '../../core/glyphs.js';
 import { createHooks } from '../../core/hooks.js';
 import { useText } from '../../core/provider.js';
 import { attachmentStrings, commonStrings, mediaStrings } from '../../core/strings/index.js';
+import { SettledImage } from '../../utils/fallback-image.js';
 import { fileNameText } from '../../utils/file-name-text.js';
 import { formatBytes } from '../../utils/format-bytes.js';
 import { getOwnerWindow } from '../../utils/owner-window.js';
@@ -81,47 +82,6 @@ interface AttachmentThumbnailProps extends ThumbnailState {
 }
 
 /**
- * The thumbnail image: a new element per src, so a departed request's events never reach it, and
- * an image that failed before its handler was attached (before hydration) is settled as broken.
- */
-function ThumbnailImage({
-  src,
-  alt,
-  size,
-  onError,
-}: {
-  src: string;
-  alt: string;
-  size: ImageSize;
-  onError: (src: string) => void;
-}) {
-  const fail = useCallback(() => onError(src), [onError, src]);
-  const settleEarly = useCallback(
-    (image: HTMLImageElement | null) => {
-      if (!image?.complete || image.naturalWidth > 0) return;
-      // An image without intrinsic size, such as some SVG, has no width once loaded either.
-      if (typeof image.decode !== 'function') return fail();
-      image.decode().catch(() => {
-        if (image.isConnected) fail();
-      });
-    },
-    [fail],
-  );
-  return (
-    <img
-      ref={settleEarly}
-      {...hooks.slot('thumbnail')}
-      {...untrustedImageProps}
-      src={src}
-      alt={alt}
-      width={size?.width}
-      height={size?.height}
-      onError={fail}
-    />
-  );
-}
-
-/**
  * An image attachment's thumbnail: a button that opens its preview, named for viewing the file,
  * else the image itself, named by the file name, since no name shows beside it.
  */
@@ -133,9 +93,19 @@ export function AttachmentThumbnail({
   onError,
 }: AttachmentThumbnailProps) {
   const strings = useText(attachmentStrings, commonStrings, mediaStrings);
-  if (!onPreview) {
-    return <ThumbnailImage key={src} src={src} alt={name} size={size} onError={onError} />;
-  }
+  const image = (
+    <SettledImage
+      key={src}
+      {...hooks.slot('thumbnail')}
+      {...untrustedImageProps}
+      src={src}
+      alt={onPreview ? '' : name}
+      width={size?.width}
+      height={size?.height}
+      onFail={onError}
+    />
+  );
+  if (!onPreview) return image;
   return (
     <Button
       className={hooks.slotClass('preview')}
@@ -143,7 +113,7 @@ export function AttachmentThumbnail({
       aria-label={strings.viewAttachment(name)}
       onPress={onPreview}
     >
-      <ThumbnailImage key={src} src={src} alt="" size={size} onError={onError} />
+      {image}
     </Button>
   );
 }

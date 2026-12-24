@@ -1,8 +1,14 @@
 'use client';
 
-import { isValidElement, type ReactNode, useLayoutEffect, useMemo, useRef } from 'react';
+import {
+  isValidElement,
+  type ReactNode,
+  useCallback,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+} from 'react';
 import { useEqualValue } from '../../utils/use-equal-value.js';
-import { useLatest } from '../../utils/use-latest.js';
 import { useShallowStable } from '../../utils/use-shallow-stable.js';
 import type { ChatComposerConfig } from './chat.js';
 import type { ChatCommandHandlers, ChatEmojiOptions } from './chat-commands.js';
@@ -48,90 +54,64 @@ export interface ChatMessageOptions
   thinkingUntil?: ChatThinkingUntil | undefined;
 }
 
-const noReasons: readonly string[] = [];
-const noIcons: ChatMessageMenuIcons = {};
-const noCustom: NonNullable<ChatEmojiOptions['customEmoji']> = [];
-const noRecent: NonNullable<ChatEmojiOptions['recentEmoji']> = [];
-const noGlyphs: NonNullable<ChatPartOptions['toolGlyphs']> = {};
+/** One stay in a conversation, told from the next by its identity. */
+interface ChatVisit {
+  conversationId: string | undefined;
+}
 
-/** A callback held by a renderer or clipboard write only reaches its original visit. */
-function useSessionOptions(options: ChatMessageOptions) {
-  const { conversationId } = options;
-  const visit = useMemo(() => ({ conversationId }), [conversationId]);
-  const latest = useRef<{ visit: typeof visit; options: ChatMessageOptions } | null>(null);
+/** The visit of a callback that belongs to the chat, whatever conversation it shows. */
+const everyVisit: ChatVisit = { conversationId: undefined };
+
+/**
+ * `callback` while it is given, as one function that calls the latest render's, so a callback
+ * written inline keeps every message from rendering again. A call held by a renderer or a clipboard
+ * write only reaches its own `visit`.
+ */
+function useVisitCallback<Args extends unknown[], Result>(
+  callback: ((...args: Args) => Result) | undefined,
+  visit: ChatVisit,
+): ((...args: Args) => Result | undefined) | undefined {
+  const latest = useRef<{ visit: ChatVisit; callback: typeof callback } | null>(null);
   useLayoutEffect(() => {
-    latest.current = { visit, options };
+    latest.current = { visit, callback };
     return () => {
       latest.current = null;
     };
   });
-  return useMemo(
-    () => () => (latest.current?.visit === visit ? latest.current.options : undefined),
-    [visit],
-  );
+  const isGiven = callback !== undefined;
+  return useMemo(() => {
+    if (!isGiven) return undefined;
+    return (...args) =>
+      latest.current?.visit === visit ? latest.current.callback?.(...args) : undefined;
+  }, [isGiven, visit]);
 }
 
 /** The command handlers: each present while its callback is, calling the latest callback. */
 function useCommandHandlers(
   options: ChatMessageOptions,
-  state: ChatState,
-  read: ReturnType<typeof useSessionOptions>,
+  { startEdit, startReply }: ChatState,
+  visit: ChatVisit,
 ): ChatCommandHandlers {
   const composer = options.composer?.isDisabled ? undefined : options.composer;
-  const { startEdit, startReply } = state;
-  const has = [
-    options.onCopy,
-    options.onFeedback,
-    options.onReact,
-    composer?.onEdit,
-    options.onDelete,
-  ].map((callback) => callback !== undefined);
-  const [copy, feedback, react, edit, remove] = has;
-  const reply = composer?.allowsReply === true;
-  return useMemo(
-    () => ({
-      copy: copy ? (id: string) => read()?.onCopy?.(id) : undefined,
-      feedback: feedback
-        ? (id: string, rating: ChatFeedback) => read()?.onFeedback?.(id, rating)
-        : undefined,
-      reply: reply ? startReply : undefined,
-      react: react
-        ? (id: string, emoji: string, isReacted: boolean) => read()?.onReact?.(id, emoji, isReacted)
-        : undefined,
-      edit: edit ? (id: string) => startEdit({ kind: 'message', id }) : undefined,
-      delete: remove ? (id: string) => read()?.onDelete?.(id) : undefined,
-    }),
-    [copy, feedback, reply, react, edit, remove, read, startEdit, startReply],
-  );
+  const edit = useCallback((id: string) => startEdit({ kind: 'message', id }), [startEdit]);
+  return useShallowStable({
+    copy: useVisitCallback(options.onCopy, visit),
+    feedback: useVisitCallback(options.onFeedback, visit),
+    reply: composer?.allowsReply ? startReply : undefined,
+    react: useVisitCallback(options.onReact, visit),
+    edit: composer?.onEdit ? edit : undefined,
+    delete: useVisitCallback(options.onDelete, visit),
+  });
 }
 
-/**
- * The emoji options: the lists compared by what they hold and `onRecentEmojiChange` and `loadEmoji`
- * calling the latest render's, so lists and callbacks written inline keep every message from
- * rendering again.
- */
+/** The emoji options, the lists compared by what they hold. */
 function useEmojiOptions(options: ChatMessageOptions): ChatEmojiOptions {
-  const latest = useLatest(options);
-  const hasRecentChange = options.onRecentEmojiChange !== undefined;
-  const hasLoader = options.loadEmoji !== undefined;
-  const onRecentEmojiChange = useMemo(
-    () =>
-      hasRecentChange
-        ? (recent: string[]) => latest.current.onRecentEmojiChange?.(recent)
-        : undefined,
-    [hasRecentChange, latest],
-  );
-  const loadEmoji = useMemo(
-    () => (hasLoader ? () => latest.current.loadEmoji?.() ?? Promise.resolve([]) : undefined),
-    [hasLoader, latest],
-  );
-  const customEmoji = useShallowStable(options.customEmoji ?? noCustom);
-  const recentEmoji = useShallowStable(options.recentEmoji ?? noRecent);
+  const load = useVisitCallback(options.loadEmoji, everyVisit);
   return useShallowStable({
-    customEmoji: options.customEmoji && customEmoji,
-    recentEmoji: options.recentEmoji && recentEmoji,
-    onRecentEmojiChange,
-    loadEmoji,
+    customEmoji: useShallowStable(options.customEmoji),
+    recentEmoji: useShallowStable(options.recentEmoji),
+    onRecentEmojiChange: useVisitCallback(options.onRecentEmojiChange, everyVisit),
+    loadEmoji: useMemo(() => load && (() => load() ?? Promise.resolve([])), [load]),
   });
 }
 
@@ -158,51 +138,24 @@ function useSameNode(node: ReactNode): ReactNode {
   return useEqualValue(node, isSameNode);
 }
 
-/**
- * The part options, each callback present while the chat's is and calling the one of the latest
- * render, so callbacks written inline keep every message that did not change from rendering again.
- */
-function usePartOptions(
-  options: ChatMessageOptions,
-  read: ReturnType<typeof useSessionOptions>,
-): ChatPartOptions {
-  const handlers = [
-    options.onApprove,
-    options.onDeny,
-    options.onAlwaysAllow,
-    options.onAnswerQuestion,
-    options.onDismissQuestion,
-    options.onApplyCode,
-  ];
-  const [approve, deny, alwaysAllow, answer, dismiss, applyCode] = handlers.map(
-    (handler) => handler !== undefined,
-  );
-  const callbacks = useMemo((): ChatPartOptions => {
-    return {
-      onApprove: approve ? (target) => read()?.onApprove?.(target) : undefined,
-      onDeny: deny ? (target, reason) => read()?.onDeny?.(target, reason) : undefined,
-      onAlwaysAllow: alwaysAllow ? (target) => read()?.onAlwaysAllow?.(target) : undefined,
-      onAnswerQuestion: answer
-        ? (target, answers) => read()?.onAnswerQuestion?.(target, answers)
-        : undefined,
-      onDismissQuestion: dismiss ? (target) => read()?.onDismissQuestion?.(target) : undefined,
-      onApplyCode: applyCode ? (code, part) => read()?.onApplyCode?.(code, part) : undefined,
-    };
-  }, [approve, deny, alwaysAllow, answer, dismiss, applyCode, read]);
+/** The part options, each callback present while the chat's is and calling the latest render's. */
+function usePartOptions(options: ChatMessageOptions, visit: ChatVisit): ChatPartOptions {
   const { textFormat, math, renderMath, expandsActivity, questionAnsweredMark } = options;
-  const { animatedToolGlyphs } = options;
-  // Compared by what it holds, so a map written inline keeps the messages.
-  const glyphs = useShallowStable(options.toolGlyphs ?? noGlyphs);
-  const toolGlyphs = options.toolGlyphs && glyphs;
   return useShallowStable({
-    ...callbacks,
+    onApprove: useVisitCallback(options.onApprove, visit),
+    onDeny: useVisitCallback(options.onDeny, visit),
+    onAlwaysAllow: useVisitCallback(options.onAlwaysAllow, visit),
+    onAnswerQuestion: useVisitCallback(options.onAnswerQuestion, visit),
+    onDismissQuestion: useVisitCallback(options.onDismissQuestion, visit),
+    onApplyCode: useVisitCallback(options.onApplyCode, visit),
     textFormat,
     math,
     renderMath,
     expandsActivity,
     questionAnsweredMark,
-    toolGlyphs,
-    animatedToolGlyphs,
+    // Compared by what it holds, so a map written inline keeps the messages.
+    toolGlyphs: useShallowStable(options.toolGlyphs),
+    animatedToolGlyphs: options.animatedToolGlyphs,
   });
 }
 
@@ -219,36 +172,22 @@ export function useMessageContext(
     isAssistantChat,
   }: { participants: ChatParticipantIndex; isAssistantChat: boolean },
 ): ChatMessageContext {
-  const read = useSessionOptions(options);
-  const handlers = useCommandHandlers(options, state, read);
-  const hasRetry = options.onRetry !== undefined;
-  const onRetry = useMemo(
-    () => (hasRetry ? (id: string) => read()?.onRetry?.(id) : undefined),
-    [hasRetry, read],
-  );
-  const parts = usePartOptions(options, read);
-  const thinkingIcon = useSameNode(options.thinkingIcon);
-  const reasons = useShallowStable(options.feedbackReasons ?? noReasons);
-  const feedbackReasons = options.feedbackReasons && reasons;
-  const icons = useShallowStable(options.messageMenuIcons ?? noIcons);
-  const messageMenuIcons = options.messageMenuIcons && icons;
-  const emoji = useEmojiOptions(options);
-  const { conversationId, currentUserId } = options;
-  const { thinkingText, thinkingUntil = 'text' } = options;
+  const { conversationId, currentUserId, thinkingText, thinkingUntil = 'text' } = options;
+  const visit = useMemo<ChatVisit>(() => ({ conversationId }), [conversationId]);
   return useShallowStable({
-    handlers,
+    handlers: useCommandHandlers(options, state, visit),
     allowsCopy: options.allowsCopy,
     currentUserId,
     isAssistantChat,
     participants,
-    feedbackReasons,
-    emoji,
+    feedbackReasons: useShallowStable(options.feedbackReasons),
+    emoji: useEmojiOptions(options),
     conversationId,
-    parts,
-    onRetry,
-    messageMenuIcons,
+    parts: usePartOptions(options, visit),
+    onRetry: useVisitCallback(options.onRetry, visit),
+    messageMenuIcons: useShallowStable(options.messageMenuIcons),
     thinkingText,
-    thinkingIcon,
+    thinkingIcon: useSameNode(options.thinkingIcon),
     thinkingUntil,
     onQuotePress: state.jumpTo,
     onExpandedPartsChange: state.setExpandedParts,

@@ -1,6 +1,6 @@
 import { act, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { useState } from 'react';
+import { type FormEvent, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
@@ -184,5 +184,19 @@ describe('FacetList', () => {
     expect(root).toHaveAttribute('data-testid', 'facet');
     act(() => requireDefined(screen.getAllByRole('checkbox')[0]).focus());
     expectHooksMatchSpec(container, 'FACET-LIST', { callerAttributes: ['data-testid'] });
+  });
+
+  it('UIC-FACET-LIST-1.3 keeps Enter in the search field from submitting the form around the list', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn((event: FormEvent) => event.preventDefault());
+    render(
+      <form aria-label="Search" onSubmit={onSubmit}>
+        <FacetList label="City" options={cities} isFilterable />
+        <button type="submit">Send</button>
+      </form>,
+    );
+    await user.type(screen.getByRole('searchbox', { name: 'Filter City' }), 'os{Enter}');
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.getAllByRole('checkbox')).toHaveLength(1);
   });
 });

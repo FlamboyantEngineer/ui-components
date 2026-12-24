@@ -1,11 +1,19 @@
 import { describe, expect, it, vi } from 'vitest';
+import type { CodeToken } from './code-layers.js';
+import { createLineCodeMask, splitTokenLines, updateCodeLines } from './code-lines.js';
 import {
   createBracketMatcher,
-  createCodeMask,
   findDiagnosticRange,
   findMatches,
   toTextLines,
 } from './code-ranges.js';
+
+/** The mask the editor reads its tokens through, line by line. */
+function createCodeMask(tokens: readonly CodeToken[]) {
+  const lines = splitTokenLines(tokens);
+  const texts = lines.map((line) => line.map((token) => token.text).join(''));
+  return createLineCodeMask(updateCodeLines([], { texts, tokens: lines }, { next: 0 }));
+}
 
 const source = 'let total = 12\n  call(fruit)\n';
 

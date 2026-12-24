@@ -1,11 +1,11 @@
 'use client';
 
-import { type ReactNode, type RefObject, useLayoutEffect, useMemo, useRef } from 'react';
+import { type ReactNode, type RefObject, useMemo, useRef } from 'react';
 import { DragHandleGlyph, ResizeGlyph } from '../../core/glyphs.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
 import { Glyph, useText } from '../../core/provider.js';
 import { contentStrings, dashboardStrings } from '../../core/strings/index.js';
-import { isFocused } from '../../utils/focus-target.js';
+import { useRefocusRequest } from '../../utils/use-refocus-request.js';
 import {
   dashboardGridHooks as hooks,
   type DashboardGridTileState,
@@ -65,13 +65,11 @@ function TileHandle({
     },
   });
   // A keyboard move can reorder the tiles, which takes focus from the handle; give it back.
-  const { refocus: refocusRef } = grid;
-  useLayoutEffect(() => {
-    const target = refocusRef.current;
-    if (target?.id !== grid.item.id || target.kind !== kind) return;
-    refocusRef.current = null;
-    if (ref.current && !isFocused(ref.current)) ref.current.focus();
-  });
+  useRefocusRequest(
+    ref,
+    grid.refocus,
+    (target) => target.id === grid.item.id && target.kind === kind,
+  );
   return (
     <button
       {...moveProps}

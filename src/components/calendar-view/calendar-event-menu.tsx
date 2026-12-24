@@ -8,6 +8,7 @@ import type { Key } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, planningStrings } from '../../core/strings/index.js';
 import { useItemContextMenu } from '../context-menu/context-menu.js';
+import { type ItemMenuEntries, readItemMenuEntries } from '../menu/item-menu-entries.js';
 import type { MenuEntry } from '../menu/menu.js';
 import { type MenuActionIcons, resolveActionIcon } from '../menu/menu-action-icons.js';
 import type { CalendarViewEvent } from './calendar-view.js';
@@ -24,9 +25,7 @@ export type CalendarEventMenuEntry = CalendarEventAction | MenuEntry;
 /** What an event's menu needs from its calendar. */
 export interface CalendarEventMenuContext {
   /** The entries of an event's menu, or a function of the event that returns them. */
-  entries:
-    | readonly CalendarEventMenuEntry[]
-    | ((event: CalendarViewEvent) => readonly CalendarEventMenuEntry[]);
+  entries: ItemMenuEntries<CalendarViewEvent, CalendarEventMenuEntry>;
   onAction: ((key: Key, event: CalendarViewEvent) => void) | undefined;
   icons: CalendarEventMenuIcons | undefined;
   /** Whether the host lets the reader change the event. */
@@ -35,10 +34,6 @@ export interface CalendarEventMenuContext {
 
 /** A React Aria keyboard event, which stops propagating unless asked not to. */
 type PressableKeyEvent = KeyboardEvent<HTMLElement> & { continuePropagation: () => void };
-
-function readEntries(menu: CalendarEventMenuContext, event: CalendarViewEvent) {
-  return typeof menu.entries === 'function' ? menu.entries(event) : menu.entries;
-}
 
 /**
  * An event's context menu, on the event's own button: a secondary click or long touch opens it at
@@ -52,8 +47,7 @@ export function useEventMenu(
   ownRef: Ref<HTMLElement>,
 ) {
   const strings = useText(commonStrings, planningStrings);
-  const listed = menu ? readEntries(menu, event) : [];
-  const entries = listed.flatMap((entry): MenuEntry[] => {
+  const entries = readItemMenuEntries(menu?.entries, event).flatMap((entry): MenuEntry[] => {
     if (entry !== 'edit') return [entry];
     if (!menu?.isEditable(event)) return [];
     return [{ id: 'edit', label: strings.edit, icon: resolveActionIcon(menu.icons, 'edit') }];

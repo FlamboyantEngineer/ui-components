@@ -5,14 +5,14 @@ import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { expectRowMenuReturnsFocus, RowMenuButton } from '../../../test/menu-fixtures.js';
 import { keysOf } from '../../../test/selection.js';
-import type { Selection } from '../../core/props.js';
+import type { Key, Selection } from '../../core/props.js';
 import { type UiLinkProps, UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { Button } from '../button/button.js';
 import { Popover, PopoverTrigger } from '../popover/popover.js';
 import { Portal } from '../portal/portal.js';
 import { Card } from './card.js';
-import { CardGrid, CardGridItem } from './card-grid.js';
+import { CardGrid, CardGridItem, type CardGridProps } from './card-grid.js';
 import {
   CardAction,
   CardContent,
@@ -28,6 +28,18 @@ const cities = [
   { id: 'oslo', name: 'Oslo' },
   { id: 'nairobi', name: 'Nairobi' },
 ];
+
+function drawTown({ id }: { id: string }) {
+  return (
+    <CardGridItem textValue={id}>
+      <Card title={id} role="group" />
+    </CardGridItem>
+  );
+}
+
+function row(name: string) {
+  return screen.getByRole('row', { name });
+}
 
 describe('Card', () => {
   it('UIC-CARD-1.1 renders a section with header, body and footer parts', () => {
@@ -626,6 +638,66 @@ describe('CardGrid', () => {
     expect(screen.getByRole('grid')).not.toHaveTextContent('No cities');
     const loader = container.querySelector('.ui-card-grid__loader');
     expect(within(htmlElement(loader)).getByRole('status')).toHaveTextContent('Loading');
+  });
+
+  describe('with keys the host changes in place', () => {
+    type KeysGridProps = Pick<
+      CardGridProps<{ id: string }>,
+      'selectedKeys' | 'disabledKeys' | 'virtualized' | 'onSelectionChange'
+    >;
+    const towns = ['Lisbon', 'Nairobi', 'Oslo', 'Quito'].map((id) => ({ id }));
+    const grid = (props: KeysGridProps) => (
+      <CardGrid aria-label="Cities" items={towns} selectionMode="multiple" {...props}>
+        {drawTown}
+      </CardGrid>
+    );
+    const selected = () =>
+      towns.flatMap(({ id }) => (row(id).getAttribute('aria-selected') === 'true' ? [id] : []));
+
+    it('UIC-CARD-5.3 UIC-COMPOSITION-4.1 rereads the same selected and disabled sets', () => {
+      const selectedKeys = new Set(['Nairobi']);
+      const disabledKeys = new Set(['Oslo']);
+      const { rerender } = render(grid({ selectedKeys, disabledKeys }));
+      expect(selected()).toEqual(['Nairobi']);
+      expect(row('Oslo')).toHaveAttribute('aria-disabled', 'true');
+      selectedKeys.delete('Nairobi');
+      selectedKeys.add('Lisbon');
+      disabledKeys.delete('Oslo');
+      disabledKeys.add('Quito');
+      rerender(grid({ selectedKeys, disabledKeys }));
+      expect(selected()).toEqual(['Lisbon']);
+      expect(row('Oslo')).not.toHaveAttribute('aria-disabled', 'true');
+      expect(row('Quito')).toHaveAttribute('aria-disabled', 'true');
+    });
+
+    it('UIC-CARD-5.3 UIC-COMPOSITION-4.1 keeps a one-shot iterator across virtualization', () => {
+      const selectedKeys = ['Nairobi'].values();
+      const { rerender } = render(grid({ selectedKeys }));
+      rerender(grid({ selectedKeys, virtualized: true }));
+      rerender(grid({ selectedKeys, virtualized: false }));
+      expect(row('Nairobi')).toHaveAttribute('aria-selected', 'true');
+    });
+
+    it('UIC-CARD-5.3 extends a range from the anchor of the selection the grid reported', async () => {
+      const user = userEvent.setup();
+      let selectedKeys: Selection = new Set<Key>();
+      const show = () =>
+        grid({
+          selectedKeys,
+          onSelectionChange: (keys) => {
+            selectedKeys = keys;
+          },
+        });
+      const { rerender } = render(show());
+      await user.click(row('Nairobi'));
+      rerender(show());
+      rerender(show());
+      await user.keyboard('{Shift>}');
+      await user.click(row('Quito'));
+      await user.keyboard('{/Shift}');
+      rerender(show());
+      expect(selected()).toEqual(['Nairobi', 'Oslo', 'Quito']);
+    });
   });
 
   it('UIC-CARD-5.2 asks for more cards only while none are loading', () => {

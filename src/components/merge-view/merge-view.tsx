@@ -12,7 +12,7 @@ import type { ScrollAnchor } from '../../utils/scroll-offset-map.js';
 import { useChunkWindow } from '../../utils/use-chunk-window.js';
 import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import { useSyncedScroll } from '../../utils/use-synced-scroll.js';
-import { ChangeNavigation } from '../text-diff/text-diff.js';
+import { ChangeNavigation, readChangeSteps } from '../text-diff/text-diff.js';
 import type { MergeBlock, MergeConflictResolution, MergeSide } from './merge-blocks.js';
 import type { MergeViewResult } from './merge-result.js';
 import { mergeViewHooks as hooks } from './merge-view-hooks.js';
@@ -91,8 +91,7 @@ function MergeViewHeader(props: {
 }) {
   const { unresolved, total, current, onMove } = props;
   const strings = useText(analysisStrings, commonStrings, contentStrings);
-  const previous = current === null ? -1 : current - 1;
-  const next = current === null ? 0 : current + 1;
+  const { previous, next } = readChangeSteps(current);
   return (
     <div {...hooks.slot('header')}>
       <span role="status" {...hooks.slot('status')}>

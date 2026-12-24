@@ -1,3 +1,5 @@
+import { wrapIndex } from '../../utils/wrap-index.js';
+
 /**
  * Whether the pane offers replacing: not at all (`none`), behind a toggle the reader opens and closes
  * (`hidable`), or always (`shown`).
@@ -30,5 +32,5 @@ export function resolveSearchPaneState(
 export function stepSearchResult(currentIndex: number, count: number, by: 1 | -1): number {
   if (count === 0) return -1;
   if (currentIndex < 0 || currentIndex >= count) return by === 1 ? 0 : count - 1;
-  return (currentIndex + by + count) % count;
+  return wrapIndex(currentIndex + by, count);
 }

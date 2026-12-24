@@ -2,6 +2,7 @@
 // returns a new layout and leaves the one it was given as it was.
 
 import type { Key, Orientation } from '../../core/props.js';
+import { isSamePlace, placeBeside } from '../../utils/list-moves.js';
 
 /** One view: a row of tabs and the panel of its selected tab. */
 export interface SplitTabsGroup {
@@ -167,12 +168,8 @@ function pruneRoot(node: SplitTabsNode, fallback: SplitTabsGroup): SplitTabsNode
 function insertBeside(group: SplitTabsGroup, key: Key, drop: SplitTabsDrop): SplitTabsGroup {
   if (drop.type === 'group') return { ...group, tabs: [...group.tabs, key], selectedKey: key };
   if (drop.type !== 'tab' || !group.tabs.includes(drop.targetKey)) return group;
-  const at = group.tabs.indexOf(drop.targetKey) + (drop.position === 'after' ? 1 : 0);
-  return {
-    ...group,
-    tabs: [...group.tabs.slice(0, at), key, ...group.tabs.slice(at)],
-    selectedKey: key,
-  };
+  const tabs = placeBeside([...group.tabs, key], { ...drop, keys: [key] }, (tab) => tab);
+  return { ...group, tabs, selectedKey: key };
 }
 
 /** Splits the view `drop.groupId` to put a new view holding `key` on one side of it. */
@@ -210,9 +207,7 @@ export function canMoveSplitTab(layout: SplitTabsNode, move: SplitTabsMove): boo
   if (drop.type === 'group') return source !== target;
   if (drop.targetKey === key) return false;
   if (source !== target) return true;
-  const from = source.tabs.indexOf(key);
-  const to = source.tabs.indexOf(drop.targetKey);
-  return to - from !== (drop.position === 'before' ? 1 : -1);
+  return !isSamePlace(source.tabs, { ...drop, key });
 }
 
 /**

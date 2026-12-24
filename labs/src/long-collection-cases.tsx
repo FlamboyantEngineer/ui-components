@@ -1,7 +1,7 @@
 // The long collections of `LongCollectionPanel`: none sets `virtualized` or a row height, so each
 // virtualizes by itself above 100 rows and measures them.
 
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { Board, type BoardColumn } from '../../src/components/board/board.js';
 import { Button } from '../../src/components/button/button.js';
 import { ListView, ListViewItem } from '../../src/components/list-row/list-row.js';
@@ -35,7 +35,8 @@ export function LongPanelTree() {
 
 /**
  * A tree under a heading that stays in view: the heading is outside the box the tree scrolls in,
- * which the tree fills whether it draws every row or virtualizes.
+ * which the tree fills whether it draws every row or virtualizes. The panel would scroll what stuck
+ * out of the tree, such as its rows' hidden checkbox inputs.
  */
 export function HeadedPanelTree() {
   const [count, setCount] = useState(60);
@@ -48,7 +49,14 @@ export function HeadedPanelTree() {
       </div>
       <div
         data-lab-panel
-        style={{ display: 'flex', flexDirection: 'column', width: 400, height: 240 }}
+        style={{
+          position: 'relative',
+          display: 'flex',
+          flexDirection: 'column',
+          width: 400,
+          height: 240,
+          overflow: 'auto',
+        }}
       >
         <p style={{ margin: 0, padding: '6px 8px', fontWeight: 600 }}>Items on this shelf</p>
         <div style={{ flex: 1, minHeight: 0 }}>
@@ -56,6 +64,8 @@ export function HeadedPanelTree() {
             aria-label="Items under a heading"
             items={longRows.slice(0, count)}
             getTextValue={name}
+            selectionMode="multiple"
+            checkboxSelection
           />
         </div>
       </div>
@@ -68,19 +78,38 @@ const popoverRows = Array.from({ length: 200 }, (_, index) => ({
   name: `Shelf ${index + 1}`,
 }));
 
-/** A long tree in a popover, which takes its width from its content. */
-export function PopoverTree() {
+/** A long collection in popovers that take their width from their content: a short title, or none. */
+function PopoverCases({ children }: { children: ReactNode }) {
+  const content = <div style={{ height: 200 }}>{children}</div>;
   return (
-    <div data-lab-demo="popover-tree">
+    <div data-lab-demo="long-popover" style={{ display: 'flex', gap: 8 }}>
       <PopoverTrigger>
         <Button size="sm">Open the shelves</Button>
-        <Popover title="Choose the shelf to put these boxes on">
-          <div style={{ height: 200 }}>
-            <Tree aria-label="Shelves" items={popoverRows} getTextValue={(shelf) => shelf.name} />
-          </div>
-        </Popover>
+        <Popover title="Shelves">{content}</Popover>
+      </PopoverTrigger>
+      <PopoverTrigger>
+        <Button size="sm">Open without a title</Button>
+        <Popover aria-label="Shelves">{content}</Popover>
       </PopoverTrigger>
     </div>
+  );
+}
+
+export function PopoverTree() {
+  return (
+    <PopoverCases>
+      <Tree aria-label="Shelves" items={popoverRows} getTextValue={(shelf) => shelf.name} />
+    </PopoverCases>
+  );
+}
+
+export function PopoverList() {
+  return (
+    <PopoverCases>
+      <ListView aria-label="Shelves" items={popoverRows}>
+        {(shelf) => <ListViewItem title={shelf.name} />}
+      </ListView>
+    </PopoverCases>
   );
 }
 

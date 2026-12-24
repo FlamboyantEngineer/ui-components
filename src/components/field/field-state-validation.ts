@@ -8,6 +8,7 @@ import { useText } from '../../core/provider.js';
 import { contentStrings, fieldStrings } from '../../core/strings/index.js';
 import { isEmptyValue } from '../../utils/is-empty-value.js';
 import { useAsyncCheck } from './field-async.js';
+import { errorIssue } from './field-issue.js';
 import type { FieldScope } from './field-scope.js';
 import type { FieldStateOptions } from './field-state.js';
 import {
@@ -78,7 +79,7 @@ export function useFieldValidation<T>(
 
 /** The owner's error as the field's first issue, or none while it gives none. */
 function toOwnerIssues(message: string | undefined): FieldIssue[] {
-  return message ? [{ severity: 'error', message, validity: 'customError' }] : [];
+  return message ? [errorIssue(message, 'customError')] : [];
 }
 
 /** The control's report on its draft, kept while it reports the same issue again. */

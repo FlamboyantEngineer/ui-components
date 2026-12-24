@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { createRef, useState } from 'react';
+import { createRef, type FormEvent, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { elementOf } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
@@ -309,5 +309,29 @@ describe('SelectField native presentation', () => {
       selector: '.ui-select-field__previous *, .ui-select-field__previous',
     });
     expect(previous.closest('.ui-select-field__frame')).not.toBeNull();
+  });
+
+  it('UIC-SELECT-FIELD-14.4 UIC-FIELD-1.7 blocks no form while it is read-only', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn((event: FormEvent<HTMLFormElement>) => event.preventDefault());
+    const form = (isReadOnly: boolean) => (
+      <form onSubmit={onSubmit}>
+        <SelectField
+          mode="native"
+          label="Rate"
+          options={rates}
+          isRequired
+          isReadOnly={isReadOnly}
+          validationBehavior="native"
+        />
+        <button type="submit">Send</button>
+      </form>
+    );
+    const { rerender } = render(form(false));
+    await user.click(screen.getByRole('button', { name: 'Send' }));
+    expect(onSubmit).not.toHaveBeenCalled();
+    rerender(form(true));
+    await user.click(screen.getByRole('button', { name: 'Send' }));
+    expect(onSubmit).toHaveBeenCalledTimes(1);
   });
 });

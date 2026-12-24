@@ -7,7 +7,6 @@
 
 import { createContext, useContext, useLayoutEffect, useMemo } from 'react';
 import { isComposingKey } from './is-composing-key.js';
-import { isElement } from './is-element.js';
 import { useLatest } from './use-latest.js';
 
 /** An open overlay that Escape or a press in an enclosing overlay may close. */
@@ -34,6 +33,8 @@ export interface NestedOverlays {
    */
   holdsEscape: (isFromWithin: boolean) => boolean;
   closePressed: (target: Element) => void;
+  /** Whether an overlay other than a preview is open inside. */
+  hasOpenOverlay: () => boolean;
 }
 
 function createNestedOverlays(parent: NestedOverlays | null): NestedOverlays {
@@ -62,6 +63,7 @@ function createNestedOverlays(parent: NestedOverlays | null): NestedOverlays {
         overlay.close();
       }
     },
+    hasOpenOverlay: () => [...open].some((overlay) => !overlay.isCurrentPreview),
   };
 }
 
@@ -112,9 +114,4 @@ export function closePreviewOnEscape(event: NestedKeyEvent, nested: NestedOverla
   event.preventDefault();
   event.stopPropagation();
   return true;
-}
-
-/** Whether an event that reached `element` through React came from inside it, not from a portal. */
-export function isFromWithin(event: { currentTarget: Element; target: EventTarget }): boolean {
-  return isElement(event.target) && event.currentTarget.contains(event.target);
 }

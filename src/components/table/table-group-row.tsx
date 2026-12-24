@@ -36,13 +36,8 @@ import { TableDataRow } from './table-row.js';
 import type { TableRowModel } from './table-row-model.js';
 import { getCellValue, type TableColumn, type TableRow } from './table-rows.js';
 import { renderLabelledRow } from './table-spanning-row.js';
-import {
-  actionsColumnId,
-  getCellWrap,
-  getColumnPin,
-  getPinStyle,
-  selectionColumnId,
-} from './table-structure.js';
+import { getColumnCellProps, TableEdgeCell } from './table-structural-cell.js';
+import { getColumnPin, getPinStyle } from './table-structure.js';
 
 /** A column's cell in a group header row: its aggregate of the group's rows, if it has one. */
 function renderAggregate<T extends TableRow>(
@@ -103,18 +98,6 @@ function GroupLabel<T>(props: {
   );
 }
 
-/** The empty cell of a group row under the selection or actions column. */
-function EdgeCell<T>({ kind, model }: { kind: 'selection' | 'actions'; model: TableRowModel<T> }) {
-  const pin = getColumnPin(model.structure, kind);
-  const columnId = kind === 'selection' ? selectionColumnId : actionsColumnId;
-  return (
-    <Cell
-      style={getPinStyle(pin, readOwn(model.pinOffsets, columnId))}
-      {...hooks.slot('aggregate-cell', { kind, pinned: pin })}
-    />
-  );
-}
-
 /**
  * A group header row: the expand button, label and count under the first data column, the other
  * columns' aggregates, then its rows.
@@ -151,7 +134,9 @@ function TableGroupRow<T extends TableRow>({
       // Named by its label and count, whichever columns are row headers.
       render={renderLabelledRow(structure.isVirtualized, `${labelId}-label ${labelId}-count`)}
     >
-      {structure.hasSelection ? <EdgeCell kind="selection" model={model} /> : null}
+      {structure.hasSelection ? (
+        <TableEdgeCell kind="selection" slot="aggregate-cell" {...{ structure, pinOffsets }} />
+      ) : null}
       {/* One cell per column, as React Aria counts a parent row's cells to number its rows. */}
       <Cell
         style={labelStyle}
@@ -167,25 +152,17 @@ function TableGroupRow<T extends TableRow>({
           />
         )}
       </Cell>
-      {structure.columns.slice(1).map((column) => {
-        const pin = getColumnPin(structure, column);
-        return (
-          <Cell
-            key={column.id}
-            style={getPinStyle(pin, readOwn(pinOffsets, column.id))}
-            {...hooks.slot('aggregate-cell', {
-              kind: 'data',
-              align: column.align ?? 'start',
-              wrap: getCellWrap(structure, column),
-              column: column.id,
-              pinned: pin,
-            })}
-          >
-            {renderAggregate(column, group.rows, format)}
-          </Cell>
-        );
-      })}
-      {structure.hasActions ? <EdgeCell kind="actions" model={model} /> : null}
+      {structure.columns.slice(1).map((column) => (
+        <Cell
+          key={column.id}
+          {...getColumnCellProps('aggregate-cell', { structure, column, pinOffsets })}
+        >
+          {renderAggregate(column, group.rows, format)}
+        </Cell>
+      ))}
+      {structure.hasActions ? (
+        <TableEdgeCell kind="actions" slot="aggregate-cell" {...{ structure, pinOffsets }} />
+      ) : null}
       <Collection items={node.children} dependencies={[model]}>
         {(child) => renderBodyNode(child, model)}
       </Collection>

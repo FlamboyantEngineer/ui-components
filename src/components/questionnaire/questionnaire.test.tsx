@@ -111,6 +111,35 @@ it('UIC-QUESTIONNAIRE-1.1 shows every question as a named, described group witho
   });
 });
 
+it('UIC-QUESTIONNAIRE-1.1 keeps the visible answer status in step with a native reset', async () => {
+  const user = userEvent.setup();
+  render(
+    <Questionnaire aria-label="Notes">
+      <QuestionnaireItem name="note" isRequired>
+        <QuestionnaireTitle>Note</QuestionnaireTitle>
+        <QuestionnaireInput />
+        <QuestionnaireError>Write a note.</QuestionnaireError>
+      </QuestionnaireItem>
+      <button type="reset">Reset notes</button>
+      <QuestionnaireSubmit />
+    </Questionnaire>,
+  );
+  const input = screen.getByRole('textbox', { name: 'Note' });
+  const item = question('Note');
+  await user.type(input, 'Window seat');
+  expect(item).toHaveAttribute('data-status', 'answered');
+  const form = screen.getByRole('form', { name: 'Notes' });
+  form.addEventListener('reset', (event) => event.preventDefault(), { once: true });
+  await user.click(screen.getByRole('button', { name: 'Reset notes' }));
+  expect(input).toHaveValue('Window seat');
+  expect(item).toHaveAttribute('data-status', 'answered');
+  await user.click(screen.getByRole('button', { name: 'Reset notes' }));
+  expect(input).toHaveValue('');
+  await waitFor(() => expect(item).toHaveAttribute('data-status', 'unanswered'));
+  await user.click(screen.getByRole('button', { name: 'Submit' }));
+  expect(item).toHaveAttribute('data-invalid', 'true');
+});
+
 it('UIC-QUESTIONNAIRE-2.3 leaves a portaled form to handle its own submission', async () => {
   const user = userEvent.setup();
   const onSubmit = vi.fn();

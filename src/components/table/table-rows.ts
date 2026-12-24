@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import type { CollectionMove, Key } from '../../core/props.js';
 import { getCollator } from '../../utils/intl-format.js';
 import { isDate } from '../../utils/is-date.js';
+import { placeBeside } from '../../utils/list-moves.js';
 import type { TableColumnSizing } from './column-sizing.js';
 import type { TableColumnFilter } from './table-filters.js';
 import type { TableAggregate } from './table-groups.js';
@@ -179,13 +180,7 @@ export function getRowText<T extends TableRow>(
 
 /** A copy of `rows` with the moved rows, in their current order, placed beside the target. */
 export function applyTableMove<T extends TableRow>(rows: readonly T[], move: CollectionMove): T[] {
-  const moving = new Set(move.keys);
-  const moved = rows.filter((row) => moving.has(row.id));
-  const rest = rows.filter((row) => !moving.has(row.id));
-  const index = rest.findIndex((row) => row.id === move.targetKey);
-  if (index === -1 || moved.length === 0) return [...rows];
-  const at = move.position === 'before' ? index : index + 1;
-  return [...rest.slice(0, at), ...moved, ...rest.slice(at)];
+  return [...placeBeside(rows, move, (row) => row.id)];
 }
 
 /** Each row's position in `rows`, by row id, for `isEffectiveTableMove`. */

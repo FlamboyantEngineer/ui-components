@@ -17,6 +17,7 @@ import {
   parseIsoDateTime,
   toCalendarDate,
   toCalendarDateTime,
+  toZoneDate,
 } from '../../primitives/index.js';
 import { type BoundIssue, findOrderedBoundIssue } from '../../utils/date-bounds.js';
 import {
@@ -96,7 +97,7 @@ export interface RelativeDateBounds {
 
 /** The calendar day of a moment in `timeZone`, the device's zone without one. */
 function toDay(moment: Date, timeZone: string | undefined): CalendarDate {
-  return toCalendarDate(fromDate(moment, timeZone ?? getLocalTimeZone()));
+  return toZoneDate(moment, timeZone ?? getLocalTimeZone());
 }
 
 /** A range is past once it ends before today, future while it starts after, present around it. */
@@ -106,7 +107,7 @@ function rangeRelation(range: DateRangeValue, today: string): RelativeDateRelati
 }
 
 /** The calendar day of a moment in `timeZone` (the device's without one), as `YYYY-MM-DD`. */
-export function toZonedDay(now: Date, timeZone?: string): string {
+export function readToday(now: Date, timeZone?: string): string {
   return toDay(now, timeZone).toString();
 }
 
@@ -153,7 +154,7 @@ export function describeRelativeRange(
       getDefaultText(commonStrings, contentStrings, fieldStrings, planningStrings).valueRange
     )(start.relative, end.relative),
     absolute,
-    relation: rangeRelation(range, toZonedDay(options.now, options.timeZone)),
+    relation: rangeRelation(range, readToday(options.now, options.timeZone)),
     // The relation moves on at midnight, with the ends' day counts.
     nextChange: Math.min(
       start.nextChange ?? Infinity,

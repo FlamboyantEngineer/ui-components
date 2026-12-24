@@ -5,29 +5,15 @@ import type { OverlayPositionProps } from '../../core/events.js';
 import type { BaseProps, ControlSize, RefProps, SelectableState } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, fieldStrings } from '../../core/strings/index.js';
-import {
-  Collection,
-  ComboBoxStateContext,
-  Header,
-  ListBox,
-  ListBoxItem,
-  ListBoxLoadMoreItem,
-  ListBoxSection,
-  ListLayout,
-  Popover,
-  Virtualizer,
-} from '../../primitives/index.js';
+import { ComboBoxStateContext, ListBoxItem, Popover } from '../../primitives/index.js';
 import { fromCollectionKey } from '../../utils/from-collection-key.js';
-import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { DEFAULT_DROPDOWN_OFFSET, DEFAULT_OVERLAY_GUTTER } from '../../utils/overlay-defaults.js';
-import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import { useFrameFlag } from '../../utils/use-frame-flag.js';
-import { useHighlightKeptInView } from '../../utils/use-highlight-kept-in-view.js';
 import { Button } from '../button/button.js';
 import {
   flattenPickerItems,
-  isPickerSection,
-  pickerListLayout,
+  PickerItems,
+  PickerListBox,
   PickerOptionRow,
   usePickerPopoverStyle,
   usePickerVirtualized,
@@ -115,22 +101,6 @@ function OptionRow({
   );
 }
 
-function renderItems(display: ComboboxOptionDisplay) {
-  return (item: ComboboxItem) => {
-    if (!isPickerSection(item)) return <OptionRow option={item} display={display} />;
-    return (
-      <ListBoxSection id={item.id} {...hooks.slot('section')}>
-        {isEmptyNode(item.label) ? null : (
-          <Header {...hooks.slot('section-header')}>{item.label}</Header>
-        )}
-        {item.options.map((option) => (
-          <OptionRow key={toKeyIdentity(option.id)} option={option} display={display} />
-        ))}
-      </ListBoxSection>
-    );
-  };
-}
-
 /** The action row that adds the typed text; its text value is the typed text, so filters keep it. */
 function CreateRow({
   text,
@@ -165,7 +135,6 @@ function CreateRow({
 }
 
 function OptionList(props: ComboboxSuggestionsProps & { filterText: string }) {
-  const strings = useText(commonStrings, fieldStrings);
   const { items, onCreateOption, loading, inputText, renderEmpty } = props;
   const created = inputText.trim();
   const options = flattenPickerItems(items);
@@ -175,39 +144,36 @@ function OptionList(props: ComboboxSuggestionsProps & { filterText: string }) {
   });
   const canCreate =
     onCreateOption !== undefined && created !== '' && !hasOptionLabelled(options, created);
-  const ref = useHighlightKeptInView(isVirtualized);
-  const list = (
-    <ListBox<ComboboxItem>
-      ref={ref}
+  const content = (
+    <PickerListBox
       {...hooks.slot('listbox')}
-      renderEmptyState={
-        loading.isLoading ? undefined : () => <span {...hooks.slot('empty')}>{renderEmpty()}</span>
+      hooks={hooks}
+      isVirtualized={isVirtualized}
+      renderEmpty={loading.isLoading ? undefined : renderEmpty}
+      loadMore={
+        loading.onLoadMore || loading.isLoading
+          ? {
+              isLoading: loading.isLoading,
+              // React Aria calls it whenever the end is in view; a request already loading waits.
+              onLoadMore: () => {
+                if (!loading.isLoading) loading.onLoadMore?.();
+              },
+            }
+          : null
       }
     >
-      <Collection items={items}>{renderItems(props)}</Collection>
+      <PickerItems
+        items={items}
+        hooks={hooks}
+        // The suggestions come with their keys encoded.
+        toSectionKey={(id) => id}
+        renderRow={(option: ComboboxOption) => <OptionRow option={option} display={props} />}
+        dependencies={[props.highlightMatches, props.renderOption]}
+      />
       {canCreate ? (
         <CreateRow text={created} onCreate={onCreateOption} createdRef={props.createdRef} />
       ) : null}
-      {loading.onLoadMore || loading.isLoading ? (
-        <ListBoxLoadMoreItem
-          className={hooks.slotClass('load-more')}
-          // React Aria calls it whenever the end is in view; a request already loading waits.
-          onLoadMore={() => {
-            if (!loading.isLoading) loading.onLoadMore?.();
-          }}
-          isLoading={loading.isLoading}
-        >
-          {strings.loading}
-        </ListBoxLoadMoreItem>
-      ) : null}
-    </ListBox>
-  );
-  const content = isVirtualized ? (
-    <Virtualizer layout={ListLayout} layoutOptions={pickerListLayout}>
-      {list}
-    </Virtualizer>
-  ) : (
-    list
+    </PickerListBox>
   );
   if (!props.highlightMatches) return content;
   return (

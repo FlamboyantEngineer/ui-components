@@ -92,6 +92,13 @@ Alt+Arrow Up and Alt+Arrow Down on a node's menu button shall move the node up o
 Implementation: `src/components/condition-builder/condition-actions.tsx`
 Verification: `src/components/condition-builder/condition-builder.test.tsx`, `e2e/condition-builder.spec.ts`
 
+### UIC-CONDITION-BUILDER-3.3 - Focus when the host changes the tree
+
+When the host removes the rule or group holding focus, focus shall move to the first button (a rule's field select, a group's menu button) of the sibling that took its place, else of the sibling before it, else to the add-rule button of its group; a group removed around it is replaced the same way. Focus elsewhere stays there.
+
+Implementation: `src/components/condition-builder/use-node-focus-recovery.ts`, `src/utils/use-focus-recovery.ts`
+Verification: `src/components/condition-builder/condition-builder.test.tsx`
+
 ## Hooks
 
 | Hook                                  | Kind  | Values      | Description                                                   |

@@ -229,4 +229,30 @@ describe('table column identities', () => {
     expect(screen.getByRole('textbox', { name: 'Joined' })).toHaveValue('20');
     expect(screen.queryByRole('textbox', { name: 'Spaced' })).not.toBeInTheDocument();
   });
+
+  it.each([0, 1])(
+    'UIC-TABLE-1.1 draws and sorts a table whose rows share the ids of its columns (row %i)',
+    async (named) => {
+      const user = userEvent.setup();
+      const onSortChange = vi.fn();
+      const ids = named === 0 ? ['name', 'code'] : ['code', 'name'];
+      render(
+        <IdentityTable
+          groupBy={undefined}
+          rows={ids.map((id, index) => ({ id, name: `Setting ${id}`, code: index }))}
+          treeColumn="name"
+          onSortChange={onSortChange}
+        />,
+      );
+      expect(screen.getByRole('row', { name: 'Setting name' })).toBeInTheDocument();
+      const header = screen.getByRole('columnheader', { name: 'Code' });
+      expect(header).toHaveAttribute('data-column', 'code');
+      await user.click(header);
+      expect(header).toHaveAttribute('aria-sort', 'ascending');
+      expect(onSortChange).toHaveBeenCalledWith({
+        column: 'code',
+        direction: 'ascending',
+      });
+    },
+  );
 });

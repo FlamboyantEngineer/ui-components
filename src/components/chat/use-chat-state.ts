@@ -10,6 +10,7 @@ import {
   useState,
 } from 'react';
 import { focusWithRetry } from '../../utils/use-focus-request.js';
+import { useShallowStable } from '../../utils/use-shallow-stable.js';
 import type { ChatPartsExpansion } from './chat-parts.js';
 
 /** What the composer edits instead of a new message: one of the reader's messages, or a queued one. */
@@ -84,7 +85,8 @@ function useJumpExpiry(jump: ChatOwnState['jump'], endJump: (jump: { id: string 
 
 /**
  * The editing, replying, quote jump and expansion state of a chat, which starts over when the
- * conversation changes. The commands keep their identities, so the messages need not re-render.
+ * conversation changes. The state and its commands keep their identities, so neither the
+ * messages nor the composer draw again for another message's token.
  */
 export function useChatState(conversationId: string | undefined): ChatState {
   const [own, setOwn] = useState(() => createState(conversationId, 0));
@@ -145,5 +147,12 @@ export function useChatState(conversationId: string | undefined): ChatState {
   const { endJump, ...shared } = commands;
   useJumpExpiry(current.jump, endJump);
   const { conversationId: _scope, jump, ...state } = current;
-  return { ...state, jumpedId: jump?.id, ...shared, composerRef, setComposer, focusComposer };
+  return useShallowStable({
+    ...state,
+    jumpedId: jump?.id,
+    ...shared,
+    composerRef,
+    setComposer,
+    focusComposer,
+  });
 }

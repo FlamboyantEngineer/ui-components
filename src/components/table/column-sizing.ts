@@ -1,4 +1,5 @@
 import { clamp } from '../../utils/clamp.js';
+import { createRecord } from '../../utils/create-record.js';
 
 /** A column width: pixels, a percentage, a share (`fr`), or its rendered content. */
 export type TableColumnSize = number | `${number}%` | `${number}fr` | 'content';
@@ -93,9 +94,7 @@ export function pickColumnWidths(
   columns: readonly TableColumnSizing[],
 ): TableColumnWidths {
   const byId = new Map(columns.map((column) => [column.id, column]));
-  // No prototype: a column id such as `__proto__` is a key like any other.
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Object.create(null) is an empty record with no inherited keys; entries are only read after they are set.
-  const widths = Object.create(null) as Record<string, Exclude<TableColumnSize, 'content'>>;
+  const widths = createRecord<Exclude<TableColumnSize, 'content'>>();
   for (const [key, value] of listEntries(source)) {
     const column = byId.get(String(key));
     if (column && isColumnSize(value)) widths[column.id] = clampColumnWidth(value, column);

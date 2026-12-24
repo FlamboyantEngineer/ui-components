@@ -173,7 +173,7 @@ export function PdfViewer<
       pageCount={viewer.pageCount}
       currentPage={pages.currentPage}
       onPageChange={viewer.links.goToPage}
-      search={search}
+      search={search.controls}
       findFieldRef={refs.findFieldRef}
       sidebar={viewer.sidebar}
       commands={viewer.commands}
