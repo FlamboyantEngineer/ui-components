@@ -330,3 +330,94 @@ test('UIC-CHAT-16.3 reads the time with the caller fallback in the row and its n
   await expect(date.locator('.ui-chat-list__time')).toHaveText('Apr 16, 2026, 9:00 AM');
   await expect(date).toHaveAccessibleName('Museum visit, Apr 16, 2026, 9:00 AM');
 });
+
+const longDemo = (page: Page) => matrix(page, 'chat-list').locator('[data-lab-demo="long-list"]');
+const longGrid = (page: Page) => longDemo(page).getByRole('grid', { name: 'Every trip' });
+const trip = (page: Page, number: number) =>
+  longGrid(page).getByRole('row', { name: new RegExp(`^Trip ${number},`) });
+const loadMore = (page: Page) => longDemo(page).getByRole('button', { name: 'Load more' });
+const top = (page: Page, number: number) =>
+  trip(page, number).evaluate((node) => node.getBoundingClientRect().top);
+
+test.describe('Chat List lab: long lists', () => {
+  test('UIC-CHAT-16.13 keeps the reader in place as Load more passes 100 conversations', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('chat-list');
+    await expect(longGrid(page).getByRole('row')).toHaveCount(90);
+    await expect(longGrid(page)).not.toHaveAttribute('data-virtualized');
+    await loadMore(page).scrollIntoViewIfNeeded();
+    const before = await top(page, 88);
+    await loadMore(page).click();
+    await expect(longGrid(page)).toHaveAttribute('data-virtualized', 'true');
+    await expect(trip(page, 88)).toBeInViewport();
+    await expect.poll(async () => Math.abs((await top(page, 88)) - before)).toBeLessThan(3);
+    await expect(trip(page, 60)).toHaveCount(0);
+    expect(await longGrid(page).getByRole('row').count()).toBeLessThan(60);
+    // The heading and Load more scroll with the rows, in the one scrolling body.
+    await loadMore(page).scrollIntoViewIfNeeded();
+    await expect(trip(page, 195)).toBeInViewport();
+    await loadMore(page).click();
+    await expect(loadMore(page)).toHaveCount(0);
+    await lab.expectAccessible();
+  });
+
+  test('UIC-CHAT-16.13 reaches undrawn rows by Tab, End, Home and typing', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('chat-list');
+    await loadMore(page).click();
+    await expect(longGrid(page)).toHaveAttribute('data-virtualized', 'true');
+    const search = longDemo(page).getByRole('searchbox', { name: 'Search conversations' });
+    await search.focus();
+    await page.keyboard.press('Tab');
+    await expect(trip(page, 60)).toBeFocused();
+    await expect(trip(page, 60)).toBeInViewport();
+    await expect(trip(page, 60)).toHaveAttribute('aria-selected', 'true');
+    await page.keyboard.press('End');
+    await expect(trip(page, 195)).toBeFocused();
+    await expect(trip(page, 195)).toBeInViewport();
+    await page.keyboard.press('Home');
+    await expect(trip(page, 1)).toBeFocused();
+    await expect(trip(page, 1)).toBeInViewport();
+    await page.keyboard.type('Trip 150');
+    await expect(trip(page, 150)).toBeFocused();
+    await expect(trip(page, 150)).toBeInViewport();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('[data-lab-log="long-list"]').first()).toHaveText('Open: Trip 150');
+    // A menu command on a row reached this way acts on it and leaves focus in the list.
+    await page.keyboard.press('Shift+F10');
+    const menu = page.getByRole('menu', { name: 'Actions for Trip 150' });
+    await menu.getByRole('menuitem', { name: 'Delete' }).press('Enter');
+    await expect(trip(page, 150)).toHaveCount(0);
+    await expect(longGrid(page).locator(':focus')).toHaveCount(1);
+    // 19, 119 and 190 to 195: every word anywhere in the title.
+    await search.fill('trip 19');
+    await expect(longGrid(page)).not.toHaveAttribute('data-virtualized');
+    await expect(longGrid(page).getByRole('row')).toHaveCount(8);
+  });
+
+  test('UIC-CHAT-5.5 opens a history menu of 300 on the current conversation', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('chat-list');
+    const chat = matrix(page, 'chat-list').locator('[data-lab-demo="long-history"]');
+    await chat.getByRole('button', { name: 'Chat history' }).click();
+    const menu = page.getByRole('listbox', { name: 'Chat history' });
+    const option = (number: number) =>
+      menu.getByRole('option', { name: `Trip ${number}`, exact: true });
+    await expect(menu).toHaveAttribute('data-virtualized', 'true');
+    await expect(option(140)).toBeInViewport();
+    expect(await menu.getByRole('option').count()).toBeLessThan(60);
+    await page.keyboard.press('ArrowDown');
+    await expect(option(141)).toHaveAttribute('data-focused', 'true');
+    await page.keyboard.type('trip 299');
+    await expect(option(299)).toBeInViewport();
+    await page.keyboard.press('Enter');
+    await expect(menu).toHaveCount(0);
+    await expect(chat.locator('.ui-chat-header__title')).toHaveText('Trip 299');
+  });
+});

@@ -628,6 +628,22 @@
   outline: none;
 }
 
+/*
+ * A long list draws only the rows in view, each placed by the virtualizer, which also gives the
+ * list the height of all its rows. The body scrolls it with the heading and Load more.
+ */
+.ui-chat-list__list[data-virtualized] {
+  display: block;
+  flex: none;
+}
+
+/* The gap between rows, inside the row's box: the virtualizer measures no margin. */
+.ui-chat-list__list[data-virtualized] .ui-chat-list__conversation {
+  min-height: 35px;
+  border-bottom: 1px solid transparent;
+  background-clip: padding-box;
+}
+
 .ui-chat-list__list[data-focus-visible] {
   border-radius: var(--ref-radius-lg);
   box-shadow: var(--ref-focus-inset);
@@ -672,11 +688,14 @@
  * With edge fades enabled, while more can load, the last rows fade toward the Load
  * more row: a veil of the canvas over each, so the rows keep their own colors underneath.
  */
-.ui-chat-list[data-has-more][data-edge-fades] .ui-chat-list__conversation:nth-last-child(-n + 2) {
+.ui-chat-list[data-has-more][data-edge-fades]
+  .ui-chat-list__list:not([data-virtualized])
+  .ui-chat-list__conversation:nth-last-child(-n + 2) {
   position: relative;
 }
 
 .ui-chat-list[data-has-more][data-edge-fades]
+  .ui-chat-list__list:not([data-virtualized])
   .ui-chat-list__conversation:nth-last-child(-n + 2)::after {
   position: absolute;
   inset: 0;
@@ -685,12 +704,30 @@
   pointer-events: none;
 }
 
-.ui-chat-list[data-has-more][data-edge-fades] .ui-chat-list__conversation:nth-last-child(2) {
+.ui-chat-list[data-has-more][data-edge-fades]
+  .ui-chat-list__list:not([data-virtualized])
+  .ui-chat-list__conversation:nth-last-child(2) {
   --ref-chat-list-veil: 20%;
 }
 
-.ui-chat-list[data-has-more][data-edge-fades] .ui-chat-list__conversation:nth-last-child(1) {
+.ui-chat-list[data-has-more][data-edge-fades]
+  .ui-chat-list__list:not([data-virtualized])
+  .ui-chat-list__conversation:nth-last-child(1) {
   --ref-chat-list-veil: 38%;
+}
+
+/* Its rows stand apart from their order, so a long list wears the veil over its own end. */
+.ui-chat-list[data-has-more][data-edge-fades] .ui-chat-list__list[data-virtualized] {
+  position: relative;
+}
+
+.ui-chat-list[data-has-more][data-edge-fades] .ui-chat-list__list[data-virtualized]::after {
+  position: absolute;
+  inset: auto 0 0;
+  height: 70px;
+  background: linear-gradient(transparent, color-mix(in srgb, var(--ref-canvas) 38%, transparent));
+  content: '';
+  pointer-events: none;
 }
 
 .ui-chat-list__avatar {
@@ -2291,6 +2328,11 @@
   padding: 4px;
   overflow: auto;
   outline: none;
+}
+
+/* A long menu's rows take the menu's width instead of giving it theirs. */
+.ui-chat__history-list[data-virtualized] {
+  contain: inline-size;
 }
 
 .ui-chat__history-item {

@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { renderChat } from '../../../test/chat-fixtures.js';
+import { stubElementSize } from '../../../test/element-size.js';
 import { installEditorDom } from '../../../test/rich-text-fixtures.js';
 import { toHistoryAge } from './chat-history-menu.js';
 import type { ChatConversation } from './chat-list-row.js';
@@ -172,4 +173,29 @@ describe('Chat history menu', () => {
       await expectActive(await open(), title);
     },
   );
+
+  it('UIC-CHAT-5.5 draws only the rows in view of a menu of more than 100 conversations', async () => {
+    stubElementSize(300, 320);
+    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(32);
+    const many = Array.from({ length: 300 }, (_, index) => ({
+      id: `t${index + 1}`,
+      title: `Trip ${index + 1}`,
+    }));
+    const { open, onHistorySelect, user } = renderHistory(many, 't1');
+    const search = await open();
+    const menuList = screen.getByRole('listbox', { name: 'Chat history' });
+    expect(menuList).toHaveAttribute('data-virtualized', 'true');
+    expect(options().length).toBeGreaterThan(5);
+    expect(options().length).toBeLessThan(40);
+    // Up wraps from the first row to the last one, which was not drawn.
+    await expectActive(search, 'Trip 1');
+    await user.keyboard('{ArrowUp}');
+    await expectActive(search, 'Trip 300');
+    // The narrowed list stays the one that opened.
+    await user.type(search, '277');
+    await expectActive(search, 'Trip 277');
+    expect(menuList).toBeInTheDocument();
+    await user.keyboard('{Enter}');
+    expect(onHistorySelect).toHaveBeenCalledExactlyOnceWith('t277');
+  });
 });

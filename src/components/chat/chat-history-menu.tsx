@@ -11,19 +11,26 @@ import {
   Input,
   ListBox,
   ListBoxItem,
+  ListLayout,
   Text,
   TextField,
+  Virtualizer,
 } from '../../primitives/index.js';
 import { leaveComposingSearchKeys } from '../../utils/is-composing-key.js';
 import { DEFAULT_DROPDOWN_OFFSET } from '../../utils/overlay-defaults.js';
 import { readSingleKey } from '../../utils/read-single-key.js';
 import { readTimeInstant } from '../../utils/read-time-instant.js';
+import { useHighlightKeptInView } from '../../utils/use-highlight-kept-in-view.js';
+import { useOpenListVirtualization } from '../../utils/use-open-list-virtualization.js';
 import { Button } from '../button/button.js';
 import { Popover, PopoverTrigger } from '../popover/popover.js';
 import { splitMatchTerms, textMatchesTerms } from '../text-match/match-ranges.js';
 import { chatHooks as hooks } from './chat-hooks.js';
 import type { ChatConversation } from './chat-list-row.js';
 import { chatMatchOptions } from './chat-model.js';
+
+/** The height a row of a long menu takes until it is measured, in pixels. */
+const historyLayout = { estimatedRowSize: 32 };
 
 const minuteMs = 60_000;
 const dayMinutes = 24 * 60;
@@ -70,6 +77,28 @@ function matchesTitle(title: string, query: string): boolean {
   return textMatchesTerms(title, splitMatchTerms(query, chatMatchOptions), chatMatchOptions);
 }
 
+/** A conversation of the menu: its title and, with a readable time, its age. */
+function ChatHistoryRow({
+  conversation: { id, title },
+  age,
+}: {
+  conversation: ChatConversation;
+  age: string | undefined;
+}) {
+  return (
+    <ListBoxItem id={id} textValue={title} {...hooks.slot('history-item')}>
+      <Text slot="label" {...hooks.slot('history-title')}>
+        {title}
+      </Text>
+      {age === undefined ? null : (
+        <Text slot="description" {...hooks.slot('history-time')}>
+          {age}
+        </Text>
+      )}
+    </ListBoxItem>
+  );
+}
+
 interface ChatHistoryListProps {
   conversations: readonly ChatConversation[];
   currentId: string | undefined;
@@ -79,12 +108,47 @@ interface ChatHistoryListProps {
 
 /**
  * The search field over the conversations (React Aria `Autocomplete`): focus stays in the field
- * while the arrow keys move through the matches.
+ * while the arrow keys move through the matches. A menu that opens with more than 100 conversations
+ * draws only the rows in view.
  */
 function ChatHistoryList({ conversations, currentId, getNow, onSelect }: ChatHistoryListProps) {
   const strings = useText(chatWidgetStrings, chatListStrings);
   const ages = useAges(conversations, getNow);
   const selectedKeys = currentId === undefined ? [] : [currentId];
+  // The menu mounts its list as it opens, so a search or a chat that arrives never swaps the list.
+  const isVirtualized = useOpenListVirtualization(conversations.length, { view: 'open' });
+  const listRef = useHighlightKeptInView(isVirtualized);
+  const list = (
+    <ListBox
+      ref={listRef}
+      {...hooks.slot('history-list', { virtualized: isVirtualized })}
+      aria-label={strings.chatHistory}
+      items={conversations}
+      selectionMode="single"
+      selectedKeys={selectedKeys}
+      // Choosing the current conversation deselects it; it still reports that conversation.
+      onSelectionChange={(keys) => {
+        const key = readSingleKey(keys);
+        const id = key === undefined ? currentId : String(key);
+        if (id !== undefined) onSelect(id);
+      }}
+      shouldFocusWrap
+      // Escape closes the menu instead of clearing the selection, which would read as a pick.
+      escapeKeyBehavior="none"
+      autoFocus="first"
+      renderEmptyState={({ isEmpty }) => (
+        <p {...hooks.slot('history-empty')}>
+          {isEmpty && conversations.length > 0
+            ? strings.noMatchingConversations
+            : strings.noConversations}
+        </p>
+      )}
+    >
+      {(conversation) => (
+        <ChatHistoryRow conversation={conversation} age={ages.get(conversation.id)} />
+      )}
+    </ListBox>
+  );
   return (
     <Autocomplete filter={matchesTitle}>
       <TextField {...hooks.slot('history-search')} aria-label={strings.chatHistorySearch} autoFocus>
@@ -96,50 +160,13 @@ function ChatHistoryList({ conversations, currentId, getNow, onSelect }: ChatHis
           onKeyDownCapture={leaveComposingSearchKeys}
         />
       </TextField>
-      <ListBox
-        {...hooks.slot('history-list')}
-        aria-label={strings.chatHistory}
-        items={conversations}
-        selectionMode="single"
-        selectedKeys={selectedKeys}
-        // Choosing the current conversation deselects it; it still reports that conversation.
-        onSelectionChange={(keys) => {
-          const key = readSingleKey(keys);
-          const id = key === undefined ? currentId : String(key);
-          if (id !== undefined) onSelect(id);
-        }}
-        shouldFocusWrap
-        // Escape closes the menu instead of clearing the selection, which would read as a pick.
-        escapeKeyBehavior="none"
-        autoFocus="first"
-        renderEmptyState={({ isEmpty }) => (
-          <p {...hooks.slot('history-empty')}>
-            {isEmpty && conversations.length > 0
-              ? strings.noMatchingConversations
-              : strings.noConversations}
-          </p>
-        )}
-      >
-        {(conversation) => {
-          const age = ages.get(conversation.id);
-          return (
-            <ListBoxItem
-              id={conversation.id}
-              textValue={conversation.title}
-              {...hooks.slot('history-item')}
-            >
-              <Text slot="label" {...hooks.slot('history-title')}>
-                {conversation.title}
-              </Text>
-              {age === undefined ? null : (
-                <Text slot="description" {...hooks.slot('history-time')}>
-                  {age}
-                </Text>
-              )}
-            </ListBoxItem>
-          );
-        }}
-      </ListBox>
+      {isVirtualized ? (
+        <Virtualizer layout={ListLayout} layoutOptions={historyLayout}>
+          {list}
+        </Virtualizer>
+      ) : (
+        list
+      )}
     </Autocomplete>
   );
 }
