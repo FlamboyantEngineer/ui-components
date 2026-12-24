@@ -153,6 +153,7 @@ const planItems: TimelineItem[] = [
     label: 'Rewire',
     start: '2026-03-19',
     end: '2026-03-27',
+    progress: 0.5,
     tone: 'warning',
   },
   { id: 'fit', rowId: 'cabinets', label: 'Fit cabinets', start: '2026-04-02', end: '2026-04-10' },
@@ -492,7 +493,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="Project plan"
-      description="Nested groups that collapse, a locked milestone, drag and keyboard editing (arrows move by the zoom unit, Shift and arrows change the end; with Control, Alt or Meta the arrows do nothing), multiple selection, and the table view of the same items. Dependencies name their predecessors even when those rows are hidden. Cancelling a drag discards its draft dates, and so does switching to the table or collapsing the bar's group while dragging. Select one at a time keeps only the first selected item shown as selected, and the next press starts from it. While dragging Strip kitchen, press Postpone demolition or Show March only from the keyboard to change the bar's dates or the chart's range. Releasing the pointer then reports no edit."
+      description="Nested groups that collapse, a locked milestone, drag and keyboard editing (arrows move by the zoom unit, Shift and arrows change the end; with Control, Alt or Meta the arrows do nothing), multiple selection, and the table view of the same items. The done part of a selected bar is deeper than the rest of it: select Collect quotes or Rewire. Dependencies name their predecessors even when those rows are hidden. Cancelling a drag discards its draft dates, and so does switching to the table or collapsing the bar's group while dragging. Select one at a time keeps only the first selected item shown as selected, and the next press starts from it. While dragging Strip kitchen, press Postpone demolition or Show March only from the keyboard to change the bar's dates or the chart's range. Releasing the pointer then reports no edit."
     >
       <PlanDemo />
     </LabSection>

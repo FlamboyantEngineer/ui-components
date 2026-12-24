@@ -107,7 +107,13 @@
 }
 
 .ui-switch[data-readonly] .ui-switch__track {
+  padding: 1px;
   border-style: dashed;
+}
+
+/* The dashes of a track that is on have its fill's color: the fill keeps a pixel inside them, so they show. */
+.ui-switch[data-readonly][data-selected] .ui-switch__track {
+  background-clip: content-box;
 }
 
 .ui-switch[data-disabled] {

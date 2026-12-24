@@ -78,6 +78,8 @@
   --ref-tint-strong: 30%;
   --ref-tint-border: 45%;
   --ref-tint-solid: 70%;
+  /* The deepest tint --ref-text keeps a 4.5:1 contrast on, whatever the tone. */
+  --ref-tint-text: var(--ref-tint-solid);
   --ref-highlight: color-mix(in srgb, var(--ref-warning-fill) var(--ref-tint-strong), transparent);
   --ref-highlight-current: color-mix(
     in srgb,
@@ -215,6 +217,7 @@
   --ref-success: #3fb950;
   --ref-warning: #e3b341;
   --ref-warning-fill: #e3b341;
+  --ref-tint-text: 55%;
   --ref-category-1: #e3b341;
   --ref-category-2: #ab7df8;
   --ref-category-5: #39c5cf;
@@ -682,6 +685,10 @@
     border-block-end: 3px solid;
   }
 
+  .ui-timeline__item[data-selected] .ui-timeline__progress {
+    background: none !important;
+  }
+
   /* Rules and handles drawn with a background, and the fills of tracks. */
   :is(
     .ui-switch:not([data-selected]) .ui-switch__thumb,
@@ -703,7 +710,8 @@
     div.ui-meter__fill,
     .ui-progress-bar__segment[data-state='complete'],
     .ui-number-field__fill,
-    .ui-tabs__indicator
+    .ui-tabs__indicator,
+    .ui-carousel__thumbnail[data-current]::after
   ) {
     background: var(--ref-system-selected) !important;
   }

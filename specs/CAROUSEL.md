@@ -20,9 +20,9 @@ Verification: `src/components/carousel/carousel.test.tsx`, `e2e/carousel.spec.ts
 
 ### UIC-CAROUSEL-1.3 - Dots and thumbnails
 
-`pagination` shall publish `data-pagination` and add, after the viewport, a group (`ui-carousel__pagination`) named by the provider's `chooseSlide` string with one React Aria button per slide, named by `goToSlide` (`Slide 3`) and controlling the viewport: an empty dot (`ui-carousel__dot`) with `dots` (the default), or the content `renderThumbnail(index)` returns (`ui-carousel__thumbnail`) with `thumbnails`, whose images should be decorative since the button is named. The shown slide's button carries `aria-current` and `data-current`; pressing a button shows its slide. `none` draws no pagination.
+`pagination` shall publish `data-pagination` and add, after the viewport, a group (`ui-carousel__pagination`) named by the provider's `chooseSlide` string with one React Aria button per slide, named by `goToSlide` (`Slide 3`) and controlling the viewport: an empty dot (`ui-carousel__dot`) with `dots` (the default), or the content `renderThumbnail(index)` returns (`ui-carousel__thumbnail`) with `thumbnails`, whose images should be decorative since the button is named. The shown slide's button carries `aria-current` and `data-current`; pressing a button shows its slide. The reference stylesheet fades the other thumbnails and draws a 2 pixel accent bar, as wide as the thumbnail, 3 pixels under the current one, in room every row of thumbnails keeps, so moving shifts nothing. The bar shows in forced colors too. `none` draws no pagination.
 
-Implementation: `src/components/carousel/carousel-parts.tsx`, `src/core/strings/presentation.ts`, `labs/reference/carousel.css`
+Implementation: `src/components/carousel/carousel-parts.tsx`, `src/core/strings/presentation.ts`, `labs/reference/carousel.css`, `labs/reference/base.css`
 Verification: `src/components/carousel/carousel.test.tsx`, `e2e/carousel.spec.ts`
 
 ### UIC-CAROUSEL-1.4 - A single slide

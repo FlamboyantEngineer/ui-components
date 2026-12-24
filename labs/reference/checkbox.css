@@ -81,7 +81,13 @@
 }
 
 .ui-checkbox[data-readonly] .ui-checkbox__box {
+  padding: 1px;
   border-style: dashed;
+}
+
+/* The dashes of a ticked box have its fill's color: the fill keeps a pixel inside them, so they show. */
+.ui-checkbox[data-readonly]:is([data-selected], [data-indeterminate]) .ui-checkbox__box {
+  background-clip: content-box;
 }
 
 .ui-checkbox[data-disabled] {

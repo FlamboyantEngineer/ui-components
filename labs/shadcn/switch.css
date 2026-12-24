@@ -55,6 +55,25 @@
   border-color: transparent;
 }
 
+/*
+ * A read-only track takes dashes in place of the transparent border. While on, its fill keeps a
+ * pixel inside them, and the thumb is smaller by as much, so the fill still shows around it.
+ */
+.ui-switch[data-readonly] .ui-switch__track {
+  border-color: var(--ref-border-strong);
+}
+
+.ui-switch[data-readonly][data-selected] .ui-switch__track {
+  border-color: var(--primary);
+  background-clip: content-box;
+}
+
+.ui-switch[data-readonly] .ui-switch__thumb {
+  width: calc(var(--ref-switch-thumb) - 4px);
+  height: calc(var(--ref-switch-thumb) - 4px);
+  margin: 2px;
+}
+
 .ui-switch[data-focus-visible] .ui-switch__track {
   border-color: var(--ref-focus);
   outline: none;

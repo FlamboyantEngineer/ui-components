@@ -232,6 +232,11 @@
   background: color-mix(in srgb, var(--ref-tone-fill) var(--ref-tint-strong), var(--ref-canvas));
 }
 
+/* The done part of a selected bar deepens with it, as far as the label over it still reads. */
+.ui-timeline__item[data-selected] .ui-timeline__progress {
+  background: color-mix(in srgb, var(--ref-tone-fill) var(--ref-tint-text), var(--ref-canvas));
+}
+
 .ui-timeline__item-label {
   position: relative;
   overflow: hidden;

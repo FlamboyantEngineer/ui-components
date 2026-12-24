@@ -10,6 +10,7 @@
 }
 
 .ui-comment-thread {
+  position: relative;
   display: grid;
   gap: 8px;
   box-sizing: border-box;
@@ -21,10 +22,24 @@
   color: var(--ref-text);
 }
 
-/* A selected thread lifts off the page: raised and shadowed, so its links and tones keep their contrast. */
+/*
+ * A selected thread lifts off the page and takes a short accent bar in the padding at its start.
+ * It is raised and shadowed rather than tinted, so its links and tones keep their contrast.
+ */
 .ui-comment-thread[data-selected] {
   background: var(--ref-raised);
   box-shadow: var(--ref-shadow);
+}
+.ui-comment-thread::before {
+  content: '';
+  position: absolute;
+  inset-block: 10px;
+  inset-inline-start: 3px;
+  width: 3px;
+  border-radius: var(--ref-radius-full);
+}
+.ui-comment-thread[data-selected]::before {
+  background: var(--ref-accent);
 }
 
 .ui-comment-thread[data-resolved] {

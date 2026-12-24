@@ -4,6 +4,32 @@ import { boxOf, drag } from './rects.js';
 
 const test = labTest('timeline');
 
+/** A selected bar: whether its done part differs from the rest, and the label's contrast on it. */
+function readDonePart(item: Element) {
+  const done = item.querySelector('.ui-timeline__progress');
+  const context = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+  if (!done || !context) throw new Error('The bar has no done part to read');
+  const paint = (color: string) => {
+    context.fillStyle = color;
+    context.fillRect(0, 0, 1, 1);
+    return Array.from(context.getImageData(0, 0, 1, 1).data.subarray(0, 3));
+  };
+  const luminance = (color: string) => {
+    const [red = 0, green = 0, blue = 0] = paint(color).map((channel) => {
+      const part = channel / 255;
+      return part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+  };
+  const contrast = (one: string, other: string) => {
+    const [dark = 0, light = 0] = [luminance(one), luminance(other)].sort((a, b) => a - b);
+    return (light + 0.05) / (dark + 0.05);
+  };
+  const { color, backgroundColor } = getComputedStyle(item);
+  const fill = getComputedStyle(done).backgroundColor;
+  return { label: contrast(color, fill), rest: contrast(backgroundColor, fill) };
+}
+
 test.describe('Timeline lab', () => {
   test('UIC-TIMELINE-1.14 draws a long plan a chunk at a time as the reader scrolls', async ({
     page,
@@ -130,7 +156,7 @@ test.describe('Timeline lab', () => {
     const rewire = plan.getByRole('button', { name: 'Rewire' });
     await expect(rewire).toHaveAttribute('data-conflict', 'true');
     await expect(rewire).toHaveAccessibleDescription(
-      'Mar 19, 2026 to Mar 27, 2026. Depends on Strip kitchen. Starts before an item it depends on ends. Arrow keys move it; Shift and arrow keys change its end',
+      'Mar 19, 2026 to Mar 27, 2026. 50% complete. Depends on Strip kitchen. Starts before an item it depends on ends. Arrow keys move it; Shift and arrow keys change its end',
     );
     await expect(plan.getByRole('group', { name: 'Electrical' })).toContainText('Rewire');
   });
@@ -201,6 +227,29 @@ test.describe('Timeline lab', () => {
     await bar.press('Enter');
     await expect(bar).toHaveAttribute('aria-pressed', 'true');
   });
+
+  for (const stylesheet of ['reference', 'shadcn'] as const) {
+    for (const theme of ['light', 'dark'] as const) {
+      test(`UIC-TIMELINE-2.4 shows the progress of a selected bar under a readable label (${stylesheet}, ${theme})`, async ({
+        page,
+        lab,
+      }) => {
+        await lab.open('timeline', { stylesheet, theme, section: 'States' });
+        const bar = matrixCell(page, 'state=selected').locator('[data-kind="bar"]', {
+          has: page.locator('.ui-timeline__progress'),
+        });
+        const selected = bar.and(page.locator('[data-selected]'));
+        await expect(selected).toHaveCount(1);
+        // The lab's bars take one tone each; the attribute is all a tone draws from.
+        for (const tone of ['neutral', 'info', 'success', 'warning', 'danger']) {
+          await selected.evaluate((node, value) => node.setAttribute('data-tone', value), tone);
+          const { label, rest } = await selected.evaluate(readDonePart);
+          expect(label, `${tone} label`).toBeGreaterThanOrEqual(4.5);
+          expect(rest, `${tone} done part`).toBeGreaterThan(1.2);
+        }
+      });
+    }
+  }
 
   test('UIC-TIMELINE-2.4 shows one selected item after switching to single selection', async ({
     page,

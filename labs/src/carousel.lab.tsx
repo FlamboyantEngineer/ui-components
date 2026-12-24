@@ -280,7 +280,7 @@ mountLab(
   <>
     <LabSection
       title="Pagination"
-      description="Dots, thumbnails or no pagination, with and without looping at the ends. The pages differ, a tall picture and a long caption among them, yet every page takes the same size, so the controls and pagination stay put."
+      description="Dots, thumbnails or no pagination, with and without looping at the ends. The pages differ, a tall picture and a long caption among them, yet every page takes the same size, so the controls and pagination stay put. An accent bar stands under the thumbnail of the shown page."
     >
       <StateMatrix
         axes={{

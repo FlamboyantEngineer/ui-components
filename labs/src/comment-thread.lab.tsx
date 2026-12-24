@@ -282,7 +282,7 @@ mountLab(
   <>
     <LabSection
       title="States"
-      description="A new thread with only its composer, an open discussion and a resolved one, interactive and read-only."
+      description="A new thread with only its composer, an open discussion and a resolved one, interactive and read-only. The open interactive thread is the selected one: it is raised, with an accent bar at its start."
     >
       <StateMatrix
         axes={{ thread: ['new', 'open', 'resolved'], mode: ['interactive', 'read-only'] }}

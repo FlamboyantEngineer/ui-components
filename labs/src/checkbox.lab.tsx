@@ -126,7 +126,10 @@ function Options() {
 
 mountLab(
   <>
-    <LabSection title="Values and states" description="Every value against every state.">
+    <LabSection
+      title="Values and states"
+      description="Every value against every state. A read-only box has a dashed edge, empty, ticked and mixed."
+    >
       <StateMatrix
         axes={{ state: states, value: values }}
         render={({ state, value }) => (
