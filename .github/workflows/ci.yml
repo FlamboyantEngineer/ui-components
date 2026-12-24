@@ -58,7 +58,8 @@ jobs:
       - uses: ./.github/actions/setup
       # scripts/check.mjs is the one list of gates, shared with `npm run check` locally: format,
       # types, references, specs, labs, structure, client boundaries, builds, public types against
-      # the real build, the labs archive and the package contents. Lint, the longest gate, runs in
+      # the real build, the labs archive, the package contents and the tests that read the built
+      # package. Lint, the longest gate, runs in
       # its own job and the unit tests in the unit job's shards, both beside it.
       - name: Checks
         run: npm run check -- --skip lint --skip test
@@ -77,7 +78,8 @@ jobs:
 
   unit:
     # The unit tests, the longest check, split across runners so the required check finishes sooner.
-    # Some tests read the built package, so each shard builds it first.
+    # `npm test` leaves out the tests that read the built package; the gates job, which builds it,
+    # runs those as `test:package`.
     needs: reuse
     if: needs.reuse.outputs.passed != 'true'
     runs-on: ubuntu-latest
@@ -90,9 +92,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
-      - run: npm run build:package
       - name: Unit tests (${{ matrix.shard }} of 3)
-        run: npx vitest run --shard=${{ matrix.shard }}/3
+        run: npm test -- --shard=${{ matrix.shard }}/3
 
   check:
     # The status the dev branch rules require: it passes only when the gates, lint and every unit
