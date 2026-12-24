@@ -5,7 +5,7 @@ import { useMathRenderer, useText } from '../../core/provider.js';
 import { codeStrings, contentStrings, tableStrings } from '../../core/strings/index.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { joinIds } from '../../utils/join-ids.js';
-import { CodeEditor, type CodeToken } from '../code-editor/code-editor.js';
+import { CodeSourceEditor, type CodeToken } from '../code-editor/code-editor.js';
 import {
   Field,
   type FieldInputProps,
@@ -130,10 +130,9 @@ export function MathField(props: MathFieldProps) {
         const ariaProps = toEditorControlProps(control);
         return (
           <>
-            <CodeEditor
+            <CodeSourceEditor
               {...ariaProps}
               aria-describedby={joinIds(ariaProps['aria-describedby'], previewId)}
-              variant="surface"
               ref={control.ref}
               className={hooks.slotClass('editor')}
               lineNumbers={false}

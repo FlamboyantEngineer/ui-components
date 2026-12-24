@@ -6,7 +6,11 @@ import { useText } from '../../core/provider.js';
 import { contentStrings, fieldStrings, tableStrings } from '../../core/strings/index.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { joinIds } from '../../utils/join-ids.js';
-import { type CodeDiagnostic, CodeEditor, type CodeTokenizer } from '../code-editor/code-editor.js';
+import {
+  type CodeDiagnostic,
+  CodeSourceEditor,
+  type CodeTokenizer,
+} from '../code-editor/code-editor.js';
 import type { Completions } from '../completion-list/completion-list.js';
 import {
   Field,
@@ -153,10 +157,9 @@ export function ExpressionField(props: ExpressionFieldProps) {
         const ariaProps = toEditorControlProps(control);
         return (
           <>
-            <CodeEditor
+            <CodeSourceEditor
               {...ariaProps}
               aria-describedby={joinIds(ariaProps['aria-describedby'], result ? resultId : null)}
-              variant="surface"
               ref={control.ref}
               className={hooks.slotClass('editor')}
               multiline={false}

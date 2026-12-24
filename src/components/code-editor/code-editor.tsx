@@ -1,24 +1,12 @@
 'use client';
 
-import { useMemo } from 'react';
 import type { FieldInputProps } from '../field/field.js';
-import { normalizeCodeSource } from './code-editing.js';
 import { CodeField } from './code-field.js';
-import { type CodeLanguage, type CodeSyntax, resolveCodeTokenizer } from './code-languages.js';
-import {
-  type CodeEditorSize,
-  type CodeEditorWrap,
-  CodeSurface,
-  type CodeSurfaceProps,
-} from './code-surface.js';
+import { CodeSearchPanel } from './code-search.js';
+import { type CodeLanguageOptions, CodeSourceEditor } from './code-source-editor.js';
+import type { CodeEditorSize, CodeEditorWrap, CodeSurfaceProps } from './code-surface.js';
 import type { JsonSchema } from './json-schema.js';
 
-interface CodeLanguageOptions {
-  /** Basic syntax preset. Defaults to plain `text`. */
-  language?: CodeLanguage | undefined;
-  /** Custom syntax rules; override the preset. An explicit tokenizer overrides both. */
-  syntax?: CodeSyntax | undefined;
-}
 export interface CodeEditorFieldProps
   extends
     Omit<FieldInputProps<string>, 'size'>,
@@ -49,15 +37,8 @@ export interface CodeEditorSurfaceProps extends CodeSurfaceProps, CodeLanguageOp
 }
 export type CodeEditorProps = CodeEditorFieldProps | CodeEditorSurfaceProps;
 
-/** An embedded surface; a custom `syntax` builds its tokenizer once, not on every render. */
-function SurfaceEditor(props: CodeEditorSurfaceProps) {
-  const { variant: _variant, syntax, language = 'text', value, ...surface } = props;
-  const source = useMemo(() => normalizeCodeSource(value), [value]);
-  const tokenize = useMemo(
-    () => surface.tokenize ?? resolveCodeTokenizer({ language, syntax }),
-    [surface.tokenize, language, syntax],
-  );
-  return <CodeSurface {...surface} value={source} language={language} tokenize={tokenize} />;
+function SurfaceEditor({ variant: _variant, ...surface }: CodeEditorSurfaceProps) {
+  return <CodeSourceEditor {...surface} searchPanel={CodeSearchPanel} />;
 }
 
 /** A code field, or an embedded surface, with preset or custom syntax and located diagnostics. */
@@ -67,5 +48,6 @@ export function CodeEditor(props: CodeEditorProps) {
 
 export type { CodeLanguage, CodeSyntax, CodeSyntaxRule } from './code-languages.js';
 export type { CodeDiagnostic, CodeToken, CodeTokenizer } from './code-layers.js';
+export { CodeSourceEditor } from './code-source-editor.js';
 export type { CodeEditorResize, CodeEditorSize, CodeEditorWrap } from './code-surface.js';
 export type { JsonSchema, JsonSchemaType } from './json-schema.js';
