@@ -4,6 +4,7 @@ import { type ReactNode, useCallback, useMemo, useRef, useState } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { Key } from '../../core/props.js';
 import { useFilter } from '../../primitives/index.js';
+import { isSameList } from '../../utils/is-same-list.js';
 import { useCloseWhenLocked } from '../../utils/use-close-when-locked.js';
 import { flattenPickerItems, usePickerEmptyContent } from '../field/field.js';
 import {
@@ -182,10 +183,7 @@ export function usePickedOptions(listed: readonly ComboboxOption[]) {
       for (const option of previous) if (wanted.has(option.id)) byId.set(option.id, option);
       for (const option of listed) if (wanted.has(option.id)) byId.set(option.id, option);
       const next = ids.flatMap((id) => byId.get(id) ?? []);
-      const isSame =
-        next.length === previous.length &&
-        next.every((option, index) => option === previous[index]);
-      return isSame ? previous : next;
+      return isSameList(previous, next) ? previous : next;
     });
   };
   return { picked, remember };

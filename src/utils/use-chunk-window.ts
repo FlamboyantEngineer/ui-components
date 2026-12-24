@@ -16,6 +16,7 @@ import {
 import { flushSync } from 'react-dom';
 import { AUTOMATIC_VIRTUALIZATION_COUNT } from './automatic-virtualization.js';
 import { containsFocus } from './composed-focus.js';
+import { isSameSet } from './is-same-list.js';
 import { getOwnerWindow } from './owner-window.js';
 
 /** How many rows one chunk holds. */
@@ -64,10 +65,6 @@ function findScrollRoot(element: Element): ScrollRoots {
     if (node.scrollHeight > node.clientHeight) return { root: node, sized };
   }
   return { root: null, sized };
-}
-
-function sameSet(a: ReadonlySet<number>, b: ReadonlySet<number>) {
-  return a.size === b.size && [...a].every((value) => b.has(value));
 }
 
 interface ChunkWindowOptions {
@@ -274,7 +271,7 @@ export function useChunkWindow({ rows, pinned = [] }: ChunkWindowOptions): Chunk
   const report = useMemo(
     () => ({
       near: (next: ReadonlySet<number>) =>
-        setNear((previous) => (sameSet(previous, next) ? previous : next)),
+        setNear((previous) => (isSameSet(previous, next) ? previous : next)),
       all: () => setDrawsAll(true),
     }),
     [],

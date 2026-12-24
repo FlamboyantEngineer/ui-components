@@ -3,6 +3,7 @@
 // Pixel panes alone each keep their size; the space they leave stays empty.
 
 import { clamp } from '../../utils/clamp.js';
+import { isSameList } from '../../utils/is-same-list.js';
 import { requireDefined } from '../../utils/require-defined.js';
 
 /** `percent`: a share of the space pixel panes leave. `pixel`: a fixed size the split keeps. */
@@ -237,7 +238,7 @@ export function alignSplitSizes(
     initial,
   }: { from: readonly string[]; to: readonly string[]; initial: readonly number[] },
 ): readonly number[] {
-  if (from.length === to.length && from.every((id, index) => id === to[index])) return sizes;
+  if (isSameList(from, to)) return sizes;
   return to.map((id, index) => {
     const at = from.indexOf(id);
     return at === -1 ? (initial[index] ?? 0) : (sizes[at] ?? 0);

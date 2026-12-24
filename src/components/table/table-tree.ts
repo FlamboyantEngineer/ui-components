@@ -1,4 +1,5 @@
 import type { Key } from '../../core/props.js';
+import { isSameList } from '../../utils/is-same-list.js';
 import { mapTree } from '../../utils/map-tree.js';
 import type { TableRow } from './table-rows.js';
 
@@ -16,11 +17,6 @@ export interface TableNode<T> {
 
 /** Reads a row's child rows; without one every row is a leaf. */
 export type TableChildRows<T> = ((row: T) => readonly T[] | null | undefined) | undefined;
-
-/** Whether two lists hold the same items in the same order. */
-function isSameList<T>(left: readonly T[], right: readonly T[]): boolean {
-  return left.length === right.length && left.every((item, index) => item === right[index]);
-}
 
 /**
  * The node itself when its children are the ones it holds, else a copy with the new children. A

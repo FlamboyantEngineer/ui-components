@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { stubViewportSize } from '../../test/diagram-fixtures.js';
 import { boxRect } from '../../test/rects.js';
 import { useCanvasView } from './use-canvas-view.js';
@@ -14,6 +14,8 @@ describe('useCanvasView', () => {
     stubViewportSize(240, 100);
     const onViewportChange = vi.fn();
     const element = document.createElement('div');
+    document.body.append(element);
+    onTestFinished(() => element.remove());
     const { result } = renderHook(() => useCanvasView({ element, onViewportChange }));
     act(() => {
       result.current.zoomTo(200, { x: 0, y: 0 });

@@ -4,6 +4,7 @@ import { type ReactNode, useMemo } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { ExpansionProps } from '../../core/events.js';
 import type { Key } from '../../core/props.js';
+import { isSameSet } from '../../utils/is-same-list.js';
 import { materializeIterator } from '../../utils/materialize-iterator.js';
 import { useKeySet } from '../../utils/use-key-set.js';
 import type { TableGroup, TableGroupBy } from './table-groups.js';
@@ -39,10 +40,6 @@ export interface TableExpansion {
 
 function toSet(keys: Iterable<Key> | undefined): Set<Key> | undefined {
   return keys === undefined ? undefined : new Set(materializeIterator(keys));
-}
-
-function isSameSet(left: ReadonlySet<Key>, right: ReadonlySet<Key>): boolean {
-  return left.size === right.size && [...left].every((key) => right.has(key));
 }
 
 /**

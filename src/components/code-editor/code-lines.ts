@@ -1,6 +1,7 @@
 // The highlighted copy line by line: each line keeps its key and its token list while its text and
 // tokens stay, so an edit draws again only the lines it changed.
 
+import { isSameList } from '../../utils/is-same-list.js';
 import { isShallowEqual } from '../../utils/is-shallow-equal.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import type { CodeToken } from './code-layers.js';
@@ -92,16 +93,12 @@ export function updateCodeLines(
 
 type Ranged = { start: number; end: number };
 
-function sameRanges(a: readonly Ranged[], b: readonly Ranged[]): boolean {
-  return a.length === b.length && a.every((range, index) => isShallowEqual(range, b[index]));
-}
-
 function sameDecorations(a: CodeLineDecorations, b: CodeLineDecorations): boolean {
   return (
     a.caret === b.caret &&
-    sameRanges(a.marks, b.marks) &&
-    sameRanges(a.matches, b.matches) &&
-    sameRanges(a.brackets, b.brackets)
+    isSameList(a.marks, b.marks, isShallowEqual) &&
+    isSameList(a.matches, b.matches, isShallowEqual) &&
+    isSameList(a.brackets, b.brackets, isShallowEqual)
   );
 }
 

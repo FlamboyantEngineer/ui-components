@@ -16,6 +16,7 @@ import {
   RadioGroup as AriaRadioGroup,
 } from '../../primitives/index.js';
 import { containsFocus, isFocused } from '../../utils/focus-target.js';
+import { isSameList } from '../../utils/is-same-list.js';
 import { observeMutations } from '../../utils/observe-changes.js';
 import type { SlotRef } from '../../utils/slot-registry.js';
 import { Checkbox } from '../checkbox/checkbox.js';
@@ -54,9 +55,7 @@ function readKey(values: Map<string, Key> | null, text: string): Key {
 
 function keepEqualList(next: string[]) {
   return <L extends readonly string[] | null>(previous: L): L | string[] =>
-    previous?.length === next.length && previous.every((key, index) => key === next[index])
-      ? previous
-      : next;
+    isSameList(previous, next) ? previous : next;
 }
 
 function useChoiceControl(

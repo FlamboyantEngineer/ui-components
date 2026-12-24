@@ -1,5 +1,6 @@
 'use client';
 
+import { isSameList } from './is-same-list.js';
 import { isShallowEqual } from './is-shallow-equal.js';
 import { useEqualValue } from './use-equal-value.js';
 
@@ -13,10 +14,7 @@ function isSameItem(left: unknown, right: unknown): boolean {
 
 /** Whether two lists hold the same items in the same order, each compared shallowly. */
 export function isSameArray(left: readonly unknown[], right: readonly unknown[]): boolean {
-  return (
-    left === right ||
-    (left.length === right.length && left.every((item, at) => isSameItem(item, right[at])))
-  );
+  return left === right || isSameList(left, right, isSameItem);
 }
 
 /**

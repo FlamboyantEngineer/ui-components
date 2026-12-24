@@ -15,10 +15,12 @@ export const glyphPaths = {
   ...viewGlyphs,
 };
 
-/** The path data of the built-in glyphs, by export name. */
-export const glyphPathEntries = Object.entries(glyphPaths).flatMap(
-  ([name, value]): [string, string][] => (typeof value === 'string' ? [[name, value]] : []),
-);
+/** The path data of the built-in glyphs, by export name in alphabetical order. */
+export const glyphPathEntries = Object.entries(glyphPaths)
+  .flatMap(([name, value]): [string, string][] =>
+    typeof value === 'string' ? [[name, value]] : [],
+  )
+  .sort(([left], [right]) => left.localeCompare(right));
 
 /** The modules that hold the glyphs, by path from the repository root. */
 export const glyphModulePaths = [

@@ -3,6 +3,7 @@
 import { type FormEvent, useLayoutEffect, useRef, useState } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import { containsFocus } from '../../utils/composed-focus.js';
+import { isSameSet } from '../../utils/is-same-list.js';
 import { observeMutations } from '../../utils/observe-changes.js';
 import { readOwn } from '../../utils/read-own.js';
 import { useLatest } from '../../utils/use-latest.js';
@@ -77,10 +78,6 @@ function readSnapshot(
         .map((item) => item.name),
     ),
   };
-}
-
-function isSameSet(a: ReadonlySet<string>, b: ReadonlySet<string>) {
-  return a.size === b.size && [...a].every((name) => b.has(name));
 }
 
 /**
