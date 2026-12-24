@@ -545,7 +545,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="Open state"
-      description="The host holds whether the calendar, and the calendar with its time columns, are open: Open opens it, and Close and the locks wait two seconds so you can open it first. Each request the field makes (the trigger, Escape, a pick) shows before the host grants it. A locked field hides its popup without asking the host to close it, so unlocking shows it again while the host keeps it open. The last two mount a field whose popup opens on its first render."
+      description="The host holds whether the calendar, and the calendar with its time columns, are open: Open opens it, and Close and the locks wait two seconds so you can open it first. Each request the field makes (the trigger, Escape, a pick) shows before the host grants it. Locking an open field asks the host to close its popup, which stays closed when the field unlocks. The last two mount a field whose popup opens on its first render."
     >
       <OpenPopups />
     </LabSection>
