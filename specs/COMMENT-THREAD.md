@@ -51,9 +51,9 @@ Verification: `src/components/comment-thread/comment-thread.test.tsx`, `src/comp
 
 ### UIC-COMMENT-THREAD-1.6 - Read-only and selected
 
-With `isReadOnly`, the root shall carry `data-readonly` and the thread shall draw no composer, no resolve button and no comment menus; the comments stay readable. `isSelected`, for the thread whose anchor is current, publishes `data-selected`.
+With `isReadOnly`, the root shall carry `data-readonly` and the thread shall draw no composer, no resolve button and no comment menus; the comments stay readable. `isSelected`, for the thread whose anchor is current, publishes `data-selected`. The reference stylesheet lifts a selected thread onto the raised surface with the shared shadow and draws a 3 pixel accent bar in the padding at its inline start, 10 pixels short of its top and bottom edges.
 
-Implementation: `src/components/comment-thread/comment-thread.tsx`, `src/components/comment-thread/comment-thread-context.ts`
+Implementation: `src/components/comment-thread/comment-thread.tsx`, `src/components/comment-thread/comment-thread-context.ts`, `labs/reference/comment-thread.css`
 Verification: `src/components/comment-thread/comment-thread.test.tsx`, `src/components/comment-thread/comment-thread-reply.test.tsx`, `e2e/comment-thread.spec.ts`
 
 ### UIC-COMMENT-THREAD-1.7 - Error
