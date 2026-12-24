@@ -2,9 +2,9 @@
 '@flamboyantengineer/ui-components': patch
 ---
 
-`Combobox` and the pickers on it (`PeoplePicker`, `TimeZoneField`): a multiple combobox keeps the text being typed when its host builds the list of chosen ids again on a render, a new `renderOption` or `highlightMatches` draws the listed options again, and a long list opens and scrolls without drawing its rows several times over.
+`Combobox` and `PeoplePicker`, which is built on it: a multiple combobox keeps the text being typed when its host builds the list of chosen ids again on a render, a new `renderOption` or `highlightMatches` draws the listed options again, and a long list opens and scrolls without drawing its rows several times over.
 
-`SelectField`: a list at its `maxValues`, a remote list and an open filtered list no longer do their work again on renders that change none of them, and a required field that is read-only and empty no longer blocks its form, in list and native mode.
+`SelectField`: a list at its `maxValues`, a remote list and an open filtered list no longer do their work again on renders that change none of them, and with `mode="native"`, or in the composed `Select`, a required control that is read-only and empty no longer blocks its form.
 
 `NumberField`: ranges and sliders read typed text as the plain field does (`0.25` in French, `1.5` refused in German). Fields with units, a radix or exact decimals step onto the next grid value, disable a step button that has nothing left, let Enter submit the form, and keep a value whose text was typed and deleted unrounded. A range submits its own value while an end is being typed. A number the browser fills in is taken. Exact decimals longer than 308 digits are written out instead of as `∞`.
 
