@@ -9,6 +9,7 @@ import { usePointerDrag } from './use-pointer-drag.js';
 interface GestureProps {
   isDisabled?: boolean | undefined;
   resetKey?: unknown;
+  cancelsOnEscape?: boolean | undefined;
   onCancel?: ((state: { x: number }) => void) | undefined;
   onStart?: ((id: number) => void) | undefined;
   onMove: (delta: number) => void;
@@ -25,11 +26,13 @@ function Gesture({
   accepts = true,
   isDisabled,
   resetKey,
+  cancelsOnEscape,
   onCancel,
 }: GestureProps) {
   const handlers = usePointerDrag<HTMLButtonElement, { x: number }>({
     isDisabled,
     resetKey,
+    cancelsOnEscape,
     onCancel,
     capture,
     onStart: (event) => {
@@ -62,6 +65,38 @@ function observeCapture(element: Element) {
 }
 
 describe('usePointerDrag', () => {
+  it('UIC-DRAG-INTERACTIONS-1.7 abandons a drag on Escape, which reaches nothing else', async () => {
+    const user = userEvent.setup();
+    const onMove = vi.fn();
+    const onEnd = vi.fn();
+    const onCancel = vi.fn();
+    const onKeyDown = vi.fn();
+    document.body.addEventListener('keydown', onKeyDown);
+    const gesture = (cancelsOnEscape: boolean) => (
+      <Gesture {...{ cancelsOnEscape, onMove, onEnd, onCancel }} />
+    );
+    const { rerender } = render(gesture(false));
+    const button = screen.getByRole('button', { name: 'Move' });
+    const { release } = observeCapture(button);
+    await user.pointer({ keys: '[MouseLeft>]', target: button, coords: { x: 10, y: 10 } });
+    // Still a press: Escape belongs to the page.
+    await user.keyboard('{Escape}');
+    expect(onCancel).not.toHaveBeenCalled();
+    expect(onKeyDown).toHaveBeenCalledTimes(1);
+    rerender(gesture(true));
+    await user.keyboard('{Escape}');
+    expect(onCancel).toHaveBeenCalledExactlyOnceWith({ x: 10 });
+    expect(release).toHaveBeenCalledTimes(1);
+    expect(onKeyDown).toHaveBeenCalledTimes(1);
+    // The drag is over: the next Escape is the page's, and the release ends nothing.
+    await user.keyboard('{Escape}');
+    expect(onKeyDown).toHaveBeenCalledTimes(2);
+    await user.pointer([{ coords: { x: 30, y: 10 } }, { keys: '[/MouseLeft]' }]);
+    expect(onMove).not.toHaveBeenCalled();
+    expect(onEnd).not.toHaveBeenCalled();
+    document.body.removeEventListener('keydown', onKeyDown);
+  });
+
   it('UIC-DRAG-INTERACTIONS-1.2 UIC-DRAG-INTERACTIONS-1.3 resets a captured gesture when its mode changes without disabling new presses', async () => {
     const user = userEvent.setup();
     const onMove = vi.fn();

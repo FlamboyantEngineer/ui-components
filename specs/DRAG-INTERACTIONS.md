@@ -50,6 +50,13 @@ While a gesture is active, the document shall start no text selection (`selectst
 Implementation: `src/utils/use-pointer-drag.ts`
 Verification: `src/utils/use-pointer-drag.test.tsx`
 
+### UIC-DRAG-INTERACTIONS-1.7 - Escape
+
+While its component says a gesture is a drag rather than a press (`cancelsOnEscape`), Escape shall abandon it through the same cancellation cleanup, wherever focus is, and reach nothing else in the page, so a dialog around the element stays open. Before the press has become a drag, and once the drag is over, Escape is the page's. Calendar events, timeline items and dashboard tiles drag this way.
+
+Implementation: `src/utils/use-pointer-drag.ts`
+Verification: `src/utils/use-pointer-drag.test.tsx`
+
 ## UIC-DRAG-INTERACTIONS-2 - Native drag and drop
 
 ### UIC-DRAG-INTERACTIONS-2.1 - Arming

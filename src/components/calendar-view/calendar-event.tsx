@@ -205,7 +205,6 @@ function EventButton({
     placement: placement === 'list' ? 'bar' : placement,
     context: context.handles,
     isDisabled: !gestures.move,
-    ownerRef: element,
   });
   useRefocus(element, context.handles, { id: event.id, gesture: 'move' });
   const edge = (side: 'start' | 'end') =>

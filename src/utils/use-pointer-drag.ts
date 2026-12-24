@@ -20,6 +20,11 @@ interface PointerDragOptions<E extends Element, T> {
   onCancel?: ((state: T) => void) | undefined;
   /** Also call `onCancel` when the element unmounts mid-gesture. Defaults to false. */
   cancelsOnUnmount?: boolean | undefined;
+  /**
+   * True while the gesture is a drag rather than a press: Escape then abandons it, wherever focus
+   * is, and reaches nothing else, such as a dialog around the element.
+   */
+  cancelsOnEscape?: boolean | undefined;
   /** Return the gesture's starting data, or null to refuse the press. */
   onStart: (event: PointerEvent<E>) => T | null;
   onMove: (event: PointerEvent<E>, state: T) => void;
@@ -34,7 +39,7 @@ interface PointerDrag<E extends Element, T> {
   element: E;
   state: T;
   resetKey: unknown;
-  /** Stops watching the document for a release the element did not see. */
+  /** Stops watching the document for Escape and for a release the element did not see. */
   unwatch: () => void;
 }
 
@@ -49,26 +54,38 @@ function keepSelection(event: Event) {
 /**
  * Calls `onRelease` when the document sees `pointerId` released or cancelled. Without capture, a
  * release outside the element reaches only the document; one over the element bubbles there after
- * the element's own handler has ended the drag, so it finds nothing to end.
+ * the element's own handler has ended the drag, so it finds nothing to end. `onEscape` hears the
+ * Escape key before anything in the page and tells whether it took it.
  */
-function watchRelease(element: Element, pointerId: number, onRelease: () => void): () => void {
+function watchDocument(
+  element: Element,
+  pointerId: number,
+  { onRelease, onEscape }: { onRelease: () => void; onEscape: () => boolean },
+): () => void {
   const owner = element.ownerDocument;
   const listener = (event: Event) => {
     if ('pointerId' in event && event.pointerId === pointerId) onRelease();
   };
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (event.key !== 'Escape' || !onEscape()) return;
+    event.preventDefault();
+    event.stopPropagation();
+  };
   owner.addEventListener('pointerup', listener);
   owner.addEventListener('pointercancel', listener);
   owner.addEventListener('selectstart', keepSelection);
+  owner.addEventListener('keydown', onKeyDown, true);
   return () => {
     owner.removeEventListener('pointerup', listener);
     owner.removeEventListener('pointercancel', listener);
     owner.removeEventListener('selectstart', keepSelection);
+    owner.removeEventListener('keydown', onKeyDown, true);
   };
 }
 
 /**
  * One primary-pointer gesture at a time. Moves and endings from other pointers are ignored;
- * release, cancellation, lost capture and unmount share the same capture cleanup. A gesture whose
+ * release, cancellation, Escape, lost capture and unmount share the same capture cleanup. A gesture whose
  * release the element never saw (no capture, released outside) ends as abandoned when the document
  * sees the release, when a mouse move arrives with no button pressed, or when a new primary press starts.
  * React bubbles a press in a dialog or popover to the element that rendered it, so a press outside
@@ -78,6 +95,7 @@ export function usePointerDrag<E extends Element, T>(options: PointerDragOptions
   const active = useRef<PointerDrag<E, T> | null>(null);
   const onCancel = useLatest(options.onCancel);
   const cancelsOnUnmount = useLatest(options.cancelsOnUnmount ?? false);
+  const cancelsOnEscape = useLatest(options.cancelsOnEscape ?? false);
   const isDisabled = options.isDisabled ?? false;
   const cancel = useCallback(() => {
     const drag = active.current;
@@ -123,9 +141,17 @@ export function usePointerDrag<E extends Element, T>(options: PointerDragOptions
       const state = options.onStart(event);
       if (state === null) return;
       const { pointerId } = event;
-      const unwatch = watchRelease(event.currentTarget, pointerId, () => {
+      const abandon = () => {
         const drag = cancel();
         if (drag) onCancel.current?.(drag.state);
+      };
+      const unwatch = watchDocument(event.currentTarget, pointerId, {
+        onRelease: abandon,
+        onEscape: () => {
+          if (!cancelsOnEscape.current) return false;
+          abandon();
+          return true;
+        },
       });
       active.current = {
         pointerId,

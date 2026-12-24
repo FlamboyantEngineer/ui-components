@@ -7,6 +7,7 @@ import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import type { Key } from '../../core/props.js';
 import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
+import { Dialog } from '../dialog/dialog.js';
 import { Timeline, type TimelineItem, type TimelineProps, type TimelineRow } from './timeline.js';
 
 const rows: TimelineRow[] = [
@@ -780,6 +781,33 @@ describe('Timeline', () => {
     expect(bar.style.left).toBe('16px');
     await drag(user, bar, 100, 104);
     expect(onItemChange).not.toHaveBeenCalled();
+  });
+
+  it('UIC-TIMELINE-2.1 abandons a drag on Escape and keeps the dialog around it open', async () => {
+    const user = userEvent.setup();
+    const onItemChange = vi.fn();
+    const onOpenChange = vi.fn();
+    render(
+      <Dialog title="Plan" isOpen onOpenChange={onOpenChange}>
+        <OwnedTimeline onItemChange={onItemChange} />
+      </Dialog>,
+    );
+    const bar = item('Measure rooms');
+    capturePointer(bar);
+    const start = bar.style.left;
+    await user.pointer([
+      { keys: '[MouseLeft>]', target: bar, coords: { clientX: 100 } },
+      { coords: { clientX: 180 } },
+    ]);
+    expect(bar).toHaveAttribute('data-dragging', 'true');
+    await user.keyboard('{Escape}');
+    expect(bar).not.toHaveAttribute('data-dragging');
+    expect(bar.style.left).toBe(start);
+    expect(onOpenChange).not.toHaveBeenCalled();
+    await user.pointer({ keys: '[/MouseLeft]' });
+    expect(onItemChange).not.toHaveBeenCalled();
+    await user.keyboard('{Escape}');
+    expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
   });
 
   it('UIC-TIMELINE-2.1 neither moves nor keeps from selecting an item when a click jitters under the threshold', async () => {
