@@ -6,7 +6,7 @@ Merge View: `defaultResolutions` and `onChange` are gone. Read the merged text w
 
 Redline Compare: `defaultDecisions` is gone; hand stored decisions to `decisions`.
 
-File Upload: `filesLabel` is gone. `*/*` in `acceptedTypes` takes any file, there and in the File Field and the Comment Composer.
+File Upload: `filesLabel` is gone. `*/*` in `acceptedFileTypes` takes any file, there and in the File Field and the Comment Composer.
 
 Find Bar and Search Pane: `emptyNavigation` and the type `FindBarEmptyNavigation` are gone; the arrows stay in place, disabled, while there is no match.
 
