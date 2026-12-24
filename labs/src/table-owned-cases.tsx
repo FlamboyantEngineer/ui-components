@@ -2,6 +2,7 @@
 // layout, a starting filter, selection modes and constraints, and a tree column that is not first.
 
 import { useState } from 'react';
+
 import { Button } from '../../src/components/button/button.js';
 import { SegmentedChoice } from '../../src/components/segmented-choice/segmented-choice.js';
 import {
@@ -13,6 +14,7 @@ import {
   type TableProps,
 } from '../../src/components/table/index.js';
 import type { Key, Selection, SortDescriptor } from '../../src/core/props.js';
+import { LabOutput } from './lab-output.js';
 
 interface Crop {
   id: string;
@@ -57,14 +59,6 @@ const cropColumns: TableColumn<Crop>[] = [
   },
 ];
 
-function Output({ name, value }: { name: string; value: string }) {
-  return (
-    <p>
-      {name}: <output data-lab-output={name}>{value}</output>
-    </p>
-  );
-}
-
 function describeSort(sort: readonly SortDescriptor[]): string {
   return sort.map((entry) => `${String(entry.column)} ${entry.direction}`).join(', ') || 'Unsorted';
 }
@@ -96,7 +90,7 @@ export function ControlledMultipleSort() {
         onSortDescriptorsChange={setSort}
         size="sm"
       />
-      <Output name="controlled-sort" value={describeSort(sort)} />
+      <LabOutput name="controlled-sort">{describeSort(sort)}</LabOutput>
     </div>
   );
 }
@@ -136,7 +130,7 @@ export function ControlledLayout() {
         onColumnLayoutChange={setLayout}
         size="sm"
       />
-      <Output name="controlled-layout" value={describeLayout(layout)} />
+      <LabOutput name="controlled-layout">{describeLayout(layout)}</LabOutput>
     </div>
   );
 }
@@ -165,8 +159,8 @@ export function SeededTable() {
         onFilterChange={setFilter}
         size="sm"
       />
-      <Output name="seeded-layout" value={describeLayout(layout)} />
-      <Output name="seeded-filter" value={JSON.stringify(filter)} />
+      <LabOutput name="seeded-layout">{describeLayout(layout)}</LabOutput>
+      <LabOutput name="seeded-filter">{JSON.stringify(filter)}</LabOutput>
     </div>
   );
 }
@@ -226,7 +220,7 @@ export function SelectionModes() {
         onSelectionChange={setSelected}
         size="sm"
       />
-      <Output name="selected" value={formatKeys(selected)} />
+      <LabOutput name="selected">{formatKeys(selected)}</LabOutput>
     </div>
   );
 }

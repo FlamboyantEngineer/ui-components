@@ -1,4 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+
 import { Button } from '../../src/components/button/button.js';
 import { Form } from '../../src/components/form/form.js';
 import {
@@ -18,6 +19,7 @@ import {
   useRichTextController,
 } from '../../src/components/rich-text-editor/index.js';
 import { StarGlyph } from '../../src/core/glyphs.js';
+import { LabReadout } from './lab-output.js';
 
 function text(value: string, marks?: RichTextNode['marks']): RichTextNode {
   const node: RichTextNode = { type: 'text', text: value };
@@ -112,12 +114,8 @@ function Outputs({ value }: { value: RichTextDocument }) {
   return (
     <details open>
       <summary>Value</summary>
-      <p>
-        Text: <output data-lab-output="text">{serializeRichTextText(value)}</output>
-      </p>
-      <p>
-        HTML: <output data-lab-output="html">{serializeRichTextHtml(value)}</output>
-      </p>
+      <LabReadout name="text" label="Text" value={serializeRichTextText(value)} />
+      <LabReadout name="html" label="HTML" value={serializeRichTextHtml(value)} />
       <pre data-lab-output="json">{JSON.stringify(value)}</pre>
     </details>
   );
@@ -344,12 +342,11 @@ export function CustomTaskEditor() {
         value={value}
         onChange={setValue}
       />
-      <p>
-        HTML:{' '}
-        <output data-lab-output="custom-task-html">
-          {serializeRichTextHtml(value, { schema: customTaskSchema })}
-        </output>
-      </p>
+      <LabReadout
+        name="custom-task-html"
+        label="HTML"
+        value={serializeRichTextHtml(value, { schema: customTaskSchema })}
+      />
     </>
   );
 }
@@ -416,15 +413,12 @@ export function CustomSchemaEditor() {
       <Button size="sm" onPress={() => setValue({ ...value, attrs: { edition: edition + 1 } })}>
         Next edition
       </Button>
-      <p>
-        Edition: <output data-lab-output="custom-edition">{edition}</output>
-      </p>
-      <p>
-        HTML:{' '}
-        <output data-lab-output="custom-html">
-          {serializeRichTextHtml(value, { schema: noteSchema })}
-        </output>
-      </p>
+      <LabReadout name="custom-edition" label="Edition" value={edition} />
+      <LabReadout
+        name="custom-html"
+        label="HTML"
+        value={serializeRichTextHtml(value, { schema: noteSchema })}
+      />
     </>
   );
 }
@@ -453,9 +447,7 @@ export function ControlledEditor() {
       <Button size="sm" onPress={() => setValue(recipe)}>
         Load the recipe
       </Button>
-      <p>
-        Changes: <output data-lab-output="changes">{changes}</output>
-      </p>
+      <LabReadout name="changes" label="Changes" value={changes} />
     </>
   );
 }
@@ -510,16 +502,13 @@ export function FormEditor() {
         >
           Replace both notes
         </button>
-        <p>
-          Submitted: <output data-lab-output="form">{submitted}</output>
-        </p>
-        <p>
-          Submits: <output data-lab-output="form-submits">{submits}</output>
-        </p>
-        <p>
-          Form values after the latest edit:{' '}
-          <output data-lab-output="form-snapshot">{snapshot}</output>
-        </p>
+        <LabReadout name="form" label="Submitted" value={submitted} />
+        <LabReadout name="form-submits" label="Submits" value={submits} />
+        <LabReadout
+          name="form-snapshot"
+          label="Form values after the latest edit"
+          value={snapshot}
+        />
       </form>
       <RichTextEditor
         label="Extra note"
@@ -554,9 +543,7 @@ export function RequiredEditor() {
         toolbar={<FormatToolbar />}
       />
       <button type="submit">Send</button>
-      <p>
-        Sent: <output data-lab-output="required-submits">{submits}</output>
-      </p>
+      <LabReadout name="required-submits" label="Sent" value={submits} />
     </Form>
   );
 }
@@ -639,9 +626,7 @@ export function LongDocumentEditor() {
           setValue(next);
         }}
       />
-      <p>
-        Blocks kept by the last change: <output data-lab-output="kept">{kept}</output>
-      </p>
+      <LabReadout name="kept" label="Blocks kept by the last change" value={kept} />
     </>
   );
 }

@@ -7,6 +7,7 @@ import {
   useController,
   useForm,
 } from 'react-hook-form';
+
 import { Button } from '../../src/components/button/button.js';
 import {
   type DateRangeValue,
@@ -17,6 +18,7 @@ import { NumberField } from '../../src/components/number-field/number-field.js';
 import { SelectField } from '../../src/components/select-field/select-field.js';
 import { TextField } from '../../src/components/text-field/text-field.js';
 import type { Key } from '../../src/core/props.js';
+import { LabReadout } from './lab-output.js';
 
 /** The values the booking form holds; React Hook Form owns them, their dirty state and their checks. */
 export interface BookingValues {
@@ -139,12 +141,10 @@ export function ControllerForm({ loadDefaults = loadSavedBooking, onSave }: Cont
           onPress={() => reset(emptyBooking, { keepDefaultValues: true })}
         />
       </div>
-      <p>
-        Loading: <output data-lab-output="controller-loading">{String(isLoading)}</output>; dirty:{' '}
-        <output data-lab-output="controller-dirty">{String(formState.isDirty)}</output>; touched:{' '}
-        <output data-lab-output="controller-touched">{touched}</output>; saved:{' '}
-        <output data-lab-output="controller-saved">{saved}</output>
-      </p>
+      <LabReadout name="controller-loading" label="Loading" value={String(isLoading)} />
+      <LabReadout name="controller-dirty" label="Dirty" value={String(formState.isDirty)} />
+      <LabReadout name="controller-touched" label="Touched" value={touched} />
+      <LabReadout name="controller-saved" label="Saved" value={saved} />
     </form>
   );
 }

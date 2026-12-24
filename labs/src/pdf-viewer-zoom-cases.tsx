@@ -3,8 +3,10 @@
 // inline.
 
 import { useState } from 'react';
+
 import { Button } from '../../src/components/button/button.js';
 import { PdfViewer, type PdfZoom } from '../../src/components/pdf-viewer/index.js';
+import { LabReadout } from './lab-output.js';
 import { loadEngine, sampleUrl, workerSrc } from './pdf-viewer-cases.js';
 
 const presets: readonly { label: string; zoom: PdfZoom }[] = [
@@ -39,12 +41,12 @@ export function CallerZoom() {
           }}
         />
       </div>
-      <p>
-        Zoom: <output data-lab-output="caller-zoom">{String(zoom)}</output>; applied:{' '}
-        <output data-lab-output="caller-percent">
-          {percent === null ? '—' : Math.round(percent)}
-        </output>
-      </p>
+      <LabReadout name="caller-zoom" label="Zoom" value={String(zoom)} />
+      <LabReadout
+        name="caller-percent"
+        label="Applied"
+        value={percent === null ? '—' : Math.round(percent)}
+      />
     </div>
   );
 }

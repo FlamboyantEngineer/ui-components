@@ -1,8 +1,10 @@
 import { useState } from 'react';
+
 import { Pagination } from '../../src/components/pagination/pagination.js';
 import { SegmentedChoice } from '../../src/components/segmented-choice/segmented-choice.js';
 import { UiProvider } from '../../src/core/provider.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
+import { LabReadout } from './lab-output.js';
 
 const states = [
   'first page',
@@ -76,13 +78,9 @@ function ChangingCount() {
           setCalls((current) => [...current, `onPageChange(${String(next)})`]);
         }}
       />
-      <p>
-        Host page: <output data-lab-output="page">{page}</output>, shown page:{' '}
-        <output data-lab-output="shown">{Math.min(page, Math.max(1, pageCount))}</output>
-      </p>
-      <p>
-        Callbacks: <output data-lab-output="calls">{calls.join(', ') || 'none'}</output>
-      </p>
+      <LabReadout name="page" label="Host page" value={page} />
+      <LabReadout name="shown" label="Shown page" value={Math.min(page, Math.max(1, pageCount))} />
+      <LabReadout name="calls" label="Callbacks" value={calls.join(', ') || 'none'} />
     </div>
   );
 }

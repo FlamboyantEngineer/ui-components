@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
+
 import { Avatar } from '../../src/components/avatar/avatar.js';
 import { Button } from '../../src/components/button/button.js';
 import { Card } from '../../src/components/card/card.js';
 import { LabSection, StateMatrix } from './chrome/index.js';
+import { LabReadout } from './lab-output.js';
 import { samplePicture } from './people-samples.js';
 
 const sizes = ['xs', 'sm', 'md', 'lg'] as const;
@@ -23,9 +25,7 @@ function PressCounter() {
         data-lab-avatar="counter"
         onPress={() => setPresses((count) => count + 1)}
       />
-      <p>
-        Presses: <output data-lab-output="presses">{presses}</output>
-      </p>
+      <LabReadout name="presses" label="Presses" value={presses} />
     </div>
   );
 }
@@ -52,9 +52,7 @@ function LateProfile() {
       <Button size="sm" onPress={() => setStage(isLoaded ? 'none' : 'loading')}>
         {isLoaded ? 'Forget the profile' : 'Load the profile in a second'}
       </Button>
-      <p>
-        Presses: <output data-lab-output="late-presses">{presses}</output>
-      </p>
+      <LabReadout name="late-presses" label="Presses" value={presses} />
     </div>
   );
 }

@@ -1,7 +1,9 @@
 import { type ReactNode, useState } from 'react';
+
 import { SegmentedChoice } from '../../src/components/segmented-choice/segmented-choice.js';
 import { UiProvider } from '../../src/core/provider.js';
 import { namesOf } from './chrome/index.js';
+import { LabReadout } from './lab-output.js';
 
 /**
  * A fixed instant half an hour before midnight UTC. Against it, `nearMidnightInstant` is 25½ hours
@@ -75,9 +77,7 @@ export function ZoneComparison({ children }: { children: (zones: ZoneChoices) =>
           if (value === 'none' || isZoneLabel(value)) setOverride(value);
         }}
       />
-      <p>
-        Read in: <output data-lab-output="zone">{effectiveZone}</output>
-      </p>
+      <LabReadout name="zone" label="Read in" value={effectiveZone} />
       <UiProvider timeZone={providerZone}>
         {children({ providerZone, timeZone, effectiveZone })}
       </UiProvider>

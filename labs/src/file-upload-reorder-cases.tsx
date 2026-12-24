@@ -1,10 +1,12 @@
 import { type FormEvent, useState } from 'react';
+
 import {
   FileUpload,
   type FileUploadItem,
   moveFileUploadItem,
 } from '../../src/components/file-upload/file-upload.js';
 import type { Key } from '../../src/core/props.js';
+import { LabReadout } from './lab-output.js';
 
 /** A small square thumbnail in one color, as a data URL. */
 function swatch(color: string): string {
@@ -74,13 +76,8 @@ export function ReorderDocuments() {
         />{' '}
         Disabled
       </label>
-      <p>
-        Order:{' '}
-        <output data-lab-output="reorder-order">{files.map(({ id }) => id).join(', ')}</output>
-      </p>
-      <p>
-        Sent: <output data-lab-output="reorder-sent">{sent}</output>
-      </p>
+      <LabReadout name="reorder-order" label="Order" value={files.map(({ id }) => id).join(', ')} />
+      <LabReadout name="reorder-sent" label="Sent" value={sent} />
     </form>
   );
 }

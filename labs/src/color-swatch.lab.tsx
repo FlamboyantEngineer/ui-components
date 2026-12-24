@@ -1,4 +1,5 @@
 import { useState } from 'react';
+
 import { Button } from '../../src/components/button/button.js';
 import {
   ColorSwatch,
@@ -8,6 +9,7 @@ import {
 } from '../../src/components/color-swatch/color-swatch.js';
 import { BackgroundColorGlyph, FontColorGlyph } from '../../src/core/drawn-glyphs.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
+import { LabReadout } from './lab-output.js';
 
 const sizes = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
 // Opaque, half and a quarter opaque, fully transparent, and no color at all.
@@ -38,9 +40,7 @@ function Palette() {
         ))}
         <ColorSwatchPickerItem color="#ffd700" colorName="Sunflower" isDisabled />
       </ColorSwatchPicker>
-      <p>
-        Picked: <output data-lab-output="picked">{picked}</output>
-      </p>
+      <LabReadout name="picked" label="Picked" value={picked} />
     </>
   );
 }
@@ -78,10 +78,8 @@ function ControlledPalette() {
         ))}
         <ColorSwatchPickerItem color="#2e8b57" />
       </ColorSwatchPicker>
-      <p>
-        Value: <output data-lab-output="value">{value}</output>, reported:{' '}
-        <output data-lab-output="reported">{reported}</output>
-      </p>
+      <LabReadout name="value" label="Value" value={value} />
+      <LabReadout name="reported" label="Reported" value={reported} />
     </>
   );
 }
@@ -122,9 +120,7 @@ function ColorCommands() {
           ))}
         </ColorSwatchPicker>
       ))}
-      <p>
-        Applied: <output data-lab-output="applied">{applied}</output>
-      </p>
+      <LabReadout name="applied" label="Applied" value={applied} />
     </>
   );
 }

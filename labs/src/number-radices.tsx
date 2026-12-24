@@ -1,9 +1,11 @@
 import { useState } from 'react';
+
 import {
   NumberField,
   type NumberFieldRadix,
 } from '../../src/components/number-field/number-field.js';
 import { namesOf, StateMatrix } from './chrome/index.js';
+import { LabReadout } from './lab-output.js';
 
 const radices = { '10': 10, '2': 2, '8': 8, '16': 16 } as const satisfies Record<
   string,
@@ -30,9 +32,7 @@ export function Radices() {
           />
         )}
       />
-      <p>
-        Numeric value: <output data-lab-output="Radix value">{value ?? 'empty'}</output>
-      </p>
+      <LabReadout name="Radix value" label="Numeric value" value={value ?? 'empty'} />
       <ClampedAddress />
       <NumberField
         label="Decimal distance"

@@ -1,4 +1,5 @@
 import { type ReactNode, useState } from 'react';
+
 import {
   Avatar,
   AvatarBadge,
@@ -13,6 +14,7 @@ import { AvatarBadgeCases } from './avatar-badge-cases.js';
 import { AvatarColorCases } from './avatar-color-cases.js';
 import { AvatarPresenceCases } from './avatar-presence-cases.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
+import { LabReadout } from './lab-output.js';
 import { brokenPicture, otherPicture, samplePicture } from './people-samples.js';
 
 const sizes = ['xs', 'sm', 'md', 'lg', 'fill'] as const;
@@ -50,9 +52,7 @@ function PictureFallback() {
           Restore the picture
         </Button>
       </p>
-      <p>
-        Picture address: <output data-lab-output="picture">{broken ? 'broken' : 'working'}</output>
-      </p>
+      <LabReadout name="picture" label="Picture address" value={broken ? 'broken' : 'working'} />
     </div>
   );
 }
@@ -106,9 +106,7 @@ function LoadingStatus() {
           </Button>
         ))}
       </p>
-      <p>
-        Statuses: <output data-lab-output="status">{log.join(', ')}</output>
-      </p>
+      <LabReadout name="status" label="Statuses" value={log.join(', ')} />
     </div>
   );
 }

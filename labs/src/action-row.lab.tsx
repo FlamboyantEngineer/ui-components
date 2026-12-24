@@ -1,4 +1,5 @@
 import { useState } from 'react';
+
 import { ActionRow, type ActionRowAction } from '../../src/components/action-row/action-row.js';
 import { Button } from '../../src/components/button/button.js';
 import { Cluster } from '../../src/components/layout/layout.js';
@@ -22,6 +23,7 @@ import {
   UploadGlyph,
 } from '../../src/core/glyphs.js';
 import { LabSection, mountLab, namesOf, readChoice, StateMatrix } from './chrome/index.js';
+import { LabReadout } from './lab-output.js';
 
 const sizes = ['xs', 'sm', 'md', 'lg'] as const;
 const states = ['default', 'selected', 'disabled', 'pending', 'with lead'] as const;
@@ -113,9 +115,7 @@ function MoreMenu() {
           },
         ]}
       />
-      <p>
-        Last action: <output data-lab-output="last">{last}</output>
-      </p>
+      <LabReadout name="last" label="Last action" value={last} />
     </div>
   );
 }
@@ -152,9 +152,7 @@ function CollapsingRow({ width }: { width: keyof typeof rowWidths }) {
           { id: 'delete', label: 'Delete', icon: ActionDeleteGlyph, onPress: press('delete') },
         ]}
       />
-      <p>
-        Last action: <output data-lab-output="last">{last}</output>
-      </p>
+      <LabReadout name="last" label="Last action" value={last} />
     </div>
   );
 }
@@ -194,9 +192,7 @@ function SlowSave() {
           ]}
         />
       </div>
-      <p>
-        Saves started: <output data-lab-output="saves">{saves}</output>
-      </p>
+      <LabReadout name="saves" label="Saves started" value={saves} />
     </div>
   );
 }
@@ -230,9 +226,7 @@ function ChangingActions() {
       <button type="button" onClick={() => setHasArchive(true)}>
         Restore archive
       </button>
-      <p>
-        Last action: <output data-lab-output="last">{last}</output>
-      </p>
+      <LabReadout name="last" label="Last action" value={last} />
     </div>
   );
 }
@@ -263,9 +257,7 @@ function LoadedEntries() {
       <button type="button" onClick={() => setItems([])}>
         Clear entries
       </button>
-      <p>
-        Last action: <output data-lab-output="last">{last}</output>
-      </p>
+      <LabReadout name="last" label="Last action" value={last} />
     </div>
   );
 }
@@ -292,9 +284,7 @@ function SharedIdMenus() {
           actions={[menuAction('sheet', 'Sheet'), menuAction('chart', 'Chart')]}
         />
       </div>
-      <p>
-        Last action: <output data-lab-output="last">{last}</output>
-      </p>
+      <LabReadout name="last" label="Last action" value={last} />
     </div>
   );
 }

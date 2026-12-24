@@ -1,4 +1,5 @@
 import { useState } from 'react';
+
 import { Button, type ButtonVariant } from '../../src/components/button/button.js';
 import { DropdownMenu } from '../../src/components/dropdown-menu/dropdown-menu.js';
 import { type MenuEntry, MenuItem, MenuSection } from '../../src/components/menu/menu.js';
@@ -8,6 +9,7 @@ import { UiProvider } from '../../src/core/provider.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
 import { ComposedDropdownInDialog, ComposedDropdownMenu } from './dropdown-menu-composed.js';
 import { DropdownMenuCoverageSections } from './dropdown-menu-coverage-cases.js';
+import { LabReadout } from './lab-output.js';
 
 const variants: ButtonVariant[] = [
   'primary',
@@ -50,9 +52,7 @@ function Actions() {
           onAction={(key: Key) => setLast(String(key))}
         />
       </div>
-      <p>
-        Last action: <output data-lab-output="action">{last}</output>
-      </p>
+      <LabReadout name="action" label="Last action" value={last} />
     </>
   );
 }
@@ -88,9 +88,7 @@ function DisabledWhileOpen() {
           onAction={onAction}
         />
       </div>
-      <p>
-        Last action: <output data-lab-output="action">{last}</output>
-      </p>
+      <LabReadout name="action" label="Last action" value={last} />
     </div>
   );
 }
@@ -141,9 +139,7 @@ function Choice() {
           <MenuItem id="table">Table</MenuItem>
         </MenuSection>
       </DropdownMenu>
-      <p>
-        Layout: <output data-lab-output="layout">{chosen}</output>
-      </p>
+      <LabReadout name="layout" label="Layout" value={chosen} />
     </>
   );
 }
@@ -165,9 +161,7 @@ function Split() {
         onPress={() => setLast('save')}
         onAction={(key: Key) => setLast(String(key))}
       />
-      <p>
-        Last split action: <output data-lab-output="split">{last}</output>
-      </p>
+      <LabReadout name="split" label="Last split action" value={last} />
     </>
   );
 }
@@ -186,9 +180,7 @@ function Filterable() {
         items={cityNames.map((name) => ({ id: name.toLowerCase(), label: name }))}
         onAction={(key: Key) => setLast(String(key))}
       />
-      <p>
-        Moved to: <output data-lab-output="moved">{last}</output>
-      </p>
+      <LabReadout name="moved" label="Moved to" value={last} />
     </>
   );
 }
@@ -239,9 +231,7 @@ function Nested({ label, placement }: { label: string; placement?: 'bottom end' 
         placement={placement}
         onAction={(key: Key) => setLast(String(key))}
       />
-      <p>
-        Inserted: <output data-lab-output="inserted">{last}</output>
-      </p>
+      <LabReadout name="inserted" label="Inserted" value={last} />
     </div>
   );
 }
@@ -287,9 +277,7 @@ function Controlled() {
       >
         Open on the first item
       </Button>
-      <p>
-        Open: <output data-lab-output="open">{String(open)}</output>
-      </p>
+      <LabReadout name="open" label="Open" value={String(open)} />
     </>
   );
 }

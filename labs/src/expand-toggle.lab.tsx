@@ -1,8 +1,10 @@
 import { useRef, useState } from 'react';
+
 import { Disclosure, DisclosurePanel } from '../../src/components/disclosure/disclosure.js';
 import { ExpandToggle } from '../../src/components/expand-toggle/expand-toggle.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
 import { ExpandToggleHostCases } from './expand-toggle-host-cases.js';
+import { LabReadout } from './lab-output.js';
 
 const sizes = ['xs', 'sm', 'md', 'lg'] as const;
 const states = ['collapsed', 'expanded', 'disabled', 'leaf', 'pending'] as const;
@@ -63,9 +65,7 @@ function FruitTree() {
           <Row key={node.name} node={node} depth={0} onOpen={setOpened} />
         ))}
       </ul>
-      <p>
-        Last row clicked: <output data-lab-output="opened">{opened}</output>
-      </p>
+      <LabReadout name="opened" label="Last row clicked" value={opened} />
     </div>
   );
 }

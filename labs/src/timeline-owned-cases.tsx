@@ -2,6 +2,7 @@
 // mode other than the defaults.
 
 import { type CSSProperties, useMemo, useState } from 'react';
+
 import { Button } from '../../src/components/button/button.js';
 import { SegmentedChoice } from '../../src/components/segmented-choice/segmented-choice.js';
 import {
@@ -11,6 +12,7 @@ import {
   type TimelineView,
 } from '../../src/components/timeline/index.js';
 import type { Key, SelectionMode } from '../../src/core/props.js';
+import { LabReadout } from './lab-output.js';
 
 const rows: TimelineRow[] = [
   {
@@ -105,9 +107,7 @@ export function ControlledExpansion() {
         expandedKeys={keys}
         onExpandedChange={setExpanded}
       />
-      <p>
-        Expanded: <output data-lab-output="expanded">{formatKeys(expanded)}</output>
-      </p>
+      <LabReadout name="expanded" label="Expanded" value={formatKeys(expanded)} />
     </div>
   );
 }
@@ -185,9 +185,7 @@ export function RowHeightAndSelection() {
         }
         onItemChange={(next) => setItems((current) => applyChange(current, next))}
       />
-      <p>
-        Selected: <output data-lab-output="row-height-selected">{formatKeys(selected)}</output>
-      </p>
+      <LabReadout name="row-height-selected" label="Selected" value={formatKeys(selected)} />
     </div>
   );
 }

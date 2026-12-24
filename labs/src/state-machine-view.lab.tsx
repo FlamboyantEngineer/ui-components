@@ -1,4 +1,5 @@
 import { useState } from 'react';
+
 import { Button } from '../../src/components/button/button.js';
 import {
   StateMachineGraph,
@@ -7,6 +8,7 @@ import {
 } from '../../src/components/state-machine-view/index.js';
 import type { Key, Orientation } from '../../src/core/props.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
+import { LabOutput } from './lab-output.js';
 import { SequenceExamples } from './state-machine-view-sequence.js';
 import { SequenceHostExamples } from './state-machine-view-sequence-host.js';
 import { SequenceSizeExamples } from './state-machine-view-sizes.js';
@@ -91,14 +93,6 @@ function Kettle() {
 const states = ['resting', 'current', 'editing'] as const;
 const orientations: readonly Orientation[] = ['horizontal', 'vertical'];
 
-function Output({ name, value }: { name: string; value: string }) {
-  return (
-    <p>
-      {name}: <output data-lab-output={name}>{value}</output>
-    </p>
-  );
-}
-
 function StateSample({
   state,
   orientation,
@@ -147,7 +141,7 @@ function Orders() {
           Start over
         </Button>
       </p>
-      <Output name="current" value={String(current)} />
+      <LabOutput name="current">{String(current)}</LabOutput>
     </>
   );
 }
@@ -172,11 +166,10 @@ function EditableDoor() {
           ])
         }
       />
-      <Output name="states" value={items.map((item) => item.label).join(', ')} />
-      <Output
-        name="transitions"
-        value={links.map((link) => `${String(link.from)}→${String(link.to)}`).join(', ')}
-      />
+      <LabOutput name="states">{items.map((item) => item.label).join(', ')}</LabOutput>
+      <LabOutput name="transitions">
+        {links.map((link) => `${String(link.from)}→${String(link.to)}`).join(', ')}
+      </LabOutput>
     </>
   );
 }

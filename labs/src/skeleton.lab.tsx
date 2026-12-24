@@ -1,8 +1,10 @@
 import { type CSSProperties, useState } from 'react';
+
 import { Avatar } from '../../src/components/avatar/avatar.js';
 import { Button } from '../../src/components/button/button.js';
 import { Skeleton, SkeletonText } from '../../src/components/skeleton/skeleton.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
+import { LabReadout } from './lab-output.js';
 
 const column = (width: number): CSSProperties => ({ width });
 const row: CSSProperties = { display: 'flex', alignItems: 'center', gap: 12 };
@@ -42,9 +44,7 @@ function LoadingProfile() {
           </label>
         </p>
       </Skeleton>
-      <p>
-        State: <output data-lab-output="state">{isLoading ? 'loading' : 'loaded'}</output>
-      </p>
+      <LabReadout name="state" label="State" value={isLoading ? 'loading' : 'loaded'} />
     </div>
   );
 }

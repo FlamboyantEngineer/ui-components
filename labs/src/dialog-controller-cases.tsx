@@ -1,4 +1,5 @@
 import { useState } from 'react';
+
 import { Button } from '../../src/components/button/button.js';
 import {
   createDialogController,
@@ -7,6 +8,7 @@ import {
 } from '../../src/components/dialog/index.js';
 import { LabSection, StateMatrix } from './chrome/index.js';
 import { DialogControllerCoverageSections } from './dialog-controller-coverage-cases.js';
+import { LabReadout } from './lab-output.js';
 
 const controller = createDialogController();
 const tones = ['neutral', 'info', 'success', 'warning', 'danger'] as const;
@@ -99,12 +101,8 @@ function Results() {
       >
         Rename Report.pdf
       </Button>
-      <p>
-        Color: <output data-lab-output="color">{color}</output>
-      </p>
-      <p>
-        Name: <output data-lab-output="name">{name}</output>
-      </p>
+      <LabReadout name="color" label="Color" value={color} />
+      <LabReadout name="name" label="Name" value={name} />
     </div>
   );
 }
@@ -128,9 +126,7 @@ function Exits() {
       >
         Open a note
       </Button>
-      <p>
-        Finished exits: <output data-lab-output="exits">{exits}</output>
-      </p>
+      <LabReadout name="exits" label="Finished exits" value={exits} />
     </div>
   );
 }

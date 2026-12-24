@@ -2,10 +2,23 @@
 
 import type { ReactNode } from 'react';
 
-export function LabOutput({ name, children }: { name: string; children: ReactNode }) {
+/** A readout whose visible words differ from the name the tests read it by. */
+export function LabReadout({
+  name,
+  label,
+  value,
+}: {
+  name: string;
+  label: string;
+  value: ReactNode;
+}) {
   return (
     <p>
-      {name}: <output data-lab-output={name}>{children}</output>
+      {label}: <output data-lab-output={name}>{value}</output>
     </p>
   );
+}
+
+export function LabOutput({ name, children }: { name: string; children: ReactNode }) {
+  return <LabReadout name={name} label={name} value={children} />;
 }

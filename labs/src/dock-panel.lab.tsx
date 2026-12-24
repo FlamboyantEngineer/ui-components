@@ -1,4 +1,5 @@
 import { type CSSProperties, type ReactNode, useRef, useState } from 'react';
+
 import { Button } from '../../src/components/button/button.js';
 import {
   DockPanel,
@@ -26,6 +27,7 @@ import { createMemoryStorage } from '../../src/core/storage.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
 import { FilterComposition } from './composition-workflows-filters.js';
 import { UserMenuDemo } from './dock-panel-user-menu-cases.js';
+import { LabReadout } from './lab-output.js';
 import { requireDefined } from './require-defined.js';
 
 type Position = 'start' | 'end' | 'bottom';
@@ -169,9 +171,7 @@ function Workspace() {
   const [log, setLog] = useState('Nothing yet');
   return (
     <div style={{ display: 'grid', gap: 8 }}>
-      <p>
-        Last change: <output data-lab-output="workspace">{log}</output>
-      </p>
+      <LabReadout name="workspace" label="Last change" value={log} />
       <Frame
         position="end"
         width={820}
@@ -719,9 +719,7 @@ function DragToExpand({ rtl }: { rtl: boolean }) {
   return (
     <UiProvider locale={rtl ? 'he-IL' : 'en-US'}>
       <div dir={rtl ? 'rtl' : 'ltr'} style={{ display: 'grid', gap: 8 }}>
-        <p>
-          Last change: <output data-lab-output={rtl ? 'drag-rtl' : 'drag'}>{log}</output>
-        </p>
+        <LabReadout name={rtl ? 'drag-rtl' : 'drag'} label="Last change" value={log} />
         <Frame
           position="end"
           width={640}

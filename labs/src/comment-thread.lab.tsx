@@ -1,4 +1,5 @@
 import { useState } from 'react';
+
 import { CommentComposer } from '../../src/components/comment-composer/comment-composer.js';
 import { CommentThread } from '../../src/components/comment-thread/comment-thread.js';
 import { CommentThreadReply } from '../../src/components/comment-thread/index.js';
@@ -21,6 +22,7 @@ import {
 } from './comment-thread-mentions.js';
 import { CommentThreadMutationCases } from './comment-thread-mutation-cases.js';
 import { CommentThreadZoneCases } from './comment-thread-zone-cases.js';
+import { LabReadout } from './lab-output.js';
 import { samplePicture } from './people-samples.js';
 
 const maria = { name: 'Maria Santos', colorKey: 'maria' };
@@ -208,9 +210,7 @@ function LiveThread() {
           />
         ))}
       </CommentThread>
-      <p>
-        Last action: <output data-lab-output="action">{lastAction}</output>
-      </p>
+      <LabReadout name="action" label="Last action" value={lastAction} />
     </div>
   );
 }

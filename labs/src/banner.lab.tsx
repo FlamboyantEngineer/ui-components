@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
+
 import { Banner } from '../../src/components/banner/banner.js';
 import { Button } from '../../src/components/button/button.js';
 import { RestoreGlyph } from '../../src/core/glyphs.js';
 import type { Tone } from '../../src/core/props.js';
 import { useEnterExit } from '../../src/utils/use-enter-exit.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
+import { LabReadout } from './lab-output.js';
 
 const tones: Tone[] = ['neutral', 'info', 'success', 'warning', 'danger'];
 const messages: Record<Tone, string> = {
@@ -132,9 +134,7 @@ function LiveDemo() {
           setVisible(false);
         }}
       />
-      <p>
-        Dismissed: <output data-lab-output="dismissed">{dismissed}</output>
-      </p>
+      <LabReadout name="dismissed" label="Dismissed" value={dismissed} />
     </div>
   );
 }

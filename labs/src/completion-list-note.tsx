@@ -1,4 +1,5 @@
 import { useState } from 'react';
+
 import { Button } from '../../src/components/button/button.js';
 import {
   type Completion,
@@ -6,6 +7,7 @@ import {
 } from '../../src/components/completion-list/completion-list.js';
 import { TextField } from '../../src/components/text-field/text-field.js';
 import { UserIdentity } from '../../src/components/user-identity/user-identity.js';
+import { LabReadout } from './lab-output.js';
 
 const people: Completion[] = [
   { label: 'Maria Santos', description: 'Design', insertText: '@maria ', kind: 'person' },
@@ -63,9 +65,7 @@ export function TriggeredNote() {
         }
         data-lab-field="trigger"
       />
-      <p>
-        Value: <output data-lab-output="trigger">{value}</output>
-      </p>
+      <LabReadout name="trigger" label="Value" value={value} />
     </>
   );
 }

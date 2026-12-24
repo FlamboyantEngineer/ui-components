@@ -1,4 +1,5 @@
 import { useState } from 'react';
+
 import { SelectField } from '../../src/components/select-field/select-field.js';
 import type { Key } from '../../src/core/props.js';
 import { LabSection, StateMatrix } from './chrome/index.js';
@@ -8,6 +9,7 @@ import {
   fieldStates,
   useLabFieldState,
 } from './field-states.js';
+import { LabOutput } from './lab-output.js';
 
 interface Place {
   id: string;
@@ -59,14 +61,6 @@ export const places: Place[] = [
 export const getTextValue = (place: Place) => place.name;
 const modes = ['single', 'multiple'] as const;
 const displays = ['label', 'path'] as const;
-
-function Output({ name, value }: { name: string; value: string }) {
-  return (
-    <p>
-      {name}: <output data-lab-output={name}>{value}</output>
-    </p>
-  );
-}
 
 function StateSample({
   state,
@@ -139,7 +133,7 @@ function SingleChoice() {
         isClearable
         data-lab-field="single"
       />
-      <Output name="single" value={String(value)} />
+      <LabOutput name="single">{String(value)}</LabOutput>
     </>
   );
 }
@@ -161,7 +155,7 @@ function MultipleChoice({ propagation }: { propagation: boolean }) {
         onChange={setValue}
         data-lab-field={name}
       />
-      <Output name={name} value={value.join(', ') || 'none'} />
+      <LabOutput name={name}>{value.join(', ') || 'none'}</LabOutput>
     </>
   );
 }
@@ -183,7 +177,7 @@ function BranchChoice({ selectable }: { selectable: boolean }) {
         onChange={setValue}
         data-lab-field={name}
       />
-      <Output name={name} value={String(value)} />
+      <LabOutput name={name}>{String(value)}</LabOutput>
     </>
   );
 }
@@ -251,7 +245,7 @@ function LazyBranches() {
         onChange={setValue}
         data-lab-field="lazy"
       />
-      <Output name="lazy" value={String(value)} />
+      <LabOutput name="lazy">{String(value)}</LabOutput>
     </>
   );
 }
@@ -280,7 +274,7 @@ function GrowingBranch() {
       >
         Add Blue
       </button>
-      <Output name="growing" value={value.join(', ')} />
+      <LabOutput name="growing">{value.join(', ')}</LabOutput>
     </>
   );
 }

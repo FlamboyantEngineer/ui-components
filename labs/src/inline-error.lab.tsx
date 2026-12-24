@@ -1,9 +1,11 @@
 import { useState } from 'react';
+
 import { Button } from '../../src/components/button/button.js';
 import { InlineError } from '../../src/components/inline-error/inline-error.js';
 import { SegmentedChoice } from '../../src/components/segmented-choice/segmented-choice.js';
 import { HistoryGlyph, RefreshGlyph } from '../../src/core/glyphs.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
+import { LabReadout } from './lab-output.js';
 
 const wait = (ms: number) =>
   new Promise<void>((resolve) => {
@@ -74,15 +76,9 @@ function RecoveryDemo() {
           </Button>
         </p>
       )}
-      <p>
-        Attempts: <output data-lab-output="tries">{attempts}</output>
-      </p>
-      <p>
-        Successful retries: <output data-lab-output="attempts">{successes}</output>
-      </p>
-      <p>
-        Last error from onRetryError: <output data-lab-output="error">{lastError}</output>
-      </p>
+      <LabReadout name="tries" label="Attempts" value={attempts} />
+      <LabReadout name="attempts" label="Successful retries" value={successes} />
+      <LabReadout name="error" label="Last error from onRetryError" value={lastError} />
     </div>
   );
 }

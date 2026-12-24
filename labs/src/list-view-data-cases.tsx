@@ -1,4 +1,5 @@
 import { useState } from 'react';
+
 import { Button } from '../../src/components/button/button.js';
 import {
   List,
@@ -10,6 +11,7 @@ import {
 import { Switch } from '../../src/components/switch/switch.js';
 import type { Key, Selection } from '../../src/core/props.js';
 import { LabSection } from './chrome/index.js';
+import { LabReadout } from './lab-output.js';
 
 const notes = Array.from({ length: 15 }, (_, at) => ({
   id: `note-${at + 1}`,
@@ -141,9 +143,7 @@ function RequiredSelection() {
       >
         {(herb) => <ListViewItem title={herb.name} />}
       </ListView>
-      <p>
-        Selected: <output data-lab-output="selected">{selected}</output>
-      </p>
+      <LabReadout name="selected" label="Selected" value={selected} />
     </div>
   );
 }
@@ -169,9 +169,7 @@ function ActionLog() {
           />
         )}
       </ListView>
-      <p>
-        Actions: <output data-lab-output="actions">{actions.join(', ') || 'none'}</output>
-      </p>
+      <LabReadout name="actions" label="Actions" value={actions.join(', ') || 'none'} />
     </div>
   );
 }
@@ -190,9 +188,7 @@ function NewTabRow() {
           onAuxPress={() => setAuxPresses((count) => count + 1)}
         />
       </List>
-      <p>
-        Middle-button clicks: <output data-lab-output="aux">{auxPresses}</output>
-      </p>
+      <LabReadout name="aux" label="Middle-button clicks" value={auxPresses} />
     </div>
   );
 }

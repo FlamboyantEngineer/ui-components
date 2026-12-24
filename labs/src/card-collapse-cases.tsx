@@ -1,4 +1,5 @@
 import { useState } from 'react';
+
 import { Badge } from '../../src/components/badge/badge.js';
 import { Button } from '../../src/components/button/button.js';
 import {
@@ -16,6 +17,7 @@ import { Switch } from '../../src/components/switch/switch.js';
 import { TextField } from '../../src/components/text-field/index.js';
 import type { Selection } from '../../src/core/props.js';
 import { UiProvider } from '../../src/core/provider.js';
+import { LabReadout } from './lab-output.js';
 import { requireDefined } from './require-defined.js';
 
 /** A search box whose first Escape clears it and stays with it; the next one reaches the card. */
@@ -237,9 +239,7 @@ export function CollapsibleGrid() {
           </CardGridItem>
         )}
       </CardGrid>
-      <p>
-        Selected: <output data-lab-output="grid-selected">{names.join(', ') || 'none'}</output>
-      </p>
+      <LabReadout name="grid-selected" label="Selected" value={names.join(', ') || 'none'} />
     </div>
   );
 }

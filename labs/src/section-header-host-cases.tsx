@@ -1,4 +1,5 @@
 import { type CSSProperties, type ReactNode, useState } from 'react';
+
 import { Button } from '../../src/components/button/button.js';
 import {
   type HeadingLevel,
@@ -8,6 +9,7 @@ import {
   useHeadingLevel,
 } from '../../src/components/section-header/section-header.js';
 import { LabSection, StateMatrix } from './chrome/index.js';
+import { LabReadout } from './lab-output.js';
 
 /** A collapsible section whose expansion the page owns, with a toggle of its own and a log. */
 function ControlledSection() {
@@ -32,9 +34,7 @@ function ControlledSection() {
       >
         <p style={{ margin: 0 }}>Water twice a day in summer.</p>
       </Section>
-      <p>
-        Expanded: <output data-lab-output="expanded">{String(isExpanded)}</output>
-      </p>
+      <LabReadout name="expanded" label="Expanded" value={String(isExpanded)} />
       <ol aria-label="Expansion requests" data-lab-output="requests">
         {log.map((entry, index) => (
           <li key={index}>{entry}</li>
@@ -62,9 +62,7 @@ function RefusingSection() {
       >
         <p style={{ margin: 0 }}>Last year&apos;s harvest records.</p>
       </Section>
-      <p>
-        Requests: <output data-lab-output="requests">{requests}</output>
-      </p>
+      <LabReadout name="requests" label="Requests" value={requests} />
     </div>
   );
 }

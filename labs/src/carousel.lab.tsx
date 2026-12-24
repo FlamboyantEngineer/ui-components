@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
+
 import { Button } from '../../src/components/button/button.js';
 import { Carousel, type CarouselPagination } from '../../src/components/carousel/carousel.js';
 import { Icon } from '../../src/components/icon/icon.js';
 import { SegmentedChoice } from '../../src/components/segmented-choice/segmented-choice.js';
 import { ChevronRightGlyph } from '../../src/core/glyphs.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
+import { LabReadout } from './lab-output.js';
 
 interface City {
   name: string;
@@ -81,9 +83,7 @@ function Controlled() {
       >
         {citySlides()}
       </Carousel>
-      <p>
-        Shown: <output data-lab-output="index">{cities[index]?.name}</output>
-      </p>
+      <LabReadout name="index" label="Shown" value={cities[index]?.name} />
     </div>
   );
 }
@@ -195,9 +195,7 @@ function StartingSlide() {
       >
         {citySlides()}
       </Carousel>
-      <p>
-        Moves since the start: <output data-lab-output="moves">{moves.join(', ') || 'none'}</output>
-      </p>
+      <LabReadout name="moves" label="Moves since the start" value={moves.join(', ') || 'none'} />
     </div>
   );
 }
@@ -251,9 +249,7 @@ function CardRow() {
           </article>
         ))}
       </Carousel>
-      <p>
-        First shown card: <output data-lab-output="first-card">{cards[index]}</output>
-      </p>
+      <LabReadout name="first-card" label="First shown card" value={cards[index]} />
     </div>
   );
 }
@@ -281,9 +277,7 @@ function DeferredSlides() {
           <MountedNote key={city.name} name={city.name} onMount={onMount} />
         ))}
       </Carousel>
-      <p>
-        Mounted: <output data-lab-output="mounted">{mounted.join(', ') || 'none'}</output>
-      </p>
+      <LabReadout name="mounted" label="Mounted" value={mounted.join(', ') || 'none'} />
     </div>
   );
 }

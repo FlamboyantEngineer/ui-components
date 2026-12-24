@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react';
+
 import { Button } from '../../src/components/button/button.js';
 import { LabSection, StateMatrix } from './chrome/index.js';
+import { LabReadout } from './lab-output.js';
 
 function Counter() {
   const [runs, setRuns] = useState(0);
@@ -40,12 +42,8 @@ function Counter() {
       >
         Fail upload
       </Button>
-      <p>
-        Completed saves: <output data-lab-output="runs">{runs}</output>
-      </p>
-      <p>
-        Last error: <output data-lab-output="error">{error || 'none'}</output>
-      </p>
+      <LabReadout name="runs" label="Completed saves" value={runs} />
+      <LabReadout name="error" label="Last error" value={error || 'none'} />
     </div>
   );
 }
@@ -107,9 +105,7 @@ function SubmitForm() {
       <Button data-lab-action="finish-send" onPress={() => release.current?.()}>
         Finish sending
       </Button>
-      <p>
-        Submissions: <output data-lab-output="submits">{submits}</output>
-      </p>
+      <LabReadout name="submits" label="Submissions" value={submits} />
     </form>
   );
 }

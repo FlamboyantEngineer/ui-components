@@ -1,8 +1,10 @@
 import { useState } from 'react';
+
 import { Button } from '../../src/components/button/button.js';
 import { Link, type LinkProps, type LinkRenderState } from '../../src/components/link/link.js';
 import { UiProvider } from '../../src/core/provider.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
+import { LabReadout } from './lab-output.js';
 
 const categories = ['Breakfast', 'Lunch', 'Dinner', 'Desserts'];
 const extraFruit = ['Quinces', 'Medlars', 'Persimmons'];
@@ -49,12 +51,8 @@ function ClientNavigation() {
           </li>
         </ul>
       </UiProvider>
-      <p>
-        Current route: <output data-lab-output="route">{route}</output>
-      </p>
-      <p>
-        Router options: <output data-lab-output="router-options">{options}</output>
-      </p>
+      <LabReadout name="route" label="Current route" value={route} />
+      <LabReadout name="router-options" label="Router options" value={options} />
     </div>
   );
 }
@@ -152,9 +150,7 @@ function SwappedLinks() {
           </li>
         </ul>
       </UiProvider>
-      <p>
-        Current route: <output data-lab-output="route">{route}</output>
-      </p>
+      <LabReadout name="route" label="Current route" value={route} />
       <Button size="sm" variant="ghost" onPress={() => setLog([])}>
         Clear log
       </Button>

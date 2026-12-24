@@ -1,4 +1,5 @@
 import { useState } from 'react';
+
 import { Avatar } from '../../src/components/avatar/avatar.js';
 import { Disclosure } from '../../src/components/disclosure/disclosure.js';
 import { ExpandToggle } from '../../src/components/expand-toggle/expand-toggle.js';
@@ -13,6 +14,7 @@ import { useShortcut } from '../../src/components/shortcut/shortcut.js';
 import { Switch } from '../../src/components/switch/switch.js';
 import { FolderGlyph, UsersGlyph } from '../../src/core/glyphs.js';
 import { LabSection, mountLab, namesOf, readChoice, StateMatrix } from './chrome/index.js';
+import { LabReadout } from './lab-output.js';
 import {
   type KitchenPage,
   kitchenPages,
@@ -202,18 +204,13 @@ function BoundedRail() {
           </NavigationRailSection>
         </NavigationRail>
         <div style={{ padding: 16 }}>
-          <p>
-            Bounds: <output data-lab-output="bounds">{`${minWidth} to ${maxWidth}px`}</output>
-          </p>
-          <p>
-            Committed width:{' '}
-            <output data-lab-output="width">
-              {width === null ? 'none yet (starts at 200px)' : `${width}px`}
-            </output>
-          </p>
-          <p>
-            Group changes: <output data-lab-output="group">{changes.join(', ') || 'none'}</output>
-          </p>
+          <LabReadout name="bounds" label="Bounds" value={`${minWidth} to ${maxWidth}px`} />
+          <LabReadout
+            name="width"
+            label="Committed width"
+            value={width === null ? 'none yet (starts at 200px)' : `${width}px`}
+          />
+          <LabReadout name="group" label="Group changes" value={changes.join(', ') || 'none'} />
         </div>
       </div>
     </div>

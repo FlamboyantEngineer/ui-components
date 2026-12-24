@@ -1,9 +1,11 @@
 import { useState } from 'react';
+
 import { Button } from '../../src/components/button/button.js';
 import { CommentComposer } from '../../src/components/comment-composer/comment-composer.js';
 import { CommentThread, CommentThreadReply } from '../../src/components/comment-thread/index.js';
 import { CheckGlyph, CloseGlyph, LinkGlyph } from '../../src/core/glyphs.js';
 import { LabSection } from './chrome/index.js';
+import { LabReadout } from './lab-output.js';
 
 const maria = { name: 'Maria Santos', colorKey: 'maria' };
 const lena = { name: 'Lena Ortiz', colorKey: 'lena' };
@@ -172,9 +174,7 @@ export function CommentThreadHeaderCases() {
       <MenuThread isSelected={isSelected} onAction={setLastAction} />
       <StartedThread onAction={setLastAction} />
       <SwitchingThread onAction={setLastAction} />
-      <p>
-        Last action: <output data-lab-output="header-action">{lastAction}</output>
-      </p>
+      <LabReadout name="header-action" label="Last action" value={lastAction} />
     </LabSection>
   );
 }

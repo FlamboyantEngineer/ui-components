@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
+
 import { Button } from '../../src/components/button/button.js';
 import { Link } from '../../src/components/link/link.js';
 import { NumberField } from '../../src/components/number-field/number-field.js';
@@ -9,6 +10,7 @@ import { TextField } from '../../src/components/text-field/text-field.js';
 import { UiProvider, usePersistentState } from '../../src/core/provider.js';
 import { createMemoryStorage, createSafeStorage } from '../../src/core/storage.js';
 import { createJsonCodec, numberCodec } from '../../src/utils/index.js';
+import { LabReadout } from './lab-output.js';
 
 function StoredCounter({ storageKey }: { storageKey: string }) {
   const [count, setCount] = usePersistentState(storageKey, 0, { codec: numberCodec });
@@ -110,9 +112,7 @@ export function OptionalOptions() {
         <NumberField label="Amount" defaultValue={1234.5} />
         <Link href="#options">Options</Link>
       </UiProvider>
-      <p>
-        Last route: <output data-lab-output="route">{route}</output>
-      </p>
+      <LabReadout name="route" label="Last route" value={route} />
     </div>
   );
 }
@@ -153,10 +153,8 @@ export function HydratedStorage() {
   }, []);
   return (
     <div data-lab-case="hydrated-storage">
-      <p>
-        Server rendered: <output data-lab-output="server">{serverText}</output>. Hydration
-        mismatches: <output data-lab-output="mismatches">{mismatches}</output>
-      </p>
+      <LabReadout name="server" label="Server rendered" value={serverText} />
+      <LabReadout name="mismatches" label="Hydration mismatches" value={mismatches} />
       <div ref={hostRef} />
     </div>
   );

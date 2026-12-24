@@ -1,4 +1,5 @@
 import { type ReactNode, useState } from 'react';
+
 import { Button } from '../../src/components/button/button.js';
 import {
   PdfViewer,
@@ -7,7 +8,7 @@ import {
 } from '../../src/components/pdf-viewer/pdf-viewer.js';
 import { Switch } from '../../src/components/switch/switch.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
-import { LabOutput } from './lab-output.js';
+import { LabOutput, LabReadout } from './lab-output.js';
 import { createLongPdf, longSampleMarkedPage } from './pdf-long-sample.js';
 import {
   AccentFind,
@@ -128,12 +129,9 @@ function Reader() {
           }
         />
       </div>
-      <p>
-        Applied zoom:{' '}
-        <output data-lab-output="zoom">{zoom === null ? '—' : Math.round(zoom)}</output>; shares:{' '}
-        <output data-lab-output="shares">{shares}</output>; failed command:{' '}
-        <output data-lab-output="failed-command">{failedCommand ?? 'none'}</output>
-      </p>
+      <LabReadout name="zoom" label="Applied zoom" value={zoom === null ? '—' : Math.round(zoom)} />
+      <LabReadout name="shares" label="Shares" value={shares} />
+      <LabReadout name="failed-command" label="Failed command" value={failedCommand ?? 'none'} />
     </div>
   );
 }

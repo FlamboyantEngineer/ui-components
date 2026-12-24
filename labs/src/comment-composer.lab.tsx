@@ -1,4 +1,5 @@
 import { Activity, useState } from 'react';
+
 import { Button } from '../../src/components/button/button.js';
 import { CommentComposer } from '../../src/components/comment-composer/comment-composer.js';
 import { Switch } from '../../src/components/switch/switch.js';
@@ -6,6 +7,7 @@ import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
 import { CommentComposerHostCases } from './comment-composer-host-cases.js';
 import { CommentComposerImageCases } from './comment-image-cases.js';
 import { sampleMentions } from './comment-mention-samples.js';
+import { LabReadout } from './lab-output.js';
 
 const drafts = { empty: '', draft: 'The pears arrive on Tuesday.\nCan we move the tasting?' };
 
@@ -45,9 +47,7 @@ function PendingComposer() {
           data-lab-composer="pending"
         />
       </Activity>
-      <p>
-        Status: <output data-lab-output="status">{status}</output>
-      </p>
+      <LabReadout name="status" label="Status" value={status} />
       <ol data-lab-output="posted">
         {posted.map((text, index) => (
           <li key={index}>
@@ -95,9 +95,7 @@ function StoredDraft() {
           data-lab-composer="stored"
         />
       ) : null}
-      <p>
-        Cancelled: <output data-lab-output="cancelled">{cancelled}</output>
-      </p>
+      <LabReadout name="cancelled" label="Cancelled" value={cancelled} />
     </div>
   );
 }

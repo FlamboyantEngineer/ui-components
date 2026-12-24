@@ -1,4 +1,5 @@
 import { useState } from 'react';
+
 import type { FieldLabelLayout } from '../../src/components/field/field.js';
 import {
   SelectField,
@@ -9,6 +10,7 @@ import { HelpGlyph, InfoGlyph, SuccessGlyph, WarningGlyph } from '../../src/core
 import type { Key } from '../../src/core/props.js';
 import { LabSection, StateMatrix } from './chrome/index.js';
 import { fieldLayouts, type FieldStateName, fieldStates } from './field-states.js';
+import { LabOutput } from './lab-output.js';
 
 const square = (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5}>
@@ -68,9 +70,7 @@ function Picking() {
         onCommit={setCommitted}
         data-lab-field="symbol"
       />
-      <p>
-        Committed: <output data-lab-output="Committed">{committed ?? 'none'}</output>
-      </p>
+      <LabOutput name="Committed">{committed ?? 'none'}</LabOutput>
     </>
   );
 }

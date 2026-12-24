@@ -1,4 +1,5 @@
 import { useId, useState } from 'react';
+
 import { Button } from '../../src/components/button/button.js';
 import {
   type StateMachineDensity,
@@ -7,6 +8,7 @@ import {
   type StateMachineTransition,
 } from '../../src/components/state-machine-view/index.js';
 import type { Key } from '../../src/core/props.js';
+import { LabReadout } from './lab-output.js';
 
 const states: StateMachineState[] = [
   { id: 1, label: 'Number one' },
@@ -85,9 +87,7 @@ export function SequenceExamples() {
           sequenceGeometry={{ lanePitch: 26, stateGap: 0, rowSpacer: 15, cornerRadius: 10 }}
         />
       ))}
-      <p>
-        Last sequence action: <output data-lab-output="sequence-action">{lastAction}</output>
-      </p>
+      <LabReadout name="sequence-action" label="Last sequence action" value={lastAction} />
       <StateMachineSequence
         aria-label="Own selection"
         states={items}

@@ -1,10 +1,12 @@
 import { useState } from 'react';
+
 import { Button } from '../../src/components/button/button.js';
 import { defaultZoomLevels, findNextZoomLevel } from '../../src/components/zoom-control/index.js';
 import { ZoomControl, type ZoomPreset } from '../../src/components/zoom-control/zoom-control.js';
 import { MinusGlyph, PlusGlyph } from '../../src/core/glyphs.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
 import { LabHelperCalls } from './lab-helper-calls.js';
+import { LabReadout } from './lab-output.js';
 import { ZoomControlFormatCases } from './zoom-control-format-cases.js';
 
 const levels = [50, 75, 100, 125, 150, 200];
@@ -55,10 +57,8 @@ function Requested() {
           setLog((entries) => [...entries.slice(-4), next]);
         }}
       />
-      <p>
-        Applied zoom: <output data-lab-output="zoom">{zoom}</output>; requests:{' '}
-        <output data-lab-output="log">{log.join(', ') || 'none'}</output>
-      </p>
+      <LabReadout name="zoom" label="Applied zoom" value={zoom} />
+      <LabReadout name="log" label="Requests" value={log.join(', ') || 'none'} />
     </div>
   );
 }
@@ -79,10 +79,8 @@ function WheelZoom({ name, zoomsOnWheel }: { name: string; zoomsOnWheel: boolean
         }}
         zoomsOnWheel={zoomsOnWheel}
       />
-      <p>
-        Applied zoom: <output data-lab-output="zoom">{zoom}</output>. Recent requests:{' '}
-        <output data-lab-output="requests">{requests.join(', ') || 'none'}</output>
-      </p>
+      <LabReadout name="zoom" label="Applied zoom" value={zoom} />
+      <LabReadout name="requests" label="Recent requests" value={requests.join(', ') || 'none'} />
     </div>
   );
 }
@@ -127,10 +125,8 @@ function Presets() {
           setLast(id);
         }}
       />
-      <p>
-        Applied zoom: <output data-lab-output="zoom">{zoom}</output>; last choice:{' '}
-        <output data-lab-output="last">{last}</output>
-      </p>
+      <LabReadout name="zoom" label="Applied zoom" value={zoom} />
+      <LabReadout name="last" label="Last choice" value={last} />
     </div>
   );
 }
@@ -170,9 +166,7 @@ function CallerSteps() {
           />
         }
       />
-      <p>
-        Commands: <output data-lab-output="commands">{commands.join(', ') || 'none'}</output>
-      </p>
+      <LabReadout name="commands" label="Commands" value={commands.join(', ') || 'none'} />
     </div>
   );
 }

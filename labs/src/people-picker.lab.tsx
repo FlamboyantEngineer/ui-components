@@ -1,4 +1,5 @@
 import { useState } from 'react';
+
 import { Button } from '../../src/components/button/button.js';
 import {
   PeoplePicker,
@@ -7,6 +8,7 @@ import {
 } from '../../src/components/people-picker/people-picker.js';
 import type { Key } from '../../src/core/props.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
+import { LabReadout } from './lab-output.js';
 import { PeoplePickerPagedCases } from './people-picker-paged-cases.js';
 
 const sizes = ['sm', 'md', 'lg'] as const;
@@ -69,10 +71,11 @@ function Assignee() {
         loadItems={searchDirectory}
         onChange={setAssignee}
       />
-      <p>
-        Assignee:{' '}
-        <output data-lab-output="assignee">{assignee === null ? 'none' : String(assignee)}</output>
-      </p>
+      <LabReadout
+        name="assignee"
+        label="Assignee"
+        value={assignee === null ? 'none' : String(assignee)}
+      />
     </>
   );
 }
@@ -91,10 +94,11 @@ function Reviewers() {
         value={reviewers}
         onChange={setReviewers}
       />
-      <p>
-        Reviewers:{' '}
-        <output data-lab-output="reviewers">{reviewers.map(String).join(', ') || 'none'}</output>
-      </p>
+      <LabReadout
+        name="reviewers"
+        label="Reviewers"
+        value={reviewers.map(String).join(', ') || 'none'}
+      />
     </>
   );
 }

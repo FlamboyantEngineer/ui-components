@@ -1,4 +1,5 @@
 import { type CSSProperties, useRef, useState } from 'react';
+
 import { Button } from '../../src/components/button/button.js';
 import { ProseTable } from '../../src/components/prose-table/prose-table.js';
 import { resolveScrollSpy, useScrollSpy } from '../../src/components/scroll-region/index.js';
@@ -10,7 +11,7 @@ import {
 import { Table } from '../../src/components/table/table.js';
 import { useScrollStripOverflow } from '../../src/utils/use-scroll-strip-overflow.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
-import { LabOutput } from './lab-output.js';
+import { LabOutput, LabReadout } from './lab-output.js';
 import { requireDefined } from './require-defined.js';
 import { ScrollRegionOptionCases } from './scroll-region-options.js';
 import { ScrollRegionOverviewCases } from './scroll-region-overview-cases.js';
@@ -341,10 +342,8 @@ function Strip() {
           </button>
         ))}
       </div>
-      <p>
-        Hidden before: <output data-lab-output="start">{overflow.start ? 'yes' : 'no'}</output>,
-        hidden after: <output data-lab-output="end">{overflow.end ? 'yes' : 'no'}</output>
-      </p>
+      <LabReadout name="start" label="Hidden before" value={overflow.start ? 'yes' : 'no'} />
+      <LabReadout name="end" label="Hidden after" value={overflow.end ? 'yes' : 'no'} />
       {/* Room below, so the page could scroll if the strip let the wheel through at its ends. */}
       <div data-lab-page-room="" style={{ height: '100vh' }} />
     </div>

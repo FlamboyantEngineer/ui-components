@@ -2,10 +2,12 @@
 // matcher, selection that may not become empty, and a virtualized tree with a row height of its own.
 
 import { useRef, useState } from 'react';
+
 import { Button } from '../../src/components/button/button.js';
 import { SegmentedChoice } from '../../src/components/segmented-choice/segmented-choice.js';
 import { Tree, type TreeHandle, type TreeProps } from '../../src/components/tree/index.js';
 import type { Key, Selection } from '../../src/core/props.js';
+import { LabReadout } from './lab-output.js';
 
 interface Shelf {
   id: string;
@@ -111,9 +113,7 @@ export function RequiredSelectionTree() {
         selectedKeys={selected}
         onSelectionChange={setSelected}
       />
-      <p>
-        Selected: <output data-lab-output="required-selected">{formatKeys(selected)}</output>
-      </p>
+      <LabReadout name="required-selected" label="Selected" value={formatKeys(selected)} />
     </div>
   );
 }

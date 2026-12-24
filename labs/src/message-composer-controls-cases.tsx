@@ -3,6 +3,7 @@
 // drops its label, and the same row at narrower widths, where the controls shrink to their icons.
 // Lab-only layout is inline.
 import { useEffect, useRef, useState } from 'react';
+
 import { Button } from '../../src/components/button/button.js';
 import { ChatModelPicker } from '../../src/components/chat/index.js';
 import {
@@ -26,6 +27,7 @@ import {
 } from '../../src/core/glyphs.js';
 import { describeModelChoice, labEfforts, labModels } from './chat-model-samples.js';
 import { LabSection, namesOf } from './chrome/index.js';
+import { LabReadout } from './lab-output.js';
 import { createLabComposerMenu } from './message-composer-menu-cases.js';
 
 export const labApprovalModes: MessageComposerSelectOption[] = [
@@ -158,9 +160,7 @@ function ControlRows() {
           />
         </div>
       ))}
-      <p>
-        Sent: <output data-lab-output="controls-sent">{sent}</output>
-      </p>
+      <LabReadout name="controls-sent" label="Sent" value={sent} />
     </>
   );
 }
@@ -213,9 +213,7 @@ function LeadingSend() {
           data-lab-composer="leading-send"
         />
       </div>
-      <p>
-        Sent: <output data-lab-output="leading-send-sent">{sent}</output>
-      </p>
+      <LabReadout name="leading-send-sent" label="Sent" value={sent} />
     </>
   );
 }

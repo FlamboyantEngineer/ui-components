@@ -1,10 +1,12 @@
 import { useState } from 'react';
+
 import { Button } from '../../src/components/button/button.js';
 import { Dialog, DialogTrigger } from '../../src/components/dialog/dialog.js';
 import { Drawer, type DrawerProps, DrawerTrigger } from '../../src/components/drawer/drawer.js';
 import { TextField } from '../../src/components/text-field/text-field.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
 import { DrawerCoverageSections } from './drawer-coverage-cases.js';
+import { LabReadout } from './lab-output.js';
 
 const sides = ['start', 'end', 'top', 'bottom'] as const;
 const sizes = ['sm', 'md', 'lg'] as const;
@@ -98,10 +100,8 @@ function Controlled() {
       <Button size="sm" data-lab-open="controlled" onPress={() => setOpen(true)}>
         Pick a city
       </Button>
-      <p>
-        Open: <output data-lab-output="controlled">{isOpen ? 'open' : 'closed'}</output>, picked:{' '}
-        <output data-lab-output="choice">{choice}</output>
-      </p>
+      <LabReadout name="controlled" label="Open" value={isOpen ? 'open' : 'closed'} />
+      <LabReadout name="choice" label="Picked" value={choice} />
       <Drawer
         isOpen={isOpen}
         onOpenChange={setOpen}

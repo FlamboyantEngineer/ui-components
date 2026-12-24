@@ -1,4 +1,5 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react';
+
 import { Button } from '../../src/components/button/button.js';
 import {
   type FileRejection,
@@ -13,6 +14,7 @@ import { formatBytes } from '../../src/utils/index.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
 import { ReorderDocuments, ReorderImages } from './file-upload-reorder-cases.js';
 import { LabHelperCalls } from './lab-helper-calls.js';
+import { LabReadout } from './lab-output.js';
 
 const variants = ['button', 'dropzone'] as const;
 const states = ['resting', 'described', 'disabled', 'listed', 'invalid'] as const;
@@ -125,9 +127,7 @@ function Uploads({ variant }: { variant: FileUploadVariant | 'rules' }) {
         onRemove={upload.remove}
         data-lab-upload={variant}
       />
-      <p>
-        Refused: <output data-lab-output={`${variant}-refused`}>{refused}</output>
-      </p>
+      <LabReadout name={`${variant}-refused`} label="Refused" value={refused} />
     </>
   );
 }
@@ -173,9 +173,7 @@ function UploadForm() {
         <button type="button" onClick={() => setMoved((moved) => !moved)}>
           {isMoved ? 'Move the files back' : 'Move the files to the other form'}
         </button>
-        <p>
-          Sent: <output data-lab-output="form-sent">{sent}</output>
-        </p>
+        <LabReadout name="form-sent" label="Sent" value={sent} />
       </form>
       <form
         id="upload-other-form"
@@ -188,9 +186,7 @@ function UploadForm() {
       >
         <button type="submit">Send the other form</button>{' '}
         <button type="reset">Reset the other form</button>
-        <p>
-          Other form sent: <output data-lab-output="other-form-sent">{otherSent}</output>
-        </p>
+        <LabReadout name="other-form-sent" label="Other form sent" value={otherSent} />
       </form>
     </>
   );
@@ -251,9 +247,7 @@ function SharedNameForm() {
         Send documents
       </button>{' '}
       <button type="reset">Reset documents</button>
-      <p>
-        Sent: <output data-lab-output="shared-sent">{sent}</output>
-      </p>
+      <LabReadout name="shared-sent" label="Sent" value={sent} />
     </form>
   );
 }
@@ -304,10 +298,8 @@ function SlowCheck() {
           data-lab-upload="slow"
         />
       ) : null}
-      <p>
-        Listed: <output data-lab-output="slow-listed">{upload.files.length}</output>; refused:{' '}
-        <output data-lab-output="slow-refused">{refused}</output>
-      </p>
+      <LabReadout name="slow-listed" label="Listed" value={upload.files.length} />
+      <LabReadout name="slow-refused" label="Refused" value={refused} />
     </>
   );
 }
@@ -386,9 +378,7 @@ function SingleFileUpload({ behavior }: { behavior: 'first' | 'reject' }) {
         }}
         onReject={(rejections) => setRefused(describeRefusals(rejections))}
       />
-      <p>
-        Refused: <output data-lab-output={`${lab}-refused`}>{refused}</output>
-      </p>
+      <LabReadout name={`${lab}-refused`} label="Refused" value={refused} />
     </>
   );
 }
@@ -440,9 +430,7 @@ function ReadOnlyFiles() {
         {isReadOnly ? 'Make the files editable' : 'Make the files read-only'}
       </Button>{' '}
       <Button onPress={() => setFiles(sharedFiles)}>Put the files back</Button>
-      <p>
-        Opened: <output data-lab-output="shared-opened">{opened}</output>
-      </p>
+      <LabReadout name="shared-opened" label="Opened" value={opened} />
     </div>
   );
 }
@@ -482,9 +470,7 @@ function FolderUpload() {
         onError={(failure) => setError(failure instanceof Error ? failure.message : 'Read failed')}
         data-lab-upload="folder"
       />
-      <p>
-        Read failure: <output data-lab-output="folder-error">{error}</output>
-      </p>
+      <LabReadout name="folder-error" label="Read failure" value={error} />
     </>
   );
 }

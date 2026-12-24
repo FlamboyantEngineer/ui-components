@@ -1,4 +1,5 @@
 import { useState } from 'react';
+
 import { Button } from '../../src/components/button/button.js';
 import {
   DiagramCanvas,
@@ -12,14 +13,7 @@ import {
 } from '../../src/components/diagram-canvas/index.js';
 import { SegmentedChoice } from '../../src/components/segmented-choice/segmented-choice.js';
 import type { Key, Selection } from '../../src/core/props.js';
-
-function Output({ name, value }: { name: string; value: string }) {
-  return (
-    <p>
-      {name}: <output data-lab-output={name}>{value}</output>
-    </p>
-  );
-}
+import { LabOutput } from './lab-output.js';
 
 function formatKeys(keys: Selection): string {
   return keys === 'all' ? 'all' : [...keys].map(String).join(', ') || 'none';
@@ -85,14 +79,10 @@ export function GridAndViewport() {
           onViewportChange={setViewport}
         />
       </div>
-      <Output
-        name="grid-nodes"
-        value={nodes.map((node) => `${node.label} ${node.x},${node.y}`).join('; ')}
-      />
-      <Output
-        name="grid-viewport"
-        value={`${Math.round(viewport.x)},${Math.round(viewport.y)} at ${Math.round(viewport.zoom)}%`}
-      />
+      <LabOutput name="grid-nodes">
+        {nodes.map((node) => `${node.label} ${node.x},${node.y}`).join('; ')}
+      </LabOutput>
+      <LabOutput name="grid-viewport">{`${Math.round(viewport.x)},${Math.round(viewport.y)} at ${Math.round(viewport.zoom)}%`}</LabOutput>
     </div>
   );
 }
@@ -137,8 +127,8 @@ export function ControlledSelection() {
           onViewChange={setView}
         />
       </div>
-      <Output name="controlled-selection" value={formatKeys(selected)} />
-      <Output name="controlled-view" value={view} />
+      <LabOutput name="controlled-selection">{formatKeys(selected)}</LabOutput>
+      <LabOutput name="controlled-view">{view}</LabOutput>
     </div>
   );
 }
@@ -216,8 +206,8 @@ export function RouteHelper() {
           </g>
         ))}
       </svg>
-      <Output name="route-forth" value={forth.path} />
-      <Output name="route-back" value={back.path} />
+      <LabOutput name="route-forth">{forth.path}</LabOutput>
+      <LabOutput name="route-back">{back.path}</LabOutput>
     </div>
   );
 }

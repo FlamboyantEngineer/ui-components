@@ -2,6 +2,7 @@ import type { NodeViewComponentProps } from '@handlewithcare/react-prosemirror';
 import { inputRules, wrappingInputRule } from 'prosemirror-inputrules';
 import { Plugin } from 'prosemirror-state';
 import { useState } from 'react';
+
 import {
   createRichTextSchema,
   type RichTextDocument,
@@ -10,6 +11,7 @@ import {
   serializeRichTextHtml,
   serializeRichTextText,
 } from '../../src/components/rich-text-editor/index.js';
+import { LabReadout } from './lab-output.js';
 
 /** Renders a tip as a labelled aside around its editable content. */
 function TipView({ children, nodeProps, ref, ...props }: NodeViewComponentProps) {
@@ -84,12 +86,11 @@ export function ExtensionEditor() {
         value={value}
         onChange={setValue}
       />
-      <p>
-        HTML:{' '}
-        <output data-lab-output="extension-html">
-          {serializeRichTextHtml(value, { schema: tipSchema })}
-        </output>
-      </p>
+      <LabReadout
+        name="extension-html"
+        label="HTML"
+        value={serializeRichTextHtml(value, { schema: tipSchema })}
+      />
     </>
   );
 }

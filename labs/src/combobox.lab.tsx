@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
+
 import { Button } from '../../src/components/button/button.js';
 import {
   Combobox,
@@ -25,7 +26,7 @@ import { LongDescribed, PagesPastHundred } from './combobox-long-cases.js';
 import { NarrowRows } from './combobox-narrow-cases.js';
 import { ChangeReasons } from './combobox-reason-cases.js';
 import { LabForm, MountOnDemand } from './lab-form.js';
-import { LabOutput } from './lab-output.js';
+import { LabOutput, LabReadout } from './lab-output.js';
 import { ShadowRootApp } from './shadow-root-host.js';
 
 const sizes = ['xs', 'sm', 'md', 'lg'] as const;
@@ -71,10 +72,7 @@ function Picking() {
         defaultItems={fruit}
         onChange={setChosen}
       />
-      <p>
-        Chosen:{' '}
-        <output data-lab-output="chosen">{chosen === null ? 'none' : String(chosen)}</output>
-      </p>
+      <LabReadout name="chosen" label="Chosen" value={chosen === null ? 'none' : String(chosen)} />
     </>
   );
 }
@@ -138,9 +136,7 @@ function Multiple() {
         onChange={setChosen}
         description="Pick several; remove a chip with its button or Backspace."
       />
-      <p>
-        Chosen: <output data-lab-output="cities">{chosen.map(String).join(', ') || 'none'}</output>
-      </p>
+      <LabReadout name="cities" label="Chosen" value={chosen.map(String).join(', ') || 'none'} />
     </>
   );
 }
@@ -166,10 +162,11 @@ function Creatable() {
         }}
         description="Type a city that is not listed, then choose Add."
       />
-      <p>
-        Destination:{' '}
-        <output data-lab-output="destination">{chosen === null ? 'none' : String(chosen)}</output>
-      </p>
+      <LabReadout
+        name="destination"
+        label="Destination"
+        value={chosen === null ? 'none' : String(chosen)}
+      />
     </>
   );
 }
@@ -200,9 +197,7 @@ function Paged() {
           }, 500);
         }}
       />
-      <p>
-        Loaded: <output data-lab-output="loaded">{count}</output>
-      </p>
+      <LabReadout name="loaded" label="Loaded" value={count} />
     </>
   );
 }
@@ -283,11 +278,8 @@ function RemoteSearch() {
         }
         onChange={setChosen}
       />
-      <p>
-        Chosen:{' '}
-        <output data-lab-output="remote">{chosen === null ? 'none' : String(chosen)}</output>{' '}
-        Searches: <output data-lab-output="searches">{searches.join(', ') || 'none'}</output>
-      </p>
+      <LabReadout name="remote" label="Chosen" value={chosen === null ? 'none' : String(chosen)} />
+      <LabReadout name="searches" label="Searches" value={searches.join(', ') || 'none'} />
     </>
   );
 }

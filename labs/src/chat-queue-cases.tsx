@@ -1,6 +1,7 @@
 // The Chat lab's send shortcuts and queue: a slow assistant, the chords by state, and what each key does.
 
 import { useRef, useState } from 'react';
+
 import { Button } from '../../src/components/button/button.js';
 import { Chat, type ChatSendFunction, useChatController } from '../../src/components/chat/index.js';
 import { Checkbox } from '../../src/components/checkbox/checkbox.js';
@@ -12,6 +13,7 @@ import { fakeUpload } from './chat-agent.js';
 import { agentTiming, sleep, streamText } from './chat-agent-stream.js';
 import { assistantPeople, plannerId, readerId } from './chat-samples.js';
 import { LabSection, namesOf, readChoice } from './chrome/index.js';
+import { LabReadout } from './lab-output.js';
 import { requireDefined } from './require-defined.js';
 
 /** Thinks for a moment, then echoes the reader's latest message slowly, so a queue can build up. */
@@ -180,11 +182,8 @@ function QueueDemo() {
           }}
         />
       </div>
-      <p>
-        Reply: <output data-lab-output="queue-state">{isPending ? 'running' : 'idle'}</output>
-        {' · '}
-        Queued: <output data-lab-output="queue-count">{queue.length}</output>
-      </p>
+      <LabReadout name="queue-state" label="Reply" value={isPending ? 'running' : 'idle'} />
+      <LabReadout name="queue-count" label="Queued" value={queue.length} />
     </Stack>
   );
 }

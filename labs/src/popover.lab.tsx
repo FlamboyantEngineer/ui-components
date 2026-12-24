@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+
 import { Button } from '../../src/components/button/button.js';
 import { DockPanel, DockPanelPane } from '../../src/components/dock-panel/dock-panel.js';
 import {
@@ -17,7 +18,7 @@ import {
   resolveOverlayGeometry,
 } from '../../src/utils/index.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
-import { LabOutput } from './lab-output.js';
+import { LabOutput, LabReadout } from './lab-output.js';
 import { PopoverCoverageSections } from './popover-coverage-cases.js';
 
 const placements = ['top', 'bottom', 'start', 'end'] as const;
@@ -317,10 +318,8 @@ function Controlled() {
       <Button size="sm" data-lab-open="controlled" onPress={() => setOpen(true)}>
         Edit dates
       </Button>
-      <p>
-        Open: <output data-lab-output="controlled">{isOpen ? 'open' : 'closed'}</output>, applied:{' '}
-        <output data-lab-output="applied">{applied}</output>
-      </p>
+      <LabReadout name="controlled" label="Open" value={isOpen ? 'open' : 'closed'} />
+      <LabReadout name="applied" label="Applied" value={applied} />
       <Popover
         isOpen={isOpen}
         onOpenChange={setOpen}

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+
 import {
   ChatModelPicker,
   type ChatModelPickerPart,
@@ -19,6 +20,7 @@ import {
   labSteppedModels,
 } from './chat-model-samples.js';
 import { LabSection, StateMatrix } from './chrome/index.js';
+import { LabReadout } from './lab-output.js';
 
 const states = ['with efforts', 'without efforts', 'model without effort', 'disabled'] as const;
 
@@ -114,13 +116,9 @@ function ControlledDemo() {
           report(`effort ${id}`);
         }}
       />
-      <p>
-        Model: <output data-lab-output="model">{model}</output>
-        {' · '}
-        Effort: <output data-lab-output="effort">{effort}</output>
-        {' · '}
-        Reported: <output data-lab-output="reported">{reports.join(', ') || 'nothing yet'}</output>
-      </p>
+      <LabReadout name="model" label="Model" value={model} />
+      <LabReadout name="effort" label="Effort" value={effort} />
+      <LabReadout name="reported" label="Reported" value={reports.join(', ') || 'nothing yet'} />
     </Stack>
   );
 }
@@ -143,9 +141,7 @@ function ComposerDemo() {
           />
         }
       />
-      <p>
-        Sent: <output data-lab-output="sent">{sent}</output>
-      </p>
+      <LabReadout name="sent" label="Sent" value={sent} />
     </Stack>
   );
 }
@@ -180,9 +176,7 @@ function DisablingDemo() {
           />
         }
       />
-      <p>
-        Model: <output data-lab-output="disabling-model">{model}</output>
-      </p>
+      <LabReadout name="disabling-model" label="Model" value={model} />
     </Stack>
   );
 }

@@ -1,7 +1,9 @@
 import { useRef, useState } from 'react';
+
 import { Button, runPendingAction } from '../../src/components/button/button.js';
 import { TextField } from '../../src/components/text-field/text-field.js';
 import { LabSection } from './chrome/index.js';
+import { LabReadout } from './lab-output.js';
 
 /** Buttons mounted on demand, so autoFocus can act on mount. */
 function FocusPolicies() {
@@ -23,9 +25,7 @@ function FocusPolicies() {
           <Button>After the skipped button</Button>
         </div>
       ) : null}
-      <p>
-        Presses without focus: <output data-lab-output="presses">{presses}</output>
-      </p>
+      <LabReadout name="presses" label="Presses without focus" value={presses} />
     </div>
   );
 }
@@ -110,15 +110,9 @@ function HostPendingAction() {
       >
         Fail export
       </Button>
-      <p>
-        Pending: <output data-lab-output="pending">{String(isPending)}</output>
-      </p>
-      <p>
-        Last result: <output data-lab-output="result">{result}</output>
-      </p>
-      <p>
-        Handled error: <output data-lab-output="error">{error}</output>
-      </p>
+      <LabReadout name="pending" label="Pending" value={String(isPending)} />
+      <LabReadout name="result" label="Last result" value={result} />
+      <LabReadout name="error" label="Handled error" value={error} />
     </div>
   );
 }

@@ -4,6 +4,7 @@
 // oxlint-disable-next-line import/no-namespace -- the module's whole shape (typeof the namespace) is the type it checks or fakes
 import type * as Pdfjs from 'pdfjs-dist';
 import { useEffect, useRef, useState } from 'react';
+
 import { Button } from '../../src/components/button/button.js';
 import {
   findBoxAtPoint,
@@ -20,7 +21,7 @@ import {
 } from '../../src/components/projection/projection.js';
 import { SearchField } from '../../src/components/search-field/search-field.js';
 import { CopyGlyph, EditGlyph } from '../../src/core/glyphs.js';
-import { LabOutput } from './lab-output.js';
+import { LabOutput, LabReadout } from './lab-output.js';
 import { createAccentPdf } from './pdf-accent-sample.js';
 
 // The labs build copies the sample, the engine and its worker next to the bundles
@@ -139,12 +140,11 @@ export function AnnotatedReader() {
           getPageMenuItems={getPageMenuItems}
         />
       </div>
-      <p>
-        Pages rendering:{' '}
-        <output data-lab-output="viewports">
-          {rendered.map((pageIndex) => pageIndex + 1).join(', ')}
-        </output>
-      </p>
+      <LabReadout
+        name="viewports"
+        label="Pages rendering"
+        value={rendered.map((pageIndex) => pageIndex + 1).join(', ')}
+      />
       <ul>
         {marks.map((mark) => (
           <li key={mark.id} data-lab-mark-entry={mark.id}>

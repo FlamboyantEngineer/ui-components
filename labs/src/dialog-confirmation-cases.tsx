@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+
 import { Button } from '../../src/components/button/button.js';
 import {
   alert,
@@ -12,6 +13,7 @@ import { Icon } from '../../src/components/icon/icon.js';
 import { ErrorGlyph, InfoGlyph, SuccessGlyph, WarningGlyph } from '../../src/core/glyphs.js';
 import type { Tone } from '../../src/core/props.js';
 import { LabSection, StateMatrix } from './chrome/index.js';
+import { LabReadout } from './lab-output.js';
 
 const controller = createDialogController();
 const tones = ['neutral', 'danger'] as const;
@@ -107,9 +109,7 @@ function Awaited() {
       >
         Delete the itinerary
       </Button>
-      <p>
-        Resolved: <output data-lab-output="awaited">{answer}</output>
-      </p>
+      <LabReadout name="awaited" label="Resolved" value={answer} />
     </div>
   );
 }
@@ -261,9 +261,7 @@ function Helpers() {
       >
         Ask for a city
       </Button>
-      <p>
-        Result: <output data-lab-output="helpers">{result}</output>
-      </p>
+      <LabReadout name="helpers" label="Result" value={result} />
     </div>
   );
 }

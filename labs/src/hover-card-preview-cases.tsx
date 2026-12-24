@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+
 import { Avatar } from '../../src/components/avatar/avatar.js';
 import { AvatarGroup } from '../../src/components/avatar-group/avatar-group.js';
 import { Button } from '../../src/components/button/button.js';
@@ -9,6 +10,7 @@ import { Cluster, Stack } from '../../src/components/layout/index.js';
 import { UserIdentity } from '../../src/components/user-identity/user-identity.js';
 import { EditGlyph } from '../../src/core/glyphs.js';
 import { LabSection } from './chrome/index.js';
+import { LabReadout } from './lab-output.js';
 import { samplePeople, samplePicture } from './people-samples.js';
 import { HoverCommand, InitiallyOpen, LateCard, TimedHover } from './preview-trigger-cases.js';
 
@@ -89,9 +91,7 @@ function Triggers() {
           renderCard={(person) => card(person.name)}
         />
       </p>
-      <p>
-        Last action: <output data-lab-output="action">{log}</output>
-      </p>
+      <LabReadout name="action" label="Last action" value={log} />
     </div>
   );
 }
@@ -148,9 +148,7 @@ function HoverCards() {
         </Button>{' '}
         Card: <output data-lab-output="controlled">{isOpen ? 'open' : 'closed'}</output>
       </p>
-      <p>
-        Last action: <output data-lab-output="hover-action">{log}</output>
-      </p>
+      <LabReadout name="hover-action" label="Last action" value={log} />
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
+
 import { Button } from '../../src/components/button/button.js';
 import { Dialog, DialogTrigger } from '../../src/components/dialog/dialog.js';
 import {
@@ -12,6 +13,7 @@ import { Menu, MenuPopover, MenuTrigger } from '../../src/components/menu/menu.j
 import { Table } from '../../src/components/table/table.js';
 import { useEnterExit } from '../../src/utils/use-enter-exit.js';
 import { LabSection, mountLab, namesOf, StateMatrix } from './chrome/index.js';
+import { LabReadout } from './lab-output.js';
 import { ShadowRootHost } from './shadow-root-host.js';
 
 const progressStates = ['indeterminate', 'determinate'] as const;
@@ -79,12 +81,8 @@ function HostEnterExitDemo() {
           />
         ) : null}
       </div>
-      <p>
-        Phase: <output data-lab-output="phase">{phase}</output>
-      </p>
-      <p>
-        Phases so far: <output data-lab-output="phases">{log.join(' → ')}</output>
-      </p>
+      <LabReadout name="phase" label="Phase" value={phase} />
+      <LabReadout name="phases" label="Phases so far" value={log.join(' → ')} />
     </div>
   );
 }
@@ -392,9 +390,7 @@ function DialogFromRegion() {
           </MenuTrigger>
         </Dialog>
       </LoadingRegion>
-      <p>
-        Sorted: <output data-lab-output="sorted">{last}</output>
-      </p>
+      <LabReadout name="sorted" label="Sorted" value={last} />
     </div>
   );
 }
