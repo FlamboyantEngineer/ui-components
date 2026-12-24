@@ -486,7 +486,7 @@ Verification: `src/components/field/field-picker.test.tsx`, `src/components/casc
 
 ### UIC-FIELD-11.3 - Option hints
 
-An option's optional `tooltip` shall show as a non-interactive hint beside its row, on the row's end side (flipping when it does not fit), in `SelectField`, `Combobox` and the pickers built on it: after the tooltip delay while the row is hovered, at once while the row has keyboard focus, and it closes when the row is left or loses focus. While shown it describes the row (`aria-describedby`). An option without one shows no hint. It uses the tooltip's hooks (`ui-tooltip`); the row gains no slot.
+An option's optional `tooltip` shall show as a non-interactive hint beside its row, on the row's end side (flipping when it does not fit), in `SelectField`, `Combobox` and the pickers built on it: after the tooltip delay while the row is hovered, at once while the row has keyboard focus, and it closes when the row is left or loses focus. While shown it describes the row (`aria-describedby`). An option without one shows no hint, and a `CascaderField` option takes none. It uses the tooltip's hooks (`ui-tooltip`); the row gains no slot.
 
 Implementation: `src/components/field/field-picker.tsx`, `src/components/field/field-picker-tooltip.tsx`, `src/components/field/field-picker-items.ts`
 Verification: `src/components/select-field/select-option-tooltip.test.tsx`, `e2e/select-field.spec.ts`
