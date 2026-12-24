@@ -10,7 +10,7 @@ import {
 } from './overflow-measure.js';
 
 // oxlint-disable-next-line quality/no-unknown-returns -- a key of any type, compared only by identity
-export type ItemKey<T> = ((item: T) => unknown) | undefined;
+type ItemKey<T> = ((item: T) => unknown) | undefined;
 
 /** A list and the sizes its items were last measured at. */
 export interface KnownRow<T> extends OverflowMeasurement {
