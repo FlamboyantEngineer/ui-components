@@ -17,6 +17,7 @@ import {
   resolveOverlayGeometry,
 } from '../../src/utils/index.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
+import { DraftField } from './lab-form.js';
 import { LabOutput, LabReadout, useLabLog } from './lab-output.js';
 import { PopoverCoverageSections } from './popover-coverage-cases.js';
 
@@ -112,22 +113,6 @@ function GeometryDemo() {
           : 'Not placed'}
       </LabOutput>
     </div>
-  );
-}
-
-function DraftField({ label }: { label: string }) {
-  return (
-    <label>
-      {label}{' '}
-      <input
-        data-lab-draft=""
-        onKeyDown={(event) => {
-          if (event.key !== 'Escape' || event.currentTarget.value === '') return;
-          event.currentTarget.value = '';
-          event.preventDefault();
-        }}
-      />
-    </label>
   );
 }
 

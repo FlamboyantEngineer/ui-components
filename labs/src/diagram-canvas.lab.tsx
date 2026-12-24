@@ -15,6 +15,7 @@ import type { Key, Selection } from '../../src/core/props.js';
 import { LabSection, mountLab, readChoice, StateMatrix } from './chrome/index.js';
 import { ControlledSelection, GridAndViewport, RouteHelper } from './diagram-canvas-cases.js';
 import { DrawingDemo } from './diagram-canvas-viewport.js';
+import { formatKeys } from './lab-keys.js';
 import { LabOutput } from './lab-output.js';
 
 interface Part {
@@ -143,10 +144,6 @@ const moduleEdges: DiagramEdge[] = [
 ];
 
 const small: CSSProperties = { width: 340 };
-
-function formatKeys(keys: Selection): string {
-  return keys === 'all' ? 'all' : [...keys].join(', ') || 'none';
-}
 
 function StateSample({
   state,

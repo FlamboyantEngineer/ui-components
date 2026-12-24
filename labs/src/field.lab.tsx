@@ -14,13 +14,14 @@ import {
   useFieldState,
   validateString,
 } from '../../src/components/field/field.js';
-import { type FieldMenuEntry, FieldMenus } from '../../src/components/field/menus/index.js';
+import { FieldMenus } from '../../src/components/field/menus/index.js';
 import { TextMatchProvider } from '../../src/components/text-match/text-match.js';
-import { PlusGlyph, RedoGlyph, UndoGlyph } from '../../src/core/glyphs.js';
+import { RedoGlyph, UndoGlyph } from '../../src/core/glyphs.js';
 import type { Key } from '../../src/core/props.js';
 import { UiProvider } from '../../src/core/provider.js';
 import { useStrings } from '../../src/core/use-strings.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
+import { fieldMenu } from './field-behaviours.js';
 import { CompactFieldsSection } from './field-compact-cases.js';
 import { ControllerForm } from './field-controller-cases.js';
 import {
@@ -430,20 +431,11 @@ function UndoToolbar() {
   );
 }
 
-const menu: FieldMenuEntry[] = [
-  'clear',
-  'reset',
-  'set-default',
-  'help',
-  { type: 'separator', id: 'rule' },
-  { id: 'copy', label: 'Copy value', icon: PlusGlyph },
-];
-
 function MenuField() {
   const [last, setLast] = useState('none');
   return (
     <>
-      <FieldMenus menu={menu} onMenuAction={(key: Key) => setLast(String(key))}>
+      <FieldMenus menu={fieldMenu} onMenuAction={(key: Key) => setLast(String(key))}>
         <SampleField
           label="Fruit"
           options={{ defaultValue: 'Apple', committedValue: 'Pear', emptyValue: '' }}

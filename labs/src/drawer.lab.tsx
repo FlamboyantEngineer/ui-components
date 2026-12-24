@@ -5,6 +5,7 @@ import { Drawer, type DrawerProps, DrawerTrigger } from '../../src/components/dr
 import { TextField } from '../../src/components/text-field/text-field.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
 import { DrawerCoverageSections } from './drawer-coverage-cases.js';
+import { DraftField } from './lab-form.js';
 import { LabReadout } from './lab-output.js';
 
 const sides = ['start', 'end', 'top', 'bottom'] as const;
@@ -19,23 +20,6 @@ function Opener({ label, ...props }: DrawerProps & { label: string }) {
       <Button size="sm">{label}</Button>
       <Drawer {...props} />
     </DrawerTrigger>
-  );
-}
-
-/** A field whose Escape clears its draft first, handling the key, and lets the next one pass. */
-function DraftField({ label }: { label: string }) {
-  return (
-    <label>
-      {label}{' '}
-      <input
-        data-lab-draft=""
-        onKeyDown={(event) => {
-          if (event.key !== 'Escape' || event.currentTarget.value === '') return;
-          event.currentTarget.value = '';
-          event.preventDefault();
-        }}
-      />
-    </label>
   );
 }
 

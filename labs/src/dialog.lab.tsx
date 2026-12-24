@@ -15,6 +15,7 @@ import { DialogFocusCases } from './dialog-focus-cases.js';
 import { DialogOverlaySections } from './dialog-overlay-cases.js';
 import { RetainedLetter } from './dialog-retained-cases.js';
 import { DialogTallCases, DialogTallFormCase } from './dialog-tall-cases.js';
+import { DraftField } from './lab-form.js';
 import { LabReadout, useLabLog } from './lab-output.js';
 
 /** A save the lab holds until the reader finishes or fails it. */
@@ -263,23 +264,6 @@ function PinToggle() {
     <Button size="sm" onPress={() => setPinned(!isPinned)}>
       {isPinned ? 'Unpin note' : 'Pin note'}
     </Button>
-  );
-}
-
-/** A field whose Escape clears its draft first, handling the key, and lets the next one pass. */
-function DraftField({ label }: { label: string }) {
-  return (
-    <label>
-      {label}{' '}
-      <input
-        data-lab-draft=""
-        onKeyDown={(event) => {
-          if (event.key !== 'Escape' || event.currentTarget.value === '') return;
-          event.currentTarget.value = '';
-          event.preventDefault();
-        }}
-      />
-    </label>
   );
 }
 

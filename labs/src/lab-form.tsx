@@ -5,7 +5,7 @@ import { Button } from '../../src/components/button/button.js';
 import { LabOutput } from './lab-output.js';
 
 /** The form's entries as `name=value`, in order, or `nothing` for an empty submission. */
-function describeEntries(form: HTMLFormElement): string {
+export function describeEntries(form: HTMLFormElement): string {
   const entries = [...new FormData(form)].map(
     ([name, value]) => `${name}=${typeof value === 'string' ? value : value.name}`,
   );
@@ -62,5 +62,22 @@ export function MountOnDemand({
       </Button>
       {isMounted ? children : null}
     </>
+  );
+}
+
+/** A native draft field: Escape clears a draft first, and closes what holds the field once it is empty. */
+export function DraftField({ label }: { label: string }) {
+  return (
+    <label>
+      {label}{' '}
+      <input
+        data-lab-draft=""
+        onKeyDown={(event) => {
+          if (event.key !== 'Escape' || event.currentTarget.value === '') return;
+          event.currentTarget.value = '';
+          event.preventDefault();
+        }}
+      />
+    </label>
   );
 }

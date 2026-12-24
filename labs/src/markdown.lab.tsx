@@ -14,6 +14,7 @@ import { LargeInputDemo } from './large-input-demo.js';
 import { MarkdownOverrideSections } from './markdown-override-cases.js';
 import { StreamingDemo } from './markdown-streaming-demo.js';
 import { MarkdownWideTableDemo } from './markdown-wide-table-demo.js';
+import { pearDrawing } from './picture-samples.js';
 
 const samples = {
   text: [
@@ -148,12 +149,6 @@ const overrides = [
   '',
   '![A pear](pear.svg "Pear")',
 ].join('\n');
-
-const pearDrawing =
-  'data:image/svg+xml,' +
-  encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><path d="M24 6c-2 0-3 2-3 4-6 3-11 12-11 20 0 7 6 12 14 12s14-5 14-12c0-8-5-17-11-20 0-2-1-4-3-4Z" fill="#9bbb59"/></svg>',
-  );
 
 /** A chart drawn from a fenced block, an image source resolved, a heading given an anchor. */
 function renderOverride(node: MarkdownNode, children: ReactNode): ReactNode {

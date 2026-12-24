@@ -12,11 +12,8 @@ import {
 } from '../../src/components/diagram-canvas/index.js';
 import { SegmentedChoice } from '../../src/components/segmented-choice/segmented-choice.js';
 import type { Key, Selection } from '../../src/core/props.js';
+import { formatKeys } from './lab-keys.js';
 import { LabOutput } from './lab-output.js';
-
-function formatKeys(keys: Selection): string {
-  return keys === 'all' ? 'all' : [...keys].map(String).join(', ') || 'none';
-}
 
 const blockNodes: DiagramNode[] = [
   { id: 'mixer', x: 0, y: 0, width: 120, height: 40, label: 'Mixer' },

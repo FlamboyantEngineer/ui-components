@@ -11,6 +11,7 @@ import {
   type TimelineView,
 } from '../../src/components/timeline/index.js';
 import type { Key, SelectionMode } from '../../src/core/props.js';
+import { formatKeys } from './lab-keys.js';
 import { LabReadout } from './lab-output.js';
 
 const rows: TimelineRow[] = [
@@ -52,10 +53,6 @@ const dependencies = [
 const range = { start: '2026-03-01', end: '2026-03-28' };
 const box: CSSProperties = { width: 560 };
 const toolbar: CSSProperties = { display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 8 };
-
-function formatKeys(keys: Iterable<Key>): string {
-  return [...keys].map(String).join(', ') || 'none';
-}
 
 const views = { chart: 'Chart', table: 'Table' } as const satisfies Record<TimelineView, string>;
 

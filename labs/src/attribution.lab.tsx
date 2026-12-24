@@ -4,7 +4,7 @@ import { Button } from '../../src/components/button/button.js';
 import { Card } from '../../src/components/card/card.js';
 import { Switch } from '../../src/components/switch/switch.js';
 import { LabSection, mountLab, namesOf, StateMatrix } from './chrome/index.js';
-import { samplePicture } from './people-samples.js';
+import { jonWithPicture as jon, maria } from './people-samples.js';
 import {
   getNearMidnightNow,
   nearMidnightDate,
@@ -14,9 +14,6 @@ import {
 
 /** A fixed clock, so every sentence in the matrices reads the same on every day. */
 const getNow = () => new Date(2026, 3, 20, 10, 30);
-
-const maria = { name: 'Maria Santos', colorKey: 'maria' };
-const jon = { name: 'Jon Berg', src: samplePicture, colorKey: 'jon' };
 
 const templates = {
   default: undefined,

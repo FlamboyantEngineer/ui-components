@@ -9,10 +9,8 @@ import {
 import { Switch } from '../../src/components/switch/switch.js';
 import { renderSampleCard, sampleMentions } from './comment-mention-samples.js';
 import { LabOutput } from './lab-output.js';
-import { samplePicture } from './people-samples.js';
+import { jonWithPicture as jon, maria } from './people-samples.js';
 
-const maria = { name: 'Maria Santos', colorKey: 'maria' };
-const jon = { name: 'Jon Berg', src: samplePicture, colorKey: 'jon' };
 const time = '2026-04-20T09:40:00';
 
 interface SampleThread {

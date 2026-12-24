@@ -4,6 +4,7 @@ import { Button } from '../../src/components/button/button.js';
 import { CalendarGlyph, CheckGlyph, EditGlyph, FolderGlyph } from '../../src/core/glyphs.js';
 import type { Key } from '../../src/core/props.js';
 import { useStorage } from '../../src/core/provider.js';
+import { formatKeys } from './lab-keys.js';
 import { LabOutput } from './lab-output.js';
 
 interface Chore {
@@ -40,10 +41,6 @@ const boardProps = {
   getTextValue: (chore: Chore) => chore.title,
   renderCard: (chore: Chore) => <span>{chore.title}</span>,
 };
-
-function formatKeys(keys: Iterable<Key>): string {
-  return [...keys].map(String).join(', ') || 'none';
-}
 
 /** What the provider storage holds under a board's `persistKey`. */
 function Stored({ name, persistKey }: { name: string; persistKey: string }) {

@@ -2,10 +2,7 @@ import { useState } from 'react';
 import { CommentThreadReply } from '../../src/components/comment-thread/formatted/index.js';
 import { CommentThread } from '../../src/components/comment-thread/index.js';
 import { renderSampleCard, sampleMentions } from './comment-mention-samples.js';
-import { samplePicture } from './people-samples.js';
-
-const maria = { name: 'Maria Santos', colorKey: 'maria' };
-const jon = { name: 'Jon Berg', src: samplePicture, colorKey: 'jon' };
+import { jonWithPicture as jon, maria } from './people-samples.js';
 
 interface MarkdownComment {
   id: number;

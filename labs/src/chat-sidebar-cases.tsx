@@ -15,10 +15,10 @@ import { SegmentedChoice } from '../../src/components/segmented-choice/segmented
 import { PlusGlyph } from '../../src/core/glyphs.js';
 import {
   assistantPeople,
-  nextLabId,
-  nowIso,
   plannerId,
+  plannerReply,
   readerId,
+  requestAcceptance,
   sentMessage,
   textMessage,
 } from './chat-samples.js';
@@ -54,13 +54,6 @@ const initialMessages = new Map<string, readonly ChatMessageData[]>([
   ],
 ]);
 
-/** Waits like a request to a server, then accepts or refuses. */
-function request(refuse: boolean) {
-  return new Promise<void>((resolve, reject) => {
-    setTimeout(() => (refuse ? reject(new Error('Service unavailable')) : resolve()), 700);
-  });
-}
-
 /** The labels of the records a message refers to, for the reply. */
 function listRecords(tokens: readonly ChatTextToken[]) {
   const labels = tokens.flatMap((token) => (token.kind === 'reference' ? [token.label] : []));
@@ -72,13 +65,8 @@ function useRecordsHost() {
   const [messages, setMessages] = useState(initialMessages);
   const [refuseNext, setRefuseNext] = useState(false);
   const send = async (conversationId: string, text: string, tokens: readonly ChatTextToken[]) => {
-    await request(refuseNext);
-    const reply: ChatMessageData = {
-      id: nextLabId('records-reply'),
-      authorId: plannerId,
-      createdAt: nowIso(),
-      parts: [{ type: 'text', text: `Looking at ${listRecords(tokens)}.` }],
-    };
+    await requestAcceptance(refuseNext);
+    const reply = plannerReply('records-reply', `Looking at ${listRecords(tokens)}.`);
     setMessages((all) =>
       new Map(all).set(conversationId, [
         ...(all.get(conversationId) ?? []),

@@ -6,12 +6,7 @@ import {
 } from '../../src/components/file-upload/file-upload.js';
 import type { Key } from '../../src/core/props.js';
 import { LabReadout } from './lab-output.js';
-
-/** A small square thumbnail in one color, as a data URL. */
-function swatch(color: string): string {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><rect width="32" height="32" fill="${color}"/></svg>`;
-  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
-}
+import { swatch } from './picture-samples.js';
 
 function textFile(name: string): File {
   return new File([`Contents of ${name}`], name, { type: 'text/plain' });

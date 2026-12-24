@@ -5,9 +5,8 @@ import { CommentThread, CommentThreadReply } from '../../src/components/comment-
 import { CheckGlyph, CloseGlyph, LinkGlyph } from '../../src/core/glyphs.js';
 import { LabSection } from './chrome/index.js';
 import { LabReadout } from './lab-output.js';
+import { lena, maria } from './people-samples.js';
 
-const maria = { name: 'Maria Santos', colorKey: 'maria' };
-const lena = { name: 'Lena Ortiz', colorKey: 'lena' };
 const time = '2026-04-20T09:40:00';
 const copyLink = [{ id: 'copy-link', label: 'Copy link', icon: LinkGlyph }];
 

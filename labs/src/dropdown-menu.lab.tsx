@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, type ButtonVariant } from '../../src/components/button/button.js';
+import { Button } from '../../src/components/button/button.js';
 import { DropdownMenu } from '../../src/components/dropdown-menu/dropdown-menu.js';
 import { type MenuEntry, MenuItem, MenuSection } from '../../src/components/menu/menu.js';
 import { ExpandGlyph, MoreVerticalGlyph, PlusGlyph, SaveGlyph } from '../../src/core/glyphs.js';
@@ -7,20 +7,9 @@ import type { Key, Selection } from '../../src/core/props.js';
 import { UiProvider } from '../../src/core/provider.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
 import { ComposedDropdownInDialog, ComposedDropdownMenu } from './dropdown-menu-composed.js';
-import { DropdownMenuCoverageSections } from './dropdown-menu-coverage-cases.js';
+import { allVariants, DropdownMenuCoverageSections } from './dropdown-menu-coverage-cases.js';
 import { LabReadout } from './lab-output.js';
 
-const variants: ButtonVariant[] = [
-  'primary',
-  'secondary',
-  'tertiary',
-  'ghost',
-  'destructive',
-  'link',
-  'accent',
-  'chip',
-  'bare',
-];
 const sizes = ['xs', 'sm', 'md', 'lg'] as const;
 const states = ['default', 'start icon', 'no caret', 'icon only', 'disabled'] as const;
 
@@ -289,7 +278,7 @@ mountLab(
     </LabSection>
     <LabSection title="Variants and sizes" description="The trigger is a Button with a caret.">
       <StateMatrix
-        axes={{ variant: variants, size: sizes }}
+        axes={{ variant: allVariants, size: sizes }}
         render={({ variant, size }) => (
           <DropdownMenu label="Options" variant={variant} size={size} items={editEntries} />
         )}
@@ -325,7 +314,7 @@ mountLab(
       description="The labelled button runs its own action; the chevron beside it opens the menu."
     >
       <StateMatrix
-        axes={{ action: variants, size: sizes }}
+        axes={{ action: allVariants, size: sizes }}
         render={({ action, size }) => (
           <DropdownMenu
             label="Save"

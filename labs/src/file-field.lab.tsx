@@ -16,13 +16,9 @@ import {
   type SampleValues,
   useLabFieldState,
 } from './field-states.js';
+import { describeEntries } from './lab-form.js';
 import { LabOutput, useLabLog } from './lab-output.js';
-
-/** A small square thumbnail in one color, as a data URL. */
-function swatch(color: string): string {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><rect width="32" height="32" fill="${color}"/></svg>`;
-  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
-}
+import { swatch } from './picture-samples.js';
 
 /** A text file's contents as a data URL, so the lab's download links work offline. */
 function textUrl(text: string): string {
@@ -283,14 +279,6 @@ function CommittedFilesChange() {
       {received.output}
     </div>
   );
-}
-
-/** The form's entries as `name=value` pairs, in order. */
-function describeEntries(form: HTMLFormElement): string {
-  const entries = [...new FormData(form)].map(
-    ([name, value]) => `${name}=${typeof value === 'string' ? value : value.name}`,
-  );
-  return entries.join(', ') || 'nothing';
 }
 
 /**

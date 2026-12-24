@@ -15,6 +15,7 @@ import type { ScrollAnchor } from '../../src/utils/scroll-offset-map.js';
 import { useSyncedScroll } from '../../src/utils/use-synced-scroll.js';
 import { LabSection, mountLab, namesOf, StateMatrix } from './chrome/index.js';
 import { LabHelperCalls } from './lab-helper-calls.js';
+import { jon, maria } from './people-samples.js';
 import { ShadowRootApp } from './shadow-root-host.js';
 import { TextDiffInlineCases } from './text-diff-inline-cases.js';
 
@@ -91,9 +92,6 @@ const settings = (city: string, port: number, extra: string[] = []) =>
 
 const oldSettings = settings('lisbon', 8080);
 const newSettings = settings('porto', 8080, ['checksum = "sha256"']);
-
-const maria = { name: 'Maria Santos', colorKey: 'maria' };
-const jon = { name: 'Jon Berg', colorKey: 'jon' };
 
 interface LineNote {
   side: 'old' | 'new';

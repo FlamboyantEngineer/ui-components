@@ -6,6 +6,7 @@ import { Button } from '../../src/components/button/button.js';
 import { SegmentedChoice } from '../../src/components/segmented-choice/segmented-choice.js';
 import { Tree, type TreeHandle, type TreeProps } from '../../src/components/tree/index.js';
 import type { Key, Selection } from '../../src/core/props.js';
+import { formatKeys } from './lab-keys.js';
 import { LabReadout } from './lab-output.js';
 
 interface Shelf {
@@ -91,10 +92,6 @@ export function CallerFilterTree() {
       />
     </div>
   );
-}
-
-function formatKeys(keys: Selection): string {
-  return keys === 'all' ? 'all' : [...keys].map(String).join(', ') || 'none';
 }
 
 /** Selection that keeps at least one row: selecting the last selected row again leaves it selected. */

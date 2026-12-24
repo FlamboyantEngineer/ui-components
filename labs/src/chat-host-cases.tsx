@@ -26,9 +26,10 @@ import { useLabModelChoice } from './chat-assistant-host.js';
 import {
   assistantPeople,
   nextLabId,
-  nowIso,
   plannerId,
+  plannerReply,
   readerId,
+  requestAcceptance,
   sentMessage,
   textMessage,
 } from './chat-samples.js';
@@ -53,13 +54,6 @@ const initialMessages: ChatMessageData[] = [
   }),
 ];
 
-/** Waits like a request to a server, then accepts or refuses. */
-function request(refuse: boolean) {
-  return new Promise<void>((resolve, reject) => {
-    setTimeout(() => (refuse ? reject(new Error('Service unavailable')) : resolve()), 700);
-  });
-}
-
 /**
  * The conversation, and a host that accepts a message after a moment or refuses it when asked; in
  * plan mode its reply outlines the steps first.
@@ -70,19 +64,14 @@ function useAcceptingHost(isPlanning: boolean) {
   const [error, setError] = useState('');
   const accept = async (text: string, tokens: readonly ChatTextToken[], replyTo?: string) => {
     setError('');
-    await request(refuseNext);
+    await requestAcceptance(refuseNext);
     setRefuseNext(false);
     const noted = isPlanning ? 'Noted. First the steps, then the details.' : 'Noted.';
     const answer = text.trim() === '' ? 'Using the selected rows as the question.' : noted;
     setMessages((list) => [
       ...list,
       sentMessage(text || '(no text)', tokens, replyTo ? { replyTo } : {}),
-      {
-        id: nextLabId('host-reply'),
-        authorId: plannerId,
-        createdAt: nowIso(),
-        parts: [{ type: 'text', text: answer }],
-      },
+      plannerReply('host-reply', answer),
     ]);
   };
   return {

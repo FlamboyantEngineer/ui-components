@@ -14,15 +14,10 @@ import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
 import { ReorderDocuments, ReorderImages } from './file-upload-reorder-cases.js';
 import { LabHelperCalls } from './lab-helper-calls.js';
 import { LabReadout } from './lab-output.js';
+import { swatch } from './picture-samples.js';
 
 const variants = ['button', 'dropzone'] as const;
 const states = ['resting', 'described', 'disabled', 'listed', 'invalid'] as const;
-
-/** A small square thumbnail in one color, as a data URL. */
-function swatch(color: string): string {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><rect width="32" height="32" fill="${color}"/></svg>`;
-  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
-}
 
 const listed: FileUploadItem[] = [
   { id: 1, name: 'Report.pdf', size: 482_000 },

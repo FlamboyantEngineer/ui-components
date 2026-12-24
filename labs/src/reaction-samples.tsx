@@ -1,7 +1,7 @@
 import type { CustomEmoji } from '../../src/components/emoji-picker/index.js';
 import type { ReactionEntry } from '../../src/components/reaction-bar/reaction-bar.js';
 
-function badge(text: string, ground: string): string {
+export function badge(text: string, ground: string): string {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><circle cx="16" cy="16" r="15" fill="${ground}"/><text x="16" y="21" font-size="13" font-family="sans-serif" text-anchor="middle" fill="#fff">${text}</text></svg>`;
   return `data:image/svg+xml,${encodeURIComponent(svg)}`;
 }
@@ -23,19 +23,18 @@ export const sets: Record<'empty' | 'one' | 'several', readonly ReactionEntry[]>
   ],
 };
 
-const me = 'You';
-
 /** Toggles the reader's reaction in place, as a host keeping the counts would. */
 export function toggleReaction(
   reactions: readonly ReactionEntry[],
   emoji: string,
   isReacted: boolean,
+  reader = 'You',
 ): ReactionEntry[] {
   const found = reactions.some((reaction) => reaction.emoji === emoji);
   const next = found ? [...reactions] : [...reactions, { emoji, people: [] }];
   return next.map((reaction) => {
     if (reaction.emoji !== emoji) return reaction;
-    const others = (reaction.people ?? []).filter((name) => name !== me);
-    return { ...reaction, isReacted, people: isReacted ? [me, ...others] : others };
+    const others = (reaction.people ?? []).filter((name) => name !== reader);
+    return { ...reaction, isReacted, people: isReacted ? [reader, ...others] : others };
   });
 }

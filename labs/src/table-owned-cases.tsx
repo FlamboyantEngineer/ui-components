@@ -13,6 +13,7 @@ import {
   type TableProps,
 } from '../../src/components/table/index.js';
 import type { Key, Selection, SortDescriptor } from '../../src/core/props.js';
+import { formatKeys } from './lab-keys.js';
 import { LabOutput } from './lab-output.js';
 
 interface Crop {
@@ -186,10 +187,6 @@ type SelectionChoice = keyof typeof selectionModes;
 
 const isSelectionChoice = (value: unknown): value is SelectionChoice =>
   typeof value === 'string' && Object.hasOwn(selectionModes, value);
-
-function formatKeys(keys: Selection): string {
-  return keys === 'all' ? 'all' : [...keys].map(String).join(', ') || 'none';
-}
 
 /** Single, required, toggle and replace selection on the same rows, with the selection read out. */
 export function SelectionModes() {
