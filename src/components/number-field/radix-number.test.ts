@@ -20,4 +20,13 @@ describe('radix numbers', () => {
     expect(parseRadixNumber('0o8', 8)).toBeNaN();
     expect(parseRadixNumber('0x20000000000000', 16)).toBeNaN();
   });
+
+  it('UIC-NUMBER-FIELD-4.1 UIC-NUMBER-FIELD-9.3 reads each typed dash as the hyphen', () => {
+    for (const dash of ['\u2212', '\u2012', '\u2013', '\ufe63', '\uff0d']) {
+      expect(parseRadixNumber(`${dash}0x1f`, 16)).toBe(-31);
+      expect(parseRadixNumber(`${dash}101`, 2)).toBe(-5);
+      expect(parseRadixNumber(`5${dash}7`, 8)).toBeNaN();
+      expect(parseRadixNumber(`-${dash}7`, 8)).toBeNaN();
+    }
+  });
 });

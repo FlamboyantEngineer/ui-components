@@ -26,6 +26,11 @@ test('UIC-NUMBER-FIELD-4.1 UIC-NUMBER-FIELD-4.2 edits the same numeric value in 
   await hex.press('ArrowUp');
   await expect(hex).toHaveValue('0x100');
   await hex.fill('');
+  await hex.pressSequentially('\u20130x1f');
+  await hex.press('Tab');
+  await expect(hex).toHaveValue('-0x1f');
+  await expect(page.locator('[data-lab-output="Radix value"]')).toHaveText('-31');
+  await hex.fill('');
   await hex.press('Enter');
   await expect(page.locator('[data-lab-output="Radix value"]')).toHaveText('empty');
   await lab.expectAccessible('[data-lab-radix="16-bytes"]');

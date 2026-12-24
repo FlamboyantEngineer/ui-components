@@ -22,6 +22,15 @@ export function toAsciiMinus(text: string): string {
   return text.replaceAll(minusSigns, '-');
 }
 
+/**
+ * The minus a locale's format writes, or the hyphen-minus where it writes none, as accounting
+ * formats that put a negative number in parentheses.
+ */
+export function readFormatMinus(locale: string, options?: Intl.NumberFormatOptions): string {
+  const parts = getNumberFormat(locale, options).formatToParts(-11_111.5);
+  return parts.find((part) => part.type === 'minusSign')?.value ?? '-';
+}
+
 /** A locale's decimal and grouping signs and its digits. */
 export interface LocaleSigns {
   decimal: string;

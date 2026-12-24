@@ -1,10 +1,10 @@
 'use client';
 
-import { type ClipboardEvent, type RefCallback, useCallback } from 'react';
+import { type RefCallback, useCallback } from 'react';
 import { getNumberFormat } from '../../utils/intl-format.js';
 import { isComposingInput } from '../../utils/is-composing-key.js';
-import { writeTypedText } from './dot-decimal.js';
 import { readLocaleSigns } from './locale-signs.js';
+import { writeTypedText } from './typed-signs.js';
 
 /** The decimal signs of a locale, in its own digits and in Latin ones, and its own zero. */
 interface DecimalSigns {
@@ -50,15 +50,9 @@ function toPercentText(text: string, { own, latin, zero }: DecimalSigns): string
   return text.slice(0, first - 1) + leading + text.slice(first - 1);
 }
 
-/** What the handlers take from React Aria's number field: the commit of a text that replaces all. */
-interface PercentTextState {
-  commit(text?: string): void;
-}
-
 /**
  * Hands React Aria the text of a percent format as its parser reads it (`toPercentText`), as it is
- * typed (`ref`, on the input) and as it is pasted over the whole text (`paste`, in the capture
- * phase), which React Aria commits at once.
+ * typed (`ref`, on the input) and for text pasted over the whole (`toText`).
  */
 export function usePercentText(
   formatOptions: Intl.NumberFormatOptions | undefined,
@@ -82,15 +76,7 @@ export function usePercentText(
     },
     [isPercent, locale],
   );
-  const paste = (event: ClipboardEvent<HTMLInputElement>, state: PercentTextState) => {
-    const { value, selectionStart, selectionEnd, readOnly } = event.currentTarget;
-    if (!isPercent || readOnly || selectionStart !== 0 || selectionEnd !== value.length) return;
-    const pasted = event.clipboardData.getData('text/plain').trim();
-    const text = toPercentText(pasted, readDecimalSigns(locale));
-    if (text === pasted) return;
-    event.preventDefault();
-    event.stopPropagation();
-    state.commit(text);
-  };
-  return { ref, paste };
+  const toText = (text: string) =>
+    isPercent ? toPercentText(text, readDecimalSigns(locale)) : text;
+  return { ref, toText };
 }
