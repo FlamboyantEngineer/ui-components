@@ -76,7 +76,7 @@ function Endpoint({
     >
       {({ state: inputState }) => (
         <>
-          <TypedTextSync inputRef={inputRef} inputState={inputState} refusal={refusal} />
+          <TypedTextSync inputRef={inputRef} inputState={inputState} text={text} />
           <Input
             {...hooks.slot('input')}
             ref={text.ref}

@@ -133,6 +133,23 @@ function Formats() {
   );
 }
 
+/** A plain field that takes negative numbers, for the characters people type as a minus. */
+function SignedNumber() {
+  const [committed, setCommitted] = useState<number | null>(null);
+  return (
+    <>
+      <NumberField
+        label="Elevation"
+        description="Type or paste –5 with an en dash, or －5 with the full-width minus of an East Asian keyboard: both read as minus five."
+        defaultValue={10}
+        onCommit={setCommitted}
+        data-lab-field="signed"
+      />
+      <LabOutput name="Elevation committed">{committed === null ? 'none' : committed}</LabOutput>
+    </>
+  );
+}
+
 /** Values finer than a default format: every digit shows, and a capped field keeps its value. */
 function Precise() {
   const [committed, setCommitted] = useState<number | null>(null);
@@ -311,9 +328,10 @@ mountLab(
     </LabSection>
     <LabSection
       title="Formats and locales"
-      description="Currency, percent, a German unit that refuses 1.5 (no locale groups digits that way) and a French decimal comma that also takes a typed dot."
+      description="Currency, percent, a German unit that refuses 1.5 (no locale groups digits that way) and a French decimal comma that also takes a typed dot. A dash typed as the sign reads as a minus in each of them."
     >
       <Formats />
+      <SignedNumber />
     </LabSection>
     <LabSection
       title="Precise values"

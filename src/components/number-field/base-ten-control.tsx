@@ -261,7 +261,7 @@ export function BaseTenControl({ state, control, config, steps }: BaseTenControl
       {({ state: inputState }) => (
         <>
           <Group {...hooks.slot('group')} {...refusal.inputProps} {...entry.groupProps}>
-            <TypedTextSync inputRef={inputRef} inputState={inputState} refusal={refusal} />
+            <TypedTextSync inputRef={inputRef} inputState={inputState} text={text} />
             {findNext && !stepValues?.length ? (
               <FineStepWheel
                 input={inputRef}
