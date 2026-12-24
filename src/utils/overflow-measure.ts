@@ -175,6 +175,10 @@ export interface MeasureCache {
   room: { width: number; height: number };
   /** Border-box widths of the observed elements, to ignore reports that change nothing. */
   observed: WeakMap<Element, number>;
+  /** The item elements on the page at the last measurement. */
+  shown: readonly Element[];
+  /** An item changed size while the row was too full to show more: measure afresh once it is not. */
+  isDoubtful: boolean;
   /** Consecutive corrections; a guard against a renderer whose indicator never settles. */
   corrections: number;
   /** The last commit's elements did not match its items yet; their renderer commits later. */
@@ -209,6 +213,17 @@ export interface RenderedItems<T> {
   visibleIndices: readonly number[];
 }
 
+/** What one commit measured, and what changed size since the measurement before it. */
+export interface MeasuredCommit extends OverflowMeasurement {
+  /** The row shows the same item elements as at the last measurement. */
+  isSameShown: boolean;
+  /**
+   * An item that stayed changed its own size, or the indicator did beside the same items: its
+   * styles, font or content changed, and the sizes kept for hidden items may be wrong too.
+   */
+  hasResized: boolean;
+}
+
 interface CommitMeasurement {
   element: HTMLElement;
   itemContainer: HTMLElement | null;
@@ -216,16 +231,20 @@ interface CommitMeasurement {
   measured: MeasureCache;
   rendered: Pick<RenderedItems<unknown>, 'hiddenItems' | 'visibleIndices'>;
   collapseFrom: OverflowCollapseFrom;
-  /** The outer sizes known so far, which hidden items keep. */
-  sizes: readonly number[];
+  /** The outer sizes known so far, which hidden items keep; null while every item is rendered. */
+  sizes: readonly number[] | null;
   /** The indicator's size so far, kept while no indicator is rendered. */
   indicatorSize: number;
 }
 
-function recordSize(measured: MeasureCache, element: Element, scale: number): number {
-  const width = measureLayoutWidth(element, scale);
-  measured.observed.set(element, width);
-  return width + measureInlineMargins(element);
+/** Whether an element measured before has another width now. */
+export function isResized(measured: MeasureCache, element: Element, width: number): boolean {
+  const known = measured.observed.get(element);
+  return known !== undefined && Math.abs(known - width) > tolerance;
+}
+
+function isSameElements(left: readonly Element[], right: readonly Element[]): boolean {
+  return left.length === right.length && left.every((element, index) => element === right[index]);
 }
 
 /** Whether a row has no layout, as in a hidden panel: neither it nor any of its items has a size. */
@@ -238,7 +257,7 @@ function isWithoutLayout(container: HTMLElement, items: readonly Element[]): boo
  * Measures the elements on the page. Returns null while they are not the rendered items yet, and
  * for a row without layout, which keeps what it shows until it is laid out again.
  */
-export function measureCommit(input: CommitMeasurement): OverflowMeasurement | null {
+export function measureCommit(input: CommitMeasurement): MeasuredCommit | null {
   const { element, itemContainer, measured, rendered, collapseFrom } = input;
   const parts = readParts(element, itemContainer, {
     hasIndicator: rendered.hiddenItems.length > 0,
@@ -249,20 +268,33 @@ export function measureCommit(input: CommitMeasurement): OverflowMeasurement | n
   if (isWithoutLayout(element, parts.items)) return null;
   // Client rects scale with a transformed ancestor; the row's own sizes do not.
   const scale = measureScale(element).x;
-  const record = (part: Element) => recordSize(measured, part, scale);
-  const sizes = [...input.sizes];
+  const resized = new Set<Element | null>();
+  const record = (part: Element) => {
+    const width = measureLayoutWidth(part, scale);
+    if (isResized(measured, part, width)) resized.add(part);
+    measured.observed.set(part, width);
+    return width + measureInlineMargins(part);
+  };
+  const sizes = [...(input.sizes ?? [])];
   for (const [index, child] of parts.items.entries()) {
     sizes[rendered.visibleIndices[index] ?? index] = record(child);
   }
   const room = measureRoom(element, { itemContainer, fixed: parts.fixed }, record);
+  const indicatorSize = parts.indicator
+    ? record(parts.indicator) + room.indicatorGap - room.gap
+    : input.indicatorSize;
+  const isSameShown = isSameElements(measured.shown, parts.items);
   measured.room = { width: room.width, height: room.height };
+  measured.shown = parts.items;
   return {
     sizes,
     available: room.available,
     gap: room.gap,
-    indicatorSize: parts.indicator
-      ? record(parts.indicator) + room.indicatorGap - room.gap
-      : input.indicatorSize,
+    indicatorSize,
     roomWidth: room.width,
+    isSameShown,
+    hasResized:
+      parts.items.some((item) => resized.has(item)) ||
+      (isSameShown && resized.has(parts.indicator)),
   };
 }

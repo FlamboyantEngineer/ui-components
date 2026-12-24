@@ -20,7 +20,7 @@ Verification: `src/components/overflow-list/overflow-list.test.tsx`, `e2e/overfl
 
 ### UIC-OVERFLOW-LIST-1.3 - Measuring again
 
-The row shall solve again when its content box or a rendered item or indicator changes size, from the sizes it last measured for hidden items. While items are hidden it also solves again when any box around it becomes wider while the row does not, so a row that is only as wide as what it shows, or sits in a box that is, such as a flex item, takes its items back. None of this renders a hidden item that still does not fit. An item list with an entry that the row never measured renders every item once and measures it before the browser paints; a list that only drops or reorders entries is solved from the sizes it has. Entries compare by `getKey` (OverflowList's own, or the hook's optional `getKey`), so a host that builds its items afresh on each render does not remount the hidden ones; an item that keeps its key keeps its measured size. Where the row's own width or the width of an item that stayed changes because others were hidden (a row as wide as its content, items that stretch or shrink), only the whole list tells what fits, so such a row renders every item again each time it solves. A row whose container left, as when it scrolls for a while instead of collapsing, measures afresh when it returns. A row that is not laid out, as in a hidden panel, keeps what it shows until it is. The indicator stays mounted while the row measures, so focus on it and a menu it opened survive.
+The row shall solve again when its content box or a rendered item or indicator changes size, from the sizes it last measured for hidden items. While items are hidden it also solves again when any box around it becomes wider while the row does not, so a row that is only as wide as what it shows, or sits in a box that is, such as a flex item, takes its items back. None of this renders a hidden item that still does not fit. An item list with an entry that the row never measured renders every item once and measures it before the browser paints; a list that only drops or reorders entries is solved from the sizes it has. Entries compare by `getKey` (OverflowList's own, or the hook's optional `getKey`), so a host that builds its items afresh on each render does not remount the hidden ones; an item that keeps its key keeps its measured size until UIC-OVERFLOW-LIST-1.9 discards it. Where the row's own width or the width of an item that stayed changes because others were hidden (a row as wide as its content, items that stretch or shrink), only the whole list tells what fits, so such a row renders every item again each time it solves. A row whose container left, as when it scrolls for a while instead of collapsing, measures afresh when it returns. A row that is not laid out, as in a hidden panel, keeps what it shows until it is. The indicator stays mounted while the row measures, so focus on it and a menu it opened survive.
 
 Implementation: `src/utils/use-overflow-items.ts`, `src/utils/overflow-solution.ts`, `src/utils/use-room-growth.ts`
 Verification: `src/utils/use-overflow-items.test.tsx`, `src/components/overflow-list/overflow-list.test.tsx`, `e2e/overflow-list.spec.ts`, `e2e/action-row.spec.ts`
@@ -61,6 +61,13 @@ If a focused item leaves, focus shall move to the next surviving focusable item,
 
 Implementation: `src/components/overflow-list/overflow-list.tsx`, `src/utils/use-overflow-focus.ts`
 Verification: `src/components/overflow-list/overflow-list-identity.test.tsx`, `e2e/overflow-list.spec.ts`
+
+### UIC-OVERFLOW-LIST-1.9 - Discarding kept sizes
+
+The sizes kept for hidden items shall be discarded, and every item measured again, whenever they can have become wrong: when an item in the row changes its own size, when the indicator does beside the same items, and when fonts finish loading in the row's document. A row that mounts before its stylesheet or its fonts arrive, or whose text size or density changes later, therefore ends up showing the items that fit. A step of a resize, a selection or new priorities that leave the kept items' own sizes alone do not discard anything. While the `minVisible` items alone fill the row they shrink and grow with it and no other item could return, so the row measures again only once it has room beside them.
+
+Implementation: `src/utils/use-overflow-items.ts`, `src/utils/overflow-measure.ts`, `src/utils/overflow-solution.ts`
+Verification: `src/utils/use-overflow-items.test.tsx`, `e2e/overflow-list-late-styles.spec.ts`
 
 ## UIC-OVERFLOW-LIST-2 - Composition
 

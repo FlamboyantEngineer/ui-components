@@ -206,6 +206,7 @@
   "number-field.spec.ts": 2.3,
   "number-radix.spec.ts": 2.6,
   "outline.spec.ts": 0.8,
+  "overflow-list-late-styles.spec.ts": 1.5,
   "overflow-list.spec.ts": 1.2,
   "overlay-placement.spec.ts": 6.1,
   "pagination.spec.ts": 1.1,
