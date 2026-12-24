@@ -53,8 +53,10 @@ interface UnsettledEdit<T> {
   /** What the field may still show before the answer: the value edited from, then earlier edits. */
   stale: readonly T[];
   next: T;
-  /** `commit()` ran: the answer is committed once it renders. */
+  /** `commit()` ran before an answer rendered: the edited value is committed once it renders. */
   isCommitted: boolean;
+  /** `commit()` ran on the stale value still shown: the edit was finished without its answer. */
+  isGivenUp: boolean;
   /** The field has rendered since the edit and still showed a stale value. */
   isLate: boolean;
 }
@@ -108,57 +110,17 @@ export function useSetValue<T>(
   return { setValue, hold };
 }
 
-/**
- * Commits the value: right away, or, after a controlled value changed, once the caller's answer has
- * rendered, in this render or a later one (a caller may change what it was given, or ignore it), so
- * the committed value is always one the field shows. While the field still shows a value from before
- * the edit the commit waits; the next edit, a lock, a reset or unmounting ends the wait, and a
- * second `commit()` commits what the field shows.
- */
-export function useCommit<T>(
+/** What `onCommit` last had, with the committed value then. */
+interface ReportedCommit<T> {
+  value: T;
+  committedValue: T;
+}
+
+/** Forgets the last reported commit once the value or the committed value has changed since. */
+function useForgetReported<T>(
   latestRef: { current: LatestSnapshot<T> },
-  setCommitted: (value: T) => void,
+  reportedRef: { current: ReportedCommit<T> | null },
 ) {
-  const editRef = useRef<UnsettledEdit<T> | null>(null);
-  // What `onCommit` last had, with the committed value then, until either changes.
-  const reportedRef = useRef<{ value: T; committedValue: T } | null>(null);
-  const [, rerender] = useReducer((count: number) => count + 1, 0);
-  const [edit] = useState<EditTracker<T>>(() => ({
-    begin: (next) => {
-      const { options, value, isEqual } = latestRef.current;
-      if (!isEqual(value, next)) reportedRef.current = null;
-      if (options.value === undefined) return;
-      const prior = editRef.current;
-      const stale = prior ? [...prior.stale, prior.next] : [value];
-      editRef.current = { stale, next, isCommitted: false, isLate: false };
-    },
-    drop: () => {
-      editRef.current = null;
-      reportedRef.current = null;
-    },
-  }));
-  const commitShown = useCallback(() => {
-    const current = latestRef.current;
-    if (current.isEqual(current.value, current.committedValue)) return;
-    reportedRef.current = { value: current.value, committedValue: current.committedValue };
-    current.committedValue = current.value;
-    if (current.options.committedValue === undefined) setCommitted(current.value);
-    current.options.onCommit?.(current.value);
-  }, [latestRef, setCommitted]);
-  const commit = useCallback(() => {
-    const current = latestRef.current;
-    if (current.isLocked || current.options.tracksChanges === false) return;
-    const unsettled = editRef.current;
-    if (!unsettled || (unsettled.isCommitted && unsettled.isLate)) {
-      commitShown();
-      return;
-    }
-    unsettled.isCommitted = true;
-    rerender();
-  }, [latestRef, commitShown]);
-  const commitUnreported = useCallback(() => {
-    if (!reportedRef.current) commit();
-  }, [commit]);
   useLayoutEffect(() => {
     const reported = reportedRef.current;
     const { value, committedValue, isEqual } = latestRef.current;
@@ -167,21 +129,96 @@ export function useCommit<T>(
       isEqual(value, reported.value) && isEqual(committedValue, reported.committedValue);
     if (!isUnchanged) reportedRef.current = null;
   });
-  useLayoutEffect(() => {
+}
+
+/**
+ * Commits the value: right away, or, after a controlled value changed, once the caller's answer has
+ * rendered, in this render or a later one (a caller may change what it was given, or ignore it), so
+ * the committed value is always one the field shows. While the field still shows a value from before
+ * the edit the commit waits for the value the reader made; another value, the next edit, a lock, a
+ * reset or unmounting ends the wait without a commit. A second `commit()` commits what the field
+ * shows. A controlled value that comes from no edit is the caller's, so it becomes the committed
+ * value without `onCommit`.
+ */
+export function useCommit<T>(
+  latestRef: { current: LatestSnapshot<T> },
+  setCommitted: (value: T) => void,
+) {
+  const editRef = useRef<UnsettledEdit<T> | null>(null);
+  const reportedRef = useRef<ReportedCommit<T> | null>(null);
+  const shownRef = useRef<{ value: T } | null>(null);
+  const [, rerender] = useReducer((count: number) => count + 1, 0);
+  const [edit] = useState<EditTracker<T>>(() => ({
+    begin: (next) => {
+      const { options, value, isEqual } = latestRef.current;
+      if (!isEqual(value, next)) reportedRef.current = null;
+      if (options.value === undefined) return;
+      const prior = editRef.current;
+      const stale = prior ? [...prior.stale, prior.next] : [value];
+      editRef.current = { stale, next, isCommitted: false, isGivenUp: false, isLate: false };
+    },
+    drop: () => {
+      editRef.current = null;
+      reportedRef.current = null;
+    },
+  }));
+  const commitShown = useCallback(() => {
+    const current = latestRef.current;
+    if (current.isEqual(current.value, current.committedValue)) return false;
+    reportedRef.current = { value: current.value, committedValue: current.committedValue };
+    current.committedValue = current.value;
+    if (current.options.committedValue === undefined) setCommitted(current.value);
+    current.options.onCommit?.(current.value);
+    return true;
+  }, [latestRef, setCommitted]);
+  /** Takes the shown value as committed: the caller gave it, so there is nothing to report. */
+  const adoptShown = useCallback(() => {
+    const { value, committedValue, options, isEqual } = latestRef.current;
+    const isOwned = options.value === undefined || options.committedValue !== undefined;
+    if (isOwned || options.tracksChanges === false || isEqual(value, committedValue)) return;
+    latestRef.current.committedValue = value;
+    setCommitted(value);
+  }, [latestRef, setCommitted]);
+  const commit = useCallback(() => {
+    const current = latestRef.current;
+    if (current.isLocked || current.options.tracksChanges === false) return;
     const unsettled = editRef.current;
-    if (!unsettled) return;
+    if (!unsettled || unsettled.isLate) {
+      if (commitShown()) editRef.current = null;
+      else if (unsettled) unsettled.isGivenUp = true;
+      return;
+    }
+    unsettled.isCommitted = true;
+    rerender();
+  }, [latestRef, commitShown]);
+  const commitUnreported = useCallback(() => {
+    if (!reportedRef.current) commit();
+  }, [commit]);
+  useForgetReported(latestRef, reportedRef);
+  useLayoutEffect(() => {
     const { value, isEqual, isLocked } = latestRef.current;
-    const isWaiting =
-      unsettled.isCommitted &&
-      !isLocked &&
-      !isEqual(value, unsettled.next) &&
-      unsettled.stale.some((stale) => isEqual(stale, value));
-    if (isWaiting) {
+    const isNew = shownRef.current !== null && !isEqual(value, shownRef.current.value);
+    shownRef.current = { value };
+    const unsettled = editRef.current;
+    if (!unsettled) {
+      if (isNew) adoptShown();
+      return;
+    }
+    const isAnswer = isEqual(value, unsettled.next);
+    const isStale = !isAnswer && unsettled.stale.some((stale) => isEqual(stale, value));
+    if (isStale && !isLocked) {
       unsettled.isLate = true;
       return;
     }
     editRef.current = null;
-    if (unsettled.isCommitted && !isLocked) commitShown();
+    if (isLocked) return;
+    // A caller that answers at once may change what it was given. A later value the reader did not
+    // make is the caller's own, unless the reader is still editing.
+    if (isAnswer || !unsettled.isLate) {
+      if (unsettled.isCommitted) commitShown();
+    } else if (unsettled.isCommitted || unsettled.isGivenUp) {
+      adoptShown();
+    }
   });
   return { edit, commit, commitUnreported };
 }

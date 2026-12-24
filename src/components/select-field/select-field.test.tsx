@@ -590,4 +590,29 @@ describe('SelectField forms', () => {
     );
     expect(new FormData(form).getAll('fruit')).toEqual(['fig']);
   });
+
+  it('UIC-FIELD-2.2 commits no value the caller shows after refusing a pick', async () => {
+    const user = userEvent.setup();
+    const onCommit = vi.fn();
+    const field = (value: string) => (
+      <SelectField
+        label="Fruit"
+        value={value}
+        options={[
+          { id: 'a', label: 'Apple' },
+          { id: 'b', label: 'Pear' },
+          { id: 'c', label: 'Plum' },
+        ]}
+        onCommit={onCommit}
+      />
+    );
+    const { rerender } = render(field('a'));
+    await user.click(screen.getByRole('button', { name: /Fruit/ }));
+    await user.click(await screen.findByRole('option', { name: 'Pear' }));
+    expect(screen.getByRole('button', { name: /Fruit/ })).toHaveTextContent('Apple');
+    await user.tab();
+    rerender(field('c'));
+    expect(screen.getByRole('button', { name: /Fruit/ })).toHaveTextContent('Plum');
+    expect(onCommit).not.toHaveBeenCalled();
+  });
 });
