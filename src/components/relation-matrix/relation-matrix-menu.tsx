@@ -12,11 +12,10 @@ import { useText } from '../../core/provider.js';
 import type { TextOfModules } from '../../core/strings.js';
 import { commonStrings, contentStrings, relationStrings } from '../../core/strings/index.js';
 import { useLocale } from '../../primitives/index.js';
-import { isFocusLost } from '../../utils/composed-focus.js';
+import { focusWhenLost } from '../../utils/focus-when-lost.js';
 import { isContextMenuKey } from '../../utils/is-context-menu-key.js';
 import { isElement, isHTMLElement } from '../../utils/is-element.js';
 import { isOneOf } from '../../utils/is-one-of.js';
-import { getOwnerWindow } from '../../utils/owner-window.js';
 import {
   ContextMenu,
   useContextMenuTarget,
@@ -266,20 +265,6 @@ function cellOf(node: EventTarget): HTMLElement | null {
 }
 
 /**
- * Gives focus back to the grid's focused cell once a closing menu has returned it, if focus then
- * fell to the body, as it does when the header the menu returns it to was removed.
- */
-function refocusGrid(grid: HTMLElement | null) {
-  if (!grid) return;
-  const view = getOwnerWindow(grid);
-  view.requestAnimationFrame(() =>
-    view.requestAnimationFrame(() => {
-      if (isFocusLost(grid)) grid.querySelector<HTMLElement>('[tabindex="0"]')?.focus();
-    }),
-  );
-}
-
-/**
  * The matrix's context menus on its grid: a secondary click or long touch on a cell or header, or
  * the Context Menu key or Shift+F10 on the focused one, opens that cell's or header's menu. The
  * menu acts on its items by key, and closes if they leave the matrix while it is open.
@@ -337,7 +322,9 @@ export function useMatrixMenu(
   });
   const onAction = (key: Key) => {
     model?.onAction(key);
-    if (key === 'remove' && target?.type !== 'cell') refocusGrid(targetRef.current);
+    const grid = targetRef.current;
+    if (key === 'remove' && target?.type !== 'cell' && grid)
+      focusWhenLost(grid, () => grid.querySelector<HTMLElement>('[tabindex="0"]'));
   };
   const menu =
     isDisabled || !model ? null : (

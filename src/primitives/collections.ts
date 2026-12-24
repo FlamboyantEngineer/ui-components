@@ -39,6 +39,7 @@ import { containsComposed, getDeepActiveElement } from '../utils/composed-focus.
 import { isTextEntryTarget } from '../utils/is-editable-target.js';
 import { isHTMLElement } from '../utils/is-element.js';
 import { usePrimaryKeysRender } from '../utils/primary-action-keys.js';
+import { setRef } from '../utils/set-ref.js';
 export { useGridListItem } from 'react-aria';
 export { createHideableComponent } from 'react-aria/private/collections/Hidden';
 export type {
@@ -145,20 +146,6 @@ function markCollection(element: HTMLElement | null) {
   return () => {
     collections.delete(element);
   };
-}
-
-function setRef<T>(ref: Ref<T> | undefined, value: T | null): (() => void) | undefined {
-  if (typeof ref === 'function') {
-    const cleanup = ref(value);
-    return typeof cleanup === 'function' ? cleanup : () => ref(null);
-  }
-  if (ref) {
-    ref.current = value;
-    return () => {
-      ref.current = null;
-    };
-  }
-  return undefined;
 }
 
 /** The caller's ref plus the mark that keeps the page still on the collection's paging keys. */
