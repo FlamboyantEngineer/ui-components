@@ -14,6 +14,7 @@ import { createPortal } from 'react-dom';
 import type { BaseProps } from '../../core/props.js';
 import { useOverlayPosition } from '../../primitives/index.js';
 import { isElement } from '../../utils/is-element.js';
+import { observeMutations } from '../../utils/observe-changes.js';
 import { TOOLTIP_OFFSET } from '../../utils/overlay-defaults.js';
 import { useEnterExit } from '../../utils/use-enter-exit.js';
 import { useFollowAnchor } from '../../utils/use-follow-anchor.js';
@@ -83,12 +84,10 @@ function maintainIdToken(element: Element, attribute: RelatedAttribute, id: stri
     if (!tokens.includes(id)) element.setAttribute(attribute, [...tokens, id].join(' '));
   };
   reconcile();
-  const view = element.ownerDocument.defaultView;
-  const observer = view ? new view.MutationObserver(reconcile) : null;
-  observer?.observe(element, { attributes: true, attributeFilter: [attribute] });
+  const stop = observeMutations([element], { attributeFilter: [attribute] }, reconcile);
   return () => {
     // Disconnect first so queued host updates cannot restore a released relationship.
-    observer?.disconnect();
+    stop();
     const tokens = (element.getAttribute(attribute) ?? '').split(/\s+/).filter(Boolean);
     if (!tokens.includes(id)) return;
     const rest = tokens.filter((token) => token !== id);
@@ -121,11 +120,9 @@ function useAnchorElement(anchor: TooltipAnchor | null | undefined, isOpen: bool
     // Until the tooltip has an element, the script's document stands in.
     // eslint-disable-next-line no-restricted-properties -- no element to read a document from
     const document = read.current()?.ownerDocument ?? globalThis.document;
-    const view = document.defaultView;
-    if (!view) return undefined;
-    const observer = new view.MutationObserver(() => setElement(read.current()));
-    observer.observe(document, { childList: true, subtree: true });
-    return () => observer.disconnect();
+    return observeMutations([document], { childList: true, subtree: true }, () =>
+      setElement(read.current()),
+    );
   }, [isElementAnchor, read]);
   return element;
 }

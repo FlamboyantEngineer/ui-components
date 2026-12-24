@@ -18,6 +18,7 @@ import type { Orientation } from '../../core/props.js';
 import { isFocusLost } from '../../utils/focus-target.js';
 import { isTextEntryTarget } from '../../utils/is-editable-target.js';
 import { isHTMLElement } from '../../utils/is-element.js';
+import { observeMutations } from '../../utils/observe-changes.js';
 import { getOwnerDocument, getOwnerWindow } from '../../utils/owner-window.js';
 import { wrapIndex } from '../../utils/wrap-index.js';
 import type { MenuSize } from '../menu/menu.js';
@@ -190,12 +191,9 @@ function useTabStop(
   useLayoutEffect(syncFirst, [syncFirst, version]);
   useEffect(() => {
     const root = rootRef.current;
-    const Observer = root?.ownerDocument.defaultView?.MutationObserver;
-    if (!root || !Observer) return undefined;
+    if (!root) return undefined;
     // A keyed move changes document order without registering a new trigger, even in a child.
-    const observer = new Observer(syncFirst);
-    observer.observe(root, { childList: true, subtree: true });
-    return () => observer.disconnect();
+    return observeMutations([root], { childList: true, subtree: true }, syncFirst);
   }, [rootRef, syncFirst]);
   const markFocused = (key: string) => {
     lastFocusedRef.current = key;

@@ -1,4 +1,5 @@
 import { isElement, isHTMLElement } from '../../utils/is-element.js';
+import { observeMutations } from '../../utils/observe-changes.js';
 import { tabbableSelector } from '../../utils/tabbable.js';
 import type { TranscriptRegistry } from './transcript-registry.js';
 
@@ -87,13 +88,10 @@ export function createTabbablesManager(registry: TranscriptRegistry): TabbablesM
         const owner = findOwner(child, feed, registry);
         if (owner && owner.key !== entered) disable(owner.element);
       }
-      const view = feed.ownerDocument.defaultView;
-      if (!view) return () => undefined;
-      const observer = new view.MutationObserver((records) => {
+      const changes = { subtree: true, childList: true, attributeFilter: ['tabindex'] };
+      return observeMutations([feed], changes, (records) => {
         for (const record of records) onMutation(feed, record);
       });
-      observer.observe(feed, { subtree: true, childList: true, attributeFilter: ['tabindex'] });
-      return () => observer.disconnect();
     },
   };
 }

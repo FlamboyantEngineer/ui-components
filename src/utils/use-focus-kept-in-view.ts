@@ -3,6 +3,7 @@
 import { type RefObject, useEffect } from 'react';
 import { isFocused } from './composed-focus.js';
 import { isElement, isNode } from './is-element.js';
+import { observeSizes } from './observe-changes.js';
 import { getOwnerWindow } from './owner-window.js';
 
 /** Presses and gestures that move the scroll area by hand; after one, the reader owns the scroll. */
@@ -100,8 +101,7 @@ export function useFocusKeptInView(
     const view = scroller?.ownerDocument.defaultView;
     if (!isActive || !scroller || !view?.ResizeObserver) return undefined;
     const focus = createKeptFocus(scroller);
-    const observer = new view.ResizeObserver(focus.reveal);
-    for (const child of scroller.children) observer.observe(child);
+    const stop = observeSizes(scroller.children, focus.reveal);
     scroller.addEventListener('focusin', focus.keep);
     scroller.addEventListener('focusout', focus.release);
     for (const type of HAND_SCROLLS)
@@ -112,7 +112,7 @@ export function useFocusKeptInView(
     for (const target of targets) target.addEventListener('scroll', focus.onScroll, true);
     return () => {
       focus.stop();
-      observer.disconnect();
+      stop();
       scroller.removeEventListener('focusin', focus.keep);
       scroller.removeEventListener('focusout', focus.release);
       for (const type of HAND_SCROLLS) scroller.removeEventListener(type, focus.release);

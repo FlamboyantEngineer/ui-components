@@ -1,6 +1,7 @@
 'use client';
 
 import { type RefObject, useLayoutEffect, useRef } from 'react';
+import { observeMutations } from '../../utils/observe-changes.js';
 import { useLatest } from '../../utils/use-latest.js';
 
 /** Whether a mutation took out a node holding the frame, which is back in the page by now. */
@@ -23,14 +24,11 @@ function useFrameMoves(
 ) {
   useLayoutEffect(() => {
     const frame = frameRef.current;
-    const Observer = frame?.ownerDocument.defaultView?.MutationObserver;
-    if (!frame || !Observer) return undefined;
-    const observer = new Observer((records) => {
+    if (!frame) return undefined;
+    const roots = new Set<Node>([frame.getRootNode(), frame.ownerDocument]);
+    return observeMutations(roots, { childList: true, subtree: true }, (records) => {
       if (movedFrame(records, frame)) onMove.current();
     });
-    const roots = new Set<Node>([frame.getRootNode(), frame.ownerDocument]);
-    for (const root of roots) observer.observe(root, { childList: true, subtree: true });
-    return () => observer.disconnect();
   }, [frameRef, onMove]);
 }
 

@@ -3,6 +3,7 @@
 // When the composer's row is too narrow for its controls' labels (UIC-MESSAGE-COMPOSER-6.4).
 
 import { type RefObject, useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { observeMutations } from '../../utils/observe-changes.js';
 import { useResizeObserver } from '../../utils/use-resize-observer.js';
 import { useRoomGrowth } from '../../utils/use-room-growth.js';
 
@@ -53,18 +54,12 @@ export function useCompactRow(
   }, [isCompact, measure]);
   useLayoutEffect(() => {
     const row = rowRef.current;
-    const view = row?.ownerDocument.defaultView;
-    if (!isCompact || !row || !view) return undefined;
+    if (!isCompact || !row) return undefined;
     compactControls.current = describeControls(row);
-    const observer = new view.MutationObserver(measure);
-    observer.observe(row, {
-      attributeFilter: ['aria-label'],
-      characterData: true,
-      childList: true,
-      subtree: true,
-    });
+    const changes = { characterData: true, childList: true, subtree: true };
+    const stop = observeMutations([row], { ...changes, attributeFilter: ['aria-label'] }, measure);
     return () => {
-      observer.disconnect();
+      stop();
       compactControls.current = null;
     };
   }, [isCompact, measure, rowRef]);

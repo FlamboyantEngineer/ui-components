@@ -1,6 +1,7 @@
 'use client';
 
 import { type RefObject, useLayoutEffect, useState } from 'react';
+import { observeMutations } from '../../utils/observe-changes.js';
 import { getOwnerDocument } from '../../utils/owner-window.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { usePortalContainer } from '../portal/portal.js';
@@ -61,12 +62,8 @@ export function useTourTarget(target: TourTarget | undefined, isOpen: boolean, s
   const usesSelector = typeof target === 'string';
   useLayoutEffect(() => {
     if (!isOpen) return undefined;
-    const document = getOwnerDocument(container);
-    const view = document.defaultView;
-    if (typeof view?.MutationObserver !== 'function') return undefined;
-    const observer = new view.MutationObserver(() => followRef.current());
-    observer.observe(document, { childList: true, subtree: true, attributes: usesSelector });
-    return () => observer.disconnect();
+    const changes = { childList: true, subtree: true, attributes: usesSelector };
+    return observeMutations([getOwnerDocument(container)], changes, () => followRef.current());
   }, [isOpen, container, followRef, usesSelector]);
   return { element, isResolved: isOpen && resolved !== null };
 }

@@ -217,7 +217,7 @@ export function canPlaceFormLayoutNode<D>(
 }
 
 /** Every place in document order: each container's slots before, between and after its children. */
-export function listFormLayoutPlaces<D>(
+function listFormLayoutPlaces<D>(
   layout: FormLayoutValue<D>,
   rules: FormLayoutRules,
   parentId: string | null = null,

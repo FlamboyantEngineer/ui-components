@@ -3,6 +3,7 @@
 import { type FormEvent, useLayoutEffect, useRef, useState } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import { containsFocus } from '../../utils/composed-focus.js';
+import { observeMutations } from '../../utils/observe-changes.js';
 import { readOwn } from '../../utils/read-own.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { useNativeReset } from '../../utils/use-native-reset.js';
@@ -112,19 +113,15 @@ function findAncestorFieldsets(form: HTMLFormElement): HTMLFieldSetElement[] {
 
 /** A parent can disable the form's controls without committing a render of the questionnaire. */
 function observeAncestorDisabled(form: HTMLFormElement, onChange: () => void) {
-  const view = form.ownerDocument.defaultView;
   const fieldsets = findAncestorFieldsets(form);
-  if (!view || fieldsets.length === 0) return undefined;
   const readDisabled = () => fieldsets.some((fieldset) => fieldset.disabled);
   let isDisabled = readDisabled();
-  const observer = new view.MutationObserver(() => {
+  return observeMutations(fieldsets, { attributeFilter: ['disabled'] }, () => {
     const next = readDisabled();
     if (next === isDisabled) return;
     isDisabled = next;
     onChange();
   });
-  for (const fieldset of fieldsets) observer.observe(fieldset, { attributeFilter: ['disabled'] });
-  return () => observer.disconnect();
 }
 
 /** Re-reads the questions after every render and on every change, keeping the last equal read. */

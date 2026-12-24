@@ -19,6 +19,7 @@ import {
 import { stepIndex } from '../../utils/arrow-keys.js';
 import { isFocusLost } from '../../utils/focus-target.js';
 import { isNode } from '../../utils/is-element.js';
+import { observeMutations } from '../../utils/observe-changes.js';
 import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import type { ListHandle } from './list-row.js';
 
@@ -188,12 +189,9 @@ function useOrderedRows(
   // Keyed moves and inserts change the order without any registration.
   useLayoutEffect(() => {
     const element = listRef.current;
-    const Observer = element?.ownerDocument.defaultView?.MutationObserver;
-    if (!element || !Observer) return;
-    const observer = new Observer(read);
-    observer.observe(element, { childList: true, subtree: true });
+    if (!element) return;
     read();
-    return () => observer.disconnect();
+    return observeMutations([element], { childList: true, subtree: true }, read);
   }, [listRef, read]);
   return useMemo(() => ({ nodes, order, read, queueRead }), [read, queueRead]);
 }

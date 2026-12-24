@@ -1,4 +1,5 @@
 import { type RefCallback, useCallback } from 'react';
+import { observeSizes } from './observe-changes.js';
 
 /** Gestures that scroll a list by hand; after one, the reader owns the scroll until a key. */
 const HAND_SCROLLS = ['wheel', 'pointerdown', 'touchstart'] as const;
@@ -16,8 +17,7 @@ export function useHighlightKeptInView(isActive: boolean): RefCallback<HTMLEleme
   return useCallback(
     (list: HTMLElement | null) => {
       const document = list?.ownerDocument;
-      const view = document?.defaultView;
-      if (!isActive || !list || !document || !view?.ResizeObserver) return undefined;
+      if (!isActive || !list || !document) return undefined;
       let isHandScrolled = false;
       const release = () => {
         isHandScrolled = true;
@@ -31,13 +31,12 @@ export function useHighlightKeptInView(isActive: boolean): RefCallback<HTMLEleme
           .querySelector('[data-focused]')
           ?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
       };
-      const observer = new view.ResizeObserver(reveal);
-      for (const child of list.children) observer.observe(child);
+      const stop = observeSizes(list.children, reveal);
       const options = { capture: true, passive: true };
       document.addEventListener('keydown', resume, options);
       for (const type of HAND_SCROLLS) document.addEventListener(type, release, options);
       return () => {
-        observer.disconnect();
+        stop();
         document.removeEventListener('keydown', resume, options);
         for (const type of HAND_SCROLLS) document.removeEventListener(type, release, options);
       };
