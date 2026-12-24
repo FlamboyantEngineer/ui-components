@@ -230,8 +230,7 @@ export function useOverflowItems<T>(options: OverflowItemsOptions<T>): OverflowI
 
   const measure = useLatest((isCommit: boolean) => {
     const element = elements.container.current;
-    // A row in a hidden panel has no sizes; what it shows stays until it is laid out again.
-    if (!element || (element.clientWidth === 0 && element.clientHeight === 0)) return;
+    if (!element) return;
     const measured = cache.current;
     const { known } = state;
     const next = measureCommit({

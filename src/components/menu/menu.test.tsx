@@ -31,6 +31,9 @@ function stubIntersections() {
 
 const cityNames = ['Paris', 'Lima', 'Oslo', 'Lisbon', 'Cairo'];
 const cityEntries: MenuEntry[] = cityNames.map((name) => ({ id: name.toLowerCase(), label: name }));
+/** Rows measure 28 pixels, as React Aria's virtualizer reads them. */
+const stubRowHeight = () =>
+  vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(28);
 const cities = (count: number): MenuEntry[] =>
   Array.from({ length: count }, (_, index) => ({ id: index, label: `City ${index}` }));
 
@@ -426,6 +429,7 @@ describe('Menu', () => {
   it('UIC-COLLECTIONS-1.1 UIC-COLLECTIONS-1.2 renders virtualized and loads more from props', async () => {
     vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(200);
     vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(100);
+    stubRowHeight();
     const reportInView = stubIntersections();
     const cities: MenuEntry[] = Array.from({ length: 500 }, (_, index) => ({
       id: index,
@@ -622,6 +626,7 @@ describe('Menu', () => {
   describe('UIC-MENU-5.3 a menu of more than 100 entries', () => {
     beforeEach(() => {
       stubElementSize(200, 100);
+      stubRowHeight();
     });
 
     it('draws only the rows in view, and Home, End, arrows and typing reach every one', async () => {

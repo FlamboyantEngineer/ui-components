@@ -228,7 +228,16 @@ function recordSize(measured: MeasureCache, element: Element, scale: number): nu
   return width + measureInlineMargins(element);
 }
 
-/** Measures the elements on the page, or returns null while they are not the rendered items yet. */
+/** Whether a row has no layout, as in a hidden panel: neither it nor any of its items has a size. */
+function isWithoutLayout(container: HTMLElement, items: readonly Element[]): boolean {
+  if (container.clientWidth > 0 || container.clientHeight > 0) return false;
+  return items.every((item) => item.getBoundingClientRect().width === 0);
+}
+
+/**
+ * Measures the elements on the page. Returns null while they are not the rendered items yet, and
+ * for a row without layout, which keeps what it shows until it is laid out again.
+ */
 export function measureCommit(input: CommitMeasurement): OverflowMeasurement | null {
   const { element, itemContainer, measured, rendered, collapseFrom } = input;
   const parts = readParts(element, itemContainer, {
@@ -237,6 +246,7 @@ export function measureCommit(input: CommitMeasurement): OverflowMeasurement | n
     collapseFrom,
   });
   if (parts.items.length !== rendered.visibleIndices.length) return null;
+  if (isWithoutLayout(element, parts.items)) return null;
   // Client rects scale with a transformed ancestor; the row's own sizes do not.
   const scale = measureScale(element).x;
   const record = (part: Element) => recordSize(measured, part, scale);
