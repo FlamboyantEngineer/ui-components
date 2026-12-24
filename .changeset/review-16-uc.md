@@ -6,7 +6,7 @@
 
 `SelectField`: a list at its `maxValues`, a remote list and an open filtered list no longer do their work again on renders that change none of them, and with `mode="native"`, or in the composed `Select`, a required control that is read-only and empty no longer blocks its form.
 
-`NumberField`: ranges and sliders read typed text as the plain field does (`0.25` in French, `1.5` refused in German). Fields with units, a radix or exact decimals step onto the next grid value, disable a step button that has nothing left, let Enter submit the form, and keep a value whose text was typed and deleted unrounded. A range submits its own value while an end is being typed. A number the browser fills in is taken. Exact decimals longer than 308 digits are written out instead of as `∞`.
+`NumberField`: ranges and sliders read typed text as the plain field does (`0.25` in French, `1.5` refused in German). Fields with units or a radix step onto the next grid value, disable a step button that has nothing left, and keep a value unrounded when a typed character is deleted again; Enter in them and in exact decimal fields submits the form. A range submits its own value while an end is being typed. A number the browser fills in is taken. Exact decimals longer than 308 digits are written out instead of as `∞`.
 
 `Field`: a press on the label of a date, slider, rating, choice, calendar or rich text field focuses its control.
 
