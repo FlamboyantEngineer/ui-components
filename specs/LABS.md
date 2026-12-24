@@ -170,7 +170,7 @@ Verification: `e2e/lab-harness.spec.ts`
 
 ### UIC-LABS-3.4 - Accessible in both themes
 
-Every lab shall pass axe with the reference stylesheet in its light theme and in `?theme=dark`, to catch automated accessibility regressions and reference-palette contrast failures in either theme. One page load scans both, switching the theme in place through the lab chrome. Component specs leave that scan to the sweep (`e2e/accessibility.spec.ts`) rather than reloading their lab dark only to scan it again; a lint restriction keeps such a reload out.
+Every lab shall pass axe with the reference stylesheet in its light theme and in `?theme=dark`, to catch automated accessibility regressions and reference-palette contrast failures in either theme. One page load serves the styled sweeps of a lab: it switches the stylesheet, the theme and the reader's preferences in place. Component specs leave that scan to the sweep (`e2e/accessibility.spec.ts`) rather than reloading their lab dark only to scan it again; a lint restriction keeps such a reload out.
 
 Implementation: `labs/reference/base.css`, `eslint.config.js`
 Verification: `e2e/accessibility.spec.ts`, `test/lint-rules.test.ts`
@@ -208,14 +208,14 @@ Verification: `e2e/field-frames.spec.ts`, `test/reference-tokens.test.ts`
 Under `prefers-reduced-motion: reduce`, every hook element of the reference stylesheet and its pseudo-elements shall settle at once: one rule in `labs/reference/base.css` drops every animation and transition duration to zero, so enter and exit animations still end, spinners rest as a still ring and transition delays stay. A partial adds its own reduced-motion override only to draw a different still state.
 
 Implementation: `labs/reference/base.css`
-Verification: `e2e/reduced-motion.spec.ts`
+Verification: `e2e/accessibility.spec.ts`
 
 ### UIC-LABS-3.10 - Forced colors and more contrast
 
 Under `forced-colors: active` the system drops every `box-shadow`, so a focus halo alone would vanish: every focused hook element (`:focus-visible` or `data-focus-visible`) of the reference stylesheet shall take a 2 pixel outline in the system `Highlight` color, inset so a scrolling list cannot clip it, and the halos stay as decoration in other modes. The system also replaces every `background-color`, so whatever a partial marks with a fill alone shall take a system color instead: a selected segment, pressed button, chosen day, time or period, checked switch, selected tag or timeline item and the current page of a pagination or navigation take `Highlight` with `HighlightText`; a selected card, comment thread, annotation marker or diagram node, which holds content of its own, takes a `Highlight` frame; a track is outlined in `CanvasText` with its fill in `Highlight`, and a separator or handle is drawn in `CanvasText`; and marks whose color carries data or a status (segmented bar parts, chart legend marks, status dots, color swatches) keep their own color. A selected element shall therefore paint differently from an unselected one of its kind. Under `prefers-contrast: more`, borders take `--ref-border-strong` in both themes.
 
 Implementation: `labs/reference/base.css`
-Verification: `e2e/forced-colors.spec.ts`
+Verification: `e2e/forced-colors.spec.ts`, `e2e/accessibility.spec.ts`
 
 ### UIC-LABS-3.11 - shadcn/ui stylesheet
 

@@ -92,7 +92,7 @@ Verification: `src/components/mini-app/mini-app.test.tsx`, `e2e/mini-app.spec.ts
 The frame shall be named by `title` and take part in the page's tab order: Tab moves into the mini-app's own controls in their order and out again after the last, and keys pressed inside go to the mini-app, not to the host's shortcuts. While the frame's focused element shows a focus ring (`:focus-visible` inside the frame), the bridge reports it and the frame publishes `data-focus-visible`, so the host draws a ring around the frame even where the browser does not match `:focus-visible` on a frame whose document holds the focus. A frame that starts over after a move ([UIC-MINI-APP-3.2](#uic-mini-app-32---errors)) drops `data-focus-visible` until its new document reports a ring. The status slot is a `status` live region, so assistive technology hears when a mini-app starts loading or fails.
 
 Implementation: `src/components/mini-app/mini-app.tsx`, `src/components/mini-app/mini-app-bridge.ts`, `src/components/mini-app/use-mini-app-session.ts`
-Verification: `src/components/mini-app/mini-app.test.tsx`, `e2e/mini-app.spec.ts`, `e2e/forced-colors.spec.ts`
+Verification: `src/components/mini-app/mini-app.test.tsx`, `e2e/mini-app.spec.ts`, `e2e/accessibility.spec.ts`
 
 ### UIC-MINI-APP-4.3 - Hooks and caller attributes
 
