@@ -56,6 +56,18 @@ afterEach(() => {
   delete (Element.prototype as Partial<Element>).getAnimations;
 });
 
+/** Renders the notice open, without animations; `show` opens or closes it with those given. */
+function renderNotice() {
+  let animations: FakeAnimation[] = [];
+  stubAnimations(() => animations);
+  const { rerender } = render(<Notice isOpen />);
+  const show = (isOpen: boolean, next: FakeAnimation[]) => {
+    animations = next;
+    rerender(<Notice isOpen={isOpen} />);
+  };
+  return { show };
+}
+
 describe('useEnterExit', () => {
   it('UIC-ENTER-EXIT-1.1 mounts while open and unmounts at once without animations', () => {
     const { rerender } = render(<Notice isOpen={false} />);
@@ -78,15 +90,12 @@ describe('useEnterExit', () => {
   });
 
   it('UIC-ENTER-EXIT-1.3 stays mounted and exiting until the exit animations finish', async () => {
-    let animations: FakeAnimation[] = [];
-    stubAnimations(() => animations);
-    const { rerender } = render(<Notice isOpen />);
+    const { show } = renderNotice();
     expect(screen.getByText('Saved')).not.toHaveAttribute('data-entering');
 
     const fade = createAnimation();
     const slide = createAnimation();
-    animations = [fade, slide];
-    rerender(<Notice isOpen={false} />);
+    show(false, [fade, slide]);
     expect(screen.getByText('Saved')).toHaveAttribute('data-exiting', 'true');
     await act(async () => fade.finish());
     expect(screen.getByText('Saved')).toHaveAttribute('data-exiting', 'true');
@@ -95,13 +104,10 @@ describe('useEnterExit', () => {
   });
 
   it('UIC-ENTER-EXIT-1.3 waits for the remaining animation after another is cancelled', async () => {
-    let animations: FakeAnimation[] = [];
-    stubAnimations(() => animations);
-    const { rerender } = render(<Notice isOpen />);
+    const { show } = renderNotice();
     const fade = createAnimation();
     const slide = createAnimation();
-    animations = [fade, slide];
-    rerender(<Notice isOpen={false} />);
+    show(false, [fade, slide]);
     await act(async () => fade.cancel());
     expect(screen.getByText('Saved')).toHaveAttribute('data-exiting', 'true');
     await act(async () => slide.cancel());
@@ -109,31 +115,24 @@ describe('useEnterExit', () => {
   });
 
   it('UIC-ENTER-EXIT-1.3 completes a cancelled exit alongside paused and infinite animations', async () => {
-    let animations: FakeAnimation[] = [];
-    stubAnimations(() => animations);
-    const { rerender } = render(<Notice isOpen />);
+    const { show } = renderNotice();
     const fade = createAnimation();
-    animations = [
+    show(false, [
       fade,
       createAnimation({ playState: 'paused' }),
       createAnimation({ endTime: Infinity }),
-    ];
-    rerender(<Notice isOpen={false} />);
+    ]);
     expect(screen.getByText('Saved')).toHaveAttribute('data-exiting', 'true');
     await act(async () => fade.cancel());
     expect(screen.queryByText('Saved')).not.toBeInTheDocument();
   });
 
   it('UIC-ENTER-EXIT-1.4 keeps the element when it reopens during its exit', async () => {
-    let animations: FakeAnimation[] = [];
-    stubAnimations(() => animations);
-    const { rerender } = render(<Notice isOpen />);
+    const { show } = renderNotice();
     const notice = screen.getByText('Saved');
     const fade = createAnimation();
-    animations = [fade];
-    rerender(<Notice isOpen={false} />);
-    animations = [];
-    rerender(<Notice isOpen />);
+    show(false, [fade]);
+    show(true, []);
     expect(screen.getByText('Saved')).toBe(notice);
     expect(notice).not.toHaveAttribute('data-exiting');
     expect(notice).not.toHaveAttribute('data-entering');

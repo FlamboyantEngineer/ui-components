@@ -79,6 +79,17 @@ const manyFruits = (
   </ListView>
 );
 
+/** Picks the row Apple up by keyboard, as a reader who reorders the list does. */
+async function liftApple(user: ReturnType<typeof userEvent.setup>) {
+  screen.getByRole('row', { name: 'Apple' }).focus();
+  await user.keyboard('{ArrowRight}{Enter}');
+  await waitFor(() => {
+    expect(
+      document.querySelectorAll('.ui-list-view__drop-indicator[data-drop-target]'),
+    ).toHaveLength(1);
+  });
+}
+
 describe('ListView', () => {
   it('UIC-LIST-ROW-3.1 returns focus to a trailing control as its menu closes', async () => {
     const user = userEvent.setup();
@@ -529,14 +540,8 @@ describe('ListView', () => {
       const onMove = vi.fn<(move: CollectionMove) => void>();
       const { rerender } = render(<Reorderable onMove={onMove} />);
       const user = userEvent.setup();
-      screen.getByRole('row', { name: 'Apple' }).focus();
       try {
-        await user.keyboard('{ArrowRight}{Enter}');
-        await waitFor(() => {
-          expect(
-            document.querySelectorAll('.ui-list-view__drop-indicator[data-drop-target]'),
-          ).toHaveLength(1);
-        });
+        await liftApple(user);
         rerender(<Reorderable onMove={onMove} disabledKeys={['apple']} />);
         await user.keyboard('{ArrowDown}{Enter}');
         expect(onMove).not.toHaveBeenCalled();
@@ -553,14 +558,8 @@ describe('ListView', () => {
       const onMove = vi.fn<(move: CollectionMove) => void>();
       render(<Reorderable onMove={onMove} />);
       const user = userEvent.setup();
-      screen.getByRole('row', { name: 'Apple' }).focus();
       try {
-        await user.keyboard('{ArrowRight}{Enter}');
-        await waitFor(() => {
-          expect(
-            document.querySelectorAll('.ui-list-view__drop-indicator[data-drop-target]'),
-          ).toHaveLength(1);
-        });
+        await liftApple(user);
         await user.keyboard('{ArrowDown}{Enter}');
         expect(onMove).toHaveBeenCalledTimes(1);
         const move = onMove.mock.lastCall?.[0];

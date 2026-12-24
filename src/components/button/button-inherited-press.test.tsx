@@ -1,20 +1,23 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import type { ReactNode } from 'react';
+import type { ReactElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { deferred } from '../../../test/deferred.js';
 import { MoreGlyph as ActionMoreGlyph } from '../../core/glyphs.js';
 import { ActionRow } from '../action-row/action-row.js';
 import { Menu, MenuItem, MenuPopover, MenuTrigger } from '../menu/menu.js';
 import { Popover, PopoverTrigger } from '../popover/popover.js';
-import { Button } from './button.js';
+import { Button, type ButtonProps } from './button.js';
 
 // oxlint-disable-next-line anti-slop/no-unknown-parameters -- the probe records whatever value the component hands it
 type Press = (event: unknown) => void;
 
-function InMenu(props: { button: ReactNode; onOpenChange: (isOpen: boolean) => void }) {
-  return (
-    <MenuTrigger onOpenChange={props.onOpenChange}>
-      {props.button}
+/** Renders `button` as the trigger of a menu; `show` renders another one in its place. */
+function renderInMenu(button: ReactElement<ButtonProps>) {
+  const onOpenChange = vi.fn();
+  const inMenu = (trigger: ReactElement<ButtonProps>) => (
+    <MenuTrigger onOpenChange={onOpenChange}>
+      {trigger}
       <MenuPopover>
         <Menu aria-label="Commands">
           <MenuItem id="run">Run</MenuItem>
@@ -22,6 +25,12 @@ function InMenu(props: { button: ReactNode; onOpenChange: (isOpen: boolean) => v
       </MenuPopover>
     </MenuTrigger>
   );
+  const { rerender } = render(inMenu(button));
+  return {
+    user: userEvent.setup(),
+    onOpenChange,
+    show: (next: ReactElement<ButtonProps>) => rerender(inMenu(next)),
+  };
 }
 
 const trigger = () => screen.getByRole('button', { name: /Actions/ });
@@ -40,25 +49,18 @@ async function tryEveryActivation(user: ReturnType<typeof userEvent.setup>) {
 
 describe('Button refusing a trigger it sits in', () => {
   it('UIC-BUTTON-2.1 keeps a focusable disabled button from opening its menu', async () => {
-    const user = userEvent.setup();
-    const onOpenChange = vi.fn();
     const lifecycle = vi.fn<Press>();
-    render(
-      <InMenu
-        onOpenChange={onOpenChange}
-        button={
-          <Button
-            isDisabled
-            focusableWhenDisabled
-            onPressStart={lifecycle}
-            onPressEnd={lifecycle}
-            onPressUp={lifecycle}
-            onPressChange={lifecycle}
-          >
-            Actions
-          </Button>
-        }
-      />,
+    const { user, onOpenChange } = renderInMenu(
+      <Button
+        isDisabled
+        focusableWhenDisabled
+        onPressStart={lifecycle}
+        onPressEnd={lifecycle}
+        onPressUp={lifecycle}
+        onPressChange={lifecycle}
+      >
+        Actions
+      </Button>,
     );
     await tryEveryActivation(user);
     expect(onOpenChange).not.toHaveBeenCalled();
@@ -129,18 +131,11 @@ describe('Button refusing a trigger it sits in', () => {
   });
 
   it('UIC-BUTTON-21.7 keeps a pending button from opening its menu while pendingDelay holds the indicator back', async () => {
-    const user = userEvent.setup();
-    const onOpenChange = vi.fn();
     const lifecycle = vi.fn<Press>();
-    render(
-      <InMenu
-        onOpenChange={onOpenChange}
-        button={
-          <Button isPending pendingDelay={5000} onPressStart={lifecycle} onPressEnd={lifecycle}>
-            Actions
-          </Button>
-        }
-      />,
+    const { user, onOpenChange } = renderInMenu(
+      <Button isPending pendingDelay={5000} onPressStart={lifecycle} onPressEnd={lifecycle}>
+        Actions
+      </Button>,
     );
     expect(trigger()).not.toHaveAttribute('data-pending');
     await tryEveryActivation(user);
@@ -149,24 +144,12 @@ describe('Button refusing a trigger it sits in', () => {
   });
 
   it('UIC-BUTTON-21.7 refuses its menu while its own action runs, and opens it once the action settles', async () => {
-    const user = userEvent.setup();
-    const onOpenChange = vi.fn();
-    let settle!: () => void;
-    const onPress = vi.fn(
-      () =>
-        new Promise<void>((resolve) => {
-          settle = resolve;
-        }),
-    );
-    render(
-      <InMenu
-        onOpenChange={onOpenChange}
-        button={
-          <Button pendingDelay={5000} onPress={onPress}>
-            Actions
-          </Button>
-        }
-      />,
+    const action = deferred();
+    const onPress = vi.fn(() => action.promise);
+    const { user, onOpenChange } = renderInMenu(
+      <Button pendingDelay={5000} onPress={onPress}>
+        Actions
+      </Button>,
     );
     await user.click(trigger());
     expect(onPress).toHaveBeenCalledTimes(1);
@@ -175,93 +158,61 @@ describe('Button refusing a trigger it sits in', () => {
     await tryEveryActivation(user);
     expect(onPress).toHaveBeenCalledTimes(1);
     expect(onOpenChange).not.toHaveBeenCalled();
-    await act(async () => settle());
+    await act(async () => action.resolve());
     await user.click(trigger());
     expect(onOpenChange).toHaveBeenLastCalledWith(true);
   });
 
   it('UIC-BUTTON-21.7 opens its menu again once a delayed action rejects', async () => {
-    const user = userEvent.setup();
-    const onOpenChange = vi.fn();
     const onError = vi.fn();
-    let fail!: (reason: Error) => void;
-    const onPress = () =>
-      new Promise<void>((_resolve, reject) => {
-        fail = reject;
-      });
-    render(
-      <InMenu
-        onOpenChange={onOpenChange}
-        button={
-          <Button pendingDelay={5000} onPress={onPress} onError={onError}>
-            Actions
-          </Button>
-        }
-      />,
+    const action = deferred();
+    const onPress = () => action.promise;
+    const { user, onOpenChange } = renderInMenu(
+      <Button pendingDelay={5000} onPress={onPress} onError={onError}>
+        Actions
+      </Button>,
     );
     await user.click(trigger());
     await user.keyboard('{Escape}');
     onOpenChange.mockClear();
     await tryEveryActivation(user);
     expect(onOpenChange).not.toHaveBeenCalled();
-    await act(async () => fail(new Error('offline')));
+    await act(async () => action.reject(new Error('offline')));
     expect(onError).toHaveBeenCalledTimes(1);
     await user.click(trigger());
     expect(onOpenChange).toHaveBeenLastCalledWith(true);
   });
 
   it('UIC-BUTTON-21.7 opens its menu once the caller ends pending before the delay, and keeps its tooltip while pending', async () => {
-    const user = userEvent.setup();
-    const onOpenChange = vi.fn();
-    const menu = (isPending: boolean) => (
-      <InMenu
-        onOpenChange={onOpenChange}
-        button={
-          <Button isPending={isPending} pendingDelay={5000} tooltip="Loads the commands">
-            Actions
-          </Button>
-        }
-      />
+    const button = (isPending: boolean) => (
+      <Button isPending={isPending} pendingDelay={5000} tooltip="Loads the commands">
+        Actions
+      </Button>
     );
-    const { rerender } = render(menu(true));
+    const { user, onOpenChange, show } = renderInMenu(button(true));
     await user.tab();
     expect(await screen.findByRole('tooltip')).toHaveTextContent('Loads the commands');
     await tryEveryActivation(user);
     expect(onOpenChange).not.toHaveBeenCalled();
-    rerender(menu(false));
+    show(button(false));
     await user.click(trigger());
     expect(onOpenChange).toHaveBeenLastCalledWith(true);
   });
 
   it('UIC-BUTTON-21.7 stays shut when a running action is followed by the button being disabled', async () => {
-    const user = userEvent.setup();
-    const onOpenChange = vi.fn();
-    let settle!: () => void;
-    const onPress = () =>
-      new Promise<void>((resolve) => {
-        settle = resolve;
-      });
-    const menu = (isDisabled: boolean) => (
-      <InMenu
-        onOpenChange={onOpenChange}
-        button={
-          <Button
-            pendingDelay={5000}
-            onPress={onPress}
-            isDisabled={isDisabled}
-            focusableWhenDisabled
-          >
-            Actions
-          </Button>
-        }
-      />
+    const action = deferred();
+    const onPress = () => action.promise;
+    const button = (isDisabled: boolean) => (
+      <Button pendingDelay={5000} onPress={onPress} isDisabled={isDisabled} focusableWhenDisabled>
+        Actions
+      </Button>
     );
-    const { rerender } = render(menu(false));
+    const { user, onOpenChange, show } = renderInMenu(button(false));
     await user.click(trigger());
     await user.keyboard('{Escape}');
     onOpenChange.mockClear();
-    rerender(menu(true));
-    await act(async () => settle());
+    show(button(true));
+    await act(async () => action.resolve());
     await tryEveryActivation(user);
     expect(onOpenChange).not.toHaveBeenCalled();
   });

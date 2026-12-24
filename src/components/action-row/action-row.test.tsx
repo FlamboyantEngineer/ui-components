@@ -26,6 +26,32 @@ import { ActionRow, type ActionRowAction } from './action-row.js';
 
 const noop = () => undefined;
 
+/** Gives every action 30 pixels and the actions together `room`. */
+const stubRoom = (room: number | (() => number)) =>
+  stubSizes({
+    '.ui-action-row__action': { width: 30, height: 30 },
+    '.ui-action-row__actions': { clientWidth: room },
+  });
+
+const addAction: ActionRowAction = {
+  id: 'add',
+  label: 'Add',
+  icon: ActionPlusGlyph,
+  onPress: noop,
+};
+const deleteAction: ActionRowAction = {
+  id: 'delete',
+  label: 'Delete',
+  icon: ActionDeleteGlyph,
+  onPress: noop,
+};
+const editAction: ActionRowAction = {
+  id: 'edit',
+  label: 'Edit',
+  icon: ActionEditGlyph,
+  onPress: noop,
+};
+
 function buttons(container: HTMLElement) {
   return Array.from(container.querySelectorAll<HTMLButtonElement>('.ui-action-row__action'));
 }
@@ -202,10 +228,7 @@ describe('ActionRow', () => {
   });
 
   it('UIC-ACTION-ROW-2.5 commits once per host render with inline actions under overflow="menu"', () => {
-    stubSizes({
-      '.ui-action-row__action': { width: 30, height: 30 },
-      '.ui-action-row__actions': { clientWidth: 70 },
-    });
+    stubRoom(70);
     const onRender = vi.fn();
     // New action objects on every render, as a host that writes them inline passes.
     const row = () => (
@@ -228,43 +251,24 @@ describe('ActionRow', () => {
   });
 
   it('UIC-ACTION-ROW-1.7 moves focus to the overflow menu button when the focused action collapses into it', () => {
-    stubSizes({
-      '.ui-action-row__action': { width: 30, height: 30 },
-      '.ui-action-row__actions': { clientWidth: 70 },
-    });
-    const actions: ActionRowAction[] = [
-      { id: 'add', label: 'Add', icon: ActionPlusGlyph, onPress: noop },
-      { id: 'delete', label: 'Delete', icon: ActionDeleteGlyph, onPress: noop },
-    ];
+    stubRoom(70);
+    const actions = [addAction, deleteAction];
 
     const { rerender } = render(<ActionRow overflow="menu" actions={actions} />);
     screen.getByRole('button', { name: 'Delete' }).focus();
     // A third action leaves room for one action and the menu button.
-    rerender(
-      <ActionRow
-        overflow="menu"
-        actions={[{ id: 'edit', label: 'Edit', icon: ActionEditGlyph, onPress: noop }, ...actions]}
-      />,
-    );
+    rerender(<ActionRow overflow="menu" actions={[editAction, ...actions]} />);
     expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^\d+ more/ })).toHaveFocus();
   });
 
   it('UIC-ACTION-ROW-1.7 moves focus to the overflow menu button inside a shadow root', () => {
-    stubSizes({
-      '.ui-action-row__action': { width: 30, height: 30 },
-      '.ui-action-row__actions': { clientWidth: 70 },
-    });
-    const actions: ActionRowAction[] = [
-      { id: 'add', label: 'Add', icon: ActionPlusGlyph, onPress: noop },
-      { id: 'delete', label: 'Delete', icon: ActionDeleteGlyph, onPress: noop },
-    ];
+    stubRoom(70);
+    const actions = [addAction, deleteAction];
 
     const { rerender } = render(tree(actions));
     inShadow('page').getByRole('button', { name: 'Delete' }).focus();
-    rerender(
-      tree([{ id: 'edit', label: 'Edit', icon: ActionEditGlyph, onPress: noop }, ...actions]),
-    );
+    rerender(tree([editAction, ...actions]));
     expect(deepActive()).toBe(inShadow('page').getByRole('button', { name: /^\d+ more/ }));
   });
 
@@ -366,10 +370,7 @@ describe('ActionRow', () => {
 
   it('UIC-ACTION-ROW-1.5 keeps an action that returns a promise pending in the row and in the overflow menu', async () => {
     const user = userEvent.setup();
-    stubSizes({
-      '.ui-action-row__action': { width: 30, height: 30 },
-      '.ui-action-row__actions': { clientWidth: 40 },
-    });
+    stubRoom(40);
     let settle: (() => void) | undefined;
     const onSave = vi.fn(
       () =>
@@ -703,10 +704,7 @@ describe('ActionRow', () => {
   });
 
   it('UIC-ACTION-ROW-2.5 keeps the actions that fit and lists the others in a menu', async () => {
-    stubSizes({
-      '.ui-action-row__action': { width: 30, height: 30 },
-      '.ui-action-row__actions': { clientWidth: 70 },
-    });
+    stubRoom(70);
     const onEdit = vi.fn();
     const onWrap = vi.fn();
     const onAction = vi.fn();
@@ -715,7 +713,7 @@ describe('ActionRow', () => {
       <ActionRow
         overflow="menu"
         actions={[
-          { id: 'add', label: 'Add', icon: ActionPlusGlyph, onPress: noop },
+          addAction,
           { id: 'refresh', label: 'Refresh', icon: ActionRefreshGlyph, onPress: noop },
           {
             id: 'more',
@@ -778,16 +776,13 @@ describe('ActionRow', () => {
   });
 
   it('UIC-ACTION-ROW-2.5 keeps the actions with a higher priority longest, in their order', () => {
-    stubSizes({
-      '.ui-action-row__action': { width: 30, height: 30 },
-      '.ui-action-row__actions': { clientWidth: 70 },
-    });
+    stubRoom(70);
 
     const { container } = render(
       <ActionRow
         overflow="menu"
         actions={[
-          { id: 'add', label: 'Add', icon: ActionPlusGlyph, onPress: noop },
+          addAction,
           { id: 'refresh', label: 'Refresh', icon: ActionRefreshGlyph, onPress: noop },
           { id: 'edit', label: 'Edit', icon: ActionEditGlyph, priority: 1, onPress: noop },
         ]}
@@ -803,10 +798,7 @@ describe('ActionRow', () => {
   it('UIC-ACTION-ROW-2.5 binds each overflow submenu to its own action, whatever ids the menus share', async () => {
     const user = userEvent.setup();
     let rowWidth = 0;
-    stubSizes({
-      '.ui-action-row__action': { width: 30, height: 30 },
-      '.ui-action-row__actions': { clientWidth: () => rowWidth },
-    });
+    stubRoom(() => rowWidth);
     const onFirst = vi.fn();
     const onSecond = vi.fn();
     const onOwnItem = vi.fn();

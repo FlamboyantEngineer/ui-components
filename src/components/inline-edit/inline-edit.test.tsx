@@ -63,6 +63,17 @@ function ChoiceEditor({
 
 const draft = () => screen.getByRole('status', { name: 'Draft' });
 
+/** A host that saves when told: `onSave` waits for the promise it adds to `saves`. */
+function queuedSaves() {
+  const saves: Deferred[] = [];
+  const onSave = vi.fn((_next: string | null) => {
+    const save = deferred();
+    saves.push(save);
+    return save.promise;
+  });
+  return { saves, onSave };
+}
+
 describe('InlineEdit', { timeout: 15_000 }, () => {
   it('UIC-INLINE-EDIT-1.1 UIC-INLINE-EDIT-1.9 shows the value in a read view button', () => {
     const { container, rerender } = render(
@@ -548,11 +559,7 @@ describe('InlineEdit', { timeout: 15_000 }, () => {
 
   it('UIC-INLINE-EDIT-1.6 keeps edits made while a save runs and saves them when asked', async () => {
     const user = userEvent.setup();
-    const saves: Array<Deferred> = [];
-    const onSave = vi.fn((_next: string) => {
-      saves.push(deferred());
-      return saves.at(-1)?.promise;
-    });
+    const { saves, onSave } = queuedSaves();
     function Owner() {
       const [value, setValue] = useState('Rye loaf');
       return (
@@ -589,11 +596,7 @@ describe('InlineEdit', { timeout: 15_000 }, () => {
 
   it('UIC-INLINE-EDIT-1.6 keeps an edit made after a queued commit when the queue runs', async () => {
     const user = userEvent.setup();
-    const saves: Array<Deferred> = [];
-    const onSave = vi.fn((_next: string | null) => {
-      saves.push(deferred());
-      return saves.at(-1)?.promise;
-    });
+    const { saves, onSave } = queuedSaves();
     render(<ChoiceEditor onSave={onSave} />);
     await user.click(screen.getByRole('button', { name: 'Commit first' }));
     await user.click(screen.getByRole('button', { name: 'Commit second' }));
@@ -612,11 +615,7 @@ describe('InlineEdit', { timeout: 15_000 }, () => {
 
   it('UIC-INLINE-EDIT-1.4 UIC-INLINE-EDIT-1.6 saves an explicit null, at once or queued', async () => {
     const user = userEvent.setup();
-    const saves: Array<Deferred> = [];
-    const onSave = vi.fn((_next: string | null) => {
-      saves.push(deferred());
-      return saves.at(-1)?.promise;
-    });
+    const { saves, onSave } = queuedSaves();
     const { unmount } = render(<ChoiceEditor onSave={onSave} />);
     await user.click(screen.getByRole('button', { name: 'Commit first' }));
     await user.click(screen.getByRole('button', { name: 'Commit none' }));
@@ -635,15 +634,14 @@ describe('InlineEdit', { timeout: 15_000 }, () => {
 
   it('UIC-INLINE-EDIT-1.6 keeps later edits when a queued commit fails, under an owner that follows saves', async () => {
     const user = userEvent.setup();
-    const saves: Array<Deferred> = [];
+    const { saves, onSave } = queuedSaves();
     function Owner() {
       const [value, setValue] = useState<string | null>('start');
       return (
         <ChoiceEditor
           value={value}
           onSave={async (next) => {
-            saves.push(deferred());
-            await saves.at(-1)?.promise;
+            await onSave(next);
             setValue(next);
           }}
         />
