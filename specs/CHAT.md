@@ -900,7 +900,7 @@ Verification: `src/components/chat/chat-message-actions.test.tsx`, `e2e/chat-cha
 
 ### UIC-CHAT-18.2 - Keyboard
 
-The toolbar shall be one stop in the Tab sequence: Left and Right arrows (reversed right to left) move focus between its commands without wrapping, Tab and Shift+Tab leave it, and coming back focuses the command focused last.
+The toolbar shall be one stop in the Tab sequence: Left and Right arrows (reversed right to left) move focus between its commands without wrapping, Tab and Shift+Tab leave it, and coming back by Tab focuses the command focused last. A press focuses and runs the command under the pointer, whichever had focus before.
 
 Implementation: `src/components/chat/message-actions-bar.tsx`
 Verification: `src/components/chat/chat-message-actions.test.tsx`, `e2e/chat-chat-message-actions.spec.ts`
