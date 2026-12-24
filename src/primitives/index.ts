@@ -234,7 +234,6 @@ export {
   MenuLoadMoreItem,
   MenuSection,
   PressResponder,
-  type RootMenuTriggerState,
   RootMenuTriggerStateContext,
   SubmenuTrigger,
   useFilter,

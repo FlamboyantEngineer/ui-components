@@ -131,5 +131,5 @@ Verification: `test/select-all.test.tsx`, `src/components/list-row/list-view.tes
 
 A popover surface, tooltip or modal shall leave the page when an animation of its exit is cancelled, because its rule stopped applying (a theme or reduced motion set as it closes) or the element was hidden, as it does when the animation ends. React Aria 3.53 drops the end of the exit then, which left the closed overlay drawn on the page and, for a modal, over it; the primitives make a cancelled animation count as ended until React Aria does.
 
-Implementation: `src/primitives/settle-animations.ts`, `src/primitives/overlays.ts`
+Implementation: `src/utils/settle-animations.ts`, `src/primitives/overlays.ts`
 Verification: `e2e/popover.spec.ts`, `e2e/dialog.spec.ts`

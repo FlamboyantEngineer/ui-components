@@ -19,4 +19,4 @@ export { useMenuTriggerState } from 'react-stately';
 // component renders in a collection's hidden pass.
 export { useIsHidden } from 'react-aria/private/collections/Hidden';
 export { PressResponder } from 'react-aria/private/interactions/PressResponder';
-export type { AutocompleteProps, RootMenuTriggerState } from 'react-aria-components';
+export type { AutocompleteProps } from 'react-aria-components';

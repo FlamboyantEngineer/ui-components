@@ -32,9 +32,9 @@ import { containsComposed } from '../utils/composed-focus.js';
 import { isHTMLElement } from '../utils/is-element.js';
 import { useOpenerGuard, useOpenerRecovery } from '../utils/opener-recovery.js';
 import { toScrolledBoundary } from '../utils/overlay-boundary.js';
+import { settleCancelledAnimations } from '../utils/settle-animations.js';
 import { useMergedRefs } from '../utils/use-merged-refs.js';
 import { keepZoomedPlacement } from '../utils/zoomed-placement.js';
-import { settleCancelledAnimations } from './settle-animations.js';
 
 export {
   UNSAFE_PortalProvider,

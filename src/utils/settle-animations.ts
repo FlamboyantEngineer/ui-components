@@ -1,4 +1,4 @@
-import { getOwnerWindow } from '../utils/owner-window.js';
+import { getOwnerWindow } from './owner-window.js';
 
 /** Makes the animation's `finished` settle when the animation is cancelled, as well as at its end. */
 function resolveWhenCancelled(animation: Animation): Animation {
