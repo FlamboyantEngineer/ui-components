@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { stubElementSize } from '../../../test/element-size.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import {
   intersectionEntry,
@@ -169,6 +170,35 @@ describe('PdfViewer sidebar', () => {
     expect(screen.getByRole('document').scrollTop).toBe(1600);
     expect(screen.getByLabelText('Page')).toHaveValue('3');
     expect(options[2]).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('UIC-PDF-VIEWER-10.2 draws only the thumbnails near the view of a long document', async () => {
+    const user = userEvent.setup();
+    stubLayout();
+    stubElementSize(200, 600);
+    stubObservers();
+    const engine = createEngine({
+      lines: Array.from({ length: 250 }, (_, page) => [`Row ${page}`]),
+    });
+    renderViewer({ defaultZoom: 100, defaultSidebarOpen: true }, engine);
+    const list = await screen.findByRole('listbox', { name: 'Pages' });
+    const shown = () => within(list).getAllByRole('option');
+    expect(shown().length).toBeLessThan(20);
+    const first = within(list).getByRole('option', { name: 'Page 1' });
+    expect(first).toHaveAttribute('aria-selected', 'true');
+    await user.click(first);
+    await user.keyboard('{End}');
+    const last = await within(list).findByRole('option', { name: 'Page 250' });
+    expect(last).toHaveFocus();
+    expect(last).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByLabelText('Page')).toHaveValue('250');
+    expect(shown().length).toBeLessThan(20);
+    await user.keyboard('{ArrowUp}');
+    expect(within(list).getByRole('option', { name: 'Page 249' })).toHaveFocus();
+    // The first thumbnail left the list, so the engine may let its page go.
+    expect(within(list).queryByRole('option', { name: 'Page 1' })).not.toBeInTheDocument();
+    const page = await engine.pdf.getPage(1);
+    expect(page.cleanup).toHaveBeenCalled();
   });
 
   it('UIC-PDF-VIEWER-10.3 opens on the outline and follows its entries', async () => {

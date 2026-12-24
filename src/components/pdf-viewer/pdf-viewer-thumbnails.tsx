@@ -1,9 +1,29 @@
 'use client';
 
-import { memo, type RefObject, useCallback, useEffect, useState } from 'react';
+import {
+  createContext,
+  memo,
+  type ReactNode,
+  type RefObject,
+  use,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { useText } from '../../core/provider.js';
 import { contentStrings } from '../../core/strings/index.js';
-import { ListBox, ListBoxItem, type Selection } from '../../primitives/index.js';
+import {
+  ListBox,
+  ListBoxItem,
+  ListLayout,
+  type Selection,
+  Virtualizer,
+} from '../../primitives/index.js';
+import { shouldVirtualize } from '../../utils/automatic-virtualization.js';
+import { isShallowEqual } from '../../utils/is-shallow-equal.js';
 import { readSingleKey } from '../../utils/read-single-key.js';
 import { useDevicePixelRatio } from '../../utils/use-device-pixel-ratio.js';
 import { useElementSize } from '../../utils/use-element-size.js';
@@ -31,13 +51,44 @@ interface PdfThumbnailProps<V extends PdfViewport, C extends PdfTextContent> {
   pageIndex: number;
   isNear: boolean;
   registerPage: NearPages['registerPage'];
+  /** The width the other thumbnails draw at, until this one is measured. */
+  width: number;
+  onMeasure: (metrics: ThumbnailMetrics) => void;
+}
+
+/** What every thumbnail shares: the width of its page, and the room its option adds in height. */
+interface ThumbnailMetrics {
+  width: number;
+  inset: number;
+}
+
+interface ThumbnailItem {
+  pageIndex: number;
 }
 
 const noSize = { width: 0, height: 0 };
 
+/** Taken for the first drawing alone: the first thumbnail drawn tells the real ones. */
+const estimatedMetrics: ThumbnailMetrics = { width: 160, inset: 32 };
+
+/** The stylesheet's space around and between thumbnails, which a layout that places them needs. */
+const listPadding = 12;
+const listGap = 8;
+
+/**
+ * Draws the page of an option. It reaches the options through context, so a page turn or a page
+ * nearing the view leaves the collection as it is.
+ */
+const DrawThumbnailContext = createContext<(pageIndex: number) => ReactNode>(() => null);
+
 function readSelectedPage(keys: Selection): number | null {
   const key = readSingleKey(keys);
   return typeof key === 'number' ? key : null;
+}
+
+/** Has the engine release a page whose thumbnail leaves the list while its page is still near. */
+function useReleaseRemovedPage(page: { cleanup?: (() => unknown) | undefined } | undefined): void {
+  useEffect(() => () => void page?.cleanup?.(), [page]);
 }
 
 /**
@@ -49,6 +100,8 @@ function PdfThumbnailCanvasContent<V extends PdfViewport, C extends PdfTextConte
   pageIndex,
   isNear,
   registerPage,
+  width: sharedWidth,
+  onMeasure,
 }: PdfThumbnailProps<V, C>) {
   // The item mounts with the canvas, inside React Aria's collection, so both are held in state.
   const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null);
@@ -59,7 +112,8 @@ function PdfThumbnailCanvasContent<V extends PdfViewport, C extends PdfTextConte
     },
     [pageIndex, registerPage],
   );
-  const width = useElementSize(canvas?.parentElement)?.width ?? 0;
+  const measuredWidth = useElementSize(canvas?.parentElement)?.width;
+  const width = measuredWidth ?? sharedWidth;
   const page = view.sizes[pageIndex] ?? noSize;
   const height = page.width > 0 ? (width * page.height) / page.width : 0;
   const ratio = useDevicePixelRatio(canvas);
@@ -73,6 +127,13 @@ function PdfThumbnailCanvasContent<V extends PdfViewport, C extends PdfTextConte
     const viewport = pdfPage.getViewport({ scale: width / page.width, rotation });
     return drawPage({ loaded: view, page: pdfPage, viewport }, canvas);
   }, [canvas, page.width, pageIndex, pixels.height, pixels.width, view, width]);
+  useReleaseRemovedPage(view.pages[pageIndex]);
+
+  useLayoutEffect(() => {
+    const option = canvas?.parentElement;
+    if (!option || measuredWidth === undefined) return;
+    onMeasure({ width: measuredWidth, inset: option.offsetHeight - canvas.offsetHeight });
+  }, [canvas, measuredWidth, onMeasure]);
 
   return (
     <canvas
@@ -90,7 +151,49 @@ function PdfThumbnailCanvasContent<V extends PdfViewport, C extends PdfTextConte
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- memo drops the generic parameters; the wrapped component keeps them
 const PdfThumbnailCanvas = memo(PdfThumbnailCanvasContent) as typeof PdfThumbnailCanvasContent;
 
-/** The pages as thumbnails, the current one selected; choosing one goes to its page. */
+function ThumbnailPage({ pageIndex }: ThumbnailItem) {
+  return use(DrawThumbnailContext)(pageIndex);
+}
+
+/** Keeps the thumbnails in view where they are while the sidebar is resized. */
+function useKeptScrollPlace(scrollerRef: RefObject<HTMLElement | null>, rowHeight: number | null) {
+  const previous = useRef(rowHeight);
+  useLayoutEffect(() => {
+    const scroller = scrollerRef.current;
+    const step = previous.current === null ? 0 : previous.current + listGap;
+    previous.current = rowHeight;
+    if (!scroller || rowHeight === null || step === 0) return;
+    scroller.scrollTop *= (rowHeight + listGap) / step;
+  }, [rowHeight, scrollerRef]);
+}
+
+/**
+ * Draws only the thumbnails near the view, each placed by its measured height; those not drawn yet
+ * take `rowHeight`. `null` leaves every thumbnail in flow.
+ */
+function ThumbnailVirtualizer({
+  rowHeight,
+  children,
+}: {
+  rowHeight: number | null;
+  children: ReactNode;
+}) {
+  if (rowHeight === null) return children;
+  return (
+    <Virtualizer
+      layout={ListLayout}
+      layoutOptions={{ estimatedRowHeight: rowHeight, gap: listGap, padding: listPadding }}
+      shouldObserveItemSize
+    >
+      {children}
+    </Virtualizer>
+  );
+}
+
+/**
+ * The pages as thumbnails, the current one selected; choosing one goes to its page. Above 100
+ * pages only the thumbnails near the view are in the page.
+ */
 export function PdfViewerThumbnails<V extends PdfViewport, C extends PdfTextContent>({
   view,
   currentPage,
@@ -99,35 +202,60 @@ export function PdfViewerThumbnails<V extends PdfViewport, C extends PdfTextCont
 }: PdfViewerThumbnailsProps<V, C>) {
   const strings = useText(contentStrings);
   const { nearPages, registerPage } = useNearPages(scrollerRef);
+  const [metrics, setMetrics] = useState(estimatedMetrics);
+  const onMeasure = useCallback(
+    (next: ThumbnailMetrics) =>
+      setMetrics((current) => (isShallowEqual(current, next) ? current : next)),
+    [],
+  );
+  const count = view.pages.length;
+  const items = useMemo(
+    () => Array.from({ length: count }, (_, pageIndex): ThumbnailItem => ({ pageIndex })),
+    [count],
+  );
+  const first = view.sizes[0];
+  const pageHeight = first && first.width > 0 ? (metrics.width * first.height) / first.width : 0;
+  const rowHeight = shouldVirtualize(count, undefined) ? pageHeight + metrics.inset : null;
+  useKeptScrollPlace(scrollerRef, rowHeight);
+  const drawThumbnail = (pageIndex: number) => (
+    <PdfThumbnailCanvas
+      view={view}
+      pageIndex={pageIndex}
+      isNear={nearPages?.has(pageIndex) ?? false}
+      registerPage={registerPage}
+      width={metrics.width}
+      onMeasure={onMeasure}
+    />
+  );
   return (
-    <ListBox
-      aria-label={strings.pages}
-      className={hooks.slotClass('thumbnails')}
-      selectionMode="single"
-      disallowEmptySelection
-      selectedKeys={[currentPage]}
-      onSelectionChange={(keys) => {
-        const pageIndex = readSelectedPage(keys);
-        if (pageIndex !== null) onPageChange(pageIndex);
-      }}
-    >
-      {view.pages.map((_, pageIndex) => (
-        <ListBoxItem
-          key={pageIndex}
-          id={pageIndex}
-          textValue={strings.pageNumber(pageIndex + 1)}
-          aria-label={strings.pageNumber(pageIndex + 1)}
-          className={hooks.slotClass('thumbnail')}
+    <DrawThumbnailContext value={drawThumbnail}>
+      <ThumbnailVirtualizer rowHeight={rowHeight}>
+        <ListBox
+          aria-label={strings.pages}
+          className={hooks.slotClass('thumbnails')}
+          selectionMode="single"
+          disallowEmptySelection
+          selectedKeys={[currentPage]}
+          onSelectionChange={(keys) => {
+            const pageIndex = readSelectedPage(keys);
+            if (pageIndex !== null) onPageChange(pageIndex);
+          }}
+          items={items}
+          dependencies={[strings]}
         >
-          <PdfThumbnailCanvas
-            view={view}
-            pageIndex={pageIndex}
-            isNear={nearPages?.has(pageIndex) ?? false}
-            registerPage={registerPage}
-          />
-          <span {...hooks.slot('thumbnail-label')}>{pageIndex + 1}</span>
-        </ListBoxItem>
-      ))}
-    </ListBox>
+          {({ pageIndex }) => (
+            <ListBoxItem
+              id={pageIndex}
+              textValue={strings.pageNumber(pageIndex + 1)}
+              aria-label={strings.pageNumber(pageIndex + 1)}
+              className={hooks.slotClass('thumbnail')}
+            >
+              <ThumbnailPage pageIndex={pageIndex} />
+              <span {...hooks.slot('thumbnail-label')}>{pageIndex + 1}</span>
+            </ListBoxItem>
+          )}
+        </ListBox>
+      </ThumbnailVirtualizer>
+    </DrawThumbnailContext>
   );
 }
