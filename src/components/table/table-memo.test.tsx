@@ -74,20 +74,26 @@ describe('Table memoization (UIC-TABLE-7.6)', () => {
     expect(resized.drawn).not.toHaveProperty('TableDataCell');
   });
 
-  it('UIC-TABLE-7.6 draws no header or cell when the reader goes from pointer to keyboard', async () => {
-    const user = userEvent.setup();
-    render(
-      <>
-        {element(parts)}
-        <input aria-label="Note" />
-      </>,
-    );
-    await user.click(screen.getByRole('textbox', { name: 'Note' }));
-    const typed = await countCommits(() => user.keyboard('a'));
-    expect(screen.getByRole('textbox', { name: 'Note' })).toHaveValue('a');
-    expect(typed.drawn).not.toHaveProperty('DataColumn');
-    expect(typed.drawn).not.toHaveProperty('TableDataCell');
-  });
+  it.each([
+    ['columns that stay', columns],
+    ['columns that reorder', columns.map((column) => ({ ...column, allowsReordering: true }))],
+  ])(
+    'UIC-TABLE-7.6 draws no header or cell of a table with %s when the reader goes from pointer to keyboard',
+    async (_kind, drawnColumns) => {
+      const user = userEvent.setup();
+      render(
+        <>
+          <Table aria-label="Parts" rows={parts} columns={drawnColumns} />
+          <input aria-label="Note" />
+        </>,
+      );
+      await user.click(screen.getByRole('textbox', { name: 'Note' }));
+      const typed = await countCommits(() => user.keyboard('a'));
+      expect(screen.getByRole('textbox', { name: 'Note' })).toHaveValue('a');
+      expect(typed.drawn).not.toHaveProperty('DataColumn');
+      expect(typed.drawn).not.toHaveProperty('TableDataCell');
+    },
+  );
 
   it('UIC-TABLE-7.6 draws the rows once, and no header, when a row is selected', async () => {
     vi.stubGlobal('IntersectionObserver', IntersectionObserverStub);
