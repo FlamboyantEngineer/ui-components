@@ -118,16 +118,6 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .ui-toast {
-    transition: none;
-  }
-
-  .ui-toast[data-entering] {
-    animation: none;
-  }
-}
-
 .ui-toast[data-focus-visible] {
   box-shadow: var(--ref-focus-halo), var(--ref-shadow);
 }

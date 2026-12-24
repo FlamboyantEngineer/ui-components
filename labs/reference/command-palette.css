@@ -22,12 +22,6 @@
   pointer-events: none;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .ui-command-palette:is([data-entering], [data-exiting]) {
-    animation: none;
-  }
-}
-
 @keyframes ref-command-palette-in {
   from {
     opacity: 0;

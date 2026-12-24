@@ -107,10 +107,3 @@
 .ui-popover__body > :last-child {
   margin-bottom: 0;
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .ui-popover[data-entering],
-  .ui-popover[data-exiting] {
-    animation: none;
-  }
-}

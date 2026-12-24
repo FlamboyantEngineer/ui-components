@@ -59,13 +59,6 @@
   left: -4.5px;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .ui-hover-card[data-entering],
-  .ui-hover-card[data-exiting] {
-    animation: none;
-  }
-}
-
 /* Preview Trigger */
 
 .ui-preview-trigger:where(:not(.ui-avatar)) {

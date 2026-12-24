@@ -634,10 +634,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ui-chat-typing-indicator__dot {
-    animation: none;
-  }
-
   /* The pause stays, so the chat still does not jump under a passing pointer. */
   .ui-chat-message__footer .ui-chat-message__time,
   .ui-chat-message[data-collapse-footer-time]

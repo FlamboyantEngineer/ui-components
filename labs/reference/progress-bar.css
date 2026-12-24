@@ -114,17 +114,6 @@
   font-size: var(--ref-font-size-sm);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  :is(.ui-progress-bar__fill, .ui-meter__fill) {
-    transition: none;
-  }
-
-  :is(.ui-progress-bar, .ui-meter)[data-indeterminate]
-    :is(.ui-progress-bar__fill, .ui-meter__fill) {
-    animation: none;
-  }
-}
-
 /* Segmented Progress */
 
 .ui-progress-bar[data-segmented] .ui-progress-bar__track {
@@ -173,12 +162,6 @@
     var(--ref-accent) 0 3px,
     color-mix(in srgb, var(--ref-accent) 35%, var(--ref-border)) 3px 6px
   );
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ui-progress-bar__segment {
-    transition: none;
-  }
 }
 
 /* Circular Progress */
@@ -244,11 +227,4 @@
   color: var(--ref-muted);
   font-size: var(--ref-font-size-sm);
   font-variant-numeric: tabular-nums;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  :is(.ui-progress-bar, .ui-meter)[data-shape='circular']
-    :is(.ui-progress-bar__fill, .ui-meter__fill) {
-    transition: none;
-  }
 }

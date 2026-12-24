@@ -112,12 +112,6 @@
   box-shadow: 0 0 0 9999px var(--ref-scrim);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .ui-tour__spotlight {
-    transition: none;
-  }
-}
-
 .ui-tour__status:empty {
   display: none;
 }

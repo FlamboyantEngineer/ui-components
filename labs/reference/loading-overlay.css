@@ -59,14 +59,6 @@
     opacity: 0;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .ui-loading-overlay {
-    transition: none;
-  }
-  .ui-loading-overlay[data-entering] {
-    animation: none;
-  }
-}
 
 .ui-loading-card {
   display: grid;

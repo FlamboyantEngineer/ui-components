@@ -755,12 +755,6 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .ui-chat-list__activity-dot {
-    animation: none;
-  }
-}
-
 .ui-chat-list__unread {
   grid-area: unread;
   justify-self: end;
@@ -937,12 +931,6 @@
 
 .ui-chat-message-actions__emoji-popover[data-exiting] {
   animation: ref-fade var(--ref-duration-fast) ease-in reverse;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ui-chat-message-actions {
-    transition: none;
-  }
 }
 
 /* Chat Model Picker */
@@ -1169,17 +1157,6 @@
 
 .ui-chat-model-picker__slider[data-animated] .ui-chat-model-picker__slider-fill {
   transition: width var(--ref-duration) ease-out;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ui-chat-model-picker__slider[data-animated] .ui-chat-model-picker__slider-sparkle {
-    animation: none;
-  }
-
-  .ui-chat-model-picker__slider[data-animated] .ui-chat-model-picker__slider-thumb,
-  .ui-chat-model-picker__slider[data-animated] .ui-chat-model-picker__slider-fill {
-    transition: none;
-  }
 }
 
 .ui-chat-model-picker__slider-thumb {
@@ -2073,12 +2050,6 @@
 
 .ui-chat-tool-call__approval[data-decision='denied'] .ui-chat-tool-call__decision {
   color: var(--ref-danger);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ui-chat-tool-call[data-status='running'] .ui-chat-tool-call__status-glyph {
-    animation: none;
-  }
 }
 
 /*

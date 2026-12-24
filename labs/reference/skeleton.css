@@ -64,9 +64,3 @@
 .ui-skeleton-text__line:last-child:not(:first-child) {
   width: 60%;
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .ui-skeleton[data-animated] {
-    animation: none;
-  }
-}

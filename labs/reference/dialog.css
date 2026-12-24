@@ -32,12 +32,6 @@
   animation: ref-fade-in var(--ref-duration-fast) ease-out;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .ui-dialog[data-entering] {
-    animation: none;
-  }
-}
-
 @keyframes ref-fade-in {
   from {
     opacity: 0;

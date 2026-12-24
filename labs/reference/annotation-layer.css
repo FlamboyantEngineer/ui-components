@@ -121,10 +121,3 @@
 .ui-annotation-layer__entry > .ui-annotation-layer__card {
   justify-self: stretch;
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .ui-annotation-layer__entry,
-  .ui-annotation-layer__card {
-    transition: none;
-  }
-}

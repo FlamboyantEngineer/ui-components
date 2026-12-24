@@ -109,9 +109,3 @@
 .ui-disclosure__panel .ui-disclosure-group {
   border-block-end: 0;
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .ui-disclosure__panel {
-    transition: none;
-  }
-}

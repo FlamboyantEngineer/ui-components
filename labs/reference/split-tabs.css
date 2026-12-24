@@ -99,9 +99,3 @@
     inset: 50% 0 0 0;
   }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .ui-split-tabs__drop-indicator {
-    transition: none;
-  }
-}

@@ -245,9 +245,3 @@
     --ref-segmented-bar-progress: 1;
   }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .ui-segmented-bar .ui-segmented-bar__segment {
-    transition: none;
-  }
-}
