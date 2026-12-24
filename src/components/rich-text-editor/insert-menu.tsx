@@ -8,7 +8,7 @@ import type { BaseProps, Key, RefProps } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { contentStrings, richTextStrings } from '../../core/strings/index.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
-import { CompletionList, getCompletionOptionId } from '../completion-list/completion-list.js';
+import { CompletionList, toCompletionInputAttributes } from '../completion-list/completion-list.js';
 import { DropdownMenu } from '../dropdown-menu/dropdown-menu.js';
 import { getInsertItems, type InsertMenuItem } from './insert-items.js';
 import { useRichTextEditorContext } from './rich-text-context.js';
@@ -52,15 +52,10 @@ export function InsertMenu({ items, className, ...rest }: InsertMenuProps) {
   const anchorRef = useRef<HTMLSpanElement>(null);
   const listId = `${useId()}-insert`;
   const activeItem = menu.isOpen ? menu.matches[menu.activeIndex] : undefined;
-  const activeId = activeItem ? getCompletionOptionId(listId, activeItem.id) : undefined;
+  const activeKey = activeItem?.id;
   useEffect(() => {
-    setContentAttributes({
-      'aria-autocomplete': 'list',
-      'aria-haspopup': 'listbox',
-      'aria-controls': menu.isOpen ? listId : undefined,
-      'aria-activedescendant': activeId,
-    });
-  }, [setContentAttributes, menu.isOpen, listId, activeId]);
+    setContentAttributes(toCompletionInputAttributes({ isOpen: menu.isOpen, activeKey }, listId));
+  }, [setContentAttributes, menu.isOpen, listId, activeKey]);
   useEffect(() => () => setContentAttributes({}), [setContentAttributes]);
   const label = rest['aria-labelledby']
     ? undefined
@@ -84,7 +79,7 @@ export function InsertMenu({ items, className, ...rest }: InsertMenuProps) {
         anchorRef={anchorRef}
         onShownChange={menu.setShown}
         items={menu.matches}
-        activeKey={activeItem?.id ?? null}
+        activeKey={activeKey ?? null}
         onActiveKeyChange={(key) =>
           menu.setActiveIndex(menu.matches.findIndex((item) => item.id === key))
         }

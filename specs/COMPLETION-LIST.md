@@ -73,7 +73,7 @@ Verification: `src/components/completion-list/text-completions.test.tsx`, `e2e/c
 
 While the list is open, ArrowDown and ArrowUp shall move the active option, wrapping at either end, Enter or Tab without Shift insert it once the list is on screen (UIC-COMPLETION-LIST-2.8), and Escape close the list and discard a pending answer, until the next lookup; Ctrl+Space asks for completions whether the list is open or not. Those keys have their default prevented and go no further than the control, so the control's other key handling (committing, sending, reverting) does not see them. Keys an input method owns are left alone, Escape included: those pressed during a composition and the Enter some browsers report with key code 229 as a composition ends. The first option is active whenever the list opens.
 
-Implementation: `src/components/completion-list/use-completions.ts`
+Implementation: `src/components/completion-list/use-completions.ts`, `src/components/completion-list/use-active-option.ts`
 Verification: `src/components/completion-list/text-completions.test.tsx`
 
 ### UIC-COMPLETION-LIST-2.4 - Text insertion

@@ -3,7 +3,7 @@ import { type GlyphComponent, MinusGlyph } from '../../core/glyphs.js';
 import type { Key } from '../../core/props.js';
 import type { TextOfModules } from '../../core/strings.js';
 import type { richTextStrings } from '../../core/strings/index.js';
-import { scoreCompletion } from '../completion-list/completion-match.js';
+import { rankMatches, scoreCompletion } from '../completion-list/completion-match.js';
 import { getBlockItems, getWrapItems } from './format-items.js';
 import type { RichTextCommand } from './rich-text-command.js';
 
@@ -78,12 +78,5 @@ export function matchInsertItems(
   query: string,
 ): InsertMenuItem[] {
   if (!query) return [...items];
-  return items
-    .flatMap((item) => {
-      const mapped = { item, score: scoreInsertItem(item, query) };
-      const { score } = mapped;
-      return score !== null ? [mapped] : [];
-    })
-    .sort((a, b) => (a.score ?? 0) - (b.score ?? 0))
-    .map(({ item }) => item);
+  return rankMatches(items, (item) => scoreInsertItem(item, query));
 }

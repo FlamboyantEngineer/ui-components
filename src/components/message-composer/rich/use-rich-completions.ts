@@ -2,12 +2,14 @@
 
 import { useEditorEventCallback, useEditorState } from '@handlewithcare/react-prosemirror';
 import type { EditorState } from 'prosemirror-state';
-import { useId, useLayoutEffect, useRef, useState } from 'react';
+import { useId, useLayoutEffect, useState } from 'react';
 import { isThenable } from '../../../utils/is-thenable.js';
 import { useLatest } from '../../../utils/use-latest.js';
 import { useStateFor } from '../../../utils/use-state-for.js';
-import { wrapIndex } from '../../../utils/wrap-index.js';
-import { getCompletionOptionId } from '../../completion-list/completion-list.js';
+import {
+  toCompletionInputAttributes,
+  useActiveOption,
+} from '../../completion-list/completion-list.js';
 import { useEditorFocus } from '../../rich-text-editor/rich-text-editor.js';
 import { replaceWithPill } from './composer-commands.js';
 import type { PlainField } from './composer-field.js';
@@ -127,11 +129,6 @@ function isForwardTab(event: KeyboardEvent): boolean {
   return event.key === 'Tab' && !event.shiftKey;
 }
 
-function isAcceptKey(event: KeyboardEvent, isField: boolean): boolean {
-  if (event.shiftKey || (isField && (event.ctrlKey || event.metaKey || event.altKey))) return false;
-  return event.key === 'Enter' || event.key === 'Tab';
-}
-
 /** Whether the answer has something to show: options, or a host vocabulary's state. */
 function hasContent(answer: Answer | null, range: TriggerRange | null): boolean {
   if (!answer || !range) return false;
@@ -168,15 +165,15 @@ export function useRichCompletions(options: RichCompletionsOptions) {
   const [dismissedIn, setDismissedIn] = useState<EditorState | null>(null);
   const answer = useAnswer(range, options, hasFocus && dismissedIn !== state);
   const matches = answer?.items ?? [];
-  const [active, setActive] = useStateFor(options.fieldOwner, {
-    query: '',
-    index: 0,
-  });
-  const shownRef = useRef(false);
+  const isField = options.fieldOwner !== undefined;
   const listId = `${useId()}-completions`;
   const isOpen = hasFocus && hasContent(answer, range) && dismissedIn !== state;
-  const query = toQueryKey(range);
-  const activeIndex = active.query === query ? Math.min(active.index, matches.length - 1) : 0;
+  const { activeIndex, setActiveIndex, setShown, readKey } = useActiveOption({
+    query: toQueryKey(range),
+    count: matches.length,
+    owner: options.fieldOwner,
+    refusesModifiers: isField,
+  });
   const activeItem = isOpen ? matches[activeIndex] : undefined;
 
   const choose = useEditorEventCallback((view, item: RichCompletionItem) => {
@@ -207,17 +204,12 @@ export function useRichCompletions(options: RichCompletionsOptions) {
    */
   const handleKeyDown = (event: KeyboardEvent): boolean => {
     if (event.isComposing) return false;
-    const isField = options.fieldOwner !== undefined;
     if (!isOpen) return !isField && isForwardTab(event) && reveal();
-    if (event.key === 'Escape') return dismiss();
-    const isAccept = isAcceptKey(event, isField);
-    if (!shownRef.current || !activeItem) return !isField && isAccept;
-    const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
-    const count = matches.length;
-    if (step !== undefined) setActive({ query, index: wrapIndex(activeIndex + step, count) });
-    else if (isAccept) choose(activeItem);
-    else return false;
-    return true;
+    const action = readKey(event);
+    if (action === 'dismiss') return dismiss();
+    if (action === 'wait') return !isField;
+    if (action === 'accept' && activeItem) choose(activeItem);
+    return action !== null;
   };
 
   return {
@@ -230,19 +222,9 @@ export function useRichCompletions(options: RichCompletionsOptions) {
     listId,
     choose,
     handleKeyDown,
-    setShown: (shown: boolean) => {
-      shownRef.current = shown;
-    },
+    setShown,
     close: () => setDismissedIn(state),
-    setActiveKey: (key: string) =>
-      setActive({ query, index: matches.findIndex((item) => item.id === key) }),
-    contentAttributes: {
-      'aria-autocomplete': 'list',
-      'aria-haspopup': 'listbox',
-      'aria-controls': isOpen ? listId : undefined,
-      'aria-activedescendant': activeItem
-        ? getCompletionOptionId(listId, activeItem.id)
-        : undefined,
-    } as const,
+    setActiveKey: (key: string) => setActiveIndex(matches.findIndex((item) => item.id === key)),
+    contentAttributes: toCompletionInputAttributes({ isOpen, activeKey: activeItem?.id }, listId),
   };
 }
