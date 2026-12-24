@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-import { countCommits } from '../../../test/render-counts.js';
+import { countCommits, expectNotDrawn } from '../../../test/render-counts.js';
 import { TagsInput } from './tags-input.js';
 
 describe('TagsInputControl', () => {
@@ -13,7 +13,7 @@ describe('TagsInputControl', () => {
     await user.click(input);
     const typing = await countCommits(() => user.keyboard('abc'));
     expect(input).toHaveValue('abc');
-    expect(typing.drawn.Tag).toBeUndefined();
+    expectNotDrawn(typing, 'Tag');
     const adding = await countCommits(() => user.keyboard('{Enter}'));
     expect(screen.getAllByRole('row')).toHaveLength(41);
     expect(adding.mounted.Tag).toBe(1);

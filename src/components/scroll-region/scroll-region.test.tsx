@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { boxRect } from '../../../test/rects.js';
-import { countCommits } from '../../../test/render-counts.js';
+import { countCommits, expectNotDrawn } from '../../../test/render-counts.js';
 import { UiProvider } from '../../core/provider.js';
 import { GridList, GridListItem } from '../../primitives/collections.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -785,7 +785,7 @@ describe('ScrollRegion', () => {
     });
     expect(counts.drawn).toMatchObject({ ScrollRegion: 1 });
     for (const inner of ['ScrollOverview', 'OverlayScrollbars', 'OverlayTrack', 'OverlayThumb']) {
-      expect(counts.drawn[inner]).toBeUndefined();
+      expectNotDrawn(counts, inner);
     }
   });
 

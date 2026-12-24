@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { countCommits } from '../../../test/render-counts.js';
+import { countCommits, expectNotDrawn } from '../../../test/render-counts.js';
 import { Chat, type ChatProps } from './chat.js';
 import type { ChatMessageData, ChatParticipant } from './chat-parts.js';
 
@@ -59,9 +59,7 @@ describe('Chat drawing while a reply streams', () => {
       });
       expect(await screen.findByText('The green ones')).toBeVisible();
       expect(counts.drawn.ChatMessageView).toBe(1);
-      expect(counts.drawn).not.toHaveProperty('ChatHeader');
-      expect(counts.drawn).not.toHaveProperty('ChatComposer');
-      expect(counts.drawn).not.toHaveProperty('RichComposer');
+      expectNotDrawn(counts, 'ChatHeader', 'ChatComposer', 'RichComposer');
     },
   );
 });

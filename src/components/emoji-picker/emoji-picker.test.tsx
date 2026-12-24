@@ -6,7 +6,7 @@ import { deferred } from '../../../test/deferred.js';
 import { stubElementSize } from '../../../test/element-size.js';
 import { elementOf, htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
-import { countCommits } from '../../../test/render-counts.js';
+import { countCommits, expectNotDrawn } from '../../../test/render-counts.js';
 import { UiProvider } from '../../core/provider.js';
 import { createMemoryStorage } from '../../core/storage.js';
 import { Button } from '../button/button.js';
@@ -620,7 +620,7 @@ describe('EmojiPicker', { timeout: 15_000 }, () => {
         user.click(screen.getByRole('radio', { name: 'Dark' })),
       );
       // React Aria keeps the grid's collection: no cell is built again, each drawn emoji redraws.
-      expect(counts.drawn.GridListItem).toBeUndefined();
+      expectNotDrawn(counts, 'GridListItem');
       expect(counts.drawn.EmojiCellContent).toBe(cells.length);
     },
   );

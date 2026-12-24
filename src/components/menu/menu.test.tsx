@@ -5,7 +5,7 @@ import { stubElementSize } from '../../../test/element-size.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { actionKeys, fruitEntries, MenuButton, openMenu } from '../../../test/menu-fixtures.js';
 import { recordIntersections } from '../../../test/observers.js';
-import { countCommits } from '../../../test/render-counts.js';
+import { countCommits, expectNotDrawn } from '../../../test/render-counts.js';
 import { Autocomplete } from '../../primitives/index.js';
 import { Button } from '../button/button.js';
 import { TextMatch, TextMatchProvider } from '../text-match/text-match.js';
@@ -63,12 +63,12 @@ describe('Menu', () => {
     }));
     const { rerender } = render(<Menu aria-label="Rows" items={entries} />);
     const again = await countCommits(() => rerender(<Menu aria-label="Rows" items={entries} />));
-    expect(again.drawn['MenuItem']).toBeUndefined();
+    expectNotDrawn(again, 'MenuItem');
     // A new list holding the same entry objects, as a narrowed one does, keeps them too.
     const narrowed = await countCommits(() =>
       rerender(<Menu aria-label="Rows" items={entries.slice(0, 100)} />),
     );
-    expect(narrowed.drawn['MenuItem']).toBeUndefined();
+    expectNotDrawn(narrowed, 'MenuItem');
     expect(screen.getAllByRole('menuitem')).toHaveLength(100);
   });
 

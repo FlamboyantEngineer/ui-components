@@ -2,7 +2,8 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
-import { countCommits } from '../../../test/render-counts.js';
+import { stubViewportSize } from '../../../test/diagram-fixtures.js';
+import { countCommits, expectNotDrawn } from '../../../test/render-counts.js';
 import type { Key } from '../../core/props.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import {
@@ -53,19 +54,20 @@ describe('DiagramCanvas render cost', () => {
   it.each([false, true])(
     'UIC-DIAGRAM-CANVAS-3.1 pans without drawing the nodes, edges or minimap again (controlled selection: %s)',
     async (isControlled) => {
+      // The minimap is drawn once the canvas has a size.
+      stubViewportSize(800, 600);
       const { container } = render(<Host isControlled={isControlled} />);
       const viewport = requireDefined(
         container.querySelector<HTMLElement>('.ui-diagram-canvas__viewport'),
       );
+      expect(container.querySelector('.ui-diagram-canvas__minimap')).toBeInTheDocument();
       const counts = await countCommits(() => {
         fireEvent.wheel(viewport, { deltaX: 5, deltaY: 20 });
         fireEvent.wheel(viewport, { deltaX: 5, deltaY: 20 });
       });
       expect(counts.commits).toBeGreaterThan(0);
       // A controlled selection drew every layer again on each step before.
-      expect(counts.drawn.DiagramEdgesLayer).toBeUndefined();
-      expect(counts.drawn.DiagramNodesLayer).toBeUndefined();
-      expect(counts.drawn.DiagramMinimapNodes).toBeUndefined();
+      expectNotDrawn(counts, 'DiagramEdgesLayer', 'DiagramNodesLayer', 'DiagramMinimapNodes');
       const selected = screen.getByRole('group', { name: 'Node 3' }).hasAttribute('data-selected');
       expect(selected).toBe(isControlled);
     },
@@ -87,7 +89,7 @@ describe('DiagramCanvas render cost', () => {
       user.click(screen.getByRole('group', { name: 'Node 5' })),
     );
     expect(screen.getByRole('group', { name: 'Node 5' })).toHaveAttribute('data-selected');
-    expect(selecting.drawn.DiagramEdgeShape).toBeUndefined();
+    expectNotDrawn(selecting, 'DiagramEdgeShape');
     const moved = large.nodes.map((node) =>
       node.id === 'n5' ? { ...node, y: node.y + 40 } : node,
     );

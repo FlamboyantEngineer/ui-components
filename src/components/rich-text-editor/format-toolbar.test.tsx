@@ -3,7 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import type { FormEvent, ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
-import { countCommits } from '../../../test/render-counts.js';
+import { countCommits, expectNotDrawn } from '../../../test/render-counts.js';
 import {
   getContent,
   installEditorDom,
@@ -39,8 +39,7 @@ describe('FormatToolbar', () => {
     const typing = await countCommits(() => user.keyboard('b'));
     expect(getContent()).toHaveTextContent('Pickab pears');
     expect(typing.drawn).toHaveProperty('FormatToolbar');
-    expect(typing.drawn).not.toHaveProperty('FormatButton');
-    expect(typing.drawn).not.toHaveProperty('BlockTypeField');
+    expectNotDrawn(typing, 'FormatButton', 'BlockTypeField');
     const marking = await countCommits(() => user.keyboard('{Control>}b{/Control}'));
     expect(within(toolbar()).getByRole('button', { name: 'Bold' })).toHaveAttribute(
       'aria-pressed',

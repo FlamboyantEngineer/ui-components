@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
-import { countCommits, totalDrawn } from '../../../test/render-counts.js';
+import { countCommits, expectNotDrawn, totalDrawn } from '../../../test/render-counts.js';
 import { UiProvider } from '../../core/provider.js';
 import { CalendarView, type CalendarViewEvent, type CalendarViewMode } from './calendar-view.js';
 
@@ -84,8 +84,7 @@ describe('CalendarView render cost', () => {
     );
     expect(arrow.drawn).toMatchObject({ MonthWeek: 1, MonthDay: 2 });
     expect(totalDrawn(arrow)).toBeLessThan(200);
-    expect(parent.drawn.MonthWeek).toBeUndefined();
-    expect(parent.drawn.CalendarEventButton).toBeUndefined();
+    expectNotDrawn(parent, 'MonthWeek', 'CalendarEventButton');
     expect(changed.drawn).toMatchObject({ MonthWeek: 5, MonthDay: 1 });
     expect(changed.drawn.CalendarEventButton).toBeLessThanOrEqual(3);
     expect(screen.getByRole('button', { name: /^Renamed,/ })).toBeInTheDocument();
@@ -94,8 +93,7 @@ describe('CalendarView render cost', () => {
   it('UIC-CALENDAR-VIEW-2.6 draws again only the days a parent render or an event change touch in a week', async () => {
     // 1,000 events (about 250 in the week) drew about 1,900 components for each of these before.
     const { parent, changed } = await measure('week', 1000);
-    expect(parent.drawn.WeekDay).toBeUndefined();
-    expect(parent.drawn.CalendarEventButton).toBeUndefined();
+    expectNotDrawn(parent, 'WeekDay', 'CalendarEventButton');
     expect(totalDrawn(parent)).toBeLessThan(150);
     expect(changed.drawn.WeekDay).toBe(1);
     expect(changed.drawn.CalendarEventButton).toBe(1);

@@ -3,7 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { IntersectionObserverStub } from '../../../test/observers.js';
-import { countCommits } from '../../../test/render-counts.js';
+import { countCommits, expectNotDrawn } from '../../../test/render-counts.js';
 import type { Selection } from '../../core/props.js';
 import { Table } from './table.js';
 import type { TableColumn } from './table-rows.js';
@@ -70,8 +70,7 @@ describe('Table memoization (UIC-TABLE-7.6)', () => {
     const resized = await countCommits(() => {
       rerender(sized(180));
     });
-    expect(resized.drawn).not.toHaveProperty('TableDataRow');
-    expect(resized.drawn).not.toHaveProperty('TableDataCell');
+    expectNotDrawn(resized, 'TableDataRow', 'TableDataCell');
   });
 
   it.each([
@@ -90,8 +89,7 @@ describe('Table memoization (UIC-TABLE-7.6)', () => {
       await user.click(screen.getByRole('textbox', { name: 'Note' }));
       const typed = await countCommits(() => user.keyboard('a'));
       expect(screen.getByRole('textbox', { name: 'Note' })).toHaveValue('a');
-      expect(typed.drawn).not.toHaveProperty('DataColumn');
-      expect(typed.drawn).not.toHaveProperty('TableDataCell');
+      expectNotDrawn(typed, 'DataColumn', 'TableDataCell');
     },
   );
 
@@ -134,9 +132,6 @@ describe('Table memoization (UIC-TABLE-7.6)', () => {
     const selected = await countCommits(() => user.click(box));
     expect(box).toBeChecked();
     // One part each of the header, the footer and the body, which are drawn whenever those are.
-    expect(selected.drawn).not.toHaveProperty('DataColumn');
-    expect(selected.drawn).not.toHaveProperty('TableSummaryRow');
-    expect(selected.drawn).not.toHaveProperty('TableLoader');
-    expect(selected.drawn).not.toHaveProperty('TableDataRow');
+    expectNotDrawn(selected, 'DataColumn', 'TableSummaryRow', 'TableLoader', 'TableDataRow');
   });
 });

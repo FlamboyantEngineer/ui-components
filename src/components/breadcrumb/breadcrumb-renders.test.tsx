@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
-import { countCommits } from '../../../test/render-counts.js';
+import { countCommits, expectNotDrawn } from '../../../test/render-counts.js';
 import { Breadcrumb } from './breadcrumb.js';
 
 // Every crumb's label is a truncation tooltip, so its draws count the crumbs drawn.
@@ -37,6 +37,6 @@ describe('Breadcrumb render cost', () => {
       user.click(screen.getByRole('button', { name: 'Render again' })),
     );
     expect(counts.drawn).toMatchObject({ Host: 1 });
-    expect(counts.drawn.TruncationTooltip).toBeUndefined();
+    expectNotDrawn(counts, 'TruncationTooltip');
   });
 });

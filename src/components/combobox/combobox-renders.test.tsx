@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { countCommits } from '../../../test/render-counts.js';
+import { countCommits, expectNotDrawn } from '../../../test/render-counts.js';
 import { PeoplePicker } from '../people-picker/people-picker.js';
 import { Combobox, type ComboboxItem } from './combobox.js';
 
@@ -34,8 +34,8 @@ describe('Combobox render cost', () => {
     });
     const closing = await countCommits(() => user.keyboard('{Escape}'));
     // Only the options in view mount; no option of the 300 draws again (it drew all 300 before).
-    expect(reopening.drawn.OptionRow).toBeUndefined();
-    expect(closing.drawn.OptionRow).toBeUndefined();
+    expectNotDrawn(reopening, 'OptionRow');
+    expectNotDrawn(closing, 'OptionRow');
   });
 
   it('UIC-COMBOBOX-4.1 draws no option row again because another row mounts', async () => {
@@ -49,7 +49,7 @@ describe('Combobox render cost', () => {
     });
     expect(screen.getAllByRole('option').length).toBeGreaterThan(1);
     // Each mounted row had set state in the tree the collection is read from, and so drew again.
-    expect(opening.drawn.PickerOptionRow).toBeUndefined();
+    expectNotDrawn(opening, 'PickerOptionRow');
   });
 
   it('UIC-COMBOBOX-4.1 draws no option again when the host of a closed combobox renders', async () => {
@@ -58,9 +58,8 @@ describe('Combobox render cost', () => {
       rerender(<Combobox aria-label="Item" defaultItems={many} size="sm" />),
     );
     expect(hostRender.drawn.Combobox).toBe(1);
-    expect(hostRender.drawn.OptionRow).toBeUndefined();
-    // Nor does it build the collection of the 300 options again.
-    expect(hostRender.drawn.Collection).toBeUndefined();
+    // Nor does it build the rows of the 300 options again.
+    expectNotDrawn(hostRender, 'OptionRow', 'PickerItemRows');
   });
 
   it('UIC-COMBOBOX-4.1 opens a people picker of many known people without drawing them', async () => {
@@ -81,7 +80,7 @@ describe('Combobox render cost', () => {
       expect(await screen.findAllByRole('option')).not.toHaveLength(0);
     });
     // The 2,000 known people were drawn on the first key before (6,829 components in all).
-    expect(typing.drawn.OptionRow).toBeUndefined();
+    expectNotDrawn(typing, 'OptionRow');
     expect(typing.drawn.ListBoxItem ?? 0).toBeLessThanOrEqual(20);
   });
 });

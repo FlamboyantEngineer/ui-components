@@ -3,7 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { Activity, StrictMode, useEffect } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
-import { countCommits } from '../../../test/render-counts.js';
+import { countCommits, expectNotDrawn } from '../../../test/render-counts.js';
 import { Button } from '../button/button.js';
 import { type AnnounceOptions, Announcer, useAnnounce } from './announcer.js';
 
@@ -200,7 +200,6 @@ describe('Announcer', () => {
       rerender(page('Some text'));
     });
     expect(counts.drawn).toMatchObject({ Announcer: 1 });
-    expect(counts.drawn.AnnouncerRegions).toBeUndefined();
-    expect(counts.drawn.VisuallyHidden).toBeUndefined();
+    expectNotDrawn(counts, 'AnnouncerRegions', 'VisuallyHidden');
   });
 });

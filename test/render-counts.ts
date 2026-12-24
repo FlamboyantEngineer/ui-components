@@ -3,6 +3,8 @@
 // React DevTools hook, which React calls after every commit in every build. `test/setup.ts`
 // installs it before React loads.
 
+import { expect } from 'vitest';
+
 // The parts of React's fibers the count reads. Tags and the performed-work flag are React's own
 // (ReactWorkTags, ReactFiberFlags), the same in every build since React 17.
 interface Fiber {
@@ -47,6 +49,8 @@ export interface CommitCounts {
   readonly mounted: Readonly<Record<string, number>>;
   /** Context providers whose value changed, by the context's display name. */
   readonly contexts: Readonly<Record<string, number>>;
+  /** Every component on the page when the count started. */
+  readonly present: ReadonlySet<string>;
 }
 
 /** The counter `installCommitCounter` puts on the page's global object. */
@@ -95,7 +99,13 @@ export function installCommitCounter(): void {
     );
   };
   let counting = false;
-  let counts = { commits: 0, drawn: {}, mounted: {}, contexts: {} };
+  let counts = { commits: 0, drawn: {}, mounted: {}, contexts: {}, present: new Set<string>() };
+  const roots = new Set<{ current: Fiber }>();
+  const collectNames = (fiber: Fiber, names: Set<string>) => {
+    const name = nameOf(fiber);
+    if (name) names.add(name);
+    for (let child = fiber.child; child; child = child.sibling) collectNames(child, names);
+  };
   const visitMounted = (fiber: Fiber) => {
     const name = nameOf(fiber);
     if (name) add(counts.mounted, name);
@@ -121,6 +131,8 @@ export function installCommitCounter(): void {
     for (let child = fiber.child; child; child = child.sibling) visit(child);
   };
   const countCommit = (root: { current: Fiber }) => {
+    if (root.current.child) roots.add(root);
+    else roots.delete(root);
     if (!counting) return;
     counts.commits += 1;
     visit(root.current);
@@ -150,7 +162,9 @@ export function installCommitCounter(): void {
   }
   global.commitCounter = {
     start() {
-      counts = { commits: 0, drawn: {}, mounted: {}, contexts: {} };
+      const present = new Set<string>();
+      for (const root of roots) collectNames(root.current, present);
+      counts = { commits: 0, drawn: {}, mounted: {}, contexts: {}, present };
       counting = true;
     },
     stop() {
@@ -166,6 +180,19 @@ if (typeof window !== 'undefined') installCommitCounter();
 /** The components drawn, summed over their names. */
 export const totalDrawn = (counts: CommitCounts) =>
   Object.values(counts.drawn).reduce((sum, count) => sum + count, 0);
+
+/**
+ * Asserts that no component in `names` was drawn again. Each must have been on the page when the
+ * count started or have mounted during it, so a renamed or missing component fails instead of passing.
+ */
+export function expectNotDrawn(counts: CommitCounts, ...names: string[]): void {
+  for (const name of names) {
+    if (!counts.present.has(name) && !Object.hasOwn(counts.mounted, name)) {
+      throw new Error(`${name} was not on the page, so the count says nothing about it`);
+    }
+    expect(counts.drawn[name], `${name} drawn again`).toBeUndefined();
+  }
+}
 
 /**
  * Counts React's commits and the components drawn while `action` runs, until it settles. Wrap
