@@ -59,6 +59,16 @@ async function chooseStylesheet(page: Page, stylesheet: 'reference' | 'shadcn') 
     .selectOption(stylesheet);
   await expect(page.locator('html')).toHaveAttribute('data-lab-stylesheet', stylesheet);
   await waitForLab(page);
+  // Between the two stylesheets a table that loads more as it scrolls can show its end and ask for
+  // its next rows, which the frame after the layout does; that load finishes before the lab counts
+  // as settled.
+  await page.evaluate(
+    () =>
+      new Promise((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(resolve));
+      }),
+  );
+  await expect(page.locator('.ui-table__loader')).toHaveCount(0);
 }
 
 async function expectCompleteMatrices(page: Page) {
