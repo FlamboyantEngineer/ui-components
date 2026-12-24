@@ -8,7 +8,7 @@ import {
   FilterConditionFields,
   isFilterConditionComplete,
 } from '../filter-bar/filter-bar.js';
-import { SelectField } from '../select-field/select-field.js';
+import { SelectListField } from '../select-field/select-field.js';
 import { ConditionActions, ConditionMenuTarget } from './condition-actions.js';
 import { conditionBuilderHooks as hooks, useConditionBuilder } from './condition-context.js';
 import type { ConditionRule } from './condition-tree.js';
@@ -51,7 +51,7 @@ export const ConditionRuleRow = memo(function ConditionRuleRow({
         aria-label={strings.conditionRule(index + 1)}
         aria-describedby={message ? messageId : undefined}
       >
-        <SelectField
+        <SelectListField
           label={strings.filterField}
           labelLayout="control-only"
           className={hooks.slotClass('field')}

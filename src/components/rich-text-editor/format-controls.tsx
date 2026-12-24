@@ -14,7 +14,7 @@ import { isSafeUrl } from '../../utils/safe-url.js';
 import { useStableArray } from '../../utils/use-stable-array.js';
 import { Button } from '../button/button.js';
 import { Popover, PopoverTrigger } from '../popover/popover.js';
-import { SelectField } from '../select-field/select-field.js';
+import { SelectListField } from '../select-field/select-field.js';
 import { TextField } from '../text-field/text-field.js';
 import { type FormatItem, getBlockItems } from './format-items.js';
 import type { RichTextCommand } from './rich-text-command.js';
@@ -107,7 +107,7 @@ const BlockTypeField = memo(function BlockTypeField({
 }: BlockTypeFieldProps) {
   const strings = useText(richTextStrings);
   return (
-    <SelectField
+    <SelectListField
       {...field}
       size="sm"
       label={strings.blockType}

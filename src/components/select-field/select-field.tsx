@@ -98,9 +98,11 @@ interface SelectListFieldProps<M extends SelectFieldSelectionMode = 'single'>
 /**
  * A field that chooses one value or several from a list (React Aria `Select`), with the field
  * base's label, validation, dirty state, restore, undo and menu. A multiple select shows its
- * choices as removable chips; a long list or a searched one filters inside the open list.
+ * choices as removable chips; a long list or a searched one filters inside the open list. A library
+ * component that only lists choices draws this one, so its bundle leaves out the tree and native
+ * modes of `SelectField`.
  */
-function SelectListField<M extends SelectFieldSelectionMode = 'single'>({
+export function SelectListField<M extends SelectFieldSelectionMode = 'single'>({
   loadItems,
   searchKey,
   minSearchLength,
