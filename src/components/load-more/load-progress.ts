@@ -1,4 +1,4 @@
-import { findOverlayScrollContainer } from '../../utils/overlay-geometry.js';
+import { findOverlayScrollContainer } from '../../utils/find-scroll-container.js';
 
 /**
  * The size of what the control's scrolling container (else the document) holds, as a key that

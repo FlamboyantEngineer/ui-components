@@ -1,7 +1,7 @@
 // The viewport edge a panel overlay (a sheet or a drawer) rests against.
 
-import type { OverlaySide } from './overlay-position.js';
-
+/** A physical side of the viewport or of an anchor. */
+export type OverlaySide = 'bottom' | 'top' | 'left' | 'right';
 /** A viewport edge for a panel; `start` and `end` follow the reading direction. */
 export type OverlayEdge = OverlaySide | 'start' | 'end';
 

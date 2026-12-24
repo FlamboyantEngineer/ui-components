@@ -2,7 +2,7 @@
 
 import { type RefObject, useLayoutEffect } from 'react';
 import type { Key } from '../../core/props.js';
-import { findOverlayScrollContainer } from '../../utils/overlay-geometry.js';
+import { findOverlayScrollContainer } from '../../utils/find-scroll-container.js';
 import { getElementByIdFrom, getElementByIdWithin } from '../../utils/owner-window.js';
 import { measureInScroller } from '../../utils/scroll-geometry.js';
 import { getCompletionOptionId } from './completion-option-id.js';

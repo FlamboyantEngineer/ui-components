@@ -14,7 +14,7 @@ import type {
 } from '../../core/props.js';
 import { DialogTrigger as AriaDialogTrigger, useLocale } from '../../primitives/index.js';
 import { type OverlayEdge, resolveOverlayEdge } from '../../utils/overlay-edge.js';
-import type { OverlaySide } from '../../utils/overlay-position.js';
+import type { OverlaySide } from '../../utils/overlay-edge.js';
 import type { ButtonProps, ButtonVariant } from '../button/button.js';
 import type { DialogFocusTarget } from './dialog-focus.js';
 import { dialogHooks, dialogSlotNames } from './dialog-hooks.js';

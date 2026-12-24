@@ -37,6 +37,7 @@ export { CSV_BYTE_ORDER_MARK, formatCsv } from './csv.js';
 export type { DiffKind, LineDiffHunk, SequenceDiffHunk, WordDiffHunk } from './diff.js';
 export { diffLines, diffSequences, diffWords } from './diff.js';
 export { DOWNLOAD_URL_LIFETIME, downloadBlob, downloadUrl } from './download.js';
+export { findOverlayScrollContainer } from './find-scroll-container.js';
 export { formatBytes } from './format-bytes.js';
 export { getInitials } from './initials.js';
 export type { CompositionKey } from './is-composing-key.js';
@@ -59,27 +60,6 @@ export { resolveOverflowCount } from './overflow-measure.js';
 export type { OverlayAutoUpdateOptions } from './overlay-auto-update.js';
 export { autoUpdateOverlay } from './overlay-auto-update.js';
 export { DEFAULT_OVERLAY_GAP, DEFAULT_OVERLAY_GUTTER } from './overlay-defaults.js';
-export type {
-  OverlayBoundary,
-  OverlayGeometry,
-  OverlayGeometryOptions,
-  OverlayOffsetParent,
-} from './overlay-geometry.js';
-export {
-  findOverlayScrollContainer,
-  getOverlayBoundary,
-  resolveOverlayGeometry,
-} from './overlay-geometry.js';
-export type {
-  OverlayAlign,
-  OverlayMode,
-  OverlayPlacement,
-  OverlayPlacementInput,
-  OverlayRect,
-  OverlaySide,
-  OverlaySize,
-} from './overlay-position.js';
-export { createOverlayPointRect, resolveOverlayPlacement } from './overlay-position.js';
 export type { FormatPathOptions, PathFolder } from './path.js';
 export { formatFolderPath, formatPath, PATH_SEPARATOR } from './path.js';
 export type {

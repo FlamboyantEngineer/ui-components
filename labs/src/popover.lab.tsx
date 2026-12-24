@@ -11,11 +11,6 @@ import {
 } from '../../src/components/popover/popover.js';
 import { PortalHost } from '../../src/components/portal/portal.js';
 import { FolderGlyph } from '../../src/core/glyphs.js';
-import {
-  getOverlayBoundary,
-  type OverlayGeometry,
-  resolveOverlayGeometry,
-} from '../../src/utils/index.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
 import { LabOutput } from './lab-output.js';
 import { PopoverCoverageSections } from './popover-coverage-cases.js';
@@ -27,94 +22,6 @@ const options = ['offset 16', 'cross offset 24', 'no flip'] as const;
 const dismissals = ['Escape refused', 'outside presses refused'] as const;
 
 /** A field whose Escape clears its draft first, handling the key, and lets the next one pass. */
-/** Measures a scrolling frame as an overlay would see it, for a host positioning its own layer. */
-function BoundaryDemo() {
-  const ref = useRef<HTMLDivElement>(null);
-  const [boundary, setBoundary] = useState('Not measured');
-  const measure = () => {
-    const { visibleRect, contentRect, hasVerticalScroll } = getOverlayBoundary(ref.current, {
-      gutter: 8,
-    });
-    setBoundary(
-      `visible ${Math.round(visibleRect.width)}×${Math.round(visibleRect.height)}, content ${Math.round(contentRect.width)}×${Math.round(contentRect.height)}, ${hasVerticalScroll ? 'scrolls' : 'does not scroll'}`,
-    );
-  };
-  return (
-    <div style={{ display: 'grid', gap: 8 }}>
-      <div
-        ref={ref}
-        role="region"
-        aria-label="Measured frame"
-        tabIndex={0}
-        style={{ width: 240, height: 120, overflow: 'auto', border: '1px dashed' }}
-      >
-        <div style={{ height: 320, padding: 8 }}>A frame taller than its view.</div>
-      </div>
-      <Button size="sm" onPress={measure}>
-        Measure the frame
-      </Button>
-      <LabOutput name="boundary">{boundary}</LabOutput>
-    </div>
-  );
-}
-
-/**
- * Places a host's own panel above an anchor near the top of a frame with resolveOverlayGeometry:
- * without room above, it flips below.
- */
-function GeometryDemo() {
-  const frame = useRef<HTMLDivElement>(null);
-  const anchor = useRef<HTMLSpanElement>(null);
-  const panel = useRef<HTMLDivElement>(null);
-  const [geometry, setGeometry] = useState<OverlayGeometry | null>(null);
-  const place = () => {
-    if (!panel.current || !anchor.current) return;
-    const options = { side: 'top', gutter: 8, boundaryElement: frame.current } as const;
-    setGeometry(resolveOverlayGeometry(panel.current, anchor.current, options));
-  };
-  return (
-    <div style={{ display: 'grid', gap: 8 }}>
-      <div
-        ref={frame}
-        data-lab-stage=""
-        style={{ position: 'relative', width: 240, height: 160, border: '1px dashed' }}
-      >
-        <span
-          ref={anchor}
-          data-lab-geometry-anchor=""
-          style={{ position: 'absolute', top: 12, left: 16 }}
-        >
-          Anchor
-        </span>
-      </div>
-      <div
-        ref={panel}
-        data-lab-geometry-panel=""
-        style={{
-          position: 'fixed',
-          left: geometry?.left ?? 0,
-          top: geometry?.top ?? 0,
-          visibility: geometry ? 'visible' : 'hidden',
-          width: 120,
-          padding: 4,
-          border: '1px solid',
-          background: 'Canvas',
-        }}
-      >
-        A host panel
-      </div>
-      <Button size="sm" onPress={place}>
-        Place the panel above
-      </Button>
-      <LabOutput name="geometry">
-        {geometry
-          ? `resolveOverlayGeometry(panel, anchor, { side: 'top', gutter: 8, boundaryElement: frame }) → side ${geometry.side}, align ${geometry.align}, ${geometry.constrained ? 'constrained' : 'fits'}`
-          : 'Not placed'}
-      </LabOutput>
-    </div>
-  );
-}
-
 function DraftField({ label }: { label: string }) {
   return (
     <label>
@@ -500,18 +407,6 @@ mountLab(
       <Opener label="Add label" title="Add label" data-lab-popover="handled">
         <DraftField label="Label" />
       </Opener>
-    </LabSection>
-    <LabSection
-      title="Boundary for a host layer"
-      description="getOverlayBoundary measures a frame less its gutter, as the library's own overlays solve against it."
-    >
-      <BoundaryDemo />
-    </LabSection>
-    <LabSection
-      title="Geometry for a host layer"
-      description="resolveOverlayGeometry measures a host's own panel and solves where it goes against an anchor in a frame. Asked for the top with no room there, it flips below."
-    >
-      <GeometryDemo />
     </LabSection>
     <LabSection
       title="Controlled picker in a panel"
