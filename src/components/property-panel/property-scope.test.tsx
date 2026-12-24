@@ -1,11 +1,11 @@
-import { act, render, screen, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
-import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { hydrateServerHtml } from '../../../test/hydrate.js';
 import { UiProvider } from '../../core/provider.js';
 import { Input } from '../../primitives/index.js';
 import { Button } from '../button/button.js';
@@ -356,38 +356,29 @@ describe('PropertyScope', () => {
 
   it('UIC-PROPERTY-PANEL-4.2 UIC-PROPERTY-PANEL-4.4 server-renders a preset query without hiding matches, then hydrates', async () => {
     const user = userEvent.setup();
-    const host = document.createElement('div');
-    document.body.append(host);
-    host.innerHTML = renderToString(<Inspector query="Width" />);
-    const section = () => host.querySelector('.ui-property-section');
-    const group = () => host.querySelector('.ui-property-group');
-    const status = () => host.querySelector('.ui-property-scope__status');
-    expect(section()).not.toHaveAttribute('hidden');
-    expect(group()).not.toHaveAttribute('hidden');
-    expect(host.querySelector('.ui-property-card')).not.toHaveAttribute('hidden');
-    expect(status()).toBeEmptyDOMElement();
-    const recoverable: unknown[] = [];
-    let app: ReturnType<typeof hydrateRoot> | undefined;
-    await act(async () => {
-      app = hydrateRoot(host, <Inspector query="Width" />, {
-        onRecoverableError: (error) => recoverable.push(error),
-      });
-    });
-    expect(recoverable).toEqual([]);
-    expect(section()).not.toHaveAttribute('hidden');
-    expect(group()).not.toHaveAttribute('hidden');
-    expect(host.querySelector('.ui-property-card')).not.toHaveAttribute('hidden');
-    expect(status()).toBeEmptyDOMElement();
+    const section = () => document.querySelector('.ui-property-section');
+    const group = () => document.querySelector('.ui-property-group');
+    const status = () => document.querySelector('.ui-property-scope__status');
+    const expectMatchesShown = () => {
+      expect(section()).not.toHaveAttribute('hidden');
+      expect(group()).not.toHaveAttribute('hidden');
+      expect(document.querySelector('.ui-property-card')).not.toHaveAttribute('hidden');
+      expect(status()).toBeEmptyDOMElement();
+    };
+    const { host, rerender, onRecoverableError } = await hydrateServerHtml(
+      <Inspector query="Width" />,
+      { onServer: expectMatchesShown },
+    );
+    expect(onRecoverableError).not.toHaveBeenCalled();
+    expectMatchesShown();
     const input = within(host).getByRole('textbox', { name: 'Width value' });
     await user.type(input, 'draft');
-    await act(async () => app?.render(<Inspector query="Nothing" />));
+    rerender(<Inspector query="Nothing" />);
     expect(section()).toHaveAttribute('hidden');
     expect(status()).toHaveTextContent('No properties match');
-    await act(async () => app?.render(<Inspector query="Width" />));
+    rerender(<Inspector query="Width" />);
     expect(within(host).getByRole('textbox', { name: 'Width value' })).toBe(input);
     expect(input).toHaveValue('draft');
-    act(() => app?.unmount());
-    host.remove();
   });
 
   it('UIC-PROPERTY-PANEL-4.4 server-renders a query nothing matches without announcing it yet', () => {

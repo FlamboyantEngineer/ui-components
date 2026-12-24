@@ -1,8 +1,6 @@
 import { act, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef, type RefObject } from 'react';
-import { hydrateRoot } from 'react-dom/client';
-import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import {
   article,
@@ -12,6 +10,7 @@ import {
   type TestChatProps,
 } from '../../../test/chat-fixtures.js';
 import { deferred } from '../../../test/deferred.js';
+import { hydrateServerHtml } from '../../../test/hydrate.js';
 import { installEditorDom } from '../../../test/rich-text-fixtures.js';
 import { PlusGlyph } from '../../core/glyphs.js';
 import { UiProvider } from '../../core/provider.js';
@@ -405,18 +404,7 @@ it('UIC-CHAT-3.11 reports the stored draft exactly once after hydration', async 
       />
     </UiProvider>
   );
-  const host = document.createElement('div');
-  document.body.append(host);
-  host.innerHTML = renderToString(element);
-  let app: ReturnType<typeof hydrateRoot> | undefined;
-  try {
-    await act(async () => {
-      app = hydrateRoot(host, element);
-    });
-    expect(box()).toHaveTextContent('From storage');
-    expect(onDraftChange).toHaveBeenCalledExactlyOnceWith({ ...draft, conversationId: 'later' });
-  } finally {
-    act(() => app?.unmount());
-    host.remove();
-  }
+  await hydrateServerHtml(element);
+  expect(box()).toHaveTextContent('From storage');
+  expect(onDraftChange).toHaveBeenCalledExactlyOnceWith({ ...draft, conversationId: 'later' });
 });

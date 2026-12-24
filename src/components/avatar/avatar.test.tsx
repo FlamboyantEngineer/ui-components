@@ -1,10 +1,9 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { StrictMode } from 'react';
-import { hydrateRoot } from 'react-dom/client';
-import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { elementOf, htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { hydrateServerHtml } from '../../../test/hydrate.js';
 import { UiProvider } from '../../core/provider.js';
 import { getColorIndex } from '../../utils/color-index.js';
 import {
@@ -225,20 +224,15 @@ describe('Avatar', () => {
     const element = (
       <Avatar name="Maria Santos" src="/gone.png" onLoadingStatusChange={onLoadingStatusChange} />
     );
-    const host = document.createElement('div');
-    document.body.append(host);
-    host.innerHTML = renderToString(element);
-    expect(host.querySelector('img')).toHaveAttribute('src', '/gone.png');
-    let app: ReturnType<typeof hydrateRoot> | undefined;
-    await act(async () => {
-      app = hydrateRoot(host, element);
+    const { host } = await hydrateServerHtml(element, {
+      onServer: (host) => {
+        expect(host.querySelector('img')).toHaveAttribute('src', '/gone.png');
+      },
     });
     expect(onLoadingStatusChange.mock.calls).toEqual([['loading'], ['error']]);
     expect(host.querySelector('img')).toBeNull();
     expect(host.querySelector('.ui-avatar')).not.toHaveAttribute('data-loading');
     expect(host.querySelector('.ui-avatar__initials')).toHaveTextContent('MS');
-    act(() => app?.unmount());
-    host.remove();
     complete.mockRestore();
     width.mockRestore();
   });

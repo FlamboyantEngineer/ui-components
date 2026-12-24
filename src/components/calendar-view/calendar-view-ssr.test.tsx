@@ -1,7 +1,5 @@
-import { act } from '@testing-library/react';
-import { hydrateRoot } from 'react-dom/client';
-import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { hydrateServerHtml } from '../../../test/hydrate.js';
 import { UiProvider } from '../../core/provider.js';
 import { CalendarView, type CalendarViewProps } from './calendar-view.js';
 
@@ -66,19 +64,13 @@ describe('CalendarView server rendering', () => {
           />
         </UiProvider>
       );
-      const host = document.createElement('div');
-      document.body.append(host);
-      host.innerHTML = renderToString(element);
-      expect(host).not.toHaveTextContent(/[\u2009\u202f]/, { normalizeWhitespace: false });
-      spaceLikeAnotherRuntime();
-      const onRecoverableError = vi.fn();
-      let app: ReturnType<typeof hydrateRoot> | undefined;
-      await act(async () => {
-        app = hydrateRoot(host, element, { onRecoverableError });
+      const { onRecoverableError } = await hydrateServerHtml(element, {
+        onServer: (host) => {
+          expect(host).not.toHaveTextContent(/[\u2009\u202f]/, { normalizeWhitespace: false });
+          spaceLikeAnotherRuntime();
+        },
       });
       expect(onRecoverableError).not.toHaveBeenCalled();
-      act(() => app?.unmount());
-      host.remove();
     },
   );
 });

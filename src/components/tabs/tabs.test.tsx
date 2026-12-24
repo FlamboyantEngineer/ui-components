@@ -1,11 +1,10 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { type ComponentProps, Profiler, StrictMode, useState } from 'react';
-import { hydrateRoot } from 'react-dom/client';
-import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { hydrateServerHtml } from '../../../test/hydrate.js';
 import { InfoGlyph } from '../../core/glyphs.js';
 import type { Key } from '../../core/props.js';
 import { UiProvider } from '../../core/provider.js';
@@ -709,20 +708,12 @@ describe('Tabs hydration', () => {
           <Fruit defaultSelectedKey="banana" />
         </UiProvider>
       );
-      const host = document.createElement('div');
-      document.body.append(host);
-      host.innerHTML = renderToString(page);
       const focus = vi.spyOn(HTMLElement.prototype, 'focus');
-      let app: ReturnType<typeof hydrateRoot> | undefined;
-      await act(async () => {
-        app = hydrateRoot(host, strict ? <StrictMode>{page}</StrictMode> : page);
-      });
+      await hydrateServerHtml(page, { client: strict ? <StrictMode>{page}</StrictMode> : page });
       expect(document.body).toHaveFocus();
       expect(focus).not.toHaveBeenCalled();
       expect(screen.getByRole('tab', { name: 'Banana' })).toHaveAttribute('aria-selected', 'true');
       focus.mockRestore();
-      act(() => app?.unmount());
-      host.remove();
     },
   );
 });
@@ -730,23 +721,16 @@ describe('Tabs hydration', () => {
 describe('Tabs remembered selection', () => {
   it('UIC-TABS-3.7 hydrates the default tab, then restores the stored one', async () => {
     const client = createMemoryStorage({ 'fruit-tab': '"cherry"' });
-    const host = document.createElement('div');
-    document.body.append(host);
-    host.innerHTML = renderToString(element(createMemoryStorage()));
-    expect(host).toHaveTextContent('Bananas are soft.');
-    const recoverable: unknown[] = [];
-    let app: ReturnType<typeof hydrateRoot> | undefined;
-    await act(async () => {
-      app = hydrateRoot(host, element(client), {
-        onRecoverableError: (error) => recoverable.push(error),
-      });
+    const { onRecoverableError } = await hydrateServerHtml(element(createMemoryStorage()), {
+      client: element(client),
+      onServer: (host) => {
+        expect(host).toHaveTextContent('Bananas are soft.');
+      },
     });
-    expect(recoverable).toEqual([]);
+    expect(onRecoverableError).not.toHaveBeenCalled();
     expect(selected()).toHaveTextContent('Cherry');
     expect(screen.getByRole('tabpanel')).toHaveTextContent('Cherries are small.');
     expect(client.getItem('fruit-tab')).toBe('"cherry"');
-    act(() => app?.unmount());
-    host.remove();
   });
 
   it('UIC-TABS-3.7 keeps the hydrated tabs when the store holds nothing else to restore', async () => {
@@ -761,20 +745,19 @@ describe('Tabs remembered selection', () => {
           <Fruit persistKey="fruit" defaultSelectedKey="banana" {...selection} />
         </UiProvider>
       );
-      const host = document.createElement('div');
-      document.body.append(host);
-      host.innerHTML = renderToString(page(createMemoryStorage()));
-      const list = host.querySelector('[role="tablist"]');
-      const panel = host.querySelector('[role="tabpanel"]');
-      let app: ReturnType<typeof hydrateRoot> | undefined;
-      await act(async () => {
-        app = hydrateRoot(host, page(stored));
+      let list: Element | null = null;
+      let panel: Element | null = null;
+      const { host, unmount } = await hydrateServerHtml(page(createMemoryStorage()), {
+        client: page(stored),
+        onServer: (host) => {
+          list = host.querySelector('[role="tablist"]');
+          panel = host.querySelector('[role="tabpanel"]');
+        },
       });
       expect(host.querySelector('[role="tablist"]')).toBe(list);
       expect(host.querySelector('[role="tabpanel"]')).toBe(panel);
       expect(panel).toHaveTextContent('Bananas are soft.');
-      act(() => app?.unmount());
-      host.remove();
+      unmount();
     }
   });
 

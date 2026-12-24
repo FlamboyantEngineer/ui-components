@@ -1,10 +1,9 @@
 import { act, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef } from 'react';
-import { hydrateRoot } from 'react-dom/client';
-import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { hydrateServerHtml } from '../../../test/hydrate.js';
 import { recordResizes } from '../../../test/observers.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import {
@@ -274,13 +273,11 @@ describe('StateMachineSequence sequence interactions', () => {
         aria-label="Server sequence"
       />
     );
-    const host = document.createElement('div');
-    host.innerHTML = renderToString(machine);
-    document.body.append(host);
-    const before = getStatePosition('Blue', host).getAttribute('style');
-    let root: ReturnType<typeof hydrateRoot> | undefined;
-    await act(async () => {
-      root = hydrateRoot(host, machine);
+    let before: string | null = null;
+    const { host } = await hydrateServerHtml(machine, {
+      onServer: (host) => {
+        before = getStatePosition('Blue', host).getAttribute('style');
+      },
     });
     expect(getStatePosition('Blue', host)).toHaveAttribute('style', before);
     render(
@@ -293,8 +290,6 @@ describe('StateMachineSequence sequence interactions', () => {
     expect(screen.getByRole('group', { name: 'Other sequence' })).not.toBe(
       screen.getByRole('group', { name: 'Server sequence' }),
     );
-    await act(async () => root?.unmount());
-    host.remove();
   });
 });
 

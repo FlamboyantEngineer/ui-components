@@ -6,6 +6,7 @@ import { deferred } from '../../../test/deferred.js';
 import { stubElementSize } from '../../../test/element-size.js';
 import { elementOf, htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { hydrateServerHtml } from '../../../test/hydrate.js';
 import { countCommits, expectNotDrawn } from '../../../test/render-counts.js';
 import { UiProvider } from '../../core/provider.js';
 import { createMemoryStorage } from '../../core/storage.js';
@@ -842,23 +843,16 @@ describe('EmojiPicker', { timeout: 15_000 }, () => {
 
 describe('EmojiPicker shown inline', () => {
   it('UIC-EMOJI-PICKER-3.2 leaves focus where it was when it mounts and hydrates', async () => {
-    const { hydrateRoot } = await import('react-dom/client');
-    const { renderToString } = await import('react-dom/server');
     const page = (
       <UiProvider>
         <input aria-label="Message" />
         <EmojiPicker aria-label="Emoji" loadEmoji={loadFixture} />
       </UiProvider>
     );
-    const container = document.createElement('div');
-    container.innerHTML = renderToString(page);
-    document.body.append(container);
-    const message = screen.getByRole('textbox', { name: 'Message' });
-    message.focus();
-    const root = await act(async () => hydrateRoot(container, page));
-    expect(message).toHaveFocus();
-    act(() => root.unmount());
-    container.remove();
+    const message = () => screen.getByRole('textbox', { name: 'Message' });
+    const { unmount } = await hydrateServerHtml(page, { onServer: () => message().focus() });
+    expect(message()).toHaveFocus();
+    unmount();
     render(
       <UiProvider>
         <input aria-label="Name" autoFocus />

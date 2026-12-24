@@ -1,12 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { render, screen } from '@testing-library/react';
-import { act, type ReactElement, type ReactNode } from 'react';
-import { hydrateRoot } from 'react-dom/client';
-import { renderToStaticMarkup, renderToString } from 'react-dom/server';
+import type { ReactElement, ReactNode } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { elementOf } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { hydrateServerHtml } from '../../../test/hydrate.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { Icon } from '../icon/icon.js';
 import { parseSvgMarkup } from './parse-svg-markup.js';
@@ -221,18 +221,12 @@ describe('SvgMarkup', () => {
         <SvgMarkup markup={markup} />
       </>
     );
-    const host = document.createElement('div');
-    host.innerHTML = renderToString(app);
-    document.body.append(host);
-    const served = host.innerHTML;
     const errors = vi.spyOn(console, 'error');
-    const root = await act(async () => hydrateRoot(host, app));
-    expect(host.innerHTML).toBe(served);
+    const { host, serverHtml } = await hydrateServerHtml(app);
+    expect(host.innerHTML).toBe(serverHtml);
     expect(errors).not.toHaveBeenCalled();
     const fills = [...host.querySelectorAll('rect')].map((rect) => rect.getAttribute('fill'));
     expect(new Set(fills).size).toBe(2);
-    act(() => root.unmount());
-    host.remove();
   });
 
   it('UIC-SVG-MARKUP-2.2 keeps drawing attributes and drops the attributes the component owns', () => {

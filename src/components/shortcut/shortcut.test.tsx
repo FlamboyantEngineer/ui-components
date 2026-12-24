@@ -1,10 +1,9 @@
-import { act, render, screen, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { hydrateRoot } from 'react-dom/client';
-import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { hydrateServerHtml } from '../../../test/hydrate.js';
 import { UiProvider } from '../../core/provider.js';
 import { Button, Menu, MenuItem, Popover, Text } from '../../primitives/index.js';
 import { MenuTrigger } from '../menu/menu.js';
@@ -38,26 +37,15 @@ describe('Shortcut', () => {
     vi.resetModules();
     vi.stubGlobal('navigator', { platform: 'MacIntel' });
     const fresh = await import('./shortcut.js');
-    // eslint-disable-next-line testing-library/render-result-naming-convention -- renderToString returns an HTML string, not a render result
-    const markup = renderToString(<fresh.Shortcut chord="Ctrl+K" />);
-    expect(markup).toContain('data-platform="linux"');
-    const host = document.createElement('div');
-    document.body.append(host);
-    host.innerHTML = markup;
     const errors = vi.spyOn(console, 'error');
-    const hydrateErrors: unknown[] = [];
-    let app: ReturnType<typeof hydrateRoot> | undefined;
-    await act(async () => {
-      app = hydrateRoot(host, <fresh.Shortcut chord="Ctrl+K" />, {
-        onRecoverableError: (error) => hydrateErrors.push(error),
-      });
-    });
-    expect(hydrateErrors).toEqual([]);
+    const { host, serverHtml, onRecoverableError } = await hydrateServerHtml(
+      <fresh.Shortcut chord="Ctrl+K" />,
+    );
+    expect(serverHtml).toContain('data-platform="linux"');
+    expect(onRecoverableError).not.toHaveBeenCalled();
     expect(errors).not.toHaveBeenCalled();
     expect(host.firstElementChild).toHaveAttribute('data-platform', 'mac');
     expect(host.querySelector('.ui-shortcut__keys')).toHaveTextContent('⌘K');
-    act(() => app?.unmount());
-    host.remove();
   });
 
   it('UIC-SHORTCUT-2.1 uses the detected platform by default and renders nothing for an empty key', () => {

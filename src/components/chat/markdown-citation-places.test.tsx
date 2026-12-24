@@ -1,8 +1,7 @@
-import { act, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { hydrateRoot } from 'react-dom/client';
-import { renderToString } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import { hydrateServerHtml } from '../../../test/hydrate.js';
 import { Markdown } from '../markdown/markdown.js';
 import type { MarkdownNodePlace } from '../markdown/markdown-place.js';
 import type { ChatPart } from './chat-part.js';
@@ -73,19 +72,13 @@ describe('Citations by place', () => {
 
   it('UIC-CHAT-38.1 hydrates a citation marker inside a link without a mismatch', async () => {
     const element = <ChatParts parts={partsOf('[See [1]](https://example.com/outer) and [2].')} />;
-    const host = document.createElement('div');
-    document.body.append(host);
-    host.innerHTML = renderToString(element);
-    expect(host.querySelector('a a')).toBeNull();
-    const recoverable: unknown[] = [];
-    let app: ReturnType<typeof hydrateRoot> | undefined;
-    await act(async () => {
-      app = hydrateRoot(host, element, { onRecoverableError: (error) => recoverable.push(error) });
+    const { host, onRecoverableError } = await hydrateServerHtml(element, {
+      onServer: (host) => {
+        expect(host.querySelector('a a')).toBeNull();
+      },
     });
-    expect(recoverable).toEqual([]);
+    expect(onRecoverableError).not.toHaveBeenCalled();
     expect(host.querySelectorAll('.ui-chat-citation')).toHaveLength(1);
-    act(() => app?.unmount());
-    host.remove();
   });
 
   it('UIC-CHAT-38.1 leaves markers in a link to createCitationOverride as text', () => {

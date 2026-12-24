@@ -1,10 +1,9 @@
 import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { ReactElement } from 'react';
-import { hydrateRoot } from 'react-dom/client';
-import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
+import { hydrateServerHtml } from '../../../test/hydrate.js';
 import { UiProvider } from '../../core/provider.js';
 import { resetLocalTimeZone, setLocalTimeZone } from '../../primitives/index.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -25,24 +24,15 @@ function hourSegments(host: HTMLElement) {
 }
 
 async function hydrateAcrossZones(element: ReactElement) {
-  const host = document.createElement('div');
-  document.body.append(host);
   setLocalTimeZone('UTC');
-  host.innerHTML = renderToString(<UiProvider locale="en-US">{element}</UiProvider>);
-  const serverHours = hourSegments(host);
-  setLocalTimeZone('America/New_York');
-  const recoverable: unknown[] = [];
-  let app: ReturnType<typeof hydrateRoot> | undefined;
-  await act(async () => {
-    app = hydrateRoot(host, <UiProvider locale="en-US">{element}</UiProvider>, {
-      onRecoverableError: (error) => recoverable.push(error),
-    });
+  let serverHours: string[] = [];
+  const view = await hydrateServerHtml(<UiProvider locale="en-US">{element}</UiProvider>, {
+    onServer: (host) => {
+      serverHours = hourSegments(host);
+      setLocalTimeZone('America/New_York');
+    },
   });
-  const unmount = () => {
-    act(() => app?.unmount());
-    host.remove();
-  };
-  return { host, serverHours, recoverable, unmount };
+  return { ...view, serverHours };
 }
 
 const getNow = () => new Date('2026-04-20T15:30:45Z');
@@ -312,7 +302,7 @@ describe('DateTimeField time settings, zones and ranges', () => {
       'UIC-DATE-TIME-FIELD-1.2 hydrates $name value, then reads it in the browser zone',
       async ({ value }) => {
         const onChange = vi.fn();
-        const { host, serverHours, recoverable, unmount } = await hydrateAcrossZones(
+        const { host, serverHours, onRecoverableError } = await hydrateAcrossZones(
           <DateTimeField
             label="Instant"
             mode="date-time"
@@ -323,16 +313,15 @@ describe('DateTimeField time settings, zones and ranges', () => {
           />,
         );
         expect(serverHours).toEqual(['06']);
-        expect(recoverable).toEqual([]);
+        expect(onRecoverableError).not.toHaveBeenCalled();
         expect(hourSegments(host)).toEqual(['01']);
         expect(onChange).not.toHaveBeenCalled();
-        unmount();
       },
     );
 
     it('UIC-DATE-TIME-FIELD-1.2 hydrates both ends of a range and the previous value', async () => {
       const onChange = vi.fn();
-      const { host, serverHours, recoverable, unmount } = await hydrateAcrossZones(
+      const { host, serverHours, onRecoverableError } = await hydrateAcrossZones(
         <DateTimeField
           label="Window"
           mode="date-time-range"
@@ -344,17 +333,16 @@ describe('DateTimeField time settings, zones and ranges', () => {
         />,
       );
       expect(serverHours).toEqual(['06', '09']);
-      expect(recoverable).toEqual([]);
+      expect(onRecoverableError).not.toHaveBeenCalled();
       expect(hourSegments(host)).toEqual(['01', '04']);
       expect(host.querySelector('.ui-date-time-field__previous')).toHaveTextContent(
         'Nov 1, 2026, 01:00 – 04:00',
       );
       expect(onChange).not.toHaveBeenCalled();
-      unmount();
     });
 
     it('UIC-DATE-TIME-FIELD-1.2 keeps a floating value as written', async () => {
-      const { host, serverHours, recoverable, unmount } = await hydrateAcrossZones(
+      const { host, serverHours, onRecoverableError } = await hydrateAcrossZones(
         <DateTimeField
           label="Local"
           mode="date-time"
@@ -363,9 +351,8 @@ describe('DateTimeField time settings, zones and ranges', () => {
         />,
       );
       expect(serverHours).toEqual(['06']);
-      expect(recoverable).toEqual([]);
+      expect(onRecoverableError).not.toHaveBeenCalled();
       expect(hourSegments(host)).toEqual(['06']);
-      unmount();
     });
   });
 });

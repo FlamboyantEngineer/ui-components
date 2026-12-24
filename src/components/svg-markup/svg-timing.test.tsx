@@ -1,8 +1,6 @@
 import { render } from '@testing-library/react';
-import { act } from 'react';
-import { hydrateRoot } from 'react-dom/client';
-import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
+import { hydrateServerHtml } from '../../../test/hydrate.js';
 import { parseSvgMarkup } from './parse-svg-markup.js';
 import { SvgMarkup } from './svg-markup.js';
 import { readTimingReferences, scopeTimingList } from './svg-timing.js';
@@ -49,19 +47,13 @@ describe('SVG animation timing', () => {
     expect(set).toHaveAttribute('end', `${own}.end`);
     unmount();
 
-    const host = document.createElement('div');
-    host.innerHTML = renderToString(<SvgMarkup markup={timedMarkup} />);
-    document.body.append(host);
-    const served = host.innerHTML;
     const errors = vi.spyOn(console, 'error');
-    const root = await act(async () => hydrateRoot(host, <SvgMarkup markup={timedMarkup} />));
-    expect(host.innerHTML).toBe(served);
+    const { host, serverHtml } = await hydrateServerHtml(<SvgMarkup markup={timedMarkup} />);
+    expect(host.innerHTML).toBe(serverHtml);
     expect(errors).not.toHaveBeenCalled();
     expect(host.querySelector('set')?.getAttribute('begin')).toMatch(
       /^\w+_9\.click;\w+_ñ\.click\+1s;2s$/,
     );
-    act(() => root.unmount());
-    host.remove();
     expect(JSON.stringify(tree)).toBe(snapshot);
   });
 });

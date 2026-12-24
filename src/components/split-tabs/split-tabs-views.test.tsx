@@ -1,9 +1,8 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
-import { hydrateRoot } from 'react-dom/client';
-import { renderToString } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import { hydrateServerHtml } from '../../../test/hydrate.js';
 import type { Key } from '../../core/props.js';
 import { SplitTabs, type SplitTabsNode, type SplitTabsProps } from './split-tabs.js';
 
@@ -110,15 +109,13 @@ describe('SplitTabs views', { timeout: 15_000 }, () => {
   it('UIC-SPLIT-TABS-1.5 draws its views on the server and works once hydrated', async () => {
     const user = userEvent.setup();
     const surface = <Surface initial={twoViews} />;
-    const host = document.createElement('div');
-    host.innerHTML = renderToString(surface);
-    document.body.append(host);
-    expect(screen.getAllByRole('tabpanel')).toHaveLength(2);
-    const root = await act(async () => hydrateRoot(host, surface));
+    await hydrateServerHtml(surface, {
+      onServer: () => {
+        expect(screen.getAllByRole('tabpanel')).toHaveLength(2);
+      },
+    });
     await user.click(tab('north'));
     expect(note('north')).toBeInTheDocument();
-    act(() => root.unmount());
-    host.remove();
   });
 
   it('UIC-SPLIT-TABS-2.4 moves focus to the neighbouring view when Delete closes the last tab', async () => {

@@ -1,10 +1,9 @@
 import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { hydrateRoot } from 'react-dom/client';
-import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { hydrateServerHtml } from '../../../test/hydrate.js';
 import { UiProvider } from '../../core/provider.js';
 import { RelativeTime } from './relative-time.js';
 
@@ -275,51 +274,37 @@ describe('RelativeTime', () => {
     async ({ props, server, client, stable, live }) => {
       vi.useFakeTimers({ now: new Date(server) });
       const element = <RelativeTime {...props} showTooltip={false} />;
-      const host = document.createElement('div');
-      document.body.append(host);
-      host.innerHTML = renderToString(element);
-      const time = host.querySelector('time');
-      expect(time).toHaveTextContent(stable);
-      expect(time).toHaveAttribute('data-format', 'absolute');
-      expect(time).not.toHaveAttribute('data-relation');
-      vi.setSystemTime(new Date(client));
       const errors = vi.spyOn(console, 'error');
-      const recoverable: unknown[] = [];
-      let app: ReturnType<typeof hydrateRoot> | undefined;
-      await act(async () => {
-        app = hydrateRoot(host, element, {
-          onRecoverableError: (error) => recoverable.push(error),
-        });
+      const { host, onRecoverableError } = await hydrateServerHtml(element, {
+        onServer: (host) => {
+          const time = host.querySelector('time');
+          expect(time).toHaveTextContent(stable);
+          expect(time).toHaveAttribute('data-format', 'absolute');
+          expect(time).not.toHaveAttribute('data-relation');
+          vi.setSystemTime(new Date(client));
+        },
       });
-      expect(recoverable).toEqual([]);
+      expect(onRecoverableError).not.toHaveBeenCalled();
       expect(errors).not.toHaveBeenCalled();
       const { words, relation, format } = live;
       expect(host.querySelector('time')).toHaveTextContent(words);
       expect(host.querySelector('time')).toHaveAttribute('data-relation', relation);
       expect(host.querySelector('time')).toHaveAttribute('data-format', format);
-      act(() => app?.unmount());
-      host.remove();
     },
   );
 
   it('UIC-RELATIVE-TIME-2.3 hydrates with an injected clock, then reads it and adds the tooltip', async () => {
     vi.useFakeTimers({ now: new Date('2026-10-31T12:00:00Z') });
     const element = <RelativeTime value="2026-10-31T12:00:00Z" getNow={getFixedNow} />;
-    const host = document.createElement('div');
-    document.body.append(host);
-    host.innerHTML = renderToString(element);
-    expect(host.querySelector('time')).not.toHaveAttribute('tabindex');
-    const recoverable: unknown[] = [];
-    let app: ReturnType<typeof hydrateRoot> | undefined;
-    await act(async () => {
-      app = hydrateRoot(host, element, { onRecoverableError: (error) => recoverable.push(error) });
+    const { host, onRecoverableError } = await hydrateServerHtml(element, {
+      onServer: (host) => {
+        expect(host.querySelector('time')).not.toHaveAttribute('tabindex');
+      },
     });
-    expect(recoverable).toEqual([]);
+    expect(onRecoverableError).not.toHaveBeenCalled();
     const time = host.querySelector('time');
     expect(time).toHaveTextContent('5 minutes ago');
     expect(time).toHaveAttribute('tabindex', '0');
-    act(() => app?.unmount());
-    host.remove();
   });
 
   it('UIC-RELATIVE-TIME-2.3 renders live text at once without hydration', () => {

@@ -1,8 +1,7 @@
-import { act, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { hydrateRoot } from 'react-dom/client';
-import { renderToString } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import { hydrateServerHtml } from '../../../test/hydrate.js';
 import type { MessageReferenceResolver } from '../message-composer/message-reference.js';
 import type { ChatPart, ChatTextToken } from './chat-part.js';
 import { ChatParts } from './chat-parts.js';
@@ -64,17 +63,11 @@ describe('ChatParts reference pills by place', () => {
         getReference={getReference}
       />
     );
-    const host = document.createElement('div');
-    document.body.append(host);
-    host.innerHTML = renderToString(element);
-    expect(host.querySelector('a a')).toBeNull();
-    const recoverable: unknown[] = [];
-    let app: ReturnType<typeof hydrateRoot> | undefined;
-    await act(async () => {
-      app = hydrateRoot(host, element, { onRecoverableError: (error) => recoverable.push(error) });
+    const { onRecoverableError } = await hydrateServerHtml(element, {
+      onServer: (host) => {
+        expect(host.querySelector('a a')).toBeNull();
+      },
     });
-    expect(recoverable).toEqual([]);
-    act(() => app?.unmount());
-    host.remove();
+    expect(onRecoverableError).not.toHaveBeenCalled();
   });
 });

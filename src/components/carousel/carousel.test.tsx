@@ -1,11 +1,10 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef, useEffect, useState } from 'react';
-import { hydrateRoot } from 'react-dom/client';
-import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { hydrateServerHtml } from '../../../test/hydrate.js';
 import { UiProvider } from '../../core/provider.js';
 import { Button } from '../button/button.js';
 import { Dialog, DialogTrigger } from '../dialog/dialog.js';
@@ -565,26 +564,20 @@ describe('Carousel', () => {
     expect(screen.getByRole('button', { name: 'Start automatic slide show' })).toBeInTheDocument();
   });
 
-  it('UIC-CAROUSEL-3.4 hydrates the server HTML without a mismatch, then stops for reduced motion', () => {
+  it('UIC-CAROUSEL-3.4 hydrates the server HTML without a mismatch, then stops for reduced motion', async () => {
     mockReducedMotion(true);
     const carousel = (
       <Carousel aria-label="Cities" autoplay>
         {slides()}
       </Carousel>
     );
-    const host = document.createElement('div');
-    document.body.append(host);
-    host.innerHTML = renderToString(carousel);
-    expect(root(host)).toHaveAttribute('data-rotating');
-    const errors: unknown[] = [];
-    let hydrated: ReturnType<typeof hydrateRoot> | undefined;
-    act(() => {
-      hydrated = hydrateRoot(host, carousel, { onRecoverableError: (error) => errors.push(error) });
+    const { host, onRecoverableError } = await hydrateServerHtml(carousel, {
+      onServer: (host) => {
+        expect(root(host)).toHaveAttribute('data-rotating');
+      },
     });
-    expect(errors).toEqual([]);
+    expect(onRecoverableError).not.toHaveBeenCalled();
     expect(root(host)).not.toHaveAttribute('data-rotating');
-    act(() => hydrated?.unmount());
-    host.remove();
   });
 
   it('UIC-CAROUSEL-4.2 forwards ref to its root', () => {

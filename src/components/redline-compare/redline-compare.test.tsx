@@ -1,10 +1,9 @@
 import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { act, createRef } from 'react';
-import { hydrateRoot } from 'react-dom/client';
-import { renderToString } from 'react-dom/server';
+import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { hydrateServerHtml } from '../../../test/hydrate.js';
 import { IntersectionObserverStub } from '../../../test/observers.js';
 import { countCommits } from '../../../test/render-counts.js';
 import { UiProvider } from '../../core/provider.js';
@@ -156,31 +155,22 @@ describe('RedlineCompare', () => {
       ],
     };
     const tree = <RedlineCompare oldBlocks={[]} newBlocks={[block]} />;
-    const host = document.createElement('div');
-    document.body.append(host);
-    host.innerHTML = renderToString(tree);
-    expect(
-      host.querySelector('a a, a span[data-mark="link"], span[data-mark="link"] a'),
-    ).toBeNull();
-    const recoverable: unknown[] = [];
-    let app: ReturnType<typeof hydrateRoot> | undefined;
-    await act(async () => {
-      app = hydrateRoot(host, tree, { onRecoverableError: (error) => recoverable.push(error) });
+    const { host, onRecoverableError } = await hydrateServerHtml(tree, {
+      onServer: (host) => {
+        expect(
+          host.querySelector('a a, a span[data-mark="link"], span[data-mark="link"] a'),
+        ).toBeNull();
+      },
     });
-    try {
-      expect(recoverable).toEqual([]);
-      const anchors = [...host.querySelectorAll('a')];
-      expect(anchors.map((anchor) => [anchor.textContent, anchor.getAttribute('href')])).toEqual([
-        ['a', 'https://example.com/a'],
-        ['c', 'https://example.com/b'],
-        ['d', 'https://example.com/b'],
-        ['ef', 'https://example.com/b'],
-      ]);
-      expect(host.querySelector('span[data-mark="link"]')).toHaveTextContent('b');
-    } finally {
-      act(() => app?.unmount());
-      host.remove();
-    }
+    expect(onRecoverableError).not.toHaveBeenCalled();
+    const anchors = [...host.querySelectorAll('a')];
+    expect(anchors.map((anchor) => [anchor.textContent, anchor.getAttribute('href')])).toEqual([
+      ['a', 'https://example.com/a'],
+      ['c', 'https://example.com/b'],
+      ['d', 'https://example.com/b'],
+      ['ef', 'https://example.com/b'],
+    ]);
+    expect(host.querySelector('span[data-mark="link"]')).toHaveTextContent('b');
   });
 
   it('UIC-REDLINE-COMPARE-2.3 draws marks, links through the provider and unsafe links as text', () => {

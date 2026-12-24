@@ -1,11 +1,10 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { type ReactNode, StrictMode, useEffect, useState } from 'react';
-import { hydrateRoot } from 'react-dom/client';
-import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { deferred } from '../../../test/deferred.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { hydrateServerHtml } from '../../../test/hydrate.js';
 import { HelpGlyph } from '../../core/glyphs.js';
 import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -500,20 +499,11 @@ describe('ToastRegion', () => {
         <ToastRegion queue={queue} />
       </PortalHost>
     );
-    const host = document.createElement('div');
-    document.body.append(host);
-    host.innerHTML = renderToString(app);
-    const recoverable: unknown[] = [];
     const errors = vi.spyOn(console, 'error');
-    let root: ReturnType<typeof hydrateRoot> | undefined;
-    await act(async () => {
-      root = hydrateRoot(host, app, { onRecoverableError: (error) => recoverable.push(error) });
-    });
-    expect(recoverable).toEqual([]);
+    const { host, onRecoverableError } = await hydrateServerHtml(app);
+    expect(onRecoverableError).not.toHaveBeenCalled();
     expect(errors).not.toHaveBeenCalled();
     expect(within(host).getByRole('region')).toHaveTextContent('Saved');
-    act(() => root?.unmount());
-    host.remove();
   });
 
   it('UIC-TOAST-2.4 renders inside a portal host with its layer override', () => {

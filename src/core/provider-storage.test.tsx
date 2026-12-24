@@ -1,9 +1,8 @@
 import { act, render, renderHook, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { type ReactNode, startTransition, Suspense, use, useLayoutEffect, useState } from 'react';
-import { hydrateRoot } from 'react-dom/client';
-import { renderToString } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import { hydrateServerHtml } from '../../test/hydrate.js';
 import { numberCodec } from '../utils/json-codec.js';
 import { UiProvider, usePersistentState } from './provider.js';
 import { createMemoryStorage, createSafeStorage, type UiStorage } from './storage.js';
@@ -184,50 +183,41 @@ function StoredZoom() {
   );
 }
 async function hydrate(serverStorage: UiStorage, clientStorage: UiStorage) {
-  const host = document.createElement('div');
-  document.body.append(host);
-  host.innerHTML = renderToString(
-    <UiProvider locale="en-US" storage={serverStorage}>
+  const zoom = (storage: UiStorage) => (
+    <UiProvider locale="en-US" storage={storage}>
       <StoredZoom />
-    </UiProvider>,
+    </UiProvider>
   );
-  const serverText = host.textContent;
-  const recoverable: unknown[] = [];
-  let app: ReturnType<typeof hydrateRoot> | undefined;
-  await act(async () => {
-    app = hydrateRoot(
-      host,
-      <UiProvider locale="en-US" storage={clientStorage}>
-        <StoredZoom />
-      </UiProvider>,
-      { onRecoverableError: (error) => recoverable.push(error) },
-    );
+  let serverText: string | null = null;
+  const { onRecoverableError } = await hydrateServerHtml(zoom(serverStorage), {
+    client: zoom(clientStorage),
+    onServer: (host) => {
+      serverText = host.textContent;
+    },
   });
-  return { serverText, recoverable, unmount: () => act(() => app?.unmount()) };
+  return { serverText, onRecoverableError };
 }
 describe('persistent state hydration', () => {
   it('UIC-PROVIDER-6.1 hydrates the fallback, then adopts the stored value', async () => {
     const client = createMemoryStorage({ zoom: '150' });
-    const { serverText, recoverable, unmount } = await hydrate(createMemoryStorage(), client);
+    const { serverText, onRecoverableError } = await hydrate(createMemoryStorage(), client);
     expect(serverText).toBe('100');
-    expect(recoverable).toEqual([]);
+    expect(onRecoverableError).not.toHaveBeenCalled();
     expect(screen.getByRole('button')).toHaveTextContent('150');
     expect(client.getItem('zoom')).toBe('150');
     await userEvent.click(screen.getByRole('button'));
     expect(screen.getByRole('button')).toHaveTextContent('160');
     expect(client.getItem('zoom')).toBe('160');
-    unmount();
   });
 
   it('UIC-PROVIDER-6.1 renders the fallback on the server even when its adapter has a value', async () => {
-    const { serverText, recoverable, unmount } = await hydrate(
+    const { serverText, onRecoverableError } = await hydrate(
       createMemoryStorage({ zoom: '120' }),
       createMemoryStorage(),
     );
     expect(serverText).toBe('100');
-    expect(recoverable).toEqual([]);
+    expect(onRecoverableError).not.toHaveBeenCalled();
     expect(screen.getByRole('button')).toHaveTextContent('100');
-    unmount();
   });
 
   it('UIC-PROVIDER-6.1 reads the store in the first render of a client-only mount', () => {
