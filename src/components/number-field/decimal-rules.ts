@@ -25,7 +25,7 @@ import {
 import type { NumberFieldCommitBehavior } from './number-field.js';
 
 /** The rules a value is checked and moved by. */
-export interface DecimalRules extends DecimalBounds {
+interface DecimalRules extends DecimalBounds {
   /** The step grid when `step` is given; without one, values only clamp and arrows add 1. */
   grid: DecimalGrid | null;
   reachable: ReturnType<typeof reachableDecimals>;

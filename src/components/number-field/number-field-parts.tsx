@@ -117,7 +117,9 @@ export function keepTextKeys(event: KeyboardEvent) {
   if (textKeys.has(event.key)) event.stopPropagation();
 }
 
-function isLocked(state: FieldState<number | null>): boolean {
+type Lock = Pick<FieldState<unknown>, 'isReadOnly' | 'isDisabled'>;
+
+function isLocked(state: Lock): boolean {
   return state.isReadOnly || state.isDisabled;
 }
 
@@ -142,8 +144,8 @@ export function createModifierStepHandler(state: FieldState<number | null>, step
  * disabled, a modified press does nothing.
  */
 export function createModifiedPress(
-  state: FieldState<number | null>,
-  steps: NumberSteps,
+  state: Lock,
+  steps: Pick<NumberSteps, 'smallStep' | 'largeStep'>,
   onStep: (size: number) => void,
 ) {
   return (event: { shiftKey: boolean; altKey: boolean }) => {

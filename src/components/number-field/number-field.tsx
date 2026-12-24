@@ -19,8 +19,12 @@ import { errorIssue } from '../field/field-issue.js';
 import { BaseTenControl } from './base-ten-control.js';
 import { toRangeIssue } from './decimal-rules.js';
 import { DecimalValueField, type NumberDecimalFieldProps } from './decimal-value-field.js';
-import { createQuantityCodec, createRadixCodec } from './number-codecs.js';
-import { numberFieldHooks as hooks, type NumberSteps } from './number-field-parts.js';
+import { createNumberCodec, createQuantityText, createRadixText } from './number-codecs.js';
+import {
+  numberFieldHooks as hooks,
+  NumberScrubber,
+  type NumberSteps,
+} from './number-field-parts.js';
 import {
   NumberRangeField,
   type NumberRangeFieldProps,
@@ -193,23 +197,23 @@ function NumberControl({ state, control, steps, config, radix, units }: NumberCo
   if (radix === 10 && !units) {
     return <BaseTenControl state={state} control={control} steps={steps} config={config} />;
   }
-  const codec =
+  const text =
     radix === 10 && units
-      ? createQuantityCodec({
+      ? createQuantityText({
           units,
           locale,
           formatOptions: config.formatOptions,
           format: (value) => formatter.format(value),
           strings,
         })
-      : createRadixCodec(radix);
+      : createRadixText(radix);
   return (
     <TextNumberControl
       state={state}
       control={control}
-      codec={codec}
-      steps={steps}
+      codec={createNumberCodec(text, { ...config, steps })}
       config={config}
+      scrubber={config.showScrubber ? <NumberScrubber state={state} steps={steps} /> : null}
     />
   );
 }

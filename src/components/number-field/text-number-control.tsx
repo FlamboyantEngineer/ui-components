@@ -1,6 +1,6 @@
 'use client';
 
-import { type KeyboardEvent, useLayoutEffect, useState } from 'react';
+import { type KeyboardEvent, type ReactNode, useLayoutEffect, useState } from 'react';
 import { type GlyphComponent, MinusGlyph, PlusGlyph } from '../../core/glyphs.js';
 import { Glyph, useText } from '../../core/provider.js';
 import { commonStrings, contentStrings, fieldStrings } from '../../core/strings/index.js';
@@ -23,165 +23,164 @@ import {
 import { useFilledText } from './filled-text.js';
 import type { NumberControlConfig } from './number-field.js';
 import {
-  addStep,
   createModifiedPress,
   NumberAdornment,
   numberFieldHooks as hooks,
-  NumberScrubber,
   type NumberSteps,
   NumberValue,
   toArrowStep,
 } from './number-field-parts.js';
-import { snapNumberValue } from './snap-number-value.js';
-import { findStep, toStepPressProps } from './step-values.js';
+import { toStepPressProps } from './step-values.js';
 
-/** How a text number control reads and writes its text. */
-export interface NumberTextCodec {
-  /** The number a text spells: `null` while empty, `NaN` while it spells none. */
-  parse(text: string): number | null;
+/** How a text number control reads, writes and steps its value, a number or an exact decimal text. */
+export interface NumberTextCodec<V extends number | string> {
+  /** The value a text spells (`null` while empty), or `null` while it spells none. */
+  parse(text: string): { value: V | null } | null;
   /** The text of a value, empty for none. */
-  format(value: number | null): string;
-  /** The value as assistive technology reads it (`0x1f`, `50 mm`). */
-  describe(value: number): string;
+  format(value: V | null): string;
+  /** The value as assistive technology reads it (`0x1f`, `50 mm`); `undefined` for none. */
+  describe(value: V): string | undefined;
+  /** The number assistive technology gets for a value; `undefined` when it is none. */
+  toNumber(value: V): number | undefined;
+  /** The value a commit takes for a read one: snapped, rounded or as it is. */
+  settle(value: V): V;
+  /** The value one plain step from `value`, or `null` when none lies that way. */
+  next(value: V | null, direction: 1 | -1): V | null;
+  /** The steps of Shift and Alt, for a variant that has them. */
+  modified?:
+    | {
+        sizes: Pick<NumberSteps, 'smallStep' | 'largeStep'>;
+        add(value: V | null, delta: number): V;
+      }
+    | undefined;
   inputMode: 'text' | 'numeric' | 'decimal';
   /**
-   * The issue text that spells no number reports while it stays in the input; without one, such
+   * The issue text that spells no value reports while it stays in the input; without one, such
    * text is put back to the value's when typing ends.
    */
   unreadable?: FieldIssue | undefined;
+  /** Whether the end of typing also settles a value the reader did not edit. */
+  settlesUnedited: boolean;
 }
 
-interface TextNumberControlProps {
-  state: FieldState<number | null>;
+interface TextNumberControlProps<V extends number | string> {
+  state: FieldState<V | null>;
   control: FieldControlProps;
-  codec: NumberTextCodec;
-  config: NumberControlConfig;
-  steps: NumberSteps;
+  codec: NumberTextCodec<V>;
+  config: Pick<
+    NumberControlConfig,
+    | 'name'
+    | 'minValue'
+    | 'maxValue'
+    | 'placeholder'
+    | 'autoComplete'
+    | 'enterKeyHint'
+    | 'showStepper'
+    | 'decrementIcon'
+    | 'incrementIcon'
+    | 'startAdornment'
+    | 'endAdornment'
+    | 'endAdornmentPlacement'
+  >;
+  /** The scrub handle, before the number. */
+  scrubber?: ReactNode;
 }
 
-function isUnreadable(value: number | null): boolean {
-  return value !== null && Number.isNaN(value);
-}
+/** Without modifier steps, Shift and Alt step nothing. */
+const noSizes = { smallStep: undefined, largeStep: undefined };
 
-/**
- * The input's text and whether the reader edited it since it last showed the value. Untouched text
- * stands for the value itself, which formatting may have rounded (`1.235` for 1.23456).
- */
-interface TextDraft {
+/** Only an unfinished edit has text of its own. A changed value or format replaces it. */
+interface TextDraft<V> {
   text: string;
-  isEdited: boolean;
+  value: V | null;
+  formatted: string;
 }
 
 /**
- * The input's text, replaced by the value's whenever the value or its formatting changes, even to
- * a value formatted like the last one, and on the render after `settle()`, so text the reader
- * finished shows the value the host kept rather than the one typed; a render with the same value
- * keeps what is being typed.
+ * The typing, committing and stepping of the input. The draft stays apart from the value until
+ * Enter, Tab or blur reads it, and is gone then, so the input shows the value the host kept rather
+ * than the one typed. Untouched text stands for the value itself, which formatting may have
+ * rounded (`1.235` for 1.23456). Steps start from the value the input shows.
  */
-function useDraft(value: number | null, formatted: string) {
-  const [draft, setDraft] = useState<TextDraft>({ text: formatted, isEdited: false });
-  const [settled, setSettled] = useState(0);
-  const [shown, setShown] = useState({ value, formatted, settled });
-  if (
-    !Object.is(shown.value, value) ||
-    shown.formatted !== formatted ||
-    shown.settled !== settled
-  ) {
-    setShown({ value, formatted, settled });
-    setDraft({ text: formatted, isEdited: false });
-  }
-  const settle = () => setSettled((count) => count + 1);
-  return [draft, setDraft, settle] as const;
-}
-
-function useTextEntry({ state, codec, config, steps }: TextNumberControlProps) {
-  const formatted = codec.format(state.value);
-  const [draft, setDraft, settle] = useDraft(state.value, formatted);
-  const issue =
-    codec.unreadable && draft.isEdited && isUnreadable(codec.parse(draft.text))
-      ? codec.unreadable
-      : null;
-  const { setDraftIssue } = state;
+function useTextEntry<V extends number | string>({
+  state,
+  codec,
+}: Pick<TextNumberControlProps<V>, 'state' | 'codec'>) {
+  const [draft, setDraft] = useState<TextDraft<V> | null>(null);
+  const { value, setDraftIssue } = state;
+  const isLocked = state.isDisabled || state.isReadOnly;
+  const formatted = codec.format(value);
+  if (draft && (!Object.is(draft.value, value) || draft.formatted !== formatted)) setDraft(null);
+  const read = draft ? codec.parse(draft.text) : { value };
+  const issue = read === null ? (codec.unreadable ?? null) : null;
   // After every commit: the field keeps the issue it has while the report says the same.
   useLayoutEffect(() => setDraftIssue(issue));
-  /** The number the input stands for: the value while untouched, else what its text spells. */
-  const read = () => (draft.isEdited ? codec.parse(draft.text) : state.value);
+  const clear = () => setDraft(null);
   const finish = (commit: boolean) => {
-    const value = read();
-    if (isUnreadable(value)) {
-      if (!codec.unreadable) settle();
+    if (read === null) {
+      if (!codec.unreadable) clear();
       return;
     }
-    const next =
-      value === null || config.commitBehavior === 'validate'
-        ? value
-        : snapNumberValue(value, config);
-    if (draft.isEdited || !Object.is(next, state.value)) state.setValue(next);
-    settle();
+    if (draft || codec.settlesUnedited) {
+      const next = read.value === null ? null : codec.settle(read.value);
+      if (draft || !Object.is(next, value)) state.setValue(next);
+      clear();
+    }
     if (commit) state.commit();
   };
-  /** The number steps start from: the one the input shows, or the value while its text spells none. */
-  const readShown = () => {
-    const shown = read();
-    return isUnreadable(shown) ? state.value : shown;
-  };
-  /** The number a plain step moves to, as in a decimal field, or `null` when none lies that way. */
-  const nextStep = (direction: 1 | -1) => findStep(readShown(), direction, steps);
-  /**
-   * Steps the number the input shows: by `step` onto the step grid, or by a modifier's step
-   * (`modifier`) without snapping.
-   */
-  const step = (direction: 1 | -1, modifier?: number) => {
-    if (state.isDisabled || state.isReadOnly) return;
+  /** The value steps start from: the one the input shows, or the field's while its text spells none. */
+  const shown = read === null ? value : read.value;
+  const nextStep = (direction: 1 | -1) => (isLocked ? null : codec.next(shown, direction));
+  /** Moves by a plain step, or by a modifier's `size` without snapping, and commits. */
+  const step = (direction: 1 | -1, size?: number) => {
     const next =
-      modifier === undefined
+      size === undefined || !codec.modified || isLocked
         ? nextStep(direction)
-        : addStep(readShown(), direction * modifier, steps);
+        : codec.modified.add(shown, direction * size);
     if (next === null) return;
-    state.setValue(next);
-    settle();
+    clear();
+    if (!Object.is(next, value)) state.setValue(next);
     state.commit();
   };
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (isComposingKey(event.nativeEvent) || state.isReadOnly) return;
-    if (handleDraftUndo(event, { isEdited: draft.text !== formatted, takeBack: settle })) return;
-    if (event.key === 'Enter') {
-      // The key keeps its default, so a form around the field submits the number just taken.
-      finish(true);
-    }
+    if (handleDraftUndo(event, { isEdited: draft !== null, takeBack: clear })) return;
+    // Enter keeps its default, so a form around the field submits the value just taken.
+    if (event.key === 'Enter') finish(true);
     if (event.key === 'Tab') finish(false);
-    const arrow = toArrowStep(event, steps);
+    const arrow = toArrowStep(event, codec.modified?.sizes ?? noSizes);
     if (arrow) {
       event.preventDefault();
       step(arrow.direction, arrow.size);
     }
   };
-  const edit = (text: string) => setDraft({ text, isEdited: text !== formatted });
-  return { draft: draft.text, edit, finish, nextStep, step, onKeyDown };
+  const edit = (text: string) => setDraft(text === formatted ? null : { text, value, formatted });
+  return { text: draft?.text ?? formatted, edit, finish, nextStep, step, onKeyDown };
 }
 
 /**
- * A step button: by `step` when pressed (`onStep()`), or by a modifier's step with Shift or
- * Alt (`onStep(size)`), and disabled when the value cannot move further.
+ * A step button, outside the tab order as a spinbutton's buttons are: by one plain step when
+ * pressed (`onStep()`), or by a modifier's with Shift or Alt (`onStep(size)`), and disabled when
+ * the value cannot move further.
  */
 function TextNumberStepper({
   direction,
   state,
-  steps,
+  sizes,
   controlId,
   labelledBy,
   icon,
-  isPastEnd,
+  isDisabled,
   onStep,
 }: {
   direction: 1 | -1;
   icon: GlyphComponent | undefined;
-  state: FieldState<number | null>;
-  steps: NumberSteps;
+  state: Pick<FieldState<unknown>, 'isDisabled' | 'isReadOnly'>;
+  /** The modifiers' steps; without them a press with Shift or Alt is a plain one. */
+  sizes: Pick<NumberSteps, 'smallStep' | 'largeStep'> | undefined;
   controlId: string;
   labelledBy?: string | undefined;
-  /** Whether the value cannot move further. */
-  isPastEnd: boolean;
+  isDisabled: boolean;
   onStep: (size?: number) => void;
 }) {
   const strings = useText(commonStrings, contentStrings, fieldStrings);
@@ -192,9 +191,11 @@ function TextNumberStepper({
       aria-label={direction === 1 ? strings.numberIncrease : strings.numberDecrease}
       aria-labelledby={`${controlId}-${slot} ${labelledBy ?? controlId}`}
       id={`${controlId}-${slot}`}
-      isDisabled={state.isDisabled || state.isReadOnly || isPastEnd}
+      isDisabled={isDisabled}
       excludeFromTabOrder
-      {...toStepPressProps({ onModified: createModifiedPress(state, steps, onStep) })}
+      {...(sizes
+        ? toStepPressProps({ onModified: createModifiedPress(state, sizes, onStep) })
+        : { preventFocusOnPress: true })}
       onPress={() => onStep()}
     >
       <Glyph icon={icon ?? (direction === 1 ? PlusGlyph : MinusGlyph)} />
@@ -203,81 +204,74 @@ function TextNumberStepper({
 }
 
 /**
- * A spinbutton on a text-field building block, for numbers a decimal number field cannot type: a
- * nondecimal base, or a quantity with a unit. The value and its stepping stay those of a number.
+ * A spinbutton on a text-field building block, for numbers a plain number field cannot type: a
+ * nondecimal base, a quantity with a unit, or an exact decimal. The codec reads and steps the value.
  */
-export function TextNumberControl(props: TextNumberControlProps) {
-  const { state, control, config, steps } = props;
-  const {
-    showStepper,
-    showScrubber,
-    startAdornment,
-    endAdornment,
-    endAdornmentPlacement,
-    placeholder,
-    autoComplete,
-    enterKeyHint,
-    minValue,
-    maxValue,
-    name,
-    decrementIcon,
-    incrementIcon,
-  } = config;
+export function TextNumberControl<V extends number | string>({
+  state,
+  control,
+  codec,
+  config,
+  scrubber,
+}: TextNumberControlProps<V>) {
+  const { placeholder, decrementIcon, incrementIcon } = config;
   const [input, inputRef] = useForwardedRef<HTMLInputElement>(control.ref);
-  const entry = useTextEntry(props);
+  const entry = useTextEntry({ state, codec });
   useFilledText(input, () => entry.finish(true));
-  const stepper = (direction: 1 | -1) => (
-    <TextNumberStepper
-      direction={direction}
-      state={state}
-      steps={steps}
-      controlId={control.id}
-      labelledBy={control['aria-labelledby']}
-      icon={direction === 1 ? incrementIcon : decrementIcon}
-      isPastEnd={entry.nextStep(direction) === null}
-      onStep={(size) => {
-        entry.step(direction, size);
-        input.current?.focus();
-      }}
-    />
-  );
+  const { value } = state;
+  const stepper = (direction: 1 | -1) =>
+    config.showStepper ? (
+      <TextNumberStepper
+        direction={direction}
+        state={state}
+        sizes={codec.modified?.sizes}
+        controlId={control.id}
+        labelledBy={control['aria-labelledby']}
+        icon={direction === 1 ? incrementIcon : decrementIcon}
+        isDisabled={entry.nextStep(direction) === null}
+        onStep={(size) => {
+          entry.step(direction, size);
+          input.current?.focus();
+        }}
+      />
+    ) : null;
   return (
     <AriaTextField
       {...toAriaControlProps(control)}
       {...hooks.slot('box')}
-      value={entry.draft}
+      value={entry.text}
       onChange={entry.edit}
     >
       <Group {...hooks.slot('group')}>
-        {showStepper ? stepper(-1) : null}
-        {showScrubber ? <NumberScrubber state={state} steps={steps} /> : null}
-        <NumberAdornment side="start">{startAdornment}</NumberAdornment>
+        {stepper(-1)}
+        {scrubber}
+        <NumberAdornment side="start">{config.startAdornment}</NumberAdornment>
         <NumberValue
-          isTight={endAdornmentPlacement === 'value'}
-          text={entry.draft || (placeholder ?? '')}
+          isTight={config.endAdornmentPlacement === 'value'}
+          text={entry.text || (placeholder ?? '')}
         >
           <Input
             {...hooks.slot('input')}
             role="spinbutton"
-            aria-valuenow={state.value ?? undefined}
-            aria-valuetext={state.value === null ? undefined : props.codec.describe(state.value)}
-            aria-valuemin={minValue}
-            aria-valuemax={maxValue}
-            inputMode={props.codec.inputMode}
+            aria-valuenow={value === null ? undefined : codec.toNumber(value)}
+            aria-valuetext={value === null ? undefined : codec.describe(value)}
+            aria-valuemin={config.minValue}
+            aria-valuemax={config.maxValue}
+            inputMode={codec.inputMode}
             ref={inputRef}
             placeholder={placeholder}
-            autoComplete={autoComplete}
-            enterKeyHint={enterKeyHint}
+            autoComplete={config.autoComplete}
+            enterKeyHint={config.enterKeyHint}
             onBlur={() => entry.finish(false)}
             onKeyDown={entry.onKeyDown}
           />
         </NumberValue>
-        <NumberAdornment side="end">{endAdornment}</NumberAdornment>
-        {showStepper ? stepper(1) : null}
+        <NumberAdornment side="end">{config.endAdornment}</NumberAdornment>
+        {stepper(1)}
       </Group>
       <FieldFormValue
-        name={name}
-        value={state.value === null ? null : String(state.value)}
+        name={config.name}
+        value={value === null ? null : String(value)}
         isDisabled={state.isDisabled}
       />
     </AriaTextField>

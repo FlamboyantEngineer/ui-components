@@ -276,7 +276,7 @@ Both modes hide step buttons by default and share the same styling hooks and lab
 
 `NumberField valueType="decimal"` shall render a `Field` around a text field element (`ui-number-field__box`) holding a group (`ui-number-field__group`) with a decrement button, the input (`ui-number-field__input`) and an increment button. Its root is the field's root, which carries `ui-number-field` beside `ui-field`. The value is a decimal string or `null` for an empty field, which a field given no value, committed value or default starts with and Clear sets. The value, default, committed value, `onChange` and `onCommit` all take and give `string | null`.
 
-Implementation: `src/components/number-field/decimal-value-field.tsx`
+Implementation: `src/components/number-field/decimal-value-field.tsx`, `src/components/number-field/text-number-control.tsx`
 Verification: `src/components/number-field/decimal-value-field.test.tsx`, `src/components/number-field/number-field-props.test.tsx`, `e2e/number-field-exact.spec.ts`
 
 ### UIC-NUMBER-FIELD-9.2 - Canonical decimals
@@ -297,14 +297,14 @@ Verification: `src/components/number-field/decimal-locale.test.ts`, `src/compone
 
 Typing shall change the input's text only: the draft stays apart from the value, which changes when Enter, Tab or focus leaving the field reads the draft, and Enter and leaving the field commit (UIC-FIELD-1.11). A draft that spells a decimal becomes the value, rounded and snapped (UIC-NUMBER-FIELD-10); a draft that spells none stays in the input and reports `decimalUnreadable` (validity `badInput`) until the reader corrects it, and the value keeps its last decimal. Leaving a field the reader did not edit changes nothing. An Enter that belongs to an input method composition is the input method's. A new controlled value, a restore, undo or the field menu replaces the draft with the value’s text. After a readable edit or step, the field shows the accepted value. When an owner declines or delays the change, the visible text, ARIA value and submitted value keep reflecting the current prop.
 
-Implementation: `src/components/number-field/decimal-value-field.tsx`
+Implementation: `src/components/number-field/decimal-value-field.tsx`, `src/components/number-field/text-number-control.tsx`
 Verification: `src/components/number-field/decimal-value-field.test.tsx`, `e2e/number-field-exact.spec.ts`
 
 ### UIC-NUMBER-FIELD-9.5 - Form value
 
 With `name`, the field shall submit its value through a hidden input as the value text (canonical whenever the field set it), and an empty value as an empty string; the visible input has no name. A disabled field submits nothing. A native form reset puts back the value the field had when it mounted, as for every field.
 
-Implementation: `src/components/number-field/decimal-value-field.tsx`
+Implementation: `src/components/number-field/decimal-value-field.tsx`, `src/components/number-field/text-number-control.tsx`
 Verification: `src/components/number-field/decimal-value-field.test.tsx`
 
 ## UIC-NUMBER-FIELD-10 - Exact rules
@@ -341,7 +341,7 @@ Verification: `src/components/number-field/decimal-value-field.test.tsx`
 
 Arrow Up and Arrow Down, and the increment and decrement buttons, shall step the decimal the input shows (the draft's, or the value while the draft spells none) to the next reachable grid point in that direction (by `1` without a `step`) and commit. A value at the last reachable point stays there. An empty field starts at the first reachable point from `minValue`, or at the reachable point nearest zero when no minimum was given. The buttons are named by the provider strings `numberIncrease` and `numberDecrease` followed by the field's label, stay out of the tab order, keep focus in the input and are disabled when no reachable step lies in their direction from the shown draft or value. For example, with a step of 3 from 0 and a maximum of 10, Increase is disabled at 9. An arrow that cannot move sends no change or commit, and an arrow with Shift, Alt, Ctrl or Command does nothing: a decimal field has no modifier steps. The buttons are drawn only with `showStepper` (`data-show-stepper` on the root); without it, the default, the arrows still step.
 
-Implementation: `src/components/number-field/decimal-value-field.tsx`, `src/components/number-field/decimal-value-stepper.tsx`
+Implementation: `src/components/number-field/decimal-value-field.tsx`, `src/components/number-field/text-number-control.tsx`
 Verification: `src/components/number-field/number-field-keys.test.tsx`, `src/components/number-field/decimal-value-field.test.tsx`, `e2e/number-field-exact.spec.ts`
 
 ## UIC-NUMBER-FIELD-11 - Accessibility and states
