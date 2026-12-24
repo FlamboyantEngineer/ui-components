@@ -1,6 +1,6 @@
 // Local lint rules that keep library source hooks-only (specs/HOOK-CONTRACT.md).
 
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
 const STYLE_FILE = /\.(css|scss|sass|less|styl|stylus|pcss|postcss)(\?.*)?$/i;
@@ -229,12 +229,9 @@ const LAB_SHARED_IMPORT = /^(?:\.\.\/)+src\/(?:utils|core)\/.+\.js$/;
 const INDEX_REEXPORT = /export\s+(type\s+)?(\*|\{[^}]*\})\s+from\s+'(\.\/[^']+\.js)'/g;
 const publicNamesByIndex = new Map();
 
-/** The names a `src/utils` or `src/core` index re-exports, by the module it takes them from. */
-function readPublicNames(indexFile) {
-  let names = publicNamesByIndex.get(indexFile);
-  if (names) return names;
-  names = new Map();
-  for (const [, , list, source] of readFileSync(indexFile, 'utf8').matchAll(INDEX_REEXPORT)) {
+/** Adds to `names` what one module re-exports by name, by the module it takes the names from. */
+function addReexports(names, file, followed) {
+  for (const [, , list, source] of readFileSync(file, 'utf8').matchAll(INDEX_REEXPORT)) {
     if (list === undefined) continue;
     const own = names.get(source) ?? new Set();
     const exported =
@@ -248,7 +245,24 @@ function readPublicNames(indexFile) {
             .map((entry) => entry.split(/\s+as\s+/).pop());
     for (const name of exported) own.add(name);
     names.set(source, own);
+    // A module the index re-exports whole passes on the names it re-exports itself.
+    if (list !== '*') continue;
+    const passed = path.resolve(path.dirname(file), source.replace(/\.js$/, '.ts'));
+    if (followed.has(passed) || !existsSync(passed)) continue;
+    followed.add(passed);
+    addReexports(names, passed, followed);
   }
+}
+
+/**
+ * The names a `src/utils` or `src/core` index re-exports, by the module it takes them from, also
+ * through a module of the same folder that the index re-exports whole.
+ */
+function readPublicNames(indexFile) {
+  let names = publicNamesByIndex.get(indexFile);
+  if (names) return names;
+  names = new Map();
+  addReexports(names, indexFile, new Set([indexFile]));
   publicNamesByIndex.set(indexFile, names);
   return names;
 }

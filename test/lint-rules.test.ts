@@ -128,12 +128,17 @@ describe('library source lint rules', { timeout: 30_000 }, () => {
     expect(await ruleIds(internal, lab)).toContain('ui/component-imports');
     const unlisted = importLabNames('formatStableTime', 'utils/relative-time.js');
     expect(await ruleIds(unlisted, lab)).toContain('ui/component-imports');
+    // drawn-glyphs.ts passes on the glyphs of file-glyphs.tsx, not its path data.
+    const notPassedOn = importLabNames('documentPdfPath', 'core/file-glyphs.js');
+    expect(await ruleIds(notPassedOn, lab)).toContain('ui/component-imports');
     const namespace = "import * as glyphs from '../../src/core/glyphs.js';\nexport { glyphs };\n";
     expect(await ruleIds(namespace, lab)).toContain('ui/component-imports');
     for (const allowed of [
       importLabNames('formatCount', 'utils/count.js'),
       importLabNames('formatCount', 'utils/index.js'),
       importLabNames('UiProvider', 'core/provider.js'),
+      // The index re-exports drawn-glyphs.ts whole, which re-exports this name from file-glyphs.ts.
+      importLabNames('FilePdfGlyph', 'core/file-glyphs.js'),
       "import * as languages from '../../src/core/locales/index.js';\nexport { languages };\n",
     ]) {
       expect(await ruleIds(allowed, lab), allowed).not.toContain('ui/component-imports');
