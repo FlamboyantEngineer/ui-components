@@ -1,7 +1,7 @@
 import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import { Button } from '../../src/components/button/button.js';
 import { TextField } from '../../src/components/text-field/text-field.js';
-import { LabOutput } from './lab-output.js';
+import { LabOutput, useLabLog } from './lab-output.js';
 
 const towns = ['Bergen', 'Bern', 'Berlin', 'Bordeaux', 'Bologna'];
 
@@ -126,9 +126,8 @@ export function DialogSuggestingField() {
 export function MultilineEditorBridge() {
   const textAreaRef = useRef<HTMLTextAreaElement>(null);
   const [value, setValue] = useState('');
-  const [events, setEvents] = useState<string[]>([]);
+  const { add: log, clear, output } = useLabLog('Note events', { limit: 8, separator: ' · ' });
   const [selection, setSelection] = useState('none');
-  const log = (event: string) => setEvents((list) => [...list.slice(-7), event]);
   return (
     <div data-lab-demo="editor-bridge">
       <TextField
@@ -163,10 +162,10 @@ export function MultilineEditorBridge() {
       >
         Select the note
       </Button>
-      <Button onPress={() => setEvents([])}>Clear the events</Button>
+      <Button onPress={clear}>Clear the events</Button>
       <LabOutput name="Note">{value === '' ? 'empty' : value}</LabOutput>
       <LabOutput name="Note selection">{selection}</LabOutput>
-      <LabOutput name="Note events">{events.join(' · ') || 'none'}</LabOutput>
+      {output}
     </div>
   );
 }

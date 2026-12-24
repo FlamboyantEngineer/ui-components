@@ -14,7 +14,6 @@ export {
   type FormLayoutRules,
   type FormLayoutValue,
   insertFormLayoutNode,
-  listFormLayoutPlaces,
   moveFormLayoutNode,
   nextFormLayoutPlace,
   removeFormLayoutNode,

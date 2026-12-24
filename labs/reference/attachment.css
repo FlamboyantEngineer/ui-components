@@ -47,10 +47,7 @@
 .ui-attachment__name {
   grid-column: 2;
   grid-row: 1;
-  overflow: hidden;
   font-weight: var(--ref-font-weight-medium);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .ui-attachment__size {
@@ -69,6 +66,10 @@
   width: var(--ref-control-height-sm);
   height: var(--ref-control-height-sm);
   border-radius: var(--ref-radius-sm);
+}
+
+.ui-attachment__download .ui-link__external-icon {
+  display: none;
 }
 
 .ui-attachment__remove {
@@ -169,9 +170,6 @@
   flex-wrap: wrap;
   align-items: flex-start;
   gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
 .ui-attachment-list__item {
@@ -250,18 +248,12 @@
 }
 
 .ui-attachment__title {
-  overflow: hidden;
   font-weight: var(--ref-font-weight-medium);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .ui-attachment__description {
-  overflow: hidden;
   color: var(--ref-muted);
   font-size: var(--ref-font-size-sm);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .ui-attachment[data-status='error'] .ui-attachment__description {

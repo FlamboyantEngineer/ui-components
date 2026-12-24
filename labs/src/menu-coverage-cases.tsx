@@ -23,7 +23,8 @@ import {
 import type { Selection } from '../../src/core/props.js';
 import { UiProvider } from '../../src/core/provider.js';
 import { LabSection, namesOf } from './chrome/index.js';
-import { LabOutput } from './lab-output.js';
+import { MountOnDemand } from './lab-form.js';
+import { LabOutput, useLabLog } from './lab-output.js';
 import { useOverlayGeometry } from './overlay-geometry-controls.js';
 
 const list = (keys: Selection) => (keys === 'all' ? 'all' : [...keys].map(String).join(', '));
@@ -122,10 +123,10 @@ const fruitItems = [
 /** The host holds the open state: an outside button opens the menu, and every change is logged. */
 function ControlledTrigger() {
   const [isOpen, setOpen] = useState(false);
-  const [changes, setChanges] = useState<string[]>([]);
+  const changes = useLabLog('Controlled changes');
   const change = (next: boolean) => {
     setOpen(next);
-    setChanges((items) => [...items, next ? 'open' : 'closed']);
+    changes.add(next ? 'open' : 'closed');
   };
   return (
     <div data-lab-demo="controlled">
@@ -139,32 +140,25 @@ function ControlledTrigger() {
         Open from the host
       </Button>
       <LabOutput name="Controlled open">{String(isOpen)}</LabOutput>
-      <LabOutput name="Controlled changes">{changes.join(', ') || 'none'}</LabOutput>
+      {changes.output}
     </div>
   );
 }
 
 /** A trigger mounted on demand whose menu opens at once. */
 function OpenOnMount() {
-  const [isMounted, setMounted] = useState(false);
-  const [changes, setChanges] = useState<string[]>([]);
+  const changes = useLabLog('Mount changes');
   return (
     <div data-lab-demo="default-open">
-      <Button size="sm" variant="secondary" onPress={() => setMounted((mounted) => !mounted)}>
-        {isMounted ? 'Remove the menu' : 'Add the menu'}
-      </Button>{' '}
-      {isMounted ? (
-        <MenuTrigger
-          defaultOpen
-          onOpenChange={(open) => setChanges((items) => [...items, open ? 'open' : 'closed'])}
-        >
+      <MountOnDemand label={{ mount: 'Add the menu', remove: 'Remove the menu' }}>
+        <MenuTrigger defaultOpen onOpenChange={(open) => changes.add(open ? 'open' : 'closed')}>
           <Button endIcon={ChevronDownGlyph}>Fruit on mount</Button>
           <MenuPopover>
             <Menu aria-label="Fruit on mount" items={fruitItems} />
           </MenuPopover>
         </MenuTrigger>
-      ) : null}
-      <LabOutput name="Mount changes">{changes.join(', ') || 'none'}</LabOutput>
+      </MountOnDemand>
+      {changes.output}
     </div>
   );
 }

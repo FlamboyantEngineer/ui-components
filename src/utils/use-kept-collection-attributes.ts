@@ -1,6 +1,7 @@
 'use client';
 
 import { useLayoutEffect, useRef } from 'react';
+import { observeMutations } from './observe-changes.js';
 
 /** The caller's attributes that React Aria replaces on a collection. */
 export interface KeptCollectionAttributes {
@@ -45,9 +46,7 @@ export function useKeptCollectionAttributes<E extends Element>(
     };
     apply();
     // React Aria can set its own values in a render that this component does not take part in.
-    const observer = new MutationObserver(apply);
-    observer.observe(element, { attributes: true, attributeFilter: ['id', 'aria-describedby'] });
-    return () => observer.disconnect();
+    return observeMutations([element], { attributeFilter: ['id', 'aria-describedby'] }, apply);
   });
   return ref;
 }

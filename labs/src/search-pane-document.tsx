@@ -128,7 +128,6 @@ export function SearchDocument({
   const [selected, setSelected] = useState<Set<Key>>(new Set());
   const [currentKey, setCurrentKey] = useState<Key | null>(null);
   const [mode, setMode] = useState(replaceMode);
-  const [hidesArrows, setHidesArrows] = useState(false);
   const readOnly = mode === 'none';
   const [narrow, setNarrow] = useState(isNarrow);
   const [log, setLog] = useState('nothing yet');
@@ -177,9 +176,6 @@ export function SearchDocument({
           value={mode}
           onChange={(value) => setMode(readChoice(['none', 'hidable', 'shown'], value, mode))}
         />
-        <Checkbox isSelected={hidesArrows} onChange={setHidesArrows}>
-          Hide arrows without results
-        </Checkbox>
         <Checkbox isSelected={narrow} onChange={setNarrow}>
           Narrow panel
         </Checkbox>
@@ -219,7 +215,6 @@ export function SearchDocument({
               onCurrentKeyChange={setCurrentKey}
               defaultReplacement="quince"
               replaceMode={mode}
-              emptyNavigation={hidesArrows ? 'hidden' : 'disabled'}
               onReplace={
                 readOnly
                   ? undefined

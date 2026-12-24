@@ -19,7 +19,6 @@ import { omitUndefined } from '../../utils/omit-undefined.js';
 import { useIsClient } from '../../utils/use-is-client.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { defaultLayerZIndex, isLayerAbove, type OverlayLayer } from './layers.js';
-import { usePreservedTabOrder } from './tab-order.js';
 
 export type LayerZIndex = Partial<Record<OverlayLayer, number>>;
 
@@ -48,8 +47,6 @@ export interface PortalProps extends BaseProps {
   topLayer?: boolean | undefined;
   /** Render the wrapper where the portal is declared instead of in the container, keeping its layer. */
   inPlace?: boolean | undefined;
-  /** Give the content the tab order of the place the portal is declared. */
-  preserveTabOrder?: boolean | undefined;
 }
 
 interface PortalContextValue {
@@ -189,35 +186,23 @@ export function Portal({
   layer = 'dropdown',
   topLayer,
   inPlace = false,
-  preserveTabOrder = false,
   className,
   ...rest
 }: PortalProps) {
   const { zIndex } = useContext(PortalContext);
   const target = usePortalTarget();
-  const tabOrder = usePreservedTabOrder();
-  const keepsTabOrder = preserveTabOrder && !inPlace;
   const isTopLayer = topLayer ?? isLayerAbove(layer, 'modal');
   const wrapper = (
     <div
       {...rest}
       {...hooks.root({ className, data: { layer } })}
       {...(isTopLayer ? { 'data-react-aria-top-layer': 'true' } : {})}
-      ref={keepsTabOrder ? tabOrder.wrapperRef : undefined}
       style={{ position: 'absolute', top: 0, left: 0, zIndex: zIndex[layer] }}
     >
-      {keepsTabOrder ? tabOrder.startGuard : null}
       {/* A trigger around the portal hands its press to its own button, never to the content here. */}
       <ClearPressResponder>{children}</ClearPressResponder>
-      {keepsTabOrder ? tabOrder.endGuard : null}
     </div>
   );
   if (inPlace) return wrapper;
-  if (!target) return null;
-  return (
-    <>
-      {keepsTabOrder ? tabOrder.placeGuards : null}
-      {createPortal(wrapper, target)}
-    </>
-  );
+  return target ? createPortal(wrapper, target) : null;
 }

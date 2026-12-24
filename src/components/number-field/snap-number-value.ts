@@ -1,10 +1,16 @@
 import { clamp } from '../../utils/clamp.js';
-import { countDecimalPlaces } from '../../utils/count-decimal-places.js';
 
 interface NumberBounds {
   minValue?: number | undefined;
   maxValue?: number | undefined;
   step?: number | undefined;
+}
+
+/** Decimal places in a number's shortest representation, including scientific notation. */
+export function countDecimalPlaces(value: number): number {
+  const [coefficient = '', exponent = '0'] = String(value).split('e');
+  const decimals = coefficient.split('.')[1]?.length ?? 0;
+  return Math.max(0, decimals - Number(exponent));
 }
 
 function roundToPrecision(value: number, precision: number): number {

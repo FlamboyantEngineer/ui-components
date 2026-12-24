@@ -102,7 +102,7 @@ export interface AvatarProps
   size?: AvatarSize | undefined;
   /** Defaults to `filled`. */
   variant?: AvatarVariant | undefined;
-  /** How many color slots the host stylesheet defines. Defaults to `DEFAULT_AVATAR_COLOR_COUNT`. */
+  /** How many color slots the host stylesheet defines. Defaults to 8. */
   colorCount?: number | undefined;
   /** Accessible name, when it should say more than `name` (`Maria Santos, Away`). Defaults to `name`. */
   label?: string | undefined;
@@ -333,7 +333,7 @@ export function Avatar({ children, ...props }: AvatarProps) {
   );
 }
 
-export { DEFAULT_AVATAR_COLOR_COUNT, resolveAvatarColor } from './avatar-color.js';
+export { resolveAvatarColor } from './avatar-color.js';
 export type {
   AvatarBadgePlacement,
   AvatarBadgeProps,

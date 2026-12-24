@@ -3,6 +3,7 @@
 
 import type { ReactNode } from 'react';
 import type { CommentMentionFieldProps, CommentTextSegment } from './comment-mentions.js';
+import { splitTokens } from './comment-scan.js';
 
 /**
  * How wide an image alone on its line, or in a row of images, shows: `small`, `medium` or `full`
@@ -192,50 +193,14 @@ export function readCommentImage(text: string, at: number): CommentImageSegment 
 
 /**
  * Splits text into plain runs and images. An image inside a code span (between equal runs of
- * backticks on one line) or after a backslash stays text; the runs always join back into the text.
+ * backticks in one paragraph) or after a backslash stays text; the runs always join back into the
+ * text.
  */
 export function parseCommentImages(
   text: string,
 ): (CommentImageSegment | { kind: 'text'; text: string })[] {
-  const segments: (CommentImageSegment | { kind: 'text'; text: string })[] = [];
   if (!text.includes('![')) return text ? [{ kind: 'text', text }] : [];
-  let plain = 0;
-  let at = 0;
-  while (at < text.length) {
-    const char = text[at];
-    if (char === '\\') {
-      at += 2;
-      continue;
-    }
-    if (char === '`') {
-      at = skipCodeSpan(text, at);
-      continue;
-    }
-    const image = char === '!' ? readCommentImage(text, at) : null;
-    if (!image) {
-      at += 1;
-      continue;
-    }
-    if (at > plain) segments.push({ kind: 'text', text: text.slice(plain, at) });
-    segments.push(image);
-    at += image.text.length;
-    plain = at;
-  }
-  if (plain < text.length) segments.push({ kind: 'text', text: text.slice(plain) });
-  return segments;
-}
-
-/** Past the code span opening at `at`, or past its backticks when no run closes it on the line. */
-function skipCodeSpan(text: string, at: number): number {
-  let runEnd = at + 1;
-  while (text[runEnd] === '`') runEnd += 1;
-  const run = text.slice(at, runEnd);
-  const lineEnd = text.indexOf('\n', runEnd);
-  const line = text.slice(runEnd, lineEnd < 0 ? text.length : lineEnd);
-  for (const match of line.matchAll(/`+/g)) {
-    if (match[0] === run) return runEnd + match.index + run.length;
-  }
-  return runEnd;
+  return splitTokens(text, readCommentImage);
 }
 
 /** Whether a line holds only images and spaces, so its images stand as a block or a row. */

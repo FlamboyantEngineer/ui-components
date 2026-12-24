@@ -5,6 +5,7 @@ import { UserIdentity } from '../../src/components/user-identity/user-identity.j
 import { StarGlyph } from '../../src/core/glyphs.js';
 import { Glyph } from '../../src/core/provider.js';
 import { LabSection, namesOf, StateMatrix } from './chrome/index.js';
+import { LabReadout } from './lab-output.js';
 import { samplePicture } from './people-samples.js';
 
 const sizes = ['xs', 'sm', 'md', 'lg'] as const;
@@ -39,9 +40,7 @@ function BadgeTrigger() {
         card={<Card title="Lena Ortiz" description="Field team" />}
         onPress={() => setPresses((count) => count + 1)}
       />
-      <p>
-        Presses: <output data-lab-output="badge-presses">{presses}</output>
-      </p>
+      <LabReadout name="badge-presses" label="Presses" value={presses} />
     </div>
   );
 }

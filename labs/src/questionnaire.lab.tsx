@@ -1,5 +1,6 @@
 import { type ReactNode, useState } from 'react';
 import { Button } from '../../src/components/button/button.js';
+import { Checkbox } from '../../src/components/checkbox/checkbox.js';
 import { Dialog, DialogTrigger } from '../../src/components/dialog/dialog.js';
 import {
   Questionnaire,
@@ -90,14 +91,9 @@ function UnavailableQuestion() {
   const [isDisabled, setDisabled] = useState(true);
   return (
     <>
-      <label>
-        <input
-          type="checkbox"
-          checked={isDisabled}
-          onChange={(event) => setDisabled(event.target.checked)}
-        />{' '}
+      <Checkbox isSelected={isDisabled} onChange={setDisabled}>
         Disable the crossing question
-      </label>
+      </Checkbox>
       <TripQuestions
         isStepping
         label="Questionnaire with an unavailable question"

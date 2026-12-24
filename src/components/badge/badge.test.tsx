@@ -157,6 +157,39 @@ describe('Badge', () => {
     }
   });
 
+  it('UIC-BADGE-2.2 publishes a status still in progress, on a status badge alone', () => {
+    const { container, rerender } = render(
+      <Badge variant="status" tone="info" isPending>
+        Deploying
+      </Badge>,
+    );
+    expect(screen.getByRole('status')).toHaveAttribute('data-pending', 'true');
+    expectHooksMatchSpec(container, 'BADGE');
+    rerender(
+      <Badge variant="status" tone="success">
+        Live
+      </Badge>,
+    );
+    expect(screen.getByRole('status')).not.toHaveAttribute('data-pending');
+    rerender(<Badge isPending>Draft</Badge>);
+    expect(container.firstElementChild).not.toHaveAttribute('data-pending');
+  });
+
+  it("UIC-BADGE-2.3 labels a presence state with the provider's word unless given children", () => {
+    const { container, rerender } = render(<Badge variant="status" status="away" />);
+    const status = screen.getByRole('status');
+    expect(status).toHaveTextContent('Away');
+    expect(status).toHaveAttribute('data-status', 'away');
+    expectHooksMatchSpec(container, 'BADGE', { slots: ['dot', 'label'] });
+    rerender(
+      <Badge variant="status" status="busy">
+        In a meeting
+      </Badge>,
+    );
+    expect(status).toHaveTextContent('In a meeting');
+    expect(status).toHaveAttribute('data-status', 'busy');
+  });
+
   it('UIC-BADGE-3.1 formats counts in every tone and size', () => {
     const { container, rerender } = render(<Badge count={7} />);
     const root = htmlElement(container.firstElementChild);

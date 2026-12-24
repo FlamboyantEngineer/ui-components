@@ -1,8 +1,9 @@
 'use client';
 
-import { type FocusEvent, useMemo, useRef } from 'react';
+import { type FocusEvent, type PointerEvent, useMemo, useRef } from 'react';
 import { useLocale } from '../../primitives/index.js';
-import { isHTMLElement } from '../../utils/is-element.js';
+import { isHTMLElement, nodeOf } from '../../utils/is-element.js';
+import { listenPointerRelease } from '../../utils/pointer-drag.js';
 import { measureInScroller, resolveRevealLeft } from '../../utils/scroll-geometry.js';
 import {
   scrollStripPage,
@@ -38,8 +39,9 @@ function revealTool(strip: HTMLElement, tool: Element) {
 
 /**
  * A horizontal strip of tools that scrolls between edge controls drawn beside it: the strip's ref,
- * which edges hide tools, paging toward an edge, and a focus handler for the strip's parent that
- * scrolls a focused tool clear of those controls. With `isActive` false the strip is left alone.
+ * which edges hide tools, paging toward an edge, and handlers for the strip's parent that scroll a
+ * focused tool clear of those controls, unless a press put focus there. With `isActive` false the
+ * strip is left alone.
  */
 export function useToolbarScroll(isActive = true) {
   const rtl = useLocale().direction === 'rtl';
@@ -59,11 +61,23 @@ export function useToolbarScroll(isActive = true) {
     scrollStripPage(stripRef.current, { edge, rtl });
     syncOverflow();
   };
+  const pressedRef = useRef<Node | null>(null);
+  const onPointerDownCapture = (event: PointerEvent<HTMLElement>) => {
+    const pressed = nodeOf(event.target);
+    if (!isActive || !stripRef.current?.contains(pressed)) return;
+    pressedRef.current = pressed;
+    const release = () => {
+      if (pressedRef.current === pressed) pressedRef.current = null;
+    };
+    const { currentTarget: element, pointerId } = event;
+    listenPointerRelease({ element, pointerId, onRelease: release, onCancel: release });
+  };
   const onFocus = (event: FocusEvent<HTMLElement>) => {
     const strip = stripRef.current;
-    if (isActive && strip && event.target !== strip && strip.contains(event.target)) {
-      revealTool(strip, event.target);
-    }
+    if (!isActive || !strip || event.target === strip || !strip.contains(event.target)) return;
+    // Scrolling the pressed tool would take it from under the pointer, and the press with it.
+    if (pressedRef.current && event.target.contains(pressedRef.current)) return;
+    revealTool(strip, event.target);
   };
-  return { stripRef, edges, syncOverflow, pageToward, onFocus };
+  return { stripRef, edges, syncOverflow, pageToward, handlers: { onFocus, onPointerDownCapture } };
 }

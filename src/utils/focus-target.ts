@@ -7,6 +7,7 @@ import { type RefObject, useLayoutEffect, useRef } from 'react';
 import { containsComposed, getComposedActiveElement, isFocusLost } from './composed-focus.js';
 import { isElement, isShadowRoot } from './is-element.js';
 import { getOwnerDocument } from './owner-window.js';
+import { getRenderedParent } from './rendered-parent.js';
 
 export {
   containsComposed,
@@ -38,13 +39,12 @@ interface FocusReturnOptions {
  * the page, through the shadow roots around it.
  */
 export function findControllingElement(element: Element | null): HTMLElement | null {
-  for (let node: Element | null = element; node;) {
+  for (let node = element; node; node = getRenderedParent(node)) {
     const root = node.getRootNode();
     const control = node.id
       ? findControlOf(node, isShadowRoot(root) ? root : getOwnerDocument(node))
       : null;
     if (control) return control;
-    node = node.parentElement ?? (isShadowRoot(root) ? root.host : null);
   }
   return null;
 }

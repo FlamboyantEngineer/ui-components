@@ -24,17 +24,8 @@
   flex: 1 1 auto;
   align-items: stretch;
   min-width: 0;
-  box-sizing: border-box;
   height: var(--ref-control-height);
   overflow: hidden;
-  border: 1px solid var(--ref-field-border);
-  border-radius: var(--ref-radius);
-  background: var(--ref-field-fill);
-}
-
-.ui-number-field__group[data-focus-within] {
-  border-color: var(--ref-focus);
-  outline: var(--ref-focus-ring-thin);
 }
 
 .ui-number-field__input {
@@ -42,10 +33,6 @@
   width: 6em;
   min-width: 0;
   padding: 0 8px;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
   font-variant-numeric: tabular-nums;
   outline: none;
 }
@@ -93,28 +80,6 @@
 :is(.ui-number-field__decrement, .ui-number-field__increment) .ui-glyph {
   width: var(--ref-number-field-icon);
   height: var(--ref-number-field-icon);
-}
-
-.ui-number-field[data-dirty] .ui-number-field__group {
-  border-color: var(--ref-dirty);
-}
-
-.ui-number-field[data-validation='invalid'] .ui-number-field__group {
-  border-color: var(--ref-danger);
-}
-
-.ui-number-field[data-validation='warning'] .ui-number-field__group {
-  border-color: var(--ref-warning);
-}
-
-.ui-number-field[data-disabled] .ui-number-field__group {
-  background: var(--ref-field-fill-inactive);
-  color: var(--ref-muted);
-}
-
-.ui-number-field[data-readonly] .ui-number-field__group {
-  border-style: dashed;
-  background: var(--ref-field-fill-inactive);
 }
 
 /*
@@ -427,10 +392,6 @@
   border-radius: var(--ref-radius);
 }
 
-.ui-number-field[data-validation='invalid'] .ui-number-field__thumb {
-  border-color: var(--ref-danger);
-}
-
 .ui-number-field[data-readonly] .ui-number-field__thumb {
   border-style: dashed;
   cursor: default;
@@ -465,11 +426,7 @@
   display: flex;
   flex: 1 1 0;
   min-width: 0;
-  box-sizing: border-box;
   height: var(--ref-control-height);
-  border: 1px solid var(--ref-field-border);
-  border-radius: var(--ref-radius);
-  background: var(--ref-field-fill);
 }
 
 .ui-number-field__endpoints:has(+ .ui-number-field__slider) .ui-number-field__endpoint {
@@ -478,33 +435,6 @@
 
 .ui-number-field__endpoints:has(+ .ui-number-field__slider) .ui-number-field__input {
   width: 6ch;
-}
-
-.ui-number-field__endpoint:focus-within {
-  border-color: var(--ref-focus);
-  outline: var(--ref-focus-ring-thin);
-}
-
-.ui-number-field[data-dirty] .ui-number-field__endpoint {
-  border-color: var(--ref-dirty);
-}
-
-.ui-number-field[data-validation='invalid'] .ui-number-field__endpoint {
-  border-color: var(--ref-danger);
-}
-
-.ui-number-field[data-validation='warning'] .ui-number-field__endpoint {
-  border-color: var(--ref-warning);
-}
-
-.ui-number-field[data-disabled] .ui-number-field__endpoint {
-  background: var(--ref-field-fill-inactive);
-  color: var(--ref-muted);
-}
-
-.ui-number-field[data-readonly] .ui-number-field__endpoint {
-  border-style: dashed;
-  background: var(--ref-field-fill-inactive);
 }
 
 .ui-number-field__separator {

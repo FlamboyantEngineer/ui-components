@@ -1,19 +1,19 @@
 'use client';
 
-import { type ReactNode, useCallback, useMemo } from 'react';
-import type { AriaLabellingProps } from '../../core/events.js';
+import { useCallback, useMemo } from 'react';
 import { mergeClassNames } from '../../core/hooks.js';
-import type { BaseProps, Key, RefProps } from '../../core/props.js';
+import type { Key, RefProps } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import type { TextOfModules } from '../../core/strings.js';
 import { commonStrings, contentStrings, dashboardStrings } from '../../core/strings/index.js';
 import { useNumberFormatter } from '../../primitives/index.js';
 import { requireDefined } from '../../utils/require-defined.js';
-import { Chart, type ChartProps, type ChartSeries, type ChartViewProps } from './chart.js';
+import { Chart, ChartEmpty, type ChartSeries } from './chart.js';
 import { type ChartDatum, type ChartFormatProps, toDatum } from './chart-format.js';
-import { chartHooks, donutChartHooks } from './chart-hooks.js';
-import { type ChartHiddenKeysProps, ChartLegend, useHiddenKeys } from './chart-legend.js';
+import { donutChartHooks } from './chart-hooks.js';
+import { useSeriesLegend } from './chart-legend.js';
 import { ChartMarks, type ChartMarkShape, ChartPlot, useChartPoints } from './chart-points.js';
+import type { SeriesChartProps } from './chart-props.js';
 import { type DonutGeometry, resolveDonutGeometry } from './donut-geometry.js';
 import { type DonutFormats, toDonutTable } from './donut-table.js';
 import { useValueFormat } from './use-value-format.js';
@@ -26,27 +26,15 @@ export interface DonutChartSegment extends ChartSeries {
 
 export interface DonutChartProps
   extends
-    BaseProps,
-    AriaLabellingProps,
-    ChartViewProps,
-    Pick<ChartProps, 'legendPlacement'>,
-    ChartHiddenKeysProps,
+    Omit<SeriesChartProps, 'height'>,
     Pick<ChartFormatProps<Key>, 'formatValue' | 'renderTooltip'>,
     RefProps<HTMLDivElement> {
-  /** Visible title that names the chart. Without one, name it with `aria-label` or `aria-labelledby`. */
-  label?: ReactNode;
   /** The segments, clockwise from the top, in the order of their color slots. */
   segments: readonly DonutChartSegment[];
   /** The ring's diameter, in pixels. Defaults to 160. */
   diameter?: number | undefined;
   /** How values and the total are formatted. */
   formatOptions?: Intl.NumberFormatOptions | undefined;
-  /** Heads the table's column of segments. Defaults to the provider's `chartCategory` string. */
-  categoryLabel?: string | undefined;
-  /** Replaces the generated summary of the total and the largest segment. */
-  summary?: string | undefined;
-  /** Show the summary under the title. Defaults to `false`. */
-  showSummary?: boolean | undefined;
   /** Show the legend. Defaults to `true`. */
   showLegend?: boolean | undefined;
 }
@@ -225,7 +213,12 @@ export function DonutChart({
       }),
     [segments, formats, writeValue, heading, strings],
   );
-  const [hidden, setHidden] = useHiddenKeys({ hiddenKeys, defaultHiddenKeys, onHiddenKeysChange });
+  const { hidden, legend } = useSeriesLegend(segments, {
+    showLegend,
+    hiddenKeys,
+    defaultHiddenKeys,
+    onHiddenKeysChange,
+  });
   const geometry = useMemo(
     () =>
       resolveDonutGeometry({
@@ -246,14 +239,10 @@ export function DonutChart({
       summary={summary ?? summarizeDonut(geometry, { segments, formats }, strings)}
       showSummary={showSummary}
       table={table}
-      legend={
-        showLegend ? (
-          <ChartLegend items={segments} hiddenKeys={hidden} onHiddenKeysChange={setHidden} />
-        ) : null
-      }
+      legend={legend}
     >
       {isEmpty ? (
-        <p {...chartHooks.slot('empty')}>{strings.noData}</p>
+        <ChartEmpty />
       ) : (
         <DonutPlot
           geometry={geometry}

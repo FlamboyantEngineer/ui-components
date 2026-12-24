@@ -16,6 +16,7 @@ import {
 } from './toolbar-row-cases.js';
 import { ToolbarRightToLeft } from './toolbar-row-direction-cases.js';
 import { ToolbarMenuSections } from './toolbar-row-menu-cases.js';
+import { ToolbarPresses } from './toolbar-row-press-cases.js';
 
 const frameStyle = (width: number) => ({ width });
 
@@ -74,6 +75,12 @@ mountLab(
       description="In a 240px host: wrap flows the tools and their groups onto more rows, scroll keeps one row that scrolls between edge buttons, none keeps one row and leaves overflow to the caller."
     >
       <ToolbarOverflow />
+    </LabSection>
+    <LabSection
+      title="Presses beside the edge fades"
+      description="Scroll the actions, then press one under a fade: it stays still until the press ends, whichever action had focus before. Focus from the keyboard or from code still scrolls an action clear of the fades, and Tab from the note returns to the action used last."
+    >
+      <ToolbarPresses />
     </LabSection>
     <ToolbarMenuSections />
     <LabSection title="Scroll alignment">

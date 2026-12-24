@@ -10,6 +10,7 @@ import { KeyHints } from '../../src/components/shortcut/index.js';
 import { Switch } from '../../src/components/switch/switch.js';
 import { TextField } from '../../src/components/text-field/text-field.js';
 import { LabSection, namesOf } from './chrome/index.js';
+import { LabReadout } from './lab-output.js';
 
 type ShortcutAction = keyof MessageComposerShortcuts;
 
@@ -76,9 +77,7 @@ function ShortcutDemo() {
         onSubmitNow={(text) => record(`Sent now: ${text}`)}
         data-lab-composer="shortcuts"
       />
-      <p>
-        Last sends: <output data-lab-output="shortcut-log">{log.join(' · ') || 'nothing'}</output>
-      </p>
+      <LabReadout name="shortcut-log" label="Last sends" value={log.join(' · ') || 'nothing'} />
     </Stack>
   );
 }

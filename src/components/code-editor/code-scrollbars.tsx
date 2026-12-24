@@ -2,6 +2,7 @@
 
 import { type RefObject, useEffect } from 'react';
 import { measureScale } from '../../utils/element-scale.js';
+import { observeSizes } from '../../utils/observe-changes.js';
 import {
   EditorScrollbars,
   type ScrollTrackMark,
@@ -83,12 +84,8 @@ export function CodeScrollbars(props: CodeScrollbarsProps) {
     update();
     // A line that wraps anew moves the marks after it without resizing the copy, so each chunk of
     // lines is watched; the chunks are watched again when lines are added or removed.
-    // The observer comes from the window the editor is drawn in, which may not be the script's.
-    const View = input.current?.ownerDocument.defaultView?.ResizeObserver;
-    const observer = View ? new View(update) : null;
-    if (input.current) observer?.observe(input.current);
-    for (const chunk of highlight.current?.children ?? []) observer?.observe(chunk);
-    return () => observer?.disconnect();
+    const chunks = highlight.current?.children ?? [];
+    return observeSizes(input.current ? [input.current, ...chunks] : [], update);
   }, [input, highlight, diagnostics, wrap, lineCount, updateMarks]);
   return <EditorScrollbars viewportId={inputId} hooks={hooks} scrollbars={scrollbars} horizontal />;
 }

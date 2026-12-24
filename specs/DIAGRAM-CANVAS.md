@@ -66,14 +66,14 @@ Verification: `src/components/diagram-canvas/edge-route.test.ts`, `src/component
 The viewport (`{ x, y, zoom }`: the pan offset in screen pixels and the zoom in percent) shall be `viewport` (controlled) or held from `defaultViewport`, and every change calls `onViewportChange`. Dragging the background pans the view, and so does the wheel without a modifier. Each wheel event pans or zooms from the view the previous one requested, even before that view has rendered, so no step is lost on a diagram slow to draw. A drag pans by the pointer's travel since its last move, so a zoom made during the drag is kept. A pan or zoom changes only the transform of the diagram's content: the nodes (and `renderNode`), the edges, the minimap's nodes and the palette are not rendered again, also when the selection is controlled (`selectedKeys` keeps its meaning while it holds the same keys, whatever object carries them), and the nodes' extent is not measured again, so each step costs the same on a large diagram as on a small one. The wheel counts its steps in pixels, a line as 16 pixels and a page as the viewport's size. A wheel that a scrollable element inside a node can still scroll in its direction, or that a handler inside already consumed, belongs to that element and leaves the view alone; at the element's end the wheel pans again. Horizontal ownership follows the physical wheel direction at both limits in LTR and RTL content, including nested elements whose directions differ. Under an ancestor's axis-aligned `transform: scale()`, panning, the marquee, moving nodes, connecting and zooming at a point measure the pointer in the viewport's own layout pixels, so each follows the pointer; rotated or skewed ancestors are not supported.
 
 Implementation: `src/utils/use-canvas-view.ts`, `src/components/diagram-canvas/use-background-pointer.ts`, `src/utils/wheel-scroll.ts`, `src/utils/element-scale.ts`
-Verification: `src/components/diagram-canvas/diagram-canvas.test.tsx`, `src/components/diagram-canvas/diagram-canvas-renders.test.tsx`, `e2e/diagram-canvas.spec.ts`, `src/utils/element-scale.test.ts`, `src/utils/wheel-scroll.test.ts`
+Verification: `src/components/diagram-canvas/diagram-canvas.test.tsx`, `src/components/diagram-canvas/diagram-canvas-renders.test.tsx`, `e2e/diagram-canvas.spec.ts`, `src/utils/element-scale.test.ts`, `src/utils/wheel-scroll.test.ts`, `src/utils/use-canvas-view.test.tsx`
 
 ### UIC-DIAGRAM-CANVAS-3.2 - Zooming
 
 The wheel with Ctrl or Command shall zoom around the pointer, even over a scrollable element inside a node, unless a handler inside consumed it; the toolbar's [Zoom Control](ZOOM-CONTROL.md) (`ui-diagram-canvas__zoom`, with a reset button to 100% given `showZoomReset`) and the `+` and `-` keys anywhere in the viewport, except in a field, a slider or editable content inside a node or when a control inside already consumed the key, step through its levels around the middle of the view. The zoom stays between 25% and 400%. Nodes, labels, icons and edges stay vector and native text drawn at the displayed zoom, so they are as sharp at 400%, at a fractional zoom or at any device pixel ratio as content set at that size: the reference sheet gives the content layer no `will-change`, which would let the browser magnify a bitmap rasterised at an earlier zoom.
 
 Implementation: `src/utils/use-canvas-view.ts`, `src/utils/canvas-viewport.ts`, `src/components/diagram-canvas/diagram-toolbar.tsx`, `src/components/diagram-canvas/diagram-canvas.tsx`, `src/utils/is-editable-target.ts`
-Verification: `src/components/diagram-canvas/diagram-canvas.test.tsx`, `src/utils/canvas-viewport.test.ts`, `e2e/diagram-canvas.spec.ts`
+Verification: `src/components/diagram-canvas/diagram-canvas.test.tsx`, `src/utils/canvas-viewport.test.ts`, `src/utils/use-canvas-view.test.tsx`, `e2e/diagram-canvas.spec.ts`
 
 ### UIC-DIAGRAM-CANVAS-3.3 - Fitting
 
@@ -87,7 +87,7 @@ Verification: `src/components/diagram-canvas/diagram-canvas.test.tsx`, `src/util
 A node that receives focus, or moves while focused (focus read through open shadow roots, so a canvas inside one follows too), shall pan the view the least that brings it 16 pixels inside the viewport. This uses the most recently requested pan and zoom, including requests still waiting to render.
 
 Implementation: `src/utils/use-canvas-view.ts`, `src/components/diagram-canvas/diagram-node.tsx`
-Verification: `src/components/diagram-canvas/diagram-canvas.test.tsx`, `src/utils/use-canvas-viewport.test.tsx`
+Verification: `src/components/diagram-canvas/diagram-canvas.test.tsx`, `src/utils/use-canvas-view.test.tsx`
 
 ### UIC-DIAGRAM-CANVAS-3.5 - Minimap
 
@@ -98,14 +98,10 @@ Verification: `src/components/diagram-canvas/diagram-canvas.test.tsx`, `e2e/diag
 
 ### UIC-DIAGRAM-CANVAS-3.6 - Host-rendered canvas
 
-`useCanvasViewport(options)` from `/utils` shall expose the same transform engine as the diagram, independent of rendering and selection. Spread `viewportProps` on a named HTML container. It provides a ref, focusable group semantics, keyboard and pointer handlers and `style.touchAction` set to `none` for touch panning. The host sizes the container and clips overflow. Apply `viewport.x` and `viewport.y` in layout pixels and scale by `viewport.zoom / 100` from the drawing's top left. See [the integration example](../docs/COMPONENT-INTEGRATIONS.md#draw-with-the-shared-canvas-viewport).
+Withdrawn.
 
-`viewport`, `defaultViewport` and `onViewportChange` follow UIC-DIAGRAM-CANVAS-3.1. Without an initial view the first measured `bounds` fit once. Replacing the drawing or changing its bounds retains the current view. `size` reports the container's client size on resize, initially null. `fit()` uses the latest bounds and size (UIC-DIAGRAM-CANVAS-3.3) and does nothing without them. `setViewport` restores a saved view, `panBy` translates in layout pixels, `zoomTo` takes a percent and optional local anchor, `zoomBy` takes a factor and local anchor, and `stepZoom(1 | -1)` steps through the control levels. `toContentPoint(clientX, clientY)` maps a browser point to canvas coordinates, including ancestor scaling. `reveal(rect)` brings a canvas box into view as in UIC-DIAGRAM-CANVAS-3.4. Calling `zoomTo` and then `reveal` in one event keeps the requested zoom. If the box needs a pan at that zoom, `onViewportChange` receives the combined transform in a second call.
-
-A drag pans using the primary mouse button (`panButton: 0`) or the middle button (`1`), or the primary touch or pen contact. Capture ends on release, cancellation, lost capture, button change or unmount. An interactive child, a prevented press, or an overlay opened from the drawing owns its gesture. The wheel follows UIC-DIAGRAM-CANVAS-3.1 and UIC-DIAGRAM-CANVAS-3.2, with `zoomsOnWheel` also zooming on a predominantly vertical wheel. On the focused container, arrows pan the view by 32 pixels, `+`, `=` and `-` step zoom, `0` resets zoom to 100% and Home fits. Children and Control, Command or Alt shortcuts keep their keys.
-
-Implementation: `src/utils/use-canvas-viewport.ts`, `src/utils/use-canvas-view.ts`, `src/utils/canvas-viewport.ts`, `src/utils/use-pointer-drag.ts`, `src/utils/zoom-levels.ts`
-Verification: `src/utils/use-canvas-viewport.test.tsx`, `e2e/diagram-canvas-viewport.spec.ts`
+Implementation: `src/utils/index.ts`
+Verification: `src/utils/withdrawn-exports.test.ts`
 
 ## UIC-DIAGRAM-CANVAS-4 - Selection and moving
 

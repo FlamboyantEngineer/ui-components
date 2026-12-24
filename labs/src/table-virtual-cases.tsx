@@ -27,6 +27,7 @@ const readingColumns: TableColumn<Reading>[] = [
     isRowHeader: true,
     allowsSorting: true,
     allowsResizing: true,
+    filter: { type: 'set' },
     renderFooter: (rows) => `${rows.length} readings`,
   },
   { id: 'site', header: 'Site', allowsSorting: true, allowsResizing: true },
@@ -49,6 +50,7 @@ const readingColumns: TableColumn<Reading>[] = [
 /**
  * A virtualized table with a group header row over its columns and a summary row: the summary
  * stays in the document wherever the table scrolls, and the group row sits above the column headers.
+ * The name column's filter lists 2,000 values, of which it shows ten and a search.
  */
 export function VirtualGroupsAndSummary() {
   return (

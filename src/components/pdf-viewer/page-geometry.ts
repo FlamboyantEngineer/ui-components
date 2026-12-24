@@ -120,6 +120,16 @@ interface DrawnPages<V extends PdfViewport, C extends PdfTextContent> {
   scale: number;
 }
 
+/** A selected range placed on the page where it starts; `null` when it starts on no drawn page. */
+export function locateSelection<V extends PdfViewport, C extends PdfTextContent>(
+  { text, range }: { text: string; range: Range },
+  { view, elements, scale }: DrawnPages<V, C>,
+): PdfSelection<V> | null {
+  const located = locateRange(range, elements, scale);
+  const viewport = located ? view?.getViewport(located.pageIndex, scale) : undefined;
+  return located && viewport ? { ...located, text, viewport } : null;
+}
+
 /** The page a pointer event is on and its spot there; `null` off every page. */
 export function locateEvent<V extends PdfViewport, C extends PdfTextContent>(
   event: Pick<MouseEvent, 'target' | 'clientX' | 'clientY'>,

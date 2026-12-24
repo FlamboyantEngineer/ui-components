@@ -11,7 +11,6 @@ import {
   type ComparedBlockRow,
   type DocumentBlock,
 } from '../../utils/compare-blocks.js';
-import { isSameDocument } from '../../utils/is-same-document.js';
 import { getElementByIdWithin } from '../../utils/owner-window.js';
 import { type ChunkWindow, useChunkWindow } from '../../utils/use-chunk-window.js';
 import { useEqualValue } from '../../utils/use-equal-value.js';
@@ -19,6 +18,7 @@ import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { useStateFor } from '../../utils/use-state-for.js';
 import { readChangeStep, readChangeSteps } from '../text-diff/text-diff.js';
+import { isSameDocument } from './is-same-document.js';
 import {
   RedlineCompareColumns,
   RedlineCompareHeader,
@@ -52,8 +52,6 @@ export interface RedlineCompareProps<B extends DocumentBlock = DocumentBlock>
   newLabel?: string | undefined;
   /** The decisions taken so far by change key, controlled. */
   decisions?: RedlineDecisions | undefined;
-  /** The decisions the compare starts with when it keeps them itself (until the documents change). */
-  defaultDecisions?: RedlineDecisions | undefined;
   /** Called with every decision once the reader accepts or rejects a change. */
   onDecisionsChange?: ((decisions: RedlineDecisions) => void) | undefined;
   /** Called with the one decision the reader took, and the row it is about. */
@@ -124,21 +122,14 @@ function useRedlineNavigation(
 }
 
 /**
- * The decisions on `comparison`'s changes, controlled by `decisions` or held here from
- * `defaultDecisions` until the comparison changes, and a stable `resolve` that takes one and
- * reports it, so the memoized rows draw again only when their own state changes.
+ * The decisions on `comparison`'s changes, controlled by `decisions` or held here until the
+ * comparison changes, and a stable `resolve` that takes one and reports it, so the memoized rows draw again only when their own state changes.
  */
 function useRedlineDecisions<B extends DocumentBlock>(
   comparison: BlockComparison<B>,
-  options: Pick<
-    RedlineCompareProps<B>,
-    'decisions' | 'defaultDecisions' | 'onDecisionsChange' | 'onResolve'
-  >,
+  options: Pick<RedlineCompareProps<B>, 'decisions' | 'onDecisionsChange' | 'onResolve'>,
 ) {
-  const [ownDecisions, setOwnDecisions] = useStateFor(
-    comparison,
-    options.defaultDecisions ?? noDecisions,
-  );
+  const [ownDecisions, setOwnDecisions] = useStateFor(comparison, noDecisions);
   const decisions = options.decisions ?? ownDecisions;
   const isControlled = options.decisions !== undefined;
   const latest = useLatest({ ...options, decisions, comparison, isControlled });
@@ -218,7 +209,6 @@ export function RedlineCompare<B extends DocumentBlock>({
   oldLabel,
   newLabel,
   decisions: controlledDecisions,
-  defaultDecisions,
   onDecisionsChange,
   onResolve,
   className,
@@ -241,7 +231,6 @@ export function RedlineCompare<B extends DocumentBlock>({
   );
   const { decisions, resolve } = useRedlineDecisions(comparison, {
     decisions: controlledDecisions,
-    defaultDecisions,
     onDecisionsChange,
     onResolve,
   });

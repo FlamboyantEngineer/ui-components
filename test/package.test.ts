@@ -262,7 +262,11 @@ describe('hosted CI', () => {
   it('UIC-PRIMITIVES-2.1 runs the shared gate list, which checks public types after the build', () => {
     expect(workflow).toMatch(/^\s+run: npm run check -- --skip lint --skip test$/m);
     expect(workflow).toMatch(/^\s+run: npm run lint -- --concurrency=2$/m);
-    expect(workflow).toContain('npx vitest run --shard=${{ matrix.shard }}/3');
+    expect(workflow).toContain('npm test -- --shard=${{ matrix.shard }}/3');
+    // The unit shards build nothing, so the tests of the built package run with the gates.
+    expect(manifest.scripts.test).toBe('vitest run --exclude test/package-bundle.test.ts');
+    expect(manifest.scripts['test:package']).toBe('vitest run test/package-bundle.test.ts');
+    expect(checks.indexOf("'test:package'")).toBeGreaterThan(checks.indexOf("'build:labs'"));
     expect(workflow).toMatch(/^ {4}needs: \[reuse, gates, lint, unit\]$/m);
     const build = checks.indexOf("'build',");
     const publicTypes = checks.indexOf("'check:public-types'");

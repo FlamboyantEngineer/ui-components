@@ -1,10 +1,9 @@
 'use client';
 
-import { type DOMAttributes, type PointerEvent, useEffect, useRef } from 'react';
-import { useLocale, useMove } from '../../primitives/index.js';
+import type { DOMAttributes } from 'react';
+import { useLocale } from '../../primitives/index.js';
 import { isFreeEditKey } from '../../utils/is-free-edit-key.js';
-import { getOwnerWindow } from '../../utils/owner-window.js';
-import { useLatest } from '../../utils/use-latest.js';
+import { usePointerDrag } from '../../utils/use-pointer-drag.js';
 import type { DashboardGridItem } from './dashboard-layout.js';
 
 /** `move` shifts a tile; `resize` changes its span from its bottom end corner. */
@@ -24,7 +23,7 @@ interface TileMoveOptions {
   /** The narrowest and shortest a resize may make the tile. */
   minColumnSpan: number;
   minRowSpan: number;
-  /** Reads the cell step when a pointer move starts. */
+  /** Reads the cell step when a pointer presses the handle. */
   measureStep: () => CellStep;
   /** Starts a gesture session and returns it; a session the grid ends never previews again. */
   onStart: () => number;
@@ -32,7 +31,9 @@ interface TileMoveOptions {
   onPreview: (next: DashboardGridItem, origin: DashboardGridItem, session: number) => void;
   /** Keeps the session's last preview; `isKeyboard` for a move made with the arrow keys. */
   onCommit: (session: number, isKeyboard: boolean) => void;
-  /** Ends the session without keeping it: the handle unmounted mid-gesture. */
+  /** The grid shows this handle's drag, so Escape is the drag's. */
+  isDragging: boolean;
+  /** Ends the session without keeping it. */
   onAbandon: (session: number) => void;
 }
 
@@ -41,14 +42,16 @@ interface Cells {
   y: number;
 }
 
-interface MoveStart {
-  session: number;
+interface TileDrag {
+  /** The gesture's session, `null` until the pointer first reaches another cell. */
+  session: number | null;
   origin: DashboardGridItem;
   step: CellStep;
-  deltaX: number;
-  deltaY: number;
-  /** The cells of the last preview, `null` before the first. */
-  cells: Cells | null;
+  /** Where the press began. */
+  x: number;
+  y: number;
+  /** How far the last preview moved the tile. */
+  cells: Cells;
 }
 
 /**
@@ -81,102 +84,70 @@ function resolveMovedItem(
   };
 }
 
-/**
- * Whether the pointer that pressed the handle ended by a cancellation (`pointercancel`, such as a
- * touch the browser takes over for scrolling) rather than a release. React Aria ends a move the
- * same way for both, so the handle listens for its pointer's end before React Aria does.
- */
-function usePointerCancellation() {
-  const cancelled = useRef(false);
-  const onPointerDown = (event: PointerEvent<HTMLButtonElement>) => {
-    if (event.button !== 0) return;
-    cancelled.current = false;
-    const { pointerId } = event;
-    const owner = getOwnerWindow(event.currentTarget);
-    const onEnd = (end: globalThis.PointerEvent) => {
-      if (end.pointerId !== pointerId) return;
-      cancelled.current = end.type === 'pointercancel';
-      owner.removeEventListener('pointerup', onEnd, true);
-      owner.removeEventListener('pointercancel', onEnd, true);
-    };
-    owner.addEventListener('pointerup', onEnd, true);
-    owner.addEventListener('pointercancel', onEnd, true);
-  };
-  /** Whether the last pointer was cancelled, forgetting it. */
-  const take = () => {
-    const wasCancelled = cancelled.current;
-    cancelled.current = false;
-    return wasCancelled;
-  };
-  return { onPointerDown, take };
-}
+/** The cells each arrow key moves by, before the reading direction turns them. */
+const arrowCells: ReadonlyMap<string, Cells> = new Map([
+  ['ArrowLeft', { x: -1, y: 0 }],
+  ['ArrowRight', { x: 1, y: 0 }],
+  ['ArrowUp', { x: 0, y: -1 }],
+  ['ArrowDown', { x: 0, y: 1 }],
+]);
 
 /**
  * Pointer drags and arrow keys that move or resize a tile by whole cells. A pointer move snaps to
  * the nearest cell, and previews again only when it reaches another cell; each arrow key press
  * moves one cell, toward the inline end for the right arrow in left-to-right text and the left
- * arrow in right-to-left text.
+ * arrow in right-to-left text. Escape, a cancelled pointer or an unmounted handle abandons a drag.
  */
 export function useTileMove(options: TileMoveOptions): DOMAttributes<HTMLButtonElement> {
-  const { direction } = useLocale();
-  const start = useRef<MoveStart | null>(null);
-  const cancellation = usePointerCancellation();
-  const sign = direction === 'rtl' ? -1 : 1;
-  const { moveProps } = useMove({
-    onMoveStart: () => {
-      start.current = {
-        session: options.onStart(),
+  const sign = useLocale().direction === 'rtl' ? -1 : 1;
+  const abandon = ({ session }: TileDrag) => {
+    if (session !== null) options.onAbandon(session);
+  };
+  const pointer = usePointerDrag<HTMLButtonElement, TileDrag>({
+    cancelsOnUnmount: true,
+    cancelsOnEscape: options.isDragging,
+    onStart: (press) => {
+      press.preventDefault();
+      press.stopPropagation();
+      return {
+        session: null,
         origin: options.item,
         step: options.measureStep(),
-        deltaX: 0,
-        deltaY: 0,
-        cells: null,
+        // Page coordinates, so a page scrolled mid-drag counts as travel.
+        x: press.pageX,
+        y: press.pageY,
+        cells: { x: 0, y: 0 },
       };
     },
-    onMove: (event) => {
-      const active = start.current;
-      if (!active) return;
-      active.deltaX += sign * event.deltaX;
-      active.deltaY += event.deltaY;
-      const isKeyboard = event.pointerType === 'keyboard';
+    onMove: (move, drag) => {
       const cells = {
-        x: isKeyboard ? active.deltaX : Math.round(active.deltaX / active.step.column),
-        y: isKeyboard ? active.deltaY : Math.round(active.deltaY / active.step.row),
+        x: Math.round((sign * (move.pageX - drag.x)) / drag.step.column),
+        y: Math.round((move.pageY - drag.y) / drag.step.row),
       };
-      if (active.cells?.x === cells.x && active.cells.y === cells.y) return;
-      active.cells = cells;
-      const next = resolveMovedItem({ origin: active.origin, cells }, options);
-      options.onPreview(next, active.origin, active.session);
+      if (drag.cells.x === cells.x && drag.cells.y === cells.y) return;
+      drag.cells = cells;
+      drag.session ??= options.onStart();
+      options.onPreview(resolveMovedItem(drag, options), drag.origin, drag.session);
     },
-    onMoveEnd: (event) => {
-      const active = start.current;
-      start.current = null;
-      if (!active) return;
-      // A cancelled pointer keeps nothing: the tile goes back to its committed cells.
-      if (cancellation.take()) options.onAbandon(active.session);
-      else options.onCommit(active.session, event.pointerType === 'keyboard');
+    onEnd: (_release, drag, isCancelled) => {
+      if (isCancelled) abandon(drag);
+      else if (drag.session !== null) options.onCommit(drag.session, false);
     },
+    onCancel: abandon,
   });
-  // A handle that unmounts mid-gesture ends it: its pointer can never commit afterwards.
-  const latestAbandon = useLatest(options.onAbandon);
-  useEffect(
-    () => () => {
-      const active = start.current;
-      start.current = null;
-      if (active) latestAbandon.current(active.session);
-    },
-    [latestAbandon],
-  );
-  // Only plain arrows move or resize; modified, composing and already handled keys pass by.
-  const { onKeyDown } = moveProps;
   return {
-    ...moveProps,
+    ...pointer,
     onKeyDown: (event) => {
-      if (isFreeEditKey(event.nativeEvent) && !event.shiftKey) onKeyDown?.(event);
-    },
-    onPointerDown: (event) => {
-      cancellation.onPointerDown(event);
-      moveProps.onPointerDown?.(event);
+      const arrow = arrowCells.get(event.key);
+      // Only plain arrows move or resize; modified, composing and already handled keys pass by.
+      if (!arrow || !isFreeEditKey(event.nativeEvent) || event.shiftKey) return;
+      event.preventDefault();
+      event.stopPropagation();
+      const session = options.onStart();
+      const cells = { x: sign * arrow.x, y: arrow.y };
+      const origin = options.item;
+      options.onPreview(resolveMovedItem({ origin, cells }, options), origin, session);
+      options.onCommit(session, true);
     },
   };
 }

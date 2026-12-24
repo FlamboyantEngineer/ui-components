@@ -1,7 +1,7 @@
 'use client';
 
 import { type RefObject, useEffect, useState } from 'react';
-import { findOverlayScrollContainer } from './overlay-geometry.js';
+import { findOverlayScrollContainer } from './find-scroll-container.js';
 import { useTargetElement } from './use-target-element.js';
 
 /** An element, or a ref to one, followed to the element it holds after every commit. */

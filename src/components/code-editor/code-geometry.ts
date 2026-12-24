@@ -2,6 +2,7 @@
 // text area: the rectangle of a range, the offset under a point, and scrolling a range into view.
 
 import { measureScale } from '../../utils/element-scale.js';
+import { findFirstIndex } from '../../utils/find-first-index.js';
 import { isText } from '../../utils/is-element.js';
 import type { CodeRange } from './code-ranges.js';
 
@@ -34,15 +35,12 @@ export function readCopyText(root: Node): CopyText {
 
 /** The text node an offset falls in: the first one that ends at or after it, by bisection. */
 function locate({ nodes, starts }: CopyText, offset: number): TextPoint | null {
-  let low = 0;
-  let high = nodes.length;
-  while (low < high) {
-    const middle = (low + high) >> 1;
-    if ((starts[middle] ?? 0) + (nodes[middle]?.data.length ?? 0) < offset) low = middle + 1;
-    else high = middle;
-  }
-  const node = nodes[low];
-  return node ? { node, offset: offset - (starts[low] ?? 0) } : null;
+  const index = findFirstIndex(
+    nodes.length,
+    (at) => (starts[at] ?? 0) + (nodes[at]?.data.length ?? 0) >= offset,
+  );
+  const node = nodes[index];
+  return node ? { node, offset: offset - (starts[index] ?? 0) } : null;
 }
 
 /** The on-screen rectangle of a range of the highlighted copy, or `null` when it cannot say. */

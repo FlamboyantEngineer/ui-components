@@ -134,12 +134,8 @@
 .ui-field__control > :is(input, textarea) {
   flex: 1 1 auto;
   min-width: 0;
-  box-sizing: border-box;
   height: var(--ref-control-height);
   padding: 0 8px;
-  border: 1px solid var(--ref-field-border);
-  border-radius: var(--ref-radius);
-  background: var(--ref-field-fill);
   color: inherit;
   font: inherit;
 }
@@ -147,28 +143,6 @@
 .ui-field__control > :is(input, textarea):focus-visible {
   border-color: var(--ref-focus);
   outline: var(--ref-focus-ring-thin);
-}
-
-.ui-field[data-dirty] .ui-field__control > :is(input, textarea) {
-  border-color: var(--ref-dirty);
-}
-
-.ui-field[data-validation='invalid'] .ui-field__control > :is(input, textarea) {
-  border-color: var(--ref-danger);
-}
-
-.ui-field[data-validation='warning'] .ui-field__control > :is(input, textarea) {
-  border-color: var(--ref-warning);
-}
-
-.ui-field[data-readonly] .ui-field__control > :is(input, textarea) {
-  border-style: dashed;
-  background: var(--ref-field-fill-inactive);
-}
-
-.ui-field[data-disabled] .ui-field__control > :is(input, textarea) {
-  background: var(--ref-field-fill-inactive);
-  color: var(--ref-muted);
 }
 
 .ui-field__help,
@@ -264,12 +238,6 @@
 }
 
 /* Several issues listed in the message start where a single one does: no indent, no bullets. */
-.ui-field__message :is(ul, ol),
-.ui-field__message-tooltip :is(ul, ol) {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
 
 .ui-field__message[data-severity='error'] {
   color: var(--ref-danger);
@@ -326,9 +294,6 @@
   border: 1px dashed var(--ref-danger);
   border-radius: var(--ref-radius-sm);
   color: var(--ref-danger);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .ui-field-previous-value .ui-field-restore-button {

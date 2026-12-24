@@ -98,11 +98,6 @@
 .ui-segmented-choice[data-inherited] .ui-segmented-choice__indicator {
   background: var(--ref-hover);
 }
-@media (prefers-reduced-motion: reduce) {
-  .ui-segmented-choice__indicator {
-    transition: none;
-  }
-}
 .ui-segmented-choice__segment[data-focus-visible] {
   box-shadow: var(--ref-focus-inset);
 }
@@ -132,9 +127,6 @@
   margin-block: -0.25em;
   padding-block: 0.25em;
   padding-inline: 1px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .ui-segmented-choice__label::after {
   content: attr(data-label);

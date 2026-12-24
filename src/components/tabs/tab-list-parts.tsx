@@ -23,6 +23,7 @@ import {
 } from '../../primitives/index.js';
 import { fromCollectionKey } from '../../utils/from-collection-key.js';
 import { isElement } from '../../utils/is-element.js';
+import { isSameList } from '../../utils/is-same-list.js';
 import { keyCollectionChildren } from '../../utils/key-collection-children.js';
 import { useEqualValue } from '../../utils/use-equal-value.js';
 import {
@@ -52,10 +53,7 @@ interface TabListParts {
 }
 
 const isSameModel = (kept: TabListPartsModel | null, next: TabListPartsModel | null) =>
-  kept !== null &&
-  next !== null &&
-  kept.ids.length === next.ids.length &&
-  kept.ids.every((id, index) => id === next.ids[index]);
+  next !== null && isSameList(kept?.ids, next.ids);
 
 /**
  * Actions have identities separate from selection keys, including typed and whitespace keys. The

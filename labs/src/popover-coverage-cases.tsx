@@ -1,11 +1,11 @@
 // Popover cases for its position near the edge of the viewport, padding included, and a trigger
 // that opens its popover as soon as it mounts.
 
-import { useState } from 'react';
 import { Button } from '../../src/components/button/button.js';
 import { Popover, PopoverTrigger } from '../../src/components/popover/popover.js';
 import { LabSection } from './chrome/index.js';
-import { LabOutput } from './lab-output.js';
+import { MountOnDemand } from './lab-form.js';
+import { useLabLog } from './lab-output.js';
 import { useOverlayGeometry } from './overlay-geometry-controls.js';
 
 /**
@@ -34,25 +34,21 @@ function TunedPopover() {
 
 /** A trigger mounted on demand whose popover opens at once. */
 function OpenOnMount() {
-  const [isMounted, setMounted] = useState(false);
-  const [changes, setChanges] = useState<string[]>([]);
+  const changes = useLabLog('Tip changes');
   return (
     <div data-lab-demo="popover-default-open">
-      <Button size="sm" variant="secondary" onPress={() => setMounted((mounted) => !mounted)}>
-        {isMounted ? 'Remove the tip' : 'Add the tip'}
-      </Button>{' '}
-      {isMounted ? (
+      <MountOnDemand label={{ mount: 'Add the tip', remove: 'Remove the tip' }}>
         <PopoverTrigger
           defaultOpen
-          onOpenChange={(isOpen) => setChanges((list) => [...list, isOpen ? 'open' : 'closed'])}
+          onOpenChange={(isOpen) => changes.add(isOpen ? 'open' : 'closed')}
         >
           <Button>Tip</Button>
           <Popover title="Tip" showCloseButton data-lab-popover="default-open">
             <p>Opened by defaultOpen when its trigger mounted.</p>
           </Popover>
         </PopoverTrigger>
-      ) : null}
-      <LabOutput name="Tip changes">{changes.join(', ') || 'none'}</LabOutput>
+      </MountOnDemand>
+      {changes.output}
     </div>
   );
 }

@@ -6,9 +6,15 @@ import { join } from 'node:path';
 export const FONT_STYLESHEET = 'labs/build/fonts.css';
 export const FONT_DIRECTORY = 'labs/build/vendor/fonts';
 
-/** Keeps upstream subsets, styles, weights and display policy, under the reference family names. */
+/** @typedef {{ css: string, files: Record<string, string> }} FontBundle each file's built path to its source */
+
+/**
+ * Keeps upstream subsets, styles, weights and display policy, under the reference family names.
+ * @returns {FontBundle}
+ */
 export function createFontBundle() {
   const resolvePackage = createRequire(import.meta.url).resolve;
+  /** @type {FontBundle['files']} */
   const files = {};
   const styles = [];
   for (const [family, label] of Object.entries({ geist: 'Geist', 'geist-mono': 'Geist Mono' })) {

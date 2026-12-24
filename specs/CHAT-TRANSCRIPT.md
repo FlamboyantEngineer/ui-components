@@ -178,6 +178,13 @@ The reference stylesheet shall keep every message within the transcript's width,
 Implementation: `labs/reference/chat-transcript.css`
 Verification: `e2e/chat-display.spec.ts`
 
+### UIC-CHAT-TRANSCRIPT-2.15 - Skipping unchanged messages
+
+`ChatMessage` shall skip rendering unchanged content when a parent renders again with shallowly equal props, so a host that passes the same `author`, `quote`, callbacks and content for a message draws it once: a token streamed into one message draws that message alone. Its place in the transcript, the highlight and the count in `aria-setsize` ([UIC-CHAT-TRANSCRIPT-3.7](#uic-chat-transcript-37---messages-register-with-the-transcript)) change on its `<article>` without drawing its content again. An `author` or `quote` object changed in place shows no change; pass a new object.
+
+Implementation: `src/components/chat-transcript/chat-message.tsx`, `src/components/chat-transcript/chat-message-identity.ts`
+Verification: `src/components/chat-transcript/chat-message-renders.test.tsx`
+
 ## UIC-CHAT-TRANSCRIPT-3 - Navigation and announcements
 
 ### UIC-CHAT-TRANSCRIPT-3.1 - One tab stop

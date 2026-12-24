@@ -1,13 +1,8 @@
 /* Tour: a raised step panel with an arrow, and a spotlight ring whose wide shadow dims the page. */
 
 .ui-tour {
-  box-sizing: border-box;
   width: min(300px, calc(100vw - 24px));
-  border: 1px solid var(--ref-border);
   border-radius: var(--ref-radius-lg);
-  background: var(--ref-raised);
-  color: var(--ref-text);
-  box-shadow: var(--ref-shadow);
   font: var(--ref-font-size)/1.5 var(--ref-font);
 }
 
@@ -115,12 +110,6 @@
 
 .ui-tour__spotlight[data-target-missing] {
   box-shadow: 0 0 0 9999px var(--ref-scrim);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ui-tour__spotlight {
-    transition: none;
-  }
 }
 
 .ui-tour__status:empty {

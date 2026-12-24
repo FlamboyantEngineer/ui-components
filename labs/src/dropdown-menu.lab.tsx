@@ -1,25 +1,15 @@
 import { useState } from 'react';
-import { Button, type ButtonVariant } from '../../src/components/button/button.js';
+import { Button } from '../../src/components/button/button.js';
 import { DropdownMenu } from '../../src/components/dropdown-menu/dropdown-menu.js';
 import { type MenuEntry, MenuItem, MenuSection } from '../../src/components/menu/menu.js';
 import { ExpandGlyph, MoreVerticalGlyph, PlusGlyph, SaveGlyph } from '../../src/core/glyphs.js';
 import type { Key, Selection } from '../../src/core/props.js';
 import { UiProvider } from '../../src/core/provider.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
-import { ComposedDropdownInDialog, ComposedDropdownMenu } from './dropdown-menu-composed.js';
-import { DropdownMenuCoverageSections } from './dropdown-menu-coverage-cases.js';
+import { allVariants, DropdownMenuCoverageSections } from './dropdown-menu-coverage-cases.js';
+import { DropdownMenuInDialog } from './dropdown-menu-dialog-cases.js';
+import { LabReadout } from './lab-output.js';
 
-const variants: ButtonVariant[] = [
-  'primary',
-  'secondary',
-  'tertiary',
-  'ghost',
-  'destructive',
-  'link',
-  'accent',
-  'chip',
-  'bare',
-];
 const sizes = ['xs', 'sm', 'md', 'lg'] as const;
 const states = ['default', 'start icon', 'no caret', 'icon only', 'disabled'] as const;
 
@@ -50,9 +40,7 @@ function Actions() {
           onAction={(key: Key) => setLast(String(key))}
         />
       </div>
-      <p>
-        Last action: <output data-lab-output="action">{last}</output>
-      </p>
+      <LabReadout name="action" label="Last action" value={last} />
     </>
   );
 }
@@ -88,9 +76,7 @@ function DisabledWhileOpen() {
           onAction={onAction}
         />
       </div>
-      <p>
-        Last action: <output data-lab-output="action">{last}</output>
-      </p>
+      <LabReadout name="action" label="Last action" value={last} />
     </div>
   );
 }
@@ -141,9 +127,7 @@ function Choice() {
           <MenuItem id="table">Table</MenuItem>
         </MenuSection>
       </DropdownMenu>
-      <p>
-        Layout: <output data-lab-output="layout">{chosen}</output>
-      </p>
+      <LabReadout name="layout" label="Layout" value={chosen} />
     </>
   );
 }
@@ -165,9 +149,7 @@ function Split() {
         onPress={() => setLast('save')}
         onAction={(key: Key) => setLast(String(key))}
       />
-      <p>
-        Last split action: <output data-lab-output="split">{last}</output>
-      </p>
+      <LabReadout name="split" label="Last split action" value={last} />
     </>
   );
 }
@@ -186,9 +168,7 @@ function Filterable() {
         items={cityNames.map((name) => ({ id: name.toLowerCase(), label: name }))}
         onAction={(key: Key) => setLast(String(key))}
       />
-      <p>
-        Moved to: <output data-lab-output="moved">{last}</output>
-      </p>
+      <LabReadout name="moved" label="Moved to" value={last} />
     </>
   );
 }
@@ -239,9 +219,7 @@ function Nested({ label, placement }: { label: string; placement?: 'bottom end' 
         placement={placement}
         onAction={(key: Key) => setLast(String(key))}
       />
-      <p>
-        Inserted: <output data-lab-output="inserted">{last}</output>
-      </p>
+      <LabReadout name="inserted" label="Inserted" value={last} />
     </div>
   );
 }
@@ -287,22 +265,22 @@ function Controlled() {
       >
         Open on the first item
       </Button>
-      <p>
-        Open: <output data-lab-output="open">{String(open)}</output>
-      </p>
+      <LabReadout name="open" label="Open" value={String(open)} />
     </>
   );
 }
 
 mountLab(
   <>
-    <LabSection title="Dropdown menu parts">
-      <ComposedDropdownMenu />
-      <ComposedDropdownInDialog />
+    <LabSection
+      title="In a dialog"
+      description="A menu with a section, a choice and a submenu inside a dialog. Choosing or Escape closes the menu alone and focus returns to its trigger."
+    >
+      <DropdownMenuInDialog />
     </LabSection>
     <LabSection title="Variants and sizes" description="The trigger is a Button with a caret.">
       <StateMatrix
-        axes={{ variant: variants, size: sizes }}
+        axes={{ variant: allVariants, size: sizes }}
         render={({ variant, size }) => (
           <DropdownMenu label="Options" variant={variant} size={size} items={editEntries} />
         )}
@@ -338,7 +316,7 @@ mountLab(
       description="The labelled button runs its own action; the chevron beside it opens the menu."
     >
       <StateMatrix
-        axes={{ action: variants, size: sizes }}
+        axes={{ action: allVariants, size: sizes }}
         render={({ action, size }) => (
           <DropdownMenu
             label="Save"

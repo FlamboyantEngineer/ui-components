@@ -1,24 +1,19 @@
 'use client';
 
-import { memo, type ReactNode, useMemo } from 'react';
-import type { AriaLabellingProps } from '../../core/events.js';
+import { memo, useMemo } from 'react';
 import { mergeClassNames } from '../../core/hooks.js';
-import type { BaseProps, RefProps } from '../../core/props.js';
+import type { RefProps } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import type { TextOfModules } from '../../core/strings.js';
 import { contentStrings, dashboardStrings } from '../../core/strings/index.js';
 import { requireDefined } from '../../utils/require-defined.js';
-import { ChartFrame, type ChartProps, type ChartSeries, type ChartViewProps } from './chart.js';
+import { ChartEmpty, ChartFrame, type ChartSeries } from './chart.js';
 import { ChartAxis } from './chart-axis.js';
 import { type ChartFormatProps, toDatum } from './chart-format.js';
-import { chartHooks, scatterChartHooks } from './chart-hooks.js';
-import {
-  type ChartHiddenKeysProps,
-  ChartLegend,
-  hasLegendByDefault,
-  useHiddenKeys,
-} from './chart-legend.js';
+import { scatterChartHooks } from './chart-hooks.js';
+import { useSeriesLegend } from './chart-legend.js';
 import { ChartMarks, type ChartMarkShape, ChartPlot, useChartPoints } from './chart-points.js';
+import type { SeriesChartProps } from './chart-props.js';
 import {
   createScatterWriters,
   readScatterPlaces,
@@ -45,23 +40,15 @@ export interface ScatterChartSeries extends ChartSeries {
 
 export interface ScatterChartProps
   extends
-    BaseProps,
-    AriaLabellingProps,
-    ChartViewProps,
-    Pick<ChartProps, 'legendPlacement'>,
-    ChartHiddenKeysProps,
+    Omit<SeriesChartProps, 'categoryLabel'>,
     Pick<ChartFormatProps<number>, 'formatValue' | 'renderTooltip'>,
     RefProps<HTMLDivElement> {
-  /** Visible title that names the chart. Without one, name it with `aria-label` or `aria-labelledby`. */
-  label?: ReactNode;
   /** The series, in the order of their color slots. */
   series: readonly ScatterChartSeries[];
   /** Names the x axis in each observation's name, its tooltip and the table. Defaults to `x`. */
   xLabel?: string | undefined;
   /** Names the y axis in each observation's name, its tooltip and the table. Defaults to `y`. */
   yLabel?: string | undefined;
-  /** Drawing height, in pixels. Defaults to 240; the width follows the container. */
-  height?: number | undefined;
   /**
    * The x values at the left and right edges. Each end defaults to a nice value at or beyond the
    * data's lowest or highest x.
@@ -78,14 +65,6 @@ export interface ScatterChartProps
    * datum's `at` is its x.
    */
   formatAxisValue?: ((value: number, axis: ScatterChartAxis) => string) | undefined;
-  /** How values are formatted on the axes, in names, the tooltip and the table. */
-  formatOptions?: Intl.NumberFormatOptions | undefined;
-  /** Replaces the generated summary of the y values. */
-  summary?: string | undefined;
-  /** Show the summary under the title. Defaults to `false`. */
-  showSummary?: boolean | undefined;
-  /** Show the legend. Defaults to `true` when there is more than one series. */
-  showLegend?: boolean | undefined;
 }
 
 interface ScatterPlotProps {
@@ -215,7 +194,7 @@ export function ScatterChart({
   renderTooltip,
   summary,
   showSummary,
-  showLegend: showLegendProp,
+  showLegend,
   hiddenKeys,
   defaultHiddenKeys,
   onHiddenKeysChange,
@@ -227,8 +206,12 @@ export function ScatterChart({
   const { width, element, frameRef } = useChartFrame(ref);
   const format = useValueFormat(formatOptions, series, readScatterValues);
   const formatX = useValueFormat(formatOptions, series, readScatterPlaces);
-  const [hidden, setHidden] = useHiddenKeys({ hiddenKeys, defaultHiddenKeys, onHiddenKeysChange });
-  const showLegend = showLegendProp ?? hasLegendByDefault(series, hidden);
+  const { hidden, legend } = useSeriesLegend(series, {
+    showLegend,
+    hiddenKeys,
+    defaultHiddenKeys,
+    onHiddenKeysChange,
+  });
   const xName = xLabel ?? strings.chartXAxis;
   const yName = yLabel ?? strings.chartYAxis;
   // One object while the names stay, so the memoized plot skips the renders that change nothing.
@@ -260,14 +243,10 @@ export function ScatterChart({
       summary={summary ?? model.generated}
       showSummary={showSummary}
       table={model.table}
-      legend={
-        showLegend ? (
-          <ChartLegend items={series} hiddenKeys={hidden} onHiddenKeysChange={setHidden} />
-        ) : null
-      }
+      legend={legend}
     >
       {model.isEmpty ? (
-        <p {...chartHooks.slot('empty')}>{strings.noData}</p>
+        <ChartEmpty />
       ) : (
         <ScatterPlot
           geometry={model.geometry}

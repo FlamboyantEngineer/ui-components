@@ -3,6 +3,7 @@ import { Sparkline } from '../../src/components/chart/index.js';
 import { createLinearScale } from '../../src/utils/linear-scale.js';
 import { createTimeScale } from '../../src/utils/time-scale.js';
 import { LabSection, namesOf, StateMatrix } from './chrome/index.js';
+import { LabReadout } from './lab-output.js';
 import { RandomTrace } from './random-trace.js';
 
 const series = {
@@ -37,21 +38,19 @@ function ScaleEdges() {
         });
         return (
           <div data-lab-scale={domain}>
-            <p>
-              Endpoints:{' '}
-              <output data-lab-output="positions">
-                {edgeDomains[domain].map(scale.map).join(', ')}
-              </output>
-            </p>
-            <p>
-              Ticks:{' '}
-              <output data-lab-output="ticks">
-                {scale
-                  .ticks()
-                  .map((tick) => tick.label)
-                  .join(', ')}
-              </output>
-            </p>
+            <LabReadout
+              name="positions"
+              label="Endpoints"
+              value={edgeDomains[domain].map(scale.map).join(', ')}
+            />
+            <LabReadout
+              name="ticks"
+              label="Ticks"
+              value={scale
+                .ticks()
+                .map((tick) => tick.label)
+                .join(', ')}
+            />
           </div>
         );
       }}
@@ -78,33 +77,30 @@ function CalendarEdges() {
   });
   return (
     <>
-      <p>
-        Last supported days:{' '}
-        <output data-lab-output="calendar-limit">
-          {limit
-            .ticks({ unit: 'day' })
-            .map((tick) => tick.value)
-            .join(', ')}
-        </output>
-      </p>
-      <p>
-        Three-hour intervals on the morning the clocks change in Paris:{' '}
-        <output data-lab-output="clock-change">
-          {spring
-            .ticks({ count: 5 })
-            .map((tick) => tick.label)
-            .join(', ')}
-        </output>
-      </p>
-      <p>
-        Two calendar ticks:{' '}
-        <output data-lab-output="calendar-count">
-          {month
-            .ticks({ count: 2 })
-            .map((tick) => tick.value)
-            .join(', ')}
-        </output>
-      </p>
+      <LabReadout
+        name="calendar-limit"
+        label="Last supported days"
+        value={limit
+          .ticks({ unit: 'day' })
+          .map((tick) => tick.value)
+          .join(', ')}
+      />
+      <LabReadout
+        name="clock-change"
+        label="Three-hour intervals on the morning the clocks change in Paris"
+        value={spring
+          .ticks({ count: 5 })
+          .map((tick) => tick.label)
+          .join(', ')}
+      />
+      <LabReadout
+        name="calendar-count"
+        label="Two calendar ticks"
+        value={month
+          .ticks({ count: 2 })
+          .map((tick) => tick.value)
+          .join(', ')}
+      />
     </>
   );
 }

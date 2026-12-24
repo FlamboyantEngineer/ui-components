@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   type MenuEntry,
   MenuItem,
@@ -18,6 +18,7 @@ import {
 import type { Key, Selection } from '../../src/core/props.js';
 import { UiProvider } from '../../src/core/provider.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
+import { LabOutput } from './lab-output.js';
 
 const sizes = ['xs', 'sm', 'md', 'lg'] as const;
 const orientations = ['horizontal', 'vertical'] as const;
@@ -77,14 +78,6 @@ interface CellProps {
   size: (typeof sizes)[number];
 }
 
-function Feedback({ name, children }: { name: string; children: ReactNode }) {
-  return (
-    <p>
-      {name}: <output data-lab-output={name}>{children}</output>
-    </p>
-  );
-}
-
 function list(selection: Selection) {
   return selection === 'all' ? 'all' : [...selection].map(String).join(', ') || 'none';
 }
@@ -137,10 +130,10 @@ function ApplicationBar() {
           onOpenChange={setHelpOpen}
         />
       </Menubar>
-      <Feedback name="Action">{last}</Feedback>
-      <Feedback name="Panels">{list(panels)}</Feedback>
-      <Feedback name="Zoom">{list(zoom)}</Feedback>
-      <Feedback name="Help open">{helpOpen ? 'yes' : 'no'}</Feedback>
+      <LabOutput name="Action">{last}</LabOutput>
+      <LabOutput name="Panels">{list(panels)}</LabOutput>
+      <LabOutput name="Zoom">{list(zoom)}</LabOutput>
+      <LabOutput name="Help open">{helpOpen ? 'yes' : 'no'}</LabOutput>
     </>
   );
 }
@@ -168,7 +161,7 @@ function VerticalBar() {
           <MenuItem id="salad">Salad</MenuItem>
         </MenubarMenu>
       </Menubar>
-      <Feedback name="Vertical action">{last}</Feedback>
+      <LabOutput name="Vertical action">{last}</LabOutput>
     </>
   );
 }

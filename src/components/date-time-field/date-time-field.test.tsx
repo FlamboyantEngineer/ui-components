@@ -374,14 +374,19 @@ describe('DateTimeField field', () => {
     const { rerender } = renderInLocale(<Lockable isReadOnly={false} />);
     await user.click(screen.getByRole('button', { name: /Calendar/ }));
     expect(screen.getByRole('dialog')).toBeInTheDocument();
-    onOpenChange.mockClear();
     rerender(
       <UiProvider locale="en-US">
         <Lockable isReadOnly />
       </UiProvider>,
     );
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    expect(onOpenChange).not.toHaveBeenCalled();
+    rerender(
+      <UiProvider locale="en-US">
+        <Lockable isReadOnly={false} />
+      </UiProvider>,
+    );
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(onOpenChange.mock.calls).toEqual([[true], [false]]);
   });
 
   it('UIC-DATE-TIME-FIELD-1.5 marks invalid, read-only and disabled pickers', async () => {

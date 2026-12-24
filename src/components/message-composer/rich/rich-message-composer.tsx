@@ -4,6 +4,7 @@ import { type FocusEvent, type Ref, type RefObject, useCallback, useMemo, useRef
 import type { CallbackResult } from '../../../core/props.js';
 import type { DraftSession } from '../../../utils/use-draft-submission.js';
 import type { AvatarIdentity } from '../../avatar/avatar.js';
+import { useScopedLock } from '../../field/field.js';
 import { ComposerFrame } from '../composer-frame.js';
 import { composerHooks as hooks } from '../composer-hooks.js';
 import { type ComposerKeys, useComposerKeys } from '../composer-keys.js';
@@ -179,9 +180,11 @@ export function RichMessageComposer(props: RichMessageComposerProps) {
 
 /** Chat supplies a reply session so acceptance can clear its quote and text atomically. */
 export function RichComposer(
-  props: RichMessageComposerProps & { draftSession?: DraftSession | undefined },
+  given: RichMessageComposerProps & { draftSession?: DraftSession | undefined },
 ) {
-  const { isPending = false, isDisabled = false } = props;
+  const { isLocked: isDisabled } = useScopedLock(given);
+  const props = { ...given, isDisabled };
+  const { isPending = false } = props;
   const state = useComposerState({
     ...props,
     isBlocked: isDisabled || (isPending && !props.allowsPendingSubmit),

@@ -15,8 +15,8 @@ export function isEditableTarget(target: EventTarget | null, extraSelector?: str
   return isElement(target) && target.closest(selector) !== null;
 }
 
-/** Inputs that take no typed text: a press on one of them is a press on a button. */
-const nonTextInputTypes = new Set([
+/** Inputs that take no typed text, caret or arrow keys: a press on one is a press on a button. */
+export const nonTextInputTypes: ReadonlySet<string> = new Set([
   'button',
   'checkbox',
   'color',

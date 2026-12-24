@@ -4,9 +4,6 @@
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
   color: var(--ref-text);
   font-size: var(--ref-font-size-md);
   line-height: 1.25rem;
@@ -59,11 +56,7 @@
   min-width: 0;
   margin: 0;
   padding: 2px;
-  border: 0;
   border-radius: var(--ref-radius-sm);
-  background: none;
-  color: inherit;
-  font: inherit;
   text-align: start;
 }
 .ui-steps[data-orientation='horizontal'] .ui-steps__step {

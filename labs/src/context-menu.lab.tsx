@@ -1,4 +1,4 @@
-import { type CSSProperties, type ReactNode, useState } from 'react';
+import { type CSSProperties, useState } from 'react';
 import { Button } from '../../src/components/button/button.js';
 import { ContextMenu, ContextMenuTrigger } from '../../src/components/context-menu/context-menu.js';
 import { useMenuController } from '../../src/components/context-menu/index.js';
@@ -16,6 +16,7 @@ import type { Key } from '../../src/core/props.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
 import { ComposedContextMenu } from './context-menu-composed.js';
 import { ContextMenuCoverageSections } from './context-menu-coverage-cases.js';
+import { LabOutput } from './lab-output.js';
 
 const sizes = ['sm', 'md', 'lg'] as const;
 
@@ -58,14 +59,6 @@ function FileMenu({ size, onAction }: { size?: MenuSize; onAction: (key: Key) =>
   );
 }
 
-function Feedback({ name, children }: { name: string; children: ReactNode }) {
-  return (
-    <p>
-      {name}: <output data-lab-output={name}>{children}</output>
-    </p>
-  );
-}
-
 function Targets() {
   const [last, setLast] = useState('none');
   return (
@@ -87,7 +80,7 @@ function Targets() {
           </ContextMenuTrigger>
         )}
       />
-      <Feedback name="Action">{last}</Feedback>
+      <LabOutput name="Action">{last}</LabOutput>
     </>
   );
 }
@@ -119,7 +112,7 @@ function Nested() {
           <MenuItem id="new">New folder</MenuItem>
         </Menu>
       </ContextMenuTrigger>
-      <Feedback name="Nested action">{last}</Feedback>
+      <LabOutput name="Nested action">{last}</LabOutput>
     </>
   );
 }
@@ -152,7 +145,7 @@ function Handled() {
           <MenuItem id="open">Open row</MenuItem>
         </Menu>
       </ContextMenuTrigger>
-      <Feedback name="Handled action">{last}</Feedback>
+      <LabOutput name="Handled action">{last}</LabOutput>
     </>
   );
 }
@@ -197,7 +190,7 @@ function Controller() {
           Open, then move
         </Button>
       </p>
-      <Feedback name="Controller action">{last}</Feedback>
+      <LabOutput name="Controller action">{last}</LabOutput>
       <ContextMenu controller={controller} data-lab-controlled="" />
     </>
   );
@@ -221,7 +214,7 @@ function SelectedText() {
           </ContextMenuTrigger>
         )}
       />
-      <Feedback name="Selected text">{last}</Feedback>
+      <LabOutput name="Selected text">{last}</LabOutput>
     </>
   );
 }

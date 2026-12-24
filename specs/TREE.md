@@ -117,7 +117,7 @@ Verification: `src/components/tree/tree.test.tsx`
 
 Inside a modal, Control+Enter and Meta+Enter on a row shall reach the innermost modal's primary-action shortcut without activating or selecting the row. The owner key handler still runs first and may refuse the shortcut; a pending primary action remains unavailable. Plain Enter retains the row's action, and a tree outside a modal retains its modified-Enter behavior.
 
-Implementation: `src/components/tree/use-tree-key-down.ts`, `src/components/tree/tree.tsx`, `src/components/tree/use-tree-model.ts`, `src/components/tree/tree-primary-keys.tsx`, `src/utils/text-control-keys.tsx`
+Implementation: `src/components/tree/use-tree-key-down.ts`, `src/components/tree/tree.tsx`, `src/components/tree/use-tree-model.ts`, `src/utils/primary-action-keys.tsx`, `src/utils/text-control-keys.tsx`
 Verification: `src/components/tree/tree.test.tsx`, `src/components/tree/tree-modal-keys.test.tsx`, `e2e/tree.spec.ts`, `src/utils/text-control-keys.test.tsx`
 
 ### UIC-TREE-3.7 - Row marks

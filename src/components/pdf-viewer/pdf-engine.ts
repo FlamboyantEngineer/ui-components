@@ -1,7 +1,7 @@
 // The part of the PDF engine (pdf.js) the viewer drives, described structurally so the library never
 // imports the engine: the host injects it, and the `pdfjs-dist` module satisfies these types.
 
-import { isUrl } from '../../utils/is-url.js';
+import { isUrl } from './is-url.js';
 
 /** A document to open: its URL, or its bytes when the caller already holds the file. */
 export type PdfSource = string | URL | ArrayBuffer | Uint8Array;

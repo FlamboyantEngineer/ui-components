@@ -10,6 +10,7 @@ import { normalizeCodeSource } from './code-editing.js';
 import type { CodeEditorFieldProps } from './code-editor.js';
 import { codeEditorHooks as hooks } from './code-editor-hooks.js';
 import { resolveCodeTokenizer } from './code-languages.js';
+import { CodeSearchPanel } from './code-search.js';
 import { CodeSurface, type CodeSurfaceProps } from './code-surface.js';
 import { createJsonChecker } from './json-check.js';
 import { createJsonCompletion, describeJsonAt } from './json-complete.js';
@@ -175,6 +176,7 @@ export function CodeField(props: CodeEditorFieldProps) {
       {(control) => (
         <CodeSurface
           {...(code.options as Partial<CodeSurfaceProps>)}
+          searchPanel={CodeSearchPanel}
           language={language}
           {...toEditorControlProps(control)}
           ref={control.ref}

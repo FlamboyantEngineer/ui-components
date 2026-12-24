@@ -66,7 +66,7 @@ Verification: `test/public-types.test.ts`, `test/root-refs.test.tsx`, `test/scri
 
 ### UIC-COMPOSITION-2.6 - Shared vocabulary in props
 
-Props shall name the shared vocabulary of `src/core/props.ts` directly: `ControlSize` for control heights (`Button`, `SegmentedChoice`, `Breadcrumb`, `Combobox` and the components that pass a size on to them), `Tone` for tones (`Badge`, `Banner`, `Dialog`, `StatusLight`, `Tag`), and `Density` or a subset of it for spacing. No module exports a type that only renames a core type. Joining controls into one run is the boolean `attached` beside `density`, on [Button Group](BUTTON.md) and on a toolbar row's groups ([UIC-TOOLBAR-ROW-1.6](TOOLBAR-ROW.md#uic-toolbar-row-16---attached-toolbar-groups)), never a density value. A subset with its own meaning, such as an avatar's geometry, keeps its own name.
+Props shall name the shared vocabulary of `src/core/props.ts` directly: `ControlSize` for control heights (`Button`, `SegmentedChoice`, `Breadcrumb`, `Combobox` and the components that pass a size on to them), `Tone` for tones (`Badge`, `Banner`, `Dialog`, `Tag`), and `Density` or a subset of it for spacing. No module exports a type that only renames a core type. Joining controls into one run is the boolean `attached` beside `density`, on [Button Group](BUTTON.md) and on a toolbar row's groups ([UIC-TOOLBAR-ROW-1.6](TOOLBAR-ROW.md#uic-toolbar-row-16---attached-toolbar-groups)), never a density value. A subset with its own meaning, such as an avatar's geometry, keeps its own name.
 
 Implementation: `src/core/props.ts`, `src/components/button/button-group.tsx`, `src/components/toolbar-row/toolbar-row.tsx`
 Verification: `test/public-types.test.ts`

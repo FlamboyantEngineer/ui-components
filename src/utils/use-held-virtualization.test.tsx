@@ -162,7 +162,7 @@ describe('A table crossing 100 rows', { timeout: 20_000 }, () => {
     render(<Table aria-label="T" rows={items(150)} columns={columns} rowHeight={40} />);
     await user.click(screen.getByRole('button', { name: 'Filter Name' }));
     const dialog = screen.getByRole('dialog', { name: 'Filter Name' });
-    const box = within(dialog).getByRole('textbox');
+    const box = await within(dialog).findByRole('textbox');
     await user.type(box, 'Item 14');
     expect(box).toHaveValue('Item 14');
     expect(box).toHaveFocus();

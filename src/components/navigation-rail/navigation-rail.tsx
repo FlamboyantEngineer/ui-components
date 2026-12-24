@@ -8,6 +8,7 @@ import type { BaseProps, RefProps } from '../../core/props.js';
 import { useStorage, useText } from '../../core/provider.js';
 import { commonStrings } from '../../core/strings/index.js';
 import { FocusScope, useFocusManager, useLocale } from '../../primitives/index.js';
+import { columnFocusMoves } from '../../utils/arrow-keys.js';
 import { clamp } from '../../utils/clamp.js';
 import { isEditableTarget } from '../../utils/is-editable-target.js';
 import { isFromWithin, isHTMLElement } from '../../utils/is-element.js';
@@ -20,9 +21,9 @@ import {
   useFocusRecovery,
 } from '../../utils/use-focus-recovery.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
-import { useOwnedPreview } from '../../utils/use-owned-preview.js';
 import { usePersistedValue } from '../../utils/use-persisted-value.js';
 import { useShallowStable } from '../../utils/use-shallow-stable.js';
+import { useStateFor } from '../../utils/use-state-for.js';
 import { Button } from '../button/button.js';
 import { ResizeHandle } from '../split-view/split-view.js';
 import { NavigationRailContext, navigationRailHooks as hooks } from './navigation-rail-state.js';
@@ -58,13 +59,6 @@ export interface NavigationRailProps extends RefProps<HTMLElement>, BaseProps, A
 
 const linkSelector = `.${hooks.slotClass('link')}, .${hooks.slotClass('group-trigger')}`;
 
-const bodyKeys = new Map<string, 'focusNext' | 'focusPrevious' | 'focusFirst' | 'focusLast'>([
-  ['ArrowDown', 'focusNext'],
-  ['ArrowUp', 'focusPrevious'],
-  ['Home', 'focusFirst'],
-  ['End', 'focusLast'],
-]);
-
 interface RailBodyProps {
   id: string;
   children: ReactNode;
@@ -78,7 +72,7 @@ function RailBody({ id, children }: RailBodyProps) {
       {...hooks.slot('body')}
       id={id}
       onKeyDown={(event) => {
-        const move = bodyKeys.get(event.key);
+        const move = columnFocusMoves.get(event.key);
         if (!move || !focusManager || event.shiftKey || !isFreeEditKey(event.nativeEvent)) return;
         // A field a host places in a section keeps its caret keys, and an overlay opened from the
         // rail, whose keys React bubbles here, keeps all of its own.
@@ -221,7 +215,7 @@ export function NavigationRail({
   });
   // A drag or preview begun under another key, storage or bounds is dropped, never committed.
   const owner = useShallowStable({ persistKey, storage: useStorage(), minWidth, maxWidth });
-  const [liveWidth, setLiveWidth] = useOwnedPreview<number>(owner);
+  const [liveWidth, setLiveWidth] = useStateFor<number | null>(owner, null);
   // A stored or controlled width outside the bounds is drawn at the nearest bound.
   const width = clamp(liveWidth ?? committedWidth, minWidth, maxWidth);
   const state = useMemo(

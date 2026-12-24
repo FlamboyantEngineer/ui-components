@@ -12,12 +12,12 @@ import { Switch } from '../../src/components/switch/index.js';
 import {
   BellGlyph,
   ClockGlyph,
-  CodeGlyph,
   LockGlyph,
   ThemeSystemGlyph,
   UsersGlyph,
   WrenchGlyph,
 } from '../../src/core/glyphs.js';
+import { CodeGlyph } from '../../src/core/text-glyphs.js';
 
 export interface SampleValues {
   theme: string;

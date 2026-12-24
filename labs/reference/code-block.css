@@ -20,12 +20,9 @@
 .ui-code-block__title {
   flex: 1;
   min-width: 0;
-  overflow: hidden;
   color: var(--ref-muted);
   font-family: var(--ref-mono);
   font-size: var(--ref-font-size-sm);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .ui-code-block__actions {

@@ -103,9 +103,9 @@ Verification: `src/components/context-menu/context-menu.test.tsx`, `e2e/context-
 
 ### UIC-CONTEXT-MENU-3.1 - Content and submenus
 
-`ContextMenuContent` draws a `Menu` inside a `ContextMenu` or `ContextMenuTrigger`. Import `ContextMenuGroup`, `ContextMenuItem` and `ContextMenuSeparator` with it. `ContextMenuSub` pairs an item with `ContextMenuSubContent`, which positions a nested `ContextMenuContent`. The aliases use the same items and groups as `Menu`, retaining action routing, selection roles, keyboard access and focus restoration.
+`ContextMenu` and `ContextMenuTrigger` shall take a [Menu](MENU.md) composed of its own parts: `MenuItem`, `MenuSection`, `MenuSeparator` and a `SubmenuTrigger`, which pairs an item with the `MenuPopover` holding its nested `Menu`. Submenus keep the menu's action routing, selection roles, keyboard access and focus restoration.
 
-Implementation: `src/components/context-menu/index.ts`, `src/components/context-menu/context-menu.tsx`
+Implementation: `src/components/context-menu/context-menu.tsx`
 Verification: `src/components/context-menu/context-menu-parts.test.tsx`
 
 ### UIC-CONTEXT-MENU-3.2 - Part names

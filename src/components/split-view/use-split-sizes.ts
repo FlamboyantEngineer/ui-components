@@ -5,10 +5,10 @@ import type { Orientation } from '../../core/props.js';
 import { type PersistentStateCodec, useStorage } from '../../core/provider.js';
 import { createJsonCodec } from '../../utils/json-codec.js';
 import { useLatest } from '../../utils/use-latest.js';
-import { useOwnedPreview } from '../../utils/use-owned-preview.js';
 import { usePersistedValue } from '../../utils/use-persisted-value.js';
 import { useShallowStable } from '../../utils/use-shallow-stable.js';
 import { useStableArray } from '../../utils/use-stable-array.js';
+import { useStateFor } from '../../utils/use-state-for.js';
 import {
   alignSplitSizes,
   collapseSplitPane,
@@ -175,7 +175,7 @@ export function useSplitSizes(options: SplitSizesOptions, axis?: Orientation): S
   const { panes } = options;
   const controlled = options.sizes;
   const { owner, reopen, committed, setCommitted } = useCommittedSizes(options, axis);
-  const [preview, setPreview] = useOwnedPreview<readonly number[]>(owner);
+  const [preview, setPreview] = useStateFor<readonly number[] | null>(owner, null);
   const current = normalizeSplitSizes(panes, controlled ?? preview ?? committed);
   const latestRef = useLatest(current);
   // The sizes a drag began from, under the owner it began in, to return to if it is abandoned.

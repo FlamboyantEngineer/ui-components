@@ -2,10 +2,14 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { relativePosix } from './lib/script.mjs';
 
-/** @param {unknown} value @returns {string[]} */
-function readTargets(value) {
+/**
+ * The target paths of one export value: a path, or the paths of its conditions.
+ * @param {unknown} value
+ * @returns {string[]}
+ */
+export function exportTargets(value) {
   if (typeof value === 'string') return [value];
-  return value && typeof value === 'object' ? Object.values(value).flatMap(readTargets) : [];
+  return value && typeof value === 'object' ? Object.values(value).flatMap(exportTargets) : [];
 }
 
 /**
@@ -20,7 +24,7 @@ export function findPackageEntries(root, directory, paths, kind) {
   const manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
   const extension = kind === 'source' ? String.raw`\.tsx?` : String.raw`\.d\.ts`;
   const patterns = new Set();
-  for (const target of readTargets(manifest.exports)) {
+  for (const target of exportTargets(manifest.exports)) {
     const path = /^\.\/dist\/(.+)\.(?:d\.ts|js)$/.exec(target)?.[1];
     if (!path) continue;
     const escaped = path

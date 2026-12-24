@@ -9,7 +9,6 @@ import {
 } from 'react';
 import { useText } from '../../core/provider.js';
 import { contentStrings } from '../../core/strings/index.js';
-import { useDevicePixelRatio } from '../../utils/use-device-pixel-ratio.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { ContextMenu, type ContextMenuProps } from '../context-menu/context-menu.js';
 import { InlineError } from '../inline-error/inline-error.js';
@@ -21,6 +20,7 @@ import { PdfViewerFrame } from './pdf-viewer-frame.js';
 import { PdfViewerPage } from './pdf-viewer-page.js';
 import { PdfViewerPassword } from './pdf-viewer-password.js';
 import { pdfViewerHooks as hooks } from './styling-hooks.js';
+import { useDevicePixelRatio } from './use-device-pixel-ratio.js';
 import type { LoadedPdf, PdfDocumentResult } from './use-pdf-document.js';
 import type { PdfLinks } from './use-pdf-links.js';
 import type { PdfPagesController } from './use-pdf-pages.js';

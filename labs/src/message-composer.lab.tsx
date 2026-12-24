@@ -20,6 +20,7 @@ import {
 import { UserIdentity } from '../../src/components/user-identity/user-identity.js';
 import { ListTaskGlyph } from '../../src/core/glyphs.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
+import { LabReadout } from './lab-output.js';
 import { ComposerControlsSection, labApprovalModes } from './message-composer-controls-cases.js';
 import { ComposerHandleSections } from './message-composer-handle-cases.js';
 import { ReferenceLinkTextSection } from './message-composer-link-reference-cases.js';
@@ -198,9 +199,7 @@ function Replying() {
         onSubmit={() => setIsPending(true)}
         data-lab-composer="reply"
       />
-      <p>
-        Stopped replies: <output data-lab-output="stops">{stops}</output>
-      </p>
+      <LabReadout name="stops" label="Stopped replies" value={stops} />
     </>
   );
 }
@@ -311,9 +310,7 @@ function OwnMenuAndFailedSend() {
           setError(reason instanceof Error ? reason.message : String(reason))
         }
       />
-      <p>
-        Send error: <output data-lab-output="send error">{error}</output>
-      </p>
+      <LabReadout name="send error" label="Send error" value={error} />
     </div>
   );
 }

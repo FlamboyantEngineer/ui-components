@@ -1,11 +1,12 @@
 'use client';
 
 import { memo, type ReactNode, type RefObject, useRef } from 'react';
-import { DownloadGlyph, RotateGlyph } from '../../core/glyphs.js';
+import { RotateGlyph } from '../../core/glyphs.js';
 import { createHooks } from '../../core/hooks.js';
 import type { Key } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, contentStrings, mediaStrings } from '../../core/strings/index.js';
+import { DownloadLink } from '../../utils/download-link.js';
 import { FallbackImage } from '../../utils/fallback-image.js';
 import { getFileGlyph } from '../../utils/file-glyph.js';
 import { fileNameText } from '../../utils/file-name-text.js';
@@ -14,8 +15,7 @@ import { useFocusRecovery } from '../../utils/use-focus-recovery.js';
 import { useScrollStripOverflow } from '../../utils/use-scroll-strip-overflow.js';
 import { Button } from '../button/button.js';
 import { Icon } from '../icon/icon.js';
-import { Link } from '../link/link.js';
-import { ZoomControl } from '../zoom-control/zoom-control.js';
+import { ZoomControlBase } from '../zoom-control/zoom-control.js';
 
 /** One file a media viewer shows: an image it draws itself, or another file the caller renders. */
 export interface MediaViewerItem {
@@ -93,7 +93,7 @@ function isDisabledImageControl(element: Element) {
 
 /** The header's position, zoom and rotate controls for an image, and the Download action. */
 export function MediaHeaderActions(props: MediaHeaderActionsProps) {
-  const { item, position, count, zoom } = props;
+  const { item, position, count, zoom, onDownload } = props;
   useFocusRecovery(props.dialogRef, () => props.refreshFocusRef?.current, {
     isUnavailable: isDisabledImageControl,
     preventScroll: true,
@@ -108,7 +108,7 @@ export function MediaHeaderActions(props: MediaHeaderActionsProps) {
       ) : null}
       {isImageItem(item) ? (
         <>
-          <ZoomControl
+          <ZoomControlBase
             className={hooks.slotClass('zoom')}
             isDisabled={!props.isImageReady}
             value={zoom}
@@ -125,27 +125,13 @@ export function MediaHeaderActions(props: MediaHeaderActionsProps) {
           />
         </>
       ) : null}
-      {item.downloadUrl && props.onDownload ? (
-        <Button
-          className={hooks.slotClass('download')}
-          icon={DownloadGlyph}
-          label={strings.downloadFile(fileNameText(item.name))}
-          size="sm"
-          onPress={() => props.onDownload?.(item.id)}
-        />
-      ) : item.downloadUrl ? (
-        <Link
+      {item.downloadUrl ? (
+        <DownloadLink
           className={hooks.slotClass('download')}
           href={item.downloadUrl}
-          download={item.name}
-          // Browsers ignore `download` for another origin and follow the link instead; a new tab
-          // keeps the viewer and the page open, and a same-origin file still downloads.
-          target="_blank"
-          aria-label={strings.downloadFile(fileNameText(item.name))}
-          isStandalone
-        >
-          <Icon icon={DownloadGlyph} />
-        </Link>
+          name={item.name}
+          onDownload={onDownload && (() => onDownload(item.id))}
+        />
       ) : null}
     </>
   );

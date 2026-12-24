@@ -1,13 +1,12 @@
 'use client';
 
 import { useLayoutEffect, useMemo } from 'react';
-import { useControllableState } from '../../core/controllable-state.js';
 import type { Key } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, contentStrings, fieldStrings } from '../../core/strings/index.js';
 import { formatPath } from '../../utils/path.js';
 import { readTreeChildren } from '../../utils/tree-reorder.js';
-import { useCloseWhenLocked } from '../../utils/use-close-when-locked.js';
+import { useLockedOpenState } from '../../utils/use-locked-open-state.js';
 import {
   type FieldControlProps,
   FieldFormValue,
@@ -179,13 +178,8 @@ export function TreeSelectControl<T extends TreeItemData>(props: TreeSelectContr
   const { control, state, label, isMultiple } = props;
   const strings = useText(commonStrings, contentStrings, fieldStrings);
   const nodes = useChosenNodes(props);
-  const [open, setOpen] = useControllableState(
-    props.isOpen,
-    Boolean(props.defaultOpen),
-    props.onOpenChange,
-  );
-  const isEditable = !state.isReadOnly && !state.isDisabled;
-  useCloseWhenLocked(open, !isEditable, () => setOpen(false));
+  const isLocked = state.isReadOnly || state.isDisabled;
+  const { isOpen, changeOpen } = useLockedOpenState(props, isLocked);
   const text = nodes.summary;
   return (
     <>
@@ -197,10 +191,8 @@ export function TreeSelectControl<T extends TreeItemData>(props: TreeSelectContr
         isMissing={nodes.isMissing}
         clearLabel={props.isClearable && state.canClear ? strings.clearValue(label) : null}
         onClear={state.clear}
-        isOpen={open && isEditable}
-        onOpenChange={(next) => {
-          if (isEditable) setOpen(next);
-        }}
+        isOpen={isOpen}
+        onOpenChange={changeOpen}
         popover={
           <TreeSelectPopover
             popoverProps={props.popoverProps}
@@ -218,9 +210,9 @@ export function TreeSelectControl<T extends TreeItemData>(props: TreeSelectContr
             selectableBranches={props.selectableBranches ?? false}
             onChoose={(keys) => {
               nodes.commit(keys);
-              if (!isMultiple) setOpen(false);
+              if (!isMultiple) changeOpen(false);
             }}
-            onClose={() => setOpen(false)}
+            onClose={() => changeOpen(false)}
           />
         }
       />
@@ -228,7 +220,7 @@ export function TreeSelectControl<T extends TreeItemData>(props: TreeSelectContr
         <TreeSelectChips
           label={label}
           chosen={nodes.chosen}
-          onRemove={isEditable ? nodes.remove : undefined}
+          onRemove={isLocked ? undefined : nodes.remove}
         />
       ) : null}
       <FieldFormValue

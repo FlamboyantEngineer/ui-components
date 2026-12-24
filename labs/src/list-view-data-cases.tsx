@@ -10,6 +10,7 @@ import {
 import { Switch } from '../../src/components/switch/switch.js';
 import type { Key, Selection } from '../../src/core/props.js';
 import { LabSection } from './chrome/index.js';
+import { LabReadout, useLabLog } from './lab-output.js';
 
 const notes = Array.from({ length: 15 }, (_, at) => ({
   id: `note-${at + 1}`,
@@ -141,22 +142,20 @@ function RequiredSelection() {
       >
         {(herb) => <ListViewItem title={herb.name} />}
       </ListView>
-      <p>
-        Selected: <output data-lab-output="selected">{selected}</output>
-      </p>
+      <LabReadout name="selected" label="Selected" value={selected} />
     </div>
   );
 }
 
 /** Rows with rich titles, named for typeahead by textValue, whose activation is logged. */
 function ActionLog() {
-  const [actions, setActions] = useState<string[]>([]);
+  const actions = useLabLog('actions', { label: 'Actions' });
   return (
     <div data-lab-demo="action-log" style={{ width: 300 }}>
       <ListView
         aria-label="Herbs to cut"
         items={herbs}
-        onAction={(key: Key) => setActions((all) => [...all, String(key)])}
+        onAction={(key: Key) => actions.add(String(key))}
       >
         {(herb) => (
           <ListViewItem
@@ -169,9 +168,7 @@ function ActionLog() {
           />
         )}
       </ListView>
-      <p>
-        Actions: <output data-lab-output="actions">{actions.join(', ') || 'none'}</output>
-      </p>
+      {actions.output}
     </div>
   );
 }
@@ -190,9 +187,7 @@ function NewTabRow() {
           onAuxPress={() => setAuxPresses((count) => count + 1)}
         />
       </List>
-      <p>
-        Middle-button clicks: <output data-lab-output="aux">{auxPresses}</output>
-      </p>
+      <LabReadout name="aux" label="Middle-button clicks" value={auxPresses} />
     </div>
   );
 }

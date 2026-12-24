@@ -31,7 +31,10 @@ export function installPackedConsumer(consumer, packageRoot = root) {
   return installed;
 }
 
-/** A chunk's source modules, looking inside concatenated modules, with their names and sizes. */
+/**
+ * A chunk's source modules, looking inside concatenated modules, with their names and sizes.
+ * @returns {{ name: string, size: number }[]}
+ */
 function chunkModules(compilation, chunk) {
   const leaves = (module) => (module.modules ? [...module.modules].flatMap(leaves) : [module]);
   return [...compilation.chunkGraph.getChunkModulesIterable(chunk)]

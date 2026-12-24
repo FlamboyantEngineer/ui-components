@@ -62,27 +62,15 @@ Verification: `src/components/empty-state/empty-state.test.tsx`, `e2e/empty-stat
 Implementation: `src/components/empty-state/empty-state.tsx`, `labs/reference/empty-state.css`
 Verification: `src/components/empty-state/empty-state.test.tsx`, `e2e/empty-state.spec.ts`
 
-## UIC-EMPTY-STATE-3 - Composition
-
-### UIC-EMPTY-STATE-3.1 - Caller-composed notice
-
-`Empty` shall draw a static empty notice containing caller-supplied parts with the same sizes, heading and description hooks as `EmptyState`. `EmptyHeader` groups `EmptyMedia`, `EmptyTitle` and `EmptyDescription`; `EmptyTitle` takes its level as `EmptyState`'s title does. The media is decorative and inert, with a `default` or `icon` presentation, and `EmptyContent` groups optional calls to action or additional content.
-
-Implementation: `src/components/empty-state/empty-parts.tsx`
-Verification: `src/components/empty-state/empty-state.test.tsx`, `e2e/empty-state.spec.ts`
-
 ## Hooks
 
-| Hook                          | Kind      | Values                                         | Description                                     |
-| ----------------------------- | --------- | ---------------------------------------------- | ----------------------------------------------- |
-| `ui-empty-state`              | root      | `empty`                                        | The `<section>`.                                |
-| `ui-empty-state__spinner`     | slot      |                                                | The decorative busy indicator while loading.    |
-| `ui-empty-state__icon`        | slot      | `empty-icon`                                   | The decorative illustration (also `ui-icon`).   |
-| `ui-empty-state__title`       | slot      | `empty-title`                                  | The heading.                                    |
-| `ui-empty-state__description` | slot      | `empty-description`                            | The description paragraph.                      |
-| `ui-empty-state__actions`     | slot      | `empty-content`                                | The calls to action.                            |
-| `data-variant`                | attribute | `empty`, `loading`, `error`, `default`, `icon` | Root notice state or media presentation.        |
-| `data-size`                   | attribute | `sm`, `md`                                     | Density.                                        |
-| `ui-empty-state__header`      | slot      | `empty-header`                                 | Groups the composed notice's text and media.    |
-| `ui-empty-state__media`       | slot      | `empty-icon`                                   | Decorative media in a composed notice.          |
-| `ui-empty-state__content`     | slot      | `empty-content`                                | Composed calls to action or additional content. |
+| Hook                          | Kind      | Values                      | Description                                   |
+| ----------------------------- | --------- | --------------------------- | --------------------------------------------- |
+| `ui-empty-state`              | root      | `empty`                     | The `<section>`.                              |
+| `ui-empty-state__spinner`     | slot      |                             | The decorative busy indicator while loading.  |
+| `ui-empty-state__icon`        | slot      | `empty-icon`                | The decorative illustration (also `ui-icon`). |
+| `ui-empty-state__title`       | slot      | `empty-title`               | The heading.                                  |
+| `ui-empty-state__description` | slot      | `empty-description`         | The description paragraph.                    |
+| `ui-empty-state__actions`     | slot      | `empty-content`             | The calls to action.                          |
+| `data-variant`                | attribute | `empty`, `loading`, `error` | What the notice stands for.                   |
+| `data-size`                   | attribute | `sm`, `md`                  | Density.                                      |

@@ -4,6 +4,8 @@ import { Button } from '../../src/components/button/button.js';
 import { CalendarGlyph, CheckGlyph, EditGlyph, FolderGlyph } from '../../src/core/glyphs.js';
 import type { Key } from '../../src/core/props.js';
 import { useStorage } from '../../src/core/provider.js';
+import { formatKeys } from './lab-keys.js';
+import { LabOutput } from './lab-output.js';
 
 interface Chore {
   id: string;
@@ -40,23 +42,11 @@ const boardProps = {
   renderCard: (chore: Chore) => <span>{chore.title}</span>,
 };
 
-function formatKeys(keys: Iterable<Key>): string {
-  return [...keys].map(String).join(', ') || 'none';
-}
-
-function Output({ name, value }: { name: string; value: string }) {
-  return (
-    <p>
-      {name}: <output data-lab-output={name}>{value}</output>
-    </p>
-  );
-}
-
 /** What the provider storage holds under a board's `persistKey`. */
 function Stored({ name, persistKey }: { name: string; persistKey: string }) {
   const storage = useStorage();
   const read = (part: string) => storage.getItem(`${persistKey}:${part}`) ?? 'nothing';
-  return <Output name={name} value={`columns ${read('columns')}; lanes ${read('lanes')}`} />;
+  return <LabOutput name={name}>{`columns ${read('columns')}; lanes ${read('lanes')}`}</LabOutput>;
 }
 
 const controlledKey = 'lab-board-controlled';
@@ -94,8 +84,8 @@ export function ControlledCollapse() {
         onCollapsedLanesChange={setLanes}
         persistKey={controlledKey}
       />
-      <Output name="collapsed-columns" value={formatKeys(collapsedColumns)} />
-      <Output name="collapsed-lanes" value={formatKeys(collapsedLanes)} />
+      <LabOutput name="collapsed-columns">{formatKeys(collapsedColumns)}</LabOutput>
+      <LabOutput name="collapsed-lanes">{formatKeys(collapsedLanes)}</LabOutput>
       <Stored name="controlled-stored" persistKey={controlledKey} />
     </div>
   );
@@ -119,7 +109,7 @@ export function DefaultCollapsedLanes() {
         onCollapsedLanesChange={(keys) => setChanges([...changes, formatKeys(keys)])}
         persistKey={defaultKey}
       />
-      <Output name="lane-changes" value={changes.join(' → ') || 'No change yet'} />
+      <LabOutput name="lane-changes">{changes.join(' → ') || 'No change yet'}</LabOutput>
       <Stored name="default-stored" persistKey={defaultKey} />
       <Button
         size="sm"

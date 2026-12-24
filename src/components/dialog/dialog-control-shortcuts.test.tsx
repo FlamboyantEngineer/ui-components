@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { ToggleButton } from '../../primitives/index.js';
 import { ColorField } from '../color-field/color-field.js';
 import { DateTimeField } from '../date-time-field/date-time-field.js';
 import { Disclosure } from '../disclosure/disclosure.js';
@@ -126,4 +127,29 @@ describe('Dialog primary keys from other controls', { timeout: 15_000 }, () => {
       expect(screen.getAllByRole('dialog')).toHaveLength(1);
     },
   );
+
+  it('UIC-PRIMITIVES-3.6 lets the caller of a toggle button hear Control+Enter', async () => {
+    const user = userEvent.setup();
+    const primary = vi.fn();
+    const keys = vi.fn<(key: string) => void>();
+    render(
+      <Dialog title="Edit" isOpen primaryAction={{ label: 'Save', onPress: primary }}>
+        <ToggleButton
+          onKeyDown={(event) => {
+            event.continuePropagation();
+            keys(event.key);
+          }}
+          onChange={act}
+        >
+          Pin
+        </ToggleButton>
+      </Dialog>,
+    );
+    act.mockClear();
+    screen.getByRole('button', { name: 'Pin' }).focus();
+    await user.keyboard('{Control>}{Enter}{/Control}');
+    expect(keys.mock.calls.filter(([key]) => key === 'Enter')).toHaveLength(1);
+    expect(primary).toHaveBeenCalledTimes(1);
+    expect(act).not.toHaveBeenCalled();
+  });
 });

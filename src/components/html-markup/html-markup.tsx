@@ -183,9 +183,13 @@ export function HtmlMarkup({
   ...rest
 }: HtmlMarkupProps) {
   const nodes = useMemo(() => sanitizeHtml(markup, policy), [markup, policy]);
+  const content = useMemo(
+    () => renderNodes(nodes, renderElement, images),
+    [nodes, renderElement, images],
+  );
   return (
     <div ref={ref} {...hooks.root({ className, props: rest })} id={id}>
-      {renderNodes(nodes, renderElement, images)}
+      {content}
     </div>
   );
 }

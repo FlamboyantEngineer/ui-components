@@ -13,6 +13,7 @@ import {
 import { useText } from '../../core/provider.js';
 import { commonStrings, fieldStrings } from '../../core/strings/index.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
+import { isSameList } from '../../utils/is-same-list.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { useNativeReset } from '../../utils/use-native-reset.js';
 import { InlineError } from '../inline-error/inline-error.js';
@@ -58,10 +59,6 @@ interface FileForm {
   isInvalid: boolean;
 }
 
-function isSameFiles(held: readonly File[], files: readonly File[]): boolean {
-  return held.length === files.length && held.every((file, index) => file === files[index]);
-}
-
 /** Puts the files into the input, unless it holds them already; `held` keeps what it was given. */
 function fillInput(
   input: HTMLInputElement,
@@ -69,7 +66,7 @@ function fillInput(
   held: { current: readonly File[] },
 ) {
   if (typeof DataTransfer !== 'function') return;
-  if (input.files?.length === files.length && isSameFiles(held.current, files)) return;
+  if (input.files?.length === files.length && isSameList(held.current, files)) return;
   const transfer = new DataTransfer();
   for (const file of files) transfer.items.add(file);
   input.files = transfer.files;

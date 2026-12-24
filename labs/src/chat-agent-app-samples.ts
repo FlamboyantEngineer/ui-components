@@ -7,7 +7,7 @@ import type { ChatMessageData, ChatPart } from '../../src/components/chat/index.
 import { tripAttachments } from './attachment-samples.js';
 import { tripQuestions } from './chat-agent-tasks.js';
 import { tripSources } from './chat-parts-samples.js';
-import { plannerId, readerId } from './chat-samples.js';
+import { daysAgo, plannerId, readerId } from './chat-samples.js';
 
 /** A drawn photo of a place with its name across it, as an SVG data URL. */
 function placePhoto(name: string, sky: string, ground: string): string {
@@ -32,15 +32,6 @@ export const lisbonPhotos: AttachmentData[] = [
   photoOf('Belém', '#e0f2fe', '#0f766e'),
   photoOf('Miradouro', '#fecaca', '#7c2d12'),
 ];
-
-/** The local time `time` (`HH:MM`) `days` days before today, as an ISO string. */
-function daysAgo(days: number, time: string): string {
-  const [hours = 0, minutes = 0] = time.split(':').map(Number);
-  const date = new Date();
-  date.setDate(date.getDate() - days);
-  date.setHours(hours, minutes, 0, 0);
-  return date.toISOString();
-}
 
 /** A message of the conversation `prefix`, numbered `index`. */
 function entry(

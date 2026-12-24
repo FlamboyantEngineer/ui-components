@@ -10,7 +10,7 @@ import {
   useState,
 } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
-import { createHooks, measuredProperty, type MeasuredStyle } from '../../core/hooks.js';
+import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, Key, RefProps } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, pickerStrings } from '../../core/strings/index.js';
@@ -21,7 +21,8 @@ import { toCollectionKey } from '../../utils/to-collection-key.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { useStoreValue } from '../../utils/use-store-value.js';
 import { createValueStore, type ValueStore } from '../../utils/value-store.js';
-import { SearchField } from '../search-field/search-field.js';
+import { useScopedLock } from '../field/field.js';
+import { SearchField, type SearchFieldProps } from '../search-field/search-field.js';
 import {
   type CharacterGridCategory,
   type CharacterGridCharacter,
@@ -29,6 +30,7 @@ import {
   formatCharacterCode,
   formatCodePoints,
 } from './character-filter.js';
+import { toFontProperties } from './character-font.js';
 import { useRecentCharacters } from './use-recent-characters.js';
 
 export type { CharacterGridCategory, CharacterGridCharacter } from './character-filter.js';
@@ -84,30 +86,6 @@ const gridKeys = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Ho
 
 function keepGridKeys(event: KeyboardEvent<HTMLElement>) {
   if (gridKeys.has(event.key)) event.stopPropagation();
-}
-
-type CharacterFont = Pick<CharacterGridProps, 'fontFamily' | 'fontWeight' | 'fontStyle' | 'color'>;
-
-/**
- * The caller's font and color for the characters, published once on the root as documented
- * properties (`--ui-character-grid-font-family` and the others) for the host stylesheet to apply
- * to the cells and the preview; only the values given.
- */
-function toFontProperties(font: CharacterFont): MeasuredStyle | undefined {
-  const properties: Array<[string, string | number | undefined]> = [
-    ['character-grid-font-family', font.fontFamily],
-    [
-      'character-grid-font-weight',
-      font.fontWeight === undefined ? undefined : String(font.fontWeight),
-    ],
-    ['character-grid-font-style', font.fontStyle],
-    ['character-grid-color', font.color],
-  ];
-  const style: MeasuredStyle = {};
-  for (const [name, value] of properties) {
-    if (value !== undefined && value !== '') Object.assign(style, measuredProperty(name, value));
-  }
-  return Object.keys(style).length > 0 ? style : undefined;
 }
 
 /** How many matches a search shows at most, best first in the categories' order, as the emoji picker does. */
@@ -166,7 +144,10 @@ interface CharacterSectionsProps extends Pick<
   sections: readonly CharacterSection[];
   columns: number | undefined;
   gridRef: RefObject<HTMLDivElement | null>;
-  onAction: (key: Key) => void;
+  /** Chooses a character; absent while the grid is locked. */
+  onAction: ((key: Key) => void) | undefined;
+  /** Every cell is disabled. */
+  isDisabled: boolean;
   onActiveChange: (character: CharacterGridCharacter) => void;
 }
 
@@ -179,6 +160,7 @@ const CharacterSections = memo(function CharacterSections({
   columns,
   gridRef,
   onAction,
+  isDisabled,
   onActiveChange,
   ...labelling
 }: CharacterSectionsProps) {
@@ -208,6 +190,7 @@ const CharacterSections = memo(function CharacterSections({
               id={getCellKey(section.key, character.char)}
               className={hooks.slotClass('cell')}
               textValue={character.name}
+              isDisabled={isDisabled}
               onHoverStart={() => onActiveChange(character)}
             >
               <span title={`${character.char} ${formatCharacterCode(character.char)}`}>
@@ -270,6 +253,23 @@ function useKeyChoice(
   return useCallback((key: Key) => latest.current(key), [latest]);
 }
 
+/** The search of the grid; it changes only what is shown, so a read-only container leaves it usable. */
+function CharacterSearch(
+  props: Pick<SearchFieldProps, 'value' | 'onChange' | 'onSubmit' | 'autoFocus'>,
+) {
+  const strings = useText(pickerStrings);
+  return (
+    <SearchField
+      {...props}
+      className={hooks.slotClass('search')}
+      label={strings.searchCharacters}
+      isReadOnly={false}
+      placeholder={strings.searchCharacters}
+      size="sm"
+    />
+  );
+}
+
 /**
  * A searchable grid of characters, such as symbols to insert, grouped in the caller's categories:
  * one React Aria grid list whose sections are headed by category, moved through with the arrow keys
@@ -296,6 +296,7 @@ export function CharacterGrid({
   const strings = useText(commonStrings, pickerStrings);
   const [query, setQuery] = useState('');
   const [active] = useState(() => createValueStore<CharacterGridCharacter | null>(null));
+  const { isDisabled, isLocked, data } = useScopedLock({});
   const { characters: recent, choose } = useRecentCharacters(
     { recent: recentCharacters, onRecentChange: onRecentCharactersChange, persistKey, onSelect },
     categories,
@@ -308,7 +309,7 @@ export function CharacterGrid({
   return (
     <div
       ref={ref}
-      {...hooks.root({ className, props: rest, data: { searching: query.trim() !== '' } })}
+      {...hooks.root({ className, props: rest, data: { ...data, searching: query.trim() !== '' } })}
       style={toFontProperties({ fontFamily, fontWeight, fontStyle, color })}
       id={id}
       role="group"
@@ -323,19 +324,16 @@ export function CharacterGrid({
       onKeyDownCapture={moveToGrid}
       onKeyDown={keepGridKeys}
     >
-      <SearchField
-        className={hooks.slotClass('search')}
-        label={strings.searchCharacters}
-        isReadOnly={false}
-        placeholder={strings.searchCharacters}
-        size="sm"
+      <CharacterSearch
         value={query}
         onChange={(text) => {
           // The preview follows the first match, the one Enter chooses, until a cell is reached.
           active.set(null);
           setQuery(text);
         }}
-        onSubmit={() => choose(sections[0]?.characters[0])}
+        onSubmit={() => {
+          if (!isLocked) choose(sections[0]?.characters[0]);
+        }}
         autoFocus={autoFocus}
       />
       {sections.length === 0 ? (
@@ -349,7 +347,8 @@ export function CharacterGrid({
           sections={sections}
           columns={columns}
           gridRef={gridRef}
-          onAction={chooseKey}
+          onAction={isLocked ? undefined : chooseKey}
+          isDisabled={isDisabled}
           onActiveChange={active.set}
         />
       )}

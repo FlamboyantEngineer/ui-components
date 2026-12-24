@@ -9,54 +9,15 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  box-sizing: border-box;
   height: var(--ref-control-height);
   padding: 0 8px;
-  border: 1px solid var(--ref-field-border);
-  border-radius: var(--ref-radius);
-  background: var(--ref-field-fill);
   color: inherit;
   font: inherit;
   cursor: pointer;
 }
 
-.ui-color-field__trigger[data-hovered] {
-  border-color: var(--ref-border-strong);
-}
-
-.ui-color-field__trigger[data-focus-visible] {
-  border-color: var(--ref-focus);
-  outline: var(--ref-focus-ring-thin);
-}
-
-.ui-color-field[data-disabled] :is(.ui-color-field__trigger, .ui-color-field__group) {
-  background: var(--ref-field-fill-inactive);
-  color: var(--ref-muted);
-}
-
 .ui-color-field__trigger[data-disabled] {
   cursor: not-allowed;
-}
-
-.ui-color-field[data-readonly] .ui-color-field__trigger {
-  border-style: dashed;
-  background: var(--ref-field-fill-inactive);
-}
-
-.ui-color-field[data-dirty] .ui-color-field__trigger {
-  border-color: var(--ref-dirty);
-}
-
-.ui-color-field[data-dirty] .ui-color-field__group {
-  border-color: var(--ref-dirty);
-}
-
-.ui-color-field[data-validation='invalid'] .ui-color-field__trigger {
-  border-color: var(--ref-danger);
-}
-
-.ui-color-field[data-validation='warning'] .ui-color-field__trigger {
-  border-color: var(--ref-warning);
 }
 
 .ui-color-field__swatch {
@@ -82,13 +43,8 @@
 
 .ui-color-field__popover {
   --ref-color-field-alpha-direction: to right;
-  box-sizing: border-box;
   padding: 12px;
-  border: 1px solid var(--ref-border);
   border-radius: var(--ref-radius);
-  background: var(--ref-raised);
-  box-shadow: var(--ref-shadow);
-  color: var(--ref-text);
   font-size: var(--ref-font-size-md);
 }
 
@@ -221,23 +177,10 @@
 .ui-color-field__input {
   flex: 1 1 auto;
   min-width: 0;
-  box-sizing: border-box;
   height: var(--ref-control-height-md);
   padding: 0 8px;
-  border: 1px solid var(--ref-field-border);
-  border-radius: var(--ref-radius);
-  background: var(--ref-field-fill);
   color: inherit;
   font: var(--ref-font-size-sm) var(--ref-mono);
-}
-
-.ui-color-field__input[data-focused] {
-  border-color: var(--ref-focus);
-  outline: var(--ref-focus-ring-thin);
-}
-
-.ui-color-field__input[data-invalid] {
-  border-color: var(--ref-danger);
 }
 
 .ui-color-field__clear {
@@ -252,16 +195,7 @@
 .ui-color-field__group {
   display: inline-flex;
   align-items: center;
-  box-sizing: border-box;
   height: var(--ref-control-height);
-  border: 1px solid var(--ref-field-border);
-  border-radius: var(--ref-radius);
-  background: var(--ref-field-fill);
-}
-
-.ui-color-field__group:focus-within {
-  border-color: var(--ref-focus);
-  outline: var(--ref-focus-ring-thin);
 }
 
 /* The extra class outweighs the trigger's state borders, which the frame draws instead. */
@@ -290,19 +224,6 @@
   border: none;
   background: transparent;
   outline: none;
-}
-
-.ui-color-field[data-readonly] .ui-color-field__group {
-  border-style: dashed;
-  background: var(--ref-field-fill-inactive);
-}
-
-.ui-color-field[data-validation='invalid'] .ui-color-field__group {
-  border-color: var(--ref-danger);
-}
-
-.ui-color-field[data-validation='warning'] .ui-color-field__group {
-  border-color: var(--ref-warning);
 }
 
 /* The hue wheel sits centred in the picker; React Aria sizes it from its radii. */

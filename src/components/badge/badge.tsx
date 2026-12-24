@@ -2,12 +2,20 @@
 
 import { type ReactNode, type RefObject, useRef } from 'react';
 import { createHooks } from '../../core/hooks.js';
-import type { BaseProps, NativeProps, RefProps, Size, Tone } from '../../core/props.js';
+import type {
+  BaseProps,
+  NativeProps,
+  PresenceStatus,
+  RefProps,
+  Size,
+  Tone,
+} from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import type { TextOfModules } from '../../core/strings.js';
 import { commonStrings } from '../../core/strings/index.js';
 import { useLocale } from '../../primitives/index.js';
 import { formatCount, normalizeCount } from '../../utils/count.js';
+import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { Icon, type IconSource, toIconProps } from '../icon/icon.js';
 import { TruncationTooltip } from '../tooltip/tooltip.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
@@ -48,6 +56,8 @@ export interface BadgeLabelProps extends BadgeCommonProps {
   announce?: boolean | undefined;
   /** Soften only the status dot, keeping the label's contrast. */
   mutedDot?: boolean | undefined;
+  /** A `status` badge whose status is still in progress; the stylesheet may pulse its dot. */
+  isPending?: boolean | undefined;
   /** A decorative icon before the label: an imported icon component or rendered element. */
   startIcon?: IconSource;
   /** A decorative icon after the label: an imported icon component or rendered element. */
@@ -59,11 +69,24 @@ export interface BadgeLabelProps extends BadgeCommonProps {
    * text. `wrap` wraps a long label, such as a status sentence, onto more lines and measures nothing.
    */
   overflow?: BadgeOverflow | undefined;
+  status?: never;
   count?: never;
   max?: never;
   more?: never;
   placement?: never;
   showZero?: never;
+}
+
+/** A person's presence as a `status` badge, in the provider's word for it unless given children. */
+export interface BadgePresenceProps extends Omit<
+  BadgeLabelProps,
+  'variant' | 'status' | 'children'
+> {
+  variant: 'status';
+  /** The presence state, published for the stylesheet, which colors the dot by it. */
+  status: PresenceStatus;
+  /** Replaces the provider's word for the presence state. */
+  children?: ReactNode;
 }
 
 export interface BadgeCountProps extends BadgeCommonProps {
@@ -83,6 +106,8 @@ export interface BadgeCountProps extends BadgeCommonProps {
   overflow?: never;
   announce?: never;
   mutedDot?: never;
+  isPending?: never;
+  status?: never;
   startIcon?: never;
   endIcon?: never;
 }
@@ -100,11 +125,13 @@ export interface BadgeDotProps extends BadgeCommonProps {
   showZero?: never;
   announce?: never;
   mutedDot?: never;
+  isPending?: never;
+  status?: never;
   startIcon?: never;
   endIcon?: never;
 }
 
-export type BadgeProps = BadgeLabelProps | BadgeCountProps | BadgeDotProps;
+export type BadgeProps = BadgeLabelProps | BadgePresenceProps | BadgeCountProps | BadgeDotProps;
 
 const hooks = createHooks('badge', ['dot', 'start-icon', 'label', 'end-icon', 'accessible-label'], {
   root: 'badge',
@@ -249,11 +276,18 @@ function BadgeLabel({
   );
 }
 
+/** The provider's word for a presence, the label of a badge that is given none. */
+function PresenceWord({ status }: { status: PresenceStatus }) {
+  return useText(commonStrings).presenceStatus(status);
+}
+
 function LabelBadge({
   variant = 'subtle',
   children,
   announce = true,
-  mutedDot = false,
+  mutedDot,
+  isPending,
+  status,
   startIcon,
   endIcon,
   overflow = 'dot',
@@ -263,7 +297,7 @@ function LabelBadge({
   className,
   'aria-label': ariaLabel,
   ...rest
-}: BadgeLabelProps) {
+}: BadgeLabelProps | BadgePresenceProps) {
   const labelRef = useRef<HTMLSpanElement>(null);
   const { isCollapsed, watch } = useBadgeCollapse(labelRef, overflow);
   const isStatus = variant === 'status';
@@ -279,6 +313,8 @@ function LabelBadge({
     size,
     bare,
     mutedDot: isStatus && mutedDot,
+    pending: isStatus && isPending,
+    status,
     collapsed: isCollapsed,
     overflow,
   };
@@ -287,7 +323,7 @@ function LabelBadge({
       {isStatus ? <span {...hooks.slot('dot')} aria-hidden="true" /> : null}
       {renderLabelIcon(startIcon, 'start-icon')}
       <BadgeLabel ref={labelRef} overflow={overflow} isHidden={hiddenText !== undefined}>
-        {children}
+        {isEmptyNode(children) && status ? <PresenceWord status={status} /> : children}
       </BadgeLabel>
       {renderLabelIcon(endIcon, 'end-icon')}
       {hiddenText === undefined ? null : <AccessibleLabel>{hiddenText}</AccessibleLabel>}
@@ -305,6 +341,3 @@ export function Badge(props: BadgeProps) {
   if (isDotBadge(props)) return <DotBadge {...props} />;
   return <LabelBadge {...props} />;
 }
-
-export type { StatusLightProps } from './status-light.js';
-export { StatusLight } from './status-light.js';

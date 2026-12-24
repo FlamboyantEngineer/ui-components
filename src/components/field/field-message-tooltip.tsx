@@ -5,10 +5,9 @@ import {
   type PointerEvent,
   type ReactNode,
   type RefObject,
-  useEffect,
-  useRef,
   useState,
 } from 'react';
+import { useRestartingTimer } from '../../utils/use-restarting-timer.js';
 import { AnchoredTooltip } from '../tooltip/tooltip.js';
 import { fieldHooks, severityOf } from './field-parts.js';
 import type { FieldValidation } from './field-state.js';
@@ -47,8 +46,7 @@ export function useFieldMessageTooltip(
 ): FieldMessageTooltip {
   const [isHovered, setIsHovered] = useState(false);
   const [dismissed, setDismissed] = useState<string | null>(null);
-  const closing = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  useEffect(() => () => clearTimeout(closing.current), []);
+  const closing = useRestartingTimer();
   const isShown = display === 'tooltip' && message !== null && message !== dismissed;
   const isOpen = isShown && (isFocused || isHovered);
   return {
@@ -56,14 +54,13 @@ export function useFieldMessageTooltip(
     rootProps: {
       onPointerEnter(event) {
         if (event.pointerType === 'touch') return;
-        clearTimeout(closing.current);
+        closing.cancel();
         if (!isHovered && !isFocused) setDismissed(null);
         setIsHovered(true);
       },
       onPointerLeave(event) {
         if (event.pointerType === 'touch') return;
-        clearTimeout(closing.current);
-        closing.current = setTimeout(() => setIsHovered(false), hoverCloseDelay);
+        closing.start(hoverCloseDelay, () => setIsHovered(false));
       },
     },
     onKeyDown(event) {

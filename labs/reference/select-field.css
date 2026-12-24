@@ -1,10 +1,6 @@
 /* Select Field: a framed trigger as wide as its widest option, capped at the control slot. */
 
 /* A disabled select dims its trigger only; its chips keep full contrast. */
-.ui-select-field[data-disabled] .ui-select-field__trigger {
-  background: var(--ref-field-fill-inactive);
-  color: var(--ref-muted);
-}
 
 .ui-select-field .ui-field__control {
   flex-wrap: wrap;
@@ -41,21 +37,13 @@
   );
   min-width: 0;
   max-width: 100%;
-  box-sizing: border-box;
   height: var(--ref-control-height);
   padding: 0 8px 0 var(--ref-select-field-trigger-start);
-  border: 1px solid var(--ref-field-border);
-  border-radius: var(--ref-radius);
-  background: var(--ref-field-fill);
   color: inherit;
   font: inherit;
   text-align: start;
   cursor: pointer;
   outline: none;
-}
-
-.ui-select-field__trigger[data-hovered] {
-  border-color: var(--ref-border-strong);
 }
 
 .ui-select-field__trigger[data-focus-visible],
@@ -75,12 +63,6 @@
 
 .ui-select-field[data-validation='warning'] .ui-select-field__trigger {
   border-color: var(--ref-warning);
-}
-
-.ui-select-field[data-readonly] .ui-select-field__trigger {
-  border-style: dashed;
-  background: var(--ref-field-fill-inactive);
-  cursor: default;
 }
 
 .ui-select-field__trigger[data-disabled] {
@@ -103,12 +85,6 @@
   min-width: 0;
 }
 
-.ui-select-field__value-label {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .ui-select-field__value[data-placeholder] {
   color: var(--ref-muted);
 }
@@ -125,23 +101,11 @@
   border-radius: 50%;
 }
 
-.ui-select-field__chevron {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  color: var(--ref-muted);
-}
-
 .ui-select-field__popover {
   display: flex;
   flex-direction: column;
-  box-sizing: border-box;
   min-width: var(--ui-trigger-width);
-  border: 1px solid var(--ref-border);
   border-radius: var(--ref-radius);
-  background: var(--ref-raised);
-  color: var(--ref-text);
-  box-shadow: var(--ref-shadow);
   font: var(--ref-font-size-md)/1.3 var(--ref-font);
 }
 
@@ -154,20 +118,11 @@
 .ui-select-field__search-input {
   flex: 1 1 auto;
   min-width: 0;
-  box-sizing: border-box;
   height: var(--ref-control-height-md);
   padding: 0 8px;
-  border: 1px solid var(--ref-field-border);
-  border-radius: var(--ref-radius);
-  background: var(--ref-field-fill);
   color: inherit;
   font: inherit;
   outline: none;
-}
-
-.ui-select-field__search-input[data-focused] {
-  border-color: var(--ref-focus);
-  outline: var(--ref-focus-ring-thin);
 }
 
 .ui-select-field__loading {
@@ -205,11 +160,7 @@
 
 .ui-select-field__section-header {
   padding: 2px 8px;
-  color: var(--ref-muted);
-  font-size: var(--ref-font-size-xs);
-  font-weight: var(--ref-font-weight-strong);
   letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .ui-select-field__option {
@@ -322,15 +273,11 @@
   flex: 1 1 auto;
   align-items: flex-start;
   gap: 4px;
-  box-sizing: border-box;
   min-width: 0;
   max-width: 100%;
   min-height: var(--ref-control-height);
   padding: 2px;
   padding-inline-start: 4px;
-  border: 1px solid var(--ref-field-border);
-  border-radius: var(--ref-radius);
-  background: var(--ref-field-fill);
 }
 
 .ui-select-field__chip-frame .ui-select-field__chips {
@@ -359,35 +306,6 @@
 }
 
 /* The trigger's count of the choices is visually hidden in base.css while chips show them. */
-
-.ui-select-field__chip-frame:hover {
-  border-color: var(--ref-border-strong);
-}
-
-.ui-select-field__chip-frame:has(
-  .ui-select-field__trigger[data-focus-visible],
-  .ui-select-field__select[data-open]
-) {
-  border-color: var(--ref-focus);
-  outline: var(--ref-focus-ring-thin);
-}
-
-.ui-select-field[data-dirty] .ui-select-field__chip-frame {
-  border-color: var(--ref-dirty);
-}
-
-.ui-select-field__chip-frame:has(.ui-select-field__select[data-invalid]) {
-  border-color: var(--ref-danger);
-}
-
-.ui-select-field[data-validation='warning'] .ui-select-field__chip-frame {
-  border-color: var(--ref-warning);
-}
-
-.ui-select-field[data-readonly] .ui-select-field__chip-frame {
-  border-style: dashed;
-  background: var(--ref-field-fill-inactive);
-}
 
 .ui-select-field[data-disabled] .ui-select-field__chip-frame {
   background: var(--ref-field-fill-inactive);
@@ -432,12 +350,6 @@
   height: 12px;
 }
 
-.ui-select-field__chip-label {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .ui-select-field__chip-remove.ui-button[data-content='icon'] {
   width: 16px;
   height: 16px;
@@ -457,10 +369,6 @@
 /* Tree Select Field: a framed trigger like a select's, opening a panel with a search and a tree. */
 
 /* A disabled field dims its trigger only; its chips keep full contrast. */
-.ui-select-field[data-mode='tree'][data-disabled] .ui-select-field__trigger {
-  background: var(--ref-field-fill-inactive);
-  color: var(--ref-muted);
-}
 
 .ui-select-field[data-mode='tree'] .ui-field__control {
   flex-wrap: wrap;
@@ -472,28 +380,14 @@
 }
 
 /* The tree's trigger marks errors from the field, as it has no select element to carry them. */
-.ui-select-field[data-mode='tree'][data-validation='invalid'] .ui-select-field__trigger {
-  border-color: var(--ref-danger);
-}
-
-.ui-select-field[data-mode='tree'] .ui-select-field__value {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 
 .ui-select-field[data-mode='tree'] .ui-select-field__chips {
   flex-basis: 100%;
 }
 
 .ui-select-field__popover[data-mode='tree'] {
-  box-sizing: border-box;
   min-width: max(var(--ui-trigger-width), 240px);
-  border: 1px solid var(--ref-border);
   border-radius: var(--ref-radius);
-  background: var(--ref-raised);
-  color: var(--ref-text);
-  box-shadow: var(--ref-shadow);
 }
 
 .ui-select-field__popover[data-mode='tree'][data-entering] {
@@ -550,27 +444,6 @@
   display: none;
 }
 
-.ui-select-field__native:hover:enabled {
-  border-color: var(--ref-border-strong);
-}
-
-.ui-select-field__native:focus-visible {
-  border-color: var(--ref-focus);
-  outline: var(--ref-focus-ring-thin);
-}
-
-.ui-select-field[data-dirty] .ui-select-field__native {
-  border-color: var(--ref-dirty);
-}
-
-.ui-select-field__native[aria-invalid='true'] {
-  border-color: var(--ref-danger);
-}
-
-.ui-select-field[data-validation='warning'] .ui-select-field__native {
-  border-color: var(--ref-warning);
-}
-
 .ui-select-field__native[data-placeholder] {
   color: var(--ref-muted);
 }
@@ -580,17 +453,6 @@
 }
 
 /* Read-only keeps the choice readable and focusable; disabled, by the field or a fieldset, dims it. */
-.ui-select-field__native[aria-readonly='true'] {
-  border-style: dashed;
-  background: var(--ref-field-fill-inactive);
-  cursor: default;
-}
-
-.ui-select-field__native:disabled {
-  background: var(--ref-field-fill-inactive);
-  color: var(--ref-muted);
-  cursor: not-allowed;
-}
 
 .ui-select-field__select:has(> .ui-select-field__select-label) {
   flex-direction: column;

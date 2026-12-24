@@ -304,15 +304,32 @@ describe('useFieldState', () => {
 
     it('UIC-FIELD-2.2 commits the value once it renders', async () => {
       const onCommit = vi.fn();
-      const { result } = renderLate({ onCommit, accept: (next) => next.toUpperCase() });
+      const { result } = renderLate({ onCommit });
       await act(async () => {
         result.current.field.setValue('b');
         result.current.field.commit();
         await Promise.resolve();
       });
-      expect(result.current.field.value).toBe('B');
-      expect(onCommit).toHaveBeenCalledExactlyOnceWith('B');
+      expect(result.current.field.value).toBe('b');
+      expect(onCommit).toHaveBeenCalledExactlyOnceWith('b');
       expect(result.current.field.isDirty).toBe(false);
+    });
+
+    it('UIC-FIELD-2.2 commits no late value the reader did not make', async () => {
+      const onCommit = vi.fn();
+      const { result } = renderLate({ onCommit, accept: () => 'a' });
+      await act(async () => {
+        result.current.field.setValue('b');
+        result.current.field.commit();
+        await Promise.resolve();
+      });
+      expect(result.current.field.value).toBe('a');
+      act(() => result.current.field.commit());
+      act(() => result.current.setValue('next record'));
+      expect(result.current.field.value).toBe('next record');
+      expect(result.current.field.isDirty).toBe(false);
+      act(() => result.current.field.commit());
+      expect(onCommit).not.toHaveBeenCalled();
     });
 
     it('UIC-FIELD-2.2 commits the last of two quick edits', async () => {
@@ -353,6 +370,36 @@ describe('useFieldState', () => {
       act(() => result.current.setValue('host'));
       expect(onCommit).not.toHaveBeenCalled();
     });
+  });
+
+  it('UIC-FIELD-2.2 takes a value the caller changes without an edit as committed', () => {
+    const onCommit = vi.fn();
+    const { result, rerender } = renderField({ value: '', onCommit });
+    rerender({ value: 'Loaded', onCommit });
+    expect(result.current.isDirty).toBe(false);
+    expect(result.current.committedValue).toBe('Loaded');
+    act(() => result.current.commit());
+    expect(onCommit).not.toHaveBeenCalled();
+
+    // The caller's own committed value stays the measure where it gives one.
+    const { result: owned, rerender: rerenderOwned } = renderField({
+      value: 'a',
+      committedValue: 'a',
+    });
+    rerenderOwned({ value: 'b', committedValue: 'a' });
+    expect(owned.current.isDirty).toBe(true);
+  });
+
+  it('UIC-FIELD-2.2 keeps a typed edit dirty however the caller answers it', () => {
+    const onCommit = vi.fn();
+    const { result, rerender } = renderField({ value: '', onCommit });
+    act(() => result.current.setValue('a'));
+    // Shown late and rewritten, while the reader is still typing.
+    rerender({ value: '', onCommit });
+    rerender({ value: 'A', onCommit });
+    expect(result.current.isDirty).toBe(true);
+    act(() => result.current.commit());
+    expect(onCommit).toHaveBeenCalledExactlyOnceWith('A');
   });
 
   it('UIC-FIELD-2.3 compares values by structure', () => {

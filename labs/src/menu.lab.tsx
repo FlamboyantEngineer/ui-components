@@ -330,7 +330,7 @@ function VirtualizedMenu() {
     <MenuTrigger>
       <Button endIcon={ChevronDownGlyph}>5000 cities</Button>
       <MenuPopover>
-        <Menu aria-label="5000 cities" items={manyCities} virtualized />
+        <Menu aria-label="5000 cities" items={manyCities} />
       </MenuPopover>
     </MenuTrigger>
   );
@@ -342,6 +342,7 @@ function VirtualizedPagedMenu() {
   const entries = Array.from({ length: count }, (_, index) => ({
     id: `tall-${index + 1}`,
     label: `${cities[index % cities.length]} ${index + 1}`,
+    description: index % 2 === 0 ? 'Opens its travel notes' : undefined,
   }));
   return (
     <>
@@ -349,8 +350,6 @@ function VirtualizedPagedMenu() {
         label="Tall rows"
         aria-label="Tall rows"
         items={entries}
-        virtualized
-        rowHeight={40}
         loadingState={isLoading ? 'loadingMore' : undefined}
         onLoadMore={() => {
           if (isLoading || count >= 1000) return;
@@ -609,13 +608,13 @@ mountLab(
     </LabSection>
     <LabSection
       title="Virtualized menu"
-      description="5000 cities with virtualized: only the rows in view render, 28 pixels high at the md size, and End reaches the last."
+      description="More than 100 entries: only the rows in view render, without asking, and End and typing reach every city."
     >
       <VirtualizedMenu />
     </LabSection>
     <LabSection
       title="Virtualized and loading more"
-      description="rowHeight sets 40-pixel rows; scrolling to the end loads 200 more cities, up to 1000."
+      description="200 cities, every other one with a description: each row takes its own height. Scrolling to the end loads 200 more, up to 1000."
     >
       <VirtualizedPagedMenu />
     </LabSection>

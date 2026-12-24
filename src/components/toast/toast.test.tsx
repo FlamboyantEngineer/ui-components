@@ -3,15 +3,16 @@ import { userEvent } from '@testing-library/user-event';
 import { type ReactNode, StrictMode, useEffect, useState } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { deferred } from '../../../test/deferred.js';
-import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { HelpGlyph } from '../../core/glyphs.js';
 import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { PortalContainerProvider, PortalHost } from '../portal/portal.js';
-import { createToastQueue, ToastList, ToastRegion } from './toast.js';
+// oxlint-disable-next-line import/no-namespace -- the module's whole shape (typeof the namespace) is the type it checks or fakes
+import type * as toastApi from './index.js';
+import { createToastQueue, ToastRegion } from './toast.js';
 
 const tones = ['info', 'success', 'warning', 'danger'] as const;
 const toneGlyphs = { info: 'info', success: 'success', warning: 'warning', danger: 'error' };
@@ -149,11 +150,11 @@ describe('ToastQueue', () => {
     expect(titles()).toEqual([]);
   });
 
-  it('UIC-TOAST-1.2 keeps a toast timed for the region when a list of the same queue unmounts', async () => {
+  it('UIC-TOAST-1.2 keeps a toast timed for the region when another region of the same queue unmounts', async () => {
     vi.useFakeTimers();
     const queue = createToastQueue({ defaultTimeout: 0 });
     render(<ToastRegion queue={queue} />);
-    const view = render(<ToastList queue={queue} />);
+    const view = render(<ToastRegion queue={queue} />);
     act(() => {
       queue.add({ title: 'Shared' }, { timeout: 1000 });
     });
@@ -537,26 +538,14 @@ describe('ToastRegion', () => {
     expect(region.parentElement).toHaveClass('ui-portal-host');
     expect(region.style.zIndex).toBe('30');
   });
-
-  it('UIC-TOAST-2.3 draws a queue in place without a landmark', () => {
-    const queue = createToastQueue({ defaultTimeout: 0 });
-    const key = queue.add({ tone: 'warning', title: 'Disk almost full' });
-    const { container } = render(
-      <ToastList queue={queue} className="caller" data-testid="stack" />,
-    );
-    const list = htmlElement(container.firstElementChild);
-    expect(list.tagName).toBe('OL');
-    expect(list).toHaveClass('ui-toast-list', 'caller');
-    expect(list).toHaveAttribute('data-testid', 'stack');
-    expect(screen.queryByRole('region')).not.toBeInTheDocument();
-    expect(within(list).getByRole('alertdialog', { name: 'Disk almost full' })).toBeInTheDocument();
-    act(() => queue.close(key));
-    expect(within(list).queryByRole('alertdialog')).not.toBeInTheDocument();
-    expectHooksMatchSpec(container, 'TOAST');
-  });
 });
 
 describe('Toast', () => {
+  it('UIC-TOAST-2.3 draws toasts only through a region', () => {
+    expectTypeOf<typeof toastApi>().toHaveProperty('ToastRegion');
+    expectTypeOf<typeof toastApi>().not.toHaveProperty('ToastList');
+  });
+
   it('UIC-TOAST-3.1 publishes the tone and draws its glyph or a custom icon', () => {
     const queue = createToastQueue({ defaultTimeout: 0 });
     for (const tone of tones) {
@@ -565,7 +554,7 @@ describe('Toast', () => {
     queue.add({ title: 'Default tone' });
     queue.add({ title: 'Custom', icon: <svg role="img" aria-label="Custom glyph" /> });
     queue.add({ title: 'Glyph', icon: HelpGlyph });
-    render(<ToastList queue={queue} />);
+    render(<ToastRegion queue={queue} />);
     for (const tone of tones) {
       const toast = screen.getByRole('alertdialog', { name: `${tone} title` });
       expect(toast).toHaveClass('ui-toast');
@@ -593,7 +582,7 @@ describe('Toast', () => {
     const queue = createToastQueue({ defaultTimeout: 0 });
     queue.add({ title: 'Only title' });
     queue.add({ title: 'With description', description: 'Moved to Lisbon' });
-    render(<ToastList queue={queue} />);
+    render(<ToastRegion queue={queue} />);
     const plain = screen.getByRole('alertdialog', { name: 'Only title' });
     expect(plain.querySelector('.ui-toast__title')).toHaveTextContent('Only title');
     expect(plain.querySelector('.ui-toast__description')).toBeNull();
@@ -673,17 +662,8 @@ describe('Toast', () => {
   it('UIC-TOAST-1.1 refuses a queue that createToastQueue did not make', () => {
     const queue = { ...createToastQueue() };
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    expect(() => render(<ToastList queue={queue} />)).toThrow(/createToastQueue/);
+    expect(() => render(<ToastRegion queue={queue} />)).toThrow(/createToastQueue/);
     vi.restoreAllMocks();
-  });
-
-  it('UIC-TOAST-3.5 forwards a list id and data attributes', () => {
-    const queue = createToastQueue({ defaultTimeout: 0 });
-    queue.add({ title: 'Saved' });
-    const { container } = render(<ToastList queue={queue} id="preview" data-testid="list" />);
-    const list = htmlElement(container.firstElementChild);
-    expect(list).toHaveAttribute('id', 'preview');
-    expect(list).toHaveAttribute('data-testid', 'list');
   });
 });
 
@@ -919,9 +899,7 @@ describe('Toast updates and motion', () => {
     render(
       <>
         <ToastRegion queue={queue} aria-label="Notifications" />
-        <section aria-label="Preview">
-          <ToastList queue={queue} />
-        </section>
+        <ToastRegion queue={queue} aria-label="Preview" />
       </>,
     );
     const region = within(screen.getByRole('region', { name: 'Notifications' }));
@@ -980,26 +958,26 @@ describe('Toast updates and motion', () => {
     const key = queue.add({ title: 'Unseen' }, { onClose });
     queue.close(key);
     expect(onClose).toHaveBeenCalledTimes(1);
-    render(<ToastList queue={queue} />);
+    render(<ToastRegion queue={queue} />);
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
   });
 
-  it('UIC-TOAST-4.1 removes a closing toast whose list unmounts in the same event, also in Strict Mode', () => {
+  it('UIC-TOAST-4.1 removes a closing toast whose region unmounts in the same event, also in Strict Mode', () => {
     for (const wrap of [
-      (list: ReactNode) => list,
-      (list: ReactNode) => <StrictMode>{list}</StrictMode>,
+      (region: ReactNode) => region,
+      (region: ReactNode) => <StrictMode>{region}</StrictMode>,
     ]) {
       const onClose = vi.fn();
       const queue = createToastQueue({ defaultTimeout: 0 });
       const key = queue.add({ title: 'Leaving page' }, { onClose });
-      const view = render(wrap(<ToastList queue={queue} />));
+      const view = render(wrap(<ToastRegion queue={queue} />));
       expect(titles()).toEqual(['Leaving page']);
       act(() => {
         queue.close(key);
         view.unmount();
       });
       expect(onClose).toHaveBeenCalledTimes(1);
-      const { unmount } = render(<ToastList queue={queue} />);
+      const { unmount } = render(<ToastRegion queue={queue} />);
       expect(titles()).toEqual([]);
       unmount();
     }
@@ -1050,23 +1028,23 @@ describe('Toast updates and motion', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it('UIC-TOAST-4.1 keeps an open toast queued while no list renders it', () => {
+  it('UIC-TOAST-4.1 keeps an open toast queued while no region renders it', () => {
     const onClose = vi.fn();
     const queue = createToastQueue({ defaultTimeout: 0 });
     queue.add({ title: 'Still here' }, { onClose });
-    render(<ToastList queue={queue} />).unmount();
-    render(<ToastList queue={queue} />);
+    render(<ToastRegion queue={queue} />).unmount();
+    render(<ToastRegion queue={queue} />);
     expect(titles()).toEqual(['Still here']);
     expect(onClose).not.toHaveBeenCalled();
   });
 
-  it('UIC-TOAST-1.3 UIC-TOAST-4.1 calls no onClose for a replaced or cleared toast whose list unmounts', () => {
+  it('UIC-TOAST-1.3 UIC-TOAST-4.1 calls no onClose for a replaced or cleared toast whose region unmounts', () => {
     const exit = holdAnimations();
     const onClose = vi.fn();
     const queue = createToastQueue({ defaultTimeout: 0 });
     queue.add({ title: 'Syncing 1 of 2' }, { id: 'sync', onClose });
     const cleared = queue.add({ title: 'Draft saved' }, { onClose });
-    const view = render(<ToastList queue={queue} />);
+    const view = render(<ToastRegion queue={queue} />);
     exit.start();
     act(() => {
       queue.add({ title: 'Syncing 2 of 2' }, { id: 'sync' });
@@ -1080,7 +1058,7 @@ describe('Toast updates and motion', () => {
     act(() => {
       queue.add({ title: 'Next' });
     });
-    render(<ToastList queue={queue} />);
+    render(<ToastRegion queue={queue} />);
     expect(titles()).toEqual(['Next']);
   });
 
@@ -1347,13 +1325,13 @@ describe('Toast lifetimes when shown again', () => {
   });
 });
 
-/** A queue, drawn by a `ToastList` when `isMounted`, else holding its entries unrendered. */
+/** A queue, drawn by a `ToastRegion` when `isMounted`, else holding its entries unrendered. */
 function setUp(isMounted: boolean) {
   const queue = createToastQueue({ defaultTimeout: 0 });
   let isDrawn = isMounted;
-  if (isMounted) render(<ToastList queue={queue} />);
+  if (isMounted) render(<ToastRegion queue={queue} />);
   const show = () => {
-    if (!isDrawn) render(<ToastList queue={queue} />);
+    if (!isDrawn) render(<ToastRegion queue={queue} />);
     isDrawn = true;
     return titles();
   };

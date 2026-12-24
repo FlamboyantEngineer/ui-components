@@ -11,7 +11,7 @@ import {
 import type { Tone } from '../../src/core/props.js';
 import { UiProvider } from '../../src/core/provider.js';
 import { formatCount, normalizeCount } from '../../src/utils/index.js';
-import { BadgeStatusLightCases } from './badge-status-light-cases.js';
+import { BadgeStatusCases } from './badge-status-cases.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
 import { LabHelperCalls } from './lab-helper-calls.js';
 
@@ -121,7 +121,6 @@ mountLab(
     >
       <ClosedScreenDemo />
     </LabSection>
-    <BadgeStatusLightCases />
     <LabSection
       title="Variants, tones and sizes"
       description="Subtle pills, solid tokens and status dots in every tone and size."
@@ -225,6 +224,7 @@ mountLab(
         )}
       />
     </LabSection>
+    <BadgeStatusCases />
     <LabSection
       title="Narrow room"
       description="Each badge in a column of the given width. A badge cuts its label with an ellipsis, then becomes a dot of its tone once even the first letter and the ellipsis no longer fit; rest the pointer on a cut label to read it whole. Without grapheme segmentation, the first Unicode code point determines the threshold. With overflow truncate it keeps cutting the text, and with overflow wrap a long status sentence wraps onto more lines."

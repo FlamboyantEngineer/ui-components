@@ -3,10 +3,7 @@ import { CommentThreadReply } from '../../src/components/comment-thread/formatte
 import { CommentText, CommentThread } from '../../src/components/comment-thread/index.js';
 import { TextField } from '../../src/components/text-field/text-field.js';
 import { sampleMentions } from './comment-mention-samples.js';
-import { samplePicture } from './people-samples.js';
-
-const maria = { name: 'Maria Santos', colorKey: 'maria' };
-const jon = { name: 'Jon Berg', src: samplePicture, colorKey: 'jon' };
+import { jonWithPicture as jon, maria } from './people-samples.js';
 
 interface MathComment {
   id: number;

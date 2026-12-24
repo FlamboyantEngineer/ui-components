@@ -8,6 +8,7 @@ import {
 } from '../../src/components/relative-date-field/relative-date-field.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
 import { fieldLayouts, type FieldStateName, fieldStates } from './field-states.js';
+import { LabOutput, LabReadout } from './lab-output.js';
 import { Cutoffs, HostOpen, InitiallyOpen, ZonedNow } from './relative-date-cases.js';
 
 /** A fixed clock, so every label in the lab reads the same on every day. */
@@ -54,9 +55,7 @@ function Presets() {
         onCommit={setCommitted}
         data-lab-field="presets"
       />
-      <p>
-        Committed: <output data-lab-output="Committed">{committed ?? 'none'}</output>
-      </p>
+      <LabOutput name="Committed">{committed ?? 'none'}</LabOutput>
     </>
   );
 }
@@ -109,9 +108,7 @@ function Extras() {
         onCommit={show}
         data-lab-field="bounded"
       />
-      <p>
-        Committed: <output data-lab-output="Extra">{committed}</output>
-      </p>
+      <LabReadout name="Extra" label="Committed" value={committed} />
     </>
   );
 }
@@ -145,9 +142,7 @@ function Form() {
         defaultValue={{ start: '2026-04-13', end: '2026-04-20' }}
       />
       <button type="submit">Submit</button> <button type="reset">Reset</button>
-      <p>
-        Form: <output data-lab-output="Form">{entries}</output>
-      </p>
+      <LabOutput name="Form">{entries}</LabOutput>
     </form>
   );
 }

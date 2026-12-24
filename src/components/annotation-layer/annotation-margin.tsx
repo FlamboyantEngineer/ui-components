@@ -13,6 +13,7 @@ import type { AriaLabellingProps } from '../../core/events.js';
 import type { BaseProps, Key, RefProps } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, diffStrings } from '../../core/strings/index.js';
+import { stepIndex } from '../../utils/arrow-keys.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import { useLatest } from '../../utils/use-latest.js';
@@ -78,13 +79,6 @@ interface MarginGeometry {
   offset: number;
   heights: ReadonlyMap<Key, number>;
 }
-
-const steps = new Map<string, (index: number, last: number) => number>([
-  ['ArrowDown', (index, last) => Math.min(last, index + 1)],
-  ['ArrowUp', (index) => Math.max(0, index - 1)],
-  ['Home', () => 0],
-  ['End', (_, last) => last],
-]);
 
 function isSameGeometry(a: MarginGeometry, b: MarginGeometry): boolean {
   if (a.offset !== b.offset || a.heights.size !== b.heights.size) return false;
@@ -203,10 +197,10 @@ function moveFocusFrom(
   targets: RefObject<ReadonlyMap<Key, HTMLElement>>,
 ) {
   return (event: KeyboardEvent<HTMLElement>, index: number) => {
-    const step = steps.get(event.key);
-    if (event.target !== event.currentTarget || !step) return;
+    const next = stepIndex(event.key, { index, count: placements.length });
+    if (event.target !== event.currentTarget || next === undefined) return;
     event.preventDefault();
-    const card = placements[step(index, placements.length - 1)];
+    const card = placements[next];
     if (card) targets.current.get(card.id)?.focus();
   };
 }

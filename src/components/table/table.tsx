@@ -28,6 +28,7 @@ import { Pagination } from '../pagination/pagination.js';
 import { TableBody } from './table-body.js';
 import type { TableColumnGroup, TableColumnLayout } from './table-columns.js';
 import type { TableEditHistory } from './table-edit-history.js';
+import type { TableEditAnswer } from './table-edit-refusal.js';
 import type { TableFilter } from './table-filters.js';
 import { hasTableFooter, TableFooter } from './table-footer.js';
 import { readGridTracks } from './table-grid-tracks.js';
@@ -64,8 +65,11 @@ export interface TableProps<T extends TableRow>
     TableSortOptions,
     TableGroupingProps<T>,
     RefProps<HTMLDivElement> {
-  /** Reports committed cell edits. The host updates its rows. */
-  onCellsChange?: ((edits: readonly TableCellEdit<T>[]) => void) | undefined;
+  /**
+   * Reports committed cell edits. The host updates its rows, or answers `false`, or a promise of
+   * it, to refuse them, which keeps them out of the edit history.
+   */
+  onCellsChange?: ((edits: readonly TableCellEdit<T>[]) => TableEditAnswer) | undefined;
   /** Ordinary content in a full-width final row, outside row selection and actions. */
   trailingContent?: ReactNode;
   /** The data columns, in declared order. */

@@ -15,10 +15,8 @@ import {
 } from '../../src/components/message-composer/rich/index.js';
 import { ReactionBar, type ReactionEntry } from '../../src/components/reaction-bar/reaction-bar.js';
 import { renderSampleCard, sampleMentions } from './comment-mention-samples.js';
-import { samplePicture } from './people-samples.js';
-
-const maria = { name: 'Maria Santos', colorKey: 'maria' };
-const jon = { name: 'Jon Berg', src: samplePicture, colorKey: 'jon' };
+import { jonWithPicture as jon, maria, samplePicture } from './people-samples.js';
+import { toggleReaction } from './reaction-samples.js';
 
 /** Who `@` mentions, from the rich composer's mention list. */
 const mentionable: MessageComposerMention[] = [
@@ -49,17 +47,6 @@ const opening: MentionComment[] = [
     reactions: [{ emoji: '👍', people: ['Lena Ortiz', 'Maria Santos'] }],
   },
 ];
-
-/** Toggles the reader's reaction, adding the emoji when it is new, as a host keeping counts would. */
-function toggleReaction(reactions: ReactionEntry[], emoji: string, isReacted: boolean) {
-  const found = reactions.some((reaction) => reaction.emoji === emoji);
-  const list = found ? reactions : [...reactions, { emoji, people: [] }];
-  return list.map((reaction) => {
-    if (reaction.emoji !== emoji) return reaction;
-    const others = (reaction.people ?? []).filter((name) => name !== maria.name);
-    return { ...reaction, isReacted, people: isReacted ? [maria.name, ...others] : others };
-  });
-}
 
 /** A comment's body: its text with each mention drawn as a pill by the chat parts renderer. */
 function MentionBody({ message }: { message: MessageComposerMessage }) {
@@ -139,7 +126,7 @@ export function MentionThread() {
               onToggle={(emoji, isReacted) =>
                 update(comment.id, (current) => ({
                   ...current,
-                  reactions: toggleReaction(current.reactions, emoji, isReacted),
+                  reactions: toggleReaction(current.reactions, emoji, isReacted, maria.name),
                 }))
               }
             />

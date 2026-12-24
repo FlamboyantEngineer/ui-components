@@ -3,6 +3,7 @@ import { AvatarGroup } from '../../src/components/avatar-group/avatar-group.js';
 import { Button } from '../../src/components/button/button.js';
 import { Card } from '../../src/components/card/card.js';
 import { LabSection, StateMatrix } from './chrome/index.js';
+import { LabReadout } from './lab-output.js';
 import { samplePeople } from './people-samples.js';
 
 const sizes = ['xs', 'sm', 'md', 'lg'] as const;
@@ -43,9 +44,7 @@ function Following() {
           setFollowed(samplePeople.find((person) => person.id === id)?.name ?? id)
         }
       />
-      <p>
-        Following: <output data-lab-output="following">{followed}</output>
-      </p>
+      <LabReadout name="following" label="Following" value={followed} />
       <p>
         <Button size="sm" onPress={() => setLeftOut((count) => count + 1)}>
           Add a person left out
@@ -79,9 +78,7 @@ function OverflowMenu() {
           setChosen(samplePeople.find((person) => person.id === id)?.name ?? id)
         }
       />
-      <p>
-        Chosen: <output data-lab-output="menu">{chosen}</output>
-      </p>
+      <LabReadout name="menu" label="Chosen" value={chosen} />
     </div>
   );
 }

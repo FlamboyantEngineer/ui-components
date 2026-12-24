@@ -117,10 +117,10 @@ Verification: `src/components/dialog/dialog.test.tsx`, `e2e/dialog.spec.ts`
 
 ### UIC-DIALOG-3.1 - Initial focus
 
-When the modal opens, focus shall move to the element inside it that has `autoFocus` (including a footer action with `autoFocus`); otherwise, with `initialFocus="first"` (the default), to the first focusable element of the body, then of the footer, then of the header; otherwise to the dialog element. Unavailable elements, including ones hidden by CSS or disabled by a fieldset, shall be skipped. `initialFocus="dialog"` focuses the dialog element.
+When the modal opens, focus shall move to the element inside it that has `autoFocus` (including a footer action with `autoFocus`); otherwise, with `initialFocus="first"` (the default), to the first focusable element of the body, then of the footer, then of the header; otherwise to the dialog element. Unavailable elements, including ones hidden by CSS (their own, an ancestor's or a slot wrapper's), inside `inert` or closed `details` content, or disabled by a fieldset, shall be skipped in every supported browser, also where `checkVisibility` is absent or knows only its older option; a descendant restoring `visibility: visible` and a transparent or off-screen control stay eligible. `initialFocus="dialog"` focuses the dialog element.
 
-Implementation: `src/components/dialog/dialog.tsx`, `src/components/dialog/dialog-focus.tsx`
-Verification: `src/components/dialog/dialog.test.tsx`, `e2e/dialog.spec.ts`
+Implementation: `src/components/dialog/dialog.tsx`, `src/components/dialog/dialog-focus.tsx`, `src/utils/tabbable.ts`
+Verification: `src/components/dialog/dialog.test.tsx`, `src/utils/tabbable.test.ts`, `e2e/dialog.spec.ts`
 
 ### UIC-DIALOG-3.2 - Containment
 
@@ -227,7 +227,7 @@ A focused library Button inside the dialog, including Cancel, the close button a
 
 The same holds for every other control in the dialog that Enter presses or opens: a select, a time zone, a date (its segments and its calendar button), a color, a segmented choice, a disclosure, the read view of an inline edit, and the rows, cells and column headers of tables and lists. Control+Enter runs the primary action and does nothing to the control: no list or calendar opens, no row action runs, no cell editor opens and nothing sorts. An open inline edit or cell editor keeps the key and saves its own edit first, so the next press runs the primary action with it. A date segment counts as a one-line field, not as an editable region.
 
-Implementation: `src/components/dialog/dialog.tsx`, `src/components/dialog/dialog-surface.tsx`, `src/components/dialog/dialog-shortcut.ts`, `src/components/button/button-primary-keys.tsx`, `src/utils/primary-action-keys.tsx`, `src/primitives/actions.ts`
+Implementation: `src/components/dialog/dialog.tsx`, `src/components/dialog/dialog-surface.tsx`, `src/components/dialog/dialog-shortcut.ts`, `src/components/button/button-state.tsx`, `src/utils/primary-action-keys.tsx`, `src/primitives/actions.ts`
 Verification: `src/components/dialog/dialog.test.tsx`, `src/components/dialog/dialog-focused-shortcuts.test.tsx`, `src/components/dialog/dialog-control-shortcuts.test.tsx`, `src/components/dialog/dialog-consumed-escape.test.tsx`, `e2e/dialog.spec.ts`
 
 ### UIC-DIALOG-6.2 - Caller keys

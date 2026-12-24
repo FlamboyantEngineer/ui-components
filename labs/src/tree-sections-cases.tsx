@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Checkbox } from '../../src/components/checkbox/checkbox.js';
 import { Tree, type TreeSectionData } from '../../src/components/tree/tree.js';
 import type { Key, Selection } from '../../src/core/props.js';
 import { RowMenu } from './row-menu.js';
@@ -64,9 +65,9 @@ export function SectionsTree() {
         Filter shelves{' '}
         <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} />
       </label>
-      <label>
-        <input type="checkbox" checked={wrap} onChange={() => setWrap(!wrap)} /> Wrap labels
-      </label>
+      <Checkbox isSelected={wrap} onChange={setWrap}>
+        Wrap labels
+      </Checkbox>
       <Tree
         aria-label="Shelves"
         items={SHELVES}

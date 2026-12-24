@@ -3,6 +3,7 @@ import { Pagination } from '../../src/components/pagination/pagination.js';
 import { SegmentedChoice } from '../../src/components/segmented-choice/segmented-choice.js';
 import { UiProvider } from '../../src/core/provider.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
+import { LabReadout, useLabLog } from './lab-output.js';
 
 const states = [
   'first page',
@@ -57,7 +58,7 @@ const counts = [12, 5, 1, 0] as const;
 function ChangingCount() {
   const [pageCount, setPageCount] = useState<number>(12);
   const [page, setPage] = useState(10);
-  const [calls, setCalls] = useState<string[]>([]);
+  const calls = useLabLog('calls', { label: 'Callbacks' });
   return (
     <div data-lab-demo="changing-count">
       <SegmentedChoice
@@ -73,16 +74,12 @@ function ChangingCount() {
         page={page}
         onPageChange={(next) => {
           setPage(next);
-          setCalls((current) => [...current, `onPageChange(${String(next)})`]);
+          calls.add(`onPageChange(${String(next)})`);
         }}
       />
-      <p>
-        Host page: <output data-lab-output="page">{page}</output>, shown page:{' '}
-        <output data-lab-output="shown">{Math.min(page, Math.max(1, pageCount))}</output>
-      </p>
-      <p>
-        Callbacks: <output data-lab-output="calls">{calls.join(', ') || 'none'}</output>
-      </p>
+      <LabReadout name="page" label="Host page" value={page} />
+      <LabReadout name="shown" label="Shown page" value={Math.min(page, Math.max(1, pageCount))} />
+      {calls.output}
     </div>
   );
 }

@@ -4,7 +4,7 @@
 import type { Key } from '../../core/props.js';
 import { shouldVirtualize } from '../../utils/automatic-virtualization.js';
 import { isSameList } from '../../utils/is-same-list.js';
-import { placeBeside, stepBeside } from '../../utils/list-moves.js';
+import { dropBeside, placeBeside, stepBeside } from '../../utils/list-moves.js';
 import type { CollectionDropTarget } from '../../utils/use-reorder-drag-and-drop.js';
 
 /** Which side of its target a moved card or column lands on. */
@@ -237,12 +237,9 @@ export function resolveBoardKeyboardMove(
  */
 export function resolveColumnDrop(
   columns: readonly Key[],
-  { key, targetKey }: { key: Key; targetKey: Key },
+  move: { key: Key; targetKey: Key },
 ): BoardColumnMove | null {
-  const from = columns.indexOf(key);
-  const to = columns.indexOf(targetKey);
-  if (from < 0 || to < 0 || from === to) return null;
-  return { key, targetKey, position: from < to ? 'after' : 'before' };
+  return dropBeside(columns, move);
 }
 
 /** The move of the column `key` one place toward the start (-1) or the end (1), or `null` there. */

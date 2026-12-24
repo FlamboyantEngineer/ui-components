@@ -1,9 +1,8 @@
 // Reading and writing decimal texts in a locale, digit by digit, so no value passes through a number.
 
-import { bidiMarks } from '../../utils/bidi-marks.js';
 import { getNumberFormat, normalizeIntlSpaces } from '../../utils/intl-format.js';
 import { toCanonicalDecimal } from './decimal.js';
-import { readLocaleSigns } from './locale-signs.js';
+import { bidiMarks, readLocaleSigns } from './locale-signs.js';
 import { hasMalformedGrouping, isGroupSign } from './number-grouping.js';
 
 /** How a decimal field writes its value. */

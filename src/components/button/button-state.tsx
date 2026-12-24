@@ -21,7 +21,7 @@ import {
   type ShortcutChord,
   type ShortcutPlatform,
 } from '../shortcut/shortcut.js';
-import { toDisabledPressProps } from './disabled-press.js';
+import { toDisabledPressProps, withoutActivation } from './disabled-press.js';
 
 /** The states a button passes to `render` with the `<button>`'s props. */
 export interface ButtonRenderState extends InteractionState {
@@ -188,20 +188,6 @@ export function toKeyShortcuts(
   platform?: ShortcutPlatform,
 ): string | undefined {
   return shortcut ? formatAriaKeyShortcuts(shortcut, platform) || undefined : undefined;
-}
-
-/** Handlers a refusing button keeps, so focus, hover and their tooltips still work. */
-const keptHandler =
-  /Focus|Blur|Hover|Pointer(Enter|Leave|Over|Out|Move)|Mouse(Enter|Leave|Over|Out)/;
-
-/**
- * A `<button>`'s props without the handlers that activate it: presses, clicks and keys, whether
- * the button's own or merged in from a trigger's context such as a menu's.
- */
-function withoutActivation(props: ButtonDomProps): ButtonDomProps {
-  return Object.fromEntries(
-    Object.entries(props).filter(([key]) => !key.startsWith('on') || keptHandler.test(key)),
-  );
 }
 
 /**

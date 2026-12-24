@@ -1,6 +1,7 @@
 import type { SelectionProps } from '../core/events.js';
 import type { Key, Selection } from '../core/props.js';
 import { fromCollectionKey } from './from-collection-key.js';
+import { isSameList, isSameSet } from './is-same-list.js';
 import { materializeIterator } from './materialize-iterator.js';
 import { toCollectionKey } from './to-collection-key.js';
 
@@ -41,14 +42,10 @@ export function toCollectionSelection(keys: Iterable<Key> | 'all' | undefined) {
   const raw = Array.from(materializeIterator(keys));
   const known = encodedSelections.get(keys);
   // A caller may mutate its set between renders: the cache holds only while the keys are the same.
-  if (known && known.raw.length === raw.length && known.raw.every((key, at) => key === raw[at]))
-    return known.result;
+  if (known && isSameList(known.raw, raw)) return known.result;
   const encoded = new Set(raw.map(toCollectionKey));
   const original = isKeySet(keys) ? primitiveSelections.get(keys) : undefined;
-  const result =
-    original && original.size === encoded.size && [...encoded].every((key) => original.has(key))
-      ? original
-      : encoded;
+  const result = original && isSameSet(encoded, original) ? original : encoded;
   encodedSelections.set(keys, { raw, result });
   return result;
 }

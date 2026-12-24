@@ -45,6 +45,8 @@ interface TransferPaneProps {
   onFilterTextChange: (text: string) => void;
   disabledKeys: ReadonlySet<Key>;
   isDisabled: boolean;
+  /** The rows can be read and filtered, not picked or moved. */
+  isReadOnly: boolean;
   virtualized: boolean | undefined;
   rowHeight?: number | undefined;
   /** Reorders the side's rows by drag and drop, when set. */
@@ -115,6 +117,7 @@ export const TransferPane = memo(function TransferPane({
   onFilterTextChange,
   disabledKeys,
   isDisabled,
+  isReadOnly,
   virtualized,
   rowHeight,
   onReorder,
@@ -145,7 +148,7 @@ export const TransferPane = memo(function TransferPane({
       </div>
       {onStep ? (
         <ReorderButtons
-          isDisabled={isDisabled}
+          isDisabled={isDisabled || isReadOnly}
           canStep={{ up: canStepUp, down: canStepDown }}
           onStep={onStep}
         />
@@ -167,12 +170,12 @@ export const TransferPane = memo(function TransferPane({
         aria-labelledby={titleId}
         aria-describedby={countId}
         items={items}
-        selectionMode="multiple"
+        selectionMode={isReadOnly ? 'none' : 'multiple'}
         selectionBehavior="replace"
         selectedKeys={selected}
         onSelectionChange={onSelectionChange}
         disabledKeys={disabledKeys}
-        onAction={onAction}
+        onAction={isReadOnly ? undefined : onAction}
         virtualized={virtualized}
         rowHeight={rowHeight}
         reorder={reorder}

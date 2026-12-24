@@ -14,6 +14,7 @@ import { useLocale } from '../../primitives/index.js';
 import { clamp } from '../../utils/clamp.js';
 import { measureScale } from '../../utils/element-scale.js';
 import { isFreeEditKey } from '../../utils/is-free-edit-key.js';
+import { mergeProps } from '../../utils/merge-props.js';
 import { usePointerDrag } from '../../utils/use-pointer-drag.js';
 import { Portal } from '../portal/portal.js';
 import { resolveResizeKeyboardValue } from './resize-keyboard.js';
@@ -100,13 +101,6 @@ type ResizeInteractionOptions = ResizeKeyboardInput &
 const hooks = createHooks('resize-handle', ['grip', 'shield'], { root: 'resizable-handle' });
 
 const oneUnitPerPixel = () => 1;
-
-function chain<E>(first: ((event: E) => void) | undefined, second: (event: E) => void) {
-  return (event: E) => {
-    first?.(event);
-    second(event);
-  };
-}
 
 /** The nearest ancestor with a box: a `display: contents` wrapper has none to measure. */
 function findLaidOutParent(handle: HTMLElement): HTMLElement {
@@ -202,37 +196,6 @@ function useResizeInteraction(options: ResizeInteractionOptions) {
   return { isResizing, pointer, step };
 }
 
-/** The caller's own pointer and key handlers on a handle. */
-type HandleEvents = Pick<
-  ResizeHandleProps,
-  | 'tabIndex'
-  | 'onPointerDown'
-  | 'onPointerMove'
-  | 'onPointerUp'
-  | 'onPointerCancel'
-  | 'onLostPointerCapture'
-  | 'onKeyDown'
->;
-
-/**
- * An enabled handle's tab stop, the caller's own if given (`-1` keeps a pointer-only handle out of
- * the tab order), and handlers: the caller's handlers run before the handle's own.
- */
-function chainHandleEvents(
-  caller: HandleEvents,
-  { pointer, step }: ReturnType<typeof useResizeInteraction>,
-) {
-  return {
-    tabIndex: caller.tabIndex ?? 0,
-    onPointerDown: chain(caller.onPointerDown, pointer.onPointerDown),
-    onPointerMove: chain(caller.onPointerMove, pointer.onPointerMove),
-    onPointerUp: chain(caller.onPointerUp, pointer.onPointerUp),
-    onPointerCancel: chain(caller.onPointerCancel, pointer.onPointerCancel),
-    onLostPointerCapture: chain(caller.onLostPointerCapture, pointer.onLostPointerCapture),
-    onKeyDown: chain(caller.onKeyDown, step),
-  };
-}
-
 /**
  * A focusable window splitter (`role="separator"`) that resizes the pane beside it by pointer drag,
  * with pointer capture, and by keyboard. While a drag is in progress it renders a viewport shield so
@@ -273,16 +236,16 @@ export function ResizeHandle({
     isDisabled,
     resetKey,
   });
-  // A disabled handle leaves the tab order. The caller's pointer and key handlers still run.
-  const interactive = isDisabled
-    ? { tabIndex: rest.tabIndex === undefined ? undefined : -1 }
-    : chainHandleEvents(rest, interaction);
+  // A disabled handle leaves the tab order, and the caller's pointer and key handlers still run. An
+  // enabled one is a tab stop unless the caller says otherwise, and the caller's handlers run first.
+  const own = isDisabled
+    ? { ...rest, tabIndex: rest.tabIndex === undefined ? undefined : -1 }
+    : mergeProps({ tabIndex: 0 }, rest, { ...interaction.pointer, onKeyDown: interaction.step });
 
   return (
     <>
       <div
-        {...rest}
-        {...interactive}
+        {...own}
         style={{ touchAction: 'none' }}
         role="separator"
         aria-orientation={orientation}

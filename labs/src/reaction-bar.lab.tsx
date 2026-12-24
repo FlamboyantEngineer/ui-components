@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ReactionBar, type ReactionEntry } from '../../src/components/reaction-bar/reaction-bar.js';
 import { UiProvider } from '../../src/core/provider.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
+import { LabReadout } from './lab-output.js';
 import { ReactionBarHostCases } from './reaction-bar-host-cases.js';
 import { customEmoji, sets, toggleReaction } from './reaction-samples.js';
 
@@ -22,9 +23,7 @@ function LiveReactions() {
         }}
         data-lab-bar="live"
       />
-      <p>
-        Last change: <output data-lab-output="toggle">{last}</output>
-      </p>
+      <LabReadout name="toggle" label="Last change" value={last} />
     </div>
   );
 }

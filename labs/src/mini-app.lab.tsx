@@ -7,6 +7,7 @@ import {
   type MiniAppState,
 } from '../../src/components/mini-app/index.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
+import { LabReadout, useLabLog } from './lab-output.js';
 import { bodeSource, projectileSource } from './mini-app-plot-samples.js';
 import { calculatorSource, chartSource, outcomeSources, tallySource } from './mini-app-samples.js';
 
@@ -44,14 +45,14 @@ function CalculatorDemo() {
 function MovedDemo() {
   const [isFirst, setIsFirst] = useState(true);
   const [starts, setStarts] = useState(0);
-  const [errors, setErrors] = useState<string[]>([]);
+  const errors = useLabLog('errors', { label: 'Errors' });
   const app = (
     <MiniApp
       key="app"
       title="Moved tally"
       source={tallySource}
       onReady={() => setStarts((count) => count + 1)}
-      onError={(error) => setErrors((list) => [...list, error.kind])}
+      onError={(error) => errors.add(error.kind)}
     />
   );
   const note = <p key="note">A note the list keeps beside the tally.</p>;
@@ -59,10 +60,8 @@ function MovedDemo() {
     <div data-lab-demo="moved" style={{ display: 'grid', gap: 8 }}>
       <Button onPress={() => setIsFirst((first) => !first)}>Swap order</Button>
       <div>{isFirst ? [app, note] : [note, app]}</div>
-      <p>
-        Starts: <output data-lab-output="starts">{starts}</output>; errors:{' '}
-        <output data-lab-output="errors">{errors.join(', ') || 'none'}</output>
-      </p>
+      <LabReadout name="starts" label="Starts" value={starts} />
+      {errors.output}
     </div>
   );
 }
@@ -80,9 +79,7 @@ function ChartDemo() {
         initialState={saved}
         onStateChange={setSaved}
       />
-      <p>
-        Saved state: <output data-lab-output="chart-state">{JSON.stringify(saved)}</output>
-      </p>
+      <LabReadout name="chart-state" label="Saved state" value={JSON.stringify(saved)} />
       <Button onPress={() => setRun((count) => count + 1)}>Restart chart</Button>
     </div>
   );
@@ -102,9 +99,7 @@ function SavedStateDemo({
   return (
     <div data-lab-demo={name} style={{ display: 'grid', gap: 8, maxWidth: 640 }}>
       <MiniApp title={title} source={source} onStateChange={setSaved} />
-      <p>
-        Saved state: <output data-lab-output="state">{JSON.stringify(saved)}</output>
-      </p>
+      <LabReadout name="state" label="Saved state" value={JSON.stringify(saved)} />
     </div>
   );
 }
@@ -149,9 +144,7 @@ function NetworkDemo() {
         allowedOrigins={allowsCdn ? ['https://cdn.example.org'] : undefined}
         onReady={() => setReadyCount((count) => count + 1)}
       />
-      <p>
-        Ready: <output data-lab-output="ready">{String(readyCount)}</output>
-      </p>
+      <LabReadout name="ready" label="Ready" value={String(readyCount)} />
     </div>
   );
 }

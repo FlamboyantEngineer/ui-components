@@ -1,8 +1,7 @@
 // Quantities typed with a unit (`5cm`, `0,5 m`) read as numbers in a number field's own unit.
 
-import { bidiMarks } from '../../utils/bidi-marks.js';
 import { getNumberFormat } from '../../utils/intl-format.js';
-import { readLocaleSigns } from './locale-signs.js';
+import { bidiMarks, readLocaleSigns } from './locale-signs.js';
 import { hasMalformedGrouping, isGroupSign } from './number-grouping.js';
 
 /** The units a number field reads typed quantities in, and the unit its value is in. */

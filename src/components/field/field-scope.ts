@@ -108,14 +108,30 @@ export function useScopedReadOnly(isReadOnly: boolean | undefined): boolean {
 interface ScopedLock {
   isDisabled: boolean;
   isReadOnly: boolean;
+  /** Either of them: the control takes no edit. */
+  isLocked: boolean;
+  /** What the control's root publishes of them (`data-disabled`, `data-readonly`). */
+  data: { disabled: boolean; readonly: boolean };
 }
 
-/** Both locks of a control, as `useScopedDisabled` and `useScopedReadOnly` resolve them. */
+/**
+ * Both locks of a control, as `useScopedDisabled` and `useScopedReadOnly` resolve them. Every
+ * control without a field base, composites included, takes the lock of its container here.
+ */
 export function useScopedLock(own: Pick<FieldScope, 'isDisabled' | 'isReadOnly'>): ScopedLock {
-  return {
-    isDisabled: useScopedDisabled(own.isDisabled),
-    isReadOnly: useScopedReadOnly(own.isReadOnly),
-  };
+  const isDisabled = useScopedDisabled(own.isDisabled);
+  const isReadOnly = useScopedReadOnly(own.isReadOnly);
+  const data = { disabled: isDisabled, readonly: isReadOnly };
+  return { isDisabled, isReadOnly, isLocked: isDisabled || isReadOnly, data };
+}
+
+/**
+ * The scope a composite gives the fields inside it, so its own `isReadOnly`, an explicit `false`
+ * included, reaches them in place of the container's.
+ */
+export function useReadOnlyScope(isReadOnly: boolean): FieldScope {
+  const parent = useFieldScope();
+  return useMemo(() => ({ ...parent, isReadOnly }), [parent, isReadOnly]);
 }
 
 /**

@@ -17,10 +17,10 @@ import {
 import { isComposingKey, leaveComposingSearchKeys } from '../../utils/is-composing-key.js';
 import { DEFAULT_DROPDOWN_OFFSET, DEFAULT_OVERLAY_GUTTER } from '../../utils/overlay-defaults.js';
 import { toCollectionKey } from '../../utils/to-collection-key.js';
-import { Button } from '../button/button.js';
 import {
   flattenPickerItems,
   PickerListBox,
+  PickerLoadFailed,
   usePickerPopoverStyle,
   usePickerVirtualized,
 } from '../field/field.js';
@@ -179,10 +179,7 @@ function SelectPopover(props: SelectListProps) {
         )}
         {props.onRetry ? (
           <div {...hooks.slot('load-failed')}>
-            <span role="status">{strings.searchFailed}</span>
-            <Button size="sm" variant="ghost" onPress={props.onRetry}>
-              {strings.retry}
-            </Button>
+            <PickerLoadFailed onRetry={props.onRetry} />
           </div>
         ) : null}
       </Popover>

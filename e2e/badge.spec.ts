@@ -42,6 +42,45 @@ test.describe('Badge lab', () => {
     await lab.expectAccessible();
   });
 
+  test('UIC-BADGE-2.2 pulses the dot of a pending status, still with reduced motion', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('badge');
+    const demo = page.locator('[data-lab-demo="deployment"]');
+    const status = demo.locator('.ui-badge');
+    const dot = status.locator('.ui-badge__dot');
+    await expect(status).toHaveText('Live');
+    await expect(status).not.toHaveAttribute('data-pending');
+    await demo.getByRole('button', { name: 'Start deployment' }).click();
+    await expect(status).toHaveText('Deploying');
+    await expect(status).toHaveAttribute('data-pending', 'true');
+    await expect(dot).toHaveCSS('animation-name', 'ref-badge-pulse');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    // The base part stops every animation by its duration, so the dot keeps its full opacity.
+    await expect(dot).toHaveCSS('animation-duration', '0s');
+    await expect(dot).toHaveCSS('opacity', '1');
+  });
+
+  test('UIC-BADGE-2.3 names and colors each presence state', async ({ page, lab }) => {
+    await lab.open('badge');
+    const cell = (status: string, label: string) =>
+      matrixCell(page, `status=${status} label=${label}`).locator('.ui-badge');
+    const states = ['active', 'away', 'busy', 'idle'];
+    for (const [index, word] of ['Active', 'Away', 'Busy', 'Idle'].entries()) {
+      await expect(cell(states[index] ?? '', 'default')).toHaveText(word);
+    }
+    await expect(cell('away', 'custom')).toHaveText('Jon Berg, away');
+    const colors = await Promise.all(
+      states.map((status) =>
+        cell(status, 'default')
+          .locator('.ui-badge__dot')
+          .evaluate((node) => getComputedStyle(node).backgroundColor),
+      ),
+    );
+    expect(new Set(colors).size).toBe(4);
+  });
+
   test('UIC-BADGE-3.1 UIC-BADGE-3.2 caps counts visibly and keeps the full value for readers', async ({
     page,
     lab,

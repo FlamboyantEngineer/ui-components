@@ -35,13 +35,13 @@ function nameFileKind(
   return known ?? entry.trim();
 }
 
-/** The accepted types as distinct kinds, in order, for the default description. */
+/** The accepted types as distinct kinds, in order, for the default description; none for any file. */
 export function nameFileKinds(
   types: readonly string[] | undefined,
   strings: TextOfModules<[typeof commonStrings, typeof contentStrings, typeof fieldStrings]>,
 ): string {
-  const kinds = new Set(
-    (types ?? []).filter((type) => type.trim()).map((type) => nameFileKind(type, strings)),
-  );
+  const entries = (types ?? []).map((type) => type.trim()).filter(Boolean);
+  if (entries.includes('*/*')) return '';
+  const kinds = new Set(entries.map((type) => nameFileKind(type, strings)));
   return strings.itemList([...kinds], 'or');
 }

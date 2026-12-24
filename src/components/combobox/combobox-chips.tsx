@@ -24,8 +24,6 @@ export interface ComboboxChipsProps {
   options: readonly ComboboxOption[];
   /** Options that name chosen ids the suggestions do not list now. */
   known: readonly ComboboxOption[];
-  /** A scoped picker owns label history, including when that history expires. */
-  isSearchScoped?: boolean | undefined;
   size: TagGroupSize;
   /** Chips offer a remove button and answer Delete and Backspace. */
   isEditable: boolean;
@@ -35,32 +33,18 @@ export interface ComboboxChipsProps {
 
 /**
  * The chosen options, in value order. An option the suggestions no longer list is named by the known
- * option with its id, or keeps the label it last had; a key neither ever named shows itself.
+ * option with its id; a key nothing names shows itself.
  */
 function useChosenOptions(
   options: readonly ComboboxOption[],
   known: readonly ComboboxOption[],
-  isSearchScoped: boolean,
 ): ComboboxOption[] {
   const state = useContext(ComboBoxStateContext);
-  const [remembered, setRemembered] = useState<ReadonlyMap<Key, ComboboxOption>>(new Map());
   const keys = Array.isArray(state?.value)
     ? (state.value as readonly Key[]).map(fromCollectionKey)
     : [];
-  const listed = new Map([...known, ...options].map((option) => [option.id, option]));
-  const next = new Map<Key, ComboboxOption>();
-  for (const key of keys) {
-    const option = listed.get(key) ?? (isSearchScoped ? undefined : remembered.get(key));
-    if (option) next.set(key, option);
-  }
-  // Remember committed choices during render, retaining their latest labels and icons.
-  if (
-    next.size !== remembered.size ||
-    [...next].some(([key, option]) => remembered.get(key) !== option)
-  ) {
-    setRemembered(next);
-  }
-  return keys.map((key) => next.get(key) ?? { id: key, label: String(key) });
+  const named = new Map([...known, ...options].map((option) => [option.id, option]));
+  return keys.map((key) => named.get(key) ?? { id: key, label: String(key) });
 }
 
 interface ChipsLabelOptions {
@@ -109,14 +93,13 @@ export function ComboboxChips({
   label,
   options,
   known,
-  isSearchScoped = false,
   size,
   isEditable,
   inputRef,
 }: ComboboxChipsProps) {
   const state = useContext(ComboBoxStateContext);
   const strings = useText(commonStrings, fieldStrings);
-  const chosen = useChosenOptions(options, known, isSearchScoped);
+  const chosen = useChosenOptions(options, known);
   const runMarked = useMarkedAction();
   if (!state || chosen.length === 0) return null;
   const onRemove = (removed: Set<Key>) => {

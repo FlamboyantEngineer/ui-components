@@ -78,3 +78,29 @@ export function sentMessage(
     ...extra,
   };
 }
+
+/** The local time `time` (`HH:MM`) `days` days before today, as an ISO string. */
+export function daysAgo(days: number, time: string): string {
+  const [hours = 0, minutes = 0] = time.split(':').map(Number);
+  const date = new Date();
+  date.setDate(date.getDate() - days);
+  date.setHours(hours, minutes, 0, 0);
+  return date.toISOString();
+}
+
+/** The assistant's reply `text` in a live demo. */
+export function plannerReply(idPrefix: string, text: string): ChatMessageData {
+  return {
+    id: nextLabId(idPrefix),
+    authorId: plannerId,
+    createdAt: nowIso(),
+    parts: [{ type: 'text', text }],
+  };
+}
+
+/** Waits like a request to a server, then accepts or refuses. */
+export function requestAcceptance(refuse: boolean) {
+  return new Promise<void>((resolve, reject) => {
+    setTimeout(() => (refuse ? reject(new Error('Service unavailable')) : resolve()), 700);
+  });
+}

@@ -6,10 +6,10 @@ Internal helpers share pointer ownership, capture cleanup, native drag arming, i
 
 ### UIC-DRAG-INTERACTIONS-1.1 - Starting
 
-`usePointerDrag` shall start from a primary pointer only when enabled and its start callback returns gesture data. The primary button starts a gesture by default. A surface can select the middle mouse button with `mouseButton: 1` while keeping the primary touch and pen contacts. A refused press shall produce no move or end callbacks. A press outside the element's own DOM, in a dialog, popover or menu that its content rendered through a portal, shall start nothing and reach that overlay untouched.
+`usePointerDrag` shall start from a primary pointer only when enabled and its start callback returns gesture data. Only the primary button, touch or pen contact starts a gesture. A refused press shall produce no move or end callbacks. A press outside the element's own DOM, in a dialog, popover or menu that its content rendered through a portal, shall start nothing and reach that overlay untouched.
 
 Implementation: `src/utils/use-pointer-drag.ts`
-Verification: `src/utils/use-pointer-drag.test.tsx`, `src/utils/use-canvas-viewport.test.tsx`
+Verification: `src/utils/use-pointer-drag.test.tsx`
 
 ### UIC-DRAG-INTERACTIONS-1.2 - Pointer ownership
 
@@ -22,7 +22,7 @@ Verification: `src/utils/use-pointer-drag.test.tsx`
 
 Release shall finish a gesture once; cancellation and lost capture shall finish it once as cancelled. Ending shall clear ownership before releasing capture, so a subsequent lost-capture event has no effect. Unmount or changing `isDisabled` to true shall release capture and abandon the gesture without an end callback. Disabling shall call the latest `onCancel` with the starting data once, after clearing ownership and capture, so a component can clear its preview; unmount shall call no callback. Re-enabling shall require a new press rather than resuming that gesture.
 
-A gesture whose release its element never sees, because it holds no capture and the pointer was released outside it, shall not live on: the element's document hearing that pointer's release or cancellation abandons it with `onCancel`, a mouse move for it with no button pressed finishes it as cancelled, and a new primary press finishes it as cancelled and starts a new gesture. A later move over the element with the button up therefore never continues it, and the next press is never refused.
+A gesture whose release its element never sees, because it holds no capture and the pointer was released outside it, shall not live on: the element's document hearing that pointer's release or cancellation abandons it with `onCancel`, a mouse or pen move for it with no button pressed finishes it as cancelled, and a new primary press finishes it as cancelled and starts a new gesture. A later move over the element with the button up therefore never continues it, and the next press is never refused.
 
 Changing a gesture's `resetKey` shall abandon it through the same cancellation cleanup, while allowing new presses in the new mode. A shared selection and editing surface uses this to discard an edit when its mode changes while keeping viewing gestures available.
 
@@ -46,6 +46,13 @@ Verification: `src/utils/use-pointer-drag.test.tsx`
 ### UIC-DRAG-INTERACTIONS-1.6 - No text selection
 
 While a gesture is active, the document shall start no text selection (`selectstart` is prevented until the gesture ends), so a drag that passes over text selects none of it and the browser's selection auto-scroll never moves the page under the drag. Selection works again once the gesture ends.
+
+Implementation: `src/utils/use-pointer-drag.ts`
+Verification: `src/utils/use-pointer-drag.test.tsx`
+
+### UIC-DRAG-INTERACTIONS-1.7 - Escape
+
+While its component says a gesture is a drag rather than a press (`cancelsOnEscape`), Escape shall abandon it through the same cancellation cleanup, wherever focus is, and reach nothing else in the page, so a dialog around the element stays open. Before the press has become a drag, and once the drag is over, Escape is the page's. Calendar events, timeline items and dashboard tiles drag this way.
 
 Implementation: `src/utils/use-pointer-drag.ts`
 Verification: `src/utils/use-pointer-drag.test.tsx`

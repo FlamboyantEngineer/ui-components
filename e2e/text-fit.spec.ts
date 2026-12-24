@@ -17,6 +17,8 @@ const texts = [
 for (const [name, selector] of texts) {
   test(`UIC-LABS-3.14 breaks a long address inside ${selector}`, async ({ page, lab }) => {
     await lab.open(name);
+    if (name === 'toast')
+      await page.getByRole('button', { name: 'Every tone, description' }).click();
     const box = page.locator(`#lab-root ${selector}`).first();
     await expect(box).toBeVisible();
     // How far each text of the box runs past it, with the address in its place.

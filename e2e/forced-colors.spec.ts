@@ -20,8 +20,13 @@ async function focusWithoutOutline(): Promise<string | null> {
   });
   const host = document.activeElement;
   if (!host || !document.querySelector('#lab-root')?.contains(host)) return null;
+  // Focus inside a shadow root or a same-origin frame shows its ring there.
   let focused = host;
-  while (focused.shadowRoot?.activeElement) focused = focused.shadowRoot.activeElement;
+  for (let inner: Element | null | undefined = host; inner;) {
+    focused = inner;
+    inner = (inner instanceof HTMLIFrameElement ? inner.contentDocument : inner.shadowRoot)
+      ?.activeElement;
+  }
   for (let element: Element | null = focused; element; element = element.parentElement) {
     const style = getComputedStyle(element);
     if (style.outlineStyle !== 'none' && Number.parseFloat(style.outlineWidth) > 0) return null;

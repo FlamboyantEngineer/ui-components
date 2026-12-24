@@ -11,9 +11,6 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 4px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
 /* The shared box: it follows the open panel's measured size, so moving between items resizes one surface. */
@@ -130,12 +127,5 @@
 
   .ui-navigation-menu[data-open]::after {
     display: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ui-navigation-menu[data-open]::after,
-  .ui-navigation-menu__indicator {
-    transition: none;
   }
 }

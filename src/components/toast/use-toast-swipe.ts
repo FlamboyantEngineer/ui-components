@@ -6,7 +6,7 @@
 import { useState } from 'react';
 import { measuredProperty } from '../../core/hooks.js';
 import { type ElementScale, measureScale } from '../../utils/element-scale.js';
-import type { OverlaySide } from '../../utils/overlay-position.js';
+import type { OverlaySide } from '../../utils/overlay-edge.js';
 import { capturePointer, swallowNextClick } from '../../utils/pointer-drag.js';
 import { usePointerDrag } from '../../utils/use-pointer-drag.js';
 

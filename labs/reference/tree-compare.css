@@ -30,9 +30,6 @@
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
 p.ui-tree-compare__summary {
@@ -83,10 +80,6 @@ p.ui-tree-compare__summary {
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--ref-tree-compare-marker) minmax(0, 1fr);
   padding-inline: 5px calc(var(--ref-tree-compare-actions) + 5px);
-  color: var(--ref-muted);
-  font-size: var(--ref-font-size-xs);
-  font-weight: var(--ref-font-weight-strong);
-  text-transform: uppercase;
 }
 
 .ui-tree-compare__column-label {
@@ -140,10 +133,7 @@ p.ui-tree-compare__summary {
   min-width: 0;
   padding-block: 2px;
   padding-inline: calc((var(--ui-tree-level) - 1) * var(--ref-indent) + 24px) 6px;
-  overflow: hidden;
   border-radius: var(--ref-radius-sm);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .ui-tree-compare__cell[data-empty] {

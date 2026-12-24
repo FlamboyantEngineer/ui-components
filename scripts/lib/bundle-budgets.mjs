@@ -4,6 +4,9 @@
 
 import { gzipSync } from 'node:zlib';
 
+/** @typedef {{ raw: number, gzip: number }} BundleSizes raw and gzipped bytes */
+/** @typedef {{ allowance: { relative: number, absolute: number }, consumers: Record<string, BundleSizes> }} BundleBudgets */
+
 /** Raw and gzipped bytes of minified code. */
 export function measureCode(code) {
   const buffer = Buffer.from(code);
@@ -61,6 +64,8 @@ const kb = (bytes) => `${(bytes / 1024).toFixed(1)} KB`;
  * Compares measurements (`{ [consumer]: { raw, gzip } }`) with the budgets. Returns the problems,
  * a consumer over its allowance or without a baseline, and notes, a consumer that shrank by more
  * than its allowance, so its baseline can be lowered.
+ * @param {Record<string, BundleSizes>} measured
+ * @param {BundleBudgets} budgets
  */
 export function compareBudgets(measured, budgets) {
   const problems = [];
@@ -86,7 +91,12 @@ export function compareBudgets(measured, budgets) {
   return { problems, notes };
 }
 
-/** Budgets holding the measurements as baselines, keeping the reviewed allowance. */
+/**
+ * Budgets holding the measurements as baselines, keeping the reviewed allowance.
+ * @param {Record<string, BundleSizes>} measured
+ * @param {BundleBudgets} budgets
+ * @returns {BundleBudgets}
+ */
 export function updatedBudgets(measured, budgets) {
   const consumers = Object.fromEntries(
     Object.entries(measured).map(([consumer, { raw, gzip }]) => [consumer, { raw, gzip }]),

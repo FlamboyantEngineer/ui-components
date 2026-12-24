@@ -15,6 +15,7 @@ import {
   useState,
 } from 'react';
 import { TableStateContext, useFocusRing, useHover, useLocale } from '../../primitives/index.js';
+import { readInlineKeys } from '../../utils/arrow-keys.js';
 import { clamp } from '../../utils/clamp.js';
 import { measureScale } from '../../utils/element-scale.js';
 import { useElementSize } from '../../utils/use-element-size.js';
@@ -175,8 +176,7 @@ function useResizeKeys(resize: Resize, owner: WeakKey) {
       setMode(true);
       return;
     }
-    const grow = isRtl ? 'ArrowLeft' : 'ArrowRight';
-    const shrink = isRtl ? 'ArrowRight' : 'ArrowLeft';
+    const { forward: grow, backward: shrink } = readInlineKeys(isRtl);
     const step = { [grow]: 1, ArrowUp: 1, [shrink]: -1, ArrowDown: -1 }[event.key];
     if (step === undefined && !['Enter', 'Escape', ' ', 'Tab'].includes(event.key)) return;
     if (event.key !== 'Tab') event.preventDefault();

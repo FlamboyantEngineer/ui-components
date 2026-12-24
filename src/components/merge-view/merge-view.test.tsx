@@ -216,62 +216,60 @@ describe('MergeView', { timeout: 15_000 }, () => {
     });
   });
 
-  it('UIC-MERGE-VIEW-2.3 UIC-MERGE-VIEW-2.5 takes a side and reports the result', async () => {
+  it('UIC-MERGE-VIEW-2.3 UIC-MERGE-VIEW-2.6 takes a side and reports the resolution', async () => {
     const user = userEvent.setup();
-    const onChange = vi.fn();
-    render(<MergeView base={`${base}\n`} ours={`${ours}\n`} theirs={theirs} onChange={onChange} />);
+    const onResolutionsChange = vi.fn();
+    render(
+      <MergeView
+        base={`${base}\n`}
+        ours={`${ours}\n`}
+        theirs={theirs}
+        onResolutionsChange={onResolutionsChange}
+      />,
+    );
     const conflict = screen.getByRole('group', { name: 'Conflict 1 of 1' });
     const editor = within(conflict).getByRole('textbox');
     await user.click(within(conflict).getByRole('button', { name: 'Take Theirs' }));
     expect(editor).toHaveValue('cream\nbutter');
     expect(conflict).toHaveAttribute('data-resolution', 'theirs');
     expect(conflict.querySelector('.ui-merge-view__resolution')).toHaveTextContent('Resolved');
-    expect(onChange).toHaveBeenLastCalledWith({
-      text: 'flour\nbrown sugar\neggs\ncream\nbutter\nsalt\nbake hot',
-      resolutions: [{ resolution: 'theirs' }],
-      unresolved: 0,
-    });
+    expect(onResolutionsChange).toHaveBeenLastCalledWith([{ resolution: 'theirs' }]);
     await user.click(within(conflict).getByRole('button', { name: 'Take both' }));
     expect(editor).toHaveValue('oat milk\ncream\nbutter');
     await user.click(within(conflict).getByRole('button', { name: 'Take Base' }));
     expect(editor).toHaveValue('milk');
     await user.click(within(conflict).getByRole('button', { name: 'Take Ours' }));
     expect(editor).toHaveValue('oat milk');
-    expect(onChange).toHaveBeenLastCalledWith(
-      expect.objectContaining({ resolutions: [{ resolution: 'ours' }] }),
-    );
+    expect(onResolutionsChange).toHaveBeenLastCalledWith([{ resolution: 'ours' }]);
   });
 
-  it('UIC-MERGE-VIEW-2.5 reports the empty line a taken side holds', async () => {
+  it('UIC-MERGE-VIEW-2.4 UIC-MERGE-VIEW-2.6 resolves a conflict by editing its result', async () => {
     const user = userEvent.setup();
-    const onChange = vi.fn();
-    render(<MergeView base={'a\nX\nb'} ours={'a\n\nb'} theirs={'a\nY\nb'} onChange={onChange} />);
-    const conflict = screen.getByRole('group', { name: 'Conflict 1 of 1' });
-    await user.click(within(conflict).getByRole('button', { name: 'Take Ours' }));
-    expect(onChange).toHaveBeenLastCalledWith({
-      text: 'a\n\nb',
-      resolutions: [{ resolution: 'ours' }],
-      unresolved: 0,
-    });
-  });
-
-  it('UIC-MERGE-VIEW-2.4 UIC-MERGE-VIEW-2.5 resolves a conflict by editing its result', async () => {
-    const user = userEvent.setup();
-    const onChange = vi.fn();
+    const onResolutionsChange = vi.fn();
     const { rerender } = render(
-      <MergeView base={base} ours={ours} theirs={theirs} onChange={onChange} />,
+      <MergeView
+        base={base}
+        ours={ours}
+        theirs={theirs}
+        onResolutionsChange={onResolutionsChange}
+      />,
     );
     const conflict = screen.getByRole('group', { name: 'Conflict 1 of 1' });
     const editor = within(conflict).getByRole('textbox');
     await user.clear(editor);
     await user.type(editor, 'whole milk');
     expect(conflict).toHaveAttribute('data-resolution', 'edited');
-    expect(onChange).toHaveBeenLastCalledWith({
-      text: 'flour\nbrown sugar\neggs\nwhole milk\nsalt\nbake hot',
-      resolutions: [{ resolution: 'edited', text: 'whole milk' }],
-      unresolved: 0,
-    });
-    rerender(<MergeView base={base} ours={ours} theirs={`${theirs}\nserve`} onChange={onChange} />);
+    expect(onResolutionsChange).toHaveBeenLastCalledWith([
+      { resolution: 'edited', text: 'whole milk' },
+    ]);
+    rerender(
+      <MergeView
+        base={base}
+        ours={ours}
+        theirs={`${theirs}\nserve`}
+        onResolutionsChange={onResolutionsChange}
+      />,
+    );
     expect(screen.getByRole('group', { name: 'Conflict 1 of 1' })).toHaveAttribute(
       'data-resolution',
       'unresolved',
@@ -280,7 +278,7 @@ describe('MergeView', { timeout: 15_000 }, () => {
 
   it('UIC-MERGE-VIEW-2.5 starts conflict editors over, undo history included, when a text changes', async () => {
     const user = userEvent.setup();
-    const onChange = vi.fn();
+    const onResolutionsChange = vi.fn();
     const merges = {
       base: { base: 'Base B', ours: 'Ours A', theirs: 'Theirs A' },
       ours: { base: 'Base A', ours: 'Ours B', theirs: 'Theirs A' },
@@ -289,12 +287,17 @@ describe('MergeView', { timeout: 15_000 }, () => {
     };
     for (const next of Object.values(merges)) {
       const { rerender, unmount } = render(
-        <MergeView base="Base A" ours="Ours A" theirs="Theirs A" onChange={onChange} />,
+        <MergeView
+          base="Base A"
+          ours="Ours A"
+          theirs="Theirs A"
+          onResolutionsChange={onResolutionsChange}
+        />,
       );
       await user.click(screen.getByRole('button', { name: 'Take Ours' }));
       expect(screen.getByRole('textbox')).toHaveValue('Ours A');
-      rerender(<MergeView {...next} onChange={onChange} />);
-      onChange.mockClear();
+      rerender(<MergeView {...next} onResolutionsChange={onResolutionsChange} />);
+      onResolutionsChange.mockClear();
       const conflict = screen.getByRole('group', { name: 'Conflict 1 of 1' });
       const editor = within(conflict).getByRole('textbox');
       const fresh = elementOf(editor, 'HTMLTextAreaElement').value;
@@ -302,16 +305,21 @@ describe('MergeView', { timeout: 15_000 }, () => {
       await user.keyboard('{Control>}z{/Control}');
       expect(editor).toHaveValue(fresh);
       expect(conflict).toHaveAttribute('data-resolution', 'unresolved');
-      expect(onChange).not.toHaveBeenCalled();
+      expect(onResolutionsChange).not.toHaveBeenCalled();
       unmount();
     }
   });
 
   it('UIC-MERGE-VIEW-2.5 starts over when the number or order of conflicts changes', async () => {
     const user = userEvent.setup();
-    const onChange = vi.fn();
+    const onResolutionsChange = vi.fn();
     const { rerender } = render(
-      <MergeView base="Base A" ours="Ours A" theirs="Theirs A" onChange={onChange} />,
+      <MergeView
+        base="Base A"
+        ours="Ours A"
+        theirs="Theirs A"
+        onResolutionsChange={onResolutionsChange}
+      />,
     );
     await user.click(screen.getByRole('button', { name: 'Take Theirs' }));
     const two = ['a', 'b', 'c'].join('\n');
@@ -320,10 +328,10 @@ describe('MergeView', { timeout: 15_000 }, () => {
         base={two}
         ours={['x', 'b', 'y'].join('\n')}
         theirs={['z', 'b', 'w'].join('\n')}
-        onChange={onChange}
+        onResolutionsChange={onResolutionsChange}
       />,
     );
-    onChange.mockClear();
+    onResolutionsChange.mockClear();
     for (const name of ['Conflict 1 of 2', 'Conflict 2 of 2']) {
       const conflict = screen.getByRole('group', { name });
       expect(conflict).toHaveAttribute('data-resolution', 'unresolved');
@@ -331,14 +339,19 @@ describe('MergeView', { timeout: 15_000 }, () => {
       await user.keyboard('{Control>}z{/Control}');
       expect(conflict).toHaveAttribute('data-resolution', 'unresolved');
     }
-    expect(onChange).not.toHaveBeenCalled();
+    expect(onResolutionsChange).not.toHaveBeenCalled();
   });
 
   it('UIC-MERGE-VIEW-2.4 undoes takes and edits within one merge, and keeps them on other rerenders', async () => {
     const user = userEvent.setup();
-    const onChange = vi.fn();
+    const onResolutionsChange = vi.fn();
     const { rerender } = render(
-      <MergeView base={base} ours={ours} theirs={theirs} onChange={onChange} />,
+      <MergeView
+        base={base}
+        ours={ours}
+        theirs={theirs}
+        onResolutionsChange={onResolutionsChange}
+      />,
     );
     const conflict = screen.getByRole('group', { name: 'Conflict 1 of 1' });
     const editor = within(conflict).getByRole('textbox');
@@ -347,9 +360,15 @@ describe('MergeView', { timeout: 15_000 }, () => {
     expect(editor).toHaveValue('oat milk!');
     await user.keyboard('{Control>}z{/Control}');
     expect(editor).toHaveValue('oat milk');
-    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ unresolved: 0 }));
+    expect(onResolutionsChange).toHaveBeenCalled();
     rerender(
-      <MergeView base={base} ours={ours} theirs={theirs} oursLabel="Mine" onChange={() => {}} />,
+      <MergeView
+        base={base}
+        ours={ours}
+        theirs={theirs}
+        oursLabel="Mine"
+        onResolutionsChange={() => {}}
+      />,
     );
     const kept = screen.getByRole('group', { name: 'Conflict 1 of 1' });
     expect(within(kept).getByRole('textbox')).toBe(editor);
@@ -435,7 +454,7 @@ describe('MergeView', { timeout: 15_000 }, () => {
     expectHooksMatchSpec(container, 'MERGE-VIEW', { slots: ['navigation', 'previous', 'next'] });
   });
 
-  it('UIC-MERGE-VIEW-2.6 starts from default resolutions and reports each change', async () => {
+  it('UIC-MERGE-VIEW-2.6 keeps its own resolutions, all unresolved at first, and reports each change', async () => {
     const user = userEvent.setup();
     const onResolutionsChange = vi.fn();
     render(
@@ -443,13 +462,11 @@ describe('MergeView', { timeout: 15_000 }, () => {
         base={base}
         ours={ours}
         theirs={theirs}
-        defaultResolutions={[{ resolution: 'edited', text: 'whole milk' }]}
         onResolutionsChange={onResolutionsChange}
       />,
     );
     const conflict = screen.getByRole('group', { name: 'Conflict 1 of 1' });
-    expect(within(conflict).getByRole('textbox')).toHaveValue('whole milk');
-    expect(conflict).toHaveAttribute('data-resolution', 'edited');
+    expect(conflict).toHaveAttribute('data-resolution', 'unresolved');
     await user.click(within(conflict).getByRole('button', { name: 'Take Theirs' }));
     expect(onResolutionsChange).toHaveBeenLastCalledWith([{ resolution: 'theirs' }]);
     expect(within(conflict).getByRole('textbox')).toHaveValue('cream\nbutter');

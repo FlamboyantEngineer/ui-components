@@ -68,7 +68,7 @@ Verification: `src/components/step-list-editor/step-list-editor.test.tsx`, `e2e/
 
 Each step shall start with a drag handle (`ui-step-list-editor__handle`, an [Icon Button](BUTTON.md) named by the provider string `moveStep` with the step's number). A pointer drag starts only from the handle, which makes its step draggable while it is pressed, so selecting text in a field never drags the step; pressing the handle by keyboard or with a screen reader starts React Aria's keyboard drag, and while a step can be dragged the handle is described (`aria-describedby`) by React Aria's drag instructions. A step is dropped on another step of the same editor, and takes its place: it lands after the target when dragged down and before it when dragged up. The dragged step publishes `data-dragging`, and the step under it `data-drop-target` with `data-position` (`before`, `after`). Steps of another editor and other dragged data are refused.
 
-Implementation: `src/components/step-list-editor/use-step-drag.ts`, `src/components/step-list-editor/step-row.tsx`, `src/components/step-list-editor/step-list.ts`, `labs/reference/step-list-editor.css`
+Implementation: `src/utils/use-row-drag.ts`, `src/components/step-list-editor/step-row.tsx`, `src/components/step-list-editor/step-list.ts`, `labs/reference/step-list-editor.css`
 Verification: `src/components/step-list-editor/step-list.test.ts`, `src/components/step-list-editor/step-list-editor.test.tsx`, `e2e/step-list-editor.spec.ts`
 
 ## UIC-STEP-LIST-EDITOR-3 - Dirty marks and read-only
@@ -80,12 +80,12 @@ With `committedValue`, the steps as last saved, a step shall publish `data-dirty
 Implementation: `src/components/step-list-editor/step-list-editor.tsx`, `src/components/step-list-editor/step-row.tsx`, `src/components/step-list-editor/step-list.ts`, `labs/reference/step-list-editor.css`
 Verification: `src/components/step-list-editor/step-list-editor.test.tsx`, `src/components/step-list-editor/step-list.test.ts`, `e2e/step-list-editor.spec.ts`
 
-### UIC-STEP-LIST-EDITOR-3.2 - Read-only
+### UIC-STEP-LIST-EDITOR-3.2 - Read-only and disabled
 
-`isReadOnly` shall draw the steps without handles, menus or the add button, with read-only fields, ignore Alt+Arrow moves, and publish `data-readonly` on the editor.
+`isReadOnly`, or a read-only property panel around the editor ([UIC-FIELD-10.2](FIELD.md#uic-field-102---shared-disabled-state)), shall draw the steps without handles, menus or the add button, with read-only fields, ignore Alt+Arrow moves, and publish `data-readonly` on the editor. `isReadOnly={false}` keeps the editor, its fields included, editable in a read-only container. A disabled fieldset, form or property panel shall disable every field, handle, menu and the add button, ignore Alt+Arrow moves, and the editor publishes `data-disabled`.
 
 Implementation: `src/components/step-list-editor/step-list-editor.tsx`, `src/components/step-list-editor/step-row.tsx`
-Verification: `src/components/step-list-editor/step-list-editor.test.tsx`, `e2e/step-list-editor.spec.ts`
+Verification: `src/components/step-list-editor/step-list-editor.test.tsx`, `e2e/step-list-editor.spec.ts`, `src/components/field/field-scope.test.tsx`
 
 ## UIC-STEP-LIST-EDITOR-4 - Accessibility
 
@@ -127,6 +127,7 @@ Verification: `src/components/step-list-editor/step-list-editor.test.tsx`
 | `ui-step-list-editor__empty`   | slot  |                   | What an editor with no steps shows (also `ui-empty-state`).     |
 | `ui-step-list-editor__add`     | slot  |                   | The add button (also `ui-button`).                              |
 | `data-dirty`                   | state | `true`            | The editor or a step differs from the committed steps.          |
+| `data-disabled`                | state | `true`            | On the editor: a disabled container disables it.                |
 | `data-readonly`                | state | `true`            | On the editor: it is read-only.                                 |
 | `data-key`                     | state |                   | On a step: its `id`.                                            |
 | `data-column`                  | state |                   | On a heading or a field: its column's `id`.                     |

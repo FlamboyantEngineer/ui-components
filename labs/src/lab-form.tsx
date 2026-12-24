@@ -5,7 +5,7 @@ import { Button } from '../../src/components/button/button.js';
 import { LabOutput } from './lab-output.js';
 
 /** The form's entries as `name=value`, in order, or `nothing` for an empty submission. */
-function describeEntries(form: HTMLFormElement): string {
+export function describeEntries(form: HTMLFormElement): string {
   const entries = [...new FormData(form)].map(
     ([name, value]) => `${name}=${typeof value === 'string' ? value : value.name}`,
   );
@@ -43,15 +43,41 @@ export function LabForm({
   );
 }
 
-/** Mounts its content on demand, so a control's `autoFocus` can be seen taking focus as it mounts. */
-export function MountOnDemand({ label, children }: { label: string; children: ReactNode }) {
+/** Mounts its content on demand, so an `autoFocus` or a `defaultOpen` can be seen acting as it mounts. */
+export function MountOnDemand({
+  label,
+  children,
+}: {
+  /** What the button mounts, or both of the button's captions. */
+  label: string | { mount: string; remove: string };
+  children: ReactNode;
+}) {
   const [isMounted, setMounted] = useState(false);
+  const { mount, remove } =
+    typeof label === 'string' ? { mount: `Mount ${label}`, remove: `Remove ${label}` } : label;
   return (
     <>
       <Button onPress={() => setMounted((current) => !current)}>
-        {isMounted ? `Remove ${label}` : `Mount ${label}`}
+        {isMounted ? remove : mount}
       </Button>
       {isMounted ? children : null}
     </>
+  );
+}
+
+/** A native draft field: Escape clears a draft first, and closes what holds the field once it is empty. */
+export function DraftField({ label }: { label: string }) {
+  return (
+    <label>
+      {label}{' '}
+      <input
+        data-lab-draft=""
+        onKeyDown={(event) => {
+          if (event.key !== 'Escape' || event.currentTarget.value === '') return;
+          event.currentTarget.value = '';
+          event.preventDefault();
+        }}
+      />
+    </label>
   );
 }

@@ -7,16 +7,12 @@ import { createHooks } from '../../core/hooks.js';
 import type { Key } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, contentStrings, editingStrings } from '../../core/strings/index.js';
-import { isComposingKey } from '../../utils/is-composing-key.js';
-import { isEditableTarget } from '../../utils/is-editable-target.js';
-import { isFromWithin } from '../../utils/is-element.js';
 import { isOneOf } from '../../utils/is-one-of.js';
-import { isMoveChord } from '../../utils/use-reorder-drag-and-drop.js';
+import { readRowStep, type RowReorder, useRowDrag } from '../../utils/use-row-drag.js';
 import { Button } from '../button/button.js';
 import { DropdownMenu } from '../dropdown-menu/dropdown-menu.js';
 import { TextField } from '../text-field/text-field.js';
 import { isStepDirty, readStepValue, type StepListEditorStep } from './step-list.js';
-import { type StepDrag, useStepRowDrag } from './use-step-drag.js';
 
 /** A text column every step fills. */
 export interface StepListEditorColumn {
@@ -43,7 +39,9 @@ interface StepRowProps {
   /** The committed version of the step, while the editor marks changes; `null` when it is new. */
   committed: StepListEditorStep | null | undefined;
   isReadOnly: boolean;
-  drag: StepDrag | null;
+  /** Draws the handle and the menu disabled; the fields follow their own scope. */
+  isDisabled: boolean;
+  reorder: RowReorder<string>;
   onChange: (step: StepListEditorStep) => void;
   onAction: (action: StepAction, id: string) => void;
   /** Moves the step one place by Alt+Arrow keys, keeping focus where it is. */
@@ -66,14 +64,11 @@ export const stepListEditorHooks = createHooks('step-list-editor', [
 
 const hooks = stepListEditorHooks;
 
-const moveKeys = new Map<string, -1 | 1>([
-  ['ArrowUp', -1],
-  ['ArrowDown', 1],
-]);
+type StepMenuProps = Pick<
+  StepRowProps,
+  'index' | 'count' | 'number' | 'isDisabled' | 'onAction'
+> & { id: string };
 
-type StepMenuProps = Pick<StepRowProps, 'index' | 'count' | 'number' | 'onAction'> & { id: string };
-
-/** A step's menu: insert above or below, duplicate, move up or down, and delete. */
 /**
  * How a step's field tracks changes: against the committed step's text, or, without one (no
  * committed list, or a new step, marked as a whole), not at all, as a plain input.
@@ -84,7 +79,18 @@ function toFieldTracking(committed: StepListEditorStep | null | undefined, colum
     : { tracksChanges: false as const };
 }
 
-function StepMenu({ id, index, count, number, onAction }: StepMenuProps) {
+/** Whether a step differs from the committed one; never without a committed list. */
+function isRowDirty({ step, committed, columns }: StepRowProps): boolean {
+  if (committed === undefined) return false;
+  return isStepDirty(
+    step,
+    committed ?? undefined,
+    columns.map(({ id }) => id),
+  );
+}
+
+/** A step's menu: insert above or below, duplicate, move up or down, and delete. */
+function StepMenu({ id, index, count, number, isDisabled, onAction }: StepMenuProps) {
   const strings = useText(commonStrings, contentStrings, editingStrings);
   const disabledKeys: Key[] = [];
   if (index === 0) disabledKeys.push('up');
@@ -96,6 +102,7 @@ function StepMenu({ id, index, count, number, onAction }: StepMenuProps) {
       variant="ghost"
       size="sm"
       placement="bottom end"
+      isDisabled={isDisabled}
       className={hooks.slotClass('actions')}
       items={[
         { id: 'insert-above', label: strings.insertStepAbove },
@@ -119,37 +126,27 @@ function StepMenu({ id, index, count, number, onAction }: StepMenuProps) {
  * again only when its own props change, so typing in one step leaves the others alone.
  */
 export const StepRow = memo(function StepRow(props: StepRowProps) {
-  const { step, number, columns, committed, isReadOnly, drag, onChange, onStep } = props;
+  const { step, number, columns, committed, isReadOnly, isDisabled, onChange, onStep } = props;
+  const isLocked = isReadOnly || isDisabled;
   const strings = useText(commonStrings, contentStrings, editingStrings);
   const label = strings.stepLabel(number);
-  const row = useStepRowDrag({ id: step.id, label, drag: isReadOnly ? null : drag });
+  const reorder = isLocked ? null : props.reorder;
+  const row = useRowDrag({ key: step.id, textValue: label, reorder });
   const { ref, props: rowProps, handleProps, isDragging, dropPosition } = row;
   const onKeyDownCapture = (event: KeyboardEvent<HTMLLIElement>) => {
-    const delta = moveKeys.get(event.key);
-    // Keys from an open menu reach the step through its portal; only the step's own keys move it,
-    // and never while an input method in a field owns them.
-    const isOwn = isFromWithin(event);
-    if (!delta || !isMoveChord(event) || !isOwn || isComposingKey(event.nativeEvent)) return;
-    // A step's text field keeps the chord for its caret (Option+Arrow moves by paragraph).
-    if (isEditableTarget(event.target)) return;
+    const delta = readRowStep(event);
+    if (!delta) return;
     // Captured before the menu button, which would open its menu on Alt+ArrowDown.
     event.preventDefault();
     event.stopPropagation();
-    if (!isReadOnly) onStep(step.id, delta);
+    if (!isLocked) onStep(step.id, delta);
   };
-  const isDirty =
-    committed !== undefined &&
-    isStepDirty(
-      step,
-      committed ?? undefined,
-      columns.map(({ id }) => id),
-    );
   return (
     <li
       ref={ref}
       {...rowProps}
       {...hooks.slot('step', {
-        dirty: isDirty,
+        dirty: isRowDirty(props),
         dragging: isDragging,
         dropTarget: dropPosition !== null,
         position: dropPosition,
@@ -162,6 +159,7 @@ export const StepRow = memo(function StepRow(props: StepRowProps) {
           icon={DragHandleGlyph}
           size="sm"
           label={strings.moveStep(number)}
+          isDisabled={isDisabled}
           className={hooks.slotClass('handle')}
           {...handleProps}
         />
@@ -196,6 +194,7 @@ export const StepRow = memo(function StepRow(props: StepRowProps) {
           index={props.index}
           count={props.count}
           number={number}
+          isDisabled={isDisabled}
           onAction={props.onAction}
         />
       )}

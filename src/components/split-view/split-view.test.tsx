@@ -177,6 +177,7 @@ describe('SplitView', () => {
   it('UIC-SPLIT-VIEW-2.2 applies pane bounds and the initial size directly', () => {
     expectTypeOf<typeof splitViewApi>().not.toHaveProperty('resolveSplitBounds');
     expectTypeOf<typeof splitViewApi>().not.toHaveProperty('resolveInitialSplitSize');
+    expectTypeOf<typeof splitViewApi>().not.toHaveProperty('resolveResizeKeyboardValue');
     const { container } = render(resizable());
     const first = requireDefined(container.querySelector<HTMLElement>('[data-pane="first"]'));
     expect(first.style.flexBasis).toBe('30%');
@@ -1614,13 +1615,12 @@ describe('ResizeHandle', () => {
   });
 });
 
-it('UIC-SPLIT-VIEW-2.5 UIC-SPLIT-VIEW-3.1 UIC-SPLIT-VIEW-3.2 uses a finite pixel maximum without ResizeObserver', async () => {
+it('UIC-SPLIT-VIEW-2.5 UIC-SPLIT-VIEW-3.1 UIC-SPLIT-VIEW-3.2 leaves a pixel pane alone on End until the split is measured', async () => {
   const user = userEvent.setup();
-  vi.stubGlobal('ResizeObserver', undefined);
   const storage = createMemoryStorage();
   const onSizesChange = vi.fn();
   const onSizesChangeEnd = vi.fn();
-  const { container } = render(
+  render(
     <UiProvider storage={storage}>
       {resizable({
         panes: [{ id: 'list', unit: 'pixel' }, { id: 'detail' }],
@@ -1639,20 +1639,10 @@ it('UIC-SPLIT-VIEW-2.5 UIC-SPLIT-VIEW-3.1 UIC-SPLIT-VIEW-3.2 uses a finite pixel
   expect(onSizesChange).not.toHaveBeenCalled();
   expect(onSizesChangeEnd).not.toHaveBeenCalled();
   expect(storage.getItem('pair')).toBeNull();
-  handle.blur();
-  prepareDrag(container, { width: 400, height: 250 });
-  act(() => handle.focus());
-  expect(handle).toHaveAttribute('aria-valuemax', '400');
-  await user.keyboard('{End}');
-  expect(handle).toHaveAttribute('aria-valuenow', '400');
-  expect(onSizesChange).toHaveBeenCalledExactlyOnceWith([400, 100]);
-  expect(onSizesChangeEnd).toHaveBeenCalledExactlyOnceWith([400, 100]);
-  expect(storage.getItem('pair')).toBe(stored(['list', 'detail'], [400, 100]));
 });
 
-it('UIC-SPLIT-VIEW-2.5 keeps an explicit pixel maximum when the split cannot be measured', async () => {
+it('UIC-SPLIT-VIEW-2.5 keeps an explicit pixel maximum until the split is measured', async () => {
   const user = userEvent.setup();
-  vi.stubGlobal('ResizeObserver', undefined);
   render(
     resizable({
       panes: [{ id: 'list', unit: 'pixel', maxSize: 240 }, { id: 'detail' }],

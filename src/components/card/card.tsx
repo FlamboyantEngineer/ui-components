@@ -1,6 +1,6 @@
 'use client';
 
-import { type ReactNode, useContext, useId, useState } from 'react';
+import { type ReactNode, useContext, useId, useRef, useState } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { BaseProps, ControlSize, Density, NativeProps, RefProps } from '../../core/props.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
@@ -210,7 +210,8 @@ function toRootData(
 /** The card's root element, measured by the card and handed to the caller's `ref` too. */
 function useCardRoot(ref: CardProps['ref']) {
   const [root, setRoot] = useState<HTMLElement | null>(null);
-  return [root, useMergedRefs(setRoot, ref)] as const;
+  const rootRef = useRef<HTMLElement>(null);
+  return { root, rootRef, setRoot: useMergedRefs(setRoot, rootRef, ref) };
 }
 
 /** Links a managed or custom title to the card and its content's outline. */
@@ -239,7 +240,7 @@ export function Card(props: CardProps) {
   const layout = resolveCardLayout(props);
   const { header, headerProps, content, footer } = layout;
   const heading = useCardHeading(props, layout.hasCustomHeader);
-  const [root, rootRef] = useCardRoot(ref);
+  const { root, rootRef, setRoot } = useCardRoot(ref);
   const options = toActionOptions(props);
   const { isActionable, actionRef, onClick, onPointerDownCapture } = useCardAction(options);
   const collapse = useCardCollapse(props, layout);
@@ -249,7 +250,7 @@ export function Card(props: CardProps) {
     isPresent: !isEmptyNode(props.summary),
     isExpanded: collapse.isExpanded,
   });
-  useFocusRescue(root, presentation, collapse.isExpanded);
+  useFocusRescue(rootRef, presentation, collapse.isExpanded);
   const isHidden = !collapse.isExpanded || undefined;
 
   return (
@@ -259,7 +260,7 @@ export function Card(props: CardProps) {
         props,
         data: toRootData(props, { isActionable, presentation, collapse }),
       })}
-      ref={rootRef}
+      ref={setRoot}
       id={props.id}
       hidden={props.hidden}
       role={props.role}

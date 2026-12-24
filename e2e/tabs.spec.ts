@@ -417,6 +417,32 @@ test.describe('Tabs lab', () => {
     await expect(demo.getByRole('button', { name: 'Add tab' })).toBeFocused();
   });
 
+  test('UIC-TABS-2.4 UIC-TABS-2.8 closes a tab by its mark at the edge of a scrolled list', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('tabs');
+    const demo = page.locator('[data-lab-demo="editable"]');
+    const travel = demo.getByRole('tab', { name: 'Travel' });
+    const mark = travel.locator('.ui-tabs__remove');
+    await demo.getByRole('tab', { name: 'Recipes' }).focus();
+    await demo.evaluate((node) => {
+      node.style.width = '170px';
+    });
+    // Scrolls until only the first pixels of the mark show at the list's end.
+    await mark.evaluate((node) => {
+      const list = node.closest('.ui-tabs__list');
+      if (!list) throw new Error('The mark is in no list');
+      const box = node.getBoundingClientRect();
+      const left = box.left + box.width / 2 - list.getBoundingClientRect().right;
+      list.scrollBy({ left, behavior: 'instant' });
+    });
+    const box = await mark.boundingBox();
+    if (!box) throw new Error('The mark is not visible');
+    await page.mouse.click(box.x + 3, box.y + box.height / 2);
+    await expect(demo.locator('[data-lab-output="notes"]')).toHaveText('Notes: Groceries, Recipes');
+  });
+
   test('UIC-TABS-3.1 UIC-TABS-3.2 renames a tab by double click and F2, refusing a duplicate name', async ({
     page,
     lab,

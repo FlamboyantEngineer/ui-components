@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { Button } from '../../src/components/button/button.js';
-import { LabOutput } from './lab-output.js';
+import { LabOutput, useLabLog } from './lab-output.js';
 
 /** How long the host waits before closing or locking, so the reader can open the picker first. */
 const hostDelay = 2000;
@@ -17,13 +17,13 @@ const later = (change: () => void) => window.setTimeout(change, hostDelay);
  */
 export function useHostOpen(name: string) {
   const [isOpen, setOpen] = useState(false);
-  const [requests, setRequests] = useState<string[]>([]);
+  const requests = useLabLog(`Open requests ${name}`, { limit: 5 });
   const [isDisabled, setDisabled] = useState(false);
   const [isReadOnly, setReadOnly] = useState(false);
   const props = {
     isOpen,
     onOpenChange: (next: boolean) => {
-      setRequests((list) => [...list.slice(-4), next ? 'open' : 'close']);
+      requests.add(next ? 'open' : 'close');
       setOpen(next);
     },
     isDisabled,
@@ -48,7 +48,7 @@ export function useHostOpen(name: string) {
         {isReadOnly ? `Make the ${name} editable` : `Make the ${name} read-only in 2 s`}
       </Button>
       <LabOutput name={`Host open ${name}`}>{String(isOpen)}</LabOutput>
-      <LabOutput name={`Open requests ${name}`}>{requests.join(', ') || 'none'}</LabOutput>
+      {requests.output}
     </div>
   );
   return { props, panel };

@@ -297,12 +297,6 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .ui-scroll-region__track:is([data-entering], [data-exiting]) {
-    animation: none;
-  }
-}
-
 /*
  * Scroll Overview: a custom scrollbar beside a container whose native scrollbar the host hides.
  * The markers paint the track; the thumb lies over them, translucent, so the marks under it show.

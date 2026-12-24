@@ -2,7 +2,6 @@ export type {
   ToastAction,
   ToastAddOptions,
   ToastContent,
-  ToastListProps,
   ToastPromiseContents,
   ToastQueue,
   ToastQueueOptions,
@@ -11,4 +10,4 @@ export type {
   ToastTone,
   ToastUpdateOptions,
 } from './toast.js';
-export { createToastQueue, ToastList, ToastRegion } from './toast.js';
+export { createToastQueue, ToastRegion } from './toast.js';

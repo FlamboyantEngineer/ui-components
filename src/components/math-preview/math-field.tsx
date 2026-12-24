@@ -1,11 +1,11 @@
 'use client';
 
 import { type KeyboardEvent, useId } from 'react';
-import { useMathRenderer, useText } from '../../core/provider.js';
+import { useText } from '../../core/provider.js';
 import { codeStrings, contentStrings, tableStrings } from '../../core/strings/index.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { joinIds } from '../../utils/join-ids.js';
-import { CodeEditor, type CodeToken } from '../code-editor/code-editor.js';
+import { CodeSourceEditor, type CodeToken } from '../code-editor/code-editor.js';
 import {
   Field,
   type FieldInputProps,
@@ -15,9 +15,8 @@ import {
   useFieldControl,
 } from '../field/field.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
-import { renderKatexMath } from './katex-renderer.js';
 import { DEFAULT_MATH_MAX_LENGTH } from './math-markup.js';
-import { MathPreviewContent } from './math-preview.js';
+import { MathPreviewContent, usePreviewRenderer } from './math-preview.js';
 import { mathFieldHooks as hooks, mathPreviewHooks } from './math-preview-hooks.js';
 import { type MathDisplay, type MathRenderer, useMathRender } from './math-render.js';
 
@@ -110,8 +109,7 @@ export function MathField(props: MathFieldProps) {
     emptyValue: '',
   });
   const { display = 'inline', renderer: rendererProp, maxLength = DEFAULT_MATH_MAX_LENGTH } = rest;
-  const providerRenderer = useMathRenderer();
-  const renderer = rendererProp ?? providerRenderer ?? renderKatexMath;
+  const renderer = usePreviewRenderer(rendererProp);
   const preview = useMathRender({ source: state.value, display, renderer, maxLength });
   const problem =
     preview.status === 'invalid'
@@ -130,10 +128,9 @@ export function MathField(props: MathFieldProps) {
         const ariaProps = toEditorControlProps(control);
         return (
           <>
-            <CodeEditor
+            <CodeSourceEditor
               {...ariaProps}
               aria-describedby={joinIds(ariaProps['aria-describedby'], previewId)}
-              variant="surface"
               ref={control.ref}
               className={hooks.slotClass('editor')}
               lineNumbers={false}

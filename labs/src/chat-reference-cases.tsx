@@ -10,10 +10,10 @@ import { MessageComposerMenuButton } from '../../src/components/message-composer
 import { SegmentedChoice } from '../../src/components/segmented-choice/segmented-choice.js';
 import {
   assistantPeople,
-  nextLabId,
-  nowIso,
   plannerId,
+  plannerReply,
   readerId,
+  requestAcceptance,
   sentMessage,
 } from './chat-samples.js';
 import { LabSection } from './chrome/index.js';
@@ -78,13 +78,6 @@ const referenceMenu = (
   />
 );
 
-/** Waits like a request to a server, then accepts or refuses. */
-function request(refuse: boolean) {
-  return new Promise<void>((resolve, reject) => {
-    setTimeout(() => (refuse ? reject(new Error('Service unavailable')) : resolve()), 700);
-  });
-}
-
 /** The ids the host received, for the lab's log. */
 function describeReferences(tokens: readonly ChatTextToken[]): string {
   const ids = tokens.flatMap((token) => (token.kind === 'reference' ? [token.id] : []));
@@ -101,18 +94,13 @@ function ReferenceDemo() {
   const [refuses, setRefuses] = useState(false);
   const [log, setLog] = useState('');
   const accept = async (scope: string, text: string, tokens: readonly ChatTextToken[] = []) => {
-    await request(refuses);
+    await requestAcceptance(refuses);
     setLog(`${scope}: ${describeReferences(tokens)}`);
     setMessages((all) =>
       new Map(all).set(scope, [
         ...(all.get(scope) ?? []),
         sentMessage(text, tokens),
-        {
-          id: nextLabId('reference-reply'),
-          authorId: plannerId,
-          createdAt: nowIso(),
-          parts: [{ type: 'text', text: 'Looking at those now.' }],
-        },
+        plannerReply('reference-reply', 'Looking at those now.'),
       ]),
     );
   };

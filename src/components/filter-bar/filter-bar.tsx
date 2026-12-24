@@ -17,10 +17,11 @@ import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { assignOccurrenceKeys, toOccurrenceKey } from '../../utils/stable-keys.js';
 import { Button } from '../button/button.js';
 import { DropdownMenu } from '../dropdown-menu/dropdown-menu.js';
-import { useScopedDisabled } from '../field/field.js';
+import { FieldScopeContext, useReadOnlyScope, useScopedLock } from '../field/field.js';
 import { filterBarHooks as hooks } from './filter-bar-hooks.js';
 import { FilterChip, UnavailableFilterChip } from './filter-chip.js';
 import { createFilterCondition, type FilterCondition, type FilterField } from './filter-model.js';
+import { type FilterEditorLoad, useFilterEditor } from './use-filter-editor.js';
 
 export interface FilterBarProps extends RefProps<HTMLDivElement>, BaseProps, AriaLabellingProps {
   /** The fields records can be filtered by, in the order the add menu lists them. */
@@ -33,6 +34,11 @@ export interface FilterBarProps extends RefProps<HTMLDivElement>, BaseProps, Ari
   onChange?: ((value: FilterCondition[]) => void) | undefined;
   /** A free-text search, such as a `SearchField`, drawn first in the bar. */
   search?: ReactNode;
+  /**
+   * Shows the filters without letting the reader change them. Defaults to the read-only panel,
+   * fieldset or form around it; `false` keeps it usable there.
+   */
+  isReadOnly?: boolean | undefined;
 }
 
 const emptyValue: readonly FilterCondition[] = [];
@@ -55,12 +61,14 @@ type FilterChipEntry = ReturnType<typeof listChips>[number];
 function FilterChipList(props: {
   chips: readonly FilterChipEntry[];
   openKey: string | null;
-  isDisabled: boolean;
+  lock: ReturnType<typeof useScopedLock>;
+  editor: FilterEditorLoad;
   onOpenKeyChange: (key: string | null) => void;
   onChange: (index: number, condition: FilterCondition) => void;
   onRemove: (index: number) => void;
 }) {
-  const { chips, openKey, isDisabled, onOpenKeyChange, onChange, onRemove } = props;
+  const { chips, openKey, onOpenKeyChange, onChange, onRemove } = props;
+  const { isDisabled, isReadOnly, isLocked } = props.lock;
   if (chips.length === 0) return null;
   return (
     <ul {...hooks.slot('list')}>
@@ -70,8 +78,10 @@ function FilterChipList(props: {
             key={key}
             field={field}
             condition={condition}
-            isOpen={openKey === key && !isDisabled}
+            isOpen={openKey === key && !isLocked}
             isDisabled={isDisabled}
+            isReadOnly={isReadOnly}
+            editor={props.editor}
             onOpenChange={(isOpen) => onOpenKeyChange(isOpen ? key : null)}
             onChange={(next) => onChange(index, next)}
             onRemove={() => onRemove(index)}
@@ -81,12 +91,39 @@ function FilterChipList(props: {
             key={key}
             fieldId={condition.field}
             isDisabled={isDisabled}
+            isReadOnly={isReadOnly}
             onRemove={() => onRemove(index)}
           />
         ),
       )}
     </ul>
   );
+}
+
+/** The conditions with their chips, and the one whose editor is open: adding one opens its editor. */
+function useFilters({
+  fields,
+  value: controlledValue,
+  defaultValue = emptyValue,
+  onChange,
+}: Pick<FilterBarProps, 'fields' | 'value' | 'defaultValue' | 'onChange'>) {
+  const [value, setValue] = useControllableState<readonly FilterCondition[]>(
+    controlledValue,
+    defaultValue,
+    (next) => onChange?.([...next]),
+  );
+  const [openKey, setOpenKey] = useState<string | null>(null);
+  const chips = listChips(value, fields);
+  // The open chip's condition left: a chip that takes its key later opens only when asked.
+  if (openKey !== null && !chips.some((chip) => chip.key === openKey)) setOpenKey(null);
+  const add = (id: Key) => {
+    const field = fields.find((candidate) => candidate.id === id);
+    if (!field) return;
+    const occurrence = value.filter((condition) => condition.field === field.id).length;
+    setValue([...value, createFilterCondition(field)]);
+    setOpenKey(toOccurrenceKey(field.id, occurrence));
+  };
+  return { value, setValue, chips, openKey, setOpenKey, add };
 }
 
 /**
@@ -98,83 +135,72 @@ function FilterChipList(props: {
 export function FilterBar({
   fields,
   value: controlledValue,
-  defaultValue = emptyValue,
+  defaultValue,
   onChange,
   search,
+  isReadOnly: ownReadOnly,
   className,
   'aria-label': ariaLabel,
   ...rest
 }: FilterBarProps) {
   const strings = useText(commonStrings, contentStrings, queryStrings, tableStrings);
-  const isDisabled = useScopedDisabled(false);
-  const [value, setValue] = useControllableState<readonly FilterCondition[]>(
-    controlledValue,
-    defaultValue,
-    (next) => onChange?.([...next]),
-  );
-  const [openKey, setOpenKey] = useState<string | null>(null);
+  const lock = useScopedLock({ isReadOnly: ownReadOnly });
+  const scope = useReadOnlyScope(lock.isReadOnly);
+  const filters = useFilters({ fields, value: controlledValue, defaultValue, onChange });
+  const { value, setValue, openKey } = filters;
+  const editor = useFilterEditor(openKey !== null);
   const addRef = useRef<HTMLButtonElement>(null);
-  const add = (id: Key) => {
-    const field = fields.find((candidate) => candidate.id === id);
-    if (!field) return;
-    const occurrence = value.filter((condition) => condition.field === field.id).length;
-    setValue([...value, createFilterCondition(field)]);
-    setOpenKey(toOccurrenceKey(field.id, occurrence));
-  };
   /** Sets what is left after a removal; focus goes to the add button, which stays. */
   const keep = (next: readonly FilterCondition[]) => {
     setValue(next);
     addRef.current?.focus();
   };
-  const chips = listChips(value, fields);
-  // The open chip's condition left: a chip that takes its key later opens only when asked.
-  if (openKey !== null && !chips.some((chip) => chip.key === openKey)) setOpenKey(null);
-
   return (
     <div
       {...rest}
-      {...hooks.root({
-        className,
-        props: rest,
-        data: { empty: value.length === 0, disabled: isDisabled },
-      })}
+      {...hooks.root({ className, props: rest, data: { ...lock.data, empty: value.length === 0 } })}
       role="group"
+      onPointerEnter={editor.load}
+      onFocus={editor.load}
       aria-label={ariaLabel ?? (rest['aria-labelledby'] ? undefined : strings.filters)}
     >
-      {isEmptyNode(search) ? null : <div {...hooks.slot('search')}>{search}</div>}
-      <FilterChipList
-        chips={chips}
-        openKey={openKey}
-        isDisabled={isDisabled}
-        onOpenKeyChange={setOpenKey}
-        onChange={(index, next) =>
-          setValue(value.map((entry, at) => (at === index ? next : entry)))
-        }
-        onRemove={(index) => keep(value.filter((_, at) => at !== index))}
-      />
-      <DropdownMenu
-        ref={addRef}
-        label={strings.addFilter}
-        icon={PlusGlyph}
-        variant="ghost"
-        size="sm"
-        isDisabled={isDisabled}
-        className={hooks.slotClass('add')}
-        isFilterable={isFilterableLength(fields.length)}
-        items={fields.map((field) => ({ id: field.id, label: field.label }))}
-        onAction={add}
-      />
-      {value.length > 0 ? (
-        <Button
+      <FieldScopeContext value={scope}>
+        {isEmptyNode(search) ? null : <div {...hooks.slot('search')}>{search}</div>}
+        <FilterChipList
+          chips={filters.chips}
+          openKey={openKey}
+          lock={lock}
+          editor={editor}
+          onOpenKeyChange={filters.setOpenKey}
+          onChange={(index, next) =>
+            setValue(value.map((entry, at) => (at === index ? next : entry)))
+          }
+          onRemove={(index) => keep(value.filter((_, at) => at !== index))}
+        />
+        <DropdownMenu
+          ref={addRef}
+          label={strings.addFilter}
+          icon={PlusGlyph}
           variant="ghost"
           size="sm"
-          isDisabled={isDisabled}
-          className={hooks.slotClass('clear')}
-          onPress={() => keep([])}
-        >
-          {strings.clearAllFilters}
-        </Button>
-      ) : null}
+          isDisabled={lock.isLocked}
+          className={hooks.slotClass('add')}
+          isFilterable={isFilterableLength(fields.length)}
+          items={fields.map((field) => ({ id: field.id, label: field.label }))}
+          onAction={filters.add}
+        />
+        {value.length > 0 ? (
+          <Button
+            variant="ghost"
+            size="sm"
+            isDisabled={lock.isLocked}
+            className={hooks.slotClass('clear')}
+            onPress={() => keep([])}
+          >
+            {strings.clearAllFilters}
+          </Button>
+        ) : null}
+      </FieldScopeContext>
     </div>
   );
 }

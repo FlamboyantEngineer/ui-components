@@ -13,7 +13,7 @@ Verification: `src/components/file-upload/file-upload.test.tsx`, `e2e/file-uploa
 
 ### UIC-FILE-UPLOAD-1.2 - Description
 
-`description` shall render in `ui-file-upload__description` and describe the button. Without one, the description names the accepted types as kinds a reader knows, each once in the given order (an extension or a plain MIME type as its short name in capitals, so `.pdf` and `application/pdf` read `PDF`; common office, archive, vector and text types by their usual short names, such as `DOCX`, `XLS`, `ZIP`, `SVG` and `TXT`; a family such as `image/*` by the provider string `fileKindFamily`, `images`; any other type as written), the size limit (provider string `fileSizeLimit` with the size from `formatBytes`) and the count limit (provider string `fileCountLimit`) on one metadata line; with none of them, there is no description.
+`description` shall render in `ui-file-upload__description` and describe the button. Without one, the description names the accepted types as kinds a reader knows, each once in the given order (an extension or a plain MIME type as its short name in capitals, so `.pdf` and `application/pdf` read `PDF`; common office, archive, vector and text types by their usual short names, such as `DOCX`, `XLS`, `ZIP`, `SVG` and `TXT`; a family such as `image/*` by the provider string `fileKindFamily`, `images`; any other type as written; no kinds when `*/*` takes any file), the size limit (provider string `fileSizeLimit` with the size from `formatBytes`) and the count limit (provider string `fileCountLimit`) on one metadata line; with none of them, there is no description.
 
 Implementation: `src/components/file-upload/file-upload.tsx`, `src/components/file-upload/file-kinds.ts`, `src/core/strings.ts`
 Verification: `src/components/file-upload/file-upload.test.tsx`
@@ -41,10 +41,10 @@ Verification: `src/components/file-upload/file-upload.test.tsx`, `src/components
 
 ### UIC-FILE-UPLOAD-1.6 - Read-only
 
-`isReadOnly` shall list the files without the command, the refusal message or the remove buttons, keeping each file's preview and actions, abandon offers still waiting for the owner's check (UIC-FILE-UPLOAD-2.7), and publish `data-readonly` on the root.
+`isReadOnly`, or a read-only property panel around the upload ([UIC-FIELD-10.2](FIELD.md#uic-field-102---shared-disabled-state)), shall list the files without the command, the refusal message or the remove buttons, keeping each file's preview and actions, abandon offers still waiting for the owner's check (UIC-FILE-UPLOAD-2.7), and publish `data-readonly` on the root. `isReadOnly={false}` keeps the upload usable in a read-only container.
 
 Implementation: `src/components/file-upload/file-upload.tsx`
-Verification: `src/components/file-upload/file-upload-files.test.tsx`, `src/components/file-upload/file-upload.test.tsx`
+Verification: `src/components/file-upload/file-upload-files.test.tsx`, `src/components/file-upload/file-upload.test.tsx`, `src/components/field/field-scope.test.tsx`
 
 ### UIC-FILE-UPLOAD-1.7 - Owner naming and focus
 
@@ -57,10 +57,10 @@ Verification: `src/components/file-upload/file-upload-files.test.tsx`
 
 ### UIC-FILE-UPLOAD-2.1 - Accepted types
 
-A chosen or dropped file shall pass when it matches one of `acceptedFileTypes` by extension (`.pdf`), exact MIME type (`image/png`) or MIME family (`image/*`), ignoring case, or always when no types are given. The type is the one the browser reports, which varies by system: a `.csv` file reports `application/vnd.ms-excel` on some, and many files report no type, so a host that accepts a kind of file lists its extension too (`['.csv', 'text/csv']`). `onSelect` receives the files that pass, in order. Without `allowsMultiple` or `acceptDirectory` only the first offered file is considered by default (`multipleFileBehavior="first"`); `multipleFileBehavior="reject"` refuses the whole multi-file offer ([UIC-FILE-UPLOAD-2.6](#uic-file-upload-26---count-limit)).
+A chosen or dropped file shall pass when it matches one of `acceptedFileTypes` by extension (`.pdf`), exact MIME type (`image/png`) or MIME family (`image/*`), ignoring case, or always when no types are given or one of them is `*/*`. The type is the one the browser reports, which varies by system: a `.csv` file reports `application/vnd.ms-excel` on some, and many files report no type, so a host that accepts a kind of file lists its extension too (`['.csv', 'text/csv']`). `onSelect` receives the files that pass, in order. Without `allowsMultiple` or `acceptDirectory` only the first offered file is considered by default (`multipleFileBehavior="first"`); `multipleFileBehavior="reject"` refuses the whole multi-file offer ([UIC-FILE-UPLOAD-2.6](#uic-file-upload-26---count-limit)).
 
-Implementation: `src/components/file-upload/file-rules.ts`, `src/components/file-upload/file-upload.tsx`
-Verification: `src/components/file-upload/file-rules.test.ts`, `src/components/file-upload/file-upload.test.tsx`
+Implementation: `src/components/file-upload/file-rules.ts`, `src/components/file-upload/file-upload.tsx`, `src/utils/is-accepted-type.ts`
+Verification: `src/components/file-upload/file-rules.test.ts`, `src/components/file-upload/file-upload.test.tsx`, `src/utils/is-accepted-type.test.ts`
 
 ### UIC-FILE-UPLOAD-2.2 - Size limit
 
@@ -117,7 +117,7 @@ Verification: `src/components/file-upload/file-rules.test.ts`, `src/components/f
 
 ### UIC-FILE-UPLOAD-3.1 - File list
 
-`files` shall render as a list (`ui-file-upload__files`) named by what it holds, never by the command: `filesLabel`, by default the provider string `attachmentList` (`Attachments`), and in a `FileField` its field's label (`aria-labelledby`), one `ui-file-upload__file` per file with its name (`ui-file-upload__file-name`), its size when given (`ui-file-upload__file-size`, `formatBytes` in the `UiProvider` locale) and `data-status`: `error` with an error, `uploading` while `progress` is below 100, `complete` at 100, `selected` without progress. Numeric and text file ids remain distinct when rows are reordered, preserving each file row's state. The name shows in a `bdi`, and it shows and is spoken without control characters and characters that turn the direction of text (U+202A to U+202E, U+2066 to U+2069), so it cannot hide its real extension; refusal messages and announcements write names the same way, and the callbacks keep them as given.
+`files` shall render as a list (`ui-file-upload__files`) named by what it holds, never by the command: the provider string `attachmentList` (`Attachments`), and in a `FileField` its field's label (`aria-labelledby`), one `ui-file-upload__file` per file with its name (`ui-file-upload__file-name`), its size when given (`ui-file-upload__file-size`, `formatBytes` in the `UiProvider` locale) and `data-status`: `error` with an error, `uploading` while `progress` is below 100, `complete` at 100, `selected` without progress. Numeric and text file ids remain distinct when rows are reordered, preserving each file row's state. The name shows in a `bdi`, and it shows and is spoken without control characters and characters that turn the direction of text (U+202A to U+202E, U+2066 to U+2069), so it cannot hide its real extension; refusal messages and announcements write names the same way, and the callbacks keep them as given.
 
 Implementation: `src/components/file-upload/file-upload-files.tsx`
 Verification: `src/components/file-upload/file-upload.test.tsx`, `e2e/file-upload.spec.ts`
@@ -184,7 +184,7 @@ With `reorder` (`{ onMove }`), each listed file shall start with a drag handle (
 
 The upload never reorders `files` itself: the owner applies the move (`moveFileUploadItem(files, move)` returns the reordered list) and passes the new list back, so each file keeps its id, whether numeric or text, its preview, progress, error and actions. Each move is announced in a visually hidden polite status region (`role="status"`) with the provider string `fileMoved`: the file name, its new position from 1 and the number of files. Focus stays on the element that had it when an Alt+Arrow key moved its row. Every check and move reads the files last rendered, so a file removed or replaced during a drag is never moved and the drag ends without a move. `isDisabled` disables the handles and refuses drags, drops and keyboard moves; `isReadOnly` draws no handles. A form submits the files in the order the owner lists them (UIC-FILE-UPLOAD-4.2).
 
-Implementation: `src/components/file-upload/file-upload-reorder.ts`, `src/components/file-upload/file-upload-moves.ts`, `src/components/file-upload/file-upload-files.tsx`, `src/components/file-upload/file-upload.tsx`, `src/utils/use-item-drag.ts`, `src/core/strings.ts`
+Implementation: `src/components/file-upload/file-upload-reorder.ts`, `src/components/file-upload/file-upload-moves.ts`, `src/components/file-upload/file-upload-files.tsx`, `src/components/file-upload/file-upload.tsx`, `src/utils/use-row-drag.ts`, `src/utils/use-item-drag.ts`, `src/core/strings.ts`
 Verification: `src/components/file-upload/file-upload-reorder.test.tsx`, `e2e/file-upload-reorder.spec.ts`
 
 ## UIC-FILE-UPLOAD-4 - Attributes

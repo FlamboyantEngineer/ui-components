@@ -8,6 +8,7 @@ import type { BaseProps, RefProps } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { presentationStrings } from '../../core/strings/index.js';
 import { useLocale } from '../../primitives/index.js';
+import { readInlineKeys } from '../../utils/arrow-keys.js';
 import { clamp } from '../../utils/clamp.js';
 import { isEditableTarget } from '../../utils/is-editable-target.js';
 import { isFromWithin } from '../../utils/is-element.js';
@@ -72,8 +73,7 @@ function resolveSlideKey(event: KeyboardEvent, direction: 'ltr' | 'rtl'): -1 | 1
   if (!isFromWithin(event)) return 0;
   if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return 0;
   if (isEditableTarget(event.target, '[role="slider"]')) return 0;
-  const forward = direction === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
-  const backward = direction === 'rtl' ? 'ArrowRight' : 'ArrowLeft';
+  const { forward, backward } = readInlineKeys(direction === 'rtl');
   return event.key === forward ? 1 : event.key === backward ? -1 : 0;
 }
 

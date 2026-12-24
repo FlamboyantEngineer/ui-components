@@ -1,20 +1,20 @@
-import { expect, matrixCell, test } from './fixtures.js';
+import { expect, test } from './fixtures.js';
 
 test.describe('Toast lab', () => {
-  test('UIC-TOAST-2.3 UIC-TOAST-3.1 draws every tone and content in place', async ({
-    page,
-    lab,
-  }) => {
+  test('UIC-TOAST-3.1 draws every tone', async ({ page, lab }) => {
     await lab.open('toast');
-    const cells = page.locator('table[data-lab-matrix="tone content"] td[data-lab-cell]');
-    expect(await cells.count()).toBe(4 * 4);
+    await expect(page.locator('.ui-toast-region')).toHaveCount(0);
+    const demo = page.locator('[data-lab-demo="tones"]');
+    await demo.getByRole('button', { name: 'Every tone, description' }).click();
+    const region = demo.getByRole('region', { name: 'Every tone' });
+    await expect(region.locator('.ui-toast')).toHaveCount(4);
     const glyphs = { info: 'info', success: 'success', warning: 'warning', danger: 'error' };
     for (const [tone, glyph] of Object.entries(glyphs)) {
-      const toast = matrixCell(page, `tone=${tone} content=description`).locator(`.ui-toast`);
-      await expect(toast).toHaveAttribute('data-tone', tone);
+      const toast = region.locator(`.ui-toast[data-tone="${tone}"]`);
       await expect(toast.locator('.ui-toast__icon')).toHaveAttribute('data-glyph', glyph);
     }
-    await expect(page.locator('.ui-toast-region')).toHaveCount(0);
+    await region.focus();
+    await expect(region).toHaveAttribute('data-expanded', 'true');
     await lab.expectAccessible();
   });
 
@@ -23,7 +23,9 @@ test.describe('Toast lab', () => {
     lab,
   }) => {
     await lab.open('toast');
-    const toast = matrixCell(page, 'tone=warning content=action').locator('.ui-toast');
+    const demo = page.locator('[data-lab-demo="tones"]');
+    await demo.getByRole('button', { name: 'Every tone, action' }).click();
+    const toast = demo.locator('.ui-toast[data-tone="warning"]');
     // Measure every part in one frame, after the enter animation, so the toast cannot move between reads.
     await expect(toast).not.toHaveAttribute('data-entering');
     const offsets = await toast.evaluate((node) => {
@@ -39,49 +41,6 @@ test.describe('Toast lab', () => {
       );
     });
     for (const offset of offsets) expect(offset).toBeLessThan(2);
-  });
-
-  test('UIC-TOAST-2.3 shows every toast of a list in place, reachable and uncovered', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('toast');
-    const demo = page.locator('[data-lab-demo="in-place-list"]');
-    const toasts = demo.locator('.ui-toast');
-    await expect(toasts).toHaveCount(4);
-    const boxes = [];
-    for (const toast of await toasts.all()) {
-      await expect(toast).toHaveCSS('opacity', '1');
-      const box = await toast.boundingBox();
-      expect(box?.width).toBeLessThanOrEqual(280);
-      boxes.push(box);
-    }
-    // Newest first, each below the one before it, so no toast covers another.
-    for (const [index, box] of boxes.entries()) {
-      if (index > 0) expect(box?.y).toBeGreaterThanOrEqual((boxes[index - 1]?.y ?? 0) + 1);
-    }
-    const dismissButtons = demo.getByRole('button', { name: 'Dismiss' });
-    await expect(dismissButtons).toHaveCount(4);
-    await dismissButtons.first().focus();
-    for (const index of [1, 2, 3]) {
-      // Tab passes the toast itself and, on the last one, its action.
-      await expect(async () => {
-        await page.keyboard.press('Tab');
-        await expect(dismissButtons.nth(index)).toBeFocused({ timeout: 200 });
-      }).toPass();
-      const button = dismissButtons.nth(index);
-      const covered = await button.evaluate((element) => {
-        const { x, y, width, height } = element.getBoundingClientRect();
-        const hit = document.elementFromPoint(x + width / 2, y + height / 2);
-        return !element.contains(hit);
-      });
-      expect(covered).toBe(false);
-    }
-    await demo.getByRole('button', { name: 'Retry' }).press('Enter');
-    await expect(toasts).toHaveCount(3);
-    await dismissButtons.first().press('Enter');
-    await expect(toasts).toHaveCount(2);
-    await lab.expectAccessible('[data-lab-demo="in-place-list"]');
   });
 
   test('UIC-TOAST-1.1 UIC-TOAST-2.1 UIC-TOAST-2.2 pushes toasts into a landmark without moving focus', async ({
@@ -200,10 +159,10 @@ test.describe('Toast lab', () => {
     await demo.locator('[data-lab-push="timed"]').click();
     await expect(timed).toBeVisible();
     await page.clock.runFor(2000);
-    await demo.locator('[data-lab-action="toggle-list"]').click();
+    await demo.locator('[data-lab-action="toggle-region"]').click();
     await expect(timed).toHaveCount(0);
     await page.clock.runFor(3000);
-    await demo.locator('[data-lab-action="toggle-list"]').click();
+    await demo.locator('[data-lab-action="toggle-region"]').click();
     await expect(timed).toBeVisible();
     await page.clock.runFor(1999);
     await expect(timed).toBeVisible();

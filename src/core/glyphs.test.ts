@@ -2,21 +2,15 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-// oxlint-disable-next-line import/no-namespace -- reads every export of the module, which is the point
-import * as fileGlyphPaths from './file-glyph-paths.js';
+import { glyphModulePaths, glyphPathEntries, glyphPaths } from '../../test/glyph-paths.js';
 // oxlint-disable-next-line import/no-namespace -- reads every export of the module, which is the point
 import * as fileGlyphStrokes from './file-glyph-strokes.js';
-// oxlint-disable-next-line import/no-namespace -- reads every export of the module, which is the point
-import * as outlinePaths from './glyph-paths.js';
 // oxlint-disable-next-line import/no-namespace -- reads every export of the module, which is the point
 import * as glyphStrokes from './glyph-strokes.js';
 // oxlint-disable-next-line import/no-namespace -- reads every export of the module, which is the point
 import * as core from './index.js';
-// oxlint-disable-next-line import/no-namespace -- reads every export of the module, which is the point
-import * as tabularGlyphPaths from './tabular-glyph-paths.js';
 
 const byText = (a = '', b = '') => a.localeCompare(b);
-const glyphPaths = { ...outlinePaths, ...fileGlyphPaths, ...tabularGlyphPaths };
 const root = process.cwd();
 const read = (path: string) => readFileSync(join(root, path), 'utf8');
 
@@ -123,7 +117,7 @@ describe('tabular formatting glyphs', () => {
       ['increaseDecimalsPath', 'decreaseDecimalsPath', 'plusPath', 'minusPath'],
       ['cellAlignmentPath', 'alignMiddleCenterPath'],
     ];
-    const paths = new Map<string, string>(Object.entries(glyphPaths));
+    const paths = new Map(glyphPathEntries);
     for (const group of groups) {
       const drawn = group.map((name) => paths.get(name));
       expect(drawn.every(Boolean), group.join()).toBe(true);
@@ -296,8 +290,8 @@ describe('text color and size glyphs', () => {
 
 describe('built-in glyph paths', () => {
   it('UIC-PROVIDER-2.1 carries only drawn Heroicons paths, with the MIT notice', () => {
-    const glyphs = read('src/core/glyphs.tsx') + read('src/core/drawn-glyphs.tsx');
-    for (const [name, path] of Object.entries(glyphPaths)) {
+    const glyphs = glyphModulePaths.map(read).join('\n');
+    for (const [name, path] of glyphPathEntries) {
       expect(glyphs, name).toMatch(new RegExp(`createGlyph\\([^)]*\\b${name}\\b`));
       expect(path, name).toMatch(/^[Mm][-\d.\s]/);
     }
@@ -305,9 +299,11 @@ describe('built-in glyph paths', () => {
       expect(glyphs, name).toMatch(new RegExp(`createGlyph\\([^)]*\\b${name}\\b`));
       for (const stroke of strokes) expect(stroke.d, name).toMatch(/^M[-\d.\s]/);
     }
-    const notice = read('src/core/glyph-paths.ts');
-    expect(notice).toContain('MIT License');
-    expect(notice).toContain('Copyright (c) Tailwind Labs, Inc.');
+    for (const module of ['glyphs', 'file-glyphs', 'text-glyphs']) {
+      const notice = read(`src/core/${module}.tsx`);
+      expect(notice).toContain('MIT License');
+      expect(notice).toContain('Copyright (c) Tailwind Labs, Inc.');
+    }
   });
 
   it('UIC-PROVIDER-2.1 draws each lone dot as an open circle that renders at small sizes', () => {

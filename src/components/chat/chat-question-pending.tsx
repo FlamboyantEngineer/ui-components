@@ -4,7 +4,6 @@ import { useEffect } from 'react';
 import { useText } from '../../core/provider.js';
 import { chatQuestionStrings, commonStrings } from '../../core/strings/index.js';
 import { readOwn } from '../../utils/read-own.js';
-import { useRetainedState } from '../../utils/use-retained-state.js';
 import { Button } from '../button/button.js';
 import { InlineError } from '../inline-error/inline-error.js';
 import {
@@ -27,6 +26,7 @@ import {
   toAnswer,
 } from './chat-question-model.js';
 import { QuestionTabs } from './chat-question-tabs.js';
+import { useRetainedState } from './use-retained-state.js';
 
 /** The requests a card sends its host: the reader's answers, or their dismissal. */
 export type QuestionRequestKind = 'submit' | 'dismiss';

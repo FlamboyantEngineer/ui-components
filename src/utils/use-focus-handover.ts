@@ -6,6 +6,7 @@
 
 import { type RefCallback, useCallback, useLayoutEffect, useRef } from 'react';
 import { containsComposed, getComposedActiveElement, isFocusLost } from './focus-target.js';
+import { getRenderedParent } from './rendered-parent.js';
 import { useLatest } from './use-latest.js';
 
 /** Where a control that left with focus was: its tree and the elements around it, inner first. */
@@ -16,7 +17,7 @@ interface Departure {
 
 function listAncestors(element: Element): Element[] {
   const ancestors: Element[] = [];
-  for (let at = element.parentElement; at; at = at.parentElement) ancestors.push(at);
+  for (let at = getRenderedParent(element); at; at = getRenderedParent(at)) ancestors.push(at);
   return ancestors;
 }
 

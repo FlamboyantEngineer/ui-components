@@ -13,7 +13,7 @@ import {
   useDialogs,
 } from '../../src/components/dialog/index.js';
 import { LabSection } from './chrome/index.js';
-import { LabOutput } from './lab-output.js';
+import { LabOutput, useLabLog } from './lab-output.js';
 
 const controller = createDialogController();
 
@@ -72,7 +72,7 @@ async function onPageAfterClose(handle: DialogHandle<unknown>, name: string) {
 /** Opens a `render` entry, and a content entry beside it, to compare how each leaves. */
 function RenderEntry() {
   const [result, setResult] = useState('none');
-  const [leaving, setLeaving] = useState<string[]>([]);
+  const leaving = useLabLog('After closing');
   const [exits, setExits] = useState(0);
   return (
     <div data-lab-demo="render-entry">
@@ -87,7 +87,7 @@ function RenderEntry() {
             onPageAfterClose(handle, 'render'),
           ]);
           setResult(color ?? 'dismissed');
-          setLeaving((list) => [...list, `render entry: ${place}`]);
+          leaving.add(`render entry: ${place}`);
         }}
       >
         Pick a color
@@ -104,13 +104,13 @@ function RenderEntry() {
             primaryAction: { label: 'Done', onPress: (close) => close() },
           });
           const place = await onPageAfterClose(handle, 'content');
-          setLeaving((list) => [...list, `content entry: ${place}`]);
+          leaving.add(`content entry: ${place}`);
         }}
       >
         Open a content entry
       </Button>
       <LabOutput name="Picked color">{result}</LabOutput>
-      <LabOutput name="After closing">{leaving.join(', ') || 'none'}</LabOutput>
+      {leaving.output}
       <LabOutput name="Content exits">{exits}</LabOutput>
     </div>
   );
@@ -144,12 +144,12 @@ const wait = (ms: number) =>
  * page inert, so the steps run on timers; every change the subscription sees is logged.
  */
 function Subscription() {
-  const [changes, setChanges] = useState<string[]>([]);
+  const changes = useLabLog('Subscription log', { separator: '; ', empty: 'none yet' });
   const run = async () => {
-    setChanges([]);
+    changes.clear();
     const unsubscribe = controller.subscribe(() => {
       const titles = describe(controller.getSnapshot());
-      setChanges((list) => [...list, titles.join(' and ') || 'none']);
+      changes.add(titles.join(' and ') || 'none');
     });
     controller.open({ title: 'Apples', content: <p>First.</p> });
     await wait(400);
@@ -168,7 +168,7 @@ function Subscription() {
         Open, update and close
       </Button>
       <OpenList />
-      <LabOutput name="Subscription log">{changes.join('; ') || 'none yet'}</LabOutput>
+      {changes.output}
     </div>
   );
 }

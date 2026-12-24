@@ -14,6 +14,7 @@ import {
   rearHotspots,
   rearPanel,
 } from './image-hotspots-samples.js';
+import { LabReadout } from './lab-output.js';
 
 const states = ['plain', 'pressed', 'disabled', 'advisory'] as const;
 const zooms = ['100', '200'] as const;
@@ -66,11 +67,9 @@ function FrontPanel() {
           setState((current) => applyAction(current, id));
         }}
       />
-      <p>
-        Zoom: <output data-lab-output="zoom">{zoom}</output>; dispatched keys:{' '}
-        <output data-lab-output="log">{log.join(', ') || 'none'}</output>; output A:{' '}
-        <output data-lab-output="output-a">{state.outputA ? 'on' : 'off'}</output>
-      </p>
+      <LabReadout name="zoom" label="Zoom" value={zoom} />
+      <LabReadout name="log" label="Dispatched keys" value={log.join(', ') || 'none'} />
+      <LabReadout name="output-a" label="Output A" value={state.outputA ? 'on' : 'off'} />
       <Button
         size="sm"
         onPress={() =>
@@ -117,9 +116,7 @@ function ChangingImage() {
         hotspots={hotspots}
         onAction={setPressed}
       />
-      <p>
-        Last pressed: <output data-lab-output="pressed">{String(pressed)}</output>
-      </p>
+      <LabReadout name="pressed" label="Last pressed" value={String(pressed)} />
     </div>
   );
 }
@@ -138,12 +135,11 @@ function TypedHotspotOrder() {
         hotspots={actions.length % 2 === 0 ? typedHotspots : [...typedHotspots].reverse()}
         onAction={(key) => setActions((current) => [...current, key])}
       />
-      <p>
-        Pressed keys:{' '}
-        <output data-lab-output="typed-actions">
-          {actions.map((key) => `${typeof key} ${String(key)}`).join(', ') || 'none'}
-        </output>
-      </p>
+      <LabReadout
+        name="typed-actions"
+        label="Pressed keys"
+        value={actions.map((key) => `${typeof key} ${String(key)}`).join(', ') || 'none'}
+      />
     </div>
   );
 }

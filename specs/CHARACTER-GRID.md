@@ -17,8 +17,10 @@ Verification: `src/components/character-grid/character-grid.test.tsx`, `e2e/char
 
 A click on a cell, or Enter on the focused cell, shall call `onSelect` once with that character's entry (`{ char, name }`) and record it as recently chosen ([UIC-CHARACTER-GRID-2.2](#uic-character-grid-22---recently-chosen)).
 
+Inside a disabled fieldset, form or property panel ([UIC-FIELD-10.2](FIELD.md#uic-field-102---shared-disabled-state)) the root shall publish `data-disabled`, and the search field and every cell are disabled. Inside a read-only panel it publishes `data-readonly`: the characters can be searched and read. In neither does a click, or Enter on a cell or in the search field, choose or record one.
+
 Implementation: `src/components/character-grid/character-grid.tsx`
-Verification: `src/components/character-grid/character-grid.test.tsx`, `e2e/character-grid.spec.ts`
+Verification: `src/components/character-grid/character-grid.test.tsx`, `e2e/character-grid.spec.ts`, `src/components/field/field-scope.test.tsx`
 
 ### UIC-CHARACTER-GRID-1.3 - Keyboard
 
@@ -101,6 +103,8 @@ Verification: `src/components/character-grid/character-grid.test.tsx`
 | `ui-character-grid__preview-name` | slot      |            | The previewed character's name.                                            |
 | `ui-character-grid__preview-code` | slot      |            | The previewed character's code points.                                     |
 | `data-searching`                  | state     | `true`     | On the root: the search field holds text.                                  |
+| `data-disabled`                   | state     | `true`     | On the root and each cell: a disabled container disables the grid.         |
+| `data-readonly`                   | state     | `true`     | On the root: a read-only container keeps it from choosing.                 |
 | `--ui-character-grid-font-family` | property  |            | On the root, given `fontFamily`: the font the characters show in.          |
 | `--ui-character-grid-font-weight` | property  |            | On the root, given `fontWeight`: their font weight.                        |
 | `--ui-character-grid-font-style`  | property  |            | On the root, given `fontStyle`: their font style.                          |

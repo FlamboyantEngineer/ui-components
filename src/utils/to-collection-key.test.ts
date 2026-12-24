@@ -5,6 +5,7 @@ import {
   toColumnKey,
   toSectionKey,
 } from './to-collection-key.js';
+import { toKeyIdentity } from './to-key-identity.js';
 
 describe('toCollectionKey', () => {
   it('UIC-COMPOSITION-4.1 keeps typed and whitespace-normalized collection keys distinct', () => {
@@ -12,6 +13,13 @@ describe('toCollectionKey', () => {
     const encoded = keys.map(toCollectionKey);
     expect(new Set(encoded).size).toBe(keys.length);
     expect(encoded.every((key) => !/\s/.test(key))).toBe(true);
+  });
+
+  it('UIC-COMPOSITION-4.1 encodes a plain key as it encodes one that needs escapes', () => {
+    const keys = [1, -1.5, 1e21, Number.NaN, 'a', 'a b', '', 'é', '"', 'row-1_~.', '1', 'a\n', '%'];
+    for (const key of keys) {
+      expect(toCollectionKey(key), String(key)).toBe(encodeURIComponent(toKeyIdentity(key)));
+    }
   });
 
   it('UIC-COMPOSITION-4.2 encodes an item id and leaves a missing one missing', () => {

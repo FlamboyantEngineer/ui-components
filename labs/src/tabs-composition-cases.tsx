@@ -5,6 +5,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../src/components/t
 import { TextField } from '../../src/components/text-field/text-field.js';
 import { StarGlyph } from '../../src/core/glyphs.js';
 import { LabSection } from './chrome/index.js';
+import { LabReadout } from './lab-output.js';
 
 const notes = [
   { id: 'monday', label: 'Monday' },
@@ -50,12 +51,11 @@ function ForceMountedPanels() {
           </TabsContent>
         ))}
       </Tabs>
-      <p>
-        Mounts:{' '}
-        <output data-lab-output="mounts">
-          {notes.map((note) => `${note.label} ${String(mounts[note.label] ?? 0)}`).join(', ')}
-        </output>
-      </p>
+      <LabReadout
+        name="mounts"
+        label="Mounts"
+        value={notes.map((note) => `${note.label} ${String(mounts[note.label] ?? 0)}`).join(', ')}
+      />
     </div>
   );
 }
@@ -121,9 +121,7 @@ function ComposedTabs() {
           </TabsContent>
         ))}
       </Tabs>
-      <p>
-        Context menu asked for: <output data-lab-output="context">{menuFor}</output>
-      </p>
+      <LabReadout name="context" label="Context menu asked for" value={menuFor} />
     </div>
   );
 }

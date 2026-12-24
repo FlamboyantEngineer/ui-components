@@ -39,12 +39,12 @@ Key (`keydown`, `keypress`, `keyup`), clipboard (`paste`, `cut`, `copy`) and `dr
 Implementation: `src/components/inline-text-field/inline-text-field.tsx`
 Verification: `src/components/inline-text-field/inline-text-field.test.tsx`, `e2e/inline-text-field.spec.ts`
 
-### UIC-INLINE-TEXT-FIELD-1.6 - Read only
+### UIC-INLINE-TEXT-FIELD-1.6 - Read only and disabled
 
-`isReadOnly` shall make the input read only, publish `data-readonly` and commit or cancel nothing.
+`isReadOnly`, or a read-only property panel around the field ([UIC-FIELD-10.2](FIELD.md#uic-field-102---shared-disabled-state)), shall make the input read only, publish `data-readonly` and commit or cancel nothing; `isReadOnly={false}` keeps it editable there. A disabled fieldset, form or property panel shall disable the input, which publishes `data-disabled` and commits or cancels nothing.
 
 Implementation: `src/components/inline-text-field/inline-text-field.tsx`
-Verification: `src/components/inline-text-field/inline-text-field.test.tsx`
+Verification: `src/components/inline-text-field/inline-text-field.test.tsx`, `src/components/field/field-scope.test.tsx`
 
 ## Hooks
 
@@ -52,4 +52,5 @@ Verification: `src/components/inline-text-field/inline-text-field.test.tsx`
 | ---------------------- | ----- | ------ | ------------------------------------------- |
 | `ui-inline-text-field` | root  |        | The `<input>`.                              |
 | `data-dirty`           | state | `true` | The draft differs from the committed value. |
+| `data-disabled`        | state | `true` | A disabled container disables the field.    |
 | `data-readonly`        | state | `true` | The field is read only.                     |

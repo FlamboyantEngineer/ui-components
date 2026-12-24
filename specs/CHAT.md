@@ -46,7 +46,7 @@ Each message's content shall be its `parts` drawn by `ChatParts` with the messag
 
 Event handlers use the latest callback in the same visit. A change to a rendering function (`renderPart`, `getReference`, `getNow` or a tool's `render`), the set of own tool names or their `replaces` layouts shall update the visible messages. With stable functions and immutable inputs, streaming a reply shall leave unchanged messages, the header and the composer alone. `thinkingIcon`, `feedbackReasons` and `toolGlyphs` are compared by what they hold.
 
-Implementation: `src/components/chat/chat-message-view.tsx`, `src/components/chat/use-chat-state.ts`, `src/components/chat/use-message-context.ts`, `src/utils/use-retained-state.ts`, `src/components/chat/use-chat-sequence.tsx`
+Implementation: `src/components/chat/chat-message-view.tsx`, `src/components/chat/use-chat-state.ts`, `src/components/chat/use-message-context.ts`, `src/components/chat/use-retained-state.ts`, `src/components/chat/use-chat-sequence.tsx`
 Verification: `src/components/chat/chat.test.tsx`, `src/components/chat/chat-message-memo.test.tsx`, `src/components/chat/chat-token-renders.test.tsx`, `e2e/chat.spec.ts`, `src/components/chat/chat-retained-inputs.test.tsx`, `e2e/chat-native.spec.ts`, `src/components/chat/chat-retained-tools.test.tsx`, `src/components/chat/chat-session.test.tsx`
 
 ### UIC-CHAT-1.6 - Days, groups and unread
@@ -192,7 +192,7 @@ The reference stylesheet shall keep reorder handles at the same square button si
 
 With a non-empty `queue`, a `ui-chat__queue` shall show above the composer: a label (`ui-chat__queue-label`, the provider string `chatQueuedMessages` with the count) naming an ordered list (`ui-chat__queue-list`) of the queued messages (`ui-chat__queue-item`), each its text (`ui-chat__queue-text`, left out when it has none), its files as a [Chat Attachment](ATTACHMENT.md) list (`ui-chat__queue-attachments`, images as thumbnails that open the media viewer) with `onSteer`, a Steer button (`ui-chat__queue-steer`, the `send` glyph, `chatSteerQueued`) on every message but the one the composer edits, and, with `onQueueChange`, an Edit menu item (`ui-chat__queue-edit`, the `edit` glyph, `chatEditQueued`) and a Remove button (`ui-chat__queue-remove`, the `delete` glyph, `chatRemoveQueued`). Steer calls `onSteer` with the message's id, whatever its place in the queue, for a host that sends it into the conversation now, ahead of the rest of the queue (the [Chat Controller](CHAT.md#uic-chat-125---queue) stops the running reply and sends it); the message the composer edits has none, so an unsaved edit is never sent or lost. `onSteer` and `onQueueChange` may return a promise that settles once the host has done it: while a steer's promise is pending its message publishes `data-steering` and the other messages' Steer buttons are disabled, in the conversation (`conversationId`) the steer started in only, and a Steer or Remove button whose promise is still pending after 400 ms shows itself busy ([UIC-BUTTON-2.2](BUTTON.md#uic-button-22---pending)); a rejection, or a throw, goes to `onSendError` (without it the error is rethrown), and the message stays. Remove calls `onQueueChange` without the message; removing the message the composer edits ends the edit on acceptance, immediately for a synchronous callback, without waiting for the host's new `queue`. A pending removal holds that edit and a failure keeps it available for another try. While the promise of a removal is pending, the next queue the chat builds (another removal, a saved edit, a reorder) leaves that message out too, so a change made before the host's new `queue` arrives never brings a removed message back. When a message leaves the queue through Steer or Remove, focus moves to the next message's Remove, else the previous one's, else the composer. Edit puts the composer in edit mode with the queued text and the banner reading `chatEditingQueued`, marks the item with `data-editing` and calls `onQueuedEditChange` with the message's id, and the edit's end (Save, Cancel, Escape, Remove, the message leaving the queue, another edit or reply) calls it with `undefined`, so the host holds that message back meanwhile, from the queue and from Steer; only these changes call it, so a handler that is a new function on each render never hears the edit end and start again; Save calls `onQueueChange` with the new text, tokens and files, and the edit ends once the host accepts it, as an edit of a message does ([UIC-CHAT-3.7](#uic-chat-37---accepting-a-message)). When the queue loses the edited message or a sent message becomes ineligible, the edit ends. The banner and `data-editing` disappear. The composer restores the original draft without sending the abandoned edit. With `onQueueChange`, the composer also sends while a reply is pending ([UIC-MESSAGE-COMPOSER-3.8](MESSAGE-COMPOSER.md#uic-message-composer-38---sending-while-a-reply-is-pending)), so the host can queue the message. With `onQueueChange` and a queued message, the Up arrow in an empty composer edits the newest queued message, before it edits the reader's last message or recalls earlier prompts ([UIC-CHAT-3.3](#uic-chat-33---up-arrow)); Escape cancels the edit. With `onSendNow`, the composer's `sendNow` chord (Ctrl+Enter by default) while a reply runs calls `onSendNow` with the text and its tokens instead of `onSend`, for a host that stops the reply and sends the message ahead of the queue ([UIC-MESSAGE-COMPOSER-3.10](MESSAGE-COMPOSER.md#uic-message-composer-310---queueing-and-sending-now)); it settles as `onSend` does ([UIC-CHAT-3.7](#uic-chat-37---accepting-a-message)). The queue passed to `onQueueChange` holds every change still waiting for the host (removals, edits and reorders, in the order they were made) with the new one applied last.
 
-Implementation: `src/components/chat/chat-queue-operations.ts`, `src/components/chat/chat-controller-state.ts`, `src/components/chat/chat-queue.tsx`, `src/components/chat/chat-composer.tsx`, `src/components/chat/chat-submit.ts`, `src/components/chat/chat-queue-item.tsx`, `src/components/chat/chat-queue-reorder.ts`, `labs/reference/chat.css`
+Implementation: `src/components/chat/chat-queue-operations.ts`, `src/components/chat/chat-controller-state.ts`, `src/components/chat/chat-queue.tsx`, `src/components/chat/chat-composer.tsx`, `src/components/chat/chat-submit.ts`, `src/components/chat/chat-queue-item.tsx`, `src/utils/use-row-drag.ts`, `labs/reference/chat.css`
 Verification: `src/components/chat/chat-edit-target.test.tsx`, `src/components/chat/chat-queue.test.tsx`, `src/components/chat/chat-progress.test.tsx`, `src/components/chat/chat-composer.test.tsx`, `e2e/chat.spec.ts`, `e2e/chat-native.spec.ts`, `e2e/chat-queue-layout.spec.ts`
 
 ### UIC-CHAT-3.5 - Attachments
@@ -356,7 +356,7 @@ Verification: `src/components/chat/chat.test.tsx`, `src/components/chat/chat-pre
 
 ### UIC-CHAT-5.5 - History menu
 
-`historyMenu` (recent conversations, the `ChatConversation` rows of a `ChatList`, in display order) shall show the history button and make it open a popover (`ui-chat__history-menu`) below the header, aligned with its end and as wide as the header up to the stylesheet's limit. Opening calls `onOpenHistory` and focuses an empty search field named and hinted by the provider string `chatHistorySearch` ("Search recent chats") above the list (`ui-chat__history-list`, a `listbox` named `chatHistory`). Each row (`ui-chat__history-item`, an `option` named by its title) shows its title on one line (`ui-chat__history-title`, ellipsized by the stylesheet) and, with a readable `time`, its age after it (`ui-chat__history-time`, its description), in whole elapsed units from `getNow` (the provider's clock when omitted) read in the provider's time zone: under a minute, minutes, hours, days, weeks, 30-day months and 365-day years, through the provider string `chatHistoryAge` (`now`, `3m`, `22h`, `4d`, `4w`, `1mo`, `1y`). A missing or unreadable time leaves no gap. The row of `conversationId` is selected. Typing keeps the rows whose title holds every typed term anywhere, ignoring case and accents. An empty list reads the provider string `noConversations` ("No conversations yet") or, while filtering, `noMatchingConversations` ("No matching conversations"). The row of the current conversation starts highlighted, or the first row when the list does not hold it, and the first match after each typed character; Up and Down wrap through the rows and scroll the highlighted one into view while focus stays in the search field (React Aria `Autocomplete`). Enter or a press on a row, the current one included, calls `onHistorySelect` with its conversation id, for the host to open it, and closes the menu. An Enter that belongs to an input method composition (`isComposing`, or the key code 229 Enter that confirms a candidate) stays the input method's and opens nothing. Escape and a press outside close it and return focus to the button. The host opens the picked conversation and passes its `title`, which heads the header before its buttons, also under the `assistant` preset ([UIC-CHAT-1.11](#uic-chat-111---presets)). The menu is separate from the search within the conversation (UIC-CHAT-5.3) and the composer's prompt history.
+`historyMenu` (recent conversations, the `ChatConversation` rows of a `ChatList`, in display order) shall show the history button and make it open a popover (`ui-chat__history-menu`) below the header, aligned with its end and as wide as the header up to the stylesheet's limit. Opening calls `onOpenHistory` and focuses an empty search field named and hinted by the provider string `chatHistorySearch` ("Search recent chats") above the list (`ui-chat__history-list`, a `listbox` named `chatHistory`). Each row (`ui-chat__history-item`, an `option` named by its title) shows its title on one line (`ui-chat__history-title`, ellipsized by the stylesheet) and, with a readable `time`, its age after it (`ui-chat__history-time`, its description), in whole elapsed units from `getNow` (the provider's clock when omitted) read in the provider's time zone: under a minute, minutes, hours, days, weeks, 30-day months and 365-day years, through the provider string `chatHistoryAge` (`now`, `3m`, `22h`, `4d`, `4w`, `1mo`, `1y`). A missing or unreadable time leaves no gap. The row of `conversationId` is selected. Typing keeps the rows whose title holds every typed term anywhere, ignoring case and accents. An empty list reads the provider string `noConversations` ("No conversations yet") or, while filtering, `noMatchingConversations` ("No matching conversations"). The row of the current conversation starts highlighted, or the first row when the list does not hold it, and the first match after each typed character; Up and Down wrap through the rows and scroll the highlighted one into view while focus stays in the search field (React Aria `Autocomplete`). A menu that opens with more than 100 conversations shall draw only the rows in view of its list and publish `data-virtualized` on it, and keeps that choice while it is open, so neither the search nor a conversation that arrives swaps the list under the reader (only a list that was empty, or that grows past 500 conversations, turns virtual while open); the arrow keys and the search reach every conversation, and the highlighted row stays in view while the rows are measured. Enter or a press on a row, the current one included, calls `onHistorySelect` with its conversation id, for the host to open it, and closes the menu. An Enter that belongs to an input method composition (`isComposing`, or the key code 229 Enter that confirms a candidate) stays the input method's and opens nothing. Escape and a press outside close it and return focus to the button. The host opens the picked conversation and passes its `title`, which heads the header before its buttons, also under the `assistant` preset ([UIC-CHAT-1.11](#uic-chat-111---presets)). The menu is separate from the search within the conversation (UIC-CHAT-5.3) and the composer's prompt history.
 
 Implementation: `src/components/chat/chat-history-menu.tsx`, `src/components/chat/chat-header-buttons.tsx`, `src/core/strings/chat-widget.ts`
 Verification: `src/components/chat/chat-history-menu.test.tsx`, `e2e/chat.spec.ts`
@@ -505,7 +505,7 @@ Verification: `src/components/chat/chat-plan.test.tsx`
 
 ### UIC-CHAT-10.1 - Line
 
-While `isRunning` (the default), `ChatStatusLine` shall render a `ui-chat-status-line` root holding the caller's decorative `icon` (`ui-chat-status-line__icon`, hidden from assistive technology) or, on request, a decorative busy indicator (`ui-chat-status-line__spinner`), and its `text` (`ui-chat-status-line__text`), such as "Searching trains…". Without a `text`, or with an empty one, it reads the provider string `chatThinking` ("Thinking…"). A stylesheet may animate the text, such as a shimmer of color across it, or the icon, and should stop under reduced motion. The visible text stays out of the accessibility tree, which hears it through the announcement ([UIC-CHAT-10.2](#uic-chat-102---announcements)). The root publishes `activity` as `data-activity`: with `thinking` (the default) it shows as above; with `writing` (the assistant writes its answer) it shows the busy indicator or icon alone, without text, and announces nothing. Once `isRunning` is false the line renders nothing. An omitted (`undefined`) `icon` draws no indicator while thinking, so the text alone says the assistant works and a stylesheet animates it, and the busy indicator while writing. `true` shows the busy indicator in either activity. Explicit `null`, `false` or empty text suppresses the decorative indicator without changing the text or announcements; `0` draws in the icon slot.
+While `isRunning` (the default), `ChatStatusLine` shall render a `ui-chat-status-line` root holding the caller's decorative `icon` (`ui-chat-status-line__icon`, hidden from assistive technology) or, on request, a decorative busy indicator (`ui-chat-status-line__spinner`), and its `text` (`ui-chat-status-line__text`), such as "Searching trains…". Without a `text`, or with an empty one, it reads the provider string `chatThinking` ("Thinking…"). A stylesheet may animate the text, such as a shimmer of color across it, or the icon, and should stop under reduced motion; the reference stylesheet also rests it while it is scrolled out of view, and does the same for the labels of streaming reasoning and a running group. The visible text stays out of the accessibility tree, which hears it through the announcement ([UIC-CHAT-10.2](#uic-chat-102---announcements)). The root publishes `activity` as `data-activity`: with `thinking` (the default) it shows as above; with `writing` (the assistant writes its answer) it shows the busy indicator or icon alone, without text, and announces nothing. Once `isRunning` is false the line renders nothing. An omitted (`undefined`) `icon` draws no indicator while thinking, so the text alone says the assistant works and a stylesheet animates it, and the busy indicator while writing. `true` shows the busy indicator in either activity. Explicit `null`, `false` or empty text suppresses the decorative indicator without changing the text or announcements; `0` draws in the icon slot.
 
 Implementation: `src/components/chat/chat-status-line.tsx`
 Verification: `src/components/chat/chat-status-line.test.tsx`, `e2e/chat-chat-activity.spec.ts`
@@ -619,7 +619,7 @@ Verification: `src/components/chat/chat-stream.test.ts`
 
 ### UIC-CHAT-12.1 - Sending
 
-`send({ text, tokens?, replyTo? })` shall add the reader's message (quoting `replyTo` when set) (a files part with the uploaded attachments, then a text part with the mentions and commands as `tokens`) and an empty assistant reply with `status: 'streaming'`, set `isPending`, and call the host's `send` with the conversation ending with the reader's message, an `AbortSignal` and `waitFor`. Each event shall fold into the reply as it arrives; `finish`, or the iterable ending, completes the reply and clears `isPending`. `finish` completes it at once, exactly once, before the controller waits for the iterable's own cleanup (its `finally` blocks), so queued messages and continuations go ahead meanwhile, and a cleanup that fails afterwards neither turns the reply into an error nor goes unhandled. The folded reply shall reach the conversation once per animation frame (after the current task where there are no frames, as on the server), so a burst of deltas in one frame notifies the controller's readers, and renders `Chat`, once. An approval request or a question, `finish`, an error, a response from the reader and a host's `updateMessages` write what streamed so far at once. Stop, Send now and Steer also write every event received before the interruption, including text waiting for the next frame. Later events from that reply are ignored. Replacing the entire conversation drops the old reply and its pending events. Blank text without uploaded files sends nothing, unless `send(message, { allowsEmpty: true })` asks for it. `props.composer.onSend` and `props.composer.onSendNow` send what the chat's composer sends, a blank message too: the composer lets one through only with `allowsEmptySubmit` ([UIC-CHAT-3.1](#uic-chat-31---composer)), so the option and the controller agree. An empty streaming reply means the assistant has not answered yet. New messages take ids unique across sessions: a counter after a random UUID for the controller (16 random characters where the browser offers no `crypto.randomUUID`), so they never clash with stored ones.
+`send({ text, tokens?, replyTo? })` shall add the reader's message (quoting `replyTo` when set) (a files part with the uploaded attachments, then a text part with the mentions and commands as `tokens`) and an empty assistant reply with `status: 'streaming'`, set `isPending`, and call the host's `send` with the conversation ending with the reader's message, an `AbortSignal` and `waitFor`. Each event shall fold into the reply as it arrives; `finish`, or the iterable ending, completes the reply and clears `isPending`. `finish` completes it at once, exactly once, before the controller waits for the iterable's own cleanup (its `finally` blocks), so queued messages and continuations go ahead meanwhile, and a cleanup that fails afterwards neither turns the reply into an error nor goes unhandled. The folded reply shall reach the conversation once per animation frame, or after a quarter of a second where no frame comes, as in a background tab (after the current task where there are no frames at all, as on the server), so a burst of deltas in one frame notifies the controller's readers, and renders `Chat`, once. An approval request or a question, `finish`, an error, a response from the reader and a host's `updateMessages` write what streamed so far at once. Stop, Send now and Steer also write every event received before the interruption, including text waiting for the next frame. Later events from that reply are ignored. Replacing the entire conversation drops the old reply and its pending events. Blank text without uploaded files sends nothing, unless `send(message, { allowsEmpty: true })` asks for it. `props.composer.onSend` and `props.composer.onSendNow` send what the chat's composer sends, a blank message too: the composer lets one through only with `allowsEmptySubmit` ([UIC-CHAT-3.1](#uic-chat-31---composer)), so the option and the controller agree. An empty streaming reply means the assistant has not answered yet. New messages take ids unique across sessions: a counter after a random UUID for the controller (16 random characters where the browser offers no `crypto.randomUUID`), so they never clash with stored ones.
 
 An ordinary send followed immediately by `finish` publishes one start and one completion. Each change to the streaming status is published alongside its matching pending state. Updates that keep the same message do not copy the history or notify subscribers.
 
@@ -794,7 +794,7 @@ Verification: `src/components/chat/chat-controller.test.tsx`, `src/components/ch
 
 ### UIC-CHAT-16.1 - Parts
 
-`ChatList` shall render a `ui-chat-list` root holding, given `onNew` or `showSearch`, a header (`ui-chat-list__header`) with, given `onNew`, a New chat button (`ui-chat-list__new`) and below it, given `showSearch`, a [Search Field](SEARCH-FIELD.md) (`ui-chat-list__search`); then a body (`ui-chat-list__body`) holding, given a `heading`, the heading (`ui-chat-list__heading`), a React Aria grid list (`ui-chat-list__list`, `role="grid"`) and, given `onLoadMore`, the Load more row ([UIC-CHAT-16.11](#uic-chat-1611---load-more)). The grid list is named by `aria-label`, `aria-labelledby`, else the heading, else the provider string `conversations`, and holds one row (`ui-chat-list__conversation`, `role="row"`) per conversation in the order of `conversations`.
+`ChatList` shall render a `ui-chat-list` root holding, given `onNew` or `showSearch`, a header (`ui-chat-list__header`) with, given `onNew`, a New chat button (`ui-chat-list__new`) and below it, given `showSearch`, a [Search Field](SEARCH-FIELD.md) (`ui-chat-list__search`); then a body (`ui-chat-list__body`) holding, given a `heading`, the heading (`ui-chat-list__heading`), a React Aria grid list (`ui-chat-list__list`, `role="grid"`) and, given `onLoadMore`, the Load more row ([UIC-CHAT-16.11](#uic-chat-1611---load-more)). The grid list is named by `aria-label`, `aria-labelledby`, else the heading, else the provider string `conversations`, and holds one row (`ui-chat-list__conversation`, `role="row"`) per conversation in the order of `conversations`; above 100 rows only those in view are in the document ([UIC-CHAT-16.13](#uic-chat-1613---long-lists)).
 
 Implementation: `src/components/chat/chat-list.tsx`, `src/components/chat/chat-list-row.tsx`, `src/core/strings/chat-list.ts`
 Verification: `src/components/chat/chat-list.test.tsx`, `e2e/chat-chat-list.spec.ts`
@@ -876,6 +876,13 @@ Given a `heading`, the list shall show it above the rows (`ui-chat-list__heading
 Implementation: `src/components/chat/chat-list.tsx`, `src/components/chat/chat-list-parts.tsx`
 Verification: `src/components/chat/chat-list.test.tsx`, `e2e/chat-chat-list.spec.ts`
 
+### UIC-CHAT-16.13 - Long lists
+
+A list that shows more than 100 conversations, counted after the search, shall virtualize by itself ([automatic virtualization](TABLE.md#uic-table-73---virtualization), the threshold every collection shares): only the rows in view of the body, plus a small buffer, are in the document (React Aria `Virtualizer` with its list layout), so the browser's own find reaches those rows only. The list publishes `data-virtualized` and measures its rows, so each keeps the height the stylesheet gives it; the body scrolls the heading, the rows and Load more together, as in a short list. Every row stays within reach: the arrow keys, Home, End, Page Up, Page Down and typeahead move to any conversation and bring it into view, Tab enters on the selected row wherever it is, `aria-rowindex` tells each row's place, and the focused row, or the one whose menu is open, stays in the document while it is scrolled out of view. Crossing the threshold keeps the selection, the focused row and the row at the top of the view; while a row's menu is open the list keeps the rows it has, and follows its count once the menu closes. On the server and while hydrating, a list above the threshold draws its first 20 rows.
+
+Implementation: `src/components/chat/chat-list.tsx`, `src/components/chat/chat-list-grid.tsx`, `src/utils/use-list-virtualization.ts`, `src/utils/measured-list-virtualizer.tsx`, `src/utils/use-carried-scroll.ts`, `labs/reference/chat.css`
+Verification: `src/components/chat/chat-list-virtualization.test.tsx`, `e2e/chat-chat-list.spec.ts`
+
 ## UIC-CHAT-17 - Row menus
 
 ### UIC-CHAT-17.1 - Opening a row's menu
@@ -907,7 +914,7 @@ Verification: `src/components/chat/chat-message-actions.test.tsx`, `e2e/chat-cha
 
 ### UIC-CHAT-18.2 - Keyboard
 
-The toolbar shall be one stop in the Tab sequence: Left and Right arrows (reversed right to left) move focus between its commands without wrapping, Tab and Shift+Tab leave it, and coming back focuses the command focused last.
+The toolbar shall be one stop in the Tab sequence: Left and Right arrows (reversed right to left) move focus between its commands without wrapping, Tab and Shift+Tab leave it, and coming back by Tab focuses the command focused last. A press focuses and runs the command under the pointer, whichever had focus before.
 
 Implementation: `src/components/chat/message-actions-bar.tsx`
 Verification: `src/components/chat/chat-message-actions.test.tsx`, `e2e/chat-chat-message-actions.spec.ts`
@@ -1459,7 +1466,7 @@ Verification: `src/components/chat/chat-question-pending.test.tsx`
 
 `onSubmit` and `onDismiss` may return a promise. From the press (or Enter) until it settles, the card shall be submitting: the root publishes `data-submitting`, the button pressed is pending ([Button](BUTTON.md)'s `isPending`: it keeps focus and refuses presses), the other actions are unavailable, and the answers are read-only (a read-only radio or checkbox group publishes `data-readonly` and `aria-readonly`; a field that has focus keeps it). One request runs at a time: a second press or Enter sends nothing, including before the submitting state renders. When the promise resolves the card is no longer submitting and keeps the answers as given, staying pending until the host changes its `status`. A callback that returns no promise leaves no submitting state. The requests belong to the card's pending lifetime, which ends when the card leaves pending or changes `id`: a card pending again, even with the same `id`, starts unlocked and sends at once, and a request from an earlier lifetime that settles later changes nothing.
 
-Implementation: `src/components/chat/chat-card-request.ts`, `src/components/chat/chat-question.tsx`, `src/components/chat/chat-question-pending.tsx`, `src/components/chat/chat-question-choices.tsx`, `src/components/chat/chat-question-fields.tsx`, `labs/reference/chat.css`, `src/utils/use-retained-state.ts`
+Implementation: `src/components/chat/chat-card-request.ts`, `src/components/chat/chat-question.tsx`, `src/components/chat/chat-question-pending.tsx`, `src/components/chat/chat-question-choices.tsx`, `src/components/chat/chat-question-fields.tsx`, `labs/reference/chat.css`, `src/components/chat/use-retained-state.ts`
 Verification: `src/components/chat/chat-question-request.test.tsx`, `src/components/chat/chat-question-lifetime.test.tsx`, `e2e/chat-chat-question.spec.ts`, `src/components/chat/chat-retained-inputs.test.tsx`
 
 ### UIC-CHAT-32.8 - Refused requests
@@ -1778,7 +1785,7 @@ Within full Chat, an open denial form and its literal draft shall survive virtua
 
 Pressing Deny shall replace the buttons with a `ui-chat-tool-call__deny-form` holding a [Text Field](TEXT-FIELD.md) (`ui-chat-tool-call__reason`, labelled by the provider's `toolCallDenyReason`), which takes focus, then Send (the provider's `send`) and Cancel (`cancel`). Send, or Enter in the field, calls `onDeny` with the trimmed reason, or with no reason when it is blank, closes the form and moves focus to Deny. Cancel closes the form, forgets the reason and moves focus to Deny without calling `onDeny`. The form closes, forgetting the reason, when the approval stops being pending, so a later request starts with the buttons. The form and its reason belong to the call's `id`: when the card shows another call, it starts with the buttons and no reason, while updates to the same call keep the form, its reason and its focus. When the form closes this way while it holds focus, focus moves to Deny.
 
-Implementation: `src/components/chat/tool-call-approval.tsx`, `src/components/chat/use-tool-call-approval.ts`, `src/utils/use-retained-state.ts`
+Implementation: `src/components/chat/tool-call-approval.tsx`, `src/components/chat/use-tool-call-approval.ts`, `src/components/chat/use-retained-state.ts`
 Verification: `src/components/chat/tool-call-approval.test.tsx`, `src/components/chat/tool-call-identity.test.tsx`, `e2e/chat-chat-tool-call.spec.ts`, `src/components/chat/chat-retained-inputs.test.tsx`, `e2e/chat-native.spec.ts`, `src/components/chat/chat-retained-tools.test.tsx`
 
 ### UIC-CHAT-42.3 - Keyboard shortcuts
@@ -1834,285 +1841,287 @@ Verification: `e2e/chat-reply-scroll.spec.ts`
 
 ## Hooks
 
-| Hook | Kind | Values / Meaning |
+| Hook                                        | Kind      | Values                                                                                   | Meaning                                                                                                    |
 | ------------------------------------------- | --------- | ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `ui-chat` | root | | The conversation. |
-| `ui-chat__search-toggle` | slot | | The header's search button (also `ui-button`). |
-| `ui-chat__settings` | slot | | The header's AI settings button (also `ui-button`). |
-| `ui-chat__history` | slot | | The header's history button (also `ui-button`). |
-| `ui-chat__history-menu` | slot | | The history menu's panel (also `ui-popover`), as wide as the header. |
-| `ui-chat__history-search` | slot | | The history menu's search field. |
-| `ui-chat__history-search-icon` | slot | | The search field's magnifying glass. |
-| `ui-chat__history-search-input` | slot | | The search field's input (`type="search"`). |
-| `ui-chat__history-list` | slot | | The list of recent conversations (a `listbox`). |
-| `ui-chat__history-item` | slot | | One conversation (an `option`, `data-selected` on the current one, `data-focused` on the highlighted one). |
-| `ui-chat__history-title` | slot | | A conversation's title, on one line. |
-| `ui-chat__history-time` | slot | | A conversation's age, after its title. |
-| `ui-chat__history-empty` | slot | | The message of an empty list or search. |
-| `ui-chat__new-chat` | slot | | The header's New chat button (also `ui-button`). |
-| `ui-chat__search` | slot | | The search bar under the header (also `ui-find-bar`). |
-| `ui-chat__transcript` | slot | | The transcript (also `ui-chat-transcript`). |
-| `ui-chat__typing` | slot | | Who is typing (also `ui-chat-typing-indicator`). |
-| `ui-chat__status` | slot | | In a reply: what the assistant is thinking or doing (also `ui-chat-status-line`). |
-| `ui-chat__queue` | slot | | The queue of follow-ups above the composer. |
-| `ui-chat__queue-label` | slot | | The queue's label, with its count. |
-| `ui-chat__queue-list` | slot | | The ordered list of queued messages. |
-| `ui-chat__queue-item` | slot | | One queued message. |
-| `ui-chat__queue-text` | slot | | A queued message's text. |
-| `ui-chat__queue-attachments` | slot | | A queued message's files (also `ui-attachment-list`). |
-| `ui-chat__queue-steer` | slot | | Send a queued message into the conversation now (also `ui-button`). |
-| `ui-chat__queue-edit` | slot | | Edit a queued message (also `ui-button`). |
-| `ui-chat__queue-remove` | slot | | Remove a queued message (also `ui-button`). |
-| `ui-chat__progress` | slot | | What the chat waits for the host to accept, a polite live region. |
-| `ui-chat__progress-icon` | slot | | The progress line's clock, spinner or host icon. |
-| `ui-chat__progress-label` | slot | | The progress line's text, such as "Sending…". |
-| `ui-chat__composer` | slot | | The composer (also `ui-message-composer`). |
-| `ui-chat__disclaimer` | slot | | The caller's disclaimer under the composer. |
-| `ui-chat__banner` | slot | | The reply or edit banner's text, inside the composer's banner. |
-| `ui-chat__banner-label` | slot | | What the banner is about: replying, or editing. |
-| `ui-chat__banner-cancel` | slot | | Cancel reply (also `ui-button`). |
-| `data-editing` | state | `true` | On a queued message the composer edits. |
-| `data-steering` | state | `true` | On a queued message whose steer the host has not accepted yet. |
-| `data-action` | state | `send`, `queue`, `steer`, `save`, `remove` | On the progress line while it shows: what it waits for. |
-| `ui-chat-header` | root | | The header. |
-| `ui-chat-header__avatar` | slot | | The participants' avatar or avatar group. |
-| `ui-chat-header__text` | slot | | The title and the status line. |
-| `ui-chat-header__title` | slot | | The title, a heading. |
-| `ui-chat-header__status` | slot | | Who is typing, or what the assistant is doing. |
-| `ui-chat-header__actions` | slot | | The search button and the host's controls. |
-| `ui-chat__compose` | slot | | The queue and composer surface. |
-| `ui-chat__queue-handle` | slot | | Queue reorder handle. |
-| `ui-chat__queue-menu` | slot | | Queue action menu trigger. |
-| `data-dragging` | state | `true` | A queued row being dragged. |
-| `data-drop-position` | attribute | `before`, `after` | A queued row accepting a drop. |
-| `ui-chat-reasoning` | root | | Reasoning's disclosure `<div>` (React Aria `Disclosure`). |
-| `ui-chat-reasoning__trigger` | slot | | The trigger button. |
-| `ui-chat-reasoning__label` | slot | | The label: "Thinking…" or how long it took. |
-| `ui-chat-reasoning__spinner` | slot | | The decorative busy indicator while it streams, with `showSpinner`. |
-| `ui-chat-reasoning__panel` | slot | | The panel (React Aria `DisclosurePanel`). |
-| `ui-chat-reasoning__text` | slot | | The reasoning text (also `ui-markdown` in the Markdown format). |
-| `ui-chat-steps` | root | | A group of steps' disclosure `<div>` (React Aria `Disclosure`). |
-| `ui-chat-steps__trigger` | slot | | The trigger button. |
-| `ui-chat-steps__glyph` | slot | | The glyph of the first action's kind (also `ui-glyph`). |
-| `ui-chat-steps__label` | slot | | The label: "Working…" or what the run did. |
-| `ui-chat-steps__spinner` | slot | | The decorative busy indicator while the run goes on. |
-| `ui-chat-steps__panel` | slot | | The panel holding the steps (React Aria `DisclosurePanel`). |
-| `ui-chat-plan` | root | | A plan's `<div>`. |
-| `ui-chat-plan__header` | slot | | The title and the progress. |
-| `ui-chat-plan__title` | slot | | The title. |
-| `ui-chat-plan__progress` | slot | | How many steps are done. |
-| `ui-chat-plan__list` | slot | | The `<ol>` of steps. |
-| `ui-chat-plan__step` | slot | | A step's `<li>`. |
-| `ui-chat-plan__glyph` | slot | | A step's status glyph (also `ui-glyph`). |
-| `ui-chat-plan__spinner` | slot | | The decorative busy indicator of the step in progress. |
-| `ui-chat-plan__label` | slot | | A step's label. |
-| `ui-chat-status-line` | root | | The status line's `<div>`. |
-| `ui-chat-status-line__spinner` | slot | | The decorative busy indicator, while writing or when `icon` is `true`. |
-| `ui-chat-status-line__icon` | slot | | The caller's decorative icon, in place of the busy indicator. |
-| `ui-chat-status-line__text` | slot | | What the assistant is thinking or doing. |
-| `data-status` | attribute | `streaming`, `complete`, `pending`, `in-progress`, `done`, `failed`, `skipped` | On reasoning: whether it streams. On a plan step: where it stands. |
-| `data-format` | attribute | `markdown`, `plain` | On reasoning: how its text renders. |
-| `data-running` | state | `true` | On a group of steps: the run goes on. |
-| `data-activity` | attribute | `thinking`, `writing` | On a status line: whether the assistant thinks or writes. |
-| `data-expanded` | state | `true` | On reasoning or a group of steps: the panel shows (React Aria). |
-| `data-focus-visible-within` | state | `true` | On reasoning, a group of steps or their panel: keyboard focus inside (React Aria). |
-| `data-hovered` | state | `true` | On a trigger, while the pointer is over it (React Aria). |
-| `data-pressed` | state | `true` | On a trigger, while pressed (React Aria). |
-| `data-focused` | state | `true` | On a trigger, while focused (React Aria). |
-| `data-focus-visible` | state | `true` | On a trigger, while focused by keyboard (React Aria). |
-| `ui-chat-list` | root | | The list's frame. |
-| `ui-chat-list__header` | slot | | The New chat button and the search field. |
-| `ui-chat-list__search` | slot | | The search field (also `ui-search-field`). |
-| `ui-chat-list__new` | slot | | The New chat button (also `ui-button`). |
-| `ui-chat-list__body` | slot | | The heading, the grid list and the Load more row. |
-| `ui-chat-list__heading` | slot | | The heading above the rows, which names the grid list. |
-| `ui-chat-list__list` | slot | | The grid list (`role="grid"`). |
-| `ui-chat-list__conversation` | slot | | A conversation row (`role="row"`). |
-| `ui-chat-list__avatar` | slot | | The decorative icon, avatar with presence, or avatar group. |
-| `ui-chat-list__title` | slot | | The title. |
-| `ui-chat-list__time` | slot | | The time of the last message (also `ui-attribution`). |
-| `ui-chat-list__preview` | slot | | The last message, on one line. |
-| `ui-chat-list__muted` | slot | | The muted mark (also `ui-icon`). |
-| `ui-chat-list__status` | slot | | The host's status mark (also `ui-icon`). |
-| `ui-chat-list__activity` | slot | | The dots showing a participant typing or working. |
-| `ui-chat-list__activity-dot` | slot | | One of the activity's three dots. |
-| `ui-chat-list__unread` | slot | | The unread count (also `ui-badge`). |
-| `ui-chat-list__empty` | slot | | The empty or no-match notice. |
-| `ui-chat-list__skeleton` | slot | | A placeholder row while loading. |
-| `ui-chat-list__skeleton-start` | slot | | A placeholder row's icon or avatar (also `ui-skeleton`). |
-| `ui-chat-list__skeleton-text` | slot | | A placeholder row's lines (also `ui-skeleton-text`). |
-| `ui-chat-list__load-more` | slot | | The Load more row (also `ui-load-more`, `ui-button`). |
-| `data-loading` | state | `true` | On the root: the conversations are loading. |
-| `data-loading-more` | state | `true` | On the root: the next conversations are loading. |
-| `data-loading-rows` | state | `titles`, `icons`, `avatars` | On the root while loading: the placeholder rows' shape. |
-| `data-has-more` | state | `true` | On the root: more conversations can load (`onLoadMore`). |
-| `data-edge-fades` | state | `true` | On the root: the last rows fade (`showEdgeFades`). |
-| `data-unread` | state | `true` | On a row: it has unread messages. |
-| `data-muted` | state | `true` | On a row: its notifications are off. |
-| `data-menu-open` | state | `true` | On a row: its context menu is open. |
-| `data-selected` | state | `true` | On a row: the selected conversation (React Aria). |
-| `data-selection-mode` | state | `single` | On a row: the list's selection mode (React Aria). |
-| `data-hovered` | state | `true` | On a row: under the pointer (React Aria). |
-| `data-pressed` | state | `true` | On a row: being pressed (React Aria). |
-| `data-focused` | state | `true` | On the grid list or a row: has focus (React Aria). |
-| `data-focus-visible` | state | `true` | On the grid list or a row: has keyboard focus (React Aria). |
-| `data-focus-visible-within` | state | `true` | On a row: keyboard focus inside it (React Aria). |
-| `data-empty` | state | `true` | On the grid list: it has no rows (React Aria). |
-| `data-layout` | state | `stack` | On the grid list: its layout (React Aria). |
-| `data-orientation` | state | `vertical` | On the grid list: its orientation (React Aria). |
-| `data-collection` | state | | React Aria's collection marker, on the grid list and its rows. |
-| `data-key` | state | | On a row: opaque collection key (React Aria); not for styling. |
-| `ui-chat-message-actions` | root | | The toolbar (`role="toolbar"`). |
-| `ui-chat-message-actions__copy` | slot | | Copy (also `ui-button`). |
-| `ui-chat-message-actions__status` | slot | | The visually hidden status that reads the copy's outcome. |
-| `ui-chat-message-actions__rating` | slot | | A rating toggle (also `ui-button`). |
-| `ui-chat-message-actions__reply` | slot | | Reply (also `ui-button`). |
-| `ui-chat-message-actions__react` | slot | | React (also `ui-button`). |
-| `ui-chat-message-actions__edit` | slot | | Edit (also `ui-button`). |
-| `ui-chat-message-actions__delete` | slot | | Delete (also `ui-button`). |
-| `ui-chat-message-actions__feedback` | slot | | The feedback details popover (also `ui-popover`). |
-| `ui-chat-message-actions__reasons` | slot | | The group of reason chips. |
-| `ui-chat-message-actions__reason` | slot | | A reason chip (also `ui-button`). |
-| `ui-chat-message-actions__comment` | slot | | The comment field (also `ui-text-field`). |
-| `ui-chat-message-actions__feedback-actions` | slot | | Skip and Submit. |
-| `ui-chat-message-actions__emoji-popover` | slot | | The popover holding the emoji picker. |
-| `data-open` | state | `true` | On the toolbar: an overlay of its commands is open. |
-| `data-copied` | state | `true` | On the toolbar: the last copy reached the clipboard, for two seconds. |
-| `data-orientation` | state | `horizontal` | On the toolbar: its axis (React Aria). |
-| `data-rating` | attribute | `up`, `down` | On a rating toggle: which rating it chooses. |
-| `data-placement` | state | `top`, `bottom`, `left`, `right` | On the emoji popover: its resolved side (React Aria). |
-| `data-entering` | state | `true` | On the emoji popover: it is opening (React Aria). |
-| `data-exiting` | state | `true` | On the emoji popover: it is closing (React Aria). |
-| `ui-chat-model-picker` | root | | The trigger (also `ui-button`). |
-| `ui-chat-model-picker__model` | slot | | The current model's name on the trigger. |
-| `ui-chat-model-picker__effort` | slot | | The current effort's name on the trigger, while the model takes one. |
-| `ui-chat-model-picker__menu` | slot | | The menu of models and efforts (also `ui-menu`). |
-| `data-menu-style` | attribute | `sections`, `submenus` | On the trigger and the menu: how the menu lays out its parts. |
-| `ui-chat-model-picker__submenu` | slot | | The Effort or More models submenu (also `ui-menu`). |
-| `ui-chat-model-picker__chip` | slot | | A chip after a model's or an effort's name (also `ui-badge`). |
-| `ui-chat-model-picker__slider` | slot | | The effort slider (`role="group"`); `data-disabled` while it chooses nothing. |
-| `ui-chat-model-picker__slider-header` | slot | | Its label and current effort. |
-| `ui-chat-model-picker__slider-label` | slot | | Its visible label. |
-| `ui-chat-model-picker__slider-value` | slot | | The current effort's name. |
-| `ui-chat-model-picker__slider-track` | slot | | The track. |
-| `ui-chat-model-picker__slider-fill` | slot | | The track up to the current step. |
-| `ui-chat-model-picker__slider-mark` | slot | | A step's mark. |
-| `data-in-range` | state | `true` | On a mark at or before the current step. |
-| `ui-chat-model-picker__slider-thumb` | slot | | The thumb. |
-| `ui-chat-model-picker__slider-info` | slot | | The effort info text below the track. |
-| `data-fill` | attribute | `gradient`, `sparkles` | On the slider: the chosen effort's fill look. |
-| `data-animated` | state | `true` | On the slider: the stylesheet may animate it. |
-| `ui-chat-model-picker__slider-sparkle` | slot | | A sparkle in a `sparkles` fill. |
-| `data-has-effort` | state | `true` | The current model takes an effort, which the trigger shows. |
-| `data-compact` | state | `true` | The composer around it is compact: the trigger shows its icon alone. |
-| `ui-chat-parts` | root | | The parts' `<div>`. |
-| `ui-chat-parts__text` | slot | | A text part: the Markdown root (also `ui-markdown`) or a plain-text `<div>`. |
-| `ui-chat-parts__token` | slot | | A token's pill: a mention's or command's label, or a reference's chip. |
-| `ui-chat-parts__math` | slot | | A math span; publishes `data-display` (`inline`, `display`) and, while typeset, `data-status`. |
-| `ui-chat-parts__math-source` | slot | | The math's source as written, while it typesets or when it does not. |
-| `ui-chat-parts__diff` | slot | | A diff part: its title and its `TextDiff`. |
-| `ui-chat-parts__diff-title` | slot | | A diff part's title. |
-| `data-format` | attribute | `markdown`, `plain` | On a text part: how it renders. |
-| `data-kind` | attribute | `mention`, `command`, `reference`, `trigger` | On a token: what it stands for. |
-| `ui-chat-question` | root | | The card (`role="group"`). |
-| `ui-chat-question__form` | slot | | The pending card's questionnaire (also `ui-questionnaire`). |
-| `ui-chat-question__tabs` | slot | | The questions' tabs, the counter and the panel (also `ui-tabs`). |
-| `ui-chat-question__tab` | slot | | One question's tab (also `ui-tabs__tab`). |
-| `ui-chat-question__progress` | slot | | The counter after the tabs. |
-| `ui-chat-question__panel` | slot | | The shown question's panel (also `ui-tabs__panel`). |
-| `ui-chat-question__item` | slot | | One question (also `ui-questionnaire__item`). |
-| `ui-chat-question__question` | slot | | The question's title. |
-| `ui-chat-question__body` | slot | | The blocks after the question's title (also `ui-questionnaire__description`). |
-| `ui-chat-question__answer` | slot | | The options, the Other field and the preview. |
-| `ui-chat-question__options` | slot | | The radio group or checkbox group. |
-| `ui-chat-question__option` | slot | | One option: its radio or checkbox and description. |
-| `ui-chat-question__recommended` | slot | | The "Recommended" badge (also `ui-badge`). |
-| `ui-chat-question__description` | slot | | An option's description. |
-| `ui-chat-question__check` | slot | | The check after a chosen single option or an answered choice (also `ui-icon`). |
-| `ui-chat-question__other` | slot | | The field for the words given for Other (also `ui-text-field`). |
-| `ui-chat-question__text` | slot | | The field of a free-text question (also `ui-text-field`). |
-| `ui-chat-question__preview` | slot | | The preview of the focused or chosen option. |
-| `ui-chat-question__error` | slot | | Why the last request failed (also `ui-inline-error`). |
-| `ui-chat-question__actions` | slot | | Back, Next or Submit, and Dismiss. |
-| `ui-chat-question__back` | slot | | The Back button (also `ui-button`). |
-| `ui-chat-question__next` | slot | | The Next button (also `ui-button`). |
-| `ui-chat-question__submit` | slot | | The Submit button (also `ui-button`). |
-| `ui-chat-question__dismiss` | slot | | The Dismiss button (also `ui-button`). |
-| `ui-chat-question__announcement` | slot | | The visually hidden status that announces a pending card. |
-| `ui-chat-question__summary` | slot | | The answers of an answered card (`<dl>`). |
-| `ui-chat-question__summary-item` | slot | | One question and its answer. |
-| `ui-chat-question__summary-question` | slot | | The question's text (`<dt>`). |
-| `ui-chat-question__summary-answer` | slot | | What the reader answered (`<dd>`). |
-| `ui-chat-question__summary-choices` | slot | | The list of what the reader chose or wrote (`<ul>`). |
-| `ui-chat-question__summary-choice` | slot | | One chosen option or the words given (`<li>`). |
-| `ui-chat-question__summary-label` | slot | | A choice's label, or the words given. |
-| `ui-chat-question__summary-description` | slot | | A chosen option's description. |
-| `ui-chat-question__status` | slot | | "Dismissed" on a dismissed card. |
-| `data-status` | attribute | `pending`, `answered`, `dismissed` | On the root: whether the card asks or sums up. |
-| `data-stepped` | state | `true` | On the root: more than one question, asked one at a time while pending. |
-| `data-submitting` | state | `true` | On the root: the answers or the dismissal sent are unsettled. |
-| `data-answered-mark` | attribute | `icon`, `style` | On the root: how answered tabs are marked. |
-| `data-selection-mode` | attribute | `single`, `multiple`, `none` | On the item: how the question is answered. |
-| `data-has-preview` | state | `true` | On the answer: an option has a preview. |
-| `data-orientation` | attribute | `vertical` | On the radio group: the arrow-key axis (React Aria). |
-| `data-readonly` | state | `true` | On the options: read-only while submitting or unanswerable (React Aria). |
-| `data-selected` | state | `true` | On an option: chosen or ticked. |
-| `data-recommended` | state | `true` | On an option: the agent recommends it. |
-| `data-other` | state | `true` | On an option: the Other choice. |
-| `data-answered` | state | `true` | On a tab: the question has an answer. |
-| `ui-chat-sources` | root | | The sources' disclosure `<div>` (React Aria `Disclosure`). |
-| `ui-chat-sources__trigger` | slot | | The trigger button. |
-| `ui-chat-sources__label` | slot | | The label counting the sources, which also names the list. |
-| `ui-chat-sources__indicator` | slot | | The disclosure chevron (also `ui-glyph`). |
-| `ui-chat-sources__panel` | slot | | The panel holding the list (React Aria `DisclosurePanel`). |
-| `ui-chat-sources__list` | slot | | The `<ol>` of sources. |
-| `ui-chat-sources__item` | slot | | One source's `<li>`. |
-| `ui-chat-sources__title` | slot | | A source's title: a link (also `ui-link`) or text. |
-| `ui-chat-sources__site` | slot | | A source's site. |
-| `ui-chat-sources__snippet` | slot | | A source's snippet. |
-| `ui-chat-citation` | root | | The marker's trigger: a link (also `ui-link`) or a bare button. |
-| `ui-chat-citation__marker` | slot | | The visible `[n]`, hidden from assistive technology. |
-| `ui-chat-citation__card` | slot | | The preview card (also `ui-hover-card`), portalled. |
-| `ui-chat-citation__title` | slot | | The card's title: a link (also `ui-link`) or text. |
-| `ui-chat-citation__site` | slot | | The card's site. |
-| `ui-chat-citation__snippet` | slot | | The card's snippet. |
-| `data-expanded` | state | `true` | On the sources' root: the list shows (React Aria). |
-| `data-focus-visible-within` | state | `true` | On the sources' root or panel: keyboard focus inside (React Aria). |
-| `data-hovered` | state | `true` | On the trigger, while the pointer is over it (React Aria). |
-| `data-pressed` | state | `true` | On the trigger, while pressed (React Aria). |
-| `data-focused` | state | `true` | On the trigger, while focused (React Aria). |
-| `data-focus-visible` | state | `true` | On the trigger, while focused by keyboard (React Aria). |
-| `ui-chat-tool-call` | root | | The card's `<div>`. |
-| `ui-chat-tool-call__disclosure` | slot | | The collapsible header and body (also `ui-disclosure`). |
-| `ui-chat-tool-call__heading` | slot | | The heading around the trigger (also `ui-disclosure__heading`). |
-| `ui-chat-tool-call__status-glyph` | slot | | The status glyph in the trigger (also `ui-glyph`, or `ui-spinner` while running). |
-| `ui-chat-tool-call__summary` | slot | | The label, status, duration and badge, which wrap beside the glyph. |
-| `ui-chat-tool-call__label` | slot | | The label in the trigger. |
-| `ui-chat-tool-call__target` | slot | | What the call acted on, after the label. |
-| `ui-chat-tool-call__status` | slot | | The status text in the trigger. |
-| `ui-chat-tool-call__duration` | slot | | The duration in the trigger. |
-| `ui-chat-tool-call__badge` | slot | | The auto-approved badge (also `ui-badge`). |
-| `ui-chat-tool-call__body` | slot | | The collapsible body (also `ui-disclosure__panel`). |
-| `ui-chat-tool-call__part` | slot | | The arguments or the result. |
-| `ui-chat-tool-call__part-header` | slot | | A part's title and copy button. |
-| `ui-chat-tool-call__part-title` | slot | | A part's title. |
-| `ui-chat-tool-call__copy` | slot | | A part's copy button (also `ui-copy-button`). |
-| `ui-chat-tool-call__json` | slot | | A part's scrolling JSON text (also `ui-scroll-region`). |
-| `ui-chat-tool-call__empty` | slot | | The note of a body with nothing to show. |
-| `ui-chat-tool-call__error` | slot | | A failed call's error, at the top of the body. |
-| `ui-chat-tool-call__approval` | slot | | The approval request, then its decision. |
-| `ui-chat-tool-call__prompt` | slot | | The pending request's question. |
-| `ui-chat-tool-call__actions` | slot | | The row of approval buttons. |
-| `ui-chat-tool-call__action` | slot | | An approval button (also `ui-button`). |
-| `ui-chat-tool-call__deny-form` | slot | | The deny reason form (also `ui-form`). |
-| `ui-chat-tool-call__reason` | slot | | The deny reason field (also `ui-text-field`). |
-| `ui-chat-tool-call__decision` | slot | | The decision status. |
-| `data-variant` | attribute | `card`, `row` | On the card: a card on its own, or a quiet row among a reply's steps. |
-| `data-status` | state | `pending`, `running`, `approval-requested`, `succeeded`, `failed`, `denied`, `cancelled` | On the card: where the call stands. |
-| `data-kind` | state | `read`, `edit`, `command`, `search`, `fetch`, `other` | On the card: what the call does. |
-| `data-animated` | attribute | `true` | On a running call's status glyph while it is animated. |
-| `data-auto-approved` | state | `true` | On the card: the call ran without asking because it was always allowed. |
-| `data-letter` | attribute | one letter or digit | On a letter status glyph: the letter it shows. |
-| `data-part` | state | `arguments`, `result` | On a part: which value it shows. |
-| `data-action` | state | `approve`, `deny`, `always` | On an approval button: what it does. |
-| `data-decision` | state | `approved`, `denied`, `always` | On the approval: the reader's decision, once made. |
+| `ui-chat`                                   | root      |                                                                                          | The conversation.                                                                                          |
+| `ui-chat__search-toggle`                    | slot      |                                                                                          | The header's search button (also `ui-button`).                                                             |
+| `ui-chat__settings`                         | slot      |                                                                                          | The header's AI settings button (also `ui-button`).                                                        |
+| `ui-chat__history`                          | slot      |                                                                                          | The header's history button (also `ui-button`).                                                            |
+| `ui-chat__history-menu`                     | slot      |                                                                                          | The history menu's panel (also `ui-popover`), as wide as the header.                                       |
+| `ui-chat__history-search`                   | slot      |                                                                                          | The history menu's search field.                                                                           |
+| `ui-chat__history-search-icon`              | slot      |                                                                                          | The search field's magnifying glass.                                                                       |
+| `ui-chat__history-search-input`             | slot      |                                                                                          | The search field's input (`type="search"`).                                                                |
+| `ui-chat__history-list`                     | slot      |                                                                                          | The list of recent conversations (a `listbox`).                                                            |
+| `ui-chat__history-item`                     | slot      |                                                                                          | One conversation (an `option`, `data-selected` on the current one, `data-focused` on the highlighted one). |
+| `ui-chat__history-title`                    | slot      |                                                                                          | A conversation's title, on one line.                                                                       |
+| `ui-chat__history-time`                     | slot      |                                                                                          | A conversation's age, after its title.                                                                     |
+| `ui-chat__history-empty`                    | slot      |                                                                                          | The message of an empty list or search.                                                                    |
+| `ui-chat__new-chat`                         | slot      |                                                                                          | The header's New chat button (also `ui-button`).                                                           |
+| `ui-chat__search`                           | slot      |                                                                                          | The search bar under the header (also `ui-find-bar`).                                                      |
+| `ui-chat__transcript`                       | slot      |                                                                                          | The transcript (also `ui-chat-transcript`).                                                                |
+| `ui-chat__typing`                           | slot      |                                                                                          | Who is typing (also `ui-chat-typing-indicator`).                                                           |
+| `ui-chat__status`                           | slot      |                                                                                          | In a reply: what the assistant is thinking or doing (also `ui-chat-status-line`).                          |
+| `ui-chat__queue`                            | slot      |                                                                                          | The queue of follow-ups above the composer.                                                                |
+| `ui-chat__queue-label`                      | slot      |                                                                                          | The queue's label, with its count.                                                                         |
+| `ui-chat__queue-list`                       | slot      |                                                                                          | The ordered list of queued messages.                                                                       |
+| `ui-chat__queue-item`                       | slot      |                                                                                          | One queued message.                                                                                        |
+| `ui-chat__queue-text`                       | slot      |                                                                                          | A queued message's text.                                                                                   |
+| `ui-chat__queue-attachments`                | slot      |                                                                                          | A queued message's files (also `ui-attachment-list`).                                                      |
+| `ui-chat__queue-steer`                      | slot      |                                                                                          | Send a queued message into the conversation now (also `ui-button`).                                        |
+| `ui-chat__queue-edit`                       | slot      |                                                                                          | Edit a queued message (also `ui-button`).                                                                  |
+| `ui-chat__queue-remove`                     | slot      |                                                                                          | Remove a queued message (also `ui-button`).                                                                |
+| `ui-chat__progress`                         | slot      |                                                                                          | What the chat waits for the host to accept, a polite live region.                                          |
+| `ui-chat__progress-icon`                    | slot      |                                                                                          | The progress line's clock, spinner or host icon.                                                           |
+| `ui-chat__progress-label`                   | slot      |                                                                                          | The progress line's text, such as "Sending…".                                                              |
+| `ui-chat__composer`                         | slot      |                                                                                          | The composer (also `ui-message-composer`).                                                                 |
+| `ui-chat__disclaimer`                       | slot      |                                                                                          | The caller's disclaimer under the composer.                                                                |
+| `ui-chat__banner`                           | slot      |                                                                                          | The reply or edit banner's text, inside the composer's banner.                                             |
+| `ui-chat__banner-label`                     | slot      |                                                                                          | What the banner is about: replying, or editing.                                                            |
+| `ui-chat__banner-cancel`                    | slot      |                                                                                          | Cancel reply (also `ui-button`).                                                                           |
+| `data-editing`                              | state     | `true`                                                                                   | On a queued message the composer edits.                                                                    |
+| `data-steering`                             | state     | `true`                                                                                   | On a queued message whose steer the host has not accepted yet.                                             |
+| `data-action`                               | state     | `send`, `queue`, `steer`, `save`, `remove`                                               | On the progress line while it shows: what it waits for.                                                    |
+| `data-virtualized`                          | state     | `true`                                                                                   | On the history menu’s list: only the rows in view are drawn.                                               |
+| `ui-chat-header`                            | root      |                                                                                          | The header.                                                                                                |
+| `ui-chat-header__avatar`                    | slot      |                                                                                          | The participants' avatar or avatar group.                                                                  |
+| `ui-chat-header__text`                      | slot      |                                                                                          | The title and the status line.                                                                             |
+| `ui-chat-header__title`                     | slot      |                                                                                          | The title, a heading.                                                                                      |
+| `ui-chat-header__status`                    | slot      |                                                                                          | Who is typing, or what the assistant is doing.                                                             |
+| `ui-chat-header__actions`                   | slot      |                                                                                          | The search button and the host's controls.                                                                 |
+| `ui-chat__compose`                          | slot      |                                                                                          | The queue and composer surface.                                                                            |
+| `ui-chat__queue-handle`                     | slot      |                                                                                          | Queue reorder handle.                                                                                      |
+| `ui-chat__queue-menu`                       | slot      |                                                                                          | Queue action menu trigger.                                                                                 |
+| `data-dragging`                             | state     | `true`                                                                                   | A queued row being dragged.                                                                                |
+| `data-drop-position`                        | attribute | `before`, `after`                                                                        | A queued row accepting a drop.                                                                             |
+| `ui-chat-reasoning`                         | root      |                                                                                          | Reasoning's disclosure `<div>` (React Aria `Disclosure`).                                                  |
+| `ui-chat-reasoning__trigger`                | slot      |                                                                                          | The trigger button.                                                                                        |
+| `ui-chat-reasoning__label`                  | slot      |                                                                                          | The label: "Thinking…" or how long it took.                                                                |
+| `ui-chat-reasoning__spinner`                | slot      |                                                                                          | The decorative busy indicator while it streams, with `showSpinner`.                                        |
+| `ui-chat-reasoning__panel`                  | slot      |                                                                                          | The panel (React Aria `DisclosurePanel`).                                                                  |
+| `ui-chat-reasoning__text`                   | slot      |                                                                                          | The reasoning text (also `ui-markdown` in the Markdown format).                                            |
+| `ui-chat-steps`                             | root      |                                                                                          | A group of steps' disclosure `<div>` (React Aria `Disclosure`).                                            |
+| `ui-chat-steps__trigger`                    | slot      |                                                                                          | The trigger button.                                                                                        |
+| `ui-chat-steps__glyph`                      | slot      |                                                                                          | The glyph of the first action's kind (also `ui-glyph`).                                                    |
+| `ui-chat-steps__label`                      | slot      |                                                                                          | The label: "Working…" or what the run did.                                                                 |
+| `ui-chat-steps__spinner`                    | slot      |                                                                                          | The decorative busy indicator while the run goes on.                                                       |
+| `ui-chat-steps__panel`                      | slot      |                                                                                          | The panel holding the steps (React Aria `DisclosurePanel`).                                                |
+| `ui-chat-plan`                              | root      |                                                                                          | A plan's `<div>`.                                                                                          |
+| `ui-chat-plan__header`                      | slot      |                                                                                          | The title and the progress.                                                                                |
+| `ui-chat-plan__title`                       | slot      |                                                                                          | The title.                                                                                                 |
+| `ui-chat-plan__progress`                    | slot      |                                                                                          | How many steps are done.                                                                                   |
+| `ui-chat-plan__list`                        | slot      |                                                                                          | The `<ol>` of steps.                                                                                       |
+| `ui-chat-plan__step`                        | slot      |                                                                                          | A step's `<li>`.                                                                                           |
+| `ui-chat-plan__glyph`                       | slot      |                                                                                          | A step's status glyph (also `ui-glyph`).                                                                   |
+| `ui-chat-plan__spinner`                     | slot      |                                                                                          | The decorative busy indicator of the step in progress.                                                     |
+| `ui-chat-plan__label`                       | slot      |                                                                                          | A step's label.                                                                                            |
+| `ui-chat-status-line`                       | root      |                                                                                          | The status line's `<div>`.                                                                                 |
+| `ui-chat-status-line__spinner`              | slot      |                                                                                          | The decorative busy indicator, while writing or when `icon` is `true`.                                     |
+| `ui-chat-status-line__icon`                 | slot      |                                                                                          | The caller's decorative icon, in place of the busy indicator.                                              |
+| `ui-chat-status-line__text`                 | slot      |                                                                                          | What the assistant is thinking or doing.                                                                   |
+| `data-status`                               | attribute | `streaming`, `complete`, `pending`, `in-progress`, `done`, `failed`, `skipped`           | On reasoning: whether it streams. On a plan step: where it stands.                                         |
+| `data-format`                               | attribute | `markdown`, `plain`                                                                      | On reasoning: how its text renders.                                                                        |
+| `data-running`                              | state     | `true`                                                                                   | On a group of steps: the run goes on.                                                                      |
+| `data-activity`                             | attribute | `thinking`, `writing`                                                                    | On a status line: whether the assistant thinks or writes.                                                  |
+| `data-expanded`                             | state     | `true`                                                                                   | On reasoning or a group of steps: the panel shows (React Aria).                                            |
+| `data-focus-visible-within`                 | state     | `true`                                                                                   | On reasoning, a group of steps or their panel: keyboard focus inside (React Aria).                         |
+| `data-hovered`                              | state     | `true`                                                                                   | On a trigger, while the pointer is over it (React Aria).                                                   |
+| `data-pressed`                              | state     | `true`                                                                                   | On a trigger, while pressed (React Aria).                                                                  |
+| `data-focused`                              | state     | `true`                                                                                   | On a trigger, while focused (React Aria).                                                                  |
+| `data-focus-visible`                        | state     | `true`                                                                                   | On a trigger, while focused by keyboard (React Aria).                                                      |
+| `ui-chat-list`                              | root      |                                                                                          | The list's frame.                                                                                          |
+| `ui-chat-list__header`                      | slot      |                                                                                          | The New chat button and the search field.                                                                  |
+| `ui-chat-list__search`                      | slot      |                                                                                          | The search field (also `ui-search-field`).                                                                 |
+| `ui-chat-list__new`                         | slot      |                                                                                          | The New chat button (also `ui-button`).                                                                    |
+| `ui-chat-list__body`                        | slot      |                                                                                          | The heading, the grid list and the Load more row.                                                          |
+| `ui-chat-list__heading`                     | slot      |                                                                                          | The heading above the rows, which names the grid list.                                                     |
+| `ui-chat-list__list`                        | slot      |                                                                                          | The grid list (`role="grid"`).                                                                             |
+| `ui-chat-list__conversation`                | slot      |                                                                                          | A conversation row (`role="row"`).                                                                         |
+| `ui-chat-list__avatar`                      | slot      |                                                                                          | The decorative icon, avatar with presence, or avatar group.                                                |
+| `ui-chat-list__title`                       | slot      |                                                                                          | The title.                                                                                                 |
+| `ui-chat-list__time`                        | slot      |                                                                                          | The time of the last message (also `ui-attribution`).                                                      |
+| `ui-chat-list__preview`                     | slot      |                                                                                          | The last message, on one line.                                                                             |
+| `ui-chat-list__muted`                       | slot      |                                                                                          | The muted mark (also `ui-icon`).                                                                           |
+| `ui-chat-list__status`                      | slot      |                                                                                          | The host's status mark (also `ui-icon`).                                                                   |
+| `ui-chat-list__activity`                    | slot      |                                                                                          | The dots showing a participant typing or working.                                                          |
+| `ui-chat-list__activity-dot`                | slot      |                                                                                          | One of the activity's three dots.                                                                          |
+| `ui-chat-list__unread`                      | slot      |                                                                                          | The unread count (also `ui-badge`).                                                                        |
+| `ui-chat-list__empty`                       | slot      |                                                                                          | The empty or no-match notice.                                                                              |
+| `ui-chat-list__skeleton`                    | slot      |                                                                                          | A placeholder row while loading.                                                                           |
+| `ui-chat-list__skeleton-start`              | slot      |                                                                                          | A placeholder row's icon or avatar (also `ui-skeleton`).                                                   |
+| `ui-chat-list__skeleton-text`               | slot      |                                                                                          | A placeholder row's lines (also `ui-skeleton-text`).                                                       |
+| `ui-chat-list__load-more`                   | slot      |                                                                                          | The Load more row (also `ui-load-more`, `ui-button`).                                                      |
+| `data-loading`                              | state     | `true`                                                                                   | On the root: the conversations are loading.                                                                |
+| `data-loading-more`                         | state     | `true`                                                                                   | On the root: the next conversations are loading.                                                           |
+| `data-loading-rows`                         | state     | `titles`, `icons`, `avatars`                                                             | On the root while loading: the placeholder rows' shape.                                                    |
+| `data-has-more`                             | state     | `true`                                                                                   | On the root: more conversations can load (`onLoadMore`).                                                   |
+| `data-edge-fades`                           | state     | `true`                                                                                   | On the root: the last rows fade (`showEdgeFades`).                                                         |
+| `data-virtualized`                          | state     | `true`                                                                                   | On the grid list: only the rows in view are drawn.                                                         |
+| `data-unread`                               | state     | `true`                                                                                   | On a row: it has unread messages.                                                                          |
+| `data-muted`                                | state     | `true`                                                                                   | On a row: its notifications are off.                                                                       |
+| `data-menu-open`                            | state     | `true`                                                                                   | On a row: its context menu is open.                                                                        |
+| `data-selected`                             | state     | `true`                                                                                   | On a row: the selected conversation (React Aria).                                                          |
+| `data-selection-mode`                       | state     | `single`                                                                                 | On a row: the list's selection mode (React Aria).                                                          |
+| `data-hovered`                              | state     | `true`                                                                                   | On a row: under the pointer (React Aria).                                                                  |
+| `data-pressed`                              | state     | `true`                                                                                   | On a row: being pressed (React Aria).                                                                      |
+| `data-focused`                              | state     | `true`                                                                                   | On the grid list or a row: has focus (React Aria).                                                         |
+| `data-focus-visible`                        | state     | `true`                                                                                   | On the grid list or a row: has keyboard focus (React Aria).                                                |
+| `data-focus-visible-within`                 | state     | `true`                                                                                   | On a row: keyboard focus inside it (React Aria).                                                           |
+| `data-empty`                                | state     | `true`                                                                                   | On the grid list: it has no rows (React Aria).                                                             |
+| `data-layout`                               | state     | `stack`                                                                                  | On the grid list: its layout (React Aria).                                                                 |
+| `data-orientation`                          | state     | `vertical`                                                                               | On the grid list: its orientation (React Aria).                                                            |
+| `data-collection`                           | state     |                                                                                          | React Aria's collection marker, on the grid list and its rows.                                             |
+| `data-key`                                  | state     |                                                                                          | On a row: opaque collection key (React Aria); not for styling.                                             |
+| `ui-chat-message-actions`                   | root      |                                                                                          | The toolbar (`role="toolbar"`).                                                                            |
+| `ui-chat-message-actions__copy`             | slot      |                                                                                          | Copy (also `ui-button`).                                                                                   |
+| `ui-chat-message-actions__status`           | slot      |                                                                                          | The visually hidden status that reads the copy's outcome.                                                  |
+| `ui-chat-message-actions__rating`           | slot      |                                                                                          | A rating toggle (also `ui-button`).                                                                        |
+| `ui-chat-message-actions__reply`            | slot      |                                                                                          | Reply (also `ui-button`).                                                                                  |
+| `ui-chat-message-actions__react`            | slot      |                                                                                          | React (also `ui-button`).                                                                                  |
+| `ui-chat-message-actions__edit`             | slot      |                                                                                          | Edit (also `ui-button`).                                                                                   |
+| `ui-chat-message-actions__delete`           | slot      |                                                                                          | Delete (also `ui-button`).                                                                                 |
+| `ui-chat-message-actions__feedback`         | slot      |                                                                                          | The feedback details popover (also `ui-popover`).                                                          |
+| `ui-chat-message-actions__reasons`          | slot      |                                                                                          | The group of reason chips.                                                                                 |
+| `ui-chat-message-actions__reason`           | slot      |                                                                                          | A reason chip (also `ui-button`).                                                                          |
+| `ui-chat-message-actions__comment`          | slot      |                                                                                          | The comment field (also `ui-text-field`).                                                                  |
+| `ui-chat-message-actions__feedback-actions` | slot      |                                                                                          | Skip and Submit.                                                                                           |
+| `ui-chat-message-actions__emoji-popover`    | slot      |                                                                                          | The popover holding the emoji picker.                                                                      |
+| `data-open`                                 | state     | `true`                                                                                   | On the toolbar: an overlay of its commands is open.                                                        |
+| `data-copied`                               | state     | `true`                                                                                   | On the toolbar: the last copy reached the clipboard, for two seconds.                                      |
+| `data-orientation`                          | state     | `horizontal`                                                                             | On the toolbar: its axis (React Aria).                                                                     |
+| `data-rating`                               | attribute | `up`, `down`                                                                             | On a rating toggle: which rating it chooses.                                                               |
+| `data-placement`                            | state     | `top`, `bottom`, `left`, `right`                                                         | On the emoji popover: its resolved side (React Aria).                                                      |
+| `data-entering`                             | state     | `true`                                                                                   | On the emoji popover: it is opening (React Aria).                                                          |
+| `data-exiting`                              | state     | `true`                                                                                   | On the emoji popover: it is closing (React Aria).                                                          |
+| `ui-chat-model-picker`                      | root      |                                                                                          | The trigger (also `ui-button`).                                                                            |
+| `ui-chat-model-picker__model`               | slot      |                                                                                          | The current model's name on the trigger.                                                                   |
+| `ui-chat-model-picker__effort`              | slot      |                                                                                          | The current effort's name on the trigger, while the model takes one.                                       |
+| `ui-chat-model-picker__menu`                | slot      |                                                                                          | The menu of models and efforts (also `ui-menu`).                                                           |
+| `data-menu-style`                           | attribute | `sections`, `submenus`                                                                   | On the trigger and the menu: how the menu lays out its parts.                                              |
+| `ui-chat-model-picker__submenu`             | slot      |                                                                                          | The Effort or More models submenu (also `ui-menu`).                                                        |
+| `ui-chat-model-picker__chip`                | slot      |                                                                                          | A chip after a model's or an effort's name (also `ui-badge`).                                              |
+| `ui-chat-model-picker__slider`              | slot      |                                                                                          | The effort slider (`role="group"`); `data-disabled` while it chooses nothing.                              |
+| `ui-chat-model-picker__slider-header`       | slot      |                                                                                          | Its label and current effort.                                                                              |
+| `ui-chat-model-picker__slider-label`        | slot      |                                                                                          | Its visible label.                                                                                         |
+| `ui-chat-model-picker__slider-value`        | slot      |                                                                                          | The current effort's name.                                                                                 |
+| `ui-chat-model-picker__slider-track`        | slot      |                                                                                          | The track.                                                                                                 |
+| `ui-chat-model-picker__slider-fill`         | slot      |                                                                                          | The track up to the current step.                                                                          |
+| `ui-chat-model-picker__slider-mark`         | slot      |                                                                                          | A step's mark.                                                                                             |
+| `data-in-range`                             | state     | `true`                                                                                   | On a mark at or before the current step.                                                                   |
+| `ui-chat-model-picker__slider-thumb`        | slot      |                                                                                          | The thumb.                                                                                                 |
+| `ui-chat-model-picker__slider-info`         | slot      |                                                                                          | The effort info text below the track.                                                                      |
+| `data-fill`                                 | attribute | `gradient`, `sparkles`                                                                   | On the slider: the chosen effort's fill look.                                                              |
+| `data-animated`                             | state     | `true`                                                                                   | On the slider: the stylesheet may animate it.                                                              |
+| `ui-chat-model-picker__slider-sparkle`      | slot      |                                                                                          | A sparkle in a `sparkles` fill.                                                                            |
+| `data-has-effort`                           | state     | `true`                                                                                   | The current model takes an effort, which the trigger shows.                                                |
+| `data-compact`                              | state     | `true`                                                                                   | The composer around it is compact: the trigger shows its icon alone.                                       |
+| `ui-chat-parts`                             | root      |                                                                                          | The parts' `<div>`.                                                                                        |
+| `ui-chat-parts__text`                       | slot      |                                                                                          | A text part: the Markdown root (also `ui-markdown`) or a plain-text `<div>`.                               |
+| `ui-chat-parts__token`                      | slot      |                                                                                          | A token's pill: a mention's or command's label, or a reference's chip.                                     |
+| `ui-chat-parts__math`                       | slot      |                                                                                          | A math span; publishes `data-display` (`inline`, `display`) and, while typeset, `data-status`.             |
+| `ui-chat-parts__math-source`                | slot      |                                                                                          | The math's source as written, while it typesets or when it does not.                                       |
+| `ui-chat-parts__diff`                       | slot      |                                                                                          | A diff part: its title and its `TextDiff`.                                                                 |
+| `ui-chat-parts__diff-title`                 | slot      |                                                                                          | A diff part's title.                                                                                       |
+| `data-format`                               | attribute | `markdown`, `plain`                                                                      | On a text part: how it renders.                                                                            |
+| `data-kind`                                 | attribute | `mention`, `command`, `reference`, `trigger`                                             | On a token: what it stands for.                                                                            |
+| `ui-chat-question`                          | root      |                                                                                          | The card (`role="group"`).                                                                                 |
+| `ui-chat-question__form`                    | slot      |                                                                                          | The pending card's questionnaire (also `ui-questionnaire`).                                                |
+| `ui-chat-question__tabs`                    | slot      |                                                                                          | The questions' tabs, the counter and the panel (also `ui-tabs`).                                           |
+| `ui-chat-question__tab`                     | slot      |                                                                                          | One question's tab (also `ui-tabs__tab`).                                                                  |
+| `ui-chat-question__progress`                | slot      |                                                                                          | The counter after the tabs.                                                                                |
+| `ui-chat-question__panel`                   | slot      |                                                                                          | The shown question's panel (also `ui-tabs__panel`).                                                        |
+| `ui-chat-question__item`                    | slot      |                                                                                          | One question (also `ui-questionnaire__item`).                                                              |
+| `ui-chat-question__question`                | slot      |                                                                                          | The question's title.                                                                                      |
+| `ui-chat-question__body`                    | slot      |                                                                                          | The blocks after the question's title (also `ui-questionnaire__description`).                              |
+| `ui-chat-question__answer`                  | slot      |                                                                                          | The options, the Other field and the preview.                                                              |
+| `ui-chat-question__options`                 | slot      |                                                                                          | The radio group or checkbox group.                                                                         |
+| `ui-chat-question__option`                  | slot      |                                                                                          | One option: its radio or checkbox and description.                                                         |
+| `ui-chat-question__recommended`             | slot      |                                                                                          | The "Recommended" badge (also `ui-badge`).                                                                 |
+| `ui-chat-question__description`             | slot      |                                                                                          | An option's description.                                                                                   |
+| `ui-chat-question__check`                   | slot      |                                                                                          | The check after a chosen single option or an answered choice (also `ui-icon`).                             |
+| `ui-chat-question__other`                   | slot      |                                                                                          | The field for the words given for Other (also `ui-text-field`).                                            |
+| `ui-chat-question__text`                    | slot      |                                                                                          | The field of a free-text question (also `ui-text-field`).                                                  |
+| `ui-chat-question__preview`                 | slot      |                                                                                          | The preview of the focused or chosen option.                                                               |
+| `ui-chat-question__error`                   | slot      |                                                                                          | Why the last request failed (also `ui-inline-error`).                                                      |
+| `ui-chat-question__actions`                 | slot      |                                                                                          | Back, Next or Submit, and Dismiss.                                                                         |
+| `ui-chat-question__back`                    | slot      |                                                                                          | The Back button (also `ui-button`).                                                                        |
+| `ui-chat-question__next`                    | slot      |                                                                                          | The Next button (also `ui-button`).                                                                        |
+| `ui-chat-question__submit`                  | slot      |                                                                                          | The Submit button (also `ui-button`).                                                                      |
+| `ui-chat-question__dismiss`                 | slot      |                                                                                          | The Dismiss button (also `ui-button`).                                                                     |
+| `ui-chat-question__announcement`            | slot      |                                                                                          | The visually hidden status that announces a pending card.                                                  |
+| `ui-chat-question__summary`                 | slot      |                                                                                          | The answers of an answered card (`<dl>`).                                                                  |
+| `ui-chat-question__summary-item`            | slot      |                                                                                          | One question and its answer.                                                                               |
+| `ui-chat-question__summary-question`        | slot      |                                                                                          | The question's text (`<dt>`).                                                                              |
+| `ui-chat-question__summary-answer`          | slot      |                                                                                          | What the reader answered (`<dd>`).                                                                         |
+| `ui-chat-question__summary-choices`         | slot      |                                                                                          | The list of what the reader chose or wrote (`<ul>`).                                                       |
+| `ui-chat-question__summary-choice`          | slot      |                                                                                          | One chosen option or the words given (`<li>`).                                                             |
+| `ui-chat-question__summary-label`           | slot      |                                                                                          | A choice's label, or the words given.                                                                      |
+| `ui-chat-question__summary-description`     | slot      |                                                                                          | A chosen option's description.                                                                             |
+| `ui-chat-question__status`                  | slot      |                                                                                          | "Dismissed" on a dismissed card.                                                                           |
+| `data-status`                               | attribute | `pending`, `answered`, `dismissed`                                                       | On the root: whether the card asks or sums up.                                                             |
+| `data-stepped`                              | state     | `true`                                                                                   | On the root: more than one question, asked one at a time while pending.                                    |
+| `data-submitting`                           | state     | `true`                                                                                   | On the root: the answers or the dismissal sent are unsettled.                                              |
+| `data-answered-mark`                        | attribute | `icon`, `style`                                                                          | On the root: how answered tabs are marked.                                                                 |
+| `data-selection-mode`                       | attribute | `single`, `multiple`, `none`                                                             | On the item: how the question is answered.                                                                 |
+| `data-has-preview`                          | state     | `true`                                                                                   | On the answer: an option has a preview.                                                                    |
+| `data-orientation`                          | attribute | `vertical`                                                                               | On the radio group: the arrow-key axis (React Aria).                                                       |
+| `data-readonly`                             | state     | `true`                                                                                   | On the options: read-only while submitting or unanswerable (React Aria).                                   |
+| `data-selected`                             | state     | `true`                                                                                   | On an option: chosen or ticked.                                                                            |
+| `data-recommended`                          | state     | `true`                                                                                   | On an option: the agent recommends it.                                                                     |
+| `data-other`                                | state     | `true`                                                                                   | On an option: the Other choice.                                                                            |
+| `data-answered`                             | state     | `true`                                                                                   | On a tab: the question has an answer.                                                                      |
+| `ui-chat-sources`                           | root      |                                                                                          | The sources' disclosure `<div>` (React Aria `Disclosure`).                                                 |
+| `ui-chat-sources__trigger`                  | slot      |                                                                                          | The trigger button.                                                                                        |
+| `ui-chat-sources__label`                    | slot      |                                                                                          | The label counting the sources, which also names the list.                                                 |
+| `ui-chat-sources__indicator`                | slot      |                                                                                          | The disclosure chevron (also `ui-glyph`).                                                                  |
+| `ui-chat-sources__panel`                    | slot      |                                                                                          | The panel holding the list (React Aria `DisclosurePanel`).                                                 |
+| `ui-chat-sources__list`                     | slot      |                                                                                          | The `<ol>` of sources.                                                                                     |
+| `ui-chat-sources__item`                     | slot      |                                                                                          | One source's `<li>`.                                                                                       |
+| `ui-chat-sources__title`                    | slot      |                                                                                          | A source's title: a link (also `ui-link`) or text.                                                         |
+| `ui-chat-sources__site`                     | slot      |                                                                                          | A source's site.                                                                                           |
+| `ui-chat-sources__snippet`                  | slot      |                                                                                          | A source's snippet.                                                                                        |
+| `ui-chat-citation`                          | root      |                                                                                          | The marker's trigger: a link (also `ui-link`) or a bare button.                                            |
+| `ui-chat-citation__marker`                  | slot      |                                                                                          | The visible `[n]`, hidden from assistive technology.                                                       |
+| `ui-chat-citation__card`                    | slot      |                                                                                          | The preview card (also `ui-hover-card`), portalled.                                                        |
+| `ui-chat-citation__title`                   | slot      |                                                                                          | The card's title: a link (also `ui-link`) or text.                                                         |
+| `ui-chat-citation__site`                    | slot      |                                                                                          | The card's site.                                                                                           |
+| `ui-chat-citation__snippet`                 | slot      |                                                                                          | The card's snippet.                                                                                        |
+| `data-expanded`                             | state     | `true`                                                                                   | On the sources' root: the list shows (React Aria).                                                         |
+| `data-focus-visible-within`                 | state     | `true`                                                                                   | On the sources' root or panel: keyboard focus inside (React Aria).                                         |
+| `data-hovered`                              | state     | `true`                                                                                   | On the trigger, while the pointer is over it (React Aria).                                                 |
+| `data-pressed`                              | state     | `true`                                                                                   | On the trigger, while pressed (React Aria).                                                                |
+| `data-focused`                              | state     | `true`                                                                                   | On the trigger, while focused (React Aria).                                                                |
+| `data-focus-visible`                        | state     | `true`                                                                                   | On the trigger, while focused by keyboard (React Aria).                                                    |
+| `ui-chat-tool-call`                         | root      |                                                                                          | The card's `<div>`.                                                                                        |
+| `ui-chat-tool-call__disclosure`             | slot      |                                                                                          | The collapsible header and body (also `ui-disclosure`).                                                    |
+| `ui-chat-tool-call__heading`                | slot      |                                                                                          | The heading around the trigger (also `ui-disclosure__heading`).                                            |
+| `ui-chat-tool-call__status-glyph`           | slot      |                                                                                          | The status glyph in the trigger (also `ui-glyph`, or `ui-spinner` while running).                          |
+| `ui-chat-tool-call__summary`                | slot      |                                                                                          | The label, status, duration and badge, which wrap beside the glyph.                                        |
+| `ui-chat-tool-call__label`                  | slot      |                                                                                          | The label in the trigger.                                                                                  |
+| `ui-chat-tool-call__target`                 | slot      |                                                                                          | What the call acted on, after the label.                                                                   |
+| `ui-chat-tool-call__status`                 | slot      |                                                                                          | The status text in the trigger.                                                                            |
+| `ui-chat-tool-call__duration`               | slot      |                                                                                          | The duration in the trigger.                                                                               |
+| `ui-chat-tool-call__badge`                  | slot      |                                                                                          | The auto-approved badge (also `ui-badge`).                                                                 |
+| `ui-chat-tool-call__body`                   | slot      |                                                                                          | The collapsible body (also `ui-disclosure__panel`).                                                        |
+| `ui-chat-tool-call__part`                   | slot      |                                                                                          | The arguments or the result.                                                                               |
+| `ui-chat-tool-call__part-header`            | slot      |                                                                                          | A part's title and copy button.                                                                            |
+| `ui-chat-tool-call__part-title`             | slot      |                                                                                          | A part's title.                                                                                            |
+| `ui-chat-tool-call__copy`                   | slot      |                                                                                          | A part's copy button (also `ui-copy-button`).                                                              |
+| `ui-chat-tool-call__json`                   | slot      |                                                                                          | A part's scrolling JSON text (also `ui-scroll-region`).                                                    |
+| `ui-chat-tool-call__empty`                  | slot      |                                                                                          | The note of a body with nothing to show.                                                                   |
+| `ui-chat-tool-call__error`                  | slot      |                                                                                          | A failed call's error, at the top of the body.                                                             |
+| `ui-chat-tool-call__approval`               | slot      |                                                                                          | The approval request, then its decision.                                                                   |
+| `ui-chat-tool-call__prompt`                 | slot      |                                                                                          | The pending request's question.                                                                            |
+| `ui-chat-tool-call__actions`                | slot      |                                                                                          | The row of approval buttons.                                                                               |
+| `ui-chat-tool-call__action`                 | slot      |                                                                                          | An approval button (also `ui-button`).                                                                     |
+| `ui-chat-tool-call__deny-form`              | slot      |                                                                                          | The deny reason form (also `ui-form`).                                                                     |
+| `ui-chat-tool-call__reason`                 | slot      |                                                                                          | The deny reason field (also `ui-text-field`).                                                              |
+| `ui-chat-tool-call__decision`               | slot      |                                                                                          | The decision status.                                                                                       |
+| `data-variant`                              | attribute | `card`, `row`                                                                            | On the card: a card on its own, or a quiet row among a reply's steps.                                      |
+| `data-status`                               | state     | `pending`, `running`, `approval-requested`, `succeeded`, `failed`, `denied`, `cancelled` | On the card: where the call stands.                                                                        |
+| `data-kind`                                 | state     | `read`, `edit`, `command`, `search`, `fetch`, `other`                                    | On the card: what the call does.                                                                           |
+| `data-animated`                             | attribute | `true`                                                                                   | On a running call's status glyph while it is animated.                                                     |
+| `data-auto-approved`                        | state     | `true`                                                                                   | On the card: the call ran without asking because it was always allowed.                                    |
+| `data-letter`                               | attribute | one letter or digit                                                                      | On a letter status glyph: the letter it shows.                                                             |
+| `data-part`                                 | state     | `arguments`, `result`                                                                    | On a part: which value it shows.                                                                           |
+| `data-action`                               | state     | `approve`, `deny`, `always`                                                              | On an approval button: what it does.                                                                       |
+| `data-decision`                             | state     | `approved`, `denied`, `always`                                                           | On the approval: the reader's decision, once made.                                                         |

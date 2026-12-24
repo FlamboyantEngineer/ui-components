@@ -4,17 +4,12 @@
 .ui-completion-list {
   display: flex;
   flex-direction: column;
-  box-sizing: border-box;
   /* Sized by its content wherever it is placed, so React Aria shifts it into view near an edge. */
   width: max-content;
   min-width: 120px;
   max-width: min(420px, calc(100vw - 16px));
   overflow: hidden;
-  border: 1px solid var(--ref-border);
   border-radius: var(--ref-radius);
-  background: var(--ref-raised);
-  color: var(--ref-text);
-  box-shadow: var(--ref-shadow);
   font: var(--ref-font-size-md)/1.3 var(--ref-font);
 }
 
@@ -95,6 +90,14 @@
   background: var(--ref-selected);
 }
 
+/* Matches away from the view stand in as their labels, a line each: an option's height and padding. */
+.ui-completion-list__window {
+  grid-column: 2;
+  color: var(--ref-muted);
+  line-height: calc(var(--ref-control-height-xs) + 4px);
+  white-space: pre;
+}
+
 /* A kind is a small tag tinted by what it names, so kinds tell apart at a glance. */
 .ui-completion-list__option[data-kind] {
   --ref-completion-list-kind: var(--ref-muted);
@@ -159,11 +162,8 @@
   grid-column: 3;
   max-width: 12em;
   margin-inline-start: 12px;
-  overflow: hidden;
   color: var(--ref-muted);
   font-size: var(--ref-font-size-sm);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .ui-completion-list__option[data-focused] .ui-completion-list__description {

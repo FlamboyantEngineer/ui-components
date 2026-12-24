@@ -1,6 +1,6 @@
 'use client';
 
-import { type ReactNode, type Ref, type RefObject, useMemo } from 'react';
+import { type ComponentType, type ReactNode, type Ref, type RefObject, useMemo } from 'react';
 import type { BaseProps, Size } from '../../core/props.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import {
@@ -21,7 +21,7 @@ import {
   severitiesByLine,
 } from './code-layers.js';
 import { CodeScrollbars } from './code-scrollbars.js';
-import { CodeSearchPanel } from './code-search.js';
+import type { CodeSearchPanelProps } from './code-search.js';
 import type { CodeEditorModel } from './use-code-editor.js';
 import { useCodeSurface } from './use-code-surface.js';
 
@@ -209,15 +209,26 @@ function CodeSurfaceBody({ view }: { view: ReturnType<typeof useCodeSurface> }) 
   );
 }
 
+interface CodeSurfaceParts {
+  /**
+   * Draws the find row that `allowsSearch` opens. The editor hands it in, so a field that offers no
+   * search does not load the find bar and its menus.
+   */
+  searchPanel?: ComponentType<CodeSearchPanelProps> | undefined;
+}
+
 /** Native textarea editing with highlighted layers, diagnostics and custom scrollbars. */
-export function CodeSurface(props: CodeSurfaceProps) {
+export function CodeSurface({
+  searchPanel: SearchPanel,
+  ...props
+}: CodeSurfaceProps & CodeSurfaceParts) {
   const view = useCodeSurface(props);
   const { model, toolbar, diagnostics, diagnosticsId, listId, caretRef, problems } = view;
   return (
     <div {...hooks.root({ className: view.className, props: view.dataProps, data: view.data })}>
       {isEmptyNode(toolbar) ? null : <div {...hooks.slot('toolbar')}>{toolbar}</div>}
-      {model.search.isOpen ? (
-        <CodeSearchPanel
+      {SearchPanel && model.search.isOpen ? (
+        <SearchPanel
           model={model.search}
           canReplace={!view.locks.isReadOnly && !view.locks.isDisabled}
         />

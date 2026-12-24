@@ -1,14 +1,14 @@
 import { useState } from 'react';
 import { Button } from '../../src/components/button/button.js';
+import { ContextMenuTrigger } from '../../src/components/context-menu/index.js';
 import {
-  ContextMenuContent,
-  ContextMenuGroup,
-  ContextMenuItem,
-  ContextMenuSeparator,
-  ContextMenuSub,
-  ContextMenuSubContent,
-  ContextMenuTrigger,
-} from '../../src/components/context-menu/index.js';
+  Menu,
+  MenuItem,
+  MenuPopover,
+  MenuSection,
+  MenuSeparator,
+  SubmenuTrigger,
+} from '../../src/components/menu/index.js';
 import { LabOutput } from './lab-output.js';
 
 export function ComposedContextMenu() {
@@ -18,31 +18,27 @@ export function ComposedContextMenu() {
     <>
       <ContextMenuTrigger aria-label="Canvas actions">
         <Button variant="secondary">Canvas target</Button>
-        <ContextMenuContent>
-          <ContextMenuGroup title="Canvas">
-            <ContextMenuItem
-              id="grid"
-              isSelected={showGrid}
-              onAction={() => setShowGrid(!showGrid)}
-            >
+        <Menu>
+          <MenuSection title="Canvas">
+            <MenuItem id="grid" isSelected={showGrid} onAction={() => setShowGrid(!showGrid)}>
               Show grid
-            </ContextMenuItem>
-          </ContextMenuGroup>
-          <ContextMenuSeparator />
-          <ContextMenuSub>
-            <ContextMenuItem id="export">Export</ContextMenuItem>
-            <ContextMenuSubContent>
-              <ContextMenuContent>
-                <ContextMenuItem id="svg" onAction={() => setExported('SVG')}>
+            </MenuItem>
+          </MenuSection>
+          <MenuSeparator />
+          <SubmenuTrigger>
+            <MenuItem id="export">Export</MenuItem>
+            <MenuPopover>
+              <Menu>
+                <MenuItem id="svg" onAction={() => setExported('SVG')}>
                   SVG
-                </ContextMenuItem>
-                <ContextMenuItem id="png" onAction={() => setExported('PNG')}>
+                </MenuItem>
+                <MenuItem id="png" onAction={() => setExported('PNG')}>
                   PNG
-                </ContextMenuItem>
-              </ContextMenuContent>
-            </ContextMenuSubContent>
-          </ContextMenuSub>
-        </ContextMenuContent>
+                </MenuItem>
+              </Menu>
+            </MenuPopover>
+          </SubmenuTrigger>
+        </Menu>
       </ContextMenuTrigger>
       <LabOutput name="Export format">{exported}</LabOutput>
     </>

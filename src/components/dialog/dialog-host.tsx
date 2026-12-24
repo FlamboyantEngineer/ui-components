@@ -8,6 +8,7 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
+import { isSameList } from '../../utils/is-same-list.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { warnInDevelopment } from '../../utils/warn-in-development.js';
 import { Dialog } from './dialog.js';
@@ -137,9 +138,7 @@ function openingOrder(entry: DialogEntry): number {
 function useLeavingDialogs(shown: readonly DialogEntry[]) {
   const [last, setLast] = useState(shown);
   const [leaving, setLeaving] = useState<readonly DialogEntry[]>([]);
-  const isSame =
-    last.length === shown.length && last.every((entry, index) => entry === shown[index]);
-  if (!isSame) {
+  if (!isSameList(last, shown)) {
     // Adjusting state while rendering keeps a closed modal on the page in the same commit.
     const ids = new Set(shown.map((entry) => entry.id));
     const gone = last.filter((entry) => !ids.has(entry.id));

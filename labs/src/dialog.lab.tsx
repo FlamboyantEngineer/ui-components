@@ -15,6 +15,8 @@ import { DialogFocusCases } from './dialog-focus-cases.js';
 import { DialogOverlaySections } from './dialog-overlay-cases.js';
 import { RetainedLetter } from './dialog-retained-cases.js';
 import { DialogTallCases, DialogTallFormCase } from './dialog-tall-cases.js';
+import { DraftField } from './lab-form.js';
+import { LabReadout, useLabLog } from './lab-output.js';
 
 /** A save the lab holds until the reader finishes or fails it. */
 interface PendingRequest {
@@ -96,15 +98,13 @@ function SaveForm() {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState('');
   const [request, setRequest] = useState<PendingRequest | null>(null);
-  const [saved, setSaved] = useState<string[]>([]);
+  const saved = useLabLog('saved', { label: 'Saved' });
   return (
     <div>
       <Button size="sm" data-lab-open="save" onPress={() => setOpen(true)}>
         Add a city
       </Button>
-      <p>
-        Saved: <output data-lab-output="saved">{saved.join(', ') || 'none'}</output>
-      </p>
+      {saved.output}
       <Dialog
         isOpen={open}
         onOpenChange={(next) => {
@@ -149,7 +149,7 @@ function SaveForm() {
             } finally {
               setRequest(null);
             }
-            setSaved((list) => [...list, name.trim()]);
+            saved.add(name.trim());
             setName('');
             close();
           },
@@ -194,10 +194,8 @@ function GuardedNote() {
       <Button size="sm" ref={afterRef} data-lab-after="">
         After the postcard
       </Button>
-      <p>
-        Exits: <output data-lab-output="exits">{exits}</output>, last refused:{' '}
-        <output data-lab-output="refused">{refused}</output>
-      </p>
+      <LabReadout name="exits" label="Exits" value={exits} />
+      <LabReadout name="refused" label="Last refused" value={refused} />
       <Dialog
         isOpen={open}
         onOpenChange={setOpen}
@@ -266,23 +264,6 @@ function PinToggle() {
     <Button size="sm" onPress={() => setPinned(!isPinned)}>
       {isPinned ? 'Unpin note' : 'Pin note'}
     </Button>
-  );
-}
-
-/** A field whose Escape clears its draft first, handling the key, and lets the next one pass. */
-function DraftField({ label }: { label: string }) {
-  return (
-    <label>
-      {label}{' '}
-      <input
-        data-lab-draft=""
-        onKeyDown={(event) => {
-          if (event.key !== 'Escape' || event.currentTarget.value === '') return;
-          event.currentTarget.value = '';
-          event.preventDefault();
-        }}
-      />
-    </label>
   );
 }
 

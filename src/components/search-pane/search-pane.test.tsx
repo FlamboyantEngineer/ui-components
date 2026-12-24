@@ -545,15 +545,6 @@ describe('SearchPane', () => {
     expect(onReplaceExpandedChange).not.toHaveBeenCalled();
   });
 
-  it('UIC-SEARCH-PANE-1.3 hides the arrows without results when asked', () => {
-    const { rerender } = render(pane({ results: [], emptyNavigation: 'hidden' }));
-    expect(screen.queryByRole('button', { name: 'Next match' })).not.toBeInTheDocument();
-    rerender(pane({ emptyNavigation: 'hidden' }));
-    expect(screen.getByRole('button', { name: 'Next match' })).toBeEnabled();
-    rerender(pane({ results: [] }));
-    expect(screen.getByRole('button', { name: 'Next match' })).toBeDisabled();
-  });
-
   it('UIC-SEARCH-PANE-3.2 follows a controlled disclosure', () => {
     const { rerender } = render(
       pane({ replaceMode: 'hidable', onReplace: () => undefined, isReplaceExpanded: true }),

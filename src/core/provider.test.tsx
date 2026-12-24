@@ -7,14 +7,15 @@ import { expectHooksMatchSpec } from '../../test/hooks.js';
 import { Link, useLocale } from '../primitives/index.js';
 import { numberCodec } from '../utils/json-codec.js';
 import { requireDefined } from '../utils/require-defined.js';
+import { FileCircuitBoardGlyph } from './file-glyphs.js';
 import {
-  AlignMiddleCenterGlyph,
-  FileCircuitBoardGlyph,
-  SuperscriptGlyph,
-  TableBorderBottomGlyph,
-} from './drawn-glyphs.js';
-import { checkPath, xMarkPath } from './glyph-paths.js';
-import { CheckGlyph, CloseGlyph, CutGlyph, type GlyphComponentProps } from './glyphs.js';
+  CheckGlyph,
+  checkPath,
+  CloseGlyph,
+  CutGlyph,
+  type GlyphComponentProps,
+  xMarkPath,
+} from './glyphs.js';
 import { en, fr } from './locales/index.js';
 import {
   Glyph,
@@ -29,6 +30,8 @@ import {
 import { createMemoryStorage, createSafeStorage, type UiStorage } from './storage.js';
 import { defineTranslation, getDefaultText } from './strings.js';
 import { commonStrings, timelineStrings } from './strings/index.js';
+import { AlignMiddleCenterGlyph, TableBorderBottomGlyph } from './table-glyphs.js';
+import { SuperscriptGlyph } from './text-glyphs.js';
 
 const defaultStrings = getDefaultText(commonStrings, timelineStrings);
 

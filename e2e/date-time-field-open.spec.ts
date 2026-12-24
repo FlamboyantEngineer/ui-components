@@ -4,7 +4,10 @@ import { expect, test } from './fixtures.js';
 const output = (page: Page, name: string) => page.locator(`[data-lab-output="${name}"]`);
 
 for (const mode of ['date', 'date-time'] as const) {
-  test(`UIC-DATE-TIME-FIELD-2.1 lets the host own the ${mode} popup`, async ({ page, lab }) => {
+  test(`UIC-DATE-TIME-FIELD-1.5 UIC-DATE-TIME-FIELD-2.1 lets the host own the ${mode} popup`, async ({
+    page,
+    lab,
+  }) => {
     await lab.open('date-time-field');
     const name = `${mode} field`;
     const demo = page.locator(`[data-lab-demo="host-open-${mode}"]`);
@@ -37,9 +40,11 @@ for (const mode of ['date', 'date-time'] as const) {
     await trigger.click();
     await expect(dialog).toBeVisible();
     await expect(dialog).toHaveCount(0);
-    await expect(output(page, `Host open ${name}`)).toHaveText('true');
+    // The lock closes the popup for good: enabling the field again does not bring it back.
+    await expect(output(page, `Host open ${name}`)).toHaveText('false');
     await demo.getByRole('button', { name: `Enable the ${name}` }).click();
-    await expect(dialog).toBeVisible();
+    await expect(trigger).toBeEnabled();
+    await expect(dialog).toHaveCount(0);
   });
 
   test(`UIC-DATE-TIME-FIELD-2.1 opens the ${mode} popup on its first render`, async ({

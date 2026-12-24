@@ -1,7 +1,7 @@
 'use client';
 
 import { type FormEvent, memo, type ReactNode, useCallback, useMemo, useState } from 'react';
-import { LinkGlyph, UnlinkGlyph } from '../../core/glyphs.js';
+import { LinkGlyph } from '../../core/glyphs.js';
 import type { Key } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import {
@@ -10,11 +10,12 @@ import {
   richTextStrings,
   tableStrings,
 } from '../../core/strings/index.js';
+import { UnlinkGlyph } from '../../core/text-glyphs.js';
 import { isSafeUrl } from '../../utils/safe-url.js';
 import { useStableArray } from '../../utils/use-stable-array.js';
 import { Button } from '../button/button.js';
 import { Popover, PopoverTrigger } from '../popover/popover.js';
-import { SelectField } from '../select-field/select-field.js';
+import { SelectListField } from '../select-field/select-field.js';
 import { TextField } from '../text-field/text-field.js';
 import { type FormatItem, getBlockItems } from './format-items.js';
 import type { RichTextCommand } from './rich-text-command.js';
@@ -107,7 +108,7 @@ const BlockTypeField = memo(function BlockTypeField({
 }: BlockTypeFieldProps) {
   const strings = useText(richTextStrings);
   return (
-    <SelectField
+    <SelectListField
       {...field}
       size="sm"
       label={strings.blockType}

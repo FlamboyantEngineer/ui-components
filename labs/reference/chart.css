@@ -405,9 +405,6 @@
   display: flex;
   flex-wrap: wrap;
   gap: 4px 12px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
   font-size: var(--ref-font-size-sm);
 }
 
@@ -893,9 +890,6 @@
 .ui-linked-line-chart__delta-value,
 .ui-linked-line-chart__delta-value small {
   display: block;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
 }
 
 .ui-linked-line-chart__delta-band {

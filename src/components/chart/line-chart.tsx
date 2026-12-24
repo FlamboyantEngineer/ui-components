@@ -1,22 +1,16 @@
 'use client';
 
-import { memo, type ReactNode, useMemo, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import { useTimeZone } from '../../core/clock.js';
-import type { AriaLabellingProps } from '../../core/events.js';
 import { mergeClassNames } from '../../core/hooks.js';
-import type { BaseProps, Key, RefProps } from '../../core/props.js';
+import type { Key, RefProps } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
-import { ChartFrame, type ChartProps, type ChartSeries, type ChartViewProps } from './chart.js';
+import { ChartEmpty, ChartFrame, type ChartSeries } from './chart.js';
 import { ChartAxis } from './chart-axis.js';
 import { type ChartDatum, type ChartFormatProps, toDatum, toTooltipText } from './chart-format.js';
-import { chartHooks, lineChartHooks } from './chart-hooks.js';
-import {
-  type ChartHiddenKeysProps,
-  ChartLegend,
-  hasLegendByDefault,
-  useHiddenKeys,
-} from './chart-legend.js';
+import { lineChartHooks } from './chart-hooks.js';
+import { useSeriesLegend } from './chart-legend.js';
 import {
   ChartMarks,
   type ChartMarkShape,
@@ -24,6 +18,7 @@ import {
   useHeldChartPoints,
   useHeldKeys,
 } from './chart-points.js';
+import type { SeriesChartProps } from './chart-props.js';
 import { type ChartReference, ChartReferences, type PlacedReference } from './chart-references.js';
 import { readLineValues, splitLineChartOptions, useLineChartModel } from './line-chart-model.js';
 import type { LineChartPoint, LineGeometry } from './line-geometry.js';
@@ -48,16 +43,7 @@ export interface LineChartSeries extends ChartSeries {
 }
 
 export interface LineChartProps
-  extends
-    BaseProps,
-    AriaLabellingProps,
-    ChartViewProps,
-    Pick<ChartProps, 'legendPlacement'>,
-    ChartHiddenKeysProps,
-    ChartFormatProps<LineChartX>,
-    RefProps<HTMLDivElement> {
-  /** Visible title that names the chart. Without one, name it with `aria-label` or `aria-labelledby`. */
-  label?: ReactNode;
+  extends SeriesChartProps, ChartFormatProps<LineChartX>, RefProps<HTMLDivElement> {
   /** The series, in the order of their color slots. Dates make a time axis; numbers a linear one. */
   series: readonly LineChartSeries[];
   /** Lines, or lines over filled areas. Defaults to `line`. */
@@ -78,27 +64,15 @@ export interface LineChartProps
   references?: readonly ChartReference[] | undefined;
   /** Lines and bands at x values, read as the x axis reads its points. */
   xReferences?: readonly ChartReference<LineChartX>[] | undefined;
-  /** Drawing height, in pixels. Defaults to 240; the width follows the container. */
-  height?: number | undefined;
   /** The value at the bottom edge. Defaults to a nice value at or below zero and the lowest value. */
   minValue?: number | undefined;
   /** The value at the top edge. Defaults to a nice value at or above zero and the highest value. */
   maxValue?: number | undefined;
-  /** How values are formatted on the axis, in names, the tooltip and the table. */
-  formatOptions?: Intl.NumberFormatOptions | undefined;
   /**
    * The IANA time zone that reads dates and places date ticks. Defaults to the provider's, else the
    * browser's once hydrated (UTC on a server and while hydrating).
    */
   timeZone?: string | undefined;
-  /** Heads the table's column of x values. Defaults to the provider's `chartCategory` string. */
-  categoryLabel?: string | undefined;
-  /** Replaces the generated summary of the values. */
-  summary?: string | undefined;
-  /** Show the summary under the title. Defaults to `false`. */
-  showSummary?: boolean | undefined;
-  /** Show the legend. Defaults to `true` when there is more than one series. */
-  showLegend?: boolean | undefined;
 }
 
 interface LinePlotProps {
@@ -252,7 +226,7 @@ export function LineChart(props: LineChartProps) {
     categoryLabel,
     summary,
     showSummary,
-    showLegend: showLegendProp,
+    showLegend,
     hiddenKeys,
     defaultHiddenKeys,
     onHiddenKeysChange,
@@ -264,9 +238,12 @@ export function LineChart(props: LineChartProps) {
   const timeZone = useTimeZone(timeZoneProp);
   const { width, element, frameRef } = useChartFrame(ref);
   const format = useValueFormat(options.formatOptions, series, readLineValues);
-  const [hidden, setHidden] = useHiddenKeys({ hiddenKeys, defaultHiddenKeys, onHiddenKeysChange });
   const [front, setFront] = useState<Key>();
-  const showLegend = showLegendProp ?? hasLegendByDefault(series, hidden);
+  const { hidden, legend } = useSeriesLegend(
+    series,
+    { showLegend, hiddenKeys, defaultHiddenKeys, onHiddenKeysChange },
+    { swatch: 'line', onHighlight: setFront },
+  );
   const model = useLineChartModel({
     element,
     series,
@@ -290,20 +267,10 @@ export function LineChart(props: LineChartProps) {
       summary={summary ?? model.generated}
       showSummary={showSummary}
       table={model.table}
-      legend={
-        showLegend ? (
-          <ChartLegend
-            items={series}
-            swatch="line"
-            hiddenKeys={hidden}
-            onHiddenKeysChange={setHidden}
-            onHighlight={setFront}
-          />
-        ) : null
-      }
+      legend={legend}
     >
       {isEmpty ? (
-        <p {...chartHooks.slot('empty')}>{strings.noData}</p>
+        <ChartEmpty />
       ) : (
         <LinePlot
           front={front}

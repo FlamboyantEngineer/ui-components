@@ -1,15 +1,16 @@
 // A cascader field's options and the pure helpers on them, which run on the server too.
 
 import type { Key } from '../../core/props.js';
+import { isSameList } from '../../utils/is-same-list.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import type { PickerOption } from '../field/field-picker-items.js';
 
 /**
- * One option of a cascader field: a picker option (`id`, `label`, `description`, `icon`,
- * `isDisabled`) that may hold the options of the next level, given now (`children`) or loaded when
+ * One option of a cascader field: a picker option (`id`, `label`, `description`, `icon`, `shortcut`,
+ * `isDisabled`), without a hover hint, that may hold the options of the next level, given now (`children`) or loaded when
  * the reader opens it (`hasChildren`, with the field's `loadChildren`).
  */
-export interface CascaderOption extends PickerOption {
+export interface CascaderOption extends Omit<PickerOption, 'tooltip'> {
   /** The options under this one, when the host has them. */
   children?: readonly CascaderOption[] | undefined;
   /** The option has children the host loads on demand; without `children` they load on opening. */
@@ -37,7 +38,7 @@ export function toCascaderPathKey(path: readonly Key[]): string {
 /** Whether two paths name the same ids, in order. */
 export function isSameCascaderPath(left: CascaderValue, right: CascaderValue): boolean {
   if (left === null || right === null) return left === right;
-  return left.length === right.length && left.every((key, index) => key === right[index]);
+  return isSameList(left, right);
 }
 
 /**

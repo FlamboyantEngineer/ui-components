@@ -16,6 +16,7 @@ import { isElement, isHTMLElement } from '../../utils/is-element.js';
 import { isInteractiveTarget } from '../../utils/is-interactive-target.js';
 import { toCollectionKey } from '../../utils/to-collection-key.js';
 import { useLatest } from '../../utils/use-latest.js';
+import type { TableEditAnswer } from './table-edit-refusal.js';
 import {
   getCellValue,
   isSameCellValue,
@@ -70,7 +71,7 @@ interface CellEditingOptions<T> {
   /** The presented rows; an editor whose row leaves them closes. */
   rows: readonly T[];
   /** Reports a committed edit, as a batch of one. */
-  onCellsChange?: ((edits: readonly TableCellEdit<T>[]) => void) | undefined;
+  onCellsChange?: ((edits: readonly TableCellEdit<T>[]) => TableEditAnswer) | undefined;
   /** The ids of disabled rows, whose cells never open an editor or report an edit. */
   disabledKeys?: Iterable<Key> | undefined;
 }
@@ -257,7 +258,7 @@ export function useCellEditing<T extends TableRow>({
       if (!end(restoreFocus) || disabled.current.has(toCollectionKey(edit.row.id))) return;
       const column = latestColumns.current.find((candidate) => candidate.id === edit.columnId);
       if (column && isSameCellValue(getCellValue(edit.row, column), edit.value)) return;
-      latest.current?.([edit]);
+      void latest.current?.([edit]);
     },
     [end, latest, disabled, latestColumns],
   );

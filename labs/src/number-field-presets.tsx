@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { NumberField } from '../../src/components/number-field/index.js';
-import { DecreaseFontSizeGlyph, IncreaseFontSizeGlyph } from '../../src/core/drawn-glyphs.js';
+import { DecreaseFontSizeGlyph, IncreaseFontSizeGlyph } from '../../src/core/text-glyphs.js';
 import { LabSection, StateMatrix } from './chrome/index.js';
 import { LabOutput } from './lab-output.js';
 

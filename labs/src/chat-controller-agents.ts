@@ -1,12 +1,10 @@
 // Fake streaming agents for the controller lab: each is a `send` that streams library events.
 
-import type {
-  ChatMessageData,
-  ChatSendFunction,
-  ChatStreamEvent,
-} from '../../src/components/chat/index.js';
+import type { ChatSendFunction, ChatStreamEvent } from '../../src/components/chat/index.js';
+import { createFailingAgent, findDecidedCall } from './chat-agent.js';
 import { sleep } from './chat-agent-stream.js';
 import { agUiSend, aiSdkSend } from './chat-controller-adapters.js';
+import { nextLabId } from './chat-samples.js';
 
 export const readerId = 'reader';
 export const helperId = 'helper';
@@ -41,10 +39,6 @@ async function* streamWords(
   }
 }
 
-let calls = 0;
-/** A tool call id unique in the lab session. */
-const nextId = (prefix: string) => `${prefix}-${++calls}`;
-
 const answerText =
   'Soak the black beans overnight, then simmer them with onion, garlic and cumin for about an hour. Add the tomatoes in the last twenty minutes so they keep their shape, and season at the end, once the beans are tender.';
 
@@ -52,7 +46,7 @@ const answer: ChatSendFunction = async function* (_messages, { signal }) {
   yield { type: 'status', text: 'Looking up the recipe…' };
   yield {
     type: 'reasoning-delta',
-    id: nextId('reasoning'),
+    id: nextLabId('reasoning'),
     text: 'The reader wants a simple bean dish.',
   };
   await sleep(500, signal);
@@ -62,7 +56,7 @@ const answer: ChatSendFunction = async function* (_messages, { signal }) {
 };
 
 const approvalAwaited: ChatSendFunction = async function* (_messages, { signal, waitFor }) {
-  const id = nextId('call');
+  const id = nextLabId('call');
   yield { type: 'status', text: 'Looking for old drafts…' };
   await sleep(300, signal);
   yield {
@@ -87,21 +81,10 @@ const approvalAwaited: ChatSendFunction = async function* (_messages, { signal, 
   yield { type: 'finish' };
 };
 
-/** The tool call the reader decided on in the reply the conversation ends with, if any. */
-function findDecidedCall(message: ChatMessageData | undefined) {
-  return message?.parts.find(
-    (part) =>
-      part.type === 'tool-call' &&
-      part.result === undefined &&
-      part.status !== 'cancelled' &&
-      (part.approval?.decision !== undefined || part.approval?.isAutoApproved === true),
-  );
-}
-
 const approvalTurn: ChatSendFunction = async function* (messages, { signal }) {
   const decided = findDecidedCall(messages.at(-1));
-  if (decided?.type !== 'tool-call') {
-    const id = nextId('call');
+  if (!decided) {
+    const id = nextLabId('call');
     await sleep(300, signal);
     yield {
       type: 'tool-call',
@@ -137,7 +120,7 @@ const beans = [
 ];
 
 const question: ChatSendFunction = async function* (_messages, { signal, waitFor }) {
-  const id = nextId('question');
+  const id = nextLabId('question');
   await sleep(300, signal);
   yield {
     type: 'question',
@@ -162,24 +145,18 @@ const question: ChatSendFunction = async function* (_messages, { signal, waitFor
   yield { type: 'finish' };
 };
 
-const attempts = new Map<string, number>();
-
-const failure: ChatSendFunction = async function* (messages, { signal }) {
-  const key = messages.findLast((message) => message.authorId === readerId)?.id ?? '';
-  const attempt = (attempts.get(key) ?? 0) + 1;
-  attempts.set(key, attempt);
-  yield* streamWords('Checking the pantry list', signal);
-  if (attempt === 1) {
-    yield { type: 'error', message: 'The pantry service is busy. Try again.' };
-    return;
-  }
-  yield* streamWords(': you have rice, lentils and two onions.', signal);
-  yield { type: 'finish' };
-};
+const failure = createFailingAgent(
+  {
+    before: 'Checking the pantry list',
+    error: 'The pantry service is busy. Try again.',
+    after: ': you have rice, lentils and two onions.',
+  },
+  { reader: readerId, stream: streamWords },
+);
 
 const everything: ChatSendFunction = async function* (_messages, { signal }) {
-  const plan = nextId('plan');
-  const call = nextId('call');
+  const plan = nextLabId('plan');
+  const call = nextLabId('call');
   const step = (stepId: string, status: 'in-progress' | 'done') =>
     ({ type: 'plan-step', planId: plan, stepId, status }) as const;
   yield {
@@ -191,7 +168,7 @@ const everything: ChatSendFunction = async function* (_messages, { signal }) {
       { id: 'list', label: 'Write the shopping list', status: 'pending' },
     ],
   };
-  yield { type: 'reasoning-delta', id: nextId('reasoning'), text: 'Four people, one pot.' };
+  yield { type: 'reasoning-delta', id: nextLabId('reasoning'), text: 'Four people, one pot.' };
   await sleep(300, signal);
   yield { type: 'tool-call', id: call, name: 'search_recipes', args: { query: 'one-pot dinner' } };
   await sleep(300, signal);
@@ -212,7 +189,7 @@ const everything: ChatSendFunction = async function* (_messages, { signal }) {
   yield { type: 'diff', title: 'menu.md', oldText: 'Monday: soup', newText: 'Monday: chili' };
   yield {
     type: 'file',
-    attachment: { id: nextId('file'), name: 'chili.pdf', mediaType: 'application/pdf' },
+    attachment: { id: nextLabId('file'), name: 'chili.pdf', mediaType: 'application/pdf' },
   };
   yield { type: 'custom', name: 'timer', data: { minutes: 60 } };
   yield step('list', 'done');
@@ -239,7 +216,7 @@ const slowCleanup: ChatSendFunction = async function* (_messages, { signal }) {
 
 function invalidApproval(problem: 'target' | 'repeat' | 'result'): ChatSendFunction {
   return async function* (_messages, { signal }) {
-    const id = nextId('call');
+    const id = nextLabId('call');
     const call = { type: 'tool-call', id, name: 'read_recipe', target: 'Soup' } as const;
     const request = { type: 'approval-request', id, await: true } as const;
     try {

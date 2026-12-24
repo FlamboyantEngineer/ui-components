@@ -1,7 +1,6 @@
 import { type RefObject, useMemo } from 'react';
 import type { Placement } from '../../core/props.js';
 import { DEFAULT_DROPDOWN_OFFSET, DEFAULT_POINT_OFFSET } from '../../utils/overlay-defaults.js';
-import { createOverlayPointRect } from '../../utils/overlay-position.js';
 import type { MenuOverlayProps } from '../menu/menu.js';
 import type { MenuAnchor } from './menu-controller.js';
 
@@ -27,7 +26,7 @@ type MenuAnchorProps = Pick<
 
 /** A zero-size rect at a viewport point, in the shape React Aria's positioning reads. */
 function toPointRect(x: number, y: number): DOMRect {
-  const rect = createOverlayPointRect(x, y);
+  const rect = { left: x, top: y, right: x, bottom: y, width: 0, height: 0 };
   return { ...rect, x, y, toJSON: () => rect };
 }
 

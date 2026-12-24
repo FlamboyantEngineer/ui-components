@@ -1,26 +1,28 @@
 // The formatting commands the toolbars, the insert menu and the block menu offer.
 
 import {
+  type GlyphComponent,
+  ListTaskGlyph,
+  QuoteGlyph,
+  RedoGlyph,
+  UndoGlyph,
+} from '../../core/glyphs.js';
+import type { TextOfModules } from '../../core/strings.js';
+import type { richTextStrings } from '../../core/strings/index.js';
+import {
   BoldGlyph,
   CodeBlockGlyph,
   CodeGlyph,
-  type GlyphComponent,
   Heading1Glyph,
   Heading2Glyph,
   Heading3Glyph,
   ItalicGlyph,
   ListBulletGlyph,
   ListNumberedGlyph,
-  ListTaskGlyph,
   ParagraphGlyph,
-  QuoteGlyph,
-  RedoGlyph,
   StrikethroughGlyph,
   UnderlineGlyph,
-  UndoGlyph,
-} from '../../core/glyphs.js';
-import type { TextOfModules } from '../../core/strings.js';
-import type { richTextStrings } from '../../core/strings/index.js';
+} from '../../core/text-glyphs.js';
 import { type FormatCommandId, formatCommands } from './format-commands.js';
 import type { RichTextCommand } from './rich-text-command.js';
 

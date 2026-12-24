@@ -29,6 +29,25 @@ test.describe('Table lab, edit history', () => {
     await lab.expectAccessible('[data-lab="edit-history"]');
   });
 
+  test('UIC-TABLE-17.4 undoes past a height the host refused', async ({ page, lab }) => {
+    await lab.open('table');
+    const root = page.locator('[data-lab="edit-history"]');
+    const grid = root.getByRole('grid');
+    const input = grid.getByRole('textbox');
+    await heights(grid).first().dblclick();
+    await input.fill('900');
+    await input.press('Enter');
+    await expect(output(root, 'history-last')).toHaveText('refused basil.height');
+    await expect(heights(grid).first()).toHaveText('45');
+    await expect(root.getByRole('button', { name: 'Undo' })).toBeDisabled();
+    await heights(grid).first().dblclick();
+    await input.fill('12');
+    await input.press('Enter');
+    await expect(heights(grid).first()).toHaveText('12');
+    await page.keyboard.press('Control+z');
+    await expect(heights(grid).first()).toHaveText('45');
+  });
+
   test('UIC-TABLE-17.2 leaves Control+Z to an open editor', async ({ page, lab }) => {
     await lab.open('table');
     const root = page.locator('[data-lab="edit-history"]');

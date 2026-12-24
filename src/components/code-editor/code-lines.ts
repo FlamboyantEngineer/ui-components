@@ -1,6 +1,7 @@
 // The highlighted copy line by line: each line keeps its key and its token list while its text and
 // tokens stay, so an edit draws again only the lines it changed.
 
+import { isSameList } from '../../utils/is-same-list.js';
 import { isShallowEqual } from '../../utils/is-shallow-equal.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import type { CodeToken } from './code-layers.js';
@@ -92,16 +93,12 @@ export function updateCodeLines(
 
 type Ranged = { start: number; end: number };
 
-function sameRanges(a: readonly Ranged[], b: readonly Ranged[]): boolean {
-  return a.length === b.length && a.every((range, index) => isShallowEqual(range, b[index]));
-}
-
 function sameDecorations(a: CodeLineDecorations, b: CodeLineDecorations): boolean {
   return (
     a.caret === b.caret &&
-    sameRanges(a.marks, b.marks) &&
-    sameRanges(a.matches, b.matches) &&
-    sameRanges(a.brackets, b.brackets)
+    isSameList(a.marks, b.marks, isShallowEqual) &&
+    isSameList(a.matches, b.matches, isShallowEqual) &&
+    isSameList(a.brackets, b.brackets, isShallowEqual)
   );
 }
 
@@ -200,17 +197,11 @@ export function createLineCodeMask(lines: readonly CodeLine[]): (offset: number)
   }
   let read: { line: CodeLine; tokenStarts: number[] } | undefined;
   return (at) => {
-    let low = 0;
-    let high = starts.length - 1;
-    while (low < high) {
-      const middle = (low + high + 1) >> 1;
-      if ((starts[middle] ?? 0) <= at) low = middle;
-      else high = middle - 1;
-    }
-    const line = lines[low];
+    const index = lastAtOrBefore(starts, at);
+    const line = lines[index];
     if (!line) return true;
     if (read?.line !== line) read = { line, tokenStarts: startsOfTokens(line) };
-    const from = at - (starts[low] ?? 0);
+    const from = at - (starts[index] ?? 0);
     // Past the line's text is its line break, which is code.
     if (from >= line.text.length) return true;
     const type = line.tokens[lastAtOrBefore(read.tokenStarts, from)]?.type;

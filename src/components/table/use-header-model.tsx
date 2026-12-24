@@ -83,6 +83,7 @@ export function useHeaderModel<T extends TableRow>(
     onPinOffsets: grid.onPinOffsets,
     hasStickyEdges: options.stickyHeader === true,
     onRowOffsets: grid.onRowOffsets,
+    canSelectAll: grid.canSelectAll,
     sort: view.sort.descriptors,
     isMultipleSort: view.sort.isMultiple,
     columnDrag: grid.columnReorder.drag,

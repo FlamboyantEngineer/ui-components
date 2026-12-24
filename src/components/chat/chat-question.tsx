@@ -7,7 +7,6 @@ import { chatQuestionStrings, commonStrings } from '../../core/strings/index.js'
 import { containsFocus, isFocusLost } from '../../utils/focus-target.js';
 import { toErrorMessage } from '../../utils/to-error-message.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
-import { useRetainedStateReset } from '../../utils/use-retained-state.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
 import { useCardRequest } from './chat-card-request.js';
 import { usePartStateKey } from './chat-part-state.js';
@@ -20,6 +19,7 @@ import {
 import { PendingQuestions, type QuestionRequestKind } from './chat-question-pending.js';
 import { QuestionDismissal, QuestionSummary } from './chat-question-summary.js';
 import { readQuestionText } from './chat-question-text.js';
+import { useRetainedStateReset } from './use-retained-state.js';
 
 export type {
   ChatQuestionAnswer,

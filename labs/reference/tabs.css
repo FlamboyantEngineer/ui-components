@@ -106,11 +106,6 @@
     translate var(--ref-duration),
     height var(--ref-duration);
 }
-@media (prefers-reduced-motion: reduce) {
-  .ui-tabs__indicator {
-    transition: none;
-  }
-}
 
 .ui-tabs__icon {
   flex: none;

@@ -3,7 +3,7 @@
 import { useLayoutEffect, useRef } from 'react';
 import type { CallbackResult } from '../../core/props.js';
 import { isThenable } from '../../utils/is-thenable.js';
-import { useRetainedState } from '../../utils/use-retained-state.js';
+import { useRetainedState } from './use-retained-state.js';
 
 /** Why a request failed: what its callback threw, or its promise rejected with. */
 interface CardFailure<Kind> {

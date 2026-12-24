@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { memo, type ReactNode } from 'react';
 import { createHooks, dataAttributes } from '../../core/hooks.js';
 import type { BaseProps, NativeProps, RefProps } from '../../core/props.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
@@ -67,9 +67,16 @@ function ProseTableBodyCell({
   return <td {...data}>{children}</td>;
 }
 
-function renderRows(rows: readonly ProseTableRow[], header: readonly ProseTableColumn[]) {
-  return rows.map((row) => (
-    <tr key={row.id} id={row.anchorId} aria-current={row['aria-current']}>
+/** A row drawn from the same row and headings as before is skipped, as while a table streams in. */
+const ProseTableBodyRow = memo(function ProseTableBodyRow({
+  row,
+  header,
+}: {
+  row: ProseTableRow;
+  header: readonly ProseTableColumn[];
+}) {
+  return (
+    <tr id={row.anchorId} aria-current={row['aria-current']}>
       {row.cells.map((cell, index) => (
         <ProseTableBodyCell key={cell.id} column={header[index]}>
           {cell.content}
@@ -79,7 +86,11 @@ function renderRows(rows: readonly ProseTableRow[], header: readonly ProseTableC
         <ProseTableBodyCell key={`missing:${column.id}`} column={column} />
       ))}
     </tr>
-  ));
+  );
+});
+
+function renderRows(rows: readonly ProseTableRow[], header: readonly ProseTableColumn[]) {
+  return rows.map((row) => <ProseTableBodyRow key={row.id} row={row} header={header} />);
 }
 
 /** A static table inside running text: column headings, body and footer rows, nothing interactive. */

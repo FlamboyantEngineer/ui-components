@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { Button } from '../../src/components/button/button.js';
 import { LoadMore } from '../../src/components/load-more/load-more.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
+import { LabReadout } from './lab-output.js';
 
 const fruit = [
   'Apple',
@@ -76,9 +77,7 @@ function RequestAnswers({
       >
         Fail the request
       </Button>
-      <p>
-        Handled error: <output data-lab-output="error">{error}</output>
-      </p>
+      <LabReadout name="error" label="Handled error" value={error} />
     </>
   );
 }

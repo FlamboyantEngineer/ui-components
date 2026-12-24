@@ -3,6 +3,7 @@
 import { type RefObject, useContext, useLayoutEffect, useRef, useState } from 'react';
 import type { Key } from '../../core/props.js';
 import { ComboBoxStateContext } from '../../primitives/index.js';
+import { isSameList } from '../../utils/is-same-list.js';
 import { useNativeReset } from '../../utils/use-native-reset.js';
 import { useMarkedAction } from './combobox-reasons.js';
 
@@ -11,7 +12,7 @@ export type ComboboxStateValue = Key | Key[] | null;
 
 function isSameValue(left: ComboboxStateValue, right: ComboboxStateValue): boolean {
   if (Array.isArray(left) && Array.isArray(right)) {
-    return left.length === right.length && left.every((key, index) => Object.is(key, right[index]));
+    return isSameList(left, right);
   }
   return Object.is(left, right);
 }

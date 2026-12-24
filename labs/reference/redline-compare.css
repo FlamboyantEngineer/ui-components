@@ -44,10 +44,6 @@
   grid-template-columns: var(--ref-redline-compare-marker) repeat(2, minmax(0, 1fr));
   padding: 4px 12px 4px 0;
   border-bottom: 1px solid var(--ref-border);
-  color: var(--ref-muted);
-  font-size: var(--ref-font-size-xs);
-  font-weight: var(--ref-font-weight-strong);
-  text-transform: uppercase;
 }
 
 .ui-redline-compare__column-label[data-side='old'] {
@@ -56,12 +52,6 @@
 
 .ui-redline-compare__column-label[data-side='new'] {
   padding-inline-start: 12px;
-}
-
-.ui-redline-compare__rows {
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
 .ui-redline-compare__row {

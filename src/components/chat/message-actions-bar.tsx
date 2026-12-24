@@ -21,6 +21,7 @@ import { chatActionsStrings, commonStrings, contentStrings } from '../../core/st
 import { Toolbar } from '../../primitives/index.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { REANNOUNCE_MARK } from '../../utils/reannounce.js';
+import { renderCaretKeyToolbar } from '../../utils/toolbar-caret-keys.js';
 import { Button } from '../button/button.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
 import type { ChatFeedbackRating, MessageCommands } from './message-commands.js';
@@ -140,6 +141,7 @@ export function MessageActionsBar({ state, children, className, ...rest }: Messa
         data: { open: state.open !== null, copied: state.copyStatus === 'copied' },
       })}
       aria-label={label}
+      render={renderCaretKeyToolbar}
     >
       {commands.copyText === undefined ? null : <CopyCommand state={state} />}
       {commands.onFeedback ? (

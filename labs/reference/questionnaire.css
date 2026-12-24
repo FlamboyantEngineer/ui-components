@@ -65,13 +65,9 @@
 }
 
 .ui-questionnaire__input {
-  box-sizing: border-box;
   inline-size: 100%;
   min-block-size: var(--ref-control-height);
   padding: 0 10px;
-  border: 1px solid var(--ref-field-border);
-  border-radius: var(--ref-radius);
-  background: var(--ref-field-fill);
   color: inherit;
   font: inherit;
 }

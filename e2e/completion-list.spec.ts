@@ -25,6 +25,42 @@ test.describe('Completion List lab', () => {
     await expect(listbox.getByRole('option')).toHaveText(['Lyon']);
   });
 
+  test('UIC-COMPLETION-LIST-1.7 draws the options near the view of thousands of matches', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('completion-list');
+    const field = editor(page, 'many');
+    await field.focus();
+    const listbox = page.getByRole('listbox');
+    await expect(listbox.getByRole('option', { name: 'signal_0000' })).toBeVisible();
+    await expect(listbox.locator('.ui-completion-list__window').first()).toBeAttached();
+    expect(await listbox.getByRole('option').count()).toBeLessThanOrEqual(150);
+    // A chunk standing in as text is as tall as its options, so drawing it moves nothing.
+    const heights = await listbox.evaluate((list) => {
+      const window = list.querySelector('.ui-completion-list__window');
+      const option = list.querySelector('[role="option"]');
+      return [window?.getBoundingClientRect().height, option?.getBoundingClientRect().height];
+    });
+    expect(heights[0]).toBeCloseTo(50 * (heights[1] ?? 0), 0);
+
+    await field.press('ArrowUp');
+    const last = listbox.getByRole('option', { name: 'signal_2999' });
+    await expect(last).toBeInViewport();
+    await expect(field).toHaveAttribute(
+      'aria-activedescendant',
+      (await last.getAttribute('id')) ?? '',
+    );
+    await expect(last).toHaveAttribute('aria-posinset', '3000');
+    await listbox.evaluate((list) => list.scrollTo(0, list.scrollHeight / 2));
+    await expect(listbox.getByRole('option', { name: 'signal_1500' })).toBeAttached();
+    expect(await listbox.getByRole('option').count()).toBeLessThanOrEqual(250);
+    await field.press('ArrowDown');
+    await expect(listbox.getByRole('option', { name: 'signal_0000' })).toBeInViewport();
+    await field.press('Enter');
+    await expect(field).toHaveValue('signal_0000');
+  });
+
   test('UIC-COMPLETION-LIST-2.2 UIC-COMPLETION-LIST-2.4 stops suggesting when completions are removed', async ({
     page,
     lab,

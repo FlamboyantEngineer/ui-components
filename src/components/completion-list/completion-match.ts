@@ -66,6 +66,17 @@ export function scoreCompletion(label: string, query: string): number | null {
   return gaps === null ? null : 1 + gaps;
 }
 
+/** The items `score` gives a number, lowest first and otherwise in their order. */
+export function rankByScore<T>(items: readonly T[], score: (item: T) => number | null): T[] {
+  return items
+    .flatMap((item) => {
+      const value = score(item);
+      return value === null ? [] : [{ item, value }];
+    })
+    .sort((a, b) => a.value - b.value)
+    .map(({ item }) => item);
+}
+
 /**
  * The completions matching `query`, best first and otherwise in their order: labels that start
  * with it, then labels whose words hold its characters in order. A label equal to the query is
@@ -73,11 +84,7 @@ export function scoreCompletion(label: string, query: string): number | null {
  */
 export function matchCompletions(completions: readonly Completion[], query: string): Completion[] {
   if (!query) return [...completions];
-  return completions
-    .flatMap((completion) => {
-      const score = scoreCompletion(completion.label, query);
-      return score !== null && completion.label !== query ? [{ completion, score }] : [];
-    })
-    .sort((a, b) => a.score - b.score)
-    .map(({ completion }) => completion);
+  return rankByScore(completions, ({ label }) =>
+    label === query ? null : scoreCompletion(label, query),
+  );
 }

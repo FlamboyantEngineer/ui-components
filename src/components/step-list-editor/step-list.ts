@@ -60,20 +60,6 @@ export function resolveStepMove(
   );
 }
 
-/**
- * The move a drop of the step `key` on the step `targetKey` makes: it takes the target's place,
- * landing after it when dragged down and before it when dragged up. Null on itself or unknown steps.
- */
-export function resolveStepDrop(
-  steps: readonly StepListEditorStep[],
-  { key, targetKey }: Pick<StepMove, 'key' | 'targetKey'>,
-): StepMove | null {
-  const from = steps.findIndex((step) => step.id === key);
-  const to = steps.findIndex((step) => step.id === targetKey);
-  if (from < 0 || to < 0 || from === to) return null;
-  return { key, targetKey, position: from < to ? 'after' : 'before' };
-}
-
 /** A step's text in a column: its own value, never one its values object inherits. */
 export function readStepValue(step: StepListEditorStep, column: string): string {
   return readOwn(step.values, column) ?? '';

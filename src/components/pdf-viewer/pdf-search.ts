@@ -1,4 +1,5 @@
 import { escapeRegExp } from '../../utils/escape-regexp.js';
+import { findFirstIndex } from '../../utils/find-first-index.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { composeCluster, type Searchable, toSearchable } from '../text-match/match-ranges.js';
 import { isTextItem, type PdfTextContent } from './pdf-engine.js';
@@ -82,15 +83,10 @@ function createQueryPattern(query: string, options: PdfSearchOptions): RegExp | 
 }
 
 function findFirstRun(page: PdfPageText, offset: number): number {
-  let low = 0;
-  let high = page.starts.length;
-  while (low < high) {
-    const middle = (low + high) >>> 1;
-    const end = (page.starts[middle] ?? 0) + (page.lengths[middle] ?? 0);
-    if (end <= offset) low = middle + 1;
-    else high = middle;
-  }
-  return low;
+  return findFirstIndex(
+    page.starts.length,
+    (at) => (page.starts[at] ?? 0) + (page.lengths[at] ?? 0) > offset,
+  );
 }
 
 function appendRunRanges(
@@ -149,16 +145,8 @@ export function findMatchFrom(matches: readonly PdfMatch[], pageIndex: number): 
 
 /** The matches on `pageIndex`, as a range of indexes into `matches`, which are in page order. */
 function findPageMatches(matches: readonly PdfMatch[], pageIndex: number): [number, number] {
-  const lowerBound = (page: number) => {
-    let low = 0;
-    let high = matches.length;
-    while (low < high) {
-      const middle = (low + high) >>> 1;
-      if ((matches[middle]?.pageIndex ?? 0) < page) low = middle + 1;
-      else high = middle;
-    }
-    return low;
-  };
+  const lowerBound = (page: number) =>
+    findFirstIndex(matches.length, (at) => (matches[at]?.pageIndex ?? 0) >= page);
   return [lowerBound(pageIndex), lowerBound(pageIndex + 1)];
 }
 

@@ -3,8 +3,8 @@
 
 import { clamp } from './clamp.js';
 import { measureScale } from './element-scale.js';
-import { isShadowRoot } from './is-element.js';
 import { getOwnerWindow } from './owner-window.js';
+import { getRenderedParent } from './rendered-parent.js';
 
 /** A box in a scroller's content, in the scroller's own CSS pixels. */
 interface ScrollerBox {
@@ -67,13 +67,6 @@ export function resolveRevealLeft(
   return clampScrollLeft(strip, target);
 }
 
-/** The element holding a node, across a shadow root's boundary to its host. */
-function composedParent(node: Node): Element | null {
-  if (node.parentElement) return node.parentElement;
-  const root = node.getRootNode();
-  return isShadowRoot(root) ? root.host : null;
-}
-
 /** Whether an element scrolls its content vertically now. */
 function scrollsVertically(element: Element): element is HTMLElement {
   const { overflowY } = getComputedStyle(element);
@@ -90,7 +83,7 @@ function scrollsVertically(element: Element): element is HTMLElement {
  */
 export function scrollToStartWithin(target: Element, boundary: HTMLElement): void {
   const margin = Number.parseFloat(getComputedStyle(target).scrollMarginTop) || 0;
-  for (let node = composedParent(target); node; node = composedParent(node)) {
+  for (let node = getRenderedParent(target); node; node = getRenderedParent(node)) {
     const isBoundary = node === boundary;
     const scroller = isBoundary ? boundary : scrollsVertically(node) ? node : null;
     if (scroller) {
@@ -110,9 +103,9 @@ export function scrollToStartWithin(target: Element, boundary: HTMLElement): voi
 export function centerPlaceAround(content: HTMLElement, place: { y: number; height: number }) {
   const { ownerDocument } = content;
   const page = ownerDocument.scrollingElement;
-  let scroller = composedParent(content);
+  let scroller = getRenderedParent(content);
   while (scroller && (scroller === page || !scrollsVertically(scroller)))
-    scroller = composedParent(scroller);
+    scroller = getRenderedParent(scroller);
   const around = scroller ?? page;
   if (!around) return;
   const start = scroller

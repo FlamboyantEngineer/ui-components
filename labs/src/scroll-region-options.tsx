@@ -2,6 +2,7 @@ import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { ScrollRegion } from '../../src/components/scroll-region/scroll-region.js';
 import { SegmentedChoice } from '../../src/components/segmented-choice/segmented-choice.js';
 import { LabSection, namesOf, readChoice, StateMatrix } from './chrome/index.js';
+import { LabReadout } from './lab-output.js';
 
 const fruit = [
   'Apples',
@@ -97,9 +98,7 @@ function HideDelayDemo() {
           </ol>
         </ScrollRegion>
       </div>
-      <p>
-        Hide delay: <output data-lab-output="delay">{delays[delay]} ms</output>
-      </p>
+      <LabReadout name="delay" label="Hide delay" value={`${delays[delay]} ms`} />
       <ol aria-label="Scrollbar states" data-lab-output="states">
         {log.map((entry, index) => (
           <li key={index}>{entry}</li>

@@ -5,8 +5,8 @@ import type { CallbackResult } from '../../core/props.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { isThenable } from '../../utils/is-thenable.js';
 import { useFocusRequest } from '../../utils/use-focus-request.js';
-import { useRetainedState, useRetainedStateReset } from '../../utils/use-retained-state.js';
 import { useCardRequest } from './chat-card-request.js';
+import { useRetainedState, useRetainedStateReset } from './use-retained-state.js';
 
 interface ToolCallApprovalOptions {
   /** The call's identity: a new one starts with no denial draft. */

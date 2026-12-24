@@ -4,6 +4,7 @@ import { SegmentedChoice } from '../../src/components/segmented-choice/segmented
 import { ResizeHandle } from '../../src/components/split-view/index.js';
 import { SplitView, type SplitViewHandle } from '../../src/components/split-view/split-view.js';
 import { LabSection, namesOf, readChoice, StateMatrix } from './chrome/index.js';
+import { LabReadout } from './lab-output.js';
 import { SplitViewReorderingCase } from './split-view-reordering-case.js';
 
 // Lab-only frames so the panes are visible with or without a stylesheet.
@@ -48,10 +49,8 @@ function ControlledPanes() {
           Expand folders
         </Button>
       </p>
-      <p>
-        Live sizes: <output data-lab-output="live">{withUnits(sizes)}</output>; committed:{' '}
-        <output data-lab-output="committed">{committed}</output>
-      </p>
+      <LabReadout name="live" label="Live sizes" value={withUnits(sizes)} />
+      <LabReadout name="committed" label="Committed" value={committed} />
       <div style={frame(600, 140)}>
         <SplitView
           handleRef={handle}
@@ -157,9 +156,7 @@ function RowHandle() {
           />
         ) : null}
       </div>
-      <p>
-        Owner: <output data-lab-output="owner">{owner}</output>
-      </p>
+      <LabReadout name="owner" label="Owner" value={owner} />
       <ol
         aria-label="Handle events"
         data-lab-output="handle-events"

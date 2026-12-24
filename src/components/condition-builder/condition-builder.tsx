@@ -12,7 +12,7 @@ import { useFocusRequest } from '../../utils/use-focus-request.js';
 import { useIdFactory } from '../../utils/use-id-factory.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
-import { useScopedDisabled } from '../field/field.js';
+import { FieldScopeContext, useReadOnlyScope, useScopedLock } from '../field/field.js';
 import { createFilterCondition, type FilterField } from '../filter-bar/filter-bar.js';
 import {
   type ConditionBuilderActions,
@@ -60,6 +60,11 @@ export interface ConditionBuilderProps
    * `delete`). The actions have none by default.
    */
   menuIcons?: ConditionMenuIcons | undefined;
+  /**
+   * Shows the rules without letting the reader change them. Defaults to the read-only panel,
+   * fieldset or form around it; `false` keeps it usable there.
+   */
+  isReadOnly?: boolean | undefined;
 }
 
 /** Where focus goes after an edit: the first match of `selector` inside an element, or itself. */
@@ -188,6 +193,7 @@ export function ConditionBuilder({
   validate,
   showActionButtons = true,
   menuIcons,
+  isReadOnly: ownReadOnly,
   className,
   'aria-label': ariaLabel,
   ...rest
@@ -201,7 +207,8 @@ export function ConditionBuilder({
     (id: string, part?: 'add') => `${baseId}-${part ?? 'node'}-${id}`,
     [baseId],
   );
-  const isDisabled = useScopedDisabled(false);
+  const { isDisabled, isReadOnly, isLocked } = useScopedLock({ isReadOnly: ownReadOnly });
+  const scope = useReadOnlyScope(isReadOnly);
   const actions = useBuilderActions({ tree, setTree, fields, elementId, rootRef });
   useNodeFocusRecovery({
     rootRef,
@@ -218,20 +225,26 @@ export function ConditionBuilder({
       elementId,
       showActionButtons,
       menuIcons,
-      isDisabled,
+      isLocked,
     }),
-    [fields, maxDepth, validate, actions, elementId, showActionButtons, menuIcons, isDisabled],
+    [fields, maxDepth, validate, actions, elementId, showActionButtons, menuIcons, isLocked],
   );
   return (
     <div
       {...rest}
       ref={rootRefs}
-      {...conditionBuilderHooks.root({ className, props: rest, data: { disabled: isDisabled } })}
+      {...conditionBuilderHooks.root({
+        className,
+        props: rest,
+        data: { disabled: isDisabled, readonly: isReadOnly },
+      })}
       role="group"
       aria-label={ariaLabel ?? (rest['aria-labelledby'] ? undefined : strings.conditions)}
     >
       <ConditionBuilderContext value={context}>
-        <ConditionGroupView group={tree} depth={1} />
+        <FieldScopeContext value={scope}>
+          <ConditionGroupView group={tree} depth={1} />
+        </FieldScopeContext>
       </ConditionBuilderContext>
     </div>
   );

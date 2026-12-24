@@ -104,8 +104,8 @@ test.describe('Dashboard Grid lab', () => {
     const visitors = grid.getByRole('group', { name: 'Visitors', exact: true });
     await expect(visitors).toHaveAttribute('data-moving', 'true');
     // The mouse's pointer is 1 in Chromium; the browser cancels it as it would a taken-over touch.
-    await page.evaluate(() =>
-      window.dispatchEvent(
+    await handle.evaluate((element) =>
+      element.dispatchEvent(
         new PointerEvent('pointercancel', { pointerId: 1, pointerType: 'mouse', bubbles: true }),
       ),
     );

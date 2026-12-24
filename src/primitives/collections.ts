@@ -39,6 +39,7 @@ import { containsComposed, getDeepActiveElement } from '../utils/composed-focus.
 import { isTextEntryTarget } from '../utils/is-editable-target.js';
 import { isHTMLElement } from '../utils/is-element.js';
 import { usePrimaryKeysRender } from '../utils/primary-action-keys.js';
+import { setRef } from '../utils/set-ref.js';
 export { useGridListItem } from 'react-aria';
 export { createHideableComponent } from 'react-aria/private/collections/Hidden';
 export type {
@@ -147,20 +148,6 @@ function markCollection(element: HTMLElement | null) {
   };
 }
 
-function setRef<T>(ref: Ref<T> | undefined, value: T | null): (() => void) | undefined {
-  if (typeof ref === 'function') {
-    const cleanup = ref(value);
-    return typeof cleanup === 'function' ? cleanup : () => ref(null);
-  }
-  if (ref) {
-    ref.current = value;
-    return () => {
-      ref.current = null;
-    };
-  }
-  return undefined;
-}
-
 /** The caller's ref plus the mark that keeps the page still on the collection's paging keys. */
 function useCollectionRef<T extends HTMLElement>(ref: Ref<T> | undefined): RefCallback<T> {
   return useMemo(
@@ -265,7 +252,7 @@ export function Table({
 export function GridListItem<T>(
   props: GridListItemProps<T> & RefAttributes<HTMLDivElement>,
 ): ReactElement {
-  const keys = usePrimaryKeysRender(props.render, (item) => createElement('div', item));
+  const keys = usePrimaryKeysRender(props, (item) => createElement('div', item));
   return createElement(AriaGridListItem<T>, { ...props, ...keys });
 }
 
@@ -284,21 +271,21 @@ function TableElement({
 export function Row<T>(
   props: RowProps<T> & RefAttributes<HTMLDivElement | HTMLTableRowElement>,
 ): ReactElement {
-  const keys = usePrimaryKeysRender(props.render, (row) =>
+  const keys = usePrimaryKeysRender(props, (row) =>
     createElement(TableElement, { tag: 'tr', props: row }),
   );
   return createElement(AriaRow<T>, { ...props, ...keys });
 }
 
 export function Cell(props: ComponentProps<typeof AriaCell>): ReactElement {
-  const keys = usePrimaryKeysRender(props.render, (cell) =>
+  const keys = usePrimaryKeysRender(props, (cell) =>
     createElement(TableElement, { tag: 'td', props: cell }),
   );
   return createElement(AriaCell, { ...props, ...keys });
 }
 
 export function Column(props: ComponentProps<typeof AriaColumn>): ReactElement {
-  const keys = usePrimaryKeysRender(props.render, (column) =>
+  const keys = usePrimaryKeysRender(props, (column) =>
     createElement(TableElement, { tag: 'th', props: column }),
   );
   return createElement(AriaColumn, { ...props, ...keys });

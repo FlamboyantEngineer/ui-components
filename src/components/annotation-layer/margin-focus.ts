@@ -9,6 +9,7 @@ import {
 import { getComposedActiveElement } from '../../utils/composed-focus.js';
 import { isElement } from '../../utils/is-element.js';
 import { useLatest } from '../../utils/use-latest.js';
+import { useRestartingTimer } from '../../utils/use-restarting-timer.js';
 
 /** Whether the element is a button that opens a menu or another popup. */
 function isPopupButton(element: Element): boolean {
@@ -35,15 +36,13 @@ function isActivatingFocus(event: FocusEvent<HTMLElement>): boolean {
  * elsewhere, reaches the margin's focus handler before the check runs.
  */
 export function useLeaveFocus(isEnabled: boolean, onLeave: () => void) {
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const timer = useRestartingTimer();
   const leave = useLatest(onLeave);
-  useLayoutEffect(() => () => clearTimeout(timer.current), [isEnabled]);
+  useLayoutEffect(() => timer.cancel, [isEnabled, timer]);
   return {
-    onFocus: () => clearTimeout(timer.current),
+    onFocus: timer.cancel,
     onBlur: () => {
-      if (!isEnabled) return;
-      clearTimeout(timer.current);
-      timer.current = setTimeout(() => leave.current(), 0);
+      if (isEnabled) timer.start(0, () => leave.current());
     },
   };
 }

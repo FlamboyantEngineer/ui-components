@@ -6,7 +6,7 @@ import { containedListWidth } from '../../utils/contained-width.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { MeasuredListVirtualizer } from '../../utils/measured-list-virtualizer.js';
 import { memoizeCollection } from '../../utils/memoize-collection.js';
-import { PrimaryActionKeysContext } from '../../utils/primary-action-keys.js';
+import { keepPrimaryKeys, PrimaryActionKeysContext } from '../../utils/primary-action-keys.js';
 import { useCollectionDragAndDrop } from '../../utils/use-collection-drag-and-drop.js';
 import { useKeptCollectionAttributes } from '../../utils/use-kept-collection-attributes.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
@@ -16,7 +16,6 @@ import { FilterMatchProvider } from '../text-match/text-match.js';
 import { createTreeAriaKeys } from './tree-aria-keys.js';
 import { treeHooks as hooks } from './tree-hooks.js';
 import { TreeEmptyState } from './tree-item.js';
-import { keepTreePrimaryKeys } from './tree-primary-keys.js';
 import type { TreeItemData, TreeProps } from './tree-props.js';
 import { useTreeChildren } from './tree-section.js';
 import { useTreeModel } from './use-tree-model.js';
@@ -108,7 +107,7 @@ function TreeElement<T extends TreeItemData>(props: TreeProps<T>) {
       dragAndDropHooks={dragAndDropHooks}
       render={(domProps) => (
         <div
-          {...keepTreePrimaryKeys(domProps, isBoundary)}
+          {...keepPrimaryKeys(domProps, isBoundary)}
           // An empty loading tree holds the loading status, which a busy ancestor would hold back.
           aria-busy={
             (isLoading && !('data-empty' in domProps && domProps['data-empty'])) || undefined
@@ -117,7 +116,7 @@ function TreeElement<T extends TreeItemData>(props: TreeProps<T>) {
           onKeyDownCapture={(event) => {
             keys.onKeyDownCapture(event);
             if (!event.isPropagationStopped())
-              keepTreePrimaryKeys(domProps, isBoundary).onKeyDownCapture?.(event);
+              keepPrimaryKeys(domProps, isBoundary).onKeyDownCapture?.(event);
           }}
           // With handle drags only a press on a row's handle makes that row draggable.
           onPointerDownCapture={(event) => {

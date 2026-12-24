@@ -9,6 +9,7 @@ import { Popover, PopoverTrigger } from '../../src/components/popover/popover.js
 import { UiProvider } from '../../src/core/provider.js';
 import { createMemoryStorage } from '../../src/core/storage.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
+import { LabOutput } from './lab-output.js';
 
 const symbols: CharacterGridCategory[] = [
   {
@@ -70,14 +71,6 @@ const symbols: CharacterGridCategory[] = [
 const recentStates = ['none', 'stored'] as const;
 const sets = ['all', 'one'] as const;
 
-function Output({ name, value }: { name: string; value: string }) {
-  return (
-    <p>
-      {name}: <output data-lab-output={name}>{value}</output>
-    </p>
-  );
-}
-
 function describe(character: CharacterGridCharacter | null) {
   return character ? `${character.char} ${character.name}` : 'none';
 }
@@ -116,7 +109,7 @@ function InlineGrid() {
         onSelect={setChosen}
         data-lab-field="inline"
       />
-      <Output name="inline" value={describe(chosen)} />
+      <LabOutput name="inline">{describe(chosen)}</LabOutput>
     </>
   );
 }
@@ -141,7 +134,7 @@ function InsertSymbol() {
           )}
         </Popover>
       </PopoverTrigger>
-      <Output name="text" value={text} />
+      <LabOutput name="text">{text}</LabOutput>
     </>
   );
 }

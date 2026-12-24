@@ -115,6 +115,32 @@ describe('Combobox picked options', () => {
     expect(submitted('city')).toEqual(['paris']);
   });
 
+  it.each([
+    { name: 'the caller holds', props: { value: 'paris' } },
+    { name: 'it starts with', props: { defaultValue: 'paris' } },
+  ])('UIC-COMBOBOX-3.7 keeps naming a value $name once the items drop it', async ({ props }) => {
+    const user = userEvent.setup();
+    const { rerender } = render(<Combobox aria-label="City" {...props} items={cities} />);
+    expect(input()).toHaveValue('Paris');
+    rerender(<Combobox aria-label="City" {...props} items={cities.slice(1)} />);
+    await user.click(input());
+    await setText(user, 'z');
+    expect(input()).toHaveValue('z');
+    await user.tab();
+    expect(input()).toHaveValue('Paris');
+  });
+
+  it('UIC-COMBOBOX-3.7 names a pick the caller takes later from the list it was picked in', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<Combobox aria-label="City" value={null} items={cities} />);
+    await user.click(input());
+    await user.click(screen.getByRole('button', { name: 'Show suggestions' }));
+    await user.click(await screen.findByRole('option', { name: 'Paris' }));
+    rerender(<Combobox aria-label="City" value={null} items={[]} />);
+    rerender(<Combobox aria-label="City" value="paris" items={[]} />);
+    expect(input()).toHaveValue('Paris');
+  });
+
   it('UIC-COMBOBOX-3.7 forgets a pick once cleared and still empties an id nothing names', async () => {
     const user = userEvent.setup();
     const { rerender } = render(

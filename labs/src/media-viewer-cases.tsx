@@ -4,7 +4,7 @@ import {
   MediaViewer,
   type MediaViewerItem,
 } from '../../src/components/media-viewer/media-viewer.js';
-import { LabOutput } from './lab-output.js';
+import { LabOutput, useLabLog } from './lab-output.js';
 
 /** A served image: each query names another request for the same file. */
 const landscape = (query: string) => `build/samples/landscape.svg?${query}`;
@@ -37,7 +37,7 @@ export function LargeSet() {
 export function FailingImages() {
   const [isOpen, setOpen] = useState(false);
   const [refreshed, setRefreshed] = useState(false);
-  const [errors, setErrors] = useState<string[]>([]);
+  const errors = useLabLog('image-errors');
   const items: MediaViewerItem[] = [
     {
       id: 'expired',
@@ -64,11 +64,11 @@ export function FailingImages() {
         isOpen={isOpen}
         onOpenChange={setOpen}
         onImageError={(item) => {
-          setErrors((list) => [...list, item.name]);
+          errors.add(item.name);
           if (item.id === 'expired') setRefreshed(true);
         }}
       />
-      <LabOutput name="image-errors">{errors.join(', ') || 'none'}</LabOutput>
+      {errors.output}
     </>
   );
 }

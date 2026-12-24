@@ -11,11 +11,7 @@ import {
   type NativeEmoji,
 } from '../../src/components/emoji-picker/index.js';
 import { LabOutput } from './lab-output.js';
-
-function badge(text: string, ground: string): string {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><circle cx="16" cy="16" r="15" fill="${ground}"/><text x="16" y="21" font-size="13" font-family="sans-serif" text-anchor="middle" fill="#fff">${text}</text></svg>`;
-  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
-}
+import { badge } from './reaction-samples.js';
 
 /** Inline images, so the lab makes no network request. */
 export const customEmoji: CustomEmoji[] = [

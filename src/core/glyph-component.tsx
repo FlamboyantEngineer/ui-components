@@ -24,7 +24,7 @@ function renderStrokes(path: string | readonly GlyphStroke[], linecap: 'round' |
 }
 
 /**
- * Binds one default icon, an outline path from `glyph-paths.ts` or the strokes of one from
+ * Binds one default icon, an outline path or the strokes of one from
  * `glyph-strokes.ts`, to its provider override without retaining the icon catalog.
  * `strokeLinecap` is `butt` for the few icons drawn with square ends.
  */

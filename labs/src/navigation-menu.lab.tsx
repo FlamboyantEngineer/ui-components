@@ -1,4 +1,5 @@
 import { type ReactNode, useState } from 'react';
+import { Checkbox } from '../../src/components/checkbox/checkbox.js';
 import { DropdownMenu } from '../../src/components/dropdown-menu/index.js';
 import {
   NavigationMenu,
@@ -75,14 +76,9 @@ function RoutedMenu() {
   return (
     <UiProvider navigate={setRoute} useHref={(href) => `#${href}`}>
       <div data-lab-demo="site">
-        <label>
-          <input
-            type="checkbox"
-            checked={openOnHover}
-            onChange={(event) => setOpenOnHover(event.target.checked)}
-          />
+        <Checkbox isSelected={openOnHover} onChange={setOpenOnHover}>
           Open panels on hover
-        </label>
+        </Checkbox>
         <SiteMenu
           route={route}
           openKey={openKey}

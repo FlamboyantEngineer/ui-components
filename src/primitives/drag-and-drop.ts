@@ -12,7 +12,7 @@ import {
 } from 'react-aria-components';
 import { useLatest } from '../utils/use-latest.js';
 
-export { ListKeyboardDelegate, useDrop, useMove } from 'react-aria';
+export { ListKeyboardDelegate, useDrop } from 'react-aria';
 export type { DragAndDropHooks, DragAndDropOptions } from 'react-aria-components';
 export { DropIndicator, DropZone } from 'react-aria-components';
 

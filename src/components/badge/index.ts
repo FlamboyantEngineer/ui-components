@@ -4,11 +4,10 @@ export type {
   BadgeDotProps,
   BadgeLabelProps,
   BadgePlacement,
+  BadgePresenceProps,
   BadgeProps,
   BadgeSize,
   BadgeVariant,
 } from './badge.js';
 export { Badge } from './badge.js';
 export type { BadgeOverflow } from './badge-collapse.js';
-export type { StatusLightProps, StatusLightSize } from './status-light.js';
-export { StatusLight } from './status-light.js';

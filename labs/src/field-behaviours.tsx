@@ -72,7 +72,7 @@ export interface FieldBehavioursProps<T> {
   render: (props: FieldBehaviourProps<T>) => ReactNode;
 }
 
-const MENU: FieldMenuEntry[] = [
+export const fieldMenu: FieldMenuEntry[] = [
   'clear',
   'reset',
   'set-default',
@@ -283,7 +283,7 @@ export function FieldBehaviours<T>({
       >
         <Case name="menu">
           <FieldMenus
-            menu={MENU}
+            menu={fieldMenu}
             menuIcons={{ reset: null }}
             onMenuAction={(key) => setMenuLast(String(key))}
           >

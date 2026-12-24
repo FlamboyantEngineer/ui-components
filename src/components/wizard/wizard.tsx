@@ -9,6 +9,7 @@ import { commonStrings, contentStrings } from '../../core/strings/index.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { Button } from '../button/button.js';
+import { FieldScopeContext, useReadOnlyScope, useScopedReadOnly } from '../field/field.js';
 import { Form } from '../form/form.js';
 import { InlineError } from '../inline-error/inline-error.js';
 import { type HeadingLevel, useHeadingLevel } from '../section-header/section-header.js';
@@ -120,6 +121,16 @@ function WizardFooter({ navigation, steps, onCancel, finishLabel }: FooterProps)
 }
 
 /**
+ * A step's content, whose fields are read-only while its check runs: the check answers for what the
+ * reader had entered, and focus stays where it was.
+ */
+function StepContent({ isPending, children }: { isPending: boolean; children: ReactNode }) {
+  const isReadOnly = useScopedReadOnly(undefined);
+  const scope = useReadOnlyScope(isReadOnly || isPending);
+  return <FieldScopeContext value={scope}>{children}</FieldScopeContext>;
+}
+
+/**
  * A multi-step task: the list of steps, the current step's panel, and Back, Skip, Next and Finish.
  * Next checks the step's fields as a form submit does, then the step's own `validate`, before
  * moving on; focus moves to the new step's heading. It renders inline or inside a `Dialog`. Give it
@@ -182,7 +193,7 @@ export function Wizard({
             <Heading {...hooks.slot('heading')} id={headingId} ref={headingRef} tabIndex={-1}>
               {step.label}
             </Heading>
-            {step.content}
+            <StepContent isPending={isPending}>{step.content}</StepContent>
           </div>
         ) : null}
         {failure?.message ? (

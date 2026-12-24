@@ -5,7 +5,7 @@ import { analysisStrings, contentStrings, tableStrings } from '../../core/string
 import { isOneOf } from '../../utils/is-one-of.js';
 import type { PivotAggregateName, PivotLayout } from '../../utils/pivot.js';
 import { Board, type BoardColumn } from '../board/board.js';
-import { SelectField } from '../select-field/select-field.js';
+import { SelectListField } from '../select-field/select-field.js';
 import { getValueLabel, type PivotTableField } from './pivot-columns.js';
 import {
   applyFieldMove,
@@ -35,7 +35,7 @@ function FieldCard({
     <div {...hooks.slot('field', { zone: card.zone })}>
       <span {...hooks.slot('field-label')}>{card.field.label}</span>
       {value && typeof aggregate === 'string' ? (
-        <SelectField
+        <SelectListField
           className={hooks.slotClass('aggregate')}
           label={strings.pivotAggregationOf(card.field.label)}
           labelLayout="control-only"

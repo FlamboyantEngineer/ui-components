@@ -19,7 +19,7 @@ import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { Button } from '../button/button.js';
 import { DropdownMenu } from '../dropdown-menu/dropdown-menu.js';
 import { ToolbarRow } from '../toolbar-row/toolbar-row.js';
-import { ZoomControl } from '../zoom-control/zoom-control.js';
+import { ZoomControlBase } from '../zoom-control/zoom-control.js';
 import { PdfViewerSearch } from './pdf-viewer-search.js';
 import { pdfViewerHooks as hooks } from './styling-hooks.js';
 import type { PdfSearchControls } from './use-pdf-search.js';
@@ -195,7 +195,7 @@ export function PdfViewerToolbar({
           isDisabled={!isReady}
           onPress={() => sidebar.setOpen(!sidebar.isOpen)}
         />
-        <ZoomControl
+        <ZoomControlBase
           levels={zoom.levels}
           value={zoom.percent}
           onChange={zoom.setZoom}

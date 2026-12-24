@@ -15,16 +15,12 @@ import {
 import { UiProvider } from '../../src/core/provider.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
 import { EmojiPickerLifetimeCases } from './emoji-picker-lifetime-cases.js';
+import { badge } from './reaction-samples.js';
 
 const loaders = {
   loading: () => new Promise<readonly NativeEmoji[]>(() => {}),
   failed: () => Promise.reject(new Error('The emoji could not be fetched')),
 };
-
-function badge(text: string, ground: string): string {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><circle cx="16" cy="16" r="15" fill="${ground}"/><text x="16" y="21" font-size="13" font-family="sans-serif" text-anchor="middle" fill="#fff">${text}</text></svg>`;
-  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
-}
 
 /** Inline images, so the lab makes no network request. */
 const customEmoji: CustomEmoji[] = [

@@ -91,6 +91,11 @@ const manyCities: CompletionListItem[] = [
   'Zurich',
 ].map((label) => ({ id: label.toLowerCase(), label }));
 
+const signals: CompletionListItem[] = Array.from({ length: 3000 }, (_, index) => ({
+  id: index,
+  label: `signal_${String(index).padStart(4, '0')}`,
+}));
+
 type ListOptions = Pick<CompletionListProps, 'renderItem' | 'emptyState' | 'footer'>;
 
 function contentOptions(content: (typeof contents)[number]) {
@@ -292,6 +297,17 @@ mountLab(
           ),
         })}
         cell="long"
+      />
+    </LabSection>
+    <LabSection
+      title="Thousands of matches"
+      description="3,000 names. Past 100 the list draws only the options near its view and the active one; the others stand in as their labels, so the scrollbar keeps its length. ArrowUp from the first option goes to the last, and scrolling draws the options it reaches."
+    >
+      <DemoEditor
+        label="Signal"
+        items={signals}
+        options={(count) => ({ footer: `${count} matches` })}
+        cell="many"
       />
     </LabSection>
     <LabSection

@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { Button } from '../../src/components/button/button.js';
 import {
+  getMergeViewResult,
   type MergeConflictResolution,
   MergeView,
-  type MergeViewResult,
-} from '../../src/components/merge-view/merge-view.js';
+} from '../../src/components/merge-view/index.js';
 import { Switch } from '../../src/components/switch/switch.js';
 import { LabSection, mountLab, namesOf, StateMatrix } from './chrome/index.js';
+import { LabOutput } from './lab-output.js';
 import { ShadowRootApp } from './shadow-root-host.js';
 
 const base = [
@@ -85,16 +86,21 @@ const longEdit = (side: string) =>
 
 const insertedSection = Array.from({ length: 24 }, (_, index) => `Step ${index + 1}`).join('\n');
 
-function Output({ name, value }: { name: string; value: string }) {
-  return (
-    <p>
-      {name}: <output data-lab-output={name}>{value}</output>
-    </p>
-  );
+/** The sides' names on conflict markers, as the view's own labels write them. */
+const sides = { ours: 'Ours', theirs: 'Theirs' };
+
+/** The merge's result once the reader resolved something: the host reads it for the resolutions. */
+function useMergeResult(texts: { base: string; ours: string; theirs: string }, markers = sides) {
+  const [resolutions, setResolutions] = useState<MergeConflictResolution[] | null>(null);
+  const result = resolutions ? getMergeViewResult({ ...texts, markers, resolutions }) : null;
+  return [result, setResolutions] as const;
 }
 
 function RecipeMerge() {
-  const [result, setResult] = useState<MergeViewResult | null>(null);
+  const [result, setResolutions] = useMergeResult(
+    { base, ours, theirs },
+    { ours: 'My edits', theirs: 'Shared copy' },
+  );
   const [showBase, setShowBase] = useState(true);
   return (
     <>
@@ -110,22 +116,27 @@ function RecipeMerge() {
         baseLabel="Original"
         theirsLabel="Shared copy"
         showBase={showBase}
-        onChange={setResult}
+        onResolutionsChange={setResolutions}
         data-lab-field="recipe"
       />
-      <Output name="unresolved" value={result ? String(result.unresolved) : 'none yet'} />
-      <Output
-        name="resolutions"
-        value={result ? result.resolutions.map((entry) => entry.resolution).join(', ') : 'none yet'}
-      />
+      <LabOutput name="unresolved">{result ? String(result.unresolved) : 'none yet'}</LabOutput>
+      <LabOutput name="resolutions">
+        {result ? result.resolutions.map((entry) => entry.resolution).join(', ') : 'none yet'}
+      </LabOutput>
       <pre data-lab-output="text">{result?.text ?? ''}</pre>
     </>
   );
 }
 
 /** Two unrelated merges in turn, as a panel reused for the next file shows them. */
+const firstMerge = {
+  name: 'Pancakes',
+  base: 'Use 2 eggs.',
+  ours: 'Use 3 eggs.',
+  theirs: 'Use 1 egg.',
+};
 const queuedMerges = [
-  { name: 'Pancakes', base: 'Use 2 eggs.', ours: 'Use 3 eggs.', theirs: 'Use 1 egg.' },
+  firstMerge,
   {
     name: 'Flatbread',
     base: 'Rest for 1 hour.',
@@ -136,15 +147,14 @@ const queuedMerges = [
 
 function QueuedMerge() {
   const [index, setIndex] = useState(0);
-  const [result, setResult] = useState<MergeViewResult | null>(null);
-  const merge = queuedMerges[index % queuedMerges.length] ?? queuedMerges[0];
-  if (!merge) return null;
+  const merge = queuedMerges[index % queuedMerges.length] ?? firstMerge;
+  const [result, setResolutions] = useMergeResult(merge);
   return (
     <>
       <Button
         onPress={() => {
           setIndex(index + 1);
-          setResult(null);
+          setResolutions(null);
         }}
       >
         Next merge
@@ -154,7 +164,7 @@ function QueuedMerge() {
         base={merge.base}
         ours={merge.ours}
         theirs={merge.theirs}
-        onChange={setResult}
+        onResolutionsChange={setResolutions}
         data-lab-field="queued"
       />
       <pre data-lab-output="queued-text">{result?.text ?? ''}</pre>
@@ -180,28 +190,31 @@ function SavedMerge() {
           data-lab-field="saved"
         />
       ) : null}
-      <Output
-        name="saved-resolutions"
-        value={resolutions.map((entry) => entry.resolution).join(', ') || 'none yet'}
-      />
+      <LabOutput name="saved-resolutions">
+        {resolutions.map((entry) => entry.resolution).join(', ') || 'none yet'}
+      </LabOutput>
     </>
   );
 }
 
 /** Our side turns a line into a blank line between paragraphs, which taking ours keeps. */
+const blankLineTexts = {
+  base: 'Morning rota\nTea break at 10\nCheck the stores',
+  ours: 'Morning rota\n\nCheck the stores',
+  theirs: 'Morning rota\nCoffee break at 10\nCheck the stores',
+};
+
 function BlankLineMerge() {
-  const [result, setResult] = useState<MergeViewResult | null>(null);
+  const [result, setResolutions] = useMergeResult(blankLineTexts);
   return (
     <>
       <MergeView
         aria-label="Blank line merge"
-        base={'Morning rota\nTea break at 10\nCheck the stores'}
-        ours={'Morning rota\n\nCheck the stores'}
-        theirs={'Morning rota\nCoffee break at 10\nCheck the stores'}
-        onChange={setResult}
+        {...blankLineTexts}
+        onResolutionsChange={setResolutions}
         data-lab-field="blank"
       />
-      <Output name="blank-text" value={result ? JSON.stringify(result.text) : 'none yet'} />
+      <LabOutput name="blank-text">{result ? JSON.stringify(result.text) : 'none yet'}</LabOutput>
     </>
   );
 }

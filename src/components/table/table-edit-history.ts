@@ -3,6 +3,14 @@
 import { useLayoutEffect, useRef } from 'react';
 import type { Key } from '../../core/props.js';
 import { useStateFor } from '../../utils/use-state-for.js';
+import {
+  type HistoryStacks,
+  type RecordedChange,
+  type RecordedEntry,
+  type TableEditAnswer,
+  whenRefused,
+  withdrawChanges,
+} from './table-edit-refusal.js';
 import type { TableCellValue } from './table-rows.js';
 
 /** One cell's change: its row's id, its column and its value before and after. */
@@ -37,22 +45,18 @@ export interface TableEditHistoryOptions {
 /** Which way an entry is applied: back to its `before` values, or forward to its `after` values. */
 type HistoryDirection = 'undo' | 'redo';
 
-/** Applies an entry's changes through a table and returns those it could apply. */
+/** Applies an entry's changes through a table: those it could apply, and the host's answer. */
 export type HistoryApplier = (
-  changes: readonly TableCellChange[],
+  changes: RecordedEntry,
   direction: HistoryDirection,
-) => readonly TableCellChange[];
+) => { applied: RecordedEntry; answer: TableEditAnswer };
 
 /** The table's side of a history: recording its edits, and connecting how entries apply. */
 interface HistoryChannel {
-  record: (changes: readonly TableCellChange[]) => void;
+  /** Records one entry; the returned function takes it back when the host refuses it. */
+  record: (changes: readonly TableCellChange[]) => () => void;
   /** Makes `applier` the way entries apply until the returned function disconnects it. */
   connect: (applier: HistoryApplier) => () => void;
-}
-
-interface HistoryStacks {
-  past: readonly (readonly TableCellChange[])[];
-  future: readonly (readonly TableCellChange[])[];
 }
 
 const emptyStacks: HistoryStacks = { past: [], future: [] };
@@ -67,25 +71,26 @@ export function readHistoryChannel(history: TableEditHistory): HistoryChannel | 
 
 /**
  * Undoes entries from the top of `from` until one applies: an entry none of whose cells apply any
- * more is dropped. Returns the rest of `from` and the applied part of the entry, if any.
+ * more is dropped. Returns the rest of `from`, the applied part of the entry, if any, and the
+ * host's answer to it.
  */
 function stepStack(
-  from: HistoryStacks['past'],
-  apply: (changes: readonly TableCellChange[]) => readonly TableCellChange[],
+  from: readonly RecordedEntry[],
+  apply: (changes: RecordedEntry) => ReturnType<HistoryApplier>,
 ) {
   const rest = [...from];
   for (let entry = rest.pop(); entry; entry = rest.pop()) {
-    const applied = apply(entry);
-    if (applied.length > 0) return { rest, applied };
+    const { applied, answer } = apply(entry);
+    if (applied.length > 0) return { rest, moved: [applied], answer };
   }
-  return { rest, applied: null };
+  return { rest, moved: [], answer: undefined };
 }
 
 /**
- * A bounded history of a table's cell edits. Hand it to the table's `editHistory`: each edit,
- * committed edit it reports becomes one entry of its changes, by row id and column,
+ * A bounded history of a table's cell edits. Hand it to the table's `editHistory`: each committed
+ * edit it reports becomes one entry of its changes, by row id and column,
  * and `undo` and `redo` report the reverse or the same changes through the table's `onCellsChange`.
- * Recording a new entry forgets the undone ones.
+ * Recording a new entry forgets the undone ones. An edit the host refuses is not kept.
  */
 export function useTableEditHistory(options: TableEditHistoryOptions = {}): TableEditHistory {
   const { limit = 100, resetKey } = options;
@@ -99,20 +104,25 @@ export function useTableEditHistory(options: TableEditHistoryOptions = {}): Tabl
     current.current = next;
     setStacks(next);
   };
+  const withdraw = (changes: RecordedEntry, isUndo: boolean) => {
+    const ids = changes.map((change) => change.id);
+    const next = withdrawChanges(current.current, ids, isUndo);
+    if (next !== current.current) update(next);
+  };
   const step = (direction: HistoryDirection) => {
     const apply = applierRef.current;
     if (!apply) return;
     const { past, future } = current.current;
     const isUndo = direction === 'undo';
-    const { rest, applied } = stepStack(isUndo ? past : future, (changes) =>
+    const { rest, moved, answer } = stepStack(isUndo ? past : future, (changes) =>
       apply(changes, direction),
     );
-    const moved = applied ? [applied] : [];
     update(
       isUndo
         ? { past: rest, future: [...future, ...moved] }
         : { past: [...past, ...moved], future: rest },
     );
+    whenRefused(answer, () => withdraw(moved.flat(), isUndo));
   };
   const connect = (applier: HistoryApplier) => {
     applierRef.current = applier;
@@ -121,9 +131,12 @@ export function useTableEditHistory(options: TableEditHistoryOptions = {}): Tabl
     };
   };
   const record = (changes: readonly TableCellChange[]) => {
-    if (changes.length === 0) return;
-    const past = [...current.current.past, changes];
-    update({ past: past.slice(Math.max(0, past.length - Math.max(1, limit))), future: [] });
+    const entry = changes.map((change): RecordedChange => ({ ...change, id: Symbol('change') }));
+    if (entry.length > 0) {
+      const past = [...current.current.past, entry];
+      update({ past: past.slice(Math.max(0, past.length - Math.max(1, limit))), future: [] });
+    }
+    return () => withdraw(entry, false);
   };
   const history = {
     canUndo: stacks.past.length > 0,

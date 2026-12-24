@@ -187,9 +187,6 @@
 .ui-chat__queue-list {
   display: grid;
   gap: 2px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
 .ui-chat__queue-item {
@@ -207,9 +204,6 @@
 .ui-chat__queue-text {
   flex: 1 1 auto;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 /* A queued message's files sit small beside its text, without their download buttons. */
@@ -312,19 +306,13 @@
 
 .ui-chat-header__title {
   margin: 0;
-  overflow: hidden;
   font-size: var(--ref-font-size-md);
   font-weight: var(--ref-font-weight-strong);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .ui-chat-header__status {
-  overflow: hidden;
   color: var(--ref-muted);
   font-size: var(--ref-font-size-xs);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .ui-chat-header__actions {
@@ -434,9 +422,6 @@
 .ui-chat-plan__list {
   display: grid;
   gap: 4px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
 .ui-chat-plan__step {
@@ -444,13 +429,6 @@
   align-items: center;
   gap: 8px;
   min-width: 0;
-}
-
-.ui-chat-plan__glyph {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  color: var(--ref-muted);
 }
 
 .ui-chat-plan__spinner {
@@ -504,15 +482,24 @@
 
 .ui-chat-status-line__text {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+}
+
+.ui-chat-status-line__text > span {
+  display: block;
 }
 
 /* Work in progress reads as a brighter band of color sweeping across muted text: the status line,
    streaming reasoning and a running group of steps. It holds still for reduced motion and forced
-   colors: the status line muted, the labels in the text color. */
+   colors: the status line muted, the labels in the text color. The moving band costs a style pass
+   per frame, so what holds it skips its content while scrolled out of view, keeping its size. */
 .ui-chat-status-line__text,
+.ui-chat-reasoning[data-status='streaming'] .ui-chat-reasoning__trigger,
+.ui-chat-steps[data-running] > .ui-chat-steps__trigger {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 1em auto 1lh;
+}
+
+.ui-chat-status-line__text > span,
 .ui-chat-reasoning[data-status='streaming'] .ui-chat-reasoning__label,
 .ui-chat-steps[data-running] > .ui-chat-steps__trigger .ui-chat-steps__label {
   background: linear-gradient(
@@ -552,7 +539,7 @@
 }
 
 @media (prefers-reduced-motion: reduce), (forced-colors: active) {
-  .ui-chat-status-line__text,
+  .ui-chat-status-line__text > span,
   .ui-chat-reasoning[data-status='streaming'] .ui-chat-reasoning__label,
   .ui-chat-steps[data-running] > .ui-chat-steps__trigger .ui-chat-steps__label {
     background: none;
@@ -560,7 +547,7 @@
     animation: none;
   }
 
-  .ui-chat-status-line__text {
+  .ui-chat-status-line__text > span {
     color: inherit;
   }
 
@@ -628,6 +615,22 @@
   outline: none;
 }
 
+/*
+ * A long list draws only the rows in view, each placed by the virtualizer, which also gives the
+ * list the height of all its rows. The body scrolls it with the heading and Load more.
+ */
+.ui-chat-list__list[data-virtualized] {
+  display: block;
+  flex: none;
+}
+
+/* The gap between rows, inside the row's box: the virtualizer measures no margin. */
+.ui-chat-list__list[data-virtualized] .ui-chat-list__conversation {
+  min-height: 35px;
+  border-bottom: 1px solid transparent;
+  background-clip: padding-box;
+}
+
 .ui-chat-list__list[data-focus-visible] {
   border-radius: var(--ref-radius-lg);
   box-shadow: var(--ref-focus-inset);
@@ -672,11 +675,14 @@
  * With edge fades enabled, while more can load, the last rows fade toward the Load
  * more row: a veil of the canvas over each, so the rows keep their own colors underneath.
  */
-.ui-chat-list[data-has-more][data-edge-fades] .ui-chat-list__conversation:nth-last-child(-n + 2) {
+.ui-chat-list[data-has-more][data-edge-fades]
+  .ui-chat-list__list:not([data-virtualized])
+  .ui-chat-list__conversation:nth-last-child(-n + 2) {
   position: relative;
 }
 
 .ui-chat-list[data-has-more][data-edge-fades]
+  .ui-chat-list__list:not([data-virtualized])
   .ui-chat-list__conversation:nth-last-child(-n + 2)::after {
   position: absolute;
   inset: 0;
@@ -685,12 +691,30 @@
   pointer-events: none;
 }
 
-.ui-chat-list[data-has-more][data-edge-fades] .ui-chat-list__conversation:nth-last-child(2) {
+.ui-chat-list[data-has-more][data-edge-fades]
+  .ui-chat-list__list:not([data-virtualized])
+  .ui-chat-list__conversation:nth-last-child(2) {
   --ref-chat-list-veil: 20%;
 }
 
-.ui-chat-list[data-has-more][data-edge-fades] .ui-chat-list__conversation:nth-last-child(1) {
+.ui-chat-list[data-has-more][data-edge-fades]
+  .ui-chat-list__list:not([data-virtualized])
+  .ui-chat-list__conversation:nth-last-child(1) {
   --ref-chat-list-veil: 38%;
+}
+
+/* Its rows stand apart from their order, so a long list wears the veil over its own end. */
+.ui-chat-list[data-has-more][data-edge-fades] .ui-chat-list__list[data-virtualized] {
+  position: relative;
+}
+
+.ui-chat-list[data-has-more][data-edge-fades] .ui-chat-list__list[data-virtualized]::after {
+  position: absolute;
+  inset: auto 0 0;
+  height: 70px;
+  background: linear-gradient(transparent, color-mix(in srgb, var(--ref-canvas) 38%, transparent));
+  content: '';
+  pointer-events: none;
 }
 
 .ui-chat-list__avatar {
@@ -702,9 +726,6 @@
 
 .ui-chat-list__title {
   grid-area: title;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .ui-chat-list__conversation[data-unread] .ui-chat-list__title {
@@ -728,11 +749,8 @@
 
 .ui-chat-list__preview {
   grid-area: preview;
-  overflow: hidden;
   color: var(--ref-muted);
   font-size: var(--ref-font-size-sm);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .ui-chat-list__conversation[data-unread]:not([data-muted]) .ui-chat-list__preview {
@@ -783,12 +801,6 @@
   }
   30% {
     opacity: 1;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ui-chat-list__activity-dot {
-    animation: none;
   }
 }
 
@@ -968,12 +980,6 @@
 
 .ui-chat-message-actions__emoji-popover[data-exiting] {
   animation: ref-fade var(--ref-duration-fast) ease-in reverse;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ui-chat-message-actions {
-    transition: none;
-  }
 }
 
 /* Chat Model Picker */
@@ -1200,17 +1206,6 @@
 
 .ui-chat-model-picker__slider[data-animated] .ui-chat-model-picker__slider-fill {
   transition: width var(--ref-duration) ease-out;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ui-chat-model-picker__slider[data-animated] .ui-chat-model-picker__slider-sparkle {
-    animation: none;
-  }
-
-  .ui-chat-model-picker__slider[data-animated] .ui-chat-model-picker__slider-thumb,
-  .ui-chat-model-picker__slider[data-animated] .ui-chat-model-picker__slider-fill {
-    transition: none;
-  }
 }
 
 .ui-chat-model-picker__slider-thumb {
@@ -1911,11 +1906,7 @@
 }
 
 .ui-chat-tool-call__status-glyph {
-  flex: none;
-  width: 16px;
-  height: 16px;
   margin-block: calc((1lh - 16px) / 2);
-  color: var(--ref-muted);
 }
 
 /* The label, the status, the duration and the badge flow as one paragraph beside the glyph. */
@@ -2110,12 +2101,6 @@
   color: var(--ref-danger);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .ui-chat-tool-call[data-status='running'] .ui-chat-tool-call__status-glyph {
-    animation: none;
-  }
-}
-
 /*
  * A row is a quiet trace line among the steps of a reply, alone or in a group: its kind's glyph,
  * its label and target, and a chevron after them, as reasoning shows. A finished call's status and
@@ -2267,10 +2252,6 @@
   min-width: 0;
   height: var(--ref-control-height-lg);
   padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
   font-size: var(--ref-font-size-sm);
   outline: none;
 }
@@ -2291,6 +2272,11 @@
   padding: 4px;
   overflow: auto;
   outline: none;
+}
+
+/* A long menu's rows take the menu's width instead of giving it theirs. */
+.ui-chat__history-list[data-virtualized] {
+  contain: inline-size;
 }
 
 .ui-chat__history-item {
@@ -2315,9 +2301,6 @@
 .ui-chat__history-title {
   flex: 1 1 auto;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .ui-chat__history-time {

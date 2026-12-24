@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Breadcrumb, type BreadcrumbItem } from '../../src/components/breadcrumb/breadcrumb.js';
+import { Checkbox } from '../../src/components/checkbox/checkbox.js';
 import type { GlyphComponentProps } from '../../src/core/index.js';
 import { UiProvider } from '../../src/core/provider.js';
 import { LabSection, mountLab, namesOf, StateMatrix } from './chrome/index.js';
@@ -117,14 +118,9 @@ function GrowingTrail() {
   return (
     <div data-lab-trail="growing" style={{ width: 320 }}>
       <Breadcrumb aria-label="Growing trail" items={items} overflow="menu" />
-      <label>
-        <input
-          type="checkbox"
-          checked={isDeeper}
-          onChange={(event) => setDeeper(event.target.checked)}
-        />{' '}
+      <Checkbox isSelected={isDeeper} onChange={setDeeper}>
         One level deeper
-      </label>
+      </Checkbox>
     </div>
   );
 }

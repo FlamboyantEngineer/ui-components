@@ -2,6 +2,7 @@
 // the props a caller adds to a part it renders itself (specs/COMPOSITION.md).
 
 import type { Ref, RefCallback, RefObject } from 'react';
+import { setRef } from './set-ref.js';
 
 // oxlint-disable-next-line quality/no-unknown-returns -- a handler of any signature; chained handlers return the last one's result unread
 type AnyHandler = (...args: never[]) => unknown;
@@ -83,18 +84,6 @@ export type MergedProps<T extends readonly object[]> = T extends readonly [
       : Partial<T[number]>;
 
 const handlerName = /^on[A-Z]/;
-
-function setRef<T>(ref: Ref<T> | undefined, value: T | null): (() => void) | undefined {
-  if (typeof ref === 'function') {
-    const cleanup = ref(value);
-    return typeof cleanup === 'function' ? cleanup : () => ref(null);
-  }
-  if (!ref) return undefined;
-  ref.current = value;
-  return () => {
-    ref.current = null;
-  };
-}
 
 function isHandler(value: unknown): value is AnyHandler {
   return typeof value === 'function';

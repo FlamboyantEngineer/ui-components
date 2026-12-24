@@ -1123,10 +1123,42 @@ test.describe('PDF Viewer lab', () => {
     const panel = long.getByRole('tabpanel', { name: 'Pages' });
     const thumbnails = panel.locator('.ui-pdf-viewer__thumbnail-canvas');
     await expect(thumbnails.first()).not.toHaveAttribute('width', '0');
-    await expect(thumbnails.last()).toHaveAttribute('width', '0');
-    await panel.evaluate((element) => (element.scrollTop = element.scrollHeight));
-    await expect(thumbnails.last()).not.toHaveAttribute('width', '0');
-    await expect(thumbnails.first()).toHaveAttribute('width', '0');
+    // Only the thumbnails near the view are in the page, and the keyboard reaches the others.
+    expect(await thumbnails.count()).toBeLessThan(20);
+    const option = (page: number) =>
+      panel.getByRole('option', { name: `Page ${page}`, exact: true });
+    await expect(option(1)).toBeInViewport();
+    const [first, second] = [await option(1).boundingBox(), await option(2).boundingBox()];
+    const list = await panel.getByRole('listbox').boundingBox();
+    if (!first || !second || !list) throw new Error('A thumbnail is not drawn.');
+    expect(first.y - list.y).toBeCloseTo(12, 0);
+    expect(first.x - list.x).toBeCloseTo(12, 0);
+    expect(second.y - first.y - first.height).toBeCloseTo(8, 0);
+    await panel.evaluate((element) => (element.scrollTop = element.scrollHeight / 2));
+    const inView = () =>
+      panel.evaluate((element) => {
+        const top = element.getBoundingClientRect().top;
+        const options = [...element.querySelectorAll('[role="option"]')];
+        const shown = options.find((item) => item.getBoundingClientRect().bottom > top);
+        return Number(shown?.getAttribute('aria-label')?.replace('Page ', ''));
+      });
+    await expect.poll(inView).toBeGreaterThan(100);
+    const before = await inView();
+    const separator = long.getByRole('separator', { name: 'Sidebar' });
+    await separator.press('End');
+    await expect
+      .poll(async () => (await option(before).boundingBox())?.width)
+      .toBeGreaterThan(first.width);
+    await expect.poll(async () => Math.abs((await inView()) - before)).toBeLessThanOrEqual(1);
+    await separator.press('Home');
+    await panel.evaluate((element) => (element.scrollTop = 0));
+    await option(1).press('End');
+    await expect(option(250)).toBeFocused();
+    await expect(option(250)).toBeInViewport();
+    await expect(option(250).locator('canvas')).not.toHaveAttribute('width', '0');
+    expect(await thumbnails.count()).toBeLessThan(20);
+    await option(250).press('ArrowUp');
+    await expect(option(249)).toBeFocused();
     await sidebar.click();
 
     const field = long.getByLabel('Page', { exact: true });

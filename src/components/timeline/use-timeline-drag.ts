@@ -68,7 +68,8 @@ function resolveDraft({ origin, edge, days, bounds }: Drag): ItemDays | null {
 /**
  * Moves an item, or one end of a bar, by whole days under a captured pointer once the pointer has
  * travelled past the drag threshold. The days follow the pointer as a draft and are committed when
- * the pointer is released; a cancelled drag, or a press that never became one, commits nothing.
+ * the pointer is released; a drag cancelled, as by Escape, or a press that never became one, commits
+ * nothing.
  */
 export function useTimelineDrag({
   read,
@@ -111,6 +112,7 @@ export function useTimelineDrag({
     // An item that leaves the chart mid-drag (a switch to the table, a collapsed group, a removed row)
     // drops its draft, so the chart comes back to the source dates.
     cancelsOnUnmount: true,
+    cancelsOnEscape: isDragging,
     onCancel: () => {
       setDragging(false);
       onDraft(null);

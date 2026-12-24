@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button } from '../../src/components/button/button.js';
 import { Carousel, type CarouselPagination } from '../../src/components/carousel/carousel.js';
+import { Checkbox } from '../../src/components/checkbox/checkbox.js';
 import { Icon } from '../../src/components/icon/icon.js';
 import { SegmentedChoice } from '../../src/components/segmented-choice/segmented-choice.js';
 import { ChevronRightGlyph } from '../../src/core/glyphs.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
+import { LabReadout, useLabLog } from './lab-output.js';
 
 interface City {
   name: string;
@@ -81,9 +83,7 @@ function Controlled() {
       >
         {citySlides()}
       </Carousel>
-      <p>
-        Shown: <output data-lab-output="index">{cities[index]?.name}</output>
-      </p>
+      <LabReadout name="index" label="Shown" value={cities[index]?.name} />
     </div>
   );
 }
@@ -166,9 +166,9 @@ function HostChanges() {
 function StartingSlide() {
   const [start, setStart] = useState(2);
   const [mount, setMount] = useState(0);
-  const [moves, setMoves] = useState<string[]>([]);
+  const moves = useLabLog('moves', { label: 'Moves since the start' });
   const remount = () => {
-    setMoves([]);
+    moves.clear();
     setMount((count) => count + 1);
   };
   return (
@@ -191,13 +191,11 @@ function StartingSlide() {
         key={`${start}-${mount}`}
         aria-label="Cities from a chosen start"
         defaultIndex={start}
-        onIndexChange={(at) => setMoves((all) => [...all, cities[at]?.name ?? String(at)])}
+        onIndexChange={(at) => moves.add(cities[at]?.name ?? String(at))}
       >
         {citySlides()}
       </Carousel>
-      <p>
-        Moves since the start: <output data-lab-output="moves">{moves.join(', ') || 'none'}</output>
-      </p>
+      {moves.output}
     </div>
   );
 }
@@ -222,14 +220,9 @@ function CardRow() {
         value={perPage}
         onChange={(value) => setPerPage(value ?? '3')}
       />
-      <label>
-        <input
-          type="checkbox"
-          checked={allowsSwiping}
-          onChange={(event) => setAllowsSwiping(event.target.checked)}
-        />
+      <Checkbox isSelected={allowsSwiping} onChange={setAllowsSwiping}>
         Allow swiping
-      </label>
+      </Checkbox>
       <Carousel
         aria-label="Trees"
         slidesPerPage={Number(perPage)}
@@ -251,9 +244,7 @@ function CardRow() {
           </article>
         ))}
       </Carousel>
-      <p>
-        First shown card: <output data-lab-output="first-card">{cards[index]}</output>
-      </p>
+      <LabReadout name="first-card" label="First shown card" value={cards[index]} />
     </div>
   );
 }
@@ -272,18 +263,15 @@ function MountedNote({ name, onMount }: { name: string; onMount: (name: string) 
 }
 
 function DeferredSlides() {
-  const [mounted, setMounted] = useState<string[]>([]);
-  const onMount = useCallback((name: string) => setMounted((list) => [...list, name]), []);
+  const mounted = useLabLog('mounted', { label: 'Mounted' });
   return (
     <div>
       <Carousel aria-label="Notes" mountSlides="visited" data-lab-carousel="deferred">
         {cities.map((city) => (
-          <MountedNote key={city.name} name={city.name} onMount={onMount} />
+          <MountedNote key={city.name} name={city.name} onMount={mounted.add} />
         ))}
       </Carousel>
-      <p>
-        Mounted: <output data-lab-output="mounted">{mounted.join(', ') || 'none'}</output>
-      </p>
+      {mounted.output}
     </div>
   );
 }

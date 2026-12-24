@@ -18,7 +18,7 @@ import { useLatest } from './use-latest.js';
 import { findWheelScroller, toWheelPixels } from './wheel-scroll.js';
 import { defaultZoomLevels, findNextZoomLevel } from './zoom-levels.js';
 
-export interface CanvasViewOptions {
+interface CanvasViewOptions {
   /** Pan in viewport pixels and zoom in percent, controlled. */
   viewport?: CanvasViewport | undefined;
   /** Initial pan and zoom, uncontrolled. Without either viewport, fit the first measured bounds. */
@@ -29,8 +29,6 @@ export interface CanvasViewOptions {
   element: HTMLElement | null;
   /** Content bounds in canvas coordinates. Without bounds, fitting does nothing. */
   bounds?: CanvasRect | null | undefined;
-  /** Zoom around the pointer with the vertical wheel. By default only Ctrl, Command and pinch zoom. */
-  zoomsOnWheel?: boolean | undefined;
 }
 
 export interface CanvasView {
@@ -85,7 +83,7 @@ function localPoint(element: HTMLElement | null, clientX: number, clientY: numbe
  * and so is a pan that a scrollable element under the pointer, such as a text area in a node, can
  * still take; once that element reaches its end, the view pans.
  */
-function useWheel({ element, zoomsOnWheel = false }: CanvasViewOptions, state: CanvasView): void {
+function useWheel(element: HTMLElement | null, state: CanvasView): void {
   const latest = useLatest(state);
   useEffect(() => {
     if (!element) return undefined;
@@ -95,8 +93,7 @@ function useWheel({ element, zoomsOnWheel = false }: CanvasViewOptions, state: C
       if (event.defaultPrevented) return;
       const { panBy, zoomBy, size } = latest.current;
       const step = toWheelPixels(event, size ?? { width: 0, height: 0 });
-      const isZoom =
-        event.ctrlKey || event.metaKey || (zoomsOnWheel && Math.abs(step.y) > Math.abs(step.x));
+      const isZoom = event.ctrlKey || event.metaKey;
       if (!isZoom && findWheelScroller(event.target, element, step)) return;
       event.preventDefault();
       if (isZoom) {
@@ -108,7 +105,7 @@ function useWheel({ element, zoomsOnWheel = false }: CanvasViewOptions, state: C
     };
     element.addEventListener('wheel', onWheel, { passive: false });
     return () => element.removeEventListener('wheel', onWheel);
-  }, [element, latest, zoomsOnWheel]);
+  }, [element, latest]);
 }
 
 /**
@@ -197,7 +194,7 @@ export function useCanvasView(options: CanvasViewOptions): CanvasView {
     size,
     toContentPoint,
   };
-  useWheel(options, state);
+  useWheel(element, state);
   const fitted = useRef(isGiven);
   const latestFit = useLatest(fit);
   useLayoutEffect(() => {

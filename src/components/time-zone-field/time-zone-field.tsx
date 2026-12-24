@@ -12,9 +12,9 @@ import { useLatest } from '../../utils/use-latest.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import type { FieldStateOptions } from '../field/field.js';
 import {
-  SelectField,
   type SelectFieldOption,
   type SelectFieldProps,
+  SelectListField,
 } from '../select-field/select-field.js';
 import {
   describeZones,
@@ -205,7 +205,7 @@ export function TimeZoneField(props: TimeZoneFieldProps) {
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- every option id is a string zone name, so the select's props fit
   const select = rest as SelectListProps;
   return (
-    <SelectField
+    <SelectListField
       isFilterable
       virtualized
       {...select}

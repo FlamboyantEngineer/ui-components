@@ -35,14 +35,6 @@
     translate: 0 -4px;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .ui-banner {
-    transition: none;
-  }
-  .ui-banner[data-entering] {
-    animation: none;
-  }
-}
 
 .ui-banner__icon {
   color: var(--ref-tone);

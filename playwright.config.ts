@@ -1,8 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
-// @ts-expect-error The scripts are plain JavaScript modules without declarations.
 import { LABS_HOST, LABS_PORT } from './scripts/lib/labs.mjs';
 
-const origin = `http://${String(LABS_HOST)}:${String(LABS_PORT)}`;
+const origin = `http://${LABS_HOST}:${String(LABS_PORT)}`;
 
 export default defineConfig({
   testDir: 'e2e',
@@ -39,11 +38,12 @@ export default defineConfig({
     // Dock panel geometry leans on writing modes and pointer capture, and tree section rows on
     // React Aria's row groups, the rich composer's ranges on its own selection model, and the chat's
     // disclaimer and welcome on how text wraps in a narrow panel, which Firefox draws and edits its own way.
+    // Firefox also makes a scroller a tab stop, which a toolbar row must not become.
     {
       name: 'firefox',
       use: { ...devices['Desktop Firefox'] },
       testMatch:
-        /(dock-panel|tree-sections|message-composer-ranges|chat-disclaimer|chat-empty)\.spec\.ts$/,
+        /(dock-panel|tree-sections|message-composer-ranges|chat-disclaimer|chat-empty|toolbar-row-press)\.spec\.ts$/,
     },
     // Focus scrolling that only phones show runs in mobile WebKit.
     {

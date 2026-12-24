@@ -5,6 +5,7 @@ import { SegmentedChoice } from '../../src/components/segmented-choice/segmented
 import { Switch } from '../../src/components/switch/switch.js';
 import type { Key, Selection } from '../../src/core/props.js';
 import { LabSection } from './chrome/index.js';
+import { LabReadout } from './lab-output.js';
 
 interface Dish {
   id: string;
@@ -168,9 +169,7 @@ function SelectionGrid() {
           </CardGridItem>
         )}
       </CardGrid>
-      <p>
-        Selected: <output data-lab-output="selected">{names.join(', ') || 'none'}</output>
-      </p>
+      <LabReadout name="selected" label="Selected" value={names.join(', ') || 'none'} />
     </div>
   );
 }

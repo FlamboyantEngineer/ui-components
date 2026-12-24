@@ -31,6 +31,6 @@ export {
 
 /** React Aria's `DateInput`, which leaves a dialog's Control+Enter to the dialog (UIC-PRIMITIVES-3.6). */
 export function DateInput(props: ComponentProps<typeof AriaDateInput>): ReactElement {
-  const keys = usePrimaryKeysRender(props.render, (input) => createElement('div', input));
+  const keys = usePrimaryKeysRender(props, (input) => createElement('div', input));
   return createElement(AriaDateInput, { ...props, ...keys });
 }

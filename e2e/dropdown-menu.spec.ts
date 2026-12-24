@@ -340,7 +340,7 @@ test.describe('Dropdown Menu lab', () => {
   });
 });
 
-test('UIC-DROPDOWN-MENU-2.1 navigates composed submenus inside a dialog and restores focus', async ({
+test('UIC-DROPDOWN-MENU-1.5 navigates submenus inside a dialog and restores focus', async ({
   lab,
   page,
 }) => {

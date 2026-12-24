@@ -11,11 +11,7 @@
   align-items: center;
   margin: 0;
   padding: 2px;
-  border: 0;
   border-radius: var(--ref-radius-full);
-  background: none;
-  color: inherit;
-  font: inherit;
   cursor: pointer;
   outline: none;
 }
@@ -102,10 +98,7 @@
   display: grid;
   gap: 8px;
   max-height: 280px;
-  margin: 0;
-  padding: 0;
   overflow-y: auto;
-  list-style: none;
 }
 
 .ui-avatar-group__item {

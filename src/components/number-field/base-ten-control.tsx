@@ -25,15 +25,16 @@ import type {
 } from './number-field.js';
 import {
   addStep,
-  arrowDirections,
   createModifiedPress,
   createModifierStepHandler,
+  keepTextKeys,
   NumberAdornment,
   numberFieldHooks as hooks,
   NumberScrubber,
   type NumberSteps,
   NumberValue,
   Stepper,
+  toArrowStep,
 } from './number-field-parts.js';
 import { snapNumberValue } from './snap-number-value.js';
 import { findStep, findStepValue, toSortedStepValues, toStepPressProps } from './step-values.js';
@@ -66,10 +67,6 @@ interface NumberEntryOptions {
 
 /** The number one plain step from the one the input shows, or `null` when none lies that way. */
 type FindNextNumber = (value: number | null, direction: 1 | -1) => number | null;
-
-function hasModifierKey(event: KeyboardEvent): boolean {
-  return event.shiftKey || event.altKey || event.ctrlKey || event.metaKey;
-}
 
 /** The number the input shows: its typed text as React Aria parses it, or `null` while empty. */
 function toDraft(input: NumberInputState): number | null {
@@ -116,12 +113,12 @@ function useNumberEntry(state: FieldState<number | null>, options: NumberEntryOp
     onKeyDownCapture: (event: KeyboardEvent<HTMLInputElement>) => {
       if (event.key === 'Enter' || event.key === 'Tab') reading.start();
       else reading.stop();
-      const direction = arrowDirections.get(event.key);
-      if (!findNext || !direction || hasModifierKey(event)) return;
-      if (isComposingKey(event.nativeEvent)) return;
+      keepTextKeys(event);
+      const arrow = findNext ? toArrowStep(event, steps) : null;
+      if (!arrow || arrow.size !== undefined) return;
       event.preventDefault();
       event.stopPropagation();
-      stepToNext(input, direction);
+      stepToNext(input, arrow.direction);
     },
     onBlurCapture: () => {
       isLeaving.current = true;

@@ -16,6 +16,7 @@ import {
   type KeyboardEvent,
   useFocusManager,
 } from '../../primitives/index.js';
+import { columnFocusMoves } from '../../utils/arrow-keys.js';
 import { isElement } from '../../utils/is-element.js';
 import { isFreeEditKey } from '../../utils/is-free-edit-key.js';
 import { listAnimations } from '../../utils/list-animations.js';
@@ -72,14 +73,6 @@ export interface DisclosurePanelProps extends RefProps<HTMLDivElement>, BaseProp
   render?: ElementRender<'div', DisclosurePanelRenderState> | undefined;
 }
 
-/** The keys that move focus between the triggers of a group, and where each one moves it. */
-const groupKeys = new Map<string, 'focusNext' | 'focusPrevious' | 'focusFirst' | 'focusLast'>([
-  ['ArrowDown', 'focusNext'],
-  ['ArrowUp', 'focusPrevious'],
-  ['Home', 'focusFirst'],
-  ['End', 'focusLast'],
-]);
-
 /** While collapsed a start indicator points to the inline end and an end one down; open, they turn. */
 function useIndicatorGlyph(
   position: DisclosureIndicatorPosition,
@@ -99,7 +92,7 @@ function useGroupNavigation() {
   const group = useContext(DisclosureGroupStateContext);
   const focusManager = useFocusManager();
   return (event: KeyboardEvent) => {
-    const move = groupKeys.get(event.key);
+    const move = columnFocusMoves.get(event.key);
     if (!group || !focusManager || !move || !isFreeEditKey(event.nativeEvent)) {
       event.continuePropagation();
       return;

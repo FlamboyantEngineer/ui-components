@@ -10,8 +10,8 @@ import {
   AttachmentTitle,
 } from '../../src/components/attachment/attachment.js';
 import { Icon } from '../../src/components/icon/icon.js';
-import { FileDocumentGlyph } from '../../src/core/drawn-glyphs.js';
-import { CloseGlyph, FilePdfGlyph } from '../../src/core/glyphs.js';
+import { FileDocumentGlyph, FilePdfGlyph } from '../../src/core/file-glyphs.js';
+import { CloseGlyph } from '../../src/core/glyphs.js';
 import { StateMatrix } from './chrome/index.js';
 import { LabOutput } from './lab-output.js';
 

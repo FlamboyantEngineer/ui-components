@@ -4,7 +4,7 @@ import { type RefObject, useLayoutEffect, useRef } from 'react';
 import type { BaseProps, RefProps } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { attachmentStrings } from '../../core/strings/index.js';
-import { useLocale } from '../../primitives/index.js';
+import { DownloadLink } from '../../utils/download-link.js';
 import { fileNameText } from '../../utils/file-name-text.js';
 import { isFocusLost } from '../../utils/focus-target.js';
 import { getOwnerDocument } from '../../utils/owner-window.js';
@@ -23,7 +23,6 @@ import {
 } from './attachment-model.js';
 import {
   AttachmentChip,
-  AttachmentDownload,
   attachmentHooks as hooks,
   AttachmentProgress,
   AttachmentRemove,
@@ -115,7 +114,6 @@ export function AttachmentFile({
   ...rest
 }: AttachmentFileProps & { thumbnail: ReturnType<typeof useThumbnail> }) {
   const strings = useText(attachmentStrings);
-  const { locale } = useLocale();
   const rootRef = useRef<HTMLDivElement>(null);
   const rootRefs = useMergedRefs(rootRef, ref);
   const removeRef = useRef<HTMLElement>(null);
@@ -141,12 +139,7 @@ export function AttachmentFile({
           onError={thumbnail.onError}
         />
       ) : (
-        <AttachmentChip
-          glyph={getAttachmentGlyph(kind, mediaType)}
-          name={shownName}
-          size={size}
-          locale={locale}
-        />
+        <AttachmentChip glyph={getAttachmentGlyph(kind, mediaType)} name={shownName} size={size} />
       )}
       {status === 'uploading' ? <AttachmentProgress name={shownName} progress={progress} /> : null}
       {status === 'error' ? (
@@ -163,7 +156,14 @@ export function AttachmentFile({
           {error ?? strings.attachmentFailed(shownName)}
         </InlineError>
       ) : null}
-      {download ? <AttachmentDownload href={download} name={name} onDownload={onDownload} /> : null}
+      {download ? (
+        <DownloadLink
+          className={hooks.slotClass('download')}
+          href={download}
+          name={name}
+          onDownload={onDownload}
+        />
+      ) : null}
       {onRemove ? (
         <AttachmentRemove id={id} name={shownName} buttonRef={removeRef} onRemove={onRemove} />
       ) : null}

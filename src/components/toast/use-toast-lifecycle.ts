@@ -13,10 +13,10 @@ export function useToastSnapshot(lifecycle: ToastLifecycle): ToastSnapshot {
 /**
  * Runs the toast's timer for its current lifetime while it is shown and open, and restarts it when
  * an update gives a new lifetime. A lifetime starts once, the first time it is shown: a toast shown
- * again after it was displaced or its list remounted runs on with the time that remained. While
+ * again after it was displaced or its region remounted runs on with the time that remained. While
  * `isPaused` (its region is hovered or holds focus) the timer holds, also when it starts or restarts
- * meanwhile, and runs on with the time that remained after. Every renderer of the toast (a region
- * and a list may show one queue) holds the timer running; it pauses once none does.
+ * meanwhile, and runs on with the time that remained after. Every renderer of the toast (two regions
+ * may show one queue) holds the timer running; it pauses once none does.
  */
 export function useToastTimer(
   { timer }: ToastLifecycle,

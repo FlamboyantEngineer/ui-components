@@ -4,7 +4,7 @@ import { SearchField } from '../../src/components/search-field/search-field.js';
 import { Switch } from '../../src/components/switch/switch.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
 import { LabForm, MountOnDemand } from './lab-form.js';
-import { LabOutput } from './lab-output.js';
+import { LabOutput, useLabLog } from './lab-output.js';
 
 const sizes = ['xs', 'sm', 'md', 'lg'] as const;
 const states = ['empty', 'filled', 'invalid', 'pending', 'read-only', 'disabled'] as const;
@@ -97,8 +97,7 @@ function Loading() {
  * Every change, clear and Enter shows in the event list.
  */
 function FormSearch() {
-  const [events, setEvents] = useState<string[]>([]);
-  const log = (event: string) => setEvents((list) => [...list.slice(-5), event]);
+  const { add: log, output } = useLabLog('Search events', { limit: 6, separator: ' · ' });
   return (
     <LabForm label="Recipe search">
       <SearchField
@@ -110,7 +109,7 @@ function FormSearch() {
         onSubmit={(value) => log(`enter "${value}"`)}
         data-lab-field="form"
       />
-      <LabOutput name="Search events">{events.join(' · ') || 'none'}</LabOutput>
+      {output}
     </LabForm>
   );
 }

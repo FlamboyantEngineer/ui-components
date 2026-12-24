@@ -4,9 +4,12 @@ import { describe, expect, it, vi } from 'vitest';
 import type { CompareTreeNode } from '../../utils/compare-trees.js';
 import { TreeCompare } from './tree-compare.js';
 
-/** Forty parents of two children each; the right side renames the last child of each. */
+/**
+ * Eight parents of two children each; the right side renames the last child of each. Drawing every
+ * row takes at least 16 cells, more than an expansion may draw, without a grid slow to render.
+ */
 function parents(revision: 'left' | 'right'): CompareTreeNode[] {
-  return Array.from({ length: 40 }, (_, index) => ({
+  return Array.from({ length: 8 }, (_, index) => ({
     id: `p${index}`,
     label: `Parent ${index}`,
     children: [

@@ -2,6 +2,7 @@
 // (specs/CALENDAR-VIEW.md, UIC-CALENDAR-VIEW-6).
 
 import { fromDate, toCalendarDateTime, toZoned } from '../../primitives/index.js';
+import { readInlineKeys } from '../../utils/arrow-keys.js';
 import { type EditKey, isFreeEditKey } from '../../utils/is-free-edit-key.js';
 import { shiftDay } from './calendar-days.js';
 import { toEventText } from './calendar-event-range.js';
@@ -132,8 +133,7 @@ export function readKeyShift(
   isRtl: boolean,
 ): EventShift | null {
   if (key.shiftKey || !isFreeEditKey(key)) return null;
-  const forward = isRtl ? 'ArrowLeft' : 'ArrowRight';
-  const back = isRtl ? 'ArrowRight' : 'ArrowLeft';
+  const { forward, backward: back } = readInlineKeys(isRtl);
   if (key.key === forward) return { days: 1, minutes: 0 };
   if (key.key === back) return { days: -1, minutes: 0 };
   const step = key.key === 'ArrowDown' ? 1 : key.key === 'ArrowUp' ? -1 : 0;

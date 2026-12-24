@@ -17,7 +17,7 @@ import { Form, type FormBlocker } from '../../src/components/form/form.js';
 import { Switch } from '../../src/components/switch/switch.js';
 import { PlusGlyph } from '../../src/core/glyphs.js';
 import { StateMatrix } from './chrome/index.js';
-import { LabOutput } from './lab-output.js';
+import { LabOutput, useLabLog } from './lab-output.js';
 
 interface Reminder {
   isOn: boolean;
@@ -77,7 +77,7 @@ function ReminderField(props: FieldInputProps<Reminder>) {
 
 export function CustomControl() {
   const [reminder, setReminder] = useState<Reminder>(noReminder);
-  const [commits, setCommits] = useState<string[]>([]);
+  const commits = useLabLog('Reminder commits', { separator: ' | ' });
   return (
     <div data-lab-demo="custom-control">
       <ReminderField
@@ -86,11 +86,11 @@ export function CustomControl() {
         isRequired
         value={reminder}
         onChange={setReminder}
-        onCommit={(next) => setCommits((list) => [...list, describeReminder(next)])}
+        onCommit={(next) => commits.add(describeReminder(next))}
         data-lab-field="reminder"
       />
       <LabOutput name="Reminder value">{describeReminder(reminder)}</LabOutput>
-      <LabOutput name="Reminder commits">{commits.join(' | ') || 'none'}</LabOutput>
+      {commits.output}
     </div>
   );
 }

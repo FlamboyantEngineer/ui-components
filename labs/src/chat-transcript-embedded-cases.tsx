@@ -4,8 +4,9 @@ import {
   type ChatTranscriptPresentation,
 } from '../../src/components/chat-transcript/index.js';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../src/components/tabs/tabs.js';
-import { at, getNow, helper, maria } from './chat-transcript-message-samples.js';
+import { at, getNow, helper } from './chat-transcript-message-samples.js';
 import { LabSection, StateMatrix } from './chrome/index.js';
+import { maria } from './people-samples.js';
 
 const widths = { narrow: 320, wide: 560 } as const;
 const presentations = [

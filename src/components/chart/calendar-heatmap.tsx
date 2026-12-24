@@ -1,6 +1,6 @@
 'use client';
 
-import { memo, type ReactNode, useMemo } from 'react';
+import { memo, useMemo } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import { mergeClassNames } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
@@ -14,10 +14,11 @@ import {
   useHeatmapLegendItems,
   useHeatmapModel,
 } from './calendar-heatmap-model.js';
-import { ChartFrame, type ChartViewProps } from './chart.js';
+import { ChartEmpty, ChartFrame, type ChartViewProps } from './chart.js';
 import type { ChartDatum, ChartFormatProps } from './chart-format.js';
 import { calendarHeatmapHooks as hooks, chartHooks } from './chart-hooks.js';
 import { ChartMarks, type ChartMarkShape, ChartPlot, useChartPoints } from './chart-points.js';
+import type { ChartSummaryProps } from './chart-props.js';
 import type {
   CalendarHeatmapDay,
   HeatmapCell,
@@ -35,10 +36,9 @@ export interface CalendarHeatmapProps
     BaseProps,
     AriaLabellingProps,
     ChartViewProps,
+    ChartSummaryProps,
     Pick<ChartFormatProps<string>, 'formatValue' | 'renderTooltip'>,
     RefProps<HTMLDivElement> {
-  /** Visible title that names the chart. Without one, name it with `aria-label` or `aria-labelledby`. */
-  label?: ReactNode;
   /** The days' values, in any order; a repeated date keeps its first entry. */
   days: readonly CalendarHeatmapDay[];
   /** The first day drawn, `YYYY-MM-DD`. Defaults to the first given day. */
@@ -57,10 +57,6 @@ export interface CalendarHeatmapProps
   cellSize?: number | undefined;
   /** How values are formatted in names, the tooltip, the legend and the table. */
   formatOptions?: Intl.NumberFormatOptions | undefined;
-  /** Replaces the generated summary of the values. */
-  summary?: string | undefined;
-  /** Show the summary under the title. Defaults to `false`. */
-  showSummary?: boolean | undefined;
   /** Show the legend of levels. Defaults to `true`. */
   showLegend?: boolean | undefined;
 }
@@ -232,7 +228,6 @@ export function CalendarHeatmap({
   ref,
   ...rest
 }: CalendarHeatmapProps) {
-  const strings = useText(contentStrings, dashboardStrings, planningStrings);
   const { width, element, frameRef } = useChartFrame(ref);
   const { direction } = useLocale();
   const format = useValueFormat(formatOptions, days, readDayValues);
@@ -275,7 +270,7 @@ export function CalendarHeatmap({
       }
     >
       {model.isEmpty || !model.geometry ? (
-        <p {...chartHooks.slot('empty')}>{strings.noData}</p>
+        <ChartEmpty />
       ) : (
         <HeatmapPlot
           geometry={model.geometry}

@@ -5,6 +5,7 @@ import {
   type KeyboardEvent,
   type MouseEvent,
   type PointerEvent,
+  useContext,
   useEffect,
   useMemo,
   useRef,
@@ -16,6 +17,7 @@ import { isElement } from '../../utils/is-element.js';
 import { isInteractiveTarget } from '../../utils/is-interactive-target.js';
 import { mergeProps } from '../../utils/merge-props.js';
 import { getOwnerWindow } from '../../utils/owner-window.js';
+import { keepPrimaryKeys, PrimaryActionKeysContext } from '../../utils/primary-action-keys.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import {
   ContextMenu,
@@ -24,7 +26,6 @@ import {
 } from '../context-menu/context-menu.js';
 import { readItemMenuEntries } from '../menu/item-menu-entries.js';
 import { Menu, type MenuEntry } from '../menu/menu.js';
-import { renderTreePrimaryKeyRow } from './tree-primary-keys.js';
 import type { TreeItemData, TreeProps } from './tree-props.js';
 import { type TreeRowStore, useTreeRowState } from './tree-row-states.js';
 import { treeExpansionKeys } from './use-tree-expansion-menu.js';
@@ -107,6 +108,7 @@ function TreeMenuRow<T extends TreeItemData>({
   row: RowProps;
 }) {
   const { item, itemMenu, onItemMenuAction, store } = actions;
+  const isBoundary = useContext(PrimaryActionKeysContext);
   const controller = useMenuController();
   const targetRef = useRef<HTMLDivElement>(null);
   const strings = useText(commonStrings);
@@ -161,7 +163,7 @@ function TreeMenuRow<T extends TreeItemData>({
       });
   return (
     <>
-      {renderTreePrimaryKeyRow(rowProps)}
+      <div {...keepPrimaryKeys(rowProps, isBoundary)} />
       {isDisabled ? null : (
         <ContextMenu controller={controller} triggerRef={targetRef} aria-label={strings.rowActions}>
           <Menu

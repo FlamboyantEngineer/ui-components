@@ -16,6 +16,7 @@ import { useCallbackLog, useLabModelChoice } from './chat-assistant-host.js';
 import { forecastRenderer, renderLabPart } from './chat-parts-samples.js';
 import { assistantPeople, nextLabId, plannerId, readerId } from './chat-samples.js';
 import { LabSection, StateMatrix } from './chrome/index.js';
+import { LabReadout } from './lab-output.js';
 
 const initialMessages: ChatMessageData[] = [
   {
@@ -94,13 +95,9 @@ function AssistantDemo() {
           ))}
         </div>
       </div>
-      <p>
-        Tools: <output data-lab-output="tools">{tools.join(', ') || 'none'}</output>
-        {' · '}
-        Always allowed: <output data-lab-output="allowed">{allowed.join(', ') || 'nothing'}</output>
-        {' · '}
-        Host callbacks: <output data-lab-output="assistant-log">{log.join(' · ') || 'none'}</output>
-      </p>
+      <LabReadout name="tools" label="Tools" value={tools.join(', ') || 'none'} />
+      <LabReadout name="allowed" label="Always allowed" value={allowed.join(', ') || 'nothing'} />
+      <LabReadout name="assistant-log" label="Host callbacks" value={log.join(' · ') || 'none'} />
     </Stack>
   );
 }

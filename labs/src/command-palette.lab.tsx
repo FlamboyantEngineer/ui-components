@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button } from '../../src/components/button/button.js';
 import {
   CommandPalette,
@@ -27,6 +27,7 @@ import type { Key } from '../../src/core/props.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
 import { CommandPaletteMountCases } from './command-palette-mount-cases.js';
 import { CommandPalettePagesCases } from './command-palette-pages-cases.js';
+import { LabOutput } from './lab-output.js';
 
 const sizes = ['sm', 'md', 'lg'] as const;
 const states = ['default', 'typed', 'no match', 'custom empty', 'loading'] as const;
@@ -93,14 +94,6 @@ function Opener({ label, ...props }: CommandPaletteProps & { label: string }) {
   );
 }
 
-function Feedback({ name, children }: { name: string; children: ReactNode }) {
-  return (
-    <p>
-      {name}: <output data-lab-output={name}>{children}</output>
-    </p>
-  );
-}
-
 /** The page's palette: Control+K (Command+K on macOS) opens it from anywhere. */
 function GlobalPalette() {
   const [isOpen, setOpen] = useState(false);
@@ -117,8 +110,8 @@ function GlobalPalette() {
         onAction={(key: Key) => setLast(String(key))}
         data-lab-palette="global"
       />
-      <Feedback name="Command">{last}</Feedback>
-      <Feedback name="Open">{isOpen ? 'yes' : 'no'}</Feedback>
+      <LabOutput name="Command">{last}</LabOutput>
+      <LabOutput name="Open">{isOpen ? 'yes' : 'no'}</LabOutput>
     </>
   );
 }
@@ -155,7 +148,7 @@ function LongPalette() {
         onAction={(key: Key) => setLast(String(key))}
         data-lab-palette="long"
       />
-      <Feedback name="Long command">{last}</Feedback>
+      <LabOutput name="Long command">{last}</LabOutput>
     </>
   );
 }
@@ -186,7 +179,7 @@ function ChordOwners() {
           data-lab-palette="pane"
         />
       ) : null}
-      <Feedback name="Pane command">{last}</Feedback>
+      <LabOutput name="Pane command">{last}</LabOutput>
     </>
   );
 }
@@ -213,7 +206,7 @@ function WordPalette() {
         onAction={(key: Key) => setLast(String(key))}
         data-lab-palette="words"
       />
-      <Feedback name="Word command">{last}</Feedback>
+      <LabOutput name="Word command">{last}</LabOutput>
     </>
   );
 }
@@ -277,7 +270,7 @@ function AsyncPalette() {
         onAction={(key: Key) => setLast(String(key))}
         data-lab-palette="async"
       />
-      <Feedback name="City">{last}</Feedback>
+      <LabOutput name="City">{last}</LabOutput>
     </>
   );
 }
@@ -320,8 +313,8 @@ function JsxPalette() {
           </MenuItem>
         </MenuSection>
       </Opener>
-      <Feedback name="Composed command">{last}</Feedback>
-      <Feedback name="Sidebar">{sidebar ? 'shown' : 'hidden'}</Feedback>
+      <LabOutput name="Composed command">{last}</LabOutput>
+      <LabOutput name="Sidebar">{sidebar ? 'shown' : 'hidden'}</LabOutput>
     </>
   );
 }

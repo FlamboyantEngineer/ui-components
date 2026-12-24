@@ -7,6 +7,7 @@ import {
 import { Popover, PopoverTrigger } from '../../src/components/popover/popover.js';
 import { UiProvider } from '../../src/core/provider.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
+import { LabOutput } from './lab-output.js';
 
 const states = ['enabled', 'disabled'] as const;
 const bounds = ['default', 'small', 'fixed'] as const;
@@ -17,14 +18,6 @@ const boundProps = {
   fixed: { minRows: 4, minColumns: 4, maxRows: 4, maxColumns: 4 },
 } as const;
 
-function Output({ name, value }: { name: string; value: string }) {
-  return (
-    <p>
-      {name}: <output data-lab-output={name}>{value}</output>
-    </p>
-  );
-}
-
 function formatSize(size: GridSize | null) {
   return size ? `${size.rows} × ${size.columns}` : 'none';
 }
@@ -34,7 +27,7 @@ function InlinePicker() {
   return (
     <>
       <GridSizePicker aria-label="Grid size" onSelect={setSize} data-lab-field="inline" />
-      <Output name="inline" value={formatSize(size)} />
+      <LabOutput name="inline">{formatSize(size)}</LabOutput>
     </>
   );
 }
@@ -59,7 +52,7 @@ function InsertTable() {
           )}
         </Popover>
       </PopoverTrigger>
-      <Output name="table" value={formatSize(size)} />
+      <LabOutput name="table">{formatSize(size)}</LabOutput>
     </>
   );
 }

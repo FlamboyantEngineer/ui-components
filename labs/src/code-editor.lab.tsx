@@ -16,6 +16,7 @@ import { CodeEditorCoverageSections } from './code-editor-coverage-cases.js';
 import { CodeEditorLargeSection } from './code-editor-large.js';
 import { jsonExamples } from './code-json.js';
 import { languageExamples } from './code-languages.js';
+import { LabReadout } from './lab-output.js';
 import { CompletingCell } from './table-control-cases.js';
 
 const keywords = new Set(['let', 'if', 'else', 'return', 'pick', 'and', 'or', 'not']);
@@ -253,9 +254,7 @@ function AutocompleteDemo() {
         onChange={setWords}
         completions={vocabulary}
       />
-      <p>
-        Inserted: <output data-lab-output="autocomplete-words">{words}</output>
-      </p>
+      <LabReadout name="autocomplete-words" label="Inserted" value={words} />
       <CodeEditor
         variant="surface"
         aria-label="Autocomplete from an asynchronous source"
@@ -267,9 +266,7 @@ function AutocompleteDemo() {
         onChange={setMarket}
         completions={askMarket}
       />
-      <p>
-        Inserted: <output data-lab-output="autocomplete-market">{market}</output>
-      </p>
+      <LabReadout name="autocomplete-market" label="Inserted" value={market} />
       <Editor
         aria-label="Autocomplete below the caret only"
         data-lab-editor="autocomplete-below"
@@ -310,9 +307,7 @@ function CompletingEditor() {
         onChange={setValue}
         completions={vocabulary}
       />
-      <p>
-        Value: <output data-lab-output="completions">{value}</output>
-      </p>
+      <LabReadout name="completions" label="Value" value={value} />
     </>
   );
 }
@@ -338,9 +333,7 @@ function EditingEditor() {
         value={value}
         onChange={setValue}
       />
-      <p>
-        Value: <output data-lab-output="editing">{value}</output>
-      </p>
+      <LabReadout name="editing" label="Value" value={value} />
       <button type="button" data-lab-after="editing">
         After the editor
       </button>

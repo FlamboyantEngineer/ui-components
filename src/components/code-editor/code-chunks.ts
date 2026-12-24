@@ -2,6 +2,8 @@
 // the chunks near the viewport line by line and every other chunk as one plain text run, and an
 // edit or a scroll changes only the chunks it touches.
 
+import { findFirstIndex } from '../../utils/find-first-index.js';
+import { isSameList } from '../../utils/is-same-list.js';
 import type { CodeLine } from './code-lines.js';
 
 /** Lines a new source is cut into per chunk. */
@@ -17,10 +19,6 @@ export interface CodeChunk {
   start: number;
   /** The same list while the chunk holds the same line records. */
   lines: readonly CodeLine[];
-}
-
-function sameLines(a: readonly CodeLine[], b: readonly CodeLine[]): boolean {
-  return a.length === b.length && a.every((line, index) => line === b[index]);
 }
 
 /**
@@ -41,7 +39,7 @@ export function chunkCodeLines(
     const first = run[0];
     if (!first) return;
     const old = byKey.get(first.key);
-    const kept = old && sameLines(old.lines, run) ? old.lines : run;
+    const kept = old && isSameList(old.lines, run) ? old.lines : run;
     chunks.push(
       old?.start === start && kept === old.lines ? old : { key: first.key, start, lines: kept },
     );
@@ -57,12 +55,5 @@ export function chunkCodeLines(
 
 /** The index of the chunk that holds line `line`. */
 export function chunkOfLine(chunks: readonly CodeChunk[], line: number): number {
-  let low = 0;
-  let high = chunks.length - 1;
-  while (low < high) {
-    const middle = (low + high + 1) >> 1;
-    if ((chunks[middle]?.start ?? 0) <= line) low = middle;
-    else high = middle - 1;
-  }
-  return low;
+  return Math.max(0, findFirstIndex(chunks.length, (at) => (chunks[at]?.start ?? 0) > line) - 1);
 }

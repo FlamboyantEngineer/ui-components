@@ -115,11 +115,8 @@
 .ui-form-layout-designer__title {
   flex: 1 1 0;
   min-width: 0;
-  overflow: hidden;
   color: var(--ref-muted);
   font-size: var(--ref-font-size-sm);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .ui-form-layout-designer__remove {

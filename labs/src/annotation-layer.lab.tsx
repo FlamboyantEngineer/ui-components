@@ -11,8 +11,8 @@ import { CommentThread } from '../../src/components/comment-thread/comment-threa
 import { CommentThreadReply } from '../../src/components/comment-thread/index.js';
 import { SegmentedChoice } from '../../src/components/segmented-choice/segmented-choice.js';
 import { Switch } from '../../src/components/switch/switch.js';
-import { ChatBubbleCheckGlyph } from '../../src/core/drawn-glyphs.js';
 import type { Key } from '../../src/core/props.js';
+import { ChatBubbleCheckGlyph } from '../../src/core/view-glyphs.js';
 import {
   PressedControls,
   RetargetedNote,
@@ -20,12 +20,9 @@ import {
   ZoomedReview,
 } from './annotation-layer-cases.js';
 import { LabSection, mountLab, readChoice, StateMatrix } from './chrome/index.js';
+import { jon, lena, maria } from './people-samples.js';
 import { requireDefined } from './require-defined.js';
 import { ShadowRootApp } from './shadow-root-host.js';
-
-const maria = { name: 'Maria Santos', colorKey: 'maria' };
-const jon = { name: 'Jon Berg', colorKey: 'jon' };
-const lena = { name: 'Lena Ortiz', colorKey: 'lena' };
 
 interface Note {
   author: typeof maria;

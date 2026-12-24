@@ -1,6 +1,7 @@
 'use client';
 
 import { type RefObject, useEffect } from 'react';
+import { observeSizes } from '../../utils/observe-changes.js';
 
 /** The heights, in pixels, that rows sticking at each edge of the scroll area cover. */
 interface CoveredEdges {
@@ -70,19 +71,15 @@ const REMEASURES = ['keydown', 'focusin'] as const;
 export function useCoveredEdges(scrollRef: RefObject<HTMLElement | null>, mode: string) {
   useEffect(() => {
     const scroller = scrollRef.current;
-    const view = scroller?.ownerDocument.defaultView;
-    if (!scroller || !view) return undefined;
+    if (!scroller) return undefined;
     const measure = () => publishCoveredEdges(scroller);
     measure();
-    const observer = view.ResizeObserver ? new view.ResizeObserver(measure) : null;
     const grid = scroller.querySelector('.ui-table__grid');
-    if (grid) observer?.observe(grid);
-    for (const section of grid?.querySelectorAll('.ui-table__header, .ui-table__footer') ?? []) {
-      observer?.observe(section);
-    }
+    const sections = grid?.querySelectorAll('.ui-table__header, .ui-table__footer') ?? [];
+    const stop = observeSizes(grid ? [grid, ...sections] : [], measure);
     for (const type of REMEASURES) scroller.addEventListener(type, measure, { capture: true });
     return () => {
-      observer?.disconnect();
+      stop();
       for (const type of REMEASURES) scroller.removeEventListener(type, measure, { capture: true });
     };
   }, [scrollRef, mode]);

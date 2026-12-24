@@ -1,14 +1,9 @@
 /* Popover. The panel's position and z-index come from React Aria and the component. */
 
 .ui-popover {
-  box-sizing: border-box;
   width: max-content;
   max-width: min(320px, calc(100vw - 24px));
-  border: 1px solid var(--ref-border);
   border-radius: var(--ref-radius-lg);
-  background: var(--ref-raised);
-  color: var(--ref-text);
-  box-shadow: var(--ref-shadow);
   font: var(--ref-font-size)/1.5 var(--ref-font);
 }
 
@@ -111,11 +106,4 @@
 
 .ui-popover__body > :last-child {
   margin-bottom: 0;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ui-popover[data-entering],
-  .ui-popover[data-exiting] {
-    animation: none;
-  }
 }

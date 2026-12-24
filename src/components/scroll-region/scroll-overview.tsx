@@ -5,7 +5,6 @@ import { createHooks, measuredProperty } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
 import { measureScale } from '../../utils/element-scale.js';
 import { observeViewport } from '../../utils/observe-viewport.js';
-import { isSameOverviewLayers } from '../../utils/same-overview-layers.js';
 import {
   buildScrollOverviewImage,
   resolveLayeredScrollOverviewSegments,
@@ -13,6 +12,7 @@ import {
 import { useEqualValue } from '../../utils/use-equal-value.js';
 import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import { useTargetElement } from '../../utils/use-target-element.js';
+import { isSameOverviewLayers } from './same-overview-layers.js';
 import {
   isSameMetrics,
   markerAt,

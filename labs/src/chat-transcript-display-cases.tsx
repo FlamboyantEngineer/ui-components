@@ -4,8 +4,9 @@ import {
   type ChatMessageTimePlacement,
   type ChatMessageVariant,
 } from '../../src/components/chat-transcript/index.js';
-import { at, getNow, helper, maria } from './chat-transcript-message-samples.js';
+import { at, getNow, helper } from './chat-transcript-message-samples.js';
 import { LabSection, StateMatrix } from './chrome/index.js';
+import { maria } from './people-samples.js';
 
 const variants = ['bubble', 'plain'] as const satisfies readonly ChatMessageVariant[];
 const authors = ['avatar and name', 'avatar only', 'name only', 'neither'] as const;
