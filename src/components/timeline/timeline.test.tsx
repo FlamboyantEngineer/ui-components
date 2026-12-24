@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import type { Key } from '../../core/props.js';
@@ -142,6 +142,9 @@ const later = (shown: TimelineRow[]) => (
   </UiProvider>
 );
 
+// The table view loads its table when first shown; loaded here, no test waits for the module.
+beforeAll(() => import('./timeline-table.js'));
+
 describe('Timeline', () => {
   it('UIC-TIMELINE-2.4 UIC-COMPOSITION-4.1 keeps a controlled selection iterator and reads updated expansion', () => {
     const selectedKeys = ['measure'].values();
@@ -263,7 +266,7 @@ describe('Timeline', () => {
     expect(cells.map((cell) => cell.textContent)).toEqual(['Feb', 'Mar', 'Apr']);
   });
 
-  it('UIC-TIMELINE-3.2 skips chart dependencies while showing the table', () => {
+  it('UIC-TIMELINE-3.2 skips chart dependencies while showing the table', async () => {
     const readPredecessor = vi.fn(() => 'measure');
     const dependencies = [
       {
@@ -274,7 +277,7 @@ describe('Timeline', () => {
       },
     ];
     renderTimeline({ view: 'table', dependencies });
-    expect(screen.getByRole('grid', { name: 'Kitchen plan' })).toBeVisible();
+    expect(await screen.findByRole('grid', { name: 'Kitchen plan' })).toBeVisible();
     expect(readPredecessor).not.toHaveBeenCalled();
   });
 
@@ -1067,7 +1070,7 @@ describe('Timeline', () => {
     rerender(plan(items));
     expect(item('Measure rooms')).toHaveAttribute('aria-pressed', 'false');
     rerender(plan(items, undefined, 'table'));
-    const table = screen.getByRole('grid', { name: 'Plan' });
+    const table = await screen.findByRole('grid', { name: 'Plan' });
     expect(within(table).getAllByRole('row', { selected: true })).toHaveLength(1);
     unmount();
     const view = render(plan([], 'all'));
@@ -1104,6 +1107,15 @@ describe('Timeline', () => {
     expect(item('Handover')).not.toHaveAttribute('aria-pressed');
   });
 
+  it('UIC-TIMELINE-3.1 is busy until its table has loaded', async () => {
+    renderTimeline({ view: 'table' });
+    const root = screen.getByRole('group', { name: 'Kitchen plan' });
+    expect(root).toHaveAttribute('aria-busy', 'true');
+    expect(root).toBeEmptyDOMElement();
+    expect(await within(root).findByRole('grid', { name: 'Kitchen plan' })).toBeVisible();
+    expect(root).not.toHaveAttribute('aria-busy');
+  });
+
   it('UIC-TIMELINE-3.1 lists the items in a table view with the shared selection', async () => {
     const user = userEvent.setup();
     const onSelectionChange = vi.fn();
@@ -1114,7 +1126,7 @@ describe('Timeline', () => {
     });
     expect(container.querySelector('.ui-timeline')).toHaveAttribute('data-view', 'table');
     expect(container.querySelector('.ui-timeline__viewport')).toBeNull();
-    const table = screen.getByRole('grid', { name: 'Kitchen plan' });
+    const table = await screen.findByRole('grid', { name: 'Kitchen plan' });
     expect(table.closest('.ui-timeline__table')).not.toBeNull();
     expect(
       within(table)
@@ -1133,7 +1145,7 @@ describe('Timeline', () => {
     expect(onSelectionChange).toHaveBeenLastCalledWith(new Set(['quote']));
   });
 
-  it('UIC-TIMELINE-1.5 UIC-TIMELINE-3.1 reads progress alike in the chart and the table', () => {
+  it('UIC-TIMELINE-1.5 UIC-TIMELINE-3.1 reads progress alike in the chart and the table', async () => {
     const values: [string, number | undefined, string][] = [
       ['None', undefined, ''],
       ['Not a number', Number.NaN, ''],
@@ -1181,7 +1193,7 @@ describe('Timeline', () => {
         />
       </UiProvider>,
     );
-    const table = screen.getByRole('grid', { name: 'Kitchen plan' });
+    const table = await screen.findByRole('grid', { name: 'Kitchen plan' });
     const progressOf = (label: string) => {
       const header = within(table).getByRole('rowheader', { name: label });
       return requireDefined(header.closest('[role="row"]')?.lastElementChild).textContent;
@@ -1190,7 +1202,7 @@ describe('Timeline', () => {
     expect(progressOf('Mark')).toBe('');
   });
 
-  it('UIC-TIMELINE-1.2 leaves out items outside the range and cuts bars at its ends', () => {
+  it('UIC-TIMELINE-1.2 leaves out items outside the range and cuts bars at its ends', async () => {
     const edges: TimelineItem[] = [
       { id: 'in', rowId: 'build', label: 'Inside', start: '2026-03-03', end: '2026-03-04' },
       { id: 'out', rowId: 'build', label: 'Outside', start: '2026-05-01', end: '2026-05-05' },
@@ -1214,7 +1226,7 @@ describe('Timeline', () => {
         <Timeline aria-label="Kitchen plan" rows={rows} items={edges} range={march} view="table" />
       </UiProvider>,
     );
-    const table = screen.getByRole('grid', { name: 'Kitchen plan' });
+    const table = await screen.findByRole('grid', { name: 'Kitchen plan' });
     expect(within(table).getByRole('rowheader', { name: 'Outside' })).toBeInTheDocument();
   });
 

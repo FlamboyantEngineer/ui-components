@@ -33,6 +33,7 @@ const tree = (selected: string[]) => (
 describe('Timeline table identity', () => {
   it('UIC-TIMELINE-3.2 keeps the columns and rows it hands the table, so a selection change redraws no row', async () => {
     const { rerender } = render(tree([]));
+    await screen.findByRole('grid', { name: 'Plan' });
     const selected = await countCommits(() => {
       rerender(tree(['walls']));
     });
