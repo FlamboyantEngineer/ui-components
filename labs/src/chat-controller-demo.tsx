@@ -259,6 +259,7 @@ function Controller() {
             placeholder="Ask the helper…"
             allowsEmptySubmit={hasUploaded}
             onSubmit={(text) => props.composer.onSend({ text })}
+            onAttach={props.composer.onAttach}
             attachments={
               <AttachmentList
                 attachments={props.composer.attachments}
