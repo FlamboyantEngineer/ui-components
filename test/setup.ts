@@ -24,10 +24,13 @@ if (typeof Element !== 'undefined') {
 }
 
 // Vitest runs without globals, so Testing Library cannot register its own cleanup. Real timers come
-// back first, so nothing unmounts on a frozen clock; vitest.config.ts restores mocks and stubs.
+// back first, so nothing unmounts on a frozen clock. vitest.config.ts restores mocks and stubs, but
+// only before the next test of a file: the environment, which every file of a worker shares, comes
+// back here, or the last test's stub would reach the files after it.
 afterEach(() => {
   vi.useRealTimers();
   cleanup();
+  vi.unstubAllEnvs();
 });
 
 // Testing Library settles each call on a zero timeout and, when it finds fake timers, advances that
