@@ -162,6 +162,19 @@ describe('Card collapse', () => {
     await user.click(collapseAll);
     expect(collapseAll).toHaveFocus();
   });
+
+  it('UIC-CARD-6.2 leaves focus to the host that removes a control from a card that stays open', async () => {
+    const user = userEvent.setup();
+    const card = (hasNotes: boolean) => (
+      <Card title="Make soup" isCollapsible>
+        {hasNotes ? <input aria-label="Notes" /> : 'No notes'}
+      </Card>
+    );
+    const { rerender } = render(card(true));
+    await user.click(screen.getByRole('textbox', { name: 'Notes' }));
+    rerender(card(false));
+    expect(document.body).toHaveFocus();
+  });
 });
 
 describe('Card collapse in collections', () => {

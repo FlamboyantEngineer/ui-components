@@ -2,9 +2,8 @@
 
 // Keeps focus in a card whose focused element a collapse or a smaller presentation took away.
 
-import { useEffect, useLayoutEffect, useRef } from 'react';
-import { isFocused, isFocusLost } from '../../utils/focus-target.js';
-import { isElement, isHTMLElement, isNode } from '../../utils/is-element.js';
+import { type RefObject, useLayoutEffect, useRef } from 'react';
+import { useFocusRecovery } from '../../utils/use-focus-recovery.js';
 import { cardHooks as hooks } from './card-hooks.js';
 
 const slotSelector = (slot: 'toggle' | 'more' | 'action') => `.${hooks.slotClass(slot)}`;
@@ -23,50 +22,27 @@ function isGone(element: Element): boolean {
  * elsewhere, or on an element still shown, stays where it is.
  */
 export function useFocusRescue(
-  root: HTMLElement | null,
+  rootRef: RefObject<HTMLElement | null>,
   presentation: string,
   isExpanded: boolean,
 ) {
-  const focused = useRef<HTMLElement | null>(null);
-  useEffect(() => {
-    if (!root) return undefined;
-    const onFocusIn = (event: FocusEvent) => {
-      focused.current = isHTMLElement(event.target) ? event.target : null;
-    };
-    const onFocusOut = (event: FocusEvent) => {
-      const next = event.relatedTarget;
-      if (isNode(next) && root.contains(next)) return;
-      // Focus that left with its element (removed or hidden) is the focus to put back.
-      const left = event.target;
-      setTimeout(() => {
-        if (focused.current === left && isElement(left) && !isGone(left)) {
-          focused.current = null;
-        }
-      }, 0);
-    };
-    root.addEventListener('focusin', onFocusIn);
-    root.addEventListener('focusout', onFocusOut);
-    return () => {
-      root.removeEventListener('focusin', onFocusIn);
-      root.removeEventListener('focusout', onFocusOut);
-    };
-  }, [root]);
-
-  const shownPresentation = useRef(presentation);
-  useLayoutEffect(() => {
-    const hasPresentationChanged = shownPresentation.current !== presentation;
-    shownPresentation.current = presentation;
-    const element = focused.current;
-    if (!root || !element || !isGone(element)) return;
-    if (!isFocused(element, root) && !isFocusLost(root)) return;
+  const shown = useRef({ presentation, isExpanded });
+  const recover = () => {
+    const root = rootRef.current;
+    const hasPresentationChanged = shown.current.presentation !== presentation;
+    // The host may take a control out of a card that stays as it is; its focus is the host's.
+    if (!root || (!hasPresentationChanged && shown.current.isExpanded === isExpanded)) return null;
     const own = (candidate: HTMLElement) =>
       !isGone(candidate) &&
       !candidate.matches(':disabled') &&
       candidate.closest(`.${hooks.className}`) === root;
-    const fallback = (hasPresentationChanged ? moreFirst : togglesFirst)
+    return (hasPresentationChanged ? moreFirst : togglesFirst)
       .map((selector) => [...root.querySelectorAll<HTMLElement>(selector)].find(own))
       .find(Boolean);
-    focused.current = null;
-    fallback?.focus();
-  }, [root, presentation, isExpanded]);
+  };
+  useFocusRecovery(rootRef, recover, { isUnavailable: isGone });
+  // After the recovery, which compares this commit with the one before.
+  useLayoutEffect(() => {
+    shown.current = { presentation, isExpanded };
+  }, [presentation, isExpanded]);
 }
