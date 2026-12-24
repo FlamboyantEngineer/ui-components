@@ -114,7 +114,7 @@ Verification: `src/components/media-viewer/media-viewer.test.tsx`, `e2e/media-vi
 
 An item with a `downloadUrl` shall offer a Download button when `onDownload` is supplied. Pressing the button calls the handler with the currently shown item’s key. The button uses the same slot, glyph and accessible name as the link. Without `onDownload`, an item with a `downloadUrl` offers a Download link in the header (`ui-media-viewer__download`, a `Link` with the `download` glyph named by the provider string `downloadFile`) that downloads it under the item's name. The link opens in a new tab (`target="_blank"`, with the Link's `noopener` and `noreferrer`): a browser ignores `download` for a file on another origin and follows the link, which would otherwise leave the page; a same-origin file still downloads.
 
-Implementation: `src/components/media-viewer/media-viewer-parts.tsx`
+Implementation: `src/utils/download-link.tsx`, `src/components/media-viewer/media-viewer-parts.tsx`
 Verification: `src/components/media-viewer/media-viewer.test.tsx`, `e2e/media-viewer.spec.ts`
 
 ### UIC-MEDIA-VIEWER-4.3 - Hooks and caller attributes

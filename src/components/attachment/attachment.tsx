@@ -5,6 +5,7 @@ import type { BaseProps, RefProps } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { attachmentStrings } from '../../core/strings/index.js';
 import { useLocale } from '../../primitives/index.js';
+import { DownloadLink } from '../../utils/download-link.js';
 import { fileNameText } from '../../utils/file-name-text.js';
 import { isFocusLost } from '../../utils/focus-target.js';
 import { getOwnerDocument } from '../../utils/owner-window.js';
@@ -23,7 +24,6 @@ import {
 } from './attachment-model.js';
 import {
   AttachmentChip,
-  AttachmentDownload,
   attachmentHooks as hooks,
   AttachmentProgress,
   AttachmentRemove,
@@ -163,7 +163,14 @@ export function AttachmentFile({
           {error ?? strings.attachmentFailed(shownName)}
         </InlineError>
       ) : null}
-      {download ? <AttachmentDownload href={download} name={name} onDownload={onDownload} /> : null}
+      {download ? (
+        <DownloadLink
+          className={hooks.slotClass('download')}
+          href={download}
+          name={name}
+          onDownload={onDownload}
+        />
+      ) : null}
       {onRemove ? (
         <AttachmentRemove id={id} name={shownName} buttonRef={removeRef} onRemove={onRemove} />
       ) : null}
