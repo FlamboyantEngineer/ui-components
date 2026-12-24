@@ -36,6 +36,16 @@
   background: var(--primary-foreground);
 }
 
+/* A read-only one has a one pixel dashed edge, with the same fill and dot a pixel inside it. */
+.ui-choice__button[data-readonly][data-selected] .ui-choice__indicator {
+  border-width: 1px;
+  background: transparent;
+}
+
+.ui-choice__button[data-readonly][data-selected] .ui-choice__indicator::before {
+  border-width: calc(var(--ref-choice-group-size) / 4 - 1px);
+}
+
 .ui-choice__button[data-focus-visible] .ui-choice__indicator {
   border-color: var(--ref-focus);
   outline: none;

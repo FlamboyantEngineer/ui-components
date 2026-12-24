@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { cellSelector, expect, familySelector, labTest } from './fixtures.js';
+import { cellSelector, expect, familySelector, labTest, matrixCell } from './fixtures.js';
 import { boxOf } from './rects.js';
 
 const test = labTest('choice-group');
@@ -134,4 +134,46 @@ test.describe('Choice Group lab', () => {
     await expect(saved.getByRole('radio', { checked: true })).toHaveCount(0);
     await expect(output(page, 'Snack')).toHaveText('none');
   });
+
+  for (const stylesheet of ['reference', 'shadcn'] as const) {
+    for (const theme of ['light', 'dark'] as const) {
+      test(`UIC-CHOICE-GROUP-2.3 dashes the edge of a read-only radio where it shows (${stylesheet}, ${theme})`, async ({
+        page,
+        lab,
+      }) => {
+        await lab.open('choice-group', { stylesheet, theme, section: 'Layouts and states' });
+        const look = (state: string, name: string) =>
+          matrixCell(page, `state=${state} layout=label-control`, { family: 'single' })
+            .locator('.ui-choice', { hasText: name })
+            .locator('.ui-choice__indicator')
+            .evaluate((node) => {
+              const edge = getComputedStyle(node);
+              const inside = getComputedStyle(node, '::before');
+              return {
+                edge: `${edge.borderTopWidth} ${edge.borderTopStyle}`,
+                edgeColor: edge.borderTopColor,
+                gap: inside.top,
+                ground: edge.backgroundColor,
+                fill: `${inside.borderTopStyle} ${inside.borderTopColor}`,
+                dot: inside.backgroundColor,
+              };
+            });
+        const empty = await look('read-only', 'Pear');
+        expect(empty.edge).toBe('1px dashed');
+        expect(empty.edgeColor).toBe((await look('resting', 'Pear')).edgeColor);
+        const locked = await look('read-only', 'Apple');
+        const editable = await look('resting', 'Apple');
+        expect(editable.edge).toMatch(/ solid$/);
+        // The dashes take the fill's color, so a pixel of the page's ground parts the two.
+        expect(locked).toEqual({
+          edge: '1px dashed',
+          edgeColor: editable.edgeColor,
+          gap: '1px',
+          ground: 'rgba(0, 0, 0, 0)',
+          fill: `solid ${editable.edgeColor}`,
+          dot: editable.ground,
+        });
+      });
+    }
+  }
 });
