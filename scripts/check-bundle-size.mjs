@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // Bundles a small matrix of consumers of the packed package under production webpack and checks
 // each against its budget in `scripts/bundle-budgets.json` (UIC-LABS-1.8): the initial code's raw
-// and gzipped size, which modules a simple consumer must leave out, which it must load later, and
-// which a feature must hold. React stays external, as a host provides it. `--update` writes the measured
-// sizes as the new baselines; `--report <file>` writes every measurement and its module attribution as JSON.
+// and gzipped size, which modules a simple consumer must leave out, and which a feature must hold.
+// React stays external, as a host provides it. `--update` writes the measured sizes as the new
+// baselines; `--report <file>` writes every measurement and its module attribution as JSON.
 
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -65,13 +65,6 @@ const CONSUMERS = [
     ],
   },
   { name: 'table', entry: use(['Table'], `${PACKAGE}/table`), excludes: HEAVY },
-  {
-    // The table view of a long chart loads the full table as a chunk of its own.
-    name: 'bar-chart',
-    entry: use(['BarChart'], `${PACKAGE}/chart`),
-    excludes: HEAVY,
-    defers: [`${PACKAGE}/dist/components/table/`],
-  },
   { name: 'markdown', entry: use(['Markdown'], `${PACKAGE}/markdown`), excludes: HEAVY },
   {
     name: 'rich-text-editor',
@@ -144,13 +137,6 @@ try {
         problems.push(
           `${consumer.name} holds no ${pattern} module; the consumer no longer measures it`,
         );
-      }
-    }
-    for (const pattern of consumer.defers ?? []) {
-      const [eager] = forbiddenModules(initialModules, [pattern]);
-      if (eager) problems.push(`${consumer.name} loads ${eager} at once, which it must defer`);
-      if (forbiddenModules(allModules, [pattern]).length === 0) {
-        problems.push(`${consumer.name} holds no ${pattern} module to defer`);
       }
     }
     for (const text of consumer.contains ?? []) {

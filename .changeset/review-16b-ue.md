@@ -2,7 +2,7 @@
 '@flamboyantengineer/ui-components': patch
 ---
 
-Charts no longer download the full `Table` with their drawing: the table view of a chart with more than 100 rows loads it when the reader first opens one, and shows the first 100 rows until it arrives. An event chart and a linked line chart without values show the "No data" note in the `ui-chart__empty` slot, as the other charts do.
+An event chart and a linked line chart without values show the "No data" note in the `ui-chart__empty` slot, as the other charts do.
 
 `ImageHotspots`, `DiagramCanvas` and `MediaViewer` no longer download the zoom control's preset menu, and `ExpressionField` and `MathField` no longer download the code editor's find bar: none of them could open it.
 
