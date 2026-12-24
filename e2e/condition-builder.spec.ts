@@ -1,4 +1,5 @@
 import { expect, labTest, matrixCell } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 const test = labTest('condition-builder');
 
@@ -98,9 +99,8 @@ test.describe('Condition Builder lab', () => {
     const inner = nested.getByRole('group', { name: 'Rule 1' });
     // A secondary click between the rule's controls opens its menu, not the group's.
     await inner.scrollIntoViewIfNeeded();
-    const field = await inner.locator('.ui-condition-builder__field').boundingBox();
-    const operator = await inner.locator('.ui-condition-builder__operator').boundingBox();
-    if (!field || !operator) throw new Error('The rule has no layout box.');
+    const field = await boxOf(inner.locator('.ui-condition-builder__field'));
+    const operator = await boxOf(inner.locator('.ui-condition-builder__operator'));
     await page.mouse.click((field.x + field.width + operator.x) / 2, field.y + field.height / 2, {
       button: 'right',
     });
@@ -140,10 +140,9 @@ test.describe('Condition Builder lab', () => {
     const genre = narrow.getByRole('group', { name: 'Rule 1' });
     const frame = genre.locator('.ui-select-field__chip-frame');
     await frame.scrollIntoViewIfNeeded();
-    const box = await frame.boundingBox();
+    const box = await boxOf(frame);
     const chips = genre.getByRole('grid', { name: /selected values/ });
     const trigger = frame.locator('.ui-select-field__trigger');
-    if (!box) throw new Error('The value field has no layout box.');
     // Every chip and the trigger sit inside the field's box; the chips wrap onto two lines.
     for (const part of [...(await chips.getByRole('row').all()), trigger]) {
       const inner = await part.boundingBox();

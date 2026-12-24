@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
-import { cellSelector, expect, matrixCell, test, waitForLab } from './fixtures.js';
+import { cellSelector, expect, labSection, matrixCell, test, waitForLab } from './fixtures.js';
+import { boxOf } from './rects.js';
 
-const section = (page: Page, title: string) => page.locator(`[data-lab-section="${title}"]`);
 const composer = (scope: Locator) => scope.getByRole('textbox', { name: 'Message' });
 const message = (scope: Locator, id: string) => scope.locator(`article[data-message-id="${id}"]`);
 const lastReply = (scope: Locator) => scope.locator('article').last();
@@ -11,7 +11,7 @@ const lastReply = (scope: Locator) => scope.locator('article').last();
  * agent does with it; without a command the agent gives its full answer.
  */
 async function ask(page: Page, command: string | undefined, text: string) {
-  const assistant = section(page, 'Assistant, live');
+  const assistant = labSection(page, 'Assistant, live');
   await composer(assistant).click();
   if (command) {
     await page.keyboard.type(`/${command}`);
@@ -57,7 +57,7 @@ function distanceToBottom(scope: Locator) {
 
 /** Sends a question in a typing case, then waits until its reply has started to stream. */
 async function startTypingCase(page: Page, cell: string) {
-  const scope = matrixCell(section(page, 'Typing while a reply streams'), cell);
+  const scope = matrixCell(labSection(page, 'Typing while a reply streams'), cell);
   await composer(scope).click();
   await page.keyboard.type('Plan a weekend in Lisbon');
   await page.keyboard.press('Enter');
@@ -88,8 +88,7 @@ for (const cell of [
     const scope = await startTypingCase(page, cell);
     const log = scope.locator('.ui-chat-transcript__log');
     // Reach the bottom as a reader does, then type.
-    const box = await log.boundingBox();
-    if (!box) throw new Error('The transcript has no box.');
+    const box = await boxOf(log);
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     // Each wheel takes effect before the next, so the last one is the reader's.
     await page.mouse.wheel(0, -60);
@@ -118,8 +117,7 @@ test("UIC-CHAT-TRANSCRIPT-1.2 keeps the reader's place while they type scrolled 
   await lab.open('chat', { section: 'Typing while a reply streams', pause: 80 });
   const scope = await startTypingCase(page, 'scrollMode=follow history=plain');
   const log = scope.locator('.ui-chat-transcript__log');
-  const box = await log.boundingBox();
-  if (!box) throw new Error('The transcript has no box.');
+  const box = await boxOf(log);
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.wheel(0, -150);
   await expect.poll(() => distanceToBottom(scope)).toBeGreaterThan(100);
@@ -168,7 +166,7 @@ test.describe('Chat lab', () => {
     lab,
   }) => {
     await lab.open('chat', { section: 'Between two people' });
-    const pair = section(page, 'Between two people');
+    const pair = labSection(page, 'Between two people');
     await composer(pair).click();
     await page.keyboard.press('Shift+Tab');
     await expect(message(pair, 'pair-4')).toBeFocused();
@@ -217,7 +215,7 @@ test.describe('Chat lab', () => {
     lab,
   }) => {
     await lab.open('chat', { section: 'Shortcuts and queue', pause: 160 });
-    const demo = section(page, 'Shortcuts and queue');
+    const demo = labSection(page, 'Shortcuts and queue');
     const state = demo.locator('[data-lab-output="queue-state"]');
     await expect(demo.getByRole('group', { name: 'Composer keys' })).toBeVisible();
     await composer(demo).click();
@@ -256,7 +254,7 @@ test.describe('Chat lab', () => {
     lab,
   }) => {
     await lab.open('chat', { section: 'Shortcuts and queue', pause: 160 });
-    const demo = section(page, 'Shortcuts and queue');
+    const demo = labSection(page, 'Shortcuts and queue');
     await composer(demo).click();
     for (const text of ['Pick a museum', 'And a café', 'And a park']) {
       await page.keyboard.type(text);
@@ -281,7 +279,7 @@ test.describe('Chat lab', () => {
     lab,
   }) => {
     await lab.open('chat', { section: 'Shortcuts and queue', pause: 60 });
-    const demo = section(page, 'Shortcuts and queue');
+    const demo = labSection(page, 'Shortcuts and queue');
     const state = demo.locator('[data-lab-output="queue-state"]');
     await composer(demo).click();
     for (const text of ['Pick a museum', 'And a café']) {
@@ -304,7 +302,7 @@ test.describe('Chat lab', () => {
     lab,
   }) => {
     await lab.open('chat', { section: 'Shortcuts and queue', pause: 60 });
-    const demo = section(page, 'Shortcuts and queue');
+    const demo = labSection(page, 'Shortcuts and queue');
     await composer(demo).click();
     for (const text of ['Pick a museum', 'And a café', 'And a park']) {
       await page.keyboard.type(text);
@@ -332,7 +330,7 @@ test.describe('Chat lab', () => {
     lab,
   }) => {
     await lab.open('chat', { section: 'Shortcuts and queue', pause: 60 });
-    const demo = section(page, 'Shortcuts and queue');
+    const demo = labSection(page, 'Shortcuts and queue');
     await demo.locator('label', { hasText: 'Ctrl+Enter while a reply runs' }).click();
     await composer(demo).click();
     await page.keyboard.type('Pick a museum');
@@ -351,7 +349,7 @@ test.describe('Chat lab', () => {
     lab,
   }) => {
     await lab.open('chat', { section: 'Thinking' });
-    const thinking = section(page, 'Thinking');
+    const thinking = labSection(page, 'Thinking');
     const cell = (state: string) => matrixCell(thinking, `state=${state}`);
     for (const [state, text] of [
       ['before any part', 'Thinking…'],
@@ -382,7 +380,7 @@ test.describe('Chat lab', () => {
     lab,
   }) => {
     await lab.open('chat', { section: 'Thinking styles' });
-    const styles = section(page, 'Thinking styles');
+    const styles = labSection(page, 'Thinking styles');
     const cell = (style: string, phase: string) =>
       matrixCell(styles, `style=${style} phase=${phase}`);
     const line = (style: string, phase: string) => cell(style, phase).locator('.ui-chat__status');
@@ -455,7 +453,7 @@ test.describe('Chat lab', () => {
     lab,
   }) => {
     await lab.open('chat', { section: 'Assistant, live', pause: 30 });
-    const assistant = section(page, 'Assistant, live');
+    const assistant = labSection(page, 'Assistant, live');
     const list = assistant.getByRole('grid', { name: 'Conversations' });
     const row = (title: string) => list.getByRole('row', { name: new RegExp(`^${title}`) });
     await expect(assistant.locator('.ui-chat-header')).toContainText('Two days in Lisbon');
@@ -490,7 +488,7 @@ test.describe('Chat lab', () => {
     lab,
   }) => {
     await lab.open('chat', { section: 'Assistant, live', pause: 8 });
-    const assistant = section(page, 'Assistant, live');
+    const assistant = labSection(page, 'Assistant, live');
     const plus = assistant.getByRole('button', { name: 'Add and more' });
     await plus.click();
     const menu = page.getByRole('menu');
@@ -513,7 +511,7 @@ test.describe('Chat lab', () => {
     lab,
   }) => {
     await lab.open('chat', { section: ['Assistant, live', 'States'], pause: 8 });
-    const assistant = section(page, 'Assistant, live');
+    const assistant = labSection(page, 'Assistant, live');
     const picker = assistant.getByRole('button', { name: /^Model:/ });
     await expect(picker).toHaveAccessibleName('Model: Balanced, Medium effort');
     await picker.click();
@@ -533,7 +531,7 @@ test.describe('Chat lab', () => {
     await assistant.getByRole('button', { name: 'Retry' }).click();
     await expect(lastReply(assistant)).toContainText('Sent to Classic.');
     await expect(lastReply(assistant)).toContainText('ferries cross every 20 minutes');
-    const disabled = section(page, 'States').locator(cellSelector('state=disabled'));
+    const disabled = labSection(page, 'States').locator(cellSelector('state=disabled'));
     await expect(disabled.getByRole('button', { name: /^Model:/ })).toBeDisabled();
   });
 
@@ -621,7 +619,7 @@ test.describe('Chat lab', () => {
     lab,
   }) => {
     await lab.open('chat', { section: 'Assistant, live', pause: 30 });
-    const assistant = section(page, 'Assistant, live');
+    const assistant = labSection(page, 'Assistant, live');
     const photos = assistant.locator('article', { hasText: 'Here is what we loved last time' });
     await expect(
       photos.getByRole('button', { name: '😍 1, reacted by Trip planner' }),
@@ -648,7 +646,7 @@ test.describe('Chat lab', () => {
     lab,
   }) => {
     await lab.open('chat', { section: 'Assistant, live' });
-    const assistant = section(page, 'Assistant, live');
+    const assistant = labSection(page, 'Assistant, live');
     await composer(assistant).click();
     await page.keyboard.press('ArrowUp');
     await expect(composer(assistant)).toHaveText('Yes please, for two at eight.');
@@ -682,7 +680,7 @@ test.describe('Chat lab', () => {
     lab,
   }) => {
     await lab.open('chat', { section: 'Between two people' });
-    const pair = section(page, 'Between two people');
+    const pair = labSection(page, 'Between two people');
     await message(pair, 'pair-3').hover();
     await message(pair, 'pair-3').getByRole('button', { name: 'Reply' }).click();
     await expect(pair.locator('.ui-chat__banner')).toContainText('Replying to');
@@ -708,7 +706,7 @@ test.describe('Chat lab', () => {
     lab,
   }) => {
     await lab.open('chat', { section: 'Between two people' });
-    const pair = section(page, 'Between two people');
+    const pair = labSection(page, 'Between two people');
     await message(pair, 'pair-1b').hover();
     await message(pair, 'pair-1b').getByRole('button', { name: 'Edit' }).click();
     await expect(composer(pair)).toBeFocused();
@@ -729,7 +727,7 @@ test.describe('Chat lab', () => {
     lab,
   }) => {
     await lab.open('chat', { section: 'Between two people' });
-    const pair = section(page, 'Between two people');
+    const pair = labSection(page, 'Between two people');
     await message(pair, 'pair-2').hover();
     await message(pair, 'pair-2').getByRole('button', { name: 'Edit' }).click();
     await expect(composer(pair)).toBeFocused();
@@ -749,7 +747,7 @@ test.describe('Chat lab', () => {
     lab,
   }) => {
     await lab.open('chat', { section: 'Between two people' });
-    const pair = section(page, 'Between two people');
+    const pair = labSection(page, 'Between two people');
     await message(pair, 'pair-1b').hover();
     await message(pair, 'pair-1b').getByRole('button', { name: 'Reply' }).click();
     await expect(composer(pair)).toBeFocused();
@@ -767,12 +765,12 @@ test.describe('Chat lab', () => {
 
   test('UIC-CHAT-3.1 keeps the draft of a conversation across a reload', async ({ page, lab }) => {
     await lab.open('chat', { section: 'Between two people' });
-    const pair = section(page, 'Between two people');
+    const pair = labSection(page, 'Between two people');
     await composer(pair).click();
     await page.keyboard.type('Half a thought');
     await page.reload();
     await waitForLab(page);
-    await expect(composer(section(page, 'Between two people'))).toHaveText('Half a thought');
+    await expect(composer(labSection(page, 'Between two people'))).toHaveText('Half a thought');
   });
 
   test('UIC-CHAT-1.6 UIC-CHAT-5.1 lays out days, unread and receipts, and loads older history', async ({
@@ -780,7 +778,7 @@ test.describe('Chat lab', () => {
     lab,
   }) => {
     await lab.open('chat', { section: 'Group conversation' });
-    const team = section(page, 'Group conversation');
+    const team = labSection(page, 'Group conversation');
     await expect(team.getByRole('heading', { name: 'Hiking group' })).toBeVisible();
     await expect(team.locator('.ui-chat-transcript__unread')).toContainText('6 unread');
     await expect(team.getByRole('group', { name: 'Seen by Ana Lopez and Mia Chen' })).toBeVisible();
@@ -803,7 +801,7 @@ test.describe('Chat lab', () => {
     lab,
   }) => {
     await lab.open('chat', { section: 'Very long history' });
-    const long = section(page, 'Very long history');
+    const long = labSection(page, 'Very long history');
     await expect(message(long, 'long-41')).toHaveCount(0);
     await long.getByRole('button', { name: 'Search this conversation' }).click();
     const box = long.getByRole('searchbox', { name: 'Search this conversation' });
@@ -824,7 +822,7 @@ test.describe('Chat lab', () => {
     lab,
   }) => {
     await lab.open('chat', { section: 'Header, search and conversation list' });
-    const chrome = section(page, 'Header, search and conversation list');
+    const chrome = labSection(page, 'Header, search and conversation list');
     await chrome.getByRole('row', { name: /^Ana Lopez/ }).click();
     await expect(chrome.getByRole('heading', { name: 'Ana Lopez' })).toBeVisible();
     await expect(chrome.getByRole('img', { name: 'Ana Lopez, Active' }).last()).toBeVisible();
@@ -842,7 +840,7 @@ test.describe('Chat lab', () => {
 
   test('UIC-CHAT-1.2 opens in a drawer and from a floating launcher', async ({ page, lab }) => {
     await lab.open('chat', { section: 'Surfaces' });
-    const surfaces = section(page, 'Surfaces');
+    const surfaces = labSection(page, 'Surfaces');
     await surfaces.getByRole('button', { name: 'Open the trip planner' }).click();
     const drawer = page.getByRole('dialog', { name: 'Trip planner' });
     await expect(drawer.getByText('Ask about trains, weather or where to eat.')).toBeVisible();
@@ -896,7 +894,7 @@ test.describe('Chat lab', () => {
   });
 });
 
-const everything = (page: Page) => section(page, 'Everything in one chat');
+const everything = (page: Page) => labSection(page, 'Everything in one chat');
 test.describe('Chat lab, everything in one chat', () => {
   test('UIC-CHAT-1.6 UIC-CHAT-6.1 shows the team and the planner together, accessible in both themes', async ({
     page,
@@ -976,7 +974,7 @@ test('UIC-CHAT-1.12 UIC-CHAT-2.2 keeps the header and composer available and cop
   lab,
 }) => {
   await lab.open('chat', { section: 'Header, search and conversation list' });
-  const demo = section(page, 'Header, search and conversation list');
+  const demo = labSection(page, 'Header, search and conversation list');
   await demo.getByRole('button', { name: 'Check route' }).press('Enter');
   const stop = demo.getByRole('button', { name: 'Stop checking' });
   await expect(stop).toBeVisible();

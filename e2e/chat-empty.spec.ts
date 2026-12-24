@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, type LabFixture, matrixCell, test } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 const section = (page: Page) => page.locator('[data-lab-section="Starting a conversation"]');
 const welcome = (scope: Locator) => scope.getByRole('heading', { name: 'Plan your next trip' });
@@ -80,11 +81,9 @@ test.describe('Chat empty conversation', () => {
       );
     expect(overflow).toBe(false);
     // Every suggestion stays whole and within the panel.
-    const panel = await empty.boundingBox();
-    if (!panel) throw new Error('The empty state has no box.');
+    const panel = await boxOf(empty);
     for (const button of await starters(scope).all()) {
-      const box = await button.boundingBox();
-      if (!box) throw new Error('A suggestion has no box.');
+      const box = await boxOf(button);
       expect(box.x + box.width).toBeLessThanOrEqual(panel.x + panel.width + 1);
     }
   });

@@ -1,4 +1,5 @@
 import { expect, labTest } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 const test = labTest('table', { section: 'Selection and row actions' });
 
@@ -16,11 +17,9 @@ for (const enabled of [false, true]) {
     await row.press('Enter');
     const count = enabled ? '4' : '0';
     await expect(demo.locator(`[data-lab-output="repeat-events-${name}"]`)).toHaveText(count);
-    const disabled = await demo
-      .getByRole('row', { name: 'Blue', exact: true })
-      .getByRole('rowheader')
-      .boundingBox();
-    if (!disabled) throw new Error('The disabled row must remain visible');
+    const disabled = await boxOf(
+      demo.getByRole('row', { name: 'Blue', exact: true }).getByRole('rowheader'),
+    );
     await page.mouse.click(disabled.x + disabled.width / 2, disabled.y + disabled.height / 2);
     await row.getByRole('button', { name: 'Inspect' }).click();
     await expect(demo.locator(`[data-lab-output="repeat-inspections-${name}"]`)).toHaveText('1');

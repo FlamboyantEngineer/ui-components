@@ -1,9 +1,6 @@
-import type { Page } from '@playwright/test';
-import { expect, labTest } from './fixtures.js';
+import { expect, labOutput, labTest } from './fixtures.js';
 
 const test = labTest('text-field');
-
-const output = (page: Page, name: string) => page.locator(`[data-lab-output="${name}"]`);
 
 test.describe('Text Field lab input types and editor bridge', () => {
   test('UIC-TEXT-FIELD-1.1 renders native inputs of each type', async ({ page }) => {
@@ -24,12 +21,12 @@ test.describe('Text Field lab input types and editor bridge', () => {
   }) => {
     const note = page.getByRole('textbox', { name: 'Margin note' });
     await note.pressSequentially('ok');
-    await expect(output(page, 'Note')).toHaveText('ok');
-    await expect(output(page, 'Note events')).toHaveText('beforeinput o · beforeinput k');
+    await expect(labOutput(page, 'Note')).toHaveText('ok');
+    await expect(labOutput(page, 'Note events')).toHaveText('beforeinput o · beforeinput k');
     await page.getByRole('button', { name: 'Select the note' }).click();
     await expect(note).toBeFocused();
-    await expect(output(page, 'Note selection')).toHaveText('textarea 0-2');
+    await expect(labOutput(page, 'Note selection')).toHaveText('textarea 0-2');
     await page.getByRole('button', { name: 'Clear the events' }).click();
-    await expect(output(page, 'Note events')).toHaveText('none');
+    await expect(labOutput(page, 'Note events')).toHaveText('none');
   });
 });

@@ -1,4 +1,5 @@
 import { expect, test } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 test.use({ launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'] } });
 
@@ -20,10 +21,9 @@ for (const stylesheet of ['reference', 'shadcn']) {
     await expect
       .poll(() => viewport.evaluate((node) => node.scrollHeight - node.clientHeight))
       .toBeGreaterThan(0);
-    const paneRect = await pane.boundingBox();
-    const viewportRect = await viewport.boundingBox();
-    const composerRect = await composer.boundingBox();
-    if (!paneRect || !viewportRect || !composerRect) throw new Error('The docked chat is hidden');
+    const paneRect = await boxOf(pane);
+    const viewportRect = await boxOf(viewport);
+    const composerRect = await boxOf(composer);
     expect(paneRect.x + paneRect.width - viewportRect.x - viewportRect.width).toBeCloseTo(2);
     expect(viewportRect.y).toBeCloseTo(paneRect.y);
     expect(composerRect.x - paneRect.x).toBeCloseTo(5);

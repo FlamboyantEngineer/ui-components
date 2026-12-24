@@ -1,8 +1,8 @@
-import type { Locator, Page } from '@playwright/test';
-import { expect, matrixCell, test } from './fixtures.js';
+import type { Locator } from '@playwright/test';
+import { expect, labDemo, matrixCell, test } from './fixtures.js';
+import { boxOf, drag } from './rects.js';
 import { expectRowMenuReturnsFocus } from './row-menu.js';
 
-const demo = (page: Page, name: string) => page.locator(`[data-lab-demo="${name}"]`);
 const cards = (board: Locator, column: string) =>
   board.getByRole('grid', { name: column, exact: true }).getByRole('row');
 const titles = (board: Locator) => board.locator('.ui-board__column-title').allTextContents();
@@ -42,7 +42,7 @@ test.describe('Board lab', () => {
     lab,
   }) => {
     await lab.open('board');
-    const board = demo(page, 'card-menus');
+    const board = labDemo(page, 'card-menus');
     await expectRowMenuReturnsFocus(
       page,
       board.getByRole('button', { name: 'More for Order seeds' }),
@@ -59,7 +59,7 @@ test.describe('Board lab', () => {
     lab,
   }) => {
     await lab.open('board');
-    const board = demo(page, 'typed-board');
+    const board = labDemo(page, 'typed-board');
     await board.getByRole('row', { name: 'Text card' }).focus();
     await page.keyboard.press('Alt+ArrowRight');
     await expect(cards(board, 'Numeric column')).toHaveText(['Numeric card']);
@@ -78,7 +78,7 @@ test.describe('Board lab', () => {
     lab,
   }) => {
     await lab.open('board');
-    const board = demo(page, 'typed-board');
+    const board = labDemo(page, 'typed-board');
     const handle = board.getByRole('button', { name: 'Move column Text column' });
     // The application focuses the column handle the moment the moved card takes focus, while the
     // move's focus retries are still settling.
@@ -151,7 +151,7 @@ test.describe('Board lab', () => {
     lab,
   }) => {
     await lab.open('board');
-    const board = demo(page, 'moves');
+    const board = labDemo(page, 'moves');
     await cards(board, 'To do')
       .filter({ hasText: 'Repaint the fence' })
       .dragTo(cards(board, 'Review').first(), { targetPosition: { x: 60, y: 30 } });
@@ -168,7 +168,7 @@ test.describe('Board lab', () => {
     lab,
   }) => {
     await lab.open('board');
-    const board = demo(page, 'moves');
+    const board = labDemo(page, 'moves');
     const card = cards(board, 'To do').filter({ hasText: 'Repaint the fence' });
     // A mark on the card element survives only while the card stays mounted.
     await card.evaluate((row) => row.setAttribute('data-lab-mark', ''));
@@ -188,7 +188,7 @@ test.describe('Board lab', () => {
     lab,
   }) => {
     await lab.open('board');
-    const board = demo(page, 'moves');
+    const board = labDemo(page, 'moves');
     await cards(board, 'To do').first().focus();
     await page.keyboard.press('ArrowRight');
     await expect(board.getByRole('button', { name: 'Drag Order seeds' })).toBeFocused();
@@ -211,7 +211,7 @@ test.describe('Board lab', () => {
     lab,
   }) => {
     await lab.open('board');
-    const board = demo(page, 'moves');
+    const board = labDemo(page, 'moves');
     const seeds = board.getByRole('row', { name: 'Order seeds' });
     await expect(seeds).toHaveAttribute(
       'aria-keyshortcuts',
@@ -238,7 +238,7 @@ test.describe('Board lab', () => {
     lab,
   }) => {
     await lab.open('board');
-    const board = demo(page, 'moves');
+    const board = labDemo(page, 'moves');
     const header = (title: string) => board.locator('.ui-board__column').filter({ hasText: title });
     await header('Done').dragTo(header('Doing'), { targetPosition: { x: 120, y: 20 } });
     await expect(board.locator('[data-lab-output]')).toHaveText(
@@ -255,7 +255,7 @@ test.describe('Board lab', () => {
 
   test('UIC-BOARD-3.2 drags a column by keyboard from its handle', async ({ page, lab }) => {
     await lab.open('board');
-    const board = demo(page, 'moves');
+    const board = labDemo(page, 'moves');
     await board.getByRole('button', { name: 'Move column To do' }).focus();
     await page.keyboard.press('Enter');
     await expect(board.locator('.ui-board__column[data-drop-target]')).toHaveCount(1);
@@ -272,7 +272,7 @@ test.describe('Board lab', () => {
     lab,
   }) => {
     await lab.open('board');
-    const board = demo(page, 'moves');
+    const board = labDemo(page, 'moves');
     const output = board.locator('[data-lab-output]');
     await board.getByRole('button', { name: 'Collapse Doing' }).focus();
     await page.keyboard.press('Tab');
@@ -302,7 +302,7 @@ test.describe('Board lab', () => {
     lab,
   }) => {
     await lab.open('board');
-    const section = demo(page, 'controlled-collapse');
+    const section = labDemo(page, 'controlled-collapse');
     const out = (name: string) => section.locator(`[data-lab-output="${name}"]`);
     await expect(section.getByRole('button', { name: 'Expand Doing' })).toBeVisible();
     await expect(out('collapsed-columns')).toHaveText('doing');
@@ -329,7 +329,7 @@ test.describe('Board lab', () => {
     lab,
   }) => {
     await lab.open('board');
-    const section = () => demo(page, 'default-lanes');
+    const section = () => labDemo(page, 'default-lanes');
     const kitchen = () => section().getByRole('group', { name: 'Kitchen', exact: true });
     await expect(kitchen()).toHaveAttribute('data-collapsed', 'true');
     await section().getByRole('button', { name: 'Expand Kitchen' }).click();
@@ -348,7 +348,7 @@ test.describe('Board lab', () => {
     lab,
   }) => {
     await lab.open('board');
-    const board = demo(page, 'lanes');
+    const board = labDemo(page, 'lanes');
     const kitchen = board.getByRole('group', { name: 'Kitchen' });
     await expect(kitchen.getByRole('grid', { name: 'Review Kitchen' }).getByRole('row')).toHaveText(
       ['Fix the dripping tap'],
@@ -367,7 +367,7 @@ test.describe('Board lab', () => {
   }) => {
     await page.setViewportSize({ width: 640, height: 900 });
     await lab.open('board');
-    const frame = demo(page, 'moves');
+    const frame = labDemo(page, 'moves');
     const board = frame.locator('.ui-board').first();
     const viewport = board.locator('.ui-board__viewport > .ui-scroll-region__viewport');
     const thumb = board.locator(
@@ -392,8 +392,8 @@ test.describe('Board lab', () => {
     lab,
   }) => {
     await lab.open('board');
-    const grid = demo(page, 'virtualized').getByRole('grid', { name: 'To do' });
-    const frame = demo(page, 'virtualized').locator('.ui-board__list', {
+    const grid = labDemo(page, 'virtualized').getByRole('grid', { name: 'To do' });
+    const frame = labDemo(page, 'virtualized').locator('.ui-board__list', {
       has: page.getByRole('grid', { name: 'To do' }),
     });
     const thumb = frame.locator('.ui-scroll-region__thumb[data-orientation="vertical"]');
@@ -417,10 +417,7 @@ test.describe('Board lab', () => {
     const box = await thumb.boundingBox();
     const x = (box?.x ?? 0) + (box?.width ?? 0) / 2;
     const y = (box?.y ?? 0) + (box?.height ?? 0) / 2;
-    await page.mouse.move(x, y);
-    await page.mouse.down();
-    await page.mouse.move(x, y + 60, { steps: 4 });
-    await page.mouse.up();
+    await drag(page, { x, y }, { x, y: y + 60 }, 4);
     expect(await grid.evaluate((list) => list.scrollTop)).toBeGreaterThan(top + 100);
   });
 
@@ -429,7 +426,7 @@ test.describe('Board lab', () => {
     lab,
   }) => {
     await lab.open('board');
-    const board = demo(page, 'virtualized');
+    const board = labDemo(page, 'virtualized');
     const grid = board.getByRole('grid', { name: 'To do' });
     const thumb = board
       .locator('.ui-board__list', { has: page.getByRole('grid', { name: 'To do' }) })
@@ -475,7 +472,7 @@ test.describe('Board lab', () => {
 
   test('UIC-BOARD-1.7 renders only the cards in view of a long cell', async ({ page, lab }) => {
     await lab.open('board');
-    const grid = demo(page, 'virtualized').getByRole('grid', { name: 'To do' });
+    const grid = labDemo(page, 'virtualized').getByRole('grid', { name: 'To do' });
     await expect(grid).toHaveAttribute('data-virtualized', 'true');
     const count = await grid.getByRole('row').count();
     expect(count).toBeGreaterThan(0);
@@ -489,7 +486,7 @@ test.describe('Board lab', () => {
     lab,
   }) => {
     await lab.open('board');
-    const board = demo(page, 'virtualized');
+    const board = labDemo(page, 'virtualized');
     const grid = board.getByRole('grid', { name: 'To do' });
     const first = (await grid.getByRole('row').first().textContent()) ?? '';
     await grid.evaluate((element) => element.scrollTo(0, 2000));
@@ -519,8 +516,8 @@ test.describe('Board lab', () => {
     lab,
   }) => {
     await lab.open('board');
-    const todo = demo(page, 'virtualized').getByRole('grid', { name: 'To do' });
-    const done = demo(page, 'virtualized').getByRole('grid', { name: 'Done' });
+    const todo = labDemo(page, 'virtualized').getByRole('grid', { name: 'To do' });
+    const done = labDemo(page, 'virtualized').getByRole('grid', { name: 'Done' });
     await todo.evaluate((element) => element.scrollTo(0, element.scrollHeight / 2));
     // The virtualizer renders the scrolled rows a frame or more later: wait until the first rendered
     // row is no longer the column's first, then pin the card by name.
@@ -566,7 +563,7 @@ test.describe('Board lab', () => {
   test('UIC-BOARD-1.4 compresses collapsed headers into the header row', async ({ page, lab }) => {
     await lab.open('board');
     for (const name of ['moves', 'lanes', 'rtl']) {
-      const board = demo(page, name).locator('.ui-board');
+      const board = labDemo(page, name).locator('.ui-board');
       const row = board.locator('.ui-board__columns');
       const height = (await row.boundingBox())?.height;
       const toggles = board.locator('.ui-board__column-toggle');
@@ -628,7 +625,7 @@ test.describe('Board lab', () => {
     lab,
   }) => {
     await lab.open('board');
-    const board = demo(page, 'moves');
+    const board = labDemo(page, 'moves');
     const header = (title: string) => board.locator('.ui-board__column').filter({ hasText: title });
     await board.getByRole('button', { name: 'Collapse To do' }).click();
     const toggle = board.getByRole('button', { name: 'Expand To do' });
@@ -650,7 +647,7 @@ test.describe('Board lab', () => {
   }) => {
     await lab.open('board');
     const fits = async (name: string, width: number) => {
-      const board = demo(page, name).locator('.ui-board');
+      const board = labDemo(page, name).locator('.ui-board');
       const cells = await board.locator('.ui-board__cell[data-collapsed]').evaluateAll((nodes) =>
         nodes.map((cell) => {
           const box = cell.getBoundingClientRect();
@@ -671,7 +668,7 @@ test.describe('Board lab', () => {
       }
       return cells.flatMap((cell) => cell.cards).length;
     };
-    const board = demo(page, 'lanes');
+    const board = labDemo(page, 'lanes');
     await board.getByRole('button', { name: 'Collapse To do' }).click();
     expect(await fits('lanes', 44)).toBe(3);
     await expect(board.getByRole('row', { name: 'Order seeds' })).toBeVisible();
@@ -693,7 +690,7 @@ test.describe('Board lab', () => {
     lab,
   }) => {
     await lab.open('board');
-    const board = demo(page, 'moves');
+    const board = labDemo(page, 'moves');
     await board.getByRole('button', { name: 'Collapse Review' }).click();
     await cards(board, 'Doing')
       .first()
@@ -714,7 +711,7 @@ test.describe('Board lab', () => {
     lab,
   }) => {
     await lab.open('board');
-    const board = demo(page, 'virtualized');
+    const board = labDemo(page, 'virtualized');
     const grid = board.getByRole('grid', { name: 'To do' });
     await grid.evaluate((element) => element.scrollTo(0, element.scrollHeight / 2));
     const top = await grid.evaluate((element) => element.scrollTop);
@@ -734,7 +731,7 @@ test.describe('Board lab', () => {
     lab,
   }) => {
     await lab.open('board');
-    const nested = demo(page, 'nested');
+    const nested = labDemo(page, 'nested');
     const outer = nested.getByRole('group', { name: 'Rooms' });
     const inner = nested.getByRole('group', { name: 'Hall steps' });
     const card = outer.locator('.ui-board__card').first();
@@ -788,7 +785,7 @@ test.describe('Board lab', () => {
     lab,
   }) => {
     await lab.open('board');
-    const inner = demo(page, 'nested').getByRole('group', { name: 'Hall steps' });
+    const inner = labDemo(page, 'nested').getByRole('group', { name: 'Hall steps' });
     const viewport = inner.locator('.ui-scroll-region__viewport').first();
     const thumb = inner.getByRole('scrollbar', { name: 'Scroll horizontally' }).first();
     await thumb.focus();
@@ -809,7 +806,7 @@ test.describe('Board lab', () => {
 
   test('UIC-BOARD-2.3 moves a nested board card on its own board', async ({ page, lab }) => {
     await lab.open('board');
-    const nested = demo(page, 'nested');
+    const nested = labDemo(page, 'nested');
     const inner = nested.getByRole('group', { name: 'Hall steps' });
     const sand = inner.getByRole('row', { name: 'Sand the walls' });
     await sand.focus();
@@ -829,7 +826,7 @@ test.describe('Board lab', () => {
     lab,
   }) => {
     await lab.open('board');
-    const nested = demo(page, 'nested');
+    const nested = labDemo(page, 'nested');
     const field = nested.getByRole('textbox', { name: 'Notes for Wash the windows' });
     await field.click();
     for (const chord of ['Alt+ArrowRight', 'Alt+ArrowLeft', 'Alt+ArrowUp', 'Alt+ArrowDown']) {
@@ -868,8 +865,7 @@ test.describe('Board lab', () => {
     await expect(field).toBeFocused();
     await expect(card).not.toHaveAttribute('draggable');
     const handle = card.locator('.ui-drag-handle');
-    const box = await handle.boundingBox();
-    if (!box) throw new Error('The handle has no box.');
+    const box = await boxOf(handle);
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.down();
     await expect(card).toHaveAttribute('draggable', 'true');

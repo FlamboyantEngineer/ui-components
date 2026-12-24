@@ -1,13 +1,7 @@
-import type { Locator } from '@playwright/test';
 import { cellSelector, expect, labTest } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 const test = labTest('toolbar-row');
-
-async function box(locator: Locator) {
-  const rect = await locator.boundingBox();
-  if (!rect) throw new Error('Element is not visible');
-  return rect;
-}
 
 const cell = (section: string, id: string) => `[data-lab-section="${section}"] ${cellSelector(id)}`;
 
@@ -93,25 +87,27 @@ test.describe('Toolbar Row lab', () => {
   }) => {
     const section = 'Toolbar orientation and groups';
     const horizontal = page.locator(cell(section, 'orientation=horizontal role=toolbar'));
-    const peel = await box(horizontal.getByRole('button', { name: 'Peel' }));
-    const juice = await box(horizontal.getByRole('button', { name: 'Juice' }));
+    const peel = await boxOf(horizontal.getByRole('button', { name: 'Peel' }));
+    const juice = await boxOf(horizontal.getByRole('button', { name: 'Juice' }));
     expect(Math.round(juice.y)).toBe(Math.round(peel.y));
-    const rule = await box(horizontal.getByRole('separator'));
+    const rule = await boxOf(horizontal.getByRole('separator'));
     expect(rule.width).toBe(1);
     expect(rule.x).toBeGreaterThan(peel.x + peel.width);
 
     const vertical = page.locator(cell(section, 'orientation=vertical role=toolbar'));
     const toolbar = vertical.getByRole('toolbar');
     await expect(toolbar).toHaveAttribute('aria-orientation', 'vertical');
-    const top = await box(vertical.getByRole('button', { name: 'Peel' }));
-    const below = await box(vertical.getByRole('button', { name: 'Slice' }));
+    const top = await boxOf(vertical.getByRole('button', { name: 'Peel' }));
+    const below = await boxOf(vertical.getByRole('button', { name: 'Slice' }));
     expect(below.y).toBeGreaterThan(top.y + top.height - 1);
     await vertical.getByRole('button', { name: 'Peel' }).focus();
     await page.keyboard.press('ArrowDown');
     await expect(vertical.getByRole('button', { name: 'Slice' })).toBeFocused();
     await page.keyboard.press('ArrowDown');
     await expect(vertical.getByRole('button', { name: 'Juice' })).toBeFocused();
-    expect(Math.round((await box(vertical.locator('.ui-toolbar-row__separator'))).height)).toBe(1);
+    expect(Math.round((await boxOf(vertical.locator('.ui-toolbar-row__separator'))).height)).toBe(
+      1,
+    );
     await lab.expectAccessible();
   });
 
@@ -163,16 +159,16 @@ test.describe('Toolbar Row lab', () => {
     const wrap = page.locator(cell(section, 'overflow=wrap'));
     const wrapped = wrap.locator('.ui-toolbar-row');
     await expect(wrapped).toHaveAttribute('data-overflow', 'wrap');
-    const undo = await box(wrap.getByRole('button', { name: 'Undo' }));
-    const scale = await box(wrap.getByRole('button', { name: 'Scale servings' }));
+    const undo = await boxOf(wrap.getByRole('button', { name: 'Undo' }));
+    const scale = await boxOf(wrap.getByRole('button', { name: 'Scale servings' }));
     expect(scale.y).toBeGreaterThan(undo.y + undo.height - 1);
-    expect((await box(wrapped)).width).toBeLessThanOrEqual(240);
+    expect((await boxOf(wrapped)).width).toBeLessThanOrEqual(240);
 
     const scroll = page.locator(cell(section, 'overflow=scroll'));
     const strip = scroll.getByRole('toolbar', { name: 'Recipe tools, scroll' });
     await expect(strip).toHaveClass(/ui-toolbar-row__strip/);
-    const first = await box(scroll.getByRole('button', { name: 'Undo' }));
-    const last = await box(scroll.getByRole('button', { name: 'Scale servings' }));
+    const first = await boxOf(scroll.getByRole('button', { name: 'Undo' }));
+    const last = await boxOf(scroll.getByRole('button', { name: 'Scale servings' }));
     expect(Math.round(last.y)).toBe(Math.round(first.y));
     expect(await strip.evaluate((node) => node.scrollWidth > node.clientWidth)).toBe(true);
     await expect(scroll.locator('.ui-toolbar-row')).toHaveAttribute('data-overflow-end', 'true');
@@ -184,8 +180,8 @@ test.describe('Toolbar Row lab', () => {
 
     const none = page.locator(cell(section, 'overflow=none'));
     await expect(none.locator('.ui-toolbar-row')).toHaveAttribute('data-wrap', 'nowrap');
-    const one = await box(none.getByRole('button', { name: 'Undo' }));
-    const end = await box(none.getByRole('button', { name: 'Add step' }));
+    const one = await boxOf(none.getByRole('button', { name: 'Undo' }));
+    const end = await boxOf(none.getByRole('button', { name: 'Add step' }));
     expect(Math.round(end.y)).toBe(Math.round(one.y));
     await lab.expectAccessible('[data-lab-section="Toolbar overflow"]');
   });
@@ -229,16 +225,16 @@ test.describe('Toolbar Row lab', () => {
   test('UIC-TOOLBAR-ROW-1.6 joins an attached group into one run', async ({ page, lab }) => {
     const section = 'Attached toolbar groups';
     const attached = page.locator(cell(section, 'density=attached orientation=horizontal'));
-    const out = await box(attached.getByRole('button', { name: 'Zoom out' }));
-    const reset = await box(attached.getByRole('button', { name: 'Reset zoom' }));
+    const out = await boxOf(attached.getByRole('button', { name: 'Zoom out' }));
+    const reset = await boxOf(attached.getByRole('button', { name: 'Reset zoom' }));
     expect(Math.round(reset.x)).toBe(Math.round(out.x + out.width - 1));
     const spaced = page.locator(cell(section, 'density=default orientation=horizontal'));
-    const apart = await box(spaced.getByRole('button', { name: 'Zoom out' }));
-    const next = await box(spaced.getByRole('button', { name: 'Reset zoom' }));
+    const apart = await boxOf(spaced.getByRole('button', { name: 'Zoom out' }));
+    const next = await boxOf(spaced.getByRole('button', { name: 'Reset zoom' }));
     expect(next.x).toBeGreaterThan(apart.x + apart.width);
     const column = page.locator(cell(section, 'density=attached orientation=vertical'));
-    const top = await box(column.getByRole('button', { name: 'Zoom out' }));
-    const below = await box(column.getByRole('button', { name: 'Reset zoom' }));
+    const top = await boxOf(column.getByRole('button', { name: 'Zoom out' }));
+    const below = await boxOf(column.getByRole('button', { name: 'Reset zoom' }));
     expect(Math.round(below.y)).toBe(Math.round(top.y + top.height - 1));
     await attached.getByRole('button', { name: 'Zoom out' }).focus();
     await page.keyboard.press('ArrowRight');
@@ -305,8 +301,8 @@ test('UIC-TOOLBAR-ROW-1.4 reveals focused tools in a scaled row', async ({ page 
     for (const tool of [last, first]) {
       await tool.focus();
       await expect(async () => {
-        const viewport = await box(strip);
-        const shown = await box(tool);
+        const viewport = await boxOf(strip);
+        const shown = await boxOf(tool);
         expect(shown.x).toBeGreaterThanOrEqual(viewport.x - 1);
         expect(shown.x + shown.width).toBeLessThanOrEqual(viewport.x + viewport.width + 1);
       }).toPass({ timeout: 2000 });
@@ -320,9 +316,9 @@ test('UIC-TOOLBAR-ROW-1.4 keeps fitting center/end alignment and reveals both ov
   for (const justify of ['center', 'end']) {
     const fitting = page.locator(cell('Scroll alignment', `justify=${justify} width=fit`));
     await expect(async () => {
-      const strip = await box(fitting.locator('.ui-toolbar-row__strip'));
-      const first = await box(fitting.getByRole('button', { name: 'First tool' }));
-      const last = await box(fitting.getByRole('button', { name: 'Last tool' }));
+      const strip = await boxOf(fitting.locator('.ui-toolbar-row__strip'));
+      const first = await boxOf(fitting.getByRole('button', { name: 'First tool' }));
+      const last = await boxOf(fitting.getByRole('button', { name: 'Last tool' }));
       const contentWidth = last.x + last.width - first.x;
       const expectedStart =
         justify === 'center' ? (strip.width - contentWidth) / 2 : strip.width - contentWidth;
@@ -341,16 +337,16 @@ test('UIC-TOOLBAR-ROW-1.4 keeps fitting center/end alignment and reveals both ov
     await expect(last).toBeFocused();
     await expect.poll(() => strip.evaluate((node) => node.scrollLeft)).toBeGreaterThan(0);
     await expect(async () => {
-      const viewport = await box(strip);
-      const tool = await box(last);
+      const viewport = await boxOf(strip);
+      const tool = await boxOf(last);
       expect(tool.x).toBeGreaterThanOrEqual(viewport.x - 1);
       expect(tool.x + tool.width).toBeLessThanOrEqual(viewport.x + viewport.width + 1);
     }).toPass();
     for (let step = 0; step < 4; step += 1) await page.keyboard.press('ArrowLeft');
     await expect(first).toBeFocused();
     await expect(async () => {
-      const viewport = await box(strip);
-      const tool = await box(first);
+      const viewport = await boxOf(strip);
+      const tool = await boxOf(first);
       expect(tool.x).toBeGreaterThanOrEqual(viewport.x - 1);
       expect(tool.x + tool.width).toBeLessThanOrEqual(viewport.x + viewport.width + 1);
     }).toPass();

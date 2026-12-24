@@ -1,11 +1,5 @@
-import type { Locator } from '@playwright/test';
 import { expect, test } from './fixtures.js';
-
-async function boxOf(locator: Locator) {
-  const box = await locator.boundingBox();
-  if (!box) throw new Error('element not rendered');
-  return box;
-}
+import { boxOf } from './rects.js';
 
 test.describe('Hover Card lab', () => {
   test('UIC-HOVER-CARD-1.3 Escape closes a hovered card without taking focus from the page', async ({
@@ -42,8 +36,7 @@ test.describe('Hover Card lab', () => {
     await trigger.hover();
     await expect(card).toBeVisible();
     await expect(trigger).toHaveAttribute('aria-expanded', 'true');
-    const bounds = await card.boundingBox();
-    if (!bounds) throw new Error('card is not rendered');
+    const bounds = await boxOf(card);
     await page.mouse.move(bounds.x + 20, bounds.y + 20, { steps: 8 });
     await expect(card).toBeVisible();
     await page.mouse.move(0, 0);

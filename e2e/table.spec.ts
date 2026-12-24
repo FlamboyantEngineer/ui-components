@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures.js';
-import { viewportBox } from './rects.js';
+import { boxOf, drag, viewportBox } from './rects.js';
 
 const section = (page: Page, name: string) => page.locator(`[data-lab="${name}"]`);
 const names = (table: Locator) =>
@@ -268,12 +268,13 @@ test.describe('Table lab', () => {
     const before = await cellHeight(row);
     const resizer = header.locator('.ui-table__resizer');
     await resizer.scrollIntoViewIfNeeded();
-    const box = await resizer.boundingBox();
-    if (!box) throw new Error('no resizer');
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-    await page.mouse.down();
-    await page.mouse.move(box.x - 40, box.y + box.height / 2, { steps: 4 });
-    await page.mouse.up();
+    const box = await boxOf(resizer);
+    await drag(
+      page,
+      { x: box.x + box.width / 2, y: box.y + box.height / 2 },
+      { x: box.x - 40, y: box.y + box.height / 2 },
+      4,
+    );
     expect(await width(header)).toBeLessThan(130);
     await expect(reference).toHaveAttribute('data-wrap', 'anywhere');
     expect(await overflowsCell(reference)).toBe(false);
@@ -291,8 +292,7 @@ test.describe('Table lab', () => {
     expect(await width(header)).toBe(160);
     const resizer = header.locator('.ui-table__resizer');
     await resizer.scrollIntoViewIfNeeded();
-    const box = await resizer.boundingBox();
-    if (!box) throw new Error('no resizer');
+    const box = await boxOf(resizer);
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.down();
     await page.mouse.move(box.x + 40, box.y + box.height / 2, { steps: 4 });
@@ -744,12 +744,10 @@ test.describe('Table lab', () => {
     await expect(output).toHaveText('Last move: None');
     const handle = grid.getByRole('button', { name: 'Drag Apple' });
     await grid.scrollIntoViewIfNeeded();
-    const box = await handle.boundingBox();
-    if (!box) throw new Error('no handle');
+    const box = await boxOf(handle);
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.down();
-    const target = await grid.getByRole('row', { name: 'Cherry' }).boundingBox();
-    if (!target) throw new Error('no target');
+    const target = await boxOf(grid.getByRole('row', { name: 'Cherry' }));
     await page.mouse.move(target.x + 200, target.y + target.height - 4, { steps: 8 });
     await page.mouse.up();
     await expect(output).toHaveText('Last move: apple after cherry');
@@ -763,13 +761,14 @@ test.describe('Table lab', () => {
     const root = section(page, 'reorder');
     const grid = root.getByRole('grid');
     await grid.scrollIntoViewIfNeeded();
-    const handle = await grid.getByRole('button', { name: 'Drag Banana' }).boundingBox();
-    const target = await grid.getByRole('row', { name: 'Date' }).boundingBox();
-    if (!handle || !target) throw new Error('no handle');
-    await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
-    await page.mouse.down();
-    await page.mouse.move(target.x + 200, target.y + target.height - 4, { steps: 8 });
-    await page.mouse.up();
+    const handle = await boxOf(grid.getByRole('button', { name: 'Drag Banana' }));
+    const target = await boxOf(grid.getByRole('row', { name: 'Date' }));
+    await drag(
+      page,
+      { x: handle.x + handle.width / 2, y: handle.y + handle.height / 2 },
+      { x: target.x + 200, y: target.y + target.height - 4 },
+      8,
+    );
     await expect(root.locator('[data-lab-output]')).toHaveText('Last move: banana after date');
   });
   test('UIC-TABLE-13.1 UIC-TABLE-13.2 UIC-TABLE-13.3 UIC-TABLE-13.4 groups rows and collapses groups', async ({

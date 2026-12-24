@@ -1,4 +1,5 @@
 import { expect, test } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 test('UIC-CHART-15.2 snaps dense readings and interpolates during a narrow, zoomed drag', async ({
   page,
@@ -39,9 +40,8 @@ test('UIC-CHART-15.2 snaps dense readings and interpolates during a narrow, zoom
   const handle = b.locator('rect');
   await handle.evaluate((el) => el.scrollIntoView({ block: 'center' }));
   await handle.hover({ position: { x: 4, y: 68 } });
-  const left = await a.locator('line').boundingBox();
-  const right = await b.locator('line').boundingBox();
-  if (!left || !right) throw new Error('Missing frequency cursor');
+  const left = await boxOf(a.locator('line'));
+  const right = await boxOf(b.locator('line'));
   const y = right.y + right.height / 2;
   await page.mouse.down();
   await expect(b).toHaveAttribute('data-dragging', 'true');

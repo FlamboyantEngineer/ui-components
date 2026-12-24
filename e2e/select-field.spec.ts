@@ -8,6 +8,7 @@ import {
   test,
   themeSegment,
 } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 function cell(page: Page, state: string, layout: string): Locator {
   return page.locator(
@@ -28,12 +29,10 @@ function output(page: Page, name: string): Locator {
 }
 
 async function width(locator: Locator): Promise<number> {
-  const rect = await locator.boundingBox();
-  if (!rect) throw new Error('not rendered');
+  const rect = await boxOf(locator);
   return rect.width;
 }
 
-const box = async (locator: Locator) => requireDefined(await locator.boundingBox());
 test.describe('Select Field lab', () => {
   test('UIC-SELECT-FIELD-1.2 UIC-SELECT-FIELD-1.3 accepts a remote empty-text ID as a required choice', async ({
     page,
@@ -178,8 +177,8 @@ test.describe('Select Field lab', () => {
     for (const edit of ['changed', 'emptied', 'long']) {
       const inline = changeCell(edit, 'inline');
       const stacked = changeCell(edit, 'stacked');
-      const inlinePrevious = await box(inline.locator('.ui-select-field__previous'));
-      const inlineTrigger = await box(inline.locator('.ui-select-field__trigger'));
+      const inlinePrevious = await boxOf(inline.locator('.ui-select-field__previous'));
+      const inlineTrigger = await boxOf(inline.locator('.ui-select-field__trigger'));
       // Inline: before the trigger on its row.
       expect(inlinePrevious.x + inlinePrevious.width).toBeLessThanOrEqual(inlineTrigger.x + 1);
       expect(
@@ -190,8 +189,8 @@ test.describe('Select Field lab', () => {
         ),
       ).toBeLessThan(2);
       // Stacked: on its own line above the trigger.
-      const stackedPrevious = await box(stacked.locator('.ui-select-field__previous'));
-      const stackedTrigger = await box(stacked.locator('.ui-select-field__trigger'));
+      const stackedPrevious = await boxOf(stacked.locator('.ui-select-field__previous'));
+      const stackedTrigger = await boxOf(stacked.locator('.ui-select-field__trigger'));
       expect(stackedPrevious.y + stackedPrevious.height).toBeLessThanOrEqual(stackedTrigger.y + 1);
     }
     // An empty saved value shows no previous value; a multiple value lists its removed values.
@@ -207,9 +206,9 @@ test.describe('Select Field lab', () => {
     );
     await expect(fits).toHaveCount(12);
     for (const fit of await fits.all()) {
-      const column = await box(fit.locator('.ui-field'));
-      const previous = await box(fit.locator('.ui-select-field__previous'));
-      const trigger = await box(fit.locator('.ui-select-field__trigger'));
+      const column = await boxOf(fit.locator('.ui-field'));
+      const previous = await boxOf(fit.locator('.ui-select-field__previous'));
+      const trigger = await boxOf(fit.locator('.ui-select-field__trigger'));
       for (const part of [previous, trigger]) {
         expect(part.x).toBeGreaterThanOrEqual(column.x - 1);
         expect(part.x + part.width).toBeLessThanOrEqual(column.x + column.width + 1);

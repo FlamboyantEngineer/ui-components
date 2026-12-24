@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, labTest, matrix, matrixCell } from './fixtures.js';
-import { viewportBox } from './rects.js';
+import { boxOf, viewportBox } from './rects.js';
 
 const test = labTest('chat-list');
 const inbox = (page: Page) => matrix(page, 'chat-list').locator('[data-lab-demo="inbox"]');
@@ -68,8 +68,7 @@ test.describe('Chat List lab', () => {
     const log = matrix(page, 'chat-list').locator('[data-lab-log="inbox"]');
     const recipe = row(page, 'Recipe swap');
     await recipe.scrollIntoViewIfNeeded();
-    const box = await recipe.boundingBox();
-    if (!box) throw new Error('no row');
+    const box = await boxOf(recipe);
     const at = { x: box.x + 40, y: box.y + box.height / 2 };
     await page.mouse.click(at.x, at.y, { button: 'right' });
     const menu = page.getByRole('menu', { name: 'Actions for Recipe swap' });
@@ -96,8 +95,7 @@ test.describe('Chat List lab', () => {
       await expect(recipe).toBeFocused();
     }
     const ana = row(page, 'Ana Lima');
-    const anaBox = await ana.boundingBox();
-    if (!anaBox) throw new Error('no row');
+    const anaBox = await boxOf(ana);
     const touch = {
       pointerType: 'touch',
       pointerId: 5,

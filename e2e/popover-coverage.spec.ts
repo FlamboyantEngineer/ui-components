@@ -1,13 +1,6 @@
-import type { Locator, Page } from '@playwright/test';
-import { expect, test } from './fixtures.js';
-
-const demo = (page: Page, name: string) => page.locator(`[data-lab-demo="${name}"]`);
-
-async function boxOf(locator: Locator) {
-  const box = await locator.boundingBox();
-  if (!box) throw new Error('not rendered');
-  return box;
-}
+import type { Locator } from '@playwright/test';
+import { expect, labDemo, test } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 /** Scrolls the trigger just below the lab's sticky header, near the top of the window. */
 async function toTop(trigger: Locator) {
@@ -24,7 +17,7 @@ test.describe('Popover lab coverage', () => {
     lab,
   }) => {
     await lab.open('popover');
-    const area = demo(page, 'popover-geometry');
+    const area = labDemo(page, 'popover-geometry');
     const trigger = area.getByRole('button', { name: 'Crate details' });
     const popover = page.locator('[data-lab-popover="tuned"]');
     await page.evaluate(() => (document.body.style.paddingBottom = '100vh'));
@@ -57,7 +50,7 @@ test.describe('Popover lab coverage', () => {
     lab,
   }) => {
     await lab.open('popover');
-    const area = demo(page, 'popover-default-open');
+    const area = labDemo(page, 'popover-default-open');
     await area.getByRole('button', { name: 'Add the tip' }).click();
     const popover = page.locator('[data-lab-popover="default-open"]');
     await expect(popover).toBeVisible();

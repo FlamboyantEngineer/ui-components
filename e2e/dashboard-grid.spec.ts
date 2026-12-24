@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { requireDefined } from '../src/utils/require-defined.js';
 import { expect, labTest, matrixCell } from './fixtures.js';
+import { boxOf, drag } from './rects.js';
 
 const test = labTest('dashboard-grid');
 
@@ -24,7 +25,7 @@ test.describe('Dashboard Grid lab', () => {
     const tile = grid.getByRole('group', { name: 'Visitors', exact: true });
     const handle = grid.getByRole('button', { name: 'Move Visitors' });
     await handle.hover();
-    const bounds = requireDefined(await handle.boundingBox());
+    const bounds = await boxOf(handle);
     await page.mouse.down();
     await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2 + 120, {
       steps: 4,
@@ -68,11 +69,11 @@ test.describe('Dashboard Grid lab', () => {
     page,
   }) => {
     const grid = overview(page).getByRole('group', { name: 'Overview' });
-    const width = requireDefined(await grid.boundingBox()).width;
+    const width = (await boxOf(grid)).width;
     const step = (width + 12) / 12;
     const handle = grid.getByRole('button', { name: 'Move Visitors' });
     await handle.hover();
-    const box = requireDefined(await handle.boundingBox());
+    const box = await boxOf(handle);
     const start = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
     await page.mouse.down();
     await page.mouse.move(start.x + step, start.y, { steps: 4 });
@@ -93,7 +94,7 @@ test.describe('Dashboard Grid lab', () => {
     const before = await layout(page).textContent();
     const handle = grid.getByRole('button', { name: 'Move Visitors' });
     await handle.hover();
-    const box = requireDefined(await handle.boundingBox());
+    const box = await boxOf(handle);
     await page.mouse.down();
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 + 200, { steps: 4 });
     const visitors = grid.getByRole('group', { name: 'Visitors', exact: true });
@@ -119,7 +120,7 @@ test.describe('Dashboard Grid lab', () => {
     const drag = async (name: string) => {
       const handle = grid.getByRole('button', { name: `Move Shared ${name}` });
       await handle.hover();
-      const box = requireDefined(await handle.boundingBox());
+      const box = await boxOf(handle);
       await page.mouse.down();
       await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 + 60, { steps: 4 });
       await expect(grid.getByRole('group', { name: `Shared ${name}` })).toHaveAttribute(
@@ -146,7 +147,7 @@ test.describe('Dashboard Grid lab', () => {
     const before = await output.textContent();
     const handle = grid.getByRole('button', { name: 'Move Shared a' });
     await handle.hover();
-    const box = requireDefined(await handle.boundingBox());
+    const box = await boxOf(handle);
     await page.mouse.down();
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 + 60, { steps: 4 });
     await demo.getByRole('button', { name: 'Move the first tile away and back' }).press('Enter');
@@ -197,11 +198,13 @@ test.describe('Dashboard Grid lab', () => {
     await page.keyboard.press('ArrowDown');
     await expect(layout(page)).toContainText('crates 0,1 6×3');
     await resize.scrollIntoViewIfNeeded();
-    const bounds = requireDefined(await resize.boundingBox());
-    await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
-    await page.mouse.down();
-    await page.mouse.move(bounds.x + bounds.width / 2, bounds.y - 400, { steps: 6 });
-    await page.mouse.up();
+    const bounds = await boxOf(resize);
+    await drag(
+      page,
+      { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 },
+      { x: bounds.x + bounds.width / 2, y: bounds.y - 400 },
+      6,
+    );
     await expect(layout(page)).toContainText('crates 0,1 6×2');
   });
 
@@ -302,15 +305,13 @@ test.describe('Dashboard Grid lab', () => {
 /** Drags Visitors three columns right and two rows down, measured from the grid as drawn. */
 async function dragVisitors(page: Page, scale: number) {
   const grid = overview(page).getByRole('group', { name: 'Overview' });
-  const width = requireDefined(await grid.boundingBox()).width;
-  const tile = requireDefined(
-    await grid.getByRole('group', { name: 'Visitors', exact: true }).boundingBox(),
-  );
+  const width = (await boxOf(grid)).width;
+  const tile = await boxOf(grid.getByRole('group', { name: 'Visitors', exact: true }));
   const column = (width + 12 * scale) / 12;
   const row = tile.height + 12 * scale;
   const handle = grid.getByRole('button', { name: 'Move Visitors' });
   await handle.hover();
-  const box = requireDefined(await handle.boundingBox());
+  const box = await boxOf(handle);
   const start = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
   await page.mouse.down();
   await page.mouse.move(start.x + column, start.y, { steps: 4 });

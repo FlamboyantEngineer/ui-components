@@ -1,6 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { requireDefined } from '../src/utils/require-defined.js';
 import { expect, matrixCell, test } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 const widths = ['240', '264', '320', 'desktop'] as const;
 const counts = ['4', '6', '8'] as const;
@@ -8,8 +9,6 @@ const densities = ['default', 'compact'] as const;
 
 const list = (page: Page, steps: string, density: string, width: string) =>
   matrixCell(page, `steps=${steps} density=${density} width=${width}`).locator(`.ui-steps`);
-
-const box = async (locator: Locator) => requireDefined(await locator.boundingBox());
 
 /** The boxes of the elements the reader can see: hidden labels are clipped to nothing. */
 async function visibleBoxes(locator: Locator) {
@@ -48,9 +47,9 @@ test.describe('Steps in narrow containers', () => {
       for (const density of densities) {
         for (const width of widths) {
           const steps = list(page, count, density, width);
-          const listBox = await box(steps);
+          const listBox = await boxOf(steps);
           const markers = await Promise.all(
-            (await steps.locator('.ui-steps__marker').all()).map(box),
+            (await steps.locator('.ui-steps__marker').all()).map(boxOf),
           );
           expect(markers).toHaveLength(Number(count));
           for (const [index, marker] of markers.entries()) {
@@ -61,7 +60,7 @@ test.describe('Steps in narrow containers', () => {
             if (next) expect(next.x).toBeGreaterThan(marker.x + marker.width);
           }
           const connectors = await Promise.all(
-            (await steps.locator('.ui-steps__connector').all()).map(box),
+            (await steps.locator('.ui-steps__connector').all()).map(boxOf),
           );
           for (const [index, connector] of connectors.entries()) {
             expect(connector.width).toBeGreaterThan(0);
@@ -74,7 +73,7 @@ test.describe('Steps in narrow containers', () => {
           for (const label of await steps.locator('.ui-steps__label').all()) {
             if ((await visibleBoxes(label)).length === 0) continue;
             const words = (await label.innerText()).trim().split(/\s+/).length;
-            expect((await box(label)).height).toBeLessThanOrEqual(words * 20 + 1);
+            expect((await boxOf(label)).height).toBeLessThanOrEqual(words * 20 + 1);
           }
           const texts = await visibleBoxes(steps.locator('.ui-steps__text'));
           expect(texts.length).toBeGreaterThan(0);
@@ -103,7 +102,7 @@ test.describe('Steps in narrow containers', () => {
     const current = rail.locator('.ui-steps__item[aria-current="step"] .ui-steps__text');
     await expect(current).toContainText('Review and approve the changes');
     await expect(current).toContainText('Ask two readers');
-    const [railBox, currentBox] = [await box(rail), await box(current)];
+    const [railBox, currentBox] = [await boxOf(rail), await boxOf(current)];
     expect(Math.round(currentBox.x)).toBe(Math.round(railBox.x));
     expect(Math.round(currentBox.width)).toBe(Math.round(railBox.width));
   });
@@ -120,7 +119,7 @@ test.describe('Steps in narrow containers', () => {
       name: 'Implement Has errors Two checks failed',
     });
     await expect(rail.getByRole('button', { name: 'Translate Skipped' })).toBeDisabled();
-    const target = await box(setup);
+    const target = await boxOf(setup);
     expect(target.width).toBeGreaterThanOrEqual(24);
     expect(target.height).toBeGreaterThanOrEqual(24);
     await setup.focus();

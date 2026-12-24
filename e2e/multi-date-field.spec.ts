@@ -1,11 +1,7 @@
-import type { Locator, Page } from '@playwright/test';
-import { expect, labTest } from './fixtures.js';
+import { expect, labField, labTest } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 const test = labTest('multi-date-field');
-
-function field(page: Page, name: string): Locator {
-  return page.locator(`[data-lab-field="${name}"]`);
-}
 
 test.describe('Multi Date Field lab', () => {
   test('UIC-MULTI-DATE-FIELD-1.1 renders its states accessibly', async ({ lab }) => {
@@ -15,7 +11,7 @@ test.describe('Multi Date Field lab', () => {
   test('UIC-MULTI-DATE-FIELD-1.3 toggles days by pointer and keyboard across months', async ({
     page,
   }) => {
-    const picking = field(page, 'picking');
+    const picking = labField(page, 'picking');
     const calendar = picking.locator('.ui-multi-date-field__calendar');
     const output = page.locator('[data-lab-output="Picked"]');
     const tags = picking.getByRole('grid', { name: 'Team days selected values' });
@@ -40,7 +36,7 @@ test.describe('Multi Date Field lab', () => {
   test('UIC-MULTI-DATE-FIELD-1.3 removes dates from their tags and keeps focus in the field', async ({
     page,
   }) => {
-    const picking = field(page, 'picking');
+    const picking = labField(page, 'picking');
     const tags = picking.getByRole('grid', { name: 'Team days selected values' });
     await tags.getByRole('row').first().focus();
     await page.keyboard.press('Delete');
@@ -55,7 +51,7 @@ test.describe('Multi Date Field lab', () => {
   test('UIC-MULTI-DATE-FIELD-1.4 refuses unavailable days and days past the limit', async ({
     page,
   }) => {
-    const rules = field(page, 'rules');
+    const rules = labField(page, 'rules');
     const output = page.locator('[data-lab-output="Office"]');
     // oxlint-disable-next-line playwright/no-force-option -- proves a press on an unavailable day selects nothing
     await rules.getByRole('button', { name: /Saturday, April 18, 2026/ }).click({ force: true });
@@ -75,11 +71,10 @@ test.describe('Multi Date Field lab', () => {
     page,
   }) => {
     await page.evaluate(() => document.documentElement.setAttribute('dir', 'rtl'));
-    const planning = field(page, 'planning');
+    const planning = labField(page, 'planning');
     await expect(planning.getByRole('grid')).toHaveCount(2);
-    const week = await planning.getByRole('rowheader').first().boundingBox();
-    const day = await planning.locator('.ui-date-time-field__calendar-cell').first().boundingBox();
-    if (!week || !day) throw new Error('calendar not drawn');
+    const week = await boxOf(planning.getByRole('rowheader').first());
+    const day = await boxOf(planning.locator('.ui-date-time-field__calendar-cell').first());
     expect(week.x).toBeGreaterThan(day.x);
   });
 });

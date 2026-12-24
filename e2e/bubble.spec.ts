@@ -1,4 +1,5 @@
 import { expect, labTest } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 const test = labTest('bubble');
 
@@ -31,10 +32,9 @@ test('UIC-BUBBLE-1.2 overlaps reactions on the chosen edge without covering the 
       const group = page.getByRole('group', { name: `${side} ${align} reactions` });
       const reactions = group.locator('.ui-bubble__reactions');
       const bubble = group.locator('.ui-bubble').nth(1);
-      const box = await reactions.boundingBox();
-      const frame = await bubble.boundingBox();
-      const text = await bubble.locator('.ui-bubble__content').boundingBox();
-      if (!box || !frame || !text) throw new Error('Expected laid-out reactions');
+      const box = await boxOf(reactions);
+      const frame = await boxOf(bubble);
+      const text = await boxOf(bubble.locator('.ui-bubble__content'));
       const edge = side === 'bottom' ? frame.y + frame.height : frame.y;
       expect(box.y).toBeLessThan(edge);
       expect(box.y + box.height).toBeGreaterThan(edge);

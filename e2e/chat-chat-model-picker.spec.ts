@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, matrix, matrixCell, test, waitForLab } from './fixtures.js';
-const demo = (page: Page, name: string) =>
-  matrix(page, 'chat-model-picker').locator(`[data-lab-demo="${name}"]`);
+import { expect, labDemo, matrix, matrixCell, test, waitForLab } from './fixtures.js';
+import { boxOf } from './rects.js';
+const demo = (page: Page, name: string) => labDemo(matrix(page, 'chat-model-picker'), name);
 const cell = (page: Page, state: string) =>
   matrixCell(matrix(page, 'chat-model-picker'), `state=${state}`);
 const picker = (scope: Locator) => scope.getByRole('button', { name: /^Model:/ });
@@ -75,8 +75,7 @@ test.describe('Chat Model Picker lab', () => {
         return started;
       });
     const pressStep = async (step: number, steps: number) => {
-      const box = await page.locator('.ui-chat-model-picker__slider-track').boundingBox();
-      if (!box) throw new Error('The slider track has no box.');
+      const box = await boxOf(page.locator('.ui-chat-model-picker__slider-track'));
       await page.mouse.click(box.x + (box.width * step) / (steps - 1), box.y + box.height / 2);
     };
     await picker(stepped).click();
@@ -264,8 +263,7 @@ test.describe('Chat Model Picker lab', () => {
     await expect(page.getByRole('menu')).toBeVisible();
     await expect(trigger).toHaveAccessibleName('Model: Balanced, High effort');
     const track = page.locator('.ui-chat-model-picker__slider-track');
-    const box = await track.boundingBox();
-    if (!box) throw new Error('The slider track has no box');
+    const box = await boxOf(track);
     await page.mouse.click(box.x + 2, box.y + box.height / 2);
     await expect(slider).toHaveAttribute('aria-valuetext', 'Low');
     await expect(trigger).toHaveAccessibleName('Model: Balanced, Low effort');

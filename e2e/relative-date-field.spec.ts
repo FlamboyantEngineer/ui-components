@@ -1,11 +1,6 @@
-import type { Locator, Page } from '@playwright/test';
-import { requireDefined } from '../src/utils/require-defined.js';
 import { expectPopoverFits } from './date-popover-fit.js';
-import { expect, matrixCell, test } from './fixtures.js';
-
-function field(page: Page, name: string): Locator {
-  return page.locator(`[data-lab-field="${name}"]`);
-}
+import { expect, labField, matrixCell, test } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 test.describe('Relative Date Field lab', () => {
   test('UIC-RELATIVE-DATE-FIELD-1.1 UIC-RELATIVE-DATE-FIELD-1.3 commits a preset picked from the keyboard', async ({
@@ -15,7 +10,7 @@ test.describe('Relative Date Field lab', () => {
     await lab.open('relative-date-field');
     const cells = page.locator('table[data-lab-matrix="state layout"] td[data-lab-cell]');
     expect(await cells.count()).toBe(8 * 4);
-    const presets = field(page, 'presets');
+    const presets = labField(page, 'presets');
     const trigger = presets.getByRole('button', { name: 'Today Due' });
     await expect(presets.locator('time')).toHaveAttribute('datetime', '2026-04-20');
     await expect(presets.locator('time')).toHaveText('Apr 20, 2026');
@@ -57,7 +52,7 @@ test.describe('Relative Date Field lab', () => {
   }) => {
     await lab.open('relative-date-field', { theme: 'dark' });
     await lab.expectAccessible();
-    await field(page, 'custom')
+    await labField(page, 'custom')
       .getByRole('button', { name: /Follow up$/ })
       .click();
     await expect(page.getByRole('listbox').getByRole('option')).toHaveText([
@@ -75,7 +70,7 @@ test.describe('Relative Date Field lab', () => {
   }) => {
     await lab.open('relative-date-field');
     const extra = page.locator('[data-lab-output="Extra"]');
-    const calendarField = field(page, 'calendar');
+    const calendarField = labField(page, 'calendar');
     const trigger = calendarField.getByRole('button', { name: 'Tomorrow Review' });
     await trigger.focus();
     await page.keyboard.press('Enter');
@@ -83,9 +78,7 @@ test.describe('Relative Date Field lab', () => {
     const listbox = popover.getByRole('listbox');
     const calendar = popover.locator('.ui-relative-date-field__calendar');
     await expect(calendar.getByRole('grid', { name: /April 2026/ })).toBeVisible();
-    expect(requireDefined(await calendar.boundingBox()).x).toBeGreaterThan(
-      requireDefined(await listbox.boundingBox()).x,
-    );
+    expect((await boxOf(calendar)).x).toBeGreaterThan((await boxOf(listbox)).x);
     await lab.expectAccessible('.ui-relative-date-field__popover');
     await page.keyboard.press('Tab');
     await expect(calendar.getByRole('button', { name: 'Previous' })).toBeFocused();
@@ -101,7 +94,7 @@ test.describe('Relative Date Field lab', () => {
   }) => {
     await lab.open('relative-date-field');
     const extra = page.locator('[data-lab-output="Extra"]');
-    await field(page, 'labelled')
+    await labField(page, 'labelled')
       .getByRole('button', { name: /Deadline$/ })
       .click();
     await expect(page.getByRole('listbox').getByRole('option')).toHaveText([
@@ -111,7 +104,7 @@ test.describe('Relative Date Field lab', () => {
     await page.getByRole('option', { name: 'End of month' }).click();
     await expect(extra).toHaveText('"2026-04-30"');
 
-    const range = field(page, 'range');
+    const range = labField(page, 'range');
     await range.getByRole('button', { name: /Report period$/ }).click();
     await expect(page.getByRole('listbox').getByRole('option')).toHaveText([
       'Today',
@@ -126,7 +119,7 @@ test.describe('Relative Date Field lab', () => {
     ).toBeVisible();
     await expect(range.locator('.ui-relative-date-field__preview time')).toHaveCount(2);
 
-    const bounded = field(page, 'bounded');
+    const bounded = labField(page, 'bounded');
     await bounded.getByRole('button', { name: /Delivery$/ }).click();
     const options = page.getByRole('listbox').getByRole('option');
     await expect(page.getByRole('option', { name: 'Yesterday' })).toHaveAttribute(
@@ -189,7 +182,7 @@ test.describe('Relative Date Field lab', () => {
         ['range', /Report period$/],
         ['calendar', /Review$/],
       ] as const) {
-        const trigger = field(page, name).getByRole('button', { name: label });
+        const trigger = labField(page, name).getByRole('button', { name: label });
         await trigger.scrollIntoViewIfNeeded();
         await trigger.click();
         await expectPopoverFits(popover);

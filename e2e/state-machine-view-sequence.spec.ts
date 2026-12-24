@@ -1,6 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { requireDefined } from '../src/utils/require-defined.js';
 import { expect, test } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 function sequence(page: Page, density = 'default'): Locator {
   return page.getByRole('group', { name: `Sequence ${density}`, exact: true });
@@ -139,7 +140,7 @@ for (const density of ['default', 'compact']) {
       expect(data.rowHeight).toBe(density === 'compact' ? 32 : 44);
       const first = requireDefined(data.states[0]);
       for (const label of await scope.locator('.ui-state-machine-view__transition-label').all()) {
-        const box = requireDefined(await label.boundingBox());
+        const box = await boxOf(label);
         const direction = await label.getAttribute('data-direction');
         if (direction === 'forward') expect(box.y + box.height).toBeLessThan(first.y);
         else expect(box.y).toBeGreaterThan(first.y + first.height);
@@ -191,20 +192,20 @@ test('UIC-STATE-MACHINE-VIEW-4.2 UIC-STATE-MACHINE-VIEW-4.5 remeasures label cha
   await lab.open('state-machine-view');
   const scope = sequence(page);
   const label = scope.getByRole('button', { name: 'Advance', exact: true });
-  const before = requireDefined(await label.boundingBox()).width;
+  const before = (await boxOf(label)).width;
   await page.getByRole('button', { name: 'Change transition label' }).click();
   const changed = scope.getByRole('button', {
     name: 'Advance with an extended description of the next action',
   });
   await expect(async () =>
-    expect(requireDefined(await changed.boundingBox()).width).toBeGreaterThan(before * 2),
+    expect((await boxOf(changed)).width).toBeGreaterThan(before * 2),
   ).toPass();
   await page.getByRole('button', { name: 'Toggle sequence width' }).click();
   await expect(async () => {
     const data = await geometry(scope);
     expect(data.clientWidth).toBe(320);
     expect(data.scrollWidth).toBeGreaterThan(data.clientWidth);
-    const box = requireDefined(await scope.boundingBox());
+    const box = await boxOf(scope);
     expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()?.width ?? 0);
   }).toPass();
   await expectAttachments(scope);

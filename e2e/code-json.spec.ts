@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { cellSelector, expect, familySelector, labTest } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 const test = labTest('code-editor');
 
@@ -13,21 +14,15 @@ function saved(page: Page): Locator {
   return page.locator(`${familySelector('json')} [data-lab-editor="saved"]`);
 }
 
-async function box(locator: Locator) {
-  const rect = await locator.boundingBox();
-  if (!rect) throw new Error('not rendered');
-  return rect;
-}
-
 test.describe('Code Editor JSON mode lab', () => {
   test('UIC-CODE-EDITOR-8.1 UIC-CODE-EDITOR-8.2 labels a numbered, highlighted code editor', async ({
     page,
     lab,
   }) => {
     const resting = cell(page, 'resting', 'label-control');
-    const label = await box(resting.locator('.ui-field__label'));
+    const label = await boxOf(resting.locator('.ui-field__label'));
     const input = resting.getByRole('textbox', { name: 'Basket' });
-    expect(label.y + label.height).toBeLessThanOrEqual((await box(input)).y);
+    expect(label.y + label.height).toBeLessThanOrEqual((await boxOf(input)).y);
     await expect(resting.locator('.ui-code-editor__line-number')).toHaveText(['1', '2', '3', '4']);
     const key = resting.locator('.ui-code-editor__token[data-token="key"]').first();
     await expect(key).toHaveText('"fruit"');
@@ -145,13 +140,13 @@ test.describe('Code Editor JSON mode lab', () => {
       'Line 3, column 15: Enter 8 or less.',
     );
     await expect(recipe.locator('.ui-code-editor__mark')).toHaveText(['12', '"brunch"']);
-    const inputBox = await box(recipe.getByRole('textbox', { name: 'Recipe' }));
+    const inputBox = await boxOf(recipe.getByRole('textbox', { name: 'Recipe' }));
     expect(inputBox.width).toBeGreaterThan(300);
-    const key = await box(recipe.locator('.ui-code-editor__token', { hasText: '"servings"' }));
+    const key = await boxOf(recipe.locator('.ui-code-editor__token', { hasText: '"servings"' }));
     await page.mouse.move(key.x + key.width / 2, key.y + key.height / 2);
     const tip = page.getByRole('tooltip');
     await expect(tip).toHaveText('How many people it feeds.');
-    const value = await box(recipe.locator('.ui-code-editor__mark').first());
+    const value = await boxOf(recipe.locator('.ui-code-editor__mark').first());
     await page.mouse.move(value.x + value.width / 2, value.y + value.height / 2);
     await expect(tip).toHaveText('Enter 8 or less.How many people it feeds.');
     await lab.expectAccessible();

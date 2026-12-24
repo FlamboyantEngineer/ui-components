@@ -1,5 +1,6 @@
 import { requireDefined } from '../src/utils/require-defined.js';
 import { expect, familySelector, matrixCell, test } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 test.describe('Zoom Control lab', () => {
   test('UIC-ZOOM-CONTROL-1.1 UIC-ZOOM-CONTROL-1.5 UIC-ZOOM-CONTROL-1.9 draws the parts in order at four sizes', async ({
@@ -194,9 +195,8 @@ test.describe('Zoom Control lab', () => {
     const widths: number[] = [];
     for (const size of ['xs', 'sm', 'md', 'lg']) {
       const control = page.getByRole('group', { name: `Zoom default ${size}` });
-      const slider = await control.getByRole('slider').boundingBox();
-      const button = await control.getByRole('button', { name: /out/i }).boundingBox();
-      if (!slider || !button) throw new Error('The control is not laid out.');
+      const slider = await boxOf(control.getByRole('slider'));
+      const button = await boxOf(control.getByRole('button', { name: /out/i }));
       widths.push(slider.width);
       expect(Math.abs(slider.height - button.height)).toBeLessThanOrEqual(1);
       expect(

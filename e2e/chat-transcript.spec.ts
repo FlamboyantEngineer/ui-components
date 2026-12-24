@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, matrixCell, test } from './fixtures.js';
+import { expect, labSection, matrixCell, test } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 /** Where an element's top sits below the top of its transcript's viewport. */
 const offsetInView = (target: Locator) =>
@@ -198,8 +199,7 @@ test.describe('Chat Transcript lab: transcript behaviour', () => {
     await viewport.evaluate((node) => node.scrollTo({ top: 0 }));
     await expect(jump).toBeVisible();
     await viewport.scrollIntoViewIfNeeded();
-    const box = await viewport.boundingBox();
-    if (!box) throw new Error('The follow transcript is not laid out.');
+    const box = await boxOf(viewport);
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await expect(async () => {
       await page.mouse.wheel(0, 2000);
@@ -537,7 +537,6 @@ test.describe('Chat Transcript lab: transcript behaviour', () => {
 const opacityOf = (locator: Locator) =>
   locator.evaluate((node) => Number(getComputedStyle(node).opacity));
 const teamMessage = (page: Page, id: string) => page.locator(`[data-lab-message="${id}"]`);
-const section = (page: Page, title: string) => page.locator(`[data-lab-section="${title}"]`);
 test.describe('Chat Transcript lab: messages and conversation parts', () => {
   const messageSections = [
     'Message states',
@@ -761,7 +760,7 @@ test.describe('Chat Transcript lab: messages and conversation parts', () => {
     for (const theme of ['light', 'dark']) {
       await lab.open('chat-transcript', { theme });
       for (const title of messageSections) {
-        await expect(section(page, title)).toBeVisible();
+        await expect(labSection(page, title)).toBeVisible();
         await lab.expectAccessible(`[data-lab-section="${title}"]`);
       }
     }

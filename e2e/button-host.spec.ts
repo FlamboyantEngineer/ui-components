@@ -1,4 +1,5 @@
 import { expect, labTest } from './fixtures.js';
+import { boxOf, drag } from './rects.js';
 
 const test = labTest('button');
 
@@ -48,12 +49,13 @@ test.describe('Button focus policies and events', () => {
     await expect(log.filter({ hasText: 'press (keyboard)' })).toHaveCount(1);
 
     await demo.getByRole('button', { name: 'Clear log' }).click();
-    const box = await logged.boundingBox();
-    if (!box) throw new Error('The logged button has no box');
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-    await page.mouse.down();
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height + 120, { steps: 4 });
-    await page.mouse.up();
+    const box = await boxOf(logged);
+    await drag(
+      page,
+      { x: box.x + box.width / 2, y: box.y + box.height / 2 },
+      { x: box.x + box.width / 2, y: box.y + box.height + 120 },
+      4,
+    );
     await expect(log.filter({ hasText: 'Logged: pressStart' })).toHaveCount(1);
     await expect(log.filter({ hasText: 'Logged: pressEnd' })).toHaveCount(1);
     await expect(log.filter({ hasText: /^Logged: press \(/ })).toHaveCount(0);

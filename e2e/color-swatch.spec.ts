@@ -1,4 +1,5 @@
 import { expect, labTest, matrixCell } from './fixtures.js';
+import { boxOf } from './rects.js';
 import { swatchInkCount } from './swatch-ink.js';
 
 const test = labTest('color-swatch');
@@ -132,11 +133,10 @@ test.describe('Color Swatch lab', () => {
         'button',
         { name: 'Text color' },
       );
-      const icon = await button.locator('.ui-button__icon').boundingBox();
-      const glyph = await button.locator('.ui-glyph').boundingBox();
+      const icon = await boxOf(button.locator('.ui-button__icon'));
+      await expect(button.locator('.ui-glyph')).toBeVisible();
       const bar = button.locator('.ui-color-swatch-button__swatch');
-      const box = await bar.boundingBox();
-      if (!icon || !glyph || !box) throw new Error(`The ${size} button did not lay out`);
+      const box = await boxOf(bar);
       await expect(bar).toHaveCSS('background-color', 'rgb(204, 51, 0)');
       expect(box.y + box.height).toBeCloseTo(icon.y + icon.height, 0);
       // The whole icon width and the glyphs' bottom band, the button keeping its size.

@@ -1,6 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { requireDefined } from '../src/utils/require-defined.js';
 import { expect, test } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 function frontPanel(page: Page) {
   return page.locator('[data-lab-demo="front-panel"]');
@@ -8,8 +9,8 @@ function frontPanel(page: Page) {
 
 /** A hotspot's rectangle in percent of the drawn image, read from their boxes on the page. */
 async function placeOnImage(surface: Locator, hotspot: Locator) {
-  const image = requireDefined(await surface.locator('.ui-image-hotspots__image').boundingBox());
-  const box = requireDefined(await hotspot.boundingBox());
+  const image = await boxOf(surface.locator('.ui-image-hotspots__image'));
+  const box = await boxOf(hotspot);
   return {
     x: ((box.x - image.x) / image.width) * 100,
     y: ((box.y - image.y) / image.height) * 100,
@@ -221,8 +222,8 @@ test.describe('Image Hotspots lab', () => {
     await expect(fuse).toHaveAccessibleDescription('Fuse missing');
     await expect(warning).toBeVisible();
     await expect(warning).toHaveAttribute('data-tone', 'warning');
-    const fuseBox = requireDefined(await fuse.boundingBox());
-    const warningBox = requireDefined(await warning.boundingBox());
+    const fuseBox = await boxOf(fuse);
+    const warningBox = await boxOf(warning);
     expect(warningBox.y).toBeGreaterThanOrEqual(fuseBox.y + fuseBox.height - 1);
     await fuse.focus();
     await expect(fuse).toBeFocused();

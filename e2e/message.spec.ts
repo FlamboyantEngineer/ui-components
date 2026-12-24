@@ -1,4 +1,5 @@
 import { expect, labTest } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 const test = labTest('message');
 
@@ -20,9 +21,8 @@ test('UIC-MESSAGE-1.2 sets the avatar beside the content on the message side', a
 }) => {
   for (const align of ['start', 'end']) {
     const message = page.getByRole('article', { name: `${align} first message with avatar` });
-    const avatar = await message.locator('.ui-message__avatar').boundingBox();
-    const content = await message.locator('.ui-message__content').boundingBox();
-    if (!avatar || !content) throw new Error('Expected a laid-out message');
+    const avatar = await boxOf(message.locator('.ui-message__avatar'));
+    const content = await boxOf(message.locator('.ui-message__content'));
     if (align === 'start') expect(avatar.x + avatar.width).toBeLessThanOrEqual(content.x);
     else expect(avatar.x).toBeGreaterThanOrEqual(content.x + content.width);
     await expect(message.locator('.ui-message__header')).toContainText('Rosa Vidal');

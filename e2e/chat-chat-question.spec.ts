@@ -1,18 +1,14 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, matrix, matrixCell, test } from './fixtures.js';
+import { expect, labDemo, matrix, matrixCell, test } from './fixtures.js';
+import { boxOf } from './rects.js';
 const database = 'Which database should the notes app use?';
 const features = 'Which features should the first version include?';
 const appName = 'What should the app be called?';
 function demo(page: Page, name: string): Locator {
-  return matrix(page, 'chat-question').locator(`[data-lab-demo="${name}"]`);
+  return labDemo(matrix(page, 'chat-question'), name);
 }
 function cell(page: Page, axes: string): Locator {
   return matrixCell(matrix(page, 'chat-question'), axes).locator(`.ui-chat-question`);
-}
-async function boxOf(locator: Locator) {
-  const box = await locator.boundingBox();
-  if (!box) throw new Error('The element has no layout box.');
-  return box;
 }
 test.describe('Chat Question lab', () => {
   test('UIC-CHAT-31.1 UIC-CHAT-34.1 UIC-CHAT-34.2 passes axe in every status', async ({

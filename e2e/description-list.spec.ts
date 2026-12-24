@@ -1,6 +1,6 @@
 import { requireDefined } from '../src/utils/require-defined.js';
 import { cellSelector, expect, labTest, matrixCell } from './fixtures.js';
-import { viewportBoxes } from './rects.js';
+import { boxOf, viewportBoxes } from './rects.js';
 
 const test = labTest('description-list');
 
@@ -72,7 +72,7 @@ test.describe('Description List lab', () => {
         `${cellSelector(`layout=${layout} columns=4`)} .ui-description-list`,
       );
       const rows = await viewportBoxes(list.locator('.ui-description-list__row'));
-      const listBox = requireDefined(await list.boundingBox());
+      const listBox = await boxOf(list);
       expect(new Set(rows.slice(0, 4).map((box) => Math.round(box.top))).size).toBe(1);
       const [single, pair, full] = [
         requireDefined(rows[0]),
@@ -99,7 +99,7 @@ test.describe('Description List lab', () => {
         const rows = list.locator(':scope > .ui-description-list__row');
         const boxes = await viewportBoxes(rows);
         const [carrier, crates, route] = boxes.map((box) => requireDefined(box));
-        const listBox = requireDefined(await list.boundingBox());
+        const listBox = await boxOf(list);
         // Two columns of rows, and a row spanning both.
         expect(Math.round(requireDefined(crates).top)).toBe(
           Math.round(requireDefined(carrier).top),
@@ -107,15 +107,9 @@ test.describe('Description List lab', () => {
         expect(requireDefined(crates).left).toBeGreaterThan(requireDefined(carrier).right - 1);
         expect(Math.round(requireDefined(route).width)).toBe(Math.round(listBox.width));
         const first = rows.first();
-        const label = requireDefined(
-          await first.locator('.ui-description-list__label').boundingBox(),
-        );
-        const value = requireDefined(
-          await first.locator('.ui-description-list__value').boundingBox(),
-        );
-        const secondary = requireDefined(
-          await first.locator('.ui-description-list__secondary').boundingBox(),
-        );
+        const label = await boxOf(first.locator('.ui-description-list__label'));
+        const value = await boxOf(first.locator('.ui-description-list__value'));
+        const secondary = await boxOf(first.locator('.ui-description-list__secondary'));
         if (inner === 'inline') {
           expect(Math.round(value.y)).toBe(Math.round(label.y));
           expect(value.x).toBeGreaterThan(label.x + label.width - 1);

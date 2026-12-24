@@ -1,4 +1,5 @@
 import { cellSelector, expect, test } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 const cell = (id: string) => `${cellSelector(id)} .ui-comment-composer`;
 
@@ -307,8 +308,7 @@ test.describe('Comment Composer host cases', () => {
     const input = draft.locator('textarea');
     await input.scrollIntoViewIfNeeded();
     const text = await input.inputValue();
-    const rect = await input.boundingBox();
-    if (!rect) throw new Error('Expected a visible draft');
+    const rect = await boxOf(input);
     await page.mouse.move(rect.x + 44, rect.y + 15);
     await page.mouse.down();
     const at = await input.evaluate((node: HTMLTextAreaElement) => node.selectionStart);

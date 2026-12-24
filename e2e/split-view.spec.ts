@@ -1,11 +1,6 @@
 import type { Locator } from '@playwright/test';
 import { cellSelector, expect, matrixCell, test } from './fixtures.js';
-
-async function box(locator: Locator) {
-  const rect = await locator.boundingBox();
-  if (!rect) throw new Error('Element is not visible');
-  return rect;
-}
+import { boxOf, drag } from './rects.js';
 
 async function innerWidth(locator: Locator) {
   return locator.evaluate((node) => node.clientWidth);
@@ -17,7 +12,7 @@ test.describe('Split View lab', () => {
     const horizontal = page.locator(
       `${cellSelector('ratio=equal orientation=horizontal')} .ui-split-view > *`,
     );
-    const [left, right] = [await box(horizontal.nth(0)), await box(horizontal.nth(1))];
+    const [left, right] = [await boxOf(horizontal.nth(0)), await boxOf(horizontal.nth(1))];
     expect(left.y).toBe(right.y);
     expect(Math.abs(left.width - right.width)).toBeLessThanOrEqual(1);
     expect(right.x).toBeGreaterThan(left.x + left.width);
@@ -25,14 +20,14 @@ test.describe('Split View lab', () => {
     const vertical = page.locator(
       `${cellSelector('ratio=equal orientation=vertical')} .ui-split-view > *`,
     );
-    const [top, bottom] = [await box(vertical.nth(0)), await box(vertical.nth(1))];
+    const [top, bottom] = [await boxOf(vertical.nth(0)), await boxOf(vertical.nth(1))];
     expect(top.x).toBe(bottom.x);
     expect(bottom.y).toBeGreaterThan(top.y + top.height);
 
     const rail = page.locator(
       `${cellSelector('ratio=main-rail orientation=horizontal')} .ui-split-view > *`,
     );
-    expect((await box(rail.nth(1))).width).toBe(96);
+    expect((await boxOf(rail.nth(1))).width).toBe(96);
     await expect(page.locator('[data-lab-section="Fixed ratios"] [role="separator"]')).toHaveCount(
       0,
     );
@@ -54,8 +49,8 @@ test.describe('Split View lab', () => {
     );
     const split = matrixCell(page, 'orientation=horizontal start=30').locator('.ui-split-view');
     const first = page.locator('#horizontal-30-first');
-    expect(Math.round(((await box(first)).width / (await innerWidth(split))) * 100)).toBe(30);
-    expect((await box(separator)).width).toBe(10);
+    expect(Math.round(((await boxOf(first)).width / (await innerWidth(split))) * 100)).toBe(30);
+    expect((await boxOf(separator)).width).toBe(10);
     await expect(
       page.getByRole('separator', { name: 'Resize vertical split from 50%' }),
     ).toHaveAttribute('aria-orientation', 'horizontal');
@@ -70,7 +65,7 @@ test.describe('Split View lab', () => {
     await page.keyboard.press('ArrowRight');
     await expect(separator).toHaveAttribute('aria-valuenow', '35');
     const first = page.locator('#horizontal-30-first');
-    expect(Math.round(((await box(first)).width / (await innerWidth(split))) * 100)).toBe(35);
+    expect(Math.round(((await boxOf(first)).width / (await innerWidth(split))) * 100)).toBe(35);
     await page.keyboard.press('Shift+ArrowLeft');
     await expect(separator).toHaveAttribute('aria-valuenow', '34');
     await page.keyboard.press('ArrowUp');
@@ -95,7 +90,7 @@ test.describe('Split View lab', () => {
     const separator = page.getByRole('separator', { name: 'Resize horizontal split from 30%' });
     const split = matrixCell(page, 'orientation=horizontal start=30').locator('.ui-split-view');
     await separator.scrollIntoViewIfNeeded();
-    const handle = await box(separator);
+    const handle = await boxOf(separator);
     const width = await innerWidth(split);
     const startX = handle.x + handle.width / 2;
     const y = handle.y + handle.height / 2;
@@ -138,7 +133,7 @@ test.describe('Split View lab', () => {
         name: `Resize horizontal split, ${size} separator`,
       });
       await expect(separator).toHaveAttribute('data-size', size);
-      thickness.push((await box(separator)).width);
+      thickness.push((await boxOf(separator)).width);
     }
     expect([...thickness].sort((a, b) => a - b)).toEqual(thickness);
     expect(thickness[0]).toBeGreaterThanOrEqual(6);
@@ -217,7 +212,7 @@ test.describe('Split View lab', () => {
       const live = await panes.evaluateAll((nodes: HTMLElement[]) =>
         nodes.map((node) => ({ id: node.id, basis: node.style.flexBasis })),
       );
-      const width = (await box(panes.first())).width;
+      const width = (await boxOf(panes.first())).width;
       await page.reload();
       await page.getByRole('radio', { name: layout.name, exact: true }).check();
       await expect(separator).toHaveAttribute('aria-valuenow', layout.size);
@@ -227,7 +222,7 @@ test.describe('Split View lab', () => {
         ),
       ).toEqual(live);
       await expect(async () => {
-        expect((await box(panes.first())).width).toBeCloseTo(width, 0);
+        expect((await boxOf(panes.first())).width).toBeCloseTo(width, 0);
       }).toPass();
     }
   });
@@ -248,7 +243,7 @@ test.describe('Split View lab', () => {
     await expect(separator).toHaveAttribute('aria-valuenow', '40');
 
     await separator.scrollIntoViewIfNeeded();
-    const handle = await box(separator);
+    const handle = await boxOf(separator);
     const width = await innerWidth(split);
     const startX = handle.x + handle.width / 2;
     const y = handle.y + handle.height / 2;
@@ -273,8 +268,8 @@ test.describe('Split View lab', () => {
     lab,
   }) => {
     await lab.open('split-view');
-    const first = await box(page.locator('#rtl-first'));
-    const second = await box(page.locator('#rtl-second'));
+    const first = await boxOf(page.locator('#rtl-first'));
+    const second = await boxOf(page.locator('#rtl-second'));
     expect(first.x).toBeGreaterThan(second.x);
     const separator = page.getByRole('separator', { name: 'Resize right-to-left panes' });
     await separator.focus();
@@ -292,7 +287,7 @@ test.describe('Split View lab', () => {
     await expect(split.getByRole('separator')).toHaveCount(2);
     const width = await innerWidth(split);
     const share = async (id: string) =>
-      Math.round(((await box(page.locator(`#${id}`))).width / width) * 100);
+      Math.round(((await boxOf(page.locator(`#${id}`))).width / width) * 100);
     expect(await share('horizontal-folders')).toBe(25);
     expect(await share('horizontal-messages')).toBe(35);
     const second = page.getByRole('separator', { name: 'Resize Messages, horizontal' });
@@ -312,26 +307,23 @@ test.describe('Split View lab', () => {
   }) => {
     await lab.open('split-view');
     for (const width of [480, 720]) {
-      expect((await box(page.locator(`#pixel-${width}-rail`))).width).toBe(160);
-      expect((await box(page.locator(`#pixel-${width}-inspector`))).width).toBe(120);
+      expect((await boxOf(page.locator(`#pixel-${width}-rail`))).width).toBe(160);
+      expect((await boxOf(page.locator(`#pixel-${width}-inspector`))).width).toBe(120);
     }
-    const narrow = (await box(page.locator('#pixel-480-canvas'))).width;
-    const wide = (await box(page.locator('#pixel-720-canvas'))).width;
+    const narrow = (await boxOf(page.locator('#pixel-480-canvas'))).width;
+    const wide = (await boxOf(page.locator('#pixel-720-canvas'))).width;
     expect(Math.round(wide - narrow)).toBe(240);
 
     const separator = page.getByRole('separator', { name: 'Resize rail, 720px' });
     await separator.scrollIntoViewIfNeeded();
     await expect(separator).toHaveAttribute('aria-valuenow', '160');
     await expect(separator).toHaveAttribute('aria-valuemax', '280');
-    const handle = await box(separator);
+    const handle = await boxOf(separator);
     const x = handle.x + handle.width / 2;
     const y = handle.y + handle.height / 2;
-    await page.mouse.move(x, y);
-    await page.mouse.down();
-    await page.mouse.move(x + 50, y, { steps: 3 });
-    await page.mouse.up();
+    await drag(page, { x, y }, { x: x + 50, y }, 3);
     await expect(separator).toHaveAttribute('aria-valuenow', '210');
-    expect((await box(page.locator('#pixel-720-rail'))).width).toBe(210);
+    expect((await boxOf(page.locator('#pixel-720-rail'))).width).toBe(210);
     const inspector = page.getByRole('separator', { name: 'Resize canvas, 720px' });
     await inspector.focus();
     await page.keyboard.press('ArrowLeft');
@@ -344,30 +336,27 @@ test.describe('Split View lab', () => {
   }) => {
     await lab.open('split-view');
     for (const width of [480, 720]) {
-      expect((await box(page.locator(`#all-pixel-${width}-tools`))).width).toBe(100);
-      expect((await box(page.locator(`#all-pixel-${width}-layers`))).width).toBe(200);
+      expect((await boxOf(page.locator(`#all-pixel-${width}-tools`))).width).toBe(100);
+      expect((await boxOf(page.locator(`#all-pixel-${width}-layers`))).width).toBe(200);
     }
     const separator = page.getByRole('separator', { name: 'Resize tools, 720px' });
     await separator.scrollIntoViewIfNeeded();
     await expect(separator).toHaveAttribute('aria-valuemax', '250');
-    const handle = await box(separator);
+    const handle = await boxOf(separator);
     const x = handle.x + handle.width / 2;
     const y = handle.y + handle.height / 2;
-    await page.mouse.move(x, y);
-    await page.mouse.down();
-    await page.mouse.move(x + 300, y, { steps: 3 });
-    await page.mouse.up();
+    await drag(page, { x, y }, { x: x + 300, y }, 3);
     await expect(separator).toHaveAttribute('aria-valuenow', '250');
-    expect((await box(page.locator('#all-pixel-720-tools'))).width).toBe(250);
+    expect((await boxOf(page.locator('#all-pixel-720-tools'))).width).toBe(250);
     const layers = page.locator('#all-pixel-720-layers');
-    expect((await box(layers)).width).toBe(200);
+    expect((await boxOf(layers)).width).toBe(200);
     await separator.focus();
     await page.keyboard.press('Enter');
     await expect(layers).toHaveAttribute('data-collapsed', 'true');
     expect((await layers.boundingBox())?.width ?? 0).toBe(0);
     await page.keyboard.press('Enter');
     await expect(layers).not.toHaveAttribute('data-collapsed');
-    expect((await box(layers)).width).toBe(200);
+    expect((await boxOf(layers)).width).toBe(200);
   });
 
   test('UIC-SPLIT-VIEW-2.6 UIC-SPLIT-VIEW-2.7 collapses panes by drag, Enter and the handle', async ({
@@ -380,32 +369,29 @@ test.describe('Split View lab', () => {
     const log = page.locator('[data-lab-output="collapse"]');
     const preview = page.locator('#collapsible-preview');
     const separator = host.getByRole('separator', { name: 'Resize Messages', exact: true });
-    const handle = await box(separator);
+    const handle = await boxOf(separator);
     const x = handle.x + handle.width / 2;
     const y = handle.y + handle.height / 2;
     const split = host.locator('.ui-split-view');
     const width = await innerWidth(split);
-    await page.mouse.move(x, y);
-    await page.mouse.down();
-    await page.mouse.move(x + width * 0.25, y, { steps: 4 });
-    await page.mouse.up();
+    await drag(page, { x, y }, { x: x + width * 0.25, y }, 4);
     await expect(preview).toHaveAttribute('data-collapsed', 'true');
     await expect(preview).toHaveAttribute('inert', '');
     await expect(log).toHaveText('Collapsed Reading');
-    expect((await box(preview)).width).toBeLessThanOrEqual(1);
+    expect((await boxOf(preview)).width).toBeLessThanOrEqual(1);
 
     await separator.focus();
     await page.keyboard.press('Enter');
     await expect(preview).not.toHaveAttribute('data-collapsed');
     await expect(log).toHaveText('Expanded Reading');
-    expect((await box(preview)).width).toBeGreaterThan(width * 0.15);
+    expect((await boxOf(preview)).width).toBeGreaterThan(width * 0.15);
 
     const nav = page.locator('#collapsible-nav');
     const navSeparator = host.getByRole('separator', { name: 'Resize Folders', exact: true });
     await navSeparator.focus();
     await page.keyboard.press('Home');
     await expect(nav).toHaveAttribute('data-collapsed', 'true');
-    expect(Math.round(((await box(nav)).width / width) * 100)).toBe(4);
+    expect(Math.round(((await boxOf(nav)).width / width) * 100)).toBe(4);
 
     await page.getByRole('button', { name: 'Collapse preview' }).click();
     await expect(preview).toHaveAttribute('data-collapsed', 'true');
@@ -457,15 +443,12 @@ for (const scale of [1.5, 0.5]) {
     }, scale);
     const separator = page.getByRole('separator', { name: 'Resize rail, 720px' });
     await separator.scrollIntoViewIfNeeded();
-    const handle = await box(separator);
+    const handle = await boxOf(separator);
     const x = handle.x + handle.width / 2;
     const y = handle.y + handle.height / 2;
-    await page.mouse.move(x, y);
-    await page.mouse.down();
-    await page.mouse.move(x + 50 * scale, y, { steps: 3 });
-    await page.mouse.up();
+    await drag(page, { x, y }, { x: x + 50 * scale, y }, 3);
     await expect(separator).toHaveAttribute('aria-valuenow', '210');
-    const moved = await box(separator);
+    const moved = await boxOf(separator);
     expect(Math.abs(moved.x + moved.width / 2 - (x + 50 * scale))).toBeLessThanOrEqual(1);
   });
 }
@@ -482,7 +465,7 @@ test.describe('Split View controls', () => {
     await expect(live).toHaveText('160px, 40%, 60%');
     const separator = demo.getByRole('separator', { name: 'Resize Messages, controlled' });
     await separator.scrollIntoViewIfNeeded();
-    const handle = await box(separator);
+    const handle = await boxOf(separator);
     const y = handle.y + handle.height / 2;
     await page.mouse.move(handle.x + handle.width / 2, y);
     await page.mouse.down();
@@ -514,7 +497,7 @@ test.describe('Split View controls', () => {
     const drag = async (distance: number, release = true) => {
       const separator = demo.getByRole('separator', { name: 'Resize the shopping list' });
       await separator.scrollIntoViewIfNeeded();
-      const handle = await box(separator);
+      const handle = await boxOf(separator);
       const x = handle.x + handle.width / 2;
       const y = handle.y + handle.height / 2;
       await page.mouse.move(x, y);
@@ -551,14 +534,14 @@ test.describe('Split View controls', () => {
     await lab.open('split-view');
     const gap = async (space: string) => {
       const panes = page.locator(`[data-lab-space="${space}"] > *`);
-      const [a, b] = [await box(panes.nth(0)), await box(panes.nth(1))];
+      const [a, b] = [await boxOf(panes.nth(0)), await boxOf(panes.nth(1))];
       return b.x - (a.x + a.width);
     };
     expect(await gap('none')).toBeLessThan(1);
     expect(await gap('3xl')).toBeGreaterThan(await gap('xs'));
     const contained = (name: string) => page.locator(`[data-lab-containment="${name}"]`);
     await expect(contained('grow')).toHaveAttribute('data-grow', 'true');
-    expect((await box(contained('grow'))).height).toBeCloseTo(80, 0);
+    expect((await boxOf(contained('grow'))).height).toBeCloseTo(80, 0);
     await expect(contained('fill')).toHaveAttribute('data-fill', 'true');
     await expect(contained('clip')).toHaveAttribute('data-clip', 'true');
     expect(await contained('clip').evaluate((node) => getComputedStyle(node).overflow)).toBe(
@@ -611,20 +594,20 @@ test('UIC-SPLIT-VIEW-1.3 UIC-SPLIT-VIEW-2.8 reflows the mounted panes and fixed 
   await note.fill('Pear');
   const first = demo.getByText('First', { exact: true });
   const second = demo.getByText('Second', { exact: true });
-  expect((await box(first)).width).toBe(96);
+  expect((await boxOf(first)).width).toBe(96);
   await bar.press('ArrowLeft');
   await expect(bar).toHaveAttribute('aria-valuenow', '30');
   await change.check();
   await expect(bar).toHaveAttribute('aria-orientation', 'horizontal');
   await expect(bar).toHaveAttribute('aria-valuenow', '35');
-  expect((await box(first)).height).toBe(96);
+  expect((await boxOf(first)).height).toBe(96);
   await demo.getByRole('checkbox', { name: 'Fix the first pane' }).uncheck();
-  expect((await box(second)).height).toBe(96);
+  expect((await boxOf(second)).height).toBe(96);
   await bar.press('ArrowDown');
   await expect(bar).toHaveAttribute('aria-valuenow', '40');
   await change.uncheck();
   await expect(bar).toHaveAttribute('aria-valuenow', '30');
-  expect((await box(second)).width).toBe(96);
+  expect((await boxOf(second)).width).toBe(96);
   await expect(note).toHaveValue('Pear');
   await lab.expectAccessible('[data-lab-demo="responsive"]');
 });
@@ -638,7 +621,7 @@ test('UIC-SPLIT-VIEW-2.8 cancels a live drag without saving it to either orienta
   const bar = demo.getByRole('separator');
   await bar.scrollIntoViewIfNeeded();
   await bar.press('ArrowLeft');
-  const { x, y, width, height } = await box(bar);
+  const { x, y, width, height } = await boxOf(bar);
   await page.mouse.move(x + width / 2, y + height / 2);
   await page.mouse.down();
   await page.mouse.move(x + 90, y + height / 2, { steps: 3 });
@@ -680,7 +663,7 @@ test('UIC-SPLIT-VIEW-2.4 UIC-SPLIT-VIEW-2.8 cancels active drags against restore
   for (const interruption of ['replace', 'axis']) {
     await demo.getByRole('combobox').selectOption(interruption);
     await bar.scrollIntoViewIfNeeded();
-    const rect = await box(bar);
+    const rect = await boxOf(bar);
     const x = rect.x + rect.width / 2;
     const y = rect.y + rect.height / 2;
     await page.mouse.move(x, y);

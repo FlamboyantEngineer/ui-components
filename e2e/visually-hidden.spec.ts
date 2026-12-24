@@ -1,11 +1,6 @@
 import type { Locator } from '@playwright/test';
 import { expect, matrixCell, test } from './fixtures.js';
-
-async function box(locator: Locator) {
-  const rect = await locator.boundingBox();
-  if (!rect) throw new Error('element has no box');
-  return rect;
-}
+import { boxOf } from './rects.js';
 
 /** Focus may scroll the viewport; document coordinates distinguish that from layout movement. */
 async function documentBox(locator: Locator) {
@@ -31,13 +26,13 @@ test.describe('Visually Hidden lab', () => {
       const hidden = cell.locator('.ui-visually-hidden');
       expect(await hidden.evaluate((node) => node.tagName.toLowerCase())).toBe(as);
       await expect(hidden).toHaveText('per kilogram');
-      const rect = await box(hidden);
+      const rect = await boxOf(hidden);
       expect(rect.width).toBeLessThanOrEqual(1);
       expect(rect.height).toBeLessThanOrEqual(1);
       expect(await cell.ariaSnapshot()).toContain('Apples, 4 € per kilogram');
     }
-    const plainCell = await box(matrixCell(page, 'as=span isFocusable=false'));
-    const focusCell = await box(matrixCell(page, 'as=span isFocusable=true'));
+    const plainCell = await boxOf(matrixCell(page, 'as=span isFocusable=false'));
+    const focusCell = await boxOf(matrixCell(page, 'as=span isFocusable=true'));
     expect(Math.abs(plainCell.height - focusCell.height)).toBeLessThanOrEqual(1);
   });
 
@@ -50,7 +45,7 @@ test.describe('Visually Hidden lab', () => {
     for (const name of ['Edit Lemon tart', 'Duplicate Plum crumble', 'Delete Pear galette']) {
       await expect(buttons.getByRole('button', { name, exact: true })).toBeVisible();
     }
-    const label = await box(
+    const label = await boxOf(
       buttons.getByRole('button', { name: 'Edit Lemon tart' }).locator('.ui-visually-hidden'),
     );
     expect(label.width).toBeLessThanOrEqual(1);
@@ -67,21 +62,21 @@ test.describe('Visually Hidden lab', () => {
     const demo = page.locator('[data-lab-demo="skip"]');
     const wrapper = demo.locator('.ui-visually-hidden');
     const skip = demo.getByRole('link', { name: 'Skip to recipes' });
-    expect((await box(wrapper)).width).toBeLessThanOrEqual(1);
+    expect((await boxOf(wrapper)).width).toBeLessThanOrEqual(1);
     await expect(wrapper).not.toHaveAttribute('data-focus-within');
 
     await demo.getByRole('button', { name: 'Recipe menu' }).focus();
     await page.keyboard.press('Tab');
     await expect(skip).toBeFocused();
     await expect(wrapper).toHaveAttribute('data-focus-within', 'true');
-    await expect.poll(async () => (await box(wrapper)).width).toBeGreaterThan(60);
-    expect((await box(skip)).height).toBeGreaterThan(10);
+    await expect.poll(async () => (await boxOf(wrapper)).width).toBeGreaterThan(60);
+    expect((await boxOf(skip)).height).toBeGreaterThan(10);
 
     await page.keyboard.press('Enter');
     await expect(page.locator('#lab-recipes')).toBeFocused();
     await expect(page).toHaveURL(/#lab-recipes$/);
     await expect(wrapper).not.toHaveAttribute('data-focus-within');
-    await expect.poll(async () => (await box(wrapper)).width).toBeLessThanOrEqual(1);
+    await expect.poll(async () => (await boxOf(wrapper)).width).toBeLessThanOrEqual(1);
 
     await page.keyboard.press('Shift+Tab');
     await expect(demo.getByRole('link', { name: 'Drinks' })).toBeFocused();
@@ -97,10 +92,10 @@ test.describe('Visually Hidden lab', () => {
     const hidden = cell.locator('.ui-visually-hidden');
     await cell.getByRole('link', { name: 'Price notes' }).focus();
     await expect(hidden).toHaveAttribute('data-focus-within', 'true');
-    await expect.poll(async () => (await box(hidden)).width).toBeGreaterThan(20);
+    await expect.poll(async () => (await boxOf(hidden)).width).toBeGreaterThan(20);
     await page.keyboard.press('Tab');
     await expect(hidden).not.toHaveAttribute('data-focus-within');
-    await expect.poll(async () => (await box(hidden)).width).toBeLessThanOrEqual(1);
+    await expect.poll(async () => (await boxOf(hidden)).width).toBeLessThanOrEqual(1);
   });
 
   for (const width of [390, 1280]) {
@@ -130,7 +125,7 @@ test.describe('Visually Hidden lab', () => {
         await expect(skip).toBeFocused();
         await expect(wrapper).toHaveAttribute('data-focus-within', 'true');
         await expect(wrapper).toHaveCSS('position', 'fixed');
-        const revealed = await box(wrapper);
+        const revealed = await boxOf(wrapper);
         expect(revealed.y).toBeCloseTo(8, 0);
         expect(direction === 'ltr' ? revealed.x : width - revealed.x - revealed.width).toBeCloseTo(
           8,
@@ -143,7 +138,7 @@ test.describe('Visually Hidden lab', () => {
         await page.keyboard.press('Enter');
         await expect(content).toBeFocused();
         await expect(wrapper).not.toHaveAttribute('data-focus-within');
-        expect((await box(wrapper)).width).toBeLessThanOrEqual(1);
+        expect((await boxOf(wrapper)).width).toBeLessThanOrEqual(1);
       });
     }
   }
@@ -161,7 +156,7 @@ test.describe('Visually Hidden lab', () => {
     ]) {
       const hidden = demo.locator(slot);
       await expect(hidden).toHaveClass(/\bui-visually-hidden\b/);
-      const rect = await box(hidden);
+      const rect = await boxOf(hidden);
       expect(rect.width).toBeLessThanOrEqual(1);
       expect(rect.height).toBeLessThanOrEqual(1);
     }

@@ -1,15 +1,10 @@
 import type { Locator } from '@playwright/test';
 import { cellSelector, expect, labTest } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 const test = labTest('annotation-layer');
 
 const cell = (id: string) => `${cellSelector(id)} .ui-annotation-layer`;
-
-async function boxOf(locator: Locator) {
-  const box = await locator.boundingBox();
-  if (!box) throw new Error('not visible');
-  return box;
-}
 
 /** The current card sits level with its anchor, unless the card above it pushes it down. */
 async function expectLevelOrPushed(card: Locator, previous: Locator, anchor: Locator) {

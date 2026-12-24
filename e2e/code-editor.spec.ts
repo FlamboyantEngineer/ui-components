@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { cellSelector, expect, familySelector, matrixCell, test } from './fixtures.js';
+import { boxOf, characterLefts, drag } from './rects.js';
 
 function cell(page: Page, wrap: string, state: string, size: string): Locator {
   return page.locator(
@@ -9,12 +10,6 @@ function cell(page: Page, wrap: string, state: string, size: string): Locator {
 
 function editor(page: Page, name: string): Locator {
   return page.locator(`${familySelector('surface')} [data-lab-editor="${name}"]`);
-}
-
-async function box(locator: Locator) {
-  const rect = await locator.boundingBox();
-  if (!rect) throw new Error('not rendered');
-  return rect;
 }
 
 const metrics = (locator: Locator) =>
@@ -152,7 +147,7 @@ test.describe('Code Editor lab', () => {
     const target = cell(page, 'soft', 'resting', 'md');
     const input = target.getByRole('textbox', { name: 'Source' });
     const highlight = target.locator('.ui-code-editor__highlight');
-    expect(await box(input)).toEqual(await box(highlight));
+    expect(await boxOf(input)).toEqual(await boxOf(highlight));
     await expect(input).toHaveCSS('color', 'rgba(0, 0, 0, 0)');
     const keyword = target.locator('.ui-code-editor__token[data-token="keyword"]').first();
     await expect(keyword).toHaveText('let');
@@ -187,8 +182,8 @@ test.describe('Code Editor lab', () => {
       Number.parseFloat(getComputedStyle(element).lineHeight),
     );
     const row = long.locator('.ui-code-editor__line').nth(Math.ceil(240 / lineHeight));
-    const line = await box(row);
-    const surface = await box(long.locator('.ui-code-editor__surface'));
+    const line = await boxOf(row);
+    const surface = await boxOf(long.locator('.ui-code-editor__surface'));
     expect(line.y).toBeGreaterThanOrEqual(surface.y);
   });
 
@@ -200,7 +195,8 @@ test.describe('Code Editor lab', () => {
     const heights = [];
     for (const size of ['sm', 'md', 'lg']) {
       heights.push(
-        (await box(cell(page, 'soft', 'resting', size).locator('.ui-code-editor__surface'))).height,
+        (await boxOf(cell(page, 'soft', 'resting', size).locator('.ui-code-editor__surface')))
+          .height,
       );
     }
     expect(heights).toEqual([120, 180, 280]);
@@ -224,14 +220,14 @@ test.describe('Code Editor lab', () => {
     await expect(gutter).toHaveCSS('--ui-code-editor-text-width', `${width}px`);
     await expect(toolbar.locator('.ui-code-editor__line-number')).toHaveText(['1', '2', '3', '4']);
     const wrapped = toolbar.locator('.ui-code-editor__line').nth(3);
-    expect((await box(wrapped)).height).toBeGreaterThanOrEqual(36);
+    expect((await boxOf(wrapped)).height).toBeGreaterThanOrEqual(36);
     const fourthToken = toolbar.locator('.ui-code-editor__token', { hasText: 'orchard' });
-    const tokenBottom = (await box(fourthToken)).y + (await box(fourthToken)).height;
-    const rowBottom = (await box(wrapped)).y + (await box(wrapped)).height;
+    const tokenBottom = (await boxOf(fourthToken)).y + (await boxOf(fourthToken)).height;
+    const rowBottom = (await boxOf(wrapped)).y + (await boxOf(wrapped)).height;
     expect(Math.abs(tokenBottom - rowBottom)).toBeLessThanOrEqual(3);
     await toolbar.getByRole('button', { name: 'Wrap' }).click();
     await expect(toolbar).toHaveAttribute('data-wrap', 'off');
-    await expect.poll(async () => (await box(wrapped)).height).toBe(18);
+    await expect.poll(async () => (await boxOf(wrapped)).height).toBe(18);
     await expect(toolbar.locator('[data-lab-output="lines"]')).toHaveText('4 lines');
   });
 
@@ -301,8 +297,8 @@ test.describe('Code Editor lab', () => {
     await expect(list).toBeVisible();
     await expect(list.getByRole('option')).toHaveCount(3);
     await expect(list.getByRole('option').first()).toHaveAttribute('aria-selected', 'true');
-    const caret = await box(completing.locator('.ui-code-editor__caret'));
-    const popover = await box(page.locator('.ui-code-editor__popover'));
+    const caret = await boxOf(completing.locator('.ui-code-editor__caret'));
+    const popover = await boxOf(page.locator('.ui-code-editor__popover'));
     expect(popover.y).toBeGreaterThanOrEqual(caret.y + caret.height);
     expect(popover.y - (caret.y + caret.height)).toBeLessThan(8);
     expect(Math.abs(popover.x - caret.x)).toBeLessThan(12);
@@ -464,8 +460,8 @@ test.describe('Code Editor lab', () => {
       await page.keyboard.press('End');
       await page.keyboard.press('Control+Space');
       await expect(page.getByRole('listbox', { name: 'Suggestions' })).toBeVisible();
-      const caret = await box(surface.locator('.ui-code-editor__caret'));
-      const popover = await box(page.locator('.ui-code-editor__popover'));
+      const caret = await boxOf(surface.locator('.ui-code-editor__caret'));
+      const popover = await boxOf(page.locator('.ui-code-editor__popover'));
       await page.keyboard.press('Escape');
       return { caret, popover };
     };
@@ -499,8 +495,8 @@ test.describe('Code Editor lab', () => {
       // oxlint-disable-next-line playwright/no-wait-for-timeout -- proves the list stays open after the layers follow the scroll
       await page.waitForTimeout(200);
       await expect(list).toBeVisible();
-      const caret = await box(scrolled.locator('.ui-code-editor__caret'));
-      const popover = await box(page.locator('.ui-code-editor__popover'));
+      const caret = await boxOf(scrolled.locator('.ui-code-editor__caret'));
+      const popover = await boxOf(page.locator('.ui-code-editor__popover'));
       const below = popover.y - (caret.y + caret.height);
       const above = caret.y - (popover.y + popover.height);
       expect(Math.min(Math.abs(below), Math.abs(above))).toBeLessThan(8);
@@ -684,14 +680,14 @@ test.describe('Code Editor lab', () => {
     await expect(marks).toHaveText(['"apples"', 'baskit']);
     await problems.scrollIntoViewIfNeeded();
     await expect(marks.nth(1)).toHaveCSS('text-decoration-style', 'wavy');
-    const mark = await box(marks.nth(1));
+    const mark = await boxOf(marks.nth(1));
     await page.mouse.move(mark.x + mark.width / 2, mark.y + mark.height / 2);
     const tip = page.getByRole('tooltip');
     await expect(tip).toHaveText('Unknown name "baskit". Did you mean "basket"?');
-    const popover = await box(page.locator('.ui-code-editor__tooltip'));
+    const popover = await boxOf(page.locator('.ui-code-editor__tooltip'));
     expect(popover.y + popover.height).toBeLessThanOrEqual(mark.y + 1);
     await lab.expectAccessible();
-    const word = await box(problems.locator('.ui-code-editor__token', { hasText: /^basket$/ }));
+    const word = await boxOf(problems.locator('.ui-code-editor__token', { hasText: /^basket$/ }));
     await page.mouse.move(word.x + 4, word.y + word.height / 2);
     await expect(tip).toHaveText('basket: the chosen basket, a text.');
     await page.mouse.move(0, 0);
@@ -852,7 +848,7 @@ test.describe('Code Editor lab', () => {
         const highlight = target.locator('.ui-code-editor__highlight');
         const inputMetrics = await metrics(input);
         expect(await metrics(highlight)).toEqual(inputMetrics);
-        expect(await box(input)).toEqual(await box(highlight));
+        expect(await boxOf(input)).toEqual(await boxOf(highlight));
         const gutter = target.locator('.ui-code-editor__gutter');
         expect(await gutter.evaluate((node) => getComputedStyle(node).fontSize)).toBe(
           inputMetrics[0],
@@ -860,8 +856,8 @@ test.describe('Code Editor lab', () => {
         // The gutter's numbers stay level with the lines they number.
         const rows = target.locator('.ui-code-editor__line-number');
         const lines = target.locator('.ui-code-editor__highlight');
-        const firstRow = await box(rows.first());
-        const text = await box(lines);
+        const firstRow = await boxOf(rows.first());
+        const text = await boxOf(lines);
         expect(
           Math.abs(firstRow.y - (text.y + Number.parseFloat(inputMetrics[2] ?? '0'))),
         ).toBeLessThanOrEqual(1);
@@ -881,52 +877,53 @@ test.describe('Code Editor lab', () => {
     await resizable.scrollIntoViewIfNeeded();
     const surface = resizable.locator('.ui-code-editor__surface');
     const input = resizable.getByRole('textbox', { name: 'Resizable source' });
-    const drag = async (target: Locator, dx: number, dy = 0) => {
-      const from = await box(target);
+    const dragCorner = async (target: Locator, dx: number, dy = 0) => {
+      const from = await boxOf(target);
       const x = from.x + from.width - 3;
       const y = from.y + from.height - 3;
-      await page.mouse.move(x, y);
-      await page.mouse.down();
-      await page.mouse.move(x + dx, y + dy, { steps: 5 });
-      await page.mouse.up();
+      await drag(page, { x, y }, { x: x + dx, y: y + dy }, 5);
     };
     await input.click();
     await page.keyboard.press('Control+End');
     await page.keyboard.type(' // kept');
     const value = await input.inputValue();
-    const start = await box(surface);
+    const start = await boxOf(surface);
     expect(start.width).toBe(418);
-    await drag(surface, 150, 30);
-    const wider = await box(surface);
+    await dragCorner(surface, 150, 30);
+    const wider = await boxOf(surface);
     expect(wider.width).toBeCloseTo(568, 0);
     expect(wider.height).toBeGreaterThan(start.height);
-    expect((await box(resizable)).width).toBeCloseTo(wider.width + 2, 0);
-    expect((await box(resizable.locator('.ui-code-editor__toolbar'))).width).toBeCloseTo(
+    expect((await boxOf(resizable)).width).toBeCloseTo(wider.width + 2, 0);
+    expect((await boxOf(resizable.locator('.ui-code-editor__toolbar'))).width).toBeCloseTo(
       wider.width,
       0,
     );
-    expect((await box(resizable.locator('.ui-code-editor__diagnostics'))).width).toBeCloseTo(
+    expect((await boxOf(resizable.locator('.ui-code-editor__diagnostics'))).width).toBeCloseTo(
       wider.width,
       0,
     );
-    expect(await box(input)).toEqual(await box(resizable.locator('.ui-code-editor__highlight')));
+    expect(await boxOf(input)).toEqual(
+      await boxOf(resizable.locator('.ui-code-editor__highlight')),
+    );
     await expect(input).toHaveValue(value);
 
     // Never past the room the container gives it, never below a usable width.
     const room = await demo.evaluate((node) => node.clientWidth - 8);
-    await drag(surface, 600);
-    expect((await box(resizable)).width).toBeLessThanOrEqual(room + 0.5);
-    await drag(surface, -900);
-    expect((await box(surface)).width).toBe(200);
-    expect(await box(input)).toEqual(await box(resizable.locator('.ui-code-editor__highlight')));
+    await dragCorner(surface, 600);
+    expect((await boxOf(resizable)).width).toBeLessThanOrEqual(room + 0.5);
+    await dragCorner(surface, -900);
+    expect((await boxOf(surface)).width).toBe(200);
+    expect(await boxOf(input)).toEqual(
+      await boxOf(resizable.locator('.ui-code-editor__highlight')),
+    );
     await expect(input).toHaveValue(value);
 
     const field = demo.locator('[data-lab-editor="resize-field"]');
     const fieldSurface = field.locator('.ui-code-editor__surface');
-    await drag(fieldSurface, 120);
-    expect((await box(field)).width).toBeLessThanOrEqual(room + 0.5);
-    expect((await box(field.locator('.ui-field__control > .ui-code-editor'))).width).toBeCloseTo(
-      (await box(fieldSurface)).width + 2,
+    await dragCorner(fieldSurface, 120);
+    expect((await boxOf(field)).width).toBeLessThanOrEqual(room + 0.5);
+    expect((await boxOf(field.locator('.ui-field__control > .ui-code-editor'))).width).toBeCloseTo(
+      (await boxOf(fieldSurface)).width + 2,
       0,
     );
 
@@ -1066,30 +1063,3 @@ test('UIC-CODE-EDITOR-1.11 keeps the source left to right on a right-to-left pag
   const text = await editor.boundingBox();
   expect(gutter?.x ?? 0).toBeLessThan(text?.x ?? 0);
 });
-
-/**
- * Where the first and last characters of `text`'s first occurrence inside `root` are drawn, from
- * the left: left to right text draws the first one further left.
- */
-function characterLefts(root: Element, text: string): { first: number; last: number } | null {
-  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-  let whole = '';
-  const nodes: Array<{ node: Text; start: number }> = [];
-  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-    if (node instanceof Text) {
-      nodes.push({ node, start: whole.length });
-      whole += node.data;
-    }
-  }
-  const at = whole.indexOf(text);
-  if (at < 0) return null;
-  const leftOf = (offset: number) => {
-    const holder = nodes.findLast((entry) => entry.start <= offset);
-    if (!holder) return Number.NaN;
-    const range = document.createRange();
-    range.setStart(holder.node, offset - holder.start);
-    range.setEnd(holder.node, offset - holder.start + 1);
-    return range.getBoundingClientRect().left;
-  };
-  return { first: leftOf(at), last: leftOf(at + text.length - 1) };
-}

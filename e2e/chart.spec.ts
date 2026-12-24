@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { requireDefined } from '../src/utils/require-defined.js';
-import { expect, matrixCell, test } from './fixtures.js';
+import { expect, labDemo, matrixCell, test } from './fixtures.js';
 
 test('UIC-CHART-2.1 UIC-CHART-3.1 UIC-CHART-3.2 keeps numeric and text identities distinct after reordering', async ({
   page,
@@ -36,7 +36,6 @@ test('UIC-CHART-2.1 UIC-CHART-3.1 UIC-CHART-3.2 keeps numeric and text identitie
     series ?? '',
   );
 });
-const demo = (page: Page, name: string) => page.locator(`[data-lab-demo="${name}"]`);
 const tooltip = (page: Page) => page.locator('.ui-chart__tooltip');
 
 test.describe('Chart lab', () => {
@@ -135,7 +134,7 @@ test.describe('Chart lab', () => {
     lab,
   }) => {
     await lab.open('chart', { section: 'Controlled legend and view' });
-    const controlled = demo(page, 'controlled');
+    const controlled = labDemo(page, 'controlled');
     const output = controlled.locator('[data-lab-output="hidden"]');
     await expect(output).toHaveText('Hidden: plums; view: chart');
     await expect(controlled.locator('.ui-bar-chart__bar')).toHaveCount(8);
@@ -168,7 +167,7 @@ test.describe('Chart lab', () => {
     const line = matrixCell(page, 'variant=line').locator('.ui-line-chart__line').first();
     expect(await line.evaluate((node) => getComputedStyle(node).fill)).toBe('none');
     await expect(
-      demo(page, 'numeric').getByRole('img', { name: 'Build minutes, 1,201: 6.2' }),
+      labDemo(page, 'numeric').getByRole('img', { name: 'Build minutes, 1,201: 6.2' }),
     ).toBeAttached();
     await lab.expectAccessible();
   });
@@ -218,7 +217,7 @@ test.describe('Chart lab', () => {
     const empty = matrixCell(page, 'state=empty').getByRole('figure');
     await expect(empty).toHaveAttribute('data-empty', 'true');
     await expect(empty.locator('.ui-chart__empty')).toHaveText('No data');
-    await expect(demo(page, 'custom').locator('.ui-chart__summary')).toBeVisible();
+    await expect(labDemo(page, 'custom').locator('.ui-chart__summary')).toBeVisible();
     await lab.expectAccessible();
   });
 });

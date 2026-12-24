@@ -1,5 +1,5 @@
-import { requireDefined } from '../src/utils/require-defined.js';
 import { cellSelector, expect, familySelector, test } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 const cell = (id: string) => `${cellSelector(id)} .ui-wizard`;
 
@@ -92,9 +92,8 @@ test.describe('Wizard lab', () => {
       'complete',
     );
     const stepsBox = async (id: string) =>
-      requireDefined(await page.locator(`${cell(id)} .ui-wizard__steps`).boundingBox());
-    const formBox = async (id: string) =>
-      requireDefined(await page.locator(`${cell(id)} .ui-wizard__form`).boundingBox());
+      await boxOf(page.locator(`${cell(id)} .ui-wizard__steps`));
+    const formBox = async (id: string) => await boxOf(page.locator(`${cell(id)} .ui-wizard__form`));
     const above = 'step=two orientation=horizontal';
     expect((await formBox(above)).y).toBeGreaterThan((await stepsBox(above)).y);
     const beside = 'step=two orientation=vertical';

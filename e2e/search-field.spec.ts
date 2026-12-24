@@ -1,12 +1,8 @@
 import type { Locator, Page } from '@playwright/test';
-import { controlHeight, expect, matrixCell, test } from './fixtures.js';
+import { controlHeight, expect, labOutput, matrixCell, test } from './fixtures.js';
 
 function cell(page: Page, state: string, size: string): Locator {
   return matrixCell(page, `state=${state} size=${size}`);
-}
-
-function output(page: Page, name: string): Locator {
-  return page.locator(`[data-lab-output="${name}"]`);
 }
 
 test.describe('Search Field lab', () => {
@@ -42,7 +38,7 @@ test.describe('Search Field lab', () => {
     await input.fill('ap');
     await expect(items).toHaveText(['Apple', 'Apricot', 'Grape']);
     await input.press('Enter');
-    await expect(output(page, 'Submitted')).toHaveText('ap');
+    await expect(labOutput(page, 'Submitted')).toHaveText('ap');
     await page.keyboard.press('Tab');
     const clear = page.locator('[data-lab-field="filter"]').getByRole('button', {
       name: 'Clear search',

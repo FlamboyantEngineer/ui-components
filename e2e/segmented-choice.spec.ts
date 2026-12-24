@@ -1,4 +1,5 @@
 import { cellSelector, expect, matrixCell, test } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 test.describe('Segmented Choice lab', () => {
   test('UIC-SEGMENTED-CHOICE-1.3 draws three heights and shares or hugs the width', async ({
@@ -346,8 +347,7 @@ test('UIC-SEGMENTED-CHOICE-1.3 keeps descenders and accents whole in labels and 
   )) {
     const group = page.locator(`[data-lab-glyphs="${segments}-${size}"]`);
     await group.scrollIntoViewIfNeeded();
-    const frame = await group.boundingBox();
-    if (!frame) throw new Error('The group has no layout box.');
+    const frame = await boxOf(group);
     expect(frame.height, `${segments} ${size}`).toBe(heights[size]);
     const clip = { x: frame.x, y: frame.y, width: frame.width, height: frame.height };
     const unclip = (overflow: string) =>

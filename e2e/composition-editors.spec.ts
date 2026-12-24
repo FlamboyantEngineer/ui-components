@@ -1,9 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expectCompositionGeometry } from './composition-geometry.js';
-import { expect, test } from './fixtures.js';
-
-const section = (page: Parameters<typeof expectCompositionGeometry>[0], name: string) =>
-  page.locator(`[data-lab-section="${name}"]`);
+import { expect, labSection, test } from './fixtures.js';
 
 test('UIC-COMPOSITION-6.3 keeps editor recipes usable with reference styling at compact and wide widths', async ({
   page,
@@ -28,7 +25,7 @@ test('UIC-COMPOSITION-6.4 validates and saves a host event draft in a compact mo
 }) => {
   await page.setViewportSize({ width: 390, height: 900 });
   await lab.open('composition-editors');
-  await section(page, 'Event drafts')
+  await labSection(page, 'Event drafts')
     .getByRole('button', { name: /^Review,/ })
     .click();
   const dialog = page.getByRole('dialog', { name: 'Edit event' });
@@ -43,7 +40,7 @@ test('UIC-COMPOSITION-6.4 validates and saves a host event draft in a compact mo
   expect(geometry.scroll).toBeLessThanOrEqual(geometry.width + 1);
   await dialog.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(
-    section(page, 'Event drafts').getByRole('button', { name: /^Planning,/ }),
+    labSection(page, 'Event drafts').getByRole('button', { name: /^Planning,/ }),
   ).toBeVisible();
 });
 
@@ -52,7 +49,7 @@ test('UIC-COMPOSITION-6.4 preserves selected-row scope and raw source cancellati
   lab,
 }) => {
   await lab.open('composition-editors');
-  const table = section(page, 'Selected row actions');
+  const table = labSection(page, 'Selected row actions');
   const selected = table.getByRole('row', { name: 'Maple', exact: true }).getByRole('checkbox');
   await selected.focus();
   await selected.press('Space');
@@ -61,7 +58,7 @@ test('UIC-COMPOSITION-6.4 preserves selected-row scope and raw source cancellati
   await table.getByRole('button', { name: 'Export selected rows' }).click();
   await expect(table.getByLabel('CSV preview')).toContainText('Maple,Woodland');
   await expect(table.getByLabel('CSV preview')).not.toContainText('Mint');
-  const formula = section(page, 'Raw source editing');
+  const formula = labSection(page, 'Raw source editing');
   const raw = formula.getByRole('textbox', { name: 'Raw cell content' });
   await raw.fill('=2+2');
   await formula.getByRole('button', { name: 'Apply', exact: true }).click();
@@ -77,7 +74,7 @@ test('UIC-COMPOSITION-6.4 composes asynchronous asset selection with proportiona
 }) => {
   await page.setViewportSize({ width: 390, height: 900 });
   await lab.open('composition-editors');
-  const placement = section(page, 'Asset placement');
+  const placement = labSection(page, 'Asset placement');
   await placement.getByRole('row', { name: 'Sample image', exact: true }).click();
   await placement.getByRole('button', { name: 'Insert', exact: true }).click();
   await placement.getByRole('textbox', { name: 'Alternative text' }).fill('A sample');
@@ -96,7 +93,7 @@ test("UIC-COMPOSITION-6.4 switches a typed row's numeric field and bounds host-o
   lab,
 }) => {
   await lab.open('composition-editors');
-  const rows = section(page, 'Typed rows');
+  const rows = labSection(page, 'Typed rows');
   await rows.getByRole('button', { name: /Step 1 kind/ }).click();
   await page.getByRole('option', { name: 'Repeat', exact: true }).click();
   const count = rows.getByRole('textbox', { name: 'Count', exact: true });

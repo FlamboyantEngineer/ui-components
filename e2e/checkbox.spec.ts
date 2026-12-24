@@ -1,12 +1,8 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, matrixCell, test } from './fixtures.js';
+import { expect, labOutput, matrixCell, test } from './fixtures.js';
 
 function cell(page: Page, state: string, value: string): Locator {
   return matrixCell(page, `state=${state} value=${value}`);
-}
-
-function output(page: Page, name: string): Locator {
-  return page.locator(`[data-lab-output="${name}"]`);
 }
 
 test.describe('Checkbox lab', () => {
@@ -43,12 +39,12 @@ test.describe('Checkbox lab', () => {
   }) => {
     await lab.open('checkbox');
     await page.getByText('Match case').click();
-    await expect(output(page, 'Options')).toHaveText('case');
+    await expect(labOutput(page, 'Options')).toHaveText('case');
     await page.keyboard.press('Tab');
     await expect(page.getByRole('checkbox', { name: 'Whole word' })).toBeFocused();
     await expect(page.locator('[data-lab-field="case"]')).not.toHaveAttribute('data-focus-visible');
     await page.keyboard.press('Space');
-    await expect(output(page, 'Options')).toHaveText('case, word');
+    await expect(labOutput(page, 'Options')).toHaveText('case, word');
 
     const locked = cell(page, 'read-only', 'ticked');
     await locked.locator('.ui-checkbox__label').click();
@@ -72,11 +68,11 @@ test.describe('Checkbox lab', () => {
     const input = box.getByRole('checkbox', { name: 'Repeat header row' });
     await expect(input).toBeChecked({ indeterminate: true });
     await box.click();
-    await expect(output(page, 'Value')).toHaveText('true');
+    await expect(labOutput(page, 'Value')).toHaveText('true');
     await box.click();
-    await expect(output(page, 'Value')).toHaveText('false');
+    await expect(labOutput(page, 'Value')).toHaveText('false');
     await box.click();
-    await expect(output(page, 'Value')).toHaveText('inherited');
+    await expect(labOutput(page, 'Value')).toHaveText('inherited');
   });
 
   test('UIC-CHECKBOX-1.3 passes axe in the dark theme', async ({ page, lab }) => {

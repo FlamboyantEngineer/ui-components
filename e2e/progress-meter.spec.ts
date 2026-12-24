@@ -1,4 +1,5 @@
 import { expect, labTest, matrix, matrixCell } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 const test = labTest('progress-bar');
 
@@ -84,9 +85,8 @@ test.describe('Meter', () => {
     await expect(meter).toHaveAttribute('aria-valuetext', '92 GB');
     await expect(meter).toHaveAttribute('data-tone', 'warning');
     const rtl = matrix(page, 'progress-meter-cases').locator('[data-lab-demo="meter-rtl"]');
-    const track = await rtl.locator('.ui-meter__track').boundingBox();
-    const fill = await rtl.locator('.ui-meter__fill').boundingBox();
-    if (!track || !fill) throw new Error('Missing meter geometry');
+    const track = await boxOf(rtl.locator('.ui-meter__track'));
+    const fill = await boxOf(rtl.locator('.ui-meter__fill'));
     expect(Math.round(fill.x + fill.width)).toBe(Math.round(track.x + track.width));
     await lab.expectAccessible();
   });

@@ -1,12 +1,6 @@
-import type { Locator } from '@playwright/test';
 import { requireDefined } from '../src/utils/require-defined.js';
 import { expect, familySelector, test } from './fixtures.js';
-
-async function box(locator: Locator) {
-  const rect = await locator.boundingBox();
-  if (!rect) throw new Error('Element is not visible');
-  return rect;
-}
+import { boxOf } from './rects.js';
 
 test.describe('Section Header lab', () => {
   test('UIC-SECTION-HEADER-1.1 UIC-SECTION-HEADER-1.6 keeps actions beside the text and wraps them in a narrow column', async ({
@@ -15,14 +9,14 @@ test.describe('Section Header lab', () => {
   }) => {
     await lab.open('section-header');
     const wide = page.locator('[data-lab-section-header="description and actions 420"]');
-    const content = await box(wide.locator('.ui-section-header__content'));
-    const actions = await box(wide.locator('.ui-section-header__actions'));
+    const content = await boxOf(wide.locator('.ui-section-header__content'));
+    const actions = await boxOf(wide.locator('.ui-section-header__actions'));
     expect(actions.y).toBe(content.y);
     expect(actions.x).toBeGreaterThanOrEqual(content.x + content.width + 16);
 
     const narrow = page.locator('[data-lab-section-header="description and actions 220"]');
-    const narrowContent = await box(narrow.locator('.ui-section-header__content'));
-    const narrowActions = await box(narrow.locator('.ui-section-header__actions'));
+    const narrowContent = await boxOf(narrow.locator('.ui-section-header__content'));
+    const narrowActions = await boxOf(narrow.locator('.ui-section-header__actions'));
     expect(Math.round(narrowActions.y - (narrowContent.y + narrowContent.height))).toBe(8);
     expect(await narrow.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
 
@@ -41,8 +35,8 @@ test.describe('Section Header lab', () => {
       'aria-labelledby',
       requireDefined(await heading.getAttribute('id')),
     );
-    const header = await box(region.locator('.ui-section-header'));
-    const body = await box(region.locator('p'));
+    const header = await boxOf(region.locator('.ui-section-header'));
+    const body = await boxOf(region.locator('p'));
     expect(Math.round(body.y - (header.y + header.height))).toBe(16);
   });
 
@@ -194,8 +188,8 @@ test.describe('Section Header lab', () => {
     for (const space of ['none', '3xs', '2xs', 'xs', 'sm', 'md', 'lg', 'xl', '2xl', '3xl']) {
       const section = page.locator(`[data-lab-space="${space}"]`);
       await expect(section).toHaveAttribute('data-space', space);
-      const header = await box(section.locator('.ui-section-header'));
-      const panel = await box(section.locator('.ui-section__panel'));
+      const header = await boxOf(section.locator('.ui-section-header'));
+      const panel = await boxOf(section.locator('.ui-section__panel'));
       const gap = Math.round(panel.y - (header.y + header.height));
       if (space === 'none') expect(gap).toBe(0);
       else expect(gap).toBeGreaterThan(previous);
@@ -210,7 +204,7 @@ test.describe('Section Header lab', () => {
     await lab.open('section-header');
     const contained = (name: string) => page.locator(`[data-lab-containment="${name}"]`);
     await expect(contained('grow')).toHaveAttribute('data-grow', 'true');
-    expect((await box(contained('grow'))).height).toBeCloseTo(90, 0);
+    expect((await boxOf(contained('grow'))).height).toBeCloseTo(90, 0);
     await expect(contained('fill')).toHaveAttribute('data-fill', 'true');
     await expect(contained('clip')).toHaveAttribute('data-clip', 'true');
     expect(await contained('clip').evaluate((node) => getComputedStyle(node).overflow)).toBe(

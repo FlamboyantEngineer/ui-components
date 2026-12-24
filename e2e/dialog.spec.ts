@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, matrix, matrixCell, test } from './fixtures.js';
+import { expect, labOutput, matrix, matrixCell, test } from './fixtures.js';
+import { boxOf, drag } from './rects.js';
 
 for (const mode of ['hidden', 'fieldset', 'chosen-hidden', 'chosen-plain']) {
   test(`UIC-DIALOG-3.1 UIC-DIALOG-3.4 focuses the first usable body field after ${mode}`, async ({
@@ -22,8 +23,7 @@ const sizes = [
 
 /** The `data-lab-*` marker of the element topmost at the centre of `target`. */
 async function topmostAt(page: Page, target: Locator, attribute: string) {
-  const box = await target.boundingBox();
-  if (!box) throw new Error('target not rendered');
+  const box = await boxOf(target);
   return page.evaluate(
     ([x, y, name]) =>
       document.elementFromPoint(x, y)?.closest(`[${name}]`)?.getAttribute(name) ?? null,
@@ -246,12 +246,8 @@ test.describe('Dialog lab', () => {
     });
     expect(followsOuter).toBe(true);
 
-    const panel = await inner.locator('.ui-dialog__panel').boundingBox();
-    if (!panel) throw new Error('panel not rendered');
-    await page.mouse.move(panel.x + 20, panel.y + 20);
-    await page.mouse.down();
-    await page.mouse.move(8, 8);
-    await page.mouse.up();
+    const panel = await boxOf(inner.locator('.ui-dialog__panel'));
+    await drag(page, { x: panel.x + 20, y: panel.y + 20 }, { x: 8, y: 8 });
     await expect(page.getByRole('dialog', { name: 'Edit dates' })).toBeVisible();
     await page.mouse.click(8, 8);
     await expect(page.getByRole('dialog', { name: 'Edit dates' })).toHaveCount(0);
@@ -384,8 +380,7 @@ test.describe('Dialog lab', () => {
     lab,
   }) => {
     await lab.open('dialog');
-    const outputs = (name: string) =>
-      matrix(page, 'modal-main').locator(`[data-lab-output="${name}"]`);
+    const outputs = (name: string) => labOutput(matrix(page, 'modal-main'), name);
     await matrix(page, 'modal-main').locator('[data-lab-open="guarded"]').click();
     const dialog = page.getByRole('dialog', { name: 'Postcard' });
     await expect(dialog.getByRole('textbox', { name: 'City' })).toBeFocused();
@@ -437,9 +432,8 @@ test.describe('Dialog lab', () => {
     await expect(popover).toHaveCSS('z-index', '130');
     // Below the button, or above it when the viewport has no room below.
     const placement = await popover.getAttribute('data-placement');
-    const button = await opener.boundingBox();
-    const box = await popover.boundingBox();
-    if (!button || !box) throw new Error('not rendered');
+    const button = await boxOf(opener);
+    const box = await boxOf(popover);
     if (placement === 'bottom') expect(box.y).toBeGreaterThanOrEqual(button.y + button.height);
     else expect(box.y + box.height).toBeLessThanOrEqual(button.y);
     expect(box.x).toBeCloseTo(button.x, 0);

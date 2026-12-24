@@ -1,24 +1,13 @@
 import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures.js';
+import { pasteText } from './clipboard.js';
+import { expect, labOutput, test } from './fixtures.js';
 
 const ranges = (page: Page) => page.locator('[data-lab-ranges]');
 const rangeBox = (page: Page) => ranges(page).getByRole('textbox', { name: 'Message with ranges' });
-const output = (page: Page, name: string) => ranges(page).locator(`[data-lab-output="${name}"]`);
+const output = (page: Page, name: string) => labOutput(ranges(page), name);
 const triggerArea = (page: Page) => page.locator('[data-lab-triggers]');
 const undo = (page: Page) =>
   page.keyboard.press(process.platform === 'darwin' ? 'Meta+z' : 'Control+z');
-
-/** Pastes text into the focused text box, as the clipboard does. */
-async function pasteText(page: Page, text: string) {
-  await page.evaluate((value) => {
-    const data = new DataTransfer();
-    data.setData('text/plain', value);
-    const event = new ClipboardEvent('paste', { bubbles: true, cancelable: true });
-    // Firefox drops a constructed event's clipboard data, so the event carries it as a property.
-    Object.defineProperty(event, 'clipboardData', { value: data });
-    document.activeElement?.dispatchEvent(event);
-  }, text);
-}
 
 test.describe('Message Composer selection, ranges and triggers', () => {
   test('UIC-MESSAGE-COMPOSER-4.11 selects and replaces ranges by text offsets as one undo step each', async ({
@@ -67,7 +56,7 @@ test.describe('Message Composer selection, ranges and triggers', () => {
     await rangeBox(page).locator('p').last().click();
     await page.keyboard.press('End');
     await page.keyboard.type(' see ');
-    await pasteText(page, 'https://example.test/doc/plan');
+    await pasteText(page.locator(':focus'), 'https://example.test/doc/plan');
     await expect(output(page, 'draft')).toContainText('room see https://example.test/doc/plan');
     await page.keyboard.type(' soon');
     const chip = rangeBox(page).locator('.ui-message-composer__pill[data-kind="reference"]');
@@ -77,7 +66,7 @@ test.describe('Message Composer selection, ranges and triggers', () => {
     await undo(page);
     await expect(output(page, 'draft')).toContainText('see https://example.test/doc/plan soon');
     // A paste whose draft is switched away before the answer never reaches the other draft.
-    await pasteText(page, 'https://example.test/doc/later');
+    await pasteText(page.locator(':focus'), 'https://example.test/doc/later');
     await ranges(page).getByRole('button', { name: 'Switch to another draft' }).click();
     await page.clock.runFor(800);
     await expect(rangeBox(page)).not.toContainText('DOC-LATER');

@@ -1,4 +1,5 @@
 import { expect, labTest, matrixCell } from './fixtures.js';
+import { boxOf } from './rects.js';
 import { expectRowMenuReturnsFocus } from './row-menu.js';
 
 const test = labTest('list-row');
@@ -250,13 +251,11 @@ test('UIC-LIST-ROW-4.1 keeps row handles and checkboxes left of vertically cente
   let controls = 0;
   for (let index = 0; index < count; index += 1) {
     const row = rows.nth(index);
-    const content = await row.locator('.ui-list-row-content').boundingBox();
-    if (!content) throw new Error('Row content not rendered');
+    const content = await boxOf(row.locator('.ui-list-row-content'));
     for (const control of await row
       .locator('.ui-list-view-item__checkbox, .ui-list-view-item__drag-handle')
       .all()) {
-      const box = await control.boundingBox();
-      if (!box) throw new Error('Row control not rendered');
+      const box = await boxOf(control);
       expect(box.x + box.width).toBeLessThanOrEqual(content.x);
       expect(Math.abs(box.y + box.height / 2 - content.y - content.height / 2)).toBeLessThanOrEqual(
         1,

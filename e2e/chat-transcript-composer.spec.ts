@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, labTest } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 const test = labTest('chat-transcript');
 
@@ -69,8 +70,7 @@ test.describe('Chat Transcript lab: composer beside the transcript', () => {
   }) => {
     await column(page).scrollIntoViewIfNeeded();
     await expect.poll(() => distanceToBottom(page)).toBeLessThanOrEqual(1);
-    const box = await viewport(page).boundingBox();
-    if (!box) throw new Error('The transcript has no box.');
+    const box = await boxOf(viewport(page));
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.wheel(0, -300);
     await expect.poll(() => distanceToBottom(page)).toBeGreaterThan(100);

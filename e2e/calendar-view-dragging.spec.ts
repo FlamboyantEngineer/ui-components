@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
-import { requireDefined } from '../src/utils/require-defined.js';
 import { expect, labTest } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 const test = labTest('calendar-view');
 
@@ -10,7 +10,7 @@ const day = (page: Page, date: string) => demo(page).locator(`[data-date="${date
 const timed = (page: Page, date: string) => day(page, date).locator('.ui-calendar-view__timed');
 
 async function center(locator: Locator) {
-  const box = requireDefined(await locator.boundingBox());
+  const box = await boxOf(locator);
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
 
@@ -33,10 +33,6 @@ async function expectGhost(event: Locator) {
 async function expectSettled(event: Locator) {
   await expect(event).not.toHaveAttribute('data-dragging');
   await expect(event).toHaveCSS('opacity', '1');
-}
-
-async function boxOf(locator: Locator) {
-  return requireDefined(await locator.boundingBox());
 }
 
 async function boxesOf(page: Page, titles: string[]) {
@@ -73,7 +69,7 @@ test.describe('Calendar View dragging', () => {
     const standup = eventNamed(page, 'Standup');
     await standup.scrollIntoViewIfNeeded();
     const from = await center(standup);
-    const hour = requireDefined(await timed(page, '2026-11-03').boundingBox()).height / 24;
+    const hour = (await boxOf(timed(page, '2026-11-03'))).height / 24;
     const next = await center(timed(page, '2026-11-03'));
     await dragTo(page, standup, { x: next.x, y: from.y + hour });
     const preview = grid.locator('.ui-calendar-view__event[data-preview]');
@@ -130,7 +126,7 @@ test.describe('Calendar View dragging', () => {
     const grid = demo(page);
     const pairing = eventNamed(page, 'Pairing');
     await pairing.scrollIntoViewIfNeeded();
-    const box = requireDefined(await pairing.boundingBox());
+    const box = await boxOf(pairing);
     const from = await center(pairing);
     // A short drag that leaves the pointer over the event.
     await dragTo(page, pairing, { x: from.x, y: from.y + box.height / 4 });
@@ -191,7 +187,7 @@ test.describe('Calendar View dragging', () => {
     // A block's bottom edge follows the pointer down an hour; its start stays.
     const end = grid.getByRole('button', { name: 'Change end of Standup' });
     await end.scrollIntoViewIfNeeded();
-    const hour = requireDefined(await timed(page, '2026-11-02').boundingBox()).height / 24;
+    const hour = (await boxOf(timed(page, '2026-11-02'))).height / 24;
     const from = await center(end);
     await dragTo(page, end, { x: from.x, y: from.y + hour });
     await expectGhost(eventNamed(page, 'Standup'));

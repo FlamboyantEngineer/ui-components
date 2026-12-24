@@ -1,16 +1,9 @@
 import type { Locator, Page } from '@playwright/test';
-import { controlHeight, expect, matrixCell, test } from './fixtures.js';
+import { controlHeight, expect, labField, labOutput, matrixCell, test } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 function cell(page: Page, stepper: string, state: string, layout = 'label-control'): Locator {
   return matrixCell(page, `stepper=${stepper} state=${state} layout=${layout}`);
-}
-
-function field(page: Page, name: string): Locator {
-  return page.locator(`[data-lab-field="${name}"]`);
-}
-
-function output(page: Page, name: string): Locator {
-  return page.locator(`[data-lab-output="${name}"]`);
 }
 
 test.describe('Number Field lab', () => {
@@ -65,24 +58,26 @@ test.describe('Number Field lab', () => {
     lab,
   }) => {
     await lab.open('number-field');
-    const snap = field(page, 'snap').getByRole('textbox', { name: 'Weight' });
+    const snap = labField(page, 'snap').getByRole('textbox', { name: 'Weight' });
     await snap.fill('12');
-    await expect(output(page, 'Committed')).toHaveText('2.5');
+    await expect(labOutput(page, 'Committed')).toHaveText('2.5');
     // Tab reads the typed number and reaches the restore button; leaving the field commits.
     await snap.press('Tab');
     await expect(snap).toHaveValue('10');
-    await expect(field(page, 'snap').getByRole('button', { name: 'Restore Weight' })).toBeFocused();
-    await expect(field(page, 'snap')).toHaveAttribute('data-dirty', 'true');
-    await expect(output(page, 'Committed')).toHaveText('2.5');
+    await expect(
+      labField(page, 'snap').getByRole('button', { name: 'Restore Weight' }),
+    ).toBeFocused();
+    await expect(labField(page, 'snap')).toHaveAttribute('data-dirty', 'true');
+    await expect(labOutput(page, 'Committed')).toHaveText('2.5');
     await page.keyboard.press('Tab');
-    await expect(output(page, 'Committed')).toHaveText('10');
-    await expect(field(page, 'snap')).not.toHaveAttribute('data-dirty');
+    await expect(labOutput(page, 'Committed')).toHaveText('10');
+    await expect(labField(page, 'snap')).not.toHaveAttribute('data-dirty');
     expect(await page.evaluate(() => document.activeElement?.localName)).not.toBe('body');
     await snap.fill('3.3');
     await snap.press('Enter');
     await expect(snap).toHaveValue('3.5');
 
-    const validate = field(page, 'validate');
+    const validate = labField(page, 'validate');
     const length = validate.getByRole('textbox', { name: 'Length' });
     await length.fill('12');
     await length.press('Tab');
@@ -103,13 +98,13 @@ test.describe('Number Field lab', () => {
     lab,
   }) => {
     await lab.open('number-field');
-    await expect(field(page, 'currency').getByRole('textbox')).toHaveValue('€1,234.50');
-    await expect(field(page, 'percent').getByRole('textbox')).toHaveValue('25%');
-    await expect(field(page, 'placeholder').getByRole('textbox')).toHaveAttribute(
+    await expect(labField(page, 'currency').getByRole('textbox')).toHaveValue('€1,234.50');
+    await expect(labField(page, 'percent').getByRole('textbox')).toHaveValue('25%');
+    await expect(labField(page, 'placeholder').getByRole('textbox')).toHaveAttribute(
       'placeholder',
       'No tip',
     );
-    const german = field(page, 'german').getByRole('textbox');
+    const german = labField(page, 'german').getByRole('textbox');
     await expect(german).toHaveValue('1.234,5 km');
     await german.fill('2.000,5');
     await german.press('Tab');
@@ -121,24 +116,24 @@ test.describe('Number Field lab', () => {
     lab,
   }) => {
     await lab.open('number-field');
-    const precise = field(page, 'precise').getByRole('textbox', { name: 'Ratio' });
+    const precise = labField(page, 'precise').getByRole('textbox', { name: 'Ratio' });
     await expect(precise).toHaveValue('1.23456');
-    const rate = field(page, 'capped').getByRole('textbox', { name: 'Rate' });
+    const rate = labField(page, 'capped').getByRole('textbox', { name: 'Rate' });
     await expect(rate).toHaveValue('12%');
     await precise.click();
     await precise.press('Tab');
     await rate.press('Enter');
     await rate.press('Tab');
-    await expect(output(page, 'Precise commit')).toHaveText('none');
-    await expect(field(page, 'capped')).not.toHaveAttribute('data-dirty');
+    await expect(labOutput(page, 'Precise commit')).toHaveText('none');
+    await expect(labField(page, 'capped')).not.toHaveAttribute('data-dirty');
     await rate.fill('13');
     await rate.press('Enter');
-    await expect(output(page, 'Precise commit')).toHaveText('0.13');
+    await expect(labOutput(page, 'Precise commit')).toHaveText('0.13');
   });
 
   test('UIC-NUMBER-FIELD-1.2 refuses a German 1.5 instead of reading 15', async ({ page, lab }) => {
     await lab.open('number-field');
-    const german = field(page, 'german');
+    const german = labField(page, 'german');
     const input = german.getByRole('textbox');
     await input.fill('1.5');
     await input.press('Tab');
@@ -156,7 +151,7 @@ test.describe('Number Field lab', () => {
     lab,
   }) => {
     await lab.open('number-field');
-    const french = field(page, 'french').getByRole('textbox', { name: 'Hauteur' });
+    const french = labField(page, 'french').getByRole('textbox', { name: 'Hauteur' });
     await expect(french).toHaveValue('1,5');
     await french.selectText();
     await page.keyboard.type('0.25');
@@ -180,7 +175,7 @@ test.describe('Number Field lab', () => {
     lab,
   }) => {
     await lab.open('number-field');
-    const dirty = field(page, 'dirty');
+    const dirty = labField(page, 'dirty');
     const input = dirty.getByRole('textbox', { name: 'Servings' });
     await dirty.getByRole('button', { name: 'Increase Servings' }).click();
     await expect(input).toHaveValue('5');
@@ -196,7 +191,7 @@ test.describe('Number Field lab', () => {
     await page.getByRole('menuitem', { name: 'Set to default' }).click();
     await expect(input).toHaveValue('2');
     await page.getByRole('button', { name: 'Save', exact: true }).click();
-    await expect(output(page, 'Saved')).toHaveText('2');
+    await expect(labOutput(page, 'Saved')).toHaveText('2');
   });
 
   test('UIC-NUMBER-FIELD-1.3 passes axe in the dark theme', async ({ page, lab }) => {
@@ -213,7 +208,7 @@ test.describe('Number Field lab', () => {
     lab,
   }) => {
     await lab.open('number-field');
-    const rent = field(page, 'rent');
+    const rent = labField(page, 'rent');
     const input = rent.getByRole('textbox', { name: 'Rent' });
     await expect(input).toHaveValue('1,250');
     const start = await rent.locator('.ui-number-field__start').boundingBox();
@@ -222,7 +217,7 @@ test.describe('Number Field lab', () => {
     expect((start?.x ?? 0) + (start?.width ?? 0)).toBeLessThanOrEqual(box?.x ?? 0);
     expect(end?.x ?? 0).toBeGreaterThanOrEqual((box?.x ?? 0) + (box?.width ?? 0));
     await expect(rent.locator('.ui-number-field__end')).toHaveText('/mo');
-    await expect(field(page, 'lakh').getByRole('textbox')).toHaveValue('12,50,000');
+    await expect(labField(page, 'lakh').getByRole('textbox')).toHaveValue('12,50,000');
     await lab.expectAccessible();
   });
 
@@ -231,20 +226,20 @@ test.describe('Number Field lab', () => {
     lab,
   }) => {
     await lab.open('number-field');
-    const input = field(page, 'fast').getByRole('textbox', { name: 'Opacity' });
+    const input = labField(page, 'fast').getByRole('textbox', { name: 'Opacity' });
     await input.focus();
     await page.keyboard.press('Shift+ArrowUp');
     await expect(input).toHaveValue('50');
-    await expect(output(page, 'Opacity')).toHaveText('50');
+    await expect(labOutput(page, 'Opacity')).toHaveText('50');
     await page.keyboard.press('Alt+ArrowDown');
     await expect(input).toHaveValue('49.9');
     await page.keyboard.press('ArrowUp');
     await expect(input).toHaveValue('50');
-    const fine = field(page, 'fine').getByRole('textbox', { name: 'Fine increment' });
+    const fine = labField(page, 'fine').getByRole('textbox', { name: 'Fine increment' });
     await fine.focus();
     await page.keyboard.press('Alt+ArrowUp');
     await expect(fine).toHaveValue('0.0000002');
-    await expect(output(page, 'Fine committed')).toHaveText('2e-7');
+    await expect(labOutput(page, 'Fine committed')).toHaveText('2e-7');
   });
 
   test('UIC-NUMBER-FIELD-3.2 steps by the modifier step when a step button is pressed with Shift or Alt', async ({
@@ -253,13 +248,13 @@ test.describe('Number Field lab', () => {
   }) => {
     await page.clock.install();
     await lab.open('number-field');
-    const fast = field(page, 'fast');
+    const fast = labField(page, 'fast');
     const input = fast.getByRole('textbox', { name: 'Opacity' });
     const increase = fast.getByRole('button', { name: 'Increase Opacity' });
     const decrease = fast.getByRole('button', { name: 'Decrease Opacity' });
     await increase.click({ modifiers: ['Shift'] });
     await expect(input).toHaveValue('50');
-    await expect(output(page, 'Opacity')).toHaveText('50');
+    await expect(labOutput(page, 'Opacity')).toHaveText('50');
     // Held down, a modified press still steps once.
     await increase.hover();
     await page.keyboard.down('Shift');
@@ -273,7 +268,7 @@ test.describe('Number Field lab', () => {
     // A plain press steps by `step` onto its grid.
     await increase.click();
     await expect(input).toHaveValue('60');
-    await expect(output(page, 'Opacity')).toHaveText('60');
+    await expect(labOutput(page, 'Opacity')).toHaveText('60');
   });
 
   test('UIC-NUMBER-FIELD-3.3 abandons a scrub when the field becomes read-only', async ({
@@ -291,8 +286,7 @@ test.describe('Number Field lab', () => {
           requestAnimationFrame(() => requestAnimationFrame(resolve));
         }),
     );
-    const handle = await scrubber.boundingBox();
-    if (!handle) throw new Error('not rendered');
+    const handle = await boxOf(scrubber);
     const x = handle.x + handle.width / 2;
     const y = handle.y + handle.height / 2;
     await page.mouse.move(x, y);
@@ -303,7 +297,7 @@ test.describe('Number Field lab', () => {
     await page.mouse.move(x + 24, y);
     await page.mouse.up();
     await expect(input).toHaveValue('6');
-    await expect(output(page, 'Scrub committed')).toHaveText('4');
+    await expect(labOutput(page, 'Scrub committed')).toHaveText('4');
     await lab.expectAccessible('[data-lab-demo="locked-scrub"]');
   });
 
@@ -312,30 +306,29 @@ test.describe('Number Field lab', () => {
     lab,
   }) => {
     await lab.open('number-field');
-    const fast = field(page, 'fast');
+    const fast = labField(page, 'fast');
     const input = fast.getByRole('textbox', { name: 'Opacity' });
     const scrubber = fast.locator('.ui-number-field__scrubber');
     await scrubber.scrollIntoViewIfNeeded();
-    const handle = await scrubber.boundingBox();
-    if (!handle) throw new Error('not rendered');
+    const handle = await boxOf(scrubber);
     const x = handle.x + handle.width / 2;
     const y = handle.y + handle.height / 2;
     await page.mouse.move(x, y);
     await page.mouse.down();
     await page.mouse.move(x + 20, y, { steps: 4 });
     await expect(input).toHaveValue('45');
-    await expect(output(page, 'Opacity')).toHaveText('40');
+    await expect(labOutput(page, 'Opacity')).toHaveText('40');
     await page.mouse.move(x - 4, y, { steps: 2 });
     await expect(input).toHaveValue('39');
     await page.mouse.up();
-    await expect(output(page, 'Opacity')).toHaveText('39');
+    await expect(labOutput(page, 'Opacity')).toHaveText('39');
   });
   test('UIC-NUMBER-FIELD-3.5 UIC-NUMBER-FIELD-3.6 steps a font size through its presets', async ({
     page,
     lab,
   }) => {
     await lab.open('number-field');
-    const size = field(page, 'font-size');
+    const size = labField(page, 'font-size');
     const input = size.getByRole('textbox', { name: 'Font size' });
     const increase = size.getByRole('button', { name: 'Increase Font size' });
     const decrease = size.getByRole('button', { name: 'Decrease Font size' });
@@ -345,11 +338,11 @@ test.describe('Number Field lab', () => {
     await expect(input).toHaveValue('12');
     await increase.click();
     await expect(input).toHaveValue('14');
-    await expect(output(page, 'Font size')).toHaveText('14');
+    await expect(labOutput(page, 'Font size')).toHaveText('14');
     await expect(input).toBeFocused();
     await input.fill('13');
     await input.press('Enter');
-    await expect(output(page, 'Font size')).toHaveText('13');
+    await expect(labOutput(page, 'Font size')).toHaveText('13');
     await input.press('ArrowDown');
     await expect(input).toHaveValue('12');
     await input.fill('100');
@@ -370,7 +363,7 @@ test.describe('Number Field lab, Arabic locale', () => {
     lab,
   }) => {
     await lab.open('number-field');
-    const input = field(page, 'arabic').getByRole('textbox', { name: 'المبلغ' });
+    const input = labField(page, 'arabic').getByRole('textbox', { name: 'المبلغ' });
     await input.selectText();
     await input.pressSequentially('1234.5');
     await input.press('Enter');

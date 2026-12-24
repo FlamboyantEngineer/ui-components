@@ -1,11 +1,10 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, labTest } from './fixtures.js';
+import { expect, labDemo, labTest } from './fixtures.js';
 
 const test = labTest('chat-reply-scroll');
 
-const demo = (page: Page, name: string) => page.locator(`[data-lab-demo="${name}"]`);
 const viewportOf = (page: Page, name: string) =>
-  demo(page, name).locator('.ui-chat-transcript__log .ui-scroll-region__viewport');
+  labDemo(page, name).locator('.ui-chat-transcript__log .ui-scroll-region__viewport');
 const range = (viewport: Locator) =>
   viewport.evaluate((element) => ({
     top: element.scrollTop,
@@ -23,12 +22,12 @@ test.describe('Chat reply scrolling lab', () => {
   }) => {
     const viewport = viewportOf(page, 'scroll-back');
     await viewport.scrollIntoViewIfNeeded();
-    await demo(page, 'scroll-back').getByRole('button', { name: 'Send, short reply' }).click();
-    const sent = demo(page, 'scroll-back')
+    await labDemo(page, 'scroll-back').getByRole('button', { name: 'Send, short reply' }).click();
+    const sent = labDemo(page, 'scroll-back')
       .getByRole('article')
       .filter({ hasText: 'A short one, please.' });
     await expect.poll(() => offsetInView(sent)).toBeLessThan(16);
-    await expect(demo(page, 'scroll-back').getByText('The last ferry leaves at')).toBeVisible();
+    await expect(labDemo(page, 'scroll-back').getByText('The last ferry leaves at')).toBeVisible();
     // At rest on the message, at the end of the range the kept space gives.
     await expect
       .poll(async () => {
@@ -42,7 +41,7 @@ test.describe('Chat reply scrolling lab', () => {
   });
 
   test('UIC-CHAT-43.4 keeps the view still for a steer', async ({ page }) => {
-    const chat = demo(page, 'mid-session');
+    const chat = labDemo(page, 'mid-session');
     await chat.scrollIntoViewIfNeeded();
     await chat.getByRole('button', { name: 'Send, long reply' }).click();
     await expect(chat.getByText('Stop 1.')).toBeVisible();

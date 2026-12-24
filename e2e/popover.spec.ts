@@ -1,13 +1,7 @@
-import type { Locator } from '@playwright/test';
 import { expect, matrixCell, test } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 type Box = { x: number; y: number; width: number; height: number };
-
-async function boxOf(locator: Locator): Promise<Box> {
-  const box = await locator.boundingBox();
-  if (!box) throw new Error('element not rendered');
-  return box;
-}
 
 /** Whether `panel` sits wholly on `side` of `anchor`. */
 function isOnSide(panel: Box, anchor: Box, side: string): boolean {

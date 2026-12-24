@@ -1,12 +1,11 @@
 import type { Page } from '@playwright/test';
-import { expect, labTest, matrix, matrixCell } from './fixtures.js';
+import { expect, labOutput, labTest, matrix, matrixCell } from './fixtures.js';
 
 const test = labTest('dialog');
 
 const section = (page: Page, title: string) =>
   matrix(page, 'modal-controller').locator(`[data-lab-section="${title}"]`);
-const output = (page: Page, name: string) =>
-  matrix(page, 'modal-controller').locator(`[data-lab-output="${name}"]`);
+const output = (page: Page, name: string) => labOutput(matrix(page, 'modal-controller'), name);
 
 test.describe('Dialog Controller lab coverage', () => {
   test('UIC-DIALOG-24.2 UIC-DIALOG-24.4 UIC-DIALOG-25.4 a render entry answers, updates and leaves at once', async ({

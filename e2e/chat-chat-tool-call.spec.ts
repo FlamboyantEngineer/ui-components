@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, matrix, matrixCell, test } from './fixtures.js';
+import { boxOf } from './rects.js';
 const statuses = [
   ['pending', 'Pending'],
   ['running', 'Running'],
@@ -285,8 +286,7 @@ test.describe('Chat Tool Call lab', () => {
     for (const status of ['succeeded', 'running', 'failed']) {
       const heading = page.locator(`#long-label-${status} .ui-chat-tool-call__heading`);
       const box = async (selector: string) => {
-        const found = await heading.locator(selector).boundingBox();
-        if (!found) throw new Error(`${selector} has no box`);
+        const found = await boxOf(heading.locator(selector));
         return found;
       };
       const glyph = await box('.ui-chat-tool-call__status-glyph');

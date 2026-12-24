@@ -1,4 +1,5 @@
 import { expect, labTest } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 const test = labTest('date-time-field');
 
@@ -50,9 +51,8 @@ test('UIC-DATE-TIME-FIELD-3.4 keeps unavailable days marked through range picks 
 
   // Dragging from a weekday across the weekend is refused: the days past it cannot be reached,
   // but they stay apart from the days that are unavailable.
-  const start = await day('Wednesday, April 8, 2026').boundingBox();
-  const end = await day('Wednesday, April 15, 2026').boundingBox();
-  if (!start || !end) throw new Error('calendar not drawn');
+  const start = await boxOf(day('Wednesday, April 8, 2026'));
+  const end = await boxOf(day('Wednesday, April 15, 2026'));
   await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
   await page.mouse.down();
   await page.mouse.move(end.x + end.width / 2, end.y + end.height / 2, { steps: 8 });

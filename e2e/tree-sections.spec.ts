@@ -1,4 +1,5 @@
 import { expect, labTest } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 const test = labTest('tree');
 
@@ -16,10 +17,9 @@ test.describe('Tree category sections', () => {
     await expect(tree.getByRole('rowgroup', { name: 'Shared', exact: true })).toHaveCount(2);
 
     // A heading row spans the tree, sits above its rows, and shares their depth's indent.
-    const treeBox = await tree.boundingBox();
-    const pinnedBox = await heading('Pinned').boundingBox();
-    const handbookBox = await row('Handbook').boundingBox();
-    if (!treeBox || !pinnedBox || !handbookBox) throw new Error('Missing geometry');
+    const treeBox = await boxOf(tree);
+    const pinnedBox = await boxOf(heading('Pinned'));
+    const handbookBox = await boxOf(row('Handbook'));
     expect(Math.abs(pinnedBox.width - treeBox.width)).toBeLessThan(1);
     expect(pinnedBox.y + pinnedBox.height).toBeLessThanOrEqual(handbookBox.y + 0.5);
     await expect(row('Handbook')).toHaveAttribute('aria-level', '1');
@@ -66,9 +66,8 @@ test.describe('Tree category sections', () => {
 
     await page.setViewportSize({ width: 360, height: 800 });
     const recent = tree.locator('.ui-tree__section-header').filter({ hasText: 'Recently' });
-    const treeBox = await tree.boundingBox();
-    const box = await recent.boundingBox();
-    if (!treeBox || !box) throw new Error('Missing geometry');
+    const treeBox = await boxOf(tree);
+    const box = await boxOf(recent);
     // The long heading wraps inside the tree rather than overflowing it.
     expect(box.x + box.width).toBeLessThanOrEqual(treeBox.x + treeBox.width + 0.5);
     expect(box.height).toBeGreaterThan(24);

@@ -1,10 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { requireDefined } from '../src/utils/require-defined.js';
-import { controlHeight, expect, matrixCell, test } from './fixtures.js';
-
-function section(page: Page, title: string): Locator {
-  return page.locator(`[data-lab-section="${title}"]`);
-}
+import { controlHeight, expect, labSection, matrixCell, test } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 function cell(page: Page, variant: string, state: string, size: string): Locator {
   return matrixCell(page, `variant=${variant} state=${state} size=${size}`);
@@ -36,7 +33,7 @@ test.describe('Combobox lab', () => {
 
   test('UIC-COMBOBOX-8.3 submits a typed city and commits it on Enter', async ({ page, lab }) => {
     await lab.open('combobox');
-    const area = section(page, 'Required typed city in a form');
+    const area = labSection(page, 'Required typed city in a form');
     const input = area.getByRole('combobox', { name: /City/ });
     await area.getByRole('button', { name: 'Submit' }).click();
     await expect(input).toHaveAttribute('aria-invalid', 'true');
@@ -104,7 +101,7 @@ test.describe('Combobox lab', () => {
     lab,
   }) => {
     await lab.open('combobox');
-    const area = section(page, 'Picking');
+    const area = labSection(page, 'Picking');
     const input = area.getByRole('combobox', { name: 'Fruit' });
     await input.click();
     await page.keyboard.type('e');
@@ -150,7 +147,7 @@ test.describe('Combobox lab', () => {
 
   test('UIC-COMBOBOX-2.6 shows the empty state when nothing matches', async ({ page, lab }) => {
     await lab.open('combobox');
-    await section(page, 'Picking').getByRole('combobox', { name: 'Fruit' }).click();
+    await labSection(page, 'Picking').getByRole('combobox', { name: 'Fruit' }).click();
     await page.keyboard.type('zzz');
     await expect(page.locator('.ui-combobox__empty')).toHaveText('No results');
   });
@@ -160,7 +157,7 @@ test.describe('Combobox lab', () => {
     lab,
   }) => {
     await lab.open('combobox');
-    const area = section(page, 'Asynchronous suggestions');
+    const area = labSection(page, 'Asynchronous suggestions');
     const input = area.getByRole('combobox', { name: 'City' });
     const deliver = area.locator('[data-lab-action="deliver"]');
     const request = area.locator('[data-lab-output="request"]');
@@ -193,8 +190,10 @@ test.describe('Combobox lab', () => {
     lab,
   }) => {
     await lab.open('combobox');
-    const input = section(page, 'Open on focus').getByRole('combobox', { name: 'Fruit on focus' });
-    const previous = section(page, 'Custom options').getByRole('combobox', { name: 'Capital' });
+    const input = labSection(page, 'Open on focus').getByRole('combobox', {
+      name: 'Fruit on focus',
+    });
+    const previous = labSection(page, 'Custom options').getByRole('combobox', { name: 'Capital' });
     await previous.evaluate((element) => element.focus({ preventScroll: true }));
     await expect(input).not.toBeInViewport();
     await page.keyboard.press('Tab');
@@ -218,7 +217,7 @@ test.describe('Combobox lab', () => {
   test('UIC-COMBOBOX-1.3 stays accessible in the dark theme', async ({ page, lab }) => {
     await lab.open('combobox', { theme: 'dark' });
     await lab.expectAccessible();
-    await section(page, 'Picking').getByRole('combobox', { name: 'Fruit' }).click();
+    await labSection(page, 'Picking').getByRole('combobox', { name: 'Fruit' }).click();
     await page.keyboard.press('ArrowDown');
     await expect(page.getByRole('listbox')).toBeVisible();
     await lab.expectAccessible('.ui-combobox__popover');
@@ -229,7 +228,7 @@ test.describe('Combobox lab', () => {
     lab,
   }) => {
     await lab.open('combobox');
-    const area = section(page, 'Multiple selection');
+    const area = labSection(page, 'Multiple selection');
     const output = area.locator('[data-lab-output="cities"]');
     const chips = area.getByRole('grid', { name: 'Cities selected values' });
     await expect(chips.getByRole('row')).toHaveText(['Lima', 'Oslo']);
@@ -242,9 +241,8 @@ test.describe('Combobox lab', () => {
     await expect(page.getByRole('listbox')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(chips.getByRole('row')).toHaveText(['Lima', 'Oslo', 'Paris']);
-    const field = await area.locator('.ui-combobox__field').boundingBox();
-    const group = await area.locator('.ui-combobox__chips').boundingBox();
-    if (!field || !group) throw new Error('not rendered');
+    const field = await boxOf(area.locator('.ui-combobox__field'));
+    const group = await boxOf(area.locator('.ui-combobox__chips'));
     expect(group.y).toBeGreaterThanOrEqual(field.y);
     expect(group.y + group.height).toBeLessThanOrEqual(field.y + field.height);
     await lab.expectAccessible();
@@ -257,7 +255,7 @@ test.describe('Combobox lab', () => {
 
   test('UIC-COMBOBOX-3.2 adds a city that is not listed', async ({ page, lab }) => {
     await lab.open('combobox');
-    const area = section(page, 'Adding an option');
+    const area = labSection(page, 'Adding an option');
     const input = area.getByRole('combobox', { name: 'Destination' });
     await input.focus();
     await page.keyboard.type('Kyoto');
@@ -358,7 +356,7 @@ test.describe('Combobox lab', () => {
 
   test('UIC-COMBOBOX-4.1 renders a long list virtualized', async ({ page, lab }) => {
     await lab.open('combobox');
-    const input = section(page, 'Virtualized list').getByRole('combobox', { name: 'Any city' });
+    const input = labSection(page, 'Virtualized list').getByRole('combobox', { name: 'Any city' });
     await input.scrollIntoViewIfNeeded();
     await input.focus();
     await page.keyboard.press('ArrowDown');
@@ -386,7 +384,7 @@ test.describe('Combobox lab', () => {
     lab,
   }) => {
     await lab.open('combobox');
-    const input = section(page, 'Long list with descriptions').getByRole('combobox', {
+    const input = labSection(page, 'Long list with descriptions').getByRole('combobox', {
       name: 'Described place',
     });
     await input.scrollIntoViewIfNeeded();
@@ -407,7 +405,7 @@ test.describe('Combobox lab', () => {
     lab,
   }) => {
     await lab.open('combobox');
-    const input = section(page, 'Pages past 100').getByRole('combobox', { name: 'Paged place' });
+    const input = labSection(page, 'Pages past 100').getByRole('combobox', { name: 'Paged place' });
     await input.scrollIntoViewIfNeeded();
     await input.focus();
     // Any text searches; this source answers every query with the same pages.
@@ -437,7 +435,7 @@ test.describe('Combobox lab', () => {
   }) => {
     await page.clock.install();
     await lab.open('combobox');
-    const area = section(page, 'Loading more');
+    const area = labSection(page, 'Loading more');
     const input = area.getByRole('combobox', { name: 'Paged city' });
     await input.focus();
     const listbox = page.getByRole('listbox');
@@ -465,7 +463,7 @@ test.describe('Combobox lab', () => {
 
   test('UIC-COMBOBOX-4.4 draws custom option content', async ({ page, lab }) => {
     await lab.open('combobox');
-    const input = section(page, 'Custom options').getByRole('combobox', { name: 'Capital' });
+    const input = labSection(page, 'Custom options').getByRole('combobox', { name: 'Capital' });
     await input.scrollIntoViewIfNeeded();
     await input.focus();
     await page.keyboard.press('ArrowDown');
@@ -482,7 +480,7 @@ test.describe('Combobox lab', () => {
     lab,
   }) => {
     await lab.open('combobox');
-    const area = section(page, 'Remote search');
+    const area = labSection(page, 'Remote search');
     const input = area.getByRole('combobox', { name: 'Search city' });
     await input.click();
     await page.keyboard.press('ArrowDown');
@@ -510,7 +508,7 @@ test.describe('Combobox lab', () => {
     lab,
   }) => {
     await lab.open('combobox');
-    const area = section(page, 'Remote search');
+    const area = labSection(page, 'Remote search');
     const input = area.getByRole('combobox', { name: 'Search city' });
     const listbox = page.getByRole('listbox');
     await input.click();
@@ -546,7 +544,7 @@ test.describe('Combobox lab', () => {
     lab,
   }) => {
     await lab.open('combobox');
-    const input = section(page, 'Remote search').getByRole('combobox', { name: 'Search city' });
+    const input = labSection(page, 'Remote search').getByRole('combobox', { name: 'Search city' });
     await input.click();
     await page.keyboard.type('o');
     const listbox = page.getByRole('listbox');
@@ -561,7 +559,7 @@ test.describe('Combobox lab', () => {
 
   test('UIC-COMBOBOX-3.5 draws each chip with its option icon', async ({ page, lab }) => {
     await lab.open('combobox');
-    const chips = section(page, 'Chips with icons').getByRole('grid', {
+    const chips = labSection(page, 'Chips with icons').getByRole('grid', {
       name: 'Types selected values',
     });
     await expect(chips.getByRole('row')).toHaveText(['Notes', 'Events']);
@@ -601,7 +599,7 @@ test.describe('Combobox lab', () => {
     lab,
   }) => {
     await lab.open('combobox');
-    const input = section(page, 'Filter in the list header').getByRole('combobox', {
+    const input = labSection(page, 'Filter in the list header').getByRole('combobox', {
       name: 'City by first letters',
     });
     await input.click();
@@ -644,10 +642,9 @@ for (const [device, viewport] of [
         const row = page.locator(`[data-lab-row="${name}"]`);
         await row.scrollIntoViewIfNeeded();
         const combobox = row.locator('.ui-combobox');
-        const rootBox = await combobox.boundingBox();
-        const fieldBox = await combobox.locator('.ui-combobox__field').boundingBox();
-        const noteBox = await row.getByRole('textbox', { name: `Note (${name})` }).boundingBox();
-        if (!rootBox || !fieldBox || !noteBox) throw new Error(`${name} is not laid out`);
+        const rootBox = await boxOf(combobox);
+        const fieldBox = await boxOf(combobox.locator('.ui-combobox__field'));
+        const noteBox = await boxOf(row.getByRole('textbox', { name: `Note (${name})` }));
         expect(fieldBox.x + fieldBox.width).toBeLessThanOrEqual(rootBox.x + rootBox.width + 0.5);
         expect(fieldBox.x + fieldBox.width).toBeLessThanOrEqual(noteBox.x);
         const toggle = combobox.locator('.ui-combobox__button');
@@ -736,7 +733,7 @@ test('UIC-COMBOBOX-5.5 ends the list header 6px below its field, populated or em
   lab,
 }) => {
   await lab.open('combobox');
-  const input = section(page, 'Filter in the list header').getByRole('combobox', {
+  const input = labSection(page, 'Filter in the list header').getByRole('combobox', {
     name: 'City by first letters',
   });
   await input.click();

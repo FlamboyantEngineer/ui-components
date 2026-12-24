@@ -1,4 +1,5 @@
 import { expect, test } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 test.describe('Toast lab', () => {
   test('UIC-TOAST-3.1 draws every tone', async ({ page, lab }) => {
@@ -347,9 +348,8 @@ test.describe('Toast stack pointer', () => {
             element.setAttribute('data-collapsed-once', '');
         }).observe(element, { attributes: true, attributeFilter: ['data-expanded'] });
       });
-      const from = await newest.boundingBox();
-      const to = await oldest.getByRole('button', { name: 'Dismiss' }).boundingBox();
-      if (!from || !to) throw new Error('The toasts have no boxes');
+      const from = await boxOf(newest);
+      const to = await boxOf(oldest.getByRole('button', { name: 'Dismiss' }));
       const x = to.x + to.width / 2;
       await page.mouse.move(x, from.y + from.height / 2);
       await page.mouse.move(x, to.y + to.height / 2, { steps: 30 });

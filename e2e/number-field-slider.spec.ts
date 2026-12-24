@@ -1,39 +1,32 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, labTest } from './fixtures.js';
+import { expect, labField, labOutput, labTest } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 const test = labTest('number-field');
-
-function field(page: Page, name: string): Locator {
-  return page.locator(`[data-lab-field="${name}"]`);
-}
-
-function output(page: Page, name: string): Locator {
-  return page.locator(`[data-lab-output="${name}"]`);
-}
 
 test('UIC-NUMBER-FIELD-5.2 preserves fractional origins and stays inside off-grid maxima', async ({
   page,
 }) => {
-  const scalar = field(page, 'fractional-origin').getByRole('slider', {
+  const scalar = labField(page, 'fractional-origin').getByRole('slider', {
     name: 'Fractional amount',
   });
-  const range = field(page, 'fractional-range');
+  const range = labField(page, 'fractional-range');
   const start = range.getByRole('slider', { name: 'Minimum Fractional range' });
   const end = range.getByRole('slider', { name: 'Maximum Fractional range' });
-  const short = field(page, 'off-grid-maximum').getByRole('slider', { name: 'Short interval' });
+  const short = labField(page, 'off-grid-maximum').getByRole('slider', { name: 'Short interval' });
   await expect(scalar).toHaveValue('0.05');
-  await expect(output(page, 'Fractional amount')).toHaveText('0.05');
-  await expect(output(page, 'Fractional change')).toHaveText('none');
+  await expect(labOutput(page, 'Fractional amount')).toHaveText('0.05');
+  await expect(labOutput(page, 'Fractional change')).toHaveText('none');
   await expect(start).toHaveValue('0.05');
   await expect(end).toHaveValue('0.95');
-  await expect(output(page, 'Fractional range')).toHaveText('0.05 to 0.95');
+  await expect(labOutput(page, 'Fractional range')).toHaveText('0.05 to 0.95');
   await expect(short).toHaveValue('0');
 
   await scalar.focus();
   await scalar.press('End');
   await expect(scalar).toHaveValue('0.95');
-  await expect(output(page, 'Fractional amount')).toHaveText('0.95');
-  await expect(output(page, 'Fractional change')).toHaveText('0.95');
+  await expect(labOutput(page, 'Fractional amount')).toHaveText('0.95');
+  await expect(labOutput(page, 'Fractional change')).toHaveText('0.95');
   await scalar.press('Home');
   await expect(scalar).toHaveValue('0.05');
   await start.focus();
@@ -46,21 +39,15 @@ test('UIC-NUMBER-FIELD-5.2 preserves fractional origins and stays inside off-gri
   await start.press('Home');
   await end.focus();
   await end.press('Home');
-  await expect(output(page, 'Fractional range')).toHaveText('0.05 to 0.05');
+  await expect(labOutput(page, 'Fractional range')).toHaveText('0.05 to 0.05');
   await end.press('End');
-  await expect(output(page, 'Fractional range')).toHaveText('0.05 to 0.95');
+  await expect(labOutput(page, 'Fractional range')).toHaveText('0.05 to 0.95');
   await short.focus();
   await short.press('End');
   await expect(short).toHaveValue('0');
   await short.press('Home');
   await expect(short).toHaveValue('0');
 });
-
-async function boxOf(locator: Locator) {
-  const box = await locator.boundingBox();
-  if (!box) throw new Error('The element has no layout box.');
-  return box;
-}
 
 /** Presses a thumb at its centre and drags it to a fraction of its track's length. */
 async function dragThumb(page: Page, thumb: Locator, track: Locator, fraction: number) {
@@ -82,50 +69,50 @@ test.describe('Number Field lab, slider display', () => {
     page,
     lab,
   }) => {
-    const brightness = field(page, 'brightness');
+    const brightness = labField(page, 'brightness');
     const input = brightness.getByRole('slider', { name: 'Brightness' });
     const thumb = brightness.locator('.ui-number-field__thumb');
     await input.focus();
     await page.keyboard.press('ArrowRight');
     await expect(thumb).toHaveAttribute('data-focus-visible', 'true');
-    await expect(output(page, 'Brightness')).toHaveText('31');
-    await expect(output(page, 'Brightness committed')).toHaveText('31');
+    await expect(labOutput(page, 'Brightness')).toHaveText('31');
+    await expect(labOutput(page, 'Brightness committed')).toHaveText('31');
     await page.keyboard.press('PageUp');
     await expect(input).toHaveAttribute('aria-valuetext', '41');
     await page.keyboard.press('PageDown');
     await page.keyboard.press('ArrowDown');
-    await expect(output(page, 'Brightness')).toHaveText('30');
+    await expect(labOutput(page, 'Brightness')).toHaveText('30');
     await page.keyboard.press('Shift+ArrowLeft');
-    await expect(output(page, 'Brightness')).toHaveText('20');
+    await expect(labOutput(page, 'Brightness')).toHaveText('20');
     await page.keyboard.press('End');
-    await expect(output(page, 'Brightness')).toHaveText('100');
+    await expect(labOutput(page, 'Brightness')).toHaveText('100');
     await page.keyboard.press('Home');
-    await expect(output(page, 'Brightness')).toHaveText('0');
-    await expect(output(page, 'Brightness committed')).toHaveText('0');
+    await expect(labOutput(page, 'Brightness')).toHaveText('0');
+    await expect(labOutput(page, 'Brightness committed')).toHaveText('0');
     await lab.expectAccessible();
   });
 
   test('UIC-NUMBER-FIELD-5.1 UIC-NUMBER-FIELD-5.3 drags a thumb and presses the track with the mouse', async ({
     page,
   }) => {
-    const brightness = field(page, 'brightness');
+    const brightness = labField(page, 'brightness');
     const thumb = brightness.locator('.ui-number-field__thumb');
     const track = brightness.locator('.ui-number-field__track');
     await dragThumb(page, thumb, track, 0.75);
     await expect(thumb).toHaveAttribute('data-dragging', 'true');
-    await expect(output(page, 'Brightness committed')).toHaveText('30');
+    await expect(labOutput(page, 'Brightness committed')).toHaveText('30');
     await expect
-      .poll(async () => Math.abs((await numberIn(output(page, 'Brightness'))) - 75))
+      .poll(async () => Math.abs((await numberIn(labOutput(page, 'Brightness'))) - 75))
       .toBeLessThanOrEqual(1);
     await page.mouse.up();
     await expect(thumb).not.toHaveAttribute('data-dragging');
-    await expect(output(page, 'Brightness committed')).toHaveText(
-      (await output(page, 'Brightness').textContent()) ?? '',
+    await expect(labOutput(page, 'Brightness committed')).toHaveText(
+      (await labOutput(page, 'Brightness').textContent()) ?? '',
     );
     const rail = await boxOf(track);
     await page.mouse.click(rail.x + rail.width * 0.2, rail.y + rail.height / 2);
     await expect
-      .poll(async () => Math.abs((await numberIn(output(page, 'Brightness committed'))) - 20))
+      .poll(async () => Math.abs((await numberIn(labOutput(page, 'Brightness committed'))) - 20))
       .toBeLessThanOrEqual(1);
     const fill = await boxOf(brightness.locator('.ui-number-field__fill'));
     expect(Math.abs(fill.x - rail.x)).toBeLessThanOrEqual(1);
@@ -135,13 +122,13 @@ test.describe('Number Field lab, slider display', () => {
   test('UIC-NUMBER-FIELD-8.1 UIC-NUMBER-FIELD-8.2 UIC-NUMBER-FIELD-8.3 UIC-NUMBER-FIELD-8.4 keeps the range thumbs apart', async ({
     page,
   }) => {
-    const range = field(page, 'range');
+    const range = labField(page, 'range');
     const start = range.getByRole('slider', { name: 'Minimum Price' });
     const end = range.getByRole('slider', { name: 'Maximum Price' });
     await expect(range.locator('.ui-number-field__output')).toHaveText(/^€100\s*–\s*€300$/);
     await start.focus();
     await page.keyboard.press('End');
-    await expect(output(page, 'Price')).toHaveText('250 to 300');
+    await expect(labOutput(page, 'Price')).toHaveText('250 to 300');
     await expect(start).toHaveAttribute('aria-valuetext', '€250');
     const [startThumb, endThumb] = [
       range.locator('.ui-number-field__thumb').first(),
@@ -150,13 +137,13 @@ test.describe('Number Field lab, slider display', () => {
     const track = range.locator('.ui-number-field__track');
     await dragThumb(page, endThumb, track, 0.1);
     await page.mouse.up();
-    await expect(output(page, 'Price')).toHaveText('250 to 300');
+    await expect(labOutput(page, 'Price')).toHaveText('250 to 300');
     await dragThumb(page, startThumb, track, 0.9);
     await page.mouse.up();
-    await expect(output(page, 'Price')).toHaveText('250 to 300');
+    await expect(labOutput(page, 'Price')).toHaveText('250 to 300');
     await end.focus();
     await page.keyboard.press('End');
-    await expect(output(page, 'Price')).toHaveText('250 to 500');
+    await expect(labOutput(page, 'Price')).toHaveText('250 to 500');
     const fill = await boxOf(range.locator('.ui-number-field__fill'));
     const startBox = await boxOf(startThumb);
     expect(Math.abs(fill.x - (startBox.x + startBox.width / 2))).toBeLessThanOrEqual(1);
@@ -166,7 +153,7 @@ test.describe('Number Field lab, slider display', () => {
     page,
     lab,
   }) => {
-    const marks = field(page, 'marks');
+    const marks = labField(page, 'marks');
     const track = await boxOf(marks.locator('.ui-number-field__track'));
     const label = await boxOf(marks.locator('.ui-number-field__mark-label', { hasText: '20°' }));
     expect(Math.abs(label.x + label.width / 2 - (track.x + track.width / 3))).toBeLessThanOrEqual(
@@ -184,7 +171,7 @@ test.describe('Number Field lab, slider display', () => {
     expect(value.x).toBeGreaterThan(track.x + track.width);
     await expect(marks.locator('.ui-number-field__output')).toHaveText('21°C');
 
-    const vertical = field(page, 'vertical');
+    const vertical = labField(page, 'vertical');
     const rail = await boxOf(vertical.locator('.ui-number-field__track'));
     expect(rail.height).toBeGreaterThan(rail.width * 10);
     const high = await boxOf(vertical.locator('.ui-number-field__mark-label', { hasText: 'High' }));
@@ -206,7 +193,7 @@ test.describe('Number Field lab, slider display', () => {
   test('UIC-NUMBER-FIELD-7.1 UIC-NUMBER-FIELD-7.2 restores, undoes, sets the default and blocks an invalid submit', async ({
     page,
   }) => {
-    const saved = field(page, 'saved');
+    const saved = labField(page, 'saved');
     const volume = saved.getByRole('slider', { name: 'Volume' });
     await volume.focus();
     await page.keyboard.press('ArrowRight');
@@ -221,19 +208,19 @@ test.describe('Number Field lab, slider display', () => {
     await expect(volume).toHaveAttribute('aria-valuetext', '50');
 
     await page.getByRole('button', { name: 'Submit', exact: true }).click();
-    const quiet = field(page, 'quiet');
+    const quiet = labField(page, 'quiet');
     const start = quiet.getByRole('slider', { name: 'Minimum Quiet hours' });
     await expect(start).toBeFocused();
     await expect(start).toHaveAttribute('aria-invalid', 'true');
     await expect(quiet.locator('.ui-field__message')).toHaveText(
       'Keep quiet hours to 12 or fewer.',
     );
-    await expect(output(page, 'Submitted')).toHaveText('none');
+    await expect(labOutput(page, 'Submitted')).toHaveText('none');
     await page.keyboard.press('PageUp');
     await page.keyboard.press('PageUp');
     await expect(start).not.toHaveAttribute('aria-invalid');
     await page.getByRole('button', { name: 'Submit', exact: true }).click();
-    await expect(output(page, 'Submitted')).toHaveText('volume=50 quiet-from=10 quiet-to=22');
+    await expect(labOutput(page, 'Submitted')).toHaveText('volume=50 quiet-from=10 quiet-to=22');
   });
 });
 
@@ -255,13 +242,13 @@ test('UIC-NUMBER-FIELD-8.3 UIC-NUMBER-FIELD-5.2 shows the exported helpers and l
 test('UIC-NUMBER-FIELD-5.2 keeps the held value on the grid as the bounds change', async ({
   page,
 }) => {
-  const share = field(page, 'normalized');
+  const share = labField(page, 'normalized');
   const start = share.getByRole('slider', { name: 'Minimum Share' });
   await start.focus();
   await page.keyboard.press('End');
-  await expect(output(page, 'Share')).toHaveText('0.2 to 0.3');
+  await expect(labOutput(page, 'Share')).toHaveText('0.2 to 0.3');
   await page.getByRole('button', { name: 'Narrow to 0.25' }).click();
-  await expect(output(page, 'Share')).toHaveText('0.2 to 0.2');
+  await expect(labOutput(page, 'Share')).toHaveText('0.2 to 0.2');
   const call = (text: string) => page.locator(`[data-lab-call=${JSON.stringify(text)}]`);
   await expect(call('snapToStep(0.1 + 0.2, { minValue: 0, maxValue: 1, step: 0.1 })')).toHaveText(
     '0.3',
@@ -271,22 +258,22 @@ test('UIC-NUMBER-FIELD-5.2 keeps the held value on the grid as the bounds change
 test('UIC-NUMBER-FIELD-8.5 UIC-NUMBER-FIELD-5.4 types a range and a slider value into inputs', async ({
   page,
 }) => {
-  const age = field(page, 'range-field');
+  const age = labField(page, 'range-field');
   await expect(age.getByRole('slider')).toHaveCount(0);
   const start = age.getByRole('textbox', { name: 'Minimum Age' });
   const end = age.getByRole('textbox', { name: 'Maximum Age' });
   await start.fill('90');
   await start.press('Enter');
-  await expect(output(page, 'Age')).toHaveText('79 to 80');
+  await expect(labOutput(page, 'Age')).toHaveText('79 to 80');
   await end.focus();
   await page.keyboard.press('ArrowUp');
-  await expect(output(page, 'Age')).toHaveText('79 to 81');
+  await expect(labOutput(page, 'Age')).toHaveText('79 to 81');
   const startBox = await boxOf(start);
   const endBox = await boxOf(end);
   expect(startBox.x + startBox.width).toBeLessThan(endBox.x);
   expect(Math.abs(startBox.y - endBox.y)).toBeLessThan(1);
 
-  const opacity = field(page, 'slider-input');
+  const opacity = labField(page, 'slider-input');
   const typed = opacity.getByRole('textbox', { name: 'Opacity' });
   await typed.fill('25');
   await typed.press('Enter');
@@ -299,7 +286,7 @@ test('UIC-NUMBER-FIELD-8.5 UIC-NUMBER-FIELD-5.4 types a range and a slider value
 
 test('UIC-NUMBER-FIELD-5.6 runs right to left under a right-to-left locale', async ({ page }) => {
   for (const name of ['rtl', 'rtl-range']) {
-    const demo = field(page, name);
+    const demo = labField(page, name);
     const track = await boxOf(demo.locator('.ui-number-field__track'));
     const first = demo.getByRole('slider').first();
     const thumbCentre = async () => {
@@ -324,7 +311,7 @@ test('UIC-NUMBER-FIELD-5.6 runs right to left under a right-to-left locale', asy
     await page.keyboard.press('ArrowRight');
     await expect(first).toHaveValue('0');
   }
-  const volume = field(page, 'rtl');
+  const volume = labField(page, 'rtl');
   const track = volume.locator('.ui-number-field__track');
   const thumb = volume.locator('.ui-number-field__thumb');
   await dragThumb(page, thumb, track, 0.5);
@@ -344,7 +331,7 @@ test.describe('Number Field lab, logarithmic slider', () => {
     page,
     lab,
   }) => {
-    const demo = field(page, 'log');
+    const demo = labField(page, 'log');
     const input = demo.getByRole('slider', { name: 'Sample size' });
     const track = demo.locator('.ui-number-field__track');
     const thumb = demo.locator('.ui-number-field__thumb');
@@ -360,34 +347,34 @@ test.describe('Number Field lab, logarithmic slider', () => {
     expect(Math.abs(mark.x + mark.width / 2 - (rail.x + rail.width / 3))).toBeLessThan(2);
     await dragThumb(page, thumb, track, 2 / 3);
     await page.mouse.up();
-    await expect(output(page, 'Sample size')).toHaveText('100');
+    await expect(labOutput(page, 'Sample size')).toHaveText('100');
     await expect(input).toHaveAttribute('aria-valuetext', '100');
     await page.mouse.click(rail.x + rail.width * 0.5, rail.y + rail.height / 2);
     // Halfway along three decades is the square root of 1000.
-    await expect(output(page, 'Sample size')).toHaveText('32');
+    await expect(labOutput(page, 'Sample size')).toHaveText('32');
     await input.focus();
     await page.keyboard.press('ArrowRight');
-    await expect(output(page, 'Sample size')).toHaveText('33');
+    await expect(labOutput(page, 'Sample size')).toHaveText('33');
     await page.keyboard.press('PageUp');
-    await expect(output(page, 'Sample size')).toHaveText('66');
+    await expect(labOutput(page, 'Sample size')).toHaveText('66');
     await page.keyboard.press('End');
     await expect(input).toHaveValue('1000');
-    await expect(output(page, 'Sample size')).toHaveText('1000');
+    await expect(labOutput(page, 'Sample size')).toHaveText('1000');
     await lab.expectAccessible();
   });
 
   test('UIC-NUMBER-FIELD-5.8 keeps a logarithmic range apart in values and edits it from inputs', async ({
     page,
   }) => {
-    const demo = field(page, 'log-range');
+    const demo = labField(page, 'log-range');
     const [low, high] = [demo.getByRole('slider').first(), demo.getByRole('slider').last()];
     await low.focus();
     await page.keyboard.press('End');
-    await expect(output(page, 'Band')).toHaveText('190 to 200');
+    await expect(labOutput(page, 'Band')).toHaveText('190 to 200');
     const start = demo.getByRole('textbox').first();
     await start.fill('5');
     await start.press('Enter');
-    await expect(output(page, 'Band')).toHaveText('5 to 200');
+    await expect(labOutput(page, 'Band')).toHaveText('5 to 200');
     await expect(low).toHaveValue('5');
     await expect(high).toHaveValue('200');
   });
@@ -395,13 +382,13 @@ test.describe('Number Field lab, logarithmic slider', () => {
   test('UIC-NUMBER-FIELD-5.8 lays a logarithmic track vertically and right to left', async ({
     page,
   }) => {
-    const vertical = field(page, 'log-vertical');
+    const vertical = labField(page, 'log-vertical');
     await vertical.scrollIntoViewIfNeeded();
     const column = await boxOf(vertical.locator('.ui-number-field__track'));
     const level = await boxOf(vertical.locator('.ui-number-field__thumb'));
     // 100 sits two thirds of the way up.
     expect(Math.abs(level.y + level.height / 2 - (column.y + column.height / 3))).toBeLessThan(2);
-    const rtl = field(page, 'log-rtl');
+    const rtl = labField(page, 'log-rtl');
     const rail = await boxOf(rtl.locator('.ui-number-field__track'));
     const depth = await boxOf(rtl.locator('.ui-number-field__thumb'));
     // 10 sits a third of the way from the right.
@@ -416,7 +403,7 @@ test.describe('Number Field lab, logarithmic slider', () => {
 test('UIC-NUMBER-FIELD-5.3 draws the restore button beside the slider output, not over it', async ({
   page,
 }) => {
-  const saved = field(page, 'saved');
+  const saved = labField(page, 'saved');
   const thumb = saved.getByRole('slider', { name: 'Volume' });
   const track = saved.locator('.ui-number-field__track');
   const clean = await track.boundingBox();

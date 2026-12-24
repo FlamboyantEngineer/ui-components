@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, labTest } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 const test = labTest('portal');
 
@@ -7,8 +8,7 @@ const test = labTest('portal');
 async function topmost(page: Page, level: string) {
   const panel = page.locator(`[data-lab-host-panel="${level}"]`);
   await panel.scrollIntoViewIfNeeded();
-  const box = await panel.boundingBox();
-  if (!box) throw new Error('not rendered');
+  const box = await boxOf(panel);
   return page.evaluate(
     ({ x, y }) => {
       const element = document.elementFromPoint(x, y);

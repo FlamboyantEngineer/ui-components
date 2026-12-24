@@ -1,4 +1,5 @@
 import { controlHeight, expect, familySelector, matrix, matrixCell, test } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 test.describe('Button lab', () => {
   test('UIC-HOOKS-2.3 clears an inactive hook despite a conflicting caller attribute', async ({
@@ -82,8 +83,7 @@ test.describe('Button lab', () => {
     const demo = page.locator('[data-lab-demo="enabled-later"]');
     const send = demo.getByRole('button', { name: 'Send' });
     await send.scrollIntoViewIfNeeded();
-    const box = await send.boundingBox();
-    if (!box) throw new Error('Send not rendered');
+    const box = await boxOf(send);
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.down();
     await page.mouse.up();
@@ -106,8 +106,7 @@ test.describe('Button lab', () => {
     await locked.hover();
     await expect(page.getByRole('tooltip')).toHaveText('Unavailable while saving');
     await expect(locked).toHaveAttribute('aria-disabled', 'true');
-    const bounds = await locked.boundingBox();
-    if (!bounds) throw new Error('The disabled command must remain visible.');
+    const bounds = await boxOf(locked);
     await page.mouse.click(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
     await expect(locked).toBeFocused();
     for (const key of ['Enter', 'Space', 'ArrowDown']) await page.keyboard.press(key);
@@ -246,12 +245,9 @@ test.describe('Button lab', () => {
     const widths: number[] = [];
     for (const size of ['xs', 'sm', 'md', 'lg']) {
       const external = link(`new tab-none-${size}`);
-      const glyph = await external.locator('.ui-button__end-icon').boundingBox();
-      const label = await external.locator('.ui-button__label').boundingBox();
-      const start = await link(`custom icon-none-${size}`)
-        .locator('.ui-button__start-icon')
-        .boundingBox();
-      if (!glyph || !label || !start) throw new Error('no layout');
+      const glyph = await boxOf(external.locator('.ui-button__end-icon'));
+      const label = await boxOf(external.locator('.ui-button__label'));
+      const start = await boxOf(link(`custom icon-none-${size}`).locator('.ui-button__start-icon'));
       expect(start.width).toBe(glyph.width);
       expect(Math.abs(glyph.y + glyph.height / 2 - (label.y + label.height / 2))).toBeLessThan(2);
       widths.push(glyph.width);

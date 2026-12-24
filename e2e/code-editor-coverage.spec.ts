@@ -1,19 +1,15 @@
-import type { Page } from '@playwright/test';
-import { expect, labTest } from './fixtures.js';
+import { expect, labDemo, labOutput, labTest } from './fixtures.js';
 
 const test = labTest('code-editor');
-
-const demo = (page: Page, name: string) => page.locator(`[data-lab-demo="${name}"]`);
-const output = (page: Page, name: string) => page.locator(`[data-lab-output="${name}"]`);
 
 test.describe('Code Editor lab coverage', () => {
   test('UIC-CODE-EDITOR-3.1 UIC-CODE-EDITOR-3.5 keeps marks, tips and F8 without the problem list', async ({
     page,
     lab,
   }) => {
-    const area = demo(page, 'list-diagnostics');
+    const area = labDemo(page, 'list-diagnostics');
     const input = area.getByRole('textbox', { name: 'Source without a problem list' });
-    await expect(output(page, 'list-diagnostics')).toHaveText('listDiagnostics: false');
+    await expect(labOutput(page, 'list-diagnostics')).toHaveText('listDiagnostics: false');
     await expect(area.locator('.ui-code-editor__diagnostic')).toHaveCount(0);
     // The warning marks its whole first line; the error marks its range.
     await expect(area.locator('.ui-code-editor__mark')).toHaveText([
@@ -32,7 +28,7 @@ test.describe('Code Editor lab coverage', () => {
     );
     await page.keyboard.press('Escape');
     await area.getByRole('button', { name: 'List the problems' }).click();
-    await expect(output(page, 'list-diagnostics')).toHaveText('listDiagnostics: true');
+    await expect(labOutput(page, 'list-diagnostics')).toHaveText('listDiagnostics: true');
     await expect(area.locator('.ui-code-editor__diagnostic')).toHaveCount(2);
     await lab.expectAccessible('[data-lab-demo="list-diagnostics"]');
   });
@@ -40,17 +36,17 @@ test.describe('Code Editor lab coverage', () => {
   test('UIC-CODE-EDITOR-3.2 marks a source invalid with an error described from outside', async ({
     page,
   }) => {
-    const input = demo(page, 'invalid').getByRole('textbox', { name: 'Order settings' });
+    const input = labDemo(page, 'invalid').getByRole('textbox', { name: 'Order settings' });
     await expect(input).toHaveAttribute('aria-invalid', 'true');
     await expect(input).toHaveAccessibleDescription('Add a "count" to the order settings.');
-    await expect(demo(page, 'invalid').locator('.ui-code-editor__diagnostic')).toHaveCount(0);
+    await expect(labDemo(page, 'invalid').locator('.ui-code-editor__diagnostic')).toHaveCount(0);
     await input.click();
     await page.keyboard.press('End');
     await page.keyboard.press('ArrowLeft');
     await page.keyboard.press('ArrowLeft');
     await page.keyboard.type(', "count": 2');
     await expect(input).not.toHaveAttribute('aria-invalid', 'true');
-    await expect(output(page, 'invalid')).toHaveText('The order settings are complete.');
+    await expect(labOutput(page, 'invalid')).toHaveText('The order settings are complete.');
   });
 
   test('UIC-CODE-EDITOR-6.4 forgets inserted closers when the host replaces the source', async ({
@@ -77,14 +73,14 @@ test.describe('Code Editor lab coverage', () => {
     const fixed = page.locator('[data-lab-editor="resize-none"]');
     await expect(fixed).toHaveAttribute('data-resize', 'none');
     await expect(fixed.locator('.ui-code-editor__surface')).toHaveCSS('resize', 'none');
-    const helper = demo(page, 'tokenizer');
-    await expect(output(page, 'tokens')).toContainText('// "ripe":comment');
+    const helper = labDemo(page, 'tokenizer');
+    await expect(labOutput(page, 'tokens')).toContainText('// "ripe":comment');
     await helper.getByRole('button', { name: 'text' }).click();
-    await expect(output(page, 'tokens')).toHaveText('pick 3 from basket // "ripe":plain');
+    await expect(labOutput(page, 'tokens')).toHaveText('pick 3 from basket // "ripe":plain');
     await helper.getByRole('button', { name: 'Custom syntax' }).click();
-    await expect(output(page, 'tokens')).toContainText('pick:keyword');
-    await expect(output(page, 'tokens')).toContainText('3:number');
-    await expect(output(page, 'tokens')).toContainText('basket:keyword');
+    await expect(labOutput(page, 'tokens')).toContainText('pick:keyword');
+    await expect(labOutput(page, 'tokens')).toContainText('3:number');
+    await expect(labOutput(page, 'tokens')).toContainText('basket:keyword');
     await lab.expectAccessible('[data-lab-demo="tokenizer"]');
   });
 });

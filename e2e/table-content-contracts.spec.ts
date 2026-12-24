@@ -1,17 +1,19 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures.js';
+import { boxOf, drag } from './rects.js';
 
 const width = async (cell: Locator) => (await cell.boundingBox())?.width ?? 0;
 
 async function dragHandle(page: Page, source: Locator, target: Locator) {
   await source.scrollIntoViewIfNeeded();
-  const from = await source.boundingBox();
-  const to = await target.boundingBox();
-  if (!from || !to) throw new Error('The source and target must have layout boxes');
-  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(to.x + Math.min(160, to.width / 2), to.y + to.height - 4, { steps: 8 });
-  await page.mouse.up();
+  const from = await boxOf(source);
+  const to = await boxOf(target);
+  await drag(
+    page,
+    { x: from.x + from.width / 2, y: from.y + from.height / 2 },
+    { x: to.x + Math.min(160, to.width / 2), y: to.y + to.height - 4 },
+    8,
+  );
 }
 
 for (const virtualized of [false, true]) {

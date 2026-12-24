@@ -1,14 +1,11 @@
 import type { Locator, Page } from '@playwright/test';
 import { requireDefined } from '../src/utils/require-defined.js';
 import { expectPopoverFits } from './date-popover-fit.js';
-import { controlHeight, expect, matrix, matrixCell, test } from './fixtures.js';
+import { controlHeight, expect, labField, matrix, matrixCell, test } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 function cell(page: Page, state: string, mode: string): Locator {
   return matrixCell(page, `state=${state} mode=${mode}`, { family: 'modes' });
-}
-
-function field(page: Page, name: string): Locator {
-  return page.locator(`[data-lab-field="${name}"]`);
 }
 
 const committed = (page: Page) => page.locator('[data-lab-output="Committed"]');
@@ -51,7 +48,7 @@ test.describe('Date Time Field lab', () => {
     lab,
   }) => {
     await lab.open('date-time-field');
-    const previous = field(page, 'reversed-previous').locator('.ui-date-time-field__previous');
+    const previous = labField(page, 'reversed-previous').locator('.ui-date-time-field__previous');
     await expect(previous).toHaveText('Apr 3, 2026 – Apr 1, 2026');
   });
   test('UIC-DATE-TIME-FIELD-1.1 draws each mode in every state', async ({ page, lab }) => {
@@ -89,7 +86,7 @@ test.describe('Date Time Field lab', () => {
     lab,
   }) => {
     await lab.open('date-time-field');
-    const bounded = field(page, 'bounded');
+    const bounded = labField(page, 'bounded');
     const group = bounded.getByRole('group', { name: 'Delivery' });
     await bounded.getByRole('button', { name: /Calendar/ }).click();
     const dialog = page.getByRole('dialog');
@@ -117,19 +114,16 @@ test.describe('Date Time Field lab', () => {
     lab,
   }) => {
     await lab.open('date-time-field');
-    const arrival = field(page, 'scroll-page');
+    const arrival = labField(page, 'scroll-page');
     await arrival.scrollIntoViewIfNeeded();
     const group = arrival.getByRole('group', { name: 'Arrival' });
     await arrival.getByRole('button', { name: /Calendar/ }).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
-    const gap = async () =>
-      Math.round(
-        requireDefined(await dialog.boundingBox()).y - requireDefined(await group.boundingBox()).y,
-      );
+    const gap = async () => Math.round((await boxOf(dialog)).y - (await boxOf(group)).y);
     const offset = await gap();
     const top = await page.evaluate(() => window.scrollY);
-    const box = requireDefined(await dialog.boundingBox());
+    const box = await boxOf(dialog);
     await page.mouse.move(box.x + box.width + 40, box.y + 10);
     await page.mouse.wheel(0, 120);
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(top);
@@ -147,11 +141,11 @@ test.describe('Date Time Field lab', () => {
 
     // A scroll of a box holding the field scrolls the box and closes the calendar.
     const scrollBox = page.locator('[data-lab-scroll-box]');
-    await field(page, 'scroll-box')
+    await labField(page, 'scroll-box')
       .getByRole('button', { name: /Calendar/ })
       .click();
     await expect(dialog).toBeVisible();
-    const boxRect = requireDefined(await scrollBox.boundingBox());
+    const boxRect = await boxOf(scrollBox);
     await page.mouse.move(boxRect.x + boxRect.width - 20, boxRect.y + boxRect.height - 10);
     await page.mouse.wheel(0, 60);
     await expect.poll(() => scrollBox.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
@@ -163,7 +157,7 @@ test.describe('Date Time Field lab', () => {
     lab,
   }) => {
     await lab.open('date-time-field');
-    const bounded = field(page, 'bounded');
+    const bounded = labField(page, 'bounded');
     await bounded.getByRole('spinbutton', { name: /^month/ }).focus();
     await page.keyboard.type('05');
     await expect(bounded.locator('.ui-field__message')).toHaveText(
@@ -187,7 +181,7 @@ test.describe('Date Time Field lab', () => {
     lab,
   }) => {
     await lab.open('date-time-field');
-    const bounded = field(page, 'bounded');
+    const bounded = labField(page, 'bounded');
     const commits = page.locator('[data-lab-output="Commits"]');
     const day = bounded.getByRole('spinbutton', { name: /^day/ });
     await day.focus();
@@ -213,7 +207,7 @@ test.describe('Date Time Field lab', () => {
     lab,
   }) => {
     await lab.open('date-time-field');
-    const bounded = field(page, 'bounded');
+    const bounded = labField(page, 'bounded');
     await bounded.getByRole('spinbutton', { name: /^month/ }).focus();
     await page.keyboard.type('05');
     await expect(bounded).toHaveAttribute('data-dirty', 'true');
@@ -233,7 +227,7 @@ test.describe('Date Time Field lab', () => {
   }) => {
     await lab.open('date-time-field', { theme: 'dark' });
     await lab.expectAccessible();
-    await field(page, 'range')
+    await labField(page, 'range')
       .getByRole('button', { name: /Calendar/ })
       .click();
     await expect(page.getByRole('grid')).toHaveCount(2);
@@ -246,7 +240,7 @@ test.describe('Date Time Field lab', () => {
   }) => {
     await lab.open('date-time-field');
     const picked = page.locator('[data-lab-output="Picked"]');
-    const availability = field(page, 'availability');
+    const availability = labField(page, 'availability');
     await availability.getByRole('button', { name: /Calendar/ }).click();
     const dialog = page.getByRole('dialog');
     const saturday = dialog.getByRole('button', { name: /Saturday, April 18, 2026/ });
@@ -254,9 +248,7 @@ test.describe('Date Time Field lab', () => {
     await expect(saturday).toHaveAttribute('aria-disabled', 'true');
     const presets = dialog.locator('.ui-date-time-field__presets');
     const calendar = dialog.locator('.ui-date-time-field__calendar');
-    expect(requireDefined(await presets.boundingBox()).x).toBeLessThan(
-      requireDefined(await calendar.boundingBox()).x,
-    );
+    expect((await boxOf(presets)).x).toBeLessThan((await boxOf(calendar)).x);
     await expect(dialog.getByRole('button', { name: 'A Saturday' })).toBeDisabled();
     await expect(dialog.getByRole('button', { name: 'Last year' })).toBeDisabled();
     await lab.expectAccessible('.ui-date-time-field__popover');
@@ -271,7 +263,7 @@ test.describe('Date Time Field lab', () => {
     );
     await expect(picked).toHaveText('"2026-04-01"');
 
-    await field(page, 'range-presets')
+    await labField(page, 'range-presets')
       .getByRole('button', { name: /Calendar/ })
       .click();
     await page.getByRole('dialog').getByRole('button', { name: 'Easter week' }).click();
@@ -283,7 +275,7 @@ test.describe('Date Time Field lab', () => {
     lab,
   }) => {
     await lab.open('date-time-field');
-    await field(page, 'heading')
+    await labField(page, 'heading')
       .getByRole('button', { name: /Calendar/ })
       .click();
     const dialog = page.getByRole('dialog');
@@ -299,7 +291,7 @@ test.describe('Date Time Field lab', () => {
     await expect(dialog).toBeVisible();
     await lab.expectAccessible('.ui-date-time-field__popover');
     await dialog.getByRole('button', { name: /December 1, 2028/ }).click();
-    await expect(field(page, 'heading').getByRole('spinbutton', { name: /^year/ })).toHaveText(
+    await expect(labField(page, 'heading').getByRole('spinbutton', { name: /^year/ })).toHaveText(
       '2028',
     );
   });
@@ -307,7 +299,7 @@ test.describe('Date Time Field lab', () => {
   test('UIC-DATE-TIME-FIELD-4.1 edits seconds', async ({ page, lab }) => {
     await lab.open('date-time-field');
     const zonedOutput = page.locator('[data-lab-output="Zoned"]');
-    const seconds = field(page, 'seconds');
+    const seconds = labField(page, 'seconds');
     await expect(seconds.getByRole('spinbutton', { name: /^hour/ })).toHaveText('06');
     await expect(seconds.getByRole('spinbutton', { name: /^second/ })).toHaveText('15');
     await seconds.getByRole('spinbutton', { name: /^second/ }).focus();
@@ -321,7 +313,7 @@ test.describe('Date Time Field lab', () => {
   test('UIC-DATE-TIME-FIELD-4.2 edits a zoned hour', async ({ page, lab }) => {
     await lab.open('date-time-field');
     const zonedOutput = page.locator('[data-lab-output="Zoned"]');
-    const zoned = field(page, 'zoned');
+    const zoned = labField(page, 'zoned');
     await expect(zoned.getByRole('spinbutton', { name: /^hour/ })).toHaveText('12');
     await expect(zoned.locator('[data-type="timeZoneName"]')).toHaveText(/GMT\+9/);
     await zoned.getByRole('spinbutton', { name: /^hour/ }).focus();
@@ -335,7 +327,7 @@ test.describe('Date Time Field lab', () => {
   test('UIC-DATE-TIME-FIELD-4.3 edits a time-range endpoint', async ({ page, lab }) => {
     await lab.open('date-time-field');
     const zonedOutput = page.locator('[data-lab-output="Zoned"]');
-    const range = field(page, 'time-range');
+    const range = labField(page, 'time-range');
     await expect(range.locator('[data-type="timeZoneName"]')).toHaveCount(0);
     await range.getByRole('spinbutton', { name: /^hour/ }).nth(1).focus();
     await page.keyboard.press('ArrowDown');
@@ -352,7 +344,7 @@ test.describe('Date Time Field lab', () => {
     lab,
   }) => {
     await lab.open('date-time-field');
-    const stay = field(page, 'server-error');
+    const stay = labField(page, 'server-error');
     const booking = page.locator('[data-lab-output="Booking"]');
     await expect(stay.getByText('This end date is fully booked.')).toBeVisible();
     await page.getByRole('button', { name: 'Book' }).click();
@@ -373,7 +365,7 @@ test.describe('Date Time Field lab', () => {
       await lab.open('date-time-field');
       await page.evaluate((value) => document.documentElement.setAttribute('dir', value), dir);
       for (const name of ['range', 'availability', 'range-presets', 'heading']) {
-        const trigger = field(page, name).getByRole('button', { name: /Calendar/ });
+        const trigger = labField(page, name).getByRole('button', { name: /Calendar/ });
         await trigger.scrollIntoViewIfNeeded();
         await trigger.click();
         await expectPopoverFits(page.locator('.ui-date-time-field__popover'));
@@ -392,7 +384,7 @@ test.describe('Date Time Field lab in another time zone', () => {
     lab,
   }) => {
     await lab.open('date-time-field');
-    const launch = field(page, 'offset');
+    const launch = labField(page, 'offset');
     await expect(launch.getByRole('spinbutton', { name: /^hour/ })).toHaveText('11');
     await expect(launch.getByRole('spinbutton', { name: /^day/ })).toHaveText('13');
   });
@@ -413,9 +405,8 @@ test('UIC-DATE-TIME-FIELD-1.1 keeps the label beside the control and a range ins
 }) => {
   await lab.open('date-time-field');
   const after = matrixCell(page, 'layout=control-label').locator('.ui-date-time-field');
-  const group = await after.locator('.ui-date-time-field__group').boundingBox();
-  const label = await after.locator('.ui-field__label').boundingBox();
-  if (!group || !label) throw new Error('field not drawn');
+  const group = await boxOf(after.locator('.ui-date-time-field__group'));
+  const label = await boxOf(after.locator('.ui-field__label'));
   const gap = label.x - (group.x + group.width);
   expect(gap).toBeGreaterThanOrEqual(4);
   expect(gap).toBeLessThanOrEqual(8);
@@ -459,12 +450,12 @@ test.describe('Date Time Field time picker', () => {
     lab,
   }) => {
     await lab.open('date-time-field');
-    const opening = field(page, 'time-picker');
+    const opening = labField(page, 'time-picker');
     await opening.scrollIntoViewIfNeeded();
     await expect(opening.getByRole('dialog')).toHaveCount(0);
     const minute = opening.getByRole('spinbutton', { name: /minute/i });
     const scrollY = await page.evaluate(() => window.scrollY);
-    const box = requireDefined(await minute.boundingBox());
+    const box = await boxOf(minute);
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.wheel(0, -100);
     await expect(time(page)).toHaveText('"09:31"');
@@ -476,8 +467,8 @@ test.describe('Date Time Field time picker', () => {
     await opening.getByRole('button', { name: 'Later' }).click();
     await expect(time(page)).toHaveText('"09:30"');
     await expect(minute).toBeFocused();
-    const steps = requireDefined(await opening.locator('.ui-date-time-field__steps').boundingBox());
-    const frame = requireDefined(await opening.locator('.ui-date-time-field__group').boundingBox());
+    const steps = await boxOf(opening.locator('.ui-date-time-field__steps'));
+    const frame = await boxOf(opening.locator('.ui-date-time-field__group'));
     expect(steps.y).toBeGreaterThanOrEqual(frame.y);
     expect(steps.y + steps.height).toBeLessThanOrEqual(frame.y + frame.height);
     await lab.expectAccessible('[data-lab-field="time-picker"]');
@@ -488,7 +479,7 @@ test.describe('Date Time Field time picker', () => {
     lab,
   }) => {
     await lab.open('date-time-field');
-    await field(page, 'range-picker')
+    await labField(page, 'range-picker')
       .getByRole('button', { name: /Calendar/ })
       .click();
     const end = page.getByRole('group', { name: 'End time' });
@@ -511,7 +502,7 @@ test.describe('Date Time Field lab, Buddhist calendar', () => {
     lab,
   }) => {
     await lab.open('date-time-field');
-    const buddhist = field(page, 'buddhist');
+    const buddhist = labField(page, 'buddhist');
     await buddhist.locator('[data-type="year"]').click();
     await page.keyboard.type('2570');
     await expect(buddhist.locator('[data-type="day"]')).toHaveText('13');
@@ -526,7 +517,7 @@ test('UIC-DATE-TIME-FIELD-4.4 submits canonical wall time even before the first 
   lab,
 }) => {
   await lab.open('date-time-field');
-  const appointment = field(page, 'canonical-time');
+  const appointment = labField(page, 'canonical-time');
   const form = page.locator('form').filter({ has: appointment });
   const submit = form.getByRole('button', { name: 'Submit' });
   const result = form.locator('[data-lab-output="Form"]');

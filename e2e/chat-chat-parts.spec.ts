@@ -1,12 +1,11 @@
 import type { Page } from '@playwright/test';
 import { chromiumName } from './chromium-name.js';
-import { expect, labTest, matrix, matrixCell } from './fixtures.js';
+import { expect, labDemo, labTest, matrix, matrixCell } from './fixtures.js';
 
 const test = labTest('chat-parts');
 const section = (page: Page, title: string) =>
   matrix(page, 'chat-parts').locator(`[data-lab-section="${title}"]`);
-const demo = (page: Page, name: string) =>
-  matrix(page, 'chat-parts').locator(`[data-lab-demo="${name}"]`);
+const demo = (page: Page, name: string) => labDemo(matrix(page, 'chat-parts'), name);
 test.describe('Chat Parts lab', () => {
   test('UIC-CHAT-26.1 UIC-CHAT-26.3 UIC-CHAT-26.4 draws text in both formats with token pills', async ({
     page,

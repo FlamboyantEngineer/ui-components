@@ -1,4 +1,5 @@
 import { expect, labTest, matrixCell } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 const test = labTest('rating-field');
 
@@ -47,8 +48,7 @@ test.describe('Rating Field lab', () => {
     const value = demo.locator('[data-lab-output="value"]');
     await expect(items.nth(3)).toHaveAttribute('data-fill', 'partial');
     await demo.scrollIntoViewIfNeeded();
-    const fifth = await items.nth(4).boundingBox();
-    if (!fifth) throw new Error('Missing glyph geometry');
+    const fifth = await boxOf(items.nth(4));
     await page.mouse.move(fifth.x + fifth.width * 0.75, fifth.y + fifth.height / 2);
     await expect(items.nth(4)).toHaveAttribute('data-fill', 'full');
     await expect(demo.locator('.ui-rating-field__group')).toHaveAttribute(
@@ -74,9 +74,8 @@ test.describe('Rating Field lab', () => {
   }) => {
     const demo = page.locator('[data-lab-demo="rtl"]');
     const items = demo.locator('.ui-rating-field__item');
-    const first = await items.nth(0).boundingBox();
-    const second = await items.nth(1).boundingBox();
-    if (!first || !second) throw new Error('Missing glyph geometry');
+    const first = await boxOf(items.nth(0));
+    const second = await boxOf(items.nth(1));
     expect(first.x).toBeGreaterThan(second.x);
     await demo.getByRole('radio', { name: '2.5 out of 5' }).focus();
     await page.keyboard.press('ArrowLeft');

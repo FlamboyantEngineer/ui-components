@@ -1,4 +1,5 @@
 import { cellSelector, expect, labTest, matrixCell } from './fixtures.js';
+import { boxOf, drag } from './rects.js';
 import { expectRowMenuReturnsFocus } from './row-menu.js';
 
 const test = labTest('card');
@@ -33,12 +34,13 @@ test.describe('Card lab', () => {
     await expect(demo.locator('[data-lab-output="level"]')).toHaveText('10');
     await page.mouse.click(along.x + 1, along.y + along.height / 2);
     await expect(demo.locator('[data-lab-output="level"]')).toHaveText('0');
-    const scrubber = await demo.locator('.ui-number-field__scrubber').boundingBox();
-    if (!scrubber) throw new Error('no scrubber');
-    await page.mouse.move(scrubber.x + scrubber.width / 2, scrubber.y + scrubber.height / 2);
-    await page.mouse.down();
-    await page.mouse.move(scrubber.x + 60, scrubber.y + scrubber.height / 2, { steps: 6 });
-    await page.mouse.up();
+    const scrubber = await boxOf(demo.locator('.ui-number-field__scrubber'));
+    await drag(
+      page,
+      { x: scrubber.x + scrubber.width / 2, y: scrubber.y + scrubber.height / 2 },
+      { x: scrubber.x + 60, y: scrubber.y + scrubber.height / 2 },
+      6,
+    );
     await expect(demo.locator('[data-lab-output="mixer"]')).toHaveText('0');
     await text.click();
     await expect(demo.locator('[data-lab-output="mixer"]')).toHaveText('1');
@@ -483,9 +485,8 @@ test.describe('Card lab', () => {
     await expect(compactMore).toHaveAttribute('aria-expanded', 'true');
     await expect(crates).toHaveValue('Unsaved');
     // The revealed actions sit on their own line below the title row, not over it.
-    const opener = await compactMore.boundingBox();
-    const revealed = await card.locator('.ui-card__actions').boundingBox();
-    if (!opener || !revealed) throw new Error('no layout');
+    const opener = await boxOf(compactMore);
+    const revealed = await boxOf(card.locator('.ui-card__actions'));
     expect(revealed.y).toBeGreaterThanOrEqual(opener.y + opener.height);
     await compactMore.click();
     await thumb.focus();
@@ -604,24 +605,21 @@ test('UIC-CARD-6.3 UIC-CARD-5.3 keeps the header row controls apart at every wid
   for (const width of [520, 300, 100]) await checkRows('pane', width);
 
   const rtl = page.locator('[data-lab-demo="top-row-rtl"] .ui-card__header').first();
-  const checkbox = await rtl.locator('.ui-card-grid-item__checkbox').boundingBox();
-  const toggle = await rtl.locator('.ui-card__toggle').boundingBox();
-  if (!checkbox || !toggle) throw new Error('no layout');
+  const checkbox = await boxOf(rtl.locator('.ui-card-grid-item__checkbox'));
+  const toggle = await boxOf(rtl.locator('.ui-card__toggle'));
   expect(checkbox.x).toBeGreaterThan(toggle.x);
 
   // The width slider runs right to left with its grid: its minimum is at the right end.
   const rtlDemo = page.locator('[data-lab-demo="top-row-rtl"]');
   const widthSlider = rtlDemo.getByRole('slider', { name: 'Grid width, right to left' });
-  const rail = await rtlDemo.locator('.ui-number-field__track').boundingBox();
-  if (!rail) throw new Error('no layout');
+  const rail = await boxOf(rtlDemo.locator('.ui-number-field__track'));
   for (const [key, fraction] of [
     ['Home', 0],
     ['End', 1],
   ] as const) {
     await widthSlider.focus();
     await page.keyboard.press(key);
-    const thumb = await rtlDemo.locator('.ui-number-field__thumb').boundingBox();
-    if (!thumb) throw new Error('no layout');
+    const thumb = await boxOf(rtlDemo.locator('.ui-number-field__thumb'));
     expect(
       Math.abs(rail.x + rail.width * (1 - fraction) - (thumb.x + thumb.width / 2)),
     ).toBeLessThan(2);

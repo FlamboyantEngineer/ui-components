@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 /**
  * Whether the focused row lies clear of the sticky header and the rows pinned at the top, which
@@ -104,8 +105,7 @@ test.describe('Table covered edges', () => {
       const resizer = header.locator('.ui-table__resizer');
       await resizer.scrollIntoViewIfNeeded();
       await expect(resizer).toHaveCSS('touch-action', 'none');
-      const box = await resizer.boundingBox();
-      if (!box) throw new Error('The Name column must draw a resizer');
+      const box = await boxOf(resizer);
       const before = (await header.boundingBox())?.width ?? 0;
       const y = box.y + box.height / 2;
       const session = await page.context().newCDPSession(page);

@@ -1,9 +1,6 @@
-import type { Page } from '@playwright/test';
-import { expect, labTest, matrixCell } from './fixtures.js';
+import { expect, labOutput, labTest, matrixCell } from './fixtures.js';
 
 const test = labTest('relative-date-field');
-
-const output = (page: Page, name: string) => page.locator(`[data-lab-output="${name}"]`);
 
 test.describe('Relative Date Field lab zones, cutoffs and open state', () => {
   test('UIC-RELATIVE-DATE-FIELD-1.2 UIC-RELATIVE-DATE-FIELD-1.3 reads days in the chosen zone', async ({
@@ -15,12 +12,12 @@ test.describe('Relative Date Field lab zones, cutoffs and open state', () => {
     ).toBeVisible();
     await demo.getByRole('button', { name: /^Tomorrow Due/ }).click();
     await page.getByRole('option', { name: 'Today' }).click();
-    await expect(output(page, 'Zoned commit')).toHaveText('2026-04-20');
+    await expect(labOutput(page, 'Zoned commit')).toHaveText('2026-04-20');
     await demo.getByRole('button', { name: 'Read in Tokyo' }).click();
-    await expect(output(page, 'Zone')).toHaveText('Asia/Tokyo');
+    await expect(labOutput(page, 'Zone')).toHaveText('Asia/Tokyo');
     await demo.getByRole('button', { name: /Due, read in Tokyo/ }).click();
     await page.getByRole('option', { name: 'Today' }).click();
-    await expect(output(page, 'Zoned commit')).toHaveText('2026-04-21');
+    await expect(labOutput(page, 'Zoned commit')).toHaveText('2026-04-21');
   });
 
   test('UIC-RELATIVE-DATE-FIELD-1.2 UIC-RELATIVE-DATE-FIELD-2.3 reads values as dates from the cutoff on', async ({
@@ -43,13 +40,13 @@ test.describe('Relative Date Field lab zones, cutoffs and open state', () => {
     await expect(listbox).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(listbox).toHaveCount(0);
-    await expect(output(page, 'Open requests due date')).toHaveText('close');
+    await expect(labOutput(page, 'Open requests due date')).toHaveText('close');
 
     await demo.getByRole('button', { name: 'Close the due date in 2 s' }).click();
     await trigger.click();
     await expect(listbox).toBeVisible();
     await expect(listbox).toHaveCount(0);
-    await expect(output(page, 'Host open due date')).toHaveText('false');
+    await expect(labOutput(page, 'Host open due date')).toHaveText('false');
 
     await demo.getByRole('button', { name: 'Disable the due date in 2 s' }).click();
     await trigger.click();
@@ -63,7 +60,7 @@ test.describe('Relative Date Field lab zones, cutoffs and open state', () => {
     await expect(
       demo.getByRole('button', { name: 'No due date Host-opened due date' }),
     ).toBeVisible();
-    await expect(output(page, 'Due value')).toHaveText('none');
+    await expect(labOutput(page, 'Due value')).toHaveText('none');
   });
 
   test('UIC-RELATIVE-DATE-FIELD-1.3 opens its presets on the first render', async ({ page }) => {
@@ -71,6 +68,6 @@ test.describe('Relative Date Field lab zones, cutoffs and open state', () => {
     await expect(page.getByRole('listbox')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(page.getByRole('listbox')).toHaveCount(0);
-    await expect(output(page, 'Open at first')).toHaveText('close');
+    await expect(labOutput(page, 'Open at first')).toHaveText('close');
   });
 });

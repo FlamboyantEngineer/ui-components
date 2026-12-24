@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { cellSelector, expect, familySelector, labTest } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 const test = labTest('choice-group');
 
@@ -9,12 +10,6 @@ function field(page: Page, name: string): Locator {
 
 function output(page: Page, name: string): Locator {
   return page.locator(`${familySelector('single')} [data-lab-output="${name}"]`);
-}
-
-async function boxOf(locator: Locator) {
-  const box = await locator.boundingBox();
-  if (!box) throw new Error('The element has no layout box.');
-  return box;
 }
 
 test.describe('Choice Group lab', () => {

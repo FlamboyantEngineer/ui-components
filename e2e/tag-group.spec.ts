@@ -1,16 +1,8 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, matrixCell, test } from './fixtures.js';
+import { expect, labField, labOutput, matrixCell, test } from './fixtures.js';
 
 function cell(page: Page, id: string): Locator {
   return matrixCell(page, id);
-}
-
-function field(page: Page, name: string): Locator {
-  return page.locator(`[data-lab-field="${name}"]`);
-}
-
-function output(page: Page, name: string): Locator {
-  return page.locator(`[data-lab-output="${name}"]`);
 }
 
 test.describe('Tag Group lab', () => {
@@ -64,24 +56,24 @@ test.describe('Tag Group lab', () => {
     lab,
   }) => {
     await lab.open('tag-group');
-    const basket = field(page, 'basket');
+    const basket = labField(page, 'basket');
     await basket.getByRole('row', { name: 'Apple' }).focus();
     await page.keyboard.press('ArrowRight');
     await expect(basket.getByRole('row', { name: 'Pear' })).toBeFocused();
     await page.keyboard.press('Delete');
-    await expect(output(page, 'Basket')).toHaveText('Apple, Plum');
+    await expect(labOutput(page, 'Basket')).toHaveText('Apple, Plum');
     await expect(basket.getByRole('row', { name: 'Plum' })).toBeFocused();
     await page.keyboard.press('End');
     await expect(basket.getByRole('row', { name: 'Plum' })).toBeFocused();
     await page.keyboard.press('Backspace');
-    await expect(output(page, 'Basket')).toHaveText('Apple');
+    await expect(labOutput(page, 'Basket')).toHaveText('Apple');
     await expect(basket.getByRole('row', { name: 'Apple' })).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(basket.getByRole('button', { name: 'Remove Apple' })).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(page.getByRole('button', { name: 'Refill' })).toBeFocused();
     await basket.getByRole('button', { name: 'Remove Apple' }).click();
-    await expect(output(page, 'Basket')).toHaveText('empty');
+    await expect(labOutput(page, 'Basket')).toHaveText('empty');
     await expect(basket.locator('.ui-tag-group__list')).toHaveAttribute('data-empty', 'true');
     await expect(basket.locator('.ui-tag-group__empty')).toHaveText('The basket is empty.');
     await page.getByRole('button', { name: 'Refill' }).click();
@@ -93,14 +85,14 @@ test.describe('Tag Group lab', () => {
     lab,
   }) => {
     await lab.open('tag-group');
-    const picker = field(page, 'picker');
+    const picker = labField(page, 'picker');
     await picker.getByRole('row', { name: 'Plum' }).click();
-    await expect(output(page, 'Selected')).toHaveText('pear, plum');
+    await expect(labOutput(page, 'Selected')).toHaveText('pear, plum');
     await expect(picker.getByRole('row', { name: 'Plum' })).toHaveAttribute(
       'data-selected',
       'true',
     );
-    const marked = field(page, 'marked');
+    const marked = labField(page, 'marked');
     await expect(marked.getByRole('row', { name: 'Oslo' })).toHaveAttribute('data-change', 'added');
     await expect(marked.getByRole('row', { name: 'Oslo' })).toHaveAttribute('data-tone', 'success');
     await expect(marked.getByRole('row', { name: 'Lima, capital' })).toBeVisible();
@@ -111,17 +103,17 @@ test.describe('Tag Group lab', () => {
     lab,
   }) => {
     await lab.open('tag-group');
-    const group = field(page, 'single');
+    const group = labField(page, 'single');
     const tag = (name: string) => group.getByRole('row', { name });
     await tag('Okra').click();
-    await expect(output(page, 'Picked')).toHaveText('okra');
+    await expect(labOutput(page, 'Picked')).toHaveText('okra');
     await expect(tag('Okra')).toHaveAttribute('aria-selected', 'true');
     await expect(tag('Kale')).toHaveAttribute('aria-selected', 'false');
     const leek = tag('Leek (sold out)');
     await expect(leek).toHaveAttribute('aria-disabled', 'true');
     // oxlint-disable-next-line playwright/no-force-option -- proves a press on the disabled tag picks nothing
     await leek.click({ force: true });
-    await expect(output(page, 'Picked')).toHaveText('okra');
+    await expect(labOutput(page, 'Picked')).toHaveText('okra');
     await expect(leek).toHaveAttribute('data-disabled', 'true');
     await expect(leek.locator('.ui-tag-group__remove')).toHaveCount(0);
     await expect(tag('Okra').locator('.ui-tag-group__remove')).toHaveCount(1);
@@ -129,7 +121,7 @@ test.describe('Tag Group lab', () => {
     await page.keyboard.press('ArrowRight');
     await expect(tag('Okra')).toBeFocused();
     await page.keyboard.press('Delete');
-    await expect(output(page, 'Vegetables')).toHaveText('Kale, Leek (sold out), Pea');
+    await expect(labOutput(page, 'Vegetables')).toHaveText('Kale, Leek (sold out), Pea');
   });
 
   test('UIC-TAG-GROUP-1.4 UIC-TAG-GROUP-1.5 passes axe in the dark theme', async ({

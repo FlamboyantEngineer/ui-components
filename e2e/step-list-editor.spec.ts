@@ -1,6 +1,7 @@
 import type { Locator } from '@playwright/test';
 import { readIdListJson } from '../test/lab-json.js';
 import { expect, labTest } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 const test = labTest('step-list-editor');
 
@@ -115,11 +116,8 @@ test.describe('Step List Editor lab', () => {
   }) => {
     const demo = page.locator('[data-lab-demo="live"]');
     await demo.locator('.ui-step-list-editor__steps').scrollIntoViewIfNeeded();
-    const handle = await demo.getByRole('button', { name: 'Move step 1' }).boundingBox();
-    const target = await demo
-      .locator('.ui-step-list-editor__step[data-key="password"]')
-      .boundingBox();
-    if (!handle || !target) throw new Error('The handle and the target step must be on screen.');
+    const handle = await boxOf(demo.getByRole('button', { name: 'Move step 1' }));
+    const target = await boxOf(demo.locator('.ui-step-list-editor__step[data-key="password"]'));
     await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
     await page.mouse.down();
     await page.mouse.move(handle.x + 30, handle.y + 40, { steps: 5 });

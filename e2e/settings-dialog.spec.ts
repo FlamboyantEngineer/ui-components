@@ -1,16 +1,11 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, labTest, matrixCell } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 const test = labTest('settings-dialog');
 
 function view(page: Page, cell: string): Locator {
   return matrixCell(page, cell).locator('.ui-settings-view');
-}
-
-async function box(locator: Locator) {
-  const rect = await locator.boundingBox();
-  if (!rect) throw new Error('The element has no box.');
-  return rect;
 }
 
 test.describe('Settings Dialog lab', () => {
@@ -37,13 +32,13 @@ test.describe('Settings Dialog lab', () => {
 
   test('UIC-SETTINGS-DIALOG-5.1 puts the tree beside the page when wide', async ({ page }) => {
     const wide = view(page, 'state=page width=wide');
-    const nav = await box(wide.locator('.ui-settings-view__nav'));
-    const pageArea = await box(wide.locator('.ui-settings-view__page'));
+    const nav = await boxOf(wide.locator('.ui-settings-view__nav'));
+    const pageArea = await boxOf(wide.locator('.ui-settings-view__page'));
     expect(nav.x + nav.width).toBeLessThanOrEqual(pageArea.x + 1);
     await expect(wide.getByRole('button', { name: 'Back' })).toBeHidden();
     const theme = wide.locator('[data-setting="theme"]');
-    const label = await box(theme.locator('.ui-property-row__label'));
-    const control = await box(theme.locator('.ui-property-row__control'));
+    const label = await boxOf(theme.locator('.ui-property-row__label'));
+    const control = await boxOf(theme.locator('.ui-property-row__control'));
     expect(control.x).toBeGreaterThan(label.x + label.width);
   });
 

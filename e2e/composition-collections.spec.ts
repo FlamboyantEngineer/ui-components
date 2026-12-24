@@ -1,9 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expectCompositionGeometry } from './composition-geometry.js';
-import { expect, test } from './fixtures.js';
-
-const section = (page: Parameters<typeof expectCompositionGeometry>[0], name: string) =>
-  page.locator(`[data-lab-section="${name}"]`);
+import { expect, labSection, test } from './fixtures.js';
 
 test('UIC-COMPOSITION-6.1 keeps collection recipes copyable with shared reference styling', async ({
   page,
@@ -19,7 +16,7 @@ test('UIC-COMPOSITION-6.1 keeps collection recipes copyable with shared referenc
   for (const width of [390, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     await expectCompositionGeometry(page, 12);
-    const gap = await section(page, 'Related constraints')
+    const gap = await labSection(page, 'Related constraints')
       .locator('.ui-grid')
       .evaluate((element) => getComputedStyle(element).gap);
     expect(gap).toBe('8px');
@@ -31,12 +28,12 @@ test('UIC-COMPOSITION-6.2 preserves collection dismissal and permission policy',
   lab,
 }) => {
   await lab.open('composition-collections');
-  const updates = section(page, 'Dismissible updates');
+  const updates = labSection(page, 'Dismissible updates');
   await updates.getByRole('button', { name: 'Dismiss Review ready' }).click();
   await expect(updates.getByText('Review ready', { exact: true })).toHaveCount(0);
   await updates.getByRole('button', { name: 'Dismiss Export finished' }).click();
   await expect(updates.getByText('No updates')).toBeVisible();
-  const rights = section(page, 'Permission choices');
+  const rights = labSection(page, 'Permission choices');
   const all = rights.getByRole('checkbox', { name: 'All editable permissions' });
   await all.focus();
   await all.press('Space');
@@ -53,7 +50,7 @@ test('UIC-COMPOSITION-6.2 creates host collections and keeps failed asynchronous
   lab,
 }) => {
   await lab.open('composition-collections');
-  const collections = section(page, 'Collection management');
+  const collections = labSection(page, 'Collection management');
   await collections.getByRole('button', { name: 'Create collection' }).click();
   const dialog = page.getByRole('dialog', { name: 'Create collection' });
   const name = dialog.getByRole('textbox', { name: 'Collection name' });

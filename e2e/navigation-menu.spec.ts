@@ -1,4 +1,5 @@
 import { expect, labTest } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 const test = labTest('navigation-menu');
 
@@ -15,9 +16,8 @@ test.describe('Navigation Menu lab', () => {
     await expect(fruit).toHaveAttribute('aria-expanded', 'true');
     // Down through the gap between the trigger and the panel, onto a link.
     const apples = nav.getByRole('link', { name: 'Apples' });
-    const from = await fruit.boundingBox();
-    const to = await apples.boundingBox();
-    if (!from || !to) throw new Error('no boxes');
+    const from = await boxOf(fruit);
+    const to = await boxOf(apples);
     await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 8 });
     await expect(fruit).toHaveAttribute('aria-expanded', 'true');
     expect(to.y).toBeGreaterThan(from.y + from.height);

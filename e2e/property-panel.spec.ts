@@ -1,16 +1,11 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, familySelector, labTest, matrixCell } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 const test = labTest('property-panel');
 
 function cell(page: Page, id: string): Locator {
   return matrixCell(page, id);
-}
-
-async function box(locator: Locator) {
-  const result = await locator.boundingBox();
-  if (!result) throw new Error('element has no box');
-  return result;
 }
 
 const trigger = (area: Locator, title: string) =>
@@ -24,26 +19,26 @@ test.describe('Property Panel lab', () => {
     await expect(page.getByRole('region', { name: 'Rows plain responsive wide' })).toBeVisible();
 
     const wide = cell(page, 'row=plain layout=responsive width=wide');
-    const wideLabel = await box(wide.locator('.ui-property-row__label'));
-    const wideControl = await box(wide.locator('.ui-property-row__control'));
+    const wideLabel = await boxOf(wide.locator('.ui-property-row__label'));
+    const wideControl = await boxOf(wide.locator('.ui-property-row__control'));
     // The label column is as wide as the label, so the control follows it after the gap.
     expect(wideLabel.width).toBeLessThan(60);
     expect(Math.round(wideControl.x - (wideLabel.x + wideLabel.width))).toBe(8);
 
     const stacked = cell(page, 'row=plain layout=responsive width=narrow');
-    const stackedLabel = await box(stacked.locator('.ui-property-row__label'));
-    const stackedControl = await box(stacked.locator('.ui-property-row__control'));
+    const stackedLabel = await boxOf(stacked.locator('.ui-property-row__label'));
+    const stackedControl = await boxOf(stacked.locator('.ui-property-row__control'));
     expect(stackedControl.y).toBeGreaterThanOrEqual(stackedLabel.y + stackedLabel.height - 1);
     expect(Math.round(stackedControl.x)).toBe(Math.round(stackedLabel.x));
 
     const inline = cell(page, 'row=plain layout=inline width=narrow');
-    const inlineLabel = await box(inline.locator('.ui-property-row__label'));
-    const inlineControl = await box(inline.locator('.ui-property-row__control'));
+    const inlineLabel = await boxOf(inline.locator('.ui-property-row__label'));
+    const inlineControl = await boxOf(inline.locator('.ui-property-row__control'));
     expect(inlineControl.x).toBeGreaterThan(inlineLabel.x + inlineLabel.width);
 
     const units = cell(page, 'row=unit and hint layout=responsive width=wide');
-    const unit = await box(units.locator('.ui-property-row__unit'));
-    const hint = await box(units.locator('.ui-property-row__hint'));
+    const unit = await boxOf(units.locator('.ui-property-row__unit'));
+    const hint = await boxOf(units.locator('.ui-property-row__hint'));
     expect(hint.y).toBeGreaterThan(unit.y);
   });
 
@@ -55,8 +50,8 @@ test.describe('Property Panel lab', () => {
     await expect(plain.getByRole('textbox', { name: 'Width' })).toBeFocused();
 
     const wide = cell(page, 'row=wide layout=inline width=wide');
-    const label = await box(wide.locator('.ui-property-row__label'));
-    const control = await box(wide.locator('.ui-property-row__control'));
+    const label = await boxOf(wide.locator('.ui-property-row__label'));
+    const control = await boxOf(wide.locator('.ui-property-row__control'));
     expect(control.y).toBeGreaterThanOrEqual(label.y + label.height - 1);
     expect(Math.round(control.x)).toBe(Math.round(label.x));
     expect(control.width).toBeGreaterThan(300);
@@ -366,8 +361,7 @@ test.describe('Property Panel host cases', () => {
       // Pressed where it is drawn: Playwright waits for a disabled row to be enabled before it clicks.
       const row = area.getByRole('row', { name: 'Fig' });
       await row.scrollIntoViewIfNeeded();
-      const box = await row.boundingBox();
-      if (!box) throw new Error('The locked list draws no row.');
+      const box = await boxOf(row);
       await page.mouse.dblclick(box.x + box.width / 2, box.y + box.height / 2);
       await expect(area.getByRole('button', { name: 'Add rule' })).toBeDisabled();
       await expect(area.getByRole('button', { name: /^Remove Red/ })).toHaveCount(0);

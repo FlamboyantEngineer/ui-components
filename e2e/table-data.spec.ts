@@ -1,7 +1,6 @@
 import type { Locator } from '@playwright/test';
-import { expect, test } from './fixtures.js';
-const output = (scope: Locator, name: string) => scope.locator(`[data-lab-output="${name}"]`);
-
+import { expect, labOutput, test } from './fixtures.js';
+import { boxOf } from './rects.js';
 const heights = (grid: Locator) => grid.locator('.ui-table__cell[data-column="height"]');
 test.describe('Table lab, edit history', () => {
   test('UIC-TABLE-17.1 UIC-TABLE-17.2 undoes a cell edit from the keyboard and the buttons', async ({
@@ -25,7 +24,7 @@ test.describe('Table lab, edit history', () => {
     await expect(heights(grid)).toHaveText(['45', '30', '90', '150']);
     await expect(root.getByRole('button', { name: 'Undo' })).toBeDisabled();
     await root.getByRole('button', { name: 'Redo' }).click();
-    await expect(output(root, 'history-last')).toHaveText('basil.height');
+    await expect(labOutput(root, 'history-last')).toHaveText('basil.height');
     await lab.expectAccessible('[data-lab="edit-history"]');
   });
 
@@ -37,7 +36,7 @@ test.describe('Table lab, edit history', () => {
     await heights(grid).first().dblclick();
     await input.fill('900');
     await input.press('Enter');
-    await expect(output(root, 'history-last')).toHaveText('refused basil.height');
+    await expect(labOutput(root, 'history-last')).toHaveText('refused basil.height');
     await expect(heights(grid).first()).toHaveText('45');
     await expect(root.getByRole('button', { name: 'Undo' })).toBeDisabled();
     await heights(grid).first().dblclick();
@@ -84,12 +83,11 @@ test.describe('Table lab, pinned rows', () => {
       element.scrollTop = element.scrollHeight;
     });
     await expect(async () => {
-      const scrollBox = await scroll.boundingBox();
-      const headerBox = await header.boundingBox();
-      const top = await rowNamed(grid, 'Bed 3').boundingBox();
-      const bottom = await rowNamed(grid, 'Bed 14').boundingBox();
-      const footerBox = await footer.boundingBox();
-      if (!scrollBox || !headerBox || !top || !bottom || !footerBox) throw new Error('Not drawn');
+      const scrollBox = await boxOf(scroll);
+      const headerBox = await boxOf(header);
+      const top = await boxOf(rowNamed(grid, 'Bed 3'));
+      const bottom = await boxOf(rowNamed(grid, 'Bed 14'));
+      const footerBox = await boxOf(footer);
       expect(Math.abs(top.y - (headerBox.y + headerBox.height))).toBeLessThan(1.5);
       expect(Math.abs(bottom.y + bottom.height - footerBox.y)).toBeLessThan(1.5);
       expect(footerBox.y + footerBox.height).toBeLessThanOrEqual(
@@ -110,7 +108,7 @@ test.describe('Table lab, pinned rows', () => {
     await expect(rowNamed(grid, 'Bed 3')).toBeVisible();
     await rowNamed(grid, 'Bed 10').getByRole('button', { name: 'Pin Bed 10' }).click();
     await page.getByRole('menu').getByRole('menuitem', { name: 'Pin to top' }).click();
-    await expect(output(root, 'pinned-rows')).toHaveText('top bed-3, bed-10; bottom bed-14');
+    await expect(labOutput(root, 'pinned-rows')).toHaveText('top bed-3, bed-10; bottom bed-14');
     await expect(rowNamed(grid, 'Bed 10')).toHaveAttribute('data-pinned', 'top');
     await expect(grid.getByRole('rowheader').first()).toHaveText('Bed 3');
     await expect(grid.getByRole('rowheader').nth(1)).toHaveText('Bed 10');

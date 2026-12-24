@@ -1,9 +1,8 @@
-import type { Locator, Page } from '@playwright/test';
-import { expect, labTest, matrixCell } from './fixtures.js';
+import type { Locator } from '@playwright/test';
+import { expect, labDemo, labTest, matrixCell } from './fixtures.js';
 
 const test = labTest('relation-columns');
 
-const demo = (page: Page, name: string) => page.locator(`[data-lab-demo="${name}"]`);
 const column = (scope: Locator, name: string) => scope.getByRole('grid', { name, exact: true });
 
 const titles = (scope: Locator) =>
@@ -56,7 +55,7 @@ test.describe('Relation Columns lab', () => {
   test('UIC-RELATION-COLUMNS-1.3 UIC-RELATION-COLUMNS-1.6 UIC-RELATION-COLUMNS-2.1 walks relations by keyboard and starts again from an item', async ({
     page,
   }) => {
-    const walk = demo(page, 'walk');
+    const walk = labDemo(page, 'walk');
     const output = walk.locator('[data-lab-output]');
     await column(walk, 'Item').getByRole('row').focus();
     await page.keyboard.press('ArrowRight');
@@ -88,7 +87,7 @@ test.describe('Relation Columns lab', () => {
   test('UIC-RELATION-COLUMNS-1.3 UIC-RELATION-COLUMNS-1.4 chooses items by pointer and trims the walk from the trail', async ({
     page,
   }) => {
-    const walk = demo(page, 'walk');
+    const walk = labDemo(page, 'walk');
     await column(walk, 'Downstream of Requirement 13: One-page payment')
       .getByRole('row', { name: /Design 5/ })
       .click();

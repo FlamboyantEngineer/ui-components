@@ -1,5 +1,5 @@
-import { requireDefined } from '../src/utils/require-defined.js';
 import { cellSelector, expect, labTest, matrixCell } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 const test = labTest('user-identity');
 
@@ -55,10 +55,8 @@ test.describe('User Identity lab', () => {
   }) => {
     for (const size of ['xs', 'sm', 'md', 'lg']) {
       const cell = matrixCell(page, `status=away size=${size}`);
-      const avatar = requireDefined(await cell.locator('.ui-user-identity__avatar').boundingBox());
-      const badge = requireDefined(
-        await cell.locator('.ui-user-identity__indicator').boundingBox(),
-      );
+      const avatar = await boxOf(cell.locator('.ui-user-identity__avatar'));
+      const badge = await boxOf(cell.locator('.ui-user-identity__indicator'));
       expect(badge.x).toBeGreaterThan(avatar.x + avatar.width / 2);
       expect(badge.x + badge.width).toBeLessThanOrEqual(avatar.x + avatar.width + 2);
       expect(badge.y).toBeGreaterThan(avatar.y + avatar.height / 2);

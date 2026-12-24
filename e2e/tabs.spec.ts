@@ -1,5 +1,6 @@
 import type { Locator } from '@playwright/test';
 import { expect, labTest, matrixCell } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 const test = labTest('tabs');
 
@@ -238,8 +239,7 @@ test.describe('Tabs lab', () => {
   }) => {
     const scrollY = () => page.evaluate(() => window.scrollY);
     const wheelOver = async (frame: string, x: number, y: number) => {
-      const box = await page.locator(`[data-lab-wheel="${frame}"] [role="tablist"]`).boundingBox();
-      if (!box) throw new Error(`no ${frame} list`);
+      const box = await boxOf(page.locator(`[data-lab-wheel="${frame}"] [role="tablist"]`));
       await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
       await page.mouse.wheel(x, y);
     };
@@ -414,8 +414,7 @@ test.describe('Tabs lab', () => {
       const left = box.left + box.width / 2 - list.getBoundingClientRect().right;
       list.scrollBy({ left, behavior: 'instant' });
     });
-    const box = await mark.boundingBox();
-    if (!box) throw new Error('The mark is not visible');
+    const box = await boxOf(mark);
     await page.mouse.click(box.x + 3, box.y + box.height / 2);
     await expect(demo.locator('[data-lab-output="notes"]')).toHaveText('Notes: Groceries, Recipes');
   });
@@ -605,9 +604,8 @@ test.describe('Tabs lab', () => {
       }, style);
       const tab = demo.getByRole('tab').nth(1);
       await tab.dblclick();
-      const field = await demo.locator('.ui-tabs__rename').boundingBox();
-      const box = await tab.boundingBox();
-      if (!field || !box) throw new Error('No name field over a tab');
+      const field = await boxOf(demo.locator('.ui-tabs__rename'));
+      const box = await boxOf(tab);
       for (const side of ['x', 'y', 'height'] as const) {
         expect(Math.abs(field[side] - box[side]), side).toBeLessThanOrEqual(1.5);
       }

@@ -1,4 +1,5 @@
 import { expect, matrix, matrixCell, test } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 test.describe('Dialog confirmation helpers', () => {
   test('UIC-DIALOG-21.1 UIC-DIALOG-21.3 UIC-DIALOG-21.4 opens every cell with focus on the safe action', async ({
@@ -147,9 +148,8 @@ test.describe('Dialog confirmation helpers', () => {
     const dialog = page.getByRole('dialog', { name: 'Remove Lima?' });
     await expect(dialog).toHaveAccessibleDescription('It leaves the itinerary.');
     await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
-    const button = await opener.boundingBox();
-    const box = await popover.boundingBox();
-    if (!button || !box) throw new Error('not rendered');
+    const button = await boxOf(opener);
+    const box = await boxOf(popover);
     expect(box.width).toBeLessThan(400);
     expect(box.x).toBeCloseTo(button.x, 0);
     await lab.expectAccessible('.ui-dialog');

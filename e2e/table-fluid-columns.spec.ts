@@ -1,4 +1,5 @@
 import { expect, test } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 test.describe('Table fluid columns', () => {
   test('UIC-TABLE-4.6 flexible columns follow the container in the same layout, before any resize observer', async ({
@@ -41,8 +42,7 @@ test.describe('Table fluid columns', () => {
     const demo = page.locator('[data-lab="fluid-columns"]');
     const separator = demo.getByRole('separator', { name: 'Resize the side panel' });
     await separator.scrollIntoViewIfNeeded();
-    const box = await separator.boundingBox();
-    if (!box) throw new Error('The separator must have a box');
+    const box = await boxOf(separator);
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.down();
     for (const step of [60, 120, -40]) {
@@ -59,8 +59,7 @@ test.describe('Table fluid columns', () => {
     await page.mouse.up();
     const name = demo.getByRole('columnheader', { name: /^Name/ });
     const resizer = demo.locator('.ui-table__resizer');
-    const edge = await resizer.boundingBox();
-    if (!edge) throw new Error('The resizer must have a box');
+    const edge = await boxOf(resizer);
     const before = (await name.boundingBox())?.width ?? 0;
     await page.mouse.move(edge.x + edge.width / 2, edge.y + edge.height / 2);
     await page.mouse.down();

@@ -1,4 +1,5 @@
 import { expect, labTest } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 const test = labTest('tabs');
 
@@ -13,10 +14,9 @@ test('UIC-TABS-1.8 keeps long panels inside the available space and leaves the s
   await expect(panel).toHaveCSS('padding', '0px');
   await expect(panel).toHaveCSS('overflow', 'auto');
   await expect(async () => {
-    const root = await demo.locator('.ui-tabs').boundingBox();
-    const before = await bar.boundingBox();
-    const content = await panel.boundingBox();
-    if (!root || !before || !content) throw new Error('The tabs are hidden');
+    const root = await boxOf(demo.locator('.ui-tabs'));
+    const before = await boxOf(bar);
+    const content = await boxOf(panel);
     expect(root.height).toBe(200);
     expect(content.height + before.height).toBeCloseTo(root.height, 0);
     const offset = await panel.evaluate((element) => {

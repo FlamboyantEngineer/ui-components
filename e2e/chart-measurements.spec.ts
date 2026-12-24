@@ -1,4 +1,5 @@
 import { expect, test } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 test('UIC-CHART-14.1 UIC-CHART-15.1 scopes Ctrl+wheel to the pointer and pans a narrow capture', async ({
   page,
@@ -58,9 +59,8 @@ test('UIC-CHART-15.2 UIC-CHART-15.3 drags a cursor and places peak-to-peak from 
   const other = lane.getByRole('slider', { name: 'B', exact: true });
   const line = cursor.locator('line');
   await line.scrollIntoViewIfNeeded();
-  const box = await line.boundingBox();
+  const box = await boxOf(line);
   expect(box).not.toBeNull();
-  if (!box) throw new Error('Missing cursor geometry');
   const start = await cursor.getAttribute('data-coordinate');
   await page.mouse.move(box.x, box.y + box.height / 2);
   await expect(cursor).toHaveCSS('cursor', 'ew-resize');
@@ -121,8 +121,7 @@ test('UIC-CHART-14.1 zooms to a dragged interval, pans, then restores the captur
   const chart = page.getByRole('figure', { name: 'Observation sequence' });
   const plot = chart.getByRole('group', { name: 'Elapsed time' });
   await plot.scrollIntoViewIfNeeded();
-  const box = await plot.boundingBox();
-  if (!box) throw new Error('Missing plot geometry');
+  const box = await boxOf(plot);
   const y = box.y + box.height / 2;
   const start = box.x + box.width * 0.3;
   const end = box.x + box.width * 0.6;
@@ -342,9 +341,8 @@ for (const width of [1200, 900, 375]) {
     const legend = lane.getByRole('toolbar');
     const plot = lane.getByRole('group', { name: 'Voltage' });
     await legend.scrollIntoViewIfNeeded();
-    const bounds = await legend.boundingBox();
-    const drawing = await plot.boundingBox();
-    if (!bounds || !drawing) throw new Error('Missing chart geometry');
+    const bounds = await boxOf(legend);
+    const drawing = await boxOf(plot);
     if (drawing.width <= 384) expect(bounds.y + bounds.height).toBeLessThanOrEqual(drawing.y);
     else {
       expect(bounds.y).toBeGreaterThan(drawing.y);
@@ -399,9 +397,8 @@ test('UIC-CHART-15.2 keeps frequency readout columns steady as digit counts chan
     const line = slider.locator('line');
     await slider.press('Home');
     await line.scrollIntoViewIfNeeded();
-    const box = await line.boundingBox();
-    const plot = await lane.getByRole('group', { name: 'Magnitude' }).boundingBox();
-    if (!box || !plot) throw new Error('Missing frequency plot geometry');
+    const box = await boxOf(line);
+    const plot = await boxOf(lane.getByRole('group', { name: 'Magnitude' }));
     const before = await columns();
     const y = box.y + box.height / 2;
     const scroll = await page.evaluate(() => window.scrollY);
@@ -502,8 +499,7 @@ test('UIC-CHART-14.1 selects the interval under the pointer in a zoomed page', a
   const chart = page.getByRole('figure', { name: 'Captured signals' });
   const plot = chart.getByRole('group', { name: 'Voltage', exact: true });
   await plot.scrollIntoViewIfNeeded();
-  const box = await plot.boundingBox();
-  if (!box) throw new Error('Missing plot geometry');
+  const box = await boxOf(plot);
   const y = box.y + box.height / 2;
   await page.keyboard.down('Shift');
   await page.mouse.move(box.x + box.width * 0.4, y);

@@ -1,18 +1,9 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, matrixCell, test } from './fixtures.js';
+import { expect, labOutput, matrixCell, test } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 function cell(page: Page, state: string, value: string): Locator {
   return matrixCell(page, `state=${state} value=${value}`).locator(`.ui-switch`);
-}
-
-function output(page: Page, name: string): Locator {
-  return page.locator(`[data-lab-output="${name}"]`);
-}
-
-async function box(locator: Locator) {
-  const rect = await locator.boundingBox();
-  if (!rect) throw new Error('not rendered');
-  return rect;
 }
 
 const pairs = (all: number[][]) => all.filter((_, index) => index % 2 === 0);
@@ -22,12 +13,12 @@ test.describe('Switch lab', () => {
     lab,
   }) => {
     await lab.open('switch');
-    const offTrack = await box(cell(page, 'resting', 'off').locator('.ui-switch__track'));
+    const offTrack = await boxOf(cell(page, 'resting', 'off').locator('.ui-switch__track'));
     expect(offTrack.width).toBe(30);
     expect(offTrack.height).toBe(18);
-    const offThumb = await box(cell(page, 'resting', 'off').locator('.ui-switch__thumb'));
-    const onTrack = await box(cell(page, 'resting', 'on').locator('.ui-switch__track'));
-    const onThumb = await box(cell(page, 'resting', 'on').locator('.ui-switch__thumb'));
+    const offThumb = await boxOf(cell(page, 'resting', 'off').locator('.ui-switch__thumb'));
+    const onTrack = await boxOf(cell(page, 'resting', 'on').locator('.ui-switch__track'));
+    const onThumb = await boxOf(cell(page, 'resting', 'on').locator('.ui-switch__thumb'));
     expect(onThumb.x - onTrack.x - (offThumb.x - offTrack.x)).toBe(12);
     await expect(cell(page, 'resting', 'on').getByRole('switch')).toBeChecked();
     await expect(page.getByRole('switch', { name: 'Show the grid' })).toBeChecked();
@@ -40,11 +31,11 @@ test.describe('Switch lab', () => {
   }) => {
     await lab.open('switch');
     await page.getByText('Bluetooth', { exact: true }).click();
-    await expect(output(page, 'Settings')).toHaveText('Wi-Fi on, Bluetooth on');
+    await expect(labOutput(page, 'Settings')).toHaveText('Wi-Fi on, Bluetooth on');
     await page.keyboard.press('Shift+Tab');
     await expect(page.getByRole('switch', { name: 'Wi-Fi' })).toBeFocused();
     await page.keyboard.press('Space');
-    await expect(output(page, 'Settings')).toHaveText('Wi-Fi off, Bluetooth on');
+    await expect(labOutput(page, 'Settings')).toHaveText('Wi-Fi off, Bluetooth on');
     const locked = cell(page, 'read-only', 'on');
     await locked.locator('.ui-switch__label').click();
     await expect(locked.getByRole('switch')).toBeChecked();
@@ -64,7 +55,7 @@ test.describe('Switch lab', () => {
     await expect(wifi.locator('.ui-switch__track')).toHaveCSS('outline-style', 'solid');
     await page.getByText('Push', { exact: true }).click();
     await page.getByRole('button', { name: 'Save' }).click();
-    await expect(output(page, 'Submitted')).toHaveText('email, push');
+    await expect(labOutput(page, 'Submitted')).toHaveText('email, push');
   });
   test('UIC-SWITCH-1.4 sizes the track and thumb as a Boolean Field switch does', async ({
     page,
@@ -80,8 +71,8 @@ test.describe('Switch lab', () => {
           const scope = matrixCell(page, `size=${size} value=${value}`);
           for (const owner of [':scope > .ui-switch', '.ui-boolean-field .ui-switch']) {
             const control = scope.locator(owner);
-            const track = await box(control.locator('.ui-switch__track'));
-            const thumb = await box(control.locator('.ui-switch__thumb'));
+            const track = await boxOf(control.locator('.ui-switch__track'));
+            const thumb = await boxOf(control.locator('.ui-switch__thumb'));
             expect([track.width, track.height, thumb.width]).toEqual(tracks[size]);
             result.push([thumb.x - track.x, thumb.y - track.y]);
           }
@@ -125,7 +116,7 @@ test.describe('Switch lab', () => {
     await page.mouse.down();
     await expect(root).toHaveAttribute('data-pressed', 'true');
     const thumb = root.locator('.ui-switch__thumb');
-    const pressed = await box(thumb);
+    const pressed = await boxOf(thumb);
     expect(pressed.width).toBe(pressed.height);
     await page.mouse.up();
     await expect(root.getByRole('switch')).toBeChecked();

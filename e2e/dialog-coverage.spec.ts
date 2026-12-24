@@ -1,16 +1,12 @@
-import type { Page } from '@playwright/test';
-import { expect, labTest } from './fixtures.js';
+import { expect, labOutput, labSection, labTest } from './fixtures.js';
 
 const test = labTest('dialog');
-
-const section = (page: Page, title: string) => page.locator(`[data-lab-section="${title}"]`);
-const output = (page: Page, name: string) => page.locator(`[data-lab-output="${name}"]`);
 
 test.describe('Dialog lab coverage', () => {
   test('UIC-DIALOG-1.1 UIC-DIALOG-1.6 a dialog and a trigger with defaultOpen open when they mount', async ({
     page,
   }) => {
-    const area = section(page, 'Open on mount');
+    const area = labSection(page, 'Open on mount');
     await area.getByRole('button', { name: 'Mount the welcome dialog' }).click();
     const welcome = page.getByRole('dialog', { name: 'Welcome' });
     await expect(welcome).toBeVisible();
@@ -22,13 +18,13 @@ test.describe('Dialog lab coverage', () => {
     await expect(tips).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(tips).toHaveCount(0);
-    await expect(output(page, 'Mount events')).toHaveText('dialog closed, trigger closed');
+    await expect(labOutput(page, 'Mount events')).toHaveText('dialog closed, trigger closed');
   });
 
   test('UIC-DIALOG-2.1 isEscapeDismissDisabled refuses Escape while Cancel and outside presses close', async ({
     page,
   }) => {
-    const area = section(page, 'Escape refused on its own');
+    const area = labSection(page, 'Escape refused on its own');
     const trigger = area.getByRole('button', { name: 'Edit the label' });
     const dialog = page.getByRole('dialog', { name: 'Label' });
     await trigger.click();
@@ -43,7 +39,7 @@ test.describe('Dialog lab coverage', () => {
     await expect(page.locator('[data-lab-modal="keyboard-dismiss"][data-entering]')).toHaveCount(0);
     await page.mouse.click(4, 400);
     await expect(dialog).toHaveCount(0);
-    await expect(output(page, 'Keyboard dismiss closes')).toHaveText('closed 1, closed 2');
+    await expect(labOutput(page, 'Keyboard dismiss closes')).toHaveText('closed 1, closed 2');
 
     await area.getByText('Refuse Escape').click();
     await trigger.click();
@@ -55,8 +51,8 @@ test.describe('Dialog lab coverage', () => {
   test('UIC-DIALOG-22.1 UIC-DIALOG-22.3 UIC-DIALOG-21.6 helpers take a third action, custom Cancel text and retry a failed confirm', async ({
     page,
   }) => {
-    const area = section(page, 'Confirmation helpers: choices and failures');
-    const log = output(page, 'Helper log');
+    const area = labSection(page, 'Confirmation helpers: choices and failures');
+    const log = labOutput(page, 'Helper log');
 
     await area.getByRole('button', { name: 'Leave the plum list' }).click();
     let dialog = page.getByRole('alertdialog', { name: 'Save the changes to the plum list?' });

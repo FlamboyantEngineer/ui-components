@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, matrix, matrixCell, test } from './fixtures.js';
+import { expect, labOutput, matrix, matrixCell, test } from './fixtures.js';
 const bar = (page: Page, commands: string) =>
   matrixCell(matrix(page, 'chat-message-actions'), `commands=${commands}`).locator(
     `.ui-chat-message-actions`,
@@ -353,7 +353,7 @@ const openFromBar = async (page: Page) => {
     .click();
   await expect(picker(page)).toBeVisible();
 };
-const output = (page: Page, name: string) => demo(page).locator(`[data-lab-output="${name}"]`);
+const output = (page: Page, name: string) => labOutput(demo(page), name);
 test.describe('Chat Message Actions lab: emoji options', () => {
   test('UIC-CHAT-20.2 offers the host’s custom and recent emoji from the bar and the menu', async ({
     page,

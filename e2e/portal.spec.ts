@@ -1,12 +1,12 @@
 import type { Page } from '@playwright/test';
 import { expect, matrixCell, test } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 const layers = ['backdrop', 'drawer', 'modal', 'dropdown', 'context-menu', 'tooltip', 'toast'];
 
 /** The card drawn topmost at an offset from the top-left of a stacking cell's stage. */
 async function topCardAt(page: Page, order: string, { x, y }: { x: number; y: number }) {
-  const stage = await matrixCell(page, `order=${order}`).locator(`[data-lab-stage]`).boundingBox();
-  if (!stage) throw new Error('stage not rendered');
+  const stage = await boxOf(matrixCell(page, `order=${order}`).locator(`[data-lab-stage]`));
   return page.evaluate(
     ({ px, py }) =>
       document

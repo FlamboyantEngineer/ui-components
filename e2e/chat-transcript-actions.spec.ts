@@ -1,5 +1,6 @@
 import type { Locator } from '@playwright/test';
 import { expect, labTest } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 const test = labTest('chat-transcript');
 
@@ -89,8 +90,7 @@ test.describe('Chat Transcript lab: actions on a long message', () => {
 
     // The pointer moves up out of the bubble onto the bar's top edge: the bar stays and works.
     const copy = sent.getByRole('button', { name: 'Copy' });
-    const box = await copy.boundingBox();
-    if (!box) throw new Error('The Copy button is not drawn.');
+    const box = await boxOf(copy);
     await page.mouse.move(box.x + box.width / 2, box.y + 1, { steps: 6 });
     await expect(actions).toHaveCSS('opacity', '1');
     await expect(sent).toHaveAttribute('data-hovered', 'true');

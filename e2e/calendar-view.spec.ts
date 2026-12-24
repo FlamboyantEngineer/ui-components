@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, labTest, matrixCell } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 const test = labTest('calendar-view');
 
@@ -241,15 +242,13 @@ test.describe('Calendar View lab', () => {
     }) => {
       const calendar = page.locator(`[data-lab-demo="${demo}"]`);
       const output = calendar.locator('[data-lab-output]');
-      const ruler = await calendar
-        .locator('[data-date="2026-03-02"] .ui-calendar-view__timed')
-        .boundingBox();
-      if (!ruler) throw new Error('The ruler is not drawn.');
+      const ruler = await boxOf(
+        calendar.locator('[data-date="2026-03-02"] .ui-calendar-view__timed'),
+      );
       for (const [title, id] of shortEvents) {
         const button = calendar.getByRole('button', { name: new RegExp(`^${title},`) });
         await button.scrollIntoViewIfNeeded();
-        const box = await button.boundingBox();
-        if (!box) throw new Error(`${title} is not drawn.`);
+        const box = await boxOf(button);
         // Drawn at least the least length of the ruler tall, short of the day's end.
         const least = id === 'late' ? (ruler.height * 10) / 1440 : (ruler.height * minutes) / 1440;
         expect(box.height).toBeGreaterThanOrEqual(least - 1);

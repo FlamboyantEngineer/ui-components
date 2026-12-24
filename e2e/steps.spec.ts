@@ -1,5 +1,5 @@
-import { requireDefined } from '../src/utils/require-defined.js';
 import { cellSelector, expect, labTest } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 const test = labTest('steps');
 
@@ -32,7 +32,7 @@ test.describe('Steps lab', () => {
     const horizontal = page.locator(cell('density=default orientation=horizontal'));
     const vertical = page.locator(cell('density=default orientation=vertical'));
     const box = async (list: typeof horizontal, index: number) =>
-      requireDefined(await list.locator('.ui-steps__marker').nth(index).boundingBox());
+      await boxOf(list.locator('.ui-steps__marker').nth(index));
     expect((await box(horizontal, 1)).x).toBeGreaterThan((await box(horizontal, 0)).x);
     expect(Math.round((await box(horizontal, 1)).y)).toBe(Math.round((await box(horizontal, 0)).y));
     expect((await box(vertical, 1)).y).toBeGreaterThan((await box(vertical, 0)).y);

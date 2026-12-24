@@ -1,13 +1,8 @@
 import type { Locator, Page } from '@playwright/test';
 import { cellSelector, expect, labTest, matrixCell } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 const test = labTest('separator');
-
-async function box(locator: Locator) {
-  const rect = await locator.boundingBox();
-  if (!rect) throw new Error('element has no box');
-  return rect;
-}
 
 /**
  * The inked rows of each pixel column of `element` drawn `zoom` times larger, read from a
@@ -73,9 +68,9 @@ test.describe('Separator lab', () => {
       await expect(horizontal).toHaveAttribute('data-orientation', 'horizontal');
       await expect(horizontal).not.toHaveAttribute('aria-orientation');
       expect(await horizontal.evaluate((node) => node.tagName)).toBe('HR');
-      const rule = await box(horizontal);
-      const above = await box(cell('horizontal', variant).getByText('Apples'));
-      const below = await box(cell('horizontal', variant).getByText('Pears'));
+      const rule = await boxOf(horizontal);
+      const above = await boxOf(cell('horizontal', variant).getByText('Apples'));
+      const below = await boxOf(cell('horizontal', variant).getByText('Pears'));
       expect(rule.width).toBe(200);
       expect(rule.height).toBe(1);
       expect(rule.y).toBeGreaterThan(above.y + above.height);
@@ -84,9 +79,9 @@ test.describe('Separator lab', () => {
       const vertical = cell('vertical', variant).getByRole('separator');
       await expect(vertical).toHaveAttribute('aria-orientation', 'vertical');
       expect(await vertical.evaluate((node) => node.tagName)).toBe('DIV');
-      const line = await box(vertical);
-      const start = await box(cell('vertical', variant).getByText('Apples'));
-      const end = await box(cell('vertical', variant).getByText('Pears'));
+      const line = await boxOf(vertical);
+      const start = await boxOf(cell('vertical', variant).getByText('Apples'));
+      const end = await boxOf(cell('vertical', variant).getByText('Pears'));
       expect(line.width).toBe(1);
       expect(line.height).toBeGreaterThanOrEqual(16);
       expect(line.x).toBeGreaterThan(start.x + start.width);
@@ -106,9 +101,9 @@ test.describe('Separator lab', () => {
       await expect(rule).toHaveAttribute('aria-labelledby', /.+/);
       return {
         rule,
-        start: await box(rule.locator('.ui-separator__start-line')),
-        label: await box(rule.locator('.ui-separator__label')),
-        end: await box(rule.locator('.ui-separator__end-line')),
+        start: await boxOf(rule.locator('.ui-separator__start-line')),
+        label: await boxOf(rule.locator('.ui-separator__label')),
+        end: await boxOf(rule.locator('.ui-separator__end-line')),
       };
     };
     const center = await parts(cellSelector('variant=solid labelPosition=center'));
@@ -135,9 +130,9 @@ test.describe('Separator lab', () => {
       name: 'or',
     });
     await expect(vertical).toHaveAttribute('aria-orientation', 'vertical');
-    const top = await box(vertical.locator('.ui-separator__start-line'));
-    const label = await box(vertical.locator('.ui-separator__label'));
-    const bottom = await box(vertical.locator('.ui-separator__end-line'));
+    const top = await boxOf(vertical.locator('.ui-separator__start-line'));
+    const label = await boxOf(vertical.locator('.ui-separator__label'));
+    const bottom = await boxOf(vertical.locator('.ui-separator__end-line'));
     expect(top.width).toBe(1);
     expect(top.y + top.height).toBeLessThanOrEqual(label.y);
     expect(label.y + label.height).toBeLessThanOrEqual(bottom.y);
@@ -148,18 +143,18 @@ test.describe('Separator lab', () => {
     const horizontal = matrixCell(page, 'orientation=horizontal variant=wiggly').getByRole(
       'separator',
     );
-    const across = await box(horizontal);
+    const across = await boxOf(horizontal);
     expect(across.width).toBe(200);
     expect(across.height).toBe(6);
     expect(await horizontal.evaluate((node) => getComputedStyle(node).maskImage)).toContain('svg');
     const vertical = matrixCell(page, 'orientation=vertical variant=wiggly').getByRole('separator');
-    const down = await box(vertical);
+    const down = await boxOf(vertical);
     expect(down.width).toBe(6);
     expect(down.height).toBeGreaterThanOrEqual(16);
     const line = matrixCell(page, 'variant=wiggly labelPosition=center').locator(
       '.ui-separator__start-line',
     );
-    expect((await box(line)).height).toBe(6);
+    expect((await boxOf(line)).height).toBe(6);
   });
 
   test('UIC-SEPARATOR-1.3 draws the wiggly line as one unbroken sine wave, at 1x and enlarged', async ({
@@ -210,12 +205,12 @@ test.describe('Separator lab', () => {
         return { mask: style.maskImage, background: style.backgroundImage };
       });
       expect(root).toEqual({ mask: 'none', background: 'none' });
-      const label = await box(rule.locator('.ui-separator__label'));
+      const label = await boxOf(rule.locator('.ui-separator__label'));
       const lines = rule.locator(':is(.ui-separator__start-line, .ui-separator__end-line)');
       for (const line of await lines.all()) {
         if (!(await line.isVisible())) continue;
         expect(await line.evaluate((node) => getComputedStyle(node).maskImage)).toContain('svg');
-        const drawn = await box(line);
+        const drawn = await boxOf(line);
         const apart =
           drawn.x + drawn.width <= label.x ||
           label.x + label.width <= drawn.x ||
@@ -234,8 +229,8 @@ test.describe('Separator lab', () => {
       const rule = matrixCell(page, cell).getByRole('separator', { name });
       return {
         rule,
-        line: await box(rule.locator('.ui-separator__start-line')),
-        label: await box(rule.locator('.ui-separator__label')),
+        line: await boxOf(rule.locator('.ui-separator__start-line')),
+        label: await boxOf(rule.locator('.ui-separator__label')),
         endLine: rule.locator('.ui-separator__end-line'),
       };
     };
@@ -305,7 +300,7 @@ test.describe('Separator lab', () => {
     await expect(decorative).toHaveAttribute('role', 'none');
     await expect(cell('decorative', 'labelled').getByRole('separator')).toHaveCount(0);
     await expect(cell('decorative', 'labelled').getByText('Pastry')).toBeVisible();
-    expect((await box(cell('decorative', 'plain').locator('.ui-separator'))).height).toBe(1);
+    expect((await boxOf(cell('decorative', 'plain').locator('.ui-separator'))).height).toBe(1);
     await expect(
       page.locator('[data-lab-demo="recipe"] li .ui-separator[data-variant="dotted"]'),
     ).toHaveAttribute('role', 'none');
@@ -320,14 +315,14 @@ test.describe('Separator lab', () => {
     const toolbarRule = demo.locator('.ui-toolbar-row__separator');
     await expect(toolbarRule).toHaveClass(/ui-separator/);
     await expect(toolbarRule).toHaveAttribute('aria-orientation', 'vertical');
-    const rule = await box(toolbarRule);
-    const copy = await box(demo.getByRole('button', { name: 'Copy' }));
+    const rule = await boxOf(toolbarRule);
+    const copy = await boxOf(demo.getByRole('button', { name: 'Copy' }));
     expect(rule.width).toBe(1);
     expect(rule.x).toBeGreaterThan(copy.x + copy.width);
     const menuRule = demo.locator('.ui-menu-separator');
     await expect(menuRule).toHaveClass(/ui-separator/);
     await expect(menuRule).toHaveAttribute('data-orientation', 'horizontal');
-    expect((await box(menuRule)).height).toBe(1);
+    expect((await boxOf(menuRule)).height).toBe(1);
     await demo.getByRole('button', { name: 'Copy' }).focus();
     await page.keyboard.press('ArrowRight');
     await expect(demo.getByRole('button', { name: 'Undo' })).toBeFocused();

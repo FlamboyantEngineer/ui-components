@@ -27,3 +27,13 @@ export async function expectRowMenuReturnsFocus(
   await expect(page.getByRole('menu')).toHaveCount(0);
   await expect(button).toBeFocused();
 }
+
+/** The open menu popovers; a lab may also show standalone menus. */
+export function menuPopovers(page: Page): Locator {
+  return page.locator('.ui-menu-popover');
+}
+
+/** The item `name` of an open menu popover. */
+export function menuItem(page: Page, name: string | RegExp): Locator {
+  return menuPopovers(page).getByRole('menuitem', { name });
+}

@@ -1,13 +1,4 @@
-import type { Locator, Page } from '@playwright/test';
-import { expect, matrixCell, test } from './fixtures.js';
-
-function field(page: Page, name: string): Locator {
-  return page.locator(`[data-lab-field="${name}"]`);
-}
-
-function output(page: Page, name: string): Locator {
-  return page.locator(`[data-lab-output="${name}"]`);
-}
+import { expect, labField, labOutput, matrixCell, test } from './fixtures.js';
 
 test.describe('Character Grid lab', () => {
   test('UIC-CHARACTER-GRID-1.1 UIC-CHARACTER-GRID-2.2 draws the sets with and without recent characters', async ({
@@ -37,10 +28,10 @@ test.describe('Character Grid lab', () => {
     lab,
   }) => {
     await lab.open('character-grid');
-    const grid = field(page, 'inline');
+    const grid = labField(page, 'inline');
     await expect(grid.locator('.ui-character-grid__grid')).toHaveCSS('background-image', 'none');
     await grid.getByRole('row', { name: 'Leftwards arrow' }).click();
-    await expect(output(page, 'inline')).toHaveText('← Leftwards arrow');
+    await expect(labOutput(page, 'inline')).toHaveText('← Leftwards arrow');
     await expect(grid.locator('.ui-character-grid__heading').first()).toHaveText('Recently used');
     await grid.getByRole('row', { name: 'Upwards arrow' }).focus();
     await page.keyboard.press('ArrowDown');
@@ -53,18 +44,18 @@ test.describe('Character Grid lab', () => {
     await page.keyboard.press('End');
     await expect(grid.getByRole('row', { name: 'Em dash' })).toBeFocused();
     await page.keyboard.press('Enter');
-    await expect(output(page, 'inline')).toHaveText('— Em dash');
+    await expect(labOutput(page, 'inline')).toHaveText('— Em dash');
   });
 
   test('UIC-CHARACTER-GRID-2.1 searches names and code points', async ({ page, lab }) => {
     await lab.open('character-grid');
-    const grid = field(page, 'inline');
+    const grid = labField(page, 'inline');
     const search = grid.getByRole('searchbox', { name: 'Search characters' });
     await search.fill('u+00b0');
     await expect(grid.getByRole('row', { name: 'Degree sign' })).toBeVisible();
     await expect(grid.locator('.ui-character-grid__cell')).toHaveCount(1);
     await search.press('Enter');
-    await expect(output(page, 'inline')).toHaveText('° Degree sign');
+    await expect(labOutput(page, 'inline')).toHaveText('° Degree sign');
     await search.fill('double arrow');
     await search.press('ArrowDown');
     await expect(grid.getByRole('row', { name: 'Rightwards double arrow' })).toBeFocused();
@@ -77,9 +68,9 @@ test.describe('Character Grid lab', () => {
     lab,
   }) => {
     await lab.open('character-grid');
-    const grid = field(page, 'inline');
+    const grid = labField(page, 'inline');
     const search = grid.getByRole('searchbox', { name: 'Search characters' });
-    const before = await output(page, 'inline').textContent();
+    const before = await labOutput(page, 'inline').textContent();
     await search.fill('degre');
     const cdp = await page.context().newCDPSession(page);
     await cdp.send('Input.imeSetComposition', { text: 'e', selectionStart: 1, selectionEnd: 1 });
@@ -94,9 +85,9 @@ test.describe('Character Grid lab', () => {
     await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter' });
     await expect(search).toHaveValue('degree');
     await expect(grid.getByRole('row', { name: 'Degree sign' })).toBeVisible();
-    await expect(output(page, 'inline')).toHaveText(before ?? '');
+    await expect(labOutput(page, 'inline')).toHaveText(before ?? '');
     await search.press('Enter');
-    await expect(output(page, 'inline')).toHaveText('° Degree sign');
+    await expect(labOutput(page, 'inline')).toHaveText('° Degree sign');
   });
 
   test('UIC-CHARACTER-GRID-2.3 UIC-CHARACTER-GRID-2.1 inserts from a popover and closes with Escape', async ({
@@ -113,7 +104,7 @@ test.describe('Character Grid lab', () => {
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('Enter');
     await expect(dialog).toHaveCount(0);
-    await expect(output(page, 'text')).toHaveText('Total: 42©');
+    await expect(labOutput(page, 'text')).toHaveText('Total: 42©');
     await trigger.click();
     await expect(dialog.getByRole('row', { name: 'Copyright sign' }).first()).toBeVisible();
     await expect(search).toBeFocused();
@@ -124,8 +115,8 @@ test.describe('Character Grid lab', () => {
 
   test('UIC-CHARACTER-GRID-1.4 passes axe in the dark theme', async ({ page, lab }) => {
     await lab.open('character-grid', { theme: 'dark' });
-    await field(page, 'inline').getByRole('row', { name: 'Euro sign' }).hover();
-    await expect(field(page, 'inline').locator('.ui-character-grid__preview-name')).toHaveText(
+    await labField(page, 'inline').getByRole('row', { name: 'Euro sign' }).hover();
+    await expect(labField(page, 'inline').locator('.ui-character-grid__preview-name')).toHaveText(
       'Euro sign',
     );
     await lab.expectAccessible();
@@ -136,7 +127,7 @@ test.describe('Character Grid lab', () => {
     lab,
   }) => {
     await lab.open('character-grid');
-    const grid = field(page, 'font');
+    const grid = labField(page, 'font');
     const first = grid.getByRole('row', { name: 'Plus-minus sign' });
     const seventh = grid.getByRole('row', { name: 'Greater-than or equal to' });
     await expect(first).toHaveCSS('font-family', /Georgia/);

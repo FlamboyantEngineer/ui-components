@@ -205,6 +205,26 @@ export async function waitForLab(page: Page): Promise<void> {
 /** Where a lab locator searches: the whole page or a part of it. */
 export type LabScope = Page | Locator;
 
+/** The lab's printed value marked `data-lab-output="<name>"`. */
+export function labOutput(scope: LabScope, name: string): Locator {
+  return scope.locator(`[data-lab-output="${name}"]`);
+}
+
+/** The lab's field marked `data-lab-field="<name>"`. */
+export function labField(scope: LabScope, name: string): Locator {
+  return scope.locator(`[data-lab-field="${name}"]`);
+}
+
+/** The lab's demo marked `data-lab-demo="<name>"`. */
+export function labDemo(scope: LabScope, name: string): Locator {
+  return scope.locator(`[data-lab-demo="${name}"]`);
+}
+
+/** The lab section titled `title`. */
+export function labSection(scope: LabScope, title: string): Locator {
+  return scope.locator(`[data-lab-section="${title}"]`);
+}
+
 /** A `StateMatrix` cell's address: its `axis=value` pairs in axis order, as text or as an object. */
 export type CellAddress = string | Readonly<Record<string, string>>;
 

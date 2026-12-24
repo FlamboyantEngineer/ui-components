@@ -1,18 +1,16 @@
-import type { Locator, Page } from '@playwright/test';
-import { expect, matrixCell, test } from './fixtures.js';
+import type { Locator } from '@playwright/test';
+import { expect, labSection, matrixCell, test } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 const note = 'AI can make mistakes. Check important information.';
-const section = (page: Page, title: string) => page.locator(`[data-lab-section="${title}"]`);
-
 /** The disclaimer under the chat in `scope`, checked to sit below its composer, in view. */
 async function expectDisclaimerUnderComposer(scope: Locator) {
   const disclaimer = scope.locator('.ui-chat__disclaimer');
   await expect(disclaimer).toHaveText(note);
   await disclaimer.scrollIntoViewIfNeeded();
   await expect(disclaimer).toBeInViewport();
-  const composer = await scope.locator('.ui-chat__composer').boundingBox();
-  const box = await disclaimer.boundingBox();
-  if (!composer || !box) throw new Error('The composer or the disclaimer has no box.');
+  const composer = await boxOf(scope.locator('.ui-chat__composer'));
+  const box = await boxOf(disclaimer);
   expect(box.y).toBeGreaterThanOrEqual(composer.y + composer.height - 0.5);
   // Outside the feed and the composer's frame.
   await expect(scope.getByRole('feed').getByText(note)).toHaveCount(0);
@@ -25,7 +23,7 @@ test.describe('Chat disclaimer', () => {
     lab,
   }) => {
     await lab.open('chat', { section: 'Starting a conversation' });
-    const empty = matrixCell(section(page, 'Starting a conversation'), 'suggestions=several');
+    const empty = matrixCell(labSection(page, 'Starting a conversation'), 'suggestions=several');
     await expectDisclaimerUnderComposer(empty);
     await empty.getByRole('button', { name: 'Plan a weekend in Lisbon' }).click();
     await expect(empty.locator('article').first()).toContainText('Plan a weekend in Lisbon');
@@ -37,7 +35,7 @@ test.describe('Chat disclaimer', () => {
     lab,
   }) => {
     await lab.open('chat', { section: 'Assistant, live', pause: 80 });
-    const assistant = section(page, 'Assistant, live');
+    const assistant = labSection(page, 'Assistant, live');
     await expectDisclaimerUnderComposer(assistant);
     await assistant.getByRole('textbox', { name: 'Message' }).click();
     await page.keyboard.type('What should I pack?');
@@ -57,7 +55,7 @@ test.describe('Chat disclaimer', () => {
     lab,
   }) => {
     await lab.open('chat', { section: 'Starting a conversation' });
-    const empty = matrixCell(section(page, 'Starting a conversation'), 'suggestions=several');
+    const empty = matrixCell(labSection(page, 'Starting a conversation'), 'suggestions=several');
     const chat = empty.locator('.ui-chat');
     // A side panel no wider than a phone's narrowest column.
     await chat.evaluate((root) => {
@@ -77,9 +75,8 @@ test.describe('Chat disclaimer', () => {
     });
     expect(sizes.scrollWidth).toBeLessThanOrEqual(sizes.clientWidth);
     expect(sizes.lines).toBeGreaterThan(1.5);
-    const send = await empty.getByRole('button', { name: 'Send' }).boundingBox();
-    const box = await disclaimer.boundingBox();
-    if (!send || !box) throw new Error('Send or the disclaimer has no box.');
+    const send = await boxOf(empty.getByRole('button', { name: 'Send' }));
+    const box = await boxOf(disclaimer);
     expect(box.y).toBeGreaterThanOrEqual(send.y + send.height);
   });
 });

@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, labTest, matrixCell } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 const test = labTest('attachment');
 
@@ -256,9 +257,8 @@ test('UIC-ATTACHMENT-3.1 sets composed media beside or above the content at each
 }) => {
   const sides = async (name: string) => {
     const attachment = page.getByRole('group', { name });
-    const media = await attachment.locator('.ui-attachment__media').boundingBox();
-    const content = await attachment.locator('.ui-attachment__content').boundingBox();
-    if (!media || !content) throw new Error(`Expected a laid-out ${name}`);
+    const media = await boxOf(attachment.locator('.ui-attachment__media'));
+    const content = await boxOf(attachment.locator('.ui-attachment__content'));
     return { media, content };
   };
   const beside = await sides('horizontal md complete attachment');

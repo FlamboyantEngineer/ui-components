@@ -1,9 +1,6 @@
-import type { Page } from '@playwright/test';
-import { expect, labTest } from './fixtures.js';
+import { expect, labOutput, labTest } from './fixtures.js';
 
 const test = labTest('file-upload');
-
-const output = (page: Page, name: string) => page.locator(`[data-lab-output="${name}"]`);
 
 test.describe('File Upload lab read-only files, first-file policy and owner command', () => {
   test('UIC-FILE-UPLOAD-3.1 keeps previews and actions while read-only', async ({ page }) => {
@@ -17,7 +14,7 @@ test.describe('File Upload lab read-only files, first-file policy and owner comm
     await expect(demo.getByRole('button', { name: /^Remove/ })).toHaveCount(0);
     await expect(demo.locator('[data-lab-preview]')).toHaveText(['TXT', 'PDF']);
     await demo.getByRole('button', { name: 'Open Minutes.txt' }).click();
-    await expect(output(page, 'shared-opened')).toHaveText('Minutes.txt');
+    await expect(labOutput(page, 'shared-opened')).toHaveText('Minutes.txt');
     await demo.getByRole('button', { name: 'Make the files editable' }).click();
     await expect(demo.getByRole('button', { name: 'Remove Brief.pdf' })).toBeVisible();
   });
@@ -42,7 +39,7 @@ test.describe('File Upload lab read-only files, first-file policy and owner comm
     await zone.dispatchEvent('dragenter', { dataTransfer });
     await zone.dispatchEvent('drop', { dataTransfer });
     await expect(target.locator('.ui-file-upload__file-name')).toHaveText(['First.pdf']);
-    await expect(output(page, 'single-first-refused')).toHaveText('none');
+    await expect(labOutput(page, 'single-first-refused')).toHaveText('none');
     await expect(target.getByRole('alert')).toHaveCount(0);
     await dataTransfer.dispose();
   });
