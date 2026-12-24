@@ -14,7 +14,7 @@ import { readTimelineItem, readTimelineProgress, type TimelineItem } from './tim
 import { timelineHooks as hooks } from './timeline-hooks.js';
 import { flattenTimelineRows, type TimelineRow } from './timeline-rows.js';
 
-interface TimelineTableProps {
+export interface TimelineTableProps {
   /** Told `true` once the table is drawn and `false` when it leaves, as the root waits for it. */
   onDrawn: (isDrawn: boolean) => void;
   label: string | undefined;

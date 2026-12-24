@@ -26,6 +26,7 @@ import { timelineHooks as hooks } from './timeline-hooks.js';
 import type { TimelineItemMenu } from './timeline-item-menu.js';
 import type { TimelineRowColumnEntry } from './timeline-row-columns.js';
 import { collectGroupKeys, type TimelineRow } from './timeline-rows.js';
+import type { TimelineTableProps } from './timeline-table.js';
 import { useTimelineChart } from './use-timeline-chart.js';
 
 export type {
@@ -47,9 +48,28 @@ export type {
 export type { TimelineRow } from './timeline-rows.js';
 
 // Loaded when a timeline first shows its table view, so a chart does not download the table.
-const TimelineTable = lazy(async () => ({
+const LazyTimelineTable = lazy(async () => ({
   default: (await import('./timeline-table.js')).TimelineTable,
 }));
+
+/** The table view, empty until it has loaded, with the timeline's selection. */
+function TimelineTable({
+  selection,
+  ...props
+}: Omit<TimelineTableProps, 'selectionMode' | 'selectedKeys' | 'onSelectionChange'> & {
+  selection: ReturnType<typeof useItemSelection>;
+}) {
+  return (
+    <Suspense>
+      <LazyTimelineTable
+        {...props}
+        selectionMode={selection.selectionMode}
+        selectedKeys={selection.selected}
+        onSelectionChange={selection.replace}
+      />
+    </Suspense>
+  );
+}
 
 /** `chart` draws the items on the time scale; `table` lists them in a table. */
 export type TimelineView = 'chart' | 'table';
@@ -318,18 +338,14 @@ export function Timeline({
       aria-busy={!(view === 'table' ? isTableDrawn : chart) || undefined}
     >
       {view === 'table' ? (
-        <Suspense>
-          <TimelineTable
-            onDrawn={setTableDrawn}
-            label={rest['aria-label'] ?? (named ? undefined : strings.timeline)}
-            labelledBy={rest['aria-labelledby']}
-            rows={rows}
-            items={items}
-            selectionMode={selection.selectionMode}
-            selectedKeys={selection.selected}
-            onSelectionChange={selection.replace}
-          />
-        </Suspense>
+        <TimelineTable
+          onDrawn={setTableDrawn}
+          label={rest['aria-label'] ?? (named ? undefined : strings.timeline)}
+          labelledBy={rest['aria-labelledby']}
+          rows={rows}
+          items={items}
+          selection={selection}
+        />
       ) : chart ? (
         <TimelineChart
           {...chart}

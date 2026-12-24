@@ -83,6 +83,21 @@ function watchDocument(
   };
 }
 
+/** A press of the primary pointer's chosen button in the element's own DOM. */
+function startsDrag(event: PointerEvent, mouseButton: 0 | 1 = 0): boolean {
+  const button = event.pointerType === 'mouse' ? mouseButton : 0;
+  if (event.button !== button || event.isPrimary === false) return false;
+  return containsComposed(event.currentTarget, nodeOf(event.target));
+}
+
+/**
+ * Whether a mouse or pen moves with no button pressed. Both keep their pointer id, so during a
+ * gesture such a move follows a release the element did not see.
+ */
+function hovers(event: PointerEvent): boolean {
+  return event.buttons === 0 && (event.pointerType === 'mouse' || event.pointerType === 'pen');
+}
+
 /**
  * One primary-pointer gesture at a time. Moves and endings from other pointers are ignored;
  * release, cancellation, Escape, lost capture and unmount share the same capture cleanup. A gesture whose
@@ -132,9 +147,7 @@ export function usePointerDrag<E extends Element, T>(options: PointerDragOptions
   };
   return {
     onPointerDown: (event: PointerEvent<E>) => {
-      const button = event.pointerType === 'mouse' ? (options.mouseButton ?? 0) : 0;
-      if (isDisabled || event.button !== button || event.isPrimary === false) return;
-      if (!containsComposed(event.currentTarget, nodeOf(event.target))) return;
+      if (isDisabled || !startsDrag(event, options.mouseButton)) return;
       // A primary press while a gesture is active means its release went unseen: it is stale.
       const stale = cancel();
       if (stale) options.onEnd?.(event, stale.state, true);
@@ -165,9 +178,7 @@ export function usePointerDrag<E extends Element, T>(options: PointerDragOptions
     onPointerMove: (event: PointerEvent<E>) => {
       const drag = active.current;
       if (drag?.pointerId !== event.pointerId) return;
-      // A mouse or pen keeps its pointer id: a move with no button pressed follows a release unseen.
-      const hovers = event.pointerType === 'mouse' || event.pointerType === 'pen';
-      if (hovers && event.buttons === 0) {
+      if (hovers(event)) {
         finish(event, true);
         return;
       }

@@ -5,8 +5,8 @@ import { CloseGlyph, type GlyphComponent } from '../../core/glyphs.js';
 import { createHooks } from '../../core/hooks.js';
 import { useText } from '../../core/provider.js';
 import { attachmentStrings, commonStrings, mediaStrings } from '../../core/strings/index.js';
+import { useLocale } from '../../primitives/index.js';
 import { SettledImage } from '../../utils/fallback-image.js';
-import { fileNameText } from '../../utils/file-name-text.js';
 import { formatBytes } from '../../utils/format-bytes.js';
 import { untrustedImageProps } from '../../utils/safe-url.js';
 import { Button } from '../button/button.js';
@@ -120,11 +120,11 @@ interface AttachmentChipProps {
   glyph: GlyphComponent;
   name: string;
   size: number | undefined;
-  locale: string;
 }
 
 /** A file attachment's chip: its type glyph (decorative), its name and its size. */
-export function AttachmentChip({ glyph, name, size, locale }: AttachmentChipProps) {
+export function AttachmentChip({ glyph, name, size }: AttachmentChipProps) {
+  const { locale } = useLocale();
   return (
     <>
       <Icon icon={glyph} className={hooks.slotClass('icon')} />
