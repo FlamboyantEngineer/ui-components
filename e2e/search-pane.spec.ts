@@ -289,10 +289,7 @@ test.describe('Search Pane lab', () => {
     await lab.expectAccessible('[data-lab-demo="snippets"]');
   });
 
-  test('UIC-SEARCH-PANE-5.2 UIC-SEARCH-PANE-1.3 keeps the arrows snug without a count, or leaves them out', async ({
-    page,
-    lab,
-  }) => {
+  test('UIC-SEARCH-PANE-5.2 keeps the arrows snug without a count', async ({ page, lab }) => {
     await lab.open('search-pane');
     const idle = matrixCell(page, 'state=idle mode=none');
     await expect(async () => {
@@ -302,13 +299,6 @@ test.describe('Search Pane lab', () => {
       ]);
       expect(previous.x - (query.x + query.width)).toBeLessThanOrEqual(6);
     }).toPass({ timeout: 10_000 });
-    const area = demo(page, 'document');
-    await area.getByText('Hide arrows without results').click();
-    const query = area.getByRole('searchbox', { name: 'Find in the guide' });
-    await query.fill('quince jam');
-    await expect(area.getByRole('button', { name: 'Next match' })).toHaveCount(0);
-    await query.fill('pear');
-    await expect(area.getByRole('button', { name: 'Next match' })).toBeEnabled();
   });
 
   test('UIC-SEARCH-PANE-3.1 UIC-SEARCH-PANE-5.2 keeps Replace and Replace all on the replacement line', async ({

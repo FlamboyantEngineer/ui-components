@@ -409,19 +409,15 @@ describe('RedlineCompare', () => {
     expect(container.querySelector('[data-decision]')).toBeNull();
   });
 
-  it('UIC-REDLINE-COMPARE-3.2 starts from default decisions and reports every decision on a change', async () => {
+  it('UIC-REDLINE-COMPARE-3.2 keeps its own decisions and reports every one on a change', async () => {
     const user = userEvent.setup();
     const onDecisionsChange = vi.fn();
     const key = requireDefined(compareBlocks(before, after).rows[7]).key;
     const { container } = render(
-      <RedlineCompare
-        oldBlocks={before}
-        newBlocks={after}
-        defaultDecisions={{ [key]: 'rejected' }}
-        onDecisionsChange={onDecisionsChange}
-      />,
+      <RedlineCompare oldBlocks={before} newBlocks={after} onDecisionsChange={onDecisionsChange} />,
     );
     const rows = rowsOf(container);
+    await user.click(within(requireDefined(rows[7])).getByRole('button', { name: 'Reject' }));
     expect(rows[7]).toHaveAttribute('data-decision', 'rejected');
     await user.click(within(requireDefined(rows[1])).getByRole('button', { name: 'Accept' }));
     const accepted = requireDefined(compareBlocks(before, after).rows[1]).key;

@@ -9,7 +9,6 @@ import { commonStrings, contentStrings, fieldStrings } from '../../core/strings/
 import { Button } from '../button/button.js';
 import {
   FindBar,
-  type FindBarEmptyNavigation,
   FindBarLandmarkContext,
   type FindBarOption,
   searchLandmark,
@@ -72,8 +71,6 @@ export interface SearchPaneProps extends RefProps<HTMLDivElement>, BaseProps, Ar
   defaultReplaceExpanded?: boolean | undefined;
   /** Called when a `hidable` pane's replace controls are shown or hidden. */
   onReplaceExpandedChange?: ((isExpanded: boolean) => void) | undefined;
-  /** What the Previous and Next match buttons do while there is no result. Defaults to `disabled`. */
-  emptyNavigation?: FindBarEmptyNavigation | undefined;
   /** Disables Replace, as when the reader may not change the current result. */
   isReplaceDisabled?: boolean | undefined;
   /** Disables Replace all. */
@@ -210,7 +207,6 @@ export function SearchPane(props: SearchPaneProps) {
             isPending={state === 'pending'}
             onNext={() => step(1)}
             onPrevious={() => step(-1)}
-            emptyNavigation={props.emptyNavigation}
             options={props.options}
             selectedOptions={props.selectedOptions}
             defaultSelectedOptions={props.defaultSelectedOptions}

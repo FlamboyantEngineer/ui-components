@@ -482,13 +482,6 @@ describe('FileUpload', () => {
     );
   });
 
-  it('UIC-FILE-UPLOAD-3.1 names the files list by filesLabel', () => {
-    render(
-      <FileUpload label="Add files" filesLabel="Evidence" files={items} onSelect={() => {}} />,
-    );
-    expect(screen.getByRole('list', { name: 'Evidence' })).toBeInTheDocument();
-  });
-
   it('UIC-FILE-UPLOAD-3.1 lists the files with their size and upload status', () => {
     const { container } = render(
       <FileUpload label="Add files" files={items} onSelect={() => {}} />,

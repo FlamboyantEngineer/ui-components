@@ -45,8 +45,6 @@ export interface FileUploadProps
     Pick<AriaLabellingProps, 'aria-label' | 'aria-labelledby' | 'aria-describedby'> {
   /** The command's text: the button label, or the drop zone's title. */
   label: string;
-  /** Names the list of files. Defaults to the provider's `attachmentList` (`Attachments`). */
-  filesLabel?: string | undefined;
   /** Takes several files at once from the chooser and a drop. */
   allowsMultiple?: boolean | undefined;
   /** Handles several offered files in single-file mode; `first` by default, or `reject` all. */
@@ -201,7 +199,7 @@ function useFileCommand(
 const noFiles: readonly FileUploadItem[] = [];
 
 interface FileUploadControlProps extends FileUploadProps {
-  /** The id of the field label that names the list of files, in place of `filesLabel`. */
+  /** The id of the field label that names the list of files. */
   filesLabelledBy?: string | undefined;
   /** The owner's list identity when a composed control decorates the displayed rows. */
   listIdentity?: object | undefined;
@@ -246,7 +244,7 @@ export function FileUpload(props: FileUploadProps) {
 /** Names the file list: its own label, or the owner's label, which a read-only field points at it. */
 function toFilesNaming(props: FileUploadControlProps, fallback: string) {
   return {
-    label: props.filesLabel ?? fallback,
+    label: fallback,
     labelledBy: props.filesLabelledBy,
     id: props.isReadOnly ? props.commandId : undefined,
   };
