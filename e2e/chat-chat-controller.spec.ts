@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect, matrix, matrixCell, test } from './fixtures.js';
 const demo = (page: Page) =>
   matrix(page, 'chat-controller').locator('[data-lab-demo="controller"]');
@@ -258,6 +258,51 @@ const attachFile = (page: Page, name: string) =>
     .getByLabel('Attach files')
     .setInputFiles({ name, mimeType: 'text/plain', buffer: Buffer.from('Beans, onion, cumin.') });
 const queue = (page: Page) => page.getByRole('list', { name: 'Queued messages' });
+/** Pastes a small picture into the composer, as a screenshot pastes. */
+async function pastePicture(input: Locator, name: string) {
+  await input.evaluate(async (element, fileName) => {
+    const canvas = new OffscreenCanvas(48, 32);
+    const context = canvas.getContext('2d');
+    if (context) {
+      context.fillStyle = '#3a7bd5';
+      context.fillRect(0, 0, 48, 32);
+    }
+    const blob = await canvas.convertToBlob({ type: 'image/png' });
+    const data = new DataTransfer();
+    data.items.add(new File([blob], fileName, { type: 'image/png' }));
+    element.dispatchEvent(
+      new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }),
+    );
+  }, name);
+}
+test.describe('Chat Controller lab: pasted pictures', () => {
+  test('UIC-CHAT-14.3 shows a pasted picture at once while it uploads, and on the sent message', async ({
+    page,
+    lab,
+  }) => {
+    await page.clock.install();
+    await lab.open('chat-controller');
+    const input = demo(page).getByRole('textbox', { name: 'Message the helper' });
+    await input.click();
+    await pastePicture(input, 'screenshot.png');
+    // Less than the lab upload's first quarter (250 ms): the file is still uploading.
+    await page.clock.runFor(100);
+    const view = page.getByRole('button', { name: 'View screenshot.png' });
+    const tile = demo(page).locator('.ui-attachment').filter({ has: view });
+    await expect(tile).toHaveAttribute('data-status', 'uploading');
+    const thumbnail = tile.locator('img');
+    await expect(thumbnail).toHaveAttribute('src', /^blob:/);
+    await expect
+      .poll(() => thumbnail.evaluate((image: HTMLImageElement) => image.naturalWidth))
+      .toBe(48);
+    await page.clock.runFor(1000);
+    await expect(tile).toHaveAttribute('data-status', 'complete');
+    await input.press('Enter');
+    await expect(
+      transcript(page).getByRole('button', { name: 'View screenshot.png' }),
+    ).toBeVisible();
+  });
+});
 test.describe('Chat Controller lab: conversation commands', () => {
   test('UIC-CHAT-12.5 sends a message now, ahead of the queue, while a reply runs', async ({
     page,

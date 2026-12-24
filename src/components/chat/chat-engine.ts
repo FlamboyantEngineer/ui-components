@@ -265,6 +265,7 @@ export function createChatEngine(
     continuations: new Map(),
     callStarts: new Map(),
     uploads: new Map(),
+    previews: new Map(),
     run: undefined,
     editingQueuedId: undefined,
     isHeldForEdit: false,
