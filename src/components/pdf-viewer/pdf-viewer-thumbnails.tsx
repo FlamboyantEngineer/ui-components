@@ -71,7 +71,7 @@ const noSize = { width: 0, height: 0 };
 /** Taken for the first drawing alone: the first thumbnail drawn tells the real ones. */
 const estimatedMetrics: ThumbnailMetrics = { width: 160, inset: 32 };
 
-/** The stylesheet's space around and between thumbnails, which a layout that places them needs. */
+/** The space around and between thumbnails that a layout places, where no stylesheet reaches. */
 const listPadding = 12;
 const listGap = 8;
 
@@ -233,6 +233,7 @@ export function PdfViewerThumbnails<V extends PdfViewport, C extends PdfTextCont
         <ListBox
           aria-label={strings.pages}
           className={hooks.slotClass('thumbnails')}
+          data-virtualized={rowHeight !== null || undefined}
           selectionMode="single"
           disallowEmptySelection
           selectedKeys={[currentPage]}

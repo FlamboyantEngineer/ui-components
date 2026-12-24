@@ -16,7 +16,7 @@ Timeline: the table loads when the table view is first shown, which takes about 
 
 Date Time Field, Relative Date Field and Select Field: a calendar or list closed by a lock stays closed when the lock ends.
 
-PDF Viewer: above 100 pages, only the page thumbnails near the view are in the page, so opening the sidebar and turning a page no longer slow down with the length of the document. The layout places them, with 12 pixels around the list and 8 between them.
+PDF Viewer: above 100 pages, only the page thumbnails near the view are in the page, so opening the sidebar and turning a page no longer slow down with the length of the document. The list then carries `data-virtualized`, and its layout keeps 12 pixels around the thumbnails and 8 between them: give `.ui-pdf-viewer__thumbnails[data-virtualized]` no padding of its own.
 
 Attachment: the download link always opens in a new tab when the browser does not download it, and holds the new-tab glyph that the Link component draws; hide `.ui-link__external-icon` in it as in the File Field.
 

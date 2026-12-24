@@ -48,6 +48,13 @@ class InViewObserver extends IntersectionObserverStub {
   }
 }
 
+/** Reports each thumbnail it observes as in view, and no page of the document. */
+class ThumbnailInViewObserver extends InViewObserver {
+  override observe(target: Element): void {
+    if (target.matches('.ui-pdf-viewer__thumbnail')) super.observe(target);
+  }
+}
+
 /** Reports each element it observes as 96 pixels wide. */
 class WideObserver extends ResizeObserverStub {
   override observe(target: Element): void {
@@ -176,12 +183,16 @@ describe('PdfViewer sidebar', () => {
     const user = userEvent.setup();
     stubLayout();
     stubElementSize(200, 600);
-    stubObservers();
+    // The height of a thumbnail with its label, which the list places it by.
+    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(170);
+    vi.stubGlobal('IntersectionObserver', ThumbnailInViewObserver);
+    vi.stubGlobal('ResizeObserver', WideObserver);
     const engine = createEngine({
       lines: Array.from({ length: 250 }, (_, page) => [`Row ${page}`]),
     });
     renderViewer({ defaultZoom: 100, defaultSidebarOpen: true }, engine);
     const list = await screen.findByRole('listbox', { name: 'Pages' });
+    expect(list).toHaveAttribute('data-virtualized', 'true');
     const shown = () => within(list).getAllByRole('option');
     expect(shown().length).toBeLessThan(20);
     const first = within(list).getByRole('option', { name: 'Page 1' });
