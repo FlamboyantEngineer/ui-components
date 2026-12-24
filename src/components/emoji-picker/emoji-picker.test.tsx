@@ -252,8 +252,7 @@ describe('EmojiPicker', { timeout: 15_000 }, () => {
   });
 
   it('UIC-EMOJI-PICKER-1.6 renders only the emoji in view of a virtualized grid and reaches the last', async () => {
-    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(304);
-    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(160);
+    stubElementSize(304, 160);
     const user = userEvent.setup();
     const many: CustomEmoji[] = Array.from({ length: 400 }, (_, index) => ({
       shortcode: `sticker_${index}`,
@@ -568,8 +567,7 @@ describe('EmojiPicker', { timeout: 15_000 }, () => {
   });
 
   it('UIC-EMOJI-PICKER-1.6 UIC-EMOJI-PICKER-2.1 moves down to the first emoji of a virtualized grid scrolled past it', async () => {
-    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(304);
-    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(160);
+    stubElementSize(304, 160);
     const user = userEvent.setup();
     const many: CustomEmoji[] = Array.from({ length: 400 }, (_, index) => ({
       shortcode: `sticker_${index}`,

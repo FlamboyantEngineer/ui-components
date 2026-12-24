@@ -68,7 +68,6 @@ describe('copyText', () => {
     vi.stubGlobal('navigator', { clipboard: writer(log) });
     await expect(copyText('Report.pdf')).resolves.toBe(true);
     expect(log).toEqual(['Report.pdf']);
-    vi.unstubAllGlobals();
   });
 
   it('UIC-CLIPBOARD-1.2 falls back to a hidden selection copy and restores focus and selection', async () => {

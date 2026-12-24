@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { stubSizes } from '../../../test/element-size.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import {
   type Annotation,
@@ -11,11 +12,9 @@ import {
 
 /** Markers are 20 pixels tall, and an open card adds 50. */
 beforeEach(() => {
-  vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (
-    this: HTMLElement,
-  ) {
-    if (!this.classList.contains('ui-annotation-layer__entry')) return 0;
-    return this.querySelector('.ui-annotation-layer__card') ? 70 : 20;
+  stubSizes({
+    '.ui-annotation-layer__entry:has(.ui-annotation-layer__card)': { offsetHeight: 70 },
+    '.ui-annotation-layer__entry': { offsetHeight: 20 },
   });
 });
 

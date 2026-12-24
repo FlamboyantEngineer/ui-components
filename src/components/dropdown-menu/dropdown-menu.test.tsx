@@ -356,7 +356,6 @@ describe('DropdownMenu', () => {
     rerender(menu(false));
     await user.keyboard('zz');
     expect(screen.getByText('No folder matches')).toBeInTheDocument();
-    vi.unstubAllGlobals();
   });
 
   it('UIC-DROPDOWN-MENU-1.4 keeps the page scrollable and includes submenus in outside dismissal', async () => {

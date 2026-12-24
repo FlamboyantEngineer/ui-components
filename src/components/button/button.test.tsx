@@ -334,7 +334,6 @@ describe('Button', () => {
     act(() => app?.unmount());
     host.remove();
     errors.mockRestore();
-    vi.unstubAllGlobals();
   });
 
   it('UIC-BUTTON-1.7 keeps a role and its states beside the shortcut', () => {

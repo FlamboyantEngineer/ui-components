@@ -321,7 +321,6 @@ describe('CodeEditor', () => {
     const gutter = container.querySelector<HTMLElement>('.ui-code-editor__gutter');
     expect(gutter?.style.getPropertyValue('--ui-code-editor-text-width')).toBe('320px');
     expectHooksMatchSpec(container, 'CODE-EDITOR');
-    vi.unstubAllGlobals();
   });
 
   it('UIC-CODE-EDITOR-12.3 watches each chunk of lines once and keeps its watch while typing within a line', async () => {
@@ -351,7 +350,6 @@ describe('CodeEditor', () => {
     const before = observed.length;
     await user.type(screen.getByRole('textbox', { name: 'Source' }), 'x');
     expect(observed.slice(before)).toEqual([]);
-    vi.unstubAllGlobals();
   });
 
   it('UIC-CODE-EDITOR-1.10 draws line by line only the chunks within a viewport of the visible part, and moves them on scroll', () => {

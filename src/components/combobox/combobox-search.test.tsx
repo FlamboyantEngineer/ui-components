@@ -317,7 +317,6 @@ describe('Combobox remote search', () => {
     expect(screen.queryByText('Loading')).not.toBeInTheDocument();
     act(() => intersections.reachEnd());
     expect(loadItems).toHaveBeenCalledTimes(2);
-    vi.unstubAllGlobals();
   });
 
   it('UIC-COMBOBOX-5.4 draws the caller empty state in place of No results', async () => {

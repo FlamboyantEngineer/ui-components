@@ -2,6 +2,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { type ComponentProps, Profiler, StrictMode, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { stubSizes } from '../../../test/element-size.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { hydrateServerHtml } from '../../../test/hydrate.js';
@@ -513,16 +514,7 @@ describe('Tabs', () => {
 
   it('UIC-TABS-2.4 marks an overflowing list and scrolls the selected tab toward its middle', async () => {
     const scrollTo = vi.fn();
-    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(function (
-      this: HTMLElement,
-    ) {
-      return this.getAttribute('role') === 'tablist' ? 500 : 0;
-    });
-    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (
-      this: HTMLElement,
-    ) {
-      return this.getAttribute('role') === 'tablist' ? 200 : 0;
-    });
+    stubSizes({ '[role="tablist"]': { scrollWidth: 500, clientWidth: 200 } });
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
       this: HTMLElement,
     ) {
@@ -572,17 +564,11 @@ describe('Tabs', () => {
 
   it('UIC-TABS-2.4 follows tab content that changes outside a render and fonts that load', async () => {
     let textWidth = 10;
-    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(function (
-      this: HTMLElement,
-    ) {
-      return this.getAttribute('role') === 'tablist'
-        ? (this.textContent ?? '').length * textWidth
-        : 0;
-    });
-    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (
-      this: HTMLElement,
-    ) {
-      return this.getAttribute('role') === 'tablist' ? 200 : 0;
+    stubSizes({
+      '[role="tablist"]': {
+        scrollWidth: (list) => list.textContent.length * textWidth,
+        clientWidth: 200,
+      },
     });
     const loadFonts = stubFonts();
     try {
@@ -601,7 +587,6 @@ describe('Tabs', () => {
       });
       await waitFor(() => expect(list).toHaveAttribute('data-overflowing', 'true'));
     } finally {
-      vi.restoreAllMocks();
       delete (document as { fonts?: unknown }).fonts;
     }
   });

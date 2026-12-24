@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
+import { stubElementSize, stubSizes } from '../../../test/element-size.js';
 import { countCommits, expectNotDrawn } from '../../../test/render-counts.js';
 import { PeoplePicker } from '../people-picker/people-picker.js';
 import { Combobox, type ComboboxItem } from './combobox.js';
@@ -12,10 +13,8 @@ const many: ComboboxItem[] = Array.from({ length: 300 }, (_, index) => ({
 
 /** jsdom lays nothing out: a 160 pixel high list of 32 pixel rows, as the reference sheet draws. */
 function stubListSize() {
-  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(200);
-  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(160);
-  vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(32);
-  vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(200);
+  stubElementSize(200, 160);
+  stubSizes({ '*': { scrollHeight: 32, scrollWidth: 200 } });
 }
 
 describe('Combobox render cost', () => {

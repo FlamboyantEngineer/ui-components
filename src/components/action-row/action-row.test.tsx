@@ -2,6 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef, Profiler, useRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { stubSizes } from '../../../test/element-size.js';
 import { elementOf, htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { deepActive, inShadow, ShadowHost } from '../../../test/shadow-fixtures.js';
@@ -200,16 +201,9 @@ describe('ActionRow', () => {
   });
 
   it('UIC-ACTION-ROW-2.5 commits once per host render with inline actions under overflow="menu"', () => {
-    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
-      this: HTMLElement,
-    ) {
-      const width = this.classList.contains('ui-action-row__action') ? 30 : 0;
-      return new DOMRect(0, 0, width, 30);
-    });
-    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (
-      this: HTMLElement,
-    ) {
-      return this.classList.contains('ui-action-row__actions') ? 70 : 0;
+    stubSizes({
+      '.ui-action-row__action': { width: 30, height: 30 },
+      '.ui-action-row__actions': { clientWidth: 70 },
     });
     const onRender = vi.fn();
     // New action objects on every render, as a host that writes them inline passes.
@@ -233,16 +227,9 @@ describe('ActionRow', () => {
   });
 
   it('UIC-ACTION-ROW-1.7 moves focus to the overflow menu button when the focused action collapses into it', () => {
-    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
-      this: HTMLElement,
-    ) {
-      const width = this.classList.contains('ui-action-row__action') ? 30 : 0;
-      return new DOMRect(0, 0, width, 30);
-    });
-    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (
-      this: HTMLElement,
-    ) {
-      return this.classList.contains('ui-action-row__actions') ? 70 : 0;
+    stubSizes({
+      '.ui-action-row__action': { width: 30, height: 30 },
+      '.ui-action-row__actions': { clientWidth: 70 },
     });
     const actions: ActionRowAction[] = [
       { id: 'add', label: 'Add', icon: ActionPlusGlyph, onPress: noop },
@@ -263,16 +250,9 @@ describe('ActionRow', () => {
   });
 
   it('UIC-ACTION-ROW-1.7 moves focus to the overflow menu button inside a shadow root', () => {
-    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
-      this: HTMLElement,
-    ) {
-      const width = this.classList.contains('ui-action-row__action') ? 30 : 0;
-      return new DOMRect(0, 0, width, 30);
-    });
-    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (
-      this: HTMLElement,
-    ) {
-      return this.classList.contains('ui-action-row__actions') ? 70 : 0;
+    stubSizes({
+      '.ui-action-row__action': { width: 30, height: 30 },
+      '.ui-action-row__actions': { clientWidth: 70 },
     });
     const actions: ActionRowAction[] = [
       { id: 'add', label: 'Add', icon: ActionPlusGlyph, onPress: noop },
@@ -385,16 +365,9 @@ describe('ActionRow', () => {
 
   it('UIC-ACTION-ROW-1.5 keeps an action that returns a promise pending in the row and in the overflow menu', async () => {
     const user = userEvent.setup();
-    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
-      this: HTMLElement,
-    ) {
-      const width = this.classList.contains('ui-action-row__action') ? 30 : 0;
-      return new DOMRect(0, 0, width, 30);
-    });
-    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (
-      this: HTMLElement,
-    ) {
-      return this.classList.contains('ui-action-row__actions') ? 40 : 0;
+    stubSizes({
+      '.ui-action-row__action': { width: 30, height: 30 },
+      '.ui-action-row__actions': { clientWidth: 40 },
     });
     let settle: (() => void) | undefined;
     const onSave = vi.fn(
@@ -732,16 +705,9 @@ describe('ActionRow', () => {
   });
 
   it('UIC-ACTION-ROW-2.5 keeps the actions that fit and lists the others in a menu', async () => {
-    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
-      this: HTMLElement,
-    ) {
-      const width = this.classList.contains('ui-action-row__action') ? 30 : 0;
-      return new DOMRect(0, 0, width, 30);
-    });
-    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (
-      this: HTMLElement,
-    ) {
-      return this.classList.contains('ui-action-row__actions') ? 70 : 0;
+    stubSizes({
+      '.ui-action-row__action': { width: 30, height: 30 },
+      '.ui-action-row__actions': { clientWidth: 70 },
     });
     const onEdit = vi.fn();
     const onWrap = vi.fn();
@@ -814,16 +780,9 @@ describe('ActionRow', () => {
   });
 
   it('UIC-ACTION-ROW-2.5 keeps the actions with a higher priority longest, in their order', () => {
-    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
-      this: HTMLElement,
-    ) {
-      const width = this.classList.contains('ui-action-row__action') ? 30 : 0;
-      return new DOMRect(0, 0, width, 30);
-    });
-    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (
-      this: HTMLElement,
-    ) {
-      return this.classList.contains('ui-action-row__actions') ? 70 : 0;
+    stubSizes({
+      '.ui-action-row__action': { width: 30, height: 30 },
+      '.ui-action-row__actions': { clientWidth: 70 },
     });
 
     const { container } = render(
@@ -846,16 +805,9 @@ describe('ActionRow', () => {
   it('UIC-ACTION-ROW-2.5 binds each overflow submenu to its own action, whatever ids the menus share', async () => {
     const user = userEvent.setup();
     let rowWidth = 0;
-    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
-      this: HTMLElement,
-    ) {
-      const width = this.classList.contains('ui-action-row__action') ? 30 : 0;
-      return new DOMRect(0, 0, width, 30);
-    });
-    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (
-      this: HTMLElement,
-    ) {
-      return this.classList.contains('ui-action-row__actions') ? rowWidth : 0;
+    stubSizes({
+      '.ui-action-row__action': { width: 30, height: 30 },
+      '.ui-action-row__actions': { clientWidth: () => rowWidth },
     });
     const onFirst = vi.fn();
     const onSecond = vi.fn();

@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { stubSizes } from '../../../test/element-size.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { boxRect } from '../../../test/rects.js';
@@ -132,8 +133,7 @@ describe('TextDiff', () => {
       const index = [...requireDefined(this.parentElement).children].indexOf(this);
       return boxRect({ top: index * 20 - scroller.scrollTop });
     });
-    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(1000);
-    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(100);
+    stubSizes({ '*': { scrollHeight: 1000, clientHeight: 100 } });
     const { container } = render(
       <TextDiff
         oldText={longOld}

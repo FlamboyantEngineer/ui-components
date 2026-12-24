@@ -2,6 +2,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { stubElementSize, stubSizes } from '../../../test/element-size.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { recordIntersections } from '../../../test/observers.js';
 import { PlusGlyph } from '../../core/glyphs.js';
@@ -304,11 +305,9 @@ describe('Combobox suggestions', () => {
   });
 
   it('UIC-COMBOBOX-4.1 renders a long list virtualized and reaches its end by keyboard', async () => {
-    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(200);
-    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(160);
+    stubElementSize(200, 160);
     // jsdom lays nothing out; rows measure as 32 pixels high, as the reference sheet draws them.
-    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(32);
-    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(200);
+    stubSizes({ '*': { scrollHeight: 32, scrollWidth: 200 } });
     const user = userEvent.setup();
     const many: ComboboxOption[] = Array.from({ length: 300 }, (_, index) => ({
       id: index,
@@ -355,10 +354,8 @@ describe('Combobox suggestions', () => {
   ])(
     'UIC-COMBOBOX-4.1 renders over 100 suggestions virtualized unless told not to ($count, $virtualized)',
     async ({ count, virtualized, isVirtual }) => {
-      vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(200);
-      vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(160);
-      vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(32);
-      vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(200);
+      stubElementSize(200, 160);
+      stubSizes({ '*': { scrollHeight: 32, scrollWidth: 200 } });
       const user = userEvent.setup();
       render(<Combobox aria-label="City" defaultItems={cities(count)} virtualized={virtualized} />);
       await user.click(input());
@@ -402,7 +399,6 @@ describe('Combobox suggestions', () => {
     rerender(<Paged isLoading items={[]} />);
     expect(document.querySelector('.ui-combobox__empty')).toBeNull();
     expect(screen.getByRole('listbox')).toHaveTextContent(/^Loading$/);
-    vi.unstubAllGlobals();
   });
 
   it('UIC-COMBOBOX-4.3 marks the typed text in option labels', async () => {

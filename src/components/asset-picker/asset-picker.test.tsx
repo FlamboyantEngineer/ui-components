@@ -244,7 +244,6 @@ describe('AssetPicker', () => {
     expect(await within(grid()).findByRole('row', { name: 'Rolls' })).toBeVisible();
     expect(loadItems).toHaveBeenLastCalledWith('', expect.any(AbortSignal), 'next');
     expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
-    vi.unstubAllGlobals();
   });
 
   it('UIC-ASSET-PICKER-1.4 searches once with an inline loader that updates state above the picker', async () => {

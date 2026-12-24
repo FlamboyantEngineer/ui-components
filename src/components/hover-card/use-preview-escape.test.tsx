@@ -200,7 +200,6 @@ describe('preview Escape outside its trigger and card', () => {
       expect(field).toHaveFocus();
       await user.keyboard('{Escape}');
       await waitFor(() => expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false));
-      vi.unstubAllGlobals();
     },
   );
 

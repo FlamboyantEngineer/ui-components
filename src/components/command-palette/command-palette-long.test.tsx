@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { stubElementSize } from '../../../test/element-size.js';
+import { stubElementSize, stubSizes } from '../../../test/element-size.js';
 import { countCommits, totalDrawn } from '../../../test/render-counts.js';
 import { CommandPalette, type CommandPaletteEntry } from './command-palette.js';
 
@@ -21,8 +21,7 @@ describe('CommandPalette long lists', () => {
   // rows a virtualized list draws is checked in the browser (`e2e/command-palette.spec.ts`).
   beforeEach(() => {
     stubElementSize(560, 320);
-    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(32);
-    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(560);
+    stubSizes({ '*': { scrollHeight: 32, scrollWidth: 560 } });
   });
 
   it('UIC-COMMAND-PALETTE-2.9 virtualizes a page of more than 100 commands while the text narrows it', async () => {

@@ -645,7 +645,6 @@ describe('Toast', () => {
     const queue = { ...createToastQueue() };
     vi.spyOn(console, 'error').mockImplementation(() => {});
     expect(() => render(<ToastRegion queue={queue} />)).toThrow(/createToastQueue/);
-    vi.restoreAllMocks();
   });
 });
 

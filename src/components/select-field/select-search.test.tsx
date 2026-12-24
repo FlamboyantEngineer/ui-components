@@ -263,6 +263,5 @@ describe('SelectField search', () => {
     expect(screen.queryByText('Loading')).not.toBeInTheDocument();
     act(() => intersections.reachEnd());
     expect(loadItems).toHaveBeenCalledTimes(2);
-    vi.unstubAllGlobals();
   });
 });

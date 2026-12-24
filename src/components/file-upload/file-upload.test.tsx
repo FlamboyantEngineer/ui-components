@@ -1255,7 +1255,6 @@ describe('FileUpload', () => {
     document.querySelector('input[name="docs"]')?.setAttribute('form', 'second-owner');
     expect(submitted('First')).toEqual([]);
     expect(submitted('Second')).toHaveLength(1);
-    vi.unstubAllGlobals();
   });
 
   it('UIC-FILE-UPLOAD-4.2 submits the listed files with a form inside a shadow root', () => {
@@ -1272,7 +1271,6 @@ describe('FileUpload', () => {
     const formData = new FormData(form);
     form.dispatchEvent(Object.assign(new Event('formdata'), { formData }));
     expect(fileEntries(formData, 'attachment').map((file) => file.name)).toEqual(['sample.txt']);
-    vi.unstubAllGlobals();
   });
 
   it('UIC-FILE-UPLOAD-4.2 sets the form input files again only when the listed files change', () => {

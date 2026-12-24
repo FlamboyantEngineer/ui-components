@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event';
 import { createRef, Profiler } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { stubSizes } from '../../../test/element-size.js';
 import { elementOf, htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
@@ -338,11 +339,9 @@ describe('TruncationTooltip', () => {
     vi.unstubAllGlobals();
     const user = userEvent.setup();
     // Text measures as cut until it is shown whole, as the reference sheet draws it.
-    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(100);
-    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(function (
-      this: HTMLElement,
-    ) {
-      return this.hasAttribute('data-expanded') ? 100 : 240;
+    stubSizes({
+      '[data-expanded]': { scrollWidth: 100 },
+      '*': { scrollWidth: 240, clientWidth: 100 },
     });
     const onExpandedChange = vi.fn();
     const { container } = render(
@@ -382,15 +381,13 @@ describe('TruncationTooltip', () => {
     expect(onExpandedChange).toHaveBeenLastCalledWith(false);
     expect(text).not.toHaveAttribute('data-expanded');
     expect(screen.getByRole('button', { name: 'Show more' })).toBeInTheDocument();
-    vi.restoreAllMocks();
   });
 
   it('UIC-TOOLTIP-4.1 measures again when fonts load or a child changes its text', async () => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
     let textWidth = 80;
-    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(100);
-    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(() => textWidth);
+    stubSizes({ '*': { scrollWidth: () => textWidth, clientWidth: 100 } });
     const fonts = new EventTarget();
     Object.defineProperty(document, 'fonts', { configurable: true, value: fonts });
     try {
@@ -413,7 +410,6 @@ describe('TruncationTooltip', () => {
         expect(screen.queryByRole('button', { name: 'Show more' })).not.toBeInTheDocument(),
       );
     } finally {
-      vi.restoreAllMocks();
       delete (document as { fonts?: unknown }).fonts;
     }
   });

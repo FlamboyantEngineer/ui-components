@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { type UserEvent, userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { stubSizes } from '../../../test/element-size.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
 import { I18nProvider } from '../../primitives/index.js';
@@ -321,16 +322,9 @@ describe('Breadcrumb', () => {
   });
 
   it('UIC-BREADCRUMB-1.7 UIC-OVERFLOW-LIST-1.7 collapses middle crumbs into a menu after the first crumb', async () => {
-    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
-      this: HTMLElement,
-    ) {
-      const width = this.tagName === 'LI' ? (this.textContent ?? '').length * 10 : 0;
-      return new DOMRect(0, 0, width, 24);
-    });
-    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (
-      this: HTMLElement,
-    ) {
-      return this.tagName === 'OL' ? 250 : 0;
+    stubSizes({
+      li: { width: (crumb) => crumb.textContent.length * 10, height: 24 },
+      ol: { clientWidth: 250 },
     });
     const navigate = vi.fn();
     const onAction = vi.fn();

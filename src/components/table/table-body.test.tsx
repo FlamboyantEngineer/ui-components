@@ -201,7 +201,6 @@ describe('Table notices', { timeout: 15_000 }, () => {
     expect(container.querySelector('.ui-table__body')?.lastElementChild).toBe(loader);
     expect(screen.getAllByRole('rowheader').map((cell) => cell.textContent)).toContain('Oslo');
     expectHooksMatchSpec(container, 'TABLE', { slots: ['loader'] });
-    vi.unstubAllGlobals();
   });
 
   it('UIC-TABLE-12.2 UIC-TABLE-6.2 announces the loading message while loading first or more rows', () => {
@@ -253,7 +252,6 @@ describe('Table notices', { timeout: 15_000 }, () => {
       />,
     );
     expect(within(requireDefined(loader())).getByRole('status')).toHaveTextContent('Loading');
-    vi.unstubAllGlobals();
   });
 
   it('UIC-TABLE-12.2 UIC-COLLECTIONS-1.2 draws the loader alone while an empty table loads more, and asks for more when empty', () => {
@@ -276,6 +274,5 @@ describe('Table notices', { timeout: 15_000 }, () => {
     expect(screen.queryByText('No results')).not.toBeInTheDocument();
     const loader = htmlElement(container.querySelector('.ui-table__loader'));
     expect(within(loader).getByRole('status')).toHaveTextContent('Loading');
-    vi.unstubAllGlobals();
   });
 });

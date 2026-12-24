@@ -562,7 +562,6 @@ describe('PeoplePicker', () => {
       await user.tab();
       rerender(picker('c'));
       await waitFor(() => expect(input()).toHaveValue('Casey Noor'));
-      vi.unstubAllGlobals();
     });
   });
 

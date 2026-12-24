@@ -258,7 +258,6 @@ describe('Tree', () => {
     expect(within(loader).getByRole('status')).toHaveClass('ui-empty-state');
     expect(loader.style.getPropertyValue('--ui-tree-level')).toBe('2');
     expectHooksMatchSpec(container, 'TREE', { slots: ['loader'] });
-    vi.unstubAllGlobals();
   });
 
   it('UIC-TREE-2.3 persists uncontrolled expansion through the provider storage', async () => {

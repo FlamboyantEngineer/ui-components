@@ -504,6 +504,5 @@ describe('ShortcutScope and useShortcut', () => {
       'aria-keyshortcuts',
       'Meta+S',
     );
-    vi.unstubAllGlobals();
   });
 });

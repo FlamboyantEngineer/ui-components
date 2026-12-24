@@ -176,7 +176,6 @@ describe('Tour', () => {
     await waitFor(() => expect(spotlight()).toHaveAttribute('data-target-missing', 'true'));
     expect(screen.getByRole('dialog', { name: 'Save' })).toBeInTheDocument();
     expect(document.querySelector('.ui-tour__arrow')).toBeNull();
-    vi.restoreAllMocks();
   });
   it('UIC-TOUR-1.2 scrolls a target that appears after its step shows into view', async () => {
     const scrollIntoView = vi.spyOn(Element.prototype, 'scrollIntoView');

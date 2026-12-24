@@ -155,6 +155,5 @@ describe('useEnterExit', () => {
     expect(getAnimations).toHaveBeenCalledTimes(1);
     await act(async () => fade.finish());
     expect(notice).not.toHaveAttribute('data-entering');
-    vi.useRealTimers();
   });
 });

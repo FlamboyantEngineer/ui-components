@@ -418,7 +418,6 @@ describe('CommandPalette', () => {
     );
     expect(names(screen.getAllByRole('menuitem'))).toEqual(['Paris']);
     expect(document.querySelector('.ui-menu__load-more')).toBeNull();
-    vi.unstubAllGlobals();
   });
 
   it('UIC-COMMAND-PALETTE-2.6 starts each uncontrolled opening from defaultInputValue', async () => {

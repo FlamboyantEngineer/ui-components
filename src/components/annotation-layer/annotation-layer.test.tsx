@@ -2,6 +2,7 @@ import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef, Profiler, useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { stubSizes } from '../../../test/element-size.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { recordResizes } from '../../../test/observers.js';
@@ -49,11 +50,7 @@ beforeEach(() => {
   vi.spyOn(Element.prototype, 'getClientRects').mockImplementation(function (this: Element) {
     return rectList((targetRects.get(this.id) ?? []).map(boxRect));
   });
-  vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (
-    this: HTMLElement,
-  ) {
-    return this.classList.contains('ui-annotation-layer__card') ? cardHeight : 0;
-  });
+  stubSizes({ '.ui-annotation-layer__card': { offsetHeight: () => cardHeight } });
 });
 
 const annotations: Annotation[] = [
@@ -510,26 +507,15 @@ describe('AnnotationMargin', () => {
   });
 });
 
-const ownSize = (element: HTMLElement, layerSize: number, cardSize: number) => {
-  if (element.getAttribute('data-box') === 'layer') return layerSize;
-  return element.classList.contains('ui-annotation-layer__card') ? cardSize : 0;
-};
-
 describe('AnnotationLayer under a scale', () => {
   // The layer is 400 by 200 CSS pixels, drawn 1.5 times wider and twice taller.
   beforeEach(() => {
     boxes.set('layer', { top: 100, left: 50, width: 600, height: 400 });
     boxes.set('margin', { top: 120, left: 650 });
     targetRects.set('phrase', [{ top: 180, left: 95, width: 300, height: 40 }]);
-    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (
-      this: HTMLElement,
-    ) {
-      return ownSize(this, 400, 0);
-    });
-    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (
-      this: HTMLElement,
-    ) {
-      return ownSize(this, 200, cardHeight);
+    stubSizes({
+      '[data-box="layer"]': { offsetWidth: 400, offsetHeight: 200 },
+      '.ui-annotation-layer__card': { offsetHeight: () => cardHeight },
     });
   });
 
@@ -595,15 +581,11 @@ describe('AnnotationLayer inside clipping elements', () => {
     boxes.set('scroller', { top: 120, left: 50, width: 200, height: 80 });
     const clientSize = (element: HTMLElement, axis: 'width' | 'height') =>
       boxes.get(element.getAttribute('data-box') ?? '')?.[axis] ?? 0;
-    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (
-      this: HTMLElement,
-    ) {
-      return clientSize(this, 'width');
-    });
-    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(function (
-      this: HTMLElement,
-    ) {
-      return clientSize(this, 'height');
+    stubSizes({
+      '[data-box]': {
+        clientWidth: (element) => clientSize(element, 'width'),
+        clientHeight: (element) => clientSize(element, 'height'),
+      },
     });
   });
 
