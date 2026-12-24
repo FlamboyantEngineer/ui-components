@@ -622,24 +622,10 @@
     background: var(--ref-system-selected) !important;
     color: var(--ref-system-on-selected) !important;
     forced-color-adjust: none;
-  }
 
-  :is(
-    [class^='ui-'][aria-pressed='true'],
-    .ui-button[data-selected],
-    .ui-segmented-choice__segment[data-selected],
-    .ui-boolean-field__toggle-button[data-selected],
-    .ui-date-time-field__calendar-cell[data-selected],
-    .ui-date-time-field__calendar-select-option[data-selected],
-    .ui-date-time-field__time-option[data-selected],
-    .ui-period-field__period[data-selected],
-    .ui-tag-group__tag[data-selected],
-    .ui-timeline__item[data-selected],
-    .ui-pagination__page[data-current],
-    .ui-navigation-rail__link[data-current],
-    .ui-navigation-menu__link[data-current]
-  ):is(:focus-visible, [data-focus-visible]) {
-    outline-color: var(--ref-system-on-selected) !important;
+    &:is(:focus-visible, [data-focus-visible]) {
+      outline-color: var(--ref-system-on-selected) !important;
+    }
   }
 
   .ui-segmented-choice__segment[data-selected] .ui-segmented-choice__indicator {
@@ -769,44 +755,22 @@
   --ref-control-height: var(--ref-control-height-sm);
 }
 
-:is(
-  .ui-field,
-  .ui-combobox,
-  .ui-combobox__popover,
-  .ui-search-field,
-  .ui-zoom-control
-)[data-size='xs'] {
-  --ref-control-height: var(--ref-control-height-xs);
-}
+:is(.ui-field, .ui-combobox, .ui-combobox__popover, .ui-search-field, .ui-zoom-control) {
+  &[data-size='xs'] {
+    --ref-control-height: var(--ref-control-height-xs);
+  }
 
-:is(
-  .ui-field,
-  .ui-combobox,
-  .ui-combobox__popover,
-  .ui-search-field,
-  .ui-zoom-control
-)[data-size='sm'] {
-  --ref-control-height: var(--ref-control-height-sm);
-}
+  &[data-size='sm'] {
+    --ref-control-height: var(--ref-control-height-sm);
+  }
 
-:is(
-  .ui-field,
-  .ui-combobox,
-  .ui-combobox__popover,
-  .ui-search-field,
-  .ui-zoom-control
-)[data-size='md'] {
-  --ref-control-height: var(--ref-control-height-md);
-}
+  &[data-size='md'] {
+    --ref-control-height: var(--ref-control-height-md);
+  }
 
-:is(
-  .ui-field,
-  .ui-combobox,
-  .ui-combobox__popover,
-  .ui-search-field,
-  .ui-zoom-control
-)[data-size='lg'] {
-  --ref-control-height: var(--ref-control-height-lg);
+  &[data-size='lg'] {
+    --ref-control-height: var(--ref-control-height-lg);
+  }
 }
 
 /*
