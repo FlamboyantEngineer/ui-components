@@ -96,6 +96,13 @@ Unless `showMinimap` is false, the viewport shall hold a minimap (`ui-diagram-ca
 Implementation: `src/components/diagram-canvas/diagram-minimap.tsx`
 Verification: `src/components/diagram-canvas/diagram-canvas.test.tsx`, `e2e/diagram-canvas.spec.ts`
 
+### UIC-DIAGRAM-CANVAS-3.6 - Host-rendered canvas
+
+Withdrawn.
+
+Implementation: `src/utils/index.ts`
+Verification: `src/utils/withdrawn-exports.test.ts`
+
 ## UIC-DIAGRAM-CANVAS-4 - Selection and moving
 
 ### UIC-DIAGRAM-CANVAS-4.1 - Selection

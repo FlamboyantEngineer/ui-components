@@ -17,3 +17,17 @@ With `rooted`, a nonempty formatted path shall begin with `/`. A path without la
 
 Implementation: `src/utils/path.ts`
 Verification: `src/utils/path.test.ts`
+
+### UIC-PATH-FORMAT-1.3 - Folder ancestry
+
+Withdrawn.
+
+Implementation: `src/utils/index.ts`
+Verification: `src/utils/withdrawn-exports.test.ts`
+
+### UIC-PATH-FORMAT-1.4 - Resolved paths and fallback text
+
+Withdrawn.
+
+Implementation: `src/utils/index.ts`
+Verification: `src/utils/withdrawn-exports.test.ts`

@@ -4,12 +4,61 @@ React Aria places every overlay of the library. The package has no placement sol
 
 ## UIC-OVERLAY-POSITION-1 - Anchored placement
 
+### UIC-OVERLAY-POSITION-1.1 - Side
+
+Withdrawn.
+
+Implementation: `src/utils/index.ts`
+Verification: `src/utils/withdrawn-exports.test.ts`
+
+### UIC-OVERLAY-POSITION-1.2 - Height constraint
+
+Withdrawn.
+
+Implementation: `src/utils/index.ts`
+Verification: `src/utils/withdrawn-exports.test.ts`
+
+### UIC-OVERLAY-POSITION-1.3 - Alignment
+
+Withdrawn.
+
+Implementation: `src/utils/index.ts`
+Verification: `src/utils/withdrawn-exports.test.ts`
+
+### UIC-OVERLAY-POSITION-1.4 - Viewport and content modes
+
+Withdrawn.
+
+Implementation: `src/utils/index.ts`
+Verification: `src/utils/withdrawn-exports.test.ts`
+
 ### UIC-OVERLAY-POSITION-1.5 - Point anchors
 
 A menu opened at the pointer, or at another point of the viewport, shall be placed against a zero-size rect at that point, as one anchored to an element is placed against the element's box.
 
 Implementation: `src/components/context-menu/menu-anchor.ts`
 Verification: `src/components/context-menu/menu-anchor.test.tsx`
+
+### UIC-OVERLAY-POSITION-1.6 - Preferred side
+
+Withdrawn.
+
+Implementation: `src/utils/index.ts`
+Verification: `src/utils/withdrawn-exports.test.ts`
+
+### UIC-OVERLAY-POSITION-1.7 - Centre alignment and cross offset
+
+Withdrawn.
+
+Implementation: `src/utils/index.ts`
+Verification: `src/utils/withdrawn-exports.test.ts`
+
+### UIC-OVERLAY-POSITION-1.8 - Available size and anchor point
+
+Withdrawn.
+
+Implementation: `src/utils/index.ts`
+Verification: `src/utils/withdrawn-exports.test.ts`
 
 ### UIC-OVERLAY-POSITION-1.9 - Width of an overlay
 
@@ -18,7 +67,30 @@ An overlay is positioned in the document, where a box without a width shrinks to
 Implementation: `labs/reference/popover.css`, `labs/reference/hover-card.css`, `labs/reference/tooltip.css`
 Verification: `e2e/popover.spec.ts`
 
+## UIC-OVERLAY-POSITION-2 - Submenus
+
+### UIC-OVERLAY-POSITION-2.1 - Submenu side
+
+Withdrawn.
+
+Implementation: `src/utils/index.ts`
+Verification: `src/utils/withdrawn-exports.test.ts`
+
+### UIC-OVERLAY-POSITION-2.2 - Submenu direction
+
+Withdrawn.
+
+Implementation: `src/utils/index.ts`
+Verification: `src/utils/withdrawn-exports.test.ts`
+
 ## UIC-OVERLAY-POSITION-3 - Measuring
+
+### UIC-OVERLAY-POSITION-3.1 - Boundary
+
+Withdrawn.
+
+Implementation: `src/utils/index.ts`
+Verification: `src/utils/withdrawn-exports.test.ts`
 
 ### UIC-OVERLAY-POSITION-3.2 - Scroll container
 
@@ -26,6 +98,20 @@ Verification: `e2e/popover.spec.ts`
 
 Implementation: `src/utils/find-scroll-container.ts`, `src/utils/rendered-parent.ts`
 Verification: `src/utils/find-scroll-container.test.ts`
+
+### UIC-OVERLAY-POSITION-3.3 - Measured geometry
+
+Withdrawn.
+
+Implementation: `src/utils/index.ts`
+Verification: `src/utils/withdrawn-exports.test.ts`
+
+### UIC-OVERLAY-POSITION-3.4 - Geometry equality
+
+Withdrawn.
+
+Implementation: `src/utils/index.ts`
+Verification: `src/utils/withdrawn-exports.test.ts`
 
 ### UIC-OVERLAY-POSITION-3.5 - Auto-update
 
