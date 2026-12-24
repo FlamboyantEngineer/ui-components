@@ -240,17 +240,17 @@ function delay(milliseconds: number, signal: AbortSignal): Promise<void> {
 function RemoteSearch() {
   const [filters, setFilters] = useState<string[]>([]);
   const [chosen, setChosen] = useState<Key | null>(null);
-  const searches = useLabLog('searches', { label: 'Searches' });
+  const { add: logSearch, output } = useLabLog('searches', { label: 'Searches' });
   const loadItems = useCallback<ComboboxLoader>(
     async (query, signal) => {
-      searches.add(query);
+      logSearch(query);
       await delay(400, signal);
       if (query === 'offline') throw new Error('The server is unreachable.');
       return findCities(query).filter(
         (city) => filters.length === 0 || filters.includes(regions.get(String(city.id)) ?? ''),
       );
     },
-    [filters],
+    [filters, logSearch],
   );
   return (
     <>
@@ -278,7 +278,7 @@ function RemoteSearch() {
         onChange={setChosen}
       />
       <LabReadout name="remote" label="Chosen" value={chosen === null ? 'none' : String(chosen)} />
-      {searches.output}
+      {output}
     </>
   );
 }

@@ -3,6 +3,7 @@
 import type {
   ChatMessageData,
   ChatSendFunction,
+  ChatStreamEvent,
   ChatUploadFunction,
 } from '../../src/components/chat/index.js';
 import { agentTiming, sleep, streamText } from './chat-agent-stream.js';
@@ -164,7 +165,13 @@ const approvalTurn: ChatSendFunction = async function* (messages, { signal }) {
 /** An agent that streams `before`, fails with `error` on its first attempt, then adds `after`. */
 export function createFailingAgent(
   { before, error, after }: { before: string; error: string; after: string },
-  { reader = readerId, stream = streamText } = {},
+  {
+    reader = readerId,
+    stream = streamText,
+  }: {
+    reader?: string;
+    stream?: (text: string, signal: AbortSignal) => AsyncGenerator<ChatStreamEvent>;
+  } = {},
 ): ChatSendFunction {
   const attempts = new Map<string, number>();
   return async function* (messages, { signal }) {
