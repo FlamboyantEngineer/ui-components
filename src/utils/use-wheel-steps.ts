@@ -38,6 +38,40 @@ export function createWheelStepCounter(): (deltaY: number, deltaMode?: number) =
   };
 }
 
+interface WheelStepOptions {
+  /**
+   * The vertical travel of an event to count, in pixels. With `null` the event stays the browser's;
+   * with `0` it is kept from the browser and steps nothing.
+   */
+  readTravel: (event: WheelEvent, pixels: { x: number; y: number }) => number | null;
+  /** One step in (`1`, rolled away from the reader) or out (`-1`). */
+  onStep: (direction: 1 | -1, event: WheelEvent) => void;
+  /** Listens in the capture phase, before the element's own content. */
+  capture?: boolean;
+}
+
+/**
+ * Steps on the wheel over `element` (`createWheelStepCounter`), keeping the events it counts from
+ * the browser, and returns the function that stops it. React registers wheel listeners as passive,
+ * so only a native listener can prevent the browser's own scrolling and page zoom.
+ */
+export function listenWheelSteps(
+  element: HTMLElement,
+  { readTravel, onStep, capture = false }: WheelStepOptions,
+): () => void {
+  const count = createWheelStepCounter();
+  const onWheel = (event: WheelEvent) => {
+    const pixels = toWheelPixels(event, { width: element.clientWidth, height: 400 });
+    const travel = readTravel(event, pixels);
+    if (travel === null) return;
+    event.preventDefault();
+    const direction = count(travel, event.deltaMode);
+    if (direction !== null) onStep(direction, event);
+  };
+  element.addEventListener('wheel', onWheel, { capture, passive: false });
+  return () => element.removeEventListener('wheel', onWheel, { capture });
+}
+
 /**
  * The vertical wheel over `target` steps a value: `onStep(1)` for each notch rolled up (away from
  * the reader) and `onStep(-1)` for each notch down, a trackpad's smaller deltas adding up to a step.
@@ -55,19 +89,17 @@ export function useWheelSteps(
   useEffect(() => {
     const element = target.current;
     if (!element || isDisabled) return;
-    const count = createWheelStepCounter();
-    const onWheel = (event: WheelEvent) => {
-      if (isZoomWheel(event)) return;
-      const pixels = toWheelPixels(event, { width: element.clientWidth, height: 400 });
-      // Shift turns a mouse wheel sideways on some platforms: it still steps.
-      const delta = event.shiftKey && pixels.y === 0 ? { x: 0, y: pixels.x } : pixels;
-      if (Math.abs(delta.y) <= Math.abs(delta.x)) return;
-      event.preventDefault();
-      event.stopPropagation();
-      const direction = count(delta.y, event.deltaMode);
-      if (direction !== null) step.current(direction, event);
-    };
-    element.addEventListener('wheel', onWheel, { capture: true, passive: false });
-    return () => element.removeEventListener('wheel', onWheel, { capture: true });
+    return listenWheelSteps(element, {
+      capture: true,
+      readTravel: (event, pixels) => {
+        if (isZoomWheel(event)) return null;
+        // Shift turns a mouse wheel sideways on some platforms: it still steps.
+        const delta = event.shiftKey && pixels.y === 0 ? { x: 0, y: pixels.x } : pixels;
+        if (Math.abs(delta.y) <= Math.abs(delta.x)) return null;
+        event.stopPropagation();
+        return delta.y;
+      },
+      onStep: (direction, event) => step.current(direction, event),
+    });
   }, [target, isDisabled, step]);
 }

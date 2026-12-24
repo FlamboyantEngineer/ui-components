@@ -32,7 +32,7 @@ function syncDomSelection(view: EditorView): false {
 }
 
 /** Takes the browser's text selection into the engine, whether or not the view has focus. */
-function takeDomSelection(view: EditorView): false {
+export function takeDomSelection(view: EditorView): false {
   const { selection } = view.state;
   if (view.composing || !(selection instanceof TextSelection)) return false;
   const dom = readDomSelection(view);

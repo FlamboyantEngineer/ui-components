@@ -15,7 +15,7 @@ import {
   type FieldState,
   type FieldTextInputProps,
   findFormById,
-  toAriaControlProps,
+  toEditorControlProps,
   useFieldControl,
 } from '../field/field.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
@@ -150,7 +150,7 @@ export function ExpressionField(props: ExpressionFieldProps) {
       commitOnBlur
     >
       {(control) => {
-        const { validationBehavior: _behavior, ...ariaProps } = toAriaControlProps(control);
+        const ariaProps = toEditorControlProps(control);
         return (
           <>
             <CodeEditor

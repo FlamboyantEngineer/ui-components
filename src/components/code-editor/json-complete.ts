@@ -7,7 +7,7 @@ import type {
   CompletionResult,
 } from '../completion-list/completion-list.js';
 import { findSubschema, type JsonSchema, listSchemaTypes } from './json-schema.js';
-import { parseJsonString } from './json-text.js';
+import { unquoteJsonKey } from './json-text.js';
 import { findJsonContext, type JsonCaretContext } from './json-tree.js';
 import { stringifyJsonValue } from './json-value.js';
 
@@ -21,14 +21,6 @@ const valueTemplates = new Map<string, string>([
   ['object', '{${}}'],
   ['array', '[${}]'],
 ]);
-
-function readKey(text: string): string {
-  try {
-    return parseJsonString(text);
-  } catch {
-    return text.replaceAll(/^"|"$/g, '');
-  }
-}
 
 function describeTypes(schema: JsonSchema): string | undefined {
   return listSchemaTypes(schema).join(' | ') || undefined;
@@ -47,7 +39,7 @@ function templateOf(schema: JsonSchema): string {
 }
 
 function keyOptions(schema: JsonSchema, context: JsonCaretContext, rest: string): Completion[] {
-  const typing = context.token ? readKey(context.token.text) : undefined;
+  const typing = context.token ? unquoteJsonKey(context.token.text) : undefined;
   const hasColon = rest.trimStart().startsWith(':');
   return Object.entries(schema.properties ?? {})
     .filter(([name]) => name === typing || !context.keys.includes(name))
@@ -116,6 +108,6 @@ export function describeJsonAt(schema: JsonSchema, source: string, offset: numbe
   const context = findJsonContext(source, offset + 1);
   const token = context?.token;
   if (!context || !token || offset < token.offset) return null;
-  const key = context.position === 'key' ? [readKey(token.text)] : [];
+  const key = context.position === 'key' ? [unquoteJsonKey(token.text)] : [];
   return findSubschema(schema, [...context.path, ...key])?.description ?? null;
 }

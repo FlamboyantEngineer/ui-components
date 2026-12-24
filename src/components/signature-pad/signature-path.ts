@@ -1,5 +1,7 @@
 // Pure geometry of drawn signatures: smoothed stroke paths and standalone SVG output.
 
+import { escapeAttribute } from '../../utils/escape-attribute.js';
+
 /** A signature drawn with a pointer: one SVG path per stroke, in a `width` × `height` space. */
 export interface DrawnSignature {
   kind: 'drawn';
@@ -88,10 +90,6 @@ export function createSignatureStroke(first: SignaturePoint) {
     }
     return `${prefix}${control ? curveToMidpoint(control, point) : ''} L${formatPoint(point)}`;
   };
-}
-
-function escapeAttribute(value: string): string {
-  return value.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');
 }
 
 /**

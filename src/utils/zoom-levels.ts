@@ -40,11 +40,6 @@ export function resolveSliderStops(levels: readonly number[], value: number) {
 /** The zoom levels, in percent, a control steps through when the caller gives none. */
 export const defaultZoomLevels: readonly number[] = [25, 50, 75, 100, 125, 150, 200, 300, 400];
 
-/** Index of the closest level after sorting and deduplicating finite levels; lower wins a tie. */
-export function findNearestZoomLevelIndex(levels: readonly number[], value: number): number {
-  return resolveZoomLevels(sortZoomLevels(levels), value).index;
-}
-
 /**
  * The next level above (`1`) or below (`-1`) `value`, or `undefined` past the last or first level.
  * A value between levels steps to the neighbouring level on that side.
@@ -56,4 +51,13 @@ export function findNextZoomLevel(
 ): number | undefined {
   const targets = resolveZoomLevels(sortZoomLevels(levels), value);
   return direction === 1 ? targets.next : targets.previous;
+}
+
+/** The zoom a key asks for: `+` or `=` zooms in, `-` out, with no modifier held. */
+export function toZoomStep(
+  event: Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | 'altKey'>,
+): 1 | -1 | null {
+  if (event.ctrlKey || event.metaKey || event.altKey) return null;
+  if (event.key === '+' || event.key === '=') return 1;
+  return event.key === '-' ? -1 : null;
 }

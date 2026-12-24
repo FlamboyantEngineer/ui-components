@@ -1,6 +1,7 @@
 // Pure text comparison for InlineTextDiff: one contiguous change, or every changed word run.
 
 import { diffWords } from '../../utils/diff.js';
+import { measureCommonEnds } from '../../utils/measure-common-ends.js';
 
 export interface InlineTextDiffSegment {
   kind: 'text' | 'removed' | 'added';
@@ -51,20 +52,18 @@ function shorten(value: string, limit: number, keepEnd: boolean): string {
  * kept, and the middle of each value is what was removed and added. A cut never divides a code point.
  */
 export function splitTextDiff(before: string, after: string): TextDiffParts {
-  let start = 0;
-  const shorter = Math.min(before.length, after.length);
-  while (start < shorter && before.charCodeAt(start) === after.charCodeAt(start)) start += 1;
-  if (splitsPair(before, start) || splitsPair(after, start)) start -= 1;
-
-  let leftEnd = before.length;
-  let rightEnd = after.length;
-  while (
-    leftEnd > start &&
-    rightEnd > start &&
-    before.charCodeAt(leftEnd - 1) === after.charCodeAt(rightEnd - 1)
-  ) {
-    leftEnd -= 1;
-    rightEnd -= 1;
+  const shared = measureCommonEnds(before, after);
+  let start = shared.prefix;
+  let leftEnd = before.length - shared.suffix;
+  let rightEnd = after.length - shared.suffix;
+  if (splitsPair(before, start) || splitsPair(after, start)) {
+    start -= 1;
+    // The unit the prefix gave back may belong to the shared end.
+    const hasRoom = leftEnd > start && rightEnd > start;
+    if (hasRoom && before.charCodeAt(leftEnd - 1) === after.charCodeAt(rightEnd - 1)) {
+      leftEnd -= 1;
+      rightEnd -= 1;
+    }
   }
   if (splitsPair(before, leftEnd) || splitsPair(after, rightEnd)) {
     leftEnd += 1;

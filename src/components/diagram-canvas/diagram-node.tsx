@@ -30,7 +30,9 @@ import { diagramHooks as hooks } from './diagram-hooks.js';
 import {
   type DiagramDirection,
   type DiagramNode,
+  dragThreshold,
   findConnectedNode,
+  isToggleEvent,
   resolveNodeRect,
 } from './diagram-model.js';
 import { DiagramPortView } from './diagram-port.js';
@@ -73,17 +75,12 @@ interface PointerStart {
   isToggle: boolean;
 }
 
-const dragThreshold = 3;
 const arrowDirections = new Map<string, DiagramDirection>([
   ['ArrowUp', 'up'],
   ['ArrowDown', 'down'],
   ['ArrowLeft', 'left'],
   ['ArrowRight', 'right'],
 ]);
-
-function isToggleEvent(event: { shiftKey: boolean; metaKey: boolean; ctrlKey: boolean }) {
-  return event.shiftKey || event.metaKey || event.ctrlKey;
-}
 
 /** Selection on press, and a drag that moves the node (and the selection holding it). */
 function useNodePointer(id: Key, controller: RefObject<DiagramController>, isEditing: boolean) {

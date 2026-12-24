@@ -25,6 +25,11 @@ const plotTop = { stacked: 12, overlay: 24 } as const;
 
 export type LinkedChartLayout = keyof typeof plotTop;
 
+/** A channel's label and unit, as column heads, legends and menus name it. */
+export function channelTitle({ label, unit }: Pick<LinkedChartChannel, 'label' | 'unit'>): string {
+  return unit ? `${label} (${unit})` : label;
+}
+
 /** Overlay channels share an axis only when they name it and agree on unit and scale. */
 export function getYAxisKey(channel: LinkedChartChannel, layout: LinkedChartLayout): string {
   if (layout === 'stacked' || channel.yAxis === undefined)
@@ -206,6 +211,13 @@ export interface LinkedChartReadout {
   /** Absolute separation in the host's x units, also for logarithmic axes. */
   deltaX: number;
   channels: readonly LinkedChartReading[];
+}
+
+/** The written value of a channel at `x`, marked where it is interpolated, or `null` without one. */
+export function writeReading(lane: DrawnChannel, x: number): string | null {
+  const sample = readCursorSample(lane, x);
+  if (sample?.y === null || sample?.y === undefined) return null;
+  return (sample.interpolated ? '≈ ' : '') + lane.writeY(sample.y);
 }
 
 export function readDisplayedSample(lane: DrawnChannel, at: number) {

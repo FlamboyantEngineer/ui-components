@@ -52,6 +52,9 @@ export type { CanvasViewport as DiagramViewport } from '../../utils/canvas-viewp
 
 export type DiagramDirection = 'up' | 'down' | 'left' | 'right';
 
+/** How far a press moves, in pixels, before it is a drag. */
+export const dragThreshold = 3;
+
 const defaultNodeWidth = 160;
 const defaultNodeHeight = 48;
 const parallelSpacing = 24;
@@ -100,8 +103,14 @@ export function snapToGrid(value: number, grid: number): number {
   return grid > 0 ? Math.round(value / grid) * grid : value;
 }
 
-function centreOf(rect: DiagramRect): DiagramPoint {
+/** The middle of a box. */
+export function centreOf(rect: DiagramRect): DiagramPoint {
   return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
+}
+
+/** Whether a press adds to the selection, or takes from it, instead of replacing it. */
+export function isToggleEvent(event: Pick<MouseEvent, 'shiftKey' | 'metaKey' | 'ctrlKey'>) {
+  return event.shiftKey || event.metaKey || event.ctrlKey;
 }
 
 /** How far `point` lies from `origin` in `direction`, or null outside the 45° cone around it. */

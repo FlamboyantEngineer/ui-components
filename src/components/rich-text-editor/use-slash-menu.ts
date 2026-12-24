@@ -8,7 +8,7 @@ import {
 } from '@handlewithcare/react-prosemirror';
 import type { EditorState } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
-import { type RefObject, useState } from 'react';
+import { type RefObject, useRef, useState } from 'react';
 import { measureScale, toLocalPoint } from '../../utils/element-scale.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { isShallowEqual } from '../../utils/is-shallow-equal.js';
@@ -64,7 +64,8 @@ function findMatches(state: EditorState, range: SlashRange, items: readonly Inse
 /**
  * The slash menu's state: open while the editor has focus and a slash query sits before the caret
  * (until Escape closes it for that slash), its matching items, the active one, and the caret
- * marker's place. Arrow keys move the active item, Enter or Tab runs it in place of the query.
+ * marker's place. Arrow keys move the active item; Enter or Tab runs it in place of the query, once
+ * the list reports through `setShown` that it is on screen.
  */
 export function useSlashMenu(
   items: readonly InsertMenuItem[],
@@ -77,6 +78,7 @@ export function useSlashMenu(
   const [dismissedAt, setDismissedAt] = useState<number | null>(null);
   const [active, setActive] = useState({ query: '', index: 0 });
   const [caret, setCaret] = useState<CaretPlace | null>(null);
+  const shownRef = useRef(false);
   if (!range && dismissedAt !== null) setDismissedAt(null);
   const matches =
     range && hasFocus && dismissedAt !== range.from ? findMatches(state, range, items) : [];
@@ -119,7 +121,7 @@ export function useSlashMenu(
       setActive({ query: range?.query ?? '', index: wrapIndex(activeIndex + step, count) });
     else if ((event.key === 'Enter' || event.key === 'Tab') && !event.shiftKey) {
       const item = matches[activeIndex];
-      if (!item || !choose(item)) return false;
+      if (shownRef.current && (!item || !choose(item))) return false;
     } else if (event.key === 'Escape') setDismissedAt(range?.from ?? null);
     else return false;
     event.preventDefault();
@@ -132,6 +134,9 @@ export function useSlashMenu(
     activeIndex,
     caret,
     choose,
+    setShown: (shown: boolean) => {
+      shownRef.current = shown;
+    },
     setActiveIndex: (index: number) => setActive({ query: range?.query ?? '', index }),
   };
 }

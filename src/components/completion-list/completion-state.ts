@@ -51,7 +51,6 @@ export interface CompletionState extends CompletionRange {
   /** The reader moved to the active option, even when it now appears first. */
   hasActiveChoice: boolean;
   isOpen: boolean;
-  revision: number;
 }
 
 export interface Lookup {
@@ -70,15 +69,10 @@ export const closed: CompletionState = {
   activeIndex: 0,
   hasActiveChoice: false,
   isOpen: false,
-  revision: 0,
 };
 
 /** The options an answer shows: filtered by the typed text, and none for a bare caret move. */
-export function toState(
-  answer: CompletionAnswer,
-  lookup: Lookup,
-  revision: number,
-): CompletionState {
+export function toState(answer: CompletionAnswer, lookup: Lookup): CompletionState {
   const result: CompletionResult = 'options' in answer ? answer : { options: answer };
   const start = result.from ?? lookup.caret - lookup.query.length;
   const end = Math.max(result.to ?? lookup.caret, lookup.caret);
@@ -97,7 +91,6 @@ export function toState(
     activeIndex: 0,
     hasActiveChoice: false,
     isOpen,
-    revision,
   };
 }
 
@@ -114,7 +107,6 @@ export function keepActiveChoice(state: CompletionState, next: CompletionState):
     ...next,
     activeIndex: Math.max(chosen, 0),
     hasActiveChoice: chosen >= 0,
-    revision: state.revision + 1,
   };
 }
 
@@ -153,7 +145,6 @@ export function toPendingState(state: CompletionState, lookup: Lookup): Completi
     activeIndex: Math.max(active, 0),
     hasActiveChoice: state.hasActiveChoice && active >= 0,
     isOpen: options.length > 0,
-    revision: state.revision + 1,
   };
 }
 

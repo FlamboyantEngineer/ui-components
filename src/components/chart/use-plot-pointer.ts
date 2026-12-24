@@ -4,8 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { clamp } from '../../utils/clamp.js';
 import { toLocalPoint } from '../../utils/element-scale.js';
 import { useLatest } from '../../utils/use-latest.js';
-import { createWheelStepCounter, isZoomWheel } from '../../utils/use-wheel-steps.js';
-import { toWheelPixels } from '../../utils/wheel-scroll.js';
+import { isZoomWheel, listenWheelSteps } from '../../utils/use-wheel-steps.js';
 import type { NumericViewport } from './chart-viewport.js';
 
 /** How far along the x axis a pointer is. The axis is in the drawing's own pixels, which a zoomed or
@@ -83,31 +82,26 @@ export function usePlotPointer(view: NumericViewport, zoomAt: PlotZoomAt | undef
       unwatch();
       clear();
     };
-    // A trackpad pinch sends many small Ctrl+wheel deltas: they add up to steps, one per notch.
-    const count = createWheelStepCounter();
-    const wheel = (event: WheelEvent) => {
-      if (!isZoomWheel(event) || !event.deltaY) return;
-      event.preventDefault();
-      const pixels = toWheelPixels(event, { width: element.clientWidth, height: 400 });
-      const direction = count(pixels.y, event.deltaMode);
-      if (direction === null) return;
-      const zoomIn = direction === 1;
-      // A trackpad pinch may synthesize Ctrl+wheel without a physical Control key.
-      setHint((old) =>
-        old === 'zoom-in' || old === 'zoom-out' ? (zoomIn ? 'zoom-in' : 'zoom-out') : old,
-      );
-      const point = readPlotPoint(element, event);
-      if (point && latestZoomAt.current?.(point, zoomIn ? 0.8 : 1.25)) return;
-      latest.current.zoom(
-        zoomIn ? 0.8 : 1.25,
-        plotFraction(element, event.clientX, latest.current),
-      );
-    };
-    element.addEventListener('wheel', wheel, { passive: false });
+    const stopWheel = listenWheelSteps(element, {
+      readTravel: (event, pixels) => (isZoomWheel(event) && event.deltaY ? pixels.y : null),
+      onStep: (direction, event) => {
+        const zoomIn = direction === 1;
+        // A trackpad pinch may synthesize Ctrl+wheel without a physical Control key.
+        setHint((old) =>
+          old === 'zoom-in' || old === 'zoom-out' ? (zoomIn ? 'zoom-in' : 'zoom-out') : old,
+        );
+        const point = readPlotPoint(element, event);
+        if (point && latestZoomAt.current?.(point, zoomIn ? 0.8 : 1.25)) return;
+        latest.current.zoom(
+          zoomIn ? 0.8 : 1.25,
+          plotFraction(element, event.clientX, latest.current),
+        );
+      },
+    });
     element.addEventListener('pointerenter', enter);
     element.addEventListener('pointerleave', leave);
     return () => {
-      element.removeEventListener('wheel', wheel);
+      stopWheel();
       element.removeEventListener('pointerenter', enter);
       element.removeEventListener('pointerleave', leave);
       unwatch();

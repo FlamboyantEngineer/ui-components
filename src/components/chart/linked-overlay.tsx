@@ -2,51 +2,33 @@
 
 import { useId, useState } from 'react';
 import type { Key } from '../../core/props.js';
-import { useText } from '../../core/provider.js';
-import {
-  commonStrings,
-  contentStrings,
-  dashboardStrings,
-  fieldStrings,
-} from '../../core/strings/index.js';
 import { useLocale } from '../../primitives/index.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import { ChartAxis, type ChartAxisProps } from './chart-axis.js';
-import { chartHooks, linkedChartHooks as hooks } from './chart-hooks.js';
+import { linkedChartHooks as hooks } from './chart-hooks.js';
 import type { ChartBox } from './chart-layout.js';
-import { type ChartPlacement, getChartMarks, MovableChartMarks } from './chart-placement.js';
-import { type ChartReferenceLine, ChartReferences, placeReferences } from './chart-references.js';
-import { type NumericViewport, ViewportSurface } from './chart-viewport.js';
-import { DifferentialMarks, getDifferentialMarks } from './differential-marks.js';
+import { MovableChartMarks } from './chart-placement.js';
+import { ChartReferences, placeReferences } from './chart-references.js';
+import { DifferentialMarks } from './differential-marks.js';
 import { placeLaneReferences } from './lane-references.js';
-import type { LinkedChartGetPlotActions } from './linked-actions.js';
-import { markAt } from './linked-lane.js';
 import { LinkedTraces, type useChannelVisibility } from './linked-legend.js';
-import type { LinkedChartHighlight } from './linked-measurements.js';
 import type { DrawnChannel, LinkedChartAxis } from './linked-model.js';
 import { ChannelPoints } from './linked-points.js';
+import {
+  type LinkedPlotMarks,
+  type LinkedPlotProps,
+  LinkedSurface,
+  PlotSvg,
+} from './linked-surface.js';
 import { DifferentialBands, MeasurementHighlights } from './measurement-highlights.js';
 import { hiddenLayers, OverlayLegend } from './overlay-legend.js';
-import { usePlacementMenu } from './placement-menu.js';
-import { regionMenuAt } from './region-menu.js';
-import { type LinkedChartYAxes, panGutterAxis, zoomGutterAxis } from './use-y-zoom.js';
 import { ZeroGuide } from './zero-guide.js';
 
-interface OverlayProps {
+interface OverlayProps extends LinkedPlotProps {
   label: string;
   lanes: readonly DrawnChannel[];
   axes: readonly LinkedChartAxis[];
   visibility: ReturnType<typeof useChannelVisibility>;
-  placement: ChartPlacement;
-  view: NumericViewport;
-  width: number;
-  height: number;
-  references: readonly ChartReferenceLine[];
-  xTicks: ChartAxisProps['ticks'];
-  xLabel: string;
-  highlights: readonly LinkedChartHighlight[];
-  getPlotActions: LinkedChartGetPlotActions | undefined;
-  yAxes: LinkedChartYAxes;
 }
 
 /** Axes stand side by side left of the plot in channel order. The innermost draws the grid. */
@@ -142,17 +124,17 @@ function OverlayTraces({
 
 function OverlayMarks({
   settings,
-  draggedMark,
+  marks: { marks, differentials, draggedMark },
 }: {
   settings: OverlayProps;
-  draggedMark: string | undefined;
+  marks: LinkedPlotMarks;
 }) {
   const { lanes, placement, view } = settings;
   return (
     <>
       <MovableChartMarks
         selection={placement.selection}
-        marks={getChartMarks(placement, lanes)}
+        marks={marks}
         view={view}
         lanes={lanes}
         draggedMark={draggedMark}
@@ -160,9 +142,7 @@ function OverlayMarks({
       {lanes.map((lane, index) => (
         <g key={index} {...hooks.slot('series', { series: index, key: lane.channel.id })}>
           <DifferentialMarks
-            marks={getDifferentialMarks(placement, lane).filter(
-              (m) => index === 0 || m.axis === 'y',
-            )}
+            marks={differentials[index] ?? []}
             placement={placement}
             lane={lane}
             dragged={draggedMark}
@@ -177,12 +157,12 @@ function OverlayMarks({
 function OverlayDrawing({
   settings,
   front,
-  draggedMark,
+  marks,
   clip,
 }: {
   settings: OverlayProps;
   front: Key | undefined;
-  draggedMark: string | undefined;
+  marks: LinkedPlotMarks;
   clip: string;
 }) {
   const { lanes, axes, width, height, placement, view, references, xTicks, highlights } = settings;
@@ -199,18 +179,7 @@ function OverlayDrawing({
     { plot, isRtl },
   );
   return (
-    <svg
-      {...chartHooks.slot('plot')}
-      role="group"
-      width={width}
-      height={height}
-      viewBox={`0 0 ${width} ${height}`}
-    >
-      <defs>
-        <clipPath id={clip}>
-          <rect x={left} y={top} width={right - left} height={bottom - top} />
-        </clipPath>
-      </defs>
+    <PlotSvg width={width} height={height} plot={plot} clip={clip}>
       {lanes.map((lane, index) => (
         <DifferentialBands
           key={index}
@@ -234,9 +203,9 @@ function OverlayDrawing({
           />
         </g>
       ))}
-      <OverlayMarks settings={settings} draggedMark={draggedMark} />
+      <OverlayMarks settings={settings} marks={marks} />
       <ZeroGuide guide={settings.yAxes?.guide} plot={plot} />
-    </svg>
+    </PlotSvg>
   );
 }
 
@@ -248,44 +217,17 @@ export function LinkedOverlay({
   /** Receives the element whose width the plot fills, beside the legend. */
   setSurface: (element: HTMLDivElement | null) => void;
 }) {
-  const { lanes, axes, placement, view, label, xLabel, visibility, getPlotActions, yAxes } =
-    settings;
+  const { lanes, axes, label, xLabel, visibility } = settings;
   const clip = useId();
   const [front, setFront] = useState<Key>();
-  const marks = getChartMarks(placement, lanes);
-  const diff = lanes.flatMap((lane, index) =>
-    getDifferentialMarks(placement, lane).filter((m) => index === 0 || m.axis === 'y'),
-  );
-  const strings = useText(commonStrings, contentStrings, dashboardStrings, fieldStrings);
-  const getItems = usePlacementMenu(lanes, placement, { view, axes, yAxes, getPlotActions });
   return (
     <section {...hooks.slot('overlay')} aria-label={label} aria-describedby={clip + '-x-label'}>
       <div {...hooks.slot('surface')} ref={setSurface}>
-        <ViewportSurface
-          view={view}
-          label={label}
-          getItems={getItems}
-          startMark={(target) => markAt(target, marks) ?? markAt(target, diff)}
-          zoomAt={zoomGutterAxis(yAxes, { axes, plotLeft: view.axis.range[0] })}
-          menuAt={regionMenuAt({
-            view,
-            placement,
-            axes,
-            yAxes,
-            bottom: lanes[0]?.y.range[0] ?? 0,
-            s: strings,
-          })}
-          dragAt={panGutterAxis(yAxes, { axes, plotLeft: view.axis.range[0] })}
-        >
-          {(draggedMark) => (
-            <OverlayDrawing
-              settings={settings}
-              front={front}
-              draggedMark={draggedMark}
-              clip={clip}
-            />
+        <LinkedSurface lanes={lanes} axes={axes} label={label} settings={settings}>
+          {(marks) => (
+            <OverlayDrawing settings={settings} front={front} marks={marks} clip={clip} />
           )}
-        </ViewportSurface>
+        </LinkedSurface>
         <div {...hooks.slot('x-label')} id={clip + '-x-label'}>
           {xLabel}
         </div>

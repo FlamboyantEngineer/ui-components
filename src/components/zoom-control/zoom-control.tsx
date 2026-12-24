@@ -293,9 +293,5 @@ export function ZoomControl({
   );
 }
 
-export {
-  defaultZoomLevels,
-  findNearestZoomLevelIndex,
-  findNextZoomLevel,
-} from '../../utils/zoom-levels.js';
+export { defaultZoomLevels, findNextZoomLevel } from '../../utils/zoom-levels.js';
 export type { ZoomPreset } from './zoom-presets.js';

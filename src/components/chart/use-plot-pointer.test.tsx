@@ -67,3 +67,28 @@ it('UIC-CHART-14.1 zooms around the x under the pointer in a scaled page', () =>
   expect(start).toBeCloseTo(1.2);
   expect(end).toBeCloseTo(2.8);
 });
+
+it('UIC-CHART-14.1 keeps a zoom made while the plot is dragged', async () => {
+  const user = userEvent.setup();
+  const change = vi.fn<(range: readonly [number, number]) => void>();
+  const { viewport, at } = renderScaled(change);
+  const readSpan = () => {
+    const [low, high] = requireDefined(change.mock.lastCall)[0];
+    return high - low;
+  };
+  await user.pointer([
+    { keys: '[MouseLeft>]', target: viewport, coords: { clientX: at(0.5) } },
+    { target: viewport, coords: { clientX: at(0.4) } },
+  ]);
+  expect(readSpan()).toBeCloseTo(2);
+  // user-event has no wheel events.
+  fireEvent.wheel(viewport, { clientX: at(0.4), deltaY: -100, ctrlKey: true });
+  expect(readSpan()).toBeCloseTo(1.6);
+  const [zoomed] = requireDefined(change.mock.lastCall)[0];
+  await user.pointer([
+    { target: viewport, coords: { clientX: at(0.3) } },
+    { keys: '[/MouseLeft]', target: viewport, coords: { clientX: at(0.3) } },
+  ]);
+  expect(readSpan()).toBeCloseTo(1.6);
+  expect(requireDefined(change.mock.lastCall)[0][0]).toBeCloseTo(zoomed + 0.16);
+});

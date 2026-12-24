@@ -124,7 +124,7 @@ Verification: `src/components/pdf-viewer/use-pdf-pages.test.tsx`, `src/component
 
 ### UIC-PDF-VIEWER-3.4 - Wheel zoom
 
-Ctrl or Command with the wheel over the pages shall step the zoom along the grid (up zooms in) and prevent the browser's own page zoom. The wheel's travel adds up into whole steps (one mouse notch, or as much trackpad pinch travel), each moving one grid level, so a pinch of many small events does not leap across the grid; a wheel that counts in lines or pages steps once per event.
+Ctrl or Command with the wheel over the pages shall step the zoom along the grid (up zooms in) and prevent the browser's own page zoom. The wheel's travel adds up into whole steps (one mouse notch, or as much trackpad pinch travel), each moving one grid level, so a pinch of many small events does not leap across the grid; drawing the viewer again in the middle keeps the travel so far; a wheel that counts in lines or pages steps once per event.
 
 Implementation: `src/components/pdf-viewer/use-pdf-zoom.ts`
 Verification: `src/components/pdf-viewer/pdf-viewer.test.tsx`, `e2e/pdf-viewer.spec.ts`

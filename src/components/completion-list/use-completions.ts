@@ -66,8 +66,6 @@ export interface CompletionsModel {
   apply(option: Completion): void;
   /** Looks the completions up for the caret after it moved. */
   track: (reason: CompletionReason) => void;
-  /** Renders again so the list follows the caret, as after the control scrolled. */
-  reposition(): void;
   close(): void;
   /** Handles Ctrl+Space and, while the list is open, its keys; returns whether the key was used. */
   handleKeyDown(event: KeyboardEvent<HTMLElement>): boolean;
@@ -211,7 +209,7 @@ function askSource(
       closeCompletions(session);
       return 'none';
     }
-    const next = toState(answer, lookup, 0);
+    const next = toState(answer, lookup);
     session.setState((state) => keepActiveChoice(state, next));
     return next.isOpen ? 'options' : 'none';
   };
@@ -330,7 +328,6 @@ export function useCompletions(options: CompletionsOptions): CompletionsModel {
     setShown: (shown) => markShown(session, shown),
     apply,
     track,
-    reposition: () => setState((current) => ({ ...current, revision: current.revision + 1 })),
     close,
     handleKeyDown,
     revealOnTab: (event) => revealCompletions(session, event),

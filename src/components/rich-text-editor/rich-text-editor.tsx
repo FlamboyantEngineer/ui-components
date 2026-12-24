@@ -20,7 +20,7 @@ import { RichTextFormValue } from './rich-text-form-value.js';
 import { getDefaultRichTextSchema, type RichTextSchema } from './rich-text-schema.js';
 
 // The engine glue the rich composer shares (`message-composer/rich`), kept out of the entry point.
-export { domSelectionEvents } from './dom-selection-sync.js';
+export { domSelectionEvents, takeDomSelection } from './dom-selection-sync.js';
 export { decoratePlaceholder } from './editor-state.js';
 export { useEditable, useSyncedEditorState } from './editor-surface.js';
 export { useEarlyFocus } from './use-early-focus.js';

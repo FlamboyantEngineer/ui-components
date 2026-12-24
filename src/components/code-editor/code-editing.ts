@@ -27,6 +27,11 @@ const quotes = new Set(['"', "'", '`']);
 
 const closers = new Set([')', ']', '}']);
 
+/** Whether typing `key` may insert its partner or step over one. */
+export function isPairKey(key: string): boolean {
+  return openers.has(key) || closers.has(key) || quotes.has(key);
+}
+
 /** Characters before which an opening bracket or quote gets its partner. */
 const pairFollower = /^(?:$|[\s)\]},;:])/;
 
@@ -56,7 +61,12 @@ function outdentWidth(line: string, size: number): number {
   return Math.min(size, /^ */.exec(line)?.[0].length ?? 0);
 }
 
-function shiftLines(value: string, selection: CodeSelection, size: number): CodeEdit | null {
+/** Shift+Tab: removes one level of indentation from each line the selection touches. */
+export function outdentSelection(
+  value: string,
+  selection: CodeSelection,
+  size: number,
+): CodeEdit | null {
   const { from, to, lines } = selectedLines(value, selection);
   const widths = lines.map((line) => outdentWidth(line, size));
   if (widths.every((width) => width === 0)) return null;
@@ -99,15 +109,6 @@ export function indentSelection(value: string, selection: CodeSelection, size: n
       end: selection.end + text.length - (to - from),
     },
   };
-}
-
-/** Shift+Tab: removes one level of indentation from each line the selection touches. */
-export function outdentSelection(
-  value: string,
-  selection: CodeSelection,
-  size: number,
-): CodeEdit | null {
-  return shiftLines(value, selection, size);
 }
 
 /**
