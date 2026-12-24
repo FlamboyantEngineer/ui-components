@@ -1,6 +1,7 @@
 'use client';
 
 import { type RefObject, useRef } from 'react';
+import { dropBeside, placeBeside } from '../../utils/list-moves.js';
 import { useDragType } from '../../utils/use-drag-type.js';
 import { useItemDrag } from '../../utils/use-item-drag.js';
 import type { ChatQueuedMessage } from './chat-controller.js';
@@ -23,17 +24,6 @@ export function useQueueReorder(
   return { draggingRef, isPending, dragType: useDragType('chat-queue'), queue, onMove };
 }
 
-/** Moves a queued message to another's place, keeping the rest in their relative order. */
-function moveQueuedMessage(reorder: ChatQueueReorder, id: string, targetId: string) {
-  const from = reorder.queue.findIndex((entry) => entry.id === id);
-  const to = reorder.queue.findIndex((entry) => entry.id === targetId);
-  const entry = reorder.queue[from];
-  if (!entry || to < 0 || from === to) return;
-  const next = reorder.queue.filter((item) => item.id !== id);
-  next.splice(to, 0, entry);
-  reorder.onMove?.(next);
-}
-
 /** React Aria pointer and keyboard dragging, armed only by this row's handle. */
 export function useQueueRowDrag(
   entry: ChatQueuedMessage,
@@ -42,11 +32,9 @@ export function useQueueRowDrag(
 ) {
   const ref = useRef<HTMLLIElement>(null);
   const resolveMove = () => {
-    const from = reorder.queue.findIndex((item) => item.id === reorder.draggingRef.current);
-    const to = reorder.queue.findIndex((item) => item.id === entry.id);
-    return from < 0 || to < 0 || from === to
-      ? null
-      : { position: from < to ? ('after' as const) : ('before' as const) };
+    const key = reorder.draggingRef.current;
+    const ids = reorder.queue.map((item) => item.id);
+    return key === null ? null : dropBeside(ids, { key, targetKey: entry.id });
   };
   const drag = useItemDrag({
     ref,
@@ -56,10 +44,10 @@ export function useQueueRowDrag(
     dragging: reorder.draggingRef,
     isDisabled: isDisabled || !reorder.onMove,
     resolveMove,
-    onMove: () => {
-      const id = reorder.draggingRef.current;
-      if (id !== null) moveQueuedMessage(reorder, id, entry.id);
-    },
+    onMove: ({ key, targetKey, position }) =>
+      reorder.onMove?.(
+        placeBeside(reorder.queue, { keys: [key], targetKey, position }, (item) => item.id),
+      ),
   });
   return { ref, ...drag };
 }

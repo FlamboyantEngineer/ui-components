@@ -1,6 +1,6 @@
 // The pure edits a step list editor makes to its steps, and its dirty marks.
 
-import { placeBeside, stepBeside } from '../../utils/list-moves.js';
+import { dropBeside, placeBeside, stepBeside } from '../../utils/list-moves.js';
 import { readOwn } from '../../utils/read-own.js';
 
 /** One step: its key and its text per column, keyed by column id. */
@@ -66,12 +66,12 @@ export function resolveStepMove(
  */
 export function resolveStepDrop(
   steps: readonly StepListEditorStep[],
-  { key, targetKey }: Pick<StepMove, 'key' | 'targetKey'>,
+  move: Pick<StepMove, 'key' | 'targetKey'>,
 ): StepMove | null {
-  const from = steps.findIndex((step) => step.id === key);
-  const to = steps.findIndex((step) => step.id === targetKey);
-  if (from < 0 || to < 0 || from === to) return null;
-  return { key, targetKey, position: from < to ? 'after' : 'before' };
+  return dropBeside(
+    steps.map((step) => step.id),
+    move,
+  );
 }
 
 /** A step's text in a column: its own value, never one its values object inherits. */

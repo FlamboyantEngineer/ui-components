@@ -10,6 +10,7 @@ import { getComposedActiveElement } from '../../utils/focus-target.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { isEditableTarget } from '../../utils/is-editable-target.js';
 import { isFromWithin, isHTMLElement } from '../../utils/is-element.js';
+import { dropBeside, stepBeside } from '../../utils/list-moves.js';
 import { getOwnerDocument } from '../../utils/owner-window.js';
 import { armElementDrag } from '../../utils/pointer-drag.js';
 import { useAnnouncement } from '../../utils/use-announcement.js';
@@ -45,30 +46,6 @@ const moveKeys = new Map<string, -1 | 1>([
   ['ArrowDown', 1],
 ]);
 
-/** A drop on another file takes its place: after it when dragged down, before it when dragged up. */
-function resolveFileDrop(
-  files: FileReorderSource['files'],
-  id: Key,
-  targetId: Key,
-): FileUploadMove | null {
-  const from = files.findIndex((file) => file.id === id);
-  const to = files.findIndex((file) => file.id === targetId);
-  if (from < 0 || to < 0 || from === to) return null;
-  return { key: id, targetKey: targetId, position: from < to ? 'after' : 'before' };
-}
-
-/** The move of a file one place up (-1) or down (1), or null at either end. */
-function resolveFileStep(
-  files: FileReorderSource['files'],
-  id: Key,
-  delta: -1 | 1,
-): FileUploadMove | null {
-  const index = files.findIndex((file) => file.id === id);
-  const target = index === -1 ? undefined : files[index + delta];
-  if (!target) return null;
-  return { key: id, targetKey: target.id, position: delta === 1 ? 'after' : 'before' };
-}
-
 /**
  * The upload's file reordering: each check and move reads the files last rendered, so a file
  * removed or replaced during a drag is never moved, and every move is announced with the file's
@@ -96,12 +73,17 @@ export function useFileReorder(source: FileReorderSource) {
       dragging,
       isDisabled,
       resolveDrop: (targetId) => {
-        const id = dragging.current;
-        return id === null ? null : resolveFileDrop(latest.current.files, id, targetId);
+        const key = dragging.current;
+        const ids = latest.current.files.map((file) => file.id);
+        return key === null ? null : dropBeside(ids, { key, targetKey: targetId });
       },
       move,
       step: (id, delta) => {
-        const fileMove = resolveFileStep(latest.current.files, id, delta);
+        const fileMove = stepBeside(
+          latest.current.files.map((file) => file.id),
+          id,
+          delta,
+        );
         if (!fileMove) return;
         const active = getComposedActiveElement(getOwnerDocument(null));
         move(fileMove);
