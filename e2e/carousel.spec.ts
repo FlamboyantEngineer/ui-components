@@ -1,5 +1,20 @@
+import { requireDefined } from '../src/utils/require-defined.js';
 import { expect, test } from './fixtures.js';
 import { boxOf, drag, viewportBoxes } from './rects.js';
+
+/** The bar under a thumbnail: its color, height, distance from the frame and how much wider it is. */
+function readBar(thumbnail: Element) {
+  const bar = getComputedStyle(thumbnail, '::after');
+  const frame = getComputedStyle(thumbnail);
+  const box = thumbnail.getBoundingClientRect();
+  const px = Number.parseFloat;
+  return {
+    color: bar.backgroundColor,
+    height: bar.height,
+    gap: px(bar.top) + px(frame.borderTopWidth) - box.height,
+    overhang: px(bar.width) - box.width,
+  };
+}
 
 test.describe('Carousel lab', () => {
   test('UIC-CAROUSEL-1.2 starts an uncontrolled carousel at its default index', async ({
@@ -323,5 +338,46 @@ test.describe('Carousel lab', () => {
     await expect(carousel.getByRole('textbox', { name: 'Note about Lisbon' })).toHaveValue('Trams');
     await expect(mounted).toHaveText('Lisbon, Oslo');
     await lab.expectAccessible('[data-lab-carousel="deferred"]');
+  });
+
+  for (const [theme, accent] of [
+    ['light', 'rgb(9, 105, 218)'],
+    ['dark', 'rgb(31, 111, 235)'],
+  ] as const) {
+    test(`UIC-CAROUSEL-1.3 stands the current thumbnail over an accent bar (${theme})`, async ({
+      page,
+      lab,
+    }) => {
+      await lab.open('carousel', { theme, section: 'Pagination' });
+      const carousel = page.getByRole('region', { name: 'Cities, thumbnails, no loop' });
+      const thumbnail = (index: number) =>
+        carousel.getByRole('button', { name: `Slide ${index}`, exact: true });
+      const place = { height: '2px', gap: 3, overhang: 0 };
+      await thumbnail(2).click();
+      expect(await thumbnail(2).evaluate(readBar)).toEqual({ ...place, color: accent });
+      expect(await thumbnail(1).evaluate(readBar)).toEqual({
+        ...place,
+        color: 'rgba(0, 0, 0, 0)',
+      });
+      // The bar has room below the thumbnails, so nothing after them covers it.
+      const row = await boxOf(carousel.locator('.ui-carousel__pagination'));
+      const frame = await boxOf(thumbnail(2));
+      expect(row.y + row.height - (frame.y + frame.height)).toBe(5);
+    });
+  }
+
+  test('UIC-CAROUSEL-1.3 UIC-LABS-3.10 keeps the bar of the current thumbnail in forced colors', async ({
+    page,
+    lab,
+  }) => {
+    await page.emulateMedia({ forcedColors: 'active' });
+    await lab.open('carousel', { section: 'Pagination' });
+    const carousel = page.getByRole('region', { name: 'Cities, thumbnails, no loop' });
+    const [current, other] = [1, 2].map((index) =>
+      carousel.getByRole('button', { name: `Slide ${index}`, exact: true }),
+    );
+    expect((await requireDefined(current).evaluate(readBar)).color).not.toBe(
+      (await requireDefined(other).evaluate(readBar)).color,
+    );
   });
 });

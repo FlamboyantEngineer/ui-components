@@ -703,7 +703,8 @@
     div.ui-meter__fill,
     .ui-progress-bar__segment[data-state='complete'],
     .ui-number-field__fill,
-    .ui-tabs__indicator
+    .ui-tabs__indicator,
+    .ui-carousel__thumbnail[data-current]::after
   ) {
     background: var(--ref-system-selected) !important;
   }
