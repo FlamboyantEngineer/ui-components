@@ -10,6 +10,7 @@ import { ListBoxItem, PopoverContext, useSlottedContext } from '../../primitives
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import type { RemoteSearch } from '../../utils/use-remote-search.js';
+import { Button } from '../button/button.js';
 import { Icon, toIconProps } from '../icon/icon.js';
 import { triggerWidthProperty, useLayerZIndex } from '../portal/portal.js';
 import { Shortcut } from '../shortcut/shortcut.js';
@@ -23,14 +24,12 @@ type PickerSearchStatus = Pick<
   'isLoading' | 'hasFailed' | 'isTooShort' | 'minSearchLength'
 >;
 
+/** The slots of an option's own content. */
+type PickerOptionContentSlot =
+  'option-icon' | 'option-label' | 'option-description' | 'option-shortcut';
+
 /** The slots of a picker's option rows. */
-type PickerOptionSlot =
-  | 'option'
-  | 'option-icon'
-  | 'option-label'
-  | 'option-description'
-  | 'option-shortcut'
-  | 'option-indicator';
+type PickerOptionSlot = 'option' | PickerOptionContentSlot | 'option-indicator';
 
 interface PickerOptionRowProps extends Omit<BaseProps, 'id'>, RefProps<HTMLDivElement> {
   /** The row's collection key. */
@@ -78,11 +77,15 @@ export function usePickerPopoverStyle(): CSSProperties {
   return { ...contextStyle, ...triggerWidthProperty, zIndex };
 }
 
-function PickerOptionContent({
+/** An option's icon, label, description and shortcut, in the slots of the picker's `hooks`. */
+export function PickerOptionContent({
   option,
   hooks,
   highlightMatches,
-}: Pick<PickerOptionRowProps, 'option' | 'hooks' | 'highlightMatches'>) {
+}: Pick<PickerOptionRowProps, 'highlightMatches'> & {
+  option: Omit<PickerOption, 'tooltip'>;
+  hooks: ComponentHooks<PickerOptionContentSlot>;
+}) {
   return (
     <>
       {option.icon ? (
@@ -103,6 +106,19 @@ function PickerOptionContent({
           <Shortcut chord={option.shortcut} className={hooks.slotClass('option-shortcut')} />
         </>
       )}
+    </>
+  );
+}
+
+/** What a picker's list says after its next page failed to load: that it did, and a retry button. */
+export function PickerLoadFailed({ onRetry }: { onRetry: () => void }) {
+  const strings = useText(commonStrings, fieldStrings);
+  return (
+    <>
+      <span role="status">{strings.searchFailed}</span>
+      <Button size="sm" variant="ghost" onPress={onRetry}>
+        {strings.retry}
+      </Button>
     </>
   );
 }

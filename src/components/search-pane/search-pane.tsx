@@ -9,9 +9,8 @@ import { commonStrings, contentStrings, fieldStrings } from '../../core/strings/
 import { Button } from '../button/button.js';
 import {
   FindBar,
-  type FindBarEmptyNavigation,
   FindBarLandmarkContext,
-  type FindBarOption,
+  type FindBarProps,
   searchLandmark,
 } from '../find-bar/find-bar.js';
 import { searchPaneHooks as hooks } from './search-pane-hooks.js';
@@ -23,25 +22,26 @@ import type {
 import { type SearchPaneResult, SearchResults } from './search-results.js';
 import { type SearchPaneHandle, useSearchPane } from './use-search-pane.js';
 
-export interface SearchPaneProps extends RefProps<HTMLDivElement>, BaseProps, AriaLabellingProps {
-  /** Names the query box. Defaults to the provider's `find` string. */
-  label?: string | undefined;
-  /** Hint shown in the empty query box. */
-  placeholder?: string | undefined;
-  /** The query, controlled. */
-  query?: string | undefined;
-  /** The query the box starts with, uncontrolled. */
-  defaultQuery?: string | undefined;
-  /** Called with the query on each change. */
-  onQueryChange?: ((query: string) => void) | undefined;
-  /** Ways of matching, offered in a menu of options the reader turns on and off. */
-  options?: readonly FindBarOption[] | undefined;
-  /** The options turned on, controlled. */
-  selectedOptions?: Iterable<Key> | undefined;
-  /** The options turned on at first, uncontrolled. */
-  defaultSelectedOptions?: Iterable<Key> | undefined;
-  /** Called with the options turned on after each change. */
-  onSelectedOptionsChange?: ((keys: Set<Key>) => void) | undefined;
+/** The find bar's props the pane hands on as they are. */
+type SearchPaneBarProps = Pick<
+  FindBarProps,
+  | 'label'
+  | 'placeholder'
+  | 'query'
+  | 'defaultQuery'
+  | 'onQueryChange'
+  | 'options'
+  | 'selectedOptions'
+  | 'defaultSelectedOptions'
+  | 'onSelectedOptionsChange'
+  | 'replacement'
+  | 'defaultReplacement'
+  | 'onReplacementChange'
+  | 'emptyNavigation'
+>;
+
+export interface SearchPaneProps
+  extends RefProps<HTMLDivElement>, BaseProps, AriaLabellingProps, SearchPaneBarProps {
   /** Every result, in document order. */
   results?: readonly SearchPaneResult[] | undefined;
   /** Where the search stands. Defaults to `ready`. */
@@ -54,12 +54,6 @@ export interface SearchPaneProps extends RefProps<HTMLDivElement>, BaseProps, Ar
   defaultCurrentKey?: Key | null | undefined;
   /** Called when stepping or choosing a row, including reactivating the current result. */
   onCurrentKeyChange?: ((key: Key) => void) | undefined;
-  /** The replacement text, controlled. */
-  replacement?: string | undefined;
-  /** The replacement text the box starts with, uncontrolled. */
-  defaultReplacement?: string | undefined;
-  /** Called with the replacement text on each change. */
-  onReplacementChange?: ((replacement: string) => void) | undefined;
   /** Whether the pane replaces: `none` (the default), `hidable` behind a toggle, or `shown`. */
   replaceMode?: SearchPaneReplaceMode | undefined;
   /** Replaces the current result: adds the Replace button. */
@@ -72,8 +66,6 @@ export interface SearchPaneProps extends RefProps<HTMLDivElement>, BaseProps, Ar
   defaultReplaceExpanded?: boolean | undefined;
   /** Called when a `hidable` pane's replace controls are shown or hidden. */
   onReplaceExpandedChange?: ((isExpanded: boolean) => void) | undefined;
-  /** What the Previous and Next match buttons do while there is no result. Defaults to `disabled`. */
-  emptyNavigation?: FindBarEmptyNavigation | undefined;
   /** Disables Replace, as when the reader may not change the current result. */
   isReplaceDisabled?: boolean | undefined;
   /** Disables Replace all. */

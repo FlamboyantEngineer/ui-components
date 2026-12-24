@@ -16,15 +16,12 @@ import {
 import { containsFocus } from '../../utils/composed-focus.js';
 import { fromCollectionKey } from '../../utils/from-collection-key.js';
 import { isElement } from '../../utils/is-element.js';
-import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { toCollectionKey } from '../../utils/to-collection-key.js';
 import { useHighlightKeptInView } from '../../utils/use-highlight-kept-in-view.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { Button } from '../button/button.js';
-import { pickerListLayout, usePickerVirtualized } from '../field/field.js';
-import { Icon, toIconProps } from '../icon/icon.js';
-import { Shortcut } from '../shortcut/shortcut.js';
+import { pickerListLayout, PickerOptionContent, usePickerVirtualized } from '../field/field.js';
 import { cascaderFieldHooks as hooks } from './cascader-field-hooks.js';
 import { type CascaderOption, isCascaderBranch } from './cascader-options.js';
 
@@ -84,22 +81,7 @@ function CascaderOptionRow({ id, option }: { id: string; option: CascaderOption 
       isDisabled={option.isDisabled}
       {...hooks.slot('option', { branch: isBranch })}
     >
-      {option.icon ? (
-        <Icon {...toIconProps(option.icon)} className={hooks.slotClass('option-icon')} />
-      ) : null}
-      <span {...hooks.slot('option-label')}>{option.label}</span>
-      {isEmptyNode(option.description) ? null : (
-        <>
-          {/* The space keeps the label and the description apart in the option's name. */}{' '}
-          <span {...hooks.slot('option-description')}>{option.description}</span>
-        </>
-      )}
-      {option.shortcut === undefined ? null : (
-        <>
-          {' '}
-          <Shortcut chord={option.shortcut} className={hooks.slotClass('option-shortcut')} />
-        </>
-      )}
+      <PickerOptionContent option={option} hooks={hooks} />
       {isBranch ? (
         <>
           <Glyph icon={ChevronRightGlyph} className={hooks.slotClass('branch-icon')} />

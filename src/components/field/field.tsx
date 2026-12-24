@@ -303,7 +303,13 @@ export type {
   FieldLabelLayout,
 } from './field-parts.js';
 export { FieldMessage, toInnerControlSize } from './field-parts.js';
-export { PickerOptionRow, usePickerEmptyContent, usePickerPopoverStyle } from './field-picker.js';
+export {
+  PickerLoadFailed,
+  PickerOptionContent,
+  PickerOptionRow,
+  usePickerEmptyContent,
+  usePickerPopoverStyle,
+} from './field-picker.js';
 export type { PickerItem, PickerOption, PickerSection } from './field-picker-items.js';
 export { flattenPickerItems, isPickerSection, pickerListLayout } from './field-picker-items.js';
 export { PickerItems, PickerListBox } from './field-picker-list.js';
@@ -317,13 +323,13 @@ export type { FieldRegistration, FieldScope } from './field-scope.js';
 export {
   FieldScopeContext,
   useFieldScope,
+  useReadOnlyScope,
   useRevealScope,
   useScopedDisabled,
   useScopedLock,
   useScopedReadOnly,
 } from './field-scope.js';
 export type {
-  useReadOnlyScope,
   FieldAsyncValidate,
   FieldErrorSource,
   FieldIssue,

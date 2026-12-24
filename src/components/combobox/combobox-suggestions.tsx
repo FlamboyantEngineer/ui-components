@@ -9,11 +9,11 @@ import { ComboBoxStateContext, ListBoxItem, Popover } from '../../primitives/ind
 import { fromCollectionKey } from '../../utils/from-collection-key.js';
 import { DEFAULT_DROPDOWN_OFFSET, DEFAULT_OVERLAY_GUTTER } from '../../utils/overlay-defaults.js';
 import { useFrameFlag } from '../../utils/use-frame-flag.js';
-import { Button } from '../button/button.js';
 import {
   flattenPickerItems,
   PickerItems,
   PickerListBox,
+  PickerLoadFailed,
   PickerOptionRow,
   usePickerPopoverStyle,
   usePickerVirtualized,
@@ -191,13 +191,9 @@ function LoadFailed({
   inputRef: RefObject<HTMLInputElement | null>;
   onRetry: () => void;
 }) {
-  const strings = useText(commonStrings, fieldStrings);
   return (
     <ComboboxListHeader slot={hooks.slot('load-failed')} inputRef={inputRef}>
-      <span role="status">{strings.searchFailed}</span>
-      <Button size="sm" variant="ghost" onPress={onRetry}>
-        {strings.retry}
-      </Button>
+      <PickerLoadFailed onRetry={onRetry} />
     </ComboboxListHeader>
   );
 }

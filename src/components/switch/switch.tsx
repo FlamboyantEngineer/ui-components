@@ -1,47 +1,18 @@
 'use client';
 
-import type { ReactNode, Ref } from 'react';
-import type { AriaLabellingProps } from '../../core/events.js';
 import { createHooks } from '../../core/hooks.js';
-import type { BaseProps, ControlSize, RefProps } from '../../core/props.js';
 import { FormContext, Switch as AriaSwitch, useSlottedContext } from '../../primitives/index.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { useInputRef, useResetHeldValue } from '../../utils/use-reset-held-value.js';
-import { type FieldValidationBehavior, useScopedLock } from '../field/field.js';
+import type { ToggleInputProps } from '../checkbox/checkbox.js';
+import { useScopedLock } from '../field/field.js';
 
-export interface SwitchProps extends BaseProps, RefProps<HTMLLabelElement>, AriaLabellingProps {
-  /** Whether the switch is on, controlled. */
-  isSelected?: boolean | undefined;
-  /** Whether the switch starts on, uncontrolled. */
-  defaultSelected?: boolean | undefined;
-  /** Called with the new state when the switch is flipped. */
-  onChange?: ((isSelected: boolean) => void) | undefined;
-  /** The form name the switch submits `value` under while on. */
-  name?: string | undefined;
-  /** The id of the native form the switch belongs to, wherever it sits. */
-  form?: string | undefined;
-  /** The value submitted while on. Defaults to `on`. */
-  value?: string | undefined;
+export interface SwitchProps extends ToggleInputProps {
   /**
    * Draws neither state: the thumb sits in the middle, as for an unset value. Visual only: the input
    * still reports off, so the owner names or describes the third state itself.
    */
   isIndeterminate?: boolean | undefined;
-  isRequired?: boolean | undefined;
-  isInvalid?: boolean | undefined;
-  /** Keeps the state and reports no change. Defaults to the read-only container around it. */
-  isReadOnly?: boolean | undefined;
-  isDisabled?: boolean | undefined;
-  /** `native` (the default) makes a required switch a native constraint; `aria` reports through ARIA only. */
-  validationBehavior?: FieldValidationBehavior | undefined;
-  /** Focuses the switch when it mounts. */
-  autoFocus?: boolean | undefined;
-  /** Receives the native input. */
-  inputRef?: Ref<HTMLInputElement> | undefined;
-  /** The row's height on the shared control scale, which sizes the track, thumb and label. Defaults to `md`. */
-  size?: ControlSize | undefined;
-  /** The visible label. It names the switch, and pressing it flips the switch. */
-  children?: ReactNode;
 }
 
 const hooks = createHooks('switch', ['track', 'thumb', 'label'], {
