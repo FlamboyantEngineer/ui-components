@@ -12,7 +12,7 @@ import { containedWidth } from '../../utils/contained-width.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
 import { chartHooks as hooks } from './chart-hooks.js';
-import { ChartValueTable } from './chart-value-table.js';
+import { ChartValueTable, preloadValueTable } from './chart-value-table.js';
 import { type ChartLegendPlacement, PlotWithLegend } from './plot-with-legend.js';
 
 /** `chart` shows the drawing; `table` shows the values as a table instead. */
@@ -147,6 +147,8 @@ export function ChartFrame({
           className={hooks.slotClass('view-toggle')}
           isSelected={shown === 'table'}
           onChange={(isSelected) => setShown(isSelected ? 'table' : 'chart')}
+          onHoverStart={() => preloadValueTable(table)}
+          onFocus={() => preloadValueTable(table)}
         >
           <Glyph icon={TableGlyph} />
           {strings.showAsTable}

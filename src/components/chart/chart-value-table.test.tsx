@@ -1,8 +1,10 @@
 import { render, screen } from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
 import type { ReactElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { BarChart } from './bar-chart.js';
 import { CalendarHeatmap } from './calendar-heatmap.js';
+import { Chart } from './chart.js';
 import { DonutChart } from './donut-chart.js';
 import { EventChart } from './event-chart.js';
 import { LineChart } from './line-chart.js';
@@ -94,6 +96,30 @@ const cases: TableCase[] = [
 ];
 
 describe('ChartValueTable', () => {
+  // The first test here loads the full table's code; later ones in this file find it loaded.
+  it('UIC-CHART-1.3 shows the first rows of a long table until the full table has loaded', async () => {
+    const user = userEvent.setup();
+    const long = {
+      columns: ['Day', 'Crates'],
+      rows: Array.from({ length: 150 }, (_, day) => [`Day ${day}`, String(day * 2)]),
+    };
+    render(<Chart label="Harvest" summary="150 days" table={long} />);
+    const toggle = screen.getByRole('button', { name: 'Show as table' });
+    toggle.focus();
+    await user.keyboard('{Enter}');
+    const first = screen.getByRole('table', { name: 'Harvest' });
+    expect(first).toHaveClass('ui-prose-table', 'ui-chart__table');
+    expect(columns()).toEqual(['Day', 'Crates']);
+    expect(first.querySelectorAll('tbody tr')).toHaveLength(100);
+    expect(first).toHaveTextContent('Day 0');
+
+    // Transforming the table's module graph for the first time takes seconds on a loaded machine.
+    const full = await screen.findByRole('grid', { name: 'Harvest' }, { timeout: 15_000 });
+    expect(full).toHaveAttribute('aria-rowcount', '151');
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    expect(toggle).toHaveFocus();
+  }, 20_000);
+
   it.each(cases)(
     'UIC-CHART-1.3 builds the table of a $name once while its data and writing stay',
     ({ name, draw }) => {
