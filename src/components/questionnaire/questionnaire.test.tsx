@@ -603,3 +603,19 @@ it('UIC-QUESTIONNAIRE-2.2 keeps focus in the question when Enter stops at it', a
   expect(question('A note for the crew')).toHaveAttribute('data-invalid', 'true');
   expect(input).toHaveFocus();
 });
+
+it('UIC-QUESTIONNAIRE-1.2 UIC-QUESTIONNAIRE-2.3 shows no progress for an empty step list and still submits', async () => {
+  const user = userEvent.setup();
+  const onSubmit = vi.fn();
+  render(
+    <Questionnaire aria-label="Empty" items={[]} onSubmit={onSubmit}>
+      <QuestionnaireProgress />
+      <QuestionnaireActions>
+        <QuestionnaireSubmit />
+      </QuestionnaireActions>
+    </Questionnaire>,
+  );
+  expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Submit' }));
+  expect(onSubmit).toHaveBeenCalledExactlyOnceWith({});
+});

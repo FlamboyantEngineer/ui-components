@@ -114,7 +114,7 @@ export function Questionnaire({
   );
 }
 
-/** Where the reader is while stepping, such as "Question 2 of 3"; nothing without `items`. */
+/** Where the reader is while stepping, such as "Question 2 of 3"; nothing without `items`, or when it is empty. */
 export function QuestionnaireProgress({
   ref,
   className,
@@ -126,7 +126,7 @@ export function QuestionnaireProgress({
     useContext(QuestionnaireContext),
     'QuestionnaireProgress',
   );
-  if (!isStepping) return null;
+  if (!isStepping || count === 0) return null;
   const label = strings.questionProgress(position + 1, count);
   return (
     <div
