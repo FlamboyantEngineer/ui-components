@@ -2,6 +2,8 @@
 // in the row (specs/OVERFLOW-LIST.md).
 
 import {
+  type MeasureCache,
+  type MeasuredCommit,
   type OverflowCollapseFrom,
   type OverflowMeasurement,
   type RenderedItems,
@@ -146,4 +148,42 @@ export function isSettledRow<T>(solved: KnownRow<T>, updated: KnownRow<T>, getKe
     solved.isElastic === updated.isElastic &&
     isSameList(solved.items, updated.items, getKey)
   );
+}
+
+/**
+ * Whether the fewest items a row may show already fill it. They then shrink and grow with the row,
+ * and no hidden item can return whatever its size is.
+ */
+function isFilledByMinimum(
+  { sizes, available, gap, indicatorSize }: OverflowMeasurement,
+  visibleIndices: readonly number[],
+  minVisible: number,
+): boolean {
+  if (visibleIndices.length > minVisible) return false;
+  const used = visibleIndices.reduce((sum, index) => sum + (sizes[index] ?? 0) + gap, 0);
+  return used + indicatorSize >= available - tolerance;
+}
+
+/**
+ * Whether to throw away the sizes kept for hidden items, since a shown one changed its own size. In
+ * an elastic row, items also change size because others came or went, which says nothing; and until
+ * the row has room for another item, the doubt is only noted in `measured`.
+ */
+export function discardsSizes<T>(
+  { isElastic }: KnownRow<T>,
+  next: MeasuredCommit,
+  {
+    measured,
+    rendered,
+    minVisible = 0,
+  }: { measured: MeasureCache; rendered: RenderedItems<T>; minVisible: number | undefined },
+): boolean {
+  if (rendered.hiddenItems.length === 0) {
+    measured.isDoubtful = false;
+    return false;
+  }
+  if (next.hasResized && (isElastic === false || (isElastic === true && next.isSameShown))) {
+    measured.isDoubtful = true;
+  }
+  return measured.isDoubtful && !isFilledByMinimum(next, rendered.visibleIndices, minVisible);
 }

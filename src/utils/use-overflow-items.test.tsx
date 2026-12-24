@@ -1,8 +1,9 @@
 import { act, render, screen } from '@testing-library/react';
 import { useEffect } from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { recordResizes } from '../../test/observers.js';
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
+import { recordResizes, resizeEntry } from '../../test/observers.js';
 import { stubTextLayout } from '../../test/overflow-fixtures.js';
+import { boxRect } from '../../test/rects.js';
 import { type OverflowCollapseFrom, useOverflowItems } from './use-overflow-items.js';
 
 interface RowProps {
@@ -59,6 +60,8 @@ function Row(props: RowProps) {
 
 const fruit = ['Apple', 'Banana', 'Cherry', 'Fig'];
 const trail = ['Aa', 'Bb', 'Cc', 'Dd', 'Ee', 'Ff'];
+
+const readRow = () => screen.getByRole('group', { name: 'Row' });
 
 function rowText(): string[] {
   return Array.from(
@@ -146,6 +149,7 @@ describe('useOverflowItems', () => {
 interface CountedRowProps {
   items: readonly string[];
   first?: string | undefined;
+  minVisible?: number | undefined;
   onMount: (name: string) => void;
 }
 
@@ -155,10 +159,11 @@ function CountedItem({ name, onMount }: { name: string } & Pick<CountedRowProps,
 }
 
 /** A row that reports every item that mounts, and keeps `first` the longest. */
-function CountedRow({ items, first, onMount }: CountedRowProps) {
+function CountedRow({ items, first, minVisible, onMount }: CountedRowProps) {
   const { containerRef, visibleItems, hiddenItems } = useOverflowItems({
     items,
     getPriority: (item) => (item === first ? 1 : 0),
+    minVisible,
   });
   return (
     <div ref={containerRef} role="group" aria-label="Row">
@@ -277,5 +282,121 @@ describe('useOverflowItems without measuring hidden items again', () => {
     rerender(<SwitchedRow isCollapsing={false} first="Aa" />);
     rerender(<SwitchedRow isCollapsing first="Aa" />);
     expect(rowText()).toEqual(['Aa', 'Bb']);
+  });
+});
+
+describe('useOverflowItems after a change of styles or fonts', () => {
+  const letters = ['Aa', 'Bb', 'Cc', 'Dd', 'Ee', 'Ff'];
+  let resizes: ReturnType<typeof recordResizes>;
+
+  beforeEach(() => {
+    resizes = recordResizes();
+  });
+
+  /** Reports a new size of the row, or of everything in it, as a browser does after layout. */
+  function report(elements: readonly Element[]) {
+    act(() => {
+      for (const observer of resizes.observers) {
+        const watched = elements.filter((element) => observer.targets.has(element));
+        if (watched.length > 0)
+          observer.callback(
+            watched.map((each) => resizeEntry(each)),
+            observer,
+          );
+      }
+    });
+  }
+
+  /** A row of `room` pixels whose elements are as wide as `measureText` says, which a test changes. */
+  function setUpRow(minVisible?: number) {
+    const mounted: string[] = [];
+    const layout = { room: 100, measureText: (text: string) => text.length * 10 };
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(() => layout.room);
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return boxRect({ width: layout.measureText(this.textContent), height: 20 });
+    });
+    const onMount = (name: string) => {
+      mounted.push(name);
+    };
+    const draw = () => (
+      <CountedRow items={[...letters]} minVisible={minVisible} onMount={onMount} />
+    );
+    return { layout, mounted, draw };
+  }
+
+  it('UIC-OVERFLOW-LIST-1.9 shows the items that fit once late styles resize the shown ones', () => {
+    const { layout, draw } = setUpRow();
+    layout.measureText = (text) => (text.startsWith('+') ? 20 : 40);
+    render(draw());
+    expect(rowText()).toEqual(['Aa', 'Bb', '+4']);
+    layout.measureText = () => 15;
+    report([...readRow().children]);
+    expect(rowText()).toEqual(letters);
+  });
+
+  it('UIC-OVERFLOW-LIST-1.9 takes items back once late styles resize an indicator alone in the row', () => {
+    const { layout, draw } = setUpRow();
+    layout.measureText = () => layout.room;
+    render(draw());
+    expect(rowText()).toEqual(['+6']);
+    layout.measureText = () => 15;
+    report([...readRow().children]);
+    expect(rowText()).toEqual(letters);
+  });
+
+  it('UIC-OVERFLOW-LIST-1.9 shows the items that fit when a render of the host resizes them', () => {
+    const { layout, draw } = setUpRow();
+    layout.measureText = () => 40;
+    const { rerender } = render(draw());
+    expect(rowText()).toEqual(['Aa', '+5']);
+    layout.measureText = () => 15;
+    rerender(draw());
+    expect(rowText()).toEqual(letters);
+  });
+
+  it('UIC-OVERFLOW-LIST-1.9 measures hidden items again once fonts load', () => {
+    const fonts = new EventTarget();
+    Object.defineProperty(document, 'fonts', { value: fonts, configurable: true });
+    onTestFinished(() => {
+      Reflect.deleteProperty(document, 'fonts');
+    });
+    const { layout, draw } = setUpRow();
+    layout.measureText = (text) => (['Aa', '+5'].includes(text) ? 20 : 70);
+    render(draw());
+    expect(rowText()).toEqual(['Aa', '+5']);
+    layout.measureText = (text) => (['Aa', '+5'].includes(text) ? 20 : 15);
+    act(() => {
+      fonts.dispatchEvent(new Event('loadingdone'));
+    });
+    expect(rowText()).toEqual(letters);
+  });
+
+  it('UIC-OVERFLOW-LIST-1.9 mounts no hidden item while the fewest items shrink and grow with the row', () => {
+    const { layout, mounted, draw } = setUpRow(1);
+    // A single kept item gives way to the "+5" beside it.
+    layout.measureText = (text) => (text.startsWith('+') ? 20 : Math.min(60, layout.room - 20));
+    render(draw());
+    expect(rowText()).toEqual(['Aa', '+5']);
+    mounted.length = 0;
+    for (const room of [75, 70, 60, 50, 65, 75]) {
+      layout.room = room;
+      report([readRow(), ...readRow().children]);
+    }
+    expect(rowText()).toEqual(['Aa', '+5']);
+    expect(mounted).toEqual([]);
+    layout.room = 400;
+    report([readRow(), ...readRow().children]);
+    expect(rowText()).toEqual(letters);
+  });
+
+  it('UIC-OVERFLOW-LIST-1.9 settles beside an item that changes its size with every render', () => {
+    const { layout, draw } = setUpRow();
+    let reads = 0;
+    const { rerender } = render(draw());
+    layout.measureText = (text) => (text === 'Aa' ? 41 + (reads++ % 7) : 20);
+    rerender(draw());
+    expect(rowText()).toEqual(['Aa', 'Bb', '+4']);
   });
 });

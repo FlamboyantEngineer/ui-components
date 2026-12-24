@@ -11,7 +11,9 @@ import {
 } from 'react';
 import { flushSync } from 'react-dom';
 import { measureScale } from './element-scale.js';
+import { listenFontsLoaded } from './listen-fonts-loaded.js';
 import {
+  isResized,
   type MeasureCache,
   measureCommit,
   measureContentBox,
@@ -22,6 +24,7 @@ import {
 } from './overflow-measure.js';
 import {
   carrySizes,
+  discardsSizes,
   isSameList,
   isSettledRow,
   type KnownRow,
@@ -147,13 +150,25 @@ function useOverflowObserver(
       const scale = measureScale(container).x;
       const changes = entries.map(({ target }) => {
         if (target === container) return !isSameRoom(container, measured.current.room);
-        const known = measured.current.observed.get(target);
-        const size = measureLayoutWidth(target, scale);
-        return known === undefined || Math.abs(known - size) > tolerance;
+        if (!measured.current.observed.has(target)) return true;
+        return isResized(measured.current, target, measureLayoutWidth(target, scale));
       });
       if (changes.includes(true)) remeasure();
     },
   );
+}
+
+/** Measures afresh once fonts load, which can resize hidden items without resizing a shown one. */
+function useLateFonts(
+  elements: Pick<OverflowElements, 'container'>,
+  hidesItems: boolean,
+  measureAfresh: () => void,
+): void {
+  useLayoutEffect(() => {
+    const container = elements.container.current;
+    if (!hidesItems || !container) return undefined;
+    return listenFontsLoaded(container, measureAfresh);
+  }, [elements, hidesItems, measureAfresh]);
 }
 
 interface OverflowElements {
@@ -184,6 +199,8 @@ function createMeasureCache(): MeasureCache {
   return {
     room: { width: -1, height: -1 },
     observed: new WeakMap(),
+    shown: [],
+    isDoubtful: false,
     corrections: 0,
     isAwaitingChildren: false,
   };
@@ -219,10 +236,12 @@ function useRenderedItems<T>(
  * was never measured renders every item once; the measuring commit and the solved one run back to
  * back, before the browser paints. Other priorities, and any change to the container's box or a
  * rendered element's size, are solved from the sizes hidden items were last measured at, unless the
- * row is elastic: its sizes depend on what it shows, so it renders every item again.
+ * row is elastic: its sizes depend on what it shows, so it renders every item again. A shown item
+ * that changes its own size, or a font that loads, throws the kept sizes away and measures every
+ * item again: a stylesheet that arrives late, for example, resizes the hidden items too.
  */
 export function useOverflowItems<T>(options: OverflowItemsOptions<T>): OverflowItems<T> {
-  const { items, getKey, collapseFrom = 'end' } = options;
+  const { items, getKey, collapseFrom = 'end', minVisible } = options;
   const { elements, refs } = useOverflowElements();
   const cache = useRef<MeasureCache>(createMeasureCache());
   const [state, setState] = useState<OverflowState<T>>({ known: null, isStale: false });
@@ -244,26 +263,27 @@ export function useOverflowItems<T>(options: OverflowItemsOptions<T>): OverflowI
       measured,
       rendered,
       collapseFrom,
-      sizes: sizes ?? items.map(() => 0),
+      sizes,
       indicatorSize: known?.indicatorSize ?? 0,
     });
     measured.isAwaitingChildren = next === null;
     if (!next) return;
     const row = { ...next, items, orderKey };
     if (!known || !sizes) {
-      measured.corrections = 0;
+      measured.isDoubtful = false;
       setState({ known: { ...row, isElastic: null }, isStale: false });
       return;
     }
     const solved = { ...known, sizes };
     const updated = updateRow(solved, row, isCommit && rendered.hiddenItems.length > 0);
+    const isOutdated = discardsSizes(known, next, { measured, rendered, minVisible });
     const isExhausted = isCommit && measured.corrections >= maxCorrections;
-    if (isExhausted || isSettledRow(solved, updated, getKey)) {
+    if (isExhausted || (!isOutdated && isSettledRow(solved, updated, getKey))) {
       measured.corrections = 0;
       return;
     }
     if (isCommit) measured.corrections += 1;
-    setState({ known: updated, isStale: false });
+    setState(isOutdated ? { known, isStale: true } : { known: updated, isStale: false });
   });
   const measureCommitted = useCallback(() => measure.current(true), [measure]);
   useLayoutEffect(measureCommitted, [measureCommitted, items, rendered, orderKey, state]);
@@ -274,6 +294,7 @@ export function useOverflowItems<T>(options: OverflowItemsOptions<T>): OverflowI
   );
   const isElastic = state.known?.isElastic === true && !state.isStale;
   useOverflowObserver(elements, cache, isElastic ? measureAfresh : () => measure.current(false));
+  useLateFonts(elements, rendered.hiddenItems.length > 0, measureAfresh);
   // A container as wide as what it shows never reports the room a box around it gained.
   useRoomGrowth(() => elements.container.current, {
     isActive: rendered.hiddenItems.length > 0,
